@@ -1,4 +1,73 @@
-// STUB: owned by B2b
 package com.alex.karoo.doppio.app
 
-interface AppGraph
+import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.field.FieldEngine
+import com.alex.karoo.doppio.app.core.i18n.FieldNames
+import com.alex.karoo.doppio.app.core.i18n.Strings
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.field.FontBook
+import com.alex.karoo.doppio.app.field.IconPaths
+import com.alex.karoo.doppio.app.karoo.KarooLink
+import com.alex.karoo.doppio.app.karoo.KarooPort
+import com.alex.karoo.doppio.app.ride.LocaleSource
+import com.alex.karoo.doppio.app.ride.PageSource
+import com.alex.karoo.doppio.app.ride.RideLog
+import com.alex.karoo.doppio.app.ride.RidePolicies
+import com.alex.karoo.doppio.app.ride.ThemeSource
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.store.ConfigStore
+import com.alex.karoo.doppio.app.store.RuntimeStore
+import com.alex.karoo.doppio.app.values.ValueHub
+import com.alex.karoo.doppio.ui.ScreenRegistry
+import kotlinx.coroutines.CoroutineDispatcher
+
+/**
+ * Everything the process shares: one graph for the extension service and the app, so a setting
+ * reaches a live field without IPC.
+ *
+ * A field engine and its caches are never used by two calls at once, so there are two: [engine]
+ * runs on [fieldLane] only, [uiEngine] on the main thread only. [fonts] and [icons] are
+ * immutable and shared; a painter never is.
+ */
+interface AppGraph {
+    val config: ConfigStore
+    val runtime: RuntimeStore
+
+    /** The port under [link]. The service reads it only to reach the Karoo's system service. */
+    val port: KarooPort
+
+    /** The one connection to the Karoo, ref-counted. */
+    val link: KarooLink
+
+    /** Readings by value id. */
+    val values: ValueHub
+    val catalogue: Catalogue
+
+    /** Used on [fieldLane] only. */
+    val engine: FieldEngine
+
+    /** Used on the main thread only. */
+    val uiEngine: FieldEngine
+    val fonts: FontBook
+    val icons: IconPaths
+    val theme: ThemeSource
+    val page: PageSource
+    val locale: LocaleSource
+    val policies: RidePolicies
+
+    /** Any thread. */
+    val log: RideLog
+
+    /** The app's screens. Used by the app UI only. */
+    val screens: ScreenRegistry<BuildCtx>
+
+    /**
+     * One plan at a time: every plan of [engine] (ride and previews) and its metrics' row
+     * probes run here. The ride paint and send run on each host's own lane.
+     */
+    val fieldLane: CoroutineDispatcher
+
+    fun strings(lang: Lang): Strings
+
+    fun fieldNames(lang: Lang): FieldNames
+}

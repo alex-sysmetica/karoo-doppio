@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.guard
 import java.io.File
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -205,6 +206,29 @@ class ArchitectureTest {
     }
 
     @Test
+    fun theRule7ScanReadsAStarImportAndATypealiasOfDrawOp() {
+        assertTrue("DrawOp's members from :app-core: $drawOpMembers", "Glyph" in drawOpMembers)
+        val star = """
+            package com.alex.karoo.doppio.app.ui
+            import com.alex.karoo.doppio.app.core.field.DrawOp.*
+            fun paint(op: Any) = when (op) { is Glyph -> 1; is Line -> 2; else -> 3 }
+        """.trimIndent()
+        val alias = """
+            package com.alex.karoo.doppio.app.ui
+            typealias Op = com.alex.karoo.doppio.app.core.field.DrawOp
+            fun paint(op: Any) = when (op) { is Op.Box -> 1; else -> 2 }
+        """.trimIndent()
+        // Without the star import, a Glyph of its own is not an op.
+        val neither = """
+            package com.alex.karoo.doppio.app.ui
+            fun paint(op: Any) = when (op) { is Glyph -> 1; else -> 2 }
+        """.trimIndent()
+        assertEquals(1, rule7Hits(Source("app", "main", "Star.kt", star)).size)
+        assertEquals(1, rule7Hits(Source("app", "main", "Alias.kt", alias)).size)
+        assertEquals(emptyList<String>(), rule7Hits(Source("app", "main", "Neither.kt", neither)))
+    }
+
+    @Test
     fun theRule10ScanReadsCommentsAndAllowsTheKitsOwnNames() {
         val clean = """
             // Karoo Doppio: the UI kit, :karoo-doppio-ui-android. See karoo-doppio-kit/LICENSE.
@@ -256,8 +280,9 @@ class ArchitectureTest {
     private fun rule7Hits(file: Source): List<String> {
         val hits = mutableListOf<String>()
         val t = file.tokens
-        // Names that stand for DrawOp or one of its members: imported members, and aliases.
-        val fromDrawOp = file.imports.filterNot { it.star }.mapNotNull { import ->
+        // Names that stand for DrawOp or one of its members: imported members, import aliases,
+        // every member after a star import of DrawOp, and type aliases of DrawOp.
+        val imported = file.imports.filterNot { it.star }.mapNotNull { import ->
             when {
                 import.name.contains(".DrawOp.") ->
                     import.alias ?: import.name.substringAfterLast('.')
@@ -265,6 +290,9 @@ class ArchitectureTest {
                 else -> null
             }
         }.toSet()
+        val starred = file.imports.any { it.star && it.name.endsWith(".DrawOp") }
+        val members = if (starred) drawOpMembers else emptySet()
+        val fromDrawOp = (imported + members).let { it + typeAliasesOf(t, it) }
         t.forEachIndexed { i, token ->
             if (token.kind != Kind.WORD) return@forEachIndexed
             val next = t.getOrNull(i + 1)?.text
@@ -495,6 +523,56 @@ class ArchitectureTest {
             "(", "[", "{" -> if (token.kind == Kind.SYMBOL) 1 else 0
             ")", "]", "}" -> if (token.kind == Kind.SYMBOL) -1 else 0
             else -> 0
+        }
+
+        /**
+         * The names of DrawOp's members, read from its interface in `:app-core`: what a star
+         * import of `DrawOp.*` brings in.
+         */
+        val drawOpMembers: Set<String> by lazy {
+            scanned.filter { it.module == "app-core" && it.set == "main" }
+                .firstNotNullOfOrNull { drawOpMembersIn(it.tokens) }
+                .orEmpty()
+        }
+
+        /** The classes and objects declared directly in `interface DrawOp { … }`, or null. */
+        fun drawOpMembersIn(t: List<Token>): Set<String>? {
+            val at = t.indices.firstOrNull { i ->
+                t[i].text == "interface" && t.getOrNull(i + 1)?.text == "DrawOp"
+            } ?: return null
+            var open = at + 2
+            while (open < t.size && t[open].text != "{") open++
+            if (open >= t.size) return null
+            val close = matching(t, open)
+            val names = mutableSetOf<String>()
+            var depth = 0
+            for (k in open + 1 until close) {
+                val maker = t[k].text == "class" || t[k].text == "object"
+                if (depth == 0 && maker && t.getOrNull(k + 1)?.kind == Kind.WORD) {
+                    names += t[k + 1].text
+                }
+                depth += depthChange(t[k])
+            }
+            return names
+        }
+
+        /** The names of `typealias X = …` whose right side names DrawOp or one of [names]. */
+        fun typeAliasesOf(t: List<Token>, names: Set<String>): Set<String> {
+            val aliases = mutableSetOf<String>()
+            t.forEachIndexed { i, token ->
+                if (token.text != "typealias" || t.getOrNull(i + 1)?.kind != Kind.WORD) {
+                    return@forEachIndexed
+                }
+                var k = i + 2
+                while (k < t.size && t[k].text != "=") k++
+                var end = k + 1
+                while (end < t.size && t[end].kind != Kind.NEWLINE) end++
+                val right = (k + 1 until end).map { t[it] }.filter { it.kind == Kind.WORD }
+                if (right.any { it.text == "DrawOp" || it.text in names }) {
+                    aliases += t[i + 1].text
+                }
+            }
+            return aliases
         }
 
         /** The index of the bracket that closes the one at [open], or the last index. */

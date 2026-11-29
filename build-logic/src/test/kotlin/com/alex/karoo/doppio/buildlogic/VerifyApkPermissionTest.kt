@@ -1,0 +1,95 @@
+package com.alex.karoo.doppio.buildlogic
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The release's permission rule of `verifyApk`: only the app's own signature permission. */
+class VerifyApkPermissionTest {
+    private val app = "com.alex.karoo.doppio"
+    private val own = "$app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+
+    /** An attribute as the compiled manifest carries it: a string, or a hex integer. */
+    private fun text(resId: Int, name: String, value: String) =
+        XmlAttribute(name, resId, TYPE_STRING, 0, value)
+
+    private fun hex(resId: Int, name: String, value: Int) =
+        XmlAttribute(name, resId, TYPE_INT_HEX, value, null)
+
+    private fun element(tag: String, name: String, level: Int? = null) = XmlElement(
+        tag,
+        listOfNotNull(
+            text(ANDROID_NAME, "name", name),
+            level?.let { hex(ANDROID_PROTECTION_LEVEL, "protectionLevel", it) },
+        ),
+        emptyList(),
+    )
+
+    @Test
+    fun allowsTheOwnPermissionWithTheLevelSignature() {
+        assertNull(permissionProblem(element("permission", own, level = 0x2), app))
+    }
+
+    @Test
+    fun allowsTheUsesPermissionOfTheOwnPermission() {
+        assertNull(permissionProblem(element("uses-permission", own), app))
+    }
+
+    @Test
+    fun failsAnyOtherPermission() {
+        val problem = permissionProblem(
+            element("uses-permission", "android.permission.INTERNET"),
+            app,
+        )
+        assertEquals(
+            "<uses-permission android:name=\"android.permission.INTERNET\">. The release holds " +
+                "only $own, the app's own signature permission.",
+            problem,
+        )
+    }
+
+    @Test
+    fun failsTheOwnNameOfAnotherApplicationId() {
+        val other = "com.example.other.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        assertNotNull(permissionProblem(element("uses-permission", other), app))
+        assertNotNull(permissionProblem(element("permission", other, level = 0x2), app))
+    }
+
+    @Test
+    fun failsTheOwnNameOnTheOtherPermissionElements() {
+        listOf("uses-permission-sdk-23", "permission-group", "permission-tree").forEach {
+            assertNotNull(it, permissionProblem(element(it, own), app))
+        }
+    }
+
+    @Test
+    fun failsTheOwnPermissionWithAnotherLevelOrNone() {
+        // normal, dangerous, signature|privileged, and no level at all.
+        listOf(0x0, 0x1, 0x12).forEach { level ->
+            val problem = permissionProblem(element("permission", own, level), app)
+            assertNotNull("level 0x%x".format(level), problem)
+            assertTrue(problem!!, problem.contains("0x%x".format(level)))
+        }
+        val none = permissionProblem(element("permission", own), app)
+        assertNotNull(none)
+        assertTrue(none!!, none.contains("protection level none"))
+    }
+
+    @Test
+    fun failsEveryPermissionWithoutAnApplicationId() {
+        val problem = permissionProblem(element("uses-permission", own), null)
+        assertEquals(
+            "<uses-permission android:name=\"$own\">. The release holds no permission.",
+            problem,
+        )
+    }
+
+    private companion object {
+        const val ANDROID_NAME = 0x01010003
+        const val ANDROID_PROTECTION_LEVEL = 0x01010009
+        const val TYPE_STRING = 0x03
+        const val TYPE_INT_HEX = 0x11
+    }
+}

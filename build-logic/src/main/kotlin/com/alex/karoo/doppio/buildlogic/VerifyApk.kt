@@ -28,7 +28,8 @@ import org.gradle.api.tasks.TaskAction
  * - exactly three exported components: `MainActivity`, `DoppioExtension`, `UpdateActivity`;
  * - the application id, the extension id, the type ids and the app's own actions are the ones of
  *   the families `application`, `extension`, `type` and `action` of `ids.lock`;
- * - no `android:process`, no permission, no `kit_update_*` string resource.
+ * - no `android:process`, no `kit_update_*` string resource;
+ * - no permission but the app's own signature permission (see [permissionProblem]).
  *
  * Debug APK: the exported components are exactly the three above and the six debug tools.
  *
@@ -94,10 +95,10 @@ abstract class VerifyApk : DefaultTask() {
             problems += "$name: <${it.name}> sets android:process " +
                 "'${it.attr(ANDROID_PROCESS, "process")}'. Service and activity share one process."
         }
-        elements.filter { it.name in PERMISSION_ELEMENTS }.forEach {
-            problems += "$name: <${it.name} android:name=\"${it.attr(ANDROID_NAME, "name")}\">. " +
-                "The release holds no permission."
-        }
+        val applicationId = manifest.attr(null, "package")
+        elements.filter { it.name in PERMISSION_ELEMENTS }
+            .mapNotNull { permissionProblem(it, applicationId) }
+            .forEach { problems += "$name: $it" }
         apk.resources.entries.filter { it.type == "string" && it.name.startsWith("kit_update_") }
             .forEach {
                 problems += "$name: the string resource '${it.name}'. The ride kit has no " +
@@ -127,7 +128,8 @@ abstract class VerifyApk : DefaultTask() {
             logger.lifecycle(
                 "verifyApk: $name passes: ${exported.size} exported components, " +
                     (if (lock.isEmpty) "ids not compared, " else "ids as in ids.lock, ") +
-                    "no process, no permission, no kit_update_* string, no author mark.",
+                    "no process, no permission but the app's own, no kit_update_* string, " +
+                    "no author mark.",
             )
         }
         problems
@@ -237,8 +239,48 @@ abstract class VerifyApk : DefaultTask() {
             "permission-group",
             "permission-tree",
         )
+
+        /** The name of androidx.core's own permission, after the application id and a dot. */
+        const val OWN_PERMISSION = "DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+
+        /** `android:protectionLevel="signature"`, as the compiled manifest carries it. */
+        const val PROTECTION_SIGNATURE = 0x2
     }
 }
+
+/**
+ * Why one permission element of the release manifest is not allowed, or null when it is.
+ *
+ * The release holds one permission only, androidx.core's
+ * `<application id>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. androidx.core 1.9 and later
+ * declares it with the protection level `signature` and uses it, so a receiver registered as not
+ * exported stays closed to other apps below Android 13; the Karoo runs 12L. It is the app's own:
+ * only an app signed with the same key can hold it, and the rider is never asked for it. So
+ * exactly two elements may carry it: its `<permission>`, with the level `signature` and nothing
+ * else, and its `<uses-permission>`. Any other permission element fails, and so does a manifest
+ * without an application id.
+ */
+internal fun permissionProblem(element: XmlElement, applicationId: String?): String? {
+    val name = element.attr(ANDROID_NAME, "name")
+    val tag = "<${element.name} android:name=\"$name\">"
+    val own = applicationId?.let { "$it.${VerifyApk.OWN_PERMISSION}" }
+    val allowed = own?.let { "only $it, the app's own signature permission" } ?: "no permission"
+    if (own == null || name != own || element.name !in OWN_PERMISSION_ELEMENTS) {
+        return "$tag. The release holds $allowed."
+    }
+    if (element.name == "permission") {
+        val level = element.intAttr(ANDROID_PROTECTION_LEVEL, "protectionLevel")
+        if (level != VerifyApk.PROTECTION_SIGNATURE) {
+            val shown = level?.let { "0x%x".format(it) } ?: "none"
+            return "$tag has the protection level $shown. The app's own permission must be " +
+                "signature (0x%x) and nothing else.".format(VerifyApk.PROTECTION_SIGNATURE)
+        }
+    }
+    return null
+}
+
+/** The two elements that may carry the app's own permission. */
+private val OWN_PERMISSION_ELEMENTS = setOf("permission", "uses-permission")
 
 /**
  * Registers `verifyApk` on `:app`, inside `withPlugin("com.android.application")`. Its inputs are
@@ -292,6 +334,7 @@ internal class IdsLock(private val entries: Map<String, Set<String>>) {
 
 // Android attribute resource ids (android.R.attr), as the compiled manifest carries them.
 private const val ANDROID_NAME = 0x01010003
+private const val ANDROID_PROTECTION_LEVEL = 0x01010009
 private const val ANDROID_EXPORTED = 0x01010010
 private const val ANDROID_PROCESS = 0x01010011
 private const val ANDROID_RESOURCE = 0x01010025
@@ -369,6 +412,10 @@ internal class XmlElement(
 
     fun refAttr(resId: Int?, name: String): Int? =
         find(resId, name)?.takeIf { it.type == TYPE_REFERENCE }?.data
+
+    /** An integer attribute, decimal or hex (flags such as `protectionLevel` are hex). */
+    fun intAttr(resId: Int?, name: String): Int? =
+        find(resId, name)?.takeIf { it.type == TYPE_INT_DEC || it.type == TYPE_INT_HEX }?.data
 }
 
 internal class XmlAttribute(
@@ -390,6 +437,7 @@ internal class XmlAttribute(
 private const val TYPE_REFERENCE = 0x01
 private const val TYPE_STRING = 0x03
 private const val TYPE_INT_DEC = 0x10
+private const val TYPE_INT_HEX = 0x11
 private const val TYPE_BOOLEAN = 0x12
 
 private fun ByteArray.le(): ByteBuffer = ByteBuffer.wrap(this).order(ByteOrder.LITTLE_ENDIAN)

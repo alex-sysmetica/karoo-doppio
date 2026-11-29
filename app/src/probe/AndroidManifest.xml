@@ -8,6 +8,17 @@
       android:name=".ride.DoppioExtension"
       tools:node="remove" />
 
+    <!-- ProbeActivity is the probe's one launcher. MainActivity stays, exported as in the main
+         manifest, without its launcher filter: the app list shows the probe once. -->
+    <activity
+      android:name=".ui.MainActivity"
+      android:exported="true">
+      <intent-filter tools:node="remove">
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+
     <service
       android:name=".probe.ProbeExtension"
       android:exported="true"

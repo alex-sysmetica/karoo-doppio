@@ -1,0 +1,78 @@
+/*
+ * Adapted from karoo-common 1.9.1 (UpdateCheck.kt), as shipped in karoo-mountaineer 0.2.3.
+ * Copyright (c) 2026 Dubadai. MIT License, see karoo-doppio-kit/LICENSE.
+ * What changed in this fork: see karoo-doppio-kit/FORK.md.
+ */
+package com.alex.karoo.doppio.kit
+
+import io.hammerhead.karooext.KarooSystemService
+import io.hammerhead.karooext.models.HttpResponseState
+import io.hammerhead.karooext.models.OnHttpResponse
+import io.hammerhead.karooext.models.RideState
+import io.hammerhead.karooext.models.SystemNotification
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withTimeout
+import timber.log.Timber
+
+/**
+ * [UpdatePort] over the Karoo's [KarooSystemService]. The request goes through the Karoo (its
+ * Wi-Fi, or the phone over Bluetooth), so the app needs no permission.
+ */
+class SdkUpdatePort(private val karoo: KarooSystemService) : UpdatePort {
+
+    override val idle: Flow<Boolean> = callbackFlow {
+        val id = karoo.addConsumer<RideState>(
+            onError = { msg ->
+                Timber.w("Update check: ride state ended with an error: %s", msg)
+                close()
+            },
+            onComplete = { close() },
+        ) { state -> trySend(state) }
+        awaitClose { karoo.removeConsumer(id) }
+    }.map { it is RideState.Idle }
+
+    /** One GET, sent at once (not queued until a connection comes), at most 45 s. */
+    override suspend fun get(url: String): String? {
+        val done = withTimeout(HTTP_TIMEOUT_MS) {
+            callbackFlow {
+                val request = OnHttpResponse.MakeHttpRequest(
+                    method = "GET",
+                    url = url,
+                    headers = mapOf("User-Agent" to karoo.packageName),
+                    waitForConnection = false,
+                )
+                val id = karoo.addConsumer<OnHttpResponse>(
+                    request,
+                    onError = { msg -> close(IllegalStateException(msg)) },
+                ) { event -> trySend(event.state) }
+                awaitClose { karoo.removeConsumer(id) }
+            }.filterIsInstance<HttpResponseState.Complete>().first()
+        }
+        if (done.statusCode == 404) return null
+        check(done.statusCode in 200..299) { "HTTP ${done.statusCode} ${done.error.orEmpty()}" }
+        return done.body?.decodeToString().orEmpty()
+    }
+
+    override fun notify(id: String, texts: UpdateTexts, actionIntent: String) {
+        karoo.dispatch(
+            SystemNotification(
+                id = id,
+                header = texts.header,
+                message = texts.message,
+                subText = texts.subText,
+                style = SystemNotification.Style.UPDATE,
+                action = texts.action,
+                actionIntent = actionIntent,
+            ),
+        )
+    }
+
+    private companion object {
+        const val HTTP_TIMEOUT_MS = 45_000L
+    }
+}

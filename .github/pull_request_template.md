@@ -60,6 +60,16 @@ Or: "not run: the fixtures are not on this machine". -->
 
 <!-- Attach the dumps and reports, or name where they are in this pull request. -->
 
+### 🖼️ Before and after
+
+<!-- For a visual change: before and after pictures, in the light and the dark ride theme.
+Or "none: no visual change". -->
+
+| Ride theme | Before | After |
+|---|---|---|
+| Light | | |
+| Dark | | |
+
 ## 🔍 Not verified on the device
 
 <!-- Every claim that needs a Karoo to prove it, and what would settle it. Or "none". -->

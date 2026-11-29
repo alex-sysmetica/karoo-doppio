@@ -22,15 +22,28 @@ val STRICT_SWITCHES = listOf("doppio.strictGen", "doppio.strictStrings", "doppio
 const val RELEASE_MANIFEST_TASK = "releaseManifest"
 
 /**
- * Applied by the root build: registers `checkModuleGraph` and `parityCheck`, and hands the strict
- * switches to every test task of every module.
+ * Applied by the root build: registers `checkModuleGraph`, `parityCheck` and `jvmTests`, and hands
+ * the strict switches to every test task of every module.
  */
 class DoppioRootPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         check(project == project.rootProject) { "doppio.root belongs to the root build only" }
         registerCheckModuleGraph(project)
         registerParityCheck(project)
+        registerJvmTests(project)
         wireStrictSwitches(project)
+    }
+}
+
+/**
+ * `jvmTests`: every task of [JVM_TEST_TASKS] under one name, so the local check and a release run
+ * one task instead of repeating the list.
+ */
+private fun registerJvmTests(root: Project) {
+    root.tasks.register("jvmTests") {
+        group = "verification"
+        description = "Runs the JVM test task of every module."
+        dependsOn(JVM_TEST_TASKS)
     }
 }
 

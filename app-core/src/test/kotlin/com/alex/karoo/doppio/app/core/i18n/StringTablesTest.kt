@@ -1,0 +1,145 @@
+package com.alex.karoo.doppio.app.core.i18n
+
+import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsDe
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsEn
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsJa
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsPl
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsUk
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.StringId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+/**
+ * The string tables: every shipped and spoken id has a value in five languages, the placeholder
+ * sets of a template are equal in all five, the plural forms are complete, and the English-only
+ * ids are listed on every run and fail with `doppio.strictStrings=true`.
+ */
+class StringTablesTest {
+    private val rows: Map<Lang, StringRows> =
+        listOf(StringsEn.rows, StringsDe.rows, StringsPl.rows, StringsUk.rows, StringsJa.rows)
+            .associateBy { it.lang }
+
+    private fun placeholders(text: String): Set<String> =
+        Regex("""\{\d\}""").findAll(text).map { it.value }.toSet()
+
+    @Test
+    fun everyShippedAndSpokenIdHasAValueInFiveLanguages() {
+        val missing = mutableListOf<String>()
+        for (lang in StringTables.langs) {
+            val table = StringTables.strings(lang)
+            for (id in StringIds.SHIPS + StringIds.SPOKEN) {
+                val text = runCatching { table[id] }.getOrNull()
+                if (text.isNullOrBlank()) missing += "${lang.value} ${id.value}"
+            }
+        }
+        assertTrue("no text: $missing", missing.isEmpty())
+        assertEquals(5, StringTables.langs.size)
+    }
+
+    @Test
+    fun theClassListsHoldEveryIdOnce() {
+        val all = StringIds.SHIPS + StringIds.SPOKEN + StringIds.EXTRA_EN
+        assertEquals(all.size, all.toSet().size)
+        for (r in rows.values) {
+            val ids = all.map { it.value }.toSet()
+            assertEquals("${r.lang.value} holds exactly the listed ids", ids, r.texts.keys)
+        }
+    }
+
+    @Test
+    fun placeholderSetsAreEqualPerTemplate() {
+        val differ = mutableListOf<String>()
+        for (id in StringIds.SHIPS + StringIds.SPOKEN + StringIds.EXTRA_EN) {
+            val english = placeholders(StringsEn[id])
+            for (lang in StringTables.langs) {
+                val set = placeholders(StringTables.strings(lang)[id])
+                if (set != english) differ += "${lang.value} ${id.value}: $set, English $english"
+            }
+        }
+        assertTrue("placeholders differ: $differ", differ.isEmpty())
+    }
+
+    @Test
+    fun theSettingsFooterHasZeroAndOneInAllFive() {
+        for (lang in StringTables.langs) {
+            val footer = StringTables.strings(lang)[StringIds.SETTINGS_FOOTER]
+            assertEquals(lang.value, setOf("{0}", "{1}"), placeholders(footer))
+        }
+    }
+
+    @Test
+    fun formatFillsEveryPlaceholder() {
+        val text = StringsEn.format(StringIds.SETTINGS_FOOTER, "1.0.0", "short/address")
+        assertTrue(text, "1.0.0" in text && "short/address" in text && '{' !in text)
+    }
+
+    @Test
+    fun pluralFormsAreComplete() {
+        val lacking = mutableListOf<String>()
+        for ((lang, r) in rows) {
+            val categories = (0..1000).map { Plural.category(lang, it) }.toSet()
+            for (id in PluralIds.SHIPS + PluralIds.SPOKEN) {
+                val forms = r.plurals[id.value]
+                if (forms == null) {
+                    lacking += "${lang.value} ${id.value}: no forms"
+                    continue
+                }
+                for (c in categories) if (c !in forms) lacking += "${lang.value} ${id.value}: $c"
+            }
+        }
+        assertTrue("plural forms missing: $lacking", lacking.isEmpty())
+    }
+
+    @Test
+    fun everyPluralFormHoldsTheCount() {
+        val lacking = mutableListOf<String>()
+        for ((lang, r) in rows) {
+            for ((id, forms) in r.plurals) {
+                for ((category, form) in forms) {
+                    if ("{n}" !in form) lacking += "${lang.value} $id $category: $form"
+                }
+            }
+        }
+        assertTrue("plural forms without {n}: $lacking", lacking.isEmpty())
+    }
+
+    @Test
+    fun pluralPutsTheCountIntoTheForm() {
+        val wrong = mutableListOf<String>()
+        for (lang in StringTables.langs) {
+            for (id in PluralIds.SHIPS + PluralIds.SPOKEN + PluralIds.EXTRA_EN) {
+                for (n in listOf(0, 1, 2, 5, 11, 21, 22, 25)) {
+                    val text = StringTables.strings(lang).plural(id, n)
+                    if (n.toString() !in text || "{n}" in text) {
+                        wrong += "${lang.value} ${id.value} $n: $text"
+                    }
+                }
+            }
+        }
+        assertTrue("count not filled in: $wrong", wrong.isEmpty())
+    }
+
+    @Test
+    fun englishOnlyIdsHoldTheEnglishTextInEveryTable() {
+        for (lang in StringTables.langs) {
+            for (id in StringIds.EXTRA_EN) {
+                val text = StringTables.strings(lang)[id]
+                assertEquals("${lang.value} ${id.value}", StringsEn[id], text)
+            }
+        }
+    }
+
+    @Test
+    fun englishOnlyIdsAreListedAndFailWhenStrict() {
+        val ids = StringIds.EXTRA_EN.map(StringId::value)
+        println("StringTablesTest: ${ids.size} id(s) in English only: ${ids.joinToString()}")
+        if (System.getProperty("doppio.strictStrings") == "true" && ids.isNotEmpty()) {
+            fail("doppio.strictStrings=true: these ids ship in English only: ${ids.joinToString()}")
+        }
+    }
+}

@@ -1,0 +1,81 @@
+package com.alex.karoo.doppio.app.core.i18n
+
+import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameChars
+import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameIds
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsEn
+import com.alex.karoo.doppio.app.core.model.Lang
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Every language has strings, field names and a plural rule, and characters for the field. */
+class CoverageTest {
+    private val categories = setOf(Plural.ONE, Plural.FEW, Plural.MANY, Plural.OTHER)
+
+    @Test
+    fun everyLanguageHasStringsFieldNamesAndAPluralRule() {
+        assertEquals(listOf("en", "de", "pl", "uk", "ja"), StringTables.langs.map { it.value })
+        for (lang in StringTables.langs) {
+            val strings = StringTables.strings(lang)
+            val names = StringTables.fieldNames(lang)
+            assertEquals(lang, strings.lang)
+            assertEquals(lang, names.lang)
+            assertTrue(lang.value, StringIds.SHIPS.all { strings[it].isNotBlank() })
+            assertTrue(lang.value, FieldNameIds.SHIPS.all { names.name(it).full.isNotBlank() })
+            assertTrue(lang.value, names.zoneWord.isNotBlank())
+            assertTrue(lang.value, "7" in names.blend(7) && "{0}" !in names.blend(7))
+            assertTrue(lang.value, (0..200).all { Plural.category(lang, it) in categories })
+        }
+    }
+
+    @Test
+    fun aLangOutsideTheFiveGetsEnglish() {
+        val other = Lang("fr")
+        assertSame(StringsEn, StringTables.strings(other))
+        assertSame(StringTables.fieldNames(Lang("en")), StringTables.fieldNames(other))
+        assertEquals(FieldNameChars.of(Lang("en")), FieldNameChars.of(other))
+    }
+
+    /**
+     * Exactly what the field can draw: names and short steps, Blend 1 to 10 (the template's text
+     * and 0 to 9), the zone word, the hint pair and the five no-data words. No other text.
+     */
+    @Test
+    fun fieldNameCharsHoldExactlyWhatTheFieldDraws() {
+        for (lang in StringTables.langs) {
+            val chars = FieldNameChars.of(lang)
+            val names = StringTables.fieldNames(lang)
+            val strings = StringTables.strings(lang)
+            val drawn = buildString {
+                for (id in FieldNameIds.SHIPS) {
+                    val name = names.name(id)
+                    append(name.full)
+                    name.shorts.forEach(::append)
+                }
+                for (n in 1..10) append(names.blend(n))
+                append(names.zoneWord)
+                for (id in FIELD_WORDS) append(strings[id])
+            }
+            val have = chars.codePoints().toArray().toSet()
+            val want = drawn.codePoints().toArray().toSet()
+            assertEquals("${lang.value} lacks", emptySet<String>(), text(want - have))
+            assertEquals("${lang.value} holds more", emptySet<String>(), text(have - want))
+            val cps = chars.codePoints().toArray().toList()
+            assertEquals("${lang.value}: distinct, by code point", cps.distinct().sorted(), cps)
+        }
+    }
+
+    private fun text(codePoints: Set<Int>): Set<String> =
+        codePoints.map { String(Character.toChars(it)) }.toSet()
+
+    private companion object {
+        /** The field's own words: the hint pair and the five no-data words. */
+        val FIELD_WORDS = listOf(
+            StringIds.FIELD_HINT, StringIds.FIELD_HINT_SHORT, StringIds.FIELD_SEARCHING,
+            StringIds.FIELD_NO_ROUTE, StringIds.FIELD_NO_GPS_SIGNAL, StringIds.FIELD_NO_LAPS_YET,
+            StringIds.FIELD_NO_SENSOR,
+        )
+    }
+}

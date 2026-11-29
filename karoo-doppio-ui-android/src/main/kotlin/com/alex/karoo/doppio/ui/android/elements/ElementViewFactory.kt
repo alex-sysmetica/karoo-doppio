@@ -1,0 +1,128 @@
+package com.alex.karoo.doppio.ui.android.elements
+
+import android.content.Context
+import android.widget.FrameLayout
+import com.alex.karoo.doppio.ui.Callout
+import com.alex.karoo.doppio.ui.Card
+import com.alex.karoo.doppio.ui.Chip
+import com.alex.karoo.doppio.ui.ChipBand
+import com.alex.karoo.doppio.ui.Dots
+import com.alex.karoo.doppio.ui.Element
+import com.alex.karoo.doppio.ui.KeyTabs
+import com.alex.karoo.doppio.ui.Link
+import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.Panel
+import com.alex.karoo.doppio.ui.Picture
+import com.alex.karoo.doppio.ui.Pill
+import com.alex.karoo.doppio.ui.Qr
+import com.alex.karoo.doppio.ui.Row
+import com.alex.karoo.doppio.ui.Segmented
+import com.alex.karoo.doppio.ui.SkipPill
+import com.alex.karoo.doppio.ui.Step
+import com.alex.karoo.doppio.ui.Swatch
+import com.alex.karoo.doppio.ui.SwitchBox
+import com.alex.karoo.doppio.ui.Tape
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TitleBar
+import com.alex.karoo.doppio.ui.VersionLabel
+import com.alex.karoo.doppio.ui.android.IconSlots
+import com.alex.karoo.doppio.ui.android.PictureSlots
+import com.alex.karoo.doppio.ui.android.UiFonts
+import com.alex.karoo.doppio.ui.android.UiPalette
+
+/**
+ * What every element view draws with: the palette, the typefaces and the two slots. Immutable:
+ * a new one makes the host bind every attached view again. An app's own views take what they
+ * need beyond it when they are registered.
+ */
+class UiDeps(
+    val palette: UiPalette,
+    val fonts: UiFonts,
+    val icons: IconSlots,
+    val pictures: PictureSlots,
+)
+
+/**
+ * The view registry: it maps an [Element] type to the view that draws it. [withKitViews] gives a
+ * registry with the kit's views; the app registers the views of its own element types on it.
+ * Main thread only.
+ */
+class ElementViewFactory {
+    private val makers =
+        HashMap<Class<out Element>, (Context, ElementViewFactory) -> ElementView<*>>()
+
+    /**
+     * Registers the view of the element type [type]. [make] gets the context and this registry,
+     * which a container view keeps to build its inner element's view. A type is registered once:
+     * a second call for it throws, naming it.
+     */
+    fun <E : Element> register(
+        type: Class<E>,
+        make: (Context, ElementViewFactory) -> ElementView<E>,
+    ) {
+        check(type !in makers) { "A view is already registered for the element type ${type.name}" }
+        makers[type] = make
+    }
+
+    /** A new, unbound view for [e]. Throws on an element type nobody registered, naming it. */
+    fun create(e: Element, context: Context): ElementView<*> {
+        val make = requireNotNull(makers[e.javaClass]) {
+            "No view registered for the element type ${e.javaClass.name} (element ${e.id.id})"
+        }
+        return make(context, this)
+    }
+
+    companion object {
+        /** A registry with the views of the kit's 22 element types. */
+        fun withKitViews(): ElementViewFactory = ElementViewFactory().apply {
+            register(TitleBar::class.java) { c, _ -> TitleBarView(c) }
+            register(Pill::class.java) { c, _ -> PillView(c) }
+            register(KeyTabs::class.java) { c, _ -> KeyTabsView(c) }
+            register(SkipPill::class.java) { c, _ -> SkipPillView(c) }
+            register(Dots::class.java) { c, _ -> DotsView(c) }
+            register(VersionLabel::class.java) { c, _ -> VersionLabelView(c) }
+            register(Text::class.java) { c, _ -> TextBlockView(c) }
+            register(Picture::class.java) { c, _ -> PictureView(c) }
+            register(Row::class.java) { c, _ -> RowView(c) }
+            register(SwitchBox::class.java) { c, _ -> SwitchBoxView(c) }
+            register(Option::class.java) { c, f -> OptionView(c, f) }
+            register(Segmented::class.java) { c, _ -> SegmentedView(c) }
+            register(ChipBand::class.java) { c, _ -> ChipBandView(c) }
+            register(Chip::class.java) { c, _ -> ChipView(c) }
+            register(Swatch::class.java) { c, _ -> SwatchView(c) }
+            register(Panel::class.java) { c, f -> PanelView(c, f) }
+            register(Tape::class.java) { c, _ -> TapeView(c) }
+            register(Callout::class.java) { c, _ -> CalloutView(c) }
+            register(Step::class.java) { c, _ -> StepView(c) }
+            register(Card::class.java) { c, _ -> CardView(c) }
+            register(Qr::class.java) { c, _ -> QrView(c) }
+            register(Link::class.java) { c, _ -> LinkView(c) }
+        }
+    }
+}
+
+/** How the focus looks on a view: a ring with its outer corner radius, or the fill of a row. */
+sealed interface FocusLook {
+    /** A ring. [flatRight]: square at the right, as the static Next pill. */
+    data class Ring(val outerRadius: Int, val flatRight: Boolean = false) : FocusLook
+
+    /** The fill of the whole element, no ring. */
+    data object Fill : FocusLook
+}
+
+/**
+ * The base of every element view, the kit's and the app's: a [FrameLayout], so a container view
+ * holds its inner element's view as a child. A view draws only what its element carries and
+ * never knows its stop.
+ */
+abstract class ElementView<E : Element>(context: Context) : FrameLayout(context) {
+    /** Draws [e] with [deps]. Called after every change of the element or of the deps. */
+    abstract fun bind(e: E, deps: UiDeps)
+
+    /** How the focus looks on this view. Each view that can hold a stop reports its own. */
+    open val focus: FocusLook = FocusLook.Ring(25)
+}
+
+/** Binds a view the factory made: the one unchecked cast. The host and container views call it. */
+@Suppress("UNCHECKED_CAST")
+fun ElementView<*>.bindAny(e: Element, deps: UiDeps) = (this as ElementView<Element>).bind(e, deps)

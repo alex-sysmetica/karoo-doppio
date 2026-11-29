@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adapted from karoo-common 1.9.1 (KarooField.kt and kit_field_split_end.xml),
+  as shipped in karoo-mountaineer 0.2.3.
+  Copyright (c) 2026 Dubadai. MIT License, see karoo-doppio-kit/LICENSE.
+  What changed in this fork: see karoo-doppio-kit/FORK.md.
+-->
+<!-- A field as its header band at true height over a body anchored to the bottom (FieldSplit).
+     No background: the Karoo draws the cell behind the field. Only LinearLayout and ImageView. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:orientation="vertical">
+
+  <ImageView
+    android:id="@+id/kit_field_header"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:importantForAccessibility="no"
+    android:scaleType="fitXY" />
+
+  <!-- FieldSplit sets the content description at run time. -->
+  <ImageView
+    android:id="@+id/kit_field_body"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:scaleType="fitEnd"
+    tools:ignore="ContentDescription" />
+</LinearLayout>

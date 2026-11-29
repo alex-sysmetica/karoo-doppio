@@ -365,7 +365,7 @@ internal class Apk private constructor(private val zip: ZipFile) : AutoCloseable
             ?: return emptySet()
         return application.children.filter { it.name in COMPONENTS }
             .filter { component ->
-                when (val exported = component.boolAttr(ANDROID_EXPORTED, "exported")) {
+                when (val exported = exportedOf(component, resources::boolOf)) {
                     null -> component.name != "provider" &&
                         component.children.any { it.name == "intent-filter" }
                     else -> exported
@@ -381,6 +381,16 @@ internal class Apk private constructor(private val zip: ZipFile) : AutoCloseable
     companion object {
         fun open(file: File) = Apk(ZipFile(file))
     }
+}
+
+/**
+ * `android:exported` of a component, or null when it is not set. A bool resource counts too, as
+ * the package manager reads it at install time: exported when any configuration says true, and
+ * when [boolOf] cannot read it, so a component is never missed.
+ */
+internal fun exportedOf(component: XmlElement, boolOf: (Int) -> Boolean?): Boolean? {
+    component.refAttr(ANDROID_EXPORTED, "exported")?.let { return boolOf(it) ?: true }
+    return component.boolAttr(ANDROID_EXPORTED, "exported")
 }
 
 /** An element of a binary XML file, with its attributes and children. */
@@ -425,11 +435,16 @@ internal class XmlAttribute(
     val data: Int,
     val raw: String?,
 ) {
-    /** The value as text: the raw string when there is one, else a readable form. */
+    /**
+     * The value as text: the raw string when there is one, else a readable form. A resource
+     * reference reads `@0x7f0a0001`, so an attribute set through a resource still counts as set.
+     */
     val text: String?
         get() = raw ?: when (type) {
             TYPE_BOOLEAN -> (data != 0).toString()
             TYPE_INT_DEC -> data.toString()
+            TYPE_INT_HEX -> "0x%x".format(data)
+            TYPE_REFERENCE -> "@0x%08x".format(data)
             else -> null
         }
 }
@@ -549,6 +564,12 @@ internal class ResourceTable(
     private val values: List<String>,
 ) {
     class Entry(val id: Int, val type: String, val name: String, val valueType: Int, val data: Int)
+
+    /** A bool resource: true when any configuration holds true, null when it is no bool. */
+    fun boolOf(id: Int): Boolean? {
+        val values = entries.filter { it.id == id && it.valueType == TYPE_BOOLEAN }
+        return if (values.isEmpty()) null else values.any { it.data != 0 }
+    }
 
     /** The file path a resource id points at, such as `res/xml/extension_info.xml`. */
     fun fileOf(id: Int): String? =

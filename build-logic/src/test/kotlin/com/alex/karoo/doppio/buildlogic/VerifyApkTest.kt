@@ -6,8 +6,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The release's permission rule of `verifyApk`: only the app's own signature permission. */
-class VerifyApkPermissionTest {
+/**
+ * The rules of `verifyApk` that read one manifest element: the release's permission rule (only
+ * the app's own signature permission), and `android:exported` and `android:process` given as a
+ * resource reference.
+ */
+class VerifyApkTest {
     private val app = "com.alex.karoo.doppio"
     private val own = "$app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 
@@ -86,10 +90,71 @@ class VerifyApkPermissionTest {
         )
     }
 
+    private fun receiver(exported: XmlAttribute?) = XmlElement(
+        "receiver",
+        listOfNotNull(text(ANDROID_NAME, "name", "x.Y"), exported),
+        emptyList(),
+    )
+
+    private val boolTrue = 0x7f020001
+    private val boolFalse = 0x7f020002
+    private val boolNotABool = 0x7f030001
+
+    /** Two bool resources, the second true in one configuration only, and a string. */
+    private val table = ResourceTable(
+        entries = listOf(
+            ResourceTable.Entry(boolTrue, "bool", "on", TYPE_BOOLEAN, 1),
+            ResourceTable.Entry(boolFalse, "bool", "off", TYPE_BOOLEAN, 0),
+            ResourceTable.Entry(boolFalse, "bool", "off", TYPE_BOOLEAN, -1),
+            ResourceTable.Entry(boolNotABool, "string", "s", TYPE_STRING, 0),
+        ),
+        allStrings = emptyList(),
+        values = emptyList(),
+    )
+
+    private fun exportedRef(id: Int) =
+        XmlAttribute("exported", ANDROID_EXPORTED, TYPE_REFERENCE, id, null)
+
+    @Test
+    fun readsALiteralExported() {
+        val on = XmlAttribute("exported", ANDROID_EXPORTED, TYPE_BOOLEAN, -1, null)
+        val off = XmlAttribute("exported", ANDROID_EXPORTED, TYPE_BOOLEAN, 0, null)
+        assertEquals(true, exportedOf(receiver(on), table::boolOf))
+        assertEquals(false, exportedOf(receiver(off), table::boolOf))
+        assertNull(exportedOf(receiver(null), table::boolOf))
+    }
+
+    @Test
+    fun readsAnExportedBoolResourceTrueWhenAnyConfigurationSaysTrue() {
+        assertEquals(true, exportedOf(receiver(exportedRef(boolTrue)), table::boolOf))
+        // false in the default configuration, true in another: exported on some device.
+        assertEquals(true, exportedOf(receiver(exportedRef(boolFalse)), table::boolOf))
+    }
+
+    @Test
+    fun countsAnExportedReferenceItCannotReadAsExported() {
+        assertEquals(true, exportedOf(receiver(exportedRef(boolNotABool)), table::boolOf))
+        assertEquals(true, exportedOf(receiver(exportedRef(0x7f099999)), table::boolOf))
+    }
+
+    @Test
+    fun aProcessGivenAsAResourceCountsAsSet() {
+        val service = XmlElement(
+            "service",
+            listOf(XmlAttribute("process", ANDROID_PROCESS, TYPE_REFERENCE, 0x7f0a0001, null)),
+            emptyList(),
+        )
+        assertEquals("@0x7f0a0001", service.attr(ANDROID_PROCESS, "process"))
+    }
+
     private companion object {
         const val ANDROID_NAME = 0x01010003
         const val ANDROID_PROTECTION_LEVEL = 0x01010009
+        const val ANDROID_EXPORTED = 0x01010010
+        const val ANDROID_PROCESS = 0x01010011
+        const val TYPE_REFERENCE = 0x01
         const val TYPE_STRING = 0x03
         const val TYPE_INT_HEX = 0x11
+        const val TYPE_BOOLEAN = 0x12
     }
 }

@@ -1,0 +1,163 @@
+package com.alex.karoo.doppio.app.core.field
+
+import com.alex.karoo.doppio.app.core.model.IconId
+
+// The four table types of the field. Their rows are generated into field/gen/.
+
+/**
+ * The field's design tokens: the groups `proposal`, `type`, `colors` and `page` of the token
+ * file, plus [tokenHash].
+ *
+ * The mirror rule, which the generator keeps:
+ *
+ * - One property per kept key of a group, named exactly as the key, holding the unwrapped
+ *   `value`. Notes, `status` and `source` leaves and the dropped keys are left out.
+ * - A number is a Double, or an Int when every value of that key is whole. A string is a
+ *   String (colours stay "#RRGGBB"). An array is a List.
+ * - An object is a data class nested in its parent's class, named after its key with the first
+ *   letter upper-cased. [Colors.light] and [Colors.dark] share one class, [Colors.ThemeColors].
+ * - An object whose keys are not all Kotlin identifiers (digits, zone counts, page grids) is a
+ *   `Map<String, T>`. Its entries share one class; a key that only some entries hold is
+ *   nullable, `null` where it is absent ([Page.PageLayout]).
+ */
+data class FieldTokens(
+    val proposal: Proposal,
+    val type: Type,
+    val colors: Colors,
+    val page: Page,
+    val tokenHash: String,
+) {
+    data class Proposal(
+        val secRatio: Double,
+        val secRatioSmaller: Double,
+        val iconInkLeft: Int,
+        val gapRatio: Double,
+        val gapMin: Int,
+        val step1Min: Double,
+        val step3Min: Double,
+        val labelMinScale: Double,
+        val zoneChip: ZoneChip,
+        val labelBothFullMin: Double,
+    ) {
+        data class ZoneChip(
+            val caps: Double,
+            val padX: Double,
+            val gap: Double,
+            val barW: Double,
+            val barGap: Double,
+            val edge: Double,
+            val edgeDarken: Double,
+            val radius: Double,
+            val weight: Int,
+            val heavy: Double,
+        )
+    }
+
+    data class Type(
+        val number: Number,
+        val label: Label,
+        val empty: Empty,
+    ) {
+        data class Number(
+            val nativeFamily: String,
+            val standIn: String,
+            val standInWeight: Int,
+            val standInSize: Int,
+            val letterSpacing: Double,
+            val digitHeight: Double,
+            val digitAdvance: Double,
+            val periodAdvance: Double,
+            val colonAdvance: Double,
+            val otherAdvance: Double,
+            val rightBearing: Map<String, Double>,
+            val dot: Dot,
+        ) {
+            data class Dot(
+                val w: Double,
+                val h: Double,
+                val bottom: Double,
+                val colonBottom: Double,
+                val r: Double,
+            )
+        }
+
+        data class Label(
+            val family: String,
+            val weight: Int,
+            val capsRatio: Double,
+            val letterSpacing: Int,
+            val transform: String,
+            val iconGap: Int,
+        )
+
+        data class Empty(
+            val caps: Int,
+            val weight: Int,
+            val insetOff: Int,
+        )
+    }
+
+    data class Colors(
+        val light: ThemeColors,
+        val dark: ThemeColors,
+        val zones: Zones,
+    ) {
+        data class ThemeColors(
+            val pageNoBoundaries: String,
+            val cell: String,
+            val border: String,
+            val text: String,
+            val iconIdle: String,
+            val secondary: String,
+            val dialTrack: String,
+        )
+
+        data class Zones(
+            val colours: List<String>,
+            val used: Map<String, List<Int>>,
+        )
+    }
+
+    data class Page(
+        val top: Int,
+        val columns: List<List<Int>>,
+        val fullWidth: List<Int>,
+        val cornerRadius: Int,
+        val borderWidth: Int,
+        val layouts: Layouts,
+    ) {
+        data class Layouts(
+            val on: Map<String, PageLayout>,
+            val off: Map<String, PageLayout>,
+        )
+
+        data class PageLayout(
+            val h: Int,
+            val tops: List<Int>,
+            val columns: List<List<Int>>? = null,
+            val full: List<Int>? = null,
+        )
+    }
+}
+
+/** The Karoo cells, one row each. [byKey] returns `null` for an unknown key. */
+interface CellTable {
+    val all: List<CellMetrics>
+    fun byKey(key: String): CellMetrics?
+}
+
+/** The top and bottom of an icon's ink in its 38-unit box. */
+interface IconInk {
+    fun of(id: IconId): InkBox?
+}
+
+/** One row of [IconInk]: the ink top and the ink bottom, in 38 units. */
+data class InkBox(val top: Double, val bottom: Double)
+
+/** The icon sets Header's Same for all probes. */
+interface SameProbeSets {
+    val sets: List<ProbeSet>
+}
+
+/** One row of [SameProbeSets]. */
+data class ProbeSet(val mainIcons: List<IconId>, val secondIcon: IconId?)

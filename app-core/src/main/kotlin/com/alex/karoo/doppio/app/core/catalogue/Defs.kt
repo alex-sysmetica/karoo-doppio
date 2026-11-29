@@ -1,0 +1,133 @@
+package com.alex.karoo.doppio.app.core.catalogue
+
+import com.alex.karoo.doppio.app.core.field.FieldExtra
+import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.model.DerivedId
+import com.alex.karoo.doppio.app.core.model.FieldNameId
+import com.alex.karoo.doppio.app.core.model.GroupId
+import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.IconSlot
+import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.core.model.ValueId
+
+// The catalogue's row types and table interfaces. The rows are generated into catalogue/gen/.
+
+/**
+ * One value of the catalogue.
+ *
+ * - [tags]: the other picker groups whose filter chip also lists the value.
+ * - [icons]: the icons as a main value (a lap value has two); [secondIcon]: the one icon as a
+ *   second value.
+ * - [sample]: what previews show, a text the value's own formatter can produce.
+ * - [keepsLast]: the value keeps its last number when its data stops, as main and as second,
+ *   until the ride goes idle.
+ * - [needs]: what the value needs before its first number; it picks the word the field shows
+ *   when the value never had a number this ride.
+ */
+data class ValueDef(
+    val id: ValueId,
+    val group: GroupId,
+    val role: Role,
+    val tags: List<GroupId>,
+    val name: StringId,
+    val fieldName: FieldNameId,
+    val icons: List<IconId>,
+    val secondIcon: IconId?,
+    val source: SourceDef,
+    val format: FormatId,
+    val unit: UnitFamily,
+    val keepDecimals: Boolean,
+    val gate: Gate,
+    val sample: Sample,
+    val offered: Boolean,
+    val trust: Trust,
+    val keepsLast: Boolean,
+    val needs: Need,
+)
+
+/** What a value needs before its first number. [WORKOUT] and [NONE] give `--`. */
+enum class Need { ROUTE, GPS, LAP, SENSOR, WORKOUT, NONE }
+
+/** Which picker may offer the value: main, second, or both. */
+enum class Role { BOTH, SECOND_ONLY, MAIN_ONLY }
+
+/** Picks the text rule in `Formatter`. */
+enum class FormatId { INT, DEC_1, DEC_2, DURATION, CLOCK, PERCENT, DRAIN, N_OF_TOTAL, ZONE }
+
+/** Picks the unit conversion in `Formatter`. */
+enum class UnitFamily { NONE, SPEED, DISTANCE, ELEVATION }
+
+/** What must be true before the value has a number. Only [LAP_DONE] is evaluated in code. */
+enum class Gate { NONE, LAP_DONE, ROUTE, CLIMB, WORKOUT, BATTERY_1PCT }
+
+/** How well the raw unit of the value is known. */
+enum class Trust { DEVICE, SDK, IDENTITY, REPORTED }
+
+/** The example a preview draws in place of a live value. */
+sealed interface Sample {
+    data class Text(val text: String) : Sample
+
+    /** Draws "ZONE n" of 5 (heart rate) or 7 (power). */
+    data class Zone(val n: Int) : Sample
+}
+
+/**
+ * A value's source as data, so `:app-core` never imports the SDK. [Stream.typeId] and the field
+ * ids are the SDK's id strings; read a value by its field key, never by `singleValue`.
+ */
+sealed interface SourceDef {
+    data class Stream(val typeId: String, val fieldId: String) : SourceDef
+
+    /** Two keys of one data point: n of total. */
+    data class StreamPair(val typeId: String, val aId: String, val bId: String) : SourceDef
+
+    data class ZoneStream(val typeId: String, val fieldId: String, val kind: ZoneKind) : SourceDef
+
+    /** One of Doppio's own calculations, by its id in `DerivedTable`. */
+    data class Derived(val calc: DerivedId) : SourceDef
+}
+
+/** A picker group or a blend category. [iconSlot] is `cat_<id>`. */
+data class GroupDef(val id: GroupId, val name: StringId, val iconSlot: IconSlot)
+
+/**
+ * One suggested pair: its category, its two values, one line that says what it tells, and its
+ * own two samples. A blend has no id: a field is a house blend when `Catalogue.blendOf` matches.
+ */
+data class HouseBlend(
+    val category: GroupId,
+    val main: ValueId,
+    val second: ValueId,
+    val line: StringId,
+    val mainSample: Sample,
+    val secondSample: Sample,
+)
+
+/** One example field of the app, as data. Turned into content by `FieldAssembler.demo`. */
+data class DemoField(
+    val label: FieldNameId,
+    val main: ValueId?,
+    val second: ValueId?,
+    val icons: List<IconId>,
+    val secondIcon: IconId?,
+    val mainText: String,
+    val secondText: String?,
+    val zone: Int?,
+    val extra: FieldExtra?,
+)
+
+/** Every value row, offered or not. Read through `Catalogue`. */
+interface ValueTable {
+    val rows: List<ValueDef>
+}
+
+/** The picker groups and the blend categories. Read through `Catalogue`. */
+interface GroupTable {
+    val groups: List<GroupDef>
+    val blendCategories: List<GroupDef>
+}
+
+/** The house blends, in list order. Read through `Catalogue`. */
+interface HouseBlendTable {
+    val rows: List<HouseBlend>
+}

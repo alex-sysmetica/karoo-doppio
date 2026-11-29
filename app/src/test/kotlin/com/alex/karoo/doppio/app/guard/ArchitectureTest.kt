@@ -15,8 +15,9 @@ import org.junit.Test
  * - Rule 7: only `:app-field` creates a `Typeface`, parses an icon path (`PathParser`) and
  *   paints a plan (a `when` over `DrawOp`).
  * - Rule 10: no file git tracks in the three kit modules names the app.
- * - Rule 11: `app.karoo` uses from the app only itself, the port data types of
- *   `app.core.values`, and `app.ride.RideLog` with its `Counter`.
+ * - Rule 11: `app.karoo` (the package, and every file of the folder `app/…/karoo/`) uses from
+ *   the app only itself, the port data types of `app.core.values`, and `app.ride.RideLog`
+ *   with its `Counter`.
  *
  * Rules 5, 7 and 11 read Kotlin tokens of `src/main` of every module and of `src/debug` and
  * `src/probe` of `:app` and `:app-field`, so comments and string texts never count. Test and
@@ -84,7 +85,8 @@ class ArchitectureTest {
 
     @Test
     fun rule11TheKarooPackageStaysMovable() {
-        val hits = appFiles().filter { it.inPackage("$APP.karoo") }.flatMap { file ->
+        val karoo = appFiles().filter { it.inPackage("$APP.karoo") || it.inFolder("app/karoo") }
+        val hits = karoo.flatMap { file ->
             file.hits { ref -> ref.startsWithName(APP) && !rule11Allows(ref) }
         }
         assertClean(
@@ -243,6 +245,12 @@ class ArchitectureTest {
         val file = Source("app", "main", "Sample.kt", source)
         val hits = file.hits { ref -> ref.startsWithName(APP) && !rule11Allows(ref) }
         assertEquals(hits.joinToString("\n"), 4, hits.size)
+        // A file of the karoo folder is read whatever its package line says.
+        val folder = "app/src/main/kotlin/com/alex/karoo/doppio/app"
+        val stray = Source("app", "main", "$folder/karoo/Stray.kt", "package x.y\n")
+        assertEquals(true, stray.inFolder("app/karoo"))
+        assertEquals(false, Source("app", "main", "$folder/karoox/A.kt", "").inFolder("app/karoo"))
+        assertEquals(false, Source("app", "main", "$folder/ui/A.kt", "").inFolder("app/karoo"))
     }
 
     private fun rule7Hits(file: Source): List<String> {
@@ -317,7 +325,10 @@ class ArchitectureTest {
         )
 
         /** Source sets scanned per module: `src/main` everywhere, plus these. */
-        val EXTRA_SETS = mapOf("app" to listOf("debug", "probe"), "app-field" to listOf("debug"))
+        val EXTRA_SETS = mapOf(
+            "app" to listOf("debug", "probe"),
+            "app-field" to listOf("debug", "probe"),
+        )
 
         /** The repository root: the test runs in the module's folder. */
         val root: File = checkNotNull(File("").absoluteFile.parentFile).also { root ->
@@ -571,6 +582,12 @@ private class Source(val module: String, val set: String, val path: String, text
 
     fun inPackage(prefix: String): Boolean =
         packageName == prefix || packageName.startsWith("$prefix.")
+
+    /**
+     * True when the file lies in the folder [tail] of the package tree, or below it, whatever
+     * its package line says: `app/karoo` is `…/com/alex/karoo/doppio/app/karoo/`.
+     */
+    fun inFolder(tail: String): Boolean = "/com/alex/karoo/doppio/$tail/" in path
 
     /** The dotted name that starts at token [start], and the index after it. */
     private fun dotted(start: Int): Pair<String, Int> {

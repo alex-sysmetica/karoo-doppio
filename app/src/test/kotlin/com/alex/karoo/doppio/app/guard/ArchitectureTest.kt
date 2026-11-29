@@ -152,8 +152,54 @@ class ArchitectureTest {
                 else -> emptyList<DrawOp>()
                     .plus(DrawOp.Poly(emptyList(), role))
             }
+            internal fun more(kind: Int, compact: Boolean): List<DrawOp> = when (kind) {
+                1 -> if (compact) listOf(DrawOp.Line(1.0))
+                else listOf(DrawOp.Box(1.0))
+                2 -> listOf(DrawOp.Line(1.0)) +
+                    DrawOp.Box(3.0)
+                3 -> emptyMap<DrawOp, Int>().keys.toList()
+                else -> listOf(DrawOp.Line(1.0), DrawOp.Box(2.0))
+            }
+            fun one(k: Int) = when (k) { 1 -> DrawOp.Clear; else -> DrawOp.Box(1.0) }
         """.trimIndent()
         assertEquals(emptyList<String>(), rule7Hits(Source("app-core", "main", "S.kt", source)))
+    }
+
+    @Test
+    fun theRule7ScanFindsEveryShapeOfAWhenOverDrawOp() {
+        val source = """
+            package com.alex.karoo.doppio.app.core.field
+            import com.alex.karoo.doppio.app.core.field.DrawOp as Op
+            class Sample {
+                fun a(x: Any) = when (x) {
+                    1 -> listOf(1) +
+                        listOf(2)
+                    DrawOp.Clear -> 2
+                    else -> 3
+                }
+                fun b(op: Any) = when {
+                    op == DrawOp.Clear -> 1
+                    else -> 2
+                }
+                fun c(o: Any) = when (o) { is DrawOp.Line -> 1; is DrawOp.Box -> 2; else -> 3 }
+                fun d(o: Any) = when (o) {
+                    !is com.alex.karoo.doppio.app.core.field.DrawOp.Text -> 1
+                    else -> 2
+                }
+                fun e(o: Any) = when (o) {
+                    is Op.Text -> 1
+                    else -> 2
+                }
+                fun f(o: Any) = when (o) {
+                    DrawOp.Clear,
+                    DrawOp.Reset,
+                    -> 1
+                    else -> 2
+                }
+            }
+        """.trimIndent()
+        val hits = rule7Hits(Source("app-core", "main", "Sample.kt", source))
+        assertEquals(hits.joinToString("\n"), 6, hits.size)
     }
 
     @Test
@@ -202,9 +248,15 @@ class ArchitectureTest {
     private fun rule7Hits(file: Source): List<String> {
         val hits = mutableListOf<String>()
         val t = file.tokens
-        val fromDrawOp = file.imports.filter { it.name.contains(".DrawOp.") && !it.star }
-            .map { it.alias ?: it.name.substringAfterLast('.') }
-            .toSet()
+        // Names that stand for DrawOp or one of its members: imported members, and aliases.
+        val fromDrawOp = file.imports.filterNot { it.star }.mapNotNull { import ->
+            when {
+                import.name.contains(".DrawOp.") ->
+                    import.alias ?: import.name.substringAfterLast('.')
+                import.name.endsWith(".DrawOp") -> import.alias
+                else -> null
+            }
+        }.toSet()
         t.forEachIndexed { i, token ->
             if (token.kind != Kind.WORD) return@forEachIndexed
             val next = t.getOrNull(i + 1)?.text
@@ -374,60 +426,59 @@ class ArchitectureTest {
         }
 
         /**
-         * True when the `when` at token [at] is over a `DrawOp`: its subject names `DrawOp`, or
-         * one of its branch conditions does (`is DrawOp.Text`, `DrawOp.Clear`, or a member
-         * imported from `DrawOp`). A `when` that only builds ops in its branches is not.
+         * True when the `when` at token [at] is over a `DrawOp`: its subject names `DrawOp` or a
+         * name imported from it, or, at the top level of its block, an op is type-tested
+         * (`is DrawOp.Text`, `!is Text`) or ends a condition (`DrawOp.Clear ->`,
+         * `op == DrawOp.Clear ->`). Painting dispatches on the op's type. Code that only builds
+         * ops never type-tests them, so a `when` that builds ops in its branches, on one line or
+         * over several, is not painting. The scan never needs to know where a branch ends.
          */
         fun whenOverDrawOp(t: List<Token>, at: Int, fromDrawOp: Set<String>): Boolean {
-            fun names(range: IntRange) = range.any { k ->
+            fun namesAnOp(k: Int) =
                 t[k].kind == Kind.WORD && (t[k].text == "DrawOp" || t[k].text in fromDrawOp)
-            }
             var i = at + 1
             if (t.getOrNull(i)?.text == "(") {
                 val close = matching(t, i)
-                if (names(i + 1 until close)) return true
+                if ((i + 1 until close).any { namesAnOp(it) }) return true
                 i = close + 1
             }
             while (t.getOrNull(i)?.kind == Kind.NEWLINE) i++
             if (t.getOrNull(i)?.text != "{") return false
             val end = matching(t, i)
-            i++
-            while (i < end) {
-                while (i < end && (t[i].kind == Kind.NEWLINE || t[i].text == ";")) i++
-                if (i >= end) break
-                // A condition runs to the next "->" at depth 0.
-                val start = i
-                var depth = 0
-                while (i < end && !(depth == 0 && t[i].text == "->")) {
-                    depth += depthChange(t[i])
-                    i++
-                }
-                if (names(start until i)) return true
-                i++
-                // Skip the branch body: a block, or an expression up to the end of its line.
-                while (i < end && t[i].kind == Kind.NEWLINE) i++
-                if (i < end && t[i].text == "{") {
-                    i = matching(t, i) + 1
-                } else {
-                    depth = 0
-                    while (i < end) {
-                        if (depth == 0 && t[i].kind == Kind.NEWLINE) {
-                            var n = i
-                            while (n < end && t[n].kind == Kind.NEWLINE) n++
-                            if (n >= end || t[n].text !in CONTINUATIONS) break
-                        }
-                        depth += depthChange(t[i])
-                        i++
+            var depth = 0
+            var k = i + 1
+            while (k < end) {
+                if (depth == 0 && t[k].kind == Kind.WORD && t[k - 1].text != ".") {
+                    // A dotted name at the top level of the block: is it an op?
+                    var after = k + 1
+                    while (after + 1 < end && t[after].text == "." &&
+                        t[after + 1].kind == Kind.WORD
+                    ) {
+                        after += 2
                     }
+                    val anOp = (k until after step 2).any { t[it].text == "DrawOp" } ||
+                        t[k].text in fromDrawOp
+                    if (anOp && (t[k - 1].text == "is" || endsACondition(t, after, end))) {
+                        return true
+                    }
+                    k = after
+                    continue
                 }
+                depth += depthChange(t[k])
+                k++
             }
             return false
         }
 
-        val CONTINUATIONS = setOf(
-            ".", "?.", "?:", "&&", "||", "*", "/", "%", "+", "==", "!=", "<=", ">=", "..",
-            "as",
-        )
+        /** True when the token at [at] ends a `when` condition: `->`, or `,` and then `->`. */
+        fun endsACondition(t: List<Token>, at: Int, end: Int): Boolean {
+            var n = at
+            if (n < end && t[n].text == ",") {
+                n++
+                while (n < end && t[n].kind == Kind.NEWLINE) n++
+            }
+            return n < end && t[n].text == "->"
+        }
 
         fun depthChange(token: Token): Int = when (token.text) {
             "(", "[", "{" -> if (token.kind == Kind.SYMBOL) 1 else 0

@@ -1,5 +1,8 @@
 package com.alex.karoo.doppio.app.core.i18n
 
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsJa
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsPl
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsUk
 import com.alex.karoo.doppio.app.core.model.Lang
 import kotlin.math.abs
 
@@ -14,7 +17,8 @@ import kotlin.math.abs
  * | `pl`, `uk` | one, few, many (other is for fractions, which no count has) |
  * | `ja` | other |
  *
- * A language outside the five follows English, as `StringTables` answers it.
+ * A language outside the five follows English, as `StringTables` answers it. The languages
+ * are the generated tables' own [Lang] values, so no language tag is typed here.
  */
 object Plural {
     const val ONE = "one"
@@ -26,14 +30,14 @@ object Plural {
         val i = abs(n.toLong())
         val mod10 = i % 10
         val mod100 = i % 100
-        return when (lang.value) {
-            "ja" -> OTHER
-            "pl" -> when {
+        return when (lang) {
+            StringsJa.lang -> OTHER
+            StringsPl.lang -> when {
                 i == 1L -> ONE
                 mod10 in 2L..4L && mod100 !in 12L..14L -> FEW
                 else -> MANY
             }
-            "uk" -> when {
+            StringsUk.lang -> when {
                 mod10 == 1L && mod100 != 11L -> ONE
                 mod10 in 2L..4L && mod100 !in 12L..14L -> FEW
                 else -> MANY

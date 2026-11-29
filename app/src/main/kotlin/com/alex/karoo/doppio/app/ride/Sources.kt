@@ -1,0 +1,35 @@
+package com.alex.karoo.doppio.app.ride
+
+import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ViewInfo
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+// What a ride session reads from the device besides the values. A change of any of them is a
+// hard change of the frame.
+
+/** Light or dark for the ride field. [reread] reads it again: a session calls it at each frame. */
+interface ThemeSource {
+    val theme: StateFlow<Theme>
+
+    fun reread(): Theme
+}
+
+/**
+ * Whether a view is on the ride page that is on screen. [typeId] is the full data type id,
+ * `TYPE_EXT::<extension>::<typeId>`, the key of the page's field grids. [view] gives the grid
+ * size of the view.
+ */
+interface PageSource {
+    fun visible(typeId: String, view: ViewInfo): Flow<Boolean>
+}
+
+/**
+ * The Karoo's language and clock setting. [system] is the Karoo's language tag as this process
+ * sees it. [clock24h] is the 12/24 h setting, read again on each call.
+ */
+interface LocaleSource {
+    val system: StateFlow<String>
+
+    fun clock24h(): Boolean
+}

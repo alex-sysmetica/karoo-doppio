@@ -36,8 +36,9 @@ class ArchitectureTest {
     fun rule6LayoutHasNoFloatAndNoKotlinRounding() {
         val hits = mainFiles().filter { it.inPackage(LAYOUT) }.flatMap { file -> layoutHits(file) }
         assertClean(
-            "Rule 6: app.core.field.layout has no kotlin.math.round, no roundToInt and no " +
-                "Float. Layout maths is Double and rounds through JsMath.",
+            "Rule 6: app.core.field.layout has no kotlin.math.round, no Math.round, no " +
+                "roundToInt and no Float (no Float literal, toFloat or FloatArray either). " +
+                "Layout maths is Double and rounds through JsMath.",
             hits,
         )
     }
@@ -89,13 +90,43 @@ class ArchitectureTest {
             }
         """.trimIndent()
         val hits = layoutHits(Source("Sample.kt", source))
-        assertEquals(hits.joinToString("\n"), 5, hits.size)
+        assertEquals(hits.joinToString("\n"), 6, hits.size)
         val star = """
             package com.alex.karoo.doppio.app.core.field.layout
             import kotlin.math.*
             internal fun d(x: Double) = round(x) + abs(x)
         """.trimIndent()
         assertEquals(1, layoutHits(Source("Star.kt", star)).size)
+    }
+
+    @Test
+    fun theScannerFindsEveryWayAFloatGetsIn() {
+        val source = """
+            package com.alex.karoo.doppio.app.core.field.layout
+            internal object Sample {
+                fun a(w: Double) = w * 0.1f
+                fun b(w: Double) = w + 2F + 1e3f
+                fun c(w: Double) = (w / 2).toFloat()
+                fun d() = FloatArray(2)
+                fun e() = floatArrayOf(1.0f)
+                fun f(x: List<Double>) = x.map { it }.toDoubleArray()
+                fun g(w: Double) = Math.round(w)
+            }
+        """.trimIndent()
+        val hits = layoutHits(Source("Sample.kt", source))
+        // a: 0.1f; b: 2F, 1e3f; c: toFloat; d: FloatArray; e: floatArrayOf, 1.0f; g: Math.round.
+        assertEquals(hits.joinToString("\n"), 8, hits.size)
+        val clean = """
+            package com.alex.karoo.doppio.app.core.field.layout
+            internal object Sample {
+                const val MASK = 0xFF
+                const val BITS = 0b1111
+                fun a(w: Double) = w * 0.1 + 2.0 + 1e3 + 0xFFL
+                fun b(w: Double) = JsMath.round(w)
+                val Floater = 1
+            }
+        """.trimIndent()
+        assertEquals(emptyList<String>(), layoutHits(Source("Clean.kt", clean)))
     }
 
     @Test
@@ -125,18 +156,28 @@ class ArchitectureTest {
             .forEach { hits += "${file.path}:${it.line}  ${it.name}" }
         val words = file.tokens
         words.forEachIndexed { i, token ->
+            if (token.kind == Kind.NUMBER && isFloatLiteral(token.text)) {
+                hits += "${file.path}:${token.line}  ${token.text} (a Float literal)"
+            }
             if (token.kind != Kind.WORD) return@forEachIndexed
             val call = words.getOrNull(i + 1)?.text == "("
             val member = words.getOrNull(i - 1)?.text == "."
             when {
-                token.text == "roundToInt" || token.text == "Float" ->
+                token.text == "roundToInt" || token.text in FLOAT_WORDS ->
                     hits += "${file.path}:${token.line}  ${token.text}"
                 token.text == "round" && call && !member && starMath ->
                     hits += "${file.path}:${token.line}  round (kotlin.math.*)"
+                token.text == "round" && call && member && words.getOrNull(i - 2)?.text == "Math" ->
+                    hits += "${file.path}:${token.line}  Math.round"
             }
         }
         return hits
     }
+
+    /** `0.1f`, `2F`, `1e3f`: a decimal number with the Float suffix. `0xFF` is hex, not one. */
+    private fun isFloatLiteral(text: String): Boolean =
+        !text.startsWith("0x", ignoreCase = true) && !text.startsWith("0b", ignoreCase = true) &&
+            text.endsWith('f', ignoreCase = true)
 
     private fun assertClean(rule: String, hits: List<String>) {
         if (hits.isNotEmpty()) {
@@ -152,6 +193,9 @@ class ArchitectureTest {
         const val FIELD = "$APP.core.field"
         const val LAYOUT = "$APP.core.field.layout"
         val DATA_PACKAGES = listOf("catalogue", "values", "i18n", "store").map { "$APP.core.$it" }
+
+        /** The words that bring a Float into the layout: the type, its arrays, conversions. */
+        val FLOAT_WORDS = setOf("Float", "FloatArray", "toFloat", "toFloatArray", "floatArrayOf")
 
         /** The repository root: the test runs in the module's folder. */
         val root: File = checkNotNull(File("").absoluteFile.parentFile).also { root ->

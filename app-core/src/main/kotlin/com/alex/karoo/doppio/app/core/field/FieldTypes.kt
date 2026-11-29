@@ -1,0 +1,258 @@
+package com.alex.karoo.doppio.app.core.field
+
+import com.alex.karoo.doppio.app.core.model.ColourId
+import com.alex.karoo.doppio.app.core.model.IconId
+
+// What describes a field: plain data. Every text arrives ready to draw: formatted, in the case
+// the tables hold, in the field-names language. The engine never formats and never translates.
+
+/**
+ * The one input of `FieldEngine.plan` and `FieldEngine.safePlan`: where (the cell), what (the
+ * content), how (the style), in which surroundings (the env). It holds no colour.
+ */
+data class FieldSpec(
+    val cell: Cell,
+    val content: FieldContent,
+    val style: FieldStyle,
+    val env: FieldEnv,
+)
+
+/**
+ * One row of [CellTable]: the numbers of one Karoo cell. [key] names the cell ("238x126",
+ * "238x126L"); a size does not, so never match on [w] and [h]: ask `CellResolver`.
+ * [derived] marks a row `CellResolver` built at run time for a view no row matches.
+ */
+data class CellMetrics(
+    val key: String,
+    val w: Int,
+    val h: Int,
+    val valueSize: Int,
+    val labelSize: Int,
+    val caps: Int,
+    val labelLines: Int,
+    val capsTop1: Int,
+    val capsTop2: List<Int>?,
+    val iconBox: Int,
+    val iconDy: Double,
+    val digitsBottom: Int,
+    val emptyBottom: Int,
+    val secFloor: Int,
+    val iconLeft: Int,
+    val rightInset: Int,
+    val zeroInset: Int,
+    val derived: Boolean,
+)
+
+/**
+ * A cell that is ready for layout: its metrics row, the main value's [baseline] and the right
+ * edge of its advance box [valueRight]. Only a `FieldEngine` makes one. [exact] is false when
+ * the cell approximates the real view.
+ */
+class Cell internal constructor(
+    val m: CellMetrics,
+    val baseline: Int,
+    val valueRight: Double,
+    val exact: Boolean,
+)
+
+/** What a field shows. */
+sealed interface FieldContent {
+    /** A Blend with a main value. [second] `null`: a Single shot. */
+    data class Values(
+        val name: FieldName,
+        val icons: List<IconId>,
+        val main: MainText,
+        val second: Second?,
+        val nameProbe: NameProbe? = null,
+    ) : FieldContent
+
+    /**
+     * A Blend without a main, on a ride page and in the Karoo's editor: the unset tile.
+     * [glyph] is `IconId("doppio")`; [hint] and [hintShort] are the hint pair.
+     */
+    data class Unset(
+        val name: FieldName,
+        val glyph: IconId,
+        val hint: String,
+        val hintShort: String,
+    ) : FieldContent
+}
+
+/** A header name as the table holds it: the full name and its short steps, longest first. */
+data class FieldName(val full: String, val shorts: List<String>)
+
+/**
+ * The main value.
+ *
+ * The main icons keep their colour without data, also for [Dashes] and [Words]. Only
+ * `Text(live = false)` takes `ColourRole.IdleIcon`, and only tests reach it: `FieldAssembler`
+ * never emits `live = false` in 1.0.0.
+ */
+sealed interface MainText {
+    /** A value. `live = false` draws the text as live and its icons in `IdleIcon`. */
+    data class Text(val text: String, val live: Boolean) : MainText
+
+    /** "--" where the main's number goes, the pair kept, the icons in colour. */
+    data object Dashes : MainText
+
+    /** The Karoo's word for the cause, where the main value ends, as drawn. */
+    data class Words(val text: String) : MainText
+}
+
+/**
+ * The second value.
+ *
+ * `FieldAssembler` never emits `live = false` in 1.0.0: only tests reach it. A [Text] or a
+ * [Zone] with `live = false` draws as live and its icon takes `ColourRole.IdleIcon`.
+ */
+sealed interface Second {
+    data class Text(val text: String, val icon: IconId?, val live: Boolean) : Second
+
+    /** Zone [n] of [of]. [word] is the chip's word, already in the field-names language. */
+    data class Zone(
+        val n: Int,
+        val of: Int,
+        val kind: ZoneKind,
+        val word: String,
+        val icon: IconId?,
+        val live: Boolean,
+    ) : Second
+
+    /** Baseline drops it; Header draws "--" with its icon in `Secondary`. */
+    data class Missing(val icon: IconId?) : Second
+
+    /**
+     * A live reading's blip: Baseline drops it; Header keeps the fit of [last] (a [Text] or a
+     * [Zone]) and draws "--".
+     */
+    data class Held(val last: Second) : Second
+}
+
+/** The texts the shared name is picked with. `null` [second]: the live texts. */
+data class NameProbe(val main: String, val second: String?)
+
+/**
+ * Every part of the rider's style that changes geometry. Colours are not here.
+ * [secondarySize] runs from 1 to 6. [dataIcons] is reserved: no layout reads it.
+ */
+data class FieldStyle(
+    val layout: Layout,
+    val iconOrder: IconOrder,
+    val secondarySize: Int,
+    val side: Side,
+    val line: Line,
+    val longNames: LongNames,
+    val mainSize: MainSize,
+    val zoneMeter: Boolean,
+    val dataIcons: Boolean,
+    val secondaryFit: SecondaryFit = SecondaryFit.COMPACT_SLASH,
+)
+
+/** The style's layout. Not the interface of the layout objects, which is `FieldLayout`. */
+enum class Layout { BASELINE, HEADER }
+
+/** Which icon comes first in the header. */
+enum class IconOrder { MAIN_FIRST, SECONDARY_FIRST }
+
+/** Header: the side of the second value on its line. */
+enum class Side { LEFT, RIGHT }
+
+/** Header: the second value's line sits below or above the name. Not the op `DrawOp.Line`. */
+enum class Line { BELOW, ABOVE }
+
+/** A name that does not fit one line: a short name at full size, or two lines. */
+enum class LongNames { SHORTEN, WRAP }
+
+/** One main size per cell and style, or each field's own. */
+enum class MainSize { SAME, PER_FIELD }
+
+/** Which part takes the rider's colour. Part of [PaletteSpec], never of [FieldStyle]. */
+enum class Highlight { MAIN, SECONDARY }
+
+/** How zone chips are filled. Part of [PaletteSpec]. */
+enum class ZoneColours { SHADES, ONE, KAROO }
+
+/**
+ * Which colour the zone chips start from. [ALWAYS_COLOUR], the stored default: the rider's
+ * colour, whatever Highlight says. [FOLLOW_HIGHLIGHT]: the second value's colour. It changes
+ * [ZoneColours.SHADES] and [ZoneColours.ONE] only. Part of [PaletteSpec], never of [FieldStyle].
+ */
+enum class ZoneTint { FOLLOW_HIGHLIGHT, ALWAYS_COLOUR }
+
+/** Heart-rate or power zones. */
+enum class ZoneKind { HR, POWER }
+
+enum class Theme { LIGHT, DARK }
+
+/** The Karoo's alignment setting of the view. */
+enum class Align { LEFT, CENTER, RIGHT }
+
+/** How Baseline fits a wide second value. 1.0.0 uses [COMPACT_SLASH] only. */
+enum class SecondaryFit { COMPACT_SLASH, SMALLER, BOTH }
+
+/** What the surroundings decide, not the rider's style. */
+data class FieldEnv(
+    val cardsOff: Boolean,
+    val align: Align = Align.RIGHT,
+    val extra: FieldExtra? = null,
+)
+
+/** The example fields' extras. Never on a ride page. */
+sealed interface FieldExtra {
+    /** The wind dial. [deg]: where the air moves, in degrees clockwise from up. */
+    data class WindDial(val deg: Double) : FieldExtra
+
+    /**
+     * The cassette ladder. [current] counts from the biggest cog, from 0. The main value is
+     * drawn at [mainPx].
+     */
+    data class GearLadder(val cogs: Int, val current: Int, val mainPx: Int) : FieldExtra {
+        init {
+            require(cogs >= 2) { "GearLadder: cogs must be 2 or more, was $cogs" }
+            require(current in 0 until cogs) { "GearLadder: current $current not in 0 until $cogs" }
+        }
+    }
+}
+
+/**
+ * Everything that only picks colours. It never reaches the engine. No defaults: every caller
+ * decides, so none drops [zoneTint] by accident.
+ */
+data class PaletteSpec(
+    val theme: Theme,
+    val colour: ColourId,
+    val highlight: Highlight,
+    val zoneColours: ZoneColours,
+    val zoneTint: ZoneTint,
+)
+
+/** What a screen passes to show a piece of a field. It carries no [Cell]. */
+sealed interface Shot
+
+/**
+ * One field as an element of a screen shows it. [content] `null`: the app's empty cup, with
+ * [emptyWords]; no plan is made.
+ */
+data class FieldShot(
+    val content: FieldContent?,
+    val style: FieldStyle,
+    val palette: PaletteSpec,
+    val cellKey: String = PreviewCell.KEY,
+    val extra: FieldExtra? = null,
+    val emptyWords: String? = null,
+) : Shot
+
+/** One zone chip alone. */
+data class ChipShot(
+    val zone: Second.Zone,
+    val sizePx: Int,
+    val meter: Boolean,
+    val palette: PaletteSpec,
+) : Shot
+
+/** The cell every in-app preview uses. */
+object PreviewCell {
+    const val KEY = "238x126"
+    const val W = 238
+    const val H = 126
+}

@@ -1,0 +1,50 @@
+package com.alex.karoo.doppio.app.core.model
+
+// Every id type is hand-written here. Generators emit constants and rows, never a type.
+// Ids are lower_snake strings, except value ids, which keep the SDK constant names.
+// Call sites construct an id as ColourId("karoo") and read it as id.value.
+
+/** One of the Blends, numbered from 1. Storage keys and type ids use [n]: `field.<n>`. */
+@JvmInline value class Slot(val n: Int)
+
+/** The number of Blends as `:app-core` sees it. It may grow, never shrink. */
+object Blends { const val COUNT = 10 }
+
+/** An app text. The lookup is `Strings[id]`. */
+@JvmInline value class StringId(val value: String)
+
+/** A counted text. The lookup is `Strings.plural(id, n)`. */
+@JvmInline value class PluralId(val value: String)
+
+/** A field's header name with its short steps. The lookup is `FieldNames.name(id)`. */
+@JvmInline value class FieldNameId(val value: String)
+
+/** A value of the catalogue: an SDK constant name, or `doppio:<NAME>` for Doppio's own. */
+@JvmInline value class ValueId(val value: String)
+
+/** A picker group or a blend category. The two lists differ: never use one for the other. */
+@JvmInline value class GroupId(val value: String)
+
+/** A value icon the field draws. Not an [IconSlot]. */
+@JvmInline value class IconId(val value: String)
+
+/** A picture place of the app. */
+@JvmInline value class PictureId(val value: String)
+
+/** The rider's colour. */
+@JvmInline value class ColourId(val value: String)
+
+/** One of the style presets. Not stored: the picked preset is derived. */
+@JvmInline value class PresetId(val value: String)
+
+/** What a tap on a field does. Only `none` is stored in 1.0.0. */
+@JvmInline value class TapId(val value: String)
+
+/** A language of the app. */
+@JvmInline value class Lang(val value: String)
+
+/** One of the values Doppio computes itself. Not stored: the stored id is its [ValueId]. */
+@JvmInline value class DerivedId(val value: String)
+
+/** An icon place of the app's own UI: a row icon, a category icon, a flag, a small mark. */
+@JvmInline value class IconSlot(val value: String)

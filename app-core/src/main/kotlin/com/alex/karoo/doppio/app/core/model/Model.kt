@@ -1,0 +1,100 @@
+package com.alex.karoo.doppio.app.core.model
+
+import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.field.IconOrder
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Line
+import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.Side
+import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneTint
+
+// The stored records. Every key has a default, so an absent record reads as a fresh install.
+// Records and enums carry no serialization annotations: SettingsCodec maps every key by hand,
+// and the stored text of an enum constant is name.lowercase() (MAIN_FIRST -> main_first).
+
+/**
+ * One Blend, stored under `field.<n>`: its pair, its reserved tap action and its reserved
+ * per-field style override.
+ *
+ * [main] absent: an empty cup. [second] absent with a main: a Single shot. [tap] is `none` in
+ * 1.0.0. [style] is never written in 1.0.0 and never decoded.
+ */
+data class FieldConfig(
+    val main: ValueId? = null,
+    val second: ValueId? = null,
+    val tap: TapId = TapId("none"),
+    val style: StylePatch? = null,
+)
+
+/** The one test of an empty cup: no main value. A second value without a main stays empty. */
+val FieldConfig.isEmpty: Boolean get() = main == null
+
+/** False when a stored value id is not in this build's catalogue. Such a field draws as unset. */
+fun FieldConfig.known(catalogue: Catalogue): Boolean =
+    listOfNotNull(main, second).all { catalogue.byId(it) != null }
+
+/** One style for all Blends, stored under `style`. No preset is stored: it is derived. */
+data class StyleSettings(
+    val layout: Layout = Layout.BASELINE,
+    val iconOrder: IconOrder = IconOrder.MAIN_FIRST,
+    val secondarySize: Int = 4,
+    val secondarySide: Side = Side.LEFT,
+    val secondaryLine: Line = Line.BELOW,
+    val longNames: LongNames = LongNames.SHORTEN,
+    val mainSize: MainSize = MainSize.SAME,
+    val colour: ColourId = ColourId("karoo"),
+    val highlight: Highlight = Highlight.MAIN,
+    val zoneColours: ZoneColours = ZoneColours.SHADES,
+    val zoneTint: ZoneTint = ZoneTint.ALWAYS_COLOUR,
+    val zoneMeter: Boolean = true,
+)
+
+/**
+ * A per-field override of the style: every field of [StyleSettings], nullable. `null` takes
+ * the global value. Reserved: the type of [FieldConfig.style], never written in 1.0.0.
+ */
+data class StylePatch(
+    val layout: Layout? = null,
+    val iconOrder: IconOrder? = null,
+    val secondarySize: Int? = null,
+    val secondarySide: Side? = null,
+    val secondaryLine: Line? = null,
+    val longNames: LongNames? = null,
+    val mainSize: MainSize? = null,
+    val colour: ColourId? = null,
+    val highlight: Highlight? = null,
+    val zoneColours: ZoneColours? = null,
+    val zoneTint: ZoneTint? = null,
+    val zoneMeter: Boolean? = null,
+)
+
+/**
+ * The choices of the Settings screen and of the Language page, stored under `app`.
+ *
+ * [language] absent: follow the Karoo. [dataIcons] is reserved: no screen writes it in 1.0.0.
+ */
+data class AppSettings(
+    val language: Lang? = null,
+    val fieldNamesEnglish: Boolean = false,
+    val updateNotices: Boolean = true,
+    val dataIcons: Boolean = true,
+    val animateExamples: Boolean = true,
+)
+
+/**
+ * Flags the app keeps about itself, stored under `state`.
+ *
+ * [whatsNewSeen] holds a version name, not an id.
+ */
+data class AppState(
+    val introDone: Boolean = false,
+    val seenOnRide: Boolean = false,
+    val whatsNewSeen: String? = null,
+    val kitSeen: Boolean = false,
+)
+
+/** Which value of a field a picker fills. */
+enum class PickRole { MAIN, SECOND }

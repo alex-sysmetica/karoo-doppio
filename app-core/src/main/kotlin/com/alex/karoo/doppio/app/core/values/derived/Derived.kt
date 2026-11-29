@@ -1,0 +1,79 @@
+package com.alex.karoo.doppio.app.core.values.derived
+
+import com.alex.karoo.doppio.app.core.catalogue.SourceDef
+import com.alex.karoo.doppio.app.core.model.DerivedId
+import com.alex.karoo.doppio.app.core.values.NavSnapshot
+import com.alex.karoo.doppio.app.core.values.Reading
+import com.alex.karoo.doppio.app.core.values.RidePhase
+import com.alex.karoo.doppio.app.core.values.StreamSample
+
+/**
+ * One value Doppio works out. [inputs] are the streams it needs; the caller opens and collects
+ * them and calls [compute]. A calculation never subscribes itself. [compute] and [memory] are
+ * pure.
+ */
+interface DerivedCalc {
+    val inputs: List<SourceDef.Stream>
+
+    /** True on the calculations that keep ride memory. */
+    val keepsMemory: Boolean get() = false
+
+    fun compute(i: DerivedInputs): Reading
+
+    /** The ride memory the calculation wants stored. */
+    fun memory(i: DerivedInputs): RideMemory? = i.memory
+}
+
+/**
+ * The SDK ids of the inputs that no catalogue row carries, each copied from the vendored
+ * `DataType.kt` with its line: `DataType.Field.ON_ROUTE`, `DataType.Type.CLIMB` and
+ * `DataType.Field.CLIMB_ELEVATION`.
+ */
+object DerivedSdkIds {
+    const val FIELD_ON_ROUTE = "FIELD_ON_ROUTE_ID" // DataType.kt:1331
+    const val TYPE_CLIMB = "TYPE_CLIMB_ID" // DataType.kt:772
+    const val FIELD_CLIMB_ELEVATION = "FIELD_CLIMB_ELEVATION_ID" // DataType.kt:1369
+}
+
+/**
+ * Everything a calculation may read. [samples] is keyed by `SourceDef.Stream.typeId`: inputs of
+ * one type share one entry. [nowMs] is wall-clock time, the clock of [RideMemory.wallMs].
+ */
+data class DerivedInputs(
+    val samples: Map<String, StreamSample>,
+    val nav: NavSnapshot,
+    val ride: RidePhase,
+    val memory: RideMemory?,
+    val nowMs: Long,
+)
+
+/** The ids of Doppio's own calculations. */
+object DerivedIds {
+    val DRAIN = DerivedId("drain")
+    val BATTERY_LEFT = DerivedId("battery_left")
+    val TO_POI = DerivedId("to_poi")
+    val TIME_TO_POI = DerivedId("time_to_poi")
+    val ETA_AT_POI = DerivedId("eta_at_poi")
+    val GRADE_TO_TOP = DerivedId("grade_to_top")
+    val CLIMB_HEIGHT = DerivedId("climb_height")
+    val TIME_TO_TOP = DerivedId("time_to_top")
+}
+
+/** Maps the id of a `SourceDef.Derived` to its calculation. */
+object DerivedTable {
+    /** Throws [IllegalArgumentException] for an id that is not one of [DerivedIds]. */
+    fun of(id: DerivedId): DerivedCalc = when (id) {
+        DerivedIds.DRAIN -> BatteryCalcs.DRAIN
+        DerivedIds.BATTERY_LEFT -> BatteryCalcs.BATTERY_LEFT
+        DerivedIds.TO_POI -> PoiCalcs.TO_POI
+        DerivedIds.TIME_TO_POI -> PoiCalcs.TIME_TO_POI
+        DerivedIds.ETA_AT_POI -> PoiCalcs.ETA_AT_POI
+        DerivedIds.GRADE_TO_TOP -> ClimbCalcs.GRADE_TO_TOP
+        DerivedIds.CLIMB_HEIGHT -> ClimbCalcs.CLIMB_HEIGHT
+        DerivedIds.TIME_TO_TOP -> ClimbCalcs.TIME_TO_TOP
+        else -> throw IllegalArgumentException("DerivedTable: unknown id ${id.value}")
+    }
+}
+
+/** What the battery values remember of the ride's start, so a restart keeps the value. */
+data class RideMemory(val batteryPct: Double, val rideTimeMs: Long, val wallMs: Long)

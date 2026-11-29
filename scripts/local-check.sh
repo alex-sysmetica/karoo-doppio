@@ -5,7 +5,8 @@
 #
 #   1. Unit tests: every module's JVM tests (jvmTests), the probe build's
 #      (:app:testProbeUnitTest; a build without that task is noted in the summary) and
-#      build-logic's own (./gradlew -p build-logic test).
+#      build-logic's own (./gradlew -p build-logic test). The guard tests always run again
+#      (--rerun): they read files that are not inputs of their test task.
 #   2. lint, checkModuleGraph, assembleDebug, assembleRelease and verifyApk.
 #   3. The hooks' checks over every commit of the branch since <base> (default: main): the
 #      commit-msg hook on each message, and the pre-commit hook on each commit's author e-mail,
@@ -171,7 +172,11 @@ unit_tests() {
         echo "Note: $note."
         probe=""
     fi
-    gradle --continue jvmTests ${probe:+"$probe"} || status=FAILED
+    # The guards (GeneratedFilesTest and both ArchitectureTests) read files that are not inputs
+    # of their test task: other modules' gen folders and sources, the kit files. Gradle would
+    # call the task up to date after a hand edit there, so these two tasks run every time.
+    gradle --continue jvmTests ${probe:+"$probe"} \
+        :app-core:test --rerun :app:testDebugUnitTest --rerun || status=FAILED
     ./gradlew --console=plain -p build-logic test 2>&1 | grep -v -E '^> Task |^$'
     [ "${PIPESTATUS[0]}" -eq 0 ] || status=FAILED
     tasks=":app-core:test :karoo-doppio-ui:test :app-shell:test

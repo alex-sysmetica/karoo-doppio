@@ -1,0 +1,90 @@
+package com.alex.karoo.doppio.ui
+
+// The navigator's model: the stack, its entries, the events the engine takes and the outcome of
+// a press. Changed only by ShellEngine.reduce.
+
+/**
+ * An app's route. The kit keeps it in [Entry.route] and hands it to [ScreenRegistry.screen]; it
+ * never reads it. The app casts back where it reads its own routes.
+ */
+interface Destination
+
+/** An app's announcement as data. The kit carries it from [Outcome.say] to [Effect.Say]. */
+interface Announcement
+
+/**
+ * The view state of a category picker: the picked category, the folded sections, the sideways
+ * scroll of the chip strip in px. [filter] and [folded] hold the app's category ids as strings.
+ * A fresh entry starts with no filter, every section open and the strip at 0.
+ */
+data class ViewState(
+    val filter: String? = null,
+    val folded: Set<String> = emptySet(),
+    val stripScroll: Int = 0,
+)
+
+/**
+ * One entry of the stack: the route, the focused stop, the page scroll in px and the picker's
+ * view state. [focus] `null`: the frame's start stop.
+ */
+data class Entry(
+    val route: Destination,
+    val focus: StopId? = null,
+    val scroll: Int = 0,
+    val view: ViewState = ViewState(),
+)
+
+/** The whole navigator state. [ring] is one flag for the app and carries over between screens. */
+data class ShellState(val stack: List<Entry>, val ring: Boolean = false)
+
+/** The only input of the engine. */
+sealed interface ShellEvent {
+    /** One hardware key-down. */
+    data class Press(val key: Key) : ShellEvent
+
+    /** A tap on a stop: hide the ring, focus the stop, press it. */
+    data class Tap(val stop: StopId) : ShellEvent
+
+    /** A tap on the action pill: the same as ●. */
+    data object TapPill : ShellEvent
+
+    /** A tap on the back pill: the same as ◀. */
+    data object TapBack : ShellEvent
+
+    /**
+     * A drag on the chip strip. [start]: the strip scroll when the touch went down. [dx]: the
+     * finger's whole movement in px since then.
+     */
+    data class StripDrag(val start: Int, val dx: Int) : ShellEvent
+
+    /** The page moved by a drag or a fling: [dy] is this animation frame's movement in px. */
+    data class PageDrag(val dy: Int) : ShellEvent
+
+    /** No input: build the frame again. */
+    data object Refresh : ShellEvent
+
+    /** A tap on a touch-only target: hide the ring, keep the focus, run the target's press. */
+    data class TapTarget(val element: ElementId) : ShellEvent
+}
+
+/** The four hardware keys: ▲ ▼ ● ◀. There is no left or right key. */
+enum class Key { UP, DOWN, SELECT, BACK }
+
+/**
+ * What a press or a back action asks the navigator to do. The engine applies the fields in this
+ * order: [focus], [scroll], [view], [drop], [go], [pop], [reset], [leave], [say].
+ *
+ * [drop] removes from the stack every entry whose route it matches, before [go]. It is a
+ * predicate, because the kit cannot read a [Destination]; so two equal outcomes are not `==`.
+ */
+data class Outcome(
+    val go: Destination? = null,
+    val pop: Int = 0,
+    val reset: Destination? = null,
+    val leave: Boolean = false,
+    val focus: StopId? = null,
+    val scroll: Int? = null,
+    val view: ViewState? = null,
+    val drop: ((Destination) -> Boolean)? = null,
+    val say: Announcement? = null,
+)

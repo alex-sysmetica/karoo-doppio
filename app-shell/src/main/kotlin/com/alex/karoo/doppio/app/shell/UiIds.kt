@@ -1,0 +1,39 @@
+package com.alex.karoo.doppio.app.shell
+
+import com.alex.karoo.doppio.app.core.model.ColourId
+import com.alex.karoo.doppio.app.core.model.IconSlot
+import com.alex.karoo.doppio.app.core.model.PictureId
+import com.alex.karoo.doppio.ui.ColourRef
+import com.alex.karoo.doppio.ui.IconRef
+import com.alex.karoo.doppio.ui.PictureRef
+
+/**
+ * The row icon slots a screen passes to a `Row`, as `RowSlots.FIELDS.ref()`. The `cat_*` and
+ * `flag_*` slots are data, not constants: `GroupDef.iconSlot` and `LanguageDef.flagSlot`.
+ */
+object RowSlots {
+    val FIELDS = IconSlot("row_fields")
+    val STYLE = IconSlot("row_style")
+    val SETTINGS = IconSlot("row_settings")
+    val HOUSE_BLEND = IconSlot("row_house_blend")
+    val MAIN_VALUE = IconSlot("row_main_value")
+    val SECOND_VALUE = IconSlot("row_second_value")
+    val ON_TAP = IconSlot("row_on_tap")
+    val PRESETS = IconSlot("row_presets")
+    val LANGUAGE = IconSlot("row_language")
+    val WHATS_NEW = IconSlot("row_whats_new")
+    val INTRO = IconSlot("row_intro")
+    val HELP = IconSlot("row_help")
+    val LICENCES = IconSlot("row_licences")
+}
+
+// The kit never sees an app-core id: these turn one into the kit's name, the id's string as is.
+
+/** The slot as the kit's icon name. */
+fun IconSlot.ref(): IconRef = IconRef(value)
+
+/** The picture as the kit's picture name; a tinted picture passes the colour shown as [tint]. */
+fun PictureId.ref(tint: ColourId? = null): PictureRef = PictureRef(value, tint?.ref())
+
+/** The colour as the kit's colour name. */
+fun ColourId.ref(): ColourRef = ColourRef(value)

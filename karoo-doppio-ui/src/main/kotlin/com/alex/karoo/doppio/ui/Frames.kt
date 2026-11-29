@@ -1,0 +1,163 @@
+package com.alex.karoo.doppio.ui
+
+import com.alex.karoo.doppio.ui.engine.PillSpec
+
+// Screens and frames: what a screen builds from the app's context C, and what the engine hands
+// the host. C is the app's own build context; the kit reads it only through UiCtx.
+
+/** One screen: a pure function of its context. No state of its own, no Android type, no clock. */
+fun interface Screen<C> {
+    fun build(ctx: C): ScreenFrame<C>
+}
+
+/** The app's map of screens. The engine asks it for the screen of an entry's route. */
+fun interface ScreenRegistry<C> {
+    fun screen(route: Destination): Screen<C>
+}
+
+/** The only part of an app's context the kit reads. The bound of the engine's `C`. */
+interface UiCtx {
+    /** The id of the screen being built: [ScreenFrame.id]. */
+    val screen: String
+    val measure: TextMeasure
+    val texts: KitTexts
+
+    /** The Karoo's Key Button Icons setting: it decides the tabs and the action pill. */
+    val keyButtonIcons: Boolean
+}
+
+/**
+ * What a screen returns: elements with pixel rects, and the key stops in focus order.
+ *
+ * [id] is the screen's id, [UiCtx.screen]. In [stops] the list order is the focus order, and the
+ * static Next stop comes last. [start] has the focus on a fresh entry; `null` on a screen without
+ * stops. [contentHeight] is at least the screen height. [topInset] replaces the title bar's height
+ * where the engine keeps the focused element whole; [hasBar]: the screen has a title bar.
+ * [onBack] is the screen's own ◀ action; `null` pops, or leaves on a one-entry stack. [touch]
+ * holds the touch-only targets. [centreStart] opens the page with the start stop about halfway
+ * down, read on a `go` to this frame only.
+ */
+data class ScreenFrame<C>(
+    val id: String,
+    val elements: List<Element>,
+    val stops: List<Stop<C>>,
+    val start: StopId?,
+    val contentHeight: Int,
+    val topInset: Int?,
+    val hasBar: Boolean,
+    val onBack: ((C) -> Outcome)?,
+    val touch: List<TouchTarget<C>> = emptyList(),
+    val centreStart: Boolean = false,
+)
+
+/**
+ * Which part of its element the stop [stop] sits on: its index among this frame's stops on the
+ * same element, in focus order. An element with one stop has one part, 0. A [Segmented]'s
+ * option `k` is part `k`, so its stops come in option order. Throws when the frame has no such
+ * stop.
+ */
+fun <C> ScreenFrame<C>.partOf(stop: StopId): Int {
+    val element = requireNotNull(stops.firstOrNull { it.id == stop }) {
+        "Frame $id has no stop ${stop.id}"
+    }.element
+    return stops.filter { it.element == element }.indexOfFirst { it.id == stop }
+}
+
+/**
+ * A touch-only target: an element a tap presses that is no key stop. Never in the focus order,
+ * never the start, no pill. Its element keeps its own [Element.spoken].
+ */
+data class TouchTarget<C>(val element: ElementId, val press: (C) -> Outcome?)
+
+/**
+ * One key stop: the element it sits on, its links, its pill word, its spoken text and what ●
+ * does.
+ *
+ * An explicit [up] or [down] link wins over the list order. [inStrip]: the stop is a chip of the
+ * strip. [isNext]: the static Next pill. [pill] `null` hides the action pill. [spoken] speaks for
+ * the stop's element, whose own [Element.spoken] stays `null`. [press] runs on ● and on a tap,
+ * with the context of the entry; it returns `null` to stay. It is a lambda, so two equal stops
+ * are not `==`.
+ */
+data class Stop<C>(
+    val id: StopId,
+    val element: ElementId,
+    val up: StopId? = null,
+    val down: StopId? = null,
+    val inStrip: Boolean = false,
+    val isNext: Boolean = false,
+    val pill: PillWord?,
+    val spoken: Spoken,
+    val press: (C) -> Outcome?,
+)
+
+/**
+ * The spoken text of a stop, or of an element that is no stop's element. Read in this order:
+ * label, state, role, then the formatted [position].
+ */
+data class Spoken(
+    val label: String,
+    val state: String?,
+    val role: SpokenRole,
+    val position: String? = null,
+)
+
+/** The kind of control a screen reader announces. */
+enum class SpokenRole { BUTTON, SWITCH, OPTION, HEADING, IMAGE, TEXT }
+
+/** The eight things ● can do on a focused stop, each with its mark. */
+enum class PillWord(val mark: MarkId) {
+    OPEN(MarkIds.CHEVRON),
+    SELECT(MarkIds.TICK),
+    TURN_ON(MarkIds.TICK),
+    TURN_OFF(MarkIds.CLOSE),
+    SHOW_ALL(MarkIds.CLOSE),
+    COLLAPSE(MarkIds.COLLAPSE),
+    EXPAND(MarkIds.EXPAND),
+    CLEAR(MarkIds.CLOSE),
+}
+
+/**
+ * The place of an element in device px on the 480 × 800 screen. For an element that scrolls,
+ * [y] is a page position; for a fixed one, a screen position. `Double`: computed sizes are not
+ * whole numbers.
+ */
+data class RectPx(val x: Double, val y: Double, val w: Double, val h: Double)
+
+/** The width of one line of text in a [TextStyle], in px. It never breaks lines. */
+interface TextMeasure {
+    fun width(text: String, style: TextStyle): Double
+}
+
+/** The result of one `reduce`: the new state, the frame to show, the effects to run in order. */
+data class Reduced<C>(val state: ShellState, val frame: ShellFrame<C>, val effects: List<Effect>)
+
+/** What the engine cannot do itself. The app's controller runs it. */
+sealed interface Effect {
+    /** Turn the announcement into text and announce it. */
+    data class Say(val said: Announcement) : Effect
+
+    /** Close the app. */
+    data object Leave : Effect
+}
+
+/**
+ * One moment of the UI, complete: the screen's frame, the focused stop, the ring flag, the page
+ * scroll, the strip scroll, the tabs and the contextual pill. [tabs] `null`: Key Button Icons is
+ * off. [pill] `null`: no contextual pill.
+ */
+data class ShellFrame<C>(
+    val screen: ScreenFrame<C>,
+    val focus: StopId?,
+    val ring: Boolean,
+    val scroll: Int,
+    val stripScroll: Int,
+    val tabs: Tabs?,
+    val pill: PillSpec?,
+)
+
+/** What the two top buttons do now: the mark by ▲ and the mark by ▼. */
+data class Tabs(val up: TabMark, val down: TabMark)
+
+/** One tab's mark: an arrow, a sideways arrow inside a strip, or idle. */
+enum class TabMark { UP, DOWN, LEFT, RIGHT, IDLE }

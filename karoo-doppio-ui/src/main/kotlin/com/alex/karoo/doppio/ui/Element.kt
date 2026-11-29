@@ -1,0 +1,431 @@
+package com.alex.karoo.doppio.ui
+
+// The elements of the UI kit. Every element is a data class that starts (id, rect, fixed = false),
+// ends with spoken: Spoken? = null, and implements at(rect) as copy(rect = rect). An element
+// carries data only: ids, finished texts (wrapping text already split into lines), flags. Never a
+// colour value, a drawable or a font.
+//
+// Element is open: an app adds its own types and registers their views. A `when` over elements
+// needs an `else`.
+
+/**
+ * One building block of a screen, placed at [rect]. [fixed]: it never scrolls with the page.
+ * [spoken] is set only on an element that is no stop's element and has a spoken text of its own.
+ */
+interface Element {
+    val id: ElementId
+    val rect: RectPx
+    val fixed: Boolean
+    val spoken: Spoken?
+
+    /** The same element at another place. */
+    fun at(rect: RectPx): Element
+}
+
+/** The font family of a [TextStyle]. The app maps it to a typeface. */
+enum class TextFamily { SANS, CONDENSED, MONO }
+
+/**
+ * The text styles of the Karoo look: family, weight, size in px, line pitch as a factor of the
+ * size, tracking in em, and capitals. Only texts that the line breaker splits need a constant.
+ */
+enum class TextStyle(
+    val family: TextFamily,
+    val weight: Int,
+    val sizePx: Double,
+    val pitch: Double,
+    val trackingEm: Double = 0.0,
+    val caps: Boolean = false,
+) {
+    H1(TextFamily.CONDENSED, 700, 46.0, 1.1),
+    H2(TextFamily.CONDENSED, 700, 38.0, 1.05, -0.01),
+    LABEL(TextFamily.SANS, 600, 23.0, 1.2),
+    EYEBROW(TextFamily.MONO, 600, 18.0, 1.2, 0.08, caps = true),
+    BODY(TextFamily.SANS, 400, 22.0, 1.38),
+    LEAD(TextFamily.SANS, 500, 27.0, 1.38),
+    SMALL(TextFamily.SANS, 400, 18.0, 1.38),
+    SUB(TextFamily.SANS, 400, 19.0, 1.25),
+    MONO(TextFamily.MONO, 500, 15.0, 1.0, 0.04),
+
+    /** Row, card, option, hint and switch titles. */
+    TITLE(TextFamily.SANS, 500, 25.0, 1.2),
+
+    /** Preset and option-card captions. */
+    CAPTION(TextFamily.SANS, 600, 18.0, 1.2),
+}
+
+/** The title bar of a screen that has one. */
+data class TitleBar(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val text: String,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * The back pill, the static Next pill and the contextual action pill. [word] is the finished
+ * text, [icon] its mark. [isStatic]: the static Next pill of a page. [tone]: the fill of an
+ * action pill; the back pill ignores it.
+ */
+data class Pill(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val side: PillSide,
+    val word: String,
+    val icon: MarkId,
+    val isStatic: Boolean,
+    val tone: PillTone = PillTone.ACTION,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** The bottom-left pill (back) or the bottom-right pill (action). */
+enum class PillSide { BACK, ACTION }
+
+/**
+ * The fill of an action pill. [ACTION]: the routine action. [ACCENT]: a step that starts or
+ * finishes something, in the app's colour. [PICTURE]: a pill on a picture's ground.
+ */
+enum class PillTone { ACTION, ACCENT, PICTURE }
+
+/** The two tabs by the top buttons, shown while Key Button Icons is on. Never in a frame. */
+data class KeyTabs(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val up: TabMark,
+    val down: TabMark,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** The Skip pill of a first-run page. A stop. */
+data class SkipPill(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val word: String,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** The page indicator of a group of first-run pages. Not a stop. */
+data class Dots(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val count: Int,
+    val current: Int,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** The faint version between the two bottom pills of a first-run page. Not a stop. */
+data class VersionLabel(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val text: String,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** A plain text: a heading, a label, a body text. [lines] are already split by the line breaker. */
+data class Text(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val style: TextStyle,
+    val lines: List<String>,
+    val align: TextAlign = TextAlign.START,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** The alignment of a [Text] inside its rect. */
+enum class TextAlign { START, CENTER, END }
+
+/**
+ * A picture place. [radius]: the corner radius. [animated]: the picture may move; the view only
+ * honours the flag.
+ */
+data class Picture(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val picture: PictureRef,
+    val radius: Int,
+    val animated: Boolean,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * The one full-width row: a navigation row, a switch row, a section header, a greyed row.
+ *
+ * [swatch]: a round colour swatch in place of the icon. [sub]: the second line, already split.
+ * [on] and [toggleWord]: the switch's state and the word for it. [count] and [open]: the count
+ * and the fold state of a section header; a section with [open] `null` is a plain band.
+ * `null` where the kind has none. [enabled] `false`: a greyed switch row, no stop.
+ */
+data class Row(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val kind: RowKind,
+    val icon: IconRef?,
+    val swatch: ColourRef?,
+    val title: String,
+    val sub: List<String>,
+    val on: Boolean?,
+    val toggleWord: String?,
+    val count: String?,
+    val open: Boolean?,
+    val enabled: Boolean = true,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * [NAV]: a row with a chevron that opens a screen. [SWITCH]: a row with the toggle. [SECTION]: a
+ * foldable section header, or a plain band. [STATIC]: a greyed row that is not a stop.
+ */
+enum class RowKind { NAV, SWITCH, SECTION, STATIC }
+
+/** The toggle in a box, outside a list. [enabled] `false`: greyed, and no stop. */
+data class SwitchBox(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val title: String,
+    val on: Boolean,
+    val enabled: Boolean,
+    val toggleWord: String,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * One choice in a list. [lead]: an inner element in front of the title, drawn by its registered
+ * view; its id is `<id>.lead`. [flag]: the language's flag, for [OptionVariant.LANGUAGE] only.
+ * [sample]: lines of sample text, for [OptionVariant.SAMPLE] only. [enabled] `false`: an
+ * unavailable choice that stays a stop.
+ */
+data class Option(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val variant: OptionVariant,
+    val title: String,
+    val sub: List<String>,
+    val lead: Element?,
+    val flag: IconRef?,
+    val sample: List<String>,
+    val selected: Boolean,
+    val enabled: Boolean,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** [LANGUAGE]: a language list. [SAMPLE]: an option with a sample. [VALUE]: a picker's value. */
+enum class OptionVariant { LANGUAGE, SAMPLE, VALUE }
+
+/**
+ * A segmented control: two to four choices side by side in one box, one of them picked.
+ * [options]: the finished words. [selected]: the index of the picked option.
+ *
+ * The element is the box. Each option is a key stop whose [Stop.element] is this element's id;
+ * option `k` is part `k` ([ScreenFrame.partOf]), so the screen lists the option stops in option
+ * order. Option `k` sits at [optionRect] `k`.
+ */
+data class Segmented(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val options: List<String>,
+    val selected: Int,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    /**
+     * The place of option [k], in the coordinates of [rect]: 5 px inside the box, 8 px between
+     * two options, all options as wide as each other.
+     */
+    fun optionRect(k: Int): RectPx {
+        require(k in options.indices) { "Segmented ${id.id} has no option $k" }
+        val w = (rect.w - 2 * SEG_INSET - SEG_GAP * (options.size - 1)) / options.size
+        return RectPx(
+            x = rect.x + SEG_INSET + k * (w + SEG_GAP),
+            y = rect.y + SEG_INSET,
+            w = w,
+            h = rect.h - 2 * SEG_INSET,
+        )
+    }
+}
+
+/** The space between a [Segmented] box and its options, in px. */
+private const val SEG_INSET = 5.0
+
+/** The space between two options of a [Segmented], in px: a focus ring never covers the next. */
+private const val SEG_GAP = 8.0
+
+/** The band behind the category chips of a picker. Not a stop. */
+data class ChipBand(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * One category chip, its own stop. [slot]: the category's icon. [isClear]: the ✕ chip that shows
+ * all categories. [picked]: this chip's category is the filter. [stripX]: the chip's x in the
+ * strip before the strip scroll; [rect] holds its place on screen.
+ */
+data class Chip(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val slot: IconRef?,
+    val isClear: Boolean,
+    val picked: Boolean,
+    val stripX: Int,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** One colour tile of a swatch grid. A stop. */
+data class Swatch(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val colour: ColourRef,
+    val name: String,
+    val selected: Boolean,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * The grey drafting-paper panel with an optional inner element centred in it. The inner element
+ * is never in the frame's elements and never a stop; its id is `<id>.inner`.
+ */
+data class Panel(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val inner: Element?,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** The construction tape over something that ships later, turned by [angleDeg]. */
+data class Tape(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val text: String,
+    val angleDeg: Double,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** An arrow with a title and a text, beside an example. */
+data class Callout(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val arrow: ArrowDir,
+    val title: String,
+    val sub: List<String>,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** The direction of a callout's arrow. */
+enum class ArrowDir { LEFT, RIGHT }
+
+/** A numbered step. [picture] `null`: no picture box. [lines]: split in [TextStyle.BODY]. */
+data class Step(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val n: Int,
+    val picture: PictureRef?,
+    val lines: List<String>,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * A card on a home page: the hint card or the news card. A stop. [lines]: one list per item, each
+ * holding that item's split lines. [version], [badge] and [more] are set on a news card only.
+ */
+data class Card(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val kind: CardKind,
+    val title: String,
+    val lines: List<List<String>>,
+    val version: String?,
+    val badge: String?,
+    val more: String?,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** [HINT]: a hint card. [NEWS]: a news card. */
+enum class CardKind { HINT, NEWS }
+
+/** Where the tick of a selected card sits: in the corner or by the name. */
+enum class TickAt { CORNER, BY_NAME }
+
+/**
+ * A QR code, black on white. [rows]: the square matrix, one string of `1` (dark) and `0` per
+ * row.
+ */
+data class Qr(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val rows: List<String>,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** A text link that is a stop. */
+data class Link(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val text: String,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}

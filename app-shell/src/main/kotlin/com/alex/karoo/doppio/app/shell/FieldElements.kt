@@ -1,0 +1,138 @@
+package com.alex.karoo.doppio.app.shell
+
+import com.alex.karoo.doppio.app.core.field.ChipShot
+import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.FieldShot
+import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.ui.Element
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.RectPx
+import com.alex.karoo.doppio.ui.Spoken
+import com.alex.karoo.doppio.ui.TickAt
+
+// The app's own elements. They keep the kit's element form: a data class that starts
+// (id, rect, fixed = false), ends with spoken: Spoken? = null, and implements at(rect) as
+// copy(rect = rect). Each has a view in app.ui.elements, registered by FieldViews.
+
+/**
+ * One real field, or the empty cup. [scale]: the field is laid out at the preview cell's size and
+ * scaled as a whole. [rotationDeg]: the turn of the drawing about the rect's centre. Also the
+ * inner element of a `Panel`.
+ */
+data class Field(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val shot: FieldShot,
+    val scale: Double,
+    val rotationDeg: Double,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * Two fields side by side in one element, with one spoken text. [pad]: the space at each side.
+ * [loop]: the looping zone examples, or `null` for the still frame [a] and [b].
+ */
+data class FieldPair(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val a: FieldShot,
+    val b: FieldShot,
+    val scale: Double,
+    val pad: Int,
+    val loop: ZoneLoop? = null,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * The frames of a [FieldPair]'s zone loop: one per zone, from zone 1 to the top zone of each
+ * field. Both fields step together through one cycle of [cycleMs].
+ */
+data class ZoneLoop(val a: List<FieldShot>, val b: List<FieldShot>, val cycleMs: Int)
+
+/**
+ * A card that shows one or two fields and a caption: a preset card, or an option card of a
+ * setting. [caption]: already split. [scale]: the scale of its fields, computed by the block that
+ * builds the card.
+ */
+data class FieldOptionCard(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val fields: List<FieldShot>,
+    val caption: List<String>,
+    val tickAt: TickAt,
+    val selected: Boolean,
+    val scale: Double,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * A card with a field preview at the left and two texts. [title] and [sub]: already split.
+ * [previewW]: the width of the preview; the field is scaled by `previewW ÷ PreviewCell.W`.
+ */
+data class FieldCard(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val field: FieldShot,
+    val title: List<String>,
+    val sub: List<String>,
+    val chevron: Boolean,
+    val previewW: Int,
+    val selected: Boolean,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** The zone examples: one element for all rows. [sizePx]: the size the chips are drawn at. */
+data class ZoneRows(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val rows: List<ZoneRowSpec>,
+    val sizePx: Int,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * One row of zone examples: its label, the zone kind, the number of zones, the chips per line,
+ * and the chips 1 to [of].
+ */
+data class ZoneRowSpec(
+    val label: String,
+    val kind: ZoneKind,
+    val of: Int,
+    val perLine: Int,
+    val chips: List<ChipShot>,
+)
+
+/**
+ * The value icons in front of a value option: only ever an `Option.lead`, never in a frame's
+ * elements, never a stop. [palette]: the palette the previews use.
+ */
+data class IconLeads(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val icons: List<IconLead>,
+    val palette: PaletteSpec,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/** One value icon in front of an option, with its colour role. */
+data class IconLead(val id: IconId, val role: ColourRole)

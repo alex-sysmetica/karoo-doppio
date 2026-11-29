@@ -1,0 +1,94 @@
+package com.alex.karoo.doppio.app.shell
+
+import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.i18n.FieldNames
+import com.alex.karoo.doppio.app.core.i18n.Strings
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.store.Editor
+import com.alex.karoo.doppio.ui.KitTexts
+import com.alex.karoo.doppio.ui.TextMeasure
+import com.alex.karoo.doppio.ui.UiCtx
+import com.alex.karoo.doppio.ui.ViewState
+
+// The context a screen is built in, and what it reads from the Android side. No Android type:
+// what the shell needs from Android arrives as plain values or behind interfaces.
+
+/**
+ * Everything a screen and a press may read: the app's context of the UI kit. Filled for one
+ * stack entry; in tests the harness fills it from a fixture line.
+ *
+ * [ui]: the four store records. [route], [view]: the route and the picker view state of the
+ * entry being built. [t]: the app's texts in the app language. [valueNames]: the table value
+ * names come from; English while Field names in English is on, else the app language. [names]:
+ * the field names in the field-names language. [catalogue]: values, groups, house blends. [env]:
+ * the values from the Android side. [root]: the entry is the bottom of the stack. [editor]: what
+ * a press writes through. [texts]: the kit's words in the app language.
+ */
+class BuildCtx(
+    val ui: UiState,
+    val route: Route,
+    val view: ViewState,
+    val t: Strings,
+    val valueNames: Strings,
+    val names: FieldNames,
+    override val measure: TextMeasure,
+    val fieldProbe: FieldProbe,
+    val catalogue: Catalogue,
+    val env: Env,
+    val root: Boolean,
+    val editor: Editor,
+    override val texts: KitTexts,
+) : UiCtx {
+    override val screen: String get() = route.screen.id
+    override val keyButtonIcons: Boolean get() = env.keyButtonIcons
+}
+
+/**
+ * Everything a screen needs from the Android side, as plain values. A screen never asks Android
+ * for anything else; a new need is a new value here.
+ *
+ * [versionName]: the app's version name as the screens show it. [keyButtonIcons]: the Karoo's
+ * Key Button Icons setting. [systemLang]: the Karoo's language when the app has it, else `null`.
+ * [notices]: the notices text. [animate]: examples may move (the setting and the system's
+ * animator scale together). [clock24h]: clock samples in 24 h, else 12 h.
+ */
+data class Env(
+    val versionName: String,
+    val keyButtonIcons: Boolean,
+    val systemLang: Lang?,
+    val notices: String,
+    val animate: Boolean,
+    val clock24h: Boolean,
+)
+
+/** The four stored records as one value: the ten Blends (Blend 1 first), style, app, state. */
+data class UiState(
+    val fields: List<FieldConfig>,
+    val style: StyleSettings,
+    val app: AppSettings,
+    val state: AppState,
+)
+
+/**
+ * How a pure screen asks the field for a measurement it needs for its own layout. The answers
+ * come from the field engine, so a page shows what the field does.
+ */
+interface FieldProbe {
+    /** The width of a zone chip that draws [word]. */
+    fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double
+
+    /** The lines of [name] as the field shows it beside [icons] icons. */
+    fun shownName(
+        name: FieldName,
+        icons: Int,
+        longNames: LongNames,
+        cellKey: String = PreviewCell.KEY,
+    ): List<String>
+}

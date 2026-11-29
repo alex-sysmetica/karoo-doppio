@@ -1,0 +1,76 @@
+package com.alex.karoo.doppio.ui
+
+// The ids of the UI kit. The app chooses every id string; the kit only compares them.
+
+/** The id of one key stop. Unique inside one frame. */
+@JvmInline value class StopId(val id: String)
+
+/**
+ * The id of one [Element]. Unique inside one frame: the host reuses views by id and type.
+ * [Stop.element] names the element a stop sits on.
+ */
+@JvmInline value class ElementId(val id: String)
+
+/** A small mark, such as the icon of a pill. Drawn from the app's resource `mark_<id>`. */
+@JvmInline value class MarkId(val id: String)
+
+/** An icon of the UI by its resource name `ic_<name>`. A missing one draws a neutral stand-in. */
+@JvmInline value class IconRef(val name: String)
+
+/**
+ * A picture place by its resource name: `pic_<name>`, or first `pic_<name>_<tint>` when [tint]
+ * is set. `null` [tint]: an untinted picture. A data class, because a value class holds one
+ * property.
+ */
+data class PictureRef(val name: String, val tint: ColourRef? = null)
+
+/** A named colour of a swatch, resolved by the app's `UiPalette.swatch`. */
+@JvmInline value class ColourRef(val name: String)
+
+/**
+ * Every [MarkId] the kit uses, drawn from the resources `mark_<id>`. The constants are `val`,
+ * not `const val`: a value class cannot be `const`.
+ */
+object MarkIds {
+    /** ← the back pill. */
+    val BACK = MarkId("back")
+
+    /** → Next and the pills that move on. */
+    val NEXT = MarkId("next")
+
+    /** ✓ Select, Turn on, Done, Got it, the selected tick. */
+    val TICK = MarkId("tick")
+
+    /** ✕ Turn off, Show all, Clear, the ✕ chip. */
+    val CLOSE = MarkId("close")
+
+    /** › Open, the row and card chevron. */
+    val CHEVRON = MarkId("chevron")
+
+    /** ▴ Collapse. */
+    val COLLAPSE = MarkId("collapse")
+
+    /** ▾ Expand. */
+    val EXPAND = MarkId("expand")
+
+    /** ▼ an open section header. */
+    val FOLD_OPEN = MarkId("fold_open")
+
+    /** ◀ a folded section header. */
+    val FOLD_CLOSED = MarkId("fold_closed")
+
+    /** ▲ the up tab. */
+    val TAB_UP = MarkId("tab_up")
+
+    /** ▼ the down tab. */
+    val TAB_DOWN = MarkId("tab_down")
+
+    /** ◀ a tab that moves left in a strip. */
+    val TAB_LEFT = MarkId("tab_left")
+
+    /** ▶ a tab that moves right in a strip. */
+    val TAB_RIGHT = MarkId("tab_right")
+
+    /** • a tab whose key does nothing here. */
+    val TAB_IDLE = MarkId("tab_idle")
+}

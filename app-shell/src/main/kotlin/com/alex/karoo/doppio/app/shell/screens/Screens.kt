@@ -1,0 +1,43 @@
+package com.alex.karoo.doppio.app.shell.screens
+
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.ui.Destination
+import com.alex.karoo.doppio.ui.Screen
+import com.alex.karoo.doppio.ui.ScreenRegistry
+
+/**
+ * The app's screens for the UI kit: every [ScreenId] mapped to its screen. A file that serves
+ * two ids switches on `ctx.route.screen`. The app pushes only [Route]s, so the route is cast
+ * back here.
+ */
+object Screens : ScreenRegistry<BuildCtx> {
+    override fun screen(route: Destination): Screen<BuildCtx> = when ((route as Route).screen) {
+        ScreenId.WELCOME -> WelcomeScreen
+        ScreenId.INTRO1 -> Intro1Screen
+        ScreenId.INTRO2 -> Intro2Screen
+        ScreenId.INTRO3 -> Intro3Screen
+        ScreenId.INTRO4 -> Intro4Screen
+        ScreenId.LANG -> LanguageScreen
+        ScreenId.TINT -> ColourScreen
+        ScreenId.SETUP2 -> LongNamesScreen
+        ScreenId.SETUP1 -> PresetsScreen
+        ScreenId.SETUP_ZONES -> ZonesScreen
+        ScreenId.DONE -> HowToScreen
+        ScreenId.HOME -> HomeScreen
+        ScreenId.FIELDS -> FieldsScreen
+        ScreenId.FIELD -> FieldScreen
+        ScreenId.BLENDS -> BlendsScreen
+        ScreenId.PICK_VALUE -> ValuePickerScreen
+        ScreenId.STYLE -> StyleScreen
+        ScreenId.PRESETS -> PresetsScreen
+        ScreenId.COLOUR -> ColourScreen
+        ScreenId.SETTINGS -> SettingsScreen
+        ScreenId.LANG_SET -> LanguageScreen
+        ScreenId.WHATS_NEW -> WhatsNewScreen
+        ScreenId.CONTRIB -> ContribScreen
+        ScreenId.LICENCES -> LicencesScreen
+        ScreenId.HOWTO -> HowToScreen
+    }
+}

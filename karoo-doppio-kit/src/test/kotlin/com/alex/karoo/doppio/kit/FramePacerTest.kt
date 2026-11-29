@@ -107,13 +107,23 @@ class FramePacerTest {
         assertEquals(Decision.WaitMs(idleMs), pacer.decide(6_000, Dirty.NONE))
     }
 
+    /** The caller's order: [FramePacer.onAttempt] right before the binder call, as the SDK. */
+    private fun send(pacer: FramePacer, nowMs: Long, binderCall: () -> Unit): Result<Unit> {
+        pacer.onAttempt(nowMs)
+        return runCatching(binderCall)
+    }
+
     @Test fun `an attempt counts also when the send then fails`() {
-        val pacer = pacer()
-        assertEquals(Decision.SendNow, pacer.decide(0, Dirty.HARD))
-        pacer.onAttempt(0)
-        val sent = runCatching { error("the binder call failed") }
-        assertTrue(sent.isFailure)
-        assertEquals(Decision.WaitMs(820), pacer.decide(100, Dirty.HARD))
-        assertEquals(Decision.WaitMs(4_900), pacer.decide(100, Dirty.NONE))
+        val failed = pacer()
+        val sent = pacer()
+        assertEquals(Decision.SendNow, failed.decide(0, Dirty.HARD))
+        assertTrue(send(failed, 0) { error("the binder call failed") }.isFailure)
+        assertTrue(send(sent, 0) {}.isSuccess)
+        // The gate is closed from the attempt, as the SDK's own stamp is, whatever the send did.
+        for (dirty in Dirty.entries) {
+            assertEquals(sent.decide(100, dirty), failed.decide(100, dirty))
+        }
+        assertEquals(Decision.WaitMs(820), failed.decide(100, Dirty.HARD))
+        assertEquals(Decision.WaitMs(4_900), failed.decide(100, Dirty.NONE))
     }
 }

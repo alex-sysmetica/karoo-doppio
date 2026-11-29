@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.ui.android.elements
 
 import android.content.Context
+import android.view.View
 import android.widget.FrameLayout
 import com.alex.karoo.doppio.ui.Callout
 import com.alex.karoo.doppio.ui.Card
@@ -121,6 +122,14 @@ abstract class ElementView<E : Element>(context: Context) : FrameLayout(context)
 
     /** How the focus looks on this view. Each view that can hold a stop reports its own. */
     open val focus: FocusLook = FocusLook.Ring(25)
+
+    /**
+     * The view that holds part [part] of this element: the one the host rings with [focus] and
+     * wires to the stop on that part (its click and its spoken text). The part of a stop is
+     * `ScreenFrame.partOf`. An element with one stop has one part, 0: this view. A view of an
+     * element with several stops (a `Segmented`) holds one child per part and returns it.
+     */
+    open fun partView(part: Int): View = this
 }
 
 /** Binds a view the factory made: the one unchecked cast. The host and container views call it. */

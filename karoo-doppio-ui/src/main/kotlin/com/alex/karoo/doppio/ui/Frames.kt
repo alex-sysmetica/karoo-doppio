@@ -51,6 +51,19 @@ data class ScreenFrame<C>(
 )
 
 /**
+ * Which part of its element the stop [stop] sits on: its index among this frame's stops on the
+ * same element, in focus order. An element with one stop has one part, 0. A [Segmented]'s
+ * option `k` is part `k`, so its stops come in option order. Throws when the frame has no such
+ * stop.
+ */
+fun <C> ScreenFrame<C>.partOf(stop: StopId): Int {
+    val element = requireNotNull(stops.firstOrNull { it.id == stop }) {
+        "Frame $id has no stop ${stop.id}"
+    }.element
+    return stops.filter { it.element == element }.indexOfFirst { it.id == stop }
+}
+
+/**
  * A touch-only target: an element a tap presses that is no key stop. Never in the focus order,
  * never the start, no pill. Its element keeps its own [Element.spoken].
  */

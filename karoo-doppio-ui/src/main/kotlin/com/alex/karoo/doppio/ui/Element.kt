@@ -246,8 +246,11 @@ enum class OptionVariant { LANGUAGE, SAMPLE, VALUE }
 
 /**
  * A segmented control: two to four choices side by side in one box, one of them picked.
- * [options]: the finished words. [selected]: the index of the picked option. Each option is a
- * key stop.
+ * [options]: the finished words. [selected]: the index of the picked option.
+ *
+ * The element is the box. Each option is a key stop whose [Stop.element] is this element's id;
+ * option `k` is part `k` ([ScreenFrame.partOf]), so the screen lists the option stops in option
+ * order. Option `k` sits at [optionRect] `k`.
  */
 data class Segmented(
     override val id: ElementId,
@@ -258,7 +261,28 @@ data class Segmented(
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    /**
+     * The place of option [k], in the coordinates of [rect]: 5 px inside the box, 8 px between
+     * two options, all options as wide as each other.
+     */
+    fun optionRect(k: Int): RectPx {
+        require(k in options.indices) { "Segmented ${id.id} has no option $k" }
+        val w = (rect.w - 2 * SEG_INSET - SEG_GAP * (options.size - 1)) / options.size
+        return RectPx(
+            x = rect.x + SEG_INSET + k * (w + SEG_GAP),
+            y = rect.y + SEG_INSET,
+            w = w,
+            h = rect.h - 2 * SEG_INSET,
+        )
+    }
 }
+
+/** The space between a [Segmented] box and its options, in px. */
+private const val SEG_INSET = 5.0
+
+/** The space between two options of a [Segmented], in px: a focus ring never covers the next. */
+private const val SEG_GAP = 8.0
 
 /** The band behind the category chips of a picker. Not a stop. */
 data class ChipBand(

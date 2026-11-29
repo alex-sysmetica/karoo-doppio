@@ -1,10 +1,44 @@
-// STUB: owned by G2
 package com.alex.karoo.doppio.app.core.i18n
 
 import com.alex.karoo.doppio.app.core.model.Lang
+import kotlin.math.abs
 
-/** The plural rule per language. */
+/**
+ * The plural rule per language: the CLDR category of a whole number, as `Intl.PluralRules`
+ * gives it. The result is the category's keyword, the key of a plural form in the tables:
+ * [ONE], [FEW], [MANY] or [OTHER].
+ *
+ * | Languages | Categories |
+ * |---|---|
+ * | `en`, `de` | one, other |
+ * | `pl`, `uk` | one, few, many (other is for fractions, which no count has) |
+ * | `ja` | other |
+ *
+ * A language outside the five follows English, as `StringTables` answers it.
+ */
 object Plural {
-    /** The plural category of [n] in [lang]. The return type is provisional. */
-    fun category(lang: Lang, n: Int): String = "other"
+    const val ONE = "one"
+    const val FEW = "few"
+    const val MANY = "many"
+    const val OTHER = "other"
+
+    fun category(lang: Lang, n: Int): String {
+        val i = abs(n.toLong())
+        val mod10 = i % 10
+        val mod100 = i % 100
+        return when (lang.value) {
+            "ja" -> OTHER
+            "pl" -> when {
+                i == 1L -> ONE
+                mod10 in 2L..4L && mod100 !in 12L..14L -> FEW
+                else -> MANY
+            }
+            "uk" -> when {
+                mod10 == 1L && mod100 != 11L -> ONE
+                mod10 in 2L..4L && mod100 !in 12L..14L -> FEW
+                else -> MANY
+            }
+            else -> if (i == 1L) ONE else OTHER
+        }
+    }
 }

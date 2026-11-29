@@ -21,6 +21,7 @@ interface UpdatePort {
     /**
      * Shows one card in the Karoo's notifications. [id] names the card, [actionIntent] is the
      * intent action a tap on it starts. The card has no icon: the SDK's card type has none.
+     * Throws when the card cannot be shown, so the check counts as failed and tries again.
      */
     fun notify(id: String, texts: UpdateTexts, actionIntent: String)
 }

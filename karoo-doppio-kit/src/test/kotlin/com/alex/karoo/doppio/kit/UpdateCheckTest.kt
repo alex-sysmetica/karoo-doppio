@@ -142,6 +142,30 @@ class UpdateCheckTest {
         assertEquals(0, port.cards.size)
     }
 
+    @Test fun `a card that cannot be shown is tried again after an hour`() = runTest {
+        val port = port()
+        port.answer = { manifest(6) }
+        var connected = false
+        val flaky = object : UpdatePort by port {
+            override fun notify(id: String, texts: UpdateTexts, actionIntent: String) {
+                check(connected) { "Karoo not connected" }
+                port.notify(id, texts, actionIntent)
+            }
+        }
+        val store = MemoryStore()
+        updateCheck(flaky, store).start(backgroundScope)
+        advanceTimeBy(settle)
+        runCurrent()
+        assertEquals(0, port.cards.size)
+        assertEquals(0L, store.notifiedCode)
+        assertEquals(wall + settle + hour, store.nextCheck)
+        connected = true
+        advanceTimeBy(hour)
+        runCurrent()
+        assertEquals(1, port.cards.size)
+        assertEquals(6L, store.notifiedCode)
+    }
+
     @Test fun `switched off it sends no request and still moves the next check on`() = runTest {
         val port = port()
         val store = MemoryStore()

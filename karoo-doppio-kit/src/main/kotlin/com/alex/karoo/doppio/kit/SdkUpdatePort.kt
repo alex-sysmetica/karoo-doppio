@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeout
 import timber.log.Timber
 
@@ -25,16 +24,24 @@ import timber.log.Timber
  */
 class SdkUpdatePort(private val karoo: KarooSystemService) : UpdatePort {
 
+    /**
+     * `true` while the ride is idle. When the Karoo ends the ride state's consumer, the last
+     * answer is "not idle": a ride that starts later would go unseen, so no check runs after it.
+     */
     override val idle: Flow<Boolean> = callbackFlow {
         val id = karoo.addConsumer<RideState>(
             onError = { msg ->
                 Timber.w("Update check: ride state ended with an error: %s", msg)
+                trySend(false)
                 close()
             },
-            onComplete = { close() },
-        ) { state -> trySend(state) }
+            onComplete = {
+                trySend(false)
+                close()
+            },
+        ) { state -> trySend(state is RideState.Idle) }
         awaitClose { karoo.removeConsumer(id) }
-    }.map { it is RideState.Idle }
+    }
 
     /** One GET, sent at once (not queued until a connection comes), at most 45 s. */
     override suspend fun get(url: String): String? {
@@ -60,8 +67,9 @@ class SdkUpdatePort(private val karoo: KarooSystemService) : UpdatePort {
         return done.body?.decodeToString().orEmpty()
     }
 
+    /** Throws when the Karoo is not connected, so the check fails and the card is not lost. */
     override fun notify(id: String, texts: UpdateTexts, actionIntent: String) {
-        karoo.dispatch(
+        val sent = karoo.dispatch(
             SystemNotification(
                 id = id,
                 header = texts.header,
@@ -72,6 +80,7 @@ class SdkUpdatePort(private val karoo: KarooSystemService) : UpdatePort {
                 actionIntent = actionIntent,
             ),
         )
+        check(sent) { "Karoo not connected: no update card" }
     }
 
     private companion object {

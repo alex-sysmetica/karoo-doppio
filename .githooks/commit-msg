@@ -22,7 +22,7 @@ report_hits() {
 
 # Messages git writes itself skip the format checks below, never the scan.
 case "$subject" in
-    "Merge "* | "Revert "* | "fixup! "* | "squash! "* | "amend! "*)
+    "Merge "* | "Revert "* | "Reapply "* | "fixup! "* | "squash! "* | "amend! "*)
         if [ -n "$hits" ]; then
             report_hits
             exit 1

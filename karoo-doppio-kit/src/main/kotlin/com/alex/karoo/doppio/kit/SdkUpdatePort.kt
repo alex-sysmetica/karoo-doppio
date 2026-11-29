@@ -46,9 +46,11 @@ class SdkUpdatePort(private val karoo: KarooSystemService) : UpdatePort {
                     headers = mapOf("User-Agent" to karoo.packageName),
                     waitForConnection = false,
                 )
+                // An end without a Complete state makes first() throw: a failed check.
                 val id = karoo.addConsumer<OnHttpResponse>(
                     request,
                     onError = { msg -> close(IllegalStateException(msg)) },
+                    onComplete = { close() },
                 ) { event -> trySend(event.state) }
                 awaitClose { karoo.removeConsumer(id) }
             }.filterIsInstance<HttpResponseState.Complete>().first()

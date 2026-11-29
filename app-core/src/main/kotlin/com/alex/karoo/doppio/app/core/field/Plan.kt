@@ -1,0 +1,173 @@
+package com.alex.karoo.doppio.app.core.field
+
+import com.alex.karoo.doppio.app.core.model.IconId
+
+/**
+ * A display list: [ops] are drawn in list order by one loop. The painter decides nothing and
+ * measures nothing. A plan holds no colour value and no Android type, so tests compare it as
+ * data.
+ *
+ * [w], [h]: the cell's size; for a zone-chip plan, the size of the chip box.
+ *
+ * [headerBandPx] is `ceil(B)`, with `B` the largest ink bottom among the header ops. It is 0 for
+ * an unset tile, and when the main value's ink top is above `B`. A layout object writes 0, and
+ * `FieldEngine` replaces it in every plan it returns. 0 means "do not split".
+ */
+data class FieldPlan(
+    val w: Int,
+    val h: Int,
+    val ops: List<DrawOp>,
+    val fit: FitInfo,
+    val headerBandPx: Int,
+)
+
+/**
+ * One draw op, with final coordinates and one [ColourRole].
+ *
+ * Conventions the painter keeps:
+ *
+ * - Coordinates are Karoo px, counted from the cell's outer top-left corner, border included.
+ *   Every coordinate is final: the painter never aligns, centres or measures.
+ * - [Poly.pts] and [Stroke.pts] are one flat list `[x0, y0, x1, y1, …]` in cell px. A [Poly] is
+ *   closed and filled with the non-zero rule.
+ * - [Arc]: centre ([Arc.cx], [Arc.cy]), radius [Arc.r] to the stroke's middle, [Arc.startDeg]
+ *   and [Arc.sweepDeg] in degrees, 0° at 3 o'clock, positive clockwise on screen (y down), as
+ *   `Canvas.drawArc`. Stroked at [Arc.width] with round ends. A full circle has `startDeg = 0`
+ *   and `sweepDeg = 360`. The angles are radians × 180 ÷ π, neither rounded nor normalised into
+ *   a range, so a start angle may be negative.
+ * - [Stroke.round] `true`: round ends and round joins. `false`: flat ends, miter joins.
+ * - [Glyph.scaleY]: the glyph is drawn after `translate(x, baseline)` and `scale(1, scaleY)`,
+ *   at (0, 0). The pivot is the op's own origin.
+ * - [Glyph.baseline] is the glyph's own origin, not always the run's baseline. A glyph that
+ *   reaches below the baseline in a compact run is lifted onto it:
+ *   `baseline = runBaseline − scaleY × descent(ch)`, and [Glyph.x] is the glyph centred in its
+ *   advance. The lift applies also when `scaleY` is 1.
+ * - [DrawOp.Line] is a run of text in a label face. It is not the style enum
+ *   `com.alex.karoo.doppio.app.core.field.Line`. [DrawOp.Line.outline] is the stroke that
+ *   makes a chip's bold heavier.
+ * - [Box.alpha] below 1 dims a box (the meter bars above the current zone).
+ * - [Icon] is the icon [Icon.id] in a square of [Icon.box] px with its top-left corner at
+ *   ([Icon.x], [Icon.y]).
+ * - A `when` over `DrawOp` exists only in `:app-field`. Other modules compare plans as data.
+ */
+sealed interface DrawOp {
+    data class Glyph(
+        val ch: Char,
+        val x: Double,
+        val baseline: Double,
+        val size: Double,
+        val role: ColourRole,
+        val scaleY: Double = 1.0,
+    ) : DrawOp
+
+    data class Line(
+        val text: String,
+        val x: Double,
+        val baseline: Double,
+        val size: Double,
+        val face: Face,
+        val role: ColourRole,
+        val outline: Double = 0.0,
+    ) : DrawOp
+
+    data class Box(
+        val l: Double,
+        val t: Double,
+        val r: Double,
+        val b: Double,
+        val radius: Double,
+        val role: ColourRole,
+        val alpha: Double = 1.0,
+    ) : DrawOp
+
+    /** The compact slash. */
+    data class Poly(val pts: List<Double>, val role: ColourRole) : DrawOp
+
+    data class Icon(
+        val id: IconId,
+        val x: Double,
+        val y: Double,
+        val box: Double,
+        val role: ColourRole,
+    ) : DrawOp
+
+    data class Arc(
+        val cx: Double,
+        val cy: Double,
+        val r: Double,
+        val startDeg: Double,
+        val sweepDeg: Double,
+        val width: Double,
+        val role: ColourRole,
+    ) : DrawOp
+
+    data class Stroke(
+        val pts: List<Double>,
+        val width: Double,
+        val role: ColourRole,
+        val round: Boolean = true,
+    ) : DrawOp
+}
+
+/** The role a draw op is coloured by. `FieldPalette` resolves it to a [Fill]. */
+sealed interface ColourRole {
+    data object Text : ColourRole
+
+    data object MainIcon : ColourRole
+
+    data object SingleIcon : ColourRole
+
+    data object IdleIcon : ColourRole
+
+    data object Secondary : ColourRole
+
+    data object Cell : ColourRole
+
+    data object DialTrack : ColourRole
+
+    /** The unset tile's glyph and hint. */
+    data object UnsetInk : ColourRole
+
+    data class ZoneFill(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
+
+    data class ZoneRim(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
+
+    data class ZoneInk(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
+}
+
+/**
+ * What a role resolves to. Only [Solid] exists in 1.0.0; a gradient case is reserved. Readers
+ * use an exhaustive `when (f) { is Fill.Solid -> f.argb }`, never a cast.
+ */
+sealed interface Fill {
+    data class Solid(val argb: Int) : Fill
+}
+
+/**
+ * What the fit decided. A host does not need it to draw.
+ *
+ * - [main], [second]: the sizes of the two values in px.
+ * - [secondText]: the second value as drawn (shortened or not), `null` when it is dropped.
+ * - [step]: the fit step taken. [stepDown]: by how many Secondary sizes Header's second value
+ *   came down.
+ * - [name], [nameSize]: the name line as drawn.
+ * - [sameSize]: the Same-for-all main size that capped this fit; `null` under
+ *   [MainSize.PER_FIELD] and for a plan that took no Same-for-all cap.
+ * - [cellExact]: copied from [Cell.exact].
+ * - [secondBaseline]: `null` when no second value is drawn. [labelTop], [iconY]: `null` where
+ *   the style draws no such element.
+ */
+data class FitInfo(
+    val main: Int,
+    val second: Int,
+    val secondText: String?,
+    val step: Int,
+    val stepDown: Int,
+    val name: String,
+    val nameSize: Double,
+    val sameSize: Int?,
+    val cellExact: Boolean,
+    val secondBaseline: Double?,
+    val labelTop: Double?,
+    val iconY: Double?,
+)

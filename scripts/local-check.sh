@@ -220,6 +220,21 @@ check_commit() {
 "
     fi
 
+    # The hook lets a subject git writes itself (Merge, Revert, fixup!, squash!, amend!) pass
+    # unread, body included. The history is public all the same, so its private-data scan reads
+    # such a message here, with the hook's own patterns.
+    case "$(sed -n '1p' "$scratch/message")" in
+        "Merge "* | "Revert "* | "fixup! "* | "squash! "* | "amend! "*)
+            hits=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$scratch/message" |
+                (. .githooks/private-data.sh && find_private_data))
+            if [ -n "$hits" ]; then
+                problems="${problems}local-check: the message looks like it contains private data:
+$(printf '%s\n' "$hits" | sed 's/^/  /')
+"
+            fi
+            ;;
+    esac
+
     # The author, the files and the added lines, through the pre-commit hook as it is: in a
     # scratch worktree whose HEAD is the parent and whose index is this commit's tree, so "the
     # staged changes" are exactly this commit's changes.

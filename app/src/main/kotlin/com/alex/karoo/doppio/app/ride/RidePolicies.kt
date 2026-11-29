@@ -1,0 +1,61 @@
+// Owned by R2
+package com.alex.karoo.doppio.app.ride
+
+// The ride side's device unknowns as data. Each default is what is built until the device
+// check that settles it has run; an answer changes one default here. This file is the one home
+// of these numbers and choices: no other file holds a copy.
+
+/**
+ * The ride policies: one instance in the graph, read-only. Plain data, so a test passes another
+ * instance.
+ *
+ * [drawWhenPageUnknown]: a view draws while the active page is not known. [maxSendFailures]:
+ * that many failed sends in a row end the session.
+ */
+data class RidePolicies(
+    val pacing: Pacing = Pacing(minGapMs = 920, idleMs = 5_000, secondLagMs = 1_000),
+    val shortRow: ShortRow = ShortRow.SPLIT_FIT_END,
+    val ownStream: OwnStream = OwnStream.STREAMING_EMPTY,
+    val preview: Preview = Preview.STILL,
+    val drawWhenPageUnknown: Boolean = true,
+    val maxSendFailures: Int = 5,
+    val clock24h: Clock24h = Clock24h.SYSTEM,
+)
+
+/**
+ * The frame pacer's three numbers, in ms. [minGapMs]: never two sends closer than this.
+ * [idleMs]: resend while visible, to repair a dropped frame. [secondLagMs]: a change of the
+ * second value alone waits for the next main frame, at most this long.
+ */
+data class Pacing(val minGapMs: Long, val idleMs: Long, val secondLagMs: Long)
+
+/**
+ * A row that shrinks without a new view. [SPLIT_FIT_END]: the frame is split, the header band at
+ * its true height and the body fitted to the end. [DRAW_SHORT]: drawn at 0.87 × the height while
+ * navigating.
+ */
+enum class ShortRow { SPLIT_FIT_END, DRAW_SHORT }
+
+/**
+ * What a Blend's own data stream emits. [STREAMING_EMPTY]: always streaming, with an empty data
+ * point. [NONE]: no stream. [NOT_AVAILABLE]: not available.
+ */
+enum class OwnStream { STREAMING_EMPTY, NONE, NOT_AVAILABLE }
+
+/**
+ * What a view in the Karoo's page editor gets. [STILL]: one still frame, then the session ends.
+ * [LOOP]: the normal loop.
+ */
+enum class Preview { STILL, LOOP }
+
+/**
+ * How a clock value is drawn. [SYSTEM]: by the Karoo's 12/24 h setting. [ALWAYS]: in 24 h
+ * always. [on] gives the one Boolean the field and the app see.
+ */
+enum class Clock24h {
+    SYSTEM,
+    ALWAYS,
+    ;
+
+    fun on(locale: LocaleSource): Boolean = this == ALWAYS || locale.clock24h()
+}

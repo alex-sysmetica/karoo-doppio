@@ -1,0 +1,35 @@
+package com.alex.karoo.doppio.app.ride
+
+import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.field.FieldEngine
+import com.alex.karoo.doppio.app.core.i18n.FieldNames
+import com.alex.karoo.doppio.app.core.i18n.Strings
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.karoo.KarooLink
+import com.alex.karoo.doppio.app.store.ConfigStore
+import com.alex.karoo.doppio.app.values.ValueHub
+import kotlinx.coroutines.CoroutineDispatcher
+
+/**
+ * Everything a ride session needs, member for member from the graph. No Android type and no
+ * SDK type, so a test builds it from fakes.
+ *
+ * [engine] is the graph's ride engine, never the main thread's, and [lane] the lane its plans
+ * run on. [page] is already bound to the session's data type id. [strings] and [fieldNames]
+ * are the graph's two lookups.
+ */
+class SessionDeps(
+    val config: ConfigStore,
+    val values: ValueHub,
+    val link: KarooLink,
+    val engine: FieldEngine,
+    val catalogue: Catalogue,
+    val theme: ThemeSource,
+    val page: PageSource,
+    val locale: LocaleSource,
+    val policies: RidePolicies,
+    val log: RideLog,
+    val lane: CoroutineDispatcher,
+    val strings: (Lang) -> Strings,
+    val fieldNames: (Lang) -> FieldNames,
+)

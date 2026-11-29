@@ -1,0 +1,20 @@
+// STUB: owned by U3
+package com.alex.karoo.doppio.app.ui.elements
+
+import android.annotation.SuppressLint
+import android.content.Context
+import com.alex.karoo.doppio.app.shell.ZoneRows
+import com.alex.karoo.doppio.ui.android.elements.ElementView
+import com.alex.karoo.doppio.ui.android.elements.UiDeps
+
+/**
+ * The view of [ZoneRows]: per row a label and its zone chips, drawn bare.
+ *
+ * The stub draws nothing: an empty frame at the element's rect. The registry makes it with the
+ * field deps; no layout file inflates it.
+ */
+@SuppressLint("ViewConstructor")
+class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
+    ElementView<ZoneRows>(context) {
+    override fun bind(e: ZoneRows, deps: UiDeps) = Unit
+}

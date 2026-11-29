@@ -127,6 +127,23 @@ counts() {
         END { printf "    %-44s %d run, %d skipped, %d failed\n", task, run, skipped, bad }'
 }
 
+# failures <results folder>: the message of every test case that failed in this run, read from
+# the task's JUnit XML (Gradle's console names a failed test but not its message).
+failures() {
+    [ -d "$1" ] || return 0
+    find "$1" -name 'TEST-*.xml' -newer "$scratch/started" | while IFS= read -r file; do
+        grep -o -E '<(failure|error) message="[^"]*"' "$file" |
+            sed -E 's/^<(failure|error) message="//; s/"$//' |
+            awk '{
+                gsub(/&#10;/, "\n"); gsub(/&#13;/, ""); gsub(/&#9;/, "\t")
+                gsub(/&quot;/, "\""); gsub(/&apos;/, "\047"); gsub(/&lt;/, "<"); gsub(/&gt;/, ">")
+                gsub(/&amp;/, "\\&"); sub(/^java\.lang\.AssertionError: /, "")
+                print
+            }' |
+            sed 's/^/      /'
+    done
+}
+
 # results <task path>: the JUnit XML folder of a test task, as the build lays it out.
 results() {
     module=$(printf '%s' "$1" | sed -E 's/^:([^:]+):.*/\1/')
@@ -145,6 +162,7 @@ fi
 
 unit_tests() {
     heading "$1"
+    touch "$scratch/started"
     status=passed
     note=""
     probe=:app:testProbeUnitTest
@@ -156,13 +174,21 @@ unit_tests() {
     gradle --continue jvmTests ${probe:+"$probe"} || status=FAILED
     ./gradlew --console=plain -p build-logic test 2>&1 | grep -v -E '^> Task |^$'
     [ "${PIPESTATUS[0]}" -eq 0 ] || status=FAILED
+    tasks=":app-core:test :karoo-doppio-ui:test :app-shell:test
+        :karoo-doppio-kit:testDebugUnitTest :karoo-doppio-ui-android:testDebugUnitTest
+        :app-field:testDebugUnitTest :app:testDebugUnitTest :app:testProbeUnitTest"
     echo "Test counts:"
-    for task in :app-core:test :karoo-doppio-ui:test :app-shell:test \
-        :karoo-doppio-kit:testDebugUnitTest :karoo-doppio-ui-android:testDebugUnitTest \
-        :app-field:testDebugUnitTest :app:testDebugUnitTest :app:testProbeUnitTest; do
+    for task in $tasks; do
         counts "$task" "$(results "$task")"
     done
     counts "build-logic test" "build-logic/build/test-results/test"
+    if [ "$status" = "FAILED" ]; then
+        echo "Messages of the failed tests:"
+        for task in $tasks; do
+            failures "$(results "$task")"
+        done
+        failures "build-logic/build/test-results/test"
+    fi
     record "$1" "$status" "$note"
 }
 

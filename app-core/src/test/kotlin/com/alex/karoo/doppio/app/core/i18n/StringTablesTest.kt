@@ -96,13 +96,32 @@ class StringTablesTest {
     }
 
     @Test
-    fun pluralPutsTheCountIntoTheForm() {
-        for (lang in StringTables.langs) {
-            for (n in listOf(0, 1, 2, 5, 11, 21, 22, 25)) {
-                val text = StringTables.strings(lang).plural(PluralIds.N_ZONES, n)
-                assertTrue("${lang.value} $n: $text", n.toString() in text && "{n}" !in text)
+    fun everyPluralFormHoldsTheCount() {
+        val lacking = mutableListOf<String>()
+        for ((lang, r) in rows) {
+            for ((id, forms) in r.plurals) {
+                for ((category, form) in forms) {
+                    if ("{n}" !in form) lacking += "${lang.value} $id $category: $form"
+                }
             }
         }
+        assertTrue("plural forms without {n}: $lacking", lacking.isEmpty())
+    }
+
+    @Test
+    fun pluralPutsTheCountIntoTheForm() {
+        val wrong = mutableListOf<String>()
+        for (lang in StringTables.langs) {
+            for (id in PluralIds.SHIPS + PluralIds.SPOKEN + PluralIds.EXTRA_EN) {
+                for (n in listOf(0, 1, 2, 5, 11, 21, 22, 25)) {
+                    val text = StringTables.strings(lang).plural(id, n)
+                    if (n.toString() !in text || "{n}" in text) {
+                        wrong += "${lang.value} ${id.value} $n: $text"
+                    }
+                }
+            }
+        }
+        assertTrue("count not filled in: $wrong", wrong.isEmpty())
     }
 
     @Test

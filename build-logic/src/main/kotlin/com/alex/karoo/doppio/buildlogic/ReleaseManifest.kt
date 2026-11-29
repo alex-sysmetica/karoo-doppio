@@ -109,7 +109,8 @@ data class UpdateManifest(
  *     ./gradlew :app:releaseManifest -PpublishedCode=<n> -PreleaseNotes="..."
  *
  * `publishedCode` is the `latestVersionCode` of the manifest published now, 0 before the first
- * release. The task refuses to run unless `doppio.versionCode` is above it, and refuses a build
+ * release. Without `releaseNotes` the notes are written empty, with a warning in the log.
+ * The task refuses to run unless `doppio.versionCode` is above it, and refuses a build
  * made with `-PmanifestUrl`. It depends on every JVM test task, and being in the task graph turns
  * the strict switches on for them (see [DoppioRootPlugin]): a release cannot be made while a
  * generated file is a stub, a text ships in English only or a unit is only reported.
@@ -290,7 +291,8 @@ fun registerReleaseManifest(project: Project) {
     val task = project.tasks.register(RELEASE_MANIFEST_TASK, ReleaseManifest::class.java) {
         group = "release"
         description = "Writes app/build.nosync/manifest.json, the update manifest of a release. " +
-            "Needs -PpublishedCode=<n> and -PreleaseNotes=\"...\"."
+            "Needs -PpublishedCode=<n>. Pass -PreleaseNotes=\"...\" too: without it the notes " +
+            "are written empty, with a warning."
         // Keep: being in the graph turns the strict switches on for these tasks.
         dependsOn(JVM_TEST_TASKS)
         versionCode.set(

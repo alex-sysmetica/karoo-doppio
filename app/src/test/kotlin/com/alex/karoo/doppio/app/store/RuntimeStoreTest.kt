@@ -40,6 +40,28 @@ class RuntimeStoreTest {
     }
 
     @Test
+    fun theFileIsReadAndWrittenUnderTheLock() {
+        val file = MemoryKeyValue("ride" to RIDE)
+        val locked = mutableListOf<Boolean>()
+        lateinit var store: RuntimeStore
+        val kv = object : KeyValue by file {
+            override fun string(key: String): String? {
+                locked += Thread.holdsLock(store)
+                return file.string(key)
+            }
+
+            override fun write(changes: Map<String, Any?>) {
+                locked += Thread.holdsLock(store)
+                file.write(changes)
+            }
+        }
+        store = RuntimeStore(kv)
+        store.ride
+        store.setRide(null)
+        assertEquals(listOf(true, true), locked)
+    }
+
+    @Test
     fun setRideNullRemovesTheKey() {
         val kv = MemoryKeyValue("ride" to RIDE, "same" to "kept")
         val store = RuntimeStore(kv)

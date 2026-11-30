@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -109,6 +110,20 @@ class StillFrameTest {
         )
     }
 
+    @Test
+    fun onlyASpriteAsLongAsItsLoopIsCutOutOfItsAtlas() {
+        val hills = SCENE.layers[1]
+        assertEquals(
+            "its two ends meet in view, between two pixels",
+            listOf("0 at 59.5", "0 at -60.5"),
+            seen(hills, 242.0),
+        )
+        assertSame("the hills", hills.sprites[0], hills.cut)
+        assertNull("sprites with gaps between them", SCENE.layers[0].cut)
+        val alone = RideLayer("sign", 120, 1.0, listOf(RideSprite(0, 0, 119, 10, 0, 0)))
+        assertNull("a sprite that leaves a gap at the seam", alone.cut)
+    }
+
     // The driver: when a motion goes on.
 
     @Test
@@ -205,12 +220,17 @@ class StillFrameTest {
     private companion object {
         const val SECOND = 1_000_000_000L
 
-        /** A small scene of the manifest's shape: one layer at half the road's speed. */
+        /**
+         * A small scene of the manifest's shape: one layer at half the road's speed, and one at a
+         * quarter of it that fills its loop.
+         */
         val SCENE = RideScene.parse(
             """
             {"W":100,"H":50,"frames":4,"ground":"ground.png",
              "layers":[{"name":"trees","T":120,"speed":0.5,"atlas":"trees.png",
-               "sprites":[[10,3,30,20,0,0],[90,4,20,20,30,0],[110,4,5,20,50,0]]}],
+               "sprites":[[10,3,30,20,0,0],[90,4,20,20,30,0],[110,4,5,20,50,0]]},
+               {"name":"hills","T":120,"speed":0.25,"atlas":"hills.png",
+               "sprites":[[0,5,120,40,0,0]]}],
              "rider":{"x":5,"y":6,"w":20,"h":30,"cols":2}}
             """.trimIndent(),
         )

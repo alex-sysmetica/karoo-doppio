@@ -49,17 +49,27 @@ class HomeRide : PictureMotion {
         val rider = parts.bitmap("${NAME}_rider_$colour") ?: return null
         val scene = RideScene.parse(parts.text("${NAME}_manifest") ?: return null)
         val ground = parts.bitmap("${NAME}_ground") ?: return null
-        val atlases = scene.layers.map { parts.bitmap("${NAME}_${it.name}") ?: return null }
-        return Stage(scene, ground, atlases, rider)
+        val bitmaps = scene.layers.map { layer ->
+            val atlas = parts.bitmap("${NAME}_${layer.name}") ?: return null
+            val cut = layer.cut ?: return@map atlas
+            // A copy of those pixels alone: the atlas itself is let go.
+            Bitmap.createBitmap(atlas, cut.atlasX, cut.atlasY, cut.w, cut.h)
+        }
+        return Stage(scene, ground, bitmaps, rider)
     }
 
+    /** [bitmaps]: one per layer, its atlas or, for a layer with a [RideLayer.cut], that sprite. */
     private inner class Stage(
         val scene: RideScene,
         val ground: Bitmap,
-        val atlases: List<Bitmap>,
+        val bitmaps: List<Bitmap>,
         val rider: Bitmap,
     ) : MotionStage {
-        /** No soft edges: where a layer's two ends meet between pixels, the sky would show. */
+        /**
+         * No soft edges: where a layer's two ends meet between pixels, both would be half clear and
+         * the sky would show. The filter alone still mixes in what lies beside a sprite in its
+         * atlas, so such a layer also has a bitmap of its own ([RideLayer.cut]).
+         */
         private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
         private val from = Rect()
         private val to = RectF()
@@ -69,19 +79,28 @@ class HomeRide : PictureMotion {
 
         override fun draw(canvas: Canvas) {
             canvas.drawBitmap(ground, 0f, 0f, paint)
-            for (i in atlases.indices) {
-                scene.layers[i].eachInView(road, scene.width) { sprite, x ->
-                    sprite.draw(canvas, atlases[i], x.toFloat(), sprite.y.toFloat())
+            for (i in bitmaps.indices) {
+                val layer = scene.layers[i]
+                layer.eachInView(road, scene.width) { sprite, x ->
+                    val whole = layer.cut != null
+                    sprite.draw(canvas, bitmaps[i], x.toFloat(), sprite.y.toFloat(), whole)
                 }
             }
             val frame = scene.rider.frame(turn)
             frame.draw(canvas, rider, frame.x.toFloat(), frame.y.toFloat())
         }
 
-        private fun RideSprite.draw(canvas: Canvas, atlas: Bitmap, x: Float, y: Float) {
+        /** Draws the sprite out of the atlas [bitmap], or [bitmap] as a [whole]. */
+        private fun RideSprite.draw(
+            canvas: Canvas,
+            bitmap: Bitmap,
+            x: Float,
+            y: Float,
+            whole: Boolean = false,
+        ) {
             from.set(atlasX, atlasY, atlasX + w, atlasY + h)
             to.set(x, y, x + w, y + h)
-            canvas.drawBitmap(atlas, from, to, paint)
+            canvas.drawBitmap(bitmap, if (whole) null else from, to, paint)
         }
     }
 
@@ -109,6 +128,14 @@ internal class RideLayer(
     val speed: Double,
     val sprites: List<RideSprite>,
 ) {
+    /**
+     * The sprite to cut out of the atlas: the layer's only one, when it is as long as the loop. It
+     * leaves no gap at the loop's seam, so its two ends meet in view, mostly between two pixels.
+     * Drawn out of the atlas, the filter would mix the atlas beside it into its last column. At the
+     * edge of a bitmap of its own there is nothing to mix in.
+     */
+    val cut: RideSprite? = sprites.singleOrNull()?.takeIf { it.w >= length }
+
     /**
      * Every sprite in a view of [width] px once [road] px have gone by, with its x: twice for one
      * that crosses the loop's seam.

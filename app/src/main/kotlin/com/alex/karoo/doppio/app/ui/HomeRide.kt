@@ -59,7 +59,8 @@ class HomeRide : PictureMotion {
         val atlases: List<Bitmap>,
         val rider: Bitmap,
     ) : MotionStage {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        /** No soft edges: where a layer's two ends meet between pixels, the sky would show. */
+        private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
         private val from = Rect()
         private val to = RectF()
 

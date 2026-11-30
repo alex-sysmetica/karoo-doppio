@@ -2,7 +2,7 @@ package com.alex.karoo.doppio.app.field
 
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameChars
-import com.alex.karoo.doppio.app.core.model.gen.LangIds
+import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import java.io.File
 import java.nio.ByteBuffer
 import org.junit.Assert.assertEquals
@@ -58,14 +58,14 @@ class FontFilesTest {
         assertTrue(ttf(PlexFile.SANS).covers('Ж'))
     }
 
+    /** In every language of the table, so a new one is checked as it is added. */
     @Test
     fun theLabelAndChipChainsCoverEveryFieldName() {
         val type = FieldTokensGen.type
         val weights = listOf(type.label.weight, FieldTokensGen.proposal.zoneChip.weight)
-        val langs = listOf(LangIds.EN, LangIds.DE, LangIds.PL, LangIds.UK, LangIds.JA)
         weights.forEach { weight ->
             val chain = PlexChains.of(PlexFamily.CONDENSED, weight).links.map { ttf(it.file) }
-            langs.forEach { lang ->
+            LanguageTableGen.rows.map { it.id }.forEach { lang ->
                 val missing = FieldNameChars.of(lang).filter { ch -> chain.none { it.covers(ch) } }
                 assertEquals("${lang.value} at $weight", "", missing)
             }

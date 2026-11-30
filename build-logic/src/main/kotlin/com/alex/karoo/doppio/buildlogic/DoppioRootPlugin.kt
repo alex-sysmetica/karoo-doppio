@@ -4,7 +4,11 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.tasks.testing.Test
 
-/** The JVM test task of every module: what a pull request and a release run. */
+/**
+ * The JVM test task of every module for the tested build type, debug: what `jvmTests` and a release
+ * run. `:app:testProbeUnitTest` and the `testReleaseUnitTest` tasks are not in it; the local check
+ * runs the probe one besides.
+ */
 val JVM_TEST_TASKS = listOf(
     ":app-core:test",
     ":karoo-doppio-ui:test",
@@ -42,7 +46,7 @@ class DoppioRootPlugin : Plugin<Project> {
 private fun registerJvmTests(root: Project) {
     root.tasks.register("jvmTests") {
         group = "verification"
-        description = "Runs the JVM test task of every module."
+        description = "Runs the debug JVM test task of every module."
         dependsOn(JVM_TEST_TASKS)
     }
 }

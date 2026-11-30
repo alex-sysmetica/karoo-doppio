@@ -46,7 +46,8 @@ class LoadedRide(val ride: RideMemory?, val raw: JsonObject?, val corrupt: Boole
  * what it does not understand:
  *
  * - An absent key, an id this build does not know, a wrong JSON type and a number out of range
- *   read as that key's default. One bad key costs that key, never the record.
+ *   read as that key's default. One bad key costs that key, never the record. A value id and a
+ *   language are read as stored, known or not.
  * - A write merges into the record's raw object only the keys whose decoded value the edit
  *   changed. So an unknown key, and the text behind a key that reads as its default, stay until
  *   the rider changes that key.

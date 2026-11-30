@@ -1,23 +1,239 @@
-// STUB: owned by F1
 package com.alex.karoo.doppio.app.field
 
 import android.content.Context
+import android.content.res.Resources
 import android.graphics.Typeface
+import android.graphics.fonts.Font
+import android.graphics.fonts.FontFamily
+import android.graphics.fonts.FontStyle
+import android.os.Build
+import androidx.annotation.FontRes
+import androidx.annotation.RequiresApi
 import com.alex.karoo.doppio.app.core.field.Face
+import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import java.io.IOException
+import kotlin.math.abs
 
 /**
  * The only class that creates a [Typeface]: [typeface] serves the field's faces, [plex] the
- * app's own text. Immutable and shared.
+ * app's own text. It loads every bundled file once, in its constructor, and never changes after
+ * that: one instance is shared by every thread.
  *
- * The stub loads no font and creates no typeface: both calls answer the system's default
- * typeface and never throw, so the app's text can be built on it before the bundled fonts land.
+ * - The value face is the Karoo's own family, found by name. Where the system does not know that
+ *   name, [standIn] is true and the bundled stand-in draws the values.
+ * - Every other face is bundled: one fallback chain per family and weight ([PlexChains]). Glyphs
+ *   fall back one by one, so Latin, Cyrillic and Japanese mix inside one text.
+ * - Chains and axis settings need API 29. Below it a face is its chain's first file alone.
+ * - A file that does not load is left out of its chains, and an empty chain is the system's
+ *   default face. Nothing here throws for a font; the names ([nameOf]) say what was found.
  */
-@Suppress("UNUSED_PARAMETER")
 class FontBook(context: Context) {
-    fun typeface(face: Face): Typeface = Typeface.DEFAULT
+    /** True when the system does not have the Karoo's value family. */
+    internal val standIn: Boolean
 
-    fun plex(family: PlexFamily, weight: Int): Typeface = Typeface.DEFAULT
+    /** The Karoo's own condensed family, or `null` where the system does not have it. */
+    internal val systemCondensed: Typeface? = systemFamily(SYSTEM_CONDENSED)
+
+    private val plex: Map<PlexFamily, Map<Int, NamedFace>>
+
+    private val faces: Map<Face, NamedFace>
+
+    init {
+        val load: (PlexChain) -> NamedFace = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ChainLoader(context.resources)::load
+        } else {
+            { chain -> loadFirst(context.resources, chain) }
+        }
+        plex = PlexFamily.entries.associateWith { family ->
+            PlexChains.WEIGHTS.associateWith { load(PlexChains.of(family, it)) }
+        }
+        val type = FieldTokensGen.type
+        val native = systemFamily(type.number.nativeFamily)
+        standIn = native == null
+        faces = mapOf(
+            Face.VALUE to when (native) {
+                null -> condensed(type.number.standInWeight)
+                else -> NamedFace(native, type.number.nativeFamily)
+            },
+            Face.LABEL to condensed(type.label.weight),
+            Face.CHIP to condensed(FieldTokensGen.proposal.zoneChip.weight),
+        )
+    }
+
+    fun typeface(face: Face): Typeface = faces.getValue(face).typeface
+
+    fun plex(family: PlexFamily, weight: Int): Typeface = face(family, weight).typeface
+
+    /** What [face] is drawn with: the system family's name, or the chain's files. */
+    internal fun nameOf(face: Face): String = faces.getValue(face).name
+
+    /** What [family] is drawn with, one chain per weight. */
+    internal fun nameOf(family: PlexFamily): String =
+        plex.getValue(family).values.map { it.name }.distinct().joinToString(" | ")
+
+    private fun condensed(weight: Int): NamedFace = face(PlexFamily.CONDENSED, weight)
+
+    private fun face(family: PlexFamily, weight: Int): NamedFace =
+        plex.getValue(family).getValue(PlexChains.weight(weight))
+
+    internal companion object {
+        /** The Karoo's own name for the family of its labels. */
+        const val SYSTEM_CONDENSED = "ibm-plex-sans-condensed"
+
+        /** The system's family of that name. An unknown name gives the default face: `null`. */
+        private fun systemFamily(name: String): Typeface? =
+            Typeface.create(name, Typeface.NORMAL).takeIf { it != Typeface.DEFAULT }
+    }
 }
 
 /** The three bundled IBM Plex families. */
 enum class PlexFamily { CONDENSED, SANS, MONO }
+
+/** A bundled font file: its resource, its resource name and its weight. */
+internal enum class PlexFile(@param:FontRes val res: Int, val fileName: String, val weight: Int) {
+    CONDENSED_REGULAR(R.font.plex_sans_condensed_regular, "plex_sans_condensed_regular", 400),
+    CONDENSED_MEDIUM(R.font.plex_sans_condensed_medium, "plex_sans_condensed_medium", 500),
+    CONDENSED_SEMIBOLD(R.font.plex_sans_condensed_semibold, "plex_sans_condensed_semibold", 600),
+    CONDENSED_BOLD(R.font.plex_sans_condensed_bold, "plex_sans_condensed_bold", 700),
+
+    /** Weight and width are axes: [weight] is the file's own, where no axis is set. */
+    SANS(R.font.plex_sans_variable, "plex_sans_variable", 400),
+    MONO(R.font.plex_mono_medium, "plex_mono_medium", 500),
+    JP_REGULAR(R.font.plex_sans_jp_regular, "plex_sans_jp_regular", 400),
+    JP_MEDIUM(R.font.plex_sans_jp_medium, "plex_sans_jp_medium", 500),
+    JP_SEMIBOLD(R.font.plex_sans_jp_semibold, "plex_sans_jp_semibold", 600),
+}
+
+/** One file of a chain at [weight]. [width] is set for the variable file only: its axis value. */
+internal data class ChainLink(val file: PlexFile, val weight: Int, val width: Int? = null) {
+    val name: String get() = if (width == null) file.fileName else "${file.fileName} $axes"
+
+    /** The axis values, as a font's variation settings. */
+    val axes: String get() = "'wdth' $width, 'wght' $weight"
+}
+
+/** The files a typeface falls through, in order. [fakeBold]: the system fakes its bold. */
+internal data class PlexChain(val links: List<ChainLink>, val fakeBold: Boolean = false)
+
+/**
+ * The chain of every family and weight.
+ *
+ * - Plex Sans Condensed has no Cyrillic, so its chain goes on with Plex Sans at 75 % width, the
+ *   same design.
+ * - Japanese has no weight above 600, so a heavier chain takes 600.
+ * - Plex Mono is bundled at 500 only. From 600 up it is that file with the system's fake bold.
+ */
+internal object PlexChains {
+    /** The weights a typeface is built for. */
+    val WEIGHTS = listOf(400, 500, 600, 700)
+
+    private const val CONDENSED_WIDTH = 75
+    private const val NORMAL_WIDTH = 100
+    private const val MONO_BOLD_FROM = 600
+
+    private val condensed = listOf(
+        PlexFile.CONDENSED_REGULAR,
+        PlexFile.CONDENSED_MEDIUM,
+        PlexFile.CONDENSED_SEMIBOLD,
+        PlexFile.CONDENSED_BOLD,
+    )
+    private val japanese = listOf(
+        PlexFile.JP_REGULAR,
+        PlexFile.JP_MEDIUM,
+        PlexFile.JP_SEMIBOLD,
+    )
+
+    /** The weight of [WEIGHTS] nearest to [asked]: the heavier of two that are as near. */
+    fun weight(asked: Int): Int = WEIGHTS.nearestTo(asked) { it }
+
+    fun of(family: PlexFamily, asked: Int): PlexChain {
+        val weight = weight(asked)
+        return when (family) {
+            PlexFamily.CONDENSED -> PlexChain(
+                listOf(fixed(condensed, weight), sans(weight, CONDENSED_WIDTH), japanese(weight)),
+            )
+            PlexFamily.SANS -> PlexChain(listOf(sans(weight, NORMAL_WIDTH), japanese(weight)))
+            PlexFamily.MONO -> PlexChain(
+                listOf(ChainLink(PlexFile.MONO, PlexFile.MONO.weight)),
+                fakeBold = weight >= MONO_BOLD_FROM,
+            )
+        }
+    }
+
+    private fun sans(weight: Int, width: Int) = ChainLink(PlexFile.SANS, weight, width)
+
+    private fun japanese(weight: Int) = fixed(japanese, weight)
+
+    private fun fixed(files: List<PlexFile>, weight: Int): ChainLink {
+        val file = files.nearestTo(weight) { it.weight }
+        return ChainLink(file, file.weight)
+    }
+
+    private fun <T> List<T>.nearestTo(weight: Int, of: (T) -> Int): T =
+        asReversed().minBy { abs(of(it) - weight) }
+}
+
+/** A typeface with the name it goes by in a report. */
+private class NamedFace(val typeface: Typeface, val name: String)
+
+/** [typeface] as [chain] asks for it: its fake bold, or as it is. */
+private fun finished(typeface: Typeface, name: String, chain: PlexChain): NamedFace = when {
+    chain.fakeBold -> NamedFace(Typeface.create(typeface, Typeface.BOLD), "$name, bold")
+    else -> NamedFace(typeface, name)
+}
+
+private fun defaultFace(chain: PlexChain): NamedFace =
+    NamedFace(Typeface.DEFAULT, "the default face, without ${chain.links.first().name}")
+
+/** Below API 29: the chain's first file alone, as it is. */
+private fun loadFirst(resources: Resources, chain: PlexChain): NamedFace {
+    val file = chain.links.first().file
+    return try {
+        val alone = "${file.fileName} alone (API ${Build.VERSION.SDK_INT})"
+        finished(resources.getFont(file.res), alone, chain)
+    } catch (_: Resources.NotFoundException) {
+        defaultFace(chain)
+    }
+}
+
+/** Loads each file once and builds the chains from them. */
+@RequiresApi(Build.VERSION_CODES.Q)
+private class ChainLoader(resources: Resources) {
+    private val files: Map<PlexFile, Font?> = PlexFile.entries.associateWith { file ->
+        orNull { Font.Builder(resources, file.res).setWeight(file.weight).build() }
+    }
+
+    fun load(chain: PlexChain): NamedFace {
+        val found = chain.links.mapNotNull { link -> font(link)?.let { link to it } }
+        if (found.isEmpty()) return defaultFace(chain)
+        val families = found.map { (_, font) -> FontFamily.Builder(font).build() }
+        val builder = Typeface.CustomFallbackBuilder(families.first())
+        families.drop(1).forEach { builder.addCustomFallback(it) }
+        // The style picks the weight of the system's own fallback, behind the chain. No file of a
+        // chain is 200 lighter, so the system fakes no bold by itself.
+        val style = FontStyle(chain.links.first().weight, FontStyle.FONT_SLANT_UPRIGHT)
+        val name = found.joinToString(" > ") { (link, _) -> link.name }
+        return finished(builder.setStyle(style).build(), name, chain)
+    }
+
+    /** The link's font: the file as loaded, or the same bytes with the link's axis values. */
+    private fun font(link: ChainLink): Font? {
+        val file = files[link.file] ?: return null
+        if (link.width == null) return file
+        return orNull {
+            Font.Builder(file.buffer.duplicate())
+                .setWeight(link.weight)
+                .setFontVariationSettings(link.axes)
+                .build()
+        }
+    }
+
+    /** `null` for a file the system cannot read or does not take as a font. */
+    private fun orNull(build: () -> Font): Font? = try {
+        build()
+    } catch (_: IOException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}

@@ -1,0 +1,157 @@
+package com.alex.karoo.doppio.app.field
+
+import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameChars
+import com.alex.karoo.doppio.app.core.model.gen.LangIds
+import java.io.File
+import java.nio.ByteBuffer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The bundled font files are the ones the chains name, and they cover what a field draws. */
+class FontFilesTest {
+
+    /** Nine Plex files and no other: the Karoo's own fonts are never bundled. */
+    @Test
+    fun theFontFolderHoldsTheFilesOfTheChainsOnly() {
+        assertEquals(
+            PlexFile.entries.map { "${it.fileName}.ttf" }.sorted(),
+            checkNotNull(fontFolder.list()).sorted(),
+        )
+    }
+
+    @Test
+    fun eachFileIsTheResourceOfItsName() {
+        val fonts = R.font::class.java
+        PlexFile.entries.forEach { file ->
+            assertEquals(file.name, fonts.getField(file.fileName).getInt(null), file.res)
+        }
+    }
+
+    @Test
+    fun eachFileHasTheWeightItsChainsCountOn() {
+        PlexFile.entries.forEach { assertEquals(it.name, it.weight, ttf(it).weight) }
+    }
+
+    @Test
+    fun onlySansIsVariableAndItsAxesReachEveryLink() {
+        PlexFile.entries.filterNot { it == PlexFile.SANS }.forEach {
+            assertEquals(it.name, emptyMap<String, ClosedRange<Double>>(), ttf(it).axes)
+        }
+        val axes = ttf(PlexFile.SANS).axes
+        val links = PlexFamily.entries.flatMap { family ->
+            PlexChains.WEIGHTS.flatMap { PlexChains.of(family, it).links }
+        }.filter { it.file == PlexFile.SANS }
+        assertTrue(links.isNotEmpty())
+        links.forEach { link ->
+            assertTrue("$link", link.weight.toDouble() in axes.getValue("wght"))
+            assertTrue("$link", checkNotNull(link.width).toDouble() in axes.getValue("wdth"))
+        }
+    }
+
+    /** The reason for the second link of a condensed chain. */
+    @Test
+    fun condensedHasNoCyrillicAndSansHas() {
+        assertFalse(ttf(PlexFile.CONDENSED_MEDIUM).covers('Ж'))
+        assertTrue(ttf(PlexFile.SANS).covers('Ж'))
+    }
+
+    @Test
+    fun theLabelAndChipChainsCoverEveryFieldName() {
+        val type = FieldTokensGen.type
+        val weights = listOf(type.label.weight, FieldTokensGen.proposal.zoneChip.weight)
+        val langs = listOf(LangIds.EN, LangIds.DE, LangIds.PL, LangIds.UK, LangIds.JA)
+        weights.forEach { weight ->
+            val chain = PlexChains.of(PlexFamily.CONDENSED, weight).links.map { ttf(it.file) }
+            langs.forEach { lang ->
+                val missing = FieldNameChars.of(lang).filter { ch -> chain.none { it.covers(ch) } }
+                assertEquals("${lang.value} at $weight", "", missing)
+            }
+        }
+    }
+
+    /** The glyphs of a value, the minus and the units in it included. */
+    @Test
+    fun theStandInCoversAValue() {
+        val chain = PlexChains.of(PlexFamily.CONDENSED, FieldTokensGen.type.number.standInWeight)
+        val file = ttf(chain.links.first().file)
+        assertEquals("", "0123456789.:-/%h".filterNot(file::covers))
+    }
+
+    @Test
+    fun theFontLicenceShips() {
+        val licence = File("src/main/assets/licences/OFL.txt").absoluteFile
+        assertTrue(licence.readText().contains("SIL Open Font License, Version 1.1"))
+    }
+
+    private companion object {
+        /** The test runs in the module's folder. */
+        val fontFolder: File = File("src/main/res/font").absoluteFile
+
+        val read = mutableMapOf<PlexFile, Ttf>()
+
+        fun ttf(file: PlexFile): Ttf =
+            read.getOrPut(file) { Ttf(fontFolder.resolve("${file.fileName}.ttf").readBytes()) }
+    }
+}
+
+/** What these tests read of a TrueType file: its weight, its axes and its characters. */
+private class Ttf(bytes: ByteArray) {
+    private val data = ByteBuffer.wrap(bytes)
+
+    /** The offset of each table. */
+    private val tables: Map<String, Int> = (0 until u16(4)).associate { i ->
+        tag(12 + 16 * i) to data.getInt(12 + 16 * i + 8)
+    }
+
+    val weight: Int = u16(tables.getValue("OS/2") + 4)
+
+    /** The lowest and the highest value of each axis. */
+    val axes: Map<String, ClosedRange<Double>> = readAxes()
+
+    private val chars: Set<Int> = readChars()
+
+    fun covers(ch: Char): Boolean = ch.code in chars
+
+    private fun readAxes(): Map<String, ClosedRange<Double>> {
+        val fvar = tables["fvar"] ?: return emptyMap()
+        val first = fvar + u16(fvar + 4)
+        return (0 until u16(fvar + 8)).associate { i ->
+            val axis = first + i * u16(fvar + 10)
+            tag(axis) to fixed(axis + 4)..fixed(axis + 12)
+        }
+    }
+
+    /** The characters of every sub-table of format 4: the basic plane. */
+    private fun readChars(): Set<Int> {
+        val cmap = tables.getValue("cmap")
+        val subtables = (0 until u16(cmap + 2)).map { cmap + data.getInt(cmap + 8 + 8 * it) }
+        return subtables.filter { u16(it) == 4 }.flatMap { segments(it) }.toSet()
+    }
+
+    private fun segments(table: Int): List<Int> {
+        val size = u16(table + 6)
+        val ends = table + 14
+        val starts = ends + size + 2
+        val deltas = starts + size
+        val ranges = deltas + size
+        return (0 until size step 2).flatMap { at ->
+            (u16(starts + at)..u16(ends + at)).filter { ch ->
+                val range = u16(ranges + at)
+                val glyph = when (range) {
+                    0 -> ch + u16(deltas + at)
+                    else -> u16(ranges + at + range + 2 * (ch - u16(starts + at)))
+                }
+                ch != 0xFFFF && glyph and 0xFFFF != 0
+            }
+        }
+    }
+
+    private fun u16(at: Int): Int = data.getShort(at).toInt() and 0xFFFF
+
+    private fun fixed(at: Int): Double = data.getInt(at) / 65536.0
+
+    private fun tag(at: Int): String = String(ByteArray(4) { data.get(at + it) }, Charsets.US_ASCII)
+}

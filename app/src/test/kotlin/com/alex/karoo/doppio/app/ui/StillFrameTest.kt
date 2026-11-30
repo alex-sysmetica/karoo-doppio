@@ -1,12 +1,16 @@
 package com.alex.karoo.doppio.app.ui
 
+import android.graphics.Bitmap
+import com.alex.karoo.doppio.ui.ColourRef
 import com.alex.karoo.doppio.ui.android.MotionDriver
 import com.alex.karoo.doppio.ui.android.PictureMotion
+import com.alex.karoo.doppio.ui.android.PictureParts
 import kotlin.math.abs
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,6 +40,15 @@ class StillFrameTest {
         assertEquals(listOf("10 at 10.0", "90 at 90.0"), seen)
         val rider = SCENE.rider.frame(ride.turn)
         assertEquals(listOf(5, 6, 0, 0), listOf(rider.x, rider.y, rider.atlasX, rider.atlasY))
+    }
+
+    @Test
+    fun aMissingPartLeavesThePictureStill() {
+        val parts = NoParts()
+        assertNull(WelcomeFloat().open(parts, null))
+        assertNull(HomeRide().open(parts, ColourRef("forest")))
+        assertEquals(listOf("welcome_ground", "home_rider_forest"), parts.asked)
+        assertNull("a ride with no colour", HomeRide().open(parts, null))
     }
 
     // How far each motion goes.
@@ -175,6 +188,18 @@ class StillFrameTest {
         val seen = mutableListOf<String>()
         layer.eachInView(road, width) { sprite, x -> seen += "${sprite.x} at $x" }
         return seen
+    }
+
+    /** An app that has no part of any picture. */
+    private class NoParts : PictureParts {
+        val asked = mutableListOf<String>()
+
+        override fun bitmap(name: String): Bitmap? {
+            asked += name
+            return null
+        }
+
+        override fun text(name: String): String? = null
     }
 
     private companion object {

@@ -429,6 +429,9 @@ class SettingsCodecTest {
             """{"batteryPct":80,"wallMs":2}""",
             """{"batteryPct":80,"rideTimeMs":1}""",
             """{"batteryPct":"80","rideTimeMs":1,"wallMs":2}""",
+            """{"batteryPct":NaN,"rideTimeMs":1,"wallMs":2}""",
+            """{"batteryPct":Infinity,"rideTimeMs":1,"wallMs":2}""",
+            """{"batteryPct":1e999,"rideTimeMs":1,"wallMs":2}""",
             """{"batteryPct":80,"rideTimeMs":1.5,"wallMs":2}""",
             """{"batteryPct":80,"rideTimeMs":1,"wallMs":null}""",
         )

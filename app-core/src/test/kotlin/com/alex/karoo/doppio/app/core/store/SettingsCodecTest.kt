@@ -1,0 +1,559 @@
+package com.alex.karoo.doppio.app.core.store
+
+import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.field.IconOrder
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Line
+import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MarkPlace
+import com.alex.karoo.doppio.app.core.field.Side
+import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneTint
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.Blends
+import com.alex.karoo.doppio.app.core.model.ColourDef
+import com.alex.karoo.doppio.app.core.model.ColourId
+import com.alex.karoo.doppio.app.core.model.ColourTable
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.TapId
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.values.derived.RideMemory
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** What the codec tolerates on read, what it keeps on write, and what it reports. */
+class SettingsCodecTest {
+    private val codec = SettingsCodec(Colours)
+
+    /** An absent record. */
+    private val fresh = codec.read(MapKeyValue()).snapshot
+
+    // Absent records and absent keys.
+
+    @Test
+    fun anEmptyFileReadsAsAFreshInstall() {
+        assertEquals(List(Blends.COUNT) { FieldConfig() }, fresh.fields)
+        assertEquals(StyleSettings(), fresh.style)
+        assertEquals(AppSettings(), fresh.app)
+        assertEquals(AppState(), fresh.state)
+        assertEquals(emptyMap<String, Any>(), fresh.raw)
+        assertEquals(emptyList<String>(), codec.read(MapKeyValue()).corrupt)
+    }
+
+    @Test
+    fun aMissingKeyReadsAsItsDefault() {
+        val kv = MapKeyValue(
+            "field.2" to """{"second":"CADENCE"}""",
+            "style" to """{"layout":"header"}""",
+            "app" to """{"updateNotices":false}""",
+            "state" to """{"introDone":true}""",
+        )
+        val read = codec.read(kv)
+        assertEquals(FieldConfig(second = ValueId("CADENCE")), read.snapshot.fields[1])
+        assertEquals(StyleSettings(layout = Layout.HEADER), read.snapshot.style)
+        assertEquals(AppSettings(updateNotices = false), read.snapshot.app)
+        assertEquals(AppState(introDone = true), read.snapshot.state)
+        assertEquals(emptyList<String>(), read.corrupt)
+    }
+
+    @Test
+    fun aStyleRecordOfABuildWithoutZoneTintReadsAlwaysColour() =
+        assertEquals(ZoneTint.ALWAYS_COLOUR, codec.style("""{"zoneMeter":false}""")?.zoneTint)
+
+    @Test
+    fun aStyleRecordOfABuildWithoutMarkPlaceReadsPerCategory() =
+        assertEquals(MarkPlace.PER_CATEGORY, codec.style("""{"zoneMeter":false}""")?.markPlace)
+
+    @Test
+    fun aStateRecordOfABuildWithoutKitSeenReadsFalse() =
+        assertEquals(false, codec.state("""{"introDone":true}""")?.kitSeen)
+
+    @Test
+    fun anAbsentLanguageAndAJsonNullBothFollowTheKaroo() {
+        for (text in listOf("{}", """{"language":null}""")) {
+            assertNull(text, codec.app(text)!!.language)
+        }
+    }
+
+    @Test
+    fun aJsonNullUnderAKeyThatIsNeverNullReadsAsItsDefault() {
+        val style = codec.style("""{"layout":null,"secondarySize":null,"zoneMeter":null}""")
+        assertEquals(StyleSettings(), style)
+        assertEquals(TapId("none"), codec.field("""{"tap":null}""")!!.tap)
+    }
+
+    @Test
+    fun whatsNewSeenAsJsonNullReadsAsAbsent() =
+        assertNull(codec.state("""{"whatsNewSeen":null}""")!!.whatsNewSeen)
+
+    // Every known key.
+
+    @Test
+    fun everyKeyIsReadAndWrittenUnderItsName() {
+        val style = """{"layout":"header","iconOrder":"secondary_first","secondarySize":6,""" +
+            """"secondarySide":"right","secondaryLine":"above","longNames":"wrap",""" +
+            """"mainSize":"per_field","colour":"mint","highlight":"secondary",""" +
+            """"zoneColours":"one","zoneTint":"follow_highlight","zoneMeter":false,""" +
+            """"markPlace":"bottom"}"""
+        val expected = fresh.copy(
+            fields = fresh.fields.replace(Slot(10), FieldConfig(SPEED, AVERAGE, TapId("swap"))),
+            style = StyleSettings(
+                layout = Layout.HEADER,
+                iconOrder = IconOrder.SECONDARY_FIRST,
+                secondarySize = 6,
+                secondarySide = Side.RIGHT,
+                secondaryLine = Line.ABOVE,
+                longNames = LongNames.WRAP,
+                mainSize = MainSize.PER_FIELD,
+                colour = MINT,
+                highlight = Highlight.SECONDARY,
+                zoneColours = ZoneColours.ONE,
+                zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
+                zoneMeter = false,
+                markPlace = MarkPlace.BOTTOM,
+            ),
+            app = AppSettings(Lang("uk"), true, false, false, false),
+            state = AppState(true, true, "1.2.0", true),
+        )
+        val kv = MapKeyValue()
+        val merged = codec.merge(fresh, expected)
+        kv.write(merged.changed.associateWith { merged.snapshot.text(it) })
+        assertEquals(
+            mapOf(
+                "field.10" to """{"main":"SPEED","second":"AVERAGE_SPEED","tap":"swap"}""",
+                "style" to style,
+                "app" to """{"language":"uk","fieldNamesEnglish":true,"updateNotices":false,""" +
+                    """"dataIcons":false,"animateExamples":false}""",
+                "state" to """{"introDone":true,"seenOnRide":true,"whatsNewSeen":"1.2.0",""" +
+                    """"kitSeen":true}""",
+            ),
+            kv.map,
+        )
+        val read = codec.read(kv).snapshot
+        assertEquals(expected.style, read.style)
+        assertEquals(expected.app, read.app)
+        assertEquals(expected.state, read.state)
+        assertEquals(FieldConfig(SPEED, AVERAGE), read.fields[9])
+    }
+
+    @Test
+    fun everyEnumConstantIsReadAndWrittenAsItsStoredText() {
+        assertEquals(codec.enumTexts.keys, enumKeys.values.toSet())
+        for ((key, name) in enumKeys) {
+            val texts = codec.enumTexts.getValue(name)
+            for (from in texts) for (to in texts - from) {
+                val kv = MapKeyValue("style" to """{"$key":"$from"}""")
+                edit(kv) { copy(style = codec.style("""{"$key":"$to"}""")!!) }
+                assertEquals("""{"$key":"$to"}""", kv.map["style"])
+            }
+        }
+    }
+
+    // What this build does not know.
+
+    @Test
+    fun anUnknownKeySurvivesAWrite() {
+        val kv = MapKeyValue(
+            "field.1" to """{"main":"SPEED","swapWith":{"slot":2,"ids":["a",null,1.50]}}""",
+            "style" to """{"secondaryFit":"smaller","colourMode":"custom","layout":"header"}""",
+            "app" to """{"beta":true}""",
+            "state" to """{"tours":3}""",
+        )
+        edit(kv) {
+            copy(
+                fields = fields.replace(Slot(1), FieldConfig(main = AVERAGE)),
+                style = style.copy(zoneMeter = false),
+                app = app.copy(dataIcons = false),
+                state = state.copy(kitSeen = true),
+            )
+        }
+        assertEquals(
+            mapOf(
+                "field.1" to """{"main":"AVERAGE_SPEED",""" +
+                    """"swapWith":{"slot":2,"ids":["a",null,1.50]}}""",
+                "style" to """{"secondaryFit":"smaller","colourMode":"custom",""" +
+                    """"layout":"header","zoneMeter":false}""",
+                "app" to """{"beta":true,"dataIcons":false}""",
+                "state" to """{"tours":3,"kitSeen":true}""",
+            ),
+            kv.map,
+        )
+    }
+
+    @Test
+    fun anUnknownEnumIdReadsAsTheDefaultAndKeepsItsText() {
+        val kv = MapKeyValue("style" to """{"layout":"crema","highlight":"secondary"}""")
+        val read = codec.read(kv)
+        assertEquals(StyleSettings(highlight = Highlight.SECONDARY), read.snapshot.style)
+        assertEquals(emptyList<String>(), read.corrupt)
+        edit(kv) { copy(style = style.copy(highlight = Highlight.MAIN)) }
+        assertEquals("""{"layout":"crema","highlight":"main"}""", kv.map["style"])
+    }
+
+    @Test
+    fun theKotlinNameOfAnEnumConstantIsNoStoredText() =
+        assertEquals(Layout.BASELINE, codec.style("""{"layout":"HEADER"}""")!!.layout)
+
+    @Test
+    fun anUnknownColourIdReadsAsKarooAndKeepsItsText() {
+        val kv = MapKeyValue("style" to """{"colour":"oat_milk"}""")
+        assertEquals(ColourId("karoo"), codec.read(kv).snapshot.style.colour)
+        edit(kv) { copy(style = style.copy(zoneMeter = false)) }
+        assertEquals("""{"colour":"oat_milk","zoneMeter":false}""", kv.map["style"])
+        edit(kv) { copy(style = style.copy(colour = MINT)) }
+        assertEquals("""{"colour":"mint","zoneMeter":false}""", kv.map["style"])
+    }
+
+    @Test
+    fun theColourTableIsTheCallersOwn() {
+        val text = """{"colour":"mint"}"""
+        assertEquals(MINT, codec.style(text)!!.colour)
+        assertEquals(ColourId("karoo"), SettingsCodec(KarooOnly).style(text)!!.colour)
+    }
+
+    @Test
+    fun anUnknownTapIdReadsAsNoneAndKeepsItsText() {
+        for (tap in listOf("double_shot", "swap")) {
+            val kv = MapKeyValue("field.4" to """{"tap":"$tap"}""")
+            assertEquals(TapId("none"), codec.read(kv).snapshot.fields[3].tap)
+            edit(kv) { copy(fields = fields.replace(Slot(4), fields[3].copy(main = SPEED))) }
+            assertEquals("""{"tap":"$tap","main":"SPEED"}""", kv.map["field.4"])
+        }
+    }
+
+    @Test
+    fun aStoredStyleOfAFieldIsNeverDecodedAndStays() {
+        val kv = MapKeyValue("field.1" to """{"main":"SPEED","style":{"layout":"header"}}""")
+        assertEquals(FieldConfig(main = SPEED), codec.read(kv).snapshot.fields[0])
+        edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(second = AVERAGE))) }
+        assertEquals(
+            """{"main":"SPEED","style":{"layout":"header"},"second":"AVERAGE_SPEED"}""",
+            kv.map["field.1"],
+        )
+    }
+
+    @Test
+    fun aLanguageThisBuildLacksIsKept() {
+        val kv = MapKeyValue("app" to """{"language":"it"}""")
+        assertEquals(Lang("it"), codec.read(kv).snapshot.app.language)
+    }
+
+    // Wrong types and ranges.
+
+    @Test
+    fun aWrongJsonTypeReadsAsTheDefaultAndIsNotCorrupt() {
+        val kv = MapKeyValue(
+            "field.1" to """{"main":7,"second":["CADENCE"],"tap":{}}""",
+            "style" to """{"layout":2,"secondarySize":"6","colour":true,"zoneMeter":"false"}""",
+            "app" to """{"language":1,"updateNotices":0,"dataIcons":"false"}""",
+            "state" to """{"introDone":1,"whatsNewSeen":1.0}""",
+        )
+        val read = codec.read(kv)
+        assertEquals(fresh.copy(raw = read.snapshot.raw), read.snapshot)
+        assertEquals(emptyList<String>(), read.corrupt)
+    }
+
+    @Test
+    fun aSecondarySizeOutOfRangeReadsAsTheDefaultAndIsNotCorrupt() {
+        for (size in listOf("0", "7", "-1", "4.5")) {
+            val read = codec.read(MapKeyValue("style" to """{"secondarySize":$size}"""))
+            assertEquals(size, 4, read.snapshot.style.secondarySize)
+            assertEquals(size, emptyList<String>(), read.corrupt)
+        }
+        for (size in 1..6) {
+            assertEquals(size, codec.style("""{"secondarySize":$size}""")!!.secondarySize)
+        }
+    }
+
+    // Writes.
+
+    @Test
+    fun aKeyReadAsAFallbackKeepsItsTextWhenAnotherKeyIsEdited() {
+        val kv = MapKeyValue("style" to """{"secondarySize":9,"zoneMeter":"on","layout":[]}""")
+        edit(kv) { copy(style = style.copy(mainSize = MainSize.PER_FIELD)) }
+        assertEquals(
+            """{"secondarySize":9,"zoneMeter":"on","layout":[],"mainSize":"per_field"}""",
+            kv.map["style"],
+        )
+    }
+
+    @Test
+    fun pickingTheDefaultOnTopOfAFallbackChangesNothing() {
+        val kv = MapKeyValue("style" to """{"layout":"crema"}""")
+        edit(kv) { copy(style = style.copy(layout = Layout.BASELINE)) }
+        assertEquals("""{"layout":"crema"}""", kv.map["style"])
+    }
+
+    @Test
+    fun aWriteHoldsOnlyTheKeysThatChanged() {
+        val kv = MapKeyValue()
+        edit(kv) { copy(style = style.copy(zoneTint = ZoneTint.FOLLOW_HIGHLIGHT)) }
+        assertEquals(mapOf("style" to """{"zoneTint":"follow_highlight"}"""), kv.map)
+    }
+
+    @Test
+    fun anEditThatChangesNothingWritesNothing() {
+        val kv = MapKeyValue("style" to """{ "layout" : "header" }""")
+        assertEquals(emptySet<String>(), edit(kv) { this })
+        assertEquals("""{ "layout" : "header" }""", kv.map["style"])
+    }
+
+    @Test
+    fun anEditOfOneRecordLeavesTheTextOfTheOthers() {
+        val kv = MapKeyValue(
+            "field.1" to """{ "main" : "SPEED" }""",
+            "app" to """{ "language" : "de" }""",
+        )
+        assertEquals(setOf("field.2"), edit(kv) { copy(fields = fields.replace(Slot(2), PAIR)) })
+        assertEquals("""{ "main" : "SPEED" }""", kv.map["field.1"])
+        assertEquals("""{ "language" : "de" }""", kv.map["app"])
+    }
+
+    @Test
+    fun aValueTakenAwayRemovesItsKey() {
+        val kv = MapKeyValue(
+            "field.1" to """{"main":"SPEED","second":"AVERAGE_SPEED","tap":"none"}""",
+            "app" to """{"language":"de","dataIcons":true}""",
+        )
+        edit(kv) {
+            copy(
+                fields = fields.replace(Slot(1), FieldConfig(second = AVERAGE)),
+                app = app.copy(language = null),
+            )
+        }
+        assertEquals("""{"second":"AVERAGE_SPEED","tap":"none"}""", kv.map["field.1"])
+        assertEquals("""{"dataIcons":true}""", kv.map["app"])
+    }
+
+    @Test
+    fun aStoredJsonNullIsNotWrittenAway() {
+        val kv = MapKeyValue("app" to """{"language":null}""")
+        edit(kv) { copy(app = app.copy(dataIcons = false)) }
+        assertEquals("""{"language":null,"dataIcons":false}""", kv.map["app"])
+    }
+
+    // Corrupt records.
+
+    @Test
+    fun theKeyOfARecordThatCannotBeDecodedIsReported() {
+        val texts = listOf("", " ", "{", """{"main":"SPEED"""", "null", "[]", "7", "\"SPEED\"", "x")
+        for (text in texts) {
+            val kv = MapKeyValue("field.3" to text, "field.4" to """{"main":"SPEED"}""")
+            val read = codec.read(kv)
+            assertEquals(text, listOf("field.3"), read.corrupt)
+            assertEquals(text, FieldConfig(), read.snapshot.fields[2])
+            assertEquals(text, FieldConfig(main = SPEED), read.snapshot.fields[3])
+            assertEquals(text, setOf("field.4"), read.snapshot.raw.keys)
+        }
+    }
+
+    @Test
+    fun everyCorruptRecordIsReportedInTheOrderOfTheFile() {
+        val bad = listOf("field.1", "field.10", "style", "app", "state")
+        val read = codec.read(MapKeyValue(*bad.map { it to "{" }.toTypedArray()))
+        assertEquals(bad, read.corrupt)
+        assertEquals(fresh, read.snapshot)
+    }
+
+    @Test
+    fun theFirstWriteOverACorruptRecordStartsFromNothing() {
+        val kv = MapKeyValue("style" to "{\"layout\":")
+        edit(kv) { copy(style = style.copy(colour = MINT)) }
+        assertEquals("""{"colour":"mint"}""", kv.map["style"])
+    }
+
+    @Test
+    fun aRecordStoredAsANumberReadsAsAbsent() {
+        val read = codec.read(MapKeyValue("style" to 3))
+        assertEquals(fresh, read.snapshot)
+        assertEquals(emptyList<String>(), read.corrupt)
+    }
+
+    // One record from its text.
+
+    @Test
+    fun oneRecordDecodesFromItsTextByTheSameRules() {
+        assertEquals(PAIR, codec.field("""{"main":"SPEED","second":"AVERAGE_SPEED","x":1}"""))
+        assertEquals(StyleSettings(), codec.style("""{"colour":"oat_milk"}"""))
+        assertEquals(AppSettings(language = Lang("ja")), codec.app("""{"language":"ja"}"""))
+        assertEquals(AppState(whatsNewSeen = "1.0.0"), codec.state("""{"whatsNewSeen":"1.0.0"}"""))
+        assertNull(codec.field("["))
+        assertNull(codec.style("[]"))
+        assertNull(codec.app("null"))
+        assertNull(codec.state(""))
+    }
+
+    // The ride memory.
+
+    @Test
+    fun theRideMemoryIsReadAndWrittenUnderItsKeys() {
+        val memory = RideMemory(87.5, rideTimeMs = 5_400_000, wallMs = 1_795_000_000_000)
+        val text = SettingsCodec.mergeRide(null, null, memory).toString()
+        assertEquals(
+            """{"batteryPct":87.5,"rideTimeMs":5400000,"wallMs":1795000000000}""",
+            text,
+        )
+        val read = SettingsCodec.readRide(MapKeyValue("ride" to text))
+        assertEquals(memory, read.ride)
+        assertEquals(false, read.corrupt)
+    }
+
+    @Test
+    fun aWholeNumberIsABatteryReadingToo() {
+        val kv = MapKeyValue("ride" to """{"batteryPct":87,"rideTimeMs":0,"wallMs":0}""")
+        assertEquals(RideMemory(87.0, 0, 0), SettingsCodec.readRide(kv).ride)
+    }
+
+    @Test
+    fun anAbsentRideIsNoMemoryAndNotCorrupt() {
+        for (kv in listOf(MapKeyValue(), MapKeyValue("ride" to 5))) {
+            val read = SettingsCodec.readRide(kv)
+            assertNull(read.ride)
+            assertEquals(false, read.corrupt)
+        }
+    }
+
+    @Test
+    fun aRideWithAKeyMissingOrOfTheWrongTypeIsUnreadable() {
+        val texts = listOf(
+            "{",
+            "[]",
+            "{}",
+            """{"rideTimeMs":1,"wallMs":2}""",
+            """{"batteryPct":80,"wallMs":2}""",
+            """{"batteryPct":80,"rideTimeMs":1}""",
+            """{"batteryPct":"80","rideTimeMs":1,"wallMs":2}""",
+            """{"batteryPct":80,"rideTimeMs":1.5,"wallMs":2}""",
+            """{"batteryPct":80,"rideTimeMs":1,"wallMs":null}""",
+        )
+        for (text in texts) {
+            val read = SettingsCodec.readRide(MapKeyValue("ride" to text))
+            assertNull(text, read.ride)
+            assertNull(text, read.raw)
+            assertEquals(text, true, read.corrupt)
+        }
+    }
+
+    @Test
+    fun anUnknownKeyOfTheRideSurvivesAWrite() {
+        val kv = MapKeyValue(
+            "ride" to """{"batteryPct":80.0,"rideTimeMs":1,"wallMs":2,"since":"start"}""",
+        )
+        val read = SettingsCodec.readRide(kv)
+        val next = read.ride!!.copy(batteryPct = 79.0)
+        assertEquals(
+            """{"batteryPct":79.0,"rideTimeMs":1,"wallMs":2,"since":"start"}""",
+            SettingsCodec.mergeRide(read.raw, read.ride, next).toString(),
+        )
+    }
+
+    // What the codec tells about itself.
+
+    @Test
+    fun theKeyListHoldsEveryKeyOfBothFiles() {
+        val fields = (1..Blends.COUNT).flatMap { n ->
+            listOf("field.$n", "field.$n.main", "field.$n.second", "field.$n.tap")
+        }
+        val rest = listOf("style", "app", "state").flatMap { key ->
+            listOf(key) + recordProperties.getValue(key).map { "$key.$it" }
+        }
+        val ride = listOf("ride") + properties<RideMemory>().map { "ride.$it" }
+        assertEquals(
+            (listOf("schema") + fields + rest).map { "doppio/$it" } +
+                ride.map { "doppio_runtime/$it" },
+            codec.keys,
+        )
+    }
+
+    /** The JSON keys are the property names, so a property without a key is never stored. */
+    @Test
+    fun everyPropertyOfARecordHasItsKey() {
+        for ((key, names) in recordProperties) {
+            val stored = codec.keys.filter { it.startsWith("doppio/$key.") }
+            assertEquals(names.map { "doppio/$key.$it" }, stored)
+        }
+        assertEquals(
+            listOf("main", "second", "tap", "style"),
+            properties<FieldConfig>(),
+        )
+    }
+
+    @Test
+    fun theEnumTextsAreTheLowerCaseNamesOfEveryConstant() = assertEquals(
+        mapOf(
+            "Layout" to listOf("baseline", "header"),
+            "IconOrder" to listOf("main_first", "secondary_first"),
+            "Side" to listOf("left", "right"),
+            "Line" to listOf("below", "above"),
+            "LongNames" to listOf("shorten", "wrap"),
+            "MainSize" to listOf("same", "per_field"),
+            "Highlight" to listOf("main", "secondary"),
+            "ZoneColours" to listOf("shades", "one", "karoo"),
+            "ZoneTint" to listOf("follow_highlight", "always_colour"),
+            "MarkPlace" to listOf("per_category", "top", "bottom"),
+        ),
+        codec.enumTexts,
+    )
+
+    // Helpers.
+
+    /** Reads [kv], merges the edit, writes what changed and gives the changed keys. */
+    private fun edit(kv: KeyValue, f: Snapshot.() -> Snapshot): Set<String> {
+        val before = codec.read(kv).snapshot
+        val merged = codec.merge(before, before.f())
+        kv.write(merged.changed.associateWith { merged.snapshot.text(it) })
+        return merged.changed
+    }
+
+    private fun List<FieldConfig>.replace(slot: Slot, config: FieldConfig): List<FieldConfig> =
+        mapIndexed { i, old -> if (i == slot.n - 1) config else old }
+
+    /** The style keys that hold an enum, each with the enum's name. */
+    private val enumKeys: Map<String, String> = StyleSettings::class.java.declaredFields
+        .filter { it.type.isEnum }.associate { it.name to it.type.simpleName }
+
+    private val recordProperties: Map<String, List<String>> = mapOf(
+        "style" to properties<StyleSettings>(),
+        "app" to properties<AppSettings>(),
+        "state" to properties<AppState>(),
+    )
+
+    private inline fun <reified R> properties(): List<String> =
+        R::class.java.declaredFields.filterNot { it.isSynthetic }.map { it.name }
+
+    private class MapKeyValue(vararg entries: Pair<String, Any>) : KeyValue {
+        val map = entries.toMap(LinkedHashMap<String, Any>())
+        override fun string(key: String): String? = map[key] as? String
+        override fun int(key: String): Int? = map[key] as? Int
+        override fun keys(): Set<String> = map.keys
+        override fun write(changes: Map<String, Any?>) = changes.forEach { (key, value) ->
+            if (value == null) map.remove(key) else map[key] = value
+        }
+    }
+
+    /** Two colours are enough: the codec asks the table it is given. */
+    private object Colours : ColourTable {
+        override val rows = listOf(ColourId("karoo"), MINT).map { colour(it) }
+        override fun byId(id: ColourId): ColourDef? = rows.firstOrNull { it.id == id }
+    }
+
+    private object KarooOnly : ColourTable {
+        override val rows = listOf(colour(ColourId("karoo")))
+        override fun byId(id: ColourId): ColourDef? = rows.firstOrNull { it.id == id }
+    }
+
+    private companion object {
+        val SPEED = ValueId("SPEED")
+        val AVERAGE = ValueId("AVERAGE_SPEED")
+        val PAIR = FieldConfig(SPEED, AVERAGE)
+        val MINT = ColourId("mint")
+
+        fun colour(id: ColourId) = ColourDef(id, null, "#000000", "#FFFFFF", offered = true)
+    }
+}

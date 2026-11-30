@@ -1,8 +1,180 @@
-// STUB: owned by C1
 package com.alex.karoo.doppio.app.core.store
 
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.Blends
+import com.alex.karoo.doppio.app.core.model.ColourTable
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.values.derived.RideMemory
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+
 /**
- * Reads and writes the stored records key by key on a [KeyValue]. Records and enums carry no
- * serialization annotations: every key is mapped by hand. Its members are not declared yet.
+ * The decoded records of the file [SettingsCodec.FILE] at one moment. [fields] has one entry
+ * per Blend, in slot order. [raw] holds the JSON object each record was read from or last
+ * written as, by storage key; an absent or corrupt record has none. Records and raw objects are
+ * swapped together, never apart.
  */
-object SettingsCodec
+data class Snapshot(
+    val fields: List<FieldConfig>,
+    val style: StyleSettings,
+    val app: AppSettings,
+    val state: AppState,
+    val raw: Map<String, JsonObject>,
+) {
+    /** The text to store under [key], `null` when there is no record to store. */
+    fun text(key: String): String? = raw[key]?.toString()
+}
+
+/** What [SettingsCodec.read] found. [corrupt]: the keys whose record could not be decoded. */
+class Loaded(val snapshot: Snapshot, val corrupt: List<String>)
+
+/** What [SettingsCodec.merge] made. [changed]: the keys whose text must be written. */
+class Merged(val snapshot: Snapshot, val changed: Set<String>)
+
+/**
+ * What [SettingsCodec.readRide] found. [corrupt]: there is a text, and it cannot be decoded.
+ * [raw] is `null` then: the next memory starts from nothing.
+ */
+class LoadedRide(val ride: RideMemory?, val raw: JsonObject?, val corrupt: Boolean)
+
+/**
+ * Reads and writes the stored records key by key. A record is one JSON object, stored as text
+ * under one key of a [KeyValue]; every JSON key is mapped by hand. The codec never destroys
+ * what it does not understand:
+ *
+ * - An absent key, an id this build does not know, a wrong JSON type and a number out of range
+ *   read as that key's default. One bad key costs that key, never the record.
+ * - A write merges into the record's raw object only the keys whose decoded value the edit
+ *   changed. So an unknown key, and the text behind a key that reads as its default, stay until
+ *   the rider changes that key.
+ * - A text that is no JSON object is corrupt: the record reads as its defaults and its key is
+ *   reported. The codec copies nothing and logs nothing: the stores do.
+ *
+ * [colours] is the table a stored colour id is checked against. It holds no state: any thread.
+ */
+class SettingsCodec(colours: ColourTable) {
+    private val styleShape = styleShape(colours)
+
+    /**
+     * Every key the codec reads and writes, as `<file>/<key>` and `<file>/<key>.<jsonKey>`.
+     * A reserved key it only keeps (`style` of a field record) is not among them.
+     */
+    val keys: List<String> = buildList {
+        fun <R> record(file: String, key: String, shape: RecordShape<R>) {
+            add("$file/$key")
+            shape.keys.forEach { add("$file/$key.${it.name}") }
+        }
+        add("$FILE/$SCHEMA_KEY")
+        slots.forEach { record(FILE, fieldKey(it), fieldShape) }
+        record(FILE, STYLE_KEY, styleShape)
+        record(FILE, APP_KEY, appShape)
+        record(FILE, STATE_KEY, stateShape)
+        record(RUNTIME_FILE, RIDE_KEY, rideShape)
+    }
+
+    /** The stored text of every constant of every enum a record stores, by the enum's name. */
+    val enumTexts: Map<String, List<String>> =
+        styleShape.keys.mapNotNull { it.type as? EnumType<*> }.associate { it.name to it.texts }
+
+    /** Decodes every record of the file [FILE]. It never throws. */
+    fun read(kv: KeyValue): Loaded {
+        val raw = LinkedHashMap<String, JsonObject>()
+        val corrupt = mutableListOf<String>()
+        fun <R> record(key: String, shape: RecordShape<R>): R {
+            val text = kv.string(key) ?: return shape.fresh
+            val json = parse(text)
+            if (json == null) {
+                corrupt += key
+                return shape.fresh
+            }
+            raw[key] = json
+            return shape.decode(json)
+        }
+        val snapshot = Snapshot(
+            fields = slots.map { record(fieldKey(it), fieldShape) },
+            style = record(STYLE_KEY, styleShape),
+            app = record(APP_KEY, appShape),
+            state = record(STATE_KEY, stateShape),
+            raw = raw,
+        )
+        return Loaded(snapshot, corrupt)
+    }
+
+    /**
+     * Merges an edit. [new] holds the edited records; its [Snapshot.raw] is ignored, the raw
+     * objects of [old] are the ones merged into.
+     */
+    fun merge(old: Snapshot, new: Snapshot): Merged {
+        val raw = LinkedHashMap(old.raw)
+        val changed = LinkedHashSet<String>()
+        fun <R> record(key: String, shape: RecordShape<R>, from: R, to: R) {
+            val merged = shape.merge(old.raw[key] ?: EMPTY, from, to) ?: return
+            raw[key] = merged
+            changed += key
+        }
+        slots.forEachIndexed { i, slot ->
+            record(fieldKey(slot), fieldShape, old.fields[i], new.fields[i])
+        }
+        record(STYLE_KEY, styleShape, old.style, new.style)
+        record(APP_KEY, appShape, old.app, new.app)
+        record(STATE_KEY, stateShape, old.state, new.state)
+        return Merged(new.copy(raw = raw), changed)
+    }
+
+    // One record from its JSON text, by the rules of a stored one. null: it cannot be decoded.
+
+    fun field(text: String): FieldConfig? = parse(text)?.let(fieldShape::decode)
+    fun style(text: String): StyleSettings? = parse(text)?.let(styleShape::decode)
+    fun app(text: String): AppSettings? = parse(text)?.let(appShape::decode)
+    fun state(text: String): AppState? = parse(text)?.let(stateShape::decode)
+
+    companion object {
+        /** The file of the settings. Permanent, like every key below. */
+        const val FILE = "doppio"
+
+        /** The file of the state that is no setting. */
+        const val RUNTIME_FILE = "doppio_runtime"
+
+        const val SCHEMA_KEY = "schema"
+        const val STYLE_KEY = "style"
+        const val APP_KEY = "app"
+        const val STATE_KEY = "state"
+        const val RIDE_KEY = "ride"
+
+        /** The key of one Blend's record. */
+        fun fieldKey(slot: Slot): String = "field.${slot.n}"
+
+        /** Decodes the record [RIDE_KEY] of the file [RUNTIME_FILE]. It never throws. */
+        fun readRide(kv: KeyValue): LoadedRide {
+            val text = kv.string(RIDE_KEY) ?: return LoadedRide(null, null, corrupt = false)
+            val raw = parse(text)
+            val ride = raw?.let(::rideOf) ?: return LoadedRide(null, null, corrupt = true)
+            return LoadedRide(ride, raw, corrupt = false)
+        }
+
+        /** The raw object to store for [new]: [raw] with the keys that differ from [old]. */
+        fun mergeRide(raw: JsonObject?, old: RideMemory?, new: RideMemory): JsonObject {
+            val base = raw ?: EMPTY
+            return rideShape.merge(base, old, new) ?: base
+        }
+
+        private val slots = (1..Blends.COUNT).map(::Slot)
+
+        private val EMPTY = JsonObject(emptyMap())
+
+        /** [RideMemory] has no defaults: a missing or unreadable key makes it unreadable. */
+        private fun rideOf(raw: JsonObject): RideMemory? =
+            rideShape.takeIf { shape -> shape.keys.all { it.reads(raw) } }?.decode(raw)
+
+        /** `null` when [text] is no JSON object, whatever the parser throws at it. */
+        private fun parse(text: String): JsonObject? =
+            try {
+                Json.parseToJsonElement(text) as? JsonObject
+            } catch (_: RuntimeException) {
+                null
+            }
+    }
+}

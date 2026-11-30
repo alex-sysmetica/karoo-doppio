@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "field.1": "{\"main\":\"SPEED\",\"second\":\"AVERAGE_SPEED\",\"tap\":\"none\"}",
+  "field.2": "{\"main\":\"HEART_RATE\",\"tap\":\"none\"}",
+  "field.3": "{\"main\":\"doppio:TO_POI\",\"second\":\"doppio:TIME_TO_POI\"}",
+  "field.4": "{\"second\":\"CADENCE\"}",
+  "field.5": "{}",
+  "field.10": "{\"main\":\"SUNRISE\",\"second\":\"doppio:DRAIN\"}",
+  "style": "{\"layout\":\"header\",\"iconOrder\":\"secondary_first\",\"secondarySize\":2,\"secondarySide\":\"right\",\"secondaryLine\":\"above\",\"longNames\":\"wrap\",\"mainSize\":\"per_field\",\"colour\":\"forest\",\"highlight\":\"secondary\",\"zoneColours\":\"karoo\",\"zoneTint\":\"follow_highlight\",\"zoneMeter\":false,\"markPlace\":\"top\"}",
+  "app": "{\"language\":\"de\",\"fieldNamesEnglish\":true,\"updateNotices\":false,\"dataIcons\":true,\"animateExamples\":false}",
+  "state": "{\"introDone\":true,\"seenOnRide\":true,\"whatsNewSeen\":\"1.0.0\",\"kitSeen\":true}"
+}

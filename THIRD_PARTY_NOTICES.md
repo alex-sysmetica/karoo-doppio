@@ -13,9 +13,10 @@ its own licence. This file ships inside the app as the text of its Licences scre
 
 ## Ride kit (karoo-common, Mountaineer, BetterIntervals)
 
-- `karoo-doppio-kit/` is a trimmed fork of karoo-common 1.9.1, as shipped in karoo-mountaineer
-  0.2.3, with the ride log of karoo-betterintervals 0.10.4 and the debug gallery loop that both
-  apps share. `karoo-doppio-kit/FORK.md` lists every file and what changed.
+- `karoo-doppio-kit/` is a trimmed fork of karoo-common 1.9.1, taken from the main branch of
+  karoo-mountaineer (commit c94ae56, after its release 0.2.3), with the ride log of
+  karoo-betterintervals 0.10.4 and the debug gallery loop that both apps share.
+  `karoo-doppio-kit/FORK.md` lists every file and what changed.
 - Licence: MIT, in `karoo-doppio-kit/LICENSE`, with the full text below.
 - Source: https://github.com/Dubadai/karoo-mountaineer and
   https://github.com/Dubadai/karoo-betterintervals
@@ -54,8 +55,9 @@ SOFTWARE.
 ## Icon shapes of the Karoo
 
 - The icons marked `IconOrigin.KAROO` in `IconPaths.kt` (13 of 18) follow the shapes of the
-  Karoo's own data fields, so that a Doppio field reads like the fields beside it. The other
-  five are drawn for Doppio.
+  Karoo's own ride app, so that a Doppio field reads like the fields beside it: 11 from its data
+  fields, and two, the climber and the elevation, from its ClimbER drawer. The other five are
+  drawn for Doppio.
 - These shapes are Hammerhead's. No licence covers them, and the MIT licence of this project
   does not grant any right to them. Any further icon in a shape of the Karoo falls under this
   entry.

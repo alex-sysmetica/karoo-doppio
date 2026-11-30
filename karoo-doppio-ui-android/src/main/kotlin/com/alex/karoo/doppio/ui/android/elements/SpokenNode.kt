@@ -26,9 +26,15 @@ fun View.speak(spoken: Spoken) {
     ViewCompat.setAccessibilityDelegate(this, RoleDelegates.of(spoken.role))
 }
 
-/** [speak], or nothing to say: without [spoken] the view is not important for accessibility. */
+/**
+ * [speak], or nothing to say: without [spoken] the view is not important for accessibility.
+ *
+ * A view the screen reader is on stays as it is: it is a stop, and the host speaks for it right
+ * after the bind. Hiding it in between would take the reader off the control that was pressed.
+ */
 fun View.speakOrHide(spoken: Spoken?) {
     if (spoken != null) return speak(spoken)
+    if (isAccessibilityFocused) return
     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     contentDescription = null
     ViewCompat.setStateDescription(this, null)

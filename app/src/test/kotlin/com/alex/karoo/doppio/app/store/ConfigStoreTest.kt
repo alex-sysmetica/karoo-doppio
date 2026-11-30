@@ -71,6 +71,36 @@ class ConfigStoreTest {
         }
     }
 
+    @Test
+    fun theFileIsReadAndWrittenUnderTheLock() {
+        val file = MemoryKeyValue("style" to "{")
+        val reads = mutableListOf<Boolean>()
+        val writes = mutableListOf<Boolean>()
+        lateinit var store: ConfigStore
+        val kv = object : KeyValue by file {
+            override fun string(key: String): String? {
+                reads += Thread.holdsLock(store)
+                return file.string(key)
+            }
+
+            override fun int(key: String): Int? {
+                reads += Thread.holdsLock(store)
+                return file.int(key)
+            }
+
+            override fun write(changes: Map<String, Any?>) {
+                writes += Thread.holdsLock(store)
+                file.write(changes)
+            }
+        }
+        store = ConfigStore(kv, RELEASE)
+        store.style
+        store.edit { style { it.copy(zoneMeter = false) } }
+        assertEquals(setOf(true), reads.toSet())
+        // The first read's own write, and the edit's.
+        assertEquals(listOf(true, true), writes)
+    }
+
     // The first read.
 
     @Test

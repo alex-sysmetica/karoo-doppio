@@ -133,7 +133,8 @@ data class NameProbe(val main: String, val second: String?)
 
 /**
  * Every part of the rider's style that changes geometry. Colours are not here.
- * [secondarySize] runs from 1 to 6. [dataIcons] is reserved: no layout reads it.
+ * [secondarySize] runs from 1 to 6. [dataIcons] is reserved: no layout reads it. [markPlace]
+ * has no default: every caller decides.
  */
 data class FieldStyle(
     val layout: Layout,
@@ -145,6 +146,7 @@ data class FieldStyle(
     val mainSize: MainSize,
     val zoneMeter: Boolean,
     val dataIcons: Boolean,
+    val markPlace: MarkPlace,
     val secondaryFit: SecondaryFit = SecondaryFit.COMPACT_SLASH,
 )
 
@@ -178,6 +180,15 @@ enum class ZoneColours { SHADES, ONE, KAROO }
  * [ZoneColours.SHADES] and [ZoneColours.ONE] only. Part of [PaletteSpec], never of [FieldStyle].
  */
 enum class ZoneTint { FOLLOW_HIGHLIGHT, ALWAYS_COLOUR }
+
+/**
+ * Where the max and min triangle of a combined value icon sits on the icon's type shape.
+ * [TOP]: at the shape's top right. [BOTTOM]: at its bottom right. [PER_CATEGORY], the stored
+ * default: speed and power at the top, heart rate and cadence at the bottom. The average mark
+ * keeps its one place above the shape. Part of [FieldStyle], never of [PaletteSpec]: the placed
+ * icon's ink moves Header's row gaps.
+ */
+enum class MarkPlace { PER_CATEGORY, TOP, BOTTOM }
 
 /** Heart-rate or power zones. */
 enum class ZoneKind { HR, POWER }

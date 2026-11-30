@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.store.KeyValue
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.atomic.AtomicInteger
@@ -104,6 +105,16 @@ class ConfigStoreTest {
         assertEquals(StyleSettings(Layout.HEADER, markPlace = MarkPlace.TOP), store.style.value)
         assertEquals(Lang("pl"), store.app.value.language)
         assertTrue(store.state.value.introDone)
+    }
+
+    @Test
+    fun aStoredColourIsCheckedAgainstTheTableOfThisBuild() {
+        for (row in ColourTableGen.rows) {
+            val kv = MemoryKeyValue("style" to """{"colour":"${row.id.value}"}""")
+            assertEquals(row.id, ConfigStore(kv, RELEASE).style.value.colour)
+        }
+        val kv = MemoryKeyValue("style" to """{"colour":"oat_milk"}""")
+        assertEquals(StyleSettings(), ConfigStore(kv, RELEASE).style.value)
     }
 
     // Edits.

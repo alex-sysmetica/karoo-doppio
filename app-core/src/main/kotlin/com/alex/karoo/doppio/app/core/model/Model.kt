@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -50,6 +51,7 @@ data class StyleSettings(
     val zoneColours: ZoneColours = ZoneColours.SHADES,
     val zoneTint: ZoneTint = ZoneTint.ALWAYS_COLOUR,
     val zoneMeter: Boolean = true,
+    val markPlace: MarkPlace = MarkPlace.PER_CATEGORY,
 )
 
 /**
@@ -69,6 +71,7 @@ data class StylePatch(
     val zoneColours: ZoneColours? = null,
     val zoneTint: ZoneTint? = null,
     val zoneMeter: Boolean? = null,
+    val markPlace: MarkPlace? = null,
 )
 
 /**

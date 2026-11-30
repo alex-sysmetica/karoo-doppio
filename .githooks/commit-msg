@@ -13,9 +13,22 @@ message=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$1")
 subject=$(printf '%s\n' "$message" | sed -n '1p')
 second_line=$(printf '%s\n' "$message" | sed -n '2p')
 
-# Messages git writes itself pass as they are.
+# The private-data scan reads every message, body included: the history is public.
+hits=$(printf '%s\n' "$message" | find_private_data)
+report_hits() {
+    echo "commit-msg: the message looks like it contains private data:" >&2
+    printf '%s\n' "$hits" | sed 's/^/  /' >&2
+}
+
+# Messages git writes itself skip the format checks below, never the scan.
 case "$subject" in
-    "Merge "* | "Revert "* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+    "Merge "* | "Revert "* | "Reapply "* | "fixup! "* | "squash! "* | "amend! "*)
+        if [ -n "$hits" ]; then
+            report_hits
+            exit 1
+        fi
+        exit 0
+        ;;
 esac
 
 status=0
@@ -43,10 +56,8 @@ if [ -n "$second_line" ]; then
     status=1
 fi
 
-hits=$(printf '%s\n' "$message" | find_private_data)
 if [ -n "$hits" ]; then
-    echo "commit-msg: the message looks like it contains private data:" >&2
-    printf '%s\n' "$hits" | sed 's/^/  /' >&2
+    report_hits
     status=1
 fi
 

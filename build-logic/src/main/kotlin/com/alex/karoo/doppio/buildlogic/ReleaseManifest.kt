@@ -111,9 +111,10 @@ data class UpdateManifest(
  * `publishedCode` is the `latestVersionCode` of the manifest published now, 0 before the first
  * release. Without `releaseNotes` the notes are written empty, with a warning in the log.
  * The task refuses to run unless `doppio.versionCode` is above it, and refuses a build
- * made with `-PmanifestUrl`. It depends on every JVM test task, and being in the task graph turns
- * the strict switches on for them (see [DoppioRootPlugin]): a release cannot be made while a
- * generated file is a stub, a text ships in English only or a unit is only reported.
+ * made with `-PmanifestUrl`. It depends on [JVM_TEST_TASKS], the debug JVM test task of every
+ * module, and being in the task graph turns the strict switches on for them (see
+ * [DoppioRootPlugin]): a release cannot be made while a generated file is a stub, a text ships in
+ * English only or a unit is only reported. The probe and release test tasks are not run.
  */
 abstract class ReleaseManifest : DefaultTask() {
     /** `doppio.versionCode`: the APK reads the same property, so the codes are equal. */

@@ -39,9 +39,44 @@ class SettingsCodecTest {
     @Test
     fun anEmptyFileReadsAsAFreshInstall() {
         assertEquals(List(Blends.COUNT) { FieldConfig() }, fresh.fields)
-        assertEquals(StyleSettings(), fresh.style)
-        assertEquals(AppSettings(), fresh.app)
-        assertEquals(AppState(), fresh.state)
+        // Every default as a literal, so a default that changes is noticed.
+        assertEquals(
+            StyleSettings(
+                layout = Layout.BASELINE,
+                iconOrder = IconOrder.MAIN_FIRST,
+                secondarySize = 4,
+                secondarySide = Side.LEFT,
+                secondaryLine = Line.BELOW,
+                longNames = LongNames.SHORTEN,
+                mainSize = MainSize.SAME,
+                colour = ColourId("karoo"),
+                highlight = Highlight.MAIN,
+                zoneColours = ZoneColours.SHADES,
+                zoneTint = ZoneTint.ALWAYS_COLOUR,
+                zoneMeter = true,
+                markPlace = MarkPlace.PER_CATEGORY,
+            ),
+            fresh.style,
+        )
+        assertEquals(
+            AppSettings(
+                language = null,
+                fieldNamesEnglish = false,
+                updateNotices = true,
+                dataIcons = true,
+                animateExamples = true,
+            ),
+            fresh.app,
+        )
+        assertEquals(
+            AppState(
+                introDone = false,
+                seenOnRide = false,
+                whatsNewSeen = null,
+                kitSeen = false,
+            ),
+            fresh.state,
+        )
         assertEquals(emptyMap<String, Any>(), fresh.raw)
         assertEquals(emptyList<String>(), codec.read(MapKeyValue()).corrupt)
     }

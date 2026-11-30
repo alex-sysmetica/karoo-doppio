@@ -1,0 +1,107 @@
+package com.alex.karoo.doppio.app.store
+
+import com.alex.karoo.doppio.app.core.store.KeyValue
+import com.alex.karoo.doppio.app.core.values.derived.RideMemory
+import java.util.concurrent.atomic.AtomicInteger
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+
+/** The ride memory over a process restart. */
+class RuntimeStoreTest {
+    @get:Rule
+    val log = StoreLog()
+
+    private val memory = RideMemory(batteryPct = 92.0, rideTimeMs = 60_000, wallMs = 1_000_000)
+
+    @Test
+    fun theMemorySurvivesARestart() {
+        val kv = MemoryKeyValue()
+        RuntimeStore(kv).setRide(memory)
+        assertEquals(memory, RuntimeStore(kv).ride.value)
+    }
+
+    @Test
+    fun setRideWritesTheMemoryBeforeTheFile() {
+        val file = MemoryKeyValue()
+        val seen = mutableListOf<RideMemory?>()
+        lateinit var store: RuntimeStore
+        val kv = object : KeyValue by file {
+            override fun write(changes: Map<String, Any?>) {
+                seen += store.ride.value
+                file.write(changes)
+            }
+        }
+        store = RuntimeStore(kv)
+        store.setRide(memory)
+        store.setRide(null)
+        assertEquals(listOf(memory, null), seen)
+    }
+
+    @Test
+    fun setRideNullRemovesTheKey() {
+        val kv = MemoryKeyValue("ride" to RIDE, "same" to "kept")
+        val store = RuntimeStore(kv)
+        store.setRide(null)
+        assertNull(store.ride.value)
+        assertEquals(mapOf("same" to "kept"), kv.values)
+    }
+
+    @Test
+    fun anAbsentRideIsNoMemory() {
+        val kv = MemoryKeyValue()
+        assertNull(RuntimeStore(kv).ride.value)
+        assertEquals(emptyList<Any>(), kv.writes)
+        assertEquals(emptyList<String>(), log.lines)
+    }
+
+    @Test
+    fun anUnreadableRideIsNoMemoryWithOneLineAndNoCopy() {
+        for (text in listOf("{", "[]", """{"batteryPct":92.0}""", RIDE.replace("60000", "\"a\""))) {
+            log.clear()
+            val kv = MemoryKeyValue("ride" to text)
+            val store = RuntimeStore(kv)
+            repeat(2) { assertNull(text, store.ride.value) }
+            assertEquals(listOf("W store.bad key=ride"), log.lines)
+            assertEquals(mapOf("ride" to text), kv.values)
+        }
+    }
+
+    @Test
+    fun theNextMemoryReplacesAnUnreadableOne() {
+        val kv = MemoryKeyValue("ride" to """{"batteryPct":true,"since":"start"}""")
+        RuntimeStore(kv).setRide(memory)
+        assertEquals(mapOf("ride" to RIDE), kv.values)
+    }
+
+    @Test
+    fun anUnknownKeySurvivesUntilTheMemoryIsRemoved() {
+        val kv = MemoryKeyValue("ride" to RIDE.replace("}", ""","since":"start"}"""))
+        val store = RuntimeStore(kv)
+        store.setRide(memory.copy(batteryPct = 91.0))
+        assertEquals(
+            RIDE.replace("92.0", "91.0").replace("}", ""","since":"start"}"""),
+            kv.values["ride"],
+        )
+        store.setRide(null)
+        store.setRide(memory)
+        assertEquals(RIDE, kv.values["ride"])
+    }
+
+    @Test
+    fun buildingTheStoreReadsNothing() {
+        val reads = AtomicInteger()
+        val kv = object : KeyValue by MemoryKeyValue() {
+            override fun string(key: String): String? = null.also { reads.incrementAndGet() }
+        }
+        val store = RuntimeStore(kv)
+        assertEquals(0, reads.get())
+        store.ride
+        assertEquals(1, reads.get())
+    }
+
+    private companion object {
+        const val RIDE = """{"batteryPct":92.0,"rideTimeMs":60000,"wallMs":1000000}"""
+    }
+}

@@ -13,12 +13,15 @@ import org.junit.Test
 /** The bundled font files are the ones the chains name, and they cover what a field draws. */
 class FontFilesTest {
 
-    /** Nine Plex files and no other: the Karoo's own fonts are never bundled. */
+    /**
+     * Nine Plex files and no other: the Karoo's own fonts are never bundled. Hidden files are not
+     * counted: no build packs the one a file browser leaves in a folder.
+     */
     @Test
     fun theFontFolderHoldsTheFilesOfTheChainsOnly() {
         assertEquals(
             PlexFile.entries.map { "${it.fileName}.ttf" }.sorted(),
-            checkNotNull(fontFolder.list()).sorted(),
+            checkNotNull(fontFolder.list { _, name -> !name.startsWith(".") }).sorted(),
         )
     }
 

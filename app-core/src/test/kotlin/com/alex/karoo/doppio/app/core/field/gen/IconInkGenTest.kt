@@ -20,30 +20,36 @@ class IconInkGenTest {
             IconId(field.get(null) as String)
         }
 
+    /** The ids with a drawing: every id but the choice ids. */
+    private val drawings: List<IconId> = ids.filter { IconChoicesGen.of(it) == null }
+
     @Test
-    fun iconIdsHoldsTheEighteenDrawingsGearAndDoppio() {
-        assertEquals(20, ids.size)
-        assertEquals(20, ids.toSet().size)
-        assertTrue(IconIds.GEAR in ids)
-        assertTrue(IconIds.DOPPIO in ids)
+    fun iconIdsHoldNinetyEightDrawingsAndSixteenChoiceIds() {
+        assertEquals(114, ids.size)
+        assertEquals(114, ids.toSet().size)
+        assertEquals(98, drawings.size)
+        assertTrue(IconIds.DP_GLYPH in drawings)
     }
 
     @Test
-    fun gearHasTheStandInsInk() {
-        assertEquals(InkBox(4.0, 34.0), IconInkGen.of(IconIds.GEAR))
+    fun theGlyphHasTheInkOfItsDrawing() {
+        assertEquals(InkBox(7.25, 30.25), IconInkGen.of(IconIds.DP_GLYPH))
     }
 
     @Test
-    fun everyIdHasInkInsideTheBox() {
-        for (id in ids) {
+    fun everyDrawingHasInkThatAMarkTakesUpToTwoAboveAndOneBelowTheBox() {
+        for (id in drawings) {
             val ink = IconInkGen.of(id)
             assertNotNull(id.value, ink)
-            assertTrue(id.value, ink!!.top >= 0.0 && ink.bottom <= 38.0 && ink.top < ink.bottom)
+            assertTrue(id.value, ink!!.top >= -2.0 && ink.top < ink.bottom && ink.bottom <= 39.0)
         }
+        assertEquals(InkBox(-2.0, 39.0), IconInkGen.of(IconIds.LS_BADGE_AVG_SPEED))
     }
 
     @Test
-    fun anUnknownIdHasNoInk() {
+    fun aChoiceIdAndAnUnknownIdHaveNoInk() {
+        assertNull(IconInkGen.of(IconIds.MAX_SPEED))
+        assertNull(IconInkGen.of(IconIds.LAP_AVG_POWER))
         assertNull(IconInkGen.of(IconId("")))
     }
 }

@@ -57,6 +57,9 @@ object DerivedIds {
     val GRADE_TO_TOP = DerivedId("grade_to_top")
     val CLIMB_HEIGHT = DerivedId("climb_height")
     val TIME_TO_TOP = DerivedId("time_to_top")
+    val ETA_AT_TOP = DerivedId("eta_at_top")
+    val ASCENT_TO_POI = DerivedId("ascent_to_poi")
+    val DESCENT_TO_POI = DerivedId("descent_to_poi")
 }
 
 /** Maps the id of a `SourceDef.Derived` to its calculation. */
@@ -71,6 +74,9 @@ object DerivedTable {
         DerivedIds.GRADE_TO_TOP -> ClimbCalcs.GRADE_TO_TOP
         DerivedIds.CLIMB_HEIGHT -> ClimbCalcs.CLIMB_HEIGHT
         DerivedIds.TIME_TO_TOP -> ClimbCalcs.TIME_TO_TOP
+        DerivedIds.ETA_AT_TOP -> ClimbCalcs.ETA_AT_TOP
+        DerivedIds.ASCENT_TO_POI -> PoiCalcs.ASCENT_TO_POI
+        DerivedIds.DESCENT_TO_POI -> PoiCalcs.DESCENT_TO_POI
         else -> throw IllegalArgumentException("DerivedTable: unknown id ${id.value}")
     }
 }

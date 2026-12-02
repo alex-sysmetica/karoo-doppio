@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldSpec
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.FieldTokens
+import com.alex.karoo.doppio.app.core.field.IconChoices
 import com.alex.karoo.doppio.app.core.field.IconInk
 import com.alex.karoo.doppio.app.core.field.SameProbeSets
 
@@ -30,6 +31,7 @@ internal class LayoutEnv(
     val tokens: FieldTokens,
     val cells: CellTable,
     val iconInk: IconInk,
+    val iconChoices: IconChoices,
     val probes: SameProbeSets,
     val metrics: FieldMetrics,
     val cache: EngineCache,

@@ -2,7 +2,7 @@ package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.model.IconId
 
-// The four table types of the field. Their rows are generated into field/gen/.
+// The table types of the field. Their rows are generated into field/gen/.
 
 /**
  * The field's design tokens: the groups `proposal`, `type`, `colors` and `page` of the token
@@ -146,7 +146,11 @@ interface CellTable {
     fun byKey(key: String): CellMetrics?
 }
 
-/** The top and bottom of an icon's ink in its 38-unit box. */
+/**
+ * The top and bottom of a drawing's whole ink, marks included, in the units of its 38-unit box.
+ * A mark may reach past the box: the ink runs from -2 to 39. [of] is `null` for an id without
+ * a drawing, a choice id among them: the engine places a choice id first ([place]).
+ */
 interface IconInk {
     fun of(id: IconId): InkBox?
 }
@@ -154,10 +158,42 @@ interface IconInk {
 /** One row of [IconInk]: the ink top and the ink bottom, in 38 units. */
 data class InkBox(val top: Double, val bottom: Double)
 
+/** A value icon with one drawing per setting of Style › Icons. */
+sealed interface IconChoice {
+    /** Icon marks: the drawing under Per category, Top and Bottom. */
+    data class Marks(val perCategory: IconId, val top: IconId, val bottom: IconId) : IconChoice
+
+    /** Lap average bar: the drawing without and with the bar. */
+    data class Bar(val off: IconId, val on: IconId) : IconChoice
+}
+
+/** The choice ids of the value icons. [of] is `null` for an id with one drawing. */
+interface IconChoices {
+    fun of(id: IconId): IconChoice?
+}
+
+/**
+ * The drawing [id] stands for under [markPlace] and [lapAvgBar]. An id without a choice is
+ * itself. Every reader of an icon's ink or path places the id first.
+ */
+fun IconChoices.place(id: IconId, markPlace: MarkPlace, lapAvgBar: Boolean): IconId =
+    when (val c = of(id)) {
+        null -> id
+        is IconChoice.Marks -> when (markPlace) {
+            MarkPlace.PER_CATEGORY -> c.perCategory
+            MarkPlace.TOP -> c.top
+            MarkPlace.BOTTOM -> c.bottom
+        }
+        is IconChoice.Bar -> if (lapAvgBar) c.on else c.off
+    }
+
 /** The icon sets Header's Same for all probes. */
 interface SameProbeSets {
     val sets: List<ProbeSet>
 }
 
-/** One row of [SameProbeSets]. */
+/**
+ * One row of [SameProbeSets]. The ids are as the catalogue names them, choice ids among them:
+ * the engine places them by the style before it reads their ink.
+ */
 data class ProbeSet(val mainIcons: List<IconId>, val secondIcon: IconId?)

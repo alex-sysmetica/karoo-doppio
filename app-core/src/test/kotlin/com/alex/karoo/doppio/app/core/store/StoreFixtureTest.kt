@@ -72,6 +72,7 @@ class StoreFixtureTest {
                 zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
                 zoneMeter = false,
                 markPlace = MarkPlace.TOP,
+                lapAvgBar = true,
             ),
             read.snapshot.style,
         )
@@ -82,8 +83,8 @@ class StoreFixtureTest {
                 updateNotices = false,
                 dataIcons = true,
                 animateExamples = false,
-                topButtonArrows = false,
-                buttonText = false,
+                topButtonArrows = true,
+                buttonText = true,
             ),
             read.snapshot.app,
         )

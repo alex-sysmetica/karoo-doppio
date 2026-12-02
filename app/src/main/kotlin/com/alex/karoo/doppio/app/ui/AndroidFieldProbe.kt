@@ -19,4 +19,6 @@ class AndroidFieldProbe(engine: FieldEngine) : FieldProbe {
         longNames: LongNames,
         cellKey: String,
     ): List<String> = TODO()
+
+    override fun shortOf(name: FieldName, sizePx: Double, maxW: Double): String = TODO()
 }

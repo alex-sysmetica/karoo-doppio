@@ -136,3 +136,22 @@ data class IconLeads(
 
 /** One value icon in front of an option, with its colour role. */
 data class IconLead(val id: IconId, val role: ColourRole)
+
+/**
+ * Bare value icons with their short names, five in a row on two rows: only ever a `Panel.inner`,
+ * never in a frame's elements, never a stop. [captions]: one finished short name per icon, drawn
+ * under it. [boxPx]: the size of each icon's box. [palette]: the palette the icons take their
+ * colour from.
+ */
+data class IconGrid(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val icons: List<IconLead>,
+    val captions: List<String>,
+    val palette: PaletteSpec,
+    val boxPx: Int,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}

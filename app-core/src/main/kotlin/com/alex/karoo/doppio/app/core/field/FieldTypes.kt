@@ -68,7 +68,7 @@ sealed interface FieldContent {
 
     /**
      * A Blend without a main, on a ride page and in the Karoo's editor: the unset tile.
-     * [glyph] is `IconId("doppio")`; [hint] and [hintShort] are the hint pair.
+     * [glyph] is `IconId("dp_glyph")`; [hint] and [hintShort] are the hint pair.
      */
     data class Unset(
         val name: FieldName,
@@ -134,7 +134,8 @@ data class NameProbe(val main: String, val second: String?)
 /**
  * Every part of the rider's style that changes geometry. Colours are not here.
  * [secondarySize] runs from 1 to 6. [dataIcons] is reserved: no layout reads it. [markPlace]
- * has no default: every caller decides.
+ * and [lapAvgBar] have no default: every caller decides. Both pick the drawing of a value icon
+ * ([IconChoices.place]), and so its ink: with the bar, a lap average's ink starts higher.
  */
 data class FieldStyle(
     val layout: Layout,
@@ -147,6 +148,7 @@ data class FieldStyle(
     val zoneMeter: Boolean,
     val dataIcons: Boolean,
     val markPlace: MarkPlace,
+    val lapAvgBar: Boolean,
     val secondaryFit: SecondaryFit = SecondaryFit.COMPACT_SLASH,
 )
 
@@ -182,11 +184,13 @@ enum class ZoneColours { SHADES, ONE, KAROO }
 enum class ZoneTint { FOLLOW_HIGHLIGHT, ALWAYS_COLOUR }
 
 /**
- * Where the max and min triangle of a combined value icon sits on the icon's type shape.
- * [TOP]: at the shape's top right. [BOTTOM]: at its bottom right. [PER_CATEGORY], the stored
- * default: speed and power at the top, heart rate and cadence at the bottom. The average mark
- * keeps its one place above the shape. Part of [FieldStyle], never of [PaletteSpec]: the placed
- * icon's ink moves Header's row gaps.
+ * Where the corner marks of a value icon sit: the max and min triangle, the target's bull's-eye
+ * and the sun arrow. [TOP]: at the shape's top right. [BOTTOM]: at its bottom right.
+ * [PER_CATEGORY], the stored default: each value's own place, speed, power and target power at
+ * the top, heart rate, cadence and the sun arrows at the bottom. The placement is data per value
+ * ([IconChoices]). Two keep their place under every setting: a lap value its triangle at the top
+ * right, target HR its bull's-eye at the bottom right. Part of [FieldStyle], never of
+ * [PaletteSpec]: the placed icon's ink moves Header's row gaps.
  */
 enum class MarkPlace { PER_CATEGORY, TOP, BOTTOM }
 

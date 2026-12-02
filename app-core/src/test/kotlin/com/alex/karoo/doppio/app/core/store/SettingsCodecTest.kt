@@ -55,6 +55,7 @@ class SettingsCodecTest {
                 zoneTint = ZoneTint.ALWAYS_COLOUR,
                 zoneMeter = true,
                 markPlace = MarkPlace.PER_CATEGORY,
+                lapAvgBar = false,
             ),
             fresh.style,
         )
@@ -108,6 +109,10 @@ class SettingsCodecTest {
         assertEquals(MarkPlace.PER_CATEGORY, codec.style("""{"zoneMeter":false}""")?.markPlace)
 
     @Test
+    fun aStyleRecordOfABuildWithoutLapAvgBarReadsOff() =
+        assertEquals(false, codec.style("""{"zoneMeter":false}""")?.lapAvgBar)
+
+    @Test
     fun anAppRecordOfABuildWithoutTheAccessibilitySwitchesReadsOff() {
         val app = codec.app("""{"animateExamples":false}""")!!
         assertEquals(false, app.topButtonArrows)
@@ -144,7 +149,7 @@ class SettingsCodecTest {
             """"secondarySide":"right","secondaryLine":"above","longNames":"wrap",""" +
             """"mainSize":"per_field","colour":"mint","highlight":"secondary",""" +
             """"zoneColours":"one","zoneTint":"follow_highlight","zoneMeter":false,""" +
-            """"markPlace":"bottom"}"""
+            """"markPlace":"bottom","lapAvgBar":true}"""
         val expected = fresh.copy(
             fields = fresh.fields.replace(Slot(10), FieldConfig(SPEED, AVERAGE, TapId("swap"))),
             style = StyleSettings(
@@ -161,6 +166,7 @@ class SettingsCodecTest {
                 zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
                 zoneMeter = false,
                 markPlace = MarkPlace.BOTTOM,
+                lapAvgBar = true,
             ),
             app = AppSettings(Lang("uk"), true, false, false, false, true, true),
             state = AppState(true, true, "1.2.0", true),

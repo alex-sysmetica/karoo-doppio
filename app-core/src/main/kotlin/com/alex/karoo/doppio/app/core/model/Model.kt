@@ -78,6 +78,9 @@ data class StylePatch(
  * The choices of the Settings screen and of the Language page, stored under `app`.
  *
  * [language] absent: follow the Karoo. [dataIcons] is reserved: no screen writes it in 1.0.0.
+ * [topButtonArrows] and [buttonText] are the two switches of Settings › Accessibility: the two
+ * tabs by the top buttons, and the words under the pills' marks. They are the app's own choice,
+ * not a Karoo setting, and only the app's screens read them; no field does.
  */
 data class AppSettings(
     val language: Lang? = null,
@@ -85,6 +88,8 @@ data class AppSettings(
     val updateNotices: Boolean = true,
     val dataIcons: Boolean = true,
     val animateExamples: Boolean = true,
+    val topButtonArrows: Boolean = false,
+    val buttonText: Boolean = false,
 )
 
 /**

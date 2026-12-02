@@ -67,8 +67,12 @@ data class TitleBar(
 
 /**
  * The back pill, the static Next pill and the contextual action pill. [word] is the finished
- * text, [icon] its mark. [isStatic]: the static Next pill of a page. [tone]: the fill of an
- * action pill; the back pill ignores it.
+ * text, [icon] its mark. [showWord]: the view draws [word] under the mark only then; `false`
+ * draws the mark alone, centred, at the same size. It has no default, so every maker decides:
+ * from [UiCtx.buttonText], or from `PillSpec.showWord` for the contextual pill. The spoken
+ * text does not depend on it. [isStatic]: the static Next pill of a page; while the engine gives
+ * a contextual pill, the host draws that one in its place. [tone]: the fill of an action pill;
+ * the back pill ignores it.
  */
 data class Pill(
     override val id: ElementId,
@@ -76,6 +80,7 @@ data class Pill(
     override val fixed: Boolean = false,
     val side: PillSide,
     val word: String,
+    val showWord: Boolean,
     val icon: MarkId,
     val isStatic: Boolean,
     val tone: PillTone = PillTone.ACTION,
@@ -88,12 +93,16 @@ data class Pill(
 enum class PillSide { BACK, ACTION }
 
 /**
- * The fill of an action pill. [ACTION]: the routine action. [ACCENT]: a step that starts or
- * finishes something, in the app's colour. [PICTURE]: a pill on a picture's ground.
+ * The fill of an action pill. [ACTION]: the routine action, also a Done before the last step.
+ * [ACCENT]: the one pill that finishes something, in the app's colour. [PICTURE]: a pill on a
+ * picture's ground.
  */
 enum class PillTone { ACTION, ACCENT, PICTURE }
 
-/** The two tabs by the top buttons, shown while Key Button Icons is on. Never in a frame. */
+/**
+ * The two tabs by the top buttons, shown while the app's Top button arrows is on
+ * ([UiCtx.topButtonArrows]). Never in a frame: the host builds it from [ShellFrame.tabs].
+ */
 data class KeyTabs(
     override val id: ElementId,
     override val rect: RectPx,
@@ -105,7 +114,7 @@ data class KeyTabs(
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
 
-/** The Skip pill of a first-run page. A stop. */
+/** The Skip pill of a first-run page. A stop. It has no mark, so it always shows its word. */
 data class SkipPill(
     override val id: ElementId,
     override val rect: RectPx,

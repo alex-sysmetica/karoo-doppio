@@ -178,6 +178,10 @@ internal val appShape = RecordShape(
         JsonKey("animateExamples", boolean, AppSettings::animateExamples) {
             copy(animateExamples = it)
         },
+        JsonKey("topButtonArrows", boolean, AppSettings::topButtonArrows) {
+            copy(topButtonArrows = it)
+        },
+        JsonKey("buttonText", boolean, AppSettings::buttonText) { copy(buttonText = it) },
     ),
 )
 

@@ -24,14 +24,19 @@ data class ViewState(
 )
 
 /**
- * One entry of the stack: the route, the focused stop, the page scroll in px and the picker's
- * view state. [focus] `null`: the frame's start stop.
+ * One entry of the stack: the route, the focused stop, the page scroll in px, the picker's view
+ * state, and whether ▲ or ▼ was pressed on it. [focus] `null`: the frame's start stop.
+ *
+ * [moved]: ▲ or ▼ was pressed on this entry since it was opened and since the last tap on any
+ * entry. The contextual action pill shows only while it is true. Written by the engine only; the
+ * entry underneath keeps it, so a pop lands with the pill as the rider left it.
  */
 data class Entry(
     val route: Destination,
     val focus: StopId? = null,
     val scroll: Int = 0,
     val view: ViewState = ViewState(),
+    val moved: Boolean = false,
 )
 
 /** The whole navigator state. [ring] is one flag for the app and carries over between screens. */

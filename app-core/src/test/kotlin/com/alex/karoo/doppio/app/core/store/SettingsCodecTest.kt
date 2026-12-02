@@ -65,6 +65,8 @@ class SettingsCodecTest {
                 updateNotices = true,
                 dataIcons = true,
                 animateExamples = true,
+                topButtonArrows = false,
+                buttonText = false,
             ),
             fresh.app,
         )
@@ -104,6 +106,13 @@ class SettingsCodecTest {
     @Test
     fun aStyleRecordOfABuildWithoutMarkPlaceReadsPerCategory() =
         assertEquals(MarkPlace.PER_CATEGORY, codec.style("""{"zoneMeter":false}""")?.markPlace)
+
+    @Test
+    fun anAppRecordOfABuildWithoutTheAccessibilitySwitchesReadsOff() {
+        val app = codec.app("""{"animateExamples":false}""")!!
+        assertEquals(false, app.topButtonArrows)
+        assertEquals(false, app.buttonText)
+    }
 
     @Test
     fun aStateRecordOfABuildWithoutKitSeenReadsFalse() =
@@ -153,7 +162,7 @@ class SettingsCodecTest {
                 zoneMeter = false,
                 markPlace = MarkPlace.BOTTOM,
             ),
-            app = AppSettings(Lang("uk"), true, false, false, false),
+            app = AppSettings(Lang("uk"), true, false, false, false, true, true),
             state = AppState(true, true, "1.2.0", true),
         )
         val kv = MapKeyValue()
@@ -164,7 +173,8 @@ class SettingsCodecTest {
                 "field.10" to """{"main":"SPEED","second":"AVERAGE_SPEED","tap":"swap"}""",
                 "style" to style,
                 "app" to """{"language":"uk","fieldNamesEnglish":true,"updateNotices":false,""" +
-                    """"dataIcons":false,"animateExamples":false}""",
+                    """"dataIcons":false,"animateExamples":false,"topButtonArrows":true,""" +
+                    """"buttonText":true}""",
                 "state" to """{"introDone":true,"seenOnRide":true,"whatsNewSeen":"1.2.0",""" +
                     """"kitSeen":true}""",
             ),

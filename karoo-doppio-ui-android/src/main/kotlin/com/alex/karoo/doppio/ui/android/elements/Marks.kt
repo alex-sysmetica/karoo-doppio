@@ -8,7 +8,10 @@ import androidx.core.graphics.withTranslation
 import com.alex.karoo.doppio.ui.MarkId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.android.IconSlots
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.sin
 
 /**
  * Where a mark is drawn. [box]: the place it has, in px. [ink]: the longer side of its drawing,
@@ -132,8 +135,33 @@ object Marks {
     private val RISING = listOf(14f to 0f, 0f to 14f)
     private val POINT = listOf(0f to 0f)
 
+    // The pill's newer marks, on the 24-unit grid of their drawings. Only stand-ins: Turn on and
+    // Turn off draw the switch as it will be, Show all the funnel crossed out.
+    private val FUNNEL =
+        loop(3f to 4f, 21f to 4f, 14.5f to 12f, 14.5f to 20.5f, 9.5f to 17.5f, 9.5f to 12f)
+    private val SWITCH = stadium(8f, 16f, 12f, 6.5f)
+    private val BAND = listOf(3f to 12f, 21f to 12f)
+
     private fun lines(vararg lines: List<Pair<Float, Float>>, share: Float = 1f) =
         Sign(false, lines.toList(), share)
+
+    /** A closed outline: [points] and the first two again, so that every corner joins. */
+    private fun loop(vararg points: Pair<Float, Float>): List<Pair<Float, Float>> =
+        points.toList() + points[0] + points[1]
+
+    /** A ring of radius [r] round ([cx], [cy]) as a closed 16-gon. */
+    private fun ring(cx: Float, cy: Float, r: Float): List<Pair<Float, Float>> =
+        loop(*Array(16) { k -> arc(cx, cy, r, k * PI / 8) })
+
+    /** A switch's track: a stadium whose two half circles of radius [r] stand at [x0] and [x1]. */
+    private fun stadium(x0: Float, x1: Float, cy: Float, r: Float): List<Pair<Float, Float>> =
+        loop(
+            *Array(9) { k -> arc(x1, cy, r, -PI / 2 + k * PI / 8) },
+            *Array(9) { k -> arc(x0, cy, r, PI / 2 + k * PI / 8) },
+        )
+
+    private fun arc(cx: Float, cy: Float, r: Float, a: Double): Pair<Float, Float> =
+        (cx + r * cos(a)).toFloat() to (cy + r * sin(a)).toFloat()
 
     private fun shape(shape: List<Pair<Float, Float>>, share: Float = 1f) =
         Sign(true, listOf(shape), share)
@@ -144,8 +172,43 @@ object Marks {
         MarkIds.TICK to lines(HOOK),
         MarkIds.CLOSE to lines(FALLING, RISING, share = 0.85f),
         MarkIds.CHEVRON to lines(RIGHT),
-        MarkIds.COLLAPSE to lines(UP),
-        MarkIds.EXPAND to lines(DOWN),
+        MarkIds.COLLAPSE to lines(
+            listOf(5f to 1.4f, 12f to 7.4f, 19f to 1.4f),
+            BAND,
+            listOf(5f to 22.6f, 12f to 16.6f, 19f to 22.6f),
+        ),
+        MarkIds.EXPAND to lines(
+            listOf(5f to 8.3f, 12f to 2.3f, 19f to 8.3f),
+            BAND,
+            listOf(5f to 15.7f, 12f to 21.7f, 19f to 15.7f),
+        ),
+        MarkIds.FILTER to lines(FUNNEL),
+        MarkIds.FILTER_OFF to lines(
+            listOf(9.5f to 4f, 22f to 4f, 16f to 11f),
+            listOf(14.5f to 16.5f, 14.5f to 20.5f, 9.5f to 17.5f, 9.5f to 12f, 6f to 7.7f),
+            listOf(2.5f to 2.5f, 21.5f to 21.5f),
+        ),
+        MarkIds.SWITCH_ON to lines(SWITCH, ring(16f, 12f, 1.5f)),
+        MarkIds.SWITCH_OFF to lines(SWITCH, ring(8f, 12f, 1.5f)),
+        MarkIds.BIN to lines(
+            listOf(3f to 6.5f, 21f to 6.5f),
+            listOf(9f to 6.5f, 9f to 2.5f, 15f to 2.5f, 15f to 6.5f),
+            listOf(5.5f to 6.5f, 6.5f to 21.5f, 17.5f to 21.5f, 18.5f to 6.5f),
+        ),
+        MarkIds.HOME to lines(
+            listOf(2f to 12f, 12f to 3f, 22f to 12f),
+            listOf(5f to 10f, 5f to 21f, 19f to 21f, 19f to 10f),
+        ),
+        MarkIds.SETUP to lines(
+            listOf(0.5f to 12f, 8.5f to 12f),
+            listOf(4.5f to 7.5f, 9f to 12f, 4.5f to 16.5f),
+            listOf(12.5f to 5f, 18f to 5f),
+            listOf(24.2f to 5f, 27f to 5f),
+            ring(21.1f, 5f, 3.1f),
+            listOf(12.5f to 19f, 15f to 19f),
+            listOf(21.2f to 19f, 27f to 19f),
+            ring(18.1f, 19f, 3.1f),
+        ),
         MarkIds.FOLD_OPEN to shape(DOWN),
         MarkIds.FOLD_CLOSED to shape(LEFT),
         MarkIds.TAB_UP to shape(UP),

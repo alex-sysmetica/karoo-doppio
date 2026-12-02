@@ -82,6 +82,8 @@ class StoreFixtureTest {
                 updateNotices = false,
                 dataIcons = true,
                 animateExamples = false,
+                topButtonArrows = false,
+                buttonText = false,
             ),
             read.snapshot.app,
         )

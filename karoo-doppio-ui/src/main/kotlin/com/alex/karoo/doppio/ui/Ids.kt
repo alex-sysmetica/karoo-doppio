@@ -38,11 +38,32 @@ object MarkIds {
     /** → Next and the pills that move on. */
     val NEXT = MarkId("next")
 
-    /** ✓ Select, Turn on, Done, Got it, the selected tick. */
+    /** ✓ Select, Done, Got it, the selected tick: only what confirms a choice. */
     val TICK = MarkId("tick")
 
-    /** ✕ Turn off, Show all, Clear, the ✕ chip. */
+    /** ✕ the ✕ chip. On no pill. */
     val CLOSE = MarkId("close")
+
+    /** ▽ Filter, on a category chip. */
+    val FILTER = MarkId("filter")
+
+    /** ⚙ Setup, on the introduction's Skip. */
+    val SETUP = MarkId("setup")
+
+    /** △ Show all: the filter crossed out. */
+    val FILTER_OFF = MarkId("filter_off")
+
+    /** ◑ Turn on: the switch as it will be. */
+    val SWITCH_ON = MarkId("switch_on")
+
+    /** ◐ Turn off: the switch as it will be. */
+    val SWITCH_OFF = MarkId("switch_off")
+
+    /** ⌫ Clear. */
+    val BIN = MarkId("bin")
+
+    /** ⌂ Home. */
+    val HOME = MarkId("home")
 
     /** › Open, the row and card chevron. */
     val CHEVRON = MarkId("chevron")

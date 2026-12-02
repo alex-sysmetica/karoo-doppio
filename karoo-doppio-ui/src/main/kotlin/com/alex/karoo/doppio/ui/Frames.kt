@@ -15,15 +15,30 @@ fun interface ScreenRegistry<C> {
     fun screen(route: Destination): Screen<C>
 }
 
-/** The only part of an app's context the kit reads. The bound of the engine's `C`. */
+/**
+ * The only part of an app's context the kit reads. The bound of the engine's `C`.
+ *
+ * [topButtonArrows] and [buttonText] are the app's own settings: the kit reads no system
+ * setting. Neither decides whether a pill shows, and neither changes a spoken text. An app
+ * without such settings answers with constants.
+ */
 interface UiCtx {
     /** The id of the screen being built: [ScreenFrame.id]. */
     val screen: String
     val measure: TextMeasure
     val texts: KitTexts
 
-    /** The Karoo's Key Button Icons setting: it decides the tabs and the action pill. */
-    val keyButtonIcons: Boolean
+    /**
+     * The app's Top button arrows switch: the two tabs by the top buttons show. It decides
+     * [ShellFrame.tabs] and nothing else.
+     */
+    val topButtonArrows: Boolean
+
+    /**
+     * The app's Text on buttons switch: the pills draw their word under the mark. It decides
+     * [Pill.showWord] and [PillSpec.showWord] and nothing else.
+     */
+    val buttonText: Boolean
 }
 
 /**
@@ -105,16 +120,22 @@ data class Spoken(
 /** The kind of control a screen reader announces. */
 enum class SpokenRole { BUTTON, SWITCH, OPTION, HEADING, IMAGE, TEXT }
 
-/** The eight things ● can do on a focused stop, each with its mark. */
+/**
+ * The eleven things ● can do on a focused stop, each with its mark. ✓ only confirms a choice;
+ * a chip filters, a switch draws itself as it will be.
+ */
 enum class PillWord(val mark: MarkId) {
     OPEN(MarkIds.CHEVRON),
     SELECT(MarkIds.TICK),
-    TURN_ON(MarkIds.TICK),
-    TURN_OFF(MarkIds.CLOSE),
-    SHOW_ALL(MarkIds.CLOSE),
+    FILTER(MarkIds.FILTER),
+    TURN_ON(MarkIds.SWITCH_ON),
+    TURN_OFF(MarkIds.SWITCH_OFF),
+    SHOW_ALL(MarkIds.FILTER_OFF),
     COLLAPSE(MarkIds.COLLAPSE),
     EXPAND(MarkIds.EXPAND),
-    CLEAR(MarkIds.CLOSE),
+    CLEAR(MarkIds.BIN),
+    SETUP(MarkIds.SETUP),
+    HOME(MarkIds.HOME),
 }
 
 /**
@@ -143,8 +164,10 @@ sealed interface Effect {
 
 /**
  * One moment of the UI, complete: the screen's frame, the focused stop, the ring flag, the page
- * scroll, the strip scroll, the tabs and the contextual pill. [tabs] `null`: Key Button Icons is
- * off. [pill] `null`: no contextual pill.
+ * scroll, the strip scroll, the tabs and the contextual pill. [tabs] `null`: the app's Top button
+ * arrows is off ([UiCtx.topButtonArrows]). [pill] `null`: no contextual pill. The static Next
+ * pill and the back pill are elements of [screen] and depend on neither; while [pill] is set on
+ * a page with a static Next pill, the host draws the contextual pill in its place.
  */
 data class ShellFrame<C>(
     val screen: ScreenFrame<C>,

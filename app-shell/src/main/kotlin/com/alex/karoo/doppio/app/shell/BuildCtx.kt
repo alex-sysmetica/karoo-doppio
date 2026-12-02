@@ -47,21 +47,25 @@ class BuildCtx(
     override val texts: KitTexts,
 ) : UiCtx {
     override val screen: String get() = route.screen.id
-    override val keyButtonIcons: Boolean get() = env.keyButtonIcons
+
+    /** Settings › Accessibility › Top button arrows. */
+    override val topButtonArrows: Boolean get() = ui.app.topButtonArrows
+
+    /** Settings › Accessibility › Text on buttons. */
+    override val buttonText: Boolean get() = ui.app.buttonText
 }
 
 /**
  * Everything a screen needs from the Android side, as plain values. A screen never asks Android
  * for anything else; a new need is a new value here.
  *
- * [versionName]: the app's version name as the screens show it. [keyButtonIcons]: the Karoo's
- * Key Button Icons setting. [systemLang]: the Karoo's language when the app has it, else `null`.
- * [notices]: the notices text. [animate]: examples may move (the setting and the system's
- * animator scale together). [clock24h]: clock samples in 24 h, else 12 h.
+ * [versionName]: the app's version name as the screens show it. [systemLang]: the Karoo's
+ * language when the app has it, else `null`. [notices]: the notices text. [animate]: examples
+ * may move (the setting and the system's animator scale together). [clock24h]: clock samples in
+ * 24 h, else 12 h. The Karoo's Key Button Icons setting is not here: the app reads none.
  */
 data class Env(
     val versionName: String,
-    val keyButtonIcons: Boolean,
     val systemLang: Lang?,
     val notices: String,
     val animate: Boolean,

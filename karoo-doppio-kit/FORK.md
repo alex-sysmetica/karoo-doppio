@@ -1,12 +1,16 @@
 # The ride kit: a trimmed fork
 
 This module is code adapted from karoo-common 1.9.1, the shared kit of the Karoo apps by
-Dubadai, as shipped in karoo-mountaineer 0.2.3, and from two files of the reference apps:
+Dubadai, from karoo-mountaineer at commit c94ae56, and from two files of the reference apps:
 `RideLog.kt` of karoo-betterintervals 0.10.4, and the debug `FieldGallery.kt`, the same file in
 karoo-mountaineer 0.2.3 and karoo-betterintervals 0.10.4. The sources are public:
 <https://github.com/Dubadai/karoo-mountaineer> and
 <https://github.com/Dubadai/karoo-betterintervals>. Nothing else of those repositories is in
 this module, and adapted code lives nowhere else in this repository.
+
+Release 0.2.3 of karoo-mountaineer ships kit 1.8.4. Kit 1.9.1 came after it, on that
+repository's main branch (commit c94ae56). Between the two, only files this module does not
+take changed, so each file here reads the same against either.
 
 ## Licence
 

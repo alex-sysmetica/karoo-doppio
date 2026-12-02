@@ -1,5 +1,5 @@
 /*
- * Adapted from karoo-common 1.9.1 (UpdateCheck.kt), as shipped in karoo-mountaineer 0.2.3.
+ * Adapted from karoo-common 1.9.1 (UpdateCheck.kt), from karoo-mountaineer at commit c94ae56.
  * Copyright (c) 2026 Dubadai. MIT License, see karoo-doppio-kit/LICENSE.
  * What changed in this fork: see karoo-doppio-kit/FORK.md.
  */

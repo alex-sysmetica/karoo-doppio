@@ -54,13 +54,16 @@ SOFTWARE.
 
 ## Icon shapes of the Karoo
 
-- The icons marked `IconOrigin.KAROO` in `IconPaths.kt` (13 of 18) follow the shapes of the
-  Karoo's own ride app, so that a Doppio field reads like the fields beside it: 11 from its data
-  fields, and two, the climber and the elevation, from its ClimbER drawer. The other five are
-  drawn for Doppio.
+- 64 of the 98 value icons in `IconPaths.kt`, those marked `IconOrigin.KAROO`, are built on
+  shapes of the Karoo's own ride app, so that a Doppio field reads like the fields beside it:
+  its speedometer, power bolt, cadence crank, stopwatch, clock, lap arrow and the ground of its
+  ascent icon, some of them cut or redrawn to make room for a mark. The other 34 are built on
+  shapes drawn for Doppio.
+- The lap badge in the corner of a lap value's icon is the Karoo's lap arrow, made small. Some
+  icons marked `IconOrigin.OWN` carry it too.
 - These shapes are Hammerhead's. No licence covers them, and the MIT licence of this project
-  does not grant any right to them. Any further icon in a shape of the Karoo falls under this
-  entry.
+  does not grant any right to them. Any further icon, or part of an icon, in a shape of the
+  Karoo falls under this entry.
 
 ## AndroidX Core
 

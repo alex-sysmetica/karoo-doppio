@@ -27,7 +27,8 @@ enum class TextFamily { SANS, CONDENSED, MONO }
 
 /**
  * The text styles of the Karoo look: family, weight, size in px, line pitch as a factor of the
- * size, tracking in em, and capitals. Only texts that the line breaker splits need a constant.
+ * size, tracking in em, and capitals. Only texts that the line breaker splits, or that a layout
+ * rule measures, need a constant.
  */
 enum class TextStyle(
     val family: TextFamily,
@@ -52,6 +53,12 @@ enum class TextStyle(
 
     /** Preset and option-card captions. */
     CAPTION(TextFamily.SANS, 600, 18.0, 1.2),
+
+    /**
+     * A segmented option's word, measured bold as it is drawn when picked, so that a pick never
+     * moves the other options. Only the widths of a [Segmented] measure it; it is never split.
+     */
+    SEGMENT(TextFamily.SANS, 700, 21.0, 1.0),
 }
 
 /** The title bar of a screen that has one. */
@@ -255,7 +262,15 @@ enum class OptionVariant { LANGUAGE, SAMPLE, VALUE }
 
 /**
  * A segmented control: two to four choices side by side in one box, one of them picked.
- * [options]: the finished words. [selected]: the index of the picked option.
+ * [options]: the finished words. [selected]: the index of the picked option. [widths]: the width
+ * of each option, one per option, in px.
+ *
+ * The widths share the room inside the box: `rect.w` less 5 px at each side and 8 px between two
+ * options. The rule that makes them: the options share the room equally, but one whose word,
+ * measured in [TextStyle.SEGMENT], needs more than its share takes its word plus a padding at
+ * each side, and the others share the rest. When the words together are too long for that, the
+ * padding is what is left, the same on every side. The kit's layout rules compute them; the
+ * element only holds them.
  *
  * The element is the box. Each option is a key stop whose [Stop.element] is this element's id;
  * option `k` is part `k` ([ScreenFrame.partOf]), so the screen lists the option stops in option
@@ -267,21 +282,27 @@ data class Segmented(
     override val fixed: Boolean = false,
     val options: List<String>,
     val selected: Int,
+    val widths: List<Double>,
     override val spoken: Spoken? = null,
 ) : Element {
+    init {
+        require(widths.size == options.size) {
+            "Segmented ${id.id} has ${options.size} options and ${widths.size} widths"
+        }
+    }
+
     override fun at(rect: RectPx): Element = copy(rect = rect)
 
     /**
      * The place of option [k], in the coordinates of [rect]: 5 px inside the box, 8 px between
-     * two options, all options as wide as each other.
+     * two options, each option as wide as [widths] says.
      */
     fun optionRect(k: Int): RectPx {
         require(k in options.indices) { "Segmented ${id.id} has no option $k" }
-        val w = (rect.w - 2 * SEG_INSET - SEG_GAP * (options.size - 1)) / options.size
         return RectPx(
-            x = rect.x + SEG_INSET + k * (w + SEG_GAP),
+            x = rect.x + SEG_INSET + widths.take(k).sum() + k * SEG_GAP,
             y = rect.y + SEG_INSET,
-            w = w,
+            w = widths[k],
             h = rect.h - 2 * SEG_INSET,
         )
     }

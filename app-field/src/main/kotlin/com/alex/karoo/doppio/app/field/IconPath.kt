@@ -12,7 +12,9 @@ data class IconPath(val d: String, val paint: IconPaint, val origin: IconOrigin)
 
 /**
  * How an icon is painted. [Fill] is not the colour type `Fill` of `:app-core`, and [Stroke] is
- * not the draw op `DrawOp.Stroke`.
+ * not the draw op `DrawOp.Stroke`. The generated table paints every row as one non-zero [Fill]:
+ * the generator bakes each drawing's strokes, transforms and clips into its path. [Stroke] and
+ * [Union] are not used by it.
  */
 sealed interface IconPaint {
     /** The whole path filled with one rule: even-odd, or non-zero. */
@@ -29,7 +31,7 @@ sealed interface IconPaint {
     data object Union : IconPaint
 }
 
-/** Whether an icon's drawing is the Karoo's glyph shape or Doppio's own. */
+/** Whether an icon's drawing is built on a shape of the Karoo's ride app, or on Doppio's own. */
 enum class IconOrigin { KAROO, OWN }
 
 /**

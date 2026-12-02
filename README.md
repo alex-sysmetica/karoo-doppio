@@ -17,22 +17,22 @@ Want to help build it? See [Help build Doppio](#-help-build-doppio).
 - **Ten fields, all yours to set up.** Blend 1 to Blend 10. Each shows a main value and a second value in one cell.
 - **Two styles.** *Baseline* puts the second value beside the main value, on its baseline. *Header* puts it on top, under the field's name.
 - **Single shots.** Just one value? Pour a single shot. It wears the same style, font and colour as your doubles.
-- **House blends to start from.** 37 ready-made pairs. Pour a house blend, or brew your own.
+- **House blends to start from.** 44 ready-made pairs. Pour a house blend, or brew your own.
 - **Your style.** Twelve colours, font settings (how long names fit, one main size for all fields or one per field) and zone colours: heart-rate and power zones can tint the values.
 - **The Karoo's own look.** Fields look native in the light and dark ride themes.
 - **Set up on the Karoo.** Everything is set up in an app on the Karoo itself, with a short introduction.
 - **Five languages.** English, Deutsch (German), Polski (Polish), Українська (Ukrainian) and 日本語 (Japanese).
 
-![Doppio's menu, like a café board. House styles: six example fields showing lap time 12:34 with ride time 45:07, each in another style and colour (Baseline; Baseline, second in colour; Baseline, second first; Header, left; Header, right; Header, above the name). Colours: twelve to match your kit, from Karoo green to Doppio brown. House blends: ready-made pairs such as Sunset with ETA, "Home before dark?", or brew your own from any two values](docs/images/promo-styles.webp)
+![Doppio's menu, like a café board. House styles: six example fields showing ascent remaining 920 with to top 2.4, each in another style and colour (Baseline; Baseline, second in colour; Baseline, second first; Header, left; Header, right; Header, above the name). Colours: twelve to match your kit, from Karoo green to Doppio brown. House blends: ready-made pairs such as Sunset with ETA, "Home before dark?", or brew your own from any two values](docs/images/promo-styles.webp)
 
 <br>
 
 ## 🔢 Fields and values
 
-Doppio 1.0.0 will add ten fields, **Blend 1** to **Blend 10**. Each one takes a main value and a second value, picked from 57 values in 11 groups, or a single value on its own. These are the values planned for 1.0.0.
+Doppio 1.0.0 will add ten fields, **Blend 1** to **Blend 10**. Each one takes a main value and a second value, picked from 80 values in 11 groups, or a single value on its own. These are the values planned for 1.0.0.
 
 <details>
-<summary><b>All 57 values, in 11 groups</b></summary>
+<summary><b>All 80 values, in 11 groups</b></summary>
 
 | Group | Values |
 |---|---|
@@ -40,13 +40,13 @@ Doppio 1.0.0 will add ten fields, **Blend 1** to **Blend 10**. Each one takes a 
 | ⚡ Power | Power, 3s power, 10s power, Avg power, Max power, W/kg, Power zone |
 | ❤️ Heart rate | Heart rate, Avg HR, HR zone |
 | 🔄 Cadence | Cadence, Avg cadence |
-| ⛰️ Climb | Grade, Grade to top, Climb height, Time to top, Elevation, Ascent, Ascent remaining, To top, Height to top, VAM |
+| ⛰️ Climb | Grade, Grade to top, Climb height, Time to top, ETA at top, Elevation, Ascent, Ascent remaining, Descent remaining, To top, Height to top, VAM |
 | 📏 Distance | Distance |
-| ⏱️ Time | Ride time, Total time, Paused time, Time of day, Sunrise, Sunset, Time to sunset |
-| 🧭 Navigation | To destination, Time to destination, ETA, To POI, Time to POI, ETA at POI |
+| ⏱️ Time | Ride time, Total time, Paused time, Time of day, Sunrise, Sunset, Time to sunrise, Time to sunset |
+| 🧭 Navigation | To destination, Time to destination, ETA, To POI, Time to POI, ETA at POI, Ascent to POI, Descent to POI |
 | 🔋 Battery | Battery, Battery left, Drain |
 | 🏋️ Workout | Target power, Target HR, Interval time left, Interval |
-| 🏁 Lap | Lap avg speed, Lap max speed, Last lap speed, Lap avg power, Last lap power, Lap avg HR, Last lap HR, Lap avg cadence, Lap distance, Lap time, Last lap time |
+| 🏁 Lap | Lap avg speed, Lap max speed, Last lap speed, Lap avg power, Lap max power, Lap NP, Lap W/kg, Last lap power, Last lap NP, Last lap W/kg, Lap avg HR, Lap max HR, Last lap HR, Lap avg cadence, Lap max cadence, Last lap cadence, Lap VAM, Lap ascent, Lap descent, Lap min elevation, Lap max elevation, Lap avg elevation, Last lap ascent, Last lap descent, Lap distance, Last lap distance, Lap time, Last lap time, Lap number |
 
 </details>
 
@@ -56,10 +56,10 @@ Wind, AXS gears, tyre pressure and more are still roasting. Look out for them in
 
 ## ☕ House blends
 
-Pour a house blend, or brew your own. 1.0.0 will come with 37 house blends: ready-made pairs in 8 categories. Start from one as it is, or change either value.
+Pour a house blend, or brew your own. 1.0.0 will come with 44 house blends: ready-made pairs in 9 categories. Start from one as it is, or change either value.
 
 <details>
-<summary><b>All 37 house blends</b></summary>
+<summary><b>All 44 house blends</b></summary>
 
 **🚴 Speed**
 
@@ -103,7 +103,9 @@ Pour a house blend, or brew your own. 1.0.0 will come with 37 house blends: read
 |---|---|---|
 | Ascent remaining | Ascent | Still to climb, and climbed so far |
 | Ascent remaining | To top | The day’s climbing left, and this climb’s top |
+| Ascent remaining | Descent remaining | Climbing and descending left on the route |
 | To top | Height to top | What is left of this climb |
+| To top | ETA at top | This climb’s top, and when you reach it |
 | Grade | To top | How steep, and how far to the top |
 | Grade | VAM | How steep, and how fast you climb |
 | Elevation | Ascent | Where you are, and what you climbed |
@@ -115,8 +117,18 @@ Pour a house blend, or brew your own. 1.0.0 will come with 37 house blends: read
 | Distance | To destination | Done, and still to ride |
 | To destination | Distance | Still to ride, and done |
 | To destination | ETA | Still to ride, and when you get there |
+
+**📍 POI**
+
+| Main value | Second value | What it shows |
+|---|---|---|
 | To POI | ETA at POI | The next stop, and when you reach it |
+| To POI | Time to POI | The next stop: how far, and how long |
+| To POI | Ascent to POI | The next stop, and the climbing on the way |
+| Ascent to POI | Descent to POI | Up and down to the next stop |
+| Ascent to POI | Ascent remaining | Climbing to the next stop, and to the finish |
 | To POI | To destination | The next stop, and the finish |
+| Time to POI | Time to destination | The next stop and the finish, in time |
 
 **⏱️ Time**
 

@@ -19,6 +19,7 @@ class RoundingTest {
     fun aHalfRoundsUp() {
         assertEquals("28.5", text(grade, 28.45))
         assertEquals("28.4", text(grade, 28.449))
+        assertEquals("a hair is far less than this", "28.4", text(grade, 28.4499))
         assertEquals("1.0", text(grade, 0.95))
         assertEquals("0.1", text(grade, 0.05))
         assertEquals("10.0", text(grade, 9.95))

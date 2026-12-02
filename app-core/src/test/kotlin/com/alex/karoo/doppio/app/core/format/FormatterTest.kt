@@ -136,6 +136,7 @@ class FormatterTest {
         assertEquals("59:59", text(ValueIds.ELAPSED_TIME, 3_599_900.0, metric))
         assertEquals("1:59", text(ValueIds.ELAPSED_TIME, ms(h = 1, min = 59, s = 59), metric))
         assertEquals("0:00", text(ValueIds.ELAPSED_TIME, 999.0, metric))
+        assertEquals("0:59", text(ValueIds.ELAPSED_TIME, 59_999.6, metric))
     }
 
     /** A calculation answers in a double that can sit a hair below the whole second it means. */

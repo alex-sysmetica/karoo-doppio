@@ -186,10 +186,11 @@ enum class ZoneTint { FOLLOW_HIGHLIGHT, ALWAYS_COLOUR }
 /**
  * Where the corner marks of a value icon sit: the max and min triangle, the target's bull's-eye
  * and the sun arrow. [TOP]: at the shape's top right. [BOTTOM]: at its bottom right.
- * [PER_CATEGORY], the stored default: each value's own place, speed and power at the top, heart
- * rate, cadence and the sun arrows at the bottom. The placement is data per value
- * ([IconChoices]). A lap value keeps its triangle at the top right under every setting. Part of
- * [FieldStyle], never of [PaletteSpec]: the placed icon's ink moves Header's row gaps.
+ * [PER_CATEGORY], the stored default: each value's own place, speed, power and target power at
+ * the top, heart rate, cadence and the sun arrows at the bottom. The placement is data per value
+ * ([IconChoices]). Two keep their place under every setting: a lap value its triangle at the top
+ * right, target HR its bull's-eye at the bottom right. Part of [FieldStyle], never of
+ * [PaletteSpec]: the placed icon's ink moves Header's row gaps.
  */
 enum class MarkPlace { PER_CATEGORY, TOP, BOTTOM }
 

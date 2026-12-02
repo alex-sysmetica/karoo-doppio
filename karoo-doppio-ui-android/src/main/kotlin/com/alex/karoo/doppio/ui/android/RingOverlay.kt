@@ -1,0 +1,94 @@
+package com.alex.karoo.doppio.ui.android
+
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
+import android.view.View
+import android.view.ViewGroup
+import com.alex.karoo.doppio.ui.android.elements.ElementView
+import com.alex.karoo.doppio.ui.android.elements.FocusLook
+import com.alex.karoo.doppio.ui.kit.Dims
+
+/**
+ * Draws the focus of one layer: a ring round the focused view, or the fill of a row. The shape is
+ * the view's own ([ElementView.focus]) round the part the stop sits on ([ElementView.partView]),
+ * so no element type is named here.
+ *
+ * The focused view is drawn last in its layer, over its neighbours, with the ring or the fill
+ * right under it. So what stands out of a view's bounds, such as a tick on a corner, is over the
+ * ring, and a row's words are over the fill. The ring of a part inside the view is drawn over the
+ * view: its own ground is under the parts.
+ *
+ * The focused part is `isActivated` while the ring shows. Two looks need it: a row draws no
+ * ground of its own then and turns its grey words darker, and a card with a tick on its corner
+ * rings the tick.
+ */
+internal class RingOverlay(private val layer: ViewGroup) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeWidth = Dims.RING.toFloat()
+    }
+    private val path = Path()
+    private val box = Rect()
+    private val ring = RectF()
+
+    /** The radii of the corners from the top left, x and y each. */
+    private val radii = FloatArray(8)
+    private var palette: UiPalette? = null
+
+    /** The focused element's view; `null`: this layer shows no focus. */
+    var view: ElementView<*>? = null
+        private set
+
+    /** The part of [view] the focus is on. */
+    var part: View? = null
+        private set
+
+    /** Puts the focus on part [index] of [view]; `null`: on none. */
+    fun aim(view: ElementView<*>?, index: Int, palette: UiPalette) {
+        val part = view?.partView(index)
+        if (view === this.view && part === this.part && palette === this.palette) return
+        this.part?.isActivated = false
+        part?.isActivated = true
+        this.view = view
+        this.part = part
+        this.palette = palette
+        layer.invalidate()
+    }
+
+    /**
+     * Draws the focus, in the layer's coordinates. The layer calls it right before [child] is
+     * drawn and right after, [over] it.
+     */
+    fun draw(canvas: Canvas, child: View, over: Boolean) {
+        val part = part ?: return
+        if (child !== view || over != (part !== view)) return
+        val palette = palette ?: return
+        box.set(0, 0, part.width, part.height)
+        layer.offsetDescendantRectToMyCoords(part, box)
+        when (val look = view?.focus) {
+            is FocusLook.Ring -> drawRing(canvas, look, palette.ring)
+            FocusLook.Fill -> {
+                paint.style = Paint.Style.FILL
+                paint.color = palette.focusFill
+                canvas.drawRect(box, paint)
+            }
+            null -> Unit
+        }
+    }
+
+    private fun drawRing(canvas: Canvas, look: FocusLook.Ring, colour: Int) {
+        // A stroke is drawn on its middle line.
+        val half = Dims.RING / 2f
+        ring.set(box)
+        ring.inset(-Dims.RING_GAP - half, -Dims.RING_GAP - half)
+        radii.fill(look.outerRadius - half)
+        if (look.flatRight) radii.fill(0f, fromIndex = 2, toIndex = 6)
+        path.rewind()
+        path.addRoundRect(ring, radii, Path.Direction.CW)
+        paint.style = Paint.Style.STROKE
+        paint.color = colour
+        canvas.drawPath(path, paint)
+    }
+}

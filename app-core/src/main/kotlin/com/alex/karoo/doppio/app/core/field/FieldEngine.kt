@@ -11,6 +11,7 @@ class FieldEngine(
     tokens: FieldTokens,
     cells: CellTable,
     iconInk: IconInk,
+    iconChoices: IconChoices,
     probes: SameProbeSets,
     metrics: FieldMetrics,
     callCheck: (() -> Unit)? = null,
@@ -38,4 +39,7 @@ class FieldEngine(
     /** The name as Baseline shows it beside [icons] icons. */
     fun nameLines(cell: Cell, name: FieldName, icons: Int, longNames: LongNames): List<String> =
         TODO()
+
+    /** The field label's advance of [text] at [sizePx], in px, as the field measures a name. */
+    fun labelWidth(text: String, sizePx: Double): Double = TODO()
 }

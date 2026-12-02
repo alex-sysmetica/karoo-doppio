@@ -3,9 +3,10 @@ package com.alex.karoo.doppio.app.field
 import com.alex.karoo.doppio.app.core.model.IconId
 
 /**
- * One value icon as data. [d] is SVG path data, already in the 38-unit box: the generator
- * normalises every path, so a painter only scales it by `box ÷ 38`. [paint] says how it is
- * painted, [origin] whose shape it is.
+ * One value icon as data. [d] is SVG path data in the units of the 38-unit box: the generator
+ * normalises every path, so a painter only scales it by `box ÷ 38`. A mark may reach past the
+ * box, up to 2 units above it and 1 unit left, right and below, and is never clipped. [paint]
+ * says how it is painted, [origin] whose shape it is.
  */
 data class IconPath(val d: String, val paint: IconPaint, val origin: IconOrigin)
 
@@ -33,7 +34,7 @@ enum class IconOrigin { KAROO, OWN }
 
 /**
  * The value-icon table: the path of an icon id, or `null` for an id without a drawing, which
- * draws the stand-in. Immutable and shared by every painter and view.
+ * draws `dp_glyph` in its place. Immutable and shared by every painter and view.
  */
 interface IconPaths {
     fun of(id: IconId): IconPath?

@@ -10,6 +10,8 @@ object PoiCalcs {
     val TO_POI: DerivedCalc = notYet()
     val TIME_TO_POI: DerivedCalc = notYet()
     val ETA_AT_POI: DerivedCalc = notYet()
+    val ASCENT_TO_POI: DerivedCalc = notYet()
+    val DESCENT_TO_POI: DerivedCalc = notYet()
 }
 
 private fun notYet(): DerivedCalc = object : DerivedCalc {

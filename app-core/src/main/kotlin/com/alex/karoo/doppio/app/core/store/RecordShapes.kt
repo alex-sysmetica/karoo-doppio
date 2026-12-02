@@ -163,6 +163,7 @@ internal fun styleShape(colours: ColourTable) = RecordShape(
         JsonKey("markPlace", enumOf<MarkPlace>(), StyleSettings::markPlace) {
             copy(markPlace = it)
         },
+        JsonKey("lapAvgBar", boolean, StyleSettings::lapAvgBar) { copy(lapAvgBar = it) },
     ),
 )
 

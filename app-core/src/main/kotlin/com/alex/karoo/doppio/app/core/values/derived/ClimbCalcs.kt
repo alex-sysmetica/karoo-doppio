@@ -10,6 +10,7 @@ object ClimbCalcs {
     val GRADE_TO_TOP: DerivedCalc = notYet()
     val CLIMB_HEIGHT: DerivedCalc = notYet()
     val TIME_TO_TOP: DerivedCalc = notYet()
+    val ETA_AT_TOP: DerivedCalc = notYet()
 }
 
 private fun notYet(): DerivedCalc = object : DerivedCalc {

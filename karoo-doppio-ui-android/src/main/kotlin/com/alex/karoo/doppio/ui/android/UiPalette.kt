@@ -161,6 +161,6 @@ interface UiPalette {
 fun UiPalette.colourOf(style: TextStyle): Int = when (style) {
     TextStyle.H1, TextStyle.H2, TextStyle.LABEL, TextStyle.LEAD -> text
     TextStyle.TITLE, TextStyle.CAPTION -> text
-    TextStyle.EYEBROW, TextStyle.BODY, TextStyle.SMALL, TextStyle.SUB -> muted
+    TextStyle.EYEBROW, TextStyle.BODY, TextStyle.SMALL, TextStyle.SUB, TextStyle.SEGMENT -> muted
     TextStyle.MONO -> version
 }

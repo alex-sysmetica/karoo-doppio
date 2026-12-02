@@ -37,7 +37,10 @@ val FieldConfig.isEmpty: Boolean get() = main == null
 fun FieldConfig.known(catalogue: Catalogue): Boolean =
     listOfNotNull(main, second).all { catalogue.byId(it) != null }
 
-/** One style for all Blends, stored under `style`. No preset is stored: it is derived. */
+/**
+ * One style for all Blends, stored under `style`. No preset is stored: it is derived.
+ * [markPlace] and [lapAvgBar] are the two settings of Style › Icons; no preset writes them.
+ */
 data class StyleSettings(
     val layout: Layout = Layout.BASELINE,
     val iconOrder: IconOrder = IconOrder.MAIN_FIRST,
@@ -52,6 +55,7 @@ data class StyleSettings(
     val zoneTint: ZoneTint = ZoneTint.ALWAYS_COLOUR,
     val zoneMeter: Boolean = true,
     val markPlace: MarkPlace = MarkPlace.PER_CATEGORY,
+    val lapAvgBar: Boolean = false,
 )
 
 /**
@@ -72,6 +76,7 @@ data class StylePatch(
     val zoneTint: ZoneTint? = null,
     val zoneMeter: Boolean? = null,
     val markPlace: MarkPlace? = null,
+    val lapAvgBar: Boolean? = null,
 )
 
 /**

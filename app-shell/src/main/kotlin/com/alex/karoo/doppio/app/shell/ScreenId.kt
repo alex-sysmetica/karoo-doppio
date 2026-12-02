@@ -1,7 +1,7 @@
 package com.alex.karoo.doppio.app.shell
 
 /**
- * The 25 screens of the app. Each constant carries [id], the design's own screen id, which
+ * The 26 screens of the app. Each constant carries [id], the design's own screen id, which
  * `ScreenFrame.id` and `UiCtx.screen` carry and the screen fixtures compare. A constant is that
  * id in UPPER_SNAKE.
  */
@@ -16,6 +16,7 @@ enum class ScreenId(val id: String) {
     SETUP2("setup2"),
     SETUP1("setup1"),
     SETUP_ZONES("setupZones"),
+    SETUP_ICONS("setupIcons"),
     DONE("done"),
     HOME("home"),
     FIELDS("fields"),

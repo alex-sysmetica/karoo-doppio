@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
+import com.alex.karoo.doppio.app.shell.IconGrid
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.ui.FieldPreviews
@@ -17,7 +18,7 @@ import com.alex.karoo.doppio.ui.android.elements.ElementViewFactory
  */
 class FieldDeps(val previews: FieldPreviews, val book: FontBook, val paths: IconPaths)
 
-/** Registers the views of the app's six field elements on the kit's view registry. */
+/** Registers the views of the app's seven field elements on the kit's view registry. */
 object FieldViews {
     /** Each view is made with [deps]. A registry takes each element type once. */
     fun register(factory: ElementViewFactory, deps: FieldDeps) {
@@ -27,5 +28,6 @@ object FieldViews {
         factory.register(FieldCard::class.java) { c, _ -> FieldCardView(c, deps) }
         factory.register(ZoneRows::class.java) { c, _ -> ZoneRowsView(c, deps) }
         factory.register(IconLeads::class.java) { c, _ -> IconLeadsView(c, deps) }
+        factory.register(IconGrid::class.java) { c, _ -> IconGridView(c, deps) }
     }
 }

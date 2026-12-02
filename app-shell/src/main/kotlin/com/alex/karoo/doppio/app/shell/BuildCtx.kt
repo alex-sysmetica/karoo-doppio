@@ -95,4 +95,11 @@ interface FieldProbe {
         longNames: LongNames,
         cellKey: String = PreviewCell.KEY,
     ): List<String>
+
+    /**
+     * The first form of [name], the full name and then its short steps, whose width in the
+     * field's label font at [sizePx] is at most [maxW], else its shortest form. For captions
+     * under bare icons.
+     */
+    fun shortOf(name: FieldName, sizePx: Double, maxW: Double): String
 }

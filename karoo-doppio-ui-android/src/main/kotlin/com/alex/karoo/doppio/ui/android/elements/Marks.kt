@@ -136,7 +136,8 @@ object Marks {
     private val POINT = listOf(0f to 0f)
 
     // The pill's newer marks, on the 24-unit grid of their drawings. Only stand-ins: Turn on and
-    // Turn off draw the switch as it will be, Show all the funnel crossed out.
+    // Turn off draw the switch as it will be, Show all the funnel crossed out. A share above 1 is
+    // the drawing's own fit: it holds two shapes, or keeps its chevrons at their size.
     private val FUNNEL =
         loop(3f to 4f, 21f to 4f, 14.5f to 12f, 14.5f to 20.5f, 9.5f to 17.5f, 9.5f to 12f)
     private val SWITCH = stadium(8f, 16f, 12f, 6.5f)
@@ -176,11 +177,13 @@ object Marks {
             listOf(5f to 1.4f, 12f to 7.4f, 19f to 1.4f),
             BAND,
             listOf(5f to 22.6f, 12f to 16.6f, 19f to 22.6f),
+            share = 1.157f,
         ),
         MarkIds.EXPAND to lines(
             listOf(5f to 8.3f, 12f to 2.3f, 19f to 8.3f),
             BAND,
             listOf(5f to 15.7f, 12f to 21.7f, 19f to 15.7f),
+            share = 1.105f,
         ),
         MarkIds.FILTER to lines(FUNNEL),
         MarkIds.FILTER_OFF to lines(
@@ -208,6 +211,7 @@ object Marks {
             listOf(12.5f to 19f, 15f to 19f),
             listOf(21.2f to 19f, 27f to 19f),
             ring(18.1f, 19f, 3.1f),
+            share = 1.38f,
         ),
         MarkIds.FOLD_OPEN to shape(DOWN),
         MarkIds.FOLD_CLOSED to shape(LEFT),

@@ -47,7 +47,7 @@ object MarkIds {
     /** ▽ Filter, on a category chip. */
     val FILTER = MarkId("filter")
 
-    /** ⚙ Setup, on the introduction's Skip. */
+    /** ⚙ Setup, on the introduction's Skip: an arrow to two sliders. */
     val SETUP = MarkId("setup")
 
     /** △ Show all: the filter crossed out. */

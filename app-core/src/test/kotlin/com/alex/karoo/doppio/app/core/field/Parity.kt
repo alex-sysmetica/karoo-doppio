@@ -88,8 +88,9 @@ internal class Parity(private val test: String) {
     }
 
     /**
-     * The verdict on [group]: fails with the first differences, skips when every case is a stub's.
-     * It prints the group's counts, so a report can quote them.
+     * The verdict on [group]: fails with the first differences, skips when a case was a stub's. One
+     * is enough: a layout object that leaves a part to do must not look done beside the cases that
+     * passed. It prints the group's counts, so a report can quote them.
      */
     fun check(group: Group) {
         val tally = tallies[group] ?: return fail("$test: no case of $group in the fixtures")
@@ -103,7 +104,7 @@ internal class Parity(private val test: String) {
         }
         if (tally.skipped > 0) {
             if (FieldFixtures.strict) fail("$counts. A stub is left under doppio.strictGen")
-            Assume.assumeTrue(counts, tally.passed > 0)
+            Assume.assumeTrue(counts, false)
         }
     }
 

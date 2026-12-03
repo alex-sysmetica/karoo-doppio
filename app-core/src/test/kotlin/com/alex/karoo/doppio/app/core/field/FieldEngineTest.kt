@@ -127,7 +127,10 @@ class FieldEngineTest {
             val words = values(MainText.Words("No Route"), Second.Missing(null))
             assertSame(EmptyLayout, route(words, layout, extra = ladder))
         }
-        // The layout object of such a field plans as without the extra.
+        // The layout object of such a field does not even see the extra.
+        val single = spec(values(second = null), extra = dial)
+        assertEquals(null, engine.placed(single, SingleLayout).env.extra)
+        assertEquals(dial, engine.placed(spec(values(), extra = dial), WindDial).env.extra)
         val words = values(MainText.Words("No Route"), second = null)
         assertEquals(engine.plan(spec(words)), engine.plan(spec(words, extra = dial)))
     }
@@ -236,6 +239,25 @@ class FieldEngineTest {
         assertEquals(IconIds.LS_BADGE_SPEED, icon(MarkPlace.TOP, false, lap))
         assertEquals(IconIds.LS_BADGE_AVG_SPEED, icon(MarkPlace.TOP, true, lap))
         assertEquals(IconIds.DP_GLYPH, icon(MarkPlace.TOP, true, unset))
+    }
+
+    /** The second value's icon too, whatever state the value is in. */
+    @Test
+    fun theSecondsIconIsPlacedByTheStyle() {
+        fun placed(second: Second): Second? {
+            val barOn = spec(values(second = second))
+                .let { it.copy(style = it.style.copy(lapAvgBar = true)) }
+            return (engine.placed(barOn, HeaderLayout).content as FieldContent.Values).second
+        }
+        val lap = IconIds.LAP_AVG_SPEED
+        val drawing = IconIds.LS_BADGE_AVG_SPEED
+        assertEquals(text.copy(icon = drawing), placed(text.copy(icon = lap)))
+        assertEquals(zone.copy(icon = drawing), placed(zone.copy(icon = lap)))
+        assertEquals(Second.Missing(drawing), placed(Second.Missing(lap)))
+        assertEquals(
+            Second.Held(text.copy(icon = drawing)), placed(Second.Held(text.copy(icon = lap))),
+        )
+        assertEquals(Second.Missing(null), placed(Second.Missing(null)))
     }
 
     /** The probe sets of Same for all hold drawings too: each has ink under every setting. */

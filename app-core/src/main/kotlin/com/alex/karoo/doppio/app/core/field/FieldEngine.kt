@@ -120,15 +120,22 @@ class FieldEngine(
     }
 
     private fun plan(spec: FieldSpec, layout: FieldLayout): FieldPlan {
-        val extra = spec.env.extra
-        val used = layout === WindDial || layout === GearLadder
-        val placed = spec.copy(
-            content = placed(spec.content, spec.style),
-            // An extra goes with a pair only: no other layout object sees one.
-            env = if (extra == null || used) spec.env else spec.env.copy(extra = null),
-        )
+        val placed = placed(spec, layout)
         val plan = layout.plan(placed, envFor(spec.style))
         return plan.copy(headerBandPx = headerBandPx(plan, placed))
+    }
+
+    /**
+     * [spec] as [layout] gets it: every icon id is a drawing. An extra goes with a pair only, so
+     * no other layout object sees one.
+     */
+    internal fun placed(spec: FieldSpec, layout: FieldLayout): FieldSpec {
+        val extra = spec.env.extra
+        val used = layout === WindDial || layout === GearLadder
+        return spec.copy(
+            content = placed(spec.content, spec.style),
+            env = if (extra == null || used) spec.env else spec.env.copy(extra = null),
+        )
     }
 
     private fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv): Int {

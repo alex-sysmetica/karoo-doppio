@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.core.field.layout.NameMode
 import com.alex.karoo.doppio.app.core.field.layout.SlashRule
 import com.alex.karoo.doppio.app.core.field.layout.ValueRun
 import com.alex.karoo.doppio.app.core.field.layout.inkRight
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -191,6 +192,53 @@ class LayoutPartsTest {
         }
         println("LayoutPartsTest: $words words, $headers headers of a pair")
         assertTrue("$words words, $headers headers", words > 0 && headers > 0)
+    }
+
+    /**
+     * The numbers that a Header pair's header is made with while words stand in the main's place:
+     * the texts it was last fitted with. A held second value brings its own, with its zone.
+     */
+    @Test
+    fun theHeaderOfWordsIsMadeWithThePairsNumbers() {
+        val icon = IconIds.AC_AVG_TIPS_SPEED
+        val zone = Second.Zone(3, 5, ZoneKind.HR, "ZONE", icon, live = true)
+        val words = FieldContent.Values(
+            name = FieldName("HR", emptyList()),
+            icons = listOf(IconIds.HR_HEART),
+            main = MainText.Words("Searching..."),
+            second = null,
+            nameProbe = NameProbe("142", "136"),
+        )
+        fun numbers(second: Second, probe: NameProbe? = words.nameProbe) =
+            EmptyLayout.withNumbers(words.copy(nameProbe = probe), second)
+                .let { it.main to it.second }
+        val main = MainText.Text("142", live = true)
+        assertEquals(main to zone, numbers(Second.Held(zone)))
+        assertEquals(main to Second.Text("136", icon, live = true), numbers(Second.Missing(icon)))
+        val dashes = MainText.Text("--", live = true)
+        assertEquals(
+            dashes to Second.Text("--", null, live = true), numbers(Second.Missing(null), null),
+        )
+    }
+
+    /** An icon is centred on the capitals of its line, and moves down by the header's shift. */
+    @Test
+    fun theIconsFollowTheirLineAndTheirShift() {
+        val le = FieldFixtures.layoutEnv(FakeMetrics)
+        val cell = FieldFixtures.engine(FakeMetrics).cell("238x126")
+        val m = cell.m
+        val name = FieldName("HR", emptyList())
+        val icons = List(2) { HeaderIcon(IconIds.HR_HEART, ColourRole.MainIcon) }
+        fun tops(capsTop: Double?, shift: Double): List<Pair<Double, Double>> {
+            val options = HeaderOptions(NameMode.WRAP, iconCapsTop = capsTop, iconShift = shift)
+            return NameLines.header(cell, name, icons, options, le).ops
+                .filterIsInstance<DrawOp.Icon>().map { it.x to it.y }
+        }
+        val y = m.capsTop1 + m.caps / 2.0 + m.iconDy - m.iconBox / 2.0
+        val xs = listOf(m.iconLeft.toDouble(), (m.iconLeft + m.iconBox).toDouble())
+        assertEquals(xs.map { it to y }, tops(null, 0.0))
+        assertEquals(xs.map { it to y - 1.5 }, tops(null, -1.5))
+        assertEquals(xs.map { it to y + 12.25 }, tops(m.capsTop1 + 10.0, 2.25))
     }
 
     /**

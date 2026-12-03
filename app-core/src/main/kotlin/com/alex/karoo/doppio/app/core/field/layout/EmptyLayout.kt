@@ -107,7 +107,7 @@ internal object EmptyLayout : FieldLayout {
      * The same pair while both values have a number: the texts it was last fitted with, or the
      * samples. A held second value keeps its own last one.
      */
-    private fun withNumbers(values: FieldContent.Values, second: Second): FieldContent.Values {
+    fun withNumbers(values: FieldContent.Values, second: Second): FieldContent.Values {
         val probe = values.nameProbe
         return values.copy(
             main = MainText.Text(probe?.main ?: NO_NUMBER, live = true),

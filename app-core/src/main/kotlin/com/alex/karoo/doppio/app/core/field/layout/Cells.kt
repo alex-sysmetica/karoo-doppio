@@ -1,0 +1,63 @@
+package com.alex.karoo.doppio.app.core.field.layout
+
+import com.alex.karoo.doppio.app.core.field.CacheKey
+import com.alex.karoo.doppio.app.core.field.Cell
+import com.alex.karoo.doppio.app.core.field.CellMetrics
+import com.alex.karoo.doppio.app.core.field.Face
+import com.alex.karoo.doppio.app.core.math.JsMath
+
+/** Makes a cell ready for layout, and names the cells of a page. */
+internal object Cells {
+    /**
+     * The main value's baseline and the right edge of its advance box, from the cell's own value
+     * size. Both stay where they are when a value gets smaller.
+     *
+     * - A '0' at the native size ends on the row [CellMetrics.digitsBottom].
+     * - A value is right-aligned by its advance box, as the Karoo does: the box ends where a '0'
+     *   at the native size ends its ink [CellMetrics.zeroInset] before the cell's edge.
+     */
+    fun of(m: CellMetrics, exact: Boolean, le: LayoutEnv): Cell =
+        le.cache.of(Key(le.metrics.id, m, exact)) {
+            val zero = le.metrics.text(Face.VALUE, m.valueSize.toDouble(), "0")
+            Cell(
+                m = m,
+                baseline = JsMath.round(m.digitsBottom + 1 - zero.descent),
+                valueRight = m.w - m.zeroInset + ValueRun.bearing("0", m.valueSize, le),
+                exact = exact,
+            )
+        }
+
+    /**
+     * The key of the cell in a row of page layout [name] ("2x4", "map3"). [fullWidth]: the row's
+     * one wide cell, else a half-width one. [keyIconsOn]: the Karoo's Key Button Icons setting,
+     * which changes the rows' heights. [large]: Label Size Large, where the table has a cell for
+     * it.
+     */
+    fun layoutKey(
+        name: String,
+        fullWidth: Boolean,
+        keyIconsOn: Boolean,
+        large: Boolean,
+        le: LayoutEnv,
+    ): String {
+        val page = le.tokens.page
+        val layouts = if (keyIconsOn) page.layouts.on else page.layouts.off
+        val layout = requireNotNull(layouts[name]) { "no page layout $name" }
+        val column =
+            if (fullWidth) layout.full ?: page.fullWidth else (layout.columns ?: page.columns)[0]
+        val key = "${column[1]}x${layout.h}"
+        return if (large && le.cells.byKey(key + "L") != null) key + "L" else key
+    }
+
+    private data class Key(
+        override val metricsId: String,
+        val m: CellMetrics,
+        val exact: Boolean,
+    ) : CacheKey<Cell>
+}
+
+/** The width a value may take: the cell without its right inset on both sides. */
+internal val Cell.valueRoom: Int get() = m.w - 2 * m.rightInset
+
+/** Where the ink of a name ends, and of a second value that is set against the cell's edge. */
+internal val Cell.inkRight: Int get() = m.w - m.rightInset

@@ -71,7 +71,7 @@ internal class ChipGeometry private constructor(
             val textSize = caps / le.tokens.type.label.capsRatio
             val outline = chip.heavy * textSize
             val box = le.metrics.text(Face.CHIP, textSize, text)
-            val textW = widest(zone.word, textSize, le) + outline
+            val textW = widest(zone, textSize, le) + outline
             val own = box.inkLeft + box.inkRight + outline
             val barW = max(2.0, chip.barW * h)
             val barGap = max(1.0, chip.barGap * h)
@@ -104,9 +104,17 @@ internal class ChipGeometry private constructor(
         /** The text on the chip: the zone word in the field-names language, and the number. */
         fun text(zone: Second.Zone): String = "${zone.word} ${zone.n}"
 
-        /** The widest ink of [word] with any of the ten digits. */
-        private fun widest(word: String, textSize: Double, le: LayoutEnv): Double =
-            ('0'..'9').maxOf { le.metrics.text(Face.CHIP, textSize, "$word $it").inkWidth }
+        /**
+         * The widest ink of the word with a number: any of the ten digits, as often as the last
+         * zone's number has digits.
+         */
+        private fun widest(zone: Second.Zone, textSize: Double, le: LayoutEnv): Double {
+            val digits = zone.of.toString().length
+            return ('0'..'9').maxOf { digit ->
+                val number = digit.toString().repeat(digits)
+                le.metrics.text(Face.CHIP, textSize, "${zone.word} $number").inkWidth
+            }
+        }
 
         /** The size [em] is measured at. */
         private const val EM = 100

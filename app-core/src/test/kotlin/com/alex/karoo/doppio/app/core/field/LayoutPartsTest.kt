@@ -340,7 +340,21 @@ class LayoutPartsTest {
         }
     }
 
-    private fun zone(n: Int) = Second.Zone(n, 7, ZoneKind.POWER, "ZONE", null, live = true)
+    /** A rider with ten zones or more: the widest number has two digits, also in zone 1. */
+    @Test
+    fun aChipOfTenZonesHasRoomForTwoDigits() {
+        val le = FieldFixtures.layoutEnv(FakeMetrics)
+        fun chip(n: Int, of: Int) = ChipGeometry.of(zone(n, of), 44, meter = false, le)
+        val digit = chip(1, 9).textSize / 2
+        assertEquals(chip(1, 9).w, chip(9, 9).w, 0.0)
+        assertEquals(chip(1, 9).w + digit, chip(1, 10).w, Diff.PX)
+        assertEquals(chip(1, 10).w, chip(10, 10).w, 0.0)
+        // The text with its outline starts behind the padding, as in every other chip.
+        assertEquals(chip(9, 9).textX, chip(10, 10).textX, Diff.PX)
+    }
+
+    private fun zone(n: Int, of: Int = 7) =
+        Second.Zone(n, of, ZoneKind.POWER, "ZONE", null, live = true)
 
     @Test
     fun onlyAGlyphBelowTheBaselineIsLeftOutOfAFlatRun() {

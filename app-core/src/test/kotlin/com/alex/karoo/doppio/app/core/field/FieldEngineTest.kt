@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.layout.FieldLayout
 import com.alex.karoo.doppio.app.core.field.layout.GearLadder
 import com.alex.karoo.doppio.app.core.field.layout.HeaderLayout
 import com.alex.karoo.doppio.app.core.field.layout.HeaderSingle
+import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
 import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.field.layout.WindDial
 import com.alex.karoo.doppio.app.core.model.IconId
@@ -322,6 +323,7 @@ class FieldEngineTest {
             base.copy(cell = engine.cell("238x126L")),
             base.copy(cell = engine.cell(ResolvedCell(cell.m, false, null))),
             base.copy(content = values(icons = listOf(IconIds.BOLT))),
+            base.copy(content = values().copy(name = FieldName("HR", emptyList()))),
         ).map { key("142", "21.5", it) } + key("142", "21.5", icon = IconIds.BOLT) +
             key("142", "21.5", zone = zone) + key("142", "21.5", zone = zone.copy(of = 7))
         assertEquals(keys.size, keys.toSet().size)
@@ -335,10 +337,29 @@ class FieldEngineTest {
         }
         val live = above(Layout.HEADER, Line.ABOVE)
         assertNotEquals(key("142", "21.5", live), key("142", "21.4", live))
-        val others = listOf(above(Layout.HEADER, Line.BELOW), above(Layout.BASELINE, Line.ABOVE))
+        // Under names on two lines Header never puts the second line above the name.
+        val wrapped = live.copy(style = live.style.copy(longNames = LongNames.WRAP))
+        val others = listOf(
+            above(Layout.HEADER, Line.BELOW), above(Layout.BASELINE, Line.ABOVE), wrapped,
+        )
         for (other in others) {
             assertEquals(key("142", "21.4", other), key("142", "21.3", other))
         }
+    }
+
+    /** Two fonts never share a fit. */
+    @Test
+    fun theFontIsInTheKey() {
+        val other = FieldFixtures.layoutEnv(
+            object : FieldMetrics by FakeMetrics {
+                override val id: String = "fake/other"
+            },
+        )
+        val spec = spec(values())
+        fun key(le: LayoutEnv): FitKey<String> =
+            FitKey.of(le, BaselineLayout, spec, values(), "142", "21.5")
+        assertEquals(key(le), key(FieldFixtures.layoutEnv(FakeMetrics)))
+        assertNotEquals(key(le), key(other))
     }
 
     private data class Size(override val metricsId: String, val n: Int) : CacheKey<Int>

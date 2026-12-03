@@ -16,7 +16,8 @@ import com.alex.karoo.doppio.app.core.model.IconId
  * - [env] is whole: cards off changes the fit, and an extra the room beside it.
  * - [icons] are placed ids, so a setting that changes a drawing's ink is another key.
  * - [liveSecond] is the second text as it is, only for Header with the second line above the
- *   name: that layout reads how far the live text reaches below the line.
+ *   name: that layout reads how far the live text reaches below the line. Not under names on two
+ *   lines, where the second line always sits below the name.
  */
 internal data class FitKey<V : Any>(
     override val metricsId: String,
@@ -73,7 +74,8 @@ internal data class FitKey<V : Any>(
             zone: Second.Zone? = null,
         ): FitKey<V> {
             val style = spec.style
-            val above = style.layout == Layout.HEADER && style.line == Line.ABOVE
+            val above = style.layout == Layout.HEADER && style.line == Line.ABOVE &&
+                style.longNames != LongNames.WRAP
             return FitKey(
                 metricsId = le.metrics.id,
                 layout = layout,

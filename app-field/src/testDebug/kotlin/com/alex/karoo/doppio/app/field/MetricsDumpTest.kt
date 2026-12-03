@@ -129,16 +129,20 @@ class MetricsDumpTest {
               "standIn": true,
               "advanceEmLimit": 0.005,
               "inkPxAt100Limit": 0.5,
+              "kernedNarrowerEmLimit": 0.2,
+              "kernedWiderEmLimit": 0.02,
+              "kernedRightPxAt100Limit": 0.1,
               "queries": 3,
               "failed": 1,
+              "kerned": 0,
               "worstAdvance": $failed,
               "worstInk": $failed,
               "faces": {
-                "value": {"queries": 1, "failed": 0,
+                "value": {"queries": 1, "failed": 0, "kerned": 0,
                           "worstAdvanceEm": 0.0025, "worstInkPxAt100": 0.25},
-                "label": {"queries": 1, "failed": 0,
+                "label": {"queries": 1, "failed": 0, "kerned": 0,
                           "worstAdvanceEm": 0.004, "worstInkPxAt100": 0.4},
-                "chip": {"queries": 1, "failed": 1,
+                "chip": {"queries": 1, "failed": 1, "kerned": 0,
                          "worstAdvanceEm": 0.01, "worstInkPxAt100": 1.0}
               },
               "failures": [$failed]
@@ -181,10 +185,88 @@ class MetricsDumpTest {
     fun theSummarySaysHowItWentAndWhereItWasWorst() {
         val off = Moved(NOWHERE.copy(advance = 0.5))
         val text = run(off, query("BIG", 200.0), query("SMALL", 50.0)).summary()
-        assertTrue(text, text.startsWith("FAIL: 1 of 2 failed"))
+        assertTrue(text, text.startsWith("FAIL: 1 of 2 failed, 0 kerned"))
         assertTrue(text, text.contains("0.0100 em, LABEL 50.0 \"SMALL\""))
         assertTrue(run(Moved()).summary().startsWith("PASS: 0 of 1 failed"))
     }
+
+    /** At 100 px 0.2 em is 20 px. The ink ends where the advance takes it. */
+    @Test
+    fun aKernedNamePassesAndIsCounted() {
+        val names = arrayOf(query(STOPPED, 100.0), query(KANA, 100.0), query("SPEED", 100.0))
+        assertEquals(0, run(moved(-0.5), *names).kerned)
+        listOf(-20.0, -0.6).forEach { off ->
+            val report = run(moved(off), *names)
+            assertEquals("$off", listOf("SPEED"), report.failures.map { it.query.text })
+            assertEquals("$off", 2, report.kerned)
+            assertEquals("$off", "SPEED", report.worstAdvance.query.text)
+            assertEquals("$off", "SPEED", report.worstInk.query.text)
+        }
+    }
+
+    /** The kerning of a full stop makes a few names wider, that of katakana none. */
+    @Test
+    fun onlyAStoppedNameMayBeWider() {
+        val report = run(moved(2.0), query(STOPPED, 100.0), query(KANA, 100.0))
+        assertEquals(listOf(KANA), report.failures.map { it.query.text })
+    }
+
+    @Test
+    fun onlyALabelWithAStopAfterCyrillicOrWithKatakanaMayBeKerned() {
+        val others = listOf(
+            query("ЧАС", 100.0),
+            query("AVG. HR", 100.0),
+            query("AVG. ЧАС", 100.0),
+            query("心拍数", 100.0),
+            query("ひらがな", 100.0),
+            query(STOPPED, 100.0, Face.CHIP),
+            query(KANA, 100.0, Face.VALUE),
+        )
+        val report = run(moved(-5.0), *others.toTypedArray())
+        assertEquals(others.size, report.failures.size)
+        assertEquals(0, report.kerned)
+    }
+
+    /** A kerned name is off by its kerning alone: any other fault still fails. */
+    @Test
+    fun aKernedNameWithAnotherFaultFails() {
+        val kerned = NOWHERE.copy(advance = -5.0, inkRight = -5.0)
+        mapOf(
+            "too narrow" to NOWHERE.copy(advance = -20.1, inkRight = -20.1),
+            "too wide" to NOWHERE.copy(advance = 2.1, inkRight = 2.1),
+            "ink stays" to kerned.copy(inkRight = 0.0),
+            "ink too far" to kerned.copy(inkRight = -5.2),
+            "ink alone" to NOWHERE.copy(advance = -0.4, inkRight = -0.8),
+            "inkLeft" to kerned.copy(inkLeft = 0.6),
+            "ascent" to kerned.copy(ascent = -0.6),
+            "descent" to kerned.copy(descent = 0.6),
+            "no advance" to kerned.copy(advance = Double.NaN),
+            "no ink" to kerned.copy(inkRight = Double.NaN),
+        ).forEach { (fault, box) ->
+            val report = run(Moved(box), query(STOPPED, 100.0), query(KANA, 100.0))
+            assertEquals(fault, 2, report.failures.size)
+        }
+    }
+
+    /** Also when every answer is kerned, as none is left to be the worst of the others. */
+    @Test
+    fun theReportSaysHowFarTheKernedNamesAreOff() {
+        val report = run(moved(-5.0), query(STOPPED, 100.0), query(KANA, 50.0))
+        assertTrue(report.pass)
+        val summary = report.summary()
+        assertTrue(summary, summary.startsWith("PASS: 0 of 2 failed, 2 kerned"))
+        assertTrue(summary, summary.contains("Worst kerned: 0.1000 em, LABEL 50.0 \"$KANA\""))
+        val json = json(MetricsDump.REPORT)
+        assertEquals("2", json.getValue("kerned").jsonPrimitive.content)
+        val worst = json.getValue("worstKerned").jsonObject
+        assertEquals(KANA, worst.getValue("text").jsonPrimitive.content)
+        assertEquals("0.1", worst.getValue("advanceEm").jsonPrimitive.content)
+        val label = json.getValue("faces").jsonObject.getValue("label").jsonObject
+        assertEquals("2", label.getValue("kerned").jsonPrimitive.content)
+    }
+
+    /** Every answer's advance and the right edge of its ink, moved by [px]. */
+    private fun moved(px: Double) = Moved(NOWHERE.copy(advance = px, inkRight = px))
 
     private fun run(metrics: FieldMetrics, vararg queries: TextQuery): MetricsReport {
         val asked = queries.toList().ifEmpty { listOf(query("SPEED", 200.0)) }
@@ -213,5 +295,9 @@ class MetricsDumpTest {
     private companion object {
         val BOX = TextBox(64.0, inkLeft = -2.0, inkRight = 60.0, ascent = 32.0, descent = 8.0)
         val NOWHERE = TextBox(0.0, 0.0, 0.0, 0.0, 0.0)
+
+        /** A Cyrillic name with a full stop, and one in katakana. */
+        const val STOPPED = "СЕР. ШВ."
+        const val KANA = "ラップ"
     }
 }

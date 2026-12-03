@@ -1,0 +1,181 @@
+package com.alex.karoo.doppio.app.core.catalogue
+
+import com.alex.karoo.doppio.app.core.catalogue.gen.GroupIds
+import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
+import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
+import com.alex.karoo.doppio.app.core.model.GroupId
+import com.alex.karoo.doppio.app.core.model.PickRole
+import com.alex.karoo.doppio.app.core.model.ValueId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The queries over the generated tables, and over small tables with rows those do not have. */
+class TableCatalogueTest {
+    private val shipped = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen)
+
+    // The small tables: one speed value for every role, and one that is not offered.
+
+    private val both = row("BOTH", Role.BOTH, tags = listOf(GroupIds.TIME))
+    private val mainOnly = row("MAIN_ONLY", Role.MAIN_ONLY, tags = listOf(GroupIds.TIME))
+    private val secondOnly = row("SECOND_ONLY", Role.SECOND_ONLY, tags = listOf(GroupIds.TIME))
+    private val retired = row("RETIRED", Role.BOTH, tags = listOf(GroupIds.TIME), offered = false)
+    private val ownTag = row("OWN_TAG", Role.BOTH, tags = listOf(GroupIds.SPEED))
+    private val small = TableCatalogue(
+        object : ValueTable {
+            override val rows = listOf(secondOnly, both, retired, mainOnly, ownTag)
+        },
+        GroupTableGen,
+        object : HouseBlendTable {
+            override val rows = listOf(
+                blend(both, retired),
+                blend(mainOnly, secondOnly),
+                blend(retired, both),
+                blend(both, secondOnly),
+            )
+        },
+    )
+
+    @Test
+    fun theValuesAreTheOfferedRowsInTableOrder() {
+        assertEquals(listOf(secondOnly, both, mainOnly, ownTag), small.values)
+        assertEquals(ValueTableGen.rows.filter { it.offered }, shipped.values)
+    }
+
+    @Test
+    fun aStoredIdThatIsNotOfferedIsStillFound() {
+        assertSame(retired, small.byId(retired.id))
+        for (row in ValueTableGen.rows) assertSame(row, shipped.byId(row.id))
+    }
+
+    @Test
+    fun anIdOfAnotherBuildIsNotFound() {
+        assertNull(shipped.byId(ValueId("doppio:NOT_YET_INVENTED")))
+    }
+
+    @Test
+    fun aPickerGroupHoldsWhatMayFillTheRole() {
+        assertEquals(listOf(both, mainOnly, ownTag), small.inGroup(GroupIds.SPEED, PickRole.MAIN))
+        assertEquals(
+            listOf(secondOnly, both, ownTag),
+            small.inGroup(GroupIds.SPEED, PickRole.SECOND),
+        )
+        assertEquals(emptyList<ValueDef>(), small.inGroup(GroupIds.POWER, PickRole.MAIN))
+    }
+
+    @Test
+    fun aZoneIsOfferedAsTheSecondValueOnly() {
+        val power = shipped.inGroup(GroupIds.POWER, PickRole.SECOND).map { it.id }
+        assertTrue(ValueIds.POWER_ZONE in power)
+        assertEquals(
+            power - ValueIds.POWER_ZONE,
+            shipped.inGroup(GroupIds.POWER, PickRole.MAIN).map { it.id },
+        )
+    }
+
+    @Test
+    fun theGroupsTogetherHoldEveryValueOnce() {
+        val byGroup = shipped.groups.flatMap { shipped.inGroup(it.id, PickRole.SECOND) }
+        assertEquals(shipped.values, byGroup)
+    }
+
+    @Test
+    fun aTagFindsWhatMayFillTheRoleInTheOtherGroups() {
+        assertEquals(listOf(both, mainOnly), small.tagged(GroupIds.TIME, PickRole.MAIN))
+        assertEquals(listOf(secondOnly, both), small.tagged(GroupIds.TIME, PickRole.SECOND))
+        assertEquals(
+            "a value tagged with its own group is in that group already",
+            emptyList<ValueDef>(),
+            small.tagged(GroupIds.SPEED, PickRole.MAIN),
+        )
+    }
+
+    /** Every filter chip that finds values of other groups, in the order it shows them. */
+    @Test
+    fun theTagsOfTheShippedValues() {
+        val expected = mapOf(
+            GroupIds.SPEED to listOf(
+                ValueIds.AVERAGE_SPEED_LAP, ValueIds.MAX_SPEED_LAP, ValueIds.AVERAGE_SPEED_LAST_LAP,
+            ),
+            GroupIds.POWER to listOf(
+                ValueIds.POWER_LAP, ValueIds.MAX_POWER_LAP, ValueIds.NORMALIZED_POWER_LAP,
+                ValueIds.POWER_TO_WEIGHT_LAP, ValueIds.AVERAGE_POWER_LAST_LAP,
+                ValueIds.NORMALIZED_POWER_LAST_LAP, ValueIds.POWER_TO_WEIGHT_LAST_LAP,
+            ),
+            GroupIds.HEART_RATE to listOf(
+                ValueIds.AVERAGE_LAP_HR, ValueIds.MAX_HR_LAP, ValueIds.AVERAGE_HR_LAST_LAP,
+            ),
+            GroupIds.CADENCE to listOf(
+                ValueIds.CADENCE_LAP, ValueIds.MAX_CADENCE_LAP, ValueIds.AVERAGE_CADENCE_LAST_LAP,
+            ),
+            GroupIds.CLIMB to listOf(
+                ValueIds.DOPPIO_ASCENT_TO_POI, ValueIds.DOPPIO_DESCENT_TO_POI,
+                ValueIds.AVERAGE_VERTICAL_SPEED_LAP, ValueIds.ELEVATION_GAIN_LAP,
+                ValueIds.ELEVATION_LOSS_LAP, ValueIds.MIN_ELEVATION_LAP, ValueIds.MAX_ELEVATION_LAP,
+                ValueIds.AVERAGE_ELEVATION_LAP, ValueIds.ELEVATION_GAIN_LAST_LAP,
+                ValueIds.ELEVATION_LOSS_LAST_LAP,
+            ),
+            GroupIds.DISTANCE to listOf(
+                ValueIds.DISTANCE_TO_DESTINATION, ValueIds.DOPPIO_TO_POI, ValueIds.DISTANCE_LAP,
+                ValueIds.DISTANCE_LAP_LAST_LAP,
+            ),
+            GroupIds.TIME to listOf(
+                ValueIds.DOPPIO_ETA_AT_TOP, ValueIds.TIME_TO_DESTINATION, ValueIds.TIME_OF_ARRIVAL,
+                ValueIds.DOPPIO_TIME_TO_POI, ValueIds.DOPPIO_ETA_AT_POI, ValueIds.ELAPSED_TIME_LAP,
+                ValueIds.ELAPSED_TIME_LAST_LAP,
+            ),
+        )
+        for (group in shipped.groups) {
+            assertEquals(
+                group.id.value,
+                expected[group.id].orEmpty(),
+                shipped.tagged(group.id, PickRole.MAIN).map { it.id },
+            )
+        }
+    }
+
+    @Test
+    fun theGroupsAndTheBlendCategoriesAreTheTables() {
+        assertEquals(GroupTableGen.groups, shipped.groups)
+        assertEquals(GroupTableGen.blendCategories, shipped.blendCategories)
+    }
+
+    @Test
+    fun aBlendOfAValueThatIsNotOfferedIsNotOffered() {
+        assertEquals(listOf(blend(mainOnly, secondOnly), blend(both, secondOnly)), small.blends)
+        assertNull(small.blendOf(both.id, retired.id))
+        assertEquals(HouseBlendTableGen.rows, shipped.blends)
+    }
+
+    @Test
+    fun everyHouseBlendIsFoundByItsPair() {
+        for (blend in shipped.blends) assertSame(blend, shipped.blendOf(blend.main, blend.second))
+    }
+
+    @Test
+    fun aFieldWithOneValueIsNoHouseBlend() {
+        assertNull(shipped.blendOf(ValueIds.SPEED, null))
+        assertNull(shipped.blendOf(null, ValueIds.AVERAGE_SPEED))
+        assertNull(shipped.blendOf(null, null))
+    }
+
+    @Test
+    fun aReversedPairIsAnotherBlendOrNone() {
+        assertNull(shipped.blendOf(ValueIds.AVERAGE_SPEED, ValueIds.SPEED))
+        val there = shipped.blendOf(ValueIds.DISTANCE, ValueIds.DISTANCE_TO_DESTINATION)
+        val back = shipped.blendOf(ValueIds.DISTANCE_TO_DESTINATION, ValueIds.DISTANCE)
+        assertEquals(ValueIds.DISTANCE, there?.main)
+        assertEquals(ValueIds.DISTANCE_TO_DESTINATION, back?.main)
+    }
+
+    private fun row(id: String, role: Role, tags: List<GroupId>, offered: Boolean = true) =
+        ValueTableGen.rows.first { it.id == ValueIds.SPEED }
+            .copy(id = ValueId(id), role = role, tags = tags, offered = offered)
+
+    private fun blend(main: ValueDef, second: ValueDef) =
+        HouseBlendTableGen.rows.first().copy(main = main.id, second = second.id)
+}

@@ -23,6 +23,7 @@ import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.ViewState
 import com.alex.karoo.doppio.ui.engine.PillSpec
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -142,6 +143,15 @@ class FixtureWalkTest {
             walk.ctx(Entry(Route(ScreenId.STYLE)), root = false)
         }
         assertTrue(miss.message, miss.message!!.startsWith("first_run (en), step 2: no line shows"))
+    }
+
+    /** `welcome` has a back pill above another page only, so a real screen needs to know. */
+    @Test
+    fun theContextOfAWalkKnowsTheBottomOfTheStack() {
+        val walk = FixtureWalk(walkOf("first_run"))
+        val entry = walk.start.stack.single()
+        assertTrue(walk.ctx(entry, root = true).root)
+        assertFalse(walk.ctx(entry, root = false).root)
     }
 
     /** Two lines of one route: the one whose records are the editor's. */

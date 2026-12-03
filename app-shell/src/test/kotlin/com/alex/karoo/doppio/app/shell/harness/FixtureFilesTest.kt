@@ -1,7 +1,5 @@
 package com.alex.karoo.doppio.app.shell.harness
 
-import com.alex.karoo.doppio.app.core.field.LongNames
-import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -9,6 +7,7 @@ import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.store.SettingsCodec
+import com.alex.karoo.doppio.app.shell.Env
 import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.UiState
@@ -17,6 +16,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -42,6 +42,19 @@ class FixtureFilesTest {
         val elements = lines.sumOf { it.elements.size }
         val stops = lines.sumOf { it.stops.size }
         println("${lang.value}: ${lines.size} screen lines, $elements elements, $stops stops")
+    }
+
+    /**
+     * A line lost in one language fails here: [ScreenParity] compares the lines there are. English
+     * has no state with the field names in English.
+     */
+    @Test
+    fun everyLanguageHoldsTheSameLines() {
+        val all = ScreenFixtures.lines(de).map { it.id }
+        ScreenFixtures.langs.forEach { lang ->
+            val expected = if (lang == en) all.filterNot { it.endsWith("__fields_en") } else all
+            assertEquals(lang.value, expected, ScreenFixtures.lines(lang).map { it.id })
+        }
     }
 
     @Test
@@ -99,9 +112,55 @@ class FixtureFilesTest {
         ).forEach { assertThrows(IllegalStateException::class.java) { StateJson.read(it) } }
     }
 
+    /** A line is a page at the bottom of the stack, seen with a 24 hour clock. */
+    @Test
+    fun theContextHoldsTheSurroundingsOfTheLine() = allLines { line ->
+        val ctx = line.ctx()
+        assertEquals(line.where, line.route, ctx.route)
+        assertEquals(line.where, line.view, ctx.view)
+        assertTrue(line.where, ctx.root)
+        assertEquals(
+            line.where,
+            Env(
+                line.versionName, line.lang, ScreenFixtures.notices(line.lang),
+                animate = true, clock24h = true,
+            ),
+            ctx.env,
+        )
+    }
+
+    /** Examples may move in every line there is, so this one is changed. */
+    @Test
+    fun aLineWhoseExamplesMayNotMoveStaysStill() {
+        val still = ScreenFixtures.records(ScreenFixtures.screenFile(en)) { json, at ->
+            val line = json as JsonObject
+            val env = line.getValue("env") as JsonObject + ("animate" to JsonPrimitive(false))
+            readScreenLine(JsonObject(line + ("env" to JsonObject(env))), at)
+        }.first()
+        assertTrue(still.ui.app.animateExamples)
+        assertFalse(still.ctx().env.animate)
+    }
+
     @Test
     fun theColourAPageWearsIsTheLines() = allLines { line ->
         assertEquals(line.where, line.shownColour, line.ctx().ui.style.colour)
+    }
+
+    /** No line shows the introduction after Match your kit and before the end of the setup. */
+    @Test
+    fun theIntroductionWearsDoppioUntilMatchYourKitOrTheEnd() {
+        val fresh = ScreenFixtures.line(en, "intro1__fresh").ui
+        fun shown(screen: ScreenId, kitSeen: Boolean, introDone: Boolean) = shownColour(
+            screen,
+            fresh.copy(
+                style = fresh.style.copy(colour = ColourIds.COBALT),
+                state = fresh.state.copy(kitSeen = kitSeen, introDone = introDone),
+            ),
+        )
+        assertEquals(ColourIds.DOPPIO, shown(ScreenId.INTRO1, kitSeen = false, introDone = false))
+        assertEquals(ColourIds.COBALT, shown(ScreenId.INTRO1, kitSeen = true, introDone = false))
+        assertEquals(ColourIds.COBALT, shown(ScreenId.INTRO1, kitSeen = false, introDone = true))
+        assertEquals(ColourIds.COBALT, shown(ScreenId.LANG, kitSeen = false, introDone = false))
     }
 
     @Test
@@ -151,7 +210,7 @@ class FixtureFilesTest {
     }
 
     @Test
-    fun theFieldProbeAnswersWhatTheLineHoldsAndThrowsOnTheRest() {
+    fun theFieldProbeAnswersWhatTheLineHolds() {
         var asked = 0
         allLines { line ->
             val names = line.ctx().names
@@ -172,19 +231,53 @@ class FixtureFilesTest {
         }
         assertTrue("no probe answer in any line", asked > 0)
 
-        val style = ScreenFixtures.line(en, "style__fresh")
-        val chip = style.probe.chipWidth.first()
+    }
+
+    /** One other argument is another question. A line without an answer answers nothing. */
+    @Test
+    fun theFieldProbeThrowsOnAQuestionTheLineDoesNotHold() {
+        fun misses(line: ScreenLine, vararg questions: (FieldProbe) -> Any) =
+            questions.forEachIndexed { i, ask ->
+                assertThrows("${line.where}, question $i", FixtureMiss::class.java) {
+                    ask(line.ctx().fieldProbe)
+                }
+            }
         val names = StringTables.fieldNames(en)
-        val name = names.name(style.elements.flatMap { it.f }.filterNotNull().first().label)
-        listOf<Pair<ScreenLine, (FieldProbe) -> Any>>(
-            style to { it.chipWidth(chip.word, chip.of, chip.sizePx + 1, chip.meter) },
-            style to { it.shownName(name, 2, LongNames.WRAP, PreviewCell.KEY) },
-            style to { it.shortOf(name, 15.0, 74.0) },
-            ScreenFixtures.line(en, "home__fresh") to
-                { it.chipWidth(chip.word, chip.of, chip.sizePx, chip.meter) },
-        ).forEach { (line, ask) ->
-            assertThrows(FixtureMiss::class.java) { ask(line.ctx().fieldProbe) }
-        }
+        val style = ScreenFixtures.line(en, "style__fresh")
+        val other = names.name(style.elements.flatMap { it.f }.filterNotNull().first().label)
+
+        val chip = style.probe.chipWidth.first()
+        misses(
+            style,
+            { it.chipWidth("${chip.word}?", chip.of, chip.sizePx, chip.meter) },
+            { it.chipWidth(chip.word, chip.of + 1, chip.sizePx, chip.meter) },
+            { it.chipWidth(chip.word, chip.of, chip.sizePx + 1, chip.meter) },
+            { it.chipWidth(chip.word, chip.of, chip.sizePx, !chip.meter) },
+        )
+        val setup = ScreenFixtures.line(en, "setup2__fresh")
+        val shown = setup.probe.shownName.first()
+        val long = names.name(shown.name)
+        misses(
+            setup,
+            { it.shownName(other, shown.icons, shown.longNames, shown.cellKey) },
+            { it.shownName(long, shown.icons + 1, shown.longNames, shown.cellKey) },
+            { it.shownName(long, shown.icons, shown.longNames, "478x200") },
+        )
+        val icons = ScreenFixtures.line(en, "setupIcons__fresh")
+        val caption = icons.probe.shortOf.first()
+        val icon = names.name(caption.name)
+        misses(
+            icons,
+            { it.shortOf(other, caption.sizePx, caption.maxW) },
+            { it.shortOf(icon, caption.sizePx + 1, caption.maxW) },
+            { it.shortOf(icon, caption.sizePx, caption.maxW + 1) },
+        )
+        misses(
+            ScreenFixtures.line(en, "home__fresh"),
+            { it.chipWidth(chip.word, chip.of, chip.sizePx, chip.meter) },
+            { it.shownName(long, shown.icons, shown.longNames, shown.cellKey) },
+            { it.shortOf(icon, caption.sizePx, caption.maxW) },
+        )
     }
 
     @Test

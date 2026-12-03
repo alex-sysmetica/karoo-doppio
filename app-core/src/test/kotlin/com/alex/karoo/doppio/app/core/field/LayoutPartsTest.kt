@@ -1,0 +1,386 @@
+package com.alex.karoo.doppio.app.core.field
+
+import com.alex.karoo.doppio.app.core.field.FieldFixtures.spec
+import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.field.layout.Cells
+import com.alex.karoo.doppio.app.core.field.layout.ChipGeometry
+import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
+import com.alex.karoo.doppio.app.core.field.layout.HeaderIcon
+import com.alex.karoo.doppio.app.core.field.layout.HeaderOptions
+import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
+import com.alex.karoo.doppio.app.core.field.layout.NameLines
+import com.alex.karoo.doppio.app.core.field.layout.NameMode
+import com.alex.karoo.doppio.app.core.field.layout.SlashRule
+import com.alex.karoo.doppio.app.core.field.layout.ValueRun
+import com.alex.karoo.doppio.app.core.field.layout.inkRight
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The parts that every layout object shares, each against the recorded display lists: a second
+ * value's run in both styles, a zone chip and the words without data. The main values' runs are
+ * in [InvariantTest], the names in [NameParityTest].
+ */
+class LayoutPartsTest {
+    /** Runs [check] on every recorded plan that shows a second value with a live main. */
+    private fun seconds(check: (PlanCase, FieldSpec, FieldContent.Values, LayoutEnv) -> Diff?) =
+        FieldFixtures.read(FieldFixtures.PLANS) { gz ->
+            val engine = FieldFixtures.engine()
+            val le = FieldFixtures.layoutEnv()
+            var passed = 0
+            val failed = mutableListOf<String>()
+            FixtureLoader.plans(gz).filter { it.case.palette.theme == Theme.LIGHT }.forEach {
+                val values = it.case.content as? FieldContent.Values ?: return@forEach
+                if (it.chip != null || values.main !is MainText.Text) return@forEach
+                val diff = check(it, it.case.spec(engine), values, le) ?: return@forEach
+                if (diff.lines.isEmpty()) passed++
+                else failed += "${it.case.id}\n    ${diff.lines.joinToString("\n    ")}"
+            }
+            assertEquals(failed.take(12).joinToString("\n  ", "\n  "), 0, failed.size)
+            passed
+        }
+
+    /** The text that [ops] are the run of: the second value with or without its decimals. */
+    private fun shown(text: String, ops: List<DrawOp>): String {
+        val glyphs = ops.filterIsInstance<DrawOp.Glyph>().size
+        return if (text.count { it != '.' && it != ':' && it != '/' } == glyphs) text
+        else ValueRun.shorten(text)
+    }
+
+    private fun secondOps(ops: List<DrawOp>) = ops.filter {
+        (it is DrawOp.Glyph && it.role == ColourRole.Secondary) ||
+            (it is DrawOp.Box && it.role == ColourRole.Secondary) ||
+            it is DrawOp.Poly
+    }
+
+    /** Left of the main's advance box, on its baseline, with the compact slash. */
+    @Test
+    fun aBaselineSecondIsACompactRun() {
+        var slashes = 0
+        val passed = seconds { plan, spec, values, le ->
+            val second = values.second as? Second.Text ?: return@seconds null
+            val ops = secondOps(plan.ops)
+            if (spec.style.layout != Layout.BASELINE || ops.isEmpty()) return@seconds null
+            val main = (values.main as MainText.Text).text
+            val m = plan.ops.first { it is DrawOp.Glyph && it.role == ColourRole.Text }
+                .let { (it as DrawOp.Glyph).size }
+            val proposal = le.tokens.proposal
+            val gap = maxOf(proposal.gapMin.toDouble(), proposal.gapRatio * m)
+            val x = spec.cell.valueRight - ValueRun.em(main, le) * m - gap
+            val size = ops.filterIsInstance<DrawOp.Glyph>().first().size.toInt()
+            slashes += ops.count { it is DrawOp.Poly }
+            val run = ValueRun.place(
+                text = shown(second.text, ops),
+                size = size,
+                anchor = Anchor.RIGHT,
+                x = x,
+                baseline = spec.cell.baseline.toDouble(),
+                role = ColourRole.Secondary,
+                le = le,
+                compact = true,
+            )
+            Diff().apply { ops(run, ops) }
+        }
+        println("LayoutPartsTest: $passed Baseline seconds, $slashes compact slashes")
+        assertTrue("$passed seconds, $slashes slashes", passed > 0 && slashes > 0)
+    }
+
+    /** By its ink, behind its icon or against the cell's ink edge, with the font's own slash. */
+    @Test
+    fun aHeaderSecondIsPlacedByItsInk() {
+        val sides = mutableMapOf<Anchor, Int>()
+        val passed = seconds { plan, spec, values, le ->
+            val second = values.second as? Second.Text ?: return@seconds null
+            val ops = secondOps(plan.ops)
+            if (spec.style.layout != Layout.HEADER || ops.isEmpty()) return@seconds null
+            val right = spec.style.side == Side.RIGHT && spec.style.longNames != LongNames.WRAP
+            val anchor = if (right) Anchor.INK_RIGHT else Anchor.INK_LEFT
+            sides.merge(anchor, 1, Int::plus)
+            val m = spec.cell.m
+            val x = if (right) spec.cell.inkRight else m.iconLeft + m.iconBox + 2
+            val first = ops.filterIsInstance<DrawOp.Glyph>().first()
+            val run = ValueRun.place(
+                text = shown(second.text, ops),
+                size = first.size.toInt(),
+                anchor = anchor,
+                x = x.toDouble(),
+                baseline = first.baseline,
+                role = ColourRole.Secondary,
+                le = le,
+            )
+            Diff().apply { ops(run, ops) }
+        }
+        println("LayoutPartsTest: $passed Header seconds, $sides")
+        assertEquals(setOf(Anchor.INK_LEFT, Anchor.INK_RIGHT), sides.keys)
+    }
+
+    /** The chip's rim, its fill, its word and its bars, in a field and alone. */
+    @Test
+    fun aZoneChipIsDrawnAsRecorded() = FieldFixtures.read(FieldFixtures.PLANS) { gz ->
+        val le = FieldFixtures.layoutEnv()
+        var chips = 0
+        FixtureLoader.plans(gz).filter { it.case.palette.theme == Theme.LIGHT }.forEach { plan ->
+            val at = plan.ops.indexOfFirst { it is DrawOp.Box && it.role is ColourRole.ZoneRim }
+            if (at < 0) return@forEach
+            val zone = (plan.case.content as FieldContent.Values).second as Second.Zone
+            val rim = plan.ops[at] as DrawOp.Box
+            val meter = plan.case.style.zoneMeter
+            val size = (rim.b - rim.t) / le.tokens.type.number.digitHeight
+            val chip = ChipGeometry.of(zone, Math.round(size).toInt(), meter, le)
+            val place = chip.at(Anchor.INK_LEFT, rim.l, rim.b)
+            val right = chip.at(Anchor.RIGHT, rim.r, rim.b)
+            assertEquals(plan.case.id, place.left, right.left, Diff.PX)
+            val ink = ColourRole.ZoneInk(zone.n, zone.of, zone.kind)
+            val expected = listOf(
+                DrawOp.Box(
+                    place.left, place.top, place.right, place.bottom, chip.radius, rim.role,
+                ),
+                DrawOp.Box(
+                    place.left + chip.rim, place.top + chip.rim, place.right - chip.rim,
+                    place.bottom - chip.rim, chip.radius - chip.rim,
+                    ColourRole.ZoneFill(zone.n, zone.of, zone.kind),
+                ),
+                DrawOp.Line(
+                    chip.text, place.textX, place.textBaseline, chip.textSize, Face.CHIP, ink,
+                    chip.outline,
+                ),
+            ) + place.bars.mapIndexed { i, bar ->
+                DrawOp.Box(bar.l, bar.t, bar.r, bar.b, 0.0, ink, if (i < zone.n) 1.0 else 0.3)
+            }
+            val drawn = plan.ops.subList(at, at + expected.size)
+            val diff = Diff().apply { ops(drawn, expected) }
+            assertEquals(plan.case.id + diff.lines.joinToString("\n  ", "\n  "), 0, diff.lines.size)
+            chips++
+        }
+        println("LayoutPartsTest: $chips zone chips")
+        assertTrue("no chip in the fixtures", chips > 0)
+    }
+
+    /**
+     * The words in the main's place, also beside a live second value (no recorded one is so tall
+     * that it moves them down). And for a Header pair without one: the header is the one of the
+     * same pair with its numbers, wherever both are recorded.
+     */
+    @Test
+    fun theWordsAndTheirHeaderAreWhereRecorded() = FieldFixtures.read(FieldFixtures.PLANS) { gz ->
+        val engine = FieldFixtures.engine()
+        val le = FieldFixtures.layoutEnv()
+        val pairs = HashMap<String, List<DrawOp>>()
+        var words = 0
+        var headers = 0
+        FixtureLoader.plans(gz).filter { it.case.palette.theme == Theme.LIGHT }.forEach { plan ->
+            val id = plan.case.id
+            if (".nd-" !in id) pairs[id] = plan.ops
+            val text = (plan.case.content as? FieldContent.Values)?.main as? MainText.Words
+                ?: return@forEach
+            val spec = plan.case.spec(engine)
+            val drawn = plan.ops.filter { it is DrawOp.Line && it.text == text.text }
+            val diff = Diff()
+            diff.ops(drawn, listOf(EmptyLayout.wordsOp(text.text, spec.cell, le)))
+            if (Group.of(engine, spec) == Group.EMPTY_IN_HEADER) {
+                pairs[id.substringBefore(".nd-")]?.let { pair ->
+                    diff.ops(plan.ops.dropLast(1), EmptyLayout.headerOps(pair))
+                    headers++
+                }
+            }
+            assertEquals(id + diff.lines.joinToString("\n  ", "\n  "), 0, diff.lines.size)
+            words++
+        }
+        println("LayoutPartsTest: $words words, $headers headers of a pair")
+        assertTrue("$words words, $headers headers", words > 0 && headers > 0)
+    }
+
+    /**
+     * Header with the second value's line above the name: the name and the icons sit at the
+     * recorded place, which no other header has.
+     */
+    @Test
+    fun aHeaderTakesTheNamesPlaceFromItsLayout() {
+        val tops = HashMap<String, Double>()
+        FieldFixtures.read(FieldFixtures.FITS) { gz ->
+            FixtureLoader.fits(gz).filterIsInstance<FitCase>().filter { it.isPlan }
+                .forEach { case -> case.out.labelTop?.let { tops[case.id] = it } }
+        }
+        val passed = seconds { plan, spec, values, le ->
+            val top = tops[plan.case.id] ?: return@seconds null
+            val header = NameLines.header(
+                cell = spec.cell,
+                name = values.name,
+                icons = plan.ops.takeWhile { it is DrawOp.Icon }
+                    .map { HeaderIcon((it as DrawOp.Icon).id, ColourRole.MainIcon) },
+                options = HeaderOptions(
+                    NameMode.of(spec.style.longNames), capsTop = top, iconCapsTop = top,
+                ),
+                le = le,
+            )
+            Diff().apply { ops(EmptyLayout.headerOps(plan.ops), header.ops) }
+        }
+        println("LayoutPartsTest: $passed headers above the name")
+        assertTrue("no such header in the fixtures", passed > 0)
+    }
+
+    /** The band of every recorded display list, from its ops alone. */
+    @Test
+    fun theHeaderBandIsWorkedOutAsRecorded() = FieldFixtures.read(FieldFixtures.PLANS) { gz ->
+        val engine = FieldFixtures.engine()
+        val bands = mutableMapOf<Boolean, Int>()
+        val failed = mutableListOf<String>()
+        FixtureLoader.plans(gz)
+            .filter { it.case.palette.theme == Theme.LIGHT && it.chip == null }
+            .forEach { plan ->
+                val words = ((plan.case.content as? FieldContent.Values)?.main as? MainText.Words)
+                val name = plan.ops.filterIsInstance<DrawOp.Line>()
+                    .filter { it.face == Face.LABEL && it.text != words?.text }
+                    .joinToString("\n") { it.text }
+                val fit = FitInfo(0, 0, null, 0, 0, name, 0.0, null, true, null, null, null)
+                val drawn = FieldPlan(plan.w, plan.h, plan.ops, fit, headerBandPx = 0)
+                val band = engine.headerBandPx(drawn, plan.case.spec(engine))
+                bands.merge(plan.headerBandPx > 0, 1, Int::plus)
+                if (band != plan.headerBandPx) {
+                    failed += "${plan.case.id}: expected ${plan.headerBandPx}, was $band"
+                }
+            }
+        println("LayoutPartsTest: ${bands[true]} header bands, ${bands[false]} plans without one")
+        assertEquals(failed.take(12).joinToString("\n  ", "\n  "), 0, failed.size)
+        assertEquals(setOf(true, false), bands.keys)
+    }
+
+    /** The recorded fallback fits: the main alone, and the name on one line by the best fit. */
+    @Test
+    fun aValueAloneAndANameByBestFitAreAsRecorded() = FieldFixtures.read(FieldFixtures.FITS) { gz ->
+        val engine = FieldFixtures.engine()
+        val le = FieldFixtures.layoutEnv()
+        var passed = 0
+        FixtureLoader.fits(gz).filterIsInstance<FitCase>().filter { it.safe }.forEach { case ->
+            val values = case.case.content as FieldContent.Values
+            val cell = engine.cell(case.case.cellKey)
+            val main = (values.main as? MainText.Text)?.text ?: "--"
+            val options = HeaderOptions(NameMode.BEST_FIT, noOverflow = true)
+            val name = NameLines.layout(cell, values.name, values.icons.size, options, le)
+            assertEquals(case.id, case.out.m, ValueRun.aloneSize(cell, main, le))
+            assertEquals(case.id, case.out.name, name.text)
+            assertEquals(case.id, case.out.nameSize, name.size, 0.0)
+            passed++
+        }
+        println("LayoutPartsTest: $passed fallback fits")
+        assertTrue("no fallback fit in the fixtures", passed > 0)
+    }
+
+    @Test
+    fun theSlashRunsOnTheRecordedRows() {
+        val le = FieldFixtures.layoutEnv()
+        val slash = SlashRule.of(FieldFixtures.metrics(), FieldTokensGen)
+        assertEquals(slash, ValueRun.slash(le))
+        // A little narrower than the font's own, as tall as a digit, leaning right.
+        assertTrue("$slash", slash.adv < ValueRun.em("/", le))
+        assertTrue("$slash", slash.h in 0.6..0.75)
+        assertTrue("$slash", slash.slope > 0 && slash.th > slash.stem && slash.lsb > 0)
+    }
+
+    @Test
+    fun aChipIsAsWideAsItsWidestNumber() {
+        val le = FieldFixtures.layoutEnv()
+        for (meter in listOf(true, false)) {
+            val widths = (1..7).map { n ->
+                ChipGeometry.em(zone(n), meter, FieldFixtures.layoutEnv())
+            }
+            assertEquals(1, widths.toSet().size)
+            assertEquals(widths[0], ChipGeometry.em(zone(7), meter, le), 0.0)
+        }
+    }
+
+    private fun zone(n: Int) = Second.Zone(n, 7, ZoneKind.POWER, "ZONE", null, live = true)
+
+    @Test
+    fun onlyAGlyphBelowTheBaselineIsLeftOutOfAFlatRun() {
+        val le = FieldFixtures.layoutEnv(FakeMetrics)
+        fun ops(flat: Boolean) = ValueRun.place(
+            "-6%/h", 100, Anchor.INK_LEFT, 4.5, 60.25, ColourRole.Secondary, le, flat = flat,
+        )
+        assertEquals("-6%/h", ops(false).joinToString("") { "${(it as DrawOp.Glyph).ch}" })
+        assertEquals(ops(false).filter { (it as DrawOp.Glyph).ch != '/' }, ops(true))
+        assertTrue(ValueRun.descends('/', le))
+        assertFalse(ValueRun.descends('%', le))
+        assertFalse(ValueRun.descends('.', le))
+    }
+
+    /**
+     * A glyph below the baseline in a compact run, other than '/': it ends on the baseline, and
+     * one that is taller than the digits is squeezed to their height. No recorded value has one.
+     */
+    @Test
+    fun aCompactRunHasNothingBelowTheBaseline() {
+        val recorded = FieldFixtures.metrics()
+        val le = FieldFixtures.layoutEnv(
+            object : FieldMetrics by recorded {
+                override fun text(face: Face, sizePx: Double, text: String): TextBox {
+                    val k = sizePx / 100
+                    return when (text) {
+                        "," -> TextBox(20 * k, 0.0, 20 * k, ascent = 10 * k, descent = 15 * k)
+                        "(" -> TextBox(30 * k, 0.0, 30 * k, ascent = 80 * k, descent = 20 * k)
+                        else -> recorded.text(face, sizePx, text)
+                    }
+                }
+            },
+        )
+        fun glyph(ch: String, compact: Boolean) = ValueRun.place(
+            ch, 100, Anchor.RIGHT, 100.0, 60.0, ColourRole.Secondary, le, compact,
+        ).single() as DrawOp.Glyph
+        // Centred in an advance of 46.
+        val comma = DrawOp.Glyph(',', 100 - 33.0, 45.0, 100.0, ColourRole.Secondary)
+        assertEquals(emptyList<String>(), differences(comma, glyph(",", compact = true)))
+        assertEquals(60.0, glyph(",", compact = false).baseline, 0.0)
+        val k = ValueRun.slash(le).h
+        val bracket = DrawOp.Glyph('(', 100 - 38.0, 60 - 20 * k, 100.0, ColourRole.Secondary, k)
+        assertTrue("$k", k < 1)
+        assertEquals(emptyList<String>(), differences(bracket, glyph("(", compact = true)))
+    }
+
+    private fun differences(expected: DrawOp, actual: DrawOp): List<String> =
+        Diff().apply { ops(listOf(expected), listOf(actual)) }.lines
+
+    /** A value that starts with a digit keeps the room of the worst one. */
+    @Test
+    fun theLeadOfAValueDoesNotFollowItsFirstDigit() {
+        val le = FieldFixtures.layoutEnv()
+        val leads = (0..9).map { ValueRun.lead("$it:59", 88, true, le) }.toSet()
+        assertEquals(1, leads.size)
+        assertTrue("$leads", leads.first() >= 0.0)
+    }
+
+    /** A run without a glyph has no ink: its edges are the infinities of an empty list. */
+    @Test
+    fun anEmptyTextHasNoInk() {
+        val le = FieldFixtures.layoutEnv(FakeMetrics)
+        val run = ValueRun.run("", 88, Anchor.RIGHT, 229.0, 120.0, le)
+        assertEquals(Double.POSITIVE_INFINITY, run.inkLeft, 0.0)
+        assertEquals(Double.NEGATIVE_INFINITY, run.inkRight, 0.0)
+        assertEquals(229.0, run.right, 0.0)
+        assertEquals(0.0, ValueRun.lead("", 88, true, le), 0.0)
+    }
+
+    @Test
+    fun everyRowOfAPageLayoutNamesACell() {
+        val le = FieldFixtures.layoutEnv(FakeMetrics)
+        fun key(name: String, full: Boolean, on: Boolean, large: Boolean = false) =
+            Cells.layoutKey(name, full, on, large, le)
+        for (on in listOf(true, false)) {
+            val layouts = FieldTokensGen.page.layouts.let { if (on) it.on else it.off }
+            for (name in layouts.keys) {
+                val half = key(name, full = false, on = on)
+                val full = key(name, full = true, on = on)
+                // A grid has half-width rows, a list full-width ones; a mixed page has both.
+                val known = listOf(half, full).filter { CellTableGen.byKey(it) != null }
+                assertTrue("$name on=$on: $half, $full", known.isNotEmpty())
+            }
+        }
+        assertEquals("238x126", key("2x5", full = false, on = true))
+        assertEquals("238x126L", key("2x5", full = false, on = true, large = true))
+        assertEquals("478x148", key("4", full = true, on = true, large = true))
+        assertEquals("236x125", key("map3", full = false, on = true))
+        assertEquals("474x125", key("map3", full = true, on = true))
+    }
+}

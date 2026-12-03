@@ -101,6 +101,27 @@ class SampleContentTest {
         assertEquals(Second.Text("7:42", sunset, live = true), sampleOf(second, ctx).second)
     }
 
+    @Test
+    fun theClockSamplesOfAHouseBlendFollowTheTwelveHourSetting() {
+        val blend = FieldConfig(ValueIds.SUNSET, ValueIds.TIME_OF_ARRIVAL)
+        val evening = sampleOf(blend)
+        assertEquals(MainText.Text("19:42", live = true), evening.main)
+        assertEquals(Second.Text("18:51", eta, live = true), evening.second)
+        val twelve = sampleOf(blend, assembleCtx(clock24h = false))
+        assertEquals(MainText.Text("7:42", live = true), twelve.main)
+        assertEquals(Second.Text("6:51", eta, live = true), twelve.second)
+    }
+
+    /** So a name does not depend on the clock setting either. */
+    @Test
+    fun theNameProbeHoldsTheSamplesAsTheCatalogueWritesThem() {
+        val pair = FieldConfig(ValueIds.SUNSET, ValueIds.TIME_OF_ARRIVAL)
+        val probe = NameProbe(main = "19:42", second = "11:04")
+        val ctx = assembleCtx(clock24h = false)
+        assertEquals(probe, sampleOf(pair, ctx).nameProbe)
+        assertEquals(probe, contentOf(pair, null, null, ctx).nameProbe)
+    }
+
     /** Every value of the picker draws in a preview, with its own icons. */
     @Test
     fun everyValueHasAPreviewInEveryRoleItMayFill() {

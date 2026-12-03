@@ -81,22 +81,26 @@ class StyleAndPaletteTest {
         assertTrue(FieldAssembler.style(global, AppSettings(dataIcons = false)).dataIcons)
     }
 
+    /** Both ways, so that an Off wins over a stored On and an On over a stored Off. */
     @Test
     fun everyKeyOfAnOverrideWins() {
-        val patch = StylePatch(
-            layout = other.layout,
-            iconOrder = other.iconOrder,
-            secondarySize = other.secondarySize,
-            secondarySide = other.secondarySide,
-            secondaryLine = other.secondaryLine,
-            longNames = other.longNames,
-            mainSize = other.mainSize,
-            zoneMeter = other.zoneMeter,
-            markPlace = other.markPlace,
-            lapAvgBar = other.lapAvgBar,
-        )
-        assertEquals(otherStyle, FieldAssembler.style(global, app, patch))
+        assertEquals(otherStyle, FieldAssembler.style(global, app, patchOf(other)))
+        val globalStyle = FieldAssembler.style(global, app)
+        assertEquals(globalStyle, FieldAssembler.style(other, app, patchOf(global)))
     }
+
+    private fun patchOf(style: StyleSettings) = StylePatch(
+        layout = style.layout,
+        iconOrder = style.iconOrder,
+        secondarySize = style.secondarySize,
+        secondarySide = style.secondarySide,
+        secondaryLine = style.secondaryLine,
+        longNames = style.longNames,
+        mainSize = style.mainSize,
+        zoneMeter = style.zoneMeter,
+        markPlace = style.markPlace,
+        lapAvgBar = style.lapAvgBar,
+    )
 
     @Test
     fun aKeyTheOverrideLeavesOutStaysGlobal() {

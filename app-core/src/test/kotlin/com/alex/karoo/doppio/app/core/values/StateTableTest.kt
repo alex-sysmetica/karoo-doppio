@@ -117,6 +117,9 @@ class StateTableTest {
             val last = secondText(ValueIds.AVERAGE_POWER, "198")
             assertSecond(last, ValueIds.AVERAGE_POWER, held)
         }
+        val interval = Reading.Held(Reading.Live(4.0, extra = 8.0), Reading.Searching, null)
+        val ofTotal = secondText(ValueIds.WORKOUT_INTERVAL_COUNT, "4/8")
+        assertSecond(ofTotal, ValueIds.WORKOUT_INTERVAL_COUNT, interval)
     }
 
     @Test
@@ -128,6 +131,18 @@ class StateTableTest {
             val zone = Reading.Held(Reading.Live(3.0), now, untilMs = UNTIL)
             assertSecond(Second.Held(powerZone(3)), ValueIds.POWER_ZONE, zone)
         }
+    }
+
+    /** The row says which values keep their last number, not the deadline of the reading. */
+    @Test
+    fun aHeldReadingIsReadByTheKindOfItsValue() {
+        val last = Reading.Live(198.0)
+        val blip = Reading.Held(last, Reading.Searching, UNTIL)
+        assertMain(text("198"), ValueIds.AVERAGE_POWER, blip)
+        assertSecond(secondText(ValueIds.AVERAGE_POWER, "198"), ValueIds.AVERAGE_POWER, blip)
+        val kept = Reading.Held(last, Reading.Searching, untilMs = null)
+        assertMain(words(StringIds.FIELD_SEARCHING), ValueIds.POWER, kept)
+        assertSecond(Second.Held(secondText(ValueIds.POWER, "198")), ValueIds.POWER, kept)
     }
 
     @Test
@@ -189,6 +204,10 @@ class StateTableTest {
         val imperial = contentOf(pair, sunset, Reading.Live(16_093.44), ctx)
         assertEquals(text("7:42"), imperial.main)
         assertEquals(secondText(ValueIds.DISTANCE, "10.0"), imperial.second)
+        val reversed = FieldConfig(ValueIds.DISTANCE, ValueIds.SUNSET)
+        val other = contentOf(reversed, Reading.Live(16_093.44), sunset, ctx)
+        assertEquals(text("10.0"), other.main)
+        assertEquals(secondText(ValueIds.SUNSET, "7:42"), other.second)
     }
 
     @Test

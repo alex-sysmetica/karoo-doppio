@@ -45,6 +45,13 @@ class DemoContentTest {
         )
     }
 
+    /** The label names the field, also where its main value has another name. */
+    @Test
+    fun anExampleHasTheNameOfItsLabel() {
+        val lap = demo(speed.copy(label = FieldNameIds.LAP_AVG_SPEED))
+        assertEquals("Name Of ${FieldNameIds.LAP_AVG_SPEED.value}", lap.name.full)
+    }
+
     @Test
     fun anExampleWithoutASecondTextIsASingleShot() {
         val single = demo(speed.copy(second = null, secondIcon = null, secondText = null))
@@ -63,6 +70,7 @@ class DemoContentTest {
             demo(power, none).second,
         )
         assertEquals(NameProbe("31.0", "zOnE 5"), demo(power, none).nameProbe)
+        assertEquals("a text beside it", demo(power), demo(power.copy(secondText = "Z5")))
         val hr = power.copy(second = ValueIds.HR_ZONE, secondIcon = IconIds.HR_HEART, zone = 3)
         assertEquals(
             Second.Zone(3, 5, ZoneKind.HR, "zOnE", IconIds.HR_HEART, live = true),

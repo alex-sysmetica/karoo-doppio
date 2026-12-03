@@ -231,8 +231,9 @@ class LayoutPartsTest {
         val icons = List(2) { HeaderIcon(IconIds.HR_HEART, ColourRole.MainIcon) }
         fun tops(capsTop: Double?, shift: Double): List<Pair<Double, Double>> {
             val options = HeaderOptions(NameMode.WRAP, iconCapsTop = capsTop, iconShift = shift)
-            return NameLines.header(cell, name, icons, options, le).ops
-                .filterIsInstance<DrawOp.Icon>().map { it.x to it.y }
+            val header = NameLines.header(cell, name, icons, options, le)
+            assertEquals(m.iconLeft + 2.0 * m.iconBox, header.iconsEnd, 0.0)
+            return header.ops.filterIsInstance<DrawOp.Icon>().map { it.x to it.y }
         }
         val y = m.capsTop1 + m.caps / 2.0 + m.iconDy - m.iconBox / 2.0
         val xs = listOf(m.iconLeft.toDouble(), (m.iconLeft + m.iconBox).toDouble())
@@ -411,6 +412,80 @@ class LayoutPartsTest {
         val leads = (0..9).map { ValueRun.lead("$it:59", 88, true, le) }.toSet()
         assertEquals(1, leads.size)
         assertTrue("$leads", leads.first() >= 0.0)
+    }
+
+    /**
+     * The bearing of a value that is placed by its ink: a '0' for every last digit, so nothing
+     * moves as it ticks, and the own one of any other last character.
+     */
+    @Test
+    fun theBearingFollowsALetterAndNeverADigit() {
+        val le = FieldFixtures.layoutEnv(
+            object : FieldMetrics by FakeMetrics {
+                override fun text(face: Face, sizePx: Double, text: String): TextBox {
+                    val box = FakeMetrics.text(face, sizePx, text)
+                    val inset = mapOf("1" to 0.2, "%" to 0.1)[text] ?: 0.0
+                    return box.copy(inkRight = box.inkRight - inset * sizePx)
+                }
+            },
+        )
+        // The Karoo's digit is 0.46 wide, the fake font's 0.5.
+        assertEquals(-2.0, ValueRun.bearing("200", 100, le), Diff.PX)
+        assertEquals(-2.0, ValueRun.bearing("211", 100, le), Diff.PX)
+        assertEquals(10.0, ValueRun.bearing("82%", 100, le), Diff.PX)
+    }
+
+    /** The top of a run is its tallest glyph's, wherever in the text that is. */
+    @Test
+    fun theTopOfARunIsItsTallestGlyphs() {
+        val le = FieldFixtures.layoutEnv(FakeMetrics)
+        fun top(text: String) = ValueRun.run(text, 100, Anchor.RIGHT, 229.0, 120.0, le).top
+        assertEquals(50.0, top("8"), Diff.PX)
+        assertTrue("${top(".")}", top(".") > 100)
+        assertEquals(50.0, top(".8"), Diff.PX)
+        assertEquals(50.0, top("8."), Diff.PX)
+    }
+
+    /** The grid's own line, 4 of 38 units into the first icon's box. */
+    @Test
+    fun theIconsInkStartsFourUnitsIntoTheBox() {
+        val m = checkNotNull(CellTableGen.byKey("238x126"))
+        assertEquals(m.iconLeft + 4 * 29 / 38.0, ValueRun.iconInkLeft(m, FieldTokensGen), 0.0)
+    }
+
+    /**
+     * The last steps of the unset tile's hint, which no recorded text takes: the short hint down
+     * to 60 % of the words' size, and at 60 % also where it is still too wide.
+     */
+    @Test
+    fun aShortHintGetsSmallerDownToItsFloor() {
+        val le = FieldFixtures.layoutEnv(FakeMetrics)
+        val cell = FieldFixtures.engine(FakeMetrics).cell("238x126")
+        val full = EmptyLayout.wordsSize(le)
+        val room = cell.valueRight - cell.m.iconLeft
+        fun hint(letters: Int): DrawOp.Line {
+            val unset = FieldContent.Unset(
+                FieldName("BLEND 1", emptyList()), IconIds.DP_GLYPH, "x".repeat(99),
+                "y".repeat(letters),
+            )
+            val style = FieldStyle(
+                Layout.BASELINE, IconOrder.MAIN_FIRST, 4, Side.LEFT, Line.BELOW,
+                LongNames.SHORTEN, MainSize.SAME, zoneMeter = true, dataIcons = true,
+                markPlace = MarkPlace.PER_CATEGORY, lapAvgBar = false,
+            )
+            val spec = FieldSpec(cell, unset, style, FieldEnv(cardsOff = false))
+            return EmptyLayout.plan(spec, le).ops.last() as DrawOp.Line
+        }
+        // A fake letter is half its size wide. Steps of 1 px, the first one that fits.
+        val floor = Math.round(full * 0.6).toDouble()
+        for (letters in 10..30) {
+            val fits = generateSequence(full) { it - 1 }.takeWhile { it >= floor }
+                .firstOrNull { letters * it / 2 <= room }
+            assertEquals("$letters letters", fits ?: floor, hint(letters).size, 0.0)
+        }
+        assertEquals(full, hint(10).size, 0.0)
+        assertTrue("${hint(19).size}", hint(19).size < 0.65 * full)
+        assertEquals(floor, hint(30).size, 0.0)
     }
 
     /** A run without a glyph has no ink: its edges are the infinities of an empty list. */

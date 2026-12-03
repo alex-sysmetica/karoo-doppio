@@ -34,6 +34,36 @@ class NameParityTest {
         assertTrue("no name in the fixtures", passed > 0)
     }
 
+    /**
+     * What the engine answers outside a plan: the name's lines as a Baseline field draws them
+     * beside the icons that field has, on every recorded fit of a pair with a main value.
+     */
+    @Test
+    fun nameLinesAreABaselineFields() = FieldFixtures.read(FieldFixtures.FITS) { gz ->
+        val engine = FieldFixtures.engine()
+        val seen = mutableMapOf<Pair<LongNames, Boolean>, Int>()
+        FixtureLoader.fits(gz).filterIsInstance<FitCase>().filter { it.isPlan }.forEach { case ->
+            val style = case.case.style
+            val values = case.case.content as? FieldContent.Values ?: return@forEach
+            val second = values.second ?: return@forEach
+            if (style.layout != Layout.BASELINE || values.main is MainText.Words) return@forEach
+            val secondIcon = when (second) {
+                is Second.Text -> second.icon
+                is Second.Zone -> second.icon
+                is Second.Missing, is Second.Held -> null
+            }
+            val drawn = case.out.secText != null && secondIcon != null
+            val icons = values.icons.size + if (drawn) 1 else 0
+            val cell = engine.cell(case.case.cellKey)
+            val lines = engine.nameLines(cell, values.name, icons, style.longNames)
+            assertEquals(case.id, case.out.name, lines.joinToString("\n"))
+            seen.merge(style.longNames to (case.out.name != values.name.full), 1, Int::plus)
+        }
+        println("NameParityTest: name lines of Baseline fields, changed or not: $seen")
+        // Both ways of a long name, each with names that fit and names that do not.
+        assertEquals(LongNames.entries.size * 2, seen.size)
+    }
+
     private fun diffs(case: NameCase, was: NameLayout): List<String> = Diff().apply {
         same("how", HOW.getValue(case.how), was.how)
         near("room", case.room, was.room)

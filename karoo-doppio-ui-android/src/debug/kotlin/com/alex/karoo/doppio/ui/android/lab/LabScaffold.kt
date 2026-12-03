@@ -38,7 +38,8 @@ import org.json.JSONObject
  * no store. Abstract and declared in no manifest: an app makes it an activity of its own.
  *
  * Extras of the intent, each on top of what the frame says:
- * - `frame` (string): the frame's name. A name the lab does not know lists the names in the dump.
+ * - `frame` (string): the frame's name. For one the lab does not know, the dump lists the names
+ *   and nothing else.
  * - `focus` (string): the id of the focused stop.
  * - `ring` (boolean): whether the focus shows.
  * - `scroll`, `strip` (int): the page scroll and the strip scroll.
@@ -209,7 +210,11 @@ abstract class LabScaffold : Activity() {
             .put("inputFocus", currentFocus?.javaClass?.simpleName ?: "none")
             .put("binds", (host.page.shown + host.chrome.shown).sumOf { it.binds })
         val names = frames().keys
-        if (intent.getStringExtra("frame") !in names) lab.put("frames", JSONArray(names))
+        if (intent.getStringExtra("frame") !in names) {
+            // No views and no check: what is on screen is the frame before, which would pass.
+            writer.println(lab.put("frames", JSONArray(names)))
+            return
+        }
         writer.println(lab)
         writer.println(ViewDump.text(host))
         writer.println(JSONObject().put("check", check()))

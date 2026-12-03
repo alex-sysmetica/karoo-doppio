@@ -224,6 +224,18 @@ class ClimbCalcsTest {
         assertEquals(ValueIds.AVERAGE_SPEED, ClimbCalcs.SPEED_MODEL)
     }
 
+    /** The caller collects the streams a value names, and no others. */
+    @Test
+    fun aValueNeedsNoOtherStreams() {
+        val all = inputs(onAClimb)
+        for ((id, calc) in calcs) {
+            val named = calc.inputs.map { it.typeId }.toSet()
+            val reading = calc.compute(raw(all.samples.filterKeys { it in named }))
+            assertTrue("${id.value}: $reading", reading is Reading.Live)
+            assertEquals(id.value, calc.compute(all), reading)
+        }
+    }
+
     @Test
     fun theCatalogueReachesTheCalculations() {
         for ((id, calc) in calcs) {

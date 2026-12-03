@@ -39,7 +39,9 @@ class RecordingMetrics(private val inner: FieldMetrics) : FieldMetrics {
 
     /**
      * Everything asked so far: the metrics' `id` and `standIn`, then one list per kind of query,
-     * `text`, `rows` and `glyphRows`. Each entry holds the query and its answer in one object.
+     * `text`, `rows` and `glyphRows`. Each entry holds the query and its answer in one object, as
+     * `metrics.json.gz` writes them, so one reader takes both. A row entry also has its `w`, and a
+     * label's its `face`, which the recording leaves out.
      */
     fun toJson(): JsonObject = buildJsonObject {
         put("id", id)
@@ -50,8 +52,8 @@ class RecordingMetrics(private val inner: FieldMetrics) : FieldMetrics {
     }
 
     private fun entry(asked: TextAsked, box: TextBox): JsonObject = buildJsonObject {
-        put("face", asked.face.name)
-        put("sizePx", asked.sizePx)
+        put("face", asked.face.written)
+        put("size", asked.sizePx)
         put("text", asked.text)
         put("advance", box.advance)
         put("inkLeft", box.inkLeft)
@@ -61,17 +63,17 @@ class RecordingMetrics(private val inner: FieldMetrics) : FieldMetrics {
     }
 
     private fun entry(asked: RowsAsked, span: RowSpan): JsonObject = buildJsonObject {
-        put("key", buildJsonObject { put(asked.key) })
-        put("w", asked.w)
-        put("h", asked.h)
-        put("baselineRow", asked.baselineRow)
+        put(asked.key)
         put("first", span.first)
         put("last", span.last)
+        put("baselineRow", asked.baselineRow)
+        put("w", asked.w)
+        put("h", asked.h)
     }
 
     private fun entry(asked: GlyphAsked, rows: List<RowInk>): JsonObject = buildJsonObject {
-        put("face", asked.face.name)
-        put("sizePx", asked.sizePx)
+        put("face", asked.face.written)
+        put("size", asked.sizePx)
         put("ch", asked.ch.toString())
         put("rows", JsonArray(rows.map { entry(it) }))
     }
@@ -86,9 +88,9 @@ class RecordingMetrics(private val inner: FieldMetrics) : FieldMetrics {
         is RowKey.Value -> {
             put("kind", "value")
             put("text", key.text)
-            put("sizePx", key.sizePx)
+            put("size", key.sizePx)
             put("baseFrac", key.baseFrac)
-            put("anchor", key.anchor.name)
+            put("anchor", key.anchor.written)
             put("xFrac", key.xFrac)
             put("grey", key.grey)
             put("flat", key.flat)
@@ -96,12 +98,15 @@ class RecordingMetrics(private val inner: FieldMetrics) : FieldMetrics {
         is RowKey.Label -> {
             put("kind", "label")
             put("text", key.text)
-            put("face", key.face.name)
-            put("sizePx", key.sizePx)
+            put("face", key.face.written)
+            put("size", key.sizePx)
             put("baseFrac", key.baseFrac)
             put("xFrac", key.xFrac)
         }
     }
+
+    /** An enum's name as the recording writes it. */
+    private val Enum<*>.written: String get() = name.lowercase()
 
     private data class TextAsked(val face: Face, val sizePx: Double, val text: String)
 

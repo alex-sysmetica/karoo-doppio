@@ -3,12 +3,17 @@ package com.alex.karoo.doppio.app.field
 import com.alex.karoo.doppio.app.core.field.Anchor
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldMetrics
+import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.RowInk
 import com.alex.karoo.doppio.app.core.field.RowKey
 import com.alex.karoo.doppio.app.core.field.RowProbe
 import com.alex.karoo.doppio.app.core.field.RowSpan
 import com.alex.karoo.doppio.app.core.field.TextBox
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPOutputStream
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -60,24 +65,42 @@ class RecordingMetricsTest {
               "id": "plex-standin/skia",
               "standIn": true,
               "text": [
-                {"face": "VALUE", "sizePx": 100.0, "text": "/", "advance": 46.0,
+                {"face": "value", "size": 100.0, "text": "/", "advance": 46.0,
                  "inkLeft": -2.0, "inkRight": 44.0, "ascent": 70.5, "descent": 0.0}
               ],
               "rows": [
-                {"key": {"kind": "value", "text": "88", "sizePx": 90, "baseFrac": 0.5,
-                         "anchor": "INK_RIGHT", "xFrac": 0.25, "grey": true, "flat": false},
-                 "w": 480, "h": 140, "baselineRow": 94, "first": -70, "last": 1},
-                {"key": {"kind": "label", "text": "SPEED", "face": "LABEL", "sizePx": 25.5,
-                         "baseFrac": 0.0, "xFrac": 0.5},
-                 "w": 480, "h": 140, "baselineRow": 94, "first": -70, "last": 1}
+                {"kind": "value", "text": "88", "size": 90, "baseFrac": 0.5,
+                 "anchor": "ink_right", "xFrac": 0.25, "grey": true, "flat": false,
+                 "first": -70, "last": 1, "baselineRow": 94, "w": 480, "h": 140},
+                {"kind": "label", "text": "SPEED", "face": "label", "size": 25.5,
+                 "baseFrac": 0.0, "xFrac": 0.5,
+                 "first": -70, "last": 1, "baselineRow": 94, "w": 480, "h": 140}
               ],
               "glyphRows": [
-                {"face": "VALUE", "sizePx": 200, "ch": "1",
+                {"face": "value", "size": 200, "ch": "1",
                  "rows": [{"y": 0, "sum": 0.0, "cx": 0.0}, {"y": 1, "sum": 2.5, "cx": 100.25}]}
               ]
             }
         """
         assertEquals(Json.parseToJsonElement(expected), metrics.toJson())
+    }
+
+    /** The recording's own reader, over a report with the two parts that no device writes. */
+    @Test
+    fun theReportReadsAsARecording() {
+        metrics.text(Face.CHIP, 15.25, "ZONE 4")
+        metrics.rows(probe(value))
+        metrics.rows(probe(label))
+        metrics.glyphRows(Face.VALUE, 200, '1')
+        val noInk = JsonObject(emptyMap())
+        val report = metrics.toJson() + mapOf("tokenHash" to JsonPrimitive(""), "iconInk" to noInk)
+        val gz = ByteArrayOutputStream()
+        GZIPOutputStream(gz).use { it.write(JsonObject(report).toString().toByteArray()) }
+        val replayed = FixtureLoader.metrics(gz.toByteArray().inputStream())
+        assertEquals(Inner.box, replayed.text(Face.CHIP, 15.25, "ZONE 4"))
+        assertEquals(Inner.span, replayed.rows(probe(value)))
+        assertEquals(Inner.span, replayed.rows(probe(label)))
+        assertEquals(Inner.inks, replayed.glyphRows(Face.VALUE, 200, '1'))
     }
 
     @Test
@@ -86,8 +109,8 @@ class RecordingMetricsTest {
         metrics.text(Face.LABEL, 90.0, "0")
         val asked = metrics.toJson().getValue("text").toString()
         assertEquals(
-            listOf("VALUE 0", "VALUE 1", "LABEL 0"),
-            Regex(""""face":"(\w+)","sizePx":90.0,"text":"(\w)"""").findAll(asked)
+            listOf("value 0", "value 1", "label 0"),
+            Regex(""""face":"(\w+)","size":90.0,"text":"(\w)"""").findAll(asked)
                 .map { "${it.groupValues[1]} ${it.groupValues[2]}" }.toList(),
         )
     }

@@ -1,0 +1,65 @@
+package com.alex.karoo.doppio.app.core.values
+
+import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.catalogue.TableCatalogue
+import com.alex.karoo.doppio.app.core.catalogue.ValueDef
+import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
+import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
+import com.alex.karoo.doppio.app.core.field.FieldContent
+import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.i18n.FieldNames
+import com.alex.karoo.doppio.app.core.i18n.Strings
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.FieldNameId
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.PluralId
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.core.model.ValueId
+
+// What the tests of FieldAssembler share. Each text says which table and which id it came from,
+// in mixed case, so a text from the wrong table or in another case is not equal.
+
+internal object TestStrings : Strings {
+    override val lang = Lang("en")
+    override fun get(id: StringId): String = "Word Of ${id.value}"
+    override fun format(id: StringId, vararg args: Any): String = error("no field word has a {0}")
+    override fun plural(id: PluralId, n: Int): String = error("no field word is counted")
+}
+
+internal object TestNames : FieldNames {
+    override val lang = Lang("en")
+    override fun name(id: FieldNameId): FieldName =
+        FieldName("Name Of ${id.value}", listOf("Short ${id.value}"))
+    override val zoneWord = "zOnE"
+    override fun blend(n: Int): String = "Blend No. $n"
+}
+
+internal val shipped: Catalogue =
+    TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen)
+
+internal val slot = Slot(3)
+
+internal fun assembleCtx(
+    zones: ZoneCounts = ZoneCounts(hr = 5, power = 7),
+    units: UnitPrefs = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC),
+    clock24h: Boolean = true,
+    names: FieldNames = TestNames,
+    strings: Strings = TestStrings,
+    catalogue: Catalogue = shipped,
+) = AssembleCtx(units, zones, names, strings, catalogue, AppSettings(), clock24h)
+
+internal fun row(id: ValueId): ValueDef = checkNotNull(shipped.byId(id)) { "no row ${id.value}" }
+
+internal fun contentOf(
+    config: FieldConfig,
+    main: Reading?,
+    second: Reading? = null,
+    ctx: AssembleCtx = assembleCtx(),
+): FieldContent.Values =
+    FieldAssembler.content(slot, config, main, second, ctx) as FieldContent.Values
+
+internal fun sampleOf(config: FieldConfig, ctx: AssembleCtx = assembleCtx()): FieldContent.Values =
+    FieldAssembler.sample(slot, config, ctx) as FieldContent.Values

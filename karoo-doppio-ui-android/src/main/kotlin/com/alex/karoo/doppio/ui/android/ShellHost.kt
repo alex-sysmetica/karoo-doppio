@@ -102,11 +102,15 @@ class ShellHost(
         val sameScreen = old != null && old.screen.id == frame.screen.id
         this.frame = frame
         presses = Presses(frame)
-        if (!dragging && (!sameScreen || old.scroll != frame.scroll)) finger.letGo()
+        if (!dragging && (!sameScreen || old.moved(frame))) finger.letGo()
         movePage(frame, eased = sameScreen && !dragging)
         place(frame)
         if (old != null && (!sameScreen || old.focus != frame.focus)) moveReader()
     }
+
+    /** Whether [to] has the page or the focus elsewhere: a fling would carry the focus away. */
+    private fun ShellFrame<*>.moved(to: ShellFrame<*>): Boolean =
+        scroll != to.scroll || focus != to.focus || ring != to.ring
 
     /** The view of the element [id]; `null` while it is too far from the screen to be attached. */
     internal fun view(id: ElementId): ElementView<*>? = chrome.view(id) ?: page.view(id)
@@ -286,7 +290,8 @@ class ShellHost(
                 pageMoved = true
                 origin = downY + slop * sign(dy)
                 wanted = 0
-                sent = 0
+                // A page still easing is caught where it is: the rest of its way is taken back.
+                sent = page.scrollY - goal
             }
             if (pageMoved) follow(event)
         }

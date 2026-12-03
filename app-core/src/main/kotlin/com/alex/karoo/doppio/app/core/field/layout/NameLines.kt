@@ -1,0 +1,291 @@
+package com.alex.karoo.doppio.app.core.field.layout
+
+import com.alex.karoo.doppio.app.core.field.Cell
+import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.DrawOp
+import com.alex.karoo.doppio.app.core.field.Face
+import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.math.JsMath
+import com.alex.karoo.doppio.app.core.model.IconId
+import kotlin.math.max
+import kotlin.math.min
+
+/** What a name that does not fit one line at full size becomes. */
+internal enum class NameMode {
+    /**
+     * The Karoo's way: two lines in a cell with two, the first filled first; else as it is,
+     * never smaller.
+     */
+    WRAP,
+
+    /** The longest short name that fits at full size, else the shortest. */
+    SHORTEN,
+
+    /** The smallest change: the longest name that fits at nearly full size. Always one line. */
+    BEST_FIT,
+    ;
+
+    companion object {
+        fun of(longNames: LongNames): NameMode = when (longNames) {
+            LongNames.WRAP -> WRAP
+            LongNames.SHORTEN -> SHORTEN
+        }
+    }
+}
+
+/**
+ * How a header places its name and icons. By default a one-line name is centred in the space of
+ * the cell's lines, and the icons with it.
+ *
+ * - [topLine]: a one-line name on the first of two lines instead. [capsTop]: its capitals' top
+ *   at any place; it wins over [topLine].
+ * - [noOverflow]: a line that would run into the icons gets smaller text. It keeps the capitals'
+ *   top of its earlier size: it is not centred again.
+ * - [iconCapsTop]: the capitals' top that the icons are centred on, `null` for the one-line
+ *   name's. [iconShift] moves the icons down.
+ */
+internal data class HeaderOptions(
+    val mode: NameMode,
+    val topLine: Boolean = false,
+    val capsTop: Double? = null,
+    val noOverflow: Boolean = false,
+    val iconCapsTop: Double? = null,
+    val iconShift: Double = 0.0,
+)
+
+/**
+ * One line of a name: its text size, its capitals' top and its baseline, where its ink starts
+ * and the origin [x] it is drawn from.
+ */
+internal data class NameLine(
+    val text: String,
+    val size: Double,
+    val capsTop: Double,
+    val baseline: Double,
+    val x: Double,
+    val inkLeft: Double,
+) {
+    fun op(role: ColourRole = ColourRole.Text): DrawOp.Line =
+        NameLines.lineOp(text, x, baseline, size, role)
+}
+
+/**
+ * The name as a header shows it.
+ *
+ * - [room]: the width from [left], behind the icons, to the cell's ink edge.
+ * - [overflow]: a line is wider than its room. Only without [HeaderOptions.noOverflow].
+ * - [how]: what the name became.
+ */
+internal data class NameLayout(
+    val lines: List<NameLine>,
+    val room: Double,
+    val left: Double,
+    val overflow: Boolean,
+    val how: How,
+) {
+    enum class How { NATIVE, WRAPPED, SHORT, SMALLER, SHORT_SMALLER }
+
+    /** `FitInfo.name`: the lines as drawn, one per line of text. */
+    val text: String get() = lines.joinToString("\n") { it.text }
+
+    /** `FitInfo.nameSize`: the first line's. */
+    val size: Double get() = lines[0].size
+}
+
+/** A header: [ops] hold the icons, then the name's lines. [iconsEnd]: the icon row's right end. */
+internal class Header(val ops: List<DrawOp>, val name: NameLayout, val iconsEnd: Double)
+
+/** One icon of a header, placed ([id] is a drawing), in the role it is drawn in. */
+internal data class HeaderIcon(val id: IconId, val role: ColourRole)
+
+/** The square of an icon: its top-left corner and its size. */
+internal data class IconBox(val x: Double, val y: Double, val size: Double)
+
+/** The name and the icons of a field. Labels have no letter spacing. */
+internal object NameLines {
+    /** The header of a cell: [icons] from the left, the name against the cell's ink edge. */
+    fun header(
+        cell: Cell,
+        name: FieldName,
+        icons: List<HeaderIcon>,
+        options: HeaderOptions,
+        le: LayoutEnv,
+    ): Header {
+        val layout = layout(cell, name, icons.size, options, le)
+        val iconOps = icons.mapIndexed { i, icon ->
+            val box = iconBox(cell, i, options.iconCapsTop, options.iconShift)
+            DrawOp.Icon(icon.id, box.x, box.y, box.size, icon.role)
+        }
+        return Header(
+            ops = iconOps + layout.lines.map { it.op() },
+            name = layout,
+            iconsEnd = (cell.m.iconLeft + icons.size * cell.m.iconBox).toDouble(),
+        )
+    }
+
+    /** The lines of [name] beside [icons] icons. */
+    fun layout(
+        cell: Cell,
+        name: FieldName,
+        icons: Int,
+        options: HeaderOptions,
+        le: LayoutEnv,
+    ): NameLayout = Fitter(cell, name, icons, options, le).fit()
+
+    /**
+     * The square of icon [i], centred on a label line whose capitals start at [capsTop] (`null`:
+     * the one-line name's), moved down by [shift].
+     */
+    fun iconBox(cell: Cell, i: Int, capsTop: Double? = null, shift: Double = 0.0): IconBox {
+        val m = cell.m
+        val top = capsTop ?: m.capsTop1.toDouble()
+        return IconBox(
+            x = (m.iconLeft + i * m.iconBox).toDouble(),
+            y = top + m.caps / 2.0 + m.iconDy - m.iconBox / 2.0 + shift,
+            size = m.iconBox.toDouble(),
+        )
+    }
+
+    /** A run of text in the label's face, as a name line and the words without data are drawn. */
+    fun lineOp(
+        text: String,
+        x: Double,
+        baseline: Double,
+        size: Double,
+        role: ColourRole,
+    ): DrawOp.Line = DrawOp.Line(text, x, baseline, size, Face.LABEL, role)
+
+    /** Kana and the common Chinese characters, which a name may break between. */
+    private fun isCjk(ch: Char): Boolean = ch in '぀'..'ヿ' || ch in '㐀'..'鿿'
+
+    /** One name in one cell. */
+    private class Fitter(
+        private val cell: Cell,
+        private val name: FieldName,
+        icons: Int,
+        private val options: HeaderOptions,
+        private val le: LayoutEnv,
+    ) {
+        private val m = cell.m
+        private val full = m.labelSize.toDouble()
+        private val left = (
+            m.iconLeft + icons * m.iconBox +
+                if (icons > 0) le.tokens.type.label.iconGap else 0
+            ).toDouble()
+        private val room = cell.inkRight - left
+
+        /** A line before its baseline is known. */
+        private class Draft(val text: String, var size: Double, val capsTop: Double)
+
+        fun fit(): NameLayout {
+            var (drafts, how) = pick()
+            if (options.noOverflow) {
+                for (line in drafts) {
+                    val w = inkWidth(line.text, line.size)
+                    if (w > room) {
+                        line.size = JsMath.floor(((line.size * room) / w) * 2) / 2.0
+                        if (how == NameLayout.How.NATIVE) how = NameLayout.How.SMALLER
+                    }
+                }
+            }
+            var overflow = false
+            val lines = drafts.map { line ->
+                val box = le.metrics.text(Face.LABEL, line.size, line.text)
+                if (box.inkWidth > room) overflow = true
+                NameLine(
+                    text = line.text,
+                    size = line.size,
+                    capsTop = line.capsTop,
+                    baseline = line.capsTop + le.metrics.text(Face.LABEL, line.size, "H").ascent,
+                    x = cell.inkRight - box.inkRight,
+                    inkLeft = cell.inkRight - box.inkWidth,
+                )
+            }
+            return NameLayout(lines, room, left, overflow, how)
+        }
+
+        private fun pick(): Pair<List<Draft>, NameLayout.How> {
+            val label = name.full
+            val shorts = name.shorts
+            if (fits(label)) return one(label, full) to NameLayout.How.NATIVE
+            return when (options.mode) {
+                NameMode.SHORTEN ->
+                    // A short name never changes the text size: it may run over its room here.
+                    if (shorts.isNotEmpty()) {
+                        one(shorts.find(::fits) ?: shorts.last(), full) to NameLayout.How.SHORT
+                    } else {
+                        oneFit(label) to NameLayout.How.SMALLER
+                    }
+                NameMode.BEST_FIT -> {
+                    val nearly = full * le.tokens.proposal.labelBothFullMin
+                    val text = (listOf(label) + shorts).find { fitSize(it) >= nearly }
+                    if (text == null) {
+                        oneFit(shorts.lastOrNull() ?: label) to NameLayout.How.SHORT_SMALLER
+                    } else {
+                        one(text, min(full, fitSize(text))) to when {
+                            text == label -> NameLayout.How.SMALLER
+                            fits(text) -> NameLayout.How.SHORT
+                            else -> NameLayout.How.SHORT_SMALLER
+                        }
+                    }
+                }
+                NameMode.WRAP -> {
+                    val lines = wrap(label)
+                    val wrapped = lines.size > 1
+                    lines to if (wrapped) NameLayout.How.WRAPPED else NameLayout.How.NATIVE
+                }
+            }
+        }
+
+        private fun fits(text: String): Boolean = inkWidth(text, full) <= room
+
+        private fun inkWidth(text: String, size: Double): Double =
+            le.metrics.text(Face.LABEL, size, text).inkWidth
+
+        /** One line, its capitals centred on the capitals of a full-size line at its place. */
+        private fun one(text: String, size: Double): List<Draft> {
+            val lines = m.capsTop2
+            val top = options.capsTop
+                ?: if (m.labelLines >= 2 && options.topLine && lines != null) lines[0].toDouble()
+                else m.capsTop1.toDouble()
+            val caps = (m.caps * size) / full
+            return listOf(Draft(text, size, top + m.caps / 2.0 - caps / 2))
+        }
+
+        /** Two lines where the cell has them and the name has a place to break. */
+        private fun wrap(text: String): List<Draft> {
+            val tops = m.capsTop2
+            val words = text.split(' ')
+            val halves = when {
+                m.labelLines < 2 || tops == null -> null
+                words.size >= 2 -> {
+                    var first = words[0]
+                    var i = 1
+                    while (i < words.size - 1 && fits(first + " " + words[i])) {
+                        first += " " + words[i++]
+                    }
+                    first to words.drop(i).joinToString(" ")
+                }
+                NameRules.CJK_WRAP_MID && text.length > 1 && text.any(::isCjk) -> {
+                    val half = JsMath.ceil(text.length / 2.0)
+                    text.substring(0, half) to text.substring(half)
+                }
+                else -> null
+            }
+            if (halves == null || tops == null) return one(text, full)
+            return listOf(
+                Draft(halves.first, full, tops[0].toDouble()),
+                Draft(halves.second, full, tops[1].toDouble()),
+            )
+        }
+
+        /** The largest half px at which [text] fits the room; it may be over the full size. */
+        private fun fitSize(text: String): Double =
+            JsMath.floor(((full * room) / inkWidth(text, full)) * 2) / 2.0
+
+        /** One line, smaller where it has to be, never under the hard floor. */
+        private fun oneFit(text: String): List<Draft> =
+            one(text, max(full * le.tokens.proposal.labelMinScale, min(full, fitSize(text))))
+    }
+}

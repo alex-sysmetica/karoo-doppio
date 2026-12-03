@@ -1,0 +1,210 @@
+package com.alex.karoo.doppio.app.core.field
+
+import com.alex.karoo.doppio.app.core.field.layout.BaselineLayout
+import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
+import com.alex.karoo.doppio.app.core.field.layout.FieldLayout
+import com.alex.karoo.doppio.app.core.field.layout.GearLadder
+import com.alex.karoo.doppio.app.core.field.layout.HeaderLayout
+import com.alex.karoo.doppio.app.core.field.layout.HeaderSingle
+import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
+import com.alex.karoo.doppio.app.core.field.layout.WindDial
+import kotlin.math.abs
+import org.junit.Assert.fail
+import org.junit.Assume
+
+/**
+ * Whose cases they are: one group per layout object. [EMPTY_IN_HEADER] are the words of a Header
+ * pair: `EmptyLayout` draws them, with the header of the pair, which `HeaderLayout` fits.
+ */
+internal enum class Group {
+    EMPTY,
+    EMPTY_IN_HEADER,
+    BASELINE,
+    SINGLE,
+    HEADER,
+    HEADER_SINGLE,
+    WIND_DIAL,
+    GEAR_LADDER,
+    ZONE_CHIP,
+    ;
+
+    companion object {
+        /** The group of [spec], by the layout object the engine routes it to. */
+        fun of(engine: FieldEngine, spec: FieldSpec): Group {
+            val pair = (spec.content as? FieldContent.Values)?.second != null
+            return when (val layout: FieldLayout = engine.layoutFor(spec)) {
+                EmptyLayout ->
+                    if (pair && spec.style.layout == Layout.HEADER) EMPTY_IN_HEADER else EMPTY
+                BaselineLayout -> BASELINE
+                SingleLayout -> SINGLE
+                HeaderLayout -> HEADER
+                HeaderSingle -> HEADER_SINGLE
+                WindDial -> WIND_DIAL
+                GearLadder -> GEAR_LADDER
+                else -> error("no group for $layout")
+            }
+        }
+    }
+}
+
+/**
+ * The outcome of one fixture file's cases, per [Group]. A file is read once for a test class, and
+ * each test of the class [check]s one group.
+ *
+ * A case whose layout object still throws [NotImplementedError] (a stub) is skipped, not failed.
+ * Under `doppio.strictGen` it fails. Any other exception is a failed case.
+ */
+internal class Parity(private val test: String) {
+    private class Tally {
+        var passed = 0
+        var skipped = 0
+        var failed = 0
+        val shown = mutableListOf<String>()
+    }
+
+    private val tallies = sortedMapOf<Group, Tally>()
+
+    /** The groups that had a case. */
+    val groups: Set<Group> get() = tallies.keys
+
+    /** Runs one case. [diffs] gives a line per difference, none for a case that holds. */
+    fun case(group: Group, id: String, diffs: () -> List<String>) {
+        val tally = tallies.getOrPut(group) { Tally() }
+        val found = try {
+            diffs()
+        } catch (_: NotImplementedError) {
+            tally.skipped++
+            return
+        } catch (e: Exception) {
+            val at = e.stackTrace.firstOrNull { "app.core.field" in it.className }
+            listOf("threw $e at $at")
+        }
+        if (found.isEmpty()) {
+            tally.passed++
+            return
+        }
+        tally.failed++
+        if (tally.shown.size < SHOWN) tally.shown += "$id\n    " + found.joinToString("\n    ")
+    }
+
+    /**
+     * The verdict on [group]: fails with the first differences, skips when a case was a stub's. One
+     * is enough: a layout object that leaves a part to do must not look done beside the cases that
+     * passed. It prints the group's counts, so a report can quote them.
+     */
+    fun check(group: Group) {
+        val tally = tallies[group] ?: return fail("$test: no case of $group in the fixtures")
+        val counts = "$test $group: ${tally.passed} passed, ${tally.skipped} skipped (stub), " +
+            "${tally.failed} failed"
+        println(counts)
+        if (tally.failed > 0) {
+            val more = tally.failed - tally.shown.size
+            val rest = if (more > 0) "\n  and $more more" else ""
+            fail("$counts\n  " + tally.shown.joinToString("\n  ") + rest)
+        }
+        if (tally.skipped > 0) {
+            if (FieldFixtures.strict) fail("$counts. A stub is left under doppio.strictGen")
+            Assume.assumeTrue(counts, false)
+        }
+    }
+
+    private companion object {
+        /** How many failed cases a message shows. */
+        const val SHOWN = 12
+    }
+}
+
+/** Compares two values field by field and collects a line per difference. */
+internal class Diff {
+    val lines = mutableListOf<String>()
+
+    /** Sizes, texts, counts and roles are equal. */
+    fun same(what: String, expected: Any?, actual: Any?) {
+        if (expected != actual) lines += "$what: expected $expected, was $actual"
+    }
+
+    /** A coordinate is equal within [PX]. */
+    fun near(what: String, expected: Double?, actual: Double?) {
+        val equal = if (expected == null || actual == null) expected == actual
+        else abs(expected - actual) <= PX
+        if (!equal) lines += "$what: expected $expected, was $actual"
+    }
+
+    /** Two display lists, op by op. */
+    fun ops(expected: List<DrawOp>, actual: List<DrawOp>) {
+        same("count of ops", expected.size, actual.size)
+        expected.zip(actual).forEachIndexed { i, (e, a) -> op("ops[$i]", e, a) }
+        if (expected.size > actual.size) lines += "missing: ${expected.drop(actual.size)}"
+        if (expected.size < actual.size) lines += "too many: ${actual.drop(expected.size)}"
+    }
+
+    private fun op(at: String, e: DrawOp, a: DrawOp) {
+        val before = lines.size
+        when {
+            e is DrawOp.Glyph && a is DrawOp.Glyph -> {
+                same("$at.ch", e.ch, a.ch)
+                near("$at.x", e.x, a.x)
+                near("$at.baseline", e.baseline, a.baseline)
+                same("$at.size", e.size, a.size)
+                near("$at.scaleY", e.scaleY, a.scaleY)
+                same("$at.role", e.role, a.role)
+            }
+            e is DrawOp.Line && a is DrawOp.Line -> {
+                same("$at.text", e.text, a.text)
+                near("$at.x", e.x, a.x)
+                near("$at.baseline", e.baseline, a.baseline)
+                same("$at.size", e.size, a.size)
+                same("$at.face", e.face, a.face)
+                near("$at.outline", e.outline, a.outline)
+                same("$at.role", e.role, a.role)
+            }
+            e is DrawOp.Box && a is DrawOp.Box -> {
+                near("$at.l", e.l, a.l)
+                near("$at.t", e.t, a.t)
+                near("$at.r", e.r, a.r)
+                near("$at.b", e.b, a.b)
+                near("$at.radius", e.radius, a.radius)
+                same("$at.alpha", e.alpha, a.alpha)
+                same("$at.role", e.role, a.role)
+            }
+            e is DrawOp.Icon && a is DrawOp.Icon -> {
+                same("$at.id", e.id, a.id)
+                near("$at.x", e.x, a.x)
+                near("$at.y", e.y, a.y)
+                same("$at.box", e.box, a.box)
+                same("$at.role", e.role, a.role)
+            }
+            e is DrawOp.Poly && a is DrawOp.Poly -> {
+                points("$at.pts", e.pts, a.pts)
+                same("$at.role", e.role, a.role)
+            }
+            e is DrawOp.Arc && a is DrawOp.Arc -> {
+                near("$at.cx", e.cx, a.cx)
+                near("$at.cy", e.cy, a.cy)
+                near("$at.r", e.r, a.r)
+                near("$at.startDeg", e.startDeg, a.startDeg)
+                near("$at.sweepDeg", e.sweepDeg, a.sweepDeg)
+                near("$at.width", e.width, a.width)
+                same("$at.role", e.role, a.role)
+            }
+            e is DrawOp.Stroke && a is DrawOp.Stroke -> {
+                points("$at.pts", e.pts, a.pts)
+                near("$at.width", e.width, a.width)
+                same("$at.round", e.round, a.round)
+                same("$at.role", e.role, a.role)
+            }
+            else -> lines += "$at: expected $e, was $a"
+        }
+        if (lines.size > before) lines += "  $at expected $e"
+    }
+
+    private fun points(at: String, e: List<Double>, a: List<Double>) {
+        same("$at.size", e.size, a.size)
+        e.zip(a).forEachIndexed { i, (x, y) -> near("$at[$i]", x, y) }
+    }
+
+    companion object {
+        /** How close a coordinate must come to the recorded one, in px. */
+        const val PX = 0.001
+    }
+}

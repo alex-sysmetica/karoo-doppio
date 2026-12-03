@@ -32,6 +32,17 @@ class TimeToPoiTest {
         assertPoiLive(9.75 * POI_HOUR, PoiCalcs.ETA_AT_POI, morning)
     }
 
+    /** 12.6 km at 6.4 m/s take 1,968.75 s. The clock keeps its part of a second too. */
+    @Test
+    fun theTimeAndTheEtaAreNotRounded() {
+        val i = poiInputs(
+            speed = poiPoint(ValueIds.AVERAGE_SPEED, 6.4),
+            clock = poiPoint(ValueIds.CLOCK_TIME, 17 * POI_HOUR + 125.0),
+        )
+        assertPoiLive(1_968_750.0, PoiCalcs.TIME_TO_POI, i)
+        assertPoiLive(17 * POI_HOUR + 1_968_875.0, PoiCalcs.ETA_AT_POI, i)
+    }
+
     /** Ten to midnight and half an hour is twenty past midnight, a time of day. */
     @Test
     fun anEtaPastMidnightStartsAgainAtZero() {

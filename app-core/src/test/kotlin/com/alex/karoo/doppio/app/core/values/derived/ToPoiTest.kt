@@ -170,6 +170,13 @@ class ToPoiTest {
         }
     }
 
+    /** A POI a quarter of a metre behind is behind. */
+    @Test
+    fun theDistanceIsNotRounded() {
+        val i = riderAt(10_000.25, listOf(10_000.0, 15_000.875))
+        assertPoiLive(5_000.625, PoiCalcs.TO_POI, i)
+    }
+
     @Test
     fun noneKeepsRideMemory() {
         val memory = RideMemory(batteryPct = 80.0, rideTimeMs = 1, wallMs = 2)

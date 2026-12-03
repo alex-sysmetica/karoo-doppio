@@ -1,16 +1,140 @@
-// STUB: owned by U2
 package com.alex.karoo.doppio.ui.android.elements
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.core.graphics.withClip
+import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.Panel
+import com.alex.karoo.doppio.ui.RectPx
+import com.alex.karoo.doppio.ui.android.toPx
 
 /**
- * The view of [Panel]. It builds its inner element's view through [factory]. The stub draws
- * nothing: an empty frame. The factory makes it; no layout file inflates it.
+ * The view of [Panel]: drafting paper with a fine and a coarse grid, and the inner element on it
+ * with a soft shadow round it. The factory makes it; no layout file inflates it.
  */
 @SuppressLint("ViewConstructor")
-class PanelView(context: Context, private val factory: ElementViewFactory) :
-    ElementView<Panel>(context) {
-    override fun bind(e: Panel, deps: UiDeps) = Unit
+class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Panel>(context) {
+    private val inner = InnerElement(this, factory)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val shadow = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val shape = Path()
+    private val card = Path()
+    private var deps: UiDeps? = null
+
+    init {
+        setWillNotDraw(false)
+        clipChildren = false
+    }
+
+    override fun bind(e: Panel, deps: UiDeps) {
+        speakOrHide(e.spoken)
+        this.deps = deps
+        inner.show(e.inner, e.rect, deps)
+        card.rewind()
+        e.inner?.let {
+            val box = RectF(it.rect.toPx())
+            box.offset(-e.rect.toPx().left.toFloat(), -e.rect.toPx().top.toFloat())
+            card.addRoundRect(box, CARD_RADIUS, CARD_RADIUS, Path.Direction.CW)
+        }
+        shadow.color = deps.palette.panel
+        shadow.setShadowLayer(SHADOW_RADIUS, 0f, SHADOW_DOWN, deps.palette.cellShadow)
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val palette = deps?.palette ?: return
+        val w = width.toFloat()
+        val h = height.toFloat()
+        shape.rewind()
+        shape.addRoundRect(0f, 0f, w, h, RADIUS, RADIUS, Path.Direction.CW)
+        paint.color = palette.panel
+        canvas.drawPath(shape, paint)
+        canvas.withClip(shape) {
+            drawGrid(this, w, h, FINE_PITCH, FINE_LINE, palette.panelLineFine)
+            drawGrid(this, w, h, COARSE_PITCH, COARSE_LINE, palette.panelLine)
+            if (card.isEmpty) return@withClip
+            // Round the inner element only, never under it: it may have no ground of its own.
+            clipOutPath(card)
+            drawPath(card, shadow)
+        }
+    }
+
+    /** Lines both ways, the first of them one px outside the paper. */
+    private fun drawGrid(canvas: Canvas, w: Float, h: Float, pitch: Float, line: Float, ink: Int) {
+        paint.color = ink
+        var at = GRID_START
+        while (at < w || at < h) {
+            canvas.drawRect(at, 0f, at + line, h, paint)
+            canvas.drawRect(0f, at, w, at + line, paint)
+            at += pitch
+        }
+    }
+
+    private companion object {
+        const val RADIUS = 16f
+
+        const val GRID_START = -1f
+        const val FINE_PITCH = 12f
+        const val FINE_LINE = 1f
+        const val COARSE_PITCH = 48f
+        const val COARSE_LINE = 1.5f
+
+        /** The corners of a ride page's cell: what the shadow goes round. */
+        const val CARD_RADIUS = 14f
+
+        /** A blur of 6 px, 2 px down. */
+        const val SHADOW_RADIUS = 4.33f
+        const val SHADOW_DOWN = 2f
+    }
+}
+
+/**
+ * The one inner element of a container view ([owner]): its view, made by the [factory], as the
+ * owner's child. The container never knows the element's type.
+ */
+internal class InnerElement(
+    private val owner: ViewGroup,
+    private val factory: ElementViewFactory,
+) {
+    private var type: Class<out Element>? = null
+    private var view: ElementView<*>? = null
+
+    /**
+     * Shows [e] at its place in the owner, whose own place is [on], and returns its view; `null`
+     * shows none. A view is kept while the type stays.
+     */
+    fun show(e: Element?, on: RectPx, deps: UiDeps): ElementView<*>? {
+        if (e?.javaClass != type) {
+            // Made first: an element that nobody registered a view for leaves the old one.
+            val made = e?.let { factory.create(it, owner.context) }
+            owner.removeAllViews()
+            made?.let(owner::addView)
+            view = made
+            type = e?.javaClass
+        }
+        if (e == null) return null
+        return view?.also {
+            it.layoutParams = placeIn(on, e.rect)
+            it.bindAny(e, deps)
+        }
+    }
+}
+
+/**
+ * The place of a child at [at] in a container at [on], both in the frame's coordinates. Rounded
+ * as the host rounds, each edge by itself.
+ */
+internal fun placeIn(on: RectPx, at: RectPx): FrameLayout.LayoutParams {
+    val owner = on.toPx()
+    val child = at.toPx()
+    return FrameLayout.LayoutParams(child.width(), child.height()).apply {
+        leftMargin = child.left - owner.left
+        topMargin = child.top - owner.top
+    }
 }

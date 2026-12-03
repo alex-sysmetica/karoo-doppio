@@ -92,10 +92,15 @@ internal fun textBox(advance: Float, left: Float, top: Float, right: Float, bott
         descent = 0.0 + bottom,
     )
 
-/** A paint that measures and draws as a field does: fractions of a pixel count. */
+/**
+ * A paint that measures and draws as a field does: fractions of a pixel count, in the text size
+ * too. Without linear text, Android can give a text of 32.5 px the advance it has at 32 px. Text
+ * is drawn with this paint wherever it was measured with it.
+ */
 internal fun textPaint(typeface: Typeface): Paint = Paint().apply {
     isAntiAlias = true
     isSubpixelText = true
+    isLinearText = true
     hinting = Paint.HINTING_OFF
     this.typeface = typeface
 }

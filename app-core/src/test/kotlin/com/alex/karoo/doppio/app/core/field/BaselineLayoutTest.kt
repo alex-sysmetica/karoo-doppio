@@ -2,15 +2,19 @@ package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.field.FieldFixtures.spec
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.field.layout.BaselineFit
 import com.alex.karoo.doppio.app.core.field.layout.BaselineLayout
 import com.alex.karoo.doppio.app.core.field.layout.ChipGeometry
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
 import com.alex.karoo.doppio.app.core.field.layout.PairRoom
+import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.field.layout.ValueRun
+import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import kotlin.math.max
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -98,6 +102,32 @@ class BaselineLayoutTest {
             .map { BaselineLayout.fit(cell, it, time, baselineStyle, env, le()) }
             .filter { it.step == 3 }
         assertEquals(setOf(65), held.map { it.main }.toSet())
+    }
+
+    /**
+     * Four fifths of the native size are still large enough, so the second value has its full
+     * share there. No recorded pair gets to that very size: four fifths of 180 are 144.
+     */
+    @Test
+    fun fourFifthsOfTheNativeSizeAreLargeEnough() {
+        val native = engine.cell("478x200").m
+        assertEquals(180, native.valueSize)
+        val sizes = (200..native.w).map { w ->
+            val row = native.copy(w = w)
+            val cell = engine.cell(ResolvedCell(row, exact = false, note = "by hand"))
+            val env = FieldEnv(cardsOff = false)
+            BaselineLayout.fit(cell, "888", text.copy(text = "88"), baselineStyle, env, le())
+        }.filter { it.step == 1 }
+        assertEquals(144, sizes.minOf { it.main })
+        assertEquals(72, sizes.first { it.main == 144 }.second)
+    }
+
+    // What each layout takes.
+
+    @Test
+    fun aPairAndASingleHaveTheirOwnLayout() {
+        assertThrows(IllegalArgumentException::class.java) { room(spec(second = null)) }
+        assertThrows(IllegalArgumentException::class.java) { SingleLayout.plan(spec(), le()) }
     }
 
     // The room beside a pair.
@@ -230,6 +260,20 @@ class BaselineLayoutTest {
         assertEquals(expected, main)
     }
 
+    /** The name makes room for an icon that is drawn, not for the second value itself. */
+    @Test
+    fun aSecondValueWithoutAnIconLeavesTheNameItsRoom() {
+        fun plan(icon: IconId?): FieldPlan {
+            val spec = spec(second = text.copy(icon = icon))
+            val name = FieldName("AVERAGE PACE", listOf("PACE"))
+            val content = (spec.content as FieldContent.Values).copy(name = name)
+            return room(spec.copy(content = content)).plan
+        }
+        assertTrue(plan(icon = null).fit.second > 0)
+        assertEquals("AVERAGE PACE", plan(icon = null).fit.name)
+        assertEquals("PACE", plan(text.icon).fit.name)
+    }
+
     @Test
     fun onlyAnIconOfAValueThatIsNotLiveIsIdle() {
         fun roles(main: Boolean, second: Boolean, zone: Boolean, order: IconOrder): List<Any> {
@@ -351,6 +395,39 @@ class BaselineLayoutTest {
             }
         }
         assertEquals(setOf(3, 4), steps)
+    }
+
+    /**
+     * Under Same for all each way has its own main size, and the share is of what the compact
+     * slash gets under its own. The sizes are worked out apart from this code, by the script
+     * that the layout rules come from, with this font.
+     */
+    @Test
+    fun eachWayHasItsOwnOneMainSize() {
+        val le = le(SlashMetrics)
+        fun fit(way: SecondaryFit, cell: String, main: String, second: String): BaselineFit {
+            val style = baselineStyle.copy(mainSize = MainSize.SAME, secondaryFit = way)
+            val env = FieldEnv(cardsOff = false)
+            return BaselineLayout.fit(
+                engine.cell(cell), main, text.copy(text = second), style, env, le,
+            )
+        }
+        val slash = fit(SecondaryFit.COMPACT_SLASH, "474x167", "88:88", "-8%/h")
+        assertEquals(BaselineFit(main = 137, second = 64, step = 3, same = 137), slash)
+        assertEquals(
+            listOf(
+                BaselineFit(main = 141, second = 55, step = 3, same = 141),
+                BaselineFit(main = 141, second = 58, step = 3, same = 141),
+                BaselineFit(main = 129, second = 49, step = 3, same = 129),
+                BaselineFit(main = 70, second = 25, step = 3, same = 70),
+            ),
+            listOf(
+                fit(SecondaryFit.SMALLER, "474x167", "88:88", "-8%/h"),
+                fit(SecondaryFit.BOTH, "474x167", "88:88", "-8%/h"),
+                fit(SecondaryFit.SMALLER, "478x148", "1:23:45", "888"),
+                fit(SecondaryFit.BOTH, "236x125", "88:88", "88:88"),
+            ),
+        )
     }
 
     @Test

@@ -59,6 +59,12 @@ object HostFrames {
                 }
             }
         }
+        put("ring-faded") {
+            val rect = RectPx(24.0, 70.0, 432.0, 84.0)
+            val look = FocusLook.Ring(25)
+            val box = LabBox(ElementId("faded"), rect, label = "faded", look = look, faded = true)
+            frame("faded", listOf(box), stops(box), focus = "faded")
+        }
         put("page") { page() }
         put("page-next") { page(next = true) }
         put("pill-word") { page(next = true, pill = pill(PillWord.OPEN, showWord = true)) }

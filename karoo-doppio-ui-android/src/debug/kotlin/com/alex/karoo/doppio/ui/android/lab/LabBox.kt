@@ -28,6 +28,7 @@ import com.alex.karoo.doppio.ui.kit.Dims
  *
  * [parts]: how many stops sit on it side by side, each on a child view of its own. [tick]: it has
  * a tick on its top right corner, which carries a ring of its own while the box has the focus.
+ * [faded]: as an unavailable option, which stays a stop.
  */
 data class LabBox(
     override val id: ElementId,
@@ -37,6 +38,7 @@ data class LabBox(
     val look: FocusLook,
     val parts: Int = 1,
     val tick: Boolean = false,
+    val faded: Boolean = false,
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
@@ -66,6 +68,7 @@ class LabBoxView(context: Context) : ElementView<LabBox>(context) {
         box = e
         this.deps = deps
         pen.set(deps.fonts, TextStyle.SMALL, deps.palette.text)
+        chrome.fade(this, available = !e.faded)
         if (childCount != (if (e.parts > 1) e.parts else 0)) {
             removeAllViews()
             if (e.parts > 1) repeat(e.parts) { addView(View(context)) }

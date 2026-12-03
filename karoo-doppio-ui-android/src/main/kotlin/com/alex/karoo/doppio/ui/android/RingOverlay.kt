@@ -10,20 +10,23 @@ import android.view.ViewGroup
 import com.alex.karoo.doppio.ui.android.elements.ElementView
 import com.alex.karoo.doppio.ui.android.elements.FocusLook
 import com.alex.karoo.doppio.ui.kit.Dims
+import kotlin.math.roundToInt
 
 /**
  * Draws the focus of one layer: a ring round the focused view, or the fill of a row. The shape is
  * the view's own ([ElementView.focus]) round the part the stop sits on ([ElementView.partView]),
  * so no element type is named here.
  *
- * The focused view is drawn last in its layer, over its neighbours, with the ring or the fill
- * right under it. So what stands out of a view's bounds, such as a tick on a corner, is over the
+ * The focused view is drawn over its neighbours in its layer, with the ring or the fill right
+ * under it. So what stands out of a view's bounds, such as a tick on a corner, is over the
  * ring, and a row's words are over the fill. The ring of a part inside the view is drawn over the
  * view: its own ground is under the parts.
  *
  * The focused part is `isActivated` while the ring shows. Two looks need it: a row draws no
  * ground of its own then and turns its grey words darker, and a card with a tick on its corner
- * rings the tick.
+ * rings the tick. Android hands `isActivated` on to the views inside the part.
+ *
+ * The focus fades with its view: an unavailable option and its ring are one drawing.
  */
 internal class RingOverlay(private val layer: ViewGroup) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -48,12 +51,16 @@ internal class RingOverlay(private val layer: ViewGroup) {
     /** Puts the focus on part [index] of [view]; `null`: on none. */
     fun aim(view: ElementView<*>?, index: Int, palette: UiPalette) {
         val part = view?.partView(index)
-        if (view === this.view && part === this.part && palette === this.palette) return
-        this.part?.isActivated = false
-        part?.isActivated = true
+        if (part == null && this.part == null) return
+        if (part !== this.part) {
+            this.part?.isActivated = false
+            part?.isActivated = true
+        }
         this.view = view
         this.part = part
         this.palette = palette
+        // On the same part too: a bind may have changed the look or the fade of the view, and
+        // only the layer draws them.
         layer.invalidate()
     }
 
@@ -62,23 +69,31 @@ internal class RingOverlay(private val layer: ViewGroup) {
      * drawn and right after, [over] it.
      */
     fun draw(canvas: Canvas, child: View, over: Boolean) {
+        val view = view ?: return
         val part = part ?: return
         if (child !== view || over != (part !== view)) return
         val palette = palette ?: return
         box.set(0, 0, part.width, part.height)
         layer.offsetDescendantRectToMyCoords(part, box)
-        when (val look = view?.focus) {
-            is FocusLook.Ring -> drawRing(canvas, look, palette.ring)
+        when (val look = view.focus) {
+            is FocusLook.Ring -> {
+                colour(palette.ring, view.alpha)
+                drawRing(canvas, look)
+            }
             FocusLook.Fill -> {
+                colour(palette.focusFill, view.alpha)
                 paint.style = Paint.Style.FILL
-                paint.color = palette.focusFill
                 canvas.drawRect(box, paint)
             }
-            null -> Unit
         }
     }
 
-    private fun drawRing(canvas: Canvas, look: FocusLook.Ring, colour: Int) {
+    private fun colour(colour: Int, fade: Float) {
+        paint.color = colour
+        paint.alpha = (paint.alpha * fade).roundToInt()
+    }
+
+    private fun drawRing(canvas: Canvas, look: FocusLook.Ring) {
         // A stroke is drawn on its middle line.
         val half = Dims.RING / 2f
         ring.set(box)
@@ -88,7 +103,6 @@ internal class RingOverlay(private val layer: ViewGroup) {
         path.rewind()
         path.addRoundRect(ring, radii, Path.Direction.CW)
         paint.style = Paint.Style.STROKE
-        paint.color = colour
         canvas.drawPath(path, paint)
     }
 }

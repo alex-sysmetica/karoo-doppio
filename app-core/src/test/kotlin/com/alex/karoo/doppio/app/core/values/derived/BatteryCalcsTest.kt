@@ -150,7 +150,7 @@ class BatteryCalcsTest {
         assertNoNumber(over)
     }
 
-    /** The Karoo sets its clock by GPS: a step back says nothing about the ride. */
+    /** A clock that is set back during the ride says nothing about the ride. */
     @Test
     fun aWallClockThatWasSetBackLeavesTheMemory() {
         val moment = at(76.0, HOUR, start).copy(nowMs = WALL - 24 * HOUR)

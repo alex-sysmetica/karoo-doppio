@@ -65,9 +65,10 @@ class SegmentedView(context: Context) : ElementView<Segmented>(context) {
             val optionW = option.width.toFloat()
             val picked = k == segmented.selected
             if (picked) {
-                val (top, bottom) = option.top.toFloat() to option.bottom.toFloat()
+                val optionTop = option.top.toFloat()
+                val bottom = option.bottom.toFloat()
                 val r = option.height / 2f
-                canvas.drawRoundRect(left, top, left + optionW, bottom, r, r, paint)
+                canvas.drawRoundRect(left, optionTop, left + optionW, bottom, r, r, paint)
             }
             val pen = if (picked) pickedWord else word
             val top = (h - SIZE) / 2

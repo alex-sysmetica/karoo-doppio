@@ -45,17 +45,18 @@ class QrView(context: Context) : ElementView<Qr>(context) {
             var x = 0
             while (x < row.length) {
                 // Dark modules side by side are one box.
-                val run = row.substring(x).takeWhile { it == DARK }.length
-                if (run > 0) {
+                val from = x
+                while (x < row.length && row[x] == DARK) x++
+                if (x > from) {
                     canvas.drawRect(
-                        (left + x * module).toFloat(),
+                        (left + from * module).toFloat(),
                         (top + y * module).toFloat(),
-                        (left + (x + run) * module).toFloat(),
+                        (left + x * module).toFloat(),
                         (top + (y + 1) * module).toFloat(),
                         dark,
                     )
                 }
-                x += run + 1
+                x++
             }
         }
     }

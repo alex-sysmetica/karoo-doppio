@@ -1,42 +1,127 @@
-// STUB: owned by C3
 package com.alex.karoo.doppio.app.core.values
 
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.catalogue.DemoField
+import com.alex.karoo.doppio.app.core.catalogue.FormatId
+import com.alex.karoo.doppio.app.core.catalogue.Need
+import com.alex.karoo.doppio.app.core.catalogue.Sample
+import com.alex.karoo.doppio.app.core.catalogue.SourceDef
+import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.field.FieldContent
+import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldStyle
+import com.alex.karoo.doppio.app.core.field.MainText
+import com.alex.karoo.doppio.app.core.field.NameProbe
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.format.Formatter
+import com.alex.karoo.doppio.app.core.format.Shown
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.i18n.Strings
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
+import com.alex.karoo.doppio.app.core.model.isEmpty
+import com.alex.karoo.doppio.app.core.model.known
 
-/** The one place where states become field content. Pure. */
+/**
+ * The one place where states become field content. Pure.
+ *
+ * - A Blend without a main value, or with a value this build does not know, is unset.
+ * - A text or a zone is always live here. A missing number is [MainText.Dashes],
+ *   [MainText.Words], [Second.Missing] or [Second.Held], and the icons stay.
+ * - Names, `BLEND n` and the zone word come from [AssembleCtx.names], the field's own words from
+ *   [AssembleCtx.fieldStrings], each as its table holds it: no case changes.
+ */
 object FieldAssembler {
-    /** The live field. A `null` reading: no value configured. */
+    /**
+     * The live field. [config] says which values it has; a configured value whose reading is
+     * `null` has not arrived yet.
+     */
     fun content(
         slot: Slot,
         config: FieldConfig,
         main: Reading?,
         second: Reading?,
         ctx: AssembleCtx,
-    ): FieldContent = TODO()
+    ): FieldContent {
+        val pair = pairOf(config, ctx.catalogue) ?: return unset(slot, ctx)
+        return values(
+            pair,
+            mainOf(pair.main, main ?: NOT_YET, ctx),
+            pair.second?.let { secondOf(it, second ?: NOT_YET, ctx) },
+            ctx,
+        )
+    }
 
     /** The blend's samples for a house blend, else the catalogue samples. */
-    fun sample(slot: Slot, config: FieldConfig, ctx: AssembleCtx): FieldContent = TODO()
+    fun sample(slot: Slot, config: FieldConfig, ctx: AssembleCtx): FieldContent {
+        val pair = pairOf(config, ctx.catalogue) ?: return unset(slot, ctx)
+        val blend = ctx.catalogue.blendOf(config.main, config.second)
+        return values(
+            pair,
+            mainSample(pair.main, blend?.mainSample ?: pair.main.sample, ctx),
+            pair.second?.let { secondSample(it, blend?.secondSample ?: it.sample, ctx) },
+            ctx,
+        )
+    }
 
-    /** One example field of the app. */
-    fun demo(d: DemoField, ctx: AssembleCtx): FieldContent = TODO()
+    /**
+     * One example field of the app: its label, icons and texts as they are, also where a value is
+     * none of the catalogue's. A zone draws as a zone sample, and its second value says which
+     * zones. [DemoField.extra] is no content: it goes into the shot.
+     */
+    fun demo(d: DemoField, ctx: AssembleCtx): FieldContent {
+        val zone = d.zone?.let { n ->
+            val def = d.second?.let(ctx.catalogue::byId)
+            val kind = requireNotNull(def?.zoneKind) {
+                "FieldAssembler: the example ${d.label.value} has a zone and no zone value"
+            }
+            zone(n, kind, SAMPLE_ZONES, d.secondIcon, ctx)
+        }
+        return FieldContent.Values(
+            name = ctx.names.name(d.label),
+            icons = d.icons,
+            main = MainText.Text(d.mainText, live = true),
+            second = zone ?: d.secondText?.let { Second.Text(it, d.secondIcon, live = true) },
+            nameProbe = NameProbe(d.mainText, d.zone?.let { zoneText(it, ctx) } ?: d.secondText),
+        )
+    }
 
-    /** The global style, then the override on top. */
+    /**
+     * The global style, then the override on top, key by key. The icons are always on: Data icons
+     * is not offered, so [AppSettings.dataIcons] is not read.
+     */
     fun style(style: StyleSettings, app: AppSettings, override: StylePatch? = null): FieldStyle =
-        TODO()
+        FieldStyle(
+            layout = override?.layout ?: style.layout,
+            iconOrder = override?.iconOrder ?: style.iconOrder,
+            secondarySize = override?.secondarySize ?: style.secondarySize,
+            side = override?.secondarySide ?: style.secondarySide,
+            line = override?.secondaryLine ?: style.secondaryLine,
+            longNames = override?.longNames ?: style.longNames,
+            mainSize = override?.mainSize ?: style.mainSize,
+            zoneMeter = override?.zoneMeter ?: style.zoneMeter,
+            dataIcons = true,
+            markPlace = override?.markPlace ?: style.markPlace,
+            lapAvgBar = override?.lapAvgBar ?: style.lapAvgBar,
+        )
 
-    fun palette(style: StyleSettings, theme: Theme): PaletteSpec = TODO()
+    fun palette(style: StyleSettings, theme: Theme): PaletteSpec = PaletteSpec(
+        theme = theme,
+        colour = style.colour,
+        highlight = style.highlight,
+        zoneColours = style.zoneColours,
+        zoneTint = style.zoneTint,
+    )
 }
 
 /**
@@ -53,3 +138,153 @@ data class AssembleCtx(
     val app: AppSettings,
     val clock24h: Boolean,
 )
+
+private val NOT_YET = Reading.NoData(Why.NOT_YET)
+
+/** The zones a sample counts in, whatever the rider's profile has. */
+private val SAMPLE_ZONES = ZoneCounts(hr = 5, power = 7)
+
+/** The catalogue rows of a Blend. [second] `null`: a Single shot. */
+private class ValuePair(val main: ValueDef, val second: ValueDef?)
+
+/** `null`: the Blend is unset. */
+private fun pairOf(config: FieldConfig, catalogue: Catalogue): ValuePair? {
+    if (config.isEmpty || !config.known(catalogue)) return null
+    val main = config.main?.let(catalogue::byId) ?: return null
+    return ValuePair(main, config.second?.let(catalogue::byId))
+}
+
+private fun unset(slot: Slot, ctx: AssembleCtx): FieldContent = FieldContent.Unset(
+    name = FieldName(ctx.names.blend(slot.n), shorts = emptyList()),
+    glyph = IconIds.DP_GLYPH,
+    hint = ctx.fieldStrings[StringIds.FIELD_HINT],
+    hintShort = ctx.fieldStrings[StringIds.FIELD_HINT_SHORT],
+)
+
+/**
+ * The name probe holds the catalogue's samples, also in a house blend, so a name does not change
+ * when a live value gains a digit.
+ */
+private fun values(
+    pair: ValuePair,
+    main: MainText,
+    second: Second?,
+    ctx: AssembleCtx,
+): FieldContent = FieldContent.Values(
+    name = ctx.names.name(pair.main.fieldName),
+    icons = pair.main.icons,
+    main = main,
+    second = second,
+    nameProbe = NameProbe(
+        main = probeText(pair.main.sample, ctx),
+        second = pair.second?.let { probeText(it.sample, ctx) },
+    ),
+)
+
+private fun probeText(sample: Sample, ctx: AssembleCtx): String = when (sample) {
+    is Sample.Text -> sample.text
+    is Sample.Zone -> zoneText(sample.n, ctx)
+}
+
+private fun zoneText(n: Int, ctx: AssembleCtx): String = "${ctx.names.zoneWord} $n"
+
+/**
+ * A kept value ([ValueDef.keepsLast]) shows its last number as live. Without a number the main
+ * shows the Karoo's word for the cause, or `--` where the Karoo has none.
+ */
+private fun mainOf(def: ValueDef, reading: Reading, ctx: AssembleCtx): MainText = when (reading) {
+    is Reading.Live -> mainNumber(def, reading, ctx)
+    is Reading.Held ->
+        if (def.keepsLast) {
+            mainNumber(def, reading.last, ctx)
+        } else {
+            words(StringIds.FIELD_SEARCHING, ctx)
+        }
+    is Reading.Stopped -> words(StringIds.FIELD_SEARCHING, ctx)
+    Reading.Searching, Reading.NoSensor -> neverHadOne(def, ctx)
+    is Reading.NoData -> when (reading.why) {
+        Why.NO_ROUTE -> words(StringIds.FIELD_NO_ROUTE, ctx)
+        Why.NO_LAP_YET -> words(StringIds.FIELD_NO_LAPS_YET, ctx)
+        Why.IDLE, Why.NO_KEY -> neverHadOne(def, ctx)
+        Why.NOT_YET, Why.NO_POI_AHEAD, Why.OFF_CLIMB, Why.NO_WORKOUT, Why.NO_PROFILE ->
+            MainText.Dashes
+    }
+}
+
+/** The stream has no reason of its own, so what the value needs picks the word. */
+private fun neverHadOne(def: ValueDef, ctx: AssembleCtx): MainText = when (def.needs) {
+    Need.ROUTE -> words(StringIds.FIELD_NO_ROUTE, ctx)
+    Need.GPS -> words(StringIds.FIELD_NO_GPS_SIGNAL, ctx)
+    Need.LAP -> words(StringIds.FIELD_NO_LAPS_YET, ctx)
+    Need.SENSOR -> words(StringIds.FIELD_NO_SENSOR, ctx)
+    Need.WORKOUT, Need.NONE -> MainText.Dashes
+}
+
+private fun words(id: StringId, ctx: AssembleCtx): MainText = MainText.Words(ctx.fieldStrings[id])
+
+private fun mainNumber(def: ValueDef, live: Reading.Live, ctx: AssembleCtx): MainText =
+    when (val shown = Formatter.format(def, live, ctx.units, ctx.clock24h)) {
+        is Shown.Text -> MainText.Text(shown.text, live = true)
+        is Shown.Zone -> ZONE_AS_MAIN
+    }
+
+private fun mainSample(def: ValueDef, sample: Sample, ctx: AssembleCtx): MainText = when (sample) {
+    is Sample.Text -> MainText.Text(sampleText(def, sample, ctx), live = true)
+    is Sample.Zone -> ZONE_AS_MAIN
+}
+
+/** A zone is a second value only. A record that has one as its main still draws a field. */
+private val ZONE_AS_MAIN: MainText = MainText.Dashes
+
+/** A kept value shows its last number; a live reading's blip keeps only the fit of its last. */
+private fun secondOf(def: ValueDef, reading: Reading, ctx: AssembleCtx): Second = when (reading) {
+    is Reading.Live -> secondNumber(def, reading, ctx)
+    is Reading.Held -> {
+        val last = secondNumber(def, reading.last, ctx)
+        if (def.keepsLast || last is Second.Missing) last else Second.Held(last)
+    }
+    is Reading.Stopped, Reading.Searching, Reading.NoSensor, is Reading.NoData ->
+        Second.Missing(def.secondIcon)
+}
+
+private fun secondNumber(def: ValueDef, live: Reading.Live, ctx: AssembleCtx): Second =
+    when (val shown = Formatter.format(def, live, ctx.units, ctx.clock24h)) {
+        is Shown.Text -> Second.Text(shown.text, def.secondIcon, live = true)
+        is Shown.Zone -> zone(shown.n, shown.kind, ctx.zones, def.secondIcon, ctx)
+    }
+
+private fun secondSample(def: ValueDef, sample: Sample, ctx: AssembleCtx): Second = when (sample) {
+    is Sample.Text -> Second.Text(sampleText(def, sample, ctx), def.secondIcon, live = true)
+    is Sample.Zone -> {
+        val kind = requireNotNull(def.zoneKind) {
+            "FieldAssembler: ${def.id.value} has a zone sample and no zone stream"
+        }
+        zone(sample.n, kind, SAMPLE_ZONES, def.secondIcon, ctx)
+    }
+}
+
+/** Samples are written in 24 h. A duration can read as a time of day, so the format decides. */
+private fun sampleText(def: ValueDef, sample: Sample.Text, ctx: AssembleCtx): String =
+    if (def.format == FormatId.CLOCK) {
+        Formatter.clockText(sample.text, ctx.clock24h)
+    } else {
+        sample.text
+    }
+
+/** Zone [n] of the rider's zones, clamped to them. Without zones of its kind it is missing. */
+private fun zone(
+    n: Int,
+    kind: ZoneKind,
+    zones: ZoneCounts,
+    icon: IconId?,
+    ctx: AssembleCtx,
+): Second {
+    val count = when (kind) {
+        ZoneKind.HR -> zones.hr
+        ZoneKind.POWER -> zones.power
+    }
+    if (count < 1) return Second.Missing(icon)
+    return Second.Zone(n.coerceIn(1, count), count, kind, ctx.names.zoneWord, icon, live = true)
+}
+
+private val ValueDef.zoneKind: ZoneKind? get() = (source as? SourceDef.ZoneStream)?.kind

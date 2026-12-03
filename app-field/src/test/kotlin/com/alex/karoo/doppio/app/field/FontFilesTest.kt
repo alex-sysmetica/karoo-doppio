@@ -1,10 +1,18 @@
 package com.alex.karoo.doppio.app.field
 
+import com.alex.karoo.doppio.app.core.field.Face
+import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameChars
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import java.io.File
 import java.nio.ByteBuffer
+import java.security.MessageDigest
+import java.util.zip.GZIPInputStream
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -75,6 +83,46 @@ class FontFilesTest {
         }
     }
 
+    /**
+     * The recorded measurements were made with these very files. One other byte, and the device
+     * no longer measures what was recorded.
+     */
+    @Test
+    fun eachFileIsTheOneTheRecordingMeasured() {
+        val recorded = RecordedFiles.read(RecordedFiles.METRICS) { gz ->
+            val text = GZIPInputStream(gz).bufferedReader().readText()
+            Json.parseToJsonElement(text).jsonObject.getValue("fonts").jsonArray.associate {
+                val font = it.jsonObject
+                font.getValue("name").jsonPrimitive.content to
+                    font.getValue("sha256").jsonPrimitive.content
+            }
+        }
+        val shipped = PlexFile.entries.associate {
+            "${it.fileName}.ttf" to sha256(fontFile(it).readBytes())
+        }
+        assertEquals(recorded.toSortedMap(), shipped.toSortedMap())
+    }
+
+    /** Else the device would measure the system's own fallback font there. */
+    @Test
+    fun theChainsCoverEveryRecordedText() {
+        val type = FieldTokensGen.type
+        val weights = mapOf(
+            Face.VALUE to type.number.standInWeight,
+            Face.LABEL to type.label.weight,
+            Face.CHIP to FieldTokensGen.proposal.zoneChip.weight,
+        )
+        val queries = RecordedFiles.read(RecordedFiles.METRICS, FixtureLoader::textQueries)
+        assertEquals(Face.entries.toSet(), queries.map { it.face }.toSet())
+        queries.groupBy { it.face }.forEach { (face, of) ->
+            val links = PlexChains.of(PlexFamily.CONDENSED, weights.getValue(face)).links
+            val chain = links.map { ttf(it.file) }
+            val missing = of.flatMap { it.text.toSet() }.toSet()
+                .filter { ch -> chain.none { it.covers(ch) } }
+            assertEquals("$face", emptyList<Char>(), missing)
+        }
+    }
+
     /** The glyphs of a value, the minus and the units in it included. */
     @Test
     fun theStandInCoversAValue() {
@@ -95,8 +143,12 @@ class FontFilesTest {
 
         val read = mutableMapOf<PlexFile, Ttf>()
 
-        fun ttf(file: PlexFile): Ttf =
-            read.getOrPut(file) { Ttf(fontFolder.resolve("${file.fileName}.ttf").readBytes()) }
+        fun fontFile(file: PlexFile): File = fontFolder.resolve("${file.fileName}.ttf")
+
+        fun ttf(file: PlexFile): Ttf = read.getOrPut(file) { Ttf(fontFile(file).readBytes()) }
+
+        fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it) }
     }
 }
 

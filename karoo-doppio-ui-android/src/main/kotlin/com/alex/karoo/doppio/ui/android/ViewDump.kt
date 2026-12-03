@@ -124,8 +124,9 @@ object ViewDump {
         is Swatch -> e.name
         is Tape -> e.text
         is Callout -> (listOf(e.title) + e.sub).joinToString("\n")
-        is Step -> e.lines.joinToString("\n")
-        is Card -> (listOf(e.title) + e.lines.flatten()).joinToString("\n")
+        is Step -> (listOf(e.n.toString()) + e.lines).joinToString("\n")
+        is Card -> (listOfNotNull(e.title, e.version, e.badge) + e.lines.flatten() +
+            listOfNotNull(e.more)).joinToString("\n")
         is Link -> e.text
         else -> null
     }

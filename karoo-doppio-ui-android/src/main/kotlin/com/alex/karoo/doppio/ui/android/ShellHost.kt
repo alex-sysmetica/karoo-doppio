@@ -1,0 +1,589 @@
+package com.alex.karoo.doppio.ui.android
+
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.view.MotionEvent
+import android.view.VelocityTracker
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.animation.PathInterpolator
+import android.widget.FrameLayout
+import android.widget.OverScroller
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
+import com.alex.karoo.doppio.ui.ChipBand
+import com.alex.karoo.doppio.ui.Element
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.Pill
+import com.alex.karoo.doppio.ui.PillSide
+import com.alex.karoo.doppio.ui.RectPx
+import com.alex.karoo.doppio.ui.ShellEvent
+import com.alex.karoo.doppio.ui.ShellFrame
+import com.alex.karoo.doppio.ui.Spoken
+import com.alex.karoo.doppio.ui.Stop
+import com.alex.karoo.doppio.ui.android.elements.ElementView
+import com.alex.karoo.doppio.ui.android.elements.ElementViewFactory
+import com.alex.karoo.doppio.ui.android.elements.UiDeps
+import com.alex.karoo.doppio.ui.android.elements.bindAny
+import com.alex.karoo.doppio.ui.android.elements.speak
+import com.alex.karoo.doppio.ui.engine.EngineDims
+import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.partOf
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sign
+
+/**
+ * Shows any [ShellFrame] with plain views: one view per element at its rect, the page scrolled,
+ * the chrome in place, the focus drawn. It decides nothing: [show] draws what the frame says, and
+ * what a finger or a screen reader does leaves as a [ShellEvent] through [events].
+ *
+ * [events] runs the event and shows the frame that follows before it returns. The host tells a
+ * drag's frame from any other by that: it follows a drag at once and eases every other scroll.
+ *
+ * No view takes Android's input focus: the focus is [ShellFrame.focus]. Main thread only.
+ */
+@SuppressLint("ViewConstructor")
+class ShellHost(
+    context: Context,
+    factory: ElementViewFactory,
+    deps: UiDeps,
+    private val events: (ShellEvent) -> Unit,
+) : FrameLayout(context) {
+    internal val page = ElementLayer(context, factory, events)
+    internal val chrome = ChromeLayer(context, factory, events)
+    private val finger = Finger()
+    private val accessibility = context.getSystemService(AccessibilityManager::class.java)
+    private var presses = Presses.NONE
+
+    /** The scroll the page goes to: that of the frame. */
+    private var goal = 0
+    private var easing: ValueAnimator? = null
+
+    /** A page drag's event is on its way: the frame shown now follows the finger. */
+    private var dragging = false
+
+    /** The frame on screen. `null`: none was shown yet. */
+    var frame: ShellFrame<*>? = null
+        private set
+
+    /** What every view draws with. A new one binds every attached view again. */
+    var deps: UiDeps = deps
+        set(value) {
+            if (value === field) return
+            field = value
+            setBackgroundColor(value.palette.page)
+            frame?.let { place(it) }
+        }
+
+    /** The page scroll on screen now: the frame's, or on the way there. */
+    val shownScroll: Int get() = page.scrollY
+
+    init {
+        setBackgroundColor(deps.palette.page)
+        clipChildren = false
+        isFocusable = false
+        descendantFocusability = FOCUS_BLOCK_DESCENDANTS
+        addView(page, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(chrome, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
+    /** Shows [frame]. Views are kept by element id and type; what did not change is not touched. */
+    fun show(frame: ShellFrame<*>) {
+        val old = this.frame
+        val sameScreen = old != null && old.screen.id == frame.screen.id
+        this.frame = frame
+        presses = Presses(frame)
+        if (!dragging && (!sameScreen || old.moved(frame))) finger.letGo()
+        movePage(frame, eased = sameScreen && !dragging)
+        place(frame)
+        if (old != null && (!sameScreen || old.focus != frame.focus)) moveReader()
+    }
+
+    /** Whether [to] has the page or the focus elsewhere: a fling would carry the focus away. */
+    private fun ShellFrame<*>.moved(to: ShellFrame<*>): Boolean =
+        scroll != to.scroll || focus != to.focus || ring != to.ring
+
+    /** The view of the element [id]; `null` while it is too far from the screen to be attached. */
+    internal fun view(id: ElementId): ElementView<*>? = chrome.view(id) ?: page.view(id)
+
+    private fun movePage(frame: ShellFrame<*>, eased: Boolean) {
+        if (eased && easing != null && goal == frame.scroll) return
+        easing?.cancel()
+        easing = null
+        goal = frame.scroll
+        // Never from under the end of a page that got shorter.
+        val from = min(page.scrollY, max(goal, frame.screen.contentHeight - Dims.SCREEN_H))
+        // The system's animator scale 0 means no motion.
+        if (!eased || from == goal || !ValueAnimator.areAnimatorsEnabled()) {
+            page.scrollTo(0, goal)
+            return
+        }
+        page.scrollTo(0, from)
+        val move = ValueAnimator.ofInt(from, goal)
+        move.duration = EngineDims.SCROLL_MS.toLong()
+        move.interpolator = EASE_OUT
+        move.addUpdateListener {
+            page.scrollTo(0, it.animatedValue as Int)
+            if (it.animatedFraction == 1f) arrive()
+        }
+        easing = move
+        move.start()
+    }
+
+    /** The page is where it was going: what is far from there goes. */
+    private fun arrive() {
+        easing = null
+        frame?.let { place(it) }
+    }
+
+    private fun place(frame: ShellFrame<*>) {
+        // From where the page is to where it goes, so nothing is missing on the way.
+        val top = min(page.scrollY, goal) - ATTACHED_BEYOND
+        val bottom = max(page.scrollY, goal) + Dims.SCREEN_H + ATTACHED_BEYOND
+        val near = frame.screen.elements.filter {
+            !it.fixed && it.rect.y < bottom && it.rect.y + it.rect.h > top
+        }
+        page.show(near, deps, presses)
+        chrome.show(frame, deps, presses)
+
+        val stop = frame.screen.stops.firstOrNull { frame.ring && it.id == frame.focus }
+        val part = stop?.let { frame.screen.partOf(it.id) } ?: 0
+        page.ring.aim(stop?.let { page.view(it.element) }, part, deps.palette)
+        chrome.ring.aim(stop?.let { chrome.view(it.element) }, part, deps.palette)
+    }
+
+    /** The key focus moved: a screen reader that is on follows it, and reads the new stop. */
+    // Android's input focus would take the reader along by itself. This focus is the frame's.
+    @SuppressLint("AccessibilityFocus")
+    private fun moveReader() {
+        if (!accessibility.isTouchExplorationEnabled) return
+        // After the layout, so that the reader finds the view in its place.
+        post {
+            val screen = frame?.screen
+            val stop = screen?.stops?.firstOrNull { it.id == frame?.focus } ?: return@post
+            view(stop.element)?.partView(screen.partOf(stop.id))
+                ?.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
+        }
+    }
+
+    /**
+     * What a tap at ([x], [y]) means. What stays in place is over the page: a tap on it never
+     * reaches a row under it.
+     */
+    private fun pressAt(x: Int, y: Int): ShellEvent? =
+        if (chrome.covers(x, y)) chrome.pressAt(x, y) else page.pressAt(x, y + page.scrollY)
+
+    /** The host alone reads the finger: no view under it is touched. */
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
+
+    // A view's click is its accessibility action, wired by the layers; the host itself has none.
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        finger.on(event)
+        return true
+    }
+
+    override fun onDetachedFromWindow() {
+        finger.letGo()
+        easing?.cancel()
+        easing = null
+        page.scrollTo(0, goal)
+        super.onDetachedFromWindow()
+    }
+
+    /** One finger: a tap, a sideways drag of the chip strip, or a drag and a fling of the page. */
+    private inner class Finger {
+        private val slop = ViewConfiguration.get(context).scaledTouchSlop
+        private val slowestFling = ViewConfiguration.get(context).scaledMinimumFlingVelocity
+        private val fastestFling = ViewConfiguration.get(context).scaledMaximumFlingVelocity
+        private val fling = OverScroller(context)
+        private val tick = Runnable { onFrame() }
+        private var speed: VelocityTracker? = null
+
+        private var downX = 0f
+        private var downY = 0f
+
+        /** It may still be a tap. */
+        private var tap = false
+
+        /** It went down in the chip band, so it drags the strip and never the page. */
+        private var inBand = false
+        private var stripStart = 0
+        private var stripMoved = false
+
+        /** The finger's movement along the strip, and the last one sent. */
+        private var stripWanted = 0
+        private var stripSent = 0
+        private var pageMoved = false
+        private var flinging = false
+
+        /** The y the page drag is measured from: the slop is not jumped over. */
+        private var origin = 0f
+
+        /** Where the drag has the content, and how much of it was sent, in px from [origin]. */
+        private var wanted = 0
+        private var sent = 0
+
+        fun on(event: MotionEvent) {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> down(event)
+                MotionEvent.ACTION_MOVE -> move(event)
+                MotionEvent.ACTION_UP -> up(event)
+                MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> letGo()
+            }
+        }
+
+        /** Ends the drag and the fling. The rest of this touch does nothing. */
+        fun letGo() {
+            removeCallbacks(tick)
+            fling.forceFinished(true)
+            speed?.recycle()
+            speed = null
+            tap = false
+            flinging = false
+            pageMoved = false
+            stripMoved = false
+        }
+
+        private fun down(event: MotionEvent) {
+            val caught = flinging
+            letGo()
+            val frame = frame ?: return
+            speed = VelocityTracker.obtain().apply { addMovement(event) }
+            downX = event.x
+            downY = event.y
+            // A finger that stops a fling only stops it.
+            tap = !caught
+            inBand = frame.screen.elements.any {
+                it is ChipBand && downY >= it.rect.y && downY <= it.rect.y + it.rect.h
+            }
+            // The slop of the strip is small: only the finger's own points count there, not the
+            // ones the system works out between them for a smooth page drag.
+            if (inBand) requestUnbufferedDispatch(event)
+            stripStart = frame.stripScroll
+            stripSent = 0
+        }
+
+        private fun move(event: MotionEvent) {
+            val speed = speed ?: return
+            speed.addMovement(event)
+            val dx = event.x - downX
+            val dy = event.y - downY
+            if (inBand) {
+                if (abs(dx) >= EngineDims.DRAG_SLOP) stripMoved = true
+                if (stripMoved || abs(dy) > slop) tap = false
+                stripWanted = dx.roundToInt()
+                if (stripMoved) askFrame()
+                return
+            }
+            if (abs(dx) > slop || abs(dy) > slop) tap = false
+            if (!pageMoved && abs(dy) > slop) {
+                pageMoved = true
+                origin = downY + slop * sign(dy)
+                wanted = 0
+                // A page still easing is caught where it is: the rest of its way is taken back.
+                sent = page.scrollY - goal
+            }
+            if (pageMoved) follow(event)
+        }
+
+        private fun up(event: MotionEvent) {
+            // Where the finger left counts as its last movement.
+            move(event)
+            val speed = speed ?: return
+            if (tap) {
+                letGo()
+                pressAt(downX.toInt(), downY.toInt())?.let(events)
+                return
+            }
+            if (stripMoved) dragStrip()
+            if (!pageMoved) return letGo()
+            speed.computeCurrentVelocity(MS_PER_S, fastestFling.toFloat())
+            val velocity = speed.yVelocity.roundToInt()
+            speed.recycle()
+            this.speed = null
+            pageMoved = false
+            if (abs(velocity) >= slowestFling) {
+                flinging = true
+                fling.fling(0, wanted, 0, velocity, 0, 0, Int.MIN_VALUE, Int.MAX_VALUE)
+            }
+        }
+
+        private fun follow(event: MotionEvent) {
+            wanted = (event.y - origin).roundToInt()
+            askFrame()
+        }
+
+        private fun askFrame() {
+            removeCallbacks(tick)
+            postOnAnimation(tick)
+        }
+
+        private fun dragStrip() {
+            if (stripWanted == stripSent) return
+            stripSent = stripWanted
+            events(ShellEvent.StripDrag(stripStart, stripWanted))
+        }
+
+        /** One animation frame: one event with the movement since the last one. */
+        private fun onFrame() {
+            if (stripMoved) return dragStrip()
+            if (flinging) {
+                flinging = fling.computeScrollOffset()
+                if (flinging) wanted = fling.currY
+            }
+            val dy = wanted - sent
+            sent = wanted
+            val moved = dy == 0 || drag(dy)
+            // The end of the page: there is nothing left to fling.
+            if (!moved) flinging = false
+            if (flinging) askFrame()
+        }
+
+        /** Whether the page went along. */
+        private fun drag(dy: Int): Boolean {
+            val before = frame?.scroll
+            dragging = true
+            try {
+                events(ShellEvent.PageDrag(dy))
+            } finally {
+                dragging = false
+            }
+            return frame?.scroll != before
+        }
+    }
+
+    private companion object {
+        /** How far over and under the screen an element's view is still attached, in px. */
+        const val ATTACHED_BEYOND = 400
+
+        const val MS_PER_S = 1000
+
+        /** The design's `ease-out`. */
+        val EASE_OUT = PathInterpolator(0f, 0f, 0.58f, 1f)
+    }
+}
+
+/** One press on a part of an element: the event it sends, and the stop's spoken text. */
+internal data class PartPress(val event: ShellEvent, val spoken: Spoken? = null)
+
+/** What a finger or a screen reader can press in one frame. A view never knows its stop. */
+internal class Presses private constructor(
+    private val stops: Map<ElementId, List<Stop<*>>>,
+    private val targets: Set<ElementId>,
+) {
+    constructor(frame: ShellFrame<*>) : this(
+        frame.screen.stops.groupBy { it.element },
+        frame.screen.touch.mapTo(HashSet()) { it.element },
+    )
+
+    /** The presses of [e], one per part, in the order of `ScreenFrame.partOf`. */
+    fun of(e: Element): List<PartPress> = when {
+        e.id == ChromeLayer.PILL -> listOf(PartPress(ShellEvent.TapPill))
+        e is Pill && e.side == PillSide.BACK -> listOf(PartPress(ShellEvent.TapBack))
+        e.id in stops -> stops.getValue(e.id).map { PartPress(ShellEvent.Tap(it.id), it.spoken) }
+        e.id in targets -> listOf(PartPress(ShellEvent.TapTarget(e.id)))
+        else -> emptyList()
+    }
+
+    companion object {
+        val NONE = Presses(emptyMap(), emptySet())
+    }
+}
+
+/**
+ * One element on screen: its view, bound to it, with each stop's click and spoken text on the
+ * part the stop sits on.
+ */
+internal class Shown(val view: ElementView<*>, private val send: (ShellEvent) -> Unit) {
+    lateinit var element: Element
+        private set
+    var presses: List<PartPress> = emptyList()
+        private set
+    private var deps: UiDeps? = null
+
+    /** How often the view was bound. */
+    var binds = 0
+        private set
+
+    fun bind(e: Element, deps: UiDeps, presses: List<PartPress>) {
+        if (deps === this.deps && e == element && presses == this.presses) return
+        this.presses.indices.forEach { part ->
+            val target = view.partView(part)
+            target.isClickable = false
+            ViewCompat.removeAccessibilityAction(target, CLICK.id)
+        }
+        element = e
+        this.deps = deps
+        this.presses = presses
+        view.bindAny(e, deps)
+        binds++
+        presses.forEachIndexed { part, press ->
+            val target = view.partView(part)
+            // After the bind, so the stop's text wins over what the view set. The click comes
+            // last: it keeps the role the text brings.
+            press.spoken?.let(target::speak)
+            // A clickable view takes the input focus unless it is told not to.
+            target.isFocusable = false
+            target.isClickable = true
+            ViewCompat.replaceAccessibilityAction(target, CLICK, null) { _, _ ->
+                send(press.event)
+                true
+            }
+        }
+    }
+
+    /** Whether ([x], [y]), in the layer's coordinates, is on this view, or on its [part]. */
+    fun isAt(x: Int, y: Int, part: View = view): Boolean {
+        val box = Rect(0, 0, part.width, part.height)
+        (view.parent as ViewGroup).offsetDescendantRectToMyCoords(part, box)
+        return box.contains(x, y)
+    }
+
+    private companion object {
+        val CLICK: AccessibilityActionCompat = AccessibilityActionCompat.ACTION_CLICK
+    }
+}
+
+/**
+ * Holds one view per element at the element's rect, in the order of the elements, and draws the
+ * focus of the one that has it. It never clips a view: a turned one draws its corners outside its
+ * rect.
+ */
+@SuppressLint("ViewConstructor")
+internal open class ElementLayer(
+    context: Context,
+    private val factory: ElementViewFactory,
+    private val send: (ShellEvent) -> Unit,
+) : ViewGroup(context) {
+    private val byId = LinkedHashMap<ElementId, Shown>()
+    val ring = RingOverlay(this)
+
+    /** What is attached, in the order it is drawn in. */
+    val shown: Collection<Shown> get() = byId.values
+
+    init {
+        clipChildren = false
+        isChildrenDrawingOrderEnabled = true
+    }
+
+    fun view(id: ElementId): ElementView<*>? = byId[id]?.view
+
+    /** Shows exactly [elements]. A view is kept when its element's id and type stay. */
+    fun show(elements: List<Element>, deps: UiDeps, presses: Presses) {
+        val old = HashMap(byId)
+        byId.clear()
+        for (e in elements) {
+            val kept = old[e.id]?.takeIf { it.element.javaClass == e.javaClass }
+            if (kept != null) old.remove(e.id)
+            val now = kept ?: Shown(factory.create(e, context), send)
+            now.bind(e, deps, presses.of(e))
+            require(byId.put(e.id, now) == null) { "Two elements have the id ${e.id.id}" }
+        }
+        old.values.forEach { removeView(it.view) }
+        byId.values.forEachIndexed(::put)
+    }
+
+    /** Puts a view at its rect, as child [index]. Moving a child never detaches its view. */
+    private fun put(index: Int, shown: Shown) {
+        val view = shown.view
+        val at = shown.element.rect.toPx()
+        if (view.parent == null) {
+            addView(view, index, Place(at))
+            return
+        }
+        if (getChildAt(index) !== view) {
+            detachViewFromParent(view)
+            attachViewToParent(view, index, view.layoutParams)
+            invalidate()
+        }
+        val place = view.layoutParams as Place
+        if (place.at != at) {
+            place.at = at
+            view.requestLayout()
+        }
+    }
+
+    /**
+     * What a tap at ([x], [y]) means, in this layer's coordinates: the topmost stop or pill
+     * there, else the topmost touch-only target.
+     */
+    fun pressAt(x: Int, y: Int): ShellEvent? {
+        var target: ShellEvent? = null
+        for (shown in byId.values.toList().asReversed()) {
+            shown.presses.forEachIndexed { part, press ->
+                if (shown.isAt(x, y, shown.view.partView(part))) {
+                    if (press.event !is ShellEvent.TapTarget) return press.event
+                    target = target ?: press.event
+                }
+            }
+        }
+        return target
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            val at = (child.layoutParams as Place).at
+            child.measure(exactly(at.width()), exactly(at.height()))
+        }
+        setMeasuredDimension(
+            getDefaultSize(suggestedMinimumWidth, widthMeasureSpec),
+            getDefaultSize(suggestedMinimumHeight, heightMeasureSpec),
+        )
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            val at = (child.layoutParams as Place).at
+            child.layout(at.left, at.top, at.right, at.bottom)
+        }
+        // The ring is drawn round a view that may have moved.
+        invalidate()
+    }
+
+    /** How many of the last views are drawn over the focused one. */
+    protected open val overFocus: Int get() = 0
+
+    /** The focused view is drawn after the others, but for [overFocus]: its ring is over them. */
+    override fun getChildDrawingOrder(childCount: Int, drawingPosition: Int): Int {
+        val focused = ring.view?.let(::indexOfChild) ?: -1
+        val last = childCount - 1 - overFocus
+        return when {
+            focused < 0 || drawingPosition < focused || drawingPosition > last -> drawingPosition
+            drawingPosition == last -> focused
+            else -> drawingPosition + 1
+        }
+    }
+
+    override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+        ring.draw(canvas, child, over = false)
+        val more = super.drawChild(canvas, child, drawingTime)
+        ring.draw(canvas, child, over = true)
+        return more
+    }
+
+    /** Explored by touch, a layer is no thing of its own: only the views on it are. */
+    override fun onHoverEvent(event: MotionEvent): Boolean = false
+
+    override fun checkLayoutParams(p: LayoutParams?): Boolean = p is Place
+
+    private fun exactly(px: Int) = MeasureSpec.makeMeasureSpec(px, MeasureSpec.EXACTLY)
+
+    /** The place of a view in its layer, in px. */
+    private class Place(var at: Rect) : LayoutParams(at.width(), at.height())
+}
+
+/** A rect on whole px: each edge rounded by itself, so two rects that touch still do. */
+internal fun RectPx.toPx(): Rect =
+    Rect(x.roundToInt(), y.roundToInt(), (x + w).roundToInt(), (y + h).roundToInt())

@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.format.Formatter
 import com.alex.karoo.doppio.app.core.format.Shown
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.Reading
+import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
@@ -135,6 +136,38 @@ class ToPoiTest {
         assertEquals(listOf(destination, speed, clock), PoiCalcs.ETA_AT_POI.inputs)
         assertEquals(listOf(destination), PoiCalcs.ASCENT_TO_POI.inputs)
         assertEquals(listOf(destination), PoiCalcs.DESCENT_TO_POI.inputs)
+    }
+
+    /** A calculation that waits for a stream it does not name would never have a number. */
+    @Test
+    fun eachCalculationNeedsOnlyTheStreamsItNames() {
+        val all = poiInputs()
+        for ((name, calc) in poiCalcs) {
+            val named = calc.inputs.map { it.typeId }
+            val own = all.copy(samples = all.samples.filterKeys { it in named })
+            assertEquals(name, Reading.Live::class, calc.compute(own)::class)
+            assertEquals(name, calc.compute(all), calc.compute(own))
+        }
+    }
+
+    /** The way to a POI is there before the ride starts and in a pause. */
+    @Test
+    fun theRidePhaseChangesNothing() {
+        for (ride in RidePhase.entries) {
+            for ((name, calc) in poiCalcs) {
+                val i = poiInputs().copy(ride = ride)
+                assertEquals("$name $ride", calc.compute(poiInputs()), calc.compute(i))
+            }
+        }
+    }
+
+    /** The SDK only says that the number is 0 or more. */
+    @Test
+    fun anyNumberAboveZeroIsOnTheRoute() {
+        val two = poiInputs(destination = poiDestination(onRoute = 2.0))
+        for ((name, calc) in poiCalcs) {
+            assertEquals(name, calc.compute(poiInputs()), calc.compute(two))
+        }
     }
 
     @Test

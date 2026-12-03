@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.core.field
 import com.alex.karoo.doppio.app.core.field.colour.BLACK
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.colour.WHITE
+import com.alex.karoo.doppio.app.core.field.colour.ZoneChipColours
 import com.alex.karoo.doppio.app.core.field.colour.argb
 import com.alex.karoo.doppio.app.core.field.colour.contrast
 import com.alex.karoo.doppio.app.core.field.colour.mix
@@ -243,6 +244,17 @@ class FieldPaletteTest {
         "#B700A2 #8F007E #FFFFFF",
     )
 
+    /** Which of the seven a rider sees, by the number of zones. */
+    private val karooPlaces = mapOf(
+        1 to listOf(2),
+        2 to listOf(1, 5),
+        3 to listOf(1, 2, 5),
+        4 to listOf(1, 2, 3, 5),
+        5 to listOf(0, 1, 2, 3, 5),
+        6 to listOf(0, 1, 2, 3, 5, 6),
+        7 to listOf(0, 1, 2, 3, 4, 5, 6),
+    )
+
     /** The Karoo's colours: the same in both themes, whatever the colour, Highlight and tint. */
     @Test
     fun karooTakesTheKaroosZoneColours() {
@@ -251,12 +263,11 @@ class FieldPaletteTest {
                 for (tint in ZoneTint.entries) {
                     val palette =
                         palette(theme, ColourIds.CHERRY, highlight, ZoneColours.KAROO, tint)
-                    assertEquals(karooZones, palette.zones(7))
-                    assertEquals(
-                        listOf(0, 1, 2, 3, 5).map { karooZones[it] },
-                        palette.zones(5, ZoneKind.POWER),
-                    )
-                    assertEquals(listOf(karooZones[2]), palette.zones(1))
+                    for ((of, places) in karooPlaces) {
+                        for (kind in ZoneKind.entries) {
+                            assertEquals(places.map { karooZones[it] }, palette.zones(of, kind))
+                        }
+                    }
                 }
             }
         }
@@ -305,14 +316,15 @@ class FieldPaletteTest {
         assertEquals(3.69, contrast(WHITE, argb("#858585")), 0.01)
     }
 
-    /** A palette goes from one thread to another inside a frame. */
+    /** A palette goes from one thread to another inside a frame, with its zone colours. */
     @Test
     fun aPaletteIsImmutableAndMadeByOfOnly() {
-        val type = FieldPalette::class.java
-        val instance = type.declaredFields.filterNot { Modifier.isStatic(it.modifiers) }
-        assertTrue(instance.isNotEmpty())
-        assertTrue(instance.all { Modifier.isFinal(it.modifiers) })
-        val open = type.declaredConstructors.filter { !it.isSynthetic }
+        for (type in listOf(FieldPalette::class.java, ZoneChipColours::class.java)) {
+            val instance = type.declaredFields.filterNot { Modifier.isStatic(it.modifiers) }
+            assertTrue(instance.isNotEmpty())
+            assertTrue(instance.all { Modifier.isFinal(it.modifiers) })
+        }
+        val open = FieldPalette::class.java.declaredConstructors.filter { !it.isSynthetic }
         assertTrue(open.all { Modifier.isPrivate(it.modifiers) })
     }
 }

@@ -220,6 +220,30 @@ class SafePlanTest {
         }
     }
 
+    /**
+     * Every recorded field has one icon. A ride that has no content to fall back to has none:
+     * its name and dashes. Two icons stand side by side, and the name starts behind them.
+     */
+    @Test
+    fun itTakesAnyNumberOfIcons() {
+        val bare = plan(
+            FieldContent.Values(
+                FieldName("BLEND 1", emptyList()), emptyList(), MainText.Dashes, second = null,
+            ),
+        )
+        assertEquals(emptyList<DrawOp.Icon>(), icons(bare))
+        assertEquals("BLEND 1", bare.fit.name)
+        assertEquals(listOf('-', '-'), bare.ops.filterIsInstance<DrawOp.Glyph>().map { it.ch })
+
+        val ids = listOf(IconIds.SPEED, IconIds.HR_HEART)
+        val name = FieldName("ABCDE FGHIJ KL", emptyList())
+        val one = plan(values(name = name))
+        val two = plan(values(name = name).copy(icons = ids))
+        assertEquals(ids, icons(two).map { it.id })
+        assertEquals(cell.m.iconBox.toDouble(), icons(two)[1].x - icons(two)[0].x, 0.0)
+        assertTrue(two.fit.nameSize < one.fit.nameSize)
+    }
+
     /** Best fit, where the style says two lines. A name without a short form gets smaller. */
     @Test
     fun aLongNameStaysOnOneLine() {

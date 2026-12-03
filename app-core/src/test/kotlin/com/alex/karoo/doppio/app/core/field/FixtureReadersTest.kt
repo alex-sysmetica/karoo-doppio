@@ -103,13 +103,13 @@ class FixtureReadersTest {
 
     private val sources = """{"sources": [{"name": "a.json", "sha256": "00"}]}"""
 
-    private fun style(markPlace: String = ""","markPlace":"per_category"""") =
+    private fun style(markPlace: String = ""","markPlace":"bottom"""") =
         """{"layout":"header","iconOrder":"secondary_first","secondarySize":5,"side":"right",
             "line":"above","longNames":"wrap","mainSize":"same","zoneMeter":false,
-            "dataIcons":true$markPlace,"lapAvgBar":true,"secondaryFit":"compact_slash"}"""
+            "dataIcons":true$markPlace,"lapAvgBar":true,"secondaryFit":"both"}"""
             .replace("\n", "")
 
-    private val env = """{"cardsOff":true,"align":"right","extra":{"type":"WindDial","deg":200}}"""
+    private val env = """{"cardsOff":true,"align":"left","extra":{"type":"WindDial","deg":200}}"""
 
     private val zone =
         """{"type":"Zone","n":3,"of":5,"kind":"hr","word":"ZONE","icon":null,"live":true}"""
@@ -132,6 +132,7 @@ class FixtureReadersTest {
     private fun lines(vararg lines: String) =
         gz((listOf(sources) + lines).joinToString("\n") + "\n")
 
+    /** No value of the style or the surroundings is the one a constant would have. */
     @Test
     fun aFitHasItsCaseItsNumbersAndItsTags() {
         val case = FixtureLoader.fits(lines(fit())).single() as FitCase
@@ -141,11 +142,11 @@ class FixtureReadersTest {
             FieldStyle(
                 Layout.HEADER, IconOrder.SECONDARY_FIRST, 5, Side.RIGHT, Line.ABOVE,
                 LongNames.WRAP, MainSize.SAME, zoneMeter = false, dataIcons = true,
-                markPlace = MarkPlace.PER_CATEGORY, lapAvgBar = true,
+                markPlace = MarkPlace.BOTTOM, lapAvgBar = true, secondaryFit = SecondaryFit.BOTH,
             ),
             case.case.style,
         )
-        assertEquals(FieldEnv(true, extra = FieldExtra.WindDial(200.0)), case.case.env)
+        assertEquals(FieldEnv(true, Align.LEFT, FieldExtra.WindDial(200.0)), case.case.env)
         assertEquals(
             FieldContent.Values(
                 FieldName("HR", listOf("H")),

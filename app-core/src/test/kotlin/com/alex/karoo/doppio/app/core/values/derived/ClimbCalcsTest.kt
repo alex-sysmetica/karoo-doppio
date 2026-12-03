@@ -145,6 +145,16 @@ class ClimbCalcsTest {
         val late = eta(onAClimb + (clock to midnight - 2 * MINUTE))
         assertEquals(Reading.Live(4 * MINUTE), late)
         assertEquals("00:04", text(ValueIds.DOPPIO_ETA_AT_TOP, late))
+        // 64 hours from 17:00, at a speed of next to nothing: the third midnight is past.
+        assertEquals(Reading.Live(9 * 60 * MINUTE), eta(onAClimb + (speed to 1 / 128.0)))
+    }
+
+    /** 1,801 m at 8 m/s are 225.125 s. Only the shown text is cut to its unit. */
+    @Test
+    fun theTimeAndTheEtaAreNotRounded() {
+        val at = onAClimb + mapOf(distance to 1_801.0, speed to 8.0, clock to FIVE_PM + 250)
+        assertEquals(Reading.Live(225_125.0), time(at))
+        assertEquals(Reading.Live(FIVE_PM + 225_375), eta(at))
     }
 
     @Test

@@ -552,12 +552,16 @@ internal open class ElementLayer(
         invalidate()
     }
 
-    /** The focused view is drawn last: its ring is over its neighbours. */
+    /** How many of the last views are drawn over the focused one. */
+    protected open val overFocus: Int get() = 0
+
+    /** The focused view is drawn after the others, but for [overFocus]: its ring is over them. */
     override fun getChildDrawingOrder(childCount: Int, drawingPosition: Int): Int {
         val focused = ring.view?.let(::indexOfChild) ?: -1
+        val last = childCount - 1 - overFocus
         return when {
-            focused < 0 || drawingPosition < focused -> drawingPosition
-            drawingPosition == childCount - 1 -> focused
+            focused < 0 || drawingPosition < focused || drawingPosition > last -> drawingPosition
+            drawingPosition == last -> focused
             else -> drawingPosition + 1
         }
     }

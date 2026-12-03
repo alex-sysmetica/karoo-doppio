@@ -37,9 +37,14 @@ internal class ChromeLayer(
     /** The static Next pill while the contextual one stands in its place. */
     private var stoodInFor: View? = null
 
+    /** The tabs and the contextual pill: a focused chip that the strip took there is under them. */
+    override var overFocus = 0
+        private set
+
     fun show(frame: ShellFrame<*>, deps: UiDeps, presses: Presses) {
         val fixed = frame.screen.elements.filter { it.fixed }
         val own = listOfNotNull(frame.tabs?.let(::tabs), frame.pill?.let(::pill))
+        overFocus = own.size
         show(fixed + own, deps, presses)
         val next = fixed.lastOrNull { it is Pill && it.isStatic }?.takeIf { frame.pill != null }
         val view = next?.let { view(it.id) }

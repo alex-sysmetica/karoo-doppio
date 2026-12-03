@@ -39,6 +39,18 @@ class HoldTest {
         }
     }
 
+    /** A rider who coasts makes 0 W, and a descent is a number below zero. */
+    @Test
+    fun zeroAndANumberBelowZeroAreNumbers() {
+        for (number in listOf(0.0, -6.5)) {
+            val sample = StreamSample.Streaming(mapOf(KEY to number))
+            assertEquals(Reading.Live(number), hold.next(NOT_YET, sample, KEY, t))
+            assertEquals(Reading.Live(number), hold.next(live, sample, KEY, t))
+        }
+        val first = StreamSample.Streaming(mapOf(KEY to 0.0, EXTRA to 0.0))
+        assertEquals(Reading.Live(0.0, extra = 0.0), hold.next(NOT_YET, first, KEY, t, EXTRA))
+    }
+
     @Test
     fun aValueThatNeverHadANumberSaysWhatTheStreamSays() {
         for ((sample, now) in gaps) {
@@ -81,6 +93,11 @@ class HoldTest {
         assertEquals(stopped, hold.next(live, StreamSample.NotAvailable, KEY, t))
         val held = hold.next(live, StreamSample.Searching, KEY, t)
         assertEquals(stopped, hold.next(held, StreamSample.NotAvailable, KEY, t + 1))
+        // What comes after it starts no new hold, though the old one would still run.
+        for ((sample, now) in blips) {
+            val after = hold.next(stopped, sample, KEY, t + 2)
+            assertEquals("$sample", Reading.Stopped(now), after)
+        }
     }
 
     @Test
@@ -104,6 +121,15 @@ class HoldTest {
             assertEquals("$sample", Reading.Held(live, now, untilMs = null), held)
             val later = hold.next(held, sample, KEY, t + day, keepsLast = true)
             assertEquals("$sample a day later", held, later)
+        }
+    }
+
+    @Test
+    fun aLaterSampleInTheGapOfAKeptValueChangesOnlyWhatTheStreamSays() {
+        for ((sample, now) in gaps) {
+            val held = hold.next(live, StreamSample.Searching, KEY, t, keepsLast = true)
+            val later = hold.next(held, sample, KEY, t + 1, keepsLast = true)
+            assertEquals("$sample", Reading.Held(live, now, untilMs = null), later)
         }
     }
 

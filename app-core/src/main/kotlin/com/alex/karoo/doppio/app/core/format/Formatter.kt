@@ -1,15 +1,151 @@
-// STUB: owned by C2
 package com.alex.karoo.doppio.app.core.format
 
+import com.alex.karoo.doppio.app.core.catalogue.FormatId
+import com.alex.karoo.doppio.app.core.catalogue.SourceDef
+import com.alex.karoo.doppio.app.core.catalogue.UnitFamily
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
+import com.alex.karoo.doppio.app.core.values.UnitSystem
+import kotlin.math.abs
 
-/** Turns one live raw number into what the field shows. */
+/**
+ * Turns one live raw number into what the field shows. [RawUnits] says what the raw number means;
+ * the rider's units and the text are made here.
+ *
+ * - The text is the same in every language: a point before the decimals, and `-` as the minus
+ *   (the Karoo's value font has no other). It is built from integers.
+ * - Decimals round half up by the magnitude, so `28.45` is `28.5` and `-2.35` is `-2.4`. A number
+ *   that rounds to zero has no minus.
+ * - A duration and a clock time are cut to the shown unit, never ahead.
+ */
 object Formatter {
-    fun format(def: ValueDef, live: Reading.Live, units: UnitPrefs, clock24h: Boolean): Shown =
-        TODO()
+    /**
+     * [clock24h] is read by `CLOCK` values only. A `ZONE` value gives its zone counted from 1; the
+     * caller clamps it to the rider's zones. A number that is not finite, and an n of total
+     * without its total, show `--`.
+     */
+    fun format(def: ValueDef, live: Reading.Live, units: UnitPrefs, clock24h: Boolean): Shown {
+        if (!live.value.isFinite()) return Shown.Text(NO_NUMBER)
+        val raw = RawUnits.of(def)
+        val base = raw.toBase(live.value)
+        return when (def.format) {
+            FormatId.INT -> Shown.Text(decimal(inRidersUnit(base, def.unit, units), 0))
+            FormatId.DEC_1 -> Shown.Text(decimal(inRidersUnit(base, def.unit, units), 1))
+            FormatId.DEC_2 -> Shown.Text(decimal(inRidersUnit(base, def.unit, units), 2))
+            FormatId.DURATION -> Shown.Text(duration(base))
+            FormatId.CLOCK -> Shown.Text(clock(base, clock24h))
+            FormatId.PERCENT -> Shown.Text("${decimal(base, 0)}%")
+            FormatId.DRAIN -> Shown.Text(drain(base))
+            FormatId.N_OF_TOTAL -> Shown.Text(nOfTotal(base, live.extra?.let(raw::toBase)))
+            FormatId.ZONE -> Shown.Zone(zone(base), zoneSource(def).kind)
+        }
+    }
 
-    /** An "H:mm" or "HH:mm" sample text in the clock rule; unchanged when [clock24h]. */
-    fun clockText(text: String, clock24h: Boolean): String = TODO()
+    /**
+     * An "H:mm" or "HH:mm" sample text in the clock rule; unchanged when [clock24h]. Only for the
+     * sample of a `CLOCK` value: a duration can read the same.
+     */
+    fun clockText(text: String, clock24h: Boolean): String {
+        if (clock24h) return text
+        val (hour, minute) = CLOCK_TEXT.matchEntire(text)?.destructured ?: return text
+        return "${hour12(hour.toInt())}:$minute"
+    }
 }
+
+/** What stands where a number is missing, as on every field without one. */
+private const val NO_NUMBER = "--"
+
+private const val METRES_PER_KM = 1_000.0
+private const val METRES_PER_MILE = 1_609.344
+private const val METRES_PER_FOOT = 0.3048
+
+private const val MINUTE = 60
+private const val HOUR = RawUnits.SECONDS_PER_HOUR
+private const val DAY = RawUnits.SECONDS_PER_DAY
+
+/** The parts of one in which a number is held before it is rounded or cut. */
+private const val MICROS = 1_000_000L
+
+/** Far above every number a ride gives, and low enough that its millionths fit a `Long`. */
+private const val LIMIT = 1e12
+
+private val CLOCK_TEXT = Regex("([01]?[0-9]|2[0-3]):([0-5][0-9])")
+
+/** The profile has no unit for speed: it follows the distance. */
+private fun inRidersUnit(base: Double, family: UnitFamily, units: UnitPrefs): Double =
+    when (family) {
+        UnitFamily.NONE -> base
+        UnitFamily.SPEED -> base * HOUR / metresOf(units.distance)
+        UnitFamily.DISTANCE -> base / metresOf(units.distance)
+        UnitFamily.ELEVATION -> when (units.elevation) {
+            UnitSystem.METRIC -> base
+            UnitSystem.IMPERIAL -> base / METRES_PER_FOOT
+        }
+    }
+
+private fun metresOf(distance: UnitSystem): Double = when (distance) {
+    UnitSystem.METRIC -> METRES_PER_KM
+    UnitSystem.IMPERIAL -> METRES_PER_MILE
+}
+
+/**
+ * The magnitude of [value] in whole millionths. A double can sit a hair below the number it
+ * stands for: `1.005 * 100` is `100.49999999999999`, and a speed turned from m/s into km/h is a
+ * product too. Whole millionths take the hair away; what follows is integer arithmetic.
+ */
+private fun micros(value: Double): Long =
+    (abs(value).coerceAtMost(LIMIT) * MICROS + 0.5).toLong()
+
+/** [value] in whole parts of one, [perOne] of them, rounded half away from zero. */
+private fun rounded(value: Double, perOne: Long): Long {
+    val part = MICROS / perOne
+    val magnitude = (micros(value) + part / 2) / part
+    return if (value < 0) -magnitude else magnitude
+}
+
+private fun decimal(value: Double, decimals: Int): String {
+    var perOne = 1L
+    repeat(decimals) { perOne *= 10 }
+    val scaled = rounded(value, perOne)
+    if (decimals == 0) return scaled.toString()
+    val sign = if (scaled < 0) "-" else ""
+    val fraction = (abs(scaled) % perOne).toString().padStart(decimals, '0')
+    return "$sign${abs(scaled) / perOne}.$fraction"
+}
+
+/** `h:mm` from one hour on, `m:ss` under it. */
+private fun duration(seconds: Double): String {
+    val whole = micros(seconds) / MICROS
+    val text = if (whole >= HOUR) {
+        "${whole / HOUR}:${twoDigits(whole % HOUR / MINUTE)}"
+    } else {
+        "${whole / MINUTE}:${twoDigits(whole % MINUTE)}"
+    }
+    return if (seconds < 0 && whole > 0) "-$text" else text
+}
+
+/** `HH:mm`, or `h:mm` with no mark for the half of the day. Past midnight it starts again. */
+private fun clock(seconds: Double, clock24h: Boolean): String {
+    val whole = micros(seconds.mod(DAY.toDouble())) / MICROS % DAY
+    val hour = whole / HOUR
+    val shown = if (clock24h) twoDigits(hour) else hour12(hour.toInt()).toString()
+    return "$shown:${twoDigits(whole % HOUR / MINUTE)}"
+}
+
+private fun hour12(hour: Int): Int = (hour + 11) % 12 + 1
+
+private fun twoDigits(n: Long): String = n.toString().padStart(2, '0')
+
+/** A loss, so it has a minus, unless it rounds to zero. A battery that gains loses nothing. */
+private fun drain(lossPerHour: Double): String = "${-maxOf(rounded(lossPerHour, 1), 0)}%/h"
+
+private fun nOfTotal(n: Double, total: Double?): String =
+    if (total?.isFinite() == true) "${decimal(n, 0)}/${decimal(total, 0)}" else NO_NUMBER
+
+private fun zone(raw: Double): Int = rounded(raw, 1).toInt() - RawUnits.ZONE_BASE + 1
+
+private fun zoneSource(def: ValueDef): SourceDef.ZoneStream =
+    requireNotNull(def.source as? SourceDef.ZoneStream) {
+        "Formatter: ${def.id.value} has the format ZONE and no zone stream"
+    }

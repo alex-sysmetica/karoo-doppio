@@ -1,0 +1,338 @@
+package com.alex.karoo.doppio.app.core.field
+
+import com.alex.karoo.doppio.app.core.field.colour.BLACK
+import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
+import com.alex.karoo.doppio.app.core.field.colour.WHITE
+import com.alex.karoo.doppio.app.core.field.colour.ZoneChipColours
+import com.alex.karoo.doppio.app.core.field.colour.argb
+import com.alex.karoo.doppio.app.core.field.colour.contrast
+import com.alex.karoo.doppio.app.core.field.colour.mix
+import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.model.ColourId
+import com.alex.karoo.doppio.app.core.model.gen.ColourIds
+import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import java.lang.reflect.Modifier
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The colour of every role, as hex, written by hand: both themes, both Highlights, the three ways
+ * to colour zones, both Zone tints. The recorded colours are in [PlanHexTest]; they know no Zone
+ * tint Always colour, no other number of zones than 5 and 7, and no colour that is not offered.
+ */
+class FieldPaletteTest {
+    private fun palette(
+        theme: Theme,
+        colour: ColourId = ColourIds.KAROO,
+        highlight: Highlight = Highlight.MAIN,
+        zones: ZoneColours = ZoneColours.SHADES,
+        tint: ZoneTint = ZoneTint.ALWAYS_COLOUR,
+    ) = FieldPalette.of(
+        PaletteSpec(theme, colour, highlight, zones, tint),
+        ColourTableGen,
+        FieldTokensGen,
+    )
+
+    private fun FieldPalette.hex(role: ColourRole): String = hexOf(fill(role))
+
+    /** The fill, the rim and the ink of every zone of [of], "fill rim ink" per zone. */
+    private fun FieldPalette.zones(of: Int, kind: ZoneKind = ZoneKind.HR): List<String> =
+        (1..of).map { n ->
+            listOf(
+                ColourRole.ZoneFill(n, of, kind),
+                ColourRole.ZoneRim(n, of, kind),
+                ColourRole.ZoneInk(n, of, kind),
+            ).joinToString(" ") { hex(it) }
+        }
+
+    // The roles that are no zone's.
+
+    private val plain = listOf(
+        ColourRole.Text,
+        ColourRole.MainIcon,
+        ColourRole.SingleIcon,
+        ColourRole.IdleIcon,
+        ColourRole.Secondary,
+        ColourRole.Cell,
+        ColourRole.DialTrack,
+        ColourRole.UnsetInk,
+    )
+
+    private fun plainHex(palette: FieldPalette) = plain.associateWith { palette.hex(it) }
+
+    @Test
+    fun highlightMainPutsTheColourOnTheMainIcons() {
+        assertEquals(
+            mapOf(
+                ColourRole.Text to "#000000",
+                ColourRole.MainIcon to "#129A5E",
+                ColourRole.SingleIcon to "#129A5E",
+                ColourRole.IdleIcon to "#000000",
+                ColourRole.Secondary to "#858585",
+                ColourRole.Cell to "#FFFFFF",
+                ColourRole.DialTrack to "#E3E1DA",
+                ColourRole.UnsetInk to "#858585",
+            ),
+            plainHex(palette(Theme.LIGHT)),
+        )
+        assertEquals(
+            mapOf(
+                ColourRole.Text to "#FFFFFF",
+                ColourRole.MainIcon to "#32E09A",
+                ColourRole.SingleIcon to "#32E09A",
+                ColourRole.IdleIcon to "#FFFFFF",
+                ColourRole.Secondary to "#7D7D7D",
+                ColourRole.Cell to "#000000",
+                ColourRole.DialTrack to "#3A3A38",
+                ColourRole.UnsetInk to "#7D7D7D",
+            ),
+            plainHex(palette(Theme.DARK)),
+        )
+    }
+
+    /** The main icons take the text colour, never the grey. A single keeps the colour. */
+    @Test
+    fun highlightSecondaryPutsTheColourOnTheSecondValue() {
+        assertEquals(
+            mapOf(
+                ColourRole.Text to "#000000",
+                ColourRole.MainIcon to "#000000",
+                ColourRole.SingleIcon to "#129A5E",
+                ColourRole.IdleIcon to "#000000",
+                ColourRole.Secondary to "#129A5E",
+                ColourRole.Cell to "#FFFFFF",
+                ColourRole.DialTrack to "#E3E1DA",
+                ColourRole.UnsetInk to "#858585",
+            ),
+            plainHex(palette(Theme.LIGHT, highlight = Highlight.SECONDARY)),
+        )
+        assertEquals(
+            mapOf(
+                ColourRole.Text to "#FFFFFF",
+                ColourRole.MainIcon to "#FFFFFF",
+                ColourRole.SingleIcon to "#32E09A",
+                ColourRole.IdleIcon to "#FFFFFF",
+                ColourRole.Secondary to "#32E09A",
+                ColourRole.Cell to "#000000",
+                ColourRole.DialTrack to "#3A3A38",
+                ColourRole.UnsetInk to "#7D7D7D",
+            ),
+            plainHex(palette(Theme.DARK, highlight = Highlight.SECONDARY)),
+        )
+    }
+
+    /** Each colour of the table, the grey and the gradient's first stop among them. */
+    @Test
+    fun everyColourOfTheTableIsDrawn() {
+        for (def in ColourTableGen.rows) {
+            for (highlight in Highlight.entries) {
+                val light = palette(Theme.LIGHT, def.id, highlight)
+                val dark = palette(Theme.DARK, def.id, highlight)
+                val role =
+                    if (highlight == Highlight.MAIN) ColourRole.MainIcon else ColourRole.Secondary
+                for (coloured in listOf(role, ColourRole.SingleIcon)) {
+                    assertEquals(def.id.value, def.light, light.hex(coloured))
+                    assertEquals(def.id.value, def.dark, dark.hex(coloured))
+                }
+            }
+        }
+    }
+
+    /**
+     * A stored colour this build does not know is read as Karoo, the colour of the hex values
+     * above, before it gets here. The palette does the same, so no field fails over a colour.
+     */
+    @Test
+    fun anUnknownColourIsKaroo() {
+        val zoneRoles = (1..5).flatMap { n ->
+            listOf(
+                ColourRole.ZoneFill(n, 5, ZoneKind.HR),
+                ColourRole.ZoneRim(n, 5, ZoneKind.HR),
+                ColourRole.ZoneInk(n, 5, ZoneKind.HR),
+            )
+        }
+        for (theme in Theme.entries) {
+            for (highlight in Highlight.entries) {
+                val unknown = palette(theme, ColourId("emerald"), highlight)
+                val karoo = palette(theme, ColourIds.KAROO, highlight)
+                for (role in plain + zoneRoles) assertEquals(karoo.hex(role), unknown.hex(role))
+            }
+        }
+    }
+
+    // The zones. A line is "fill rim ink".
+
+    private val karooLight = listOf(
+        "#BDE3D2 #93B1A4 #000000",
+        "#92D1B5 #72A38D #000000",
+        "#67BE98 #509477 #000000",
+        "#3DAC7B #308660 #000000",
+        "#129A5E #0E7849 #000000",
+    )
+    private val karooDark = listOf(
+        "#0E3F2B #0B3122 #FFFFFF",
+        "#176747 #125037 #FFFFFF",
+        "#208F63 #19704D #000000",
+        "#29B87E #209062 #000000",
+        "#32E09A #27AF78 #000000",
+    )
+    private val greyLight = listOf(
+        "#DDDDDD #ACACAC #000000",
+        "#C7C7C7 #9B9B9B #000000",
+        "#B1B1B1 #8A8A8A #000000",
+        "#9B9B9B #797979 #000000",
+        "#858585 #686868 #000000",
+    )
+
+    /** Zone 2 is 125 - 67.5: a half, which goes up. */
+    private val greyDark = listOf(
+        "#232323 #1B1B1B #FFFFFF",
+        "#3A3A3A #2D2D2D #FFFFFF",
+        "#505050 #3E3E3E #FFFFFF",
+        "#676767 #505050 #FFFFFF",
+        "#7D7D7D #626262 #000000",
+    )
+
+    /** Zone 1 is the step nearest to the page, the top zone the colour itself. */
+    @Test
+    fun shadesGoFromThePageToTheColour() {
+        for (highlight in Highlight.entries) {
+            for (kind in ZoneKind.entries) {
+                val light = palette(Theme.LIGHT, highlight = highlight)
+                val dark = palette(Theme.DARK, highlight = highlight)
+                assertEquals(karooLight, light.zones(5, kind))
+                assertEquals(karooDark, dark.zones(5, kind))
+            }
+        }
+    }
+
+    /** Follow highlight: the second value's colour, so grey under Highlight Main only. */
+    @Test
+    fun theZoneTintSaysWhatTheZonesStartFrom() {
+        fun zones(theme: Theme, highlight: Highlight, tint: ZoneTint, mode: ZoneColours) =
+            palette(theme, highlight = highlight, zones = mode, tint = tint).zones(5)
+
+        val follow = ZoneTint.FOLLOW_HIGHLIGHT
+        val shades = ZoneColours.SHADES
+        assertEquals(greyLight, zones(Theme.LIGHT, Highlight.MAIN, follow, shades))
+        assertEquals(greyDark, zones(Theme.DARK, Highlight.MAIN, follow, shades))
+        assertEquals(karooLight, zones(Theme.LIGHT, Highlight.SECONDARY, follow, shades))
+        assertEquals(karooDark, zones(Theme.DARK, Highlight.SECONDARY, follow, shades))
+
+        val one = ZoneColours.ONE
+        for (theme in Theme.entries) {
+            val light = theme == Theme.LIGHT
+            val colour = if (light) karooLight.last() else karooDark.last()
+            val grey = if (light) greyLight.last() else greyDark.last()
+            assertEquals(List(5) { grey }, zones(theme, Highlight.MAIN, follow, one))
+            assertEquals(List(5) { colour }, zones(theme, Highlight.SECONDARY, follow, one))
+            for (highlight in Highlight.entries) {
+                val always = zones(theme, highlight, ZoneTint.ALWAYS_COLOUR, one)
+                assertEquals(List(5) { colour }, always)
+            }
+        }
+    }
+
+    private val karooZones = listOf(
+        "#60EEB2 #4BBA8B #000000",
+        "#00B988 #00906A #000000",
+        "#FFF500 #C7BF00 #000000",
+        "#FB8C65 #C46D4F #000000",
+        "#FE581F #C64518 #000000",
+        "#D60404 #A70303 #FFFFFF",
+        "#B700A2 #8F007E #FFFFFF",
+    )
+
+    /** Which of the seven a rider sees, by the number of zones. */
+    private val karooPlaces = mapOf(
+        1 to listOf(2),
+        2 to listOf(1, 5),
+        3 to listOf(1, 2, 5),
+        4 to listOf(1, 2, 3, 5),
+        5 to listOf(0, 1, 2, 3, 5),
+        6 to listOf(0, 1, 2, 3, 5, 6),
+        7 to listOf(0, 1, 2, 3, 4, 5, 6),
+    )
+
+    /** The Karoo's colours: the same in both themes, whatever the colour, Highlight and tint. */
+    @Test
+    fun karooTakesTheKaroosZoneColours() {
+        for (theme in Theme.entries) {
+            for (highlight in Highlight.entries) {
+                for (tint in ZoneTint.entries) {
+                    val palette =
+                        palette(theme, ColourIds.CHERRY, highlight, ZoneColours.KAROO, tint)
+                    for ((of, places) in karooPlaces) {
+                        for (kind in ZoneKind.entries) {
+                            assertEquals(places.map { karooZones[it] }, palette.zones(of, kind))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun moreThanSevenZonesRepeatTheKaroosLastColour() {
+        val palette = palette(Theme.LIGHT, zones = ZoneColours.KAROO)
+        assertEquals(karooZones + karooZones[6] + karooZones[6], palette.zones(9))
+        val shades = palette(Theme.LIGHT).zones(9)
+        assertEquals("#A7DAC3 #82AA98 #000000", shades[1])
+        assertEquals(listOf(karooLight.first(), karooLight.last()), listOf(shades[0], shades[8]))
+    }
+
+    /** One zone: the shade mixes by nothing, so it is the colour. */
+    @Test
+    fun oneZoneIsTheColourItself() {
+        val follow = ZoneTint.FOLLOW_HIGHLIGHT
+        assertEquals(listOf(karooLight.last()), palette(Theme.LIGHT).zones(1))
+        assertEquals(listOf(karooDark.last()), palette(Theme.DARK).zones(1))
+        assertEquals(listOf(greyLight.last()), palette(Theme.LIGHT, tint = follow).zones(1))
+        assertEquals(listOf(greyDark.last()), palette(Theme.DARK, tint = follow).zones(1))
+    }
+
+    /** No live zone is out of range, but a colour must never be what fails a frame. */
+    @Test
+    fun aZoneOutOfRangeTakesTheNearestColour() {
+        for (mode in ZoneColours.entries) {
+            val palette = palette(Theme.LIGHT, zones = mode)
+            fun fill(n: Int, of: Int) = palette.hex(ColourRole.ZoneFill(n, of, ZoneKind.HR))
+            assertEquals(fill(1, 5), fill(0, 5))
+            assertEquals(fill(5, 5), fill(9, 5))
+            assertEquals(if (mode == ZoneColours.KAROO) "#60EEB2" else "#129A5E", fill(1, 0))
+        }
+    }
+
+    // The arithmetic.
+
+    @Test
+    fun coloursAreMixedChannelByChannel() {
+        assertEquals(argb("#804000"), mix(argb("#FF8000"), BLACK, 0.5))
+        assertEquals(argb("#12AB34"), mix(argb("#12AB34"), WHITE, 0.0))
+        assertEquals(WHITE, mix(argb("#12AB34"), WHITE, 1.0))
+        assertEquals(21.0, contrast(WHITE, BLACK), 1e-9)
+        assertEquals(contrast(WHITE, argb("#129A5E")), contrast(argb("#129A5E"), WHITE), 0.0)
+        assertEquals(3.69, contrast(WHITE, argb("#858585")), 0.01)
+    }
+
+    /** A palette goes from one thread to another inside a frame, with its zone colours. */
+    @Test
+    fun aPaletteIsImmutableAndMadeByOfOnly() {
+        for (type in listOf(FieldPalette::class.java, ZoneChipColours::class.java)) {
+            val instance = type.declaredFields.filterNot { Modifier.isStatic(it.modifiers) }
+            assertTrue(instance.isNotEmpty())
+            assertTrue(instance.all { Modifier.isFinal(it.modifiers) })
+        }
+        val open = FieldPalette::class.java.declaredConstructors.filter { !it.isSynthetic }
+        assertTrue(open.all { Modifier.isPrivate(it.modifiers) })
+    }
+}
+
+/** A fill as the recording writes a colour: "#RRGGBB" in upper case, for an opaque one. */
+internal fun hexOf(fill: Fill): String = when (fill) {
+    is Fill.Solid -> {
+        val hex = "%08X".format(fill.argb)
+        "#" + if (hex.startsWith("FF")) hex.drop(2) else hex
+    }
+}

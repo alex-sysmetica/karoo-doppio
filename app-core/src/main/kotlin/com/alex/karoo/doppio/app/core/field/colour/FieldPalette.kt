@@ -1,18 +1,88 @@
-// STUB: owned by E4a
 package com.alex.karoo.doppio.app.core.field.colour
 
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.FieldTokens
 import com.alex.karoo.doppio.app.core.field.Fill
+import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneTint
+import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
 
-/** Turns a [PaletteSpec] into the colour of every [ColourRole]. Pure and immutable. */
-class FieldPalette private constructor() {
-    fun fill(role: ColourRole): Fill = TODO()
+/**
+ * Turns a [PaletteSpec] into the colour of every [ColourRole]. Pure and immutable.
+ *
+ * - Highlight gives the rider's colour to one part of a pair. Main: the main icons, the second
+ *   value is grey. Secondary: the second value and its icon, the main icons are in the text
+ *   colour.
+ * - A single's icons have the rider's colour under both Highlights.
+ * - The unset tile's glyph and hint are grey under both Highlights.
+ * - A zone chip starts from the rider's colour, or from the second value's: see [ZoneTint]. Heart
+ *   rate and power zones have the same colours.
+ */
+class FieldPalette private constructor(
+    private val text: Fill,
+    private val mainIcon: Fill,
+    private val singleIcon: Fill,
+    private val idleIcon: Fill,
+    private val secondary: Fill,
+    private val cell: Fill,
+    private val dialTrack: Fill,
+    private val unsetInk: Fill,
+    private val zones: ZoneChipColours,
+) {
+    fun fill(role: ColourRole): Fill = when (role) {
+        ColourRole.Text -> text
+        ColourRole.MainIcon -> mainIcon
+        ColourRole.SingleIcon -> singleIcon
+        ColourRole.IdleIcon -> idleIcon
+        ColourRole.Secondary -> secondary
+        ColourRole.Cell -> cell
+        ColourRole.DialTrack -> dialTrack
+        ColourRole.UnsetInk -> unsetInk
+        is ColourRole.ZoneFill -> Fill.Solid(zones.fill(role.n, role.of))
+        is ColourRole.ZoneRim -> Fill.Solid(zones.rim(role.n, role.of))
+        is ColourRole.ZoneInk -> Fill.Solid(zones.ink(role.n, role.of))
+    }
 
     companion object {
-        fun of(spec: PaletteSpec, colours: ColourTable, tokens: FieldTokens): FieldPalette =
-            TODO()
+        /** The default of the style's colour. */
+        private val KAROO = ColourId("karoo")
+
+        /**
+         * The palette of [spec]. A colour that [colours] does not know is drawn as the default,
+         * Karoo: a stored one never gets here, and a field must never fail over a colour.
+         */
+        fun of(spec: PaletteSpec, colours: ColourTable, tokens: FieldTokens): FieldPalette {
+            val light = spec.theme == Theme.LIGHT
+            val theme = if (light) tokens.colors.light else tokens.colors.dark
+            val def = colours.byId(spec.colour) ?: colours.byId(KAROO)
+            checkNotNull(def) { "FieldPalette: no colour ${spec.colour.value}, and no karoo" }
+            val rider = argb(if (light) def.light else def.dark)
+            val text = argb(theme.text)
+            val grey = argb(theme.secondary)
+            val onMain = spec.highlight == Highlight.MAIN
+            val secondary = if (onMain) grey else rider
+            return FieldPalette(
+                text = Fill.Solid(text),
+                mainIcon = Fill.Solid(if (onMain) rider else text),
+                singleIcon = Fill.Solid(rider),
+                idleIcon = Fill.Solid(argb(theme.iconIdle)),
+                secondary = Fill.Solid(secondary),
+                cell = Fill.Solid(argb(theme.cell)),
+                dialTrack = Fill.Solid(argb(theme.dialTrack)),
+                unsetInk = Fill.Solid(grey),
+                zones = ZoneChipColours(
+                    mode = spec.zoneColours,
+                    base = when (spec.zoneTint) {
+                        ZoneTint.ALWAYS_COLOUR -> rider
+                        ZoneTint.FOLLOW_HIGHLIGHT -> secondary
+                    },
+                    page = if (light) WHITE else BLACK,
+                    tokens = tokens,
+                ),
+            )
+        }
     }
 }

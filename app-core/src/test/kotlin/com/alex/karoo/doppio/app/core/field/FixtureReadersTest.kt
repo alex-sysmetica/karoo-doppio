@@ -1,0 +1,294 @@
+package com.alex.karoo.doppio.app.core.field
+
+import com.alex.karoo.doppio.app.core.model.ColourId
+import com.alex.karoo.doppio.app.core.model.IconId
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.util.zip.GZIPOutputStream
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The readers of the fixture files, on small files made here: every test of the engine rests on
+ * them. What they read from the real files is checked by the parity tests.
+ */
+class FixtureReadersTest {
+    private fun gz(text: String): InputStream {
+        val bytes = ByteArrayOutputStream()
+        GZIPOutputStream(bytes).bufferedWriter().use { it.write(text) }
+        return ByteArrayInputStream(bytes.toByteArray())
+    }
+
+    // metrics.json.gz
+
+    private val metricsFile = """
+        {"tokenHash": "ab12", "iconInk": {"speed": {"top": 7.33, "bottom": 30.67}},
+         "glyphRows": [{"face": "value", "size": 200, "ch": "/", "rows": [
+           {"y": 0, "sum": 0, "cx": 0}, {"y": 1, "sum": 1.5, "cx": 99.25}]}],
+         "rows": [
+           {"kind": "value", "text": "8", "size": 44, "baseFrac": 0, "anchor": "ink_left",
+            "xFrac": 0.25, "grey": true, "flat": false, "first": -31, "last": 0,
+            "baselineRow": 48, "h": 70},
+           {"kind": "label", "text": "HR", "size": 29, "baseFrac": 0.24200057983398438,
+            "xFrac": 0.5, "first": null, "last": null, "baselineRow": 33, "h": 49}],
+         "text": [{"face": "label", "size": 35.816618911174785, "text": "g", "advance": 18.5,
+           "inkLeft": -0.5, "inkRight": 17, "ascent": 19, "descent": 8.25}]}
+    """
+
+    private val metrics = FixtureLoader.metrics(gz(metricsFile))
+
+    private val valueKey = RowKey.Value(
+        "8", 44, 0.0, Anchor.INK_LEFT, xFrac = 0.25, grey = true, flat = false,
+    )
+
+    private fun probe(key: RowKey, baselineRow: Int, h: Int) =
+        RowProbe(emptyList(), 480, h, baselineRow, key)
+
+    @Test
+    fun theRecordedAnswersComeBack() {
+        assertEquals("ab12", metrics.tokenHash)
+        assertEquals("plex-standin/chrome", metrics.id)
+        assertTrue(metrics.standIn)
+        assertEquals(mapOf("speed" to InkBox(7.33, 30.67)), metrics.iconInk)
+        assertEquals(
+            TextBox(18.5, -0.5, 17.0, 19.0, 8.25),
+            metrics.text(Face.LABEL, 25 / 0.698, "g"),
+        )
+        assertEquals(RowSpan(-31, 0), metrics.rows(probe(valueKey, 48, 70)))
+        assertEquals(
+            listOf(RowInk(0, 0.0, 0.0), RowInk(1, 1.5, 99.25)),
+            metrics.glyphRows(Face.VALUE, 200, '/'),
+        )
+        val query = FixtureLoader.textQueries(gz(metricsFile)).single()
+        assertEquals(metrics.text(query.face, query.sizePx, query.text), query.box)
+    }
+
+    /** Nothing is ever answered with a guess, however near the question is. */
+    @Test
+    fun aQuestionThatWasNotRecordedThrows() {
+        val asked = listOf<() -> Any>(
+            { metrics.text(Face.CHIP, 25 / 0.698, "g") },
+            { metrics.text(Face.LABEL, 35.8166, "g") },
+            { metrics.text(Face.LABEL, 25 / 0.698, "gg") },
+            { metrics.rows(probe(valueKey.copy(xFrac = 0.26), 48, 70)) },
+            { metrics.rows(probe(valueKey.copy(grey = false), 48, 70)) },
+            { metrics.rows(probe(valueKey, 47, 70)) },
+            { metrics.rows(probe(valueKey, 48, 71)) },
+            { metrics.glyphRows(Face.VALUE, 200, '1') },
+        )
+        for (ask in asked) assertThrows(MetricsMiss::class.java) { ask() }
+        val miss = assertThrows(MetricsMiss::class.java) { metrics.text(Face.VALUE, 88.0, "0") }
+        assertEquals("text(VALUE, 88.0, \"0\")", miss.query)
+        assertEquals("not in metrics.json.gz: ${miss.query}", miss.message)
+    }
+
+    /** A probe without ink spans the first row of its bitmap. The face is no part of the key. */
+    @Test
+    fun aRecordedRowWithoutInkAndWithoutAFace() {
+        for (face in listOf(Face.LABEL, Face.CHIP)) {
+            val key = RowKey.Label("HR", face, 29.0, 0.24200057983398438, 0.5)
+            assertEquals(RowSpan(-33, -33), metrics.rows(probe(key, 33, 49)))
+        }
+    }
+
+    // The line files.
+
+    private val sources = """{"sources": [{"name": "a.json", "sha256": "00"}]}"""
+
+    private fun style(markPlace: String = ""","markPlace":"bottom"""") =
+        """{"layout":"header","iconOrder":"secondary_first","secondarySize":5,"side":"right",
+            "line":"above","longNames":"wrap","mainSize":"same","zoneMeter":false,
+            "dataIcons":true$markPlace,"lapAvgBar":true,"secondaryFit":"both"}"""
+            .replace("\n", "")
+
+    private val env = """{"cardsOff":true,"align":"left","extra":{"type":"WindDial","deg":200}}"""
+
+    private val zone =
+        """{"type":"Zone","n":3,"of":5,"kind":"hr","word":"ZONE","icon":null,"live":true}"""
+
+    private val field = """{"type":"Values","name":{"full":"HR","shorts":["H"]},
+        "icons":["hr_heart"],"main":{"type":"Words","text":"Searching..."},
+        "second":{"type":"Held","last":$zone},"nameProbe":{"main":"142","second":null}}"""
+        .replace("\n", "")
+
+    private fun fit(tags: String = "", style: String = style(), id: String = "a") =
+        """{"id":"$id","cell":"238x126L","style":$style,"field":$field,"env":$env$tags,
+            "out":{"m":0,"s":38,"secText":null,"step":4,"stepDown":2,"baseline":120,
+            "secondBaseline":null,"labelTop":41.5,"iconY":6.75,"name":"HR","nameSize":28.5,
+            "same":61}}""".replace("\n", "")
+
+    private val same = """{"id":"b","cell":"238x126","style":${style()},"env":$env,
+        "probes":{"pairs":"SAME_PAIRS","icons":null},"same":true,"out":{"main":70}}"""
+        .replace("\n", "")
+
+    private fun lines(vararg lines: String) =
+        gz((listOf(sources) + lines).joinToString("\n") + "\n")
+
+    /** No value of the style or the surroundings is the one a constant would have. */
+    @Test
+    fun aFitHasItsCaseItsNumbersAndItsTags() {
+        val case = FixtureLoader.fits(lines(fit())).single() as FitCase
+        assertEquals("a", case.id)
+        assertEquals("238x126L", case.case.cellKey)
+        assertEquals(
+            FieldStyle(
+                Layout.HEADER, IconOrder.SECONDARY_FIRST, 5, Side.RIGHT, Line.ABOVE,
+                LongNames.WRAP, MainSize.SAME, zoneMeter = false, dataIcons = true,
+                markPlace = MarkPlace.BOTTOM, lapAvgBar = true, secondaryFit = SecondaryFit.BOTH,
+            ),
+            case.case.style,
+        )
+        assertEquals(FieldEnv(true, Align.LEFT, FieldExtra.WindDial(200.0)), case.case.env)
+        assertEquals(
+            FieldContent.Values(
+                FieldName("HR", listOf("H")),
+                listOf(IconId("hr_heart")),
+                MainText.Words("Searching..."),
+                Second.Held(Second.Zone(3, 5, ZoneKind.HR, "ZONE", null, live = true)),
+                NameProbe("142", null),
+            ),
+            case.case.content,
+        )
+        assertEquals(
+            FitOut(0, 38, null, 4, 2, 120.0, null, 41.5, 6.75, "HR", 28.5, 61),
+            case.out,
+        )
+        assertNull(case.stab)
+        assertTrue(case.isPlan)
+    }
+
+    @Test
+    fun theTagsSayWhoseLineItIs() {
+        val read = FixtureLoader.fits(
+            lines(
+                fit(""","stab":"x""""), fit(""","held":"y""""), fit(""","safe":true"""), same,
+            ),
+        ).toList()
+        val (stab, held, safe) = read.take(3).map { it as FitCase }
+        assertEquals("x", stab.stab)
+        assertTrue(stab.isPlan)
+        assertEquals("y", held.held)
+        assertFalse(held.isPlan)
+        assertTrue(safe.safe)
+        assertFalse(safe.isPlan)
+        val size = read[3] as SameCase
+        assertEquals(70, size.main)
+        assertEquals("""{"pairs":"SAME_PAIRS","icons":null}""", size.probes)
+    }
+
+    /** The two settings of Style › Icons have no default anywhere. */
+    @Test
+    fun aMissingKeyFails() {
+        assertThrows(NoSuchElementException::class.java) {
+            FixtureLoader.fits(lines(fit(style = style(markPlace = "")))).toList()
+        }
+    }
+
+    private val palette = """{"colour":"forest","highlight":"secondary","zoneColours":"karoo",
+        "zoneTint":"follow_highlight"}""".replace("\n", "")
+
+    private fun plan(id: String, cell: String, field: String) =
+        """{"id":"$id","cell":$cell,"style":${style()},"field":$field,"env":$env,
+            "palette":$palette,"w":238,"h":126,"headerBandPx":66,"ops":[{"op":"Icon",
+            "id":"hr_heart","x":8,"y":1.5,"box":29,"role":"MainIcon",
+            "hex":{"light":"#129A5E","dark":"#32E09A"}}]}""".replace("\n", "")
+
+    private val chip = """{"type":"ZoneChip","zone":$zone,"sizePx":25}"""
+
+    @Test
+    fun aPlanIsReadOncePerTheme() {
+        val (light, dark) = FixtureLoader.plans(lines(plan("p", "\"238x126\"", field))).toList()
+        assertEquals(listOf("#129A5E"), light.hex)
+        assertEquals(listOf("#32E09A"), dark.hex)
+        assertEquals(
+            PaletteSpec(
+                Theme.DARK, ColourId("forest"), Highlight.SECONDARY, ZoneColours.KAROO,
+                ZoneTint.FOLLOW_HIGHLIGHT,
+            ),
+            dark.case.palette,
+        )
+        val icon = DrawOp.Icon(IconId("hr_heart"), 8.0, 1.5, 29.0, ColourRole.MainIcon)
+        assertEquals(listOf(icon), dark.ops)
+        assertEquals(66, light.headerBandPx)
+        assertNull(light.chip)
+    }
+
+    @Test
+    fun aLoneChipIsAPlanWithoutACell() {
+        val plan = FixtureLoader.plans(lines(plan("c", "null", chip))).first()
+        val drawn = Second.Zone(3, 5, ZoneKind.HR, "ZONE", null, live = true)
+        assertEquals(ChipCase(drawn, 25, meter = false), plan.chip)
+        assertEquals("", plan.case.cellKey)
+    }
+
+    @Test
+    fun theCasesAreTheLinesWithAField() {
+        val plans = lines(plan("p", "\"238x126\"", field), plan("c", "null", chip))
+        assertEquals(listOf("p"), FixtureLoader.cases(plans).map { it.id }.toList())
+        val fits = lines(fit(), same, fit(id = "z"))
+        assertEquals(listOf("a", "z"), FixtureLoader.cases(fits).map { it.id }.toList())
+    }
+
+    @Test
+    fun aNameHasItsOptionsAndItsLines() {
+        val line = """{"id":"n","lang":"ja","name":"x","full":"AB","shorts":["A"],
+            "cell":"238x126","labelSize":29,"icons":2,"longNames":"best_fit","layout":"baseline",
+            "topLine":false,"noOverflow":true,"room":157,"left":72,"how":"short, smaller",
+            "overflow":false,"lines":[{"text":"A","size":26.5,"x":71.5,"baseline":39.5,
+            "capsTop":21}],"cjkWrap":true,"halves":["A","B"]}""".replace("\n", "")
+        assertEquals(
+            NameCase(
+                "n", "ja", FieldName("AB", listOf("A")), "238x126", 2, "best_fit",
+                topLine = false, noOverflow = true, room = 157.0, left = 72.0,
+                how = "short, smaller", overflow = false,
+                lines = listOf(NameCase.Line("A", 26.5, 71.5, 39.5, 21.0)),
+                cjkWrap = true, halves = listOf("A", "B"),
+            ),
+            FixtureLoader.names(lines(line)).single(),
+        )
+    }
+
+    // PlanJson
+
+    private val everyOp = listOf(
+        DrawOp.Glyph('7', 1.5, 2.0, 88.0, ColourRole.Text, scaleY = 0.75),
+        DrawOp.Line("ゾーン \"3\"", 1.0, 2.25, 15.019340974212035, Face.CHIP,
+            ColourRole.ZoneInk(3, 5, ZoneKind.HR), outline = 1.05),
+        DrawOp.Box(1.0, 2.0, 3.0, 4.0, 0.5, ColourRole.ZoneRim(1, 7, ZoneKind.POWER), 0.3),
+        DrawOp.Box(1.0, 2.0, 3.0, 4.0, 0.0, ColourRole.ZoneFill(7, 7, ZoneKind.POWER)),
+        DrawOp.Poly(listOf(0.0, 1.5, -2.0, 3.0), ColourRole.Secondary),
+        DrawOp.Icon(IconId("speed"), 8.0, 1.75, 29.0, ColourRole.SingleIcon),
+        DrawOp.Arc(40.0, 60.0, 12.5, -98.648, 57.3, 4.0, ColourRole.DialTrack),
+        DrawOp.Stroke(listOf(1.0, 2.0, 3.0, 4.0), 2.5, ColourRole.Cell, round = false),
+        DrawOp.Icon(IconId("dp_glyph"), 8.0, 1.0, 29.0, ColourRole.UnsetInk),
+        DrawOp.Icon(IconId("speed"), 8.0, 1.0, 29.0, ColourRole.MainIcon),
+        DrawOp.Icon(IconId("speed"), 8.0, 1.0, 29.0, ColourRole.IdleIcon),
+    )
+
+    @Test
+    fun aPlanGoesToJsonAndBack() {
+        val fit = FitInfo(70, 0, null, 1, 0, "HR", 28.5, 70, true, null, null, 6.75)
+        val json = PlanJson.encode(FieldPlan(238, 126, everyOp, fit, 66))
+        val o = Json.parseToJsonElement(json).jsonObject
+        assertEquals(everyOp, PlanJson.decodeOps(o.getValue("ops").jsonArray.toString()))
+        assertEquals("""{"w":238,"h":126,"headerBandPx":66,""", json.substringBefore("\"ops\""))
+        assertEquals(
+            """{"m":70,"s":0,"secText":null,"step":1,"stepDown":0,"secondBaseline":null,""" +
+                """"labelTop":null,"iconY":6.75,"name":"HR","nameSize":28.5,"same":70}""",
+            o.getValue("out").toString(),
+        )
+        assertEquals(
+            """{"op":"Glyph","ch":"7","x":1.5,"baseline":2,"size":88,"scaleY":0.75,""" +
+                """"role":"Text"}""",
+            o.getValue("ops").jsonArray[0].toString(),
+        )
+    }
+}

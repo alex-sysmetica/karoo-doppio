@@ -174,6 +174,20 @@ class HoldTest {
         }
     }
 
+    /** The interval reads 4/8, so a last number without its total would be none. */
+    @Test
+    fun theLastNumberOfAPairKeepsItsTotal() {
+        val pair = Reading.Live(4.0, extra = 8.0)
+        val noTotal = StreamSample.Streaming(mapOf(KEY to 5.0))
+        for (keepsLast in listOf(false, true)) {
+            val until = if (keepsLast) null else t + 60 * SECOND
+            val held = hold.next(pair, noTotal, KEY, t, EXTRA, keepsLast)
+            assertEquals(Reading.Held(pair, Reading.NoData(Why.NO_KEY), until), held)
+            val later = hold.next(held, StreamSample.Searching, KEY, t + 1, EXTRA, keepsLast)
+            assertEquals(Reading.Held(pair, Reading.Searching, until), later)
+        }
+    }
+
     @Test
     fun withoutAKeyToReadEveryPointIsOneWithoutTheKey() {
         assertEquals(Reading.NoData(Why.NO_KEY), hold.next(NOT_YET, point, null, t))

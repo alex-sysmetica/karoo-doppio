@@ -37,13 +37,13 @@ import kotlinx.coroutines.Dispatchers
 class LabActivity : LabScaffold() {
     private val book by lazy { FontBook(this) }
 
-    override fun frames(): Map<String, () -> ShellFrame<*>> {
-        // A probe answers on the main thread only, the previews' engine never there.
-        val env = LabEnv(this, AndroidFieldProbe(engine { check(onMainThread()) }))
-        return HostFrames.all +
-            U2Frames.all.mapValues { (_, make) -> { make(this) } } +
-            U3Frames.all.mapValues { (_, make) -> { make(env) } }
-    }
+    // Once: the lab asks for the frames at each start and each dump, and the probe's engine keeps
+    // its caches. A probe answers on the main thread only, the previews' engine never there.
+    private val env by lazy { LabEnv(this, AndroidFieldProbe(engine { check(onMainThread()) })) }
+
+    override fun frames(): Map<String, () -> ShellFrame<*>> = HostFrames.all +
+        U2Frames.all.mapValues { (_, make) -> { make(this) } } +
+        U3Frames.all.mapValues { (_, make) -> { make(env) } }
 
     override fun factory(): ElementViewFactory {
         val lane = Dispatchers.Default.limitedParallelism(1)

@@ -151,6 +151,8 @@ class ScreenParityRunnerTest {
             (it as Text).copy(spoken = spoken.copy(position = "1 of 2"))
         }
         element(home, "ver", "align") { (it as Text).copy(align = TextAlign.START) }
+        // Only a `p` can be aligned in the design: a heading always starts at the left.
+        element(home, "h", "align") { (it as Text).copy(align = TextAlign.CENTER) }
     }
 
     @Test
@@ -177,6 +179,7 @@ class ScreenParityRunnerTest {
         }
         element("home__fresh", "ill", "picture") { (it as Picture).copy(animated = false) }
         element("home__fresh", "ill", "type") { (it as Picture).copy(radius = 16) }
+        element("done__fresh", "ill", "type") { (it as Picture).copy(radius = 12) }
         element("intro1__fresh", "dots", "current") { (it as Dots).copy(current = 2) }
         element("intro1__fresh", "dots", "count") { (it as Dots).copy(count = 5) }
         element("blends-1__fresh", "c3", "stripX") { (it as Chip).copy(stripX = 0) }

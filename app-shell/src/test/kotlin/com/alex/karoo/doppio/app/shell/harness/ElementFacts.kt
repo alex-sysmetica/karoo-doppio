@@ -63,7 +63,7 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
     count?.let { put("count", it) }
     current?.let { put("current", it) }
     stripX?.let { put("stripX", it) }
-    if (type == "p" || type.startsWith("p.")) put("align", align)
+    if (isPlainText(type)) put("align", align)
     if (type == "sw" || type == "row") put("swatch", swatch)
     if (rows.isNotEmpty()) put("rows", rows)
     drawnIcons?.let { put("drawnIcons", it) }
@@ -91,7 +91,11 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
     is Link -> facts("link", listOf(text))
     is Tape -> facts("tape", listOf(text))
     is Picture -> facts(
-        if (radius == 0) "illus" else "illus.r",
+        when (radius) {
+            0 -> "illus"
+            PICTURE_RADIUS -> "illus.r"
+            else -> "a picture with a radius of $radius px"
+        },
         emptyList(),
         "picture" to picture.line(animated),
     )

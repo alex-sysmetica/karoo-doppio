@@ -41,9 +41,11 @@ data class Mismatch(
  * and spoken parts, what ● does on each with the records after it, what a tap on each touch-only
  * target does, and the screen's own ◀.
  *
- * Not compared: the order of the elements, what no line holds (a row's icon, the side of a
- * callout's arrow, which of the two other tones a static Next pill has), and what the engine makes
- * of a frame: the tabs, the pill and where a page that opens centred starts.
+ * Not compared: the order of the elements, what no line holds (the icon of a row, a section or a
+ * chip, the mark of a static Next pill and which of its two other tones it has, the side of a
+ * callout's arrow, the variant of an option, the frames of a zone loop, the zone chips, the matrix
+ * of a QR code), and what the engine makes of a frame: the tabs, the pill and where a page that
+ * opens centred starts. A screen's own test covers what no line holds.
  */
 object ScreenParity {
     /**

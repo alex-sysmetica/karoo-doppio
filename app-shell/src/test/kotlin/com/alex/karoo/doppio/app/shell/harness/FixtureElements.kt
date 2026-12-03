@@ -95,6 +95,9 @@ private val TEXT_STYLES = mapOf(
 internal fun textType(style: TextStyle): String? =
     TEXT_STYLES.entries.firstOrNull { it.value == style }?.key
 
+/** Whether a [Text] draws an element of the design's [type]. */
+internal fun isPlainText(type: String): Boolean = type in TEXT_STYLES
+
 private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
     val id = e.id
     val rect = rectOf(e)
@@ -232,7 +235,7 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
 }
 
 /** The corner radius of a picture place with round corners. */
-private const val PICTURE_RADIUS = 16
+internal const val PICTURE_RADIUS = 16
 
 /** The width of the field preview on a card of a list, and on an example card. */
 internal const val CARD_PREVIEW_W = 150

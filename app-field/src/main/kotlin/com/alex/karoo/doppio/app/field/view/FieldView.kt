@@ -35,6 +35,7 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
     private val painter = FieldPainter(fonts, icons)
     private val shapes = Paint(Paint.ANTI_ALIAS_FLAG)
     private val words = textPaint(fonts.plex(PlexFamily.MONO, CUP_WEIGHT))
+    private val metrics = Paint.FontMetrics()
     private val rect = RectF()
 
     private var shown: Shown? = null
@@ -88,7 +89,7 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
         canvas.drawRoundRect(rect, radius, radius, edged(CUP_EDGE).apply { pathEffect = CUP_DASH })
         words.color = CUP_WORDS
         words.textSize = CUP_SIZE
-        val metrics = words.fontMetrics
+        words.getFontMetrics(metrics)
         val x = (PreviewCell.W - words.advance(cup.words)) / 2f
         val baseline = (PreviewCell.H - metrics.ascent - metrics.descent) / 2f
         canvas.drawText(cup.words, x, baseline, words)

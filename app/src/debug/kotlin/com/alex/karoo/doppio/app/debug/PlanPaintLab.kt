@@ -214,8 +214,9 @@ object PlanPaintLab {
             val h = PreviewCell.H
             val card = snap(w, h) { showEmptyCup(words, CardLook.CARD, 1f) }
             val edge = (0 until w).map { card.getPixel(it, 0) }
-            // Between two dashes the edge row is the fill's light half pixel, or nothing.
-            check(edge.any { near(it, CUP_EDGE) } && edge.any { Color.red(it) > GAP_ABOVE }) {
+            // A dash is an opaque grey; between two dashes the row is the fill's light half pixel.
+            val dash = edge.any { Color.alpha(it) == OPAQUE && Color.red(it) < GAP_ABOVE }
+            check(dash && edge.any { Color.red(it) > GAP_ABOVE }) {
                 "$lang cup: the top edge is not dashed"
             }
             check(near(card.getPixel(INSIDE, h / 2), Color.WHITE)) { "$lang cup: no white fill" }
@@ -255,14 +256,13 @@ object PlanPaintLab {
 
         private companion object {
             val BORDER = FieldTokensGen.colors.light.border.toColorInt()
-            val CUP_EDGE = "#A8A8A8".toColorInt()
             const val HALF = 0.5f
             const val TURN_DEG = 6f
 
             /** A column and row inside the cup's edge. */
             const val INSIDE = 3
 
-            /** A gap between two dashes is lighter than this in red; a dash is not. */
+            /** A gap between two dashes is lighter than this in red; a dash is darker. */
             const val GAP_ABOVE = 0xD0
 
             /** The words are darker than this in red; the dashes and the fill are not. */

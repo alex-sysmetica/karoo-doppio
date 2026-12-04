@@ -140,7 +140,7 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
         reset()
         isAntiAlias = true
         style = Paint.Style.FILL
-        color = if (alpha >= 1.0) argb else withAlpha(argb, alpha)
+        color = if (alpha.isNaN() || alpha >= 1.0) argb else withAlpha(argb, alpha)
     }
 
     private fun stroke(argb: Int, width: Double, round: Boolean): Paint = shapes.apply {

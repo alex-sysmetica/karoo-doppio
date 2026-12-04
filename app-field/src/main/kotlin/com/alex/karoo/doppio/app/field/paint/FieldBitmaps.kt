@@ -17,6 +17,8 @@ object FieldBitmaps {
      *
      * [into] is taken when it is `plan.w × plan.h`, `ARGB_8888`, mutable and not recycled. Any
      * other bitmap is left as it is, and a new one is returned.
+     *
+     * A plan of no width or no height has no bitmap: `IllegalArgumentException`.
      */
     fun render(
         plan: FieldPlan,

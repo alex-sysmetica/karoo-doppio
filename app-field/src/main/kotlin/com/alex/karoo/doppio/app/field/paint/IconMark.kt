@@ -49,14 +49,17 @@ class IconMark(private val icons: IconPaths) {
         /** The side of an icon's box, in units: every path is drawn in it. */
         const val BOX_UNITS = 38f
 
-        /** The parts of [icon], parsed; none without an icon. */
+        /**
+         * The parts of [icon], parsed; none without an icon. Where the parts of a union cannot be
+         * united, each is filled on its own, as the mock fills them.
+         */
         fun parts(icon: IconPath?): List<Part> {
             if (icon == null) return emptyList()
-            val parts = IconParts.of(icon)
-            if (icon.paint != IconPaint.Union) return parts.map(::parsed)
+            val parts = IconParts.of(icon).map(::parsed)
+            if (icon.paint != IconPaint.Union) return parts
             val united = Path()
-            for (part in parts) united.op(parsed(part).path, Path.Op.UNION)
-            return listOf(Part(united))
+            val joined = parts.all { united.op(it.path, Path.Op.UNION) }
+            return if (joined) listOf(Part(united)) else parts
         }
 
         /** [part] parsed. [IconParts] gives no union part: it would be filled non-zero. */

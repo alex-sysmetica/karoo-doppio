@@ -1,1 +1,282 @@
 # ids.lock: add-only. One entry per line: <family> <id>
+action com.alex.karoo.doppio.UPDATE
+application com.alex.karoo.doppio
+asset doppio-icon.png
+asset doppio.apk
+asset manifest.json
+category battery
+category cadence
+category climb
+category heart_rate
+category poi
+category power
+category speed
+category time
+category trip
+colour blueberry
+colour cherry
+colour cobalt
+colour doppio
+colour forest
+colour honey
+colour karoo
+colour lavender
+colour mint
+colour moka_pot
+colour noir
+colour pumpkin
+colour raspberry
+colour starlight
+enum Highlight.main
+enum Highlight.secondary
+enum IconOrder.main_first
+enum IconOrder.secondary_first
+enum Layout.baseline
+enum Layout.header
+enum Line.above
+enum Line.below
+enum LongNames.shorten
+enum LongNames.wrap
+enum MainSize.per_field
+enum MainSize.same
+enum MarkPlace.bottom
+enum MarkPlace.per_category
+enum MarkPlace.top
+enum Side.left
+enum Side.right
+enum ZoneColours.karoo
+enum ZoneColours.one
+enum ZoneColours.shades
+enum ZoneTint.always_colour
+enum ZoneTint.follow_highlight
+extension doppio
+file doppio
+file doppio_runtime
+file update_check
+group battery
+group cadence
+group climb
+group distance
+group heart_rate
+group lap
+group navigation
+group power
+group speed
+group time
+group workout
+key doppio/*.bad # the copy of a corrupt record, one per key
+key doppio/app
+key doppio/app.animateExamples
+key doppio/app.buttonText
+key doppio/app.dataIcons
+key doppio/app.fieldNamesEnglish
+key doppio/app.language
+key doppio/app.topButtonArrows
+key doppio/app.updateNotices
+key doppio/field.1
+key doppio/field.1.main
+key doppio/field.1.second
+key doppio/field.1.style # reserved: a per-field style
+key doppio/field.1.tap
+key doppio/field.10
+key doppio/field.10.main
+key doppio/field.10.second
+key doppio/field.10.style # reserved: a per-field style
+key doppio/field.10.tap
+key doppio/field.2
+key doppio/field.2.main
+key doppio/field.2.second
+key doppio/field.2.style # reserved: a per-field style
+key doppio/field.2.tap
+key doppio/field.3
+key doppio/field.3.main
+key doppio/field.3.second
+key doppio/field.3.style # reserved: a per-field style
+key doppio/field.3.tap
+key doppio/field.4
+key doppio/field.4.main
+key doppio/field.4.second
+key doppio/field.4.style # reserved: a per-field style
+key doppio/field.4.tap
+key doppio/field.5
+key doppio/field.5.main
+key doppio/field.5.second
+key doppio/field.5.style # reserved: a per-field style
+key doppio/field.5.tap
+key doppio/field.6
+key doppio/field.6.main
+key doppio/field.6.second
+key doppio/field.6.style # reserved: a per-field style
+key doppio/field.6.tap
+key doppio/field.7
+key doppio/field.7.main
+key doppio/field.7.second
+key doppio/field.7.style # reserved: a per-field style
+key doppio/field.7.tap
+key doppio/field.8
+key doppio/field.8.main
+key doppio/field.8.second
+key doppio/field.8.style # reserved: a per-field style
+key doppio/field.8.tap
+key doppio/field.9
+key doppio/field.9.main
+key doppio/field.9.second
+key doppio/field.9.style # reserved: a per-field style
+key doppio/field.9.tap
+key doppio/schema
+key doppio/state
+key doppio/state.introDone
+key doppio/state.kitSeen
+key doppio/state.seenOnRide
+key doppio/state.whatsNewSeen
+key doppio/style
+key doppio/style.colour
+key doppio/style.colourMode # reserved: a style setting for later
+key doppio/style.gradientZones # reserved: a style setting for later
+key doppio/style.highlight
+key doppio/style.hrZoneColour # reserved: a style setting for later
+key doppio/style.iconColour # reserved: a style setting for later
+key doppio/style.iconOrder
+key doppio/style.lapAvgBar
+key doppio/style.layout
+key doppio/style.longNames
+key doppio/style.mainSize
+key doppio/style.markPlace
+key doppio/style.powerZoneColour # reserved: a style setting for later
+key doppio/style.secondaryColour # reserved: a style setting for later
+key doppio/style.secondaryFit # reserved: a style setting for later
+key doppio/style.secondaryLine
+key doppio/style.secondarySide
+key doppio/style.secondarySize
+key doppio/style.singleFields # reserved: a style setting for later
+key doppio/style.zoneColours
+key doppio/style.zoneMeter
+key doppio/style.zoneTint
+key doppio_runtime/ride
+key doppio_runtime/ride.batteryPct
+key doppio_runtime/ride.rideTimeMs
+key doppio_runtime/ride.wallMs
+key doppio_runtime/same # reserved: a stored Same-for-all result
+key doppio_runtime/swap.* # reserved: tap actions, one key per Blend
+key update_check/manifest_url
+key update_check/next_check
+key update_check/notified_code
+lang de
+lang en
+lang ja
+lang pl
+lang uk
+picture all_set
+picture home
+picture menu_a
+picture menu_b
+picture step_1
+picture step_2
+picture step_3
+picture welcome
+picture whats_new_1_0_0
+preset baseline
+preset baseline_second_colour
+preset baseline_second_first
+preset header_above
+preset header_left
+preset header_right
+tap cycle_second # reserved: a tap action for later
+tap none
+tap open_settings # reserved: a tap action for later
+tap page_next # reserved: a tap action for later
+tap page_prev # reserved: a tap action for later
+tap show_map # reserved: a tap action for later
+tap swap # reserved: a tap action for later
+tap zoom_in # reserved: a tap action for later
+tap zoom_out # reserved: a tap action for later
+type doppio-1
+type doppio-10
+type doppio-2
+type doppio-3
+type doppio-4
+type doppio-5
+type doppio-6
+type doppio-7
+type doppio-8
+type doppio-9
+value AVERAGE_CADENCE
+value AVERAGE_CADENCE_LAST_LAP
+value AVERAGE_ELEVATION_LAP
+value AVERAGE_HR
+value AVERAGE_HR_LAST_LAP
+value AVERAGE_LAP_HR
+value AVERAGE_POWER
+value AVERAGE_POWER_LAST_LAP
+value AVERAGE_SPEED
+value AVERAGE_SPEED_LAP
+value AVERAGE_SPEED_LAST_LAP
+value AVERAGE_VERTICAL_SPEED_LAP
+value BATTERY_PERCENT
+value CADENCE
+value CADENCE_LAP
+value CLOCK_TIME
+value DESCENT_REMAINING
+value DISTANCE
+value DISTANCE_LAP
+value DISTANCE_LAP_LAST_LAP
+value DISTANCE_TO_DESTINATION
+value DISTANCE_TO_TOP
+value ELAPSED_TIME
+value ELAPSED_TIME_LAP
+value ELAPSED_TIME_LAST_LAP
+value ELEVATION_GAIN
+value ELEVATION_GAIN_LAP
+value ELEVATION_GAIN_LAST_LAP
+value ELEVATION_GRADE
+value ELEVATION_LOSS_LAP
+value ELEVATION_LOSS_LAST_LAP
+value ELEVATION_REMAINING
+value ELEVATION_TO_TOP
+value HEART_RATE
+value HR_ZONE
+value LAP_NUMBER
+value MAX_CADENCE_LAP
+value MAX_ELEVATION_LAP
+value MAX_HR_LAP
+value MAX_POWER
+value MAX_POWER_LAP
+value MAX_SPEED
+value MAX_SPEED_LAP
+value MIN_ELEVATION_LAP
+value NORMALIZED_POWER_LAP
+value NORMALIZED_POWER_LAST_LAP
+value PAUSED_TIME
+value POWER
+value POWER_LAP
+value POWER_TO_WEIGHT
+value POWER_TO_WEIGHT_LAP
+value POWER_TO_WEIGHT_LAST_LAP
+value POWER_ZONE
+value PRESSURE_ELEVATION_CORRECTION
+value RIDE_TIME
+value SMOOTHED_10S_AVERAGE_POWER
+value SMOOTHED_3S_AVERAGE_POWER
+value SPEED
+value SUNRISE
+value SUNSET
+value TIME_OF_ARRIVAL
+value TIME_TO_DESTINATION
+value TIME_TO_SUNRISE
+value TIME_TO_SUNSET
+value VERTICAL_SPEED
+value WORKOUT_HEART_RATE_TARGET
+value WORKOUT_INTERVAL_COUNT
+value WORKOUT_POWER_TARGET
+value WORKOUT_REMAINING_INTERVAL_DURATION
+value doppio:ASCENT_TO_POI
+value doppio:BATTERY_LEFT
+value doppio:CLIMB_HEIGHT
+value doppio:DESCENT_TO_POI
+value doppio:DRAIN
+value doppio:ETA_AT_POI
+value doppio:ETA_AT_TOP
+value doppio:GRADE_TO_TOP
+value doppio:TIME_TO_POI
+value doppio:TIME_TO_TOP
+value doppio:TO_POI

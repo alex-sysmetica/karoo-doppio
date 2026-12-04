@@ -1,0 +1,122 @@
+package com.alex.karoo.doppio.app.karoo
+
+import android.content.Context
+import com.alex.karoo.doppio.app.core.values.NavKind
+import com.alex.karoo.doppio.app.core.values.NavSnapshot
+import com.alex.karoo.doppio.app.core.values.PageSnapshot
+import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
+import com.alex.karoo.doppio.app.core.values.RidePhase
+import com.alex.karoo.doppio.app.core.values.StreamSample
+import com.alex.karoo.doppio.app.core.values.UnitPrefs
+import com.alex.karoo.doppio.app.core.values.UnitSystem
+import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import io.hammerhead.karooext.KarooSystemService
+import io.hammerhead.karooext.models.ActiveRidePage
+import io.hammerhead.karooext.models.OnNavigationState
+import io.hammerhead.karooext.models.OnNavigationState.NavigationState
+import io.hammerhead.karooext.models.OnStreamState
+import io.hammerhead.karooext.models.RideProfile
+import io.hammerhead.karooext.models.RideState
+import io.hammerhead.karooext.models.StreamState
+import io.hammerhead.karooext.models.UserProfile
+
+/**
+ * The port over the Karoo's system service: the only class that reads data from it. It turns
+ * each event of the Karoo into a plain type of `:app-core`, so nothing above it sees the SDK.
+ *
+ * It adds every consumer with both end callbacks: after an error or a completion the service
+ * has removed the consumer, and `onEnd` says so. The callbacks run on a binder thread and only
+ * map the event and hand it over.
+ */
+class SdkKarooPort(context: Context) : KarooPort {
+    /** The Karoo's system service. Read by the update notices, and by nothing else. */
+    val service = KarooSystemService(context)
+
+    override fun connect(onState: (Boolean) -> Unit) = service.connect(onState)
+
+    override fun disconnect() = service.disconnect()
+
+    override fun stream(
+        typeId: String,
+        onSample: (StreamSample) -> Unit,
+        onEnd: (String?) -> Unit,
+    ): String = service.addConsumer<OnStreamState>(
+        OnStreamState.StartStreaming(typeId),
+        onError = { onEnd(it) },
+        onComplete = { onEnd(null) },
+    ) { onSample(it.state.toSample()) }
+
+    override fun events(
+        kind: EventKind,
+        onEvent: (PortEvent) -> Unit,
+        onEnd: (String?) -> Unit,
+    ): String {
+        val onError = { msg: String -> onEnd(msg) }
+        val onComplete = { onEnd(null) }
+        return when (kind) {
+            EventKind.RIDE -> service.addConsumer<RideState>(onError, onComplete) {
+                onEvent(PortEvent.Ride(it.toPhase()))
+            }
+            EventKind.PROFILE -> service.addConsumer<UserProfile>(onError, onComplete) {
+                onEvent(PortEvent.Profile(it.toSnapshot()))
+            }
+            EventKind.NAV -> service.addConsumer<OnNavigationState>(onError, onComplete) {
+                onEvent(PortEvent.Nav(it.state.toSnapshot()))
+            }
+            EventKind.PAGE -> service.addConsumer<ActiveRidePage>(onError, onComplete) {
+                onEvent(PortEvent.Page(it.page.toSnapshot()))
+            }
+        }
+    }
+
+    override fun remove(consumerId: String) = service.removeConsumer(consumerId)
+}
+
+/** `Streaming` keeps the data point's whole map: a value is read by its key, never alone. */
+private fun StreamState.toSample(): StreamSample = when (this) {
+    is StreamState.Streaming -> StreamSample.Streaming(dataPoint.values)
+    StreamState.Searching -> StreamSample.Searching
+    StreamState.Idle -> StreamSample.Idle
+    StreamState.NotAvailable -> StreamSample.NotAvailable
+}
+
+/** A pause is a pause, by the rider or by auto-pause. */
+private fun RideState.toPhase(): RidePhase = when (this) {
+    RideState.Idle -> RidePhase.IDLE
+    RideState.Recording -> RidePhase.RECORDING
+    is RideState.Paused -> RidePhase.PAUSED
+}
+
+/** Speed follows the distance unit: the profile has no unit of its own for it. */
+private fun UserProfile.toSnapshot() = ProfileSnapshot(
+    units = UnitPrefs(
+        distance = preferredUnit.distance.toSystem(),
+        elevation = preferredUnit.elevation.toSystem(),
+    ),
+    zones = ZoneCounts(hr = heartRateZones.size, power = powerZones.size),
+)
+
+private fun UserProfile.PreferredUnit.UnitType.toSystem(): UnitSystem = when (this) {
+    UserProfile.PreferredUnit.UnitType.METRIC -> UnitSystem.METRIC
+    UserProfile.PreferredUnit.UnitType.IMPERIAL -> UnitSystem.IMPERIAL
+}
+
+/** Only a route has POIs and a profile. A destination has neither, nor a route distance. */
+private fun NavigationState.toSnapshot(): NavSnapshot = when (this) {
+    NavigationState.Idle -> NavSnapshot(NavKind.IDLE, null, false, emptyList())
+    is NavigationState.NavigatingRoute -> NavSnapshot(
+        kind = NavKind.ROUTE,
+        routeDistanceM = routeDistance,
+        reversed = reversed,
+        poiDistancesM = PoiDistances.along(pois.map { it.distancesAlongRoute }),
+        routeElevation = ElevationProfile.decode(routeElevationPolyline),
+    )
+    is NavigationState.NavigatingToDestination ->
+        NavSnapshot(NavKind.DESTINATION, null, false, emptyList())
+}
+
+/** The grid sizes of the page's elements, and of each data type's elements, by its full id. */
+private fun RideProfile.Page.toSnapshot() = PageSnapshot(
+    pageGrids = elements.map { it.gridSize },
+    fieldGrids = elements.groupBy({ it.dataTypeId }, { it.gridSize }),
+)

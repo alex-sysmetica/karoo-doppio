@@ -1,57 +1,135 @@
-// STUB: owned by R1
 package com.alex.karoo.doppio.app
 
 import android.app.Application
+import android.content.Context
+import android.os.Looper
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.catalogue.TableCatalogue
+import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
+import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.FieldEngine
+import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
+import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
+import com.alex.karoo.doppio.app.core.field.gen.SameProbeSetsGen
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
+import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.i18n.Strings
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.store.SettingsCodec
+import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
 import com.alex.karoo.doppio.app.field.FontBook
+import com.alex.karoo.doppio.app.field.FontSelfCheck
 import com.alex.karoo.doppio.app.field.IconPaths
+import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.karoo.KarooLink
 import com.alex.karoo.doppio.app.karoo.KarooPort
+import com.alex.karoo.doppio.app.karoo.LiveKarooLink
+import com.alex.karoo.doppio.app.karoo.SdkKarooPort
+import com.alex.karoo.doppio.app.ride.AndroidLocaleSource
+import com.alex.karoo.doppio.app.ride.AndroidThemeSource
+import com.alex.karoo.doppio.app.ride.FileRideLog
+import com.alex.karoo.doppio.app.ride.KarooPageSource
 import com.alex.karoo.doppio.app.ride.LocaleSource
 import com.alex.karoo.doppio.app.ride.PageSource
 import com.alex.karoo.doppio.app.ride.RideLog
 import com.alex.karoo.doppio.app.ride.RidePolicies
 import com.alex.karoo.doppio.app.ride.ThemeSource
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.gen.ReleasesGen
+import com.alex.karoo.doppio.app.shell.screens.Screens
 import com.alex.karoo.doppio.app.store.ConfigStore
+import com.alex.karoo.doppio.app.store.PrefsKeyValue
 import com.alex.karoo.doppio.app.store.RuntimeStore
 import com.alex.karoo.doppio.app.values.ValueHub
 import com.alex.karoo.doppio.ui.ScreenRegistry
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * The process's graph. [port] `null` means the port over the Karoo's system service of [app];
  * the debug tools pass another one. `::RealAppGraph` resolves to the one-argument constructor.
  *
- * The stub wires nothing: every member throws until the graph is built.
+ * It builds the ride log first, then the fonts, and writes the fonts' report to the log once.
+ * Everything else follows. The stores read their files at their first read, not here.
  */
-@Suppress("UNUSED_PARAMETER")
 class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
     constructor(app: Application) : this(app, null)
 
-    override val config: ConfigStore get() = TODO()
-    override val runtime: RuntimeStore get() = TODO()
-    override val port: KarooPort get() = TODO()
-    override val link: KarooLink get() = TODO()
-    override val values: ValueHub get() = TODO()
-    override val catalogue: Catalogue get() = TODO()
-    override val engine: FieldEngine get() = TODO()
-    override val uiEngine: FieldEngine get() = TODO()
-    override val fonts: FontBook get() = TODO()
-    override val icons: IconPaths get() = TODO()
-    override val theme: ThemeSource get() = TODO()
-    override val page: PageSource get() = TODO()
-    override val locale: LocaleSource get() = TODO()
-    override val policies: RidePolicies get() = TODO()
-    override val log: RideLog get() = TODO()
-    override val screens: ScreenRegistry<BuildCtx> get() = TODO()
-    override val fieldLane: CoroutineDispatcher get() = TODO()
+    override val log: RideLog = FileRideLog(app)
 
-    override fun strings(lang: Lang): Strings = TODO()
+    override val fonts: FontBook = FontBook(app).also { fonts ->
+        log.i("fonts ${FontSelfCheck.run(fonts).line()}")
+    }
 
-    override fun fieldNames(lang: Lang): FieldNames = TODO()
+    /** The process's scope: the link and the readings run in it. It never ends. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    override val icons: IconPaths = IconPathsGen
+
+    override val config: ConfigStore = ConfigStore(
+        PrefsKeyValue(app.getSharedPreferences(SettingsCodec.FILE, Context.MODE_PRIVATE)),
+        newestRelease = ReleasesGen.all.first().version,
+    )
+
+    override val runtime: RuntimeStore = RuntimeStore(
+        PrefsKeyValue(app.getSharedPreferences(SettingsCodec.RUNTIME_FILE, Context.MODE_PRIVATE)),
+    )
+
+    override val catalogue: Catalogue =
+        TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen)
+
+    override val port: KarooPort = port ?: SdkKarooPort(app)
+
+    override val link: KarooLink = LiveKarooLink(this.port, scope, log)
+
+    override val values: ValueHub = ValueHub(
+        link,
+        catalogue,
+        memory = runtime,
+        now = System::currentTimeMillis,
+        scope = scope,
+    )
+
+    override val policies: RidePolicies = RidePolicies()
+
+    override val theme: ThemeSource = AndroidThemeSource(app)
+
+    override val page: PageSource = KarooPageSource(link, policies)
+
+    override val locale: LocaleSource = AndroidLocaleSource(app)
+
+    override val fieldLane: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
+
+    override val engine: FieldEngine = fieldEngine(
+        if (BuildConfig.DEBUG) ({ check(Looper.myLooper() != Looper.getMainLooper()) }) else null,
+    )
+
+    override val uiEngine: FieldEngine = fieldEngine(
+        if (BuildConfig.DEBUG) ({ check(Looper.myLooper() == Looper.getMainLooper()) }) else null,
+    )
+
+    override val screens: ScreenRegistry<BuildCtx> = Screens
+
+    override fun strings(lang: Lang): Strings = StringTables.strings(lang)
+
+    override fun fieldNames(lang: Lang): FieldNames = StringTables.fieldNames(lang)
+
+    /**
+     * A field engine with metrics of its own. [callCheck] runs before each call: the thread
+     * check of a debug build, `null` in a release build.
+     */
+    private fun fieldEngine(callCheck: (() -> Unit)?) = FieldEngine(
+        tokens = FieldTokensGen,
+        cells = CellTableGen,
+        iconInk = IconInkGen,
+        iconChoices = IconChoicesGen,
+        probes = SameProbeSetsGen,
+        metrics = AndroidFieldMetrics(fonts, icons),
+        callCheck = callCheck,
+    )
 }

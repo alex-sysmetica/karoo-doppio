@@ -325,6 +325,53 @@ class StreamHubTest {
         assertEquals(listOf(StreamSample.Idle), a.seen.distinct())
     }
 
+    /** A consumer the Karoo's service cannot add is an end: Idle, then the schedule. */
+    @Test
+    fun aConsumerThatCannotBeAddedCountsAsAnEnd() = runTest {
+        val link = link()
+        link.acquire()
+        port.failNextAdd = IllegalStateException("service died")
+        val a = collect(link, SPEED)
+        assertEquals(listOf(StreamSample.Idle), a.seen)
+        assertEquals(0, port.consumers(SPEED))
+        assertEquals(listOf("stream.add type=$SPEED"), log.errors)
+
+        advanceTimeBy(1_001)
+        assertEquals(1, port.consumers(SPEED))
+        assertEquals(listOf(null to Counter.RESUBSCRIBE), log.counts)
+        port.sample(SPEED, point(7.0))
+        runCurrent()
+        assertEquals(listOf(StreamSample.Idle, point(7.0)), a.seen)
+    }
+
+    @Test
+    fun anEventConsumerThatCannotBeAddedIsAddedAgain() = runTest {
+        val link = link()
+        port.failNextAdd = IllegalStateException("service died")
+        link.acquire()
+        assertEquals(0, port.consumers(EventKind.RIDE))
+        assertEquals(1, port.consumers(EventKind.NAV))
+        assertEquals(listOf("events.add kind=${EventKind.RIDE}"), log.errors)
+
+        advanceTimeBy(1_001)
+        assertEquals(1, port.consumers(EventKind.RIDE))
+        assertEquals(listOf(null to Counter.RESUBSCRIBE), log.counts)
+    }
+
+    @Test
+    fun aDisconnectThatThrowsStillEndsTheConnection() = runTest {
+        val link = link()
+        link.acquire()
+        port.event(EventKind.PROFILE, PortEvent.Profile(PROFILE))
+        port.failDisconnect = IllegalStateException("not bound")
+        link.release()
+
+        assertNull(link.profile.value)
+        assertEquals(listOf("link.disconnect"), log.errors)
+        link.acquire()
+        assertEquals(2, port.count("connect"))
+    }
+
     private fun TestScope.link() = LiveKarooLink(port, backgroundScope, log)
 
     /** What one collector of [typeId] has seen so far. */
@@ -337,15 +384,19 @@ class StreamHubTest {
         return Seen(seen, job)
     }
 
-    /** The counts, in order. */
+    /** The counts and the error lines, in order. */
     private class CountingLog : RideLog {
         val counts = mutableListOf<Pair<Slot?, Counter>>()
+        val errors = mutableListOf<String>()
 
         override fun i(msg: String) = Unit
 
         override fun w(msg: String) = Unit
 
-        override fun e(msg: String, t: Throwable?) = Unit
+        @Synchronized
+        override fun e(msg: String, t: Throwable?) {
+            errors += msg
+        }
 
         @Synchronized
         override fun count(slot: Slot?, c: Counter) {

@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ComponentCallbacks
 import android.content.res.Configuration
 import android.text.format.DateFormat
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,4 +35,6 @@ class AndroidLocaleSource(private val app: Application) : LocaleSource {
     override fun clock24h(): Boolean = DateFormat.is24HourFormat(app)
 }
 
-private fun tagOf(config: Configuration): String = config.locales[0].toLanguageTag()
+/** The first locale of [config]; the process's default when the list is empty. */
+private fun tagOf(config: Configuration): String =
+    (config.locales.get(0) ?: Locale.getDefault()).toLanguageTag()

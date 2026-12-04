@@ -12,6 +12,8 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
  *   as the Karoo does after an error or a completion: the consumer is gone, then `onEnd` runs.
  * - [disconnect] drops every consumer and tells none, as the Karoo does. [onDisconnect] runs
  *   first, while the consumers are still there.
+ * - [failNextAdd] and [failDisconnect] make a call throw, as the Karoo's service does when it
+ *   has just died.
  */
 class FakeKarooPort : KarooPort {
     private val log = mutableListOf<String>()
@@ -31,6 +33,14 @@ class FakeKarooPort : KarooPort {
     @Volatile
     var onDisconnect: () -> Unit = {}
 
+    /** The next [stream] or [events] call throws this, after it is listed in [calls]. */
+    @Volatile
+    var failNextAdd: Exception? = null
+
+    /** [disconnect] throws this, after it dropped every consumer. */
+    @Volatile
+    var failDisconnect: Exception? = null
+
     @Synchronized
     override fun connect(onState: (Boolean) -> Unit) {
         log += "connect"
@@ -45,6 +55,7 @@ class FakeKarooPort : KarooPort {
             listeners.clear()
             connected = false
         }
+        failDisconnect?.let { throw it }
     }
 
     @Synchronized
@@ -54,6 +65,7 @@ class FakeKarooPort : KarooPort {
         onEnd: (String?) -> Unit,
     ): String {
         log += "stream $typeId"
+        failed()
         val id = "consumer-${++next}"
         streams[id] = StreamConsumer(typeId, onSample, onEnd)
         return id
@@ -66,6 +78,7 @@ class FakeKarooPort : KarooPort {
         onEnd: (String?) -> Unit,
     ): String {
         log += "events $kind"
+        failed()
         val id = "consumer-${++next}"
         listeners[id] = EventConsumer(kind, onEvent, onEnd)
         return id
@@ -117,6 +130,12 @@ class FakeKarooPort : KarooPort {
             }
         }
         ended.forEach { it.onEnd(msg) }
+    }
+
+    private fun failed() {
+        val failure = failNextAdd ?: return
+        failNextAdd = null
+        throw failure
     }
 
     private class StreamConsumer(

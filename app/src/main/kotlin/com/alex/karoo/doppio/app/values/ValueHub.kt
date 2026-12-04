@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.shareIn
@@ -100,7 +101,8 @@ class ValueHub(
 
     /**
      * The readings of [def]. Every input, the ride and the timer reach one loop, so the state of
-     * the value is only ever changed in one place.
+     * the value is only ever changed in one place. The loop never waits for a reader: a slow
+     * one gets the newest reading.
      */
     private fun readingsOf(def: ValueDef): Flow<Reading> = channelFlow {
         val state = when (val source = def.source) {
@@ -129,7 +131,7 @@ class ValueHub(
             }
             send(state.reading)
         }
-    }
+    }.conflate()
 
     private sealed interface Event {
         data class Sample(val typeId: String, val sample: StreamSample) : Event

@@ -19,6 +19,8 @@ import io.hammerhead.karooext.models.RideProfile
 import io.hammerhead.karooext.models.RideState
 import io.hammerhead.karooext.models.StreamState
 import io.hammerhead.karooext.models.UserProfile
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 
 /**
  * The port over the Karoo's system service: the only class that reads data from it. It turns
@@ -26,11 +28,17 @@ import io.hammerhead.karooext.models.UserProfile
  *
  * It adds every consumer with both end callbacks: after an error or a completion the service
  * has removed the consumer, and `onEnd` says so. The callbacks run on a binder thread and only
- * map the event and hand it over.
+ * map the event and hand it over. A navigation state is mapped on a thread of the port's own:
+ * its route profile is decoded there, so the Karoo never waits for it.
  */
 class SdkKarooPort(context: Context) : KarooPort {
     /** The Karoo's system service. Read by the update notices, and by nothing else. */
     val service = KarooSystemService(context)
+
+    /** One thread, so the navigation states keep their order. Started by the first one. */
+    private val navMapper: Executor = Executors.newSingleThreadExecutor { work ->
+        Thread(work, "karoo-nav").apply { isDaemon = true }
+    }
 
     override fun connect(onState: (Boolean) -> Unit) = service.connect(onState)
 
@@ -61,7 +69,7 @@ class SdkKarooPort(context: Context) : KarooPort {
                 onEvent(PortEvent.Profile(it.toSnapshot()))
             }
             EventKind.NAV -> service.addConsumer<OnNavigationState>(onError, onComplete) {
-                onEvent(PortEvent.Nav(it.state.toSnapshot()))
+                navMapper.execute { onEvent(PortEvent.Nav(it.state.toSnapshot())) }
             }
             EventKind.PAGE -> service.addConsumer<ActiveRidePage>(onError, onComplete) {
                 onEvent(PortEvent.Page(it.page.toSnapshot()))

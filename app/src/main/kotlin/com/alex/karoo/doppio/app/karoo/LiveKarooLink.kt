@@ -68,7 +68,7 @@ class LiveKarooLink(
         synchronized(lock) {
             users += 1
             if (users > 1) return
-            port.connect { }
+            log.guard("link.connect") { port.connect { } }
             val connection = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.job()))
             linkScope = connection
             EventKind.entries.forEach { listen(connection, it, ends = 0) }
@@ -86,7 +86,7 @@ class LiveKarooLink(
             hub.value = Hub.Down
             profileState.value = null
             pageState.value = null
-            port.disconnect()
+            log.guard("link.disconnect") { port.disconnect() }
         }
     }
 
@@ -99,22 +99,23 @@ class LiveKarooLink(
      */
     private fun listen(connection: CoroutineScope, kind: EventKind, ends: Int) {
         val calm = connection.launch { delay(Resubscribe.CALM_MS) }
+        val again = {
+            // A consumer that lived through the longest wait starts the schedule again.
+            val next = if (calm.isCompleted && !calm.isCancelled) 0 else ends
+            calm.cancel()
+            connection.launch {
+                delay(Resubscribe.waitMs(next))
+                log.count(null, Counter.RESUBSCRIBE)
+                listen(connection, kind, next + 1)
+            }
+        }
         synchronized(lock) {
             if (!connection.isActive) return
-            port.events(
-                kind,
-                onEvent = { take(connection, it) },
-                onEnd = {
-                    // A consumer that lived through the longest wait starts the schedule again.
-                    val next = if (calm.isCompleted && !calm.isCancelled) 0 else ends
-                    calm.cancel()
-                    connection.launch {
-                        delay(Resubscribe.waitMs(next))
-                        log.count(null, Counter.RESUBSCRIBE)
-                        listen(connection, kind, next + 1)
-                    }
-                },
-            )
+            val added = log.guard("events.add kind=$kind") {
+                port.events(kind, onEvent = { take(connection, it) }, onEnd = { again() })
+            }
+            // A consumer that cannot be added counts as one that ended at once.
+            if (added == null) again()
         }
     }
 

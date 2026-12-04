@@ -46,6 +46,7 @@ import com.alex.karoo.doppio.app.store.RuntimeStore
 import com.alex.karoo.doppio.app.values.ValueHub
 import com.alex.karoo.doppio.ui.ScreenRegistry
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -66,8 +67,14 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
         log.i("fonts ${FontSelfCheck.run(fonts).line()}")
     }
 
-    /** The process's scope: the link and the readings run in it. It never ends. */
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /**
+     * The process's scope: the link and the readings run in it. It never ends. A failure nothing
+     * caught is logged, never thrown at the process.
+     */
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default +
+            CoroutineExceptionHandler { _, t -> log.e("graph.uncaught", t) },
+    )
 
     override val icons: IconPaths = IconPathsGen
 

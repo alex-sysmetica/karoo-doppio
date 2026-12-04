@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.ride.Counter
 import com.alex.karoo.doppio.app.ride.RideLog
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -51,18 +52,29 @@ internal class StreamHub(
             val ended = CompletableDeferred<Unit>()
             val consumer = synchronized(lock) {
                 if (!scope.isActive) return@channelFlow
-                // Binder threads: hand the sample over and return.
-                port.stream(typeId, onSample = { trySend(it) }, onEnd = { ended.complete(Unit) })
-            }
-            try {
-                // A consumer that lived through the longest wait starts the schedule again.
-                if (withTimeoutOrNull(Resubscribe.CALM_MS) { ended.await() } == null) {
-                    ends = 0
-                    ended.await()
+                // Binder threads: hand the sample over and return. A consumer that cannot be
+                // added counts as one that ended at once.
+                log.guard("stream.add type=$typeId") {
+                    port.stream(
+                        typeId,
+                        onSample = { trySend(it) },
+                        onEnd = { ended.complete(Unit) },
+                    )
                 }
-            } finally {
-                // An ended consumer is gone already; one that is closed is removed here.
-                if (!ended.isCompleted) port.remove(consumer)
+            }
+            if (consumer != null) {
+                try {
+                    // A consumer that lived through the longest wait starts the schedule again.
+                    if (withTimeoutOrNull(Resubscribe.CALM_MS) { ended.await() } == null) {
+                        ends = 0
+                        ended.await()
+                    }
+                } finally {
+                    // An ended consumer is gone already; one that is closed is removed here.
+                    if (!ended.isCompleted) log.guard("stream.remove type=$typeId") {
+                        port.remove(consumer)
+                    }
+                }
             }
             send(StreamSample.Idle)
             delay(Resubscribe.waitMs(ends++))
@@ -74,6 +86,20 @@ internal class StreamHub(
         /** How long a stream stays open after its last collector left. */
         const val STOP_AFTER_MS = 5_000L
     }
+}
+
+/**
+ * Runs one call of the port. The Karoo's service can fail a call, for example when it has just
+ * died: the failure is logged as [what] and the answer is `null`, so the caller goes on as after
+ * an end. A cancellation goes through.
+ */
+internal inline fun <T> RideLog.guard(what: String, call: () -> T): T? = try {
+    call()
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: Exception) {
+    e(what, failure)
+    null
 }
 
 /** When a consumer that ended is added again: after 1 s, 2 s, 5 s, then every 30 s. */

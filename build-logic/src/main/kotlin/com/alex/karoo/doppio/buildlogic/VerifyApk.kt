@@ -37,7 +37,8 @@ import org.gradle.api.tasks.TaskAction
  * string pools. Assets, fonts and pictures are not read.
  *
  * While `ids.lock` holds no line of the four families, the ids are not compared: a release stops
- * there ([release]), any other run warns.
+ * there ([release]), any other run warns. `releaseManifest` runs this task first, so every
+ * release is checked.
  *
  * The APK is read as it ships: a zip whose manifest and XML resources are binary XML, whose
  * resources sit in `resources.arsc` and whose code sits in `classes*.dex`. This file parses the
@@ -300,7 +301,8 @@ private val OWN_PERMISSION_ELEMENTS = setOf("permission", "uses-permission")
 /**
  * Registers `verifyApk` on `:app`, inside `withPlugin("com.android.application")`. Its inputs are
  * the APK folders of the debug and the release variant, so it builds them first. It is a release
- * when `releaseManifest` is in the task graph, which is known once the graph is ready.
+ * when `releaseManifest` is in the task graph, which is known once the graph is ready, and
+ * `releaseManifest` depends on it: no update manifest is written for unchecked APKs.
  */
 fun registerVerifyApk(project: Project) {
     val task = project.tasks.register("verifyApk", VerifyApk::class.java) {
@@ -313,6 +315,7 @@ fun registerVerifyApk(project: Project) {
         val inGraph = allTasks.any { it.name == RELEASE_MANIFEST_TASK }
         task.configure { release.set(inGraph) }
     }
+    project.tasks.withType(ReleaseManifest::class.java).configureEach { dependsOn(task) }
     val components = project.extensions.getByType(ApplicationAndroidComponentsExtension::class.java)
     components.onVariants { variant ->
         if (variant.name != "debug" && variant.name != "release") return@onVariants

@@ -36,6 +36,9 @@ import org.gradle.api.tasks.TaskAction
  * Both: none of the reference author's marks in the dex strings, the manifest or the resource
  * string pools. Assets, fonts and pictures are not read.
  *
+ * While `ids.lock` holds no line of the four families, the ids are not compared: a release stops
+ * there ([release]), any other run warns.
+ *
  * The APK is read as it ships: a zip whose manifest and XML resources are binary XML, whose
  * resources sit in `resources.arsc` and whose code sits in `classes*.dex`. This file parses the
  * three formats itself, so no SDK tool is needed.
@@ -59,6 +62,13 @@ abstract class VerifyApk : DefaultTask() {
     /** The app's namespace: the package of its classes. */
     @get:Input
     abstract val namespace: Property<String>
+
+    /**
+     * This run is a release: `releaseManifest` is in the task graph, as the strict switches know
+     * it. A release stops on an `ids.lock` without a line of the four families.
+     */
+    @get:Input
+    abstract val release: Property<Boolean>
 
     @TaskAction
     fun verify() {
@@ -106,10 +116,15 @@ abstract class VerifyApk : DefaultTask() {
             }
 
         val ids = apk.ids()
-        if (lock.isEmpty) {
+        if (lock.isEmpty && release.get()) {
+            problems += "$name: ids.lock holds no line of the families ${IdsLock.FAMILIES}, so " +
+                "a release cannot compare the APK's ids. Fill them in ids.lock: they are " +
+                "${ids.describe()}."
+        } else if (lock.isEmpty) {
             logger.warn(
                 "verifyApk: ids.lock holds no line of the families ${IdsLock.FAMILIES}: the ids " +
-                    "of $name are not compared yet. They are ${ids.describe()}.",
+                    "of $name are not compared yet, and a release stops here. They are " +
+                    "${ids.describe()}.",
             )
         } else {
             IdsLock.FAMILIES.forEach { family ->
@@ -284,13 +299,19 @@ private val OWN_PERMISSION_ELEMENTS = setOf("permission", "uses-permission")
 
 /**
  * Registers `verifyApk` on `:app`, inside `withPlugin("com.android.application")`. Its inputs are
- * the APK folders of the debug and the release variant, so it builds them first.
+ * the APK folders of the debug and the release variant, so it builds them first. It is a release
+ * when `releaseManifest` is in the task graph, which is known once the graph is ready.
  */
 fun registerVerifyApk(project: Project) {
     val task = project.tasks.register("verifyApk", VerifyApk::class.java) {
         group = "verification"
         description = "Inspects the debug and release APKs: components, ids, permissions, marks."
         idsLock.set(project.rootProject.layout.projectDirectory.file("ids.lock"))
+        release.convention(false)
+    }
+    project.gradle.taskGraph.whenReady {
+        val inGraph = allTasks.any { it.name == RELEASE_MANIFEST_TASK }
+        task.configure { release.set(inGraph) }
     }
     val components = project.extensions.getByType(ApplicationAndroidComponentsExtension::class.java)
     components.onVariants { variant ->

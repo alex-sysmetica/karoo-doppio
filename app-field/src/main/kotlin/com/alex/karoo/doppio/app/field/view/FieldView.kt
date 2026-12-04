@@ -1,24 +1,157 @@
-// STUB: owned by F2
 package com.alex.karoo.doppio.app.field.view
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.RectF
 import android.view.View
+import androidx.core.graphics.toColorInt
+import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.Fill
+import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.IconPaths
+import com.alex.karoo.doppio.app.field.PlexFamily
+import com.alex.karoo.doppio.app.field.advance
+import com.alex.karoo.doppio.app.field.paint.FieldPainter
+import com.alex.karoo.doppio.app.field.textPaint
 
 /**
- * The in-app view of a field. It draws the card when asked, then the plan scaled as a whole,
- * with a painter of its own. A smaller preview is the same plan, scaled: never laid out again.
+ * The in-app view of a field. It draws the card when asked, then the plan, both scaled as a
+ * whole from the top-left corner, with a painter of its own. A smaller preview is the same plan,
+ * scaled: never laid out again. It keeps its last picture until it is given a new one.
  *
- * The stub draws nothing: an empty view. Code makes it; no layout file inflates it.
+ * The rotation turns the drawing about the view's centre, inside the view: the view keeps its
+ * unturned box, and the turned corners reach past it. The view never clips them, and the view
+ * that hosts it must not either.
+ *
+ * Code makes it; no layout file inflates it. Like its painter, it belongs to the main thread.
  */
 @SuppressLint("ViewConstructor")
-@Suppress("UNUSED_PARAMETER")
 class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(context) {
-    /** Shows [frame] behind [card], scaled by [scale] and turned by [rotationDeg]. */
-    fun show(frame: PreviewFrame, card: CardLook, scale: Float, rotationDeg: Float = 0f) = Unit
+    private val painter = FieldPainter(fonts, icons)
+    private val shapes = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val words = textPaint(fonts.plex(PlexFamily.MONO, CUP_WEIGHT))
+    private val metrics = Paint.FontMetrics()
+    private val rect = RectF()
 
-    /** Shows the app's empty cup: no plan, centred [words], scaled by [scale]. */
-    fun showEmptyCup(words: String, card: CardLook, scale: Float) = Unit
+    private var shown: Shown? = null
+
+    /** Shows [frame] on [card], scaled by [scale] and turned by [rotationDeg] about the centre. */
+    fun show(frame: PreviewFrame, card: CardLook, scale: Float, rotationDeg: Float = 0f) {
+        shown = Shown.Field(frame, card, scale, rotationDeg)
+        invalidate()
+    }
+
+    /**
+     * Shows the app's empty cup: no plan, a dashed frame with [words] centred, at the preview
+     * cell's size, scaled by [scale]. [CardLook.BARE] leaves out its white fill.
+     */
+    fun showEmptyCup(words: String, card: CardLook, scale: Float) {
+        shown = Shown.Cup(words, card, scale)
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val now = shown ?: return
+        val save = canvas.save()
+        if (now is Shown.Field && now.rotationDeg != 0f) {
+            canvas.rotate(now.rotationDeg, width / 2f, height / 2f)
+        }
+        canvas.scale(now.scale, now.scale)
+        when (now) {
+            is Shown.Field -> field(canvas, now)
+            is Shown.Cup -> cup(canvas, now)
+        }
+        canvas.restoreToCount(save)
+    }
+
+    private fun field(canvas: Canvas, field: Shown.Field) {
+        val plan = field.frame.plan
+        if (field.card == CardLook.CARD) {
+            val cell = when (val fill = field.frame.palette.fill(ColourRole.Cell)) {
+                is Fill.Solid -> fill.argb
+            }
+            cardRect(plan.w, plan.h)
+            canvas.drawRoundRect(rect, radius, radius, filled(cell))
+            canvas.drawRoundRect(rect, radius, radius, edged(BORDER))
+        }
+        painter.draw(canvas, plan, field.frame.palette)
+    }
+
+    /** The empty cup, as the app's design draws it, with the card's radius. Light only. */
+    private fun cup(canvas: Canvas, cup: Shown.Cup) {
+        cardRect(PreviewCell.W, PreviewCell.H)
+        if (cup.card == CardLook.CARD) canvas.drawRoundRect(rect, radius, radius, filled(CUP_FILL))
+        canvas.drawRoundRect(rect, radius, radius, edged(CUP_EDGE).apply { pathEffect = CUP_DASH })
+        words.color = CUP_WORDS
+        words.textSize = CUP_SIZE
+        words.getFontMetrics(metrics)
+        val x = (PreviewCell.W - words.advance(cup.words)) / 2f
+        val baseline = (PreviewCell.H - metrics.ascent - metrics.descent) / 2f
+        canvas.drawText(cup.words, x, baseline, words)
+    }
+
+    /**
+     * [rect] set to a card of [w] × [h] inset by half the border, so the border lands on whole
+     * pixels, as the mock's card does.
+     */
+    private fun cardRect(w: Int, h: Int) {
+        val half = FieldTokensGen.page.borderWidth / 2f
+        rect.set(half, half, w - half, h - half)
+    }
+
+    /** The card's corner radius on the inset frame. */
+    private val radius: Float
+        get() = FieldTokensGen.page.cornerRadius - FieldTokensGen.page.borderWidth / 2f
+
+    private fun filled(argb: Int): Paint = shapes.apply {
+        reset()
+        isAntiAlias = true
+        style = Paint.Style.FILL
+        color = argb
+    }
+
+    private fun edged(argb: Int): Paint = shapes.apply {
+        reset()
+        isAntiAlias = true
+        style = Paint.Style.STROKE
+        strokeWidth = FieldTokensGen.page.borderWidth.toFloat()
+        color = argb
+    }
+
+    /** What the view shows: a field, or the empty cup. */
+    private sealed interface Shown {
+        val scale: Float
+
+        data class Field(
+            val frame: PreviewFrame,
+            val card: CardLook,
+            override val scale: Float,
+            val rotationDeg: Float,
+        ) : Shown
+
+        data class Cup(val words: String, val card: CardLook, override val scale: Float) : Shown
+    }
+
+    private companion object {
+        /** The card's border, the same grey in both themes. */
+        val BORDER = FieldTokensGen.colors.light.border.toColorInt()
+
+        /**
+         * The empty cup of the app's design: white, a 1 px dashed grey edge, the words in grey
+         * Plex Mono 500 at 22 px. The design names no dash: 3 px dashes with 3 px gaps are the
+         * build's own.
+         */
+        val CUP_FILL = FieldTokensGen.colors.light.cell.toColorInt()
+        val CUP_EDGE = "#A8A8A8".toColorInt()
+        val CUP_WORDS = "#8A8A8A".toColorInt()
+        const val CUP_WEIGHT = 500
+        const val CUP_SIZE = 22f
+        const val CUP_DASH_PX = 3f
+        val CUP_DASH = DashPathEffect(floatArrayOf(CUP_DASH_PX, CUP_DASH_PX), 0f)
+    }
 }

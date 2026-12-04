@@ -39,6 +39,11 @@ import org.junit.Test
  * Two kinds of line name no id the build holds today: a name taken for later work, marked with a
  * comment that starts with `reserved`, and a pattern, an id with `*`. Icons are never stored, so
  * there is no `icon` family.
+ *
+ * What this test cannot see, so review must: it compares the build with the file as it is now,
+ * never with its earlier version. A line removed or edited together with its id, or a `reserved`
+ * comment added to silence a removal, passes. And it reads files that are no inputs of its test
+ * task: after a change to them alone, run it with `--rerun`, as the local check does.
  */
 class FrozenIdsTest {
     @Test

@@ -1,0 +1,150 @@
+package com.alex.karoo.doppio.app.shell.blocks
+
+import com.alex.karoo.doppio.app.core.field.FieldShot
+import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.core.store.Editor
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.FieldOptionCard
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.PillWord
+import com.alex.karoo.doppio.ui.RectPx
+import com.alex.karoo.doppio.ui.Stop
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.TickAt
+import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Lines
+import com.alex.karoo.doppio.ui.kit.Speak
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.min
+
+/**
+ * One setting of `style`: its name `l-<key>`, its help line `d-<key>` 2 px under it, and one
+ * option card `<key>-<k>` per option in [columns] columns, each drawing the field with that option
+ * and the rider's other settings. ● picks; the page and the focus stay.
+ *
+ * The cards of a setting are as tall as its longest caption needs, and their fields fill the
+ * card's width, at 70 % at most. Without a help line the cards follow the name.
+ */
+fun settingBlock(
+    col: Column<BuildCtx>,
+    key: String,
+    name: StringId,
+    help: StringId?,
+    options: List<SettingOption>,
+    columns: Int,
+) {
+    require(options.isNotEmpty()) { "The setting $key has no option" }
+    val ctx = col.ctx
+    val title = ctx.t[name]
+    val label = Lines.split(title, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure)
+    col.add(
+        Text(ElementId("l-$key"), Column.rect(LABEL_H), style = TextStyle.LABEL, lines = label),
+        if (help == null) BEFORE_CARDS else LABEL_GAP,
+    )
+    if (help != null) {
+        val lines = Lines.split(ctx.t[help], TextStyle.SUB, Dims.COL_W.toDouble(), ctx.measure)
+        col.add(
+            Text(
+                ElementId("d-$key"),
+                Column.rect(ceil(SUB_PITCH * lines.size) + 1),
+                style = TextStyle.SUB,
+                lines = lines,
+            ),
+            BEFORE_CARDS,
+        )
+    }
+    val w = (Dims.COL_W - GAP * (columns - 1)).toDouble() / columns
+    val fields = options.first().fields.size
+    val scale = min(MAX_SCALE, (w - INSET - (fields - 1) * FIELD_GAP) / fields / PreviewCell.W)
+    val captions = options.map {
+        Lines.split(it.caption, TextStyle.CAPTION, w - CAPTION_OFF, ctx.measure)
+    }
+    val captionLines = captions.maxOf { it.size }
+    val h = roundHalfUp(
+        CARD_TOP + PreviewCell.H * scale + CARD_GAP + CAPTION_PITCH * captionLines + CARD_BOTTOM,
+    )
+    val top = col.y
+    options.forEachIndexed { k, option ->
+        val id = ElementId(option.id.id)
+        col.put(
+            FieldOptionCard(
+                id = id,
+                rect = RectPx(
+                    Dims.COL_X + k % columns * (w + GAP),
+                    top + k / columns * (h + GAP),
+                    w,
+                    h,
+                ),
+                fields = option.fields,
+                caption = captions[k],
+                tickAt = TickAt.BY_NAME,
+                selected = option.selected,
+                scale = scale,
+            ),
+        )
+        col.stop(
+            Stop(
+                id = option.id,
+                element = id,
+                pill = if (option.selected) null else PillWord.SELECT,
+                spoken = Speak.option(
+                    ctx,
+                    option.caption,
+                    option.selected,
+                    ctx.texts.positionOptionIn(k + 1, options.size, title),
+                ),
+                press = { c ->
+                    option.pick(c.editor)
+                    null
+                },
+            ),
+        )
+    }
+    col.y = top + (options.size + columns - 1) / columns * (h + GAP) - GAP + AFTER
+}
+
+/**
+ * One option of a [settingBlock]: its stop [id], the field or fields its card draws, its
+ * [caption] as drawn, whether it is the current one, and the edit that picks it.
+ */
+data class SettingOption(
+    val id: StopId,
+    val fields: List<FieldShot>,
+    val caption: String,
+    val selected: Boolean,
+    val pick: (Editor) -> Unit,
+)
+
+/** As the design rounds a card's height: half up. */
+private fun roundHalfUp(x: Double): Double = floor(x + 0.5)
+
+/** The name: 28 high, 2 px over its help line. */
+private const val LABEL_H = 28.0
+private const val LABEL_GAP = 2
+
+/** The help line's pitch: a Home row's sub line, 19 px at 1.25. */
+private const val SUB_PITCH = 23.75
+
+/** Between the help line and the cards, between two cards both ways, and after the block. */
+private const val BEFORE_CARDS = 10
+private const val GAP = 12
+private const val AFTER = 28
+
+/** A card: its border and inset, 24 px in all; 6 px between two fields; fields at 70 % at most. */
+private const val INSET = 24
+private const val FIELD_GAP = 6
+private const val MAX_SCALE = 0.7
+
+/** A card's height: 10 above the fields, 6 under them, the caption lines, 12 under them. */
+private const val CARD_TOP = 10.0
+private const val CARD_GAP = 6.0
+private const val CAPTION_PITCH = 21.6
+private const val CARD_BOTTOM = 12.0
+
+/** The caption's room: the card less its border, its inset and the tick's 40 px. */
+private const val CAPTION_OFF = 56.0

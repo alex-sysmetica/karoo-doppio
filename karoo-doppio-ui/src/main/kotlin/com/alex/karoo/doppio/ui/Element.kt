@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.ui
 
+import com.alex.karoo.doppio.ui.kit.Dims
+
 // The elements of the UI kit. Every element is a data class that starts (id, rect, fixed = false),
 // ends with spoken: Spoken? = null, and implements at(rect) as copy(rect = rect). An element
 // carries data only: ids, finished texts (wrapping text already split into lines), flags. Never a
@@ -294,25 +296,19 @@ data class Segmented(
     override fun at(rect: RectPx): Element = copy(rect = rect)
 
     /**
-     * The place of option [k], in the coordinates of [rect]: 5 px inside the box, 8 px between
-     * two options, each option as wide as [widths] says.
+     * The place of option [k], in the coordinates of [rect]: [Dims.SEG_INSET] inside the box,
+     * [Dims.SEG_GAP] between two options, each option as wide as [widths] says.
      */
     fun optionRect(k: Int): RectPx {
         require(k in options.indices) { "Segmented ${id.id} has no option $k" }
         return RectPx(
-            x = rect.x + SEG_INSET + widths.take(k).sum() + k * SEG_GAP,
-            y = rect.y + SEG_INSET,
+            x = rect.x + Dims.SEG_INSET + widths.take(k).sum() + k * Dims.SEG_GAP,
+            y = rect.y + Dims.SEG_INSET,
             w = widths[k],
-            h = rect.h - 2 * SEG_INSET,
+            h = rect.h - 2 * Dims.SEG_INSET,
         )
     }
 }
-
-/** The space between a [Segmented] box and its options, in px. */
-private const val SEG_INSET = 5.0
-
-/** The space between two options of a [Segmented], in px: a focus ring never covers the next. */
-private const val SEG_GAP = 8.0
 
 /** The band behind the category chips of a picker. Not a stop. */
 data class ChipBand(

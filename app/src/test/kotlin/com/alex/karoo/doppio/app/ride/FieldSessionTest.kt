@@ -32,7 +32,9 @@ import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
 import com.alex.karoo.doppio.app.store.RuntimeStore
 import com.alex.karoo.doppio.app.values.ValueHub
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -417,6 +419,14 @@ class FieldSessionTest {
         rig.send(ValueIds.HEART_RATE, 142.0)
         advance(10_000)
         assertEquals(1, rig.sink.frames.size)
+    }
+
+    @Test
+    fun aSessionStartedInAnEndedScopeClosesAtOnce() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.session.start(CoroutineScope(Job().apply { cancel() }))
+        assertTrue(rig.closed)
+        assertEquals(0, rig.sink.frames.size)
     }
 
     // The rig.

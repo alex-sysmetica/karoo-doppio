@@ -32,11 +32,16 @@ class BlendDataType(
 
     /** The field's values never travel here: the view draws them. What it emits is a policy. */
     override fun startStream(emitter: Emitter<StreamState>) {
-        when (graph.policies.ownStream) {
-            OwnStream.STREAMING_EMPTY ->
-                emitter.onNext(StreamState.Streaming(DataPoint(dataTypeId, emptyMap())))
-            OwnStream.NOT_AVAILABLE -> emitter.onNext(StreamState.NotAvailable)
-            OwnStream.NONE -> Unit
+        val state = when (graph.policies.ownStream) {
+            OwnStream.STREAMING_EMPTY -> StreamState.Streaming(DataPoint(dataTypeId, emptyMap()))
+            OwnStream.NOT_AVAILABLE -> StreamState.NotAvailable
+            OwnStream.NONE -> return
+        }
+        // A synchronous binder call that can throw: the Karoo's handler may be gone.
+        try {
+            emitter.onNext(state)
+        } catch (e: Exception) {
+            graph.log.w("stream.state slot=${slot.n} ${e.message}")
         }
     }
 

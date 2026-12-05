@@ -111,7 +111,10 @@ class FieldSession(
         if (closed.get()) return
         val started = scope.launch(uncaught(deps.log)) { run() }
         job = started
-        if (closed.get()) started.cancel()
+        // A scope that has ended never runs the job: the session closes, at once or when the
+        // job ends without having closed it.
+        started.invokeOnCompletion { close() }
+        if (closed.get() || started.isCancelled) started.cancel().also { close() }
     }
 
     /** Stops the loop and the collection. Safe twice, from any thread. */
@@ -128,16 +131,24 @@ class FieldSession(
             close()
             return
         }
-        coroutineScope {
-            val updates = Channel<Unit>(Channel.CONFLATED)
-            launch {
-                inputs().collect { inputs ->
-                    if (!inputs.visible) hidden++
-                    latest = assemble(inputs, sample = false)
-                    updates.trySend(Unit)
+        try {
+            coroutineScope {
+                val updates = Channel<Unit>(Channel.CONFLATED)
+                launch {
+                    inputs().collect { inputs ->
+                        if (!inputs.visible) hidden++
+                        latest = assemble(inputs, sample = false)
+                        updates.trySend(Unit)
+                    }
                 }
+                loop(updates)
             }
-            loop(updates)
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            // An input flow failed: the cell keeps its last frame and the registry lets go.
+            deps.log.e("ride.uncaught", t)
+            close()
         }
     }
 

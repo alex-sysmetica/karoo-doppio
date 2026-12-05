@@ -1,0 +1,65 @@
+package com.alex.karoo.doppio.app.ride
+
+import android.content.Context
+import android.graphics.Bitmap
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.field.FontBook
+import com.alex.karoo.doppio.app.field.IconPaths
+import com.alex.karoo.doppio.app.field.paint.FieldBitmaps
+import com.alex.karoo.doppio.app.field.paint.FieldPainter
+import com.alex.karoo.doppio.kit.FieldSplit
+import io.hammerhead.karooext.internal.ViewEmitter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * The ride side of one session: it paints each frame with its own painter, splits it into the
+ * header and the body, stamps the session's pacer and sends it to the Karoo's view, all on its
+ * own lane. `updateView` blocks until the Karoo returns, so a slow host stalls this field only,
+ * never the plan lane.
+ *
+ * The frame's size and bytes go to [log] once, at the first frame.
+ */
+class RideFieldHost(
+    private val context: Context,
+    private val emitter: ViewEmitter,
+    fonts: FontBook,
+    icons: IconPaths,
+    private val log: RideLog,
+    private val slot: Slot,
+) : FrameSink {
+    private val lane = Dispatchers.IO.limitedParallelism(1)
+    private val painter = FieldPainter(fonts, icons)
+
+    /** Painted again by each frame of its size: the split copies it. Only the lane touches it. */
+    private var bitmap: Bitmap? = null
+    private var bytesWritten = false
+
+    override suspend fun send(frame: FieldFrame, stamp: () -> Unit) = withContext(lane) {
+        val field = if (REUSE_BITMAP) {
+            FieldBitmaps.render(frame.plan, frame.palette, painter, into = bitmap).also {
+                bitmap = it
+            }
+        } else {
+            FieldBitmaps.render(frame.plan, frame.palette, painter)
+        }
+        if (!bytesWritten) {
+            bytesWritten = true
+            log.i(
+                "frame.bytes slot=${slot.n} view=${field.width}x${field.height} " +
+                    "bytes=${field.allocationByteCount}",
+            )
+        }
+        val views = FieldSplit.views(context, field, frame.plan.headerBandPx, frame.description)
+        stamp()
+        emitter.updateView(views)
+    }
+
+    private companion object {
+        /**
+         * Paint each frame into the bitmap of the one before. The split copies it, so it is free
+         * again once the split returns. A torn frame on the device turns this off (S5).
+         */
+        const val REUSE_BITMAP = true
+    }
+}

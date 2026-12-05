@@ -1,10 +1,56 @@
-// STUB: owned by R2
 package com.alex.karoo.doppio.app.ride
 
-import android.app.Service
-import android.content.Intent
-import android.os.IBinder
+import com.alex.karoo.doppio.app.AppGraph
+import com.alex.karoo.doppio.app.BuildConfig
+import com.alex.karoo.doppio.app.DoppioApp
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.karoo.SdkKarooPort
+import io.hammerhead.karooext.extension.KarooExtension
+import kotlinx.coroutines.launch
 
-class DoppioExtension : Service() {
-    override fun onBind(intent: Intent?): IBinder? = null
+/**
+ * The extension service the Karoo binds: ten Blends with frozen ids. It is thin: the stores, the
+ * link, the readings and the engines belong to the process's graph. It holds its data types, the
+ * running sessions and the update notices.
+ *
+ * The SDK cleans nothing up when the service stops, so [onDestroy] closes every session.
+ */
+class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VERSION_NAME) {
+    private val graph: AppGraph get() = (application as DoppioApp).graph
+
+    /** A property initializer: it exists before [types] is first read. */
+    private val registry = SessionRegistry()
+
+    /** Read again by the SDK on every start call: built once. */
+    override val types by lazy {
+        (1..BuildConfig.FIELD_COUNT).map { BlendDataType(extension, Slot(it), graph, registry) }
+    }
+
+    private var notices: UpdateNotices? = null
+
+    /** Warms nothing: a cell arrives with its view, and its first plan fills the caches. */
+    override fun onCreate() {
+        super.onCreate()
+        val graph = graph
+        graph.log.i("build stamp=${BuildConfig.BUILD_STAMP}")
+        graph.link.acquire()
+        (graph.port as? SdkKarooPort)?.let { port ->
+            notices = UpdateNotices(this, port.service, graph).apply { start(registry.scope) }
+        }
+        registry.scope.launch(uncaught(graph.log)) {
+            graph.config.fields.collect { fields ->
+                graph.values.pin(fields.flatMap { listOfNotNull(it.main, it.second) }.toSet())
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        val graph = graph
+        registry.closeAll()
+        notices?.stop()
+        notices = null
+        graph.values.pin(emptySet())
+        graph.link.release()
+        super.onDestroy()
+    }
 }

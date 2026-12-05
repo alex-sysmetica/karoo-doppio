@@ -1,0 +1,567 @@
+package com.alex.karoo.doppio.app.ride
+
+import com.alex.karoo.doppio.app.core.catalogue.SourceDef
+import com.alex.karoo.doppio.app.core.catalogue.TableCatalogue
+import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
+import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
+import com.alex.karoo.doppio.app.core.field.Align
+import com.alex.karoo.doppio.app.core.field.FieldEngine
+import com.alex.karoo.doppio.app.core.field.FieldMetrics
+import com.alex.karoo.doppio.app.core.field.FixtureLoader
+import com.alex.karoo.doppio.app.core.field.FixtureMetrics
+import com.alex.karoo.doppio.app.core.field.ViewInfo
+import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
+import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
+import com.alex.karoo.doppio.app.core.field.gen.SameProbeSetsGen
+import com.alex.karoo.doppio.app.core.format.RawUnits
+import com.alex.karoo.doppio.app.core.i18n.StringTables
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
+import com.alex.karoo.doppio.app.core.values.StreamSample
+import com.alex.karoo.doppio.app.core.values.UnitPrefs
+import com.alex.karoo.doppio.app.core.values.UnitSystem
+import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import com.alex.karoo.doppio.app.karoo.FakeKarooLink
+import com.alex.karoo.doppio.app.store.ConfigStore
+import com.alex.karoo.doppio.app.store.MemoryKeyValue
+import com.alex.karoo.doppio.app.store.RuntimeStore
+import com.alex.karoo.doppio.app.values.ValueHub
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Assume
+import org.junit.Test
+
+/**
+ * One ride session in virtual time, with real plans of an engine over the recorded measurements
+ * and a fake sink: never blank, never too soon, the first frame within one pacer window.
+ *
+ * Happy paths draw Baseline in the default style, in the cell 238x126, with readings that
+ * format to texts the fixtures measured, and assert that the safe plan drew nothing: a text the
+ * fixtures never measured would hide as a safe plan. Every case builds its own engine, so the
+ * engine's cache hides no throw.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class FieldSessionTest {
+
+    // The first frame and the gate.
+
+    @Test
+    fun theFirstFrameGoesOutInOneWindowWhenNoStreamEmits() = runTest {
+        val rig = rig(FieldConfig(main = ValueIds.HEART_RATE))
+        rig.start()
+        assertEquals(listOf(0L), rig.sink.times)
+        assertEquals("HR, --", rig.sink.last.description)
+        advance(900)
+        assertEquals(1, rig.sink.frames.size)
+        rig.assertHappy()
+    }
+
+    @Test
+    fun noTwoStampsAreCloserThanTheGap() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        repeat(40) { i ->
+            rig.send(ValueIds.HEART_RATE, if (i % 2 == 0) 142.0 else 143.0)
+            rig.send(ValueIds.AVERAGE_HR, if (i % 3 == 0) 136.0 else 133.0)
+            advance(250)
+        }
+        val gaps = rig.sink.stamps.zipWithNext { a, b -> b - a }
+        assertTrue("gaps $gaps", gaps.all { it >= 920 })
+        assertTrue(rig.sink.frames.size >= 10)
+        assertEquals(0, rig.log.count(Counter.TOO_SOON))
+        assertEquals(rig.sink.frames.size, rig.log.count(Counter.FRAME))
+        rig.assertHappy()
+    }
+
+    @Test
+    fun theFrameSentIsTheLatest() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        rig.send(ValueIds.AVERAGE_HR, 136.0)
+        advance(100)
+        // Inside the gate: three main values, only the last one goes out.
+        listOf(141.0, 143.0, 142.0).forEach {
+            rig.send(ValueIds.HEART_RATE, it)
+            advance(100)
+        }
+        advance(920)
+        assertEquals(listOf(0L, 920L), rig.sink.times)
+        assertEquals("HR, 142, 136", rig.sink.last.description)
+        rig.assertHappy()
+    }
+
+    // Main-led.
+
+    @Test
+    fun aSecondValueAloneWaitsForTheNextMainFrame() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.AVERAGE_HR, 136.0)
+        advance(2_000)
+        assertEquals(listOf(0L, 920L), rig.sink.times)
+
+        // The gate is open, but the second value alone waits its lag.
+        rig.send(ValueIds.AVERAGE_HR, 133.0)
+        advance(999)
+        assertEquals(2, rig.sink.frames.size)
+        advance(1)
+        assertEquals(listOf(0L, 920L, 3_000L), rig.sink.times)
+        assertEquals("HR, 142, 133", rig.sink.last.description)
+
+        // A main change takes a waiting second value along at once.
+        advance(2_000)
+        rig.send(ValueIds.AVERAGE_HR, 136.0)
+        advance(300)
+        rig.send(ValueIds.HEART_RATE, 143.0)
+        assertEquals(5_300L, rig.sink.times.last())
+        assertEquals("HR, 143, 136", rig.sink.last.description)
+        rig.assertHappy()
+    }
+
+    // The idle resend and the page.
+
+    @Test
+    fun theLastFrameGoesOutAgainEveryIdleMarkWithNoNewPlan() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.AVERAGE_HR, 136.0)
+        advance(920)
+        val good = rig.sink.last
+        advance(15_000)
+        assertEquals(listOf(0L, 920L, 5_920L, 10_920L, 15_920L), rig.sink.times)
+        rig.sink.frames.drop(1).forEach { assertSame(good, it.frame) }
+        rig.assertHappy()
+    }
+
+    @Test
+    fun offScreenSendsNothingAndBackOnScreenIsHard() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(1_000)
+        assertEquals(listOf(0L, 920L), rig.sink.times)
+
+        rig.page.shown.value = false
+        runCurrent()
+        rig.send(ValueIds.HEART_RATE, 143.0)
+        advance(20_000)
+        assertEquals(2, rig.sink.frames.size)
+
+        // Back with the same content as before it left: it goes out all the same.
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.page.shown.value = true
+        runCurrent()
+        assertEquals(21_000L, rig.sink.times.last())
+        assertEquals(listOf(""), rig.page.asked.distinct())
+        rig.assertHappy()
+    }
+
+    // Failures.
+
+    @Test
+    fun aThrowBeforeTheStampKeepsTheLastFrameAndStampsNothing() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(1_000)
+        assertEquals(2, rig.sink.stamps.size)
+
+        rig.sink.throwBefore = 1
+        rig.send(ValueIds.HEART_RATE, 143.0)
+        advance(1_000)
+        assertEquals(2, rig.sink.stamps.size)
+        assertEquals(2, rig.sink.frames.size)
+        assertEquals(0, rig.log.count(Counter.SEND_FAILED))
+
+        // The next change paints again, at once: the failed paint used no window.
+        rig.send(ValueIds.HEART_RATE, 141.0)
+        assertEquals(listOf(0L, 920L, 2_000L), rig.sink.times)
+        assertEquals("HR, 141", rig.sink.last.description)
+        rig.assertHappy()
+    }
+
+    @Test
+    fun aThrowAfterTheStampCountsAndFiveInARowCloseTheSession() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.sink.throwAfter = 2
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(3_000)
+        // The first two tries failed after their stamps; the third, a window later, went out.
+        assertEquals(listOf(0L, 920L, 1_840L), rig.sink.stamps)
+        assertEquals(listOf(1_840L), rig.sink.times)
+        assertEquals(2, rig.log.count(Counter.SEND_FAILED))
+        assertFalse(rig.closed)
+
+        rig.sink.throwAfter = 100
+        rig.send(ValueIds.HEART_RATE, 143.0)
+        advance(60_000)
+        assertEquals(7, rig.log.count(Counter.SEND_FAILED))
+        assertTrue(rig.closed)
+        assertEquals(8, rig.sink.stamps.size)
+        rig.assertNoBlank()
+    }
+
+    @Test
+    fun aFailedAssemblyDrawsTheSafePlanOfTheLastGoodContent() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(1_000)
+        assertEquals("HR, 142", rig.sink.last.description)
+
+        rig.catalogue.fail = true
+        rig.send(ValueIds.HEART_RATE, 143.0)
+        advance(1_000)
+        assertEquals(3, rig.sink.frames.size)
+        assertEquals("HR, 142", rig.sink.last.description)
+        assertEquals(1, rig.log.count(Counter.SAFE_PLAN))
+        assertEquals(
+            listOf("W field.safe slot=1 java.lang.IllegalStateException: catalogue down"),
+            rig.log.lines,
+        )
+        rig.assertNoBlank()
+    }
+
+    @Test
+    fun aFailedAssemblyWithNoGoodContentDrawsTheBlendWithDashes() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.catalogue.fail = true
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(3_000)
+        assertEquals("BLEND 1, --", rig.sink.frames.first().frame.description)
+        // One line per distinct message, a count per frame the safe plan drew.
+        assertEquals(1, rig.log.lines.count { it.startsWith("W field.safe slot=1 ") })
+        assertEquals(rig.sink.frames.size, rig.log.count(Counter.SAFE_PLAN))
+        rig.assertNoBlank()
+    }
+
+    @Test
+    fun aSafePlanThatFailsBeforeAnyFrameSendsOneTransparentFrame() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.metrics.fail = true
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(10_000)
+        assertEquals(1, rig.sink.frames.size)
+        val blank = rig.sink.last
+        val shape = listOf(blank.plan.w, blank.plan.h, blank.plan.ops.size)
+        assertEquals(listOf(VIEW.w, VIEW.h, 0), shape)
+        assertEquals(0, blank.plan.headerBandPx)
+        assertEquals(listOf("E field.blank slot=1"), rig.log.lines)
+        assertEquals(1, rig.log.count(Counter.BLANK))
+
+        // The engine comes back: the next change draws the field.
+        rig.metrics.fail = false
+        rig.send(ValueIds.HEART_RATE, 143.0)
+        advance(1_000)
+        assertEquals("HR, 143", rig.sink.last.description)
+    }
+
+    // Before the first profile.
+
+    @Test
+    fun noProfileYetGivesDashesForValuesWithAUnitAndNoZones() = runTest {
+        val speed = rig(FieldConfig(main = ValueIds.SPEED, second = ValueIds.AVERAGE_SPEED))
+        speed.link.profile.value = null
+        speed.start()
+        speed.send(ValueIds.SPEED, 28.4 / 3.6)
+        speed.send(ValueIds.AVERAGE_SPEED, 21.5 / 3.6)
+        advance(1_000)
+        assertEquals("SPEED, --", speed.sink.last.description)
+        speed.assertHappy()
+
+        // HR has no unit: it shows. Without zones the zone is missing, and Baseline drops it.
+        val zone = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.HR_ZONE))
+        zone.link.profile.value = null
+        zone.start()
+        zone.send(ValueIds.HEART_RATE, 142.0)
+        zone.send(ValueIds.HR_ZONE, zoneRaw(3))
+        advance(1_000)
+        assertEquals("HR, 142", zone.sink.last.description)
+
+        // The profile arrives: a hard change.
+        zone.link.profile.value = PROFILE
+        runCurrent()
+        advance(920)
+        assertEquals("HR, 142, ZONE 3", zone.sink.last.description)
+        zone.assertHappy()
+    }
+
+    // The cell.
+
+    @Test
+    fun aCellThatIsNotExactAndTheWidth474WriteTheApproxLine() = runTest {
+        val off = rig(HR_PAIR, view = VIEW.copy(h = 134))
+        off.start()
+        assertEquals(
+            listOf("W cell.approx view=238x134 grid=30x15 text=46 key=238x126"),
+            off.log.lines.filter { it.startsWith("W cell.approx") },
+        )
+        assertEquals(1, off.log.count(Counter.CELL_APPROX))
+
+        val wide = rig(HR_PAIR, view = VIEW.copy(w = 474, h = 141, textSizeSp = 56))
+        wide.start()
+        assertEquals(
+            listOf("W cell.approx view=474x141 grid=30x15 text=56 key=474x141"),
+            wide.log.lines.filter { it.startsWith("W cell.approx") },
+        )
+        assertEquals(1, wide.log.count(Counter.CELL_APPROX))
+
+        val exact = rig(HR_PAIR)
+        exact.start()
+        assertEquals(0, exact.log.count(Counter.CELL_APPROX))
+        assertTrue(exact.log.lines.none { it.startsWith("W cell.approx") })
+    }
+
+    @Test
+    fun anAlignmentThatIsNotDesignedWritesOneLine() = runTest {
+        val rig = rig(HR_PAIR, view = VIEW.copy(align = Align.CENTER))
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(5_000)
+        assertEquals(listOf("W view.align slot=1 align=CENTER drawn=RIGHT"), rig.log.lines)
+    }
+
+    // The counters.
+
+    @Test
+    fun framesAndTooSoonAreCountedAtTheStamp() = runTest {
+        val tight = RidePolicies(pacing = Pacing(minGapMs = 500, idleMs = 5_000, secondLagMs = 0))
+        val rig = rig(HR_PAIR, policies = tight)
+        rig.start()
+        repeat(4) { i ->
+            rig.send(ValueIds.HEART_RATE, if (i % 2 == 0) 143.0 else 142.0)
+            advance(500)
+        }
+        // Stamps at 0, 500, 1000, 1500, 2000: the SDK took 0, 1000 and 2000.
+        assertEquals(listOf(0L, 500L, 1_000L, 1_500L, 2_000L), rig.sink.stamps)
+        assertEquals(2, rig.log.count(Counter.TOO_SOON))
+        assertEquals(5, rig.log.count(Counter.FRAME))
+    }
+
+    // The preview.
+
+    @Test
+    fun aPreviewSendsOneStillFrameAndEnds() = runTest {
+        val rig = rig(HR_PAIR, view = VIEW.copy(preview = true))
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 150.0)
+        advance(30_000)
+        assertEquals(1, rig.sink.frames.size)
+        assertEquals("HR, 142, 136", rig.sink.last.description)
+        assertTrue(rig.closed)
+        rig.assertHappy()
+    }
+
+    @Test
+    fun aPreviewOfAnUnsetBlendIsTheUnsetTile() = runTest {
+        val rig = rig(FieldConfig(), view = VIEW.copy(preview = true))
+        rig.start()
+        advance(30_000)
+        assertEquals(1, rig.sink.frames.size)
+        assertTrue(rig.sink.last.description, rig.sink.last.description.startsWith("BLEND 1, "))
+        assertTrue(rig.closed)
+        rig.assertHappy()
+    }
+
+    // The clock.
+
+    @Test
+    fun theClockFollowsThe12HourSettingUnlessAlways24() = runTest {
+        val ms = (16 * 3_600 + 50 * 60) * 1_000.0
+        val twelve = rig(FieldConfig(main = ValueIds.CLOCK_TIME))
+        twelve.locale.is24 = false
+        twelve.start()
+        twelve.send(ValueIds.CLOCK_TIME, ms)
+        advance(1_000)
+        assertEquals("TIME OF DAY, 4:50", twelve.sink.last.description)
+
+        val always = rig(
+            FieldConfig(main = ValueIds.CLOCK_TIME),
+            policies = RidePolicies(clock24h = Clock24h.ALWAYS),
+        )
+        always.locale.is24 = false
+        always.start()
+        always.send(ValueIds.CLOCK_TIME, ms)
+        advance(1_000)
+        assertEquals("TIME OF DAY, 16:50", always.sink.last.description)
+    }
+
+    // Close.
+
+    @Test
+    fun closeIsSafeTwiceAndEndsTheSends() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        rig.session.close()
+        rig.session.close()
+        assertEquals(1, rig.closes)
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(10_000)
+        assertEquals(1, rig.sink.frames.size)
+    }
+
+    @Test
+    fun aSessionStartedInAnEndedScopeClosesAtOnce() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.session.start(CoroutineScope(Job().apply { cancel() }))
+        assertTrue(rig.closed)
+        assertEquals(0, rig.sink.frames.size)
+    }
+
+    // The rig.
+
+    private class Rig(
+        val scope: TestScope,
+        config: FieldConfig,
+        view: ViewInfo,
+        policies: RidePolicies,
+    ) {
+        val link = FakeKarooLink().apply { profile.value = PROFILE }
+        val log = RecordingLog()
+        val sink = FakeSink { scope.testScheduler.currentTime }
+        val page = FakePage()
+        val locale = FakeLocale()
+        val metrics = FailingMetrics(recorded())
+        val catalogue = FailingCatalogue(CATALOGUE)
+        val store = ConfigStore(MemoryKeyValue(), newestRelease = "1.0.0").apply {
+            edit { field(Slot(1)) { config } }
+        }
+        var closes = 0
+        val closed: Boolean get() = closes > 0
+
+        val session = FieldSession(
+            slot = Slot(1),
+            view = view,
+            sink = sink,
+            deps = SessionDeps(
+                config = store,
+                values = ValueHub(
+                    link,
+                    CATALOGUE,
+                    memory = RuntimeStore(MemoryKeyValue()),
+                    now = { scope.testScheduler.currentTime },
+                    scope = scope.backgroundScope,
+                ),
+                link = link,
+                engine = engine(metrics),
+                catalogue = catalogue,
+                theme = FakeTheme(),
+                page = page,
+                locale = locale,
+                policies = policies,
+                log = log,
+                lane = StandardTestDispatcher(scope.testScheduler),
+                strings = StringTables::strings,
+                fieldNames = StringTables::fieldNames,
+            ),
+            now = { scope.testScheduler.currentTime },
+            onClose = { closes++ },
+        )
+
+        fun start() {
+            session.start(scope.backgroundScope)
+            scope.runCurrent()
+        }
+
+        /** A point of [id]'s stream with its raw number, as the Karoo sends it. */
+        fun send(id: ValueId, value: Double) {
+            val (typeId, fieldId) = when (val source = CATALOGUE.byId(id)!!.source) {
+                is SourceDef.Stream -> source.typeId to source.fieldId
+                is SourceDef.ZoneStream -> source.typeId to source.fieldId
+                else -> error("not a stream: $id")
+            }
+            link.send(typeId, StreamSample.Streaming(mapOf(fieldId to value)))
+            scope.runCurrent()
+        }
+
+        /** No frame was drawn by the safe plan, none was blank. */
+        fun assertHappy() {
+            assertEquals(log.lines.toString(), 0, log.count(Counter.SAFE_PLAN))
+            assertNoBlank()
+        }
+
+        fun assertNoBlank() {
+            assertEquals(0, log.count(Counter.BLANK))
+            assertTrue(log.lines.none { it.startsWith("E field.blank") })
+        }
+    }
+
+    /** Moves the clock and runs what is due at the end too. */
+    private fun TestScope.advance(ms: Long) {
+        advanceTimeBy(ms)
+        runCurrent()
+    }
+
+    private fun TestScope.rig(
+        config: FieldConfig,
+        view: ViewInfo = VIEW,
+        policies: RidePolicies = RidePolicies(),
+    ) = Rig(this, config, view, policies)
+
+    private companion object {
+        /** The cell 238x126, exact: a half-width cell of the data page. */
+        val VIEW = ViewInfo(
+            w = 238,
+            h = 126,
+            textSizeSp = 46,
+            gridW = 30,
+            gridH = 15,
+            boundaries = true,
+            align = Align.RIGHT,
+            preview = false,
+        )
+
+        val HR_PAIR = FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.AVERAGE_HR)
+
+        val PROFILE = ProfileSnapshot(
+            UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC),
+            ZoneCounts(hr = 5, power = 7),
+        )
+
+        val CATALOGUE = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen)
+
+        /** The raw number of HR zone [n] as the zone stream sends it. */
+        fun zoneRaw(n: Int): Double = (n - 1 + RawUnits.ZONE_BASE).toDouble()
+
+        private var cached: FixtureMetrics? = null
+
+        /** The recorded measurements. Without the fixtures the real-plan cases are skipped. */
+        fun recorded(): FixtureMetrics = cached ?: run {
+            val stream = FieldSessionTest::class.java.getResourceAsStream(METRICS)
+            Assume.assumeTrue("fixtures absent (Q30)", stream != null)
+            stream!!.use(FixtureLoader::metrics).also { cached = it }
+        }
+
+        const val METRICS = "/fixtures/field/metrics.json.gz"
+
+        fun engine(metrics: FieldMetrics) = FieldEngine(
+            tokens = FieldTokensGen,
+            cells = CellTableGen,
+            iconInk = IconInkGen,
+            iconChoices = IconChoicesGen,
+            probes = SameProbeSetsGen,
+            metrics = metrics,
+        )
+    }
+}

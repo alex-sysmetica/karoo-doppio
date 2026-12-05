@@ -1,11 +1,31 @@
-// STUB: owned by P2
 package com.alex.karoo.doppio.app.core.model
 
-/** Applies one style preset to the global style, and finds the preset a style matches. Pure. */
-object Presets {
-    /** Writes only the preset's own keys. The stub returns [style] unchanged. */
-    fun apply(style: StyleSettings, id: PresetId): StyleSettings = style
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.model.gen.PresetTableGen
 
-    /** The one preset whose own keys all equal the style's, else `null`. The stub: `null`. */
-    fun match(style: StyleSettings): PresetId? = null
+/**
+ * Applies one style preset to the global style, and finds the preset a style matches. Pure.
+ *
+ * A preset's own keys: a Baseline preset's layout, Highlight and Icon order; a Header preset's
+ * layout, Highlight, Secondary side and Secondary line. Every other key of the style stays as the
+ * rider set it. No preset is stored: the one in effect is the one whose own keys all match.
+ */
+object Presets {
+    /** Writes only the own keys of the preset [id]. Throws on an id the table does not have. */
+    fun apply(
+        style: StyleSettings,
+        id: PresetId,
+        table: PresetTable = PresetTableGen,
+    ): StyleSettings {
+        val p = requireNotNull(table.byId(id)) { "No preset ${id.value}" }
+        val laid = style.copy(layout = p.layout, highlight = p.highlight)
+        return when (p.layout) {
+            Layout.HEADER -> laid.copy(secondarySide = p.side, secondaryLine = p.line)
+            else -> laid.copy(iconOrder = p.iconOrder)
+        }
+    }
+
+    /** The one preset whose own keys all equal [style]'s, else `null`. */
+    fun match(style: StyleSettings, table: PresetTable = PresetTableGen): PresetId? =
+        table.rows.firstOrNull { apply(style, it.id, table) == style }?.id
 }

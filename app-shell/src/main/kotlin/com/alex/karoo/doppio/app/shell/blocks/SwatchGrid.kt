@@ -41,8 +41,8 @@ fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
     val ctx = col.ctx
     val shown = ctx.ui.style.colour
     val offered = ColourTableGen.rows.filter { it.offered }
-    val colourName =
-        ctx.t[requireNotNull(ColourTableGen.byId(shown)?.name) { "No name of ${shown.value}" }]
+    // A reserved colour is stored as it is but no list names it: it is spoken by its id.
+    val colourName = ColourTableGen.byId(shown)?.name?.let { ctx.t[it] } ?: shown.value
     val top = col.y
     val key = ctx.route.screen.id
     if (wizard) {

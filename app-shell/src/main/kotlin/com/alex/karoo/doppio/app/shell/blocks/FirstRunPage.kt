@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.ui.Destination
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.PillTone
 import com.alex.karoo.doppio.ui.PillWord
@@ -81,7 +82,7 @@ private fun introSkip(ctx: BuildCtx, kind: SkipKind): IntroSkip<BuildCtx> = when
 }
 
 /** An entry of the introduction: leaving it drops these, so ◀ never returns into it. */
-private fun inIntroduction(route: com.alex.karoo.doppio.ui.Destination): Boolean =
+private fun inIntroduction(route: Destination): Boolean =
     (route as? Route)?.screen in INTRODUCTION
 
 /** The introduction: `welcome` and its four pages. */

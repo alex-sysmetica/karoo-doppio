@@ -8,7 +8,11 @@ import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.Mismatch
+import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenLine
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.StateJson
@@ -26,6 +30,7 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.NextPill
 import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.kit.Column
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -83,6 +88,19 @@ class DoppioBlocksTest {
             swatchGrid(col, wizard = line.screen == ScreenId.TINT)
             line.compareParts(listOf("pv") + (0..11).map { "c$it" }, col.elements, col.stops)
         }
+    }
+
+    /** A reserved colour is stored as it is; no list names it, so the example speaks its id. */
+    @Test
+    fun aReservedColourDoesNotBreakTheColourPage() {
+        val line = ScreenFixtures.line(Lang("en"), "colour__fresh")
+        val reserved = ColourTableGen.rows.first { !it.offered }.id
+        val editor = FakeEditor(line.ui.copy(style = line.ui.style.copy(colour = reserved)))
+        val col = Column<BuildCtx>(line.ctx(editor), line.element("pv").rect.y.toInt())
+        swatchGrid(col, wizard = false)
+        val label = col.elements.first { it.id.id == "pv" }.spoken?.label.orEmpty()
+        assertTrue(label, reserved.value in label)
+        assertTrue(col.stops.none { it.pill == null })
     }
 
     @Test

@@ -208,10 +208,10 @@ fun <C> chipPicker(
 
     val frame = col.frame(topInset = Dims.PICKER_TOP, centreStart = true)
     val first = frame.stops.firstOrNull { !it.inStrip }
-    val stops = if (first == null) {
+    val stripFirst = frame.stops.firstOrNull { it.inStrip }?.id
+    val stops = if (first == null || stripFirst == null) {
         frame.stops
     } else {
-        val stripFirst = frame.stops.first { it.inStrip }.id
         frame.stops.map {
             when (it.id) {
                 first.id -> it.copy(up = chipId(max(0, f)))

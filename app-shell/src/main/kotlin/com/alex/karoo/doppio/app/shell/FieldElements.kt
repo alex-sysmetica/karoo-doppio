@@ -18,8 +18,9 @@ import com.alex.karoo.doppio.ui.TickAt
 
 /**
  * One real field, or the empty cup. [scale]: the field is laid out at the preview cell's size and
- * scaled as a whole. [rotationDeg]: the turn of the drawing about the rect's centre. Also the
- * inner element of a `Panel`.
+ * scaled as a whole. [rotationDeg]: the turn of the drawing about the rect's centre. [shadow]: the
+ * soft shadow of a card on the drafting paper, round the card, scaled and turned with it. Also
+ * the inner element of a `Panel`, which draws that shadow itself: there it stays `false`.
  */
 data class Field(
     override val id: ElementId,
@@ -28,6 +29,7 @@ data class Field(
     val shot: FieldShot,
     val scale: Double,
     val rotationDeg: Double,
+    val shadow: Boolean = false,
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)

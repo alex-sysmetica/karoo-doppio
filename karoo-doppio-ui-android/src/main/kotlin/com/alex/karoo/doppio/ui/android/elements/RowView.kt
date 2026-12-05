@@ -109,7 +109,7 @@ class RowView(context: Context) : ElementView<Row>(context) {
             }
             RowKind.SWITCH -> {
                 texts.draw(canvas, PAD, h)
-                toggle.draw(canvas, w - PAD, middle)
+                toggle.draw(canvas, w - PAD, middle, wordCentreY = h / 2)
             }
             RowKind.SECTION -> drawSection(canvas, row, deps, middle)
         }

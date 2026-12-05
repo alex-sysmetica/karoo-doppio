@@ -43,8 +43,12 @@ class ToggleMark {
     /** The width of the track, the gap and the word's column, after [bind]. */
     val width: Float get() = TRACK_W + GAP + column
 
-    /** Draws it with its right end at [right], centred on [centreY]. */
-    fun draw(canvas: Canvas, right: Float, centreY: Float) {
+    /**
+     * Draws it with its right end at [right], centred on [centreY]. The word is centred on
+     * [wordCentreY]: a row of an odd height stands the track and the knob on the next whole px,
+     * and passes its exact middle here, where the word's line is.
+     */
+    fun draw(canvas: Canvas, right: Float, centreY: Float, wordCentreY: Float = centreY) {
         val left = right - width
         track.set(left, centreY - TRACK_H / 2, left + TRACK_W, centreY + TRACK_H / 2)
         canvas.drawRoundRect(track, TRACK_H / 2, TRACK_H / 2, paint)
@@ -54,7 +58,7 @@ class ToggleMark {
         }
         val knobLeft = left + if (on) KNOB_ON else KNOB_IN
         canvas.drawCircle(knobLeft + KNOB / 2, centreY, KNOB / 2, knob)
-        val wordTop = centreY - WORD_SIZE / 2
+        val wordTop = wordCentreY - WORD_SIZE / 2
         pen.draw(canvas, word, right - column, wordTop, column, WORD_SIZE)
     }
 

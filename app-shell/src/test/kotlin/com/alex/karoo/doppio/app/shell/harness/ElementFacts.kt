@@ -59,7 +59,10 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
     if (type == "sect") put("open", open)
     if (type == "illus" || type == "illus.r" || type == "step") put("picture", picture)
     scale?.let { put("scale", it) }
-    if (type.startsWith("cell") && type != "cells") put("rotationDeg", rotationDeg ?: 0.0)
+    if (type.startsWith("cell") && type != "cells") {
+        put("rotationDeg", rotationDeg ?: 0.0)
+        put("shadow", type.endsWith(".onbp"))
+    }
     count?.let { put("count", it) }
     current?.let { put("current", it) }
     stripX?.let { put("stripX", it) }
@@ -130,7 +133,9 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
         "inner" to inner?.id?.id, "scale" to (inner as? Field)?.scale,
         "drawnIcons" to (inner as? IconGrid)?.icons?.map { it.id },
     )
-    is Field -> facts("cell", emptyList(), "scale" to scale, "rotationDeg" to rotationDeg)
+    is Field -> facts(
+        "cell", emptyList(), "scale" to scale, "rotationDeg" to rotationDeg, "shadow" to shadow,
+    )
     is FieldPair -> facts("cells", emptyList(), "scale" to scale)
     is FieldOptionCard -> facts(
         if (tickAt == TickAt.CORNER) "preset" else "preset.oc", caption,

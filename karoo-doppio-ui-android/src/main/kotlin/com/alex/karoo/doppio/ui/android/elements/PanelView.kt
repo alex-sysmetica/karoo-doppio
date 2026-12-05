@@ -83,7 +83,7 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
         const val FINE_PITCH = 12f
         const val FINE_LINE = 1f
         const val COARSE_PITCH = 48f
-        const val COARSE_LINE = 1.5f
+        const val COARSE_LINE = 1f
 
         /** The corners of a ride page's cell: what the shadow goes round. */
         const val CARD_RADIUS = 14f

@@ -1,11 +1,157 @@
-// STUB: owned by U3
 package com.alex.karoo.doppio.app.ui
 
+import com.alex.karoo.doppio.app.core.field.Align
+import com.alex.karoo.doppio.app.core.field.Cell
+import com.alex.karoo.doppio.app.core.field.ChipShot
 import com.alex.karoo.doppio.app.core.field.FieldEngine
+import com.alex.karoo.doppio.app.core.field.FieldEnv
+import com.alex.karoo.doppio.app.core.field.FieldPlan
+import com.alex.karoo.doppio.app.core.field.FieldShot
+import com.alex.karoo.doppio.app.core.field.FieldSpec
+import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.Shot
+import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
+import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.field.view.PreviewFrame
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
+import timber.log.Timber
 
 /**
- * Turns a shot into the frame the field element views draw: plans on [lane], calls back on the
- * main thread. The stub has the constructor and no member.
+ * The handle of a preview on its way: [cancel] drops it, and its callback never comes. A view
+ * cancels it when it is given another element. Cancelling twice, or after the callback, does
+ * nothing.
  */
-class FieldPreviews(engine: FieldEngine, lane: CoroutineDispatcher)
+fun interface Cancellable {
+    fun cancel()
+}
+
+/**
+ * Turns a shot into the frame the field element views draw. Every frame is planned on [lane]
+ * with [engine], one plan per task, so the lane is free between two plans and the ride's frames
+ * go first; the answer comes back on the main thread. The last [CACHED_FRAMES] frames are kept.
+ *
+ * A field shot is planned as the app always draws it: on a card, right-aligned, with the shot's
+ * own extra. A plan that throws is planned again with `safePlan`, and the ride log gets one line.
+ *
+ * [peek] and [request] are called on the main thread only, and the cache is used there only.
+ * The engine is the lane's own: never the main thread's.
+ */
+class FieldPreviews(private val engine: FieldEngine, private val lane: CoroutineDispatcher) {
+    private val cache = PreviewCache<Shot, PreviewFrame>(CACHED_FRAMES)
+
+    /** The cells the shots plan in, by key: used on the lane only. */
+    private val cells = HashMap<String, Cell>()
+    private val main = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** The frame of [shot] if it is kept; never plans. */
+    fun peek(shot: Shot): PreviewFrame? = cache[shot]
+
+    /**
+     * The frame of [shot], to [onReady] on the main thread: at once when it is kept, else once
+     * the lane has planned it. An empty cup has no plan: its view draws it without asking.
+     */
+    fun request(shot: Shot, onReady: (PreviewFrame) -> Unit): Cancellable {
+        require(shot !is FieldShot || shot.content != null) { "An empty cup has no plan" }
+        cache[shot]?.let {
+            onReady(it)
+            return NOTHING
+        }
+        val job = main.launch {
+            val frame = withContext(lane) {
+                // Whatever waits on the lane goes first: the ride's frames.
+                yield()
+                frameOf(shot)
+            }
+            cache[shot] = frame
+            onReady(frame)
+        }
+        return Cancellable { job.cancel() }
+    }
+
+    /**
+     * Readies what every preview shares, on the lane: the preview cell, which each field shot
+     * plans in, kept for every plan after. It knows no style, so it plans no shot.
+     */
+    fun warm() {
+        main.launch(lane) { cellOf(PreviewCell.KEY) }
+    }
+
+    private fun frameOf(shot: Shot): PreviewFrame = when (shot) {
+        is FieldShot -> PreviewFrame(fieldPlan(shot), paletteOf(shot.palette))
+        is ChipShot -> PreviewFrame(
+            engine.zoneChip(shot.zone, shot.sizePx, shot.meter),
+            paletteOf(shot.palette),
+        )
+    }
+
+    private fun fieldPlan(shot: FieldShot): FieldPlan {
+        val content = requireNotNull(shot.content) { "An empty cup has no plan" }
+        val env = FieldEnv(cardsOff = false, align = Align.RIGHT, extra = shot.extra)
+        val spec = FieldSpec(cellOf(shot.cellKey), content, shot.style, env)
+        return SafePreview.plan(spec, engine::plan, engine::safePlan) { error ->
+            Timber.w("preview.safe cell=%s error=%s", shot.cellKey, error)
+        }
+    }
+
+    /** The cell of [key], made once. On the lane only. */
+    private fun cellOf(key: String): Cell = cells.getOrPut(key) { engine.cell(key) }
+
+    private fun paletteOf(spec: PaletteSpec): FieldPalette =
+        FieldPalette.of(spec, ColourTableGen, FieldTokensGen)
+
+    private companion object {
+        const val CACHED_FRAMES = 256
+
+        /** The handle of an answer that came at once. */
+        val NOTHING = Cancellable { }
+    }
+}
+
+/**
+ * The plan of a preview that never fails: [plan], else [safe] of the same spec, with one call
+ * of [log]. Plain Kotlin, so a JVM test reaches it.
+ */
+internal object SafePreview {
+    fun <S, P> plan(spec: S, plan: (S) -> P, safe: (S) -> P, log: (Throwable) -> Unit): P = try {
+        plan(spec)
+    } catch (e: Exception) {
+        log(e)
+        safe(spec)
+    } catch (e: NotImplementedError) {
+        // A layout that is not built yet: an extra before its package lands.
+        log(e)
+        safe(spec)
+    }
+}
+
+/**
+ * The last [size] entries by use: a get counts as a use, the oldest goes when one more is put.
+ * Not thread-safe. Plain Kotlin, so a JVM test reaches it.
+ */
+internal class PreviewCache<K, V>(private val size: Int) {
+    private val map = object : LinkedHashMap<K, V>(INITIAL, LOAD, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean =
+            this.size > this@PreviewCache.size
+    }
+
+    operator fun get(key: K): V? = map[key]
+
+    operator fun set(key: K, value: V) {
+        map[key] = value
+    }
+
+    val count: Int get() = map.size
+
+    private companion object {
+        const val INITIAL = 16
+        const val LOAD = 0.75f
+    }
+}

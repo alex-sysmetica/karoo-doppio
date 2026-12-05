@@ -129,7 +129,8 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         }
         "illus.r.qr" -> Qr(id, rect, e.fixed, QrMatrixGen.rows, spoken)
         "cell", "cell.onbp" -> Field(
-            id, rect, e.fixed, shots.single(), e.scale ?: 1.0, e.rotationDeg ?: 0.0, spoken,
+            id, rect, e.fixed, shots.single(), e.scale ?: 1.0, e.rotationDeg ?: 0.0,
+            shadow = e.type == "cell.onbp", spoken = spoken,
         )
         "cells" -> FieldPair(
             id, rect, e.fixed, shots[0], shots[1], e.scale ?: 1.0, pad = 0, loop = null, spoken,

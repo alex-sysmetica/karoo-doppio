@@ -1,7 +1,10 @@
-// STUB: owned by P2
 package com.alex.karoo.doppio.ui.kit
 
-/** The sizes that two or more screens or blocks share, in px. */
+/**
+ * The sizes that two or more screens or blocks share, in px. A view takes its outer size from its
+ * rect; a size only one screen uses stays in that screen's file, a size only a view needs in that
+ * view's file.
+ */
 object Dims {
     /** The x of the content column. */
     const val COL_X = 24
@@ -26,4 +29,89 @@ object Dims {
 
     /** The lowest y a focused element may reach. */
     const val BOTTOM = 663
+
+    /** A segmented option's padding at each side of its word, while the room allows it. */
+    const val SEG_PAD = 20
+
+    /** The space between a segmented box and its options. */
+    const val SEG_INSET = 5
+
+    /** The space between two options of a segmented control: a focus ring never covers the next. */
+    const val SEG_GAP = 8
+
+    /** A segmented control's box. */
+    const val SEG_H = 76
+
+    /** The title bar's height. */
+    const val BAR_H = 56
+
+    /** A bottom pill: a square of this side, the back pill at x 0, the action pill at [NEXT_X]. */
+    const val PILL = 100
+
+    /** The x of the action pill. */
+    const val NEXT_X = 380
+
+    /** The top of a first-run page's body, under the Skip pill: where its heading sits. */
+    const val INTRO_TOP = 72
+
+    /** The Skip pill of a first-run page: x, y, width, height. */
+    const val SKIP_X = 318
+    const val SKIP_Y = 10
+    const val SKIP_W = 150
+    const val SKIP_H = 52
+
+    /** The page dots of a first-run page: x, y, width, height. */
+    const val DOTS_X = 24
+    const val DOTS_Y = 24
+    const val DOTS_W = 170
+    const val DOTS_H = 30
+
+    /** The faint version between the bottom pills: x, y, width, height. */
+    const val VER_X = 140
+    const val VER_Y = 752
+    const val VER_W = 200
+    const val VER_H = 24
+
+    /** The top of a text page's body, under its title bar. */
+    const val TEXT_TOP = 76
+
+    /** A section header, or a plain band, of a picker or a list. */
+    const val SECTION_H = 64
+
+    /** After an open section header and after a plain band. */
+    const val SECTION_GAP = 12
+
+    /** After the items of a section. */
+    const val SECTION_TAIL = 4
+
+    /** The band behind the category chips: its top and height. */
+    const val CHIP_BAND_Y = 56
+    const val CHIP_BAND_H = 94
+
+    /** The bottom of the chip band: a picker's top limit, where a focused item stays whole. */
+    const val PICKER_TOP = CHIP_BAND_Y + CHIP_BAND_H
+
+    /** Between the chip band and the first item of a picker's list. */
+    const val PICKER_LIST_GAP = 16
+
+    /** A category chip: its side, its top and the pitch between two chips. */
+    const val CHIP = 66
+    const val CHIP_Y = 70
+    const val CHIP_PITCH = 85
+
+    /** The strip's first chip: at [CHIP_START], or at [CHIP_START_FILTERED] after the ✕ chip. */
+    const val CHIP_START = 30
+    const val CHIP_START_FILTERED = 86
+
+    /** The ✕ chip that shows all categories: its side, x and top. */
+    const val CHIP_CLEAR = 36
+    const val CHIP_CLEAR_X = 34
+    const val CHIP_CLEAR_Y = 85
+
+    /** A colour tile of a swatch grid. */
+    const val SWATCH_W = 100
+    const val SWATCH_H = 116
+
+    /** A numbered step. */
+    const val STEP_H = 76
 }

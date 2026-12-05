@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The probe's names in German (S10): each place says which string it took, and the
+     language tag says which language the Karoo picked. Typed here only because the probe never
+     ships. -->
+<resources>
+  <string name="host_app_name">Probe app DE</string>
+  <string name="host_extension_name">Probe ext DE</string>
+  <string name="host_blend_1">Probe 1 DE</string>
+  <string name="host_blend_2">Probe 2 DE</string>
+  <string name="host_blend_3">Probe 3 DE</string>
+</resources>

@@ -58,8 +58,9 @@ class FieldView(context: Context, fieldDeps: FieldDeps) : ElementView<Field>(con
         val w = slot.shownW
         val h = slot.shownH
         if (w == 0 || h == 0) return
-        val turn = field.rotationDeg.toFloat()
-        shadow.draw(canvas, w, h, field.scale.toFloat(), turn, width / 2f, height / 2f)
+        // The picture on screen, not the element: a new one may still be on its way.
+        val turn = slot.shownTurn
+        shadow.draw(canvas, w, h, slot.shownScale, turn, width / 2f, height / 2f)
     }
 }
 
@@ -86,20 +87,26 @@ internal class PreviewSlot(
     var shownH = 0
         private set
 
+    /** The scale and the turn of what is shown. The empty cup is never turned. */
+    var shownScale = 1f
+        private set
+    var shownTurn = 0f
+        private set
+
     /** Shows [shot] on [card], scaled by [scale] and turned by [rotationDeg] about the centre. */
     fun show(shot: Shot, card: CardLook, scale: Float, rotationDeg: Float = 0f) {
         cancel()
         this.shot = shot
         if (shot is FieldShot && shot.content == null) {
             host.showEmptyCup(shot.emptyWords.orEmpty(), card, scale)
-            shown(PreviewCell.W, PreviewCell.H)
+            shown(PreviewCell.W, PreviewCell.H, scale, 0f)
             return
         }
         pending = previews.request(shot) { frame: PreviewFrame ->
             if (this.shot !== shot) return@request
             pending = null
             host.show(frame, card, scale, rotationDeg)
-            shown(frame.plan.w, frame.plan.h)
+            shown(frame.plan.w, frame.plan.h, scale, rotationDeg)
         }
     }
 
@@ -109,9 +116,11 @@ internal class PreviewSlot(
         pending = null
     }
 
-    private fun shown(w: Int, h: Int) {
+    private fun shown(w: Int, h: Int, scale: Float, turn: Float) {
         shownW = w
         shownH = h
+        shownScale = scale
+        shownTurn = turn
         onShown()
     }
 }

@@ -89,7 +89,7 @@ object U3Frames {
             for (case in FixtureLoader.cases(gz)) {
                 val name = case.id.removePrefix(CASE_PREFIX)
                 if (name !in wanted || case.cellKey != PreviewCell.KEY) continue
-                // Header plans come with their own package: Baseline until then.
+                // Baseline cases: the brief's set. Header cases can join once wanted.
                 if (case.style.layout != Layout.BASELINE) continue
                 found[name] = case
                 wanted -= name

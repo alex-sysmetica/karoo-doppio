@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The two families of the field, named by their aliases in the Karoo's fonts.xml, so the probe
+     reads them without creating a typeface (S1). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/probe_faces"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical">
+
+  <TextView
+    android:id="@+id/probe_relative"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fontFamily="relative"
+    android:textSize="22sp" />
+
+  <TextView
+    android:id="@+id/probe_condensed"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fontFamily="ibm-plex-sans-condensed"
+    android:textSize="22sp" />
+</LinearLayout>

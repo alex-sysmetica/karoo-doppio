@@ -1,0 +1,258 @@
+package com.alex.karoo.doppio.app.debug.fieldapp
+
+import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.field.IconOrder
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Line
+import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MarkPlace
+import com.alex.karoo.doppio.app.core.field.SecondaryFit
+import com.alex.karoo.doppio.app.core.field.Side
+import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneTint
+import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.model.ColourId
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.core.model.gen.LangIds
+import com.alex.karoo.doppio.app.core.values.Why
+
+/**
+ * One row of the settings panel: its [options], the one [selected] in a state, and the state
+ * [apply] makes of a choice. A row is [shown] only where it applies, and [greyed] where another
+ * setting overrides it. [note] is a short line under it.
+ */
+class PanelRow(
+    val group: String,
+    val label: String,
+    val options: List<String>,
+    val selected: (FieldAppState) -> Int,
+    val apply: (FieldAppState, Int) -> FieldAppState,
+    val shown: (FieldAppState) -> Boolean = { true },
+    val greyed: (FieldAppState) -> Boolean = { false },
+    val note: String? = null,
+)
+
+/**
+ * The settings panel: the design's groups and their order on the code's model, with the
+ * contract's defaults. It offers only what the code holds: no row without a key in 1.0.0.
+ */
+object Panel {
+    /** The offered rider colours, Karoo first; the reserved ones stay out. */
+    val COLOURS: List<ColourId> = ColourTableGen.rows.filter { it.offered }.map { it.id }
+
+    /** The five languages, as the Language row lists them. */
+    val LANGUAGES: List<Lang> = listOf(LangIds.EN, LangIds.DE, LangIds.PL, LangIds.UK, LangIds.JA)
+    val LANGUAGE_NAMES = listOf("English", "Deutsch", "Polski", "Українська", "日本語")
+
+    /** Every cell key of the table, for the Cell row; first the three rows' own choice. */
+    val CELL_KEYS: List<String> = CellTableGen.all.map { it.key }
+    const val FROM_ROWS = "From the rows"
+
+    private fun baseline(s: FieldAppState) = s.style.layout == Layout.BASELINE
+    private fun header(s: FieldAppState) = s.style.layout == Layout.HEADER
+    private fun wrap(s: FieldAppState) = s.style.longNames == LongNames.WRAP
+
+    /** The rows, in the panel's order. */
+    val rows: List<PanelRow> = listOf(
+        // View
+        PanelRow(
+            "View", "Cells", listOf("4 rows", "5 rows"),
+            { if (it.view.rows == PageRows.FOUR) 0 else 1 },
+            { s, i -> s.copy(view = s.view.copy(rows = PageRows.entries[i])) },
+            greyed = { it.view.cell != null },
+        ),
+        PanelRow(
+            "View", "Key button icons", listOf("On", "Off"),
+            { if (it.view.keyIcons) 0 else 1 },
+            { s, i -> s.copy(view = s.view.copy(keyIcons = i == 0)) },
+        ),
+        PanelRow(
+            "View", "Label size", listOf("Small", "Large"),
+            { if (it.view.large) 1 else 0 },
+            { s, i -> s.copy(view = s.view.copy(large = i == 1)) },
+            shown = { it.view.rows == PageRows.FIVE },
+            greyed = { it.view.cell != null },
+        ),
+        PanelRow(
+            "View", "Cell", listOf(FROM_ROWS) + CELL_KEYS,
+            { s -> s.view.cell?.let { CELL_KEYS.indexOf(it) + 1 } ?: 0 },
+            { s, i -> s.copy(view = s.view.copy(cell = if (i == 0) null else CELL_KEYS[i - 1])) },
+            shown = { it.page == Page.FIELDS },
+        ),
+        PanelRow(
+            "View", "Theme", listOf("Light", "Dark"),
+            { if (it.view.theme == Theme.LIGHT) 0 else 1 },
+            { s, i -> s.copy(view = s.view.copy(theme = Theme.entries[i])) },
+        ),
+        PanelRow(
+            "View", "Data boundaries", listOf("On", "Off"),
+            { if (it.view.boundaries) 0 else 1 },
+            { s, i -> s.copy(view = s.view.copy(boundaries = i == 0)) },
+            note = "On: the cards on a neutral grey stand-in for the Karoo's page ground",
+        ),
+        PanelRow(
+            "View", "Zoom", listOf("1×", "2×"),
+            { it.view.zoom - 1 },
+            { s, i -> s.copy(view = s.view.copy(zoom = i + 1)) },
+        ),
+        // Style
+        PanelRow(
+            "Style", "Secondary", listOf("Baseline", "Header"),
+            { if (baseline(it)) 0 else 1 },
+            { s, i -> s.copy(style = s.style.copy(layout = Layout.entries[i])) },
+        ),
+        PanelRow(
+            "Style", "Icon order", listOf("Main first", "Secondary first"),
+            { if (it.style.iconOrder == IconOrder.MAIN_FIRST) 0 else 1 },
+            { s, i -> s.copy(style = s.style.copy(iconOrder = IconOrder.entries[i])) },
+            shown = ::baseline,
+        ),
+        PanelRow(
+            "Style", "Secondary fit", listOf("Compact slash", "Smaller", "Both"),
+            { it.secondaryFit.ordinal },
+            { s, i -> s.copy(secondaryFit = SecondaryFit.entries[i]) },
+            shown = ::baseline,
+            note = "lab only: not in the app's settings",
+        ),
+        PanelRow(
+            "Style", "Secondary side", listOf("Left", "Right"),
+            { if (it.style.secondarySide == Side.LEFT) 0 else 1 },
+            { s, i -> s.copy(style = s.style.copy(secondarySide = Side.entries[i])) },
+            shown = ::header,
+            greyed = ::wrap,
+        ),
+        // Font
+        PanelRow(
+            "Font", "Long names", listOf("Shorten", "Karoo (Wrap)"),
+            { if (wrap(it)) 1 else 0 },
+            { s, i ->
+                val names = if (i == 0) LongNames.SHORTEN else LongNames.WRAP
+                s.copy(style = s.style.copy(longNames = names))
+            },
+        ),
+        PanelRow(
+            "Font", "Main size", listOf("Same for all", "Fit each field"),
+            { if (it.style.mainSize == MainSize.SAME) 0 else 1 },
+            { s, i ->
+                val size = if (i == 0) MainSize.SAME else MainSize.PER_FIELD
+                s.copy(style = s.style.copy(mainSize = size))
+            },
+        ),
+        PanelRow(
+            "Font", "Secondary size", (1..6).map { "$it" },
+            { it.style.secondarySize - 1 },
+            { s, i -> s.copy(style = s.style.copy(secondarySize = i + 1)) },
+            shown = ::header,
+        ),
+        PanelRow(
+            "Font", "Secondary line", listOf("Below name", "Above name"),
+            { if (it.style.secondaryLine == Line.BELOW) 0 else 1 },
+            { s, i -> s.copy(style = s.style.copy(secondaryLine = Line.entries[i])) },
+            shown = ::header,
+            greyed = ::wrap,
+        ),
+        // Colours
+        PanelRow(
+            "Colours", "Colour", COLOURS.map { title(it.value) },
+            { COLOURS.indexOf(it.style.colour).coerceAtLeast(0) },
+            { s, i -> s.copy(style = s.style.copy(colour = COLOURS[i])) },
+        ),
+        PanelRow(
+            "Colours", "Highlight", listOf("Main", "Secondary"),
+            { it.style.highlight.ordinal },
+            { s, i -> s.copy(style = s.style.copy(highlight = Highlight.entries[i])) },
+        ),
+        // Zones
+        PanelRow(
+            "Zones", "Zone colours", listOf("Shades", "One colour", "Karoo"),
+            { it.style.zoneColours.ordinal },
+            { s, i -> s.copy(style = s.style.copy(zoneColours = ZoneColours.entries[i])) },
+        ),
+        PanelRow(
+            "Zones", "Zone tint", listOf("Always colour", "Follow highlight"),
+            { if (it.style.zoneTint == ZoneTint.ALWAYS_COLOUR) 0 else 1 },
+            { s, i ->
+                val tint = if (i == 0) ZoneTint.ALWAYS_COLOUR else ZoneTint.FOLLOW_HIGHLIGHT
+                s.copy(style = s.style.copy(zoneTint = tint))
+            },
+        ),
+        PanelRow(
+            "Zones", "Zone meter", listOf("On", "Off"),
+            { if (it.style.zoneMeter) 0 else 1 },
+            { s, i -> s.copy(style = s.style.copy(zoneMeter = i == 0)) },
+        ),
+        // Icons
+        PanelRow(
+            "Icons", "Icon marks", listOf("Per category", "Top", "Bottom"),
+            { it.style.markPlace.ordinal },
+            { s, i -> s.copy(style = s.style.copy(markPlace = MarkPlace.entries[i])) },
+        ),
+        PanelRow(
+            "Icons", "Lap average bar", listOf("Off", "On"),
+            { if (it.style.lapAvgBar) 1 else 0 },
+            { s, i -> s.copy(style = s.style.copy(lapAvgBar = i == 1)) },
+        ),
+        // Text
+        PanelRow(
+            "Text", "Language", LANGUAGE_NAMES,
+            { LANGUAGES.indexOf(it.app.language ?: LangIds.EN).coerceAtLeast(0) },
+            { s, i -> s.copy(app = s.app.copy(language = LANGUAGES[i])) },
+        ),
+        PanelRow(
+            "Text", "Field names in English", listOf("Off", "On"),
+            { if (it.app.fieldNamesEnglish) 1 else 0 },
+            { s, i -> s.copy(app = s.app.copy(fieldNamesEnglish = i == 1)) },
+        ),
+        PanelRow(
+            "Text", "Clock", listOf("24 h", "12 h"),
+            { if (it.clock24h) 0 else 1 },
+            { s, i -> s.copy(clock24h = i == 0) },
+            note = "the 12-hour mark shows once its chain is built",
+        ),
+        // States, of the focused field
+        PanelRow(
+            "States", "Main", MainState.entries.map { StatePlan.stateName(it) },
+            { it.focused.mainState.ordinal },
+            { s, i -> s.withFocused { it.copy(mainState = MainState.entries[i]) } },
+            note = "Never had a number is the code's answer; for some values the Karoo never " +
+                "sends this state",
+        ),
+        PanelRow(
+            "States", "Cause", Why.entries.map { it.name },
+            { it.focused.cause.ordinal },
+            { s, i -> s.withFocused { it.copy(cause = Why.entries[i]) } },
+            shown = { it.focused.mainState == MainState.CAUSE },
+        ),
+        PanelRow(
+            "States", "Second", SecondState.entries.map { StatePlan.stateName(it) },
+            { it.focused.secondState.ordinal },
+            { s, i -> s.withFocused { it.copy(secondState = SecondState.entries[i]) } },
+            shown = { it.focused.second != null && it.focused.mainState != MainState.UNSET },
+        ),
+    )
+
+    /** Reset: the contract's style and app settings and the View defaults; the board stays. */
+    fun reset(s: FieldAppState): FieldAppState {
+        val fresh = FieldAppState()
+        return s.copy(
+            view = fresh.view,
+            style = StyleSettings(),
+            app = fresh.app,
+            secondaryFit = fresh.secondaryFit,
+            clock24h = fresh.clock24h,
+        )
+    }
+
+    private fun title(id: String): String =
+        id.split('_').joinToString(" ") { w -> w.replaceFirstChar { it.uppercaseChar() } }
+}
+
+/** The state with the focused slot changed by [change]. */
+fun FieldAppState.withFocused(change: (SlotPick) -> SlotPick): FieldAppState {
+    val at = focus.coerceIn(0, slots.size - 1)
+    return copy(slots = slots.mapIndexed { i, slot -> if (i == at) change(slot) else slot })
+}

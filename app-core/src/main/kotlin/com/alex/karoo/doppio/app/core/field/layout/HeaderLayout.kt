@@ -270,6 +270,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
      * Where the words of a main without a number sit beside a live second value: as all words do,
      * but 4 px under the header where a tall second value reaches their ink. `null` where they
      * would then come closer than 2 px to the border: the field falls back to Native.
+     * Internal, not private, for the hand test of Keep second: no recorded case moves the words.
      */
     internal fun wordsBaseline(cell: Cell, text: String, fit: HeaderFit, le: LayoutEnv): Double? {
         val placed = fit.second
@@ -608,9 +609,12 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                 secondRows(SEC_BOTTOM_REF.toString(), s, b, at, flat = true).last
             }
             val sTxt = f.second ?: NO_NUMBER
+            // The glyphs that reach below the line, found the first time they are asked for.
+            val down by lazy(LazyThreadSafetyMode.NONE) {
+                sTxt.filter { ValueRun.descends(it, le) }.toList().distinct()
+            }
             fun descLast(b: Int, at: Place): Int? {
                 if (chip) return null
-                val down = sTxt.filter { ValueRun.descends(it, le) }.toList().distinct()
                 return down.maxOfOrNull { secondRows(it.toString(), s, b, at, flat = false).last }
             }
             fun overMain(mm: Int, at: Place): Boolean {

@@ -2,6 +2,8 @@ package com.alex.karoo.doppio.app.probe
 
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.Handler
+import android.os.Looper
 import com.alex.karoo.doppio.app.BuildConfig
 import io.hammerhead.karooext.KarooSystemService
 import io.hammerhead.karooext.extension.KarooExtension
@@ -27,6 +29,7 @@ class ProbeExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VERS
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var karoo: KarooSystemService? = null
     private var streams: ProbeStreams? = null
+    private val main = Handler(Looper.getMainLooper())
 
     override val types by lazy {
         (1..BuildConfig.FIELD_COUNT).map { ProbeTile(extension, it, scope) }
@@ -43,8 +46,11 @@ class ProbeExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VERS
                 DeviceFacts.all(this),
         )
         DeviceFacts.logClockForms("svc")
+        // The faces are read here, on the main thread; the check and its many lines run off it,
+        // so they do not delay the bind and the first views.
         try {
-            GlyphCheck.runInService(this)
+            val faces = GlyphCheck.serviceFaces(this)
+            scope.launch { GlyphCheck.run(faces, "svc") }
         } catch (e: Exception) {
             ProbeLog.e("glyph", "svc ${e.javaClass.simpleName}: ${e.message}")
         }
@@ -52,7 +58,8 @@ class ProbeExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VERS
         karoo = service
         service.connect { connected ->
             ProbeLog.i("svc", "karoo connected=$connected")
-            if (connected && streams == null) streams = ProbeStreams(service).also { it.start() }
+            // Subscribed after the library's registration loop, not inside it.
+            if (connected) main.post { startStreams(service) }
         }
         scope.launch {
             while (isActive) {
@@ -60,6 +67,11 @@ class ProbeExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VERS
                 delay(CLOCK_MS)
             }
         }
+    }
+
+    private fun startStreams(service: KarooSystemService) {
+        if (streams != null || karoo !== service) return
+        streams = ProbeStreams(service).also { it.start() }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
@@ -83,6 +95,7 @@ class ProbeExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VERS
 
     override fun onDestroy() {
         ProbeLog.i("svc", "destroy")
+        main.removeCallbacksAndMessages(null)
         streams?.stop()
         streams = null
         karoo?.disconnect()

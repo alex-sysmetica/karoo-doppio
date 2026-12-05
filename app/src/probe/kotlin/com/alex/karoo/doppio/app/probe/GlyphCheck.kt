@@ -49,11 +49,13 @@ object GlyphCheck {
         "default" to Typeface.DEFAULT,
     )
 
-    /** Runs the check in the extension service, the process the fields draw in. */
-    fun runInService(context: Context) {
+    /**
+     * The faces as the extension service gets them, in the process the fields draw in. Call it
+     * on the main thread; [run] may then go on any thread.
+     */
+    fun serviceFaces(context: Context): List<Pair<String, Typeface>> {
         val themed = ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault)
-        val root = LayoutInflater.from(themed).inflate(R.layout.probe_faces, null)
-        run(faces(root), "svc")
+        return faces(LayoutInflater.from(themed).inflate(R.layout.probe_faces, null))
     }
 
     /** Logs the whole check for [faces]. [where] names the caller: `svc` or `act`. */

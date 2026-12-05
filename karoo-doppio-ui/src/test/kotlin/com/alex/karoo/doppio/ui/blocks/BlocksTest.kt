@@ -1,0 +1,329 @@
+package com.alex.karoo.doppio.ui.blocks
+
+import com.alex.karoo.doppio.ui.Chip
+import com.alex.karoo.doppio.ui.ChipBand
+import com.alex.karoo.doppio.ui.Dots
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.OptionVariant
+import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.Pill
+import com.alex.karoo.doppio.ui.PillTone
+import com.alex.karoo.doppio.ui.PillWord
+import com.alex.karoo.doppio.ui.RectPx
+import com.alex.karoo.doppio.ui.Row
+import com.alex.karoo.doppio.ui.RowKind
+import com.alex.karoo.doppio.ui.SkipPill
+import com.alex.karoo.doppio.ui.Spoken
+import com.alex.karoo.doppio.ui.SpokenRole
+import com.alex.karoo.doppio.ui.Step
+import com.alex.karoo.doppio.ui.Stop
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.Swatch
+import com.alex.karoo.doppio.ui.ColourRef
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.TitleBar
+import com.alex.karoo.doppio.ui.VersionLabel
+import com.alex.karoo.doppio.ui.ViewState
+import com.alex.karoo.doppio.ui.Announcement
+import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Speak
+import com.alex.karoo.doppio.ui.kit.TestUi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Each generic block on hand-made input, sized as the kit's blocks are. */
+class BlocksTest {
+    private val ui = TestUi()
+
+    private fun stop(id: String, pill: PillWord? = PillWord.SELECT) =
+        Stop<Unit>(StopId(id), ElementId(id), pill = pill, spoken = Speak.button(id)) { null }
+
+    private fun row(
+        id: String,
+        kind: RowKind = RowKind.NAV,
+        on: Boolean? = null,
+        enabled: Boolean = true,
+    ) = Row(
+        ElementId(id), Column.rect(103.0, x = 0.0, w = 480.0), kind = kind, icon = null,
+        swatch = null, title = id, sub = emptyList(), on = on, toggleWord = null, count = null,
+        open = null, enabled = enabled,
+    )
+
+    private fun text(id: String, h: Double, style: TextStyle = TextStyle.BODY) =
+        Text(ElementId(id), Column.rect(h), style = style, lines = listOf(id))
+
+    @Test
+    fun menuPageHasABarABackPillAndTheBody() {
+        val frame = menuPage<Unit>(ui, "STYLE", top = 76) {
+            add(row("rPre"), 24)
+            stop(stop("rPre", PillWord.OPEN))
+        }
+        val bar = frame.elements.first { it.id.id == "bar" } as TitleBar
+        assertEquals("STYLE", bar.text)
+        assertEquals(Spoken("spoken:Style", null, SpokenRole.HEADING), bar.spoken)
+        assertTrue(frame.elements.any { it.id.id == "back" })
+        assertEquals(76.0, frame.elements.first { it.id.id == "rPre" }.rect.y, 0.0)
+        assertTrue(frame.hasBar)
+        assertEquals(StopId("rPre"), frame.start)
+        assertNull(frame.onBack)
+        val bare = menuPage<Unit>(ui, "X", 76, back = false) {}
+        assertFalse(bare.elements.any { it.id.id == "back" })
+    }
+
+    @Test
+    fun textPageHasNoStopsAndStartsAt76() {
+        val frame = textPage<Unit>(ui, "LICENCES") {
+            add(text("p", 300.0))
+        }
+        assertEquals(76.0, frame.elements.first { it.id.id == "p" }.rect.y, 0.0)
+        assertTrue(frame.stops.isEmpty())
+        assertNull(frame.start)
+        assertEquals(800, frame.contentHeight)
+    }
+
+    @Test
+    fun introPageAddsTheScaffoldAndPutsNextLast() {
+        val press: (Unit) -> Outcome? = { Outcome(focus = StopId("x")) }
+        val frame = introPage(
+            TestUi(buttonText = true),
+            dots = PageDots(7, 1, "Setup"),
+            skip = IntroSkip("Skip setup", PillWord.HOME, "Skip setup, keep the defaults", press),
+            next = NextPill("Next", MarkIds.NEXT, tone = PillTone.ACCENT, press = press),
+            version = "1.0.0",
+            start = null,
+        ) {
+            add(text("h", 40.0, TextStyle.H2))
+            stop(stop("c0"))
+        }
+        val byId = frame.elements.associateBy { it.id.id }
+        assertEquals(72.0, byId.getValue("h").rect.y, 0.0)
+        val dots = byId.getValue("dots") as Dots
+        assertEquals(RectPx(24.0, 24.0, 170.0, 30.0), dots.rect)
+        assertEquals(Spoken("Setup, page 2 of 7", null, SpokenRole.TEXT), dots.spoken)
+        assertEquals(RectPx(318.0, 10.0, 150.0, 52.0), (byId.getValue("skip") as SkipPill).rect)
+        val ver = byId.getValue("appver") as VersionLabel
+        assertEquals(RectPx(140.0, 752.0, 200.0, 24.0), ver.rect)
+        assertEquals("Version 1.0.0", ver.spoken?.label)
+        val next = byId.getValue("next") as Pill
+        assertEquals(RectPx(380.0, 683.0, 100.0, 100.0), next.rect)
+        assertTrue(next.isStatic && next.showWord && next.fixed)
+        assertEquals("Next", next.word)
+        assertEquals(PillTone.ACCENT, next.tone)
+        assertTrue(byId.getValue("back") is Pill)
+        assertEquals(listOf("skip", "c0", "next"), frame.stops.map { it.id.id })
+        val skip = frame.stops.first()
+        assertEquals(PillWord.HOME, skip.pill)
+        assertEquals("Skip setup, keep the defaults", skip.spoken.label)
+        val nextStop = frame.stops.last()
+        assertTrue(nextStop.isNext)
+        assertNull(nextStop.pill)
+        assertEquals(Spoken("Next", null, SpokenRole.BUTTON), nextStop.spoken)
+        assertEquals(StopId("skip"), frame.start)
+        assertNull(frame.onBack)
+    }
+
+    @Test
+    fun introPageWithoutBackDotsOrSkip() {
+        val frame = introPage<Unit>(ui, null, null, NextPill("Go", MarkIds.NEXT) { null }, "1.0.0",
+            start = StopId("next"), back = false) {}
+        assertEquals(setOf("appver", "next"), frame.elements.map { it.id.id }.toSet())
+        assertFalse((frame.elements.first { it.id.id == "next" } as Pill).showWord)
+        assertEquals(StopId("next"), frame.start)
+    }
+
+    /** A switch row gets its word and its pill; a greyed row and a plain band are no stops. */
+    @Test
+    fun rowListLaysOutRowsBandsAndSwitches() {
+        val col = Column<Unit>(ui, 76)
+        val band = Row(
+            ElementId("hAcc"), Column.rect(64.0, x = 0.0, w = 480.0), kind = RowKind.SECTION,
+            icon = null, swatch = null, title = "ACCESSIBILITY", sub = emptyList(), on = null,
+            toggleWord = null, count = null, open = null, spoken = Speak.heading("Accessibility"),
+        )
+        rowList(
+            col,
+            listOf(
+                PickerItem(row("rLang"), stop("rLang", PillWord.OPEN)),
+                PickerItem(row("sUpd", RowKind.SWITCH, on = true), stop("sUpd", null)),
+                PickerItem(band, null),
+                PickerItem(row("sTabs", RowKind.SWITCH, on = false), stop("sTabs", null)),
+                PickerItem(row("rTap", RowKind.SWITCH, on = false, enabled = false), stop("rTap")),
+            ),
+            gap = 0,
+        )
+        assertEquals(listOf(76.0, 179.0, 282.0, 346.0, 449.0), col.elements.map { it.rect.y })
+        assertEquals(552.0, col.y, 0.0)
+        assertEquals(listOf("rLang", "sUpd", "sTabs"), col.stops.map { it.id.id })
+        val pills = col.stops.map { it.pill }
+        assertEquals(listOf(PillWord.OPEN, PillWord.TURN_OFF, PillWord.TURN_ON), pills)
+        assertEquals("On", (col.elements[1] as Row).toggleWord)
+        assertEquals("Off", (col.elements[3] as Row).toggleWord)
+    }
+
+    @Test
+    fun optionListPlacesOptionsAtThePitch() {
+        val col = Column<Unit>(ui, 154)
+        optionList(
+            col,
+            (0..4).map { i ->
+                PickerItem(option("L$i", 68.0), stop("L$i"))
+            },
+            pitch = 76,
+        )
+        assertEquals((0..4).map { 154.0 + 76 * it }, col.elements.map { it.rect.y })
+        assertEquals(154.0 + 5 * 76, col.y, 0.0)
+        assertEquals(5, col.stops.size)
+    }
+
+    @Test
+    fun swatchTilesFourToARow() {
+        val col = Column<Unit>(ui, 292)
+        swatchTiles(
+            col,
+            (0..11).map { i ->
+                val tile = Swatch(
+                    ElementId("c$i"), RectPx(0.0, 0.0, 100.0, 116.0), colour = ColourRef("c$i"),
+                    name = "c$i", selected = false,
+                )
+                PickerItem(tile, stop("c$i"))
+            },
+            perRow = 4, pitchX = 108, pitchY = 124,
+        )
+        assertEquals(RectPx(24.0, 292.0, 100.0, 116.0), col.elements[0].rect)
+        assertEquals(RectPx(132.0, 292.0, 100.0, 116.0), col.elements[1].rect)
+        assertEquals(RectPx(348.0, 540.0, 100.0, 116.0), col.elements[11].rect)
+        assertEquals(292.0 + 3 * 124, col.y, 0.0)
+    }
+
+    @Test
+    fun numberedStepsAtThePitchAndNoStops() {
+        val col = Column<Unit>(ui, 326)
+        val steps = (1..3).map {
+            Step(ElementId("s$it"), Column.rect(76.0), n = it, picture = null, lines = listOf("x"))
+        }
+        numberedSteps(col, steps, 88)
+        assertEquals(listOf(326.0, 414.0, 502.0), col.elements.map { it.rect.y })
+        assertTrue(col.stops.isEmpty())
+        assertEquals(326.0 + 3 * 88, col.y, 0.0)
+    }
+
+    private data class Said(val text: String) : Announcement
+
+    private val sections = listOf("speed", "power", "hr")
+        .map { PickerSection(it, it.replaceFirstChar(Char::uppercase), null, "2 items") }
+
+    private fun option(id: String, h: Double) = Option(
+        ElementId(id), Column.rect(h), variant = OptionVariant.VALUE, title = id, sub = emptyList(),
+        lead = null, flag = null, sample = emptyList(), selected = false, enabled = true,
+    )
+
+    private fun item(id: String) = PickerItem(option(id, 84.0), stop(id))
+
+    private fun picker(view: ViewState, lead: PickerItem<Unit>? = null) = chipPicker(
+        ui, "MAIN VALUE", view, sections, lead, leadGap = 16,
+        items = { s -> (0..1).map { item("v-${sections.indexOf(s)}-$it") } }, itemGap = 8,
+        tagged = { filter, other ->
+            PickerBand("1 item", listOf(item("v-2-0")))
+                .takeIf { other.id == "hr" && filter.id == "speed" }
+        },
+        closing = text("note", 60.0, TextStyle.SMALL),
+        start = listOf(StopId("none"), StopId("v-1-1")),
+        announce = { s -> Said(s?.id ?: "all") },
+        announceFold = { s, open -> Said("${s.id} $open") },
+    )
+
+    @Test
+    fun chipPickerWithoutAFilter() {
+        val frame = picker(ViewState(), lead = item("none"))
+        val byId = frame.elements.associateBy { it.id.id }
+        assertTrue(byId.getValue("chips") is ChipBand)
+        assertEquals(RectPx(0.0, 56.0, 480.0, 94.0), byId.getValue("chips").rect)
+        assertEquals(listOf(30.0, 115.0, 200.0), (0..2).map { byId.getValue("c$it").rect.x })
+        assertFalse(byId.containsKey("cx"))
+        assertEquals(166.0, byId.getValue("none").rect.y, 0.0)
+        val h0 = byId.getValue("h0") as Row
+        assertEquals(166.0 + 84 + 16, h0.rect.y, 0.0)
+        assertEquals("SPEED", h0.title)
+        assertEquals(true, h0.open)
+        assertEquals(h0.rect.y + 64 + 12, byId.getValue("v-0-0").rect.y, 0.0)
+        assertEquals(byId.getValue("v-0-1").rect.y + 84 + 8 + 4, byId.getValue("h1").rect.y, 0.0)
+        assertTrue(byId.containsKey("note"))
+        assertTrue(byId.containsKey("v-2-0"))
+        assertEquals(150, frame.topInset)
+        assertTrue(frame.centreStart)
+        assertEquals(StopId("none"), frame.start)
+        val stops = frame.stops.associateBy { it.id.id }
+        assertEquals(StopId("c0"), stops.getValue("none").up)
+        assertEquals(StopId("none"), stops.getValue("c0").up)
+        assertEquals(PillWord.FILTER, stops.getValue("c1").pill)
+        assertEquals(PillWord.COLLAPSE, stops.getValue("h0").pill)
+        val button = SpokenRole.BUTTON
+        assertEquals(Spoken("Speed, 2 items", "expanded", button), stops.getValue("h0").spoken)
+        assertEquals(Spoken("Power", null, button, "category 2 of 3"), stops.getValue("c1").spoken)
+        val filter = stops.getValue("c1").press(Unit)!!
+        assertEquals(StopId("v-1-0"), filter.focus)
+        assertEquals(0, filter.scroll)
+        assertEquals(ViewState(filter = "power"), filter.view)
+        assertEquals(Said("power"), filter.say)
+        val fold = stops.getValue("h0").press(Unit)!!
+        assertEquals(ViewState(folded = setOf("speed")), fold.view)
+        assertEquals(Said("speed false"), fold.say)
+    }
+
+    @Test
+    fun chipPickerWithAFilterShowsItsItemsThenTheTaggedOnes() {
+        val frame = picker(ViewState(filter = "speed"), lead = item("none"))
+        val byId = frame.elements.associateBy { it.id.id }
+        val cx = byId.getValue("cx") as Chip
+        assertTrue(cx.isClear)
+        assertEquals(RectPx(34.0, 85.0, 36.0, 36.0), cx.rect)
+        assertEquals(listOf(86.0, 171.0, 256.0), (0..2).map { byId.getValue("c$it").rect.x })
+        assertTrue((byId.getValue("c0") as Chip).picked)
+        assertFalse(byId.containsKey("none"))
+        assertFalse(byId.containsKey("note"))
+        assertFalse(byId.containsKey("h0"))
+        assertEquals(166.0, byId.getValue("v-0-0").rect.y, 0.0)
+        val band = byId.getValue("h2") as Row
+        assertEquals(166.0 + 84 + 8 + 84 + 8 + 4, band.rect.y, 0.0)
+        assertNull(band.open)
+        assertEquals("1 item", band.count)
+        assertEquals(Spoken("Hr, 1 item", null, SpokenRole.HEADING), band.spoken)
+        assertFalse(byId.containsKey("h1"))
+        val stops = frame.stops.associateBy { it.id.id }
+        assertFalse(stops.containsKey("h2"))
+        assertEquals(StopId("v-0-0"), stops.getValue("cx").up)
+        assertEquals(StopId("c0"), stops.getValue("v-0-0").up)
+        assertEquals(PillWord.SHOW_ALL, stops.getValue("cx").pill)
+        assertEquals(PillWord.SHOW_ALL, stops.getValue("c0").pill)
+        val all = stops.getValue("cx").press(Unit)!!
+        assertEquals(StopId("c0"), all.focus)
+        assertEquals(ViewState(), all.view)
+        assertEquals(Said("all"), all.say)
+        // The start list names no stop of this page: the first stop.
+        assertEquals(StopId("cx"), frame.start)
+    }
+
+    /** The strip scroll is clamped to the strip; a chip's press moves the strip to keep it in. */
+    @Test
+    fun theStripScrollIsClampedAndFollowsThePickedChip() {
+        val many = (0..10).map { PickerSection("g$it", "G$it", null, "1") }
+        fun page(view: ViewState) = chipPicker<Unit>(
+            ui, "T", view, many, null, 0, { emptyList() }, 8,
+            closing = null, start = emptyList(), announce = { null },
+        )
+        // 11 chips from 30: the last ends at 30 + 850 + 66 = 946, so 496 at most.
+        val far = page(ViewState(stripScroll = 9999))
+        assertEquals(30.0 - 496, far.elements.first { it.id.id == "c0" }.rect.x, 0.0)
+        assertEquals(30, (far.elements.first { it.id.id == "c0" } as Chip).stripX)
+        val press = page(ViewState()).stops.first { it.id.id == "c8" }.press(Unit)!!
+        // Chip 8 after ✕ at 86 + 680 = 766: whole at 450 needs 766 + 66 - 450.
+        assertEquals(382, press.view?.stripScroll)
+        assertEquals(StopId("c8"), press.focus)
+    }
+}

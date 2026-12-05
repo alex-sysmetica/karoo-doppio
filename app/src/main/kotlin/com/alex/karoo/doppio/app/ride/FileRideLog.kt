@@ -1,22 +1,76 @@
-// STUB: owned by R3
 package com.alex.karoo.doppio.app.ride
 
 import android.content.Context
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.kit.RideLogTree
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import timber.log.Timber
 
 /**
- * The ride log over the ride kit's file tree, in every build type.
+ * The ride log over the ride kit's file tree, `files/ridelog.txt`, in every build type. It plants
+ * the tree once, here: the graph that builds it lives as long as the process, and a second tree
+ * would write every line twice.
  *
- * The stub is a no-op: it plants no tree, writes no line and keeps no count, so the graph can
- * build it from day one.
+ * The counts live in [RideCounts], which takes no `Context`. Every [COUNTERS_EVERY_MS] its own
+ * timer writes one `I counters …` line per slot whose counts changed.
  */
-@Suppress("UNUSED_PARAMETER")
 class FileRideLog(context: Context) : RideLog {
-    override fun i(msg: String) = Unit
+    private val counts = RideCounts()
 
-    override fun w(msg: String) = Unit
+    init {
+        Timber.plant(RideLogTree(context.applicationContext))
+        Executors.newSingleThreadScheduledExecutor { r ->
+            Thread(r, "ridelog-counters").apply { isDaemon = true }
+        }.scheduleWithFixedDelay(
+            { counts.lines().forEach(::i) },
+            COUNTERS_EVERY_MS,
+            COUNTERS_EVERY_MS,
+            TimeUnit.MILLISECONDS,
+        )
+    }
 
-    override fun e(msg: String, t: Throwable?) = Unit
+    override fun i(msg: String) = Timber.i(msg)
 
-    override fun count(slot: Slot?, c: Counter) = Unit
+    override fun w(msg: String) = Timber.w(msg)
+
+    override fun e(msg: String, t: Throwable?) = if (t == null) Timber.e(msg) else Timber.e(t, msg)
+
+    override fun count(slot: Slot?, c: Counter) = counts.count(slot, c)
+
+    private companion object {
+        const val COUNTERS_EVERY_MS = 60_000L
+    }
+}
+
+/**
+ * The counts of a ride log, per slot and [Counter], with no `Context`. `null` is the slot of a
+ * count that belongs to no slot. Any thread.
+ */
+class RideCounts {
+    private val totals = HashMap<Slot?, IntArray>()
+    private val changed = HashSet<Slot?>()
+
+    @Synchronized
+    fun count(slot: Slot?, c: Counter) {
+        totals.getOrPut(slot) { IntArray(Counter.entries.size) }[c.ordinal]++
+        changed += slot
+    }
+
+    /**
+     * One line per slot whose counts changed since the last call, its totals so far:
+     * `counters slot=<n or -> <NAME>=<total> …`, the counters that are not zero, in [Counter]
+     * order. The slots in their order, the one of no slot last.
+     */
+    @Synchronized
+    fun lines(): List<String> {
+        val slots = changed.sortedBy { it?.n ?: Int.MAX_VALUE }
+        changed.clear()
+        return slots.map { slot ->
+            val row = totals.getValue(slot)
+            val parts = Counter.entries.filter { row[it.ordinal] > 0 }
+                .joinToString(" ") { "${it.name}=${row[it.ordinal]}" }
+            "counters slot=${slot?.n ?: "-"} $parts"
+        }
+    }
 }

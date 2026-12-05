@@ -1,16 +1,794 @@
-// STUB: owned by E3
 package com.alex.karoo.doppio.app.core.field.layout
 
+import com.alex.karoo.doppio.app.core.field.Anchor
+import com.alex.karoo.doppio.app.core.field.CacheKey
 import com.alex.karoo.doppio.app.core.field.Cell
+import com.alex.karoo.doppio.app.core.field.CellMetrics
+import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.DrawOp
+import com.alex.karoo.doppio.app.core.field.Face
+import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldEnv
+import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldSpec
 import com.alex.karoo.doppio.app.core.field.FieldStyle
+import com.alex.karoo.doppio.app.core.field.FitInfo
+import com.alex.karoo.doppio.app.core.field.FitKey
+import com.alex.karoo.doppio.app.core.field.InkBox
+import com.alex.karoo.doppio.app.core.field.Line
+import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainText
+import com.alex.karoo.doppio.app.core.field.MarkPlace
+import com.alex.karoo.doppio.app.core.field.ProbeSet
+import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.Side
+import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.ABOVE_BOTTOM_REF
+import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.C_MAIN
+import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.FULL_FLOOR
+import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.FULL_PITCH
+import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.MAIN_TOP_REF
+import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.MAIN_TOP_REF_ROOM
+import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.SEC_BOTTOM_REF
+import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.SEC_TOP_REF
+import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.SLASH_CLEAR
+import com.alex.karoo.doppio.app.core.math.JsMath
+import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 
-/** The Header pair: the second value on its own header line. */
+/**
+ * A second value at its place on its header line: [text] as it was fitted, whole or without its
+ * decimals ([step] 1 or 2; a plan draws the live text of the same shape), [size] in px, its
+ * icon's top-left corner ([iconX], [iconY]), the room from [left] to [right], the side it is set
+ * against and its [baseline].
+ */
+internal data class HeaderSecond(
+    val text: String,
+    val size: Int,
+    val step: Int,
+    val iconX: Int,
+    val iconY: Double,
+    val left: Int,
+    val right: Double,
+    val alignRight: Boolean,
+    val baseline: Int,
+)
+
+/**
+ * What Header's fit decided.
+ *
+ * - [main]: the main's size; [alone]: the size it had before it made room for the header.
+ * - [second]: `null` where the second value is dropped with its icon ([step] 4).
+ * - [stepDown]: by how many Secondary sizes the second value came down.
+ * - [lines]: the capitals' tops of the header's two lines.
+ * - [full]: a full-width cell. [own]: a half-width cell laid out the full-width way, where the
+ *   main makes room. [beside]: the plain half-width fit put the second value beside the main's top.
+ * - [above]: the second value's line is above the name; the name's capitals then start at
+ *   [labelTop]. [shiftUp]: how far the main icons move up from the first line.
+ * - [name] with the [options] it was laid out with.
+ */
+internal data class HeaderFit(
+    val main: Int,
+    val alone: Int,
+    val second: HeaderSecond?,
+    val step: Int,
+    val stepDown: Int,
+    val lines: List<Int>,
+    val full: Boolean,
+    val own: Boolean,
+    val beside: Boolean,
+    val above: Boolean,
+    val labelTop: Int?,
+    val shiftUp: Double,
+    val name: NameLayout,
+    val options: HeaderOptions,
+)
+
+/**
+ * The Header pair: the second value on its own header line, under the name or above it, and the
+ * main below the header. The gaps between the header's lines and the main's digits are counted
+ * in clear pixel rows, measured on fixed digits ([HeaderRules]), so they do not move as the values
+ * tick.
+ *
+ * A main without a number beside a live second value (Keep second) keeps the pair's header and
+ * second value and draws the words where the main goes.
+ */
 internal object HeaderLayout : FieldLayout, SameSizer {
-    override fun plan(spec: FieldSpec, le: LayoutEnv): FieldPlan = TODO()
+    private const val NO_NUMBER = "--"
+
+    /** `FitInfo.step` of a fit whose second value is dropped with its icon. */
+    private const val DROPPED = 4
+
+    /** The side of the box an icon's ink is measured in. */
+    private const val ICON_UNITS = 38.0
+
+    /** The clear px the icons keep from the card's top, and between two rows of ink. */
+    private const val TOP_CLEAR = 6
+    private const val ROW_CLEAR = 3
+
+    /** The clear px between the second value's line and a main it reaches down beside. */
+    private const val BESIDE_CLEAR = 4
+    private const val BESIDE_GAP = 8
+
+    /** How far the second value's place is searched down. */
+    private const val SPOT_RANGE = 60
+
+    /** The clear px between words moved under a tall second value and its ink. */
+    private const val WORDS_CLEAR = 4
+
+    /** The clear rows the moved words keep from the card's border. */
+    private const val BORDER_CLEAR = 2
+
+    /** The name of the Same-for-all probe fields. No shared constant names it. */
+    private val SAME_NAME = FieldName("HR", emptyList())
+
+    /**
+     * The widest kinds of pair a field shows: a time with a time, a value with a rate that
+     * reaches below the line, and a value with a zone chip of seven zones.
+     */
+    private class SamePair(val main: String, val second: String, val zone: Boolean)
+
+    private val SAME_PAIRS = listOf(
+        SamePair("88:88", "88:88", zone = false),
+        SamePair("888", "-8%/h", zone = false),
+        SamePair("888", "", zone = true),
+    )
+
+    override fun plan(spec: FieldSpec, le: LayoutEnv): FieldPlan {
+        val values = spec.content
+        val second = (values as? FieldContent.Values)?.second
+        require(values is FieldContent.Values && second != null) {
+            "HeaderLayout plans a pair, not $values"
+        }
+        val main = values.main
+        val fitText = if (main is MainText.Text) main.text else values.nameProbe?.main ?: NO_NUMBER
+        val field = Field.of(values.name, values.icons, fitText, second)
+        val fit = fitted(spec, values, field, le)
+        val cell = spec.cell
+
+        val mainOps = when (main) {
+            is MainText.Words -> {
+                // Keep second: where the words leave the cell, the field falls back to Native.
+                val baseline = wordsBaseline(cell, main.text, fit, le)
+                    ?: return EmptyLayout.plan(spec, le)
+                listOf(EmptyLayout.wordsOp(main.text, cell, le, baseline))
+            }
+            is MainText.Text, MainText.Dashes -> ValueRun.place(
+                text = if (main is MainText.Text) main.text else NO_NUMBER,
+                size = fit.main,
+                anchor = Anchor.RIGHT,
+                x = cell.valueRight,
+                baseline = cell.baseline.toDouble(),
+                role = ColourRole.Text,
+                le = le,
+            )
+        }
+        val placed = fit.second
+        val shown = placed?.let { shown(field, second, it) }
+        val ops = headerOps(cell, values, fit) + mainOps +
+            placed?.let { secondOps(cell, spec.style, field, second, it, checkNotNull(shown), le) }
+                .orEmpty()
+        return FieldPlan(
+            w = cell.m.w,
+            h = cell.m.h,
+            ops = ops,
+            fit = FitInfo(
+                main = fit.main,
+                second = placed?.size ?: 0,
+                secondText = shown,
+                step = fit.step,
+                stepDown = fit.stepDown,
+                name = fit.name.text,
+                nameSize = fit.name.size,
+                sameSize = same(cell, spec.style, le),
+                cellExact = cell.exact,
+                secondBaseline = placed?.baseline?.toDouble(),
+                labelTop = fit.labelTop?.toDouble(),
+                iconY = placed?.iconY,
+            ),
+            headerBandPx = 0,
+        )
+    }
 
     override fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv, le: LayoutEnv): Int =
-        TODO()
+        sameC(cell, style, style.secondarySize - 1, le)
+
+    /** The Same-for-all size that caps a fit in [style], `null` where each field has its own. */
+    private fun same(cell: Cell, style: FieldStyle, le: LayoutEnv): Int? = when (style.mainSize) {
+        MainSize.SAME -> sameC(cell, style, style.secondarySize - 1, le)
+        MainSize.PER_FIELD -> null
+    }
+
+    // The plan's ops.
+
+    /** The main icons on the name's line, or on the line under the second value, then the name. */
+    private fun headerOps(cell: Cell, values: FieldContent.Values, fit: HeaderFit): List<DrawOp> {
+        val main = values.main
+        val role =
+            if (main is MainText.Text && !main.live) ColourRole.IdleIcon else ColourRole.MainIcon
+        val capsTop = (if (fit.above) checkNotNull(fit.labelTop) else fit.lines[0]).toDouble()
+        val shift = if (fit.above) 0.0 else -fit.shiftUp
+        val icons = values.icons.mapIndexed { i, id ->
+            val box = NameLines.iconBox(cell, i, capsTop, shift)
+            DrawOp.Icon(id, box.x, box.y, box.size, role)
+        }
+        return icons + fit.name.lines.map { it.op() }
+    }
+
+    /**
+     * The second value's icon and value. A held one keeps the place of its last value and draws
+     * "--"; a missing one is "--", never a chip. Its icon is the second value's colour unless the
+     * value is not live.
+     */
+    private fun secondOps(
+        cell: Cell,
+        style: FieldStyle,
+        field: Field,
+        second: Second,
+        placed: HeaderSecond,
+        text: String,
+        le: LayoutEnv,
+    ): List<DrawOp> {
+        val role = when (second) {
+            is Second.Text -> if (second.live) ColourRole.Secondary else ColourRole.IdleIcon
+            is Second.Zone -> if (second.live) ColourRole.Secondary else ColourRole.IdleIcon
+            is Second.Missing, is Second.Held -> ColourRole.Secondary
+        }
+        val icon = field.secondIcon?.let {
+            val box = cell.m.iconBox.toDouble()
+            DrawOp.Icon(it, placed.iconX.toDouble(), placed.iconY, box, role)
+        }
+        val anchor = if (placed.alignRight) Anchor.INK_RIGHT else Anchor.INK_LEFT
+        val x = if (placed.alignRight) placed.right else placed.left.toDouble()
+        val baseline = placed.baseline.toDouble()
+        val zone = field.zone
+        val value = if (zone != null && text != NO_NUMBER) {
+            val chip = ChipGeometry.of(zone, placed.size, style.zoneMeter, le)
+            ZoneChip.ops(zone, chip, chip.at(anchor, x, baseline))
+        } else {
+            ValueRun.place(text, placed.size, anchor, x, baseline, ColourRole.Secondary, le)
+        }
+        return listOfNotNull(icon) + value
+    }
+
+    /**
+     * The second value's text as drawn: the live text, whole or without its decimals as the fit
+     * says, or "--" where it is held. A fit is kept per shape of the text, so it holds no text.
+     */
+    private fun shown(field: Field, second: Second, placed: HeaderSecond): String {
+        if (second is Second.Held) return NO_NUMBER
+        val live = field.second ?: NO_NUMBER
+        return if (placed.step == 1) live else ValueRun.shorten(live)
+    }
+
+    /**
+     * Where the words of a main without a number sit beside a live second value: as all words do,
+     * but 4 px under the header where a tall second value reaches their ink. `null` where they
+     * would then come closer than 2 px to the border: the field falls back to Native.
+     * Internal, not private, for the hand test of Keep second: no recorded case moves the words.
+     */
+    internal fun wordsBaseline(cell: Cell, text: String, fit: HeaderFit, le: LayoutEnv): Double? {
+        val placed = fit.second
+        val line = if (placed != null && !fit.above) placed.baseline else 0
+        val name = if (fit.above) checkNotNull(fit.labelTop) + cell.m.caps else 0
+        val head = max(line, name)
+        val box = le.metrics.text(Face.LABEL, EmptyLayout.wordsSize(le), text)
+        val native = EmptyLayout.baseline(cell, le)
+        if (native - box.ascent >= head + WORDS_CLEAR) return native.toDouble()
+        val baseline = JsMath.ceil(head + WORDS_CLEAR + box.ascent)
+        val floor = cell.m.h - le.tokens.page.borderWidth - BORDER_CLEAR
+        return if (baseline + box.descent > floor) null else baseline.toDouble()
+    }
+
+    // The fit.
+
+    /**
+     * What a fit reads of a field. [second] `null`: none, fitted as "--". [zone] is set where the
+     * second value is a chip.
+     */
+    private class Field(
+        val name: FieldName,
+        val icons: List<IconId>,
+        val main: String,
+        val second: String?,
+        val secondIcon: IconId?,
+        val zone: Second.Zone?,
+    ) {
+        companion object {
+            /** A held second value is fitted as its last value. */
+            fun of(name: FieldName, icons: List<IconId>, main: String, second: Second): Field =
+                when (second) {
+                    is Second.Text -> Field(name, icons, main, second.text, second.icon, null)
+                    is Second.Zone ->
+                        Field(name, icons, main, ChipGeometry.text(second), second.icon, second)
+                    is Second.Missing -> Field(name, icons, main, null, second.icon, null)
+                    is Second.Held -> of(name, icons, main, second.last)
+                }
+        }
+    }
+
+    private fun fitted(
+        spec: FieldSpec,
+        values: FieldContent.Values,
+        field: Field,
+        le: LayoutEnv,
+    ): HeaderFit {
+        val key = FitKey.of<HeaderFit>(
+            le, this, spec, values, field.main, field.second ?: NO_NUMBER, field.secondIcon,
+            field.zone,
+        )
+        return le.cache.of(key) {
+            Fitter(spec.cell, spec.style, le).fitC(field, spec.style.secondarySize - 1, false)
+        }
+    }
+
+    /**
+     * The one main size of [cell] at Header [step] under Main size Same for all: the smallest
+     * main the widest kinds of pair get beside any icons a field can have. It reads no field of
+     * the rider's. Kept per cell and per setting that changes the fit, also the two that change
+     * the icons' drawings.
+     */
+    private fun sameC(cell: Cell, style: FieldStyle, step: Int, le: LayoutEnv): Int {
+        val key = SameKey(
+            metricsId = le.metrics.id,
+            cell = cell.m,
+            step = step,
+            line = style.line,
+            side = style.side,
+            longNames = style.longNames,
+            zoneMeter = style.zoneMeter,
+            markPlace = style.markPlace,
+            lapAvgBar = style.lapAvgBar,
+        )
+        return le.cache.of(key) {
+            val fitter = Fitter(cell, style, le)
+            // Two sets whose icons ink alike fit alike: each is fitted once.
+            val seen = HashSet<List<Any?>>()
+            var least = Int.MAX_VALUE
+            for (set in le.probes.sets) {
+                if (!seen.add(fitter.inkSignature(set))) continue
+                for (pair in SAME_PAIRS) {
+                    least = min(least, fitter.fitC(probe(set, pair), step, noCap = true).main)
+                }
+            }
+            least
+        }
+    }
+
+    private fun probe(set: ProbeSet, pair: SamePair): Field {
+        if (!pair.zone) {
+            return Field(SAME_NAME, set.mainIcons, pair.main, pair.second, set.secondIcon, null)
+        }
+        val zone = Second.Zone(
+            n = 7,
+            of = 7,
+            kind = ZoneKind.POWER,
+            word = NameRules.SAME_PROBE_ZONE_WORD,
+            icon = set.secondIcon,
+            live = true,
+        )
+        return Field(
+            SAME_NAME, set.mainIcons, pair.main, ChipGeometry.text(zone), set.secondIcon, zone,
+        )
+    }
+
+    private data class SameKey(
+        override val metricsId: String,
+        val cell: CellMetrics,
+        val step: Int,
+        val line: Line,
+        val side: Side,
+        val longNames: LongNames,
+        val zoneMeter: Boolean,
+        val markPlace: MarkPlace,
+        val lapAvgBar: Boolean,
+    ) : CacheKey<Int>
+
+    /** Where a value is set: by its ink's left or right edge at [x]. */
+    private class Place(val anchor: Anchor, val x: Double)
+
+    /** Header's fit of fields in one cell and style. */
+    private class Fitter(
+        private val cell: Cell,
+        private val style: FieldStyle,
+        private val le: LayoutEnv,
+    ) {
+        private val row = cell.m
+        private val dh = le.tokens.type.number.digitHeight
+        private val above = style.line == Line.ABOVE && style.longNames != LongNames.WRAP
+        private val alignRight = style.longNames != LongNames.WRAP && style.side == Side.RIGHT
+        private val mode = NameMode.of(style.longNames)
+        private val half = row.labelLines >= 2
+
+        /** The capitals' tops of the header's two lines. Full width has no second name line. */
+        private val lines: List<Int> = row.capsTop2
+            ?: listOf(row.capsTop1, row.capsTop1 + JsMath.round(row.labelSize * FULL_PITCH))
+
+        /** What of a probe set's icons the fit reads. */
+        fun inkSignature(set: ProbeSet): List<Any?> {
+            val secondInk = set.secondIcon?.let(::ink)
+            val mainInk = mainInks(set.mainIcons, set.secondIcon)
+            return listOf(mainInk, set.secondIcon != null, secondInk)
+        }
+
+        /**
+         * The fit at Secondary size [step] + 1. Half-width cells keep the plain fit unless it
+         * puts the second value beside the main's top; there, and at full width, the main makes
+         * room for the header, never under [FULL_FLOOR] times the second value, which first steps
+         * down a size at a time, then loses its decimals, then drops with its icon.
+         */
+        fun fitC(f: Field, step: Int, noCap: Boolean): HeaderFit {
+            val plain = fitOne(f, step, noCap, step, own = false)
+            if (half && !plain.beside) return plain
+            val r = if (half) fitOne(f, step, noCap, step, own = true) else plain
+            val txt = f.second ?: NO_NUMBER
+            val tries = arrayOfNulls<HeaderFit>(step + 1)
+            tries[0] = r
+            fun at(i: Int): HeaderFit =
+                tries[i] ?: fitOne(f, step, noCap, step - i, half).also { tries[i] = it }
+            fun ok(q: HeaderFit): Boolean {
+                val s = q.second ?: return false
+                return q.main >= FULL_FLOOR * s.size
+            }
+            fun first(test: (HeaderFit) -> Boolean): Int =
+                (0..step).firstOrNull { test(at(it)) } ?: -1
+            var i = first { ok(it) && it.second?.text == txt }
+            if (i < 0) i = first(::ok)
+            if (i > 0) return at(i).copy(stepDown = i)
+            if (i == 0) return r
+            // Dropped: the name on the first line, the main as it would be without the second.
+            val options = HeaderOptions(mode, topLine = true)
+            return HeaderFit(
+                main = r.alone,
+                alone = r.alone,
+                second = null,
+                step = DROPPED,
+                stepDown = 0,
+                lines = r.lines,
+                full = !half,
+                own = half,
+                beside = false,
+                above = false,
+                labelTop = null,
+                shiftUp = 0.0,
+                name = NameLines.layout(cell, f.name, f.icons.size, options, le),
+                options = options,
+            )
+        }
+
+        /**
+         * One try: the main at its share of the native size, the second value at Secondary size
+         * [sStep] + 1. [own]: the main makes room for the header in a half-width cell.
+         */
+        fun fitOne(f: Field, step: Int, noCap: Boolean, sStep: Int, own: Boolean): HeaderFit {
+            val n = row.valueSize
+            val full = row.labelLines < 2
+            val room = full || own
+            val cap = if (style.mainSize == MainSize.SAME && !noCap) {
+                sameC(cell, style, step, le)
+            } else {
+                n
+            }
+            var m = minOf(ValueRun.aloneSize(cell, f.main, le), JsMath.floor(n * C_MAIN[step]), cap)
+            val m0 = m
+            val s0 = JsMath.round(row.caps / dh)
+            val sMax = JsMath.round(0.5 * n)
+            val s = JsMath.round(s0 + ((sMax - s0) * sStep) / (C_MAIN.size - 1).toDouble())
+            val box = row.iconBox
+            val k = box / ICON_UNITS
+            val mainInk = mainInks(f.icons, f.secondIcon)
+            val secInk = ink(f.secondIcon ?: IconIds.SPEED)
+            val mTop = mainInk.minOf { it.top }
+            val mBottom = mainInk.maxOf { it.bottom }
+
+            // Both icon rows keep the main icons' size: the first keeps 6 px from the card's
+            // top, and where the rows come closer than 3 px they move apart.
+            var shift = 0.0
+            var shiftUp = 0.0
+            var labelTop: Int? = null
+            if (!above) {
+                val y1 = lines[0] + row.caps / 2.0 + row.iconDy - box / 2.0
+                val base = max(0.0, TOP_CLEAR - (y1 + mTop * k))
+                val gap = lines[1] - lines[0] + (secInk.top - mBottom) * k
+                val need = max(0.0, ROW_CLEAR - gap)
+                shiftUp = min(need / 2, max(0.0, y1 + base + mTop * k - TOP_CLEAR)) - base
+                shift = need - (shiftUp + base) + base
+            }
+
+            // The second value's line, its icon in the main icons' column.
+            val capsTop = if (above) lines[0] else lines[1]
+            val iconX = row.iconLeft
+            val left = if (f.secondIcon != null) iconX + box + 2 else iconX
+            var baseline = JsMath.round(capsTop + s * dh)
+            val baseline0 = baseline
+            val chip = f.zone != null && f.second != null
+            fun secIconY(): Double = if (chip) {
+                baseline - (s * dh) / 2 - (k * (secInk.top + secInk.bottom)) / 2
+            } else {
+                val centre = shift + (baseline0 - capsTop - row.caps) / 2.0
+                NameLines.iconBox(cell, 0, capsTop.toDouble(), centre).y + (baseline - baseline0)
+            }
+            var iconY = secIconY()
+            fun lower(by: Double) {
+                if (by > 0) {
+                    baseline += JsMath.ceil(by)
+                    iconY = secIconY()
+                }
+            }
+            if (above) {
+                lower(TOP_CLEAR - (iconY + secInk.top * k))
+            } else if (chip) {
+                val mainIconsBottom =
+                    lines[0] + row.caps / 2.0 + row.iconDy - box / 2.0 - shiftUp + mBottom * k
+                lower(mainIconsBottom + ROW_CLEAR - (iconY + secInk.top * k))
+            }
+            // A lowered chip that would reach the main's digits: the main gives up a few px.
+            if (!room && !above && chip && baseline + BESIDE_CLEAR > cell.baseline - m * dh) {
+                val least = JsMath.floor(n * C_MAIN[C_MAIN.size - 1])
+                m = max(least, min(m, JsMath.floor((cell.baseline - baseline - BESIDE_CLEAR) / dh)))
+            }
+
+            if (above) {
+                // The name under the second value, with the gap two header lines have, and 3 px
+                // of clear ink between the icon rows; spaced from the second value's ink.
+                val txt0 = f.second ?: NO_NUMBER
+                val secBottom = if (chip) {
+                    baseline.toDouble()
+                } else {
+                    baseline + max(0.0, le.metrics.text(Face.VALUE, s.toDouble(), txt0).descent)
+                }
+                var lt = max(lines[1], JsMath.ceil(secBottom) + (lines[1] - lines[0] - row.caps))
+                fun mainY(l: Int): Double = l + row.caps / 2.0 + row.iconDy - box / 2.0
+                val clear = mainY(lt) + mTop * k - (iconY + secInk.bottom * k)
+                if (clear < ROW_CLEAR) lt += JsMath.ceil(ROW_CLEAR - clear)
+                // The second value's text runs over the later main icons: 3 px clear there too.
+                val sw = (if (chip) chipEm(checkNotNull(f.zone)) else ValueRun.em(txt0, le)) * s
+                val rightA = style.side == Side.RIGHT
+                val sx0 = if (rightA) cell.inkRight - sw else left.toDouble()
+                val sx1 = if (rightA) cell.inkRight.toDouble() else left + sw
+                mainInk.forEachIndexed { i, ink ->
+                    val bx = row.iconLeft + i * box
+                    if (bx < sx1 && bx + box > sx0) {
+                        val c2 = mainY(lt) + ink.top * k - secBottom
+                        if (c2 < ROW_CLEAR) lt += JsMath.ceil(ROW_CLEAR - c2)
+                    }
+                }
+                if (!full) {
+                    m = min(m, JsMath.floor((cell.baseline - (lt + row.caps + TOP_CLEAR)) / dh))
+                }
+                // The name halfway between the second value's ink and the main's digits.
+                val nameAt = HeaderOptions(mode, capsTop = lt.toDouble())
+                val nameLine = NameLines.layout(cell, f.name, f.icons.size, nameAt, le).lines[0]
+                val nr = HeaderProbes.line(nameLine, le)
+                val sAt = if (rightA) {
+                    Place(Anchor.INK_RIGHT, cell.inkRight.toDouble())
+                } else {
+                    Place(Anchor.INK_LEFT, left.toDouble())
+                }
+                val sLast = if (chip) {
+                    baseline - 1
+                } else {
+                    secondRows(ABOVE_BOTTOM_REF.toString(), s, baseline, sAt, flat = true).last
+                }
+                if (full) {
+                    m = mainFor(m, own = false) { r, _ -> r - nr.last - 1 >= nr.first - sLast - 1 }
+                }
+                val mainFirst = mainFirstRow(m, own = false)
+                val l0 = lt
+                lt = evenSpot(lt) { l ->
+                    (nr.first + l - l0 - sLast - 1) to (mainFirst - (nr.last + l - l0) - 1)
+                }
+                labelTop = lt
+            }
+
+            var ho = if (above) {
+                HeaderOptions(mode, capsTop = checkNotNull(labelTop).toDouble())
+            } else {
+                HeaderOptions(mode, topLine = true)
+            }
+            var hl = NameLines.layout(cell, f.name, f.icons.size, ho, le)
+            // The second value never shares the name's line: a wrapped name goes on one line.
+            if (hl.lines.size > 1) {
+                ho = HeaderOptions(NameMode.BEST_FIT, topLine = true)
+                hl = NameLines.layout(cell, f.name, f.icons.size, ho, le)
+            }
+            val set0 = baseline
+            fun secTop(b: Int, at: Place): Int = if (chip) {
+                JsMath.round(b - s * dh)
+            } else {
+                secondRows(SEC_TOP_REF.toString(), s, b, at, flat = false).first
+            }
+            fun secLast(b: Int, at: Place): Int = if (chip) {
+                b - 1
+            } else {
+                secondRows(SEC_BOTTOM_REF.toString(), s, b, at, flat = true).last
+            }
+            val sTxt = f.second ?: NO_NUMBER
+            // The glyphs that reach below the line, found the first time they are asked for.
+            val down by lazy(LazyThreadSafetyMode.NONE) {
+                sTxt.filter { ValueRun.descends(it, le) }.toList().distinct()
+            }
+            fun descLast(b: Int, at: Place): Int? {
+                if (chip) return null
+                return down.maxOfOrNull { secondRows(it.toString(), s, b, at, flat = false).last }
+            }
+            fun overMain(mm: Int, at: Place): Boolean {
+                val w = (if (chip) chipEm(checkNotNull(f.zone)) else ValueRun.em(sTxt, le)) * s
+                val x0 = if (at.anchor == Anchor.INK_RIGHT) at.x - w else at.x
+                return x0 + w > cell.valueRight - ValueRun.em(f.main, le) * mm
+            }
+            if (room && !above) {
+                // The main just small enough that its gap to the second value is the name's gap
+                // to it; a glyph below the line over the main keeps SLASH_CLEAR rows above it.
+                val at = if (alignRight) {
+                    Place(Anchor.INK_RIGHT, cell.inkRight.toDouble())
+                } else {
+                    Place(Anchor.INK_LEFT, left.toDouble())
+                }
+                val nLast = HeaderProbes.line(hl.lines[0], le).last
+                val g = secTop(set0, at) - nLast - 1
+                val sLast = secLast(set0, at)
+                val dLast = descLast(set0, at)
+                m = mainFor(m, own) { r, mm ->
+                    r - sLast - 1 >= g &&
+                        (dLast == null || !overMain(mm, at) || r - dLast - 1 >= SLASH_CLEAR)
+                }
+            }
+            val mainTop = cell.baseline - m * dh
+            val mainLeft = cell.valueRight - ValueRun.em(f.main, le) * m
+            // The line ends at the cell's ink edge, 8 px before the main where it reaches down
+            // beside it. Where the main makes room it always reaches the edge.
+            fun rightOf(): Double {
+                var r = cell.inkRight.toDouble()
+                if (!room && baseline + BESIDE_CLEAR > mainTop) r = min(r, mainLeft - BESIDE_GAP)
+                return r
+            }
+            val txt = f.second ?: NO_NUMBER
+            fun width(t: String): Double =
+                (if (f.zone != null && t != NO_NUMBER) chipEm(f.zone) else ValueRun.em(t, le)) * s
+            fun placeAt(b: Int) {
+                baseline = b
+                iconY = secIconY()
+            }
+            // Below name: the clear gap from the name's ink to the second value's equals the gap
+            // from its digits to the main. Each call reads the baseline the previous try left.
+            fun spots(): List<Int> {
+                if (above) return listOf(set0)
+                val nLast = HeaderProbes.line(hl.lines[0], le).last
+                val mainFirst = mainFirstRow(m, own)
+                val at = if (alignRight) {
+                    Place(Anchor.INK_RIGHT, rightOf())
+                } else {
+                    Place(Anchor.INK_LEFT, left.toDouble())
+                }
+                var even = evenSpot(set0) { b ->
+                    (secTop(b, at) - nLast - 1) to (mainFirst - secLast(b, at) - 1)
+                }
+                if (room && overMain(m, at)) {
+                    while (even > set0) {
+                        val d = descLast(even, at) ?: break
+                        if (mainFirst - d - 1 >= SLASH_CLEAR) break
+                        even--
+                    }
+                }
+                val clearOfMain = max(set0, min(even, JsMath.floor(mainTop - BESIDE_CLEAR)))
+                return listOf(even, clearOfMain, set0).distinct()
+            }
+            // The full text at any place first, then without decimals.
+            for (t in listOf(txt, ValueRun.shorten(txt))) {
+                for (b in spots()) {
+                    placeAt(b)
+                    val right = rightOf()
+                    val beside = !room && !above && baseline + BESIDE_CLEAR > mainTop
+                    if (width(t) <= right - left) {
+                        return HeaderFit(
+                            main = m,
+                            alone = m0,
+                            second = HeaderSecond(
+                                text = t,
+                                size = s,
+                                step = if (t == txt) 1 else 2,
+                                iconX = iconX,
+                                iconY = iconY,
+                                left = left,
+                                right = right,
+                                alignRight = alignRight,
+                                baseline = baseline,
+                            ),
+                            step = if (t == txt) 1 else 2,
+                            stepDown = 0,
+                            lines = lines,
+                            full = full,
+                            own = own,
+                            beside = beside,
+                            above = above,
+                            labelTop = labelTop,
+                            shiftUp = shiftUp,
+                            name = hl,
+                            options = ho,
+                        )
+                    }
+                }
+            }
+            // The second value and its icon go together.
+            return HeaderFit(
+                main = m,
+                alone = m0,
+                second = null,
+                step = DROPPED,
+                stepDown = 0,
+                lines = lines,
+                full = full,
+                own = own,
+                beside = !room && !above,
+                above = above,
+                labelTop = labelTop,
+                shiftUp = shiftUp,
+                name = hl,
+                options = ho,
+            )
+        }
+
+        /** A field without icons is placed as one with the second value's icon, else speed's. */
+        private fun mainInks(icons: List<IconId>, secondIcon: IconId?): List<InkBox> =
+            icons.ifEmpty { listOf(secondIcon ?: IconIds.SPEED) }.map(::ink)
+
+        /** An id without a drawing counts as a full box. */
+        private fun ink(id: IconId): InkBox = le.iconInk.of(id) ?: InkBox(0.0, ICON_UNITS)
+
+        private fun chipEm(zone: Second.Zone): Double =
+            ChipGeometry.em(zone, style.zoneMeter, le)
+
+        /** The rows of the second value's reference [text] at its place, in its grey. */
+        private fun secondRows(text: String, s: Int, b: Int, at: Place, flat: Boolean): InkRows =
+            HeaderProbes.value(text, s, b.toDouble(), at.anchor, at.x, grey = true, flat, le)
+
+        /** The main's first ink row at [m] px, on the cell's baseline and right edge. */
+        private fun mainFirstRow(m: Int, own: Boolean): Int {
+            val ref = if (row.labelLines < 2 || own) MAIN_TOP_REF_ROOM else MAIN_TOP_REF
+            val x = cell.valueRight
+            val b = cell.baseline.toDouble()
+            return HeaderProbes.value(ref.toString(), m, b, Anchor.RIGHT, x, false, false, le).first
+        }
+
+        /**
+         * The largest main, [m] or smaller, whose first ink row passes [ok], which a smaller main
+         * only passes more easily; never under 1 px.
+         */
+        private fun mainFor(m: Int, own: Boolean, ok: (row: Int, size: Int) -> Boolean): Int {
+            fun pass(mm: Int) = ok(mainFirstRow(mm, own), mm)
+            if (pass(m)) return m
+            var lo = 1
+            var hi = m
+            while (hi - lo > 1) {
+                val mid = (lo + hi) shr 1
+                if (pass(mid)) lo = mid else hi = mid
+            }
+            return lo
+        }
+
+        /**
+         * The whole-px place from [lo] down where the two clear gaps [gaps] gives, above and
+         * below, come closest to equal: the first such place.
+         */
+        private inline fun evenSpot(lo: Int, gaps: (Int) -> Pair<Int, Int>): Int {
+            var best = lo
+            var bd = Int.MAX_VALUE
+            for (p in lo..lo + SPOT_RANGE) {
+                val (up, down) = gaps(p)
+                val d = abs(up - down)
+                if (d < bd) {
+                    bd = d
+                    best = p
+                }
+                if (down < up) break
+            }
+            return best
+        }
+    }
 }

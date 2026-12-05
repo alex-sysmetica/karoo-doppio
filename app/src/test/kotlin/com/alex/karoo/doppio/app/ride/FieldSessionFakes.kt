@@ -1,0 +1,125 @@
+package com.alex.karoo.doppio.app.ride
+
+import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.field.Face
+import com.alex.karoo.doppio.app.core.field.FieldMetrics
+import com.alex.karoo.doppio.app.core.field.RowInk
+import com.alex.karoo.doppio.app.core.field.RowProbe
+import com.alex.karoo.doppio.app.core.field.RowSpan
+import com.alex.karoo.doppio.app.core.field.TextBox
+import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ViewInfo
+import com.alex.karoo.doppio.app.core.model.Slot
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+
+// The fakes of FieldSessionTest: a sink that records and can throw, the three sources, a ride
+// log that records, and the failing seams.
+
+/**
+ * A [FrameSink] that records each frame that went out and each stamp, with the time of [clock].
+ * [throwBefore] makes the next sends throw before the stamp (a paint failure), [throwAfter]
+ * after it (a send failure).
+ */
+class FakeSink(private val clock: () -> Long) : FrameSink {
+    val frames = mutableListOf<Sent>()
+    val stamps = mutableListOf<Long>()
+    var throwBefore = 0
+    var throwAfter = 0
+
+    class Sent(val at: Long, val frame: FieldFrame)
+
+    override suspend fun send(frame: FieldFrame, stamp: () -> Unit) {
+        if (throwBefore > 0) {
+            throwBefore--
+            throw IllegalStateException("paint failed")
+        }
+        stamp()
+        stamps += clock()
+        if (throwAfter > 0) {
+            throwAfter--
+            throw IllegalStateException("binder failed")
+        }
+        frames += Sent(clock(), frame)
+    }
+
+    val times: List<Long> get() = frames.map { it.at }
+
+    val last: FieldFrame get() = frames.last().frame
+}
+
+class FakeTheme : ThemeSource {
+    override val theme = MutableStateFlow(Theme.LIGHT)
+
+    override fun reread(): Theme = theme.value
+}
+
+/** On screen while [shown] is true. It records the type ids it was asked with. */
+class FakePage : PageSource {
+    val shown = MutableStateFlow(true)
+    val asked = mutableListOf<String>()
+
+    override fun visible(typeId: String, view: ViewInfo): Flow<Boolean> {
+        asked += typeId
+        return shown
+    }
+}
+
+class FakeLocale : LocaleSource {
+    override val system = MutableStateFlow("en-US")
+    var is24 = true
+
+    override fun clock24h(): Boolean = is24
+}
+
+/** A [RideLog] that keeps its lines, each with its level letter, and its counts. */
+class RecordingLog : RideLog {
+    val lines = mutableListOf<String>()
+    private val counts = HashMap<Pair<Slot?, Counter>, Int>()
+
+    @Synchronized override fun i(msg: String) {
+        lines += "I $msg"
+    }
+
+    @Synchronized override fun w(msg: String) {
+        lines += "W $msg"
+    }
+
+    @Synchronized override fun e(msg: String, t: Throwable?) {
+        lines += "E $msg"
+    }
+
+    @Synchronized override fun count(slot: Slot?, c: Counter) {
+        counts.merge(slot to c, 1, Int::plus)
+    }
+
+    @Synchronized fun count(c: Counter, slot: Slot? = Slot(1)): Int = counts[slot to c] ?: 0
+}
+
+/** The recorded measurements, or a failure on demand: then every plan fails. */
+class FailingMetrics(private val inner: FieldMetrics) : FieldMetrics {
+    var fail = false
+
+    override val id: String get() = inner.id
+    override val standIn: Boolean get() = inner.standIn
+
+    override fun text(face: Face, sizePx: Double, text: String): TextBox =
+        check().run { inner.text(face, sizePx, text) }
+
+    override fun rows(probe: RowProbe): RowSpan = check().run { inner.rows(probe) }
+
+    override fun glyphRows(face: Face, sizePx: Int, ch: Char): List<RowInk> =
+        check().run { inner.glyphRows(face, sizePx, ch) }
+
+    private fun check() {
+        if (fail) throw IllegalStateException("metrics down")
+    }
+}
+
+/** The real catalogue, or a failure on demand: then every assembly fails. */
+class FailingCatalogue(private val inner: Catalogue) : Catalogue by inner {
+    var fail = false
+
+    override fun byId(id: com.alex.karoo.doppio.app.core.model.ValueId) =
+        if (fail) throw IllegalStateException("catalogue down") else inner.byId(id)
+}

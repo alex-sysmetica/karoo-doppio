@@ -1,0 +1,110 @@
+package com.alex.karoo.doppio.app.debug.fieldapp
+
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.FieldEnv
+import com.alex.karoo.doppio.app.core.field.FieldStyle
+import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.SecondaryFit
+import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.values.FieldAssembler
+import com.alex.karoo.doppio.app.core.values.Why
+
+/** The rows of a Karoo data page the board's cell comes from. */
+enum class PageRows { FOUR, FIVE }
+
+/** The field app's pages. */
+enum class Page { FIELDS, SIZES, SAVE }
+
+/** A state of a slot's main value. [CAUSE] takes one of the nine causes of no data. */
+enum class MainState { LIVE, DATA_STOPS, NEVER_HAD_ONE, CAUSE, UNSET }
+
+/** A state of a slot's second value. */
+enum class SecondState { LIVE, DATA_STOPS, NEVER_HAD_ONE }
+
+/**
+ * One field of the board: a main value and a second value, or none for a single, and the state
+ * each is shown in.
+ */
+data class SlotPick(
+    val main: ValueId,
+    val second: ValueId?,
+    val mainState: MainState = MainState.LIVE,
+    val cause: Why = Why.NOT_YET,
+    val secondState: SecondState = SecondState.LIVE,
+)
+
+/**
+ * The View group of the panel: what the board and the pages are drawn at. [cell] is a cell key
+ * that wins over the three rows that choose one, `null` for none.
+ */
+data class ViewSettings(
+    val rows: PageRows = PageRows.FOUR,
+    val keyIcons: Boolean = true,
+    val large: Boolean = false,
+    val cell: String? = null,
+    val theme: Theme = Theme.LIGHT,
+    val boundaries: Boolean = true,
+    val zoom: Int = 1,
+)
+
+/**
+ * Everything the field app shows, held in memory and in its own prefs file. The style is the
+ * code's model with the contract's defaults ([StyleSettings]), [secondaryFit] the one lab-only
+ * setting. [fill] is the value of the fill "One value, every state", `null` for the focused
+ * slot's main.
+ */
+data class FieldAppState(
+    val view: ViewSettings = ViewSettings(),
+    val style: StyleSettings = StyleSettings(),
+    val app: AppSettings = AppSettings(language = null),
+    val secondaryFit: SecondaryFit = SecondaryFit.COMPACT_SLASH,
+    val clock24h: Boolean = true,
+    val slots: List<SlotPick> = listOf(FIRST_SLOT),
+    val focus: Int = 0,
+    val page: Page = Page.FIELDS,
+    val fill: ValueId? = null,
+) {
+    val focused: SlotPick get() = slots[focus.coerceIn(0, slots.size - 1)]
+
+    /** The board's cell key. */
+    val boardCell: String get() = CellChoice.key(view)
+
+    /** The field style the engine gets. */
+    fun fieldStyle(): FieldStyle =
+        FieldAssembler.style(style, app).copy(secondaryFit = secondaryFit)
+
+    fun palette(): PaletteSpec = FieldAssembler.palette(style, view.theme)
+
+    fun palette(theme: Theme): PaletteSpec = FieldAssembler.palette(style, theme)
+
+    /** Data boundaries Off: no cards, nothing between two fields. */
+    fun env(): FieldEnv = FieldEnv(cardsOff = !view.boundaries)
+
+    companion object {
+        /** The design's first field: heart rate with the average heart rate. */
+        val FIRST_SLOT = SlotPick(ValueIds.HEART_RATE, ValueIds.AVERAGE_HR)
+
+        /** As many fields as the Karoo has Blends. */
+        const val MAX_SLOTS = 10
+    }
+}
+
+/** Which cell the board shows: the View rows, or a cell key picked by hand. */
+object CellChoice {
+    /** Cells × Key button icons × Label size, the six keys the three rows give. */
+    fun key(view: ViewSettings): String = view.cell ?: rowsKey(view)
+
+    fun rowsKey(view: ViewSettings): String {
+        val five = view.rows == PageRows.FIVE
+        val base = when {
+            view.keyIcons && five -> "238x126"
+            view.keyIcons -> "238x148"
+            five -> "238x142"
+            else -> "238x168"
+        }
+        return if (five && view.large) base + "L" else base
+    }
+}

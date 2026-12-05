@@ -1,0 +1,135 @@
+package com.alex.karoo.doppio.app.debug.fieldapp
+
+import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.catalogue.Need
+import com.alex.karoo.doppio.app.core.catalogue.Role
+import com.alex.karoo.doppio.app.core.field.FieldContent
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.values.AssembleCtx
+import com.alex.karoo.doppio.app.core.values.FieldAssembler
+import com.alex.karoo.doppio.app.core.values.Reading
+import com.alex.karoo.doppio.app.core.values.Why
+
+/**
+ * The states control: which readings each state gives, and the field `FieldAssembler` makes of
+ * them. Nothing of the state table is copied: the words and dashes come from `content`. Only
+ * `keepsLast`, `needs` and `role` are read, to pick a side and to write the captions.
+ */
+object StatePlan {
+    /** The reading of the side not asked for: its result is not used. */
+    private val UNUSED: Reading = Reading.Searching
+
+    /** Data stops for a value that does not keep its last number. */
+    val STOPPED: Reading = Reading.Stopped(Reading.NoData(Why.NOT_YET))
+
+    /** The field of [pick] in [slot]: the samples, with each side in its state. */
+    fun content(slot: Slot, pick: SlotPick, ctx: AssembleCtx): FieldContent {
+        if (pick.mainState == MainState.UNSET) {
+            return FieldAssembler.content(slot, FieldConfig(), null, null, ctx)
+        }
+        val config = FieldConfig(main = pick.main, second = pick.second)
+        val sample = FieldAssembler.sample(slot, config, ctx)
+        val main = mainReading(pick, ctx.catalogue)
+        val second = secondReading(pick, ctx.catalogue)
+        if (sample !is FieldContent.Values || main == null && second == null) return sample
+        val read = FieldAssembler.content(slot, config, main ?: UNUSED, second ?: UNUSED, ctx)
+        if (read !is FieldContent.Values) return read
+        return sample.copy(
+            main = if (main != null) read.main else sample.main,
+            second = if (second != null) read.second else sample.second,
+        )
+    }
+
+    /** The main's reading in its state; `null`: its sample, as live. */
+    fun mainReading(pick: SlotPick, catalogue: Catalogue): Reading? = when (pick.mainState) {
+        MainState.LIVE, MainState.UNSET -> null
+        MainState.DATA_STOPS -> if (keepsLast(pick.main, catalogue)) null else STOPPED
+        MainState.NEVER_HAD_ONE -> Reading.Searching
+        MainState.CAUSE -> Reading.NoData(pick.cause)
+    }
+
+    /** The second value's reading in its state; `null`: its sample, as live, or none. */
+    fun secondReading(pick: SlotPick, catalogue: Catalogue): Reading? {
+        val second = pick.second ?: return null
+        return when (pick.secondState) {
+            SecondState.LIVE -> null
+            SecondState.DATA_STOPS -> if (keepsLast(second, catalogue)) null else STOPPED
+            SecondState.NEVER_HAD_ONE -> Reading.Searching
+        }
+    }
+
+    private fun keepsLast(id: ValueId, catalogue: Catalogue): Boolean =
+        catalogue.byId(id)?.keepsLast == true
+
+    /**
+     * One tile of the fill "One value, every state": [pick] with its states, and what it shows.
+     */
+    data class Tile(val title: String, val pick: SlotPick)
+
+    /**
+     * The fill for [value]: as the main beside [partner]'s second value in Live, Data stops and
+     * Never had a number, as the second beside [partner]'s main in the same three, then the unset
+     * Blend. A side the value's role does not allow has no tiles.
+     */
+    fun fill(value: ValueId, partner: SlotPick, catalogue: Catalogue): List<Tile> {
+        val def = catalogue.byId(value)
+        val role = def?.role ?: Role.BOTH
+        val tiles = mutableListOf<Tile>()
+        if (role != Role.SECOND_ONLY) {
+            val second = partner.second?.takeIf { it != value }
+            listOf(MainState.LIVE, MainState.DATA_STOPS, MainState.NEVER_HAD_ONE).forEach {
+                tiles += Tile("main · ${stateName(it)}", SlotPick(value, second, mainState = it))
+            }
+        }
+        if (role != Role.MAIN_ONLY) {
+            val main = partner.main.takeIf { it != value }
+                ?: catalogue.values.first { it.id != value && it.role != Role.SECOND_ONLY }.id
+            listOf(SecondState.LIVE, SecondState.DATA_STOPS, SecondState.NEVER_HAD_ONE).forEach {
+                tiles += Tile("second · ${stateName(it)}", SlotPick(main, value, secondState = it))
+            }
+        }
+        val main = if (role == Role.SECOND_ONLY) partner.main else value
+        tiles += Tile("unset Blend", SlotPick(main, null, mainState = MainState.UNSET))
+        return tiles
+    }
+
+    /** The fill's caption for [value], from the catalogue. */
+    fun caption(value: ValueId, ctx: AssembleCtx): String {
+        val def = ctx.catalogue.byId(value) ?: return value.value
+        val stops =
+            if (def.keepsLast) "keeps its last number" else words(StringIds.FIELD_SEARCHING, ctx)
+        val before = when (def.needs) {
+            Need.ROUTE -> words(StringIds.FIELD_NO_ROUTE, ctx)
+            Need.GPS -> words(StringIds.FIELD_NO_GPS_SIGNAL, ctx)
+            Need.LAP -> words(StringIds.FIELD_NO_LAPS_YET, ctx)
+            Need.SENSOR -> words(StringIds.FIELD_NO_SENSOR, ctx)
+            Need.WORKOUT, Need.NONE -> "--"
+        }
+        val only = when (def.role) {
+            Role.SECOND_ONLY -> " · second only"
+            Role.MAIN_ONLY -> " · main only"
+            Role.BOTH -> ""
+        }
+        return "${value.value} · data stops: $stops · before a number: $before$only"
+    }
+
+    private fun words(id: StringId, ctx: AssembleCtx): String = ctx.fieldStrings[id]
+
+    fun stateName(state: MainState): String = when (state) {
+        MainState.LIVE -> "Live"
+        MainState.DATA_STOPS -> "Data stops"
+        MainState.NEVER_HAD_ONE -> "Never had a number"
+        MainState.CAUSE -> "A cause"
+        MainState.UNSET -> "Unset Blend"
+    }
+
+    fun stateName(state: SecondState): String = when (state) {
+        SecondState.LIVE -> "Live"
+        SecondState.DATA_STOPS -> "Data stops"
+        SecondState.NEVER_HAD_ONE -> "Never had a number"
+    }
+}

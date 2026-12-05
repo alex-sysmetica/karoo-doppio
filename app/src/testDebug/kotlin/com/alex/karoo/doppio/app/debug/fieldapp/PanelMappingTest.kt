@@ -1,0 +1,105 @@
+package com.alex.karoo.doppio.app.debug.fieldapp
+
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Line
+import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MarkPlace
+import com.alex.karoo.doppio.app.core.field.SecondaryFit
+import com.alex.karoo.doppio.app.core.field.Side
+import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneTint
+import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.gen.LangIds
+import com.alex.karoo.doppio.app.core.values.Why
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PanelMappingTest {
+    private val fresh = FieldAppState()
+
+    private fun row(label: String): PanelRow = Panel.rows.single { it.label == label }
+
+    private fun set(label: String, option: String, from: FieldAppState = fresh): FieldAppState {
+        val row = row(label)
+        return row.apply(from, row.options.indexOf(option).also { check(it >= 0) { option } })
+    }
+
+    @Test
+    fun theDefaultsAreTheContracts() {
+        assertEquals(StyleSettings(), fresh.style)
+        assertEquals(ViewSettings(), fresh.view)
+        assertEquals(MainSize.SAME, fresh.style.mainSize)
+        assertEquals(4, fresh.style.secondarySize)
+        assertEquals("4", row("Secondary size").options[row("Secondary size").selected(fresh)])
+        assertEquals(SecondaryFit.COMPACT_SLASH, fresh.fieldStyle().secondaryFit)
+        assertEquals("238x148", fresh.boardCell)
+    }
+
+    @Test
+    fun everyOptionOfEveryRowReadsBackAsSet() {
+        val cause = fresh.withFocused { it.copy(mainState = MainState.CAUSE) }
+        Panel.rows.forEach { row ->
+            row.options.indices.forEach { i ->
+                val from = if (row.group == "States") cause else fresh
+                assertEquals("${row.label} ${row.options[i]}", i, row.selected(row.apply(from, i)))
+            }
+        }
+    }
+
+    @Test
+    fun eachRowSetsItsKey() {
+        assertEquals(Layout.HEADER, set("Secondary", "Header").fieldStyle().layout)
+        assertEquals(Side.RIGHT, set("Secondary side", "Right").fieldStyle().side)
+        assertEquals(Line.ABOVE, set("Secondary line", "Above name").fieldStyle().line)
+        assertEquals(LongNames.WRAP, set("Long names", "Karoo (Wrap)").fieldStyle().longNames)
+        assertEquals(MainSize.PER_FIELD, set("Main size", "Fit each field").fieldStyle().mainSize)
+        assertEquals(6, set("Secondary size", "6").fieldStyle().secondarySize)
+        val fit = set("Secondary fit", "Smaller").fieldStyle().secondaryFit
+        assertEquals(SecondaryFit.SMALLER, fit)
+        assertEquals(MarkPlace.TOP, set("Icon marks", "Top").fieldStyle().markPlace)
+        assertTrue(set("Lap average bar", "On").fieldStyle().lapAvgBar)
+        assertFalse(set("Zone meter", "Off").fieldStyle().zoneMeter)
+        val tint = set("Zone tint", "Follow highlight").palette().zoneTint
+        assertEquals(ZoneTint.FOLLOW_HIGHLIGHT, tint)
+        assertEquals(Theme.DARK, set("Theme", "Dark").palette().theme)
+        assertTrue(set("Data boundaries", "Off").env().cardsOff)
+        assertFalse(fresh.env().cardsOff)
+        assertEquals(LangIds.DE, set("Language", "Deutsch").app.language)
+        assertTrue(set("Field names in English", "On").app.fieldNamesEnglish)
+        assertFalse(set("Clock", "12 h").clock24h)
+        assertEquals(2, set("Zoom", "2×").view.zoom)
+        assertEquals("238x126", set("Cells", "5 rows").boardCell)
+        assertEquals("238x168", set("Key button icons", "Off").boardCell)
+        assertEquals("478x200", set("Cell", "478x200").boardCell)
+        assertEquals(MainState.CAUSE, set("Main", "A cause").focused.mainState)
+        assertEquals(SecondState.DATA_STOPS, set("Second", "Data stops").focused.secondState)
+        val cause = set("Main", "A cause")
+        assertEquals(Why.OFF_CLIMB, set("Cause", "OFF_CLIMB", cause).focused.cause)
+    }
+
+    @Test
+    fun rowsHideAndGreyAsTheyApply() {
+        assertFalse(row("Label size").shown(fresh))
+        assertTrue(row("Label size").shown(set("Cells", "5 rows")))
+        assertTrue(row("Icon order").shown(fresh))
+        assertFalse(row("Secondary side").shown(fresh))
+        val header = set("Secondary", "Header")
+        assertTrue(row("Secondary side").shown(header))
+        assertFalse(row("Icon order").shown(header))
+        val wrap = set("Long names", "Karoo (Wrap)", header)
+        assertTrue(row("Secondary side").greyed(wrap) && row("Secondary line").greyed(wrap))
+        assertFalse(row("Cause").shown(fresh))
+    }
+
+    @Test
+    fun resetKeepsTheBoard() {
+        val changed = set("Secondary", "Header").copy(slots = fresh.slots + fresh.slots, focus = 1)
+        val reset = Panel.reset(changed)
+        assertEquals(StyleSettings(), reset.style)
+        assertEquals(changed.slots, reset.slots)
+        assertEquals(1, reset.focus)
+    }
+}

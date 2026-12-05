@@ -1,0 +1,147 @@
+package com.alex.karoo.doppio.app.debug.fieldapp
+
+import android.content.Context
+import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.ColourId
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.values.Why
+import org.json.JSONArray
+import org.json.JSONObject
+import timber.log.Timber
+
+/**
+ * The field app's selections in a prefs file of its own, so a recreated activity keeps them.
+ * Never the app's own store: a debug build shares its data with the real app.
+ */
+class StateCodec(context: Context) {
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun load(): FieldAppState {
+        val text = prefs.getString(KEY, null) ?: return FieldAppState()
+        return try {
+            decode(JSONObject(text))
+        } catch (e: Exception) {
+            Timber.w(e, "field app: the saved selections do not read; starting fresh")
+            FieldAppState()
+        }
+    }
+
+    fun save(state: FieldAppState) {
+        prefs.edit().putString(KEY, encode(state).toString()).apply()
+    }
+
+    companion object {
+        /** The prefs file's name. */
+        const val PREFS = "fieldapp"
+        private const val KEY = "state"
+
+        fun encode(s: FieldAppState): JSONObject = JSONObject().apply {
+            put("rows", s.view.rows.name)
+            put("keyIcons", s.view.keyIcons)
+            put("large", s.view.large)
+            put("cell", s.view.cell ?: JSONObject.NULL)
+            put("theme", s.view.theme.name)
+            put("boundaries", s.view.boundaries)
+            put("zoom", s.view.zoom)
+            val st = s.style
+            put("layout", st.layout.name)
+            put("iconOrder", st.iconOrder.name)
+            put("secondarySize", st.secondarySize)
+            put("secondarySide", st.secondarySide.name)
+            put("secondaryLine", st.secondaryLine.name)
+            put("longNames", st.longNames.name)
+            put("mainSize", st.mainSize.name)
+            put("colour", st.colour.value)
+            put("highlight", st.highlight.name)
+            put("zoneColours", st.zoneColours.name)
+            put("zoneTint", st.zoneTint.name)
+            put("zoneMeter", st.zoneMeter)
+            put("markPlace", st.markPlace.name)
+            put("lapAvgBar", st.lapAvgBar)
+            put("language", s.app.language?.value ?: JSONObject.NULL)
+            put("fieldNamesEnglish", s.app.fieldNamesEnglish)
+            put("secondaryFit", s.secondaryFit.name)
+            put("clock24h", s.clock24h)
+            put("focus", s.focus)
+            put("page", s.page.name)
+            put("fill", s.fill?.value ?: JSONObject.NULL)
+            put(
+                "slots",
+                JSONArray(
+                    s.slots.map { slot ->
+                        JSONObject().apply {
+                            put("main", slot.main.value)
+                            put("second", slot.second?.value ?: JSONObject.NULL)
+                            put("mainState", slot.mainState.name)
+                            put("cause", slot.cause.name)
+                            put("secondState", slot.secondState.name)
+                        }
+                    },
+                ),
+            )
+        }
+
+        fun decode(o: JSONObject): FieldAppState {
+            val d = FieldAppState()
+            val ds = StyleSettings()
+            val slots = o.optJSONArray("slots")?.let { a ->
+                (0 until a.length()).map { i ->
+                    val s = a.getJSONObject(i)
+                    SlotPick(
+                        main = ValueId(s.getString("main")),
+                        second = s.text("second")?.let(::ValueId),
+                        mainState = enum(s, "mainState", MainState.LIVE),
+                        cause = enum(s, "cause", Why.NOT_YET),
+                        secondState = enum(s, "secondState", SecondState.LIVE),
+                    )
+                }
+            }?.takeIf { it.isNotEmpty() } ?: d.slots
+            return FieldAppState(
+                view = ViewSettings(
+                    rows = enum(o, "rows", d.view.rows),
+                    keyIcons = o.optBoolean("keyIcons", d.view.keyIcons),
+                    large = o.optBoolean("large", d.view.large),
+                    cell = o.text("cell"),
+                    theme = enum(o, "theme", Theme.LIGHT),
+                    boundaries = o.optBoolean("boundaries", d.view.boundaries),
+                    zoom = o.optInt("zoom", d.view.zoom).coerceIn(1, 2),
+                ),
+                style = StyleSettings(
+                    layout = enum(o, "layout", ds.layout),
+                    iconOrder = enum(o, "iconOrder", ds.iconOrder),
+                    secondarySize = o.optInt("secondarySize", ds.secondarySize).coerceIn(1, 6),
+                    secondarySide = enum(o, "secondarySide", ds.secondarySide),
+                    secondaryLine = enum(o, "secondaryLine", ds.secondaryLine),
+                    longNames = enum(o, "longNames", ds.longNames),
+                    mainSize = enum(o, "mainSize", ds.mainSize),
+                    colour = o.text("colour")?.let(::ColourId) ?: ds.colour,
+                    highlight = enum(o, "highlight", ds.highlight),
+                    zoneColours = enum(o, "zoneColours", ds.zoneColours),
+                    zoneTint = enum(o, "zoneTint", ds.zoneTint),
+                    zoneMeter = o.optBoolean("zoneMeter", ds.zoneMeter),
+                    markPlace = enum(o, "markPlace", ds.markPlace),
+                    lapAvgBar = o.optBoolean("lapAvgBar", ds.lapAvgBar),
+                ),
+                app = AppSettings(
+                    language = o.text("language")?.let(::Lang),
+                    fieldNamesEnglish = o.optBoolean("fieldNamesEnglish", false),
+                ),
+                secondaryFit = enum(o, "secondaryFit", d.secondaryFit),
+                clock24h = o.optBoolean("clock24h", d.clock24h),
+                slots = slots,
+                focus = o.optInt("focus", 0).coerceIn(0, slots.size - 1),
+                page = enum(o, "page", d.page),
+                fill = o.text("fill")?.let(::ValueId),
+            )
+        }
+
+        private fun JSONObject.text(key: String): String? =
+            if (isNull(key) || !has(key)) null else getString(key)
+
+        private inline fun <reified E : Enum<E>> enum(o: JSONObject, key: String, default: E): E =
+            o.text(key)?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
+    }
+}

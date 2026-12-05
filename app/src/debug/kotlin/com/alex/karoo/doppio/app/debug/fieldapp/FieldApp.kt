@@ -39,6 +39,7 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -162,6 +163,8 @@ class FieldApp(
         job = scope.launch {
             val shots = try {
                 withContext(lane) { planner.page(now) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "field app: planning failed")
                 status.text = "Planning failed: $e"
@@ -331,8 +334,11 @@ class FieldApp(
                         }
                     }
                 }
-                status.text = "Saved to ${dir.path}"
-                Timber.i("field app: saved to ${dir.path}")
+                val failed = File(dir, FAILED).takeIf { it.isFile }?.readText()
+                status.text = if (failed == null) "Saved to ${dir.path}" else "Save failed: $failed"
+                Timber.i("field app: saved to ${dir.path}, failed: $failed")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "field app: save failed")
                 status.text = "Save failed: $e"
@@ -476,6 +482,9 @@ class FieldApp(
 
         /** The folder of the saves, under the app's files. */
         const val SAVE_DIR = "fieldapp"
+
+        /** The file the harness writes when a case fails. */
+        private const val FAILED = "FAILED"
 
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT

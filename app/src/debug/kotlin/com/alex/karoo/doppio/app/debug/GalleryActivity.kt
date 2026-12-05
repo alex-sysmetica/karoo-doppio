@@ -61,7 +61,8 @@ class GalleryActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         when (val mode = intent.getStringExtra(EXTRA_MODE)) {
-            null, MODE_MATRIX -> matrix()
+            // A recreated activity does not start a second run: the first one cannot be stopped.
+            null, MODE_MATRIX -> if (savedInstanceState == null) matrix() else finish()
             MODE_APP -> app = FieldApp(this, scope, intent.extras, savedInstanceState == null)
             else -> {
                 Timber.w("GalleryActivity: no mode $mode; modes: $MODE_MATRIX, $MODE_APP")

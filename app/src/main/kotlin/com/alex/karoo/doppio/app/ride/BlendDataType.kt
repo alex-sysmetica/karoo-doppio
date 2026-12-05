@@ -1,0 +1,109 @@
+package com.alex.karoo.doppio.app.ride
+
+import android.content.Context
+import android.os.SystemClock
+import com.alex.karoo.doppio.app.AppGraph
+import com.alex.karoo.doppio.app.BuildConfig
+import com.alex.karoo.doppio.app.core.field.Align
+import com.alex.karoo.doppio.app.core.field.ViewInfo
+import com.alex.karoo.doppio.app.core.model.Slot
+import io.hammerhead.karooext.extension.DataTypeImpl
+import io.hammerhead.karooext.internal.Emitter
+import io.hammerhead.karooext.internal.ViewEmitter
+import io.hammerhead.karooext.models.DataPoint
+import io.hammerhead.karooext.models.StreamState
+import io.hammerhead.karooext.models.UpdateGraphicConfig
+import io.hammerhead.karooext.models.ViewConfig
+import kotlinx.coroutines.launch
+
+/**
+ * One Blend: the data type of [slot]. One object serves every placed copy of its Blend, so the
+ * state of a copy lives in its [FieldSession], never here. The only code that reads the SDK's
+ * [ViewConfig].
+ *
+ * Its calls come on a binder thread and return at once: the work starts in [registry]'s scope.
+ */
+class BlendDataType(
+    extension: String,
+    val slot: Slot,
+    private val graph: AppGraph,
+    private val registry: SessionRegistry,
+) : DataTypeImpl(extension, BuildConfig.TYPE_PREFIX + slot.n) {
+
+    /** The field's values never travel here: the view draws them. What it emits is a policy. */
+    override fun startStream(emitter: Emitter<StreamState>) {
+        when (graph.policies.ownStream) {
+            OwnStream.STREAMING_EMPTY ->
+                emitter.onNext(StreamState.Streaming(DataPoint(dataTypeId, emptyMap())))
+            OwnStream.NOT_AVAILABLE -> emitter.onNext(StreamState.NotAvailable)
+            OwnStream.NONE -> Unit
+        }
+    }
+
+    override fun startView(context: Context, config: ViewConfig, emitter: ViewEmitter) {
+        val view = viewInfo(config)
+        try {
+            emitter.onNext(UpdateGraphicConfig(showHeader = false))
+        } catch (e: Exception) {
+            graph.log.w("view.config slot=${slot.n} ${e.message}")
+        }
+        val host = RideFieldHost(context, emitter, graph.fonts, graph.icons, graph.log, slot)
+        val session = FieldSession(
+            slot = slot,
+            view = view,
+            sink = host,
+            deps = deps(),
+            now = SystemClock::elapsedRealtime,
+            onClose = registry::remove,
+        )
+        registry.add(session)
+        session.start(registry.scope)
+        emitter.setCancellable { session.close() }
+        if (!view.preview) {
+            registry.scope.launch(uncaught(graph.log)) {
+                if (!graph.config.state.value.seenOnRide) {
+                    graph.config.edit { state { it.copy(seenOnRide = true) } }
+                }
+            }
+        }
+    }
+
+    /** The graph's members for one session, its page source bound to this data type's id. */
+    private fun deps() = SessionDeps(
+        config = graph.config,
+        values = graph.values,
+        link = graph.link,
+        engine = graph.engine,
+        catalogue = graph.catalogue,
+        theme = graph.theme,
+        page = BoundPage(graph.page, dataTypeId),
+        locale = graph.locale,
+        policies = graph.policies,
+        log = graph.log,
+        lane = graph.fieldLane,
+        strings = graph::strings,
+        fieldNames = graph::fieldNames,
+    )
+
+    /** [source]'s answer for [dataTypeId], whatever id the session passes. */
+    private class BoundPage(private val source: PageSource, private val dataTypeId: String) :
+        PageSource {
+        override fun visible(typeId: String, view: ViewInfo) = source.visible(dataTypeId, view)
+    }
+}
+
+/** What the Karoo says about one view, without an SDK type. */
+internal fun viewInfo(config: ViewConfig): ViewInfo = ViewInfo(
+    w = config.viewSize.first,
+    h = config.viewSize.second,
+    textSizeSp = config.textSize,
+    gridW = config.gridSize.first,
+    gridH = config.gridSize.second,
+    boundaries = config.boundariesEnabled,
+    align = when (config.alignment) {
+        ViewConfig.Alignment.LEFT -> Align.LEFT
+        ViewConfig.Alignment.CENTER -> Align.CENTER
+        ViewConfig.Alignment.RIGHT -> Align.RIGHT
+    },
+    preview = config.preview,
+)

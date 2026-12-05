@@ -1,0 +1,566 @@
+package com.alex.karoo.doppio.app.ride
+
+import com.alex.karoo.doppio.app.core.catalogue.UnitFamily
+import com.alex.karoo.doppio.app.core.field.Align
+import com.alex.karoo.doppio.app.core.field.Cell
+import com.alex.karoo.doppio.app.core.field.CellResolver
+import com.alex.karoo.doppio.app.core.field.DrawOp
+import com.alex.karoo.doppio.app.core.field.FieldContent
+import com.alex.karoo.doppio.app.core.field.FieldEnv
+import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.field.FieldPlan
+import com.alex.karoo.doppio.app.core.field.FieldSpec
+import com.alex.karoo.doppio.app.core.field.FieldStyle
+import com.alex.karoo.doppio.app.core.field.FitInfo
+import com.alex.karoo.doppio.app.core.field.MainText
+import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ViewInfo
+import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
+import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.i18n.LangRule
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.core.values.AssembleCtx
+import com.alex.karoo.doppio.app.core.values.FieldAssembler
+import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
+import com.alex.karoo.doppio.app.core.values.Reading
+import com.alex.karoo.doppio.app.core.values.UnitPrefs
+import com.alex.karoo.doppio.app.core.values.UnitSystem
+import com.alex.karoo.doppio.app.core.values.Why
+import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import com.alex.karoo.doppio.kit.Decision
+import com.alex.karoo.doppio.kit.Dirty
+import com.alex.karoo.doppio.kit.FramePacer
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * The life of one placed cell: one session per `startView`. No Android type and no SDK type.
+ *
+ * It resolves the cell of [view], watches the Blend's record of [slot], the style, the app
+ * settings, the two readings, the profile, the theme, the language and the page, assembles each
+ * new snapshot at once and sends a frame through [sink] when its frame key changed, paced by its
+ * own [FramePacer]. Plans run on [SessionDeps.lane]; [sink] paints and sends on its own lane.
+ *
+ * [deps]' `page` is already bound to the session's data type id. [now] is the pacer's clock,
+ * one that never steps back. [onClose] runs once, when the session closes, whoever closes it.
+ *
+ * A field never blanks: a failed assembly or plan falls back to the safe plan, a failed paint or
+ * send keeps the last good frame, and only when nothing was sent yet and the safe plan fails too
+ * does one transparent frame go out.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class FieldSession(
+    private val slot: Slot,
+    private val view: ViewInfo,
+    private val sink: FrameSink,
+    private val deps: SessionDeps,
+    private val now: () -> Long,
+    private val onClose: (FieldSession) -> Unit,
+) {
+    private val closed = AtomicBoolean(false)
+
+    @Volatile private var job: Job? = null
+
+    private val pacer = with(deps.policies.pacing) { FramePacer(minGapMs, idleMs, secondLagMs) }
+    private val env = FieldEnv(cardsOff = !view.boundaries, align = view.align)
+    private val resolved = CellResolver.resolve(view, CellTableGen)
+
+    /** Made on the lane by the first plan. */
+    @Volatile private var cell: Cell? = null
+
+    // Written by the collector, read by the send loop.
+    @Volatile private var latest: Assembled? = null
+
+    @Volatile private var lastGood: FieldContent? = null
+
+    /** How often the view was seen off screen. A change since the last frame is a hard change. */
+    @Volatile private var hidden = 0
+
+    // The send loop's own state.
+    private var sent: Assembled? = null
+    private var hiddenAtSend = 0
+    private var lastFrame: FieldFrame? = null
+    private var anySent = false
+    private var blankWritten = false
+    private var failures = 0
+    private var lastAccepted: Long? = null
+    private val safeMessages = HashSet<String>()
+
+    /** Starts the session in [scope]. A failure that nothing caught is logged, never thrown. */
+    fun start(scope: CoroutineScope) {
+        if (closed.get()) return
+        val started = scope.launch(uncaught(deps.log)) { run() }
+        job = started
+        if (closed.get()) started.cancel()
+    }
+
+    /** Stops the loop and the collection. Safe twice, from any thread. */
+    fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        job?.cancel()
+        onClose(this)
+    }
+
+    private suspend fun run() {
+        writeCellLines()
+        if (view.preview && deps.policies.preview == Preview.STILL) {
+            still()
+            close()
+            return
+        }
+        coroutineScope {
+            val updates = Channel<Unit>(Channel.CONFLATED)
+            launch {
+                inputs().collect { inputs ->
+                    if (!inputs.visible) hidden++
+                    latest = assemble(inputs, sample = false)
+                    updates.trySend(Unit)
+                }
+            }
+            loop(updates)
+        }
+    }
+
+    /** Step 1: the lines of a cell that is not exact, and of an alignment that is not designed. */
+    private fun writeCellLines() {
+        val note = resolved.note
+        if (note != null || view.w in UNCHECKED_WIDTHS) {
+            deps.log.w("cell.approx ${note ?: exactNote()}")
+            deps.log.count(slot, Counter.CELL_APPROX)
+        }
+        if (view.align != Align.RIGHT) {
+            deps.log.w("view.align slot=${slot.n} align=${view.align} drawn=RIGHT")
+        }
+    }
+
+    /** The note of an exact cell, in the form of `CellResolver`'s. */
+    private fun exactNote(): String =
+        "view=${view.w}x${view.h} grid=${view.gridW}x${view.gridH} " +
+            "text=${view.textSizeSp} key=${resolved.metrics.key}"
+
+    // Inputs and assembly.
+
+    private class Ambient(
+        val style: StyleSettings,
+        val app: AppSettings,
+        val profile: ProfileSnapshot?,
+        val system: String,
+    )
+
+    private class Inputs(
+        val cfg: FieldConfig,
+        val ambient: Ambient,
+        val main: Reading?,
+        val second: Reading?,
+        val visible: Boolean,
+    )
+
+    /**
+     * The record, and with each record its two reading flows, the style, the app settings, the
+     * profile, the theme, the language and the page. The theme flow is a trigger only: the
+     * assembly reads the theme again.
+     */
+    private fun inputs(): Flow<Inputs> {
+        val config = deps.config
+        val ambient = combine(
+            config.style,
+            config.app,
+            deps.link.profile,
+            deps.theme.theme,
+            deps.locale.system,
+        ) { style, app, profile, _, system -> Ambient(style, app, profile, system) }
+        val visible = deps.page.visible(BOUND_TYPE_ID, view)
+        return config.field(slot).flatMapLatest { cfg ->
+            combine(ambient, reading(cfg.main), reading(cfg.second), visible) { a, m, s, v ->
+                Inputs(cfg, a, m, s, v)
+            }
+        }
+    }
+
+    /** A value that is not configured has no flow: the assembler gets `null`. */
+    private fun reading(id: ValueId?): Flow<Reading?> =
+        if (id == null) flowOf(null) else deps.values.reading(id)
+
+    /** What changes the frame hard when it changes. */
+    private data class Facts(
+        val cfg: FieldConfig,
+        val style: StyleSettings,
+        val app: AppSettings,
+        val profile: ProfileSnapshot?,
+        val theme: Theme,
+        val system: String,
+    )
+
+    /**
+     * Cell and env are the session's own, so the frame key is these three, and whether the
+     * assembly failed: then the safe plan draws the same content otherwise.
+     */
+    private data class Key(
+        val content: FieldContent,
+        val style: FieldStyle,
+        val palette: PaletteSpec,
+        val failed: Boolean = false,
+    )
+
+    private class Assembled(
+        val key: Key,
+        val facts: Facts,
+        val mainKind: Any?,
+        val secondKind: Any?,
+        val visible: Boolean,
+        val error: Throwable?,
+    ) {
+        val content: FieldContent get() = key.content
+        val style: FieldStyle get() = key.style
+        val palette: PaletteSpec get() = key.palette
+    }
+
+    /**
+     * One snapshot as content, style and palette. Pure and cheap, so each snapshot is assembled
+     * at once. A failed assembly keeps the shape: its content is the last good one, else
+     * `BLEND n` with `--`, and [Assembled.error] says the safe plan must draw it.
+     */
+    private fun assemble(inputs: Inputs, sample: Boolean): Assembled {
+        val a = inputs.ambient
+        val theme = deps.theme.reread()
+        val lang = LangRule.field(a.app, a.system)
+        val names = deps.fieldNames(lang)
+        val style = FieldAssembler.style(a.style, a.app, inputs.cfg.style)
+        val palette = FieldAssembler.palette(a.style, theme)
+        val facts = Facts(inputs.cfg, a.style, a.app, a.profile, theme, a.system)
+        return try {
+            val main = beforeProfile(inputs.cfg.main, inputs.main, a.profile)
+            val second = beforeProfile(inputs.cfg.second, inputs.second, a.profile)
+            val ctx = AssembleCtx(
+                units = a.profile?.units ?: NO_PROFILE_UNITS,
+                zones = a.profile?.zones ?: NO_PROFILE_ZONES,
+                names = names,
+                fieldStrings = deps.strings(lang),
+                catalogue = deps.catalogue,
+                app = a.app,
+                clock24h = deps.policies.clock24h.on(deps.locale),
+            )
+            val content = if (sample) {
+                FieldAssembler.sample(slot, inputs.cfg, ctx)
+            } else {
+                FieldAssembler.content(slot, inputs.cfg, main, second, ctx)
+            }
+            lastGood = content
+            val key = Key(content, style, palette)
+            Assembled(key, facts, kind(main), kind(second), inputs.visible, error = null)
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            val content = lastGood ?: FieldContent.Values(
+                name = FieldName(names.blend(slot.n), emptyList()),
+                icons = emptyList(),
+                main = MainText.Dashes,
+                second = null,
+            )
+            val key = Key(content, style, palette, failed = true)
+            Assembled(key, facts, FAILED, FAILED, inputs.visible, t)
+        }
+    }
+
+    /**
+     * Before the Karoo has sent the profile, a value with a unit has no number yet: its units are
+     * not known.
+     */
+    private fun beforeProfile(id: ValueId?, reading: Reading?, profile: ProfileSnapshot?):
+        Reading? {
+        if (profile != null || id == null) return reading
+        val unit = deps.catalogue.byId(id)?.unit ?: return reading
+        return if (unit == UnitFamily.NONE) reading else NOT_YET
+    }
+
+    private fun kind(reading: Reading?): Any? = reading?.let { it::class }
+
+    // The send loop.
+
+    private suspend fun loop(updates: ReceiveChannel<Unit>) {
+        while (!closed.get()) {
+            val a = latest
+            if (a == null || !a.visible) {
+                updates.receive()
+                continue
+            }
+            val seenHidden = hidden
+            val dirty = dirtyOf(a, seenHidden)
+            when (val decision = pacer.decide(now(), dirty)) {
+                Decision.SendNow -> {
+                    val sent = if (dirty == Dirty.NONE) resend() else sendLatest(a, seenHidden)
+                    when (sent) {
+                        // The pacer was stamped: it says when to try again.
+                        Sent.SENT, Sent.FAILED_AFTER_STAMP -> Unit
+                        // Nothing reached the SDK's gate: wait for a change or the idle mark.
+                        Sent.NOT_STAMPED -> withTimeoutOrNull(deps.policies.pacing.idleMs) {
+                            updates.receive()
+                        }
+                        null -> updates.receive()
+                    }
+                }
+                is Decision.WaitMs -> withTimeoutOrNull(decision.ms) { updates.receive() }
+                Decision.Sleep -> updates.receive()
+            }
+        }
+    }
+
+    /** What changed since the last frame that went out. */
+    private fun dirtyOf(a: Assembled, seenHidden: Int): Dirty {
+        val last = sent ?: return Dirty.HARD
+        if (seenHidden != hiddenAtSend) return Dirty.HARD
+        if (a.key == last.key) return Dirty.NONE
+        val kinds = a.mainKind != last.mainKind || a.secondKind != last.secondKind
+        if (a.facts != last.facts || kinds) return Dirty.HARD
+        return if (mainPart(a.content) != mainPart(last.content)) Dirty.MAIN else Dirty.SECOND_ONLY
+    }
+
+    private fun mainPart(content: FieldContent): Any = when (content) {
+        is FieldContent.Unset -> content
+        is FieldContent.Values -> content.copy(second = null)
+    }
+
+    /** How a send ended. */
+    private enum class Sent { SENT, FAILED_AFTER_STAMP, NOT_STAMPED }
+
+    /** The idle resend: the last frame again, nothing planned. `null`: there is none. */
+    private suspend fun resend(): Sent? {
+        val frame = lastFrame ?: return null
+        return deliver(frame)
+    }
+
+    /**
+     * Plans [a], the latest content, and sends it. When the plan and the safe plan fail, the last
+     * good frame stays; with none sent yet, one transparent frame goes out. The session tries
+     * again at the next change: a blank is never what it settles on.
+     */
+    private suspend fun sendLatest(a: Assembled, seenHidden: Int): Sent {
+        val frame = frameOf(a) ?: return if (anySent) Sent.NOT_STAMPED else deliver(blank())
+        return deliver(frame).also {
+            if (it == Sent.SENT) {
+                sent = a
+                hiddenAtSend = seenHidden
+            }
+        }
+    }
+
+    /**
+     * Sends [frame] through the sink. A throw before the stamp is a paint failure: nothing went
+     * out. A throw after it is a send failure: counted, and after `maxSendFailures` in a row the
+     * session ends.
+     */
+    private suspend fun deliver(frame: FieldFrame): Sent {
+        var stamped = false
+        try {
+            sink.send(frame) {
+                stamped = true
+                stamp()
+            }
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Throwable) {
+            if (stamped) {
+                deps.log.count(slot, Counter.SEND_FAILED)
+                failures++
+                if (failures >= deps.policies.maxSendFailures) close()
+                return Sent.FAILED_AFTER_STAMP
+            }
+            return Sent.NOT_STAMPED
+        }
+        failures = 0
+        anySent = true
+        lastFrame = frame
+        deps.log.count(slot, Counter.FRAME)
+        return Sent.SENT
+    }
+
+    /**
+     * Right before the binder call, as the SDK stamps its own gate. `TOO_SOON` by the SDK's rule:
+     * less than its gate since the last stamp that was not itself too soon.
+     */
+    private fun stamp() {
+        val t = now()
+        pacer.onAttempt(t)
+        val last = lastAccepted
+        if (last != null && t - last < SDK_GATE_MS) {
+            deps.log.count(slot, Counter.TOO_SOON)
+        } else {
+            lastAccepted = t
+        }
+    }
+
+    // Plans.
+
+    private class Planned(val plan: FieldPlan, val safeBecause: Throwable?)
+
+    /**
+     * The frame of [a]: planned on the lane, the palette and the spoken text here. `null` when
+     * the plan and the safe plan both failed.
+     */
+    private suspend fun frameOf(a: Assembled): FieldFrame? {
+        val planned = withContext(deps.lane) { plan(a) } ?: return null
+        planned.safeBecause?.let(::safeDrew)
+        return try {
+            FieldFrame(
+                plan = planned.plan,
+                palette = FieldPalette.of(a.palette, ColourTableGen, FieldTokensGen),
+                description = spoken(planned.plan, a.content),
+            )
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** On the lane: the plan, else the safe plan of the same content. */
+    private fun plan(a: Assembled): Planned? {
+        val cell = cell ?: try {
+            deps.engine.cell(resolved).also { cell = it }
+        } catch (_: Throwable) {
+            return null
+        }
+        var failure = a.error
+        if (failure == null) {
+            try {
+                return Planned(deps.engine.plan(FieldSpec(cell, a.content, a.style, env)), null)
+            } catch (t: Throwable) {
+                failure = t
+            }
+        }
+        return try {
+            Planned(deps.engine.safePlan(FieldSpec(cell, a.content, a.style, env)), failure)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** Failure rule 1: one line per distinct message. */
+    private fun safeDrew(t: Throwable) {
+        deps.log.count(slot, Counter.SAFE_PLAN)
+        val message = t.toString()
+        if (safeMessages.add(message)) deps.log.w("field.safe slot=${slot.n} $message")
+    }
+
+    /**
+     * Failure rule 4: nothing was sent and the safe plan failed too. A plan of the cell's size
+     * with no ops, so the cell is empty; it calls neither the engine nor the assembler.
+     */
+    private fun blank(): FieldFrame {
+        if (!blankWritten) {
+            blankWritten = true
+            deps.log.e("field.blank slot=${slot.n}")
+            deps.log.count(slot, Counter.BLANK)
+        }
+        return FieldFrame(
+            plan = FieldPlan(view.w, view.h, emptyList(), BLANK_FIT, headerBandPx = 0),
+            palette = FieldPalette.of(BLANK_PALETTE, ColourTableGen, FieldTokensGen),
+            description = "",
+        )
+    }
+
+    // The preview.
+
+    /** One still frame of the Blend's samples, or the unset tile. Never a loop. */
+    private suspend fun still() {
+        val config = deps.config
+        val inputs = Inputs(
+            cfg = config.field(slot).value,
+            ambient = Ambient(
+                config.style.value,
+                config.app.value,
+                deps.link.profile.value,
+                deps.locale.system.value,
+            ),
+            main = null,
+            second = null,
+            visible = true,
+        )
+        val a = assemble(inputs, sample = true)
+        val frame = frameOf(a) ?: blank()
+        deliver(frame)
+    }
+
+    private companion object {
+        /** `BlendDataType` binds the page source to the data type id: it ignores this one. */
+        const val BOUND_TYPE_ID = ""
+
+        /** The SDK's own gate, in ms: it drops an update closer than this to the last one. */
+        const val SDK_GATE_MS = 900L
+
+        /** Widths whose cells no device check has confirmed yet (S2). */
+        val UNCHECKED_WIDTHS = setOf(474, 236)
+
+        val NOT_YET = Reading.NoData(Why.NOT_YET)
+        val NO_PROFILE_UNITS = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)
+        val NO_PROFILE_ZONES = ZoneCounts(0, 0)
+
+        /** The reading kind of a failed assembly. */
+        val FAILED = Any()
+
+        val BLANK_FIT = FitInfo(
+            main = 0,
+            second = 0,
+            secondText = null,
+            step = 0,
+            stepDown = 0,
+            name = "",
+            nameSize = 0.0,
+            sameSize = null,
+            cellExact = false,
+            secondBaseline = null,
+            labelTop = null,
+            iconY = null,
+        )
+
+        /** A plan with no ops paints nothing: any palette will do. The stored default's. */
+        val BLANK_PALETTE = StyleSettings().let {
+            PaletteSpec(Theme.LIGHT, it.colour, it.highlight, it.zoneColours, it.zoneTint)
+        }
+    }
+}
+
+/**
+ * The spoken text of a frame: the name as drawn by [plan], its lines joined by a space, then the
+ * shown texts as drawn, joined with ", ". For [content] with values: the main text and the second
+ * value as the plan fitted it, none where it was dropped. For the unset tile: its hint lines.
+ * Data: no new copy.
+ */
+internal fun spoken(plan: FieldPlan, content: FieldContent): String {
+    val name = plan.fit.name.split('\n').filter { it.isNotBlank() }
+    val shown = when (content) {
+        is FieldContent.Values -> listOfNotNull(mainText(content.main), plan.fit.secondText)
+        is FieldContent.Unset -> {
+            val lines = plan.ops.filterIsInstance<DrawOp.Line>().map { it.text }.toMutableList()
+            name.forEach { lines.remove(it) }
+            listOf(lines.joinToString(" "))
+        }
+    }
+    return (listOf(name.joinToString(" ")) + shown).filter { it.isNotEmpty() }.joinToString(", ")
+}
+
+private fun mainText(main: MainText): String = when (main) {
+    is MainText.Text -> main.text
+    MainText.Dashes -> "--"
+    is MainText.Words -> main.text
+}

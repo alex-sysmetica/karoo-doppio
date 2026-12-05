@@ -243,7 +243,9 @@ class FieldApp(
         pageHost.addView(
             row(
                 *shots.maps.map { map ->
-                    column(text(map.name, SMALL), image(page(s, map), s.view.zoom))
+                    column(text(map.name, SMALL), image(page(s, map), s.view.zoom)).apply {
+                        setPadding(0, 0, PAD, 0)
+                    }
                 }.toTypedArray(),
             ),
         )
@@ -400,6 +402,8 @@ class FieldApp(
         if (shot.caption.isNotEmpty()) box.addView(text(shot.caption, TINY))
         shot.error?.let { box.addView(text(it, TINY).apply { setTextColor(Color.RED) }) }
         box.setPadding(FRAME, FRAME, FRAME, FRAME)
+        // As wide as the field, so a long title wraps under it.
+        box.layoutParams = LinearLayout.LayoutParams(shot.plan.w * s.view.zoom + 2 * FRAME, WRAP)
         box.setBackgroundColor(if (focused) FOCUS else Color.TRANSPARENT)
         onTap?.let { tap -> box.setOnClickListener { tap() } }
         return box
@@ -453,7 +457,7 @@ class FieldApp(
         views.forEach { view ->
             val any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
             view.measure(any, any)
-            val w = view.measuredWidth
+            val w = view.layoutParams?.width?.takeIf { it > 0 } ?: view.measuredWidth
             if (used > 0 && used + w > width) {
                 out.addView(line)
                 line = row()
@@ -474,6 +478,7 @@ class FieldApp(
         const val SAVE_DIR = "fieldapp"
 
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+        private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
         private const val PANEL_W = 560
         private const val PAD = 16
         private const val FRAME = 6

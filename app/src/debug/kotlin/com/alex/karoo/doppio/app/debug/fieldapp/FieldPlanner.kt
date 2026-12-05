@@ -85,7 +85,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
     fun board(state: FieldAppState): List<Shot> {
         val ctx = context.assemble(state)
         return state.slots.mapIndexed { i, pick ->
-            val title = "Blend ${i + 1} · ${pick.main.value} / ${pick.second?.value ?: "None"}"
+            val title = "Blend ${i + 1}\n${pick.main.value} / ${pick.second?.value ?: "None"}"
             shot(state, state.boardCell, StatePlan.content(Slot(i + 1), pick, ctx), title, "")
         }
     }

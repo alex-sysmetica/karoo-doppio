@@ -47,8 +47,8 @@ class PickerPanel(
 
     fun view(state: FieldAppState, tab: Tab): View {
         val box = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(button("Back") { onBack() })
         val buttons = LinearLayout(activity)
-        buttons.addView(button("Back") { onBack() })
         Tab.entries.forEach { t ->
             val label = when (t) {
                 Tab.MAIN -> "Main"

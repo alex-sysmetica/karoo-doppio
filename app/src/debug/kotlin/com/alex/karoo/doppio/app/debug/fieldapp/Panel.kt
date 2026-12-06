@@ -125,9 +125,9 @@ object Panel {
             shown = { it.page == Page.FIELDS },
         ),
         PanelRow(
-            "Preview", "Zoom", listOf("1×", "2×"),
-            { it.view.zoom - 1 },
-            { s, i -> s.copy(view = s.view.copy(zoom = i + 1)) },
+            "Preview", "Zoom", ViewSettings.ZOOMS.map { "$it×" },
+            { ViewSettings.ZOOMS.indexOf(it.view.zoom).coerceAtLeast(0) },
+            { s, i -> s.copy(view = s.view.copy(zoom = ViewSettings.ZOOMS[i])) },
         ),
         PanelRow(
             "Preview", "Guides", listOf("Off", "On"),

@@ -416,6 +416,10 @@ class Look(private val context: Context, fonts: FontBook, val dark: Boolean, val
  * Lays its children left to right and wraps them onto a new line past its width, or past [limit]
  * px. A child with a fixed width gets exactly it; any other child at most the line's width. Each
  * line is as tall as its tallest child; children sit at the line's top.
+ *
+ * In a sideways scroller ([android.widget.HorizontalScrollView]) it wraps at the scroller's width,
+ * which the scroller passes in an UNSPECIFIED measure, and grows past it only for a child wider
+ * than that width, which the scroller then pans.
  */
 class Flow(
     context: Context,
@@ -423,11 +427,16 @@ class Flow(
     private val vGap: Int,
     private val limit: Int = Int.MAX_VALUE,
 ) : ViewGroup(context) {
+    /** Where the last measure wrapped its lines, inside the padding; layout wraps there too. */
+    private var wrapAt = Int.MAX_VALUE
+
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val mode = MeasureSpec.getMode(widthSpec)
         val given = MeasureSpec.getSize(widthSpec)
-        val outer = if (mode == MeasureSpec.UNSPECIFIED) limit else minOf(limit, given)
+        val free = mode == MeasureSpec.UNSPECIFIED && given == 0
+        val outer = if (free) limit else minOf(limit, given)
         val inner = if (outer == Int.MAX_VALUE) outer else outer - paddingLeft - paddingRight
+        wrapAt = inner
         val any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         val upTo = if (inner == Int.MAX_VALUE) {
             any
@@ -465,7 +474,9 @@ class Flow(
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        val inner = r - l - paddingLeft - paddingRight
+        // The measure's own wrap: a Flow grown past it for one wide child must not pull the next
+        // child up onto that child's line, or the lines would outgrow the measured height.
+        val inner = wrapAt
         var x = 0
         var y = 0
         var line = 0

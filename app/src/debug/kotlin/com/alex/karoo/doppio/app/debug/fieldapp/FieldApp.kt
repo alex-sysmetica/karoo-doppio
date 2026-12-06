@@ -17,6 +17,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -84,6 +85,10 @@ class FieldApp(
     private var leftShows: Any? = null
     private var statusText = ""
 
+    /** The page in [pageHost], and how far its sideways scrollers were panned. */
+    private var shownPage: Page? = null
+    private var panX: List<Int> = emptyList()
+
     private lateinit var look: Look
     private lateinit var root: LinearLayout
     private val leftHost = FrameLayout(activity)
@@ -145,6 +150,7 @@ class FieldApp(
         look = Look(activity, fonts, dark(s), riderColour(s))
         if (first) frame()
         // The page was built in the old look: it comes back once the new one is planned.
+        keepPans()
         pageHost.removeAllViews()
         root.setBackgroundColor(look.c.bg)
         activity.window.decorView.setBackgroundColor(look.c.bg)
@@ -368,7 +374,14 @@ class FieldApp(
 
     // The pages.
 
+    /**
+     * Builds the page anew. When it is the page shown before, its sideways scrollers keep where
+     * they were panned to, in order; the page's own vertical scroll is never rebuilt.
+     */
     private fun show(s: FieldAppState, shots: PageShots) {
+        keepPans()
+        val kept = if (s.page == shownPage) panX else emptyList()
+        shownPage = s.page
         pageHost.removeAllViews()
         when (s.page) {
             Page.FIELDS -> fieldsPage(s, shots)
@@ -376,6 +389,18 @@ class FieldApp(
             Page.SAVE -> savePage()
         }
         pageHost.addView(look.gap(0, OUTER * 2))
+        pans(pageHost).zip(kept).forEach { (pan, x) -> pan.post { pan.scrollTo(x, 0) } }
+    }
+
+    /** Notes how far the page's sideways scrollers are panned, while the page is up. */
+    private fun keepPans() {
+        if (pageHost.childCount > 0) panX = pans(pageHost).map { it.scrollX }
+    }
+
+    private fun pans(view: View): List<HorizontalScrollView> = when (view) {
+        is HorizontalScrollView -> listOf(view)
+        is ViewGroup -> (0 until view.childCount).flatMap { pans(view.getChildAt(it)) }
+        else -> emptyList()
     }
 
     private fun section(title: String, lede: String?) {
@@ -383,6 +408,16 @@ class FieldApp(
         lede?.let {
             pageHost.addView(look.text(it, Type.LEDE).apply { setPadding(0, look.dp(4), 0, 0) })
         }
+    }
+
+    /**
+     * [flow] in a sideways scroller: it wraps at the page's width as before, and a field wider
+     * than the page at a big zoom pans instead of being cut.
+     */
+    private fun pan(flow: Flow): View = HorizontalScrollView(activity).apply {
+        isHorizontalScrollBarEnabled = false
+        addView(flow, FrameLayout.LayoutParams(WRAP, WRAP))
+        layoutParams = LinearLayout.LayoutParams(MATCH, WRAP)
     }
 
     private fun actions(vararg views: View): View {
@@ -426,7 +461,7 @@ class FieldApp(
                 },
             )
         }
-        pageHost.addView(board, LinearLayout.LayoutParams(WRAP, WRAP))
+        pageHost.addView(pan(board))
 
         section("One value, every state", shots.fillCaption.ifEmpty { null })
         pageHost.addView(
@@ -440,7 +475,7 @@ class FieldApp(
         )
         val fill = look.board(ground(s))
         shots.fill.forEach { fill.addView(tile(s, it, focused = false, onTap = null)) }
-        pageHost.addView(fill, LinearLayout.LayoutParams(WRAP, WRAP))
+        pageHost.addView(pan(fill))
     }
 
     /** The fill's value [by] steps along the catalogue from the one shown now. */
@@ -458,26 +493,28 @@ class FieldApp(
             board.addView(tile(s, it, focused = false, onTap = null, captionLines = 2))
         }
         pageHost.addView(look.gap(0, 12))
-        pageHost.addView(board, LinearLayout.LayoutParams(WRAP, WRAP))
+        pageHost.addView(pan(board))
         section("Map pages", "480 × 800, the board's next fields after the focused one.")
         pageHost.addView(look.gap(0, 12))
         val maps = Flow(activity, look.dp(14), look.dp(14))
         shots.maps.forEach { map ->
-            val picture = image(page(s, map, s.view.guides))
+            val bitmap = page(s, map, s.view.guides)
+            val edge = look.dp(1)
             val framed = FrameLayout(activity).apply {
                 background = look.round(Color.TRANSPARENT, 2f, look.c.line)
-                val edge = look.dp(1)
                 setPadding(edge, edge, edge, edge)
-                addView(picture)
+                addView(image(bitmap))
             }
+            // As wide as its page, so a page wider than the screen at a big zoom pans whole.
             maps.addView(
                 look.column(
                     look.text(map.name, Type.CAPTION).apply { setPadding(0, 0, 0, look.dp(6)) },
                     framed,
                 ),
+                ViewGroup.LayoutParams(bitmap.width + 2 * edge, WRAP),
             )
         }
-        pageHost.addView(maps)
+        pageHost.addView(pan(maps))
     }
 
     private fun savePage() {

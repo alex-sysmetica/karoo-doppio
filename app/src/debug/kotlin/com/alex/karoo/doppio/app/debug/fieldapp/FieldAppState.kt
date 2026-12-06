@@ -38,8 +38,9 @@ data class SlotPick(
 
 /**
  * The Preview column of the panel: what the board and the pages are drawn at. [cell] is a cell
- * key that wins over the three rows that choose one, `null` for none. [guides] outlines where
- * each element of a field ends, on the screen only: a save never holds them.
+ * key that wins over the three rows that choose one, `null` for none. [zoom] is one of [ZOOMS].
+ * [guides] outlines where each element of a field ends, on the screen only: a save never holds
+ * them.
  */
 data class ViewSettings(
     val rows: PageRows = PageRows.FOUR,
@@ -50,7 +51,12 @@ data class ViewSettings(
     val boundaries: Boolean = true,
     val zoom: Int = 1,
     val guides: Boolean = false,
-)
+) {
+    companion object {
+        /** The zooms offered: each Karoo pixel shown as a square this many screen pixels wide. */
+        val ZOOMS = listOf(1, 2, 4)
+    }
+}
 
 /**
  * Everything the field app shows, held in memory and in its own prefs file. The style is the

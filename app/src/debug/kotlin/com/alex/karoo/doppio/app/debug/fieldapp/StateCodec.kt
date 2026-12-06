@@ -111,7 +111,8 @@ class StateCodec(context: Context) {
                     cell = o.text("cell"),
                     theme = enum(o, "theme", Theme.LIGHT),
                     boundaries = o.optBoolean("boundaries", d.view.boundaries),
-                    zoom = o.optInt("zoom", d.view.zoom).coerceIn(1, 2),
+                    zoom = o.optInt("zoom", d.view.zoom)
+                        .takeIf { it in ViewSettings.ZOOMS } ?: d.view.zoom,
                     guides = o.optBoolean("guides", d.view.guides),
                 ),
                 style = StyleSettings(

@@ -82,6 +82,8 @@ class PanelMappingTest {
         assertTrue(set("Field names in English", "On").app.fieldNamesEnglish)
         assertFalse(set("Clock", "12 h").clock24h)
         assertEquals(2, set("Zoom", "2×").view.zoom)
+        assertEquals(4, set("Zoom", "4×").view.zoom)
+        assertEquals(listOf("1×", "2×", "4×"), Panel.rows.first { it.label == "Zoom" }.options)
         assertTrue(set("Guides", "On").view.guides)
         assertFalse(fresh.view.guides)
         assertEquals("238x126", set("Cells", "5 rows").boardCell)

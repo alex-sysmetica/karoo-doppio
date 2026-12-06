@@ -1,4 +1,4 @@
-package com.alex.karoo.doppio.app.debug.fieldapp
+package com.alex.karoo.doppio.app.field
 
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
@@ -48,13 +48,14 @@ class GuidesTest {
 
     @Test
     fun theCellGivesItsEdgeAndMargins() {
+        // 238x148: icons from column 8, ink to column 228 (inset 9), caps tops 26 for one line
+        // and 11, 41 for two, digits down to row 138.
         val set = Guides.of(plan(emptyList(), band = 52), cell, ink)
         assertEquals(listOf(GuideBox(GuideKind.EDGE, 0.0, 0.0, 238.0, 148.0)), set.boxes)
         val down = set.lines.filter { !it.across }.map { it.at }
-        assertEquals(listOf(cell.iconLeft.toDouble(), 238.0 - cell.rightInset), down)
+        assertEquals(listOf(8.0, 228.0), down)
         val across = set.lines.filter { it.across && it.kind == GuideKind.MARGIN }.map { it.at }
-        val caps = cell.capsTop2 ?: listOf(cell.capsTop1)
-        assertEquals(caps.map { it.toDouble() } + cell.digitsBottom.toDouble(), across)
+        assertEquals(listOf(11.0, 26.0, 41.0, 138.0), across)
         assertEquals(listOf(52.0), set.lines.filter { it.kind == GuideKind.BAND }.map { it.at })
     }
 
@@ -77,6 +78,30 @@ class GuidesTest {
         val second = GuideBox(GuideKind.SECOND, 40.0, 138.0 - 47 * 0.7, 61.6 + 47 * 0.46, 138.0)
         val main = GuideBox(GuideKind.MAIN, 120.0, 138.0 - 94 * 0.7, 163.2 + 94 * 0.46, 138.0)
         assertEquals(listOf(second, main), boxes)
+    }
+
+    @Test
+    fun aSecondValueAloneIsTheSecondAndTheMainsWordsAreTheMain() {
+        val ops = listOf(
+            DrawOp.Line("SPEED", 100.0, 40.0, 33.0, Face.LABEL, ColourRole.Text),
+            glyph('2', 10.0, 47.0, ColourRole.Secondary, baseline = 80.0),
+            glyph('1', 31.6, 47.0, ColourRole.Secondary, baseline = 80.0),
+            DrawOp.Line("Searching...", 60.0, 138.0, 40.0, Face.LABEL, ColourRole.Text),
+            DrawOp.Line("Z3", 150.0, 120.0, 30.0, Face.CHIP, ColourRole.Text, outline = 2.0),
+        )
+        val kinds = Guides.of(plan(ops), null, ink).boxes.drop(1).map { it.kind }
+        val expected = listOf(GuideKind.SECOND, GuideKind.NAME, GuideKind.MAIN, GuideKind.SECOND)
+        assertEquals(expected, kinds)
+    }
+
+    @Test
+    fun aNewRoleStartsANewRun() {
+        val ops = listOf(
+            glyph('4', 10.0, 40.0, ColourRole.Text),
+            glyph('5', 28.4, 40.0, ColourRole.Secondary),
+        )
+        val kinds = Guides.of(plan(ops), null, ink).boxes.drop(1).map { it.kind }
+        assertEquals(listOf(GuideKind.MAIN, GuideKind.SECOND), kinds)
     }
 
     @Test

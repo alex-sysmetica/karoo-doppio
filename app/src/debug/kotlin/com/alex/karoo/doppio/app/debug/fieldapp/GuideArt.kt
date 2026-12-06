@@ -10,6 +10,11 @@ import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.field.FontBook
+import com.alex.karoo.doppio.app.field.GuideKind
+import com.alex.karoo.doppio.app.field.GuideSet
+import com.alex.karoo.doppio.app.field.Guides
+import com.alex.karoo.doppio.app.field.Ink
+import com.alex.karoo.doppio.app.field.InkMeasure
 
 /**
  * Draws a field's [Guides] over its picture: where each element's ink or box ends, the cell's

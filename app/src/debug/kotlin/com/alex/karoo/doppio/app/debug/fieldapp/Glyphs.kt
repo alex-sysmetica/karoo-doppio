@@ -26,7 +26,6 @@ enum class Glyph(val d: String) {
         "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0 -18z M3 12h18 M12 3c2.4 2.5 3.6 5.5 3.6 9" +
             "s-1.2 6.5 -3.6 9 M12 3c-2.4 2.5 -3.6 5.5 -3.6 9s1.2 6.5 3.6 9",
     ),
-    GUIDES("M3 8v-5h5 M16 3h5v5 M21 16v5h-5 M8 21h-5v-5 M8 8h8v8h-8z"),
     FIELDS("M4 4h7v7h-7z M13 4h7v7h-7z M4 13h7v7h-7z M13 13h7v7h-7z"),
     SIZES("M3 5h18v14h-18z M7 9h6v6h-6z"),
     SAVE("M12 4v11 M7 10l5 5l5 -5 M5 20h14"),

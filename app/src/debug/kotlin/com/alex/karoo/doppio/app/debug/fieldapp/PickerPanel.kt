@@ -133,7 +133,7 @@ class PickerPanel(
         val focused = state.focused
         fun name(def: ValueDef) = ctx.names.name(def.fieldName).full
         fun item(def: ValueDef, chosen: Boolean, pick: (FieldAppState) -> FieldAppState) =
-            Item(name(def), sample(def.sample), def.icons.firstOrNull(), chosen, pick)
+            Item(name(def), sample(def.sample), def.icons.firstOrNull(), chosen, pick = pick)
         return when (tab) {
             Tab.MAIN -> model.main.map { group ->
                 Group(
@@ -162,7 +162,7 @@ class PickerPanel(
             } + Group(
                 "None",
                 null,
-                listOf(Item("None", "a single", null, focused.second == null, true, NONE)),
+                listOf(Item("None", "a single", null, focused.second == null, true, pick = NONE)),
             )
             Tab.BLENDS -> model.blends.map { category ->
                 val first = category.blends.firstOrNull()

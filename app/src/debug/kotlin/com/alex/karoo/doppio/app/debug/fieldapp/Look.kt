@@ -3,14 +3,12 @@ package com.alex.karoo.doppio.app.debug.fieldapp
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -19,15 +17,14 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.core.graphics.PathParser
 import androidx.core.view.children
 import com.alex.karoo.doppio.app.field.FontBook
+import com.alex.karoo.doppio.app.field.GlyphPaths
 import com.alex.karoo.doppio.app.field.PlexFamily
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -166,14 +163,6 @@ class Look(private val context: Context, fonts: FontBook, val dark: Boolean, val
 
     fun gap(w: Int, h: Int): View = View(context).apply {
         layoutParams = LinearLayout.LayoutParams(dp(w), dp(h))
-    }
-
-    fun rule(): View = View(context).apply {
-        setBackgroundColor(c.line)
-        layoutParams = LinearLayout.LayoutParams(MATCH, dp(1)).apply {
-            topMargin = dp(10)
-            bottomMargin = dp(2)
-        }
     }
 
     // Glyphs and buttons.
@@ -327,17 +316,14 @@ class Look(private val context: Context, fonts: FontBook, val dark: Boolean, val
                 },
             )
         }
-        val scroll = ScrollView(context).apply {
-            addView(list)
-            background = round(c.surface, CHIP_RADIUS + 2, c.line)
-        }
+        val scroll = ScrollView(context).apply { addView(list) }
         popup.apply {
             contentView = scroll
             width = ViewGroup.LayoutParams.WRAP_CONTENT
             val tall = context.resources.displayMetrics.heightPixels * 2 / 3
             scroll.measure(UNSPECIFIED, UNSPECIFIED)
             height = minOf(scroll.measuredHeight, tall)
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setBackgroundDrawable(round(c.surface, CHIP_RADIUS + 2, c.line))
             elevation = dp(POPUP_LIFT).toFloat()
             isOutsideTouchable = true
             isFocusable = true
@@ -503,7 +489,7 @@ class Flow(
 
 /** A [Glyph] stroked in one colour, scaled to its bounds, with round ends and joins. */
 class GlyphDrawable(glyph: Glyph, colour: Int) : Drawable() {
-    private val path: Path = paths.getOrPut(glyph) { PathParser.createPathFromPathData(glyph.d) }
+    private val path: Path = GlyphPaths.of(glyph.d)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -536,7 +522,6 @@ class GlyphDrawable(glyph: Glyph, colour: Int) : Drawable() {
     private companion object {
         const val GRID = 24f
         const val STROKE = 2f
-        val paths = HashMap<Glyph, Path>()
     }
 }
 
@@ -576,11 +561,3 @@ class SwatchDrawable(private val dark: Int, private val light: Int) : Drawable()
         const val RIM = 0x737F7F7F
     }
 }
-
-/** A frame of a fixed size that keeps its child at the top-left: a tile's picture with a ring. */
-fun framed(context: Context, child: View, ring: Drawable?, pad: Int): FrameLayout =
-    FrameLayout(context).apply {
-        setPadding(pad, pad, pad, pad)
-        background = ring
-        addView(child)
-    }

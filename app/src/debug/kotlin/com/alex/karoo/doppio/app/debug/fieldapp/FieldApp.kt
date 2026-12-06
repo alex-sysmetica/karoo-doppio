@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
@@ -27,6 +28,7 @@ import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.MATCH
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.WRAP
 import com.alex.karoo.doppio.app.field.FontBook
+import com.alex.karoo.doppio.app.field.GuideKind
 import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.field.view.FieldView
@@ -77,6 +79,9 @@ class FieldApp(
 
     /** The picker's open tab, `null` while the settings show. */
     private var pickerTab: PickerPanel.Tab? = null
+
+    /** What the left side showed last: a picker tab, or [SETTINGS]. */
+    private var leftShows: Any? = null
     private var statusText = ""
 
     private lateinit var look: Look
@@ -246,13 +251,31 @@ class FieldApp(
 
     // The left side: the two settings columns, or the picker in their place.
 
+    /**
+     * Builds the left side anew. When it shows what it showed before (the settings, or the same
+     * picker tab), its scrolled lists keep where they were.
+     */
     private fun left() {
-        leftHost.removeAllViews()
         val tab = pickerTab
+        val shows: Any = tab ?: SETTINGS
+        val kept = if (shows == leftShows) scrolls(leftHost).map { it.scrollY } else emptyList()
+        leftShows = shows
+        leftHost.removeAllViews()
         if (tab != null) {
             leftHost.addView(picker.view(state, tab, look, leftWidth()))
-            return
+        } else {
+            leftHost.addView(columns())
         }
+        scrolls(leftHost).zip(kept).forEach { (scroll, y) -> scroll.post { scroll.scrollTo(0, y) } }
+    }
+
+    private fun scrolls(view: View): List<ScrollView> = when (view) {
+        is ScrollView -> listOf(view)
+        is ViewGroup -> (0 until view.childCount).flatMap { scrolls(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    private fun columns(): View {
         val columns = look.row()
         PanelColumn.entries.forEachIndexed { i, column ->
             val width = look.dp(if (column == PanelColumn.PREVIEW) PREVIEW_W else DOPPIO_W)
@@ -265,7 +288,7 @@ class FieldApp(
             if (i > 0) columns.addView(look.gap(COLUMN_GAP, 0))
             columns.addView(scroll, LinearLayout.LayoutParams(width, MATCH))
         }
-        leftHost.addView(columns)
+        return columns
     }
 
     private fun panelColumn(column: PanelColumn, inner: Int): LinearLayout {
@@ -350,7 +373,7 @@ class FieldApp(
         when (s.page) {
             Page.FIELDS -> fieldsPage(s, shots)
             Page.SIZES -> sizesPage(s, shots)
-            Page.SAVE -> savePage(s)
+            Page.SAVE -> savePage()
         }
         pageHost.addView(look.gap(0, OUTER * 2))
     }
@@ -371,15 +394,19 @@ class FieldApp(
     private fun fieldsPage(s: FieldAppState, shots: PageShots) {
         val n = s.focus + 1
         section("The board", "Tap a field to focus it; the picker and the states change Blend $n.")
+        // The page's taps read the live state: a page stays up while the next one is planned.
         val add = look.button("Add", Glyph.PLUS) {
-            if (s.slots.size < FieldAppState.MAX_SLOTS) {
-                change(s.copy(slots = s.slots + FieldAppState.FIRST_SLOT, focus = s.slots.size))
+            val now = state
+            if (now.slots.size < FieldAppState.MAX_SLOTS) {
+                val slots = now.slots + FieldAppState.FIRST_SLOT
+                change(now.copy(slots = slots, focus = now.slots.size))
             }
         }.apply { alpha = if (s.slots.size < FieldAppState.MAX_SLOTS) 1f else Look.GREYED }
         val remove = look.button("Remove", Glyph.MINUS) {
-            if (s.slots.size > 1) {
-                val slots = s.slots.filterIndexed { i, _ -> i != s.focus }
-                change(s.copy(slots = slots, focus = (s.focus - 1).coerceAtLeast(0)))
+            val now = state
+            if (now.slots.size > 1) {
+                val slots = now.slots.filterIndexed { i, _ -> i != now.focus }
+                change(now.copy(slots = slots, focus = (now.focus - 1).coerceAtLeast(0)))
             }
         }.apply { alpha = if (s.slots.size > 1) 1f else Look.GREYED }
         pageHost.addView(
@@ -393,30 +420,34 @@ class FieldApp(
         )
         val board = look.board(ground(s))
         shots.board.forEachIndexed { i, shot ->
-            board.addView(tile(s, shot, focused = i == s.focus) { change(s.copy(focus = i)) })
+            board.addView(
+                tile(s, shot, focused = i == s.focus) {
+                    change(state.copy(focus = i.coerceAtMost(state.slots.size - 1)))
+                },
+            )
         }
         pageHost.addView(board, LinearLayout.LayoutParams(WRAP, WRAP))
 
         section("One value, every state", shots.fillCaption.ifEmpty { null })
-        val values = planner.context.catalogue.values.map { it.id }
-        val value = s.fill ?: s.focused.main
-        val at = values.indexOf(value).coerceAtLeast(0)
         pageHost.addView(
             actions(
-                look.button("Prev", Glyph.PREV) {
-                    change(s.copy(fill = values[Math.floorMod(at - 1, values.size)]))
-                },
-                look.button("Next", Glyph.NEXT) {
-                    change(s.copy(fill = values[(at + 1) % values.size]))
-                },
+                look.button("Prev", Glyph.PREV) { step(-1) },
+                look.button("Next", Glyph.NEXT) { step(1) },
                 look.button("Focused main", Glyph.MAIN, primary = s.fill == null) {
-                    change(s.copy(fill = null))
+                    change(state.copy(fill = null))
                 },
             ),
         )
         val fill = look.board(ground(s))
         shots.fill.forEach { fill.addView(tile(s, it, focused = false, onTap = null)) }
         pageHost.addView(fill, LinearLayout.LayoutParams(WRAP, WRAP))
+    }
+
+    /** The fill's value [by] steps along the catalogue from the one shown now. */
+    private fun step(by: Int) {
+        val values = planner.context.catalogue.values.map { it.id }
+        val at = values.indexOf(state.fill ?: state.focused.main).coerceAtLeast(0)
+        change(state.copy(fill = values[Math.floorMod(at + by, values.size)]))
     }
 
     private fun sizesPage(s: FieldAppState, shots: PageShots) {
@@ -449,7 +480,7 @@ class FieldApp(
         pageHost.addView(maps)
     }
 
-    private fun savePage(s: FieldAppState) {
+    private fun savePage() {
         val card = look.card()
         card.addView(look.text("Save the board", Type.H2))
         card.addView(
@@ -460,7 +491,7 @@ class FieldApp(
                 Type.LEDE,
             ).apply { setPadding(0, look.dp(6), 0, look.dp(14)) },
         )
-        card.addView(look.row(look.button("Save now", Glyph.SAVE, primary = true) { save(s) }))
+        card.addView(look.row(look.button("Save now", Glyph.SAVE, primary = true) { save(state) }))
         pageHost.addView(look.gap(0, 10))
         pageHost.addView(card, LinearLayout.LayoutParams(look.dp(SAVE_W), WRAP))
     }
@@ -619,8 +650,7 @@ class FieldApp(
         if (captionLines > 0) {
             box.addView(
                 look.text(shot.caption, Type.NOTE, ink).apply {
-                    setLines(captionLines)
-                    ellipsize = TextUtils.TruncateAt.END
+                    minLines = captionLines
                     setPadding(pad, look.dp(2), pad, 0)
                 },
             )
@@ -678,6 +708,9 @@ class FieldApp(
         /** Rows with more options than this take a drop-down, not a switch. */
         private const val SWITCH_MAX = 6
         private const val COLOUR_ROW = "Colour"
+
+        /** The left side shows the settings columns. */
+        private val SETTINGS = Any()
         private const val GUIDES_GROUP = "Preview"
 
         /**

@@ -496,7 +496,8 @@ class FieldApp(
         pageHost.addView(card, LinearLayout.LayoutParams(look.dp(SAVE_W), WRAP))
     }
 
-    // Bitmaps: the ground, then the field through FieldView, at 1:1; then the zoom and guides.
+    // Bitmaps: the field through FieldView, at 1:1, on the board's ground; then the zoom and
+    // guides.
 
     private fun ground(s: FieldAppState): Int {
         val dark = s.view.theme == Theme.DARK
@@ -505,11 +506,14 @@ class FieldApp(
         return Color.parseColor((if (dark) all.dark else all.light).pageNoBoundaries)
     }
 
+    /**
+     * One field at 1:1, clear where it draws nothing: outside a card's round corners the board's
+     * own ground shows, the same colour, so the focus ring can follow the card's corners. A map
+     * page draws its ground first.
+     */
     private fun cell(s: FieldAppState, shot: Shot): Bitmap {
         val bitmap = Bitmap.createBitmap(shot.plan.w, shot.plan.h, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        canvas.drawColor(ground(s))
-        draw(canvas, s, shot)
+        draw(Canvas(bitmap), s, shot)
         return bitmap
     }
 
@@ -625,17 +629,22 @@ class FieldApp(
         }
         val pad = look.dp(RING_PAD)
         val ring = if (focused) {
+            val stroke = look.dp(RING)
             GradientDrawable().apply {
                 setColor(Color.TRANSPARENT)
-                setStroke(look.dp(RING), look.heading)
-                cornerRadius = (FieldTokensGen.page.cornerRadius * zoom + pad).toFloat()
+                setStroke(stroke, look.heading)
+                // The stroke's middle runs [pad] - stroke / 2 outside the card's edge, so its
+                // radius is the card's plus that: the gap stays even round the corners.
+                cornerRadius = FieldTokensGen.page.cornerRadius * zoom + pad - stroke / 2f
             }
         } else {
             null
         }
+        // Over the picture, not under it: at a big zoom the card's soft corner pixels become
+        // blocks that reach past its curve, and they pass under the ring.
         val framed = FrameLayout(activity).apply {
             setPadding(pad, pad, pad, pad)
-            background = ring
+            foreground = ring
             addView(picture)
         }
         val width = shot.plan.w * zoom + 2 * pad

@@ -82,6 +82,8 @@ class PanelMappingTest {
         assertTrue(set("Field names in English", "On").app.fieldNamesEnglish)
         assertFalse(set("Clock", "12 h").clock24h)
         assertEquals(2, set("Zoom", "2×").view.zoom)
+        assertTrue(set("Guides", "On").view.guides)
+        assertFalse(fresh.view.guides)
         assertEquals("238x126", set("Cells", "5 rows").boardCell)
         assertEquals("238x168", set("Key button icons", "Off").boardCell)
         assertEquals("478x200", set("Cell", "478x200").boardCell)
@@ -89,6 +91,27 @@ class PanelMappingTest {
         assertEquals(SecondState.DATA_STOPS, set("Second", "Data stops").focused.secondState)
         val cause = set("Main", "A cause")
         assertEquals(Why.OFF_CLIMB, set("Cause", "OFF_CLIMB", cause).focused.cause)
+    }
+
+    @Test
+    fun everyRowSitsInItsGroupAndColumn() {
+        val names = Panel.groups.map { it.name }
+        Panel.rows.forEach { assertTrue(it.label, it.group in names) }
+        val order = Panel.rows.map { names.indexOf(it.group) }
+        assertEquals(order.sorted(), order)
+        val preview = Panel.groups.filter { it.column == PanelColumn.PREVIEW }.map { it.name }
+        assertEquals(listOf("Karoo", "Preview", "States"), preview)
+        val inPreview = Panel.rows.filter { it.group in preview }.map { it.label }
+        assertEquals(
+            listOf(
+                "Cells", "Key button icons", "Label size", "Theme", "Data boundaries", "Cell",
+                "Zoom", "Guides", "Main", "Cause", "Second",
+            ),
+            inPreview,
+        )
+        Panel.rows.forEach { row ->
+            row.short?.let { assertEquals(row.label, row.options.size, it.size) }
+        }
     }
 
     @Test

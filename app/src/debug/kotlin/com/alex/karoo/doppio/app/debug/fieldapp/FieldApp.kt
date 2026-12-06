@@ -4,29 +4,28 @@ import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
-import android.util.TypedValue
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.Button
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Spinner
 import android.widget.TextView
 import com.alex.karoo.doppio.app.core.field.PlanJson
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.MATCH
+import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.WRAP
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.view.CardLook
@@ -49,9 +48,10 @@ import timber.log.Timber
 
 /**
  * The field app: fields picked from every value, seen as the code draws them, with the settings
- * panel and the states control. Every plan runs on the app's own lane; the bitmaps are made on
- * the main thread, through `FieldView`, at 1:1 Karoo pixels, and shown at the zoom without
- * filtering.
+ * in two columns beside them (Preview: how the board is seen; Doppio settings: the app's own)
+ * and the states control. Every plan runs on the app's own lane; the bitmaps are made on the main
+ * thread, through `FieldView`, at 1:1 Karoo pixels, and shown at the zoom without filtering.
+ * The screen takes the look of the design rounds' review pages, dark when the board is.
  *
  * Extras: `--es page fields|sizes|save` opens a page; `--ez save true` saves once the page is
  * drawn.
@@ -67,22 +67,25 @@ class FieldApp(
     private val planner = FieldPlanner(fonts, FieldAppContext(Locale.getDefault().toLanguageTag()))
     private val codec = StateCodec(activity)
     private val fieldView = FieldView(activity, fonts, IconPathsGen)
-    private val picker = PickerPanel(activity, planner.context, ::onPicked, ::closePicker)
+    private val guides = GuideArt(fonts)
+    private val picker = PickerPanel(activity, planner.context, ::onPicked, ::closePicker, ::onTab)
 
     private var state = codec.load()
     private var job: Job? = null
     private var generation = 0
     private var saveWhenDrawn = false
 
-    private val tabs = LinearLayout(activity)
-    private val status = text("", SMALL)
+    /** The picker's open tab, `null` while the settings show. */
+    private var pickerTab: PickerPanel.Tab? = null
+    private var statusText = ""
+
+    private lateinit var look: Look
+    private lateinit var root: LinearLayout
+    private val leftHost = FrameLayout(activity)
+    private val header = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val pageHost = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-    private val panelHost = FrameLayout(activity)
-    private val panel = LinearLayout(activity).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(PAD, PAD, PAD, PAD)
-    }
-    private val panelScroll = ScrollView(activity).apply { addView(panel) }
+    private val body = ScrollView(activity).apply { isVerticalScrollBarEnabled = false }
+    private var status: TextView? = null
 
     init {
         extras?.getString(EXTRA_PAGE)?.let { name ->
@@ -90,7 +93,7 @@ class FieldApp(
                 ?.let { state = state.copy(page = it) }
         }
         saveWhenDrawn = fresh && extras?.getBoolean(EXTRA_SAVE, false) == true
-        screen()
+        activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         refresh()
     }
 
@@ -98,31 +101,52 @@ class FieldApp(
         job?.cancel()
     }
 
-    // The screen.
+    // The screen: the two settings columns, then the header and the page.
 
-    private fun screen() {
-        activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    private fun dark(s: FieldAppState) = s.view.theme == Theme.DARK
+
+    /** The rider's colour in the screen's theme: group headings and the focus ring. */
+    private fun riderColour(s: FieldAppState): Int {
+        val row = ColourTableGen.rows.firstOrNull { it.id == s.style.colour }
+            ?: ColourTableGen.rows.first()
+        return Color.parseColor(if (dark(s)) row.dark else row.light)
+    }
+
+    /** Builds the frame of the screen, once: the left side, the header and the page. */
+    private fun frame() {
+        body.addView(pageHost)
         val content = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.WHITE)
-            addView(tabs)
-            addView(status)
-            val vertical = ScrollView(activity).apply {
-                addView(HorizontalScrollView(activity).apply { addView(pageHost) })
-            }
-            addView(vertical, LinearLayout.LayoutParams(MATCH, 0, 1f))
+            addView(header)
+            addView(body, LinearLayout.LayoutParams(MATCH, 0, 1f))
         }
-        panelHost.setBackgroundColor(PANEL_GROUND)
-        panelHost.addView(panelScroll)
-        val root = LinearLayout(activity).apply {
+        root = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.WHITE)
+            val pad = look.dp(OUTER)
+            setPadding(pad, pad, pad, 0)
+            val left = LinearLayout.LayoutParams(leftWidth(), MATCH).apply { bottomMargin = pad }
+            addView(leftHost, left)
+            addView(look.gap(GUTTER, 0))
             addView(content, LinearLayout.LayoutParams(0, MATCH, 1f))
-            addView(panelHost, LinearLayout.LayoutParams(PANEL_W, MATCH))
         }
         activity.setContentView(root)
         hideBars(root)
     }
+
+    /** The look of [s]: a new one when the theme or the rider's colour changed. */
+    private fun restyle(s: FieldAppState) {
+        val first = !::look.isInitialized
+        if (!first && look.dark == dark(s) && look.heading == riderColour(s)) return
+        look = Look(activity, fonts, dark(s), riderColour(s))
+        if (first) frame()
+        // The page was built in the old look: it comes back once the new one is planned.
+        pageHost.removeAllViews()
+        root.setBackgroundColor(look.c.bg)
+        activity.window.decorView.setBackgroundColor(look.c.bg)
+    }
+
+    private fun leftWidth() =
+        look.dp(PREVIEW_W) + look.dp(COLUMN_GAP) + look.dp(DOPPIO_W)
 
     @Suppress("DEPRECATION")
     private fun hideBars(root: View) {
@@ -137,16 +161,7 @@ class FieldApp(
         }
     }
 
-    private fun tabsRow() {
-        tabs.removeAllViews()
-        Page.entries.forEach { page ->
-            val label = page.name.lowercase().replaceFirstChar { it.uppercaseChar() }
-            val shown = if (page == state.page) "[$label]" else label
-            tabs.addView(button(shown) { change(state.copy(page = page)) })
-        }
-    }
-
-    /** A new state: kept, the panel and the page drawn again. */
+    /** A new state: kept, the frame, the panel and the page drawn again. */
     private fun change(next: FieldAppState) {
         state = next
         refresh()
@@ -154,11 +169,12 @@ class FieldApp(
 
     private fun refresh() {
         codec.save(state)
-        tabsRow()
-        panel()
+        restyle(state)
+        headerRow()
+        left()
         val now = state
         val gen = ++generation
-        status.text = "Planning…"
+        setStatus("Planning…")
         job?.cancel()
         job = scope.launch {
             val shots = try {
@@ -167,12 +183,12 @@ class FieldApp(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "field app: planning failed")
-                status.text = "Planning failed: $e"
+                setStatus("Planning failed: $e")
                 return@launch
             }
             if (gen != generation) return@launch
             show(now, shots)
-            status.text = statusLine(now)
+            setStatus(statusLine(now))
             if (saveWhenDrawn) {
                 saveWhenDrawn = false
                 save(now)
@@ -180,9 +196,152 @@ class FieldApp(
         }
     }
 
-    private fun statusLine(s: FieldAppState): String =
-        "Cell ${s.boardCell} · ${s.style.layout} · ${s.view.theme} · zoom ${s.view.zoom}× · " +
-            if (s.view.boundaries) "cards on a grey stand-in ground" else "no cards"
+    private fun setStatus(text: String) {
+        statusText = text
+        status?.text = text
+    }
+
+    private fun statusLine(s: FieldAppState): String {
+        val layout = s.style.layout.name.lowercase().replaceFirstChar { it.uppercaseChar() }
+        val theme = s.view.theme.name.lowercase().replaceFirstChar { it.uppercaseChar() }
+        val ground = if (s.view.boundaries) "cards on the Karoo page grey" else "no cards"
+        return "Cell ${s.boardCell} · $layout · $theme · ${s.view.zoom}× · $ground"
+    }
+
+    // The header: where we are, the page tabs and Reset.
+
+    private fun headerRow() {
+        header.removeAllViews()
+        val titles = look.column(
+            look.text("Karoo Doppio · Field app", Type.EYEBROW),
+            look.text(pageTitle(state.page), Type.H1).apply { setPadding(0, look.dp(6), 0, 0) },
+        )
+        val tabs = look.seg(
+            Page.entries.map { pageTitle(it) },
+            state.page.ordinal,
+            enabled = true,
+            glyphs = listOf(Glyph.FIELDS, Glyph.SIZES, Glyph.SAVE),
+        ) { change(state.copy(page = Page.entries[it])) }
+        val top = look.row().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(titles, LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(tabs)
+            addView(look.gap(10, 0))
+            addView(look.button("Reset", Glyph.RESET) { change(Panel.reset(state)) })
+        }
+        header.addView(top)
+        status = look.text(statusText, Type.LEDE).apply {
+            setPadding(0, look.dp(6), 0, look.dp(14))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        header.addView(status)
+    }
+
+    private fun pageTitle(page: Page) = when (page) {
+        Page.FIELDS -> "Fields"
+        Page.SIZES -> "Sizes"
+        Page.SAVE -> "Save"
+    }
+
+    // The left side: the two settings columns, or the picker in their place.
+
+    private fun left() {
+        leftHost.removeAllViews()
+        val tab = pickerTab
+        if (tab != null) {
+            leftHost.addView(picker.view(state, tab, look, leftWidth()))
+            return
+        }
+        val columns = look.row()
+        PanelColumn.entries.forEachIndexed { i, column ->
+            val width = look.dp(if (column == PanelColumn.PREVIEW) PREVIEW_W else DOPPIO_W)
+            val card = panelColumn(column, width - 2 * look.dp(Look.CARD_PAD))
+            val scroll = ScrollView(activity).apply {
+                isVerticalScrollBarEnabled = false
+                isFillViewport = true
+                addView(card)
+            }
+            if (i > 0) columns.addView(look.gap(COLUMN_GAP, 0))
+            columns.addView(scroll, LinearLayout.LayoutParams(width, MATCH))
+        }
+        leftHost.addView(columns)
+    }
+
+    private fun panelColumn(column: PanelColumn, inner: Int): LinearLayout {
+        val card = look.card()
+        card.setPadding(card.paddingLeft, look.dp(10), card.paddingRight, look.dp(OUTER))
+        card.addView(look.text(column.title, Type.H3))
+        card.addView(look.text(column.note, Type.NOTE).apply { setPadding(0, look.dp(2), 0, 0) })
+        Panel.groups.filter { it.column == column }.forEach { group ->
+            val rows = Panel.rows.filter { it.group == group.name && it.shown(state) }
+            if (rows.isEmpty()) return@forEach
+            card.addView(look.group(group.glyph, group.name))
+            rows.forEach { card.addView(panelRow(it, inner)) }
+            if (group.name == GUIDES_GROUP && state.view.guides) card.addView(legend(inner))
+        }
+        return card
+    }
+
+    private fun panelRow(row: PanelRow, width: Int): View {
+        val greyed = row.greyed(state)
+        val selected = row.selected(state).coerceIn(0, row.options.size - 1)
+        val on = !greyed
+        val pick: (Int) -> Unit = { at ->
+            if (at != row.selected(state)) change(row.apply(state, at))
+        }
+        val control = when {
+            row.label == COLOUR_ROW -> look.dropdown(row.options, selected, on, swatches(), pick)
+            row.options.size > SWITCH_MAX -> look.dropdown(row.options, selected, on, null, pick)
+            else -> look.seg(row.short ?: row.options, selected, on, width, onPick = pick)
+        }
+        val label = row.label + if (greyed) " (overridden)" else ""
+        return look.settingRow(label, control, row.note, greyed, width)
+    }
+
+    /** The offered colours as dots: dark tone, light tone. */
+    private fun swatches(): List<Pair<Int, Int>> = Panel.COLOURS.map { id ->
+        val row = ColourTableGen.rows.first { it.id == id }
+        Color.parseColor(row.dark) to Color.parseColor(row.light)
+    }
+
+    /** What each guide colour marks. */
+    private fun legend(width: Int): View {
+        val flow = Flow(activity, look.dp(12), look.dp(6), width)
+        GuideKind.entries.forEach { kind ->
+            val sample = View(activity).apply {
+                background = GradientDrawable().apply {
+                    setColor(Color.TRANSPARENT)
+                    val dash = if (GuideArt.dashed(kind)) look.dp(3).toFloat() else 0f
+                    setStroke(look.dp(2), GuideArt.COLOURS.getValue(kind), dash, dash)
+                }
+                layoutParams = LinearLayout.LayoutParams(look.dp(LEGEND_W), look.dp(LEGEND_H))
+            }
+            flow.addView(
+                look.row(sample, look.text(kind.label, Type.NOTE).apply {
+                    setPadding(look.dp(6), 0, 0, 0)
+                }).apply { gravity = Gravity.CENTER_VERTICAL },
+            )
+        }
+        return flow.apply { setPadding(0, look.dp(6), 0, look.dp(2)) }
+    }
+
+    private fun openPicker(tab: PickerPanel.Tab) {
+        pickerTab = tab
+        left()
+    }
+
+    private fun onTab(tab: PickerPanel.Tab) = openPicker(tab)
+
+    private fun closePicker() {
+        pickerTab = null
+        left()
+    }
+
+    private fun onPicked(edit: (FieldAppState) -> FieldAppState) {
+        pickerTab = null
+        change(edit(state))
+    }
 
     // The pages.
 
@@ -193,93 +352,130 @@ class FieldApp(
             Page.SIZES -> sizesPage(s, shots)
             Page.SAVE -> savePage(s)
         }
+        pageHost.addView(look.gap(0, OUTER * 2))
+    }
+
+    private fun section(title: String, lede: String?) {
+        pageHost.addView(look.text(title, Type.H2).apply { setPadding(0, look.dp(10), 0, 0) })
+        lede?.let {
+            pageHost.addView(look.text(it, Type.LEDE).apply { setPadding(0, look.dp(4), 0, 0) })
+        }
+    }
+
+    private fun actions(vararg views: View): View {
+        val flow = Flow(activity, look.dp(8), look.dp(8))
+        views.forEach { flow.addView(it) }
+        return flow.apply { setPadding(0, look.dp(10), 0, look.dp(12)) }
     }
 
     private fun fieldsPage(s: FieldAppState, shots: PageShots) {
-        pageHost.addView(text("Fields: the board (tap a field to focus it)", LARGE))
-        val actions = row(
-            button("+") {
-                if (s.slots.size < FieldAppState.MAX_SLOTS) {
-                    change(s.copy(slots = s.slots + FieldAppState.FIRST_SLOT, focus = s.slots.size))
-                }
-            },
-            button("−") {
-                if (s.slots.size > 1) {
-                    val slots = s.slots.filterIndexed { i, _ -> i != s.focus }
-                    change(s.copy(slots = slots, focus = (s.focus - 1).coerceAtLeast(0)))
-                }
-            },
-            button("Pick main") { openPicker(PickerPanel.Tab.MAIN) },
-            button("Pick second") { openPicker(PickerPanel.Tab.SECOND) },
-            button("House blends") { openPicker(PickerPanel.Tab.BLENDS) },
-            button("Reset") { change(Panel.reset(s)) },
+        val n = s.focus + 1
+        section("The board", "Tap a field to focus it; the picker and the states change Blend $n.")
+        val add = look.button("Add", Glyph.PLUS) {
+            if (s.slots.size < FieldAppState.MAX_SLOTS) {
+                change(s.copy(slots = s.slots + FieldAppState.FIRST_SLOT, focus = s.slots.size))
+            }
+        }.apply { alpha = if (s.slots.size < FieldAppState.MAX_SLOTS) 1f else Look.GREYED }
+        val remove = look.button("Remove", Glyph.MINUS) {
+            if (s.slots.size > 1) {
+                val slots = s.slots.filterIndexed { i, _ -> i != s.focus }
+                change(s.copy(slots = slots, focus = (s.focus - 1).coerceAtLeast(0)))
+            }
+        }.apply { alpha = if (s.slots.size > 1) 1f else Look.GREYED }
+        pageHost.addView(
+            actions(
+                add,
+                remove,
+                look.button("Pick main", Glyph.MAIN) { openPicker(PickerPanel.Tab.MAIN) },
+                look.button("Pick second", Glyph.SECOND) { openPicker(PickerPanel.Tab.SECOND) },
+                look.button("House blends", Glyph.BLENDS) { openPicker(PickerPanel.Tab.BLENDS) },
+            ),
         )
-        pageHost.addView(actions)
-        val board = shots.board.mapIndexed { i, shot ->
-            tile(s, shot, i == s.focus) { change(s.copy(focus = i)) }
+        val board = look.board(ground(s))
+        shots.board.forEachIndexed { i, shot ->
+            board.addView(tile(s, shot, focused = i == s.focus) { change(s.copy(focus = i)) })
         }
-        pageHost.addView(flow(board))
+        pageHost.addView(board, LinearLayout.LayoutParams(WRAP, WRAP))
 
-        pageHost.addView(text("One value, every state", LARGE))
+        section("One value, every state", shots.fillCaption.ifEmpty { null })
         val values = planner.context.catalogue.values.map { it.id }
         val value = s.fill ?: s.focused.main
         val at = values.indexOf(value).coerceAtLeast(0)
         pageHost.addView(
-            row(
-                button("Prev") {
+            actions(
+                look.button("Prev", Glyph.PREV) {
                     change(s.copy(fill = values[Math.floorMod(at - 1, values.size)]))
                 },
-                button("Next") { change(s.copy(fill = values[(at + 1) % values.size])) },
-                button("Focused main") { change(s.copy(fill = null)) },
+                look.button("Next", Glyph.NEXT) {
+                    change(s.copy(fill = values[(at + 1) % values.size]))
+                },
+                look.button("Focused main", Glyph.MAIN, primary = s.fill == null) {
+                    change(s.copy(fill = null))
+                },
             ),
         )
-        pageHost.addView(text(shots.fillCaption, SMALL))
-        pageHost.addView(flow(shots.fill.map { tile(s, it, false, null) }))
+        val fill = look.board(ground(s))
+        shots.fill.forEach { fill.addView(tile(s, it, focused = false, onTap = null)) }
+        pageHost.addView(fill, LinearLayout.LayoutParams(WRAP, WRAP))
     }
 
     private fun sizesPage(s: FieldAppState, shots: PageShots) {
-        pageHost.addView(text("Sizes: the focused field at every cell", LARGE))
-        val (full, half) = shots.sizes.partition { it.plan.w > HALF_LIMIT }
-        pageHost.addView(row(*full.map { tile(s, it, false, null) }.toTypedArray()))
-        pageHost.addView(row(*half.map { tile(s, it, false, null) }.toTypedArray()))
-        pageHost.addView(text("Map pages, 480 × 800", LARGE))
-        pageHost.addView(
-            row(
-                *shots.maps.map { map ->
-                    column(text(map.name, SMALL), image(page(s, map), s.view.zoom)).apply {
-                        setPadding(0, 0, PAD, 0)
-                    }
-                }.toTypedArray(),
-            ),
-        )
+        val n = s.focus + 1
+        section("Every cell size", "Blend $n at each cell; under each, what the fit took.")
+        val board = look.board(ground(s))
+        shots.sizes.sortedByDescending { it.plan.w }.forEach {
+            board.addView(tile(s, it, focused = false, onTap = null, captionLines = 2))
+        }
+        pageHost.addView(look.gap(0, 12))
+        pageHost.addView(board, LinearLayout.LayoutParams(WRAP, WRAP))
+        section("Map pages", "480 × 800, the board's next fields after the focused one.")
+        pageHost.addView(look.gap(0, 12))
+        val maps = Flow(activity, look.dp(14), look.dp(14))
+        shots.maps.forEach { map ->
+            val picture = image(page(s, map, s.view.guides))
+            val framed = FrameLayout(activity).apply {
+                background = look.round(Color.TRANSPARENT, 2f, look.c.line)
+                val edge = look.dp(1)
+                setPadding(edge, edge, edge, edge)
+                addView(picture)
+            }
+            maps.addView(
+                look.column(
+                    look.text(map.name, Type.CAPTION).apply { setPadding(0, 0, 0, look.dp(6)) },
+                    framed,
+                ),
+            )
+        }
+        pageHost.addView(maps)
     }
 
     private fun savePage(s: FieldAppState) {
-        pageHost.addView(text("Save", LARGE))
-        pageHost.addView(
-            text(
+        val card = look.card()
+        card.addView(look.text("Save the board", Type.H2))
+        card.addView(
+            look.text(
                 "Writes files/fieldapp/<stamp>/: each board field plain on its theme's cell " +
                     "colour, light and dark, as the gallery names cells, and the four map pages " +
-                    "at 480 × 800 in the theme shown.",
-                SMALL,
-            ),
+                    "at 480 × 800 in the theme shown. Guides are never saved.",
+                Type.LEDE,
+            ).apply { setPadding(0, look.dp(6), 0, look.dp(14)) },
         )
-        pageHost.addView(button("Save now") { save(s) })
+        card.addView(look.row(look.button("Save now", Glyph.SAVE, primary = true) { save(s) }))
+        pageHost.addView(look.gap(0, 10))
+        pageHost.addView(card, LinearLayout.LayoutParams(look.dp(SAVE_W), WRAP))
     }
 
-    // Bitmaps: the ground, then the field through FieldView, at 1:1.
+    // Bitmaps: the ground, then the field through FieldView, at 1:1; then the zoom and guides.
 
     private fun ground(s: FieldAppState): Int {
-        if (s.view.boundaries) return STAND_IN_GROUND
+        val dark = s.view.theme == Theme.DARK
+        if (s.view.boundaries) return if (dark) KAROO_PAGE_DARK else KAROO_PAGE_LIGHT
         val all = FieldTokensGen.colors
-        val colours = if (s.view.theme == Theme.DARK) all.dark else all.light
-        return Color.parseColor(colours.pageNoBoundaries)
+        return Color.parseColor((if (dark) all.dark else all.light).pageNoBoundaries)
     }
 
     private fun cell(s: FieldAppState, shot: Shot): Bitmap {
-        val w = shot.plan.w
-        val h = shot.plan.h
-        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(shot.plan.w, shot.plan.h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawColor(ground(s))
         draw(canvas, s, shot)
@@ -297,7 +493,16 @@ class FieldApp(
         fieldView.draw(canvas)
     }
 
-    private fun page(s: FieldAppState, map: MapShot): Bitmap {
+    /**
+     * A map page: at 1:1 for a save, or [zoomed] to show at the zoom, with the guides if
+     * [withGuides].
+     */
+    private fun page(
+        s: FieldAppState,
+        map: MapShot,
+        withGuides: Boolean,
+        zoomed: Boolean = true,
+    ): Bitmap {
         val bitmap =
             Bitmap.createBitmap(PageTable.PAGE_W, PageTable.PAGE_H, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -305,7 +510,30 @@ class FieldApp(
         map.cells.forEach { (at, shot) ->
             canvas.drawBitmap(cell(s, shot), at.x.toFloat(), at.y.toFloat(), null)
         }
-        return bitmap
+        if (!zoomed) return bitmap
+        val zoom = s.view.zoom
+        val shown = zoom(bitmap, zoom)
+        if (withGuides) {
+            val over = Canvas(shown)
+            map.cells.forEach { (at, shot) ->
+                val set = guides.of(shot.plan, shot.cell)
+                guides.draw(
+                    over, set, shot.plan.w, shot.plan.h, zoom,
+                    (at.x * zoom).toFloat(), (at.y * zoom).toFloat(),
+                )
+            }
+        }
+        return shown
+    }
+
+    /** [bitmap] at [zoom], each pixel a square, never filtered. */
+    private fun zoom(bitmap: Bitmap, zoom: Int): Bitmap {
+        if (zoom == 1) return bitmap
+        val config = bitmap.config ?: Bitmap.Config.ARGB_8888
+        val out = Bitmap.createBitmap(bitmap.width * zoom, bitmap.height * zoom, config)
+        val matrix = Matrix().apply { setScale(zoom.toFloat(), zoom.toFloat()) }
+        Canvas(out).drawBitmap(bitmap, matrix, Paint().apply { isFilterBitmap = false })
+        return out
     }
 
     // Save.
@@ -313,11 +541,11 @@ class FieldApp(
     private fun save(s: FieldAppState) {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
         val dir = File(activity.filesDir, "$SAVE_DIR/$stamp")
-        status.text = "Saving…"
+        setStatus("Saving…")
         scope.launch {
             try {
                 val maps = withContext(lane) { planner.page(s.copy(page = Page.SIZES)).maps }
-                val pages = maps.map { it.name to page(s, it) }
+                val pages = maps.map { it.name to page(s, it, withGuides = false, zoomed = false) }
                 val board = s.slots.indices.map { "blend${it + 1}-${s.boardCell}" }
                 withContext(lane) {
                     val light = planner.board(s.copy(view = s.view.copy(theme = Theme.LIGHT)))
@@ -335,145 +563,92 @@ class FieldApp(
                     }
                 }
                 val failed = File(dir, FAILED).takeIf { it.isFile }?.readText()
-                status.text = if (failed == null) "Saved to ${dir.path}" else "Save failed: $failed"
+                setStatus(if (failed == null) "Saved to ${dir.path}" else "Save failed: $failed")
                 Timber.i("field app: saved to ${dir.path}, failed: $failed")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "field app: save failed")
-                status.text = "Save failed: $e"
+                setStatus("Save failed: $e")
             }
         }
     }
 
-    // The panel and the picker.
+    // Tiles: a title kept to two lines, the picture in its focus ring, a caption.
 
-    private fun panel() {
-        panel.removeAllViews()
-        panel.addView(button("Reset") { change(Panel.reset(state)) })
-        var group = ""
-        Panel.rows.filter { it.shown(state) }.forEach { row ->
-            if (row.group != group) {
-                group = row.group
-                panel.addView(text(group, LARGE).apply { setPadding(0, PAD, 0, 0) })
+    private fun tile(
+        s: FieldAppState,
+        shot: Shot,
+        focused: Boolean,
+        captionLines: Int = 0,
+        onTap: (() -> Unit)?,
+    ): View {
+        val zoom = s.view.zoom
+        val picture = cell(s, shot).let { bitmap ->
+            val shown = zoom(bitmap, zoom)
+            if (s.view.guides) {
+                val set = guides.of(shot.plan, shot.cell)
+                guides.draw(Canvas(shown), set, shot.plan.w, shot.plan.h, zoom)
             }
-            panel.addView(panelRow(row))
+            image(shown)
         }
-    }
-
-    private fun panelRow(row: PanelRow): View {
-        val greyed = row.greyed(state)
-        val spinner = Spinner(activity)
-        val item = android.R.layout.simple_spinner_dropdown_item
-        spinner.adapter = ArrayAdapter(activity, item, row.options)
-        val selected = row.selected(state).coerceIn(0, row.options.size - 1)
-        spinner.setSelection(selected, false)
-        spinner.isEnabled = !greyed
-        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, at: Int, id: Long) {
-                if (at != row.selected(state)) change(row.apply(state, at))
+        val pad = look.dp(RING_PAD)
+        val ring = if (focused) {
+            GradientDrawable().apply {
+                setColor(Color.TRANSPARENT)
+                setStroke(look.dp(RING), look.heading)
+                cornerRadius = (FieldTokensGen.page.cornerRadius * zoom + pad).toFloat()
             }
-
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-        }
-        val label = text(row.label + if (greyed) " (overridden)" else "", SMALL)
-        val box = column(label, spinner)
-        row.note?.let { box.addView(text(it, TINY)) }
-        box.alpha = if (greyed) GREYED else 1f
-        return box
-    }
-
-    private fun openPicker(tab: PickerPanel.Tab) {
-        panelHost.removeAllViews()
-        panelHost.addView(picker.view(state, tab))
-    }
-
-    private fun closePicker() {
-        panelHost.removeAllViews()
-        panelHost.addView(panelScroll)
-    }
-
-    private fun onPicked(edit: (FieldAppState) -> FieldAppState) {
-        closePicker()
-        change(edit(state))
-    }
-
-    // Views.
-
-    private fun tile(s: FieldAppState, shot: Shot, focused: Boolean, onTap: (() -> Unit)?): View {
-        val box = column(
-            text(shot.title, SMALL),
-            image(cell(s, shot), s.view.zoom),
-        )
-        if (shot.caption.isNotEmpty()) box.addView(text(shot.caption, TINY))
-        shot.error?.let { box.addView(text(it, TINY).apply { setTextColor(Color.RED) }) }
-        box.setPadding(FRAME, FRAME, FRAME, FRAME)
-        // As wide as the field, so a long title wraps under it.
-        box.layoutParams = LinearLayout.LayoutParams(shot.plan.w * s.view.zoom + 2 * FRAME, WRAP)
-        box.setBackgroundColor(if (focused) FOCUS else Color.TRANSPARENT)
-        onTap?.let { tap -> box.setOnClickListener { tap() } }
-        return box
-    }
-
-    private fun image(bitmap: Bitmap, zoom: Int): ImageView {
-        val shown = if (zoom == 1) {
-            bitmap
         } else {
-            Bitmap.createScaledBitmap(bitmap, bitmap.width * zoom, bitmap.height * zoom, false)
+            null
         }
-        shown.density = Bitmap.DENSITY_NONE
+        val framed = FrameLayout(activity).apply {
+            setPadding(pad, pad, pad, pad)
+            background = ring
+            addView(picture)
+        }
+        val width = shot.plan.w * zoom + 2 * pad
+        val ink = captionInk(ground(s))
+        val title = look.text(shot.title, Type.CAPTION, ink).apply {
+            setLines(TITLE_LINES)
+            gravity = Gravity.BOTTOM
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(pad, 0, pad, look.dp(2))
+        }
+        val box = look.column(title, framed)
+        if (captionLines > 0) {
+            box.addView(
+                look.text(shot.caption, Type.NOTE, ink).apply {
+                    setLines(captionLines)
+                    ellipsize = TextUtils.TruncateAt.END
+                    setPadding(pad, look.dp(2), pad, 0)
+                },
+            )
+        }
+        shot.error?.let {
+            box.addView(look.text(it, Type.NOTE, look.c.warn).apply { setPadding(pad, 0, pad, 0) })
+        }
+        box.layoutParams = LinearLayout.LayoutParams(width, WRAP)
+        onTap?.let { tap ->
+            box.isClickable = true
+            box.setOnClickListener { tap() }
+        }
+        return box
+    }
+
+    /** Words on a Karoo page: dark on a light ground, light on a dark one. */
+    private fun captionInk(ground: Int): Int {
+        val light = Color.luminance(ground) > LIGHT_GROUND
+        return if (light) CAPTION_ON_LIGHT else CAPTION_ON_DARK
+    }
+
+    private fun image(bitmap: Bitmap): ImageView {
+        bitmap.density = Bitmap.DENSITY_NONE
         return ImageView(activity).apply {
-            setImageBitmap(shown)
+            setImageBitmap(bitmap)
             scaleType = ImageView.ScaleType.CENTER
-            layoutParams = LinearLayout.LayoutParams(shown.width, shown.height)
+            layoutParams = FrameLayout.LayoutParams(bitmap.width, bitmap.height)
         }
-    }
-
-    private fun text(value: String, size: Float): TextView = TextView(activity).apply {
-        text = value
-        setTextColor(Color.BLACK)
-        setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
-        paintFlags = paintFlags or Paint.ANTI_ALIAS_FLAG
-    }
-
-    private fun button(label: String, onTap: () -> Unit): Button = Button(activity).apply {
-        text = label
-        isAllCaps = false
-        setTextSize(TypedValue.COMPLEX_UNIT_PX, SMALL)
-        setOnClickListener { onTap() }
-    }
-
-    private fun row(vararg views: View): LinearLayout = LinearLayout(activity).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.TOP
-        views.forEach { addView(it) }
-    }
-
-    private fun column(vararg views: View): LinearLayout = LinearLayout(activity).apply {
-        orientation = LinearLayout.VERTICAL
-        views.forEach { addView(it) }
-    }
-
-    /** Tiles in rows that fit the page's width at the zoom. */
-    private fun flow(views: List<View>): View {
-        val out = column()
-        var line = row()
-        var used = 0
-        val width = activity.resources.displayMetrics.widthPixels - PANEL_W - PAD
-        views.forEach { view ->
-            val any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-            view.measure(any, any)
-            val w = view.layoutParams?.width?.takeIf { it > 0 } ?: view.measuredWidth
-            if (used > 0 && used + w > width) {
-                out.addView(line)
-                line = row()
-                used = 0
-            }
-            line.addView(view)
-            used += w
-        }
-        if (line.childCount > 0) out.addView(line)
-        return out
     }
 
     companion object {
@@ -486,23 +661,34 @@ class FieldApp(
         /** The file the harness writes when a case fails. */
         private const val FAILED = "FAILED"
 
-        private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
-        private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
-        private const val PANEL_W = 560
-        private const val PAD = 16
-        private const val FRAME = 6
-        private const val LARGE = 30f
-        private const val SMALL = 24f
-        private const val TINY = 20f
-        private const val GREYED = 0.4f
+        // Sizes in dp, after the review pages: two panel columns, their gaps, the page's edge.
+        private const val PREVIEW_W = 262
+        private const val DOPPIO_W = 318
+        private const val COLUMN_GAP = 12
+        private const val GUTTER = 22
+        private const val OUTER = 16
+        private const val SAVE_W = 560
+        private const val RING = 3
+        private const val RING_PAD = 4
+        private const val LEGEND_W = 18
+        private const val LEGEND_H = 11
+        private const val TITLE_LINES = 2
         private const val PNG_QUALITY = 100
 
-        /** Wider than this is a full-width cell. */
-        private const val HALF_LIMIT = 300
+        /** Rows with more options than this take a drop-down, not a switch. */
+        private const val SWITCH_MAX = 6
+        private const val COLOUR_ROW = "Colour"
+        private const val GUIDES_GROUP = "Preview"
 
-        /** The neutral grey under the cards: a stand-in, not the Karoo's page ground. */
-        private const val STAND_IN_GROUND = 0xFF808080.toInt()
-        private const val PANEL_GROUND = 0xFFF2F2F2.toInt()
-        private const val FOCUS = 0xFF2F80ED.toInt()
+        /**
+         * The Karoo's page ground with Data boundaries On, measured on the device for the design
+         * kit (the field tokens hold only the ground with them Off). The cards sit on it.
+         */
+        private const val KAROO_PAGE_LIGHT = 0xFFDDDDDD.toInt()
+        private const val KAROO_PAGE_DARK = 0xFF484848.toInt()
+
+        private const val LIGHT_GROUND = 0.4f
+        private const val CAPTION_ON_LIGHT = 0xFF3A3F3D.toInt()
+        private const val CAPTION_ON_DARK = 0xFFE3E7E5.toInt()
     }
 }

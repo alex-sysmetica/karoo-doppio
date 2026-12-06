@@ -37,8 +37,9 @@ data class SlotPick(
 )
 
 /**
- * The View group of the panel: what the board and the pages are drawn at. [cell] is a cell key
- * that wins over the three rows that choose one, `null` for none.
+ * The Preview column of the panel: what the board and the pages are drawn at. [cell] is a cell
+ * key that wins over the three rows that choose one, `null` for none. [guides] outlines where
+ * each element of a field ends, on the screen only: a save never holds them.
  */
 data class ViewSettings(
     val rows: PageRows = PageRows.FOUR,
@@ -48,6 +49,7 @@ data class ViewSettings(
     val theme: Theme = Theme.LIGHT,
     val boundaries: Boolean = true,
     val zoom: Int = 1,
+    val guides: Boolean = false,
 )
 
 /**

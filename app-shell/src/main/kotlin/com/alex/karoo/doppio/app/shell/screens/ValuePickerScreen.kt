@@ -1,21 +1,297 @@
-// STUB: owned by X4
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.GroupDef
+import com.alex.karoo.doppio.app.core.catalogue.Sample
+import com.alex.karoo.doppio.app.core.catalogue.ValueDef
+import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
+import com.alex.karoo.doppio.app.core.field.place
+import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.PickRole
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.values.FieldAssembler
+import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
-import com.alex.karoo.doppio.app.shell.gen.ProtoDims
+import com.alex.karoo.doppio.app.shell.IconLead
+import com.alex.karoo.doppio.app.shell.IconLeads
+import com.alex.karoo.doppio.app.shell.Said
+import com.alex.karoo.doppio.app.shell.blocks.categoryPicker
+import com.alex.karoo.doppio.ui.Element
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.OptionVariant
+import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.PillWord
+import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.Stop
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.blocks.PickerItem
+import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Lines
+import com.alex.karoo.doppio.ui.kit.Speak
 
-/** The screen `pickValue`. The stub draws an empty frame: no element, no stop. */
+/**
+ * The screen `pickValue`, the value picker: the catalogue's values in their picker groups on one
+ * picker page, for the main or the second value (`ctx.route.role`) of the Blend of
+ * `ctx.route.slot`.
+ *
+ * - Each value is an option `v-<g>-<j>`: `g` the group's place in the whole group list, `j` the
+ *   option's place among the options shown for this role. It shows the value's icon as the field
+ *   draws it in this role, its name and its sample. The other role's value is unavailable: it
+ *   stays a stop, says why in its second line, and ● only says it again.
+ * - Under a filter, the groups keep their order: the filter's own group, and each other group's
+ *   values tagged with it under that group's plain band; there `j` counts within the band.
+ * - For the second value, Single shot `none` comes first, selected while the Blend has no second
+ *   value. For the main value, the page ends with a note that zones are second values only.
+ * - The page opens on Single shot while there is no second value, else on the current value, else
+ *   on its section header, else on `v-0-0`.
+ *
+ * ● on a value writes it and goes back; ● on the current one goes back; ● on Single shot clears
+ * the second value and goes back.
+ */
 object ValuePickerScreen : Screen<BuildCtx> {
-    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = ScreenFrame(
-        id = ctx.route.screen.id,
-        elements = emptyList(),
-        stops = emptyList(),
-        start = null,
-        contentHeight = ProtoDims.H,
-        topInset = null,
-        hasBar = false,
-        onBack = null,
+    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
+        val page = Page(ctx)
+        val catalogue = ctx.catalogue
+        val groups = catalogue.groups
+        val filter = groups.firstOrNull { it.id.value == ctx.view.filter }
+        val own = groups.withIndex().associate { (g, group) ->
+            group.id to page.options(g, group, catalogue.inGroup(group.id, page.role))
+        }
+        val bands = filter?.let { chip ->
+            val tagged = catalogue.tagged(chip.id, page.role).groupBy { it.group }
+            groups.withIndex().associate { (g, group) ->
+                group.id to page.options(g, group, tagged[group.id].orEmpty())
+            }
+        }
+        val shown = if (filter == null) {
+            own.values.flatten()
+        } else {
+            own.getValue(filter.id) + bands.orEmpty().values.flatten()
+        }
+        val current = shown.firstOrNull { (it.element as Option).selected }?.stop?.id
+        val home = groups.indexOfFirst { it.id == page.currentDef?.group }
+        val frame = categoryPicker(
+            ctx = ctx,
+            bar = if (page.role == PickRole.MAIN) {
+                StringIds.BAR_MAIN_VALUE
+            } else {
+                StringIds.BAR_SECOND_VALUE
+            },
+            categories = groups,
+            noun = PluralIds.N_VALUES,
+            lead = if (page.role == PickRole.SECOND) page.single() else null,
+            leadGap = SINGLE_GAP,
+            items = { own.getValue(it.id) },
+            itemGap = OPTION_GAP,
+            tagged = { _, other -> bands?.get(other.id).orEmpty() },
+            closing = if (page.role == PickRole.MAIN) note(ctx) else null,
+            start = listOf(
+                SINGLE.takeIf { page.role == PickRole.SECOND && page.field.second == null },
+                current,
+                StopId("h$home").takeIf { home >= 0 },
+                StopId("v-0-0"),
+            ),
+        )
+        return frame.copy(elements = frame.elements.map(::leadInPlace))
+    }
+
+    /** What every option of one build shares: the Blend, the role, the values it holds. */
+    private class Page(val ctx: BuildCtx) {
+        val slot: Slot = requireNotNull(ctx.route.slot) { "pickValue opened without a Blend" }
+        val role: PickRole = requireNotNull(ctx.route.role) { "pickValue opened without a role" }
+        val field: FieldConfig = ctx.ui.fields[slot.n - 1]
+        private val current = if (role == PickRole.MAIN) field.main else field.second
+        private val other = if (role == PickRole.MAIN) field.second else field.main
+
+        /** The current value, when the picker offers it. */
+        val currentDef: ValueDef? = current?.let { ctx.catalogue.byId(it) }?.takeIf { it.offered }
+
+        private val style = ctx.ui.style
+        private val palette = FieldAssembler.palette(style, Theme.LIGHT)
+        private val ink = if (role == PickRole.MAIN) ColourRole.MainIcon else ColourRole.Secondary
+
+        /** The options of [values], the items of [group], group [g] of the whole list. */
+        fun options(g: Int, group: GroupDef, values: List<ValueDef>): List<PickerItem<BuildCtx>> {
+            val name = ctx.t[group.name]
+            return values.mapIndexed { j, value ->
+                val position = ctx.texts.positionOptionGroup(j + 1, values.size, name)
+                option(StopId("v-$g-$j"), value, position)
+            }
+        }
+
+        private fun option(stop: StopId, value: ValueDef, position: String): PickerItem<BuildCtx> {
+            val id = ElementId(stop.id)
+            val title = ctx.valueNames[value.name]
+            val taken = value.id == other
+            val selected = value.id == current
+            val sub = when {
+                !taken -> sampleOf(value.sample)
+                role == PickRole.MAIN -> ctx.t[StringIds.PICK_VALUE_ALREADY_SECOND]
+                else -> ctx.t[StringIds.PICK_VALUE_ALREADY_MAIN]
+            }
+            val icons = if (role == PickRole.MAIN) value.icons else listOfNotNull(value.secondIcon)
+            val rect = Column.rect(OPTION_H)
+            return PickerItem(
+                Option(
+                    id = id,
+                    rect = rect,
+                    variant = OptionVariant.VALUE,
+                    title = title,
+                    sub = Lines.split(sub, TextStyle.SUB, SUB_W_ICON, ctx.measure),
+                    lead = IconLeads(
+                        id = ElementId("${id.id}.lead"),
+                        rect = leadRect(rect),
+                        icons = icons.map { IconLead(placed(it), ink) },
+                        palette = palette,
+                    ),
+                    flag = null,
+                    sample = emptyList(),
+                    selected = selected,
+                    enabled = !taken,
+                ),
+                Stop(
+                    id = stop,
+                    element = id,
+                    pill = if (taken) null else PillWord.SELECT,
+                    spoken = Speak.option(
+                        ctx,
+                        title,
+                        selected,
+                        position,
+                        state = ctx.t[StringIds.STATE_UNAVAILABLE_OTHER_VALUE].takeIf { taken },
+                    ),
+                    press = { c ->
+                        when {
+                            taken -> Outcome(
+                                say = Said(
+                                    StringIds.SAID_UNAVAILABLE_OTHER_VALUE,
+                                    listOf(Arg.Value(value.id)),
+                                ),
+                            )
+                            selected -> Outcome(pop = 1)
+                            else -> {
+                                c.editor.field(slot) {
+                                    if (role == PickRole.MAIN) {
+                                        it.copy(main = value.id)
+                                    } else {
+                                        it.copy(second = value.id)
+                                    }
+                                }
+                                Outcome(pop = 1)
+                            }
+                        }
+                    },
+                ),
+            )
+        }
+
+        /** Single shot: the Blend without a second value. */
+        fun single(): PickerItem<BuildCtx> {
+            val selected = field.second == null
+            val title = ctx.t[StringIds.SINGLE_SHOT]
+            return PickerItem(
+                Option(
+                    id = ElementId(SINGLE.id),
+                    rect = Column.rect(OPTION_H),
+                    variant = OptionVariant.VALUE,
+                    title = title,
+                    sub = Lines.split(
+                        ctx.t[StringIds.PICK_VALUE_SINGLE_SUB],
+                        TextStyle.SUB,
+                        SUB_W,
+                        ctx.measure,
+                    ),
+                    lead = null,
+                    flag = null,
+                    sample = emptyList(),
+                    selected = selected,
+                    enabled = true,
+                ),
+                Stop(
+                    id = SINGLE,
+                    element = ElementId(SINGLE.id),
+                    pill = PillWord.SELECT,
+                    spoken = Speak.option(
+                        ctx,
+                        ctx.t[StringIds.PICK_VALUE_SINGLE_LABEL],
+                        selected,
+                        position = null,
+                    ),
+                    press = { c ->
+                        if (!selected) c.editor.field(slot) { it.copy(second = null) }
+                        Outcome(pop = 1)
+                    },
+                ),
+            )
+        }
+
+        /** The drawing the field draws for [icon] under the rider's Icon marks and Lap bar. */
+        private fun placed(icon: IconId): IconId =
+            IconChoicesGen.place(icon, style.markPlace, style.lapAvgBar)
+
+        /** What the field shows of a value: a text as it is, a zone as the zone word and n. */
+        private fun sampleOf(sample: Sample): String = when (sample) {
+            is Sample.Text -> sample.text
+            is Sample.Zone -> "${ctx.names.zoneWord} ${sample.n}"
+        }
+    }
+
+    /** The note at the end of the main value's page. No stop. */
+    private fun note(ctx: BuildCtx) = Text(
+        id = ElementId("note"),
+        rect = Column.rect(NOTE_H),
+        style = TextStyle.SMALL,
+        lines = Lines.split(
+            ctx.t[StringIds.PICK_VALUE_ZONES_NOTE],
+            TextStyle.SMALL,
+            Dims.COL_W.toDouble(),
+            ctx.measure,
+        ),
     )
+
+    /**
+     * An option with its icon lead where the picker placed it: the lead is a page position, and
+     * the block moves only the option.
+     */
+    private fun leadInPlace(e: Element): Element {
+        val option = e as? Option ?: return e
+        val lead = option.lead ?: return e
+        return option.copy(lead = lead.at(leadRect(option.rect)))
+    }
+
+    /** The icon's box in front of the title of an option at [option], half way down it. */
+    private fun leadRect(option: RectPx) = RectPx(
+        option.x + LEAD_X,
+        option.y + (option.h - LEAD) / 2,
+        LEAD,
+        LEAD,
+    )
+
+    private val SINGLE = StopId("none")
+
+    /** An option, the gap between two, and the gap after Single shot. */
+    private const val OPTION_H = 84.0
+    private const val OPTION_GAP = 8
+    private const val SINGLE_GAP = 16
+
+    /** The note's height. */
+    private const val NOTE_H = 60.0
+
+    /** The icon's box and its x in the option: the option's border and padding. */
+    private const val LEAD = 29.0
+    private const val LEAD_X = 20.0
+
+    /** The width of an option's second line, with the icon in front of it and without. */
+    private const val SUB_W_ICON = 311.0
+    private const val SUB_W = 356.0
 }

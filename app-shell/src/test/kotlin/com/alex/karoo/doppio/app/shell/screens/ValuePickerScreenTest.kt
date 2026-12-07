@@ -1,0 +1,185 @@
+package com.alex.karoo.doppio.app.shell.screens
+
+import com.alex.karoo.doppio.app.core.catalogue.gen.GroupIds
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.MarkPlace
+import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
+import com.alex.karoo.doppio.app.core.field.place
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.PickRole
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.values.FieldAssembler
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.IconLeads
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.UiState
+import com.alex.karoo.doppio.app.shell.harness.FakeEditor
+import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
+import com.alex.karoo.doppio.app.shell.harness.ScreenParity
+import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.OptionVariant
+import com.alex.karoo.doppio.ui.Row
+import com.alex.karoo.doppio.ui.RowKind
+import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.ViewState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * `pickValue`, for the main and the second value, against its fixture lines in every exported
+ * state and five languages, the walks that show it, and what no line holds. Skips without the
+ * fixtures.
+ */
+class ValuePickerScreenTest {
+    private val en = Lang("en")
+
+    @Test
+    fun everyLineOfThePickerEqualsThePage() {
+        val lines = ScreenParity.check(ScreenId.PICK_VALUE)
+        val roles = ScreenFixtures.lines().filter { it.screen == ScreenId.PICK_VALUE }
+            .map { it.route.role }.toSet()
+        assertEquals(setOf(PickRole.MAIN, PickRole.SECOND), roles)
+        println("pickValue: $lines fixture lines equal the page")
+    }
+
+    /** `strip_drag` stays on the picker; `values` starts on `field`, which shows its lines. */
+    @Test
+    fun theWalksThroughThePickerPass() {
+        val walks = ScreenFixtures.walks.filter { it.name in setOf("strip_drag", "values") }
+        assertEquals(ScreenFixtures.langs.size * 2, walks.size)
+        val real = mapOf(ScreenId.PICK_VALUE to ValuePickerScreen)
+        val differences = walks.mapNotNull { replayOn(it, real) }
+        println("pickValue: ${walks.size} walks replayed over the real screen")
+        assertTrue(differences.joinToString("\n"), differences.isEmpty())
+    }
+
+    @Test
+    fun thePageOpensCentredUnderTheChips() {
+        val frame = build("pickValue-1-second__filled")
+        assertTrue(frame.centreStart)
+        assertEquals(150, frame.topInset)
+        assertEquals("v-0-1", frame.start?.id)
+    }
+
+    /** No fixture state shows these bands, so the page is built for them alone. */
+    @Test
+    fun theDistanceFilterListsItsTaggedValuesUnderTheirBands() {
+        val line = ScreenFixtures.line(en, "pickValue-1-main__fresh")
+        val frame = ValuePickerScreen.build(line.ctx(view = ViewState(GroupIds.DISTANCE.value)))
+        val list = frame.elements.filter { it is Option || it is Row }
+        assertEquals(
+            listOf("v-5-0", "h7", "v-7-0", "v-7-1", "h10", "v-10-0", "v-10-1"),
+            list.map { it.id.id },
+        )
+        assertEquals(
+            listOf("Distance", "To destination", "To POI", "Lap distance", "Last lap distance"),
+            list.filterIsInstance<Option>().map { it.title },
+        )
+        val bands = list.filterIsInstance<Row>()
+        assertTrue(bands.all { it.kind == RowKind.SECTION && it.open == null })
+        assertEquals(listOf("2 values", "2 values"), bands.map { it.count })
+        assertEquals(
+            listOf("Navigation, 2 values", "Lap, 2 values"),
+            bands.map { it.spoken?.label },
+        )
+        val stops = frame.stops.filterNot { it.inStrip }.map { it.id.id }
+        assertEquals(listOf("v-5-0", "v-7-0", "v-7-1", "v-10-0", "v-10-1"), stops)
+        val spoken = frame.stops.single { it.id.id == "v-10-1" }.spoken
+        assertEquals("option 2 of 2, Lap", spoken.position)
+        assertNull(list.firstOrNull { it.id.id == "note" })
+    }
+
+    /** Under a filter the page opens on the current value in another group's band. */
+    @Test
+    fun thePageOpensOnTheCurrentValueInItsBand() {
+        val line = ScreenFixtures.line(en, "pickValue-1-main__filter")
+        val editor = FakeEditor(line.ui.withBlend1(FieldConfig(ValueIds.POWER_LAP)))
+        val frame = ValuePickerScreen.build(line.ctx(editor))
+        assertEquals("v-10-0", frame.start?.id)
+        assertTrue(frame.elements.single { it.id.id == "v-10-0" }.let { it as Option }.selected)
+    }
+
+    /** The icon is the field's: placed by the style, in the colour of the role it would fill. */
+    @Test
+    fun theIconsAreTheFieldsInTheColourOfTheRole() {
+        val main = ScreenFixtures.line(en, "pickValue-1-main__marks_bottom")
+        val second = ScreenFixtures.line(en, "pickValue-1-second__filled")
+        listOf(main to ColourRole.MainIcon, second to ColourRole.Secondary).forEach { (line, ink) ->
+            val ctx = line.ctx()
+            val options = ValuePickerScreen.build(ctx).elements.filterIsInstance<Option>()
+                .filter { it.id.id != "none" }
+            val palette = FieldAssembler.palette(ctx.ui.style, Theme.LIGHT)
+            options.forEach { option ->
+                val lead = option.lead as IconLeads
+                assertEquals(1, lead.icons.size)
+                assertTrue(line.where, lead.icons.all { it.role == ink })
+                assertEquals(palette, lead.palette)
+            }
+        }
+        val ctx = main.ctx()
+        assertEquals(MarkPlace.BOTTOM, ctx.ui.style.markPlace)
+        val maxSpeed = ValuePickerScreen.build(ctx).elements.single { it.id.id == "v-0-2" }
+        val icon = checkNotNull(ctx.catalogue.byId(ValueIds.MAX_SPEED)).icons.single()
+        assertEquals(
+            IconChoicesGen.place(icon, MarkPlace.BOTTOM, ctx.ui.style.lapAvgBar),
+            ((maxSpeed as Option).lead as IconLeads).icons.single().id,
+        )
+    }
+
+    /**
+     * The lead is a page position: the icon's box at the option's left, half way down it, where
+     * the picker placed the option. Every option is a value option.
+     */
+    @Test
+    fun theIconSitsInFrontOfTheTitleOfItsOption() {
+        listOf("pickValue-1-main__fresh", "pickValue-1-second__filled").forEach { id ->
+            val options = build(id).elements.filterIsInstance<Option>()
+            assertTrue(options.all { it.variant == OptionVariant.VALUE })
+            options.filter { it.id.id != "none" }.forEach { option ->
+                val lead = option.lead as IconLeads
+                assertEquals("${option.id.id}.lead", lead.id.id)
+                assertEquals(option.rect.x + 20, lead.rect.x, 0.0)
+                assertEquals(option.rect.y + (84 - 29) / 2.0, lead.rect.y, 0.0)
+                assertEquals(29.0, lead.rect.w, 0.0)
+                assertEquals(29.0, lead.rect.h, 0.0)
+            }
+            options.singleOrNull { it.id.id == "none" }?.let { assertNull(it.lead) }
+        }
+    }
+
+    /** A second value picked for an empty cup is stored; the cup stays empty. */
+    @Test
+    fun aSecondValuePickedForAnEmptyCupIsStored() {
+        val line = ScreenFixtures.line(en, "pickValue-1-second__filled")
+        val route = Route(ScreenId.PICK_VALUE, Slot(5), PickRole.SECOND)
+        val editor = FakeEditor(line.ui)
+        val frame = ValuePickerScreen.build(line.ctx(editor, route))
+        assertEquals("none", frame.start?.id)
+        val stop = frame.stops.single { it.id.id == "v-2-0" }
+        assertEquals(1, stop.press(line.ctx(editor, route))?.pop)
+        assertEquals(FieldConfig(second = ValueIds.HEART_RATE), editor.ui.fields[4])
+    }
+
+    /** Zones fill the second value only: the main value's page has none of them. */
+    @Test
+    fun zonesAreOfferedForTheSecondValueOnly() {
+        val zones = setOf("HR zone", "Power zone")
+        val main = build("pickValue-1-main__fresh").elements.filterIsInstance<Option>()
+        val second = build("pickValue-1-second__filled").elements.filterIsInstance<Option>()
+        assertTrue(main.none { it.title in zones })
+        assertEquals(zones, second.map { it.title }.filter { it in zones }.toSet())
+    }
+
+    private fun build(id: String): ScreenFrame<BuildCtx> =
+        ValuePickerScreen.build(ScreenFixtures.line(en, id).ctx())
+
+    private fun UiState.withBlend1(field: FieldConfig) =
+        copy(fields = fields.mapIndexed { i, it -> if (i == 0) field else it })
+}

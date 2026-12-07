@@ -536,13 +536,18 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                 val gap = lines[1] - lines[0] + (secShape.top - mBottom) * k
                 val gapInk = lines[1] - lines[0] + (secInk.top - mBottomInk) * k
                 val need = max(0.0, ROW_CLEAR - gap)
-                val up = min(
-                    y1 + base + mTop * k - TOP_CLEAR,
-                    y1 + base + mTopInk * k - MARK_CLEAR,
-                )
                 // The rider's rule keeps the main icons centred on the name: the second row alone
-                // moves down. The mock's moves the rows apart half each.
-                val apart = if (rules.mainIconsStay) 0.0 else min(need / 2, max(0.0, up))
+                // moves down. The mock's moves the rows apart half each, as far as the card's top
+                // allows.
+                val apart = if (rules.mainIconsStay) {
+                    0.0
+                } else {
+                    val up = min(
+                        y1 + base + mTop * k - TOP_CLEAR,
+                        y1 + base + mTopInk * k - MARK_CLEAR,
+                    )
+                    min(need / 2, max(0.0, up))
+                }
                 shiftUp = apart - base
                 shift = need - (shiftUp + base) + base
                 // A mark never moves the main icons up: what its ink still needs moves the

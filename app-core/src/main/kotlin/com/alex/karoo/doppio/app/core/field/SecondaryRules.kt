@@ -36,8 +36,8 @@ interface SecondaryRules {
 
     /**
      * Header, the second value below the name: the least px its icon sits below the place its
-     * row gives it, beside text and not in a zone chip, the same in every cell. More where a
-     * mark needs more room.
+     * row gives it, beside text, and in a zone chip placed on its row ([chipIconOnRow]); the
+     * same in every cell. More where the rows need more room.
      */
     val secondIconDrop: Double
 

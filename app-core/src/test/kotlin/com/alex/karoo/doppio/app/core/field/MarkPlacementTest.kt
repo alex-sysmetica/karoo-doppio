@@ -15,6 +15,12 @@ import kotlin.math.abs
  * recorded Header pair of `plans.jsonl.gz` is planned with the plain icon and with each of its
  * marked icons, in the main row and in the second row, over [FakeMetrics]. The recorded rules
  * ([RecordedRules]) still let the lap badge move its icon up, as the mock does.
+ *
+ * The owner's other Header icon rules of the same day, below the name, each against the rider's
+ * rules with that one rule turned off: the main icons stay on the name whatever the second icon
+ * ([SecondaryRules.mainIconsStay]), the second icon below the name sits up to
+ * [SecondaryRules.secondIconDrop] lower and never moves the main icons, and a zone chip's icon
+ * is placed on its row ([SecondaryRules.chipIconOnRow]) without moving the main icons.
  */
 class MarkPlacementTest {
     @Test
@@ -34,6 +40,80 @@ class MarkPlacementTest {
             }
         }
         assertTrue("the lap badge moved no recorded main icon", moved > 0)
+    }
+
+    @Test
+    fun theMainIconsStayOnTheNameWhateverTheSecondIcon() {
+        var checked = 0
+        val moved = mutableListOf<String>()
+        FieldFixtures.read(FieldFixtures.PLANS) { gz ->
+            val engine = FieldFixtures.engine(FakeMetrics)
+            // Above the name, the name and its icons sit under the second row by design.
+            pairs(gz).map { it.copy(style = it.style.rider()) }
+                .filter { it.style.line == Line.BELOW }
+                .forEach { case ->
+                    val home = mainY(engine.plan(case.with(Row.SECOND, IconIds.SPEED).spec(engine)))
+                    for (second in SECONDS) {
+                        val plan = engine.plan(case.with(Row.SECOND, second).spec(engine))
+                        checked++
+                        val dy = mainY(plan) - home
+                        if (abs(dy) > EPS) moved += "${case.id} ${second.value} $dy"
+                    }
+                }
+        }
+        assertTrue("no recorded Header pair", checked > 0)
+        assertEquals("main icons the second icon moved", emptyList<String>(), moved.take(PRINTED))
+    }
+
+    @Test
+    fun theSecondIconSitsUpToTheDropLowerAndLeavesTheMainIcons() {
+        val noDrop = object : SecondaryRules by SecondaryRules.CURRENT {
+            override val secondIconDrop: Double = 0.0
+        }
+        val drop = SecondaryRules.CURRENT.secondIconDrop
+        var lower = 0
+        val wrong = mutableListOf<String>()
+        FieldFixtures.read(FieldFixtures.PLANS) { gz ->
+            val engine = FieldFixtures.engine(FakeMetrics)
+            pairs(gz).map { it.copy(style = it.style.rider()) }
+                .filter { it.style.line == Line.BELOW }
+                .forEach { case ->
+                    val rider = engine.plan(case.spec(engine))
+                    val off = engine.plan(case.withRules(noDrop).spec(engine))
+                    val dy = secondY(rider) - secondY(off)
+                    if (dy > EPS) lower++
+                    if (dy < -EPS || dy > drop + EPS || abs(mainY(rider) - mainY(off)) > EPS) {
+                        wrong += "${case.id} second $dy, main ${mainY(rider) - mainY(off)}"
+                    }
+                }
+        }
+        assertTrue("the drop lowered no second icon", lower > 0)
+        assertEquals("second icons off the drop", emptyList<String>(), wrong.take(PRINTED))
+    }
+
+    @Test
+    fun aZoneChipsIconOnItsRowLeavesTheMainIcons() {
+        val centred = object : SecondaryRules by SecondaryRules.CURRENT {
+            override val chipIconOnRow: Boolean = false
+        }
+        var checked = 0
+        var placed = 0
+        val moved = mutableListOf<String>()
+        FieldFixtures.read(FieldFixtures.PLANS) { gz ->
+            val engine = FieldFixtures.engine(FakeMetrics)
+            pairs(gz, zone = true).map { it.copy(style = it.style.rider()) }
+                .filter { it.style.line == Line.BELOW }
+                .forEach { case ->
+                    val rider = engine.plan(case.spec(engine))
+                    val off = engine.plan(case.withRules(centred).spec(engine))
+                    checked++
+                    if (abs(secondY(rider) - secondY(off)) > EPS) placed++
+                    if (abs(mainY(rider) - mainY(off)) > EPS) moved += case.id
+                }
+        }
+        assertTrue("no recorded Header pair with a zone chip", checked > 0)
+        assertTrue("chipIconOnRow placed no chip icon otherwise", placed > 0)
+        assertEquals("main icons a chip's icon moved", emptyList<String>(), moved.take(PRINTED))
     }
 
     private enum class Row { MAIN, SECOND }
@@ -101,20 +181,39 @@ class MarkPlacementTest {
 
         fun ids(vararg id: String): List<IconId> = id.map(::IconId)
 
-        /** The recorded Header pairs of one icon and a second value with its icon. */
-        fun pairs(gz: java.io.InputStream): List<FixtureCase> = FixtureLoader.plans(gz)
-            .filter { it.chip == null && it.case.palette.theme == Theme.LIGHT }
-            .map { it.case }
-            .filter { it.style.layout == Layout.HEADER && it.env.extra == null }
-            .filter {
-                val c = it.content as? FieldContent.Values
-                c != null && c.icons.size == 1 && (c.second as? Second.Text)?.icon != null
-            }
-            .toList()
+        /** Second icons of every height and mark, for the main icons to stay put beside. */
+        val SECONDS: List<IconId> = listOf(IconIds.BOLT) + ids(
+            "hr_heart", "cd_crank", "nv_distance", "ac_avg_tips_speed", "ls_badge_avg_bolt",
+            "ls_badge_distance", "ls_past_check_heart", "sp_br_max_heart", "sp_tr_min_speed",
+            "wk_tgt_mod_14_br_bolt", "ls_no_hash",
+        )
+
+        /**
+         * The recorded Header pairs of one icon and a second value with its icon: a number, or a
+         * zone chip with [zone].
+         */
+        fun pairs(gz: java.io.InputStream, zone: Boolean = false): List<FixtureCase> =
+            FixtureLoader.plans(gz)
+                .filter { it.chip == null && it.case.palette.theme == Theme.LIGHT }
+                .map { it.case }
+                .filter { it.style.layout == Layout.HEADER && it.env.extra == null }
+                .filter {
+                    val c = it.content as? FieldContent.Values
+                    val icon = when (val second = c?.second) {
+                        is Second.Text -> second.icon.takeIf { !zone }
+                        is Second.Zone -> second.icon.takeIf { zone }
+                        else -> null
+                    }
+                    c != null && c.icons.size == 1 && icon != null
+                }
+                .toList()
 
         /** The rider's rules at Default, so a mark keeps only the card and the other row. */
         fun FieldStyle.rider(): FieldStyle =
             copy(secondarySize = 0, secondaryRules = SecondaryRules.CURRENT)
+
+        fun FixtureCase.withRules(rules: SecondaryRules): FixtureCase =
+            copy(style = style.copy(secondaryRules = rules))
 
         fun FixtureCase.with(row: Row, id: IconId): FixtureCase {
             val c = content as FieldContent.Values

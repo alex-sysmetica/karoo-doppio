@@ -23,9 +23,12 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * the press that opens it clears the badge.
  */
 object WhatsNewScreen : Screen<BuildCtx> {
-    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
+    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = page(ctx, ReleasesGen.all)
+
+    /** The page for [releases], newest first: one block per release, in the list's order. */
+    internal fun page(ctx: BuildCtx, releases: List<Release>): ScreenFrame<BuildCtx> =
         textPage(ctx, ctx.t[StringIds.BAR_WHATS_NEW]) {
-            ReleasesGen.all.forEachIndexed { i, release -> block(ctx, release, i + 1) }
+            releases.forEachIndexed { i, release -> block(ctx, release, i + 1) }
         }
 
     /**

@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
+import com.alex.karoo.doppio.app.core.model.gen.PictureIds
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.gen.ReleasesGen
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
@@ -42,6 +43,39 @@ class WhatsNewScreenTest {
         assertEquals(listOf(releases.first().version), heading.lines)
     }
 
+    /**
+     * Two releases: block 1 is the first of the list, block 2 the next, each with its own ids,
+     * version and picture, and block 2 starts block 1's last gap under it.
+     */
+    @Test
+    fun aSecondReleaseIsTheNextBlockWithItsOwnIds() {
+        val older = ReleasesGen.all.first()
+        val newer = older.copy(version = "1.1.0", picture = PictureIds.HOME)
+        val frame = WhatsNewScreen.page(
+            SettingsAndTextPages.ctx(ScreenId.WHATS_NEW),
+            listOf(newer, older),
+        )
+        assertEquals(
+            listOf("bar", "h-v1", "d1", "ill", "b1", "h-v2", "d2", "ill2", "b2", "back"),
+            frame.elements.map { it.id.id },
+        )
+        val byId = frame.elements.associateBy { it.id.id }
+        assertEquals(listOf("1.1.0"), (byId.getValue("h-v1") as Text).lines)
+        assertEquals(listOf(older.version), (byId.getValue("h-v2") as Text).lines)
+        assertEquals(newer.picture.ref(), (byId.getValue("ill") as Picture).picture)
+        assertEquals(older.picture.ref(), (byId.getValue("ill2") as Picture).picture)
+        val b1 = byId.getValue("b1").rect
+        assertEquals(b1.y + b1.h + BLOCK_GAP, byId.getValue("h-v2").rect.y, 0.0)
+        val top1 = byId.getValue("h-v1").rect.y
+        val top2 = byId.getValue("h-v2").rect.y
+        listOf("h-v", "d", "ill", "b").forEach { part ->
+            val first = byId.getValue(if (part == "ill") "ill" else "${part}1").rect
+            val second = byId.getValue("${part}2").rect
+            assertEquals(part, first.h, second.h, 0.0)
+            assertEquals(part, first.y - top1, second.y - top2, 0.0)
+        }
+    }
+
     /** The picture of the release, still, and with no tint: the design draws it so. */
     @Test
     fun thePictureIsTheReleasesOwnAndStill() {
@@ -61,5 +95,10 @@ class WhatsNewScreenTest {
         val text = frame.elements.single { it.id.id == "b1" } as Text
         assertEquals(TextStyle.BODY, text.style)
         assertEquals(bullets, text.lines)
+    }
+
+    private companion object {
+        /** Under a release's bullets, before the next release. */
+        const val BLOCK_GAP = 16.0
     }
 }

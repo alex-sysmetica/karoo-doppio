@@ -110,12 +110,12 @@ private fun patchOf(def: PresetDef) = StylePatch(
 
 /**
  * Two cards to a row, 210 × 150, or as high as a caption on two lines needs
- * ([FieldOptionCard.cornerHeight]); 222 px apart across, and each row 12 px under the one before,
- * as far as across. The field at 70 %; the caption over 184 px.
+ * ([FieldOptionCard.cornerHeight]); 222 px apart across, and each row 11 px under the one before.
+ * The field at 70 %; the caption over 184 px.
  */
 private const val PER_ROW = 2
 private const val PITCH_X = 222
-private const val GAP_Y = 12
+private const val GAP_Y = 11
 private const val CARD_W = 210.0
 private const val CARD_H = 150.0
 private const val SCALE = 0.7

@@ -51,7 +51,7 @@ object Intro1Screen : Screen<BuildCtx> {
         },
         start = INTRO_NEXT,
     ) {
-        introHeading("h", HEADING, TextStyle.H2, ctx.t[StringIds.INTRO1_HEADING])
+        introHeading("h", INTRO_HEADING, TextStyle.H2, ctx.t[StringIds.INTRO1_HEADING])
         introText("p", BODY, TextStyle.BODY, ctx.t[StringIds.INTRO1_BODY])
         example(ctx, "fa", FA, BASELINE, StringIds.INTRO1_EXAMPLE_BASELINE_LABEL)
         callout(
@@ -79,7 +79,7 @@ object Intro1Screen : Screen<BuildCtx> {
                 id = ElementId(id),
                 rect = rect,
                 shot = Samples.demo(ctx, DemoFieldsGen.of("intro1_$id"), patch),
-                scale = SCALE,
+                scale = INTRO_EXAMPLE_SCALE,
                 rotationDeg = 0.0,
                 spoken = Speak.image(ctx.t[spoken]),
             ),
@@ -111,18 +111,14 @@ object Intro1Screen : Screen<BuildCtx> {
         )
     }
 
-    private val HEADING = RectPx(24.0, 72.0, 432.0, 44.0)
-    private val BODY = RectPx(24.0, 120.0, 432.0, 64.0)
-    private val FOOT = RectPx(24.0, 476.0, 432.0, 64.0)
+    private val BODY = introRect(120.0, 64.0)
+    private val FOOT = introRect(476.0, 64.0)
 
     /** The two examples on a diagonal, each with its callout beside it. */
     private val FA = RectPx(12.0, 200.0, 226.0, 120.0)
     private val CA = RectPx(254.0, 220.0, 202.0, 80.0)
     private val FB = RectPx(242.0, 336.0, 226.0, 120.0)
-    private val CB = RectPx(24.0, 356.0, 206.0, 80.0)
-
-    /** The examples are laid out at the preview cell and drawn at 95 %. */
-    private const val SCALE = 0.95
+    private val CB = introRect(356.0, 80.0, w = 206.0)
 
     /**
      * What a callout's arrow takes of its width: the design's arrow sign, 36.09375 px wide, and

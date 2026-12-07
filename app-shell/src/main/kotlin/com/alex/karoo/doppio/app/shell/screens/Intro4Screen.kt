@@ -47,7 +47,7 @@ object Intro4Screen : Screen<BuildCtx> {
         },
         start = INTRO_NEXT,
     ) {
-        introHeading("h", HEADING, TextStyle.H2, ctx.t[StringIds.INTRO4_HEADING])
+        introHeading("h", INTRO_HEADING, TextStyle.H2, ctx.t[StringIds.INTRO4_HEADING])
         introText("p", BODY, TextStyle.BODY, ctx.t[StringIds.INTRO4_BODY])
         put(Panel(id = ElementId("panel"), rect = PANEL, inner = null))
         picture(ctx, "illA", ILL_A, PictureIds.MENU_A)
@@ -72,7 +72,7 @@ object Intro4Screen : Screen<BuildCtx> {
                 id = ElementId(id),
                 rect = rect,
                 picture = pic.ref(ctx.ui.style.colour),
-                radius = PICTURE_RADIUS,
+                radius = INTRO_PICTURE_RADIUS,
                 animated = false,
             ),
         )
@@ -116,17 +116,13 @@ object Intro4Screen : Screen<BuildCtx> {
         ScreenId.INTRO4,
     )
 
-    private val HEADING = RectPx(24.0, 72.0, 432.0, 44.0)
-    private val BODY = RectPx(24.0, 120.0, 432.0, 92.0)
-    private val FOOT = RectPx(24.0, 556.0, 432.0, 64.0)
+    private val BODY = introRect(120.0, 92.0)
+    private val FOOT = introRect(556.0, 64.0)
 
     /** The drafting-paper panel, and on it picture A at the left, picture B at the right. */
-    private val PANEL = RectPx(24.0, 216.0, 432.0, 300.0)
+    private val PANEL = introRect(216.0, 300.0)
     private val ILL_A = RectPx(40.0, 232.0, 220.0, 140.0)
     private val ILL_B = RectPx(276.0, 326.0, 164.0, 150.0)
-
-    /** The corner radius of the two pictures. */
-    private const val PICTURE_RADIUS = 16
 
     /** WIND at the right, above picture B, at 62 %, turned 3° to the right. */
     private val WIND = RectPx(292.0, 232.0, 148.0, 78.0)

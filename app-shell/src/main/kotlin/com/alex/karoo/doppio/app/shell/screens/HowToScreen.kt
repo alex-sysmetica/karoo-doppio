@@ -52,7 +52,7 @@ object HowToScreen : Screen<BuildCtx> {
                 id = ElementId("ill"),
                 rect = DONE_PICTURE,
                 picture = PictureIds.ALL_SET.ref(ctx.ui.style.colour),
-                radius = PICTURE_RADIUS,
+                radius = INTRO_PICTURE_RADIUS,
                 animated = false,
             ),
         )
@@ -97,19 +97,16 @@ object HowToScreen : Screen<BuildCtx> {
         }
 
     /** `done`: the picture, the eyebrow and the heading over the steps, the footer under them. */
-    private val DONE_PICTURE = RectPx(24.0, 70.0, 432.0, 164.0)
-    private val DONE_EYEBROW = RectPx(24.0, 244.0, 280.0, 24.0)
-    private val DONE_HEADING = RectPx(24.0, 270.0, 432.0, 44.0)
+    private val DONE_PICTURE = introRect(70.0, 164.0)
+    private val DONE_EYEBROW = introRect(244.0, 24.0, w = 280.0)
+    private val DONE_HEADING = INTRO_HEADING.copy(y = 270.0)
     private const val DONE_STEPS_Y = 326.0
-    private val DONE_FOOT = RectPx(24.0, 590.0, 340.0, 60.0)
+    private val DONE_FOOT = introRect(590.0, 60.0, w = 340.0)
 
     /** `howto`: the heading under the title bar, the steps, the footer. */
-    private val HOWTO_HEADING = RectPx(24.0, 80.0, 432.0, 44.0)
+    private val HOWTO_HEADING = INTRO_HEADING.copy(y = 80.0)
     private const val HOWTO_STEPS_Y = 148.0
-    private val HOWTO_FOOT = RectPx(24.0, 420.0, 432.0, 60.0)
-
-    /** The corner radius of the picture on `done`. */
-    private const val PICTURE_RADIUS = 16
+    private val HOWTO_FOOT = introRect(420.0, 60.0)
 
     /** The static Got it pill of `howto`, where every static Next pill sits. */
     private val NEXT_PILL = ElementId("next")

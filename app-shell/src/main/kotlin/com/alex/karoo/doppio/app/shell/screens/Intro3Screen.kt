@@ -19,6 +19,7 @@ import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.NextPill
 import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
@@ -34,7 +35,7 @@ object Intro3Screen : Screen<BuildCtx> {
         },
         start = INTRO_NEXT,
     ) {
-        introHeading("h", HEADING, TextStyle.H2, ctx.t[StringIds.INTRO3_HEADING])
+        introHeading("h", INTRO_HEADING, TextStyle.H2, ctx.t[StringIds.INTRO3_HEADING])
         introText("p", BODY, TextStyle.BODY, ctx.t[StringIds.INTRO3_BODY])
         row(ctx, "r1", R1, StringIds.INTRO3_EXAMPLE_TOP_LABEL)
         row(ctx, "r2", R2, StringIds.INTRO3_EXAMPLE_BOTTOM_LABEL)
@@ -49,22 +50,20 @@ object Intro3Screen : Screen<BuildCtx> {
                 rect = rect,
                 a = Samples.demo(ctx, DemoFieldsGen.of("intro3_${id}_a")),
                 b = Samples.demo(ctx, DemoFieldsGen.of("intro3_${id}_b")),
-                scale = SCALE,
+                scale = INTRO_EXAMPLE_SCALE,
                 pad = PAD,
                 spoken = Speak.image(ctx.t[spoken]),
             ),
         )
     }
 
-    private val HEADING = RectPx(24.0, 72.0, 432.0, 44.0)
-    private val BODY = RectPx(24.0, 120.0, 432.0, 92.0)
-    private val FOOT = RectPx(24.0, 494.0, 432.0, 64.0)
+    private val BODY = introRect(120.0, 92.0)
+    private val FOOT = introRect(494.0, 64.0)
 
     /** The two rows of the ride page, across the screen. */
-    private val R1 = RectPx(0.0, 224.0, 480.0, 120.0)
-    private val R2 = RectPx(0.0, 356.0, 480.0, 120.0)
+    private val R1 = RectPx(0.0, 224.0, Dims.SCREEN_W.toDouble(), 120.0)
+    private val R2 = RectPx(0.0, 356.0, Dims.SCREEN_W.toDouble(), 120.0)
 
-    /** The fields are laid out at the preview cell and drawn at 95 %, 12 px from each edge. */
-    private const val SCALE = 0.95
+    /** The fields stand 12 px from each edge. */
     private const val PAD = 12
 }

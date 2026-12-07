@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.NextPill
 import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
@@ -36,7 +37,7 @@ object Intro2Screen : Screen<BuildCtx> {
         },
         start = INTRO_NEXT,
     ) {
-        introHeading("h", HEADING, TextStyle.H2, ctx.t[StringIds.INTRO2_HEADING])
+        introHeading("h", INTRO_HEADING, TextStyle.H2, ctx.t[StringIds.INTRO2_HEADING])
         introText("p", BODY, TextStyle.BODY, ctx.t[StringIds.INTRO2_BODY])
         card(
             ctx, "c1", C1, Samples.demo(ctx, DemoFieldsGen.of("intro2_c1")),
@@ -79,13 +80,12 @@ object Intro2Screen : Screen<BuildCtx> {
         )
     }
 
-    private val HEADING = RectPx(24.0, 72.0, 432.0, 44.0)
-    private val BODY = RectPx(24.0, 120.0, 432.0, 92.0)
-    private val FOOT = RectPx(24.0, 514.0, 432.0, 64.0)
+    private val BODY = introRect(120.0, 92.0)
+    private val FOOT = introRect(514.0, 64.0)
 
     /** The two example cards. */
-    private val C1 = RectPx(24.0, 224.0, 432.0, 128.0)
-    private val C2 = RectPx(24.0, 368.0, 432.0, 128.0)
+    private val C1 = introRect(224.0, 128.0)
+    private val C2 = introRect(368.0, 128.0)
 
     /** The width of a card's field preview. */
     private const val PREVIEW_W = 190
@@ -94,5 +94,5 @@ object Intro2Screen : Screen<BuildCtx> {
      * Where a card's texts break: its width less the 2 px border and the 14 px padding at each
      * side, the preview and the 16 px gap after it.
      */
-    private const val TEXT_W = 432.0 - 2 * (2 + 14) - PREVIEW_W - 16
+    private const val TEXT_W = Dims.COL_W - 2.0 * (2 + 14) - PREVIEW_W - 16
 }

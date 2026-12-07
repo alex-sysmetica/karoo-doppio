@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.NextPill
 import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
@@ -54,18 +55,31 @@ object WelcomeScreen : Screen<BuildCtx> {
     }
 
     /** The picture across the top of the page. It is not tinted. */
-    private val PICTURE = RectPx(0.0, 0.0, 480.0, 460.0)
+    private val PICTURE = RectPx(0.0, 0.0, Dims.SCREEN_W.toDouble(), 460.0)
 
     /** The name, the lead and the body under the picture. */
-    private val NAME = RectPx(24.0, 474.0, 432.0, 52.0)
-    private val LEAD = RectPx(24.0, 528.0, 432.0, 40.0)
-    private val BODY = RectPx(24.0, 574.0, 432.0, 66.0)
+    private val NAME = introRect(474.0, 52.0)
+    private val LEAD = introRect(528.0, 40.0)
+    private val BODY = introRect(574.0, 66.0)
 }
 
-// What the seven screens of this package share: the stop they open on, their texts.
+// What the seven screens of this package share: the stop they open on, their sizes, their texts.
 
 /** The static Next pill's stop: `welcome`, `intro1` … `intro4`, `done` and `howto` open on it. */
 internal val INTRO_NEXT = StopId("next")
+
+/** A rect in the content column, at [y] and [h] high; [w] wide from the column's left edge. */
+internal fun introRect(y: Double, h: Double, w: Double = Dims.COL_W.toDouble()): RectPx =
+    RectPx(Dims.COL_X.toDouble(), y, w, h)
+
+/** The heading of an introduction page, at the top of its body. `done` and `howto` move it. */
+internal val INTRO_HEADING = introRect(Dims.INTRO_TOP.toDouble(), 44.0)
+
+/** The example fields of `intro1` and `intro3` are laid out at the preview cell, drawn at 95 %. */
+internal const val INTRO_EXAMPLE_SCALE = 0.95
+
+/** The corner radius of the pictures on `intro4` and `done`. */
+internal const val INTRO_PICTURE_RADIUS = 16
 
 /**
  * Adds a text in [style] at [rect], where the design draws it, split by the line breaker at the

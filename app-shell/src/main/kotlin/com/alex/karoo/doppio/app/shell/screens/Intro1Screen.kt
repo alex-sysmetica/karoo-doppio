@@ -36,8 +36,11 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * Introduction, page 1 of 4, A double shot of data: the two layouts side by side on a diagonal,
  * Baseline above with its callout to the right, Header below with its callout to the left.
  *
- * The two examples take only Highlight and the colour from the rider: their patches pin every
- * key the design gives them, so a rider's Main size or Long names never reaches this page.
+ * The two examples pin the keys the design draws them with: the layout, the icon order (Header
+ * reads none), the side and the line, the Secondary size, Shorten and Same for all. So a rider's
+ * Main size, Secondary size or Long names never reaches this page. Highlight and the colour follow
+ * the rider, and so does every key the patches leave out: Secondary font, the zone keys, Mark
+ * place and Lap avg bar.
  */
 object Intro1Screen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = firstRunPage(
@@ -128,9 +131,10 @@ object Intro1Screen : Screen<BuildCtx> {
     private const val ARROW_ROOM = 36.09375 + 10
 
     /**
-     * The design gives its two examples only a layout, Highlight and the colour; every other key
-     * it names is the drawing default, pinned here: Secondary size 4 of the earlier sizes 1 … 6
-     * (at its nearest look), Shorten and Same for all.
+     * The design names a layout for both examples, and the side and the line for Header. Every
+     * other key draws at the design's default, pinned here so the rider's choice stays out: main
+     * icon first, left, below, Secondary size 4 of the earlier sizes 1 … 6 (at its nearest step),
+     * Shorten and Same for all. Header reads no icon order.
      */
     private val BASELINE = StylePatch(
         layout = Layout.BASELINE,

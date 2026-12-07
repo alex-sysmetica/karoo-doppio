@@ -25,7 +25,7 @@ import com.alex.karoo.doppio.ui.UiCtx
  * of the stack it is built in. A press runs with the context of the page it is on; every page
  * after it is built again, so an edit the press made through its context is in the next build.
  */
-internal class Step<C : UiCtx>(
+internal class Reduction<C : UiCtx>(
     private val screens: ScreenRegistry<C>,
     private val ctx: (entry: Entry, root: Boolean) -> C,
     state: ShellState,

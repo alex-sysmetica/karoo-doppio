@@ -37,5 +37,5 @@ class ShellEngine<C : UiCtx>(private val screens: ScreenRegistry<C>) {
         state: ShellState,
         event: ShellEvent,
         ctx: (entry: Entry, root: Boolean) -> C,
-    ): Reduced<C> = Step(screens, ctx, state).reduce(event)
+    ): Reduced<C> = Reduction(screens, ctx, state).reduce(event)
 }

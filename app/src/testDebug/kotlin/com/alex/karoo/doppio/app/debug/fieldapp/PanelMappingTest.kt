@@ -106,8 +106,9 @@ class PanelMappingTest {
         val inPreview = Panel.rows.filter { it.group in preview }.map { it.label }
         assertEquals(
             listOf(
-                "Cells", "Key button icons", "Label size", "Theme", "Data boundaries", "Cell",
-                "Zoom", "Guides", "Guides show", "Guides on board", "Main", "Cause", "Second",
+                "Cells", "Key button icons", "Label size", "Theme", "Data boundaries",
+                "Dark screen", "Cell", "Zoom", "Guides", "Guides show", "Guides on board", "Main",
+                "Cause", "Second",
             ),
             inPreview,
         )

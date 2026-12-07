@@ -51,6 +51,7 @@ class StateCodec(context: Context) {
             put("guides", s.view.guides)
             put("iconGuides", s.view.iconGuides)
             put("guidesOnBoard", s.view.guidesOnBoard)
+            put("darkScreen", s.view.darkScreen)
             val st = s.style
             put("layout", st.layout.name)
             put("iconOrder", st.iconOrder.name)
@@ -118,6 +119,7 @@ class StateCodec(context: Context) {
                     guides = o.optBoolean("guides", d.view.guides),
                     iconGuides = o.optBoolean("iconGuides", d.view.iconGuides),
                     guidesOnBoard = o.optBoolean("guidesOnBoard", d.view.guidesOnBoard),
+                    darkScreen = o.optBoolean("darkScreen", d.view.darkScreen),
                 ),
                 style = StyleSettings(
                     layout = enum(o, "layout", ds.layout),

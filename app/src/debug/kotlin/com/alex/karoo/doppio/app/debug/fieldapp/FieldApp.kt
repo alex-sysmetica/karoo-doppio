@@ -117,7 +117,7 @@ class FieldApp(
 
     // The screen: the two settings columns, then the header and the page.
 
-    private fun dark(s: FieldAppState) = s.view.theme == Theme.DARK
+    private fun dark(s: FieldAppState) = s.view.darkScreen || s.view.theme == Theme.DARK
 
     /** The rider's colour in the screen's theme: group headings and the focus ring. */
     private fun riderColour(s: FieldAppState): Int {

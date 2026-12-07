@@ -119,6 +119,12 @@ object Panel {
         ),
         // Preview: how this app shows the board
         PanelRow(
+            "Preview", "Dark screen", listOf("Off", "On"),
+            { if (it.view.darkScreen) 1 else 0 },
+            { s, i -> s.copy(view = s.view.copy(darkScreen = i == 1)) },
+            note = "On: this page dark, whatever the board's Theme",
+        ),
+        PanelRow(
             "Preview", "Cell", listOf(FROM_ROWS) + CELL_KEYS,
             { s -> s.view.cell?.let { CELL_KEYS.indexOf(it) + 1 } ?: 0 },
             { s, i -> s.copy(view = s.view.copy(cell = if (i == 0) null else CELL_KEYS[i - 1])) },

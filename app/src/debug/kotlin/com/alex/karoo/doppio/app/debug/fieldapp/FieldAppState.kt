@@ -42,7 +42,8 @@ data class SlotPick(
  * [guides] outlines where each element of a field ends, on the screen only: a save never holds
  * them. [iconGuides]: the guides show only where each icon row sits, and where a mark moved it.
  * [guidesOnBoard]: a Guides switch also beside the board's buttons, for use while a picker is
- * open in place of the panel.
+ * open in place of the panel. [darkScreen]: this app's own page dark whatever the board's
+ * [theme], for a dark room; Off, the page follows the board.
  */
 data class ViewSettings(
     val rows: PageRows = PageRows.FOUR,
@@ -55,6 +56,7 @@ data class ViewSettings(
     val guides: Boolean = false,
     val iconGuides: Boolean = false,
     val guidesOnBoard: Boolean = false,
+    val darkScreen: Boolean = false,
 ) {
     companion object {
         /** The zooms offered: each Karoo pixel shown as a square this many screen pixels wide. */

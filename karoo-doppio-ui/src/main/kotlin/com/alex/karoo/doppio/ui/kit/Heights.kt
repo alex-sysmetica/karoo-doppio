@@ -10,6 +10,8 @@ import kotlin.math.max
  * a line) and [TextStyle.SUB] (30 px a line). A box is never lower than its design height and
  * grows by a line's pitch for each line more. The shell splits the lines with [Lines] and sizes
  * the box here; the view centres the block of lines in it.
+ *
+ * Also the room body text and numbered steps take, which [Column.growBody] gives them.
  */
 object Heights {
     /** Between the title lines and the second lines. */
@@ -37,6 +39,9 @@ object Heights {
     /** The switch in a box: its least height and the padding over and under its title. */
     const val SWITCH_BOX_H = 64
     const val SWITCH_BOX_PAD = 8.0
+
+    /** A line of a numbered step: body text, closer than the body style's own pitch. */
+    val STEP_LINE: Double = TextStyle.BODY.sizePx * 1.3
 
     /** The block of [titleLines] title lines and [subLines] second lines, the gap between. */
     fun block(titleLines: Int, subLines: Int): Double =
@@ -78,6 +83,12 @@ object Heights {
      */
     fun switchBox(titleLines: Int): Double =
         atLeast(SWITCH_BOX_H, 2 * SWITCH_BOX_PAD + block(titleLines, 0))
+
+    /** The height [lines] lines of body text take, at [TextStyle.BODY]'s pitch. */
+    fun bodyText(lines: Int): Double = ceil(TextStyle.BODY.pitchPx * lines)
+
+    /** The height [lines] lines of a numbered step take, at [STEP_LINE]. */
+    fun stepText(lines: Int): Double = ceil(STEP_LINE * lines)
 
     private fun atLeast(min: Int, h: Double): Double = max(min.toDouble(), ceil(h))
 }

@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillTone
 import com.alex.karoo.doppio.ui.PillWord
@@ -137,6 +138,38 @@ class BlocksTest {
         assertEquals(StopId("next"), frame.start)
     }
 
+    /**
+     * A body text and a step take the room of their lines when the frame is made: 3 lines of
+     * body text 100 (3 × 33.12), what starts below them moves down as much, an inner element with
+     * its panel. Other text, a fixed element and what is above stay.
+     */
+    @Test
+    fun bodyTextGrowsWithItsLinesAndMovesWhatIsBelow() {
+        val col = Column<Unit>(ui, 100)
+        col.add(text("above", 20.0, TextStyle.SMALL))
+        col.add(Text(ElementId("p"), Column.rect(64.0), style = TextStyle.BODY,
+            lines = listOf("a", "b", "c")))
+        col.add(Text(ElementId("small"), Column.rect(20.0), style = TextStyle.SMALL,
+            lines = listOf("a", "b", "c")))
+        val inner = text("inner", 10.0, TextStyle.SMALL).at(RectPx(30.0, 194.0, 10.0, 10.0))
+        col.add(Panel(ElementId("panel"), Column.rect(50.0), inner = inner))
+        col.put(text("pill", 100.0).at(RectPx(0.0, 683.0, 100.0, 100.0)).let {
+            (it as Text).copy(fixed = true)
+        })
+        val y = col.y
+        val byId = col.frame().elements.associateBy { it.id.id }
+        assertEquals(RectPx(24.0, 100.0, 432.0, 20.0), byId.getValue("above").rect)
+        assertEquals(RectPx(24.0, 120.0, 432.0, 100.0), byId.getValue("p").rect)
+        assertEquals(RectPx(24.0, 220.0, 432.0, 20.0), byId.getValue("small").rect)
+        val panel = byId.getValue("panel") as Panel
+        assertEquals(240.0, panel.rect.y, 0.0)
+        assertEquals(230.0, panel.inner!!.rect.y, 0.0)
+        assertEquals(683.0, byId.getValue("pill").rect.y, 0.0)
+        assertEquals(y + 36, col.y, 0.0)
+        // Made again, nothing moves.
+        assertEquals(col.frame().elements, col.frame().elements)
+    }
+
     /** A switch row gets its word and its pill; a greyed row and a plain band are no stops. */
     @Test
     fun rowListLaysOutRowsBandsAndSwitches() {
@@ -220,15 +253,29 @@ class BlocksTest {
     }
 
     @Test
-    fun numberedStepsAtThePitchAndNoStops() {
+    fun numberedStepsByTheirHeightAndGapAndNoStops() {
         val col = Column<Unit>(ui, 326)
         val steps = (1..3).map {
             Step(ElementId("s$it"), Column.rect(76.0), n = it, picture = null, lines = listOf("x"))
         }
-        numberedSteps(col, steps, 88)
+        numberedSteps(col, steps, 12)
         assertEquals(listOf(326.0, 414.0, 502.0), col.elements.map { it.rect.y })
         assertTrue(col.stops.isEmpty())
         assertEquals(326.0 + 3 * 88, col.y, 0.0)
+    }
+
+    /** A step of three lines grows to 94 (3 × 31.2) as the frame is made; the next moves down. */
+    @Test
+    fun aStepOfThreeLinesGrowsAndMovesTheNextDown() {
+        val col = Column<Unit>(ui, 326)
+        val steps = listOf(3, 1).mapIndexed { i, n ->
+            val lines = List(n) { "x" }
+            Step(ElementId("s$i"), Column.rect(76.0), n = i, picture = null, lines = lines)
+        }
+        numberedSteps(col, steps, 12)
+        val frame = col.frame()
+        assertEquals(RectPx(24.0, 326.0, 432.0, 94.0), frame.elements[0].rect)
+        assertEquals(RectPx(24.0, 432.0, 432.0, 76.0), frame.elements[1].rect)
     }
 
     private data class Said(val text: String) : Announcement

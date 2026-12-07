@@ -73,9 +73,11 @@ fun <C> swatchTiles(
     col.y = top + (tiles.size + perRow - 1) / perRow * pitchY
 }
 
-/** Adds the numbered steps, one every [pitch] px from the column's y. They are no stops. */
-fun <C> numberedSteps(col: Column<C>, steps: List<Step>, pitch: Int) {
-    val top = col.y
-    steps.forEachIndexed { i, step -> col.put(step.at(step.rect.copy(y = top + i * pitch))) }
-    col.y = top + steps.size * pitch
+/**
+ * Adds the numbered steps from the column's y, each under the one before, [gap] px apart. They
+ * are no stops. A step is as high as its rect; one whose lines take more room grows when the
+ * frame is made ([Column.growBody]), and moves the next down.
+ */
+fun <C> numberedSteps(col: Column<C>, steps: List<Step>, gap: Int) {
+    steps.forEach { col.add(it, gap) }
 }

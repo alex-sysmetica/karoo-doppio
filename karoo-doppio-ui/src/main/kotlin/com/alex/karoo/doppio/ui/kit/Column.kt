@@ -1,11 +1,16 @@
 package com.alex.karoo.doppio.ui.kit
 
 import com.alex.karoo.doppio.ui.Element
+import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.Step
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.TouchTarget
 import com.alex.karoo.doppio.ui.UiCtx
@@ -68,10 +73,40 @@ class Column<C>(val ui: UiCtx, y: Int) {
         touchOnly += t
     }
 
+    /** The bottom of the lowest element that scrolls; 0 without one. */
+    val bottom: Double
+        get() = placed.filterNot { it.fixed }.maxOfOrNull { it.rect.y + it.rect.h } ?: 0.0
+
     /**
-     * The frame of the page: its id is [UiCtx.screen]; the static Next stop goes last; the
-     * content height is the screen's height, or the lowest element that scrolls plus the tail
-     * under it, whichever is more; the page has a bar when a [TitleBar] is among the elements.
+     * Gives every body text ([TextStyle.BODY]) and every numbered step that scrolls the room its
+     * lines take ([Heights.bodyText], [Heights.stepText]) where its rect is lower, top first. Each
+     * element that scrolls and starts below its top moves down as much, an inner element with
+     * its owner, and so does the column's [y]. A box keeps its design height while its lines fit.
+     * Run again, it changes nothing. [frame] runs it.
+     */
+    fun growBody() {
+        val grows = placed.indices
+            .filter { placed[it].let { e -> !e.fixed && e.textHeight() != null } }
+            .sortedBy { placed[it].rect.y }
+        grows.forEach { i ->
+            val e = placed[i]
+            val d = (e.textHeight() ?: return@forEach) - e.rect.h
+            if (d <= 0) return@forEach
+            val top = e.rect.y
+            placed.indices.forEach { j ->
+                val other = placed[j]
+                if (j != i && !other.fixed && other.rect.y > top) placed[j] = other.shifted(d)
+            }
+            placed[i] = e.at(e.rect.copy(h = e.rect.h + d))
+            if (top < y) y += d
+        }
+    }
+
+    /**
+     * The frame of the page: its id is [UiCtx.screen]; the static Next stop goes last; body texts
+     * and steps grow first ([growBody]); the content height is the screen's height, or [bottom]
+     * plus the tail under it, whichever is more; the page has a bar when a [TitleBar] is among
+     * the elements.
      */
     fun frame(
         start: StopId? = this.start,
@@ -79,14 +114,14 @@ class Column<C>(val ui: UiCtx, y: Int) {
         topInset: Int? = null,
         centreStart: Boolean = false,
     ): ScreenFrame<C> {
+        growBody()
         val order = keyStops.filterNot { it.isNext } + keyStops.filter { it.isNext }
-        val lowest = placed.filterNot { it.fixed }.maxOfOrNull { it.rect.y + it.rect.h } ?: 0.0
         return ScreenFrame(
             id = ui.screen,
             elements = placed.toList(),
             stops = order,
             start = start ?: order.firstOrNull()?.id,
-            contentHeight = max(Dims.SCREEN_H, ceil(lowest + EngineDims.TAIL).toInt()),
+            contentHeight = contentHeight(bottom),
             topInset = topInset,
             hasBar = placed.any { it is TitleBar },
             onBack = onBack,
@@ -95,6 +130,9 @@ class Column<C>(val ui: UiCtx, y: Int) {
         )
     }
 
+    private fun contentHeight(bottom: Double): Int =
+        max(Dims.SCREEN_H, ceil(bottom + EngineDims.TAIL).toInt())
+
     companion object {
         /** A rect of height [h] in the column, x 24 and 432 wide unless given; [add] sets its y. */
         fun rect(
@@ -102,5 +140,22 @@ class Column<C>(val ui: UiCtx, y: Int) {
             x: Double = Dims.COL_X.toDouble(),
             w: Double = Dims.COL_W.toDouble(),
         ): RectPx = RectPx(x, 0.0, w, h)
+    }
+}
+
+/** The room the lines of a body text or a numbered step take; `null` for any other element. */
+private fun Element.textHeight(): Double? = when {
+    this is Text && style == TextStyle.BODY -> max(rect.h, Heights.bodyText(lines.size))
+    this is Step -> max(rect.h, Heights.stepText(lines.size))
+    else -> null
+}
+
+/** The element [dy] px lower, with the inner element it carries. */
+private fun Element.shifted(dy: Double): Element {
+    val moved = at(rect.copy(y = rect.y + dy))
+    return when (moved) {
+        is Panel -> moved.copy(inner = moved.inner?.shifted(dy))
+        is Option -> moved.copy(lead = moved.lead?.shifted(dy))
+        else -> moved
     }
 }

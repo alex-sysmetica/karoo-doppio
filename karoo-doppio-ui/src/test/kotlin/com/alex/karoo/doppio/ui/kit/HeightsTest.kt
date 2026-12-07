@@ -62,4 +62,14 @@ class HeightsTest {
         assertEquals(64.0, Heights.switchBox(1), 0.0)
         assertEquals(88.0, Heights.switchBox(2), 0.0)
     }
+
+    /** Body text at 24 × 1.38 = 33.12 a line, a step's at 24 × 1.3 = 31.2, each rounded up. */
+    @Test
+    fun bodyTextAndStepsTakeTheirLinesRoundedUp() {
+        assertEquals(34.0, Heights.bodyText(1), 0.0)
+        assertEquals(67.0, Heights.bodyText(2), 0.0)
+        assertEquals(100.0, Heights.bodyText(3), 0.0)
+        assertEquals(63.0, Heights.stepText(2), 0.0)
+        assertEquals(94.0, Heights.stepText(3), 0.0)
+    }
 }

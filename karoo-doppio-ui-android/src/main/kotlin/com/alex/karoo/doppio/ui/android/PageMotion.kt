@@ -10,9 +10,11 @@ import android.graphics.Canvas
 import android.view.View
 import android.view.animation.PathInterpolator
 import com.alex.karoo.doppio.ui.Dots
+import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.android.elements.DotsView
 import com.alex.karoo.doppio.ui.ShellFrame
+import com.alex.karoo.doppio.ui.VersionLabel
 import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
@@ -22,9 +24,12 @@ import com.alex.karoo.doppio.ui.kit.Dims
  *   forward to the left, back to the right. The dots stay where they are and their pill stretches
  *   to the next dot ([DotsView][com.alex.karoo.doppio.ui.android.elements.DotsView]); the bottom
  *   pills, which both pages share, stay.
- * - Any other new page: it zooms in from the centre and fades in over the old one, and the bottom
- *   pills slide in from their edges. Back to the page shown before: the page that leaves zooms
- *   out and fades over the one it uncovers, whose pills slide in.
+ * - Two other first-run pages (Welcome and the first page of a group, say): a plain cross-fade
+ *   (owner, 2026-12-07: the zoom looked bad there).
+ * - Any other new page: it zooms in from the centre and fades in over the old one. Back to the
+ *   page shown before: the page that leaves zooms out and fades over the one it uncovers.
+ * - A bottom pill slides in from its edge only when the old page had no pill in its place; one
+ *   that both pages show stays where it is (owner, 2026-12-07).
  *
  * The host tells back from forward by the pages it showed: a page that was shown just before the
  * current one is back. A frame of the same page never moves. With the system's animator scale 0
@@ -40,9 +45,14 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
     private var running: Animator? = null
 
     /** What [run] needs from the page before the host binds the next frame. */
-    class Plan internal constructor(val kind: Kind, val forward: Boolean, val leaving: Int = -1)
+    class Plan internal constructor(
+        val kind: Kind,
+        val forward: Boolean,
+        val leaving: Int = -1,
+        val stay: Set<ElementId> = emptySet(),
+    )
 
-    enum class Kind { PAGER, ZOOM }
+    enum class Kind { PAGER, FADE, ZOOM }
 
     /**
      * Before the host shows [next] over [old]: the motion it calls for, with the page that leaves
@@ -62,12 +72,14 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
 
         val from = old.dots()
         val to = next.dots()
-        val plan = if (from != null && to != null && from.count == to.count &&
-            from.current != to.current
-        ) {
-            Plan(Kind.PAGER, forward = to.current > from.current, leaving = from.current)
-        } else {
-            Plan(Kind.ZOOM, forward = !back)
+        // A bottom pill both pages show stays put; only a new one slides in.
+        val stay = old.bottomPills().map { it.id }.toSet() intersect
+            next.bottomPills().map { it.id }.toSet()
+        val plan = when {
+            from != null && to != null && from.count == to.count && from.current != to.current ->
+                Plan(Kind.PAGER, forward = to.current > from.current, leaving = from.current)
+            old.isFirstRun() && next.isFirstRun() -> Plan(Kind.FADE, forward = !back, stay = stay)
+            else -> Plan(Kind.ZOOM, forward = !back, stay = stay)
         }
         if (plan.kind == Kind.PAGER) {
             // The page alone: the dots and the chrome stay on screen.
@@ -79,7 +91,11 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
             }
             dots?.visibility = View.VISIBLE
         } else {
+            // Without the pills that stay: they do not move, so the picture must not hold them.
+            val hidden = plan.stay.mapNotNull { host.chrome.view(it) }
+            hidden.forEach { it.visibility = View.INVISIBLE }
             ghost.take(host.width, host.height) { host.drawPages(it) }
+            hidden.forEach { it.visibility = View.VISIBLE }
         }
         return plan
     }
@@ -88,7 +104,8 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
     fun run(plan: Plan, next: ShellFrame<*>) {
         when (plan.kind) {
             Kind.PAGER -> pager(plan.forward, plan.leaving, next)
-            Kind.ZOOM -> if (plan.forward) zoomIn(next) else zoomOut(next)
+            Kind.FADE -> fade(next, plan.stay)
+            Kind.ZOOM -> if (plan.forward) zoomIn(next, plan.stay) else zoomOut(next, plan.stay)
         }
     }
 
@@ -119,9 +136,22 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         }
     }
 
-    private fun zoomIn(next: ShellFrame<*>) {
-        val pills = slideIn(next)
-        val zoomed = host.chromeViews().filter { it !in pills } + host.page
+    private fun fade(next: ShellFrame<*>, stay: Set<ElementId>) {
+        val pills = slideIn(next, stay)
+        val still = stay.mapNotNull { host.chrome.view(it) }
+        val faded = host.chromeViews().filter { it !in pills && it !in still } + host.page
+        ghost.show(above = false)
+        animate(FADE_MS, FADE_EASE, cleanUp = { pills.forEach { it.translationX = 0f } }) { f ->
+            for (v in faded) v.alpha = f
+            ghost.alpha = 1 - f
+            slide(pills, f)
+        }
+    }
+
+    private fun zoomIn(next: ShellFrame<*>, stay: Set<ElementId>) {
+        val pills = slideIn(next, stay)
+        val still = stay.mapNotNull { host.chrome.view(it) }
+        val zoomed = host.chromeViews().filter { it !in pills && it !in still } + host.page
         ghost.show(above = false)
         animate(ZOOM_MS, ZOOM_EASE, cleanUp = { pills.forEach { it.translationX = 0f } }) { f ->
             val scale = ZOOM_FROM + (1 - ZOOM_FROM) * f
@@ -131,8 +161,8 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         }
     }
 
-    private fun zoomOut(next: ShellFrame<*>) {
-        val pills = slideIn(next)
+    private fun zoomOut(next: ShellFrame<*>, stay: Set<ElementId>) {
+        val pills = slideIn(next, stay)
         ghost.show(above = true)
         animate(ZOOM_MS, ZOOM_EASE, cleanUp = { pills.forEach { it.translationX = 0f } }) { f ->
             ghost.zoom(1 - (1 - ZOOM_FROM) * f, alpha = 1 - f)
@@ -140,9 +170,9 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         }
     }
 
-    /** The bottom pills of [next], each starting off screen past its own edge. */
-    private fun slideIn(next: ShellFrame<*>): List<View> = next.screen.elements
-        .filter { it is Pill && it.fixed && it.rect.y >= Dims.PILL_Y }
+    /** The bottom pills of [next] that the old page lacks, each off screen past its own edge. */
+    private fun slideIn(next: ShellFrame<*>, stay: Set<ElementId>): List<View> = next.bottomPills()
+        .filter { it.id !in stay }
         .mapNotNull { e ->
             host.chrome.view(e.id)?.also {
                 it.tag = if (e.rect.x + e.rect.w / 2 < Dims.SCREEN_W / 2) -1 else 1
@@ -226,6 +256,10 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         const val PAGER_MS = 320L
         val PAGER_EASE = PathInterpolator(0.2f, 0.8f, 0.2f, 1f)
 
+        /** The cross-fade between two first-run pages. */
+        const val FADE_MS = 250L
+        val FADE_EASE = PathInterpolator(0.4f, 0f, 0.2f, 1f)
+
         /** The zoom from the centre: from this scale to 1, fading in. */
         const val ZOOM_FROM = 0.9f
         const val ZOOM_MS = 280L
@@ -239,6 +273,14 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
 
 /** The page dots of a frame, if it has them. */
 private fun ShellFrame<*>.dots(): Dots? = screen.elements.firstOrNull { it is Dots } as Dots?
+
+/** The pills at the bottom of the screen, in the chrome. */
+private fun ShellFrame<*>.bottomPills(): List<Pill> = screen.elements
+    .filter { it is Pill && it.fixed && it.rect.y >= Dims.PILL_Y }
+    .map { it as Pill }
+
+/** A first-run page: only those show the version between their bottom pills. */
+private fun ShellFrame<*>.isFirstRun(): Boolean = screen.elements.any { it is VersionLabel }
 
 /** Scales from the middle of the screen, whatever the view's own place. */
 private fun View.zoom(scale: Float, alpha: Float) {

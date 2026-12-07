@@ -1,0 +1,93 @@
+package com.alex.karoo.doppio.app.shell.screens
+
+import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.field.IconOrder
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Line
+import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.Side
+import com.alex.karoo.doppio.app.core.model.gen.ColourIds
+import com.alex.karoo.doppio.app.shell.Field
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.harness.FakeEditor
+import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
+import com.alex.karoo.doppio.app.shell.harness.ScreenParity
+import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.ui.ArrowDir
+import com.alex.karoo.doppio.ui.Callout
+import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.Pill
+import com.alex.karoo.doppio.ui.PillTone
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * `intro1` against its fixture lines: among them the state `pins`, whose rider's Main size,
+ * Secondary size and Long names must not reach the two examples.
+ */
+class Intro1ScreenTest {
+    @Test
+    fun everyLineOfIntro1IsTheDesignsPage() {
+        val lines = ScreenParity.check(ScreenId.INTRO1)
+        assertExportedStates(
+            ScreenId.INTRO1,
+            "fresh", "arrows_on", "text_on", "header", "pins", "intro_again",
+        )
+        println("intro1: $lines fixture lines equal")
+    }
+
+    /** What no line holds: the mark and tone of Next, and the side of each callout's arrow. */
+    @Test
+    fun nextIsAnArrowAndEachCalloutPointsAtItsExample() {
+        val lines = ScreenFixtures.lines().filter { it.screen == ScreenId.INTRO1 }
+        assertTrue("no line of intro1", lines.isNotEmpty())
+        lines.forEach { line ->
+            val elements = Intro1Screen.build(line.ctx()).elements.associateBy { it.id.id }
+            val next = elements.getValue("next") as Pill
+            assertEquals(line.where, MarkIds.NEXT, next.icon)
+            assertEquals(line.where, PillTone.ACTION, next.tone)
+            assertEquals(line.where, ArrowDir.LEFT, (elements.getValue("ca") as Callout).arrow)
+            assertEquals(line.where, ArrowDir.RIGHT, (elements.getValue("cb") as Callout).arrow)
+        }
+    }
+
+    /**
+     * What no line varies: Highlight, Icon order, the side and the line. A rider who changes all
+     * four, and has a colour of their own, keeps the examples' pins; Highlight and the colour
+     * follow the rider.
+     */
+    @Test
+    fun theExamplesKeepTheirPinsAndTakeHighlightAndColourFromTheRider() {
+        val lines = ScreenFixtures.lines().filter { it.screen == ScreenId.INTRO1 }
+        assertTrue("no line of intro1", lines.isNotEmpty())
+        lines.forEach { line ->
+            val rider = line.ui.copy(
+                style = line.ui.style.copy(
+                    highlight = Highlight.SECONDARY,
+                    iconOrder = IconOrder.SECONDARY_FIRST,
+                    secondarySide = Side.RIGHT,
+                    secondaryLine = Line.ABOVE,
+                    colour = ColourIds.COBALT,
+                ),
+                state = line.ui.state.copy(kitSeen = true),
+            )
+            val elements = Intro1Screen.build(line.ctx(FakeEditor(rider))).elements
+                .associateBy { it.id.id }
+            listOf("fa" to Layout.BASELINE, "fb" to Layout.HEADER).forEach { (id, layout) ->
+                val shot = (elements.getValue(id) as Field).shot
+                val where = "${line.where} · $id"
+                assertEquals(where, layout, shot.style.layout)
+                assertEquals(where, Side.LEFT, shot.style.side)
+                assertEquals(where, Line.BELOW, shot.style.line)
+                assertEquals(where, LongNames.SHORTEN, shot.style.longNames)
+                assertEquals(where, MainSize.SAME, shot.style.mainSize)
+                assertEquals(where, Highlight.SECONDARY, shot.palette.highlight)
+                assertEquals(where, ColourIds.COBALT, shot.palette.colour)
+            }
+            val fa = (elements.getValue("fa") as Field).shot
+            assertEquals(line.where, IconOrder.MAIN_FIRST, fa.style.iconOrder)
+        }
+    }
+}

@@ -153,6 +153,14 @@ interface CellTable {
  */
 interface IconInk {
     fun of(id: IconId): InkBox?
+
+    /**
+     * The ink of the shape alone, where the drawing is placed: its marks left out, and the
+     * shape as its plain icon draws it (a cut round a mark undone, the bolt whole under the
+     * average bar, the route to DISTANCE's end dot). A marked icon sits where its plain icon
+     * does. Without marks it is [of].
+     */
+    fun shapeOf(id: IconId): InkBox? = of(id)
 }
 
 /** One row of [IconInk]: the ink top and the ink bottom, in 38 units. */

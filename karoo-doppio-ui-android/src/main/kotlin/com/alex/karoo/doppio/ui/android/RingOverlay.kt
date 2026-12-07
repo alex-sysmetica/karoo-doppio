@@ -26,7 +26,8 @@ import kotlin.math.roundToInt
  * ground of its own then and turns its grey words darker, and a card with a tick on its corner
  * rings the tick. Android hands `isActivated` on to the views inside the part.
  *
- * The focus fades with its view: an unavailable option and its ring are one drawing.
+ * The ring keeps its full colour round a faded view, such as an unavailable option, so the focus
+ * stays as clear as on any other stop. The fill of a row fades with its view.
  */
 internal class RingOverlay(private val layer: ViewGroup) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -77,7 +78,7 @@ internal class RingOverlay(private val layer: ViewGroup) {
         layer.offsetDescendantRectToMyCoords(part, box)
         when (val look = view.focus) {
             is FocusLook.Ring -> {
-                colour(palette.ring, view.alpha)
+                colour(palette.ring, fade = 1f)
                 drawRing(canvas, look)
             }
             FocusLook.Fill -> {

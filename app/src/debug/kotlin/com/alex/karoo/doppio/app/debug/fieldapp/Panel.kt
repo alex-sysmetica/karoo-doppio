@@ -145,8 +145,8 @@ object Panel {
             { if (it.view.iconGuides) 1 else 0 },
             { s, i -> s.copy(view = s.view.copy(iconGuides = i == 1)) },
             shown = { it.view.guides },
-            note = "Icons: the main icon on the name's centre; the second against SPEED / AVG " +
-                "SPEED in the same cell and style",
+            note = "Icons: each icon's centre and edges, green on the name's or its value's " +
+                "centre, red off, grey where it belongs",
         ),
         PanelRow(
             "Preview", "Guides on board", listOf("Off", "On"),

@@ -95,7 +95,7 @@ class PickerPanel(
         )
         val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         val gap = look.dp(ITEM_GAP)
-        groups(state, tab, checks.takeIf { state.view.guides }.orEmpty()).forEach { group ->
+        groups(state, tab, checks.takeIf { state.view.blendStatus }.orEmpty()).forEach { group ->
             list.addView(heading(group, look))
             val flow = Flow(activity, gap, gap, inner)
             group.items.forEach { flow.addView(item(it, look)) }

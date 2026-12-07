@@ -82,7 +82,7 @@ class FieldApp(
     /** The picker's open tab, `null` while the settings show. */
     private var pickerTab: PickerPanel.Tab? = null
 
-    /** The icon guides' verdict on each House blend, while the guides are on. */
+    /** The icon guides' verdict on each House blend, while House blends status is on. */
     private var blendChecks: Map<SlotPick, BlendCheck> = emptyMap()
 
     /** What the left side showed last: a picker tab, or [SETTINGS]. */

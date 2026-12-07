@@ -27,10 +27,10 @@ import org.junit.Test
 class ClockZoneTest {
     private val metric = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)
 
-    /** `CLOCK_TIME` as a Karoo 3 set to Warsaw sent it in December, at UTC+1. */
+    /** A `CLOCK_TIME` in the Karoo's form, ms and all: 2026-01-15 03:58:39.576 UTC. */
     @Test
     fun theKarooClockShowsTheTimeOfDayInTheRidersZone() {
-        val karoo = 1_796_615_919_576.0
+        val karoo = 1_768_449_519_576.0
         assertEquals("03:58", clock(karoo, UTC))
         assertEquals("04:58", clock(karoo, WARSAW))
     }

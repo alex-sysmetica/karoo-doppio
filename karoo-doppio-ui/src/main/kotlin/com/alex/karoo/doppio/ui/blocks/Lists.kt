@@ -39,16 +39,15 @@ fun <C> rowList(col: Column<C>, rows: List<PickerItem<C>>, gap: Int) {
 }
 
 /**
- * Adds one option per item, one every [pitch] px from the column's y, and each item's stop. The
- * column moves down by the options' pitches.
+ * Adds one option per item from the column's y, each under the one before, [gap] px apart, and
+ * each item's stop. An option is as high as its rect: one that grows with its lines moves the
+ * next down. The column moves down by the options and a [gap] after each.
  */
-fun <C> optionList(col: Column<C>, options: List<PickerItem<C>>, pitch: Int) {
-    val top = col.y
-    options.forEachIndexed { i, item ->
-        col.put(item.element.at(item.element.rect.copy(y = top + i * pitch)))
+fun <C> optionList(col: Column<C>, options: List<PickerItem<C>>, gap: Int) {
+    options.forEach { item ->
+        col.add(item.element, gap)
         item.stop?.let(col::stop)
     }
-    col.y = top + options.size * pitch
 }
 
 /**

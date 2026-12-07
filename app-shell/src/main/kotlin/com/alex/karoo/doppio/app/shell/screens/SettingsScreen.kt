@@ -29,10 +29,9 @@ import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
-import kotlin.math.ceil
-import kotlin.math.max
 
 /**
  * The screen `settings`: one list of rows and two plain bands from the top, then the footer.
@@ -131,7 +130,10 @@ object SettingsScreen : Screen<BuildCtx> {
         }
     }
 
-    /** A row that opens a screen: its icon, its title, its [sub] line and its [spoken] label. */
+    /**
+     * A row that opens a screen: its icon, its title, its [sub] line and its [spoken] label. It
+     * grows when its title or its line wraps.
+     */
     private fun nav(
         ctx: BuildCtx,
         id: String,
@@ -142,15 +144,17 @@ object SettingsScreen : Screen<BuildCtx> {
         press: (BuildCtx) -> Outcome,
     ): PickerItem<BuildCtx> {
         val element = ElementId(id)
+        val titleLines = Lines.split(ctx.t[title], TextStyle.TITLE, ROW_SUB_W, ctx.measure)
+        val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
         return PickerItem(
             Row(
                 id = element,
-                rect = fullWidth(Dims.ROW_H.toDouble()),
+                rect = fullWidth(Heights.row(titleLines.size, subLines.size)),
                 kind = RowKind.NAV,
                 icon = icon.ref(),
                 swatch = null,
-                title = Lines.split(ctx.t[title], TextStyle.TITLE, ROW_SUB_W, ctx.measure),
-                sub = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure),
+                title = titleLines,
+                sub = subLines,
                 on = null,
                 toggleWord = null,
                 count = null,
@@ -169,7 +173,7 @@ object SettingsScreen : Screen<BuildCtx> {
     /**
      * A switch row without an icon: its name, its [help] line and the state [on]. ● flips the
      * setting through [flip] and the page stays. [rowList] gives the toggle's word and the pill.
-     * The row grows when its help wraps.
+     * The row grows when its name or its help wraps.
      */
     private fun switch(
         ctx: BuildCtx,
@@ -182,17 +186,16 @@ object SettingsScreen : Screen<BuildCtx> {
         val element = ElementId(id)
         val name = ctx.t[title]
         val helpText = ctx.t[help]
+        val titleLines = Lines.split(name, TextStyle.TITLE, SWITCH_HELP_W, ctx.measure)
         val lines = Lines.split(helpText, TextStyle.SUB, SWITCH_HELP_W, ctx.measure)
-        val pitch = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
-        val h = max(Dims.ROW_H.toDouble(), ceil(SWITCH_FRAME + pitch * lines.size))
         return PickerItem(
             Row(
                 id = element,
-                rect = fullWidth(h),
+                rect = fullWidth(Heights.row(titleLines.size, lines.size)),
                 kind = RowKind.SWITCH,
                 icon = null,
                 swatch = null,
-                title = Lines.split(name, TextStyle.TITLE, SWITCH_HELP_W, ctx.measure),
+                title = titleLines,
                 sub = lines,
                 on = on,
                 toggleWord = null,
@@ -248,9 +251,6 @@ object SettingsScreen : Screen<BuildCtx> {
      * two gaps.
      */
     private const val SWITCH_HELP_W = 298.0
-
-    /** A switch row's height without its help lines: padding, title line and gap, padding. */
-    private val SWITCH_FRAME = 20.0 + TextStyle.TITLE.sizePx * TextStyle.TITLE.pitch + 2.0 + 20.0
 
     /** The footer: 18 px under the last row, two lines high. */
     private const val FOOT_GAP = 18

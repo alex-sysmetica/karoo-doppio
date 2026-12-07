@@ -168,18 +168,35 @@ class BlocksTest {
     }
 
     @Test
-    fun optionListPlacesOptionsAtThePitch() {
+    fun optionListPlacesOptionsTheGapApart() {
         val col = Column<Unit>(ui, 154)
         optionList(
             col,
             (0..4).map { i ->
-                PickerItem(option("L$i", 68.0), stop("L$i"))
+                PickerItem(option("L$i", 88.0), stop("L$i"))
             },
-            pitch = 76,
+            gap = 8,
         )
-        assertEquals((0..4).map { 154.0 + 76 * it }, col.elements.map { it.rect.y })
-        assertEquals(154.0 + 5 * 76, col.y, 0.0)
+        assertEquals((0..4).map { 154.0 + 96 * it }, col.elements.map { it.rect.y })
+        assertEquals(154.0 + 5 * 96, col.y, 0.0)
         assertEquals(5, col.stops.size)
+    }
+
+    /** An option that grows with its lines moves the ones under it down. */
+    @Test
+    fun aTallerOptionMovesTheNextDown() {
+        val col = Column<Unit>(ui, 290)
+        optionList(
+            col,
+            listOf(
+                PickerItem(option("n0", 154.0), stop("n0")),
+                PickerItem(option("n1", 118.0), stop("n1")),
+            ),
+            gap = 12,
+        )
+        assertEquals(listOf(290.0, 456.0), col.elements.map { it.rect.y })
+        assertEquals(listOf(154.0, 118.0), col.elements.map { it.rect.h })
+        assertEquals(586.0, col.y, 0.0)
     }
 
     @Test

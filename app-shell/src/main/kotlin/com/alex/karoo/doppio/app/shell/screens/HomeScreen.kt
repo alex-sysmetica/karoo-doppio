@@ -33,6 +33,7 @@ import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
@@ -94,7 +95,7 @@ object HomeScreen : Screen<BuildCtx> {
             ),
             gap = 0,
         )
-        col.y = CARDS_Y
+        col.y += CARDS_GAP
         if (!ctx.ui.state.seenOnRide) hint(col, ctx)
         col.add(
             Text(
@@ -118,19 +119,17 @@ object HomeScreen : Screen<BuildCtx> {
     /** The hint card: it opens How to add to a ride. */
     private fun hint(col: Column<BuildCtx>, ctx: BuildCtx) {
         val id = ElementId("hint")
-        val sub = ctx.t[StringIds.HOME_HINT_SUB]
+        val title = ctx.t[StringIds.ADD_DOPPIO_TO_RIDE]
+        val titleLines = Lines.split(title, TextStyle.TITLE, HINT_SUB_W, ctx.measure)
+        val subText = ctx.t[StringIds.HOME_HINT_SUB]
+        val sub = Lines.split(subText, TextStyle.SUB, HINT_SUB_W, ctx.measure)
         col.add(
             Card(
                 id = id,
-                rect = Column.rect(HINT_H),
+                rect = Column.rect(Heights.hint(titleLines.size, sub.size)),
                 kind = CardKind.HINT,
-                title = Lines.split(
-                    ctx.t[StringIds.ADD_DOPPIO_TO_RIDE],
-                    TextStyle.TITLE,
-                    HINT_SUB_W,
-                    ctx.measure,
-                ),
-                lines = listOf(Lines.split(sub, TextStyle.SUB, HINT_SUB_W, ctx.measure)),
+                title = titleLines,
+                lines = listOf(sub),
                 version = null,
                 badge = null,
                 more = null,
@@ -186,7 +185,8 @@ object HomeScreen : Screen<BuildCtx> {
 
     /**
      * A row that opens [to]: its title, its second line [sub] split, and both spoken. A row
-     * without a second line ([sub] `null`) speaks its title alone.
+     * without a second line ([sub] `null`) speaks its title alone. It grows when its title or
+     * its line wraps.
      */
     private fun row(
         ctx: BuildCtx,
@@ -197,16 +197,22 @@ object HomeScreen : Screen<BuildCtx> {
         to: ScreenId,
     ): PickerItem<BuildCtx> {
         val name = ctx.t[title]
+        val titleLines = Lines.split(name, TextStyle.TITLE, ROW_SUB_W, ctx.measure)
+        val subLines = sub?.let { Lines.split(it, TextStyle.SUB, ROW_SUB_W, ctx.measure) }.orEmpty()
         return PickerItem(
             Row(
                 id = ElementId(id),
-                rect = RectPx(0.0, 0.0, Dims.SCREEN_W.toDouble(), Dims.ROW_H.toDouble()),
+                rect = RectPx(
+                    0.0,
+                    0.0,
+                    Dims.SCREEN_W.toDouble(),
+                    Heights.row(titleLines.size, subLines.size),
+                ),
                 kind = RowKind.NAV,
                 icon = icon.ref(),
                 swatch = null,
-                title = Lines.split(name, TextStyle.TITLE, ROW_SUB_W, ctx.measure),
-                sub = sub?.let { Lines.split(it, TextStyle.SUB, ROW_SUB_W, ctx.measure) }
-                    .orEmpty(),
+                title = titleLines,
+                sub = subLines,
                 on = null,
                 toggleWord = null,
                 count = null,
@@ -272,11 +278,13 @@ private const val ROWS_Y = 340
 /** A row's title and second line wrap at 339.828125 px: the design's chevron is 12.17 px wide. */
 private const val ROW_SUB_W = 339.828125
 
-/** The cards under the rows, from y 660. */
-private const val CARDS_Y = 660.0
+/** The cards 11 px under the rows: from y 660 while the three rows are 103 high. */
+private const val CARDS_GAP = 11
 
-/** The hint card: 104 high, 20 px over the heading; its lines wrap at 367.828125 px. */
-private const val HINT_H = 104.0
+/**
+ * The hint card: 104 high, or as high as its lines need, 20 px over the heading; its lines wrap
+ * at 367.828125 px.
+ */
 private const val AFTER_HINT = 20
 private const val HINT_SUB_W = 367.828125
 

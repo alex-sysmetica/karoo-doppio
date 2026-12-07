@@ -36,11 +36,10 @@ import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 import com.alex.karoo.doppio.ui.kit.segWidths
-import kotlin.math.ceil
-import kotlin.math.max
 
 /**
  * The screen `setupZones`, Zones: a heart-rate and a power example, then Zone colours as a
@@ -102,7 +101,6 @@ object ZonesScreen : Screen<BuildCtx> {
             help = ctx.t[if (always) StringIds.ALWAYS_COLOUR else StringIds.FOLLOW_HIGHLIGHT],
             on = always,
             unavailable = if (can) null else UNAVAILABLE,
-            fixedH = Dims.ROW_H.toDouble(),
         ) { c -> c.editor.style { it.copy(zoneTint = flipped(it.zoneTint)) } }
         if (!can) {
             val why = Said(StringIds.SAID_ZONE_TINT_UNAVAILABLE)
@@ -227,8 +225,8 @@ internal fun segmentedChoice(
 /**
  * A switch row across the screen: [title], the line [help] under it, the toggle. ● flips it
  * through [press], and the focus stays. With [unavailable] it is greyed and no stop, and that
- * word is its spoken state. The row is [fixedH] high, else at least a row's height and as high
- * as its lines need. The kit's [rowList] gives the toggle its word and the stop its pill.
+ * word is its spoken state. The row is a row's height, or as high as its lines need
+ * ([Heights.row]). The kit's [rowList] gives the toggle its word and the stop its pill.
  */
 internal fun switchRow(
     col: Column<BuildCtx>,
@@ -237,13 +235,13 @@ internal fun switchRow(
     help: String,
     on: Boolean,
     unavailable: String? = null,
-    fixedH: Double? = null,
     press: (BuildCtx) -> Unit,
 ) {
     val ctx = col.ctx
+    val titleLines = Lines.split(title, TextStyle.TITLE, SUB_W, ctx.measure)
     val sub = Lines.split(help, TextStyle.SUB, SUB_W, ctx.measure)
     val label = ctx.texts.joinPeriod(title, help)
-    val h = fixedH ?: max(Dims.ROW_H.toDouble(), ceil(ROW_TEXT + SUB_PITCH * sub.size))
+    val h = Heights.row(titleLines.size, sub.size)
     val element = ElementId(id)
     val row = Row(
         id = element,
@@ -251,7 +249,7 @@ internal fun switchRow(
         kind = RowKind.SWITCH,
         icon = null,
         swatch = null,
-        title = Lines.split(title, TextStyle.TITLE, SUB_W, ctx.measure),
+        title = titleLines,
         sub = sub,
         on = on,
         toggleWord = null,
@@ -280,9 +278,5 @@ private const val LABEL_GAP = 10
 /** Under the segmented box. */
 private const val SEG_GAP_AFTER = 12
 
-/** A switch row's title and line: split at 298 px, the line in the line style's pitch. */
+/** A switch row's title and line: split at 298 px. */
 private const val SUB_W = 298.0
-private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
-
-/** A switch row's room beside its line: 20 above, the title line, 2 between, 20 below. */
-private val ROW_TEXT = 20.0 + TextStyle.TITLE.sizePx * TextStyle.TITLE.pitch + 2.0 + 20.0

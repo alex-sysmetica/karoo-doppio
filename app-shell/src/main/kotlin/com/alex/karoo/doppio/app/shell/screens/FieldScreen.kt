@@ -42,6 +42,7 @@ import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
@@ -228,6 +229,7 @@ object FieldScreen : Screen<BuildCtx> {
         )
     }
 
+    /** A row across the screen, as high as its lines need ([Heights.row]). */
     private fun rowOf(
         ctx: BuildCtx,
         id: String,
@@ -236,20 +238,29 @@ object FieldScreen : Screen<BuildCtx> {
         title: StringId,
         sub: String,
         spoken: Spoken?,
-    ): Row = Row(
-        id = ElementId(id),
-        rect = RectPx(0.0, 0.0, Dims.SCREEN_W.toDouble(), Dims.ROW_H.toDouble()),
-        kind = kind,
-        icon = icon.ref(),
-        swatch = null,
-        title = Lines.split(ctx.t[title], TextStyle.TITLE, ROW_SUB_W, ctx.measure),
-        sub = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure),
-        on = null,
-        toggleWord = null,
-        count = null,
-        open = null,
-        spoken = spoken,
-    )
+    ): Row {
+        val titleLines = Lines.split(ctx.t[title], TextStyle.TITLE, ROW_SUB_W, ctx.measure)
+        val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
+        return Row(
+            id = ElementId(id),
+            rect = RectPx(
+                0.0,
+                0.0,
+                Dims.SCREEN_W.toDouble(),
+                Heights.row(titleLines.size, subLines.size),
+            ),
+            kind = kind,
+            icon = icon.ref(),
+            swatch = null,
+            title = titleLines,
+            sub = subLines,
+            on = null,
+            toggleWord = null,
+            count = null,
+            open = null,
+            spoken = spoken,
+        )
+    }
 
     /**
      * The panel's spoken text: the empty cup, or each value's name with the sample its field

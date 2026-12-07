@@ -57,6 +57,7 @@ import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 import com.alex.karoo.doppio.ui.kit.segWidths
@@ -229,7 +230,10 @@ object StyleScreen : Screen<BuildCtx> {
         )
     }
 
-    /** A row across the screen with [icon] or [swatch] that opens [to]; ● goes there. */
+    /**
+     * A row across the screen with [icon] or [swatch] that opens [to]; ● goes there. It grows
+     * when its title or its line wraps.
+     */
     private fun nav(
         col: Column<BuildCtx>,
         ctx: BuildCtx,
@@ -243,14 +247,17 @@ object StyleScreen : Screen<BuildCtx> {
         gap: Int,
     ) {
         val element = ElementId(id)
+        val titleLines = Lines.split(ctx.t[title], TextStyle.TITLE, ROW_SUB_W, ctx.measure)
+        val subLines = sub?.let { Lines.split(it, TextStyle.SUB, ROW_SUB_W, ctx.measure) }.orEmpty()
+        val h = Heights.row(titleLines.size, subLines.size)
         val row = Row(
             id = element,
-            rect = Column.rect(Dims.ROW_H.toDouble(), x = 0.0, w = Dims.SCREEN_W.toDouble()),
+            rect = Column.rect(h, x = 0.0, w = Dims.SCREEN_W.toDouble()),
             kind = RowKind.NAV,
             icon = icon,
             swatch = swatch,
-            title = Lines.split(ctx.t[title], TextStyle.TITLE, ROW_SUB_W, ctx.measure),
-            sub = sub?.let { Lines.split(it, TextStyle.SUB, ROW_SUB_W, ctx.measure) }.orEmpty(),
+            title = titleLines,
+            sub = subLines,
             on = null,
             toggleWord = null,
             count = null,

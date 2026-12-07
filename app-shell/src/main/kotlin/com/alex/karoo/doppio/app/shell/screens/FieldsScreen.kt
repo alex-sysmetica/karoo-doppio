@@ -24,10 +24,9 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
-import kotlin.math.ceil
-import kotlin.math.max
 
 /**
  * The screen `fields`: the ten Blends, one card each, `f0` for Blend 1. A card shows the Blend's
@@ -67,7 +66,7 @@ object FieldsScreen : Screen<BuildCtx> {
         col.add(
             FieldCard(
                 id = id,
-                rect = Column.rect(heightOf(titleLines.size, subLines.size)),
+                rect = Column.rect(Heights.card(titleLines.size, subLines.size)),
                 field = Samples.ofSlot(ctx, slot),
                 title = titleLines,
                 sub = subLines,
@@ -104,15 +103,6 @@ object FieldsScreen : Screen<BuildCtx> {
     /** A known value's name, in the field-names language. */
     private fun nameOf(ctx: BuildCtx, id: ValueId): String =
         ctx.valueNames[requireNotNull(ctx.catalogue.byId(id)) { "No value ${id.value}" }.name]
-
-    /**
-     * A card is 116 high, or as high as its title and second line need: 24 px of padding, 30 px a
-     * title line, 2 px between, 23.75 px a second line, 6 px under them.
-     */
-    private fun heightOf(titleLines: Int, subLines: Int): Double = max(
-        MIN_H,
-        ceil(PAD_TOP + TITLE_PITCH * titleLines + TITLE_GAP + SUB_PITCH * subLines + PAD_BOTTOM),
-    )
 }
 
 /**
@@ -131,11 +121,3 @@ private const val GAP = 12
 /** A card's text column, beside its preview of 150 px. */
 private const val TEXT_W = 204.0
 private const val PREVIEW_W = 150
-
-/** A card's height, by its lines. */
-private const val MIN_H = 116.0
-private const val PAD_TOP = 24.0
-private val TITLE_PITCH = TextStyle.TITLE.sizePx * TextStyle.TITLE.pitch
-private const val TITLE_GAP = 2.0
-private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
-private const val PAD_BOTTOM = 6.0

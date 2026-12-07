@@ -24,10 +24,9 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
-import kotlin.math.ceil
-import kotlin.math.max
 
 /**
  * The screen `blends`, House blends: the catalogue's house blends in their categories on one
@@ -117,7 +116,7 @@ object BlendsScreen : Screen<BuildCtx> {
         return PickerItem(
             FieldCard(
                 id = id,
-                rect = Column.rect(cardHeight(title.size, sub.size)),
+                rect = Column.rect(Heights.card(title.size, sub.size)),
                 field = Samples.ofBlend(ctx, blend),
                 title = title,
                 sub = sub,
@@ -151,18 +150,6 @@ object BlendsScreen : Screen<BuildCtx> {
     private fun nameOf(ctx: BuildCtx, id: ValueId): String =
         ctx.valueNames[checkNotNull(ctx.catalogue.byId(id)) { "no value ${id.value}" }.name]
 
-    /**
-     * A card is 116 high, enough for three lines of title and line together; it grows only when
-     * they take four or more (two each, or three of one).
-     */
-    private fun cardHeight(titleLines: Int, subLines: Int): Double = max(
-        CARD_MIN_H,
-        ceil(
-            CARD_PAD_TOP + TITLE_PITCH * titleLines + TITLE_SUB_GAP + SUB_PITCH * subLines +
-                CARD_PAD_BOTTOM,
-        ),
-    )
-
     /** The intro text and the gap under it. */
     private const val INTRO_H = 52.0
     private const val INTRO_GAP = 14
@@ -173,12 +160,4 @@ object BlendsScreen : Screen<BuildCtx> {
     /** The card's field preview, and the column its title and line wrap in. */
     private const val PREVIEW_W = 150
     private const val TEXT_W = 204.0
-
-    /** The card's height: its least, its padding, a line of the title and of the sub. */
-    private const val CARD_MIN_H = 116.0
-    private const val CARD_PAD_TOP = 24.0
-    private const val CARD_PAD_BOTTOM = 6.0
-    private val TITLE_PITCH = TextStyle.TITLE.sizePx * TextStyle.TITLE.pitch
-    private const val TITLE_SUB_GAP = 2.0
-    private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
 }

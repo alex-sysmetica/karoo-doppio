@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.shell.Field
+import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
@@ -48,6 +49,29 @@ class Intro4ScreenTest {
             assertNull(line.where, (byId.getValue("panel") as Panel).inner)
             val shadowed = elements.filterIsInstance<Field>().filter { it.shadow }.map { it.id.id }
             assertEquals(line.where, listOf("wind", "axs"), shadowed)
+        }
+    }
+
+    /**
+     * Next holds its own copy of the outcome Skip takes from the first-run block: both go to the
+     * language and drop the same entries, whichever screen an entry shows.
+     */
+    @Test
+    fun nextLeavesTheIntroductionAsSkipDoes() {
+        val lines = ScreenFixtures.lines().filter { it.screen == ScreenId.INTRO4 }
+        assertTrue("no line of intro4", lines.isNotEmpty())
+        lines.forEach { line ->
+            val ctx = line.ctx()
+            val stops = Intro4Screen.build(ctx).stops.associateBy { it.id.id }
+            val next = stops.getValue("next").press(ctx)!!
+            val skip = stops.getValue("skip").press(ctx)!!
+            assertEquals(line.where, Route(ScreenId.LANG), next.go)
+            assertEquals(line.where, skip.go, next.go)
+            assertTrue(line.where, next.drop!!(Route(ScreenId.WELCOME)))
+            ScreenId.entries.forEach { screen ->
+                val entry = Route(screen)
+                assertEquals("${line.where} · ${screen.id}", skip.drop!!(entry), next.drop!!(entry))
+            }
         }
     }
 }

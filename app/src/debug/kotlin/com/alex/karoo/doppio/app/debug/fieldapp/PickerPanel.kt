@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.MATCH
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.WRAP
+import com.alex.karoo.doppio.app.field.GuideKind
 import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.paint.IconMark
 
@@ -50,12 +51,28 @@ class PickerPanel(
         val icon: IconId?,
         val chosen: Boolean,
         val prose: Boolean = false,
+        val check: BlendCheck? = null,
         val pick: (FieldAppState) -> FieldAppState,
     )
 
+    /** Every pair the House blends tab offers: the app's blends, then the lap values group. */
+    fun blendPicks(): List<SlotPick> =
+        model.blends.flatMap { c -> c.blends.map { SlotPick(it.main, it.second) } } +
+            model.lapPairs.map { (main, second) -> SlotPick(main.id, second.id) }
+
     private class Group(val title: String, val icon: IconId?, val items: List<Item>)
 
-    fun view(state: FieldAppState, tab: Tab, look: Look, width: Int): View {
+    /**
+     * The picker. [checks]: whether each House blend keeps its icons in place, as the icon guides
+     * judge it; shown as a stripe at each tile's end while the guides are on.
+     */
+    fun view(
+        state: FieldAppState,
+        tab: Tab,
+        look: Look,
+        width: Int,
+        checks: Map<SlotPick, BlendCheck> = emptyMap(),
+    ): View {
         val card = look.card()
         val inner = width - 2 * look.dp(Look.CARD_PAD)
         val blend = state.focus.coerceIn(0, state.slots.size - 1) + 1
@@ -78,7 +95,7 @@ class PickerPanel(
         )
         val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         val gap = look.dp(ITEM_GAP)
-        groups(state, tab).forEach { group ->
+        groups(state, tab, checks.takeIf { state.view.guides }.orEmpty()).forEach { group ->
             list.addView(heading(group, look))
             val flow = Flow(activity, gap, gap, inner)
             group.items.forEach { flow.addView(item(it, look)) }
@@ -120,6 +137,23 @@ class PickerPanel(
             val box = look.dp(ITEM_ICON)
             addView(item.icon?.let { icon(it, ink, box) } ?: look.gap(ITEM_ICON, ITEM_ICON))
             addView(words)
+            // The icon guides' verdict on this blend: a stripe at the tile's end.
+            item.check?.let { check ->
+                val kind = when (check) {
+                    BlendCheck.OK -> GuideKind.ICON_KEPT
+                    BlendCheck.CLOSE -> GuideKind.ICON_CLOSE
+                    BlendCheck.OFF -> GuideKind.MAIN_OFF
+                }
+                val stripe = View(context).apply {
+                    background = look.round(GuideArt.COLOURS.getValue(kind), STRIPE_W / 2)
+                }
+                addView(
+                    stripe,
+                    LinearLayout.LayoutParams(look.dp(STRIPE_W), MATCH).apply {
+                        marginStart = look.dp(10)
+                    },
+                )
+            }
             setPadding(look.dp(10), look.dp(8), look.dp(14), look.dp(8))
             background = look.round(if (item.chosen) c.sel else c.chip, Look.CHIP_RADIUS)
             isClickable = true
@@ -127,7 +161,11 @@ class PickerPanel(
         }
     }
 
-    private fun groups(state: FieldAppState, tab: Tab): List<Group> {
+    private fun groups(
+        state: FieldAppState,
+        tab: Tab,
+        checks: Map<SlotPick, BlendCheck>,
+    ): List<Group> {
         val ctx = context.assemble(state)
         val app = context.appStrings(state)
         val focused = state.focused
@@ -177,12 +215,26 @@ class PickerPanel(
                             (second?.let(::name) ?: blend.second.value)
                         val chosen = focused.main == blend.main && focused.second == blend.second
                         val icon = main?.icons?.firstOrNull()
-                        Item(text, app[blend.line], icon, chosen, prose = true) { s ->
+                        val check = checks[SlotPick(blend.main, blend.second)]
+                        val line = app[blend.line]
+                        Item(text, line, icon, chosen, prose = true, check = check) { s ->
                             s.withFocused { it.copy(main = blend.main, second = blend.second) }
                         }
                     },
                 )
-            }
+            } + Group(
+                LAP_GROUP,
+                model.lapPairs.firstOrNull()?.first?.icons?.firstOrNull(),
+                model.lapPairs.map { (main, second) ->
+                    val chosen = focused.main == main.id && focused.second == second.id
+                    val icon = main.icons.firstOrNull()
+                    val text = "${name(main)} / ${name(second)}"
+                    val check = checks[SlotPick(main.id, second.id)]
+                    Item(text, LAP_LINE, icon, chosen, prose = true, check = check) { s ->
+                        s.withFocused { it.copy(main = main.id, second = second.id) }
+                    }
+                },
+            )
         }
     }
 
@@ -207,6 +259,13 @@ class PickerPanel(
     }
 
     private companion object {
+        /** The field app's own group of House blends, not one of the app's: every lap value. */
+        const val LAP_GROUP = "Lap values · field app"
+        const val LAP_LINE = "Lap marks in both rows"
+
+        /** The width of a blend's guide stripe, in dp. */
+        const val STRIPE_W = 3f
+
         const val ITEM_GAP = 8
         const val ITEM_ICON = 26
         const val HEAD_ICON = 20

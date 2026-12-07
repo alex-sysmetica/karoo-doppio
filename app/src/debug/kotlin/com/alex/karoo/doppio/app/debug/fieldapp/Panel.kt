@@ -134,6 +134,20 @@ object Panel {
             { if (it.view.guides) 1 else 0 },
             { s, i -> s.copy(view = s.view.copy(guides = i == 1)) },
         ),
+        PanelRow(
+            "Preview", "Guides show", listOf("All", "Icons"),
+            { if (it.view.iconGuides) 1 else 0 },
+            { s, i -> s.copy(view = s.view.copy(iconGuides = i == 1)) },
+            shown = { it.view.guides },
+            note = "Icons: the main icon on the name's centre; the second against SPEED / AVG " +
+                "SPEED in the same cell and style",
+        ),
+        PanelRow(
+            "Preview", "Guides on board", listOf("Off", "On"),
+            { if (it.view.guidesOnBoard) 1 else 0 },
+            { s, i -> s.copy(view = s.view.copy(guidesOnBoard = i == 1)) },
+            note = "On: a Guides switch beside the board's buttons too, for a picker",
+        ),
         // States, of the focused field
         PanelRow(
             "States", "Main", MainState.entries.map { StatePlan.stateName(it) },

@@ -443,6 +443,31 @@ class ValueHubTest {
         assertEquals(listOf(NOT_YET, Reading.Live(7.0)), a)
     }
 
+    /**
+     * The four sun values get their numbers from points shaped as a Karoo sends them: the time
+     * under `FIELD_SUN_TIME_ID` or `FIELD_TIME_TO_SUN_TIME_ID`, beside `FIELD_SUN_TYPE_ID`
+     * (0 sunrise, 1 sunset). The keys the SDK's KDoc gives (`FIELD_SUNSET_ID` …) are in none.
+     */
+    @Test
+    fun theSunValuesReadAKaroosPoints() = runTest {
+        val hub = hub()
+        val sunrise = watch(hub, ValueIds.SUNRISE)
+        val sunset = watch(hub, ValueIds.SUNSET)
+        val toSunrise = watch(hub, ValueIds.TIME_TO_SUNRISE)
+        val toSunset = watch(hub, ValueIds.TIME_TO_SUNSET)
+
+        link.send("TYPE_SUNRISE_ID", sun("FIELD_SUN_TIME_ID", RISE_MS, type = 0.0))
+        link.send("TYPE_SUNSET_ID", sun("FIELD_SUN_TIME_ID", SET_MS, type = 1.0))
+        link.send("TYPE_TIME_TO_SUNRISE_ID", sun("FIELD_TIME_TO_SUN_TIME_ID", 9_000_000.0, 0.0))
+        link.send("TYPE_TIME_TO_SUNSET_ID", sun("FIELD_TIME_TO_SUN_TIME_ID", 2_400_000.0, 1.0))
+        runCurrent()
+
+        assertEquals(Reading.Live(RISE_MS), sunrise.last())
+        assertEquals(Reading.Live(SET_MS), sunset.last())
+        assertEquals(Reading.Live(9_000_000.0), toSunrise.last())
+        assertEquals(Reading.Live(2_400_000.0), toSunset.last())
+    }
+
     private fun TestScope.hub() =
         ValueHub(link, catalogue, runtime, now = { testScheduler.currentTime }, backgroundScope)
 
@@ -510,5 +535,13 @@ class ValueHubTest {
 
         fun point(vararg values: Pair<String, Double>) =
             StreamSample.Streaming(mapOf("ANOTHER_FIELD_ID" to 3.0, *values))
+
+        /** A sunrise and a sunset, as epoch ms: any two instants of one day will do. */
+        const val RISE_MS = 1_800_000_000_000.0
+        const val SET_MS = RISE_MS + 8 * 3_600_000.0
+
+        /** A point of a sun stream with exactly the keys a Karoo sends: its time and its type. */
+        fun sun(key: String, value: Double, type: Double) =
+            StreamSample.Streaming(mapOf(key to value, "FIELD_SUN_TYPE_ID" to type))
     }
 }

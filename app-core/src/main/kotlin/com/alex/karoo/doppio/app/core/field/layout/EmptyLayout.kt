@@ -93,7 +93,11 @@ internal object EmptyLayout : FieldLayout {
             cell = spec.cell,
             name = values.name,
             icons = values.icons.map { HeaderIcon(it, role) },
-            options = HeaderOptions(NameMode.of(spec.style.longNames), noOverflow = true),
+            options = HeaderOptions(
+                NameMode.of(spec.style.longNames),
+                spec.style.secondaryRules.iconPairGap,
+                noOverflow = true,
+            ),
             le = le,
         )
         return WordsHeader(header.ops, header.name.text, header.name.size)
@@ -128,7 +132,11 @@ internal object EmptyLayout : FieldLayout {
             cell = cell,
             name = content.name,
             icons = emptyList(),
-            options = HeaderOptions(NameMode.of(spec.style.longNames), noOverflow = true),
+            options = HeaderOptions(
+                NameMode.of(spec.style.longNames),
+                spec.style.secondaryRules.iconPairGap,
+                noOverflow = true,
+            ),
             le = le,
         )
         val box = NameLines.iconBox(cell, 0)

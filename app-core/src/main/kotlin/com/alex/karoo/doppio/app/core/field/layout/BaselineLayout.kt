@@ -145,7 +145,7 @@ internal object BaselineLayout : FieldLayout, SameSizer {
         val fit = fitted.fit
         val second = SecondNumber.of(values.second)?.takeIf { fit.second > 0 }
         val headerOps = icons(values, iconRole, second, style).mapIndexed { i, icon ->
-            val box = NameLines.iconBox(cell, i)
+            val box = NameLines.iconBox(cell, i, gap = style.secondaryRules.iconPairGap)
             DrawOp.Icon(icon.id, box.x, box.y, box.size, icon.role)
         } + fitted.name.lines.map { it.op() }
 
@@ -254,7 +254,11 @@ internal object BaselineLayout : FieldLayout, SameSizer {
             val fit = fit(spec.cell, mainText, values.second, spec.style, spec.env, le)
             // The second value's icon shows with it: the name makes room.
             val secondIcons = if (fit.second > 0 && second?.icon != null) 1 else 0
-            val options = HeaderOptions(NameMode.of(spec.style.longNames), noOverflow = true)
+            val options = HeaderOptions(
+                NameMode.of(spec.style.longNames),
+                spec.style.secondaryRules.iconPairGap,
+                noOverflow = true,
+            )
             val icons = values.icons.size + secondIcons
             Fitted(fit, NameLines.layout(spec.cell, values.name, icons, options, le))
         }

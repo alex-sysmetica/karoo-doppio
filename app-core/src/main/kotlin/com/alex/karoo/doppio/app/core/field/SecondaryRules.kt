@@ -27,6 +27,12 @@ interface SecondaryRules {
     fun iconGap(tokens: FieldTokens): Int
 
     /**
+     * The clear px between two icon boxes side by side in a row: a value's two icons, and
+     * Baseline's main and second icon. The name starts that much further right.
+     */
+    val iconPairGap: Double
+
+    /**
      * Header: whether a mark's ink keeps the clears from the card's top and between the icon
      * rows as the shape's does, so a mark moves its icon. Off, the rider's rule: icons are placed
      * by their shapes ([IconInk.shapeOf]), and a mark only stays in the card and off the other
@@ -116,6 +122,9 @@ interface SecondaryRules {
         }
 
         override fun iconGap(tokens: FieldTokens): Int = tokens.type.label.iconGap
+
+        /** Owner, 2026-12-07, on Baseline's two icons: "+2 px for all". */
+        override val iconPairGap: Double = 2.0
 
         override val marksKeepClears: Boolean = false
 

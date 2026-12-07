@@ -39,7 +39,11 @@ internal object SafePlan : FieldLayout {
             cell = cell,
             name = values.name,
             icons = values.icons.map { HeaderIcon(it, role) },
-            options = HeaderOptions(NameMode.BEST_FIT, noOverflow = true),
+            options = HeaderOptions(
+                NameMode.BEST_FIT,
+                spec.style.secondaryRules.iconPairGap,
+                noOverflow = true,
+            ),
             le = le,
         )
         val text = when (val main = values.main) {

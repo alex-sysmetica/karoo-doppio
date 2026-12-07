@@ -230,7 +230,7 @@ class LayoutPartsTest {
         val name = FieldName("HR", emptyList())
         val icons = List(2) { HeaderIcon(IconIds.HR_HEART, ColourRole.MainIcon) }
         fun tops(capsTop: Double?, shift: Double): List<Pair<Double, Double>> {
-            val options = HeaderOptions(NameMode.WRAP, iconCapsTop = capsTop, iconShift = shift)
+            val options = HeaderOptions(NameMode.WRAP, 0.0, iconCapsTop = capsTop, iconShift = shift)
             val header = NameLines.header(cell, name, icons, options, le)
             assertEquals(m.iconLeft + 2.0 * m.iconBox, header.iconsEnd, 0.0)
             return header.ops.filterIsInstance<DrawOp.Icon>().map { it.x to it.y }
@@ -261,7 +261,10 @@ class LayoutPartsTest {
                 icons = plan.ops.takeWhile { it is DrawOp.Icon }
                     .map { HeaderIcon((it as DrawOp.Icon).id, ColourRole.MainIcon) },
                 options = HeaderOptions(
-                    NameMode.of(spec.style.longNames), capsTop = top, iconCapsTop = top,
+                    NameMode.of(spec.style.longNames),
+                    spec.style.secondaryRules.iconPairGap,
+                    capsTop = top,
+                    iconCapsTop = top,
                 ),
                 le = le,
             )
@@ -307,7 +310,7 @@ class LayoutPartsTest {
             val values = case.case.content as FieldContent.Values
             val cell = engine.cell(case.case.cellKey)
             val main = (values.main as? MainText.Text)?.text ?: "--"
-            val options = HeaderOptions(NameMode.BEST_FIT, noOverflow = true)
+            val options = HeaderOptions(NameMode.BEST_FIT, 0.0, noOverflow = true)
             val name = NameLines.layout(cell, values.name, values.icons.size, options, le)
             assertEquals(case.id, case.out.m, ValueRun.aloneSize(cell, main, le))
             assertEquals(case.id, case.out.name, name.text)

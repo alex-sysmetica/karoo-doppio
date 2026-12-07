@@ -75,10 +75,17 @@ class FieldEngine(
         ZoneChip.plan(zone, sizePx, meter, anyEnv()).copy(headerBandPx = 0)
     }
 
-    /** The name as Baseline shows it beside [icons] icons. */
-    fun nameLines(cell: Cell, name: FieldName, icons: Int, longNames: LongNames): List<String> =
+    /** The name as Baseline shows it beside [icons] icons, the boxes apart by [rules]. */
+    fun nameLines(
+        cell: Cell,
+        name: FieldName,
+        icons: Int,
+        longNames: LongNames,
+        rules: SecondaryRules = SecondaryRules.CURRENT,
+    ): List<String> =
         call {
-            val options = HeaderOptions(NameMode.of(longNames), noOverflow = true)
+            val options =
+                HeaderOptions(NameMode.of(longNames), rules.iconPairGap, noOverflow = true)
             NameLines.layout(cell, name, icons, options, anyEnv()).lines.map { it.text }
         }
 

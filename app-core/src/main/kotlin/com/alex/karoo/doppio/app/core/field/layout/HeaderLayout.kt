@@ -180,7 +180,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         }
         val placed = fit.second
         val shown = placed?.let { shown(field, second, it) }
-        val ops = headerOps(cell, values, fit) + mainOps +
+        val ops = headerOps(cell, values, fit, spec.style.secondaryRules.iconPairGap) + mainOps +
             placed?.let { secondOps(cell, spec.style, field, second, it, checkNotNull(shown), le) }
                 .orEmpty()
         return FieldPlan(
@@ -217,14 +217,19 @@ internal object HeaderLayout : FieldLayout, SameSizer {
     // The plan's ops.
 
     /** The main icons on the name's line, or on the line under the second value, then the name. */
-    private fun headerOps(cell: Cell, values: FieldContent.Values, fit: HeaderFit): List<DrawOp> {
+    private fun headerOps(
+        cell: Cell,
+        values: FieldContent.Values,
+        fit: HeaderFit,
+        gap: Double,
+    ): List<DrawOp> {
         val main = values.main
         val role =
             if (main is MainText.Text && !main.live) ColourRole.IdleIcon else ColourRole.MainIcon
         val capsTop = (if (fit.above) checkNotNull(fit.labelTop) else fit.lines[0]).toDouble()
         val shift = if (fit.above) 0.0 else -fit.shiftUp
         val icons = values.icons.mapIndexed { i, id ->
-            val box = NameLines.iconBox(cell, i, capsTop, shift)
+            val box = NameLines.iconBox(cell, i, capsTop, shift, gap)
             DrawOp.Icon(id, box.x, box.y, box.size, role)
         }
         return icons + fit.name.lines.map { it.op() }
@@ -463,7 +468,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             if (i > 0) return at(i).copy(stepDown = i)
             if (i == 0) return r
             // Dropped: the name on the first line, the main as it would be without the second.
-            val options = HeaderOptions(mode, topLine = true)
+            val options = HeaderOptions(mode, rules.iconPairGap, topLine = true)
             return HeaderFit(
                 main = r.alone,
                 alone = r.alone,
@@ -634,7 +639,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                     m = min(m, JsMath.floor((cell.baseline - (lt + row.caps + TOP_CLEAR)) / dh))
                 }
                 // The name halfway between the second value's ink and the main's digits.
-                val nameAt = HeaderOptions(mode, capsTop = lt.toDouble())
+                val nameAt = HeaderOptions(mode, rules.iconPairGap, capsTop = lt.toDouble())
                 val nameLine = NameLines.layout(cell, f.name, f.icons.size, nameAt, le).lines[0]
                 val nr = HeaderProbes.line(nameLine, le)
                 val sAt = if (rightA) {
@@ -659,14 +664,14 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             }
 
             var ho = if (above) {
-                HeaderOptions(mode, capsTop = checkNotNull(labelTop).toDouble())
+                HeaderOptions(mode, rules.iconPairGap, capsTop = checkNotNull(labelTop).toDouble())
             } else {
-                HeaderOptions(mode, topLine = true)
+                HeaderOptions(mode, rules.iconPairGap, topLine = true)
             }
             var hl = NameLines.layout(cell, f.name, f.icons.size, ho, le)
             // The second value never shares the name's line: a wrapped name goes on one line.
             if (hl.lines.size > 1) {
-                ho = HeaderOptions(NameMode.BEST_FIT, topLine = true)
+                ho = HeaderOptions(NameMode.BEST_FIT, rules.iconPairGap, topLine = true)
                 hl = NameLines.layout(cell, f.name, f.icons.size, ho, le)
             }
             val set0 = baseline

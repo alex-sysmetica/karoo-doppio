@@ -44,9 +44,11 @@ internal enum class NameMode {
  *   top of its earlier size: it is not centred again.
  * - [iconCapsTop]: the capitals' top that the icons are centred on, `null` for the one-line
  *   name's. [iconShift] moves the icons down.
+ * - [pairGap]: the clear px between two icon boxes, [SecondaryRules.iconPairGap] of the style.
  */
 internal data class HeaderOptions(
     val mode: NameMode,
+    val pairGap: Double,
     val topLine: Boolean = false,
     val capsTop: Double? = null,
     val noOverflow: Boolean = false,
@@ -114,13 +116,13 @@ internal object NameLines {
     ): Header {
         val layout = layout(cell, name, icons.size, options, le)
         val iconOps = icons.mapIndexed { i, icon ->
-            val box = iconBox(cell, i, options.iconCapsTop, options.iconShift)
+            val box = iconBox(cell, i, options.iconCapsTop, options.iconShift, options.pairGap)
             DrawOp.Icon(icon.id, box.x, box.y, box.size, icon.role)
         }
         return Header(
             ops = iconOps + layout.lines.map { it.op() },
             name = layout,
-            iconsEnd = (cell.m.iconLeft + icons.size * cell.m.iconBox).toDouble(),
+            iconsEnd = cell.m.iconLeft + iconsWidth(cell, icons.size, options.pairGap),
         )
     }
 
@@ -135,17 +137,28 @@ internal object NameLines {
 
     /**
      * The square of icon [i], centred on a label line whose capitals start at [capsTop] (`null`:
-     * the one-line name's), moved down by [shift].
+     * the one-line name's), moved down by [shift]. [gap]: the clear px between two boxes, which
+     * the first icon does not read.
      */
-    fun iconBox(cell: Cell, i: Int, capsTop: Double? = null, shift: Double = 0.0): IconBox {
+    fun iconBox(
+        cell: Cell,
+        i: Int,
+        capsTop: Double? = null,
+        shift: Double = 0.0,
+        gap: Double = 0.0,
+    ): IconBox {
         val m = cell.m
         val top = capsTop ?: m.capsTop1.toDouble()
         return IconBox(
-            x = (m.iconLeft + i * m.iconBox).toDouble(),
+            x = m.iconLeft + i * (m.iconBox + gap),
             y = top + m.caps / 2.0 + m.iconDy - m.iconBox / 2.0 + shift,
             size = m.iconBox.toDouble(),
         )
     }
+
+    /** The width of [icons] icon boxes in a row, [gap] px clear between two. */
+    fun iconsWidth(cell: Cell, icons: Int, gap: Double): Double =
+        if (icons <= 0) 0.0 else icons * cell.m.iconBox + (icons - 1) * gap
 
     /** A run of text in the label's face, as a name line and the words without data are drawn. */
     fun lineOp(
@@ -169,10 +182,8 @@ internal object NameLines {
     ) {
         private val m = cell.m
         private val full = m.labelSize.toDouble()
-        private val left = (
-            m.iconLeft + icons * m.iconBox +
-                if (icons > 0) le.tokens.type.label.iconGap else 0
-            ).toDouble()
+        private val left = m.iconLeft + NameLines.iconsWidth(cell, icons, options.pairGap) +
+            if (icons > 0) le.tokens.type.label.iconGap else 0
         private val room = cell.inkRight - left
 
         /** A line before its baseline is known. */

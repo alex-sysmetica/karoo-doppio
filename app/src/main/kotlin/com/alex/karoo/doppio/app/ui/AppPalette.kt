@@ -24,7 +24,8 @@ class AppPalette private constructor(override val accent: Int) : UiPalette {
     override val fill2 = rgb(0xE3E3E3)
     override val selectedFill = rgb(0xC9C9C9)
     override val selectedLine = rgb(0x8F8F8F)
-    override val ring = rgb(0x000000)
+    /** The Karoo's own focus ring, read on a Karoo 3's Settings: the slate of [action]. */
+    override val ring = rgb(0x214559)
     override val pill = rgb(0xA0B4BE)
     override val onPill = rgb(0x000000)
     override val action = rgb(0x214559)

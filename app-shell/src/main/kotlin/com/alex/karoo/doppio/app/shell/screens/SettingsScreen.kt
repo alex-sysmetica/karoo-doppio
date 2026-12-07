@@ -1,21 +1,255 @@
-// STUB: owned by X6
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.IconSlot
+import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.core.model.gen.AppInfoGen
+import com.alex.karoo.doppio.app.core.model.gen.LangIds
+import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.shell.BuildCtx
-import com.alex.karoo.doppio.app.shell.gen.ProtoDims
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.RowSlots
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.gen.ReleasesGen
+import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.PillWord
+import com.alex.karoo.doppio.ui.Row
+import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.Stop
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.blocks.PickerItem
+import com.alex.karoo.doppio.ui.blocks.menuPage
+import com.alex.karoo.doppio.ui.blocks.rowList
+import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Lines
+import com.alex.karoo.doppio.ui.kit.Speak
+import kotlin.math.ceil
+import kotlin.math.max
 
-/** The screen `settings`. The stub draws an empty frame: no element, no stop. */
+/**
+ * The screen `settings`: one list of rows and two plain bands from the top, then the footer.
+ *
+ * Language, the switches Update notices and Animate examples, the band Accessibility with the
+ * switches Top button arrows and Text on buttons, the band About with What's new, Show
+ * introduction, Help build Doppio and Licences. A switch flips its setting and the page stays;
+ * a row opens its screen. The footer names the version and the repository's short address.
+ */
 object SettingsScreen : Screen<BuildCtx> {
-    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = ScreenFrame(
-        id = ctx.route.screen.id,
-        elements = emptyList(),
-        stops = emptyList(),
-        start = null,
-        contentHeight = ProtoDims.H,
-        topInset = null,
-        hasBar = false,
-        onBack = null,
-    )
+    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
+        // The list starts where a text page's body starts, under the title bar.
+        menuPage(ctx, ctx.t[StringIds.BAR_SETTINGS], top = Dims.TEXT_TOP) {
+            rowList(this, rows(ctx), gap = 0)
+            y += FOOT_GAP
+            val foot = ctx.t.format(
+                StringIds.SETTINGS_FOOTER,
+                ctx.env.versionName,
+                AppInfoGen.shortUrl,
+            )
+            add(
+                Text(
+                    id = ElementId("foot"),
+                    rect = Column.rect(FOOT_H),
+                    style = TextStyle.SMALL,
+                    lines = Lines.split(foot, TextStyle.SMALL, Dims.COL_W.toDouble(), ctx.measure),
+                ),
+            )
+        }
+
+    private fun rows(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
+        val app = ctx.ui.app
+        val language = language(ctx)
+        val newest = ReleasesGen.all.first()
+        return listOf(
+            nav(
+                ctx, "rLang", RowSlots.LANGUAGE, StringIds.LANGUAGE, language,
+                ctx.t.format(StringIds.SETTINGS_LANGUAGE_LABEL, language),
+            ) { Outcome(go = Route(ScreenId.LANG_SET)) },
+            switch(
+                ctx, "sUpd", StringIds.UPDATE_NOTICES, StringIds.SETTINGS_UPDATE_NOTICES_HELP,
+                app.updateNotices,
+            ) { it.copy(updateNotices = !it.updateNotices) },
+            switch(
+                ctx, "sAni", StringIds.ANIMATE_EXAMPLES, StringIds.SETTINGS_ANIMATE_HELP,
+                app.animateExamples,
+            ) { it.copy(animateExamples = !it.animateExamples) },
+            band(ctx, "hAcc", StringIds.ACCESSIBILITY),
+            switch(
+                ctx, "sTabs", StringIds.TOP_BUTTON_ARROWS,
+                StringIds.SETTINGS_TOP_BUTTON_ARROWS_HELP, app.topButtonArrows,
+            ) { it.copy(topButtonArrows = !it.topButtonArrows) },
+            switch(
+                ctx, "sText", StringIds.TEXT_ON_BUTTONS, StringIds.SETTINGS_TEXT_ON_BUTTONS_HELP,
+                app.buttonText,
+            ) { it.copy(buttonText = !it.buttonText) },
+            band(ctx, "hAbout", StringIds.ABOUT),
+            nav(
+                ctx, "rNew", RowSlots.WHATS_NEW, StringIds.WHATS_NEW,
+                ctx.t.format(StringIds.VERSION_LINE, newest.version),
+                ctx.t.format(StringIds.SETTINGS_WHATS_NEW_LABEL, newest.version),
+            ) { c ->
+                // Opening the notes clears the badge: What's new itself writes nothing.
+                c.editor.state { it.copy(whatsNewSeen = newest.version) }
+                Outcome(go = Route(ScreenId.WHATS_NEW))
+            },
+            nav(
+                ctx, "rIntro", RowSlots.INTRO, StringIds.SHOW_INTRODUCTION,
+                ctx.t[StringIds.SETTINGS_INTRO_SUB],
+                ctx.t[StringIds.SHOW_INTRODUCTION],
+            ) { Outcome(go = Route(ScreenId.WELCOME)) },
+            nav(
+                ctx, "rHelp", RowSlots.HELP, StringIds.HELP_BUILD_DOPPIO,
+                ctx.t[StringIds.SETTINGS_HELP_SUB],
+                ctx.t[StringIds.SETTINGS_HELP_LABEL],
+            ) { Outcome(go = Route(ScreenId.CONTRIB)) },
+            nav(
+                ctx, "rLic", RowSlots.LICENCES, StringIds.LICENCES,
+                ctx.t[StringIds.SETTINGS_LICENCES_SUB],
+                ctx.t[StringIds.LICENCES],
+            ) { Outcome(go = Route(ScreenId.LICENCES)) },
+        )
+    }
+
+    /**
+     * The second line of Language: the app language's own name, and while Field names in English
+     * is on in another language than English, the template that says so.
+     */
+    private fun language(ctx: BuildCtx): String {
+        val lang = ctx.t.lang
+        val name = LanguageTableGen.rows.first { it.id == lang }.nativeName
+        return if (ctx.ui.app.fieldNamesEnglish && lang != LangIds.EN) {
+            ctx.t.format(StringIds.SETTINGS_LANGUAGE_SUB_ENGLISH_NAMES, name)
+        } else {
+            name
+        }
+    }
+
+    /** A row that opens a screen: its icon, its title, its [sub] line and its [spoken] label. */
+    private fun nav(
+        ctx: BuildCtx,
+        id: String,
+        icon: IconSlot,
+        title: StringId,
+        sub: String,
+        spoken: String,
+        press: (BuildCtx) -> Outcome,
+    ): PickerItem<BuildCtx> {
+        val element = ElementId(id)
+        return PickerItem(
+            Row(
+                id = element,
+                rect = fullWidth(Dims.ROW_H.toDouble()),
+                kind = RowKind.NAV,
+                icon = icon.ref(),
+                swatch = null,
+                title = ctx.t[title],
+                sub = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure),
+                on = null,
+                toggleWord = null,
+                count = null,
+                open = null,
+            ),
+            Stop(
+                id = StopId(id),
+                element = element,
+                pill = PillWord.OPEN,
+                spoken = Speak.button(spoken),
+                press = press,
+            ),
+        )
+    }
+
+    /**
+     * A switch row without an icon: its name, its [help] line and the state [on]. ● flips the
+     * setting through [flip] and the page stays. [rowList] gives the toggle's word and the pill.
+     * The row grows when its help wraps.
+     */
+    private fun switch(
+        ctx: BuildCtx,
+        id: String,
+        title: StringId,
+        help: StringId,
+        on: Boolean,
+        flip: (AppSettings) -> AppSettings,
+    ): PickerItem<BuildCtx> {
+        val element = ElementId(id)
+        val name = ctx.t[title]
+        val helpText = ctx.t[help]
+        val lines = Lines.split(helpText, TextStyle.SUB, SWITCH_HELP_W, ctx.measure)
+        val pitch = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
+        val h = max(Dims.ROW_H.toDouble(), ceil(SWITCH_FRAME + pitch * lines.size))
+        return PickerItem(
+            Row(
+                id = element,
+                rect = fullWidth(h),
+                kind = RowKind.SWITCH,
+                icon = null,
+                swatch = null,
+                title = name,
+                sub = lines,
+                on = on,
+                toggleWord = null,
+                count = null,
+                open = null,
+            ),
+            Stop(
+                id = StopId(id),
+                element = element,
+                pill = null,
+                spoken = Speak.switch(ctx, ctx.texts.joinPeriod(name, helpText), on),
+                press = { c ->
+                    c.editor.app(flip)
+                    null
+                },
+            ),
+        )
+    }
+
+    /** A plain band: the name in capitals, no icon, no count, no fold mark, no stop. */
+    private fun band(ctx: BuildCtx, id: String, name: StringId): PickerItem<BuildCtx> {
+        val text = ctx.t[name]
+        return PickerItem(
+            Row(
+                id = ElementId(id),
+                rect = fullWidth(Dims.SECTION_H.toDouble()),
+                kind = RowKind.SECTION,
+                icon = null,
+                swatch = null,
+                title = ctx.texts.upper(text),
+                sub = emptyList(),
+                on = null,
+                toggleWord = null,
+                count = null,
+                open = null,
+                spoken = Speak.band(ctx, text, count = null),
+            ),
+            stop = null,
+        )
+    }
+
+    private fun fullWidth(h: Double) =
+        Column.rect(h, x = 0.0, w = Dims.SCREEN_W.toDouble())
+
+    /**
+     * The width a row's second line wraps at: the row less its padding, the icon, the chevron
+     * and the gaps between them (`480 − 2 × 24 − 44 − 12.171875 − 2 × 18`).
+     */
+    private const val ROW_SUB_W = 339.828125
+
+    /** A switch's help column: `480 − 2 × 24` less the toggle (66), its word (36) and two gaps. */
+    private const val SWITCH_HELP_W = 298.0
+
+    /** A switch row's height without its help lines: padding, title line and gap, padding. */
+    private const val SWITCH_FRAME = 20.0 + 30.0 + 2.0 + 20.0
+
+    /** The footer: 18 px under the last row, two lines high. */
+    private const val FOOT_GAP = 18
+    private const val FOOT_H = 60.0
 }

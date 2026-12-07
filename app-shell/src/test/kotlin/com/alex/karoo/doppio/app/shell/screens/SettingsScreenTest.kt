@@ -1,0 +1,351 @@
+package com.alex.karoo.doppio.app.shell.screens
+
+import com.alex.karoo.doppio.app.core.catalogue.TableCatalogue
+import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
+import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
+import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.i18n.StringTables
+import com.alex.karoo.doppio.app.core.i18n.Strings
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.gen.AppInfoGen
+import com.alex.karoo.doppio.app.core.model.gen.LangIds
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Env
+import com.alex.karoo.doppio.app.shell.FieldProbe
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.RowSlots
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.ShellTexts
+import com.alex.karoo.doppio.app.shell.UiState
+import com.alex.karoo.doppio.app.shell.gen.ReleasesGen
+import com.alex.karoo.doppio.app.shell.harness.FakeEditor
+import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
+import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
+import com.alex.karoo.doppio.app.shell.harness.ScreenParity
+import com.alex.karoo.doppio.app.shell.harness.Walk
+import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.Row
+import com.alex.karoo.doppio.ui.RowKind
+import com.alex.karoo.doppio.ui.Screen
+import com.alex.karoo.doppio.ui.ScreenRegistry
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TextMeasure
+import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.ViewState
+import com.alex.karoo.doppio.ui.engine.ShellEngine
+import com.alex.karoo.doppio.ui.kit.Dims
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * `settings`: the page equals the design in every exported state and five languages, the
+ * switches walk passes over the real page, and what no fixture line holds: the row icons, the
+ * bands, what each ● writes, the footer's template.
+ */
+class SettingsScreenTest {
+    @Test
+    fun equalsTheDesignInEveryStateAndLanguage() {
+        val lines = ScreenParity.check(ScreenId.SETTINGS)
+        println("settings: $lines fixture lines equal")
+    }
+
+    /** ● on Top button arrows shows the tabs in the same step, ● again takes them away. */
+    @Test
+    fun theSwitchesWalkPasses() {
+        println("settings: ${SettingsAndTextPages.replayWalks("switches")} walks replayed")
+    }
+
+    @Test
+    fun theRowsAreNineAndTheBandsTwoInTheDesignsOrder() {
+        val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
+        val rows = frame.elements.filterIsInstance<Row>()
+        assertEquals(
+            listOf(
+                "rLang", "sUpd", "sAni", "hAcc", "sTabs", "sText", "hAbout", "rNew", "rIntro",
+                "rHelp", "rLic",
+            ),
+            rows.map { it.id.id },
+        )
+        assertEquals(
+            listOf("rLang", "sUpd", "sAni", "sTabs", "sText", "rNew", "rIntro", "rHelp", "rLic"),
+            frame.stops.map { it.id.id },
+        )
+        assertEquals("rLang", frame.start?.id)
+        rows.zipWithNext().forEach { (a, b) -> assertEquals(a.rect.y + a.rect.h, b.rect.y, 0.0) }
+    }
+
+    /** The row icons are slots no fixture line holds; a switch row has none. */
+    @Test
+    fun eachRowCarriesItsIconSlotAndNoSwitchHasOne() {
+        val rows = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS)).elements
+            .filterIsInstance<Row>().associateBy { it.id.id }
+        mapOf(
+            "rLang" to RowSlots.LANGUAGE,
+            "rNew" to RowSlots.WHATS_NEW,
+            "rIntro" to RowSlots.INTRO,
+            "rHelp" to RowSlots.HELP,
+            "rLic" to RowSlots.LICENCES,
+        ).forEach { (id, slot) ->
+            assertEquals(id, RowKind.NAV, rows.getValue(id).kind)
+            assertEquals(id, slot.ref(), rows.getValue(id).icon)
+        }
+        listOf("sUpd", "sAni", "sTabs", "sText").forEach { id ->
+            assertEquals(id, RowKind.SWITCH, rows.getValue(id).kind)
+            assertNull(id, rows.getValue(id).icon)
+        }
+    }
+
+    /** A band: the name in capitals, no icon, count or fold mark, and no stop. */
+    @Test
+    fun theBandsArePlainBandsWithoutAStop() {
+        val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
+        mapOf("hAcc" to "ACCESSIBILITY", "hAbout" to "ABOUT").forEach { (id, title) ->
+            val band = frame.elements.filterIsInstance<Row>().single { it.id.id == id }
+            assertEquals(RowKind.SECTION, band.kind)
+            assertEquals(title, band.title)
+            assertEquals(Dims.SECTION_H.toDouble(), band.rect.h, 0.0)
+            assertNull(band.icon)
+            assertNull(band.count)
+            assertNull(band.open)
+            assertTrue(frame.stops.none { it.element == band.id })
+        }
+    }
+
+    /** Each switch flips its own setting and no other, and the page stays. */
+    @Test
+    fun eachSwitchFlipsItsSettingAndStays() {
+        val flips = mapOf<String, (AppSettings) -> Boolean>(
+            "sUpd" to { it.updateNotices },
+            "sAni" to { it.animateExamples },
+            "sTabs" to { it.topButtonArrows },
+            "sText" to { it.buttonText },
+        )
+        flips.forEach { (id, of) ->
+            val editor = FakeEditor(SettingsAndTextPages.ui())
+            val before = editor.ui
+            assertNull(id, press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), id))
+            assertEquals(id, !of(before.app), of(editor.ui.app))
+            flips.filterKeys { it != id }.values.forEach { other ->
+                assertEquals(id, other(before.app), other(editor.ui.app))
+            }
+            assertEquals(id, before.copy(app = editor.ui.app), editor.ui)
+        }
+    }
+
+    /** What's new clears the badge: the newest release is seen, then its page opens. */
+    @Test
+    fun whatsNewMarksTheNewestReleaseSeenAndOpensIt() {
+        val editor = FakeEditor(SettingsAndTextPages.ui())
+        val outcome = press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), "rNew")
+        assertEquals(Route(ScreenId.WHATS_NEW), outcome?.go)
+        assertEquals(ReleasesGen.all.first().version, editor.ui.state.whatsNewSeen)
+    }
+
+    @Test
+    fun theOtherRowsOpenTheirScreensAndWriteNothing() {
+        mapOf(
+            "rLang" to ScreenId.LANG_SET,
+            "rIntro" to ScreenId.WELCOME,
+            "rHelp" to ScreenId.CONTRIB,
+            "rLic" to ScreenId.LICENCES,
+        ).forEach { (id, screen) ->
+            val editor = FakeEditor(SettingsAndTextPages.ui())
+            val outcome = press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), id)
+            assertEquals(id, Route(screen), outcome?.go)
+            assertEquals(id, SettingsAndTextPages.ui(), editor.ui)
+        }
+    }
+
+    /**
+     * Language names the language, or says that field names stay in English while that switch
+     * is on in another language than English.
+     */
+    @Test
+    fun languageNamesTheFieldNamesInEnglishOnlyOutsideEnglish() {
+        fun sub(app: AppSettings): List<String> {
+            val ctx = SettingsAndTextPages.ctx(
+                ScreenId.SETTINGS,
+                FakeEditor(SettingsAndTextPages.ui().copy(app = app)),
+                t = StringTables.strings(app.language ?: LangIds.EN),
+            )
+            return SettingsScreen.build(ctx).elements.filterIsInstance<Row>()
+                .single { it.id.id == "rLang" }.sub
+        }
+        assertEquals(listOf("English"), sub(AppSettings(LangIds.EN, fieldNamesEnglish = true)))
+        assertEquals(listOf("Deutsch"), sub(AppSettings(LangIds.DE)))
+        val german = StringTables.strings(LangIds.DE)
+        assertEquals(
+            listOf(german.format(StringIds.SETTINGS_LANGUAGE_SUB_ENGLISH_NAMES, "Deutsch")),
+            sub(AppSettings(LangIds.DE, fieldNamesEnglish = true)),
+        )
+    }
+
+    /**
+     * The footer formats its template with the version and the short address. Once the template
+     * breaks the line itself, the dot is gone and the address stands on line 2.
+     */
+    @Test
+    fun theFooterFollowsItsTemplateAndItsLineBreak() {
+        val english = StringTables.strings(LangIds.EN)
+        assertEquals(
+            english.format(StringIds.SETTINGS_FOOTER, "1.0.0", AppInfoGen.shortUrl),
+            foot(english).joinToString(" "),
+        )
+        val broken = Override(english, StringIds.SETTINGS_FOOTER, "Doppio {0}\n{1}")
+        assertEquals(listOf("Doppio 1.0.0", AppInfoGen.shortUrl), foot(broken))
+    }
+
+    private fun foot(t: Strings): List<String> =
+        SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS, t = t)).elements
+            .filterIsInstance<Text>().single { it.id.id == "foot" }.lines
+
+    private fun press(ctx: BuildCtx, id: String): Outcome? =
+        SettingsScreen.build(ctx).stops.single { it.id.id == id }.press(ctx)
+
+    /** [base], with the text of [id] replaced by [template]. */
+    private class Override(
+        private val base: Strings,
+        private val id: StringId,
+        private val template: String,
+    ) : Strings by base {
+        override fun get(id: StringId): String = if (id == this.id) template else base[id]
+
+        override fun format(id: StringId, vararg args: Any): String =
+            if (id != this.id) {
+                base.format(id, *args)
+            } else {
+                args.foldIndexed(template) { i, text, arg -> text.replace("{$i}", "$arg") }
+            }
+    }
+}
+
+/**
+ * What the tests of the settings and text pages share: a context without the fixtures, for the
+ * cases no fixture line holds, and the replay of the walks that stay on these pages.
+ */
+internal object SettingsAndTextPages {
+    /** The four pages of this package, by their ids. */
+    val screens: Map<ScreenId, Screen<BuildCtx>> = mapOf(
+        ScreenId.SETTINGS to SettingsScreen,
+        ScreenId.WHATS_NEW to WhatsNewScreen,
+        ScreenId.CONTRIB to ContribScreen,
+        ScreenId.LICENCES to LicencesScreen,
+    )
+
+    /**
+     * The context of a one-entry stack on [screen] in the app's defaults, the app in English,
+     * without the fixtures. Texts measure [CharWidths]; there is no field to probe. [t] replaces
+     * the English texts, [editor] holds the records, [notices] is the notices text.
+     */
+    fun ctx(
+        screen: ScreenId,
+        editor: FakeEditor = FakeEditor(ui()),
+        notices: String = "",
+        t: Strings = StringTables.strings(LangIds.EN),
+    ): BuildCtx = BuildCtx(
+        ui = editor.ui,
+        route = Route(screen),
+        view = ViewState(),
+        t = t,
+        valueNames = t,
+        names = StringTables.fieldNames(LangIds.EN),
+        measure = CharWidths,
+        fieldProbe = NoProbe,
+        catalogue = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen),
+        env = Env(
+            versionName = "1.0.0",
+            systemLang = LangIds.EN,
+            notices = notices,
+            animate = true,
+            clock24h = true,
+        ),
+        root = true,
+        editor = editor,
+        texts = ShellTexts(t),
+    )
+
+    /** The stored records of a fresh install, the app in English. */
+    fun ui(): UiState = UiState(
+        fields = List(BLENDS) { FieldConfig() },
+        style = StyleSettings(),
+        app = AppSettings(language = LangIds.EN),
+        state = AppState(),
+    )
+
+    /**
+     * Replays the walks named [names], each in the five languages, through the engine over this
+     * package's real pages; a page of another package comes from the walk's fixture lines. After
+     * every event the screen, focus, ring, scroll, strip scroll, pill word, tabs and what was said
+     * must be the recorded ones. Returns how many walks were replayed. Skips without the fixtures.
+     */
+    fun replayWalks(vararg names: String): Int {
+        val walks = ScreenFixtures.walks.filter { it.name in names }
+        assertEquals(
+            "the walks ${names.toList()} in every language",
+            names.size * ScreenFixtures.langs.size,
+            walks.size,
+        )
+        val differences = walks.mapNotNull(::replay)
+        assertTrue(
+            "${differences.size} walk(s) differ:\n" + differences.joinToString("\n"),
+            differences.isEmpty(),
+        )
+        return walks.size
+    }
+
+    /** The first step of [walk] whose moment is not the recorded one, `null` when none. */
+    private fun replay(walk: Walk): String? {
+        val fixture = FixtureWalk(walk)
+        val engine = ShellEngine(
+            ScreenRegistry { route -> screens[(route as Route).screen] ?: fixture.screen(route) },
+        )
+        var state = fixture.start
+        walk.steps.forEachIndexed { i, step ->
+            fixture.step = i
+            val reduced = engine.reduce(state, step.event, fixture::ctx)
+            val got = fixture.frameOf(reduced)
+            if (got != step.frame) {
+                return "${walk.where}, step ${i + 1} (${step.event}): " +
+                    "expected ${step.frame}, got $got"
+            }
+            state = reduced.state
+        }
+        return null
+    }
+
+    /** Every character 10 px wide: a measure for texts no fixture holds. */
+    private object CharWidths : TextMeasure {
+        override fun width(text: String, style: TextStyle): Double = text.length * CHAR_W
+    }
+
+    /** The settings and text pages draw no field. */
+    private object NoProbe : FieldProbe {
+        override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
+            error("no field on this page")
+
+        override fun shownName(
+            name: FieldName,
+            icons: Int,
+            longNames: LongNames,
+            cellKey: String,
+        ): List<String> = error("no field on this page")
+
+        override fun shortOf(name: FieldName, sizePx: Double, maxW: Double): String =
+            error("no field on this page")
+    }
+
+    /** The ten Blends of the app. */
+    private const val BLENDS = 10
+
+    private const val CHAR_W = 10.0
+}

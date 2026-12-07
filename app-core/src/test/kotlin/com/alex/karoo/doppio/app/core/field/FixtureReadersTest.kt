@@ -143,7 +143,7 @@ class FixtureReadersTest {
                 Layout.HEADER, IconOrder.SECONDARY_FIRST, 4, Side.RIGHT, Line.ABOVE,
                 LongNames.WRAP, MainSize.SAME, zoneMeter = false, dataIcons = true,
                 markPlace = MarkPlace.BOTTOM, lapAvgBar = true, secondaryFit = SecondaryFit.BOTH,
-                ladder = LegacyLadder,
+                secondaryRules = RecordedRules,
             ),
             case.case.style,
         )

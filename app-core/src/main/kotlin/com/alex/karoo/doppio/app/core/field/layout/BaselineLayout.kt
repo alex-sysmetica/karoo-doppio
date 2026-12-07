@@ -19,7 +19,7 @@ import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryFit
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
-import com.alex.karoo.doppio.app.core.field.SecondaryLadder
+import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.math.JsMath
 import com.alex.karoo.doppio.app.core.model.IconId
@@ -215,7 +215,7 @@ internal object BaselineLayout : FieldLayout, SameSizer {
     override fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv, le: LayoutEnv): Int {
         val key = SameKey(
             le.metrics.id, cell.m, env.cardsOff, style.zoneMeter, style.secondaryFit,
-            style.secondarySize, style.secondaryFont, style.ladder,
+            style.secondarySize, style.secondaryFont, style.secondaryRules,
         )
         return le.cache.of(key) {
             SAME_PROBES.minOf { (main, second) ->
@@ -233,7 +233,7 @@ internal object BaselineLayout : FieldLayout, SameSizer {
         val secondaryFit: SecondaryFit,
         val secondarySize: Int,
         val secondaryFont: SecondaryFont,
-        val ladder: SecondaryLadder,
+        val rules: SecondaryRules,
     ) : CacheKey<Int>
 
     /** What a tick that keeps the shape of both texts keeps. */
@@ -345,16 +345,15 @@ internal object BaselineLayout : FieldLayout, SameSizer {
     private fun compact(fit: SecondaryFit): Boolean = fit != SecondaryFit.SMALLER
 
     /**
-     * The second value's share of the main at the style's Secondary size: as tall as Header's
-     * would be beside a main at the cell's native size. In the narrow face its digits keep the
-     * value face's height.
+     * The second value's share of the main at the style's Secondary size
+     * ([SecondaryRules.baselineShare]). In the narrow face its digits keep the value face's height.
      */
     private fun share(cell: Cell, style: FieldStyle, number: SecondNumber, le: LayoutEnv): Double {
         val m = cell.m
         val dh = le.tokens.type.number.digitHeight
         val s0 = JsMath.round(m.caps / dh)
         val sMax = JsMath.round(0.5 * m.valueSize)
-        val share = style.ladder.baselineShare(style.secondarySize, s0, sMax, m.valueSize)
+        val share = style.secondaryRules.baselineShare(style.secondarySize, s0, sMax, m.valueSize)
         val narrow = style.secondaryFont == SecondaryFont.NARROW && number.zone == null
         return if (narrow) share * dh / le.tokens.type.label.capsRatio else share
     }
@@ -393,8 +392,8 @@ internal object BaselineLayout : FieldLayout, SameSizer {
 
     /**
      * One pair in one cell. [ratio] is the second value's share of the main, [most] the largest
-     * size it may have beside that. Its floor keeps the share's part of the cell's floor, so a
-     * smaller Secondary size has a lower one.
+     * size it may have beside that. Below half the main its floor keeps the share's part of the
+     * cell's floor, so a smaller Secondary size has a lower one; above, the cell's floor holds.
      */
     private class Fitter(
         cell: Cell,
@@ -425,7 +424,7 @@ internal object BaselineLayout : FieldLayout, SameSizer {
                 val size = together(short)
                 if (holds(size)) return fit(size, share(size), BaselineFit.SHORTENED)
             }
-            val floor = JsMath.round(m.secFloor * ratio / proposal.secRatio)
+            val floor = JsMath.round(m.secFloor * min(ratio, proposal.secRatio) / proposal.secRatio)
             val held = same ?: JsMath.floor(proposal.step1Min * m.valueSize)
             for (s in share(held) downTo floor) {
                 if (fits(held, s, short)) return fit(held, s, BaselineFit.MAIN_HELD)

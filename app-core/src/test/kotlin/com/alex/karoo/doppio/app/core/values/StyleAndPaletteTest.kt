@@ -11,7 +11,7 @@ import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.SecondaryFit
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
-import com.alex.karoo.doppio.app.core.field.SecondaryLadder
+import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
@@ -79,7 +79,7 @@ class StyleAndPaletteTest {
             FieldAssembler.style(global.copy(secondarySize = it), app)
         }
         assertEquals((-3..3).toList(), steps.map { it.secondarySize })
-        assertTrue(steps.all { it.ladder == SecondaryLadder.STEPS })
+        assertTrue(steps.all { it.secondaryRules == SecondaryRules.CURRENT })
     }
 
     /** Data icons is not offered: a record that holds Off still draws the icons. */

@@ -7,9 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Secondary size −3 … 3 and Secondary font on the rider's ladder ([SecondaryLadder.STEPS]). The
- * recorded cases do not show them: they run on the six sizes they were recorded with
- * ([LegacyLadder]). The sizes are literals, so a ladder that changes is noticed.
+ * Secondary size −3 … 3 and Secondary font on the rider's rules ([SecondaryRules.CURRENT]). The
+ * recorded cases do not show them: they run on the rules they were recorded with
+ * ([RecordedRules]). The sizes are literals, so a rule that changes is noticed.
  */
 class SecondarySizeTest {
     private val engine = FieldFixtures.engine(FakeMetrics)
@@ -18,11 +18,18 @@ class SecondarySizeTest {
     private val env = FieldEnv(cardsOff = false)
     private val steps = (-3..3).toList()
 
-    /** The second value's px at −3 … 3 in a full-width cell: capitals 25 px, main 180 px. */
-    private val full = listOf(25, 28, 32, 35, 53, 72, 90)
+    /**
+     * Header's second value at −3 … 3 in a full-width cell: capitals 25 px, which 35 px of the
+     * value face match, main 180 px. Default is 15 % above that.
+     */
+    private val full = listOf(28, 32, 36, 40, 57, 73, 90)
 
-    /** The same in a half-width cell: capitals 23 px, main 94 px. */
-    private val half = listOf(22, 26, 29, 32, 37, 42, 47)
+    /** The same in a half-width cell: capitals 23 px (32 px), main 94 px. */
+    private val half = listOf(26, 30, 33, 37, 40, 44, 47)
+
+    /** Baseline's second value beside a native main, from Header's Default to 65 %. */
+    private val baselineFull = listOf(40, 56, 73, 90, 99, 108, 117)
+    private val baselineHalf = listOf(37, 40, 43, 47, 51, 56, 61)
 
     private fun spec(second: Second, cell: String, style: FieldStyle) = FieldSpec(
         cell = engine.cell(cell),
@@ -39,27 +46,57 @@ class SecondarySizeTest {
 
     private fun text(t: String) = Second.Text(t, IconIds.AC_AVG_TIPS_SPEED, live = true)
 
-    // The ladder.
+    // The rules.
 
     @Test
-    fun theLadderRunsFromATenthUnderTheNameToHalfTheMain() {
-        val ladder = SecondaryLadder.STEPS
-        assertEquals(full, steps.map { ladder.second(it, s0 = 35, sMax = 90) })
-        assertEquals(half, steps.map { ladder.second(it, s0 = 32, sMax = 47) })
+    fun headersStepsRunFromDefaultDownATenthAndUpToHalfTheMain() {
+        val rules = SecondaryRules.CURRENT
+        assertEquals(full, steps.map { rules.second(it, s0 = 35, sMax = 90) })
+        assertEquals(half, steps.map { rules.second(it, s0 = 32, sMax = 47) })
     }
 
     /** Only a plus step takes room from the main: 90, 80, 70 % of it. */
     @Test
     fun theMainMakesRoomForPlusStepsOnly() {
-        val ladder = SecondaryLadder.STEPS
-        assertEquals(listOf(1.0, 1.0, 1.0, 1.0, 0.9, 0.8, 0.7), steps.map(ladder::mainShare))
-        assertEquals(0.7, ladder.leastShare, 0.0)
+        val rules = SecondaryRules.CURRENT
+        assertEquals(listOf(1.0, 1.0, 1.0, 1.0, 0.9, 0.8, 0.7), steps.map(rules::mainShare))
+        assertEquals(0.7, rules.leastShare, 0.0)
+    }
+
+    /** Default is half the main; the minus steps reach Header's Default, the plus steps 65 %. */
+    @Test
+    fun baselinesStepsRunAroundHalfTheMain() {
+        val rules = SecondaryRules.CURRENT
+        val shares = steps.map { rules.baselineShare(it, s0 = 35, sMax = 90, n = 180) }
+        assertEquals(40.0 / 180, shares[0], 1e-12)
+        listOf(0.5, 0.55, 0.6, 0.65).forEachIndexed { i, share ->
+            assertEquals(share, shares[3 + i], 1e-12)
+        }
+        assertEquals(shares.sorted(), shares)
+    }
+
+    /** The second value starts after its icon as the name does after the icons. */
+    @Test
+    fun theIconGapIsTheNamesAndTheRecordingsWasTwo() {
+        assertEquals(le.tokens.type.label.iconGap, SecondaryRules.CURRENT.iconGap(le.tokens))
+        assertEquals(2, RecordedRules.iconGap(le.tokens))
     }
 
     @Test
     fun aStoredSizeIsItsStep() {
         assertEquals(steps, SecondarySize.entries.map { it.step })
         assertEquals(SecondarySize.DEFAULT, SecondarySize.entries.single { it.step == 0 })
+    }
+
+    /** Header's riders keep their nearest look; Baseline never read the size: Default. */
+    @Test
+    fun anEarlierSizeMovesByItsStyle() {
+        val header = (1..6).map { SecondarySize.migrated(it, Layout.HEADER) }
+        assertEquals((1..6).map { SecondarySize.nearest(it) }, header)
+        val baseline = (1..6).map { SecondarySize.migrated(it, Layout.BASELINE) }
+        assertEquals(List(6) { SecondarySize.DEFAULT }, baseline)
+        assertEquals(null, SecondarySize.migrated(0, Layout.BASELINE))
+        assertEquals(null, SecondarySize.migrated(7, Layout.HEADER))
     }
 
     // Header.
@@ -95,23 +132,36 @@ class SecondarySizeTest {
     }
 
     /**
-     * The narrow face keeps the value face's digit height: at 0 its digits are as tall as the
-     * name's capitals, so it is drawn at the name's size. Its glyphs are in the label face, the
-     * main's stay in the value face.
+     * The narrow face keeps the value face's digit height: at Default 40 and 37 px of the value
+     * face are 41 and 38 px of it. Its glyphs are in the label face, the main's stay in the
+     * value face.
      */
     @Test
     fun headerDrawsTheNarrowFaceAtTheValueFacesHeight() {
-        for ((cell, name) in listOf("478x200" to 36, "238x148" to 33)) {
+        for ((cell, px) in listOf("478x200" to 41, "238x148" to 38)) {
             val style = header.copy(secondaryFont = SecondaryFont.NARROW)
             val plan = engine.plan(spec(text("21.5"), cell, style))
-            assertEquals(cell, name, plan.fit.second)
+            assertEquals(cell, px, plan.fit.second)
             val glyphs = plan.ops.filterIsInstance<DrawOp.Glyph>()
             val second = glyphs.filter { it.role == ColourRole.Secondary }
             assertEquals(cell, "21.5", second.joinToString("") { "${it.ch}" })
-            assertTrue(cell, second.all { it.face == Face.LABEL && it.size == name.toDouble() })
+            assertTrue(cell, second.all { it.face == Face.LABEL && it.size == px.toDouble() })
             val main = glyphs.filter { it.role == ColourRole.Text }
             assertTrue(cell, main.all { it.face == Face.VALUE })
             assertTrue(cell, plan.ops.none { it is DrawOp.Box && it.role == ColourRole.Secondary })
+        }
+    }
+
+    /** Its ink starts the label's icon gap after its icon box. */
+    @Test
+    fun headerStartsTheSecondValueAfterItsIconAsTheNameAfterTheIcons() {
+        for (cell in listOf("478x200", "238x148")) {
+            val plan = engine.plan(spec(text("21.5"), cell, header.copy(side = Side.LEFT)))
+            val first = plan.ops.filterIsInstance<DrawOp.Glyph>()
+                .first { it.role == ColourRole.Secondary }
+            val m = engine.cell(cell).m
+            val gap = le.tokens.type.label.iconGap
+            assertEquals(cell, (m.iconLeft + m.iconBox + gap).toDouble(), first.x, 1e-9)
         }
     }
 
@@ -135,18 +185,18 @@ class SecondarySizeTest {
         return BaselineLayout.fit(engine.cell(cell), "8", text("5"), style, env, le).second
     }
 
-    /** Beside a main at its native size the second value is as tall as Header's at each step. */
+    /** Beside a main at its native size: Header's Default at −3, half the main at Default. */
     @Test
-    fun baselineSetsTheSecondValueAsHeadersBesideANativeMain() {
-        for ((cell, px) in listOf("478x200" to full, "238x148" to half)) {
+    fun baselineSetsTheSecondValueAroundHalfTheMain() {
+        for ((cell, px) in listOf("478x200" to baselineFull, "238x148" to baselineHalf)) {
             assertEquals(cell, px, steps.map { baselineSecond(cell, it, SecondaryFont.VALUE) })
         }
     }
 
     @Test
     fun baselineDrawsTheNarrowFaceAtTheValueFacesHeight() {
-        assertEquals(36, baselineSecond("478x200", 0, SecondaryFont.NARROW))
-        assertEquals(33, baselineSecond("238x148", 0, SecondaryFont.NARROW))
+        assertEquals(93, baselineSecond("478x200", 0, SecondaryFont.NARROW))
+        assertEquals(48, baselineSecond("238x148", 0, SecondaryFont.NARROW))
         val style = baselineStyle.copy(secondaryFont = SecondaryFont.NARROW)
         val plan = engine.plan(spec(text("21.5"), "478x200", style))
         val second = plan.ops.filterIsInstance<DrawOp.Glyph>().filter {

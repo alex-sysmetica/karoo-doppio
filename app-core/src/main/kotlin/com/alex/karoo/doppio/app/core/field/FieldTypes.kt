@@ -133,7 +133,7 @@ data class NameProbe(val main: String, val second: String?)
 
 /**
  * Every part of the rider's style that changes geometry. Colours are not here.
- * [secondarySize] is a step of [ladder]: on the rider's ladder −3 … 3 ([SecondarySize.step]).
+ * [secondarySize] is a step of [secondaryRules]: −3 … 3 for the rider's ([SecondarySize.step]).
  * [dataIcons] is reserved: no layout reads it. [markPlace] and [lapAvgBar] have no default:
  * every caller decides. Both pick the drawing of a value icon ([IconChoices.place]), and so its
  * ink: with the bar, a lap average's ink starts higher.
@@ -152,7 +152,7 @@ data class FieldStyle(
     val lapAvgBar: Boolean,
     val secondaryFit: SecondaryFit = SecondaryFit.COMPACT_SLASH,
     val secondaryFont: SecondaryFont = SecondaryFont.VALUE,
-    val ladder: SecondaryLadder = SecondaryLadder.STEPS,
+    val secondaryRules: SecondaryRules = SecondaryRules.CURRENT,
 )
 
 /** The style's layout. Not the interface of the layout objects, which is `FieldLayout`. */
@@ -215,10 +215,10 @@ enum class SecondaryFit { COMPACT_SLASH, SMALLER, BOTH }
 enum class SecondaryFont { VALUE, NARROW }
 
 /**
- * The rider's Secondary size. [DEFAULT], step 0, sets the second value's digits as tall as the
- * name's capitals; each plus step takes it a third of the way to half the native main, each minus
- * step takes off a tenth. Stored by its name, so a size of the earlier 1 … 6 can never pass for
- * one of these.
+ * The rider's Secondary size, one for both styles ([SecondaryRules.CURRENT] says what each step
+ * draws). [DEFAULT], step 0: in Header the second value reads as tall as the name, in Baseline it
+ * is half the main. Stored by its name, so a size of the earlier 1 … 6 can never pass for one of
+ * these.
  */
 enum class SecondarySize(val step: Int) {
     MINUS_3(-3),
@@ -242,6 +242,17 @@ enum class SecondarySize(val step: Int) {
             4, 5 -> PLUS_2
             6 -> PLUS_3
             else -> null
+        }
+
+        /**
+         * The size an earlier size [old] 1 … 6 becomes in a style of [layout]: in Header the
+         * [nearest] look; in Baseline [DEFAULT], the look it always had, as Baseline never read
+         * the size. `null` out of that range.
+         */
+        fun migrated(old: Int, layout: Layout): SecondarySize? = when {
+            old !in 1..6 -> null
+            layout == Layout.HEADER -> nearest(old)
+            else -> DEFAULT
         }
     }
 }

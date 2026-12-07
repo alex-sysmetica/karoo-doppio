@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
 import android.content.Context
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.model.AppSettings
@@ -114,7 +115,7 @@ class StateCodec(context: Context) {
                 style = StyleSettings(
                     layout = enum(o, "layout", ds.layout),
                     iconOrder = enum(o, "iconOrder", ds.iconOrder),
-                    secondarySize = size(o, ds.secondarySize),
+                    secondarySize = size(o, enum(o, "layout", ds.layout), ds.secondarySize),
                     secondaryFont = enum(o, "secondaryFont", ds.secondaryFont),
                     secondarySide = enum(o, "secondarySide", ds.secondarySide),
                     secondaryLine = enum(o, "secondaryLine", ds.secondaryLine),
@@ -141,10 +142,10 @@ class StateCodec(context: Context) {
             )
         }
 
-        /** A size saved before the steps, a number 1 … 6, at the step of its nearest look. */
-        private fun size(o: JSONObject, default: SecondarySize): SecondarySize =
+        /** A size saved before the steps, a number 1 … 6, as it moves in its [layout]. */
+        private fun size(o: JSONObject, layout: Layout, default: SecondarySize): SecondarySize =
             when (val v = if (o.has("secondarySize")) o.get("secondarySize") else null) {
-                is Number -> SecondarySize.nearest(v.toInt()) ?: default
+                is Number -> SecondarySize.migrated(v.toInt(), layout) ?: default
                 else -> enum(o, "secondarySize", default)
             }
 

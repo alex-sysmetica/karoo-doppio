@@ -3,14 +3,16 @@ package com.alex.karoo.doppio.app.core.field
 import com.alex.karoo.doppio.app.core.math.JsMath
 
 /**
- * The six Secondary sizes the field fixtures were recorded with, as steps 0 … 5 for sizes 1 … 6:
- * the second value in fifths from the name's capitals to half the native main, the main 6 % of
- * its size down a step, and Baseline's second value at half the main at every size. The recorded
- * cases run on it until the mock records the rider's ladder ([SecondaryLadder.STEPS]).
+ * The Secondary size rules the field fixtures were recorded with, its six sizes as steps 0 … 5
+ * for sizes 1 … 6: the second value in fifths from the name's capitals to half the native main,
+ * the main 6 % of its size down a step, Baseline's second value at half the main at every size,
+ * and Header's second value 2 px after its icon. The recorded cases run on them until the mock
+ * records the rider's rules ([SecondaryRules.CURRENT]).
  */
-object LegacyLadder : SecondaryLadder {
+object RecordedRules : SecondaryRules {
     private val MAIN = listOf(1.0, 0.94, 0.88, 0.82, 0.76, 0.70)
     private const val HALF = 0.5
+    private const val ICON_GAP = 2
 
     /** The step of a recorded size 1 … 6. */
     fun step(size: Int): Int {
@@ -26,4 +28,6 @@ object LegacyLadder : SecondaryLadder {
     override val leastShare: Double = MAIN.last()
 
     override fun baselineShare(step: Int, s0: Int, sMax: Int, n: Int): Double = HALF
+
+    override fun iconGap(tokens: FieldTokens): Int = ICON_GAP
 }

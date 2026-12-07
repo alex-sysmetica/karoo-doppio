@@ -24,7 +24,7 @@ import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.ProbeSet
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
-import com.alex.karoo.doppio.app.core.field.SecondaryLadder
+import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.ABOVE_BOTTOM_REF
@@ -348,7 +348,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             markPlace = style.markPlace,
             lapAvgBar = style.lapAvgBar,
             font = style.secondaryFont,
-            ladder = style.ladder,
+            rules = style.secondaryRules,
         )
         return le.cache.of(key) {
             val fitter = Fitter(cell, style, le)
@@ -393,7 +393,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         val markPlace: MarkPlace,
         val lapAvgBar: Boolean,
         val font: SecondaryFont,
-        val ladder: SecondaryLadder,
+        val rules: SecondaryRules,
     ) : CacheKey<Int>
 
     /** Where a value is set: by its ink's left or right edge at [x]. */
@@ -407,7 +407,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
     ) {
         private val row = cell.m
         private val dh = le.tokens.type.number.digitHeight
-        private val ladder = style.ladder
+        private val rules = style.secondaryRules
         private val above = style.line == Line.ABOVE && style.longNames != LongNames.WRAP
         private val alignRight = style.longNames != LongNames.WRAP && style.side == Side.RIGHT
         private val mode = NameMode.of(style.longNames)
@@ -425,7 +425,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         }
 
         /**
-         * The fit at Secondary size [step] of the style's ladder. Half-width cells keep the plain
+         * The fit at Secondary size [step] of the style's rules. Half-width cells keep the plain
          * fit unless it puts the second value beside the main's top; there, and at full width,
          * the main makes room for the header, never under [FULL_FLOOR] times the second value,
          * which first steps down a size at a time, never below 0 or the rider's own minus step,
@@ -486,7 +486,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             } else {
                 n
             }
-            val share = JsMath.floor(n * ladder.mainShare(step))
+            val share = JsMath.floor(n * rules.mainShare(step))
             var m = minOf(ValueRun.aloneSize(cell, f.main, le), share, cap)
             val m0 = m
             val s0 = JsMath.round(row.caps / dh)
@@ -497,7 +497,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             val capsRatio = le.tokens.type.label.capsRatio
             // The second value's digit height in em of its own size.
             val sdh = if (narrow) capsRatio else dh
-            val sv = ladder.second(sStep, s0, sMax)
+            val sv = rules.second(sStep, s0, sMax)
             val s = if (narrow) JsMath.round(sv * dh / sdh) else sv
             val box = row.iconBox
             val k = box / ICON_UNITS
@@ -523,7 +523,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             // The second value's line, its icon in the main icons' column.
             val capsTop = if (above) lines[0] else lines[1]
             val iconX = row.iconLeft
-            val left = if (f.secondIcon != null) iconX + box + 2 else iconX
+            val left = if (f.secondIcon != null) iconX + box + rules.iconGap(le.tokens) else iconX
             var baseline = JsMath.round(capsTop + s * sdh)
             val baseline0 = baseline
             fun secIconY(): Double = if (chip) {
@@ -548,7 +548,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             }
             // A lowered chip that would reach the main's digits: the main gives up a few px.
             if (!room && !above && chip && baseline + BESIDE_CLEAR > cell.baseline - m * dh) {
-                val least = JsMath.floor(n * ladder.leastShare)
+                val least = JsMath.floor(n * rules.leastShare)
                 m = max(least, min(m, JsMath.floor((cell.baseline - baseline - BESIDE_CLEAR) / dh)))
             }
 

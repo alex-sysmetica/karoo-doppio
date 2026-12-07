@@ -35,9 +35,9 @@ class MigrationsTest {
 
     // Schema 1 to 2: Secondary size.
 
-    /** Each size of schema 1 at the step whose look is nearest: 1 is 0, 6 is +3. */
+    /** In Header each size of schema 1 at the step whose look is nearest: 1 is 0, 6 is +3. */
     @Test
-    fun aSizeOfSchemaOneBecomesTheNearestStep() {
+    fun aHeaderSizeOfSchemaOneBecomesTheNearestStep() {
         val steps = (1..6).map { size ->
             val kv = MapKeyValue("style" to """{"layout":"header","secondarySize":$size}""")
             Migrations.run(1, kv)
@@ -55,6 +55,27 @@ class MigrationsTest {
             ),
             (1..6).map { SecondarySize.nearest(it) },
         )
+    }
+
+    /**
+     * Baseline never read the size: whatever was stored, its look was today's Default. A record
+     * without a layout, or with one this build does not read, is Baseline.
+     */
+    @Test
+    fun aBaselineSizeOfSchemaOneBecomesDefault() {
+        val records = listOf(
+            """{"layout":"baseline","secondarySize":6}""",
+            """{"secondarySize":4}""",
+            """{"layout":"crema","secondarySize":2}""",
+            """{"layout":1,"secondarySize":1}""",
+        )
+        for (text in records) {
+            val kv = MapKeyValue("style" to text)
+            Migrations.run(1, kv)
+            val size = Regex("\"secondarySize\":(\\d)").find(text)!!.groupValues[1]
+            val moved = text.replace("\"secondarySize\":$size", "\"secondarySize\":\"default\"")
+            assertEquals(text, moved, kv.map["style"])
+        }
     }
 
     /** A file the step has already changed, when the process died before the new number. */

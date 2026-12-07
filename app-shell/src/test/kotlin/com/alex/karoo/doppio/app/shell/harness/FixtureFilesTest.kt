@@ -7,8 +7,6 @@ import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
-import com.alex.karoo.doppio.app.core.store.KeyValue
-import com.alex.karoo.doppio.app.core.store.Migrations
 import com.alex.karoo.doppio.app.core.store.SettingsCodec
 import com.alex.karoo.doppio.app.shell.Env
 import com.alex.karoo.doppio.app.shell.FieldProbe
@@ -20,6 +18,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -84,7 +85,7 @@ class FixtureFilesTest {
 
     /**
      * The harness reads a state as the app's own codec does, after a press too. The mock records
-     * a style as schema 1 stored it, so the codec reads it after the migration, as the store does.
+     * Secondary size as a number of the earlier six: the codec gets it as the harness reads it.
      */
     @Test
     fun everyStateReadsAsTheCodecReadsIt() {
@@ -342,17 +343,15 @@ class FixtureFilesTest {
     )
 }
 
-/** A style record of schema 1 after the migration steps. */
+/**
+ * A style record of the mock's with its Secondary size 1 … 6 as the harness reads it: the step of
+ * its nearest look, whatever the layout. The store's own step moves a size by its layout; within
+ * one flow of screens a press of the layout must not move it, so the harness keeps one rule.
+ * `MigrationsTest` and `StoreFixtureTest` test the store's step.
+ */
 private fun migrated(style: String): String {
-    val kv = object : KeyValue {
-        var text = style
-        override fun string(key: String): String? = text.takeIf { key == "style" }
-        override fun int(key: String): Int? = null
-        override fun keys(): Set<String> = setOf("style")
-        override fun write(changes: Map<String, Any?>) {
-            text = changes.getValue("style") as String
-        }
-    }
-    Migrations.run(1, kv)
-    return kv.text
+    val record = Json.parseToJsonElement(style).jsonObject
+    val old = record["secondarySize"]?.jsonPrimitive?.intOrNull ?: return style
+    val size = checkNotNull(SecondarySize.nearest(old)) { "no Secondary size $old" }
+    return JsonObject(record + ("secondarySize" to JsonPrimitive(size.name.lowercase()))).toString()
 }

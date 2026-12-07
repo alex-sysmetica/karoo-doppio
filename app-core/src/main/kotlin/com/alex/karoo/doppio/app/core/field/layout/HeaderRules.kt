@@ -2,7 +2,7 @@ package com.alex.karoo.doppio.app.core.field.layout
 
 /**
  * The numbers of Header's layout, the second value on its own header line. What a Secondary size
- * gives is the style's ladder's (`SecondaryLadder`).
+ * gives, and the gap after the second value's icon, are the style's (`SecondaryRules`).
  */
 internal object HeaderRules {
     /**

@@ -155,7 +155,7 @@ object Panel {
             "Font", "Secondary size", SIZE_NAMES,
             { it.style.secondarySize.ordinal },
             { s, i -> s.copy(style = s.style.copy(secondarySize = SecondarySize.entries[i])) },
-            note = "Default: the second value's digits as tall as the name's capitals",
+            note = "Default: Header a little above the name's size, Baseline half the main",
         ),
         PanelRow(
             "Font", "Secondary font", listOf("Value", "Narrow"),

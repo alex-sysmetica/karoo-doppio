@@ -11,7 +11,6 @@ import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.FieldMetrics
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.FixtureMetrics
-import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
@@ -52,8 +51,7 @@ import org.junit.Test
  * One ride session in virtual time, with real plans of an engine over the recorded measurements
  * and a fake sink: never blank, never too soon, the first frame within one pacer window.
  *
- * Happy paths draw Baseline in the default style with the second value at half the main
- * (Secondary size +3, as the fixtures measured it), in the cell 238x126, with readings that
+ * Happy paths draw Baseline in the default style, in the cell 238x126, with readings that
  * format to texts the fixtures measured, and assert that the safe plan drew nothing: a text the
  * fixtures never measured would hide as a safe plan. Every case builds its own engine, so the
  * engine's cache hides no throw.
@@ -447,10 +445,7 @@ class FieldSessionTest {
         val metrics = FailingMetrics(recorded())
         val catalogue = FailingCatalogue(CATALOGUE)
         val store = ConfigStore(MemoryKeyValue(), newestRelease = "1.0.0").apply {
-            edit {
-                field(Slot(1)) { config }
-                style { it.copy(secondarySize = SecondarySize.PLUS_3) }
-            }
+            edit { field(Slot(1)) { config } }
         }
         var closes = 0
         val closed: Boolean get() = closes > 0

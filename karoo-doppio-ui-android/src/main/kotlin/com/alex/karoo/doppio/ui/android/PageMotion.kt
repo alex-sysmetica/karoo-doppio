@@ -24,8 +24,8 @@ import com.alex.karoo.doppio.ui.kit.Dims
  *   forward to the left, back to the right. The dots stay where they are and their pill stretches
  *   to the next dot ([DotsView][com.alex.karoo.doppio.ui.android.elements.DotsView]); the bottom
  *   pills, which both pages share, stay.
- * - Two other first-run pages (Welcome and the first page of a group, say): a plain cross-fade
- *   (owner, 2026-12-07: the zoom looked bad there).
+ * - Two other first-run pages (Welcome and the first page of a group, say): the same slide,
+ *   the new page's dots coming in with it (owner, 2026-12-07: the zoom looked bad there).
  * - Any other new page: it zooms in from the centre and fades in over the old one. Back to the
  *   page shown before: the page that leaves zooms out and fades over the one it uncovers.
  * - A bottom pill slides in from its edge only when the old page had no pill in its place; one
@@ -52,7 +52,7 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         val stay: Set<ElementId> = emptySet(),
     )
 
-    enum class Kind { PAGER, FADE, ZOOM }
+    enum class Kind { PAGER, ZOOM }
 
     /**
      * Before the host shows [next] over [old]: the motion it calls for, with the page that leaves
@@ -78,12 +78,12 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         val plan = when {
             from != null && to != null && from.count == to.count && from.current != to.current ->
                 Plan(Kind.PAGER, forward = to.current > from.current, leaving = from.current)
-            old.isFirstRun() && next.isFirstRun() -> Plan(Kind.FADE, forward = !back, stay = stay)
+            old.isFirstRun() && next.isFirstRun() -> Plan(Kind.PAGER, forward = !back)
             else -> Plan(Kind.ZOOM, forward = !back, stay = stay)
         }
         if (plan.kind == Kind.PAGER) {
-            // The page alone: the dots and the chrome stay on screen.
-            val dots = host.page.view(to!!.id)
+            // The page alone: the chrome stays on screen, and the dots when both pages have them.
+            val dots = if (plan.leaving >= 0) to?.let { host.page.view(it.id) } else null
             dots?.visibility = View.INVISIBLE
             ghost.take(host.width, host.height) {
                 it.translate(-host.page.scrollX.toFloat(), -host.page.scrollY.toFloat())
@@ -104,7 +104,6 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
     fun run(plan: Plan, next: ShellFrame<*>) {
         when (plan.kind) {
             Kind.PAGER -> pager(plan.forward, plan.leaving, next)
-            Kind.FADE -> fade(next, plan.stay)
             Kind.ZOOM -> if (plan.forward) zoomIn(next, plan.stay) else zoomOut(next, plan.stay)
         }
     }
@@ -118,7 +117,8 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
     private fun pager(forward: Boolean, leaving: Int, next: ShellFrame<*>) {
         val w = host.width.toFloat()
         val sign = if (forward) 1f else -1f
-        val dots = next.dots()?.let { host.page.view(it.id) }
+        // Dots that both pages show hold still and stretch; new ones come in with their page.
+        val dots = if (leaving >= 0) next.dots()?.let { host.page.view(it.id) } else null
         val stretch = dots as? DotsView
         stretch?.leaving = leaving
         ghost.show(above = false)
@@ -133,18 +133,6 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
             dots?.translationX = -shift
             ghost.translationX = shift - sign * w
             stretch?.move = f
-        }
-    }
-
-    private fun fade(next: ShellFrame<*>, stay: Set<ElementId>) {
-        val pills = slideIn(next, stay)
-        val still = stay.mapNotNull { host.chrome.view(it) }
-        val faded = host.chromeViews().filter { it !in pills && it !in still } + host.page
-        ghost.show(above = false)
-        animate(FADE_MS, FADE_EASE, cleanUp = { pills.forEach { it.translationX = 0f } }) { f ->
-            for (v in faded) v.alpha = f
-            ghost.alpha = 1 - f
-            slide(pills, f)
         }
     }
 
@@ -255,10 +243,6 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         /** The pager's slide: the Karoo's own list motion, fast out of the start. */
         const val PAGER_MS = 320L
         val PAGER_EASE = PathInterpolator(0.2f, 0.8f, 0.2f, 1f)
-
-        /** The cross-fade between two first-run pages. */
-        const val FADE_MS = 250L
-        val FADE_EASE = PathInterpolator(0.4f, 0f, 0.2f, 1f)
 
         /** The zoom from the centre: from this scale to 1, fading in. */
         const val ZOOM_FROM = 0.9f

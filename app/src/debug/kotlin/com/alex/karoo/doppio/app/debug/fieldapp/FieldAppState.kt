@@ -4,7 +4,6 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.FieldEnv
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
-import com.alex.karoo.doppio.app.core.field.SecondaryFit
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.StyleSettings
@@ -68,15 +67,13 @@ data class ViewSettings(
 
 /**
  * Everything the field app shows, held in memory and in its own prefs file. The style is the
- * code's model with the contract's defaults ([StyleSettings]), [secondaryFit] the one lab-only
- * setting. [fill] is the value of the fill "One value, every state", `null` for the focused
- * slot's main.
+ * code's model with the contract's defaults ([StyleSettings]). [fill] is the value of the fill
+ * "One value, every state", `null` for the focused slot's main.
  */
 data class FieldAppState(
     val view: ViewSettings = ViewSettings(),
     val style: StyleSettings = StyleSettings(),
     val app: AppSettings = AppSettings(language = null),
-    val secondaryFit: SecondaryFit = SecondaryFit.COMPACT_SLASH,
     val clock24h: Boolean = true,
     val slots: List<SlotPick> = listOf(FIRST_SLOT),
     val focus: Int = 0,
@@ -89,8 +86,7 @@ data class FieldAppState(
     val boardCell: String get() = CellChoice.key(view)
 
     /** The field style the engine gets. */
-    fun fieldStyle(): FieldStyle =
-        FieldAssembler.style(style, app).copy(secondaryFit = secondaryFit)
+    fun fieldStyle(): FieldStyle = FieldAssembler.style(style, app)
 
     fun palette(): PaletteSpec = FieldAssembler.palette(style, view.theme)
 

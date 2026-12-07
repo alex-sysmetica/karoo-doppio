@@ -7,7 +7,6 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MarkPlace
-import com.alex.karoo.doppio.app.core.field.SecondaryFit
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Side
@@ -198,13 +197,6 @@ object Panel {
             shown = ::baseline,
         ),
         PanelRow(
-            "Style", "Secondary fit", listOf("Compact slash", "Smaller", "Both"),
-            { it.secondaryFit.ordinal },
-            { s, i -> s.copy(secondaryFit = SecondaryFit.entries[i]) },
-            shown = ::baseline,
-            note = "lab only: not in the app's settings",
-        ),
-        PanelRow(
             "Style", "Secondary side", listOf("Left", "Right"),
             { if (it.style.secondarySide == Side.LEFT) 0 else 1 },
             { s, i -> s.copy(style = s.style.copy(secondarySide = Side.entries[i])) },
@@ -315,7 +307,6 @@ object Panel {
             view = fresh.view,
             style = StyleSettings(),
             app = fresh.app,
-            secondaryFit = fresh.secondaryFit,
             clock24h = fresh.clock24h,
         )
     }

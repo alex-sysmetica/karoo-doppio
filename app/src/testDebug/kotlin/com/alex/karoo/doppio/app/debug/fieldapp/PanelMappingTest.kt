@@ -68,8 +68,6 @@ class PanelMappingTest {
         val header = set("Secondary", "Header")
         assertEquals(SecondaryFont.NARROW, header.style.secondaryFont)
         assertEquals(SecondaryFont.VALUE, set("Secondary", "Baseline", header).style.secondaryFont)
-        val fit = set("Secondary fit", "Smaller").fieldStyle().secondaryFit
-        assertEquals(SecondaryFit.SMALLER, fit)
         assertEquals(MarkPlace.TOP, set("Icon marks", "Top").fieldStyle().markPlace)
         assertTrue(set("Lap average bar", "On").fieldStyle().lapAvgBar)
         assertFalse(set("Zone meter", "Off").fieldStyle().zoneMeter)

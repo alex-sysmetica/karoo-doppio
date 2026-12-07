@@ -17,7 +17,8 @@ package com.alex.karoo.doppio.app.core.catalogue
  */
 object DeviceFieldIds {
     /**
-     * When the sun rises or sets, as epoch ms.
+     * When the sun next rises or sets, as epoch ms: once the sun has set, the sunset stream
+     * gives the next day's sunset.
      * Types: SUNRISE, SUNSET
      */
     const val SUN_TIME = "FIELD_SUN_TIME_ID"
@@ -29,7 +30,8 @@ object DeviceFieldIds {
     const val SUN_TYPE = "FIELD_SUN_TYPE_ID"
 
     /**
-     * How long until the sun rises or sets, in ms.
+     * How long until the sun next rises or sets, in ms: once the sun has set, the time to the
+     * next day's sunset, close to 24 h.
      * Types: TIME_TO_SUNRISE, TIME_TO_SUNSET
      */
     const val TIME_TO_SUN_TIME = "FIELD_TIME_TO_SUN_TIME_ID"

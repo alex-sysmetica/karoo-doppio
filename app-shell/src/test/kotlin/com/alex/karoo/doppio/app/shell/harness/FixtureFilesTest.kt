@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.harness
 
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -17,6 +18,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -79,7 +83,10 @@ class FixtureFilesTest {
         println("${walks.size} walk lines, ${names.size} walks in each language")
     }
 
-    /** The harness reads a state as the app's own codec does, after a press too. */
+    /**
+     * The harness reads a state as the app's own codec does, after a press too. The mock records
+     * Secondary size as a number of the earlier six: the codec gets it as the harness reads it.
+     */
     @Test
     fun everyStateReadsAsTheCodecReadsIt() {
         val codec = SettingsCodec(ColourTableGen)
@@ -310,9 +317,10 @@ class FixtureFilesTest {
     fun aRecordedPressIsReplayedKeyByKey() {
         val line = ScreenFixtures.line(en, "style__fresh")
         val after = line.stop("sty-1").outcome.ui ?: error("sty-1 writes no record")
-        val editor = FakeEditor(line.ui.copy(style = line.ui.style.copy(secondarySize = 2)))
+        val size = SecondarySize.MINUS_1
+        val editor = FakeEditor(line.ui.copy(style = line.ui.style.copy(secondarySize = size)))
         StateJson.replay(editor, line.ui, after)
-        assertEquals(after.copy(style = after.style.copy(secondarySize = 2)), editor.ui)
+        assertEquals(after.copy(style = after.style.copy(secondarySize = size)), editor.ui)
     }
 
     private fun allLines(check: (ScreenLine) -> Unit) =
@@ -329,8 +337,21 @@ class FixtureFilesTest {
 
     private fun SettingsCodec.state(json: JsonObject) = UiState(
         fields = (json.getValue("fields") as JsonArray).map { field(it.toString())!! },
-        style = style(json.getValue("style").toString())!!,
+        style = style(migrated(json.getValue("style").toString()))!!,
         app = app(json.getValue("app").toString())!!,
         state = state(json.getValue("state").toString())!!,
     )
+}
+
+/**
+ * A style record of the mock's with its Secondary size 1 … 6 as the harness reads it: the step of
+ * its nearest look, whatever the layout. The store's own step moves a size by its layout; within
+ * one flow of screens a press of the layout must not move it, so the harness keeps one rule.
+ * `MigrationsTest` and `StoreFixtureTest` test the store's step.
+ */
+private fun migrated(style: String): String {
+    val record = Json.parseToJsonElement(style).jsonObject
+    val old = record["secondarySize"]?.jsonPrimitive?.intOrNull ?: return style
+    val size = checkNotNull(SecondarySize.nearest(old)) { "no Secondary size $old" }
+    return JsonObject(record + ("secondarySize" to JsonPrimitive(size.name.lowercase()))).toString()
 }

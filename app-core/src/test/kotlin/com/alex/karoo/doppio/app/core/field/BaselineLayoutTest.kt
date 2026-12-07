@@ -76,12 +76,15 @@ class BaselineLayoutTest {
         assertTrue("$sizes sizes", sizes > 0)
     }
 
-    /** A Header field may ask the same fit: only the main size, the meter and the fit count. */
+    /**
+     * A Header field may ask the same fit: only the main size, the meter, the fit and the
+     * Secondary size and font count.
+     */
     @Test
     fun theFitDoesNotReadTheLayout() {
         val same = baselineStyle.copy(mainSize = MainSize.SAME)
         for (style in listOf(baselineStyle, same)) {
-            val header = style.copy(layout = Layout.HEADER, line = Line.ABOVE, secondarySize = 1)
+            val header = style.copy(layout = Layout.HEADER, line = Line.ABOVE, side = Side.RIGHT)
             val fits = listOf(style, header).map {
                 val cell = engine.cell("238x126")
                 BaselineLayout.fit(cell, "12:34", text, it, FieldEnv(cardsOff = false), le())

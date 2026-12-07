@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.store
 
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MarkPlace
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -171,10 +172,10 @@ class ConfigStoreTest {
     fun theSecondCallOfABlockSeesTheFirst() {
         val store = ConfigStore(MemoryKeyValue(), RELEASE)
         store.edit {
-            style { it.copy(secondarySize = 5) }
-            style { it.copy(secondarySize = it.secondarySize + 1) }
+            style { it.copy(secondarySize = SecondarySize.PLUS_1) }
+            style { it.copy(secondarySize = SecondarySize.entries[it.secondarySize.ordinal + 1]) }
         }
-        assertEquals(6, store.style.value.secondarySize)
+        assertEquals(SecondarySize.PLUS_2, store.style.value.secondarySize)
     }
 
     @Test
@@ -269,19 +270,19 @@ class ConfigStoreTest {
         val store = ConfigStore(kv, RELEASE)
         backgroundScope.launch(Dispatchers.Unconfined) {
             store.style.collect { style ->
-                if (style.secondarySize != 5) return@collect
+                if (style.secondarySize != SecondarySize.PLUS_1) return@collect
                 store.edit {
-                    style { it.copy(secondarySize = 6) }
+                    style { it.copy(secondarySize = SecondarySize.PLUS_2) }
                     state { it.copy(seenOnRide = true) }
                 }
             }
         }
         store.edit {
-            style { it.copy(secondarySize = 5) }
+            style { it.copy(secondarySize = SecondarySize.PLUS_1) }
             state { it.copy(introDone = true) }
         }
         for (read in listOf(store, ConfigStore(kv, RELEASE))) {
-            assertEquals(6, read.style.value.secondarySize)
+            assertEquals(SecondarySize.PLUS_2, read.style.value.secondarySize)
             assertTrue(read.state.value.introDone)
             assertTrue(read.state.value.seenOnRide)
         }

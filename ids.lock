@@ -42,6 +42,15 @@ enum MainSize.same
 enum MarkPlace.bottom
 enum MarkPlace.per_category
 enum MarkPlace.top
+enum SecondaryFont.narrow
+enum SecondaryFont.value
+enum SecondarySize.default
+enum SecondarySize.minus_1
+enum SecondarySize.minus_2
+enum SecondarySize.minus_3
+enum SecondarySize.plus_1
+enum SecondarySize.plus_2
+enum SecondarySize.plus_3
 enum Side.left
 enum Side.right
 enum ZoneColours.karoo
@@ -145,6 +154,7 @@ key doppio/style.markPlace
 key doppio/style.powerZoneColour # reserved: a style setting for later
 key doppio/style.secondaryColour # reserved: a style setting for later
 key doppio/style.secondaryFit # reserved: a style setting for later
+key doppio/style.secondaryFont
 key doppio/style.secondaryLine
 key doppio/style.secondarySide
 key doppio/style.secondarySize

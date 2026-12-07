@@ -44,7 +44,10 @@ data class RowProbe(
 
 /** The identity of a row probe: a cache key and a fixture key only. */
 sealed interface RowKey {
-    /** [grey] is ignored on Android. [flat]: glyphs below the baseline are left out. */
+    /**
+     * [grey] is ignored on Android. [flat]: glyphs below the baseline are left out. [face]: the
+     * second value's narrow face is [Face.LABEL].
+     */
     data class Value(
         val text: String,
         val sizePx: Int,
@@ -53,6 +56,7 @@ sealed interface RowKey {
         val xFrac: Double,
         val grey: Boolean,
         val flat: Boolean,
+        val face: Face = Face.VALUE,
     ) : RowKey
 
     data class Label(

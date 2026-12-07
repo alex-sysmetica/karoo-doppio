@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.RowKey
 import com.alex.karoo.doppio.app.core.field.RowProbe
 import com.alex.karoo.doppio.app.core.field.RowSpan
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.math.JsMath
 
 /** The first and the last pixel row a drawing inks at half or more, as rows of the cell. */
@@ -30,6 +31,7 @@ internal object HeaderProbes {
     /**
      * The rows of value [text] at [size] px on [baseline], placed with [anchor] at [x]. [grey]:
      * in the second value's colour. [flat]: without the glyphs that reach below the baseline.
+     * [font]: the second value's face.
      */
     fun value(
         text: String,
@@ -40,16 +42,19 @@ internal object HeaderProbes {
         grey: Boolean,
         flat: Boolean,
         le: LayoutEnv,
+        font: SecondaryFont = SecondaryFont.VALUE,
     ): InkRows {
         val whole = JsMath.floor(baseline)
         val baseFrac = baseline - whole
         val row = size + PAD
         val xFrac = x - JsMath.floor(x)
         val at = (if (anchor == Anchor.INK_LEFT) PAD else RIGHT_X) + xFrac
-        val key = RowKey.Value(text, size, baseFrac, anchor, xFrac, grey, flat)
+        val face = ValueRun.face(font)
+        val key = RowKey.Value(text, size, baseFrac, anchor, xFrac, grey, flat, face)
         val span = rows(key, row, size.toDouble(), le) {
             val role = if (grey) ColourRole.Secondary else ColourRole.Text
-            ValueRun.place(text, size, anchor, at, row + baseFrac, role, le, flat = flat)
+            val y = row + baseFrac
+            ValueRun.place(text, size, anchor, at, y, role, le, flat = flat, font = font)
         }
         return InkRows(span.first + whole, span.last + whole)
     }

@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneKind
@@ -133,12 +134,14 @@ class SamplesTest {
         return when {
             key == "intro1_fa" -> StylePatch(
                 layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST,
-                secondarySide = Side.LEFT, secondaryLine = Line.BELOW, secondarySize = 4,
-                longNames = LongNames.SHORTEN, mainSize = MainSize.SAME,
+                secondarySide = Side.LEFT, secondaryLine = Line.BELOW,
+                secondarySize = SecondarySize.PLUS_2, longNames = LongNames.SHORTEN,
+                mainSize = MainSize.SAME,
             )
             key == "intro1_fb" -> StylePatch(
                 layout = Layout.HEADER, secondarySide = Side.LEFT, secondaryLine = Line.BELOW,
-                secondarySize = 4, longNames = LongNames.SHORTEN, mainSize = MainSize.SAME,
+                secondarySize = SecondarySize.PLUS_2, longNames = LongNames.SHORTEN,
+                mainSize = MainSize.SAME,
             )
             screen in setOf("tint", "setup2") && element == "pv_a" ->
                 StylePatch(layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST)
@@ -167,7 +170,8 @@ class SamplesTest {
         "hl" -> StylePatch(highlight = Highlight.entries[k])
         "sty" -> StylePatch(layout = Layout.entries[k])
         "io" -> StylePatch(iconOrder = IconOrder.entries[k])
-        "ss" -> StylePatch(secondarySize = k + 1)
+        // The mock's six sizes, each at the step of its nearest look.
+        "ss" -> StylePatch(secondarySize = SecondarySize.nearest(k + 1))
         "sd" -> StylePatch(secondarySide = Side.entries[k])
         "sl" -> StylePatch(secondaryLine = Line.entries[k])
         "ln" -> StylePatch(longNames = LongNames.entries[k])

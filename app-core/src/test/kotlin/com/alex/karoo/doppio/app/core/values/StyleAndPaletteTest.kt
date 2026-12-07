@@ -10,6 +10,9 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.SecondaryFit
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
+import com.alex.karoo.doppio.app.core.field.SecondaryRules
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
@@ -33,7 +36,8 @@ class StyleAndPaletteTest {
     private val other = StyleSettings(
         layout = Layout.HEADER,
         iconOrder = IconOrder.SECONDARY_FIRST,
-        secondarySize = 6,
+        secondarySize = SecondarySize.PLUS_3,
+        secondaryFont = SecondaryFont.NARROW,
         secondarySide = Side.RIGHT,
         secondaryLine = Line.ABOVE,
         longNames = LongNames.WRAP,
@@ -50,7 +54,7 @@ class StyleAndPaletteTest {
     private val otherStyle = FieldStyle(
         layout = Layout.HEADER,
         iconOrder = IconOrder.SECONDARY_FIRST,
-        secondarySize = 6,
+        secondarySize = 3,
         side = Side.RIGHT,
         line = Line.ABOVE,
         longNames = LongNames.WRAP,
@@ -60,6 +64,7 @@ class StyleAndPaletteTest {
         markPlace = MarkPlace.TOP,
         lapAvgBar = true,
         secondaryFit = SecondaryFit.COMPACT_SLASH,
+        secondaryFont = SecondaryFont.NARROW,
     )
 
     @Test
@@ -67,12 +72,14 @@ class StyleAndPaletteTest {
         assertEquals(otherStyle, FieldAssembler.style(other, app))
     }
 
+    /** The stored size is its step on the rider's ladder, −3 … 3. */
     @Test
-    fun theSecondarySizePassesAsStored() {
-        for (size in 1..6) {
-            val style = FieldAssembler.style(global.copy(secondarySize = size), app)
-            assertEquals(size, style.secondarySize)
+    fun theSecondarySizePassesAsItsStep() {
+        val steps = SecondarySize.entries.map {
+            FieldAssembler.style(global.copy(secondarySize = it), app)
         }
+        assertEquals((-3..3).toList(), steps.map { it.secondarySize })
+        assertTrue(steps.all { it.secondaryRules == SecondaryRules.CURRENT })
     }
 
     /** Data icons is not offered: a record that holds Off still draws the icons. */
@@ -93,6 +100,7 @@ class StyleAndPaletteTest {
         layout = style.layout,
         iconOrder = style.iconOrder,
         secondarySize = style.secondarySize,
+        secondaryFont = style.secondaryFont,
         secondarySide = style.secondarySide,
         secondaryLine = style.secondaryLine,
         longNames = style.longNames,

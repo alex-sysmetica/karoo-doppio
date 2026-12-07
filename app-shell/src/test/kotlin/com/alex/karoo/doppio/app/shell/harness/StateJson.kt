@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.harness
 
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.Blends
@@ -128,7 +129,8 @@ private val fieldKeys: List<StateKey<FieldConfig>> = listOf(
 private val styleKeys: List<StateKey<StyleSettings>> = listOf(
     enum("layout", StyleSettings::layout) { copy(layout = it) },
     enum("iconOrder", StyleSettings::iconOrder) { copy(iconOrder = it) },
-    key("secondarySize", StyleSettings::secondarySize, { json, where -> json.asInt(where) }) {
+    // The mock records the earlier sizes 1 … 6: each is read as the step of its nearest look.
+    key("secondarySize", StyleSettings::secondarySize, { json, where -> json.asSize(where) }) {
         copy(secondarySize = it)
     },
     enum("secondarySide", StyleSettings::secondarySide) { copy(secondarySide = it) },
@@ -162,3 +164,9 @@ private val stateKeys: List<StateKey<AppState>> = listOf(
     idOrNull("whatsNewSeen", AppState::whatsNewSeen, { it }, { it }) { copy(whatsNewSeen = it) },
     flag("kitSeen", AppState::kitSeen) { copy(kitSeen = it) },
 )
+
+/** A recorded Secondary size 1 … 6 as the step of its nearest look. */
+private fun JsonElement.asSize(where: String): SecondarySize {
+    val old = asInt(where)
+    return requireNotNull(SecondarySize.nearest(old)) { "$where: no Secondary size $old" }
+}

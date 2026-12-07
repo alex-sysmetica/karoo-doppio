@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.field.FieldExtra
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.model.ColourId
@@ -312,7 +313,8 @@ private fun readExample(json: JsonElement, at: String): ExampleField? = json.fie
             FieldStyle(
                 layout = enum("layout"),
                 iconOrder = enum("iconOrder"),
-                secondarySize = int("secondarySize"),
+                // A recorded size 1 … 6, at the step of its nearest look.
+                secondarySize = requireNotNull(SecondarySize.nearest(int("secondarySize"))).step,
                 side = enum("side"),
                 line = enum("line"),
                 longNames = enum("longNames"),

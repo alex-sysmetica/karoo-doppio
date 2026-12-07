@@ -1,6 +1,8 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
 import android.content.Context
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.ColourId
@@ -49,7 +51,8 @@ class StateCodec(context: Context) {
             val st = s.style
             put("layout", st.layout.name)
             put("iconOrder", st.iconOrder.name)
-            put("secondarySize", st.secondarySize)
+            put("secondarySize", st.secondarySize.name)
+            put("secondaryFont", st.secondaryFont.name)
             put("secondarySide", st.secondarySide.name)
             put("secondaryLine", st.secondaryLine.name)
             put("longNames", st.longNames.name)
@@ -112,7 +115,8 @@ class StateCodec(context: Context) {
                 style = StyleSettings(
                     layout = enum(o, "layout", ds.layout),
                     iconOrder = enum(o, "iconOrder", ds.iconOrder),
-                    secondarySize = o.optInt("secondarySize", ds.secondarySize).coerceIn(1, 6),
+                    secondarySize = size(o, enum(o, "layout", ds.layout), ds.secondarySize),
+                    secondaryFont = enum(o, "secondaryFont", ds.secondaryFont),
                     secondarySide = enum(o, "secondarySide", ds.secondarySide),
                     secondaryLine = enum(o, "secondaryLine", ds.secondaryLine),
                     longNames = enum(o, "longNames", ds.longNames),
@@ -137,6 +141,13 @@ class StateCodec(context: Context) {
                 fill = o.text("fill")?.let(::ValueId),
             )
         }
+
+        /** A size saved before the steps, a number 1 … 6, as it moves in its [layout]. */
+        private fun size(o: JSONObject, layout: Layout, default: SecondarySize): SecondarySize =
+            when (val v = if (o.has("secondarySize")) o.get("secondarySize") else null) {
+                is Number -> SecondarySize.migrated(v.toInt(), layout) ?: default
+                else -> enum(o, "secondarySize", default)
+            }
 
         private fun JSONObject.text(key: String): String? =
             if (isNull(key) || !has(key)) null else getString(key)

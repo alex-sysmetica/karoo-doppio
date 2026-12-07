@@ -7,6 +7,8 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MarkPlace
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -27,12 +29,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Every released schema still decodes to the records it was written from.
+ * Every released schema still decodes to the records it was written from, after the migration
+ * steps from its schema on.
  *
  * `fixtures/store/schema-<n>.json` is the settings file as that schema's release stored it: one
  * member per stored key, a number for an Int and a string for a String. The string is the stored
  * text itself, escaped, not a nested object, so a fixture can hold any text a file can hold.
- * A released fixture is never edited.
+ * A released fixture is never edited: a step writes to a copy in memory.
  */
 class StoreFixtureTest {
     @Test
@@ -61,7 +64,9 @@ class StoreFixtureTest {
             StyleSettings(
                 layout = Layout.HEADER,
                 iconOrder = IconOrder.SECONDARY_FIRST,
-                secondarySize = 2,
+                // Size 2 of schema 1, at the step whose look is nearest.
+                secondarySize = SecondarySize.PLUS_1,
+                secondaryFont = SecondaryFont.VALUE,
                 secondarySide = Side.RIGHT,
                 secondaryLine = Line.ABOVE,
                 longNames = LongNames.WRAP,
@@ -99,12 +104,14 @@ class StoreFixtureTest {
             checkNotNull(javaClass.getResource("/fixtures/store/schema-$schema.json")).readText(),
         ).jsonObject.mapValues { (_, value) ->
             value.jsonPrimitive.let { if (it.isString) it.content else it.int }
-        }
+        }.toMutableMap<String, Any>()
 
         override fun string(key: String): String? = values[key] as? String
         override fun int(key: String): Int? = values[key] as? Int
         override fun keys(): Set<String> = values.keys
-        override fun write(changes: Map<String, Any?>) = error("a fixture is never edited")
+        override fun write(changes: Map<String, Any?>) = changes.forEach { (key, value) ->
+            if (value == null) values.remove(key) else values[key] = value
+        }
     }
 
     private object Colours : ColourTable {

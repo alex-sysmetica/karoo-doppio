@@ -25,7 +25,8 @@ import com.alex.karoo.doppio.app.core.values.Why
 /**
  * One row of the settings panel: its [options], the one [selected] in a state, and the state
  * [apply] makes of a choice. A row is [shown] only where it applies, and [greyed] where another
- * setting overrides it. [note] is a short line under it.
+ * setting overrides it. [note] is a short line under it; [short] the options as the switch
+ * shows them, where the names are too long for it.
  */
 class PanelRow(
     val group: String,
@@ -36,7 +37,17 @@ class PanelRow(
     val shown: (FieldAppState) -> Boolean = { true },
     val greyed: (FieldAppState) -> Boolean = { false },
     val note: String? = null,
+    val short: List<String>? = null,
 )
+
+/** The panel's two columns: how the board is seen, and Doppio's own settings. */
+enum class PanelColumn(val title: String, val note: String) {
+    PREVIEW("Preview", "How the board is drawn"),
+    DOPPIO("Doppio settings", "Named as in the app"),
+}
+
+/** A group of rows, in its column, with its glyph. */
+class PanelGroup(val name: String, val column: PanelColumn, val glyph: Glyph)
 
 /**
  * The settings panel: the design's groups and their order on the code's model, with the
@@ -61,48 +72,87 @@ object Panel {
     private fun header(s: FieldAppState) = s.style.layout == Layout.HEADER
     private fun wrap(s: FieldAppState) = s.style.longNames == LongNames.WRAP
 
-    /** The rows, in the panel's order. */
+    /** The groups, in the panel's order: the Preview column first. */
+    val groups: List<PanelGroup> = listOf(
+        PanelGroup("Karoo", PanelColumn.PREVIEW, Glyph.KAROO),
+        PanelGroup("Preview", PanelColumn.PREVIEW, Glyph.PREVIEW),
+        PanelGroup("States", PanelColumn.PREVIEW, Glyph.STATES),
+        PanelGroup("Style", PanelColumn.DOPPIO, Glyph.STYLE),
+        PanelGroup("Font", PanelColumn.DOPPIO, Glyph.FONT),
+        PanelGroup("Colours", PanelColumn.DOPPIO, Glyph.COLOURS),
+        PanelGroup("Zones", PanelColumn.DOPPIO, Glyph.ZONES),
+        PanelGroup("Icons", PanelColumn.DOPPIO, Glyph.ICONS),
+        PanelGroup("Text", PanelColumn.DOPPIO, Glyph.TEXT),
+    )
+
+    /** The rows, in the panel's order, grouped as [groups]. */
     val rows: List<PanelRow> = listOf(
-        // View
+        // Karoo: the Karoo's own settings that choose the cell and the ground
         PanelRow(
-            "View", "Cells", listOf("4 rows", "5 rows"),
+            "Karoo", "Cells", listOf("4 rows", "5 rows"),
             { if (it.view.rows == PageRows.FOUR) 0 else 1 },
             { s, i -> s.copy(view = s.view.copy(rows = PageRows.entries[i])) },
             greyed = { it.view.cell != null },
         ),
         PanelRow(
-            "View", "Key button icons", listOf("On", "Off"),
+            "Karoo", "Key button icons", listOf("On", "Off"),
             { if (it.view.keyIcons) 0 else 1 },
             { s, i -> s.copy(view = s.view.copy(keyIcons = i == 0)) },
         ),
         PanelRow(
-            "View", "Label size", listOf("Small", "Large"),
+            "Karoo", "Label size", listOf("Small", "Large"),
             { if (it.view.large) 1 else 0 },
             { s, i -> s.copy(view = s.view.copy(large = i == 1)) },
             shown = { it.view.rows == PageRows.FIVE },
             greyed = { it.view.cell != null },
         ),
         PanelRow(
-            "View", "Cell", listOf(FROM_ROWS) + CELL_KEYS,
+            "Karoo", "Theme", listOf("Light", "Dark"),
+            { if (it.view.theme == Theme.LIGHT) 0 else 1 },
+            { s, i -> s.copy(view = s.view.copy(theme = Theme.entries[i])) },
+        ),
+        PanelRow(
+            "Karoo", "Data boundaries", listOf("On", "Off"),
+            { if (it.view.boundaries) 0 else 1 },
+            { s, i -> s.copy(view = s.view.copy(boundaries = i == 0)) },
+            note = "On: the cards on the Karoo's own page grey",
+        ),
+        // Preview: how this app shows the board
+        PanelRow(
+            "Preview", "Cell", listOf(FROM_ROWS) + CELL_KEYS,
             { s -> s.view.cell?.let { CELL_KEYS.indexOf(it) + 1 } ?: 0 },
             { s, i -> s.copy(view = s.view.copy(cell = if (i == 0) null else CELL_KEYS[i - 1])) },
             shown = { it.page == Page.FIELDS },
         ),
         PanelRow(
-            "View", "Theme", listOf("Light", "Dark"),
-            { if (it.view.theme == Theme.LIGHT) 0 else 1 },
-            { s, i -> s.copy(view = s.view.copy(theme = Theme.entries[i])) },
+            "Preview", "Zoom", ViewSettings.ZOOMS.map { "$it×" },
+            { ViewSettings.ZOOMS.indexOf(it.view.zoom).coerceAtLeast(0) },
+            { s, i -> s.copy(view = s.view.copy(zoom = ViewSettings.ZOOMS[i])) },
         ),
         PanelRow(
-            "View", "Data boundaries", listOf("On", "Off"),
-            { if (it.view.boundaries) 0 else 1 },
-            { s, i -> s.copy(view = s.view.copy(boundaries = i == 0)) },
-            note = "On: the cards on a neutral grey stand-in for the Karoo's page ground",
+            "Preview", "Guides", listOf("Off", "On"),
+            { if (it.view.guides) 1 else 0 },
+            { s, i -> s.copy(view = s.view.copy(guides = i == 1)) },
+        ),
+        // States, of the focused field
+        PanelRow(
+            "States", "Main", MainState.entries.map { StatePlan.stateName(it) },
+            { it.focused.mainState.ordinal },
+            { s, i -> s.withFocused { it.copy(mainState = MainState.entries[i]) } },
+            note = "Never had a number is the code's answer; the Karoo may never send it for " +
+                "some values",
         ),
         PanelRow(
-            "View", "Zoom", listOf("1×", "2×"),
-            { it.view.zoom - 1 },
-            { s, i -> s.copy(view = s.view.copy(zoom = i + 1)) },
+            "States", "Cause", Why.entries.map { it.name },
+            { it.focused.cause.ordinal },
+            { s, i -> s.withFocused { it.copy(cause = Why.entries[i]) } },
+            shown = { it.focused.mainState == MainState.CAUSE },
+        ),
+        PanelRow(
+            "States", "Second", SecondState.entries.map { StatePlan.stateName(it) },
+            { it.focused.secondState.ordinal },
+            { s, i -> s.withFocused { it.copy(secondState = SecondState.entries[i]) } },
+            shown = { it.focused.second != null && it.focused.mainState != MainState.UNSET },
         ),
         // Style
         PanelRow(
@@ -216,6 +266,7 @@ object Panel {
             "Text", "Language", LANGUAGE_NAMES,
             { LANGUAGES.indexOf(it.app.language ?: LangIds.EN).coerceAtLeast(0) },
             { s, i -> s.copy(app = s.app.copy(language = LANGUAGES[i])) },
+            short = LANGUAGES.map { it.value.uppercase() },
         ),
         PanelRow(
             "Text", "Field names in English", listOf("Off", "On"),
@@ -227,26 +278,6 @@ object Panel {
             { if (it.clock24h) 0 else 1 },
             { s, i -> s.copy(clock24h = i == 0) },
             note = "the 12-hour mark shows once its chain is built",
-        ),
-        // States, of the focused field
-        PanelRow(
-            "States", "Main", MainState.entries.map { StatePlan.stateName(it) },
-            { it.focused.mainState.ordinal },
-            { s, i -> s.withFocused { it.copy(mainState = MainState.entries[i]) } },
-            note = "Never had a number is the code's answer; for some values the Karoo never " +
-                "sends this state",
-        ),
-        PanelRow(
-            "States", "Cause", Why.entries.map { it.name },
-            { it.focused.cause.ordinal },
-            { s, i -> s.withFocused { it.copy(cause = Why.entries[i]) } },
-            shown = { it.focused.mainState == MainState.CAUSE },
-        ),
-        PanelRow(
-            "States", "Second", SecondState.entries.map { StatePlan.stateName(it) },
-            { it.focused.secondState.ordinal },
-            { s, i -> s.withFocused { it.copy(secondState = SecondState.entries[i]) } },
-            shown = { it.focused.second != null && it.focused.mainState != MainState.UNSET },
         ),
     )
 

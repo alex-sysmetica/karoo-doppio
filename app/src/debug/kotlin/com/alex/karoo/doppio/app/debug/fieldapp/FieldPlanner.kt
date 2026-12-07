@@ -25,13 +25,17 @@ import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.paint.FieldPainter
 
-/** A field ready to show: its plan, its palette, a caption, and the error a plan fell back on. */
+/**
+ * A field ready to show: its plan, its palette, a caption, the error a plan fell back on, and the
+ * key of the cell it was planned in.
+ */
 class Shot(
     val plan: FieldPlan,
     val palette: FieldPalette,
     val title: String,
     val caption: String,
     val error: String?,
+    val cell: String,
 )
 
 /** A map page: its layout name and each cell with its field. */
@@ -85,7 +89,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
     fun board(state: FieldAppState): List<Shot> {
         val ctx = context.assemble(state)
         return state.slots.mapIndexed { i, pick ->
-            val title = "Blend ${i + 1}\n${pick.main.value} / ${pick.second?.value ?: "None"}"
+            val title = "Blend ${i + 1} · ${pick.main.value} / ${pick.second?.value ?: "None"}"
             shot(state, state.boardCell, StatePlan.content(Slot(i + 1), pick, ctx), title, "")
         }
     }
@@ -98,7 +102,8 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         val sizes = PageTable.sizes(state.view.keyIcons).map { key ->
             val cell = requireNotNull(CellTableGen.byKey(key)) { "no cell $key" }
             shot(state, key, focused, FitCaption.cell(cell), "").let {
-                Shot(it.plan, it.palette, it.title, FitCaption.fit(it.plan.fit, pair), it.error)
+                val caption = FitCaption.fit(it.plan.fit, pair)
+                Shot(it.plan, it.palette, it.title, caption, it.error, it.cell)
             }
         }
         // The focused field first, then the board's next fields, a "--" field where it has fewer.
@@ -135,9 +140,9 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         val spec = FieldSpec(engine.cell(key), content, state.fieldStyle(), state.env())
         val colours = palette(palette)
         return try {
-            Shot(engine.plan(spec), colours, title, caption, null)
+            Shot(engine.plan(spec), colours, title, caption, null, key)
         } catch (e: Exception) {
-            Shot(engine.safePlan(spec), colours, title, caption, "safe plan: $e")
+            Shot(engine.safePlan(spec), colours, title, caption, "safe plan: $e", key)
         }
     }
 

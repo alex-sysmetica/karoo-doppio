@@ -1,13 +1,18 @@
 package com.alex.karoo.doppio.app.core.store
 
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** The order of the migration steps. Schema 1 has none, so the steps here are the test's own. */
+/**
+ * The order of the migration steps, with steps of the test's own, and each step of this build:
+ * schema 1 to 2 turns Secondary size 1 … 6 into its step −3 … 3.
+ */
 class MigrationsTest {
     @Test
-    fun thisBuildReadsAndWritesSchemaOne() = assertEquals(1, Migrations.SCHEMA)
+    fun thisBuildReadsAndWritesSchemaTwo() = assertEquals(2, Migrations.SCHEMA)
 
     @Test
     fun noStepTouchesAFileOfThisSchema() = Migrations.run(Migrations.SCHEMA, Untouchable)
@@ -28,11 +33,94 @@ class MigrationsTest {
         assertEquals(listOf("1 to 2", "2 to 3"), stepsFrom(-4))
     }
 
+    // Schema 1 to 2: Secondary size.
+
+    /** Each size of schema 1 at the step whose look is nearest: 1 is 0, 6 is +3. */
+    @Test
+    fun aSizeOfSchemaOneBecomesTheNearestStep() {
+        val steps = (1..6).map { size ->
+            val kv = MapKeyValue("style" to """{"layout":"header","secondarySize":$size}""")
+            Migrations.run(1, kv)
+            kv.map["style"]
+        }
+        val names = listOf("default", "plus_1", "plus_1", "plus_2", "plus_2", "plus_3")
+        assertEquals(
+            names.map { """{"layout":"header","secondarySize":"$it"}""" },
+            steps,
+        )
+        assertEquals(
+            listOf(
+                SecondarySize.DEFAULT, SecondarySize.PLUS_1, SecondarySize.PLUS_1,
+                SecondarySize.PLUS_2, SecondarySize.PLUS_2, SecondarySize.PLUS_3,
+            ),
+            (1..6).map { SecondarySize.nearest(it) },
+        )
+    }
+
+    /** A file the step has already changed, when the process died before the new number. */
+    @Test
+    fun theStepLeavesASizeItHasMovedAsItIs() {
+        for (name in listOf("plus_1", "default", "minus_3")) {
+            val text = """{"secondarySize":"$name","zoneMeter":false}"""
+            val kv = MapKeyValue("style" to text)
+            Migrations.run(1, kv)
+            Migrations.run(1, kv)
+            assertEquals(name, text, kv.map["style"])
+        }
+    }
+
+    /** No size, a number out of 1 … 6, another type, a record no JSON object: none is touched. */
+    @Test
+    fun theStepLeavesEveryOtherStyleAsItIs() {
+        val texts = listOf(
+            """{"layout":"header"}""",
+            """{"secondarySize":0}""",
+            """{"secondarySize":7}""",
+            """{"secondarySize":4.5}""",
+            """{"secondarySize":null}""",
+            """{"secondarySize":[4]}""",
+            """[4]""",
+            "not json",
+        )
+        for (text in texts) {
+            val field = """{"secondarySize":4}"""
+            val kv = MapKeyValue("style" to text, "field.1" to field)
+            Migrations.run(1, kv)
+            assertEquals(text, mapOf("style" to text, "field.1" to field), kv.map)
+        }
+        val none = MapKeyValue()
+        Migrations.run(1, none)
+        assertNull(none.map["style"])
+    }
+
+    /** It writes the style record alone, every other key of it as it was, in its order. */
+    @Test
+    fun theStepKeepsTheRestOfTheRecord() {
+        val kv = MapKeyValue(
+            "style" to """{"layout":"header","secondarySize":4,"x":{"a":1},"zoneMeter":false}""",
+        )
+        Migrations.run(1, kv)
+        assertEquals(
+            """{"layout":"header","secondarySize":"plus_2","x":{"a":1},"zoneMeter":false}""",
+            kv.map["style"],
+        )
+    }
+
     private fun stepsFrom(schema: Int): List<String> {
         val ran = mutableListOf<String>()
         val steps = listOf<(KeyValue) -> Unit>({ ran += "1 to 2" }, { ran += "2 to 3" })
         Migrations.run(schema, Untouchable, steps)
         return ran
+    }
+
+    private class MapKeyValue(vararg entries: Pair<String, Any>) : KeyValue {
+        val map = entries.toMap(LinkedHashMap<String, Any>())
+        override fun string(key: String): String? = map[key] as? String
+        override fun int(key: String): Int? = map[key] as? Int
+        override fun keys(): Set<String> = map.keys
+        override fun write(changes: Map<String, Any?>) = changes.forEach { (key, value) ->
+            if (value == null) map.remove(key) else map[key] = value
+        }
     }
 
     private object Untouchable : KeyValue {

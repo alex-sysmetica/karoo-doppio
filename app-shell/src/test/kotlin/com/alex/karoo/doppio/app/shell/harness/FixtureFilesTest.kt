@@ -1,11 +1,14 @@
 package com.alex.karoo.doppio.app.shell.harness
 
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.core.store.KeyValue
+import com.alex.karoo.doppio.app.core.store.Migrations
 import com.alex.karoo.doppio.app.core.store.SettingsCodec
 import com.alex.karoo.doppio.app.shell.Env
 import com.alex.karoo.doppio.app.shell.FieldProbe
@@ -79,7 +82,10 @@ class FixtureFilesTest {
         println("${walks.size} walk lines, ${names.size} walks in each language")
     }
 
-    /** The harness reads a state as the app's own codec does, after a press too. */
+    /**
+     * The harness reads a state as the app's own codec does, after a press too. The mock records
+     * a style as schema 1 stored it, so the codec reads it after the migration, as the store does.
+     */
     @Test
     fun everyStateReadsAsTheCodecReadsIt() {
         val codec = SettingsCodec(ColourTableGen)
@@ -310,9 +316,10 @@ class FixtureFilesTest {
     fun aRecordedPressIsReplayedKeyByKey() {
         val line = ScreenFixtures.line(en, "style__fresh")
         val after = line.stop("sty-1").outcome.ui ?: error("sty-1 writes no record")
-        val editor = FakeEditor(line.ui.copy(style = line.ui.style.copy(secondarySize = 2)))
+        val size = SecondarySize.MINUS_1
+        val editor = FakeEditor(line.ui.copy(style = line.ui.style.copy(secondarySize = size)))
         StateJson.replay(editor, line.ui, after)
-        assertEquals(after.copy(style = after.style.copy(secondarySize = 2)), editor.ui)
+        assertEquals(after.copy(style = after.style.copy(secondarySize = size)), editor.ui)
     }
 
     private fun allLines(check: (ScreenLine) -> Unit) =
@@ -329,8 +336,23 @@ class FixtureFilesTest {
 
     private fun SettingsCodec.state(json: JsonObject) = UiState(
         fields = (json.getValue("fields") as JsonArray).map { field(it.toString())!! },
-        style = style(json.getValue("style").toString())!!,
+        style = style(migrated(json.getValue("style").toString()))!!,
         app = app(json.getValue("app").toString())!!,
         state = state(json.getValue("state").toString())!!,
     )
+}
+
+/** A style record of schema 1 after the migration steps. */
+private fun migrated(style: String): String {
+    val kv = object : KeyValue {
+        var text = style
+        override fun string(key: String): String? = text.takeIf { key == "style" }
+        override fun int(key: String): Int? = null
+        override fun keys(): Set<String> = setOf("style")
+        override fun write(changes: Map<String, Any?>) {
+            text = changes.getValue("style") as String
+        }
+    }
+    Migrations.run(1, kv)
+    return kv.text
 }

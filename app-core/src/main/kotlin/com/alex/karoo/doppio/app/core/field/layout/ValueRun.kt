@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldTokens
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.TextBox
 import com.alex.karoo.doppio.app.core.math.JsMath
 import kotlin.math.min
@@ -21,6 +22,10 @@ import kotlin.math.min
  * - '.' and ':' are the Karoo's rectangles, not the font's dots.
  * - A compact run has nothing below the baseline: '/' is the compact slash, and any other glyph
  *   that reaches below it is lifted onto it, and squeezed where it is taller than the digits.
+ *
+ * A second value in the narrow face ([SecondaryFont.NARROW]) is the name's face, set in its own
+ * advances: its digits are as wide as each other too. It has none of the Karoo's rectangles and
+ * bearings, and in a compact run its '/' is lifted and squeezed as any other glyph.
  *
  * A size is a whole number of px.
  */
@@ -49,7 +54,8 @@ internal object ValueRun {
         le: LayoutEnv,
         compact: Boolean = false,
         flat: Boolean = false,
-    ): List<DrawOp> = run(text, size, anchor, x, baseline, le, compact).ops(role, flat)
+        font: SecondaryFont = SecondaryFont.VALUE,
+    ): List<DrawOp> = run(text, size, anchor, x, baseline, le, compact, font).ops(role, flat)
 
     /** The same run before it has a colour: its edges, and its ops for a role. */
     fun run(
@@ -60,29 +66,44 @@ internal object ValueRun {
         baseline: Double,
         le: LayoutEnv,
         compact: Boolean = false,
+        font: SecondaryFont = SecondaryFont.VALUE,
     ): PlacedRun {
-        val glyphs = glyphs(text, size, compact, baseline, le)
+        val glyphs = glyphs(text, size, compact, baseline, le, font)
         val dx = when (anchor) {
             Anchor.INK_LEFT -> x - glyphs.inkLeft
             Anchor.INK_RIGHT -> x - glyphs.inkRight
             Anchor.RIGHT -> x - glyphs.advance
         }
-        return PlacedRun(glyphs, dx, size, baseline, le)
+        return PlacedRun(glyphs, dx, size, baseline, le, font)
     }
 
     /** The width of [text] in em of its size: the sum of its advances. The fit rules use it. */
-    fun em(text: String, le: LayoutEnv, compact: Boolean = false): Double =
-        text.fold(0.0) { sum, ch -> sum + advance(ch, le, compact) }
+    fun em(
+        text: String,
+        le: LayoutEnv,
+        compact: Boolean = false,
+        font: SecondaryFont = SecondaryFont.VALUE,
+    ): Double = text.fold(0.0) { sum, ch -> sum + advance(ch, le, compact, font) }
 
-    /** The advance of [ch] in em. A letter, '/' and '%' take the font's own. */
-    fun advance(ch: Char, le: LayoutEnv, compact: Boolean = false): Double {
+    /**
+     * The advance of [ch] in em. A letter, '/' and '%' take the font's own; every glyph of the
+     * narrow face does.
+     */
+    fun advance(
+        ch: Char,
+        le: LayoutEnv,
+        compact: Boolean = false,
+        font: SecondaryFont = SecondaryFont.VALUE,
+    ): Double {
+        if (font == SecondaryFont.NARROW) return ownAdvance(ch, Face.LABEL, le)
         val number = le.tokens.type.number
         return when {
             compact && ch == '/' -> slash(le).adv
             ch in '0'..'9' -> number.digitAdvance
             ch == '.' -> number.periodAdvance
             ch == ':' -> number.colonAdvance
-            ch in 'A'..'Z' || ch in 'a'..'z' || ch == '/' || ch == '%' -> ownAdvance(ch, le)
+            ch in 'A'..'Z' || ch in 'a'..'z' || ch == '/' || ch == '%' ->
+                ownAdvance(ch, Face.VALUE, le)
             else -> number.otherAdvance
         }
     }
@@ -91,13 +112,18 @@ internal object ValueRun {
      * Whether [ch] reaches below the round digits' bottom: '/', ',' and the brackets do, '%',
      * ':' and the digits do not.
      */
-    fun descends(ch: Char, le: LayoutEnv): Boolean {
+    fun descends(ch: Char, le: LayoutEnv, font: SecondaryFont = SecondaryFont.VALUE): Boolean {
         if (ch in '0'..'9' || ch == '.' || ch == ':') return false
-        return le.cache.of(DescendsKey(le.metrics.id, ch)) {
-            val own = le.metrics.text(Face.VALUE, PROBE.toDouble(), ch.toString()).descent
-            own > le.metrics.text(Face.VALUE, PROBE.toDouble(), "0").descent + 0.5
+        val face = face(font)
+        return le.cache.of(DescendsKey(le.metrics.id, ch, face)) {
+            val own = le.metrics.text(face, PROBE.toDouble(), ch.toString()).descent
+            own > le.metrics.text(face, PROBE.toDouble(), "0").descent + 0.5
         }
     }
+
+    /** The face a run of [font] is drawn in. */
+    fun face(font: SecondaryFont): Face =
+        if (font == SecondaryFont.NARROW) Face.LABEL else Face.VALUE
 
     /**
      * How far the advance box of a value ends right of its ink at [size], for a value that is
@@ -123,12 +149,18 @@ internal object ValueRun {
      * keeps that much more room. A value that starts with a digit takes the worst of the ten, so
      * the fit never changes as the value ticks.
      */
-    fun lead(text: String, size: Int, compact: Boolean, le: LayoutEnv): Double {
+    fun lead(
+        text: String,
+        size: Int,
+        compact: Boolean,
+        le: LayoutEnv,
+        font: SecondaryFont = SecondaryFont.VALUE,
+    ): Double {
         val first = text.firstOrNull() ?: return 0.0
         val any = if (first in '0'..'9') null else first
-        return le.cache.of(LeadKey(le.metrics.id, any, size, compact)) {
+        return le.cache.of(LeadKey(le.metrics.id, any, size, compact, font)) {
             val chars = any?.toString() ?: "0123456789"
-            chars.maxOf { ch -> -glyphs(ch.toString(), size, compact, 0.0, le).inkLeft }
+            chars.maxOf { ch -> -glyphs(ch.toString(), size, compact, 0.0, le, font).inkLeft }
                 .coerceAtLeast(0.0)
         }
     }
@@ -144,10 +176,17 @@ internal object ValueRun {
     fun slash(le: LayoutEnv): SlashGeometry =
         le.cache.of(SlashKey(le.metrics.id)) { SlashRule.of(le.metrics, le.tokens) }
 
-    private fun ownAdvance(ch: Char, le: LayoutEnv): Double =
-        le.cache.of(AdvanceKey(le.metrics.id, ch)) {
-            le.metrics.text(Face.VALUE, PROBE.toDouble(), ch.toString()).advance / PROBE
+    private fun ownAdvance(ch: Char, face: Face, le: LayoutEnv): Double =
+        le.cache.of(AdvanceKey(le.metrics.id, ch, face)) {
+            le.metrics.text(face, PROBE.toDouble(), ch.toString()).advance / PROBE
         }
+
+    /**
+     * How tall in em a compact run squeezes a glyph that reaches below the line: the compact
+     * slash's height, or in the narrow face its capitals'.
+     */
+    private fun squeezeTo(font: SecondaryFont, le: LayoutEnv): Double =
+        if (font == SecondaryFont.NARROW) le.tokens.type.label.capsRatio else slash(le).h
 
     /** The run from x 0: every glyph with its ink edges. [baseline] places only the dots. */
     private fun glyphs(
@@ -156,20 +195,24 @@ internal object ValueRun {
         compact: Boolean,
         baseline: Double,
         le: LayoutEnv,
+        font: SecondaryFont,
     ): Glyphs {
         val number = le.tokens.type.number
         val dot = number.dot
         val px = size.toDouble()
-        val zero = le.metrics.text(Face.VALUE, px, "0")
+        val face = face(font)
+        // The Karoo's own rules: its rectangles, its slash and its digits' bearings.
+        val karoo = font == SecondaryFont.VALUE
+        val zero = le.metrics.text(face, px, "0")
         // The centred '0': the gap from its ink to the end of its advance.
         val zeroGap = (advance('0', le) * size + zero.advance) / 2 - zero.inkRight
         // The round digits' bottom edge, where the dots are counted from.
         val round = baseline + zero.descent
         var x = 0.0
         val parts = text.map { ch ->
-            val a = advance(ch, le, compact) * size
+            val a = advance(ch, le, compact, font) * size
             val part = when {
-                ch == '.' || ch == ':' -> {
+                karoo && (ch == '.' || ch == ':') -> {
                     val w = dot.w * size
                     val h = dot.h * size
                     val left = x + a / 2 - w / 2
@@ -178,7 +221,7 @@ internal object ValueRun {
                     val tops = bottoms.map { round - it * size - h }
                     Part.Dots(ch, tops, w, h, left, left + w, baseline - tops[0])
                 }
-                compact && ch == '/' -> {
+                karoo && compact && ch == '/' -> {
                     val s = slash(le)
                     val left = x + s.lsb * size
                     val h = s.h * size
@@ -186,12 +229,12 @@ internal object ValueRun {
                     Part.Slash(ch, th, s.slope * h, left, left + th + s.slope * h, h)
                 }
                 else -> {
-                    val box = le.metrics.text(Face.VALUE, px, ch.toString())
-                    val own = number.rightBearing[ch.toString()]
+                    val box = le.metrics.text(face, px, ch.toString())
+                    val own = if (karoo) number.rightBearing[ch.toString()] else null
                     val centred = x + (a - box.advance) / 2
-                    if (compact && descends(ch, le)) {
+                    if (compact && descends(ch, le, font)) {
                         val tall = box.ascent + box.descent
-                        val k = min(1.0, (slash(le).h * size) / tall)
+                        val k = min(1.0, (squeezeTo(font, le) * size) / tall)
                         Part.Letter(ch, box, centred, k, lift = k * box.descent, up = k * tall)
                     } else {
                         val at = if (own == null) centred
@@ -206,10 +249,14 @@ internal object ValueRun {
         return Glyphs(parts, x)
     }
 
-    private data class AdvanceKey(override val metricsId: String, val ch: Char) : CacheKey<Double>
+    private data class AdvanceKey(override val metricsId: String, val ch: Char, val face: Face) :
+        CacheKey<Double>
 
-    private data class DescendsKey(override val metricsId: String, val ch: Char) :
-        CacheKey<Boolean>
+    private data class DescendsKey(
+        override val metricsId: String,
+        val ch: Char,
+        val face: Face,
+    ) : CacheKey<Boolean>
 
     /** [first] `null`: any digit. */
     private data class LeadKey(
@@ -217,6 +264,7 @@ internal object ValueRun {
         val first: Char?,
         val size: Int,
         val compact: Boolean,
+        val font: SecondaryFont,
     ) : CacheKey<Double>
 
     private data class SlashKey(override val metricsId: String) : CacheKey<SlashGeometry>
@@ -281,6 +329,7 @@ internal class PlacedRun(
     private val size: Int,
     private val baseline: Double,
     private val le: LayoutEnv,
+    private val font: SecondaryFont,
 ) {
     val left: Double get() = dx
     val right: Double = dx + glyphs.advance
@@ -291,7 +340,7 @@ internal class PlacedRun(
     /** The run's ops, as [ValueRun.place] gives them. */
     fun ops(role: ColourRole, flat: Boolean = false): List<DrawOp> =
         glyphs.parts
-            .filter { !(flat && ValueRun.descends(it.ch, le)) }
+            .filter { !(flat && ValueRun.descends(it.ch, le, font)) }
             .flatMap { part ->
                 when (part) {
                     is ValueRun.Part.Letter -> listOf(
@@ -302,6 +351,7 @@ internal class PlacedRun(
                             size = size.toDouble(),
                             role = role,
                             scaleY = part.k,
+                            face = ValueRun.face(font),
                         ),
                     )
                     is ValueRun.Part.Dots -> part.tops.map { top ->

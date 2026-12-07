@@ -91,11 +91,14 @@ class HoldLookTest {
     }
 }
 
-/** The style as the app stores it, in Baseline with each field's own main size. */
+/**
+ * The style as the app stores it, in Baseline with each field's own main size, and the second
+ * value at half the main (Secondary size +3), as Baseline drew it before it read the size.
+ */
 internal val baselineStyle = FieldStyle(
     layout = Layout.BASELINE,
     iconOrder = IconOrder.MAIN_FIRST,
-    secondarySize = 4,
+    secondarySize = 3,
     side = Side.LEFT,
     line = Line.BELOW,
     longNames = LongNames.SHORTEN,

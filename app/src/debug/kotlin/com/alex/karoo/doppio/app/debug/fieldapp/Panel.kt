@@ -8,6 +8,8 @@ import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFit
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
@@ -47,6 +49,9 @@ object Panel {
     /** The five languages, as the Language row lists them. */
     val LANGUAGES: List<Lang> = listOf(LangIds.EN, LangIds.DE, LangIds.PL, LangIds.UK, LangIds.JA)
     val LANGUAGE_NAMES = listOf("English", "Deutsch", "Polski", "Українська", "日本語")
+
+    /** Secondary size's steps −3 … 3, as the design names them. */
+    val SIZE_NAMES = listOf("−3", "−2", "−1", "Default", "+1", "+2", "+3")
 
     /** Every cell key of the table, for the Cell row; first the three rows' own choice. */
     val CELL_KEYS: List<String> = CellTableGen.all.map { it.key }
@@ -103,7 +108,11 @@ object Panel {
         PanelRow(
             "Style", "Secondary", listOf("Baseline", "Header"),
             { if (baseline(it)) 0 else 1 },
-            { s, i -> s.copy(style = s.style.copy(layout = Layout.entries[i])) },
+            { s, i ->
+                val layout = Layout.entries[i]
+                s.copy(style = s.style.copy(layout = layout, secondaryFont = startFont(layout)))
+            },
+            note = "starts the Secondary font as a preset does: Header Narrow, Baseline Value",
         ),
         PanelRow(
             "Style", "Icon order", listOf("Main first", "Secondary first"),
@@ -143,10 +152,16 @@ object Panel {
             },
         ),
         PanelRow(
-            "Font", "Secondary size", (1..6).map { "$it" },
-            { it.style.secondarySize - 1 },
-            { s, i -> s.copy(style = s.style.copy(secondarySize = i + 1)) },
-            shown = ::header,
+            "Font", "Secondary size", SIZE_NAMES,
+            { it.style.secondarySize.ordinal },
+            { s, i -> s.copy(style = s.style.copy(secondarySize = SecondarySize.entries[i])) },
+            note = "Default: the second value's digits as tall as the name's capitals",
+        ),
+        PanelRow(
+            "Font", "Secondary font", listOf("Value", "Narrow"),
+            { it.style.secondaryFont.ordinal },
+            { s, i -> s.copy(style = s.style.copy(secondaryFont = SecondaryFont.entries[i])) },
+            note = "Value is a stand-in on the tablet: the Karoo's own font shows on the Karoo",
         ),
         PanelRow(
             "Font", "Secondary line", listOf("Below name", "Above name"),
@@ -246,6 +261,10 @@ object Panel {
             clock24h = fresh.clock24h,
         )
     }
+
+    /** The font a preset of [layout] starts the second value in. */
+    private fun startFont(layout: Layout): SecondaryFont =
+        if (layout == Layout.HEADER) SecondaryFont.NARROW else SecondaryFont.VALUE
 
     private fun title(id: String): String =
         id.split('_').joinToString(" ") { w -> w.replaceFirstChar { it.uppercaseChar() } }

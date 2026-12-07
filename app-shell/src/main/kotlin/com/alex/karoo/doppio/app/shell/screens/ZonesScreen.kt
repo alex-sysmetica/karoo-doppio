@@ -66,7 +66,8 @@ object ZonesScreen : Screen<BuildCtx> {
                 a = Samples.demo(ctx, DemoFieldsGen.of("${EXAMPLE}_a")),
                 b = Samples.demo(ctx, DemoFieldsGen.of("${EXAMPLE}_b")),
                 spoken = ctx.t[StringIds.SETUP_ZONES_EXAMPLE_LABEL],
-                loop = if (ctx.env.animate) loop(ctx) else null,
+                // Part of how the step explains zones: never stilled (owner, 2026-12-07, KE-94).
+                loop = loop(ctx),
             )
             y = CONTROLS_Y
             segmentedChoice(

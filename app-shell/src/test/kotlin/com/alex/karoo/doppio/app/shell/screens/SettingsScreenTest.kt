@@ -68,18 +68,19 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theRowsAreNineAndTheBandsTwoInTheDesignsOrder() {
+    fun theRowsAreSevenAndTheBandsTwoInTheDesignsOrder() {
+        // Owner, 2026-12-07: the Accessibility switches on a page of their own, opened by a row;
+        // Show introduction in a band Developer above About.
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
         val rows = frame.elements.filterIsInstance<Row>()
         assertEquals(
             listOf(
-                "rLang", "sUpd", "sAni", "hAcc", "sTabs", "sText", "hAbout", "rNew", "rIntro",
-                "rHelp", "rLic",
+                "rLang", "sUpd", "rAcc", "hDev", "rIntro", "hAbout", "rNew", "rHelp", "rLic",
             ),
             rows.map { it.id.id },
         )
         assertEquals(
-            listOf("rLang", "sUpd", "sAni", "sTabs", "sText", "rNew", "rIntro", "rHelp", "rLic"),
+            listOf("rLang", "sUpd", "rAcc", "rIntro", "rNew", "rHelp", "rLic"),
             frame.stops.map { it.id.id },
         )
         assertEquals("rLang", frame.start?.id)
@@ -123,6 +124,7 @@ class SettingsScreenTest {
             .filterIsInstance<Row>().associateBy { it.id.id }
         mapOf(
             "rLang" to RowSlots.LANGUAGE,
+            "rAcc" to RowSlots.ACCESSIBILITY,
             "rNew" to RowSlots.WHATS_NEW,
             "rIntro" to RowSlots.INTRO,
             "rHelp" to RowSlots.HELP,
@@ -131,9 +133,14 @@ class SettingsScreenTest {
             assertEquals(id, RowKind.NAV, rows.getValue(id).kind)
             assertEquals(id, slot.ref(), rows.getValue(id).icon)
         }
-        listOf("sUpd", "sAni", "sTabs", "sText").forEach { id ->
-            assertEquals(id, RowKind.SWITCH, rows.getValue(id).kind)
-            assertNull(id, rows.getValue(id).icon)
+        assertEquals(RowKind.SWITCH, rows.getValue("sUpd").kind)
+        assertNull(rows.getValue("sUpd").icon)
+        val acc = AccessibilityScreen.build(SettingsAndTextPages.ctx(ScreenId.ACCESSIBILITY))
+            .elements.filterIsInstance<Row>().associateBy { it.id.id }
+        assertEquals(listOf("sRed", "sHome", "sTabs", "sText"), acc.keys.toList())
+        acc.forEach { (id, row) ->
+            assertEquals(id, RowKind.SWITCH, row.kind)
+            assertNull(id, row.icon)
         }
     }
 
@@ -141,7 +148,8 @@ class SettingsScreenTest {
     @Test
     fun theBandsArePlainBandsWithoutAStop() {
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
-        mapOf("hAcc" to "ACCESSIBILITY", "hAbout" to "ABOUT").forEach { (id, title) ->
+        // Accessibility is a row now, its switches on their own page (owner, 2026-12-07).
+        mapOf("hDev" to "DEVELOPER", "hAbout" to "ABOUT").forEach { (id, title) ->
             val band = frame.elements.filterIsInstance<Row>().single { it.id.id == id }
             assertEquals(RowKind.SECTION, band.kind)
             assertEquals(listOf(title), band.title)
@@ -162,13 +170,16 @@ class SettingsScreenTest {
     fun eachSwitchFlipsItsSettingAndStays() {
         val flags = mapOf<String, (AppSettings) -> Boolean>(
             "sUpd" to { it.updateNotices },
-            "sAni" to { it.animateExamples },
+            "sRed" to { it.reduceAnimation },
+            // Static Home image shows the stored animateExamples inverted (KE-94).
+            "sHome" to { !it.animateExamples },
             "sTabs" to { it.topButtonArrows },
             "sText" to { it.buttonText },
         )
         val flips = mapOf<String, (AppSettings) -> AppSettings>(
             "sUpd" to { it.copy(updateNotices = !it.updateNotices) },
-            "sAni" to { it.copy(animateExamples = !it.animateExamples) },
+            "sRed" to { it.copy(reduceAnimation = !it.reduceAnimation) },
+            "sHome" to { it.copy(animateExamples = !it.animateExamples) },
             "sTabs" to { it.copy(topButtonArrows = !it.topButtonArrows) },
             "sText" to { it.copy(buttonText = !it.buttonText) },
         )
@@ -177,10 +188,10 @@ class SettingsScreenTest {
             val before = editor.ui
             val was = flags.getValue(id)(before.app)
             assertSwitchShows(id, editor, was)
-            assertNull(id, press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), id))
+            assertNull(id, press(SettingsAndTextPages.ctx(pageOf(id), editor), id))
             assertEquals(id, before.copy(app = flip(before.app)), editor.ui)
             assertSwitchShows(id, editor, !was)
-            assertNull(id, press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), id))
+            assertNull(id, press(SettingsAndTextPages.ctx(pageOf(id), editor), id))
             assertEquals(id, before, editor.ui)
             assertSwitchShows(id, editor, was)
         }
@@ -283,15 +294,22 @@ class SettingsScreenTest {
             .filterIsInstance<Text>().single { it.id.id == "foot" }.lines
 
     private fun press(ctx: BuildCtx, id: String): Outcome? =
-        SettingsScreen.build(ctx).stops.single { it.id.id == id }.press(ctx)
+        screenOf(ctx.route.screen).build(ctx).stops.single { it.id.id == id }.press(ctx)
+
+    /** Update notices stays on Settings; the other switches are on the Accessibility page. */
+    private fun pageOf(id: String): ScreenId =
+        if (id == "sUpd") ScreenId.SETTINGS else ScreenId.ACCESSIBILITY
+
+    private fun screenOf(screen: ScreenId) =
+        if (screen == ScreenId.ACCESSIBILITY) AccessibilityScreen else SettingsScreen
 
     /**
      * The switch [id] on the page built from [editor]'s records is [on]: its toggle says On or
      * Off, and its pill Turn off or Turn on.
      */
     private fun assertSwitchShows(id: String, editor: FakeEditor, on: Boolean) {
-        val ctx = SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor)
-        val frame = SettingsScreen.build(ctx)
+        val ctx = SettingsAndTextPages.ctx(pageOf(id), editor)
+        val frame = screenOf(pageOf(id)).build(ctx)
         val row = frame.elements.filterIsInstance<Row>().single { it.id.id == id }
         assertEquals(id, on, row.on)
         assertEquals(id, if (on) ctx.texts.on else ctx.texts.off, row.toggleWord)

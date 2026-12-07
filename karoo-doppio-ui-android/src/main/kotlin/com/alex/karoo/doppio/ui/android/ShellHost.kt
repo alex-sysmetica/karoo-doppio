@@ -12,7 +12,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
-import android.view.animation.PathInterpolator
+import android.view.animation.Interpolator
 import android.widget.FrameLayout
 import android.widget.OverScroller
 import androidx.core.view.ViewCompat
@@ -60,6 +60,13 @@ class ShellHost(
 ) : FrameLayout(context) {
     internal val page = ElementLayer(context, factory, events)
     internal val chrome = ChromeLayer(context, factory, events)
+    private val motion = PageMotion(context, this)
+
+    /**
+     * Page motion stands still (the owner's Reduce animation switch, KE-94): the next page
+     * appears at once, the dots jump and the page scroll is not eased.
+     */
+    var reduceMotion = false
     private val finger = Finger()
     private val accessibility = context.getSystemService(AccessibilityManager::class.java)
     private var presses = Presses.NONE
@@ -92,6 +99,7 @@ class ShellHost(
         clipChildren = false
         isFocusable = false
         descendantFocusability = FOCUS_BLOCK_DESCENDANTS
+        addView(motion.ghost, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(page, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(chrome, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
@@ -100,11 +108,13 @@ class ShellHost(
     fun show(frame: ShellFrame<*>) {
         val old = this.frame
         val sameScreen = old != null && old.screen.id == frame.screen.id
+        val plan = motion.prepare(old, frame, dragging || reduceMotion)
         this.frame = frame
         presses = Presses(frame)
         if (!dragging && (!sameScreen || old.moved(frame))) finger.letGo()
-        movePage(frame, eased = sameScreen && !dragging)
+        movePage(frame, eased = sameScreen && !dragging && !reduceMotion)
         place(frame)
+        plan?.let { motion.run(it, frame) }
         if (old != null && (!sameScreen || old.focus != frame.focus)) moveReader()
     }
 
@@ -129,14 +139,37 @@ class ShellHost(
         }
         page.scrollTo(0, from)
         val move = ValueAnimator.ofInt(from, goal)
-        move.duration = EngineDims.SCROLL_MS.toLong()
-        move.interpolator = EASE_OUT
+        // As the Karoo's own lists: longer for a longer way (owner, 2026-12-07, KE-93).
+        val screens = abs(goal - from).toFloat() / Dims.SCREEN_H
+        move.duration = ((screens + 1) * EngineDims.SCROLL_MS).toLong()
+        move.interpolator = GLIDE
         move.addUpdateListener {
             page.scrollTo(0, it.animatedValue as Int)
             if (it.animatedFraction == 1f) arrive()
         }
         easing = move
         move.start()
+    }
+
+    /** Draws the screen as it is now, the page at its scroll and the chrome over it. */
+    internal fun drawPages(canvas: Canvas) {
+        canvas.drawColor(deps.palette.page)
+        canvas.save()
+        canvas.translate(-page.scrollX.toFloat(), -page.scrollY.toFloat())
+        page.draw(canvas)
+        canvas.restore()
+        chrome.draw(canvas)
+    }
+
+    /** The views of the chrome, its ring among them. */
+    internal fun chromeViews(): List<View> = (0 until chrome.childCount).map(chrome::getChildAt)
+
+    /** Puts the page that leaves under the new one, or over it. */
+    internal fun placeGhost(above: Boolean) {
+        val ghost = motion.ghost
+        removeView(ghost)
+        val at = if (above) childCount else 0
+        addView(ghost, at, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
     /** The page is where it was going: what is far from there goes. */
@@ -193,6 +226,7 @@ class ShellHost(
     }
 
     override fun onDetachedFromWindow() {
+        motion.finish()
         finger.letGo()
         easing?.cancel()
         easing = null
@@ -368,8 +402,8 @@ class ShellHost(
 
         const val MS_PER_S = 1000
 
-        /** The design's `ease-out`. */
-        val EASE_OUT = PathInterpolator(0f, 0f, 0.58f, 1f)
+        /** The Karoo's own list scroll: quintic, fast out of the start, a long settle. */
+        val GLIDE = Interpolator { t -> 1 - (1 - t).let { it * it * it * it * it } }
     }
 }
 

@@ -72,6 +72,13 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val graph = (application as DoppioApp).graph
         val start = if (savedInstanceState != null) restored(savedInstanceState) else asked(intent)
+        // A debug build, unless its Debug switch says otherwise, begins the first run again at
+        // each cold start; a screen opened by the debug extras keeps the stored state.
+        if (BuildConfig.DEBUG && savedInstanceState == null && start == null &&
+            !DebugFirstRun(applicationContext).rememberFirstRun
+        ) {
+            graph.config.edit { state { it.copy(introDone = false, kitSeen = false) } }
+        }
         val controller = ShellController(this, graph, start)
         this.controller = controller
         setContentView(controller.host)

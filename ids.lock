@@ -80,6 +80,7 @@ key doppio/app.buttonText
 key doppio/app.dataIcons
 key doppio/app.fieldNamesEnglish
 key doppio/app.language
+key doppio/app.reduceAnimation
 key doppio/app.topButtonArrows
 key doppio/app.updateNotices
 key doppio/field.1

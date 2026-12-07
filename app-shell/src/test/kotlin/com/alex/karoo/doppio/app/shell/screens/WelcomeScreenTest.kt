@@ -60,17 +60,20 @@ class WelcomeScreenTest {
     }
 
     /**
-     * The props float while examples may move, and stand still once the rider turns Animate
-     * examples off: every line has it on.
+     * The props float while page motion may move, and stand still once the rider turns Reduce
+     * animation on; Static Home image is Home's alone (owner, 2026-12-07, KE-94).
      */
     @Test
-    fun thePropsStandStillWithAnimateExamplesOff() {
+    fun thePropsStandStillWithReduceAnimationOn() {
         welcomeLines().forEach { line ->
             val ctx = line.ctx()
             assertEquals(line.where, ctx.env.animate, picture(WelcomeScreen.build(ctx)).animated)
-            val still = line.ui.copy(app = line.ui.app.copy(animateExamples = false))
+            val still = line.ui.copy(app = line.ui.app.copy(reduceAnimation = true))
             val off = WelcomeScreen.build(line.ctx(FakeEditor(still)))
             assertFalse(line.where, picture(off).animated)
+            val homeStill = line.ui.copy(app = line.ui.app.copy(animateExamples = false))
+            val on = WelcomeScreen.build(line.ctx(FakeEditor(homeStill)))
+            assertEquals(line.where, ctx.env.animate, picture(on).animated)
         }
     }
 

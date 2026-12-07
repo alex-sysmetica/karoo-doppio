@@ -89,7 +89,8 @@ fun <C> introPage(
     if (skip != null) {
         val id = ElementId("skip")
         val at = rect(Dims.SKIP_X, Dims.SKIP_Y, Dims.SKIP_W, Dims.SKIP_H)
-        col.put(SkipPill(id, at, word = skip.word))
+        // Fixed: it stays put while the page scrolls or slides (owner, 2026-12-07, KE-93).
+        col.put(SkipPill(id, at, fixed = true, word = skip.word))
         col.stop(
             Stop(
                 id = StopId(id.id),

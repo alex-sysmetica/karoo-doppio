@@ -47,7 +47,8 @@ class AppPalette private constructor(override val accent: Int) : UiPalette {
     override val badge = rgb(0x3A3A3A)
     override val onBadge = rgb(0xFFFFFF)
     override val link = rgb(0x555555)
-    override val version = rgb(0xCFCFCF)
+    /** The version between the bottom pills: the description's grey, readable on a Karoo. */
+    override val version = muted
     override val dot = rgb(0x8F8F8F)
     override val dotOn = rgb(0x555555)
     override val calloutArrow = rgb(0x555555)

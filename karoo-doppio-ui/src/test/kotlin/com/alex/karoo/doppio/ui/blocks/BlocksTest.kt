@@ -105,7 +105,8 @@ class BlocksTest {
         val byId = frame.elements.associateBy { it.id.id }
         assertEquals(72.0, byId.getValue("h").rect.y, 0.0)
         val dots = byId.getValue("dots") as Dots
-        assertEquals(RectPx(24.0, 24.0, 170.0, 30.0), dots.rect)
+        // Centred on the Skip pill's row (KE-93): 10 + (52 - 30) / 2.
+        assertEquals(RectPx(24.0, 21.0, 170.0, 30.0), dots.rect)
         assertEquals(Spoken("Setup, page 2 of 7", null, SpokenRole.TEXT), dots.spoken)
         assertEquals(RectPx(318.0, 10.0, 150.0, 52.0), (byId.getValue("skip") as SkipPill).rect)
         val ver = byId.getValue("appver") as VersionLabel

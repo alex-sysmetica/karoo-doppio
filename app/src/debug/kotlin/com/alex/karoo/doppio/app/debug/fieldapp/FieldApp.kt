@@ -479,9 +479,9 @@ class FieldApp(
         val buttons = listOfNotNull(
             add,
             remove,
+            look.button("House blends", Glyph.BLENDS) { openPicker(PickerPanel.Tab.BLENDS) },
             look.button("Pick main", Glyph.MAIN) { openPicker(PickerPanel.Tab.MAIN) },
             look.button("Pick second", Glyph.SECOND) { openPicker(PickerPanel.Tab.SECOND) },
-            look.button("House blends", Glyph.BLENDS) { openPicker(PickerPanel.Tab.BLENDS) },
             guidesSwitch(s),
         )
         pageHost.addView(actions(*buttons.toTypedArray()))
@@ -543,9 +543,9 @@ class FieldApp(
         section("Every cell size", "Blend $n at each cell; under each, what the fit took.")
         // The pickers, as on the board, so a field can change here too.
         val buttons = listOfNotNull(
+            look.button("House blends", Glyph.BLENDS) { openPicker(PickerPanel.Tab.BLENDS) },
             look.button("Pick main", Glyph.MAIN) { openPicker(PickerPanel.Tab.MAIN) },
             look.button("Pick second", Glyph.SECOND) { openPicker(PickerPanel.Tab.SECOND) },
-            look.button("House blends", Glyph.BLENDS) { openPicker(PickerPanel.Tab.BLENDS) },
             guidesSwitch(s),
         )
         pageHost.addView(actions(*buttons.toTypedArray()))

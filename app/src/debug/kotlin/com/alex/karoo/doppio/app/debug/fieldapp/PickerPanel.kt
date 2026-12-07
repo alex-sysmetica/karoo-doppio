@@ -33,9 +33,9 @@ class PickerPanel(
     private val onTab: (Tab) -> Unit,
 ) {
     enum class Tab(val title: String, val glyph: Glyph) {
+        BLENDS("House blends", Glyph.BLENDS),
         MAIN("Main", Glyph.MAIN),
         SECOND("Second", Glyph.SECOND),
-        BLENDS("House blends", Glyph.BLENDS),
     }
 
     private val model = PickerModel(context.catalogue)

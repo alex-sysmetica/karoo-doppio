@@ -37,9 +37,9 @@ import kotlin.math.max
 /**
  * The screen `settings`: one list of rows and two plain bands from the top, then the footer.
  *
- * Language, the switches Update notices and Animate examples, the band Accessibility with the
- * switches Top button arrows and Text on buttons, the band About with What's new, Show
- * introduction, Help build Doppio and Licences. A switch flips its setting and the page stays;
+ * Language, the switch Update notices, the row Accessibility (its switches on a page of their own:
+ * owner, 2026-12-07), the band About with What's new, Show introduction, Help build Doppio and
+ * Licences. A switch flips its setting and the page stays;
  * a row opens its screen. The footer names the version and the repository's short address.
  */
 object SettingsScreen : Screen<BuildCtx> {
@@ -76,25 +76,11 @@ object SettingsScreen : Screen<BuildCtx> {
                 ctx, "sUpd", StringIds.UPDATE_NOTICES, StringIds.SETTINGS_UPDATE_NOTICES_HELP,
                 app.updateNotices,
             ) { it.copy(updateNotices = !it.updateNotices) },
-            band(ctx, "hAcc", StringIds.ACCESSIBILITY),
-            // Owner, 2026-12-07 (KE-94): Reduce animation, and Static Home image in place of
-            // Animate examples, whose stored key it shows inverted.
-            switch(
-                ctx, "sRed", StringIds.REDUCE_ANIMATION, StringIds.SETTINGS_REDUCE_ANIMATION_HELP,
-                app.reduceAnimation,
-            ) { it.copy(reduceAnimation = !it.reduceAnimation) },
-            switch(
-                ctx, "sHome", StringIds.STATIC_HOME_IMAGE,
-                StringIds.SETTINGS_STATIC_HOME_IMAGE_HELP, !app.animateExamples,
-            ) { it.copy(animateExamples = !it.animateExamples) },
-            switch(
-                ctx, "sTabs", StringIds.TOP_BUTTON_ARROWS,
-                StringIds.SETTINGS_TOP_BUTTON_ARROWS_HELP, app.topButtonArrows,
-            ) { it.copy(topButtonArrows = !it.topButtonArrows) },
-            switch(
-                ctx, "sText", StringIds.TEXT_ON_BUTTONS, StringIds.SETTINGS_TEXT_ON_BUTTONS_HELP,
-                app.buttonText,
-            ) { it.copy(buttonText = !it.buttonText) },
+            // Owner, 2026-12-07: the Accessibility switches one level deeper, on their own page.
+            nav(
+                ctx, "rAcc", RowSlots.ACCESSIBILITY, StringIds.ACCESSIBILITY,
+                ctx.t[StringIds.SETTINGS_ACCESSIBILITY_SUB], ctx.t[StringIds.ACCESSIBILITY],
+            ) { Outcome(go = Route(ScreenId.ACCESSIBILITY)) },
             band(ctx, "hAbout", StringIds.ABOUT),
             nav(
                 ctx, "rNew", RowSlots.WHATS_NEW, StringIds.WHATS_NEW,
@@ -120,14 +106,52 @@ object SettingsScreen : Screen<BuildCtx> {
                 ctx.t[StringIds.SETTINGS_LICENCES_SUB],
                 ctx.t[StringIds.LICENCES],
             ) { Outcome(go = Route(ScreenId.LICENCES)) },
-        ) + debugRows(ctx)
+        ) + debugRow(ctx)
     }
 
     /**
-     * A debug build's Debug band, last: Remember the first run, off by default. Its words are
-     * English only: a release build never shows them.
+     * A debug build's last row, Debug, which opens the Debug page (owner, 2026-12-07: the debug
+     * switch one level deeper). English only: a release build never shows it, and has no way to
+     * the page.
      */
-    private fun debugRows(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
+    private fun debugRow(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
+        ctx.debug ?: return emptyList()
+        val name = "Debug"
+        val sub = "Switches for testing this build."
+        val element = ElementId("rDebug")
+        val lines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
+        return listOf(
+            PickerItem(
+                Row(
+                    id = element,
+                    rect = fullWidth(Dims.ROW_H.toDouble()),
+                    kind = RowKind.NAV,
+                    icon = RowSlots.DEBUG.ref(),
+                    swatch = null,
+                    title = name,
+                    sub = lines,
+                    on = null,
+                    toggleWord = null,
+                    count = null,
+                    open = null,
+                ),
+                Stop(
+                    id = StopId("rDebug"),
+                    element = element,
+                    pill = PillWord.OPEN,
+                    spoken = Speak.button(name),
+                    press = { Outcome(go = Route(ScreenId.DEBUG)) },
+                ),
+            ),
+        )
+    }
+
+    /**
+     * The Debug page's switch, Remember the first run, off by default: while it is off, each
+     * cold start begins the first run again. English only, as the page shows only in a debug
+     * build; an empty list without the debug hooks.
+     */
+    internal fun debugSwitch(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         val debug = ctx.debug ?: return emptyList()
         val on = debug.rememberFirstRun
         val name = "Remember the first run"
@@ -135,23 +159,6 @@ object SettingsScreen : Screen<BuildCtx> {
         val lines = Lines.split(helpText, TextStyle.SUB, SWITCH_HELP_W, ctx.measure)
         val pitch = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
         val h = max(Dims.ROW_H.toDouble(), ceil(SWITCH_FRAME + pitch * lines.size))
-        val band = PickerItem<BuildCtx>(
-            Row(
-                id = ElementId("hDebug"),
-                rect = fullWidth(Dims.SECTION_H.toDouble()),
-                kind = RowKind.SECTION,
-                icon = null,
-                swatch = null,
-                title = ctx.texts.upper("Debug"),
-                sub = emptyList(),
-                on = null,
-                toggleWord = null,
-                count = null,
-                open = null,
-                spoken = Speak.band(ctx, "Debug", count = null),
-            ),
-            stop = null,
-        )
         val element = ElementId("sDebugFirstRun")
         val row = PickerItem<BuildCtx>(
             Row(
@@ -178,7 +185,7 @@ object SettingsScreen : Screen<BuildCtx> {
                 },
             ),
         )
-        return listOf(band, row)
+        return listOf(row)
     }
 
     /**
@@ -196,7 +203,7 @@ object SettingsScreen : Screen<BuildCtx> {
     }
 
     /** A row that opens a screen: its icon, its title, its [sub] line and its [spoken] label. */
-    private fun nav(
+    internal fun nav(
         ctx: BuildCtx,
         id: String,
         icon: IconSlot,
@@ -206,6 +213,7 @@ object SettingsScreen : Screen<BuildCtx> {
         press: (BuildCtx) -> Outcome,
     ): PickerItem<BuildCtx> {
         val element = ElementId(id)
+        val lines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
         return PickerItem(
             Row(
                 id = element,
@@ -214,7 +222,7 @@ object SettingsScreen : Screen<BuildCtx> {
                 icon = icon.ref(),
                 swatch = null,
                 title = ctx.t[title],
-                sub = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure),
+                sub = lines,
                 on = null,
                 toggleWord = null,
                 count = null,
@@ -235,7 +243,7 @@ object SettingsScreen : Screen<BuildCtx> {
      * setting through [flip] and the page stays. [rowList] gives the toggle's word and the pill.
      * The row grows when its help wraps.
      */
-    private fun switch(
+    internal fun switch(
         ctx: BuildCtx,
         id: String,
         title: StringId,

@@ -133,7 +133,10 @@ class LanguageScreenTest {
 
 // What the screen tests of this package share.
 
-/** Builds the screen of every fixture line of [screens] and runs [check] on it. */
+/**
+ * Builds the screen of every fixture line of [screens] and runs [check] on it. A failure in the
+ * build (a width the fixture never measured, say) or in [check] names its line.
+ */
 internal fun eachLine(
     vararg screens: ScreenId,
     check: (ScreenLine, ScreenFrame<BuildCtx>) -> Unit,
@@ -141,11 +144,10 @@ internal fun eachLine(
     val lines = ScreenFixtures.lines().filter { it.screen in screens }
     assertTrue("no fixture line of ${screens.map { it.id }}", lines.isNotEmpty())
     lines.forEach { line ->
-        val frame = Screens.screen(line.route).build(line.ctx())
         try {
-            check(line, frame)
-        } catch (failed: AssertionError) {
-            throw AssertionError("${line.where}: ${failed.message}", failed)
+            check(line, Screens.screen(line.route).build(line.ctx()))
+        } catch (failed: Throwable) {
+            throw AssertionError("${line.where}: ${failed.message ?: failed}", failed)
         }
     }
 }

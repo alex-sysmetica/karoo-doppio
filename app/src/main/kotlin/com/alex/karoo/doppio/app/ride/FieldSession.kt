@@ -270,6 +270,7 @@ class FieldSession(
                 catalogue = deps.catalogue,
                 app = a.app,
                 clock24h = deps.policies.clock24h.on(deps.locale),
+                zone = deps.locale.zone(),
             )
             val content = if (sample) {
                 FieldAssembler.sample(slot, inputs.cfg, ctx)

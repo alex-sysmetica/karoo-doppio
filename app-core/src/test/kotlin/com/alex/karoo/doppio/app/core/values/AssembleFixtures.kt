@@ -18,6 +18,8 @@ import com.alex.karoo.doppio.app.core.model.PluralId
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.ValueId
+import java.time.ZoneId
+import java.time.ZoneOffset.UTC
 
 // What the tests of FieldAssembler share. Each text says which table and which id it came from,
 // in mixed case, so a text from the wrong table or in another case is not equal.
@@ -46,10 +48,11 @@ internal fun assembleCtx(
     zones: ZoneCounts = ZoneCounts(hr = 5, power = 7),
     units: UnitPrefs = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC),
     clock24h: Boolean = true,
+    zone: ZoneId = UTC,
     names: FieldNames = TestNames,
     strings: Strings = TestStrings,
     catalogue: Catalogue = shipped,
-) = AssembleCtx(units, zones, names, strings, catalogue, AppSettings(), clock24h)
+) = AssembleCtx(units, zones, names, strings, catalogue, AppSettings(), clock24h, zone)
 
 internal fun row(id: ValueId): ValueDef = checkNotNull(shipped.byId(id)) { "no row ${id.value}" }
 

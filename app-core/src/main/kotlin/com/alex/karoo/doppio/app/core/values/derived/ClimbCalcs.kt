@@ -56,16 +56,15 @@ object ClimbCalcs {
     val TIME_TO_TOP: DerivedCalc =
         Calc(ValueIds.DOPPIO_TIME_TO_TOP, distanceToTop, speed) { i -> secondsToTop(i) }
 
-    /** The time of day at the top. It stays one past midnight. */
+    /**
+     * The instant the rider is at the top, as the clock is one. The formatter makes it a time of
+     * day in the rider's zone, so past midnight it starts again at 0.
+     */
     val ETA_AT_TOP: DerivedCalc =
         Calc(ValueIds.DOPPIO_ETA_AT_TOP, clock, distanceToTop, speed) { i ->
             val now = clock.number(i)
             val left = secondsToTop(i)
-            if (now == null || left == null) {
-                null
-            } else {
-                (now + left).mod(RawUnits.SECONDS_PER_DAY.toDouble())
-            }
+            if (now == null || left == null) null else now + left
         }
 
     /** `null` without a speed above zero, and past the top. At the top it is 0. */

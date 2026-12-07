@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.Why
+import java.time.ZoneOffset.UTC
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -213,7 +214,8 @@ class BatteryCalcsTest {
     private fun shown(id: ValueId, calc: DerivedCalc, i: DerivedInputs): String {
         val row = ValueTableGen.rows.first { it.id == id }
         val units = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)
-        val shown = Formatter.format(row, calc.compute(i) as Reading.Live, units, clock24h = true)
+        val live = calc.compute(i) as Reading.Live
+        val shown = Formatter.format(row, live, units, clock24h = true, zone = UTC)
         return (shown as Shown.Text).text
     }
 

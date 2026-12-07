@@ -1,0 +1,259 @@
+package com.alex.karoo.doppio.ui.engine
+
+import com.alex.karoo.doppio.ui.Announcement
+import com.alex.karoo.doppio.ui.Chip
+import com.alex.karoo.doppio.ui.Destination
+import com.alex.karoo.doppio.ui.Effect
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.Entry
+import com.alex.karoo.doppio.ui.Key
+import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.Reduced
+import com.alex.karoo.doppio.ui.ScreenRegistry
+import com.alex.karoo.doppio.ui.ShellEvent
+import com.alex.karoo.doppio.ui.ShellFrame
+import com.alex.karoo.doppio.ui.ShellState
+import com.alex.karoo.doppio.ui.Stop
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.UiCtx
+
+/**
+ * One `reduce`: a working copy of the state, changed by one event, then turned into a [Reduced].
+ * Made for one call and dropped after it, so no context outlives the call.
+ *
+ * Every page is built through [ctx] with the entry it shows and whether that entry is the bottom
+ * of the stack it is built in. A press runs with the context of the page it is on; every page
+ * after it is built again, so an edit the press made through its context is in the next build.
+ */
+internal class Reduction<C : UiCtx>(
+    private val screens: ScreenRegistry<C>,
+    private val ctx: (entry: Entry, root: Boolean) -> C,
+    state: ShellState,
+) {
+    private val stack = state.stack.toMutableList()
+    private var ring = state.ring
+    private var said: Announcement? = null
+
+    /** Set by an outcome that leaves the app: the state before that outcome. */
+    private var left: ShellState? = null
+
+    init {
+        require(stack.isNotEmpty()) { "The stack holds no entry" }
+    }
+
+    private var top: Entry
+        get() = stack.last()
+        set(value) {
+            stack[stack.lastIndex] = value
+        }
+
+    fun reduce(event: ShellEvent): Reduced<C> {
+        when (event) {
+            is ShellEvent.Press -> press(event.key)
+            ShellEvent.TapPill -> press(Key.SELECT)
+            is ShellEvent.Tap -> tap(event.stop)
+            ShellEvent.TapBack -> tapBack()
+            is ShellEvent.TapTarget -> tapTarget(event.element)
+            is ShellEvent.StripDrag -> stripDrag(event.start, event.dx)
+            is ShellEvent.PageDrag -> pageDrag(event.dy)
+            ShellEvent.Refresh -> Unit
+        }
+        return result()
+    }
+
+    /** One key, in the order of the checks of one key press. */
+    private fun press(key: Key) {
+        val page = build()
+        if (key == Key.BACK) return back(page) // rule 10
+        if (page.order.isEmpty()) { // rule 11
+            if (key != Key.SELECT) scrollBy(page, key, EngineDims.STEP_PAGE)
+            return
+        }
+        val focus = checkNotNull(resolve(page)) // rule 3
+        if (key != Key.SELECT) top = top.copy(moved = true) // rule 20
+        when {
+            key == Key.SELECT && !ring && !focus.isNext -> { // rule 9
+                ring = true
+                keepWhole(page, focus)
+            }
+            key == Key.SELECT -> {
+                ring = true
+                focus.press(page.ctx)?.let(::apply)
+            }
+            !ring -> { // rule 8
+                ring = true
+                keepWhole(page, focus)
+            }
+            else -> {
+                val next = page.next(focus, key) // rules 2, 4
+                if (next != null) {
+                    top = top.copy(focus = next.id)
+                    keepWhole(page, next) // rules 13, 14
+                } else {
+                    scrollBy(page, key, EngineDims.STEP_STOPS) // rule 12
+                }
+            }
+        }
+    }
+
+    /** A tap on a stop: hide the ring, focus the stop, press it (rule 7). */
+    private fun tap(id: StopId) {
+        val page = build()
+        val stop = page.order.firstOrNull { it.id == id } ?: return
+        hideRing()
+        top = top.copy(focus = stop.id)
+        stop.press(page.ctx)?.let(::apply)
+    }
+
+    /** A tap on the back pill: hide the ring, then ◀ (rules 7, 10). */
+    private fun tapBack() {
+        val page = build()
+        hideRing()
+        back(page)
+    }
+
+    /** A tap on a touch-only target: hide the ring, keep the focus, run its press (rule 7). */
+    private fun tapTarget(element: ElementId) {
+        val page = build()
+        val target = page.frame.touch.firstOrNull { it.element == element } ?: return
+        hideRing()
+        target.press(page.ctx)?.let(::apply)
+    }
+
+    /** The strip scrolls to [start] less the finger's movement, clamped (rule 23). */
+    private fun stripDrag(start: Int, dx: Int) {
+        val page = build()
+        if (!page.hasStrip) return
+        top = top.copy(view = top.view.copy(stripScroll = page.clampStrip(start - dx)))
+    }
+
+    /** The page scrolls against the finger's movement, clamped. */
+    private fun pageDrag(dy: Int) {
+        val page = build()
+        top = top.copy(scroll = page.clampPage(top.scroll - dy))
+    }
+
+    /** ◀ at once: the frame's own back action, else pop one entry, else leave (rule 10). */
+    private fun back(page: Page<C>) {
+        apply(
+            page.frame.onBack?.invoke(page.ctx)
+                ?: if (stack.size == 1) Outcome(leave = true) else Outcome(pop = 1),
+        )
+    }
+
+    /**
+     * An outcome, in its order: focus, scroll and view on the current entry, then drop, go, pop,
+     * reset, leave, then say. The ring and the `moved` of an entry that stays are not touched
+     * (rule 6). A focus it sets is kept whole (rule 13); a scroll it sets is clamped.
+     */
+    private fun apply(outcome: Outcome) {
+        val before = ShellState(stack.toList(), ring)
+        outcome.focus?.let { top = top.copy(focus = it) }
+        outcome.scroll?.let { top = top.copy(scroll = it) }
+        outcome.view?.let { top = top.copy(view = it) }
+        val here = if (outcome.focus != null || outcome.scroll != null || outcome.view != null) {
+            build()
+        } else {
+            null
+        }
+        if (here != null && outcome.scroll != null) {
+            top = top.copy(scroll = here.clampPage(top.scroll))
+        }
+        if (here != null && outcome.view != null) {
+            val strip = here.clampStrip(top.view.stripScroll)
+            top = top.copy(view = top.view.copy(stripScroll = strip))
+        }
+        val current = top
+
+        outcome.drop?.let { drop -> stack.removeAll { drop(it.route) } }
+        outcome.go?.let(::go)
+        repeat(outcome.pop) { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+        outcome.reset?.let {
+            stack.clear()
+            stack += Entry(it)
+        }
+        if (outcome.leave) left = before
+        check(left != null || stack.isNotEmpty()) { "An outcome emptied the stack" }
+
+        if (here != null && outcome.focus != null && left == null && stack.last() === current) {
+            here.order.firstOrNull { it.id == outcome.focus }?.let { keepWhole(here, it) }
+        }
+        said = outcome.say
+    }
+
+    /** A fresh entry on top; a `centreStart` frame opens centred (rules 3, 24). */
+    private fun go(route: Destination) {
+        stack += Entry(route)
+        val page = build()
+        if (page.frame.centreStart) page.centred()?.let { top = top.copy(scroll = it) }
+    }
+
+    /**
+     * The focus of the top entry (rule 3): its stop while the frame has it, else the start stop,
+     * else the first stop. Written back into the entry; `moved` stays.
+     */
+    private fun resolve(page: Page<C>): Stop<C>? {
+        val stop = page.order.firstOrNull { it.id == top.focus }
+            ?: page.order.firstOrNull { it.id == page.frame.start }
+            ?: page.order.firstOrNull()
+        if (top.focus != stop?.id) top = top.copy(focus = stop?.id)
+        return stop
+    }
+
+    /**
+     * Keep [stop] whole (rules 13, 14): a chip scrolls the strip, a fixed element nothing, any
+     * other stop the page, by its own rect (a segmented option's, not its box's).
+     */
+    private fun keepWhole(page: Page<C>, stop: Stop<C>) {
+        val element = page.element(stop)
+        when {
+            element is Chip -> top = top.copy(
+                view = top.view.copy(stripScroll = page.stripFor(element, top.view.stripScroll)),
+            )
+            element.fixed -> Unit
+            else -> top = top.copy(scroll = page.scrollFor(page.rectOf(stop), top.scroll))
+        }
+    }
+
+    private fun scrollBy(page: Page<C>, key: Key, px: Int) {
+        top = top.copy(scroll = page.clampPage(top.scroll + if (key == Key.DOWN) px else -px))
+    }
+
+    /** A tap hides the ring and clears `moved` on every entry, before its press runs (rule 7). */
+    private fun hideRing() {
+        ring = false
+        stack.replaceAll { it.copy(moved = false) }
+    }
+
+    private fun build(): Page<C> {
+        val context = ctx(top, stack.size == 1)
+        return Page(context, screens.screen(top.route).build(context))
+    }
+
+    /**
+     * The new state and its frame: the top entry built again, its focus resolved, the tabs and
+     * the pill read from the context of that build. After a leave, the state before it.
+     */
+    private fun result(): Reduced<C> {
+        left?.let {
+            stack.clear()
+            stack += it.stack
+            ring = it.ring
+        }
+        val page = build()
+        val focus = resolve(page)
+        val shown = page.ctx
+        val pill = focus?.takeIf { ring && top.moved && !it.isNext }?.pill // rule 20
+        val frame = ShellFrame(
+            screen = page.frame,
+            focus = focus?.id,
+            ring = ring,
+            scroll = top.scroll,
+            stripScroll = top.view.stripScroll,
+            tabs = if (shown.topButtonArrows) page.tabs(focus, ring, top.scroll) else null,
+            pill = pill?.let { pillOf(it, shown) }, // rule 21
+        )
+        val effects = listOfNotNull(said?.let(Effect::Say), Effect.Leave.takeIf { left != null })
+        return Reduced(ShellState(stack.toList(), ring), frame, effects)
+    }
+}

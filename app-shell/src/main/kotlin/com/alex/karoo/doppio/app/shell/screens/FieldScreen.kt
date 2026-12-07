@@ -203,7 +203,7 @@ object FieldScreen : Screen<BuildCtx> {
         col.put(
             Tape(
                 id = ElementId("tape"),
-                rect = RectPx(TAPE_X, row.rect.y + TAPE_DOWN, TAPE_W, TAPE_H),
+                rect = RectPx(TAPE_X, row.rect.y + tapeDown(row.rect.h), TAPE_W, TAPE_H),
                 text = ctx.texts.upper(ctx.t[StringIds.COMING_IN_A_LATER_UPDATE]),
                 angleDeg = TAPE_ANGLE,
             ),
@@ -310,12 +310,18 @@ private const val ROW_SUB_W = 339.828125
 /** 16 px under On tap. */
 private const val AFTER_TAP = 16
 
-/** The tape: x 184, 31 px under the top of On tap, 262 × 34, turned −4°. */
+/**
+ * The tape: x 184, 31 px under the top of On tap while the row is a row's height, 262 × 34,
+ * turned −4°.
+ */
 private const val TAPE_X = 184.0
 private const val TAPE_DOWN = 31.0
 private const val TAPE_W = 262.0
 private const val TAPE_H = 34.0
 private const val TAPE_ANGLE = -4.0
+
+/** The tape's place under the top of On tap, [h] high: centred as on a row of [Dims.ROW_H]. */
+private fun tapeDown(h: Double): Double = TAPE_DOWN + Math.round((h - Dims.ROW_H) / 2)
 
 /** Clear: 260 × 60 at the column's x. */
 private const val CLEAR_W = 260.0

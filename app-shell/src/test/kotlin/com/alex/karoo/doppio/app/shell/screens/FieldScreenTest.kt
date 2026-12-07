@@ -177,6 +177,22 @@ class FieldScreenTest {
         assertEquals(5, HomeFieldChecks.replay("past_the_end"))
     }
 
+    /**
+     * The tape stays centred on On tap when the row grows: 31 px under its top on a row of 103,
+     * half of what the row grows more. At 60 px a character On tap takes two title lines and two
+     * second lines: 169 high, the tape 64 px under its top.
+     */
+    @Test
+    fun theTapeStaysCentredOnATallerOnTapRow() {
+        val line = ScreenFixtures.line(en, "field-1__fresh")
+        val downs = listOf(10.0, 60.0).map { px ->
+            val frame = FieldScreen.build(HomeFieldChecks.measuredByLength(line.ctx(), px))
+            val row = frame.at("rTap")
+            row.rect.h to frame.at("tape").rect.y - row.rect.y
+        }
+        assertEquals(listOf(103.0 to 31.0, 169.0 to 64.0), downs)
+    }
+
     private fun build(id: String): ScreenFrame<BuildCtx> =
         FieldScreen.build(ScreenFixtures.line(en, id).ctx())
 

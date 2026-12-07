@@ -101,8 +101,10 @@ class ShellRulesTest {
         assertTrue("a go builds the new top as no root", "list" to false in rig.built)
         assertFalse("list" to true in rig.built)
 
-        rig.open("home", ring = true).top { it.copy(focus = StopId("h1")) }.press(SELECT)
+        rig.open("home", ring = true).top { it.copy(focus = StopId("h1"), moved = true) }
+        rig.press(SELECT)
         assertEquals(1, rig.state.stack.size)
+        assertFalse("a reset opens its entry with moved false", rig.top.moved)
         assertEquals("a reset builds the new top as the root", "list" to true, rig.built.last())
     }
 
@@ -267,10 +269,18 @@ class ShellRulesTest {
         assertFalse("moved does not change", rig.top.moved)
         assertNull(rig.pill)
 
+        rig.open("page").top { it.copy(focus = StopId("a1")) }.send(ShellEvent.TapPill)
+        assertTrue("the pill is ● while the ring is hidden too", rig.state.ring)
+        assertEquals(297, rig.top.scroll)
+        assertTrue("nothing pressed", rig.store.pressed.isEmpty())
+
         rig.open("page").top { it.copy(focus = StopId("next")) }.press(SELECT)
         assertEquals("Next is pressed", "then", rig.screen)
         assertTrue("the next screen opens with the ring", rig.state.ring)
         assertNull(rig.pill)
+
+        rig.open("page").top { it.copy(focus = StopId("next")) }.send(ShellEvent.TapPill)
+        assertEquals("the pill presses Next as ● does", "then", rig.screen)
     }
 
     @Test
@@ -386,8 +396,9 @@ class ShellRulesTest {
         val page = rig()
         assertEquals("ends at 663, a half rounded up", 70, page.press(DOWN).frame.scroll)
         assertEquals("clamped to the frame's height", 400, page.press(DOWN).frame.scroll)
-        assertEquals("a fixed element never scrolls", 400, page.press(DOWN).frame.scroll)
-        assertEquals("next", page.focus)
+        val fixed = rig().top { it.copy(focus = StopId("a2"), scroll = 0) }.press(DOWN).frame
+        assertEquals("next", fixed.focus?.id)
+        assertEquals("a fixed element never scrolls, though it ends below 663", 0, fixed.scroll)
 
         val zones = Rig(
             "zones" to {
@@ -562,6 +573,9 @@ class ShellRulesTest {
         rig.open("field", ring = true).press(SELECT, DOWN, SELECT)
         assertEquals("a picker pops on a choice", "field", rig.screen)
         assertEquals("rMain", rig.focus)
+        rig.open("blends", ring = true).press(SELECT)
+        assertEquals("a pop never removes the last entry", listOf("blends"), rig.names())
+        assertTrue(rig.last.effects.isEmpty())
 
         rig.open("style", ring = true).top { it.copy(focus = StopId("s1"), moved = true) }
         rig.press(SELECT)

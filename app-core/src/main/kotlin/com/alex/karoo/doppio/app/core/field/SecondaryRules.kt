@@ -26,6 +26,41 @@ interface SecondaryRules {
     /** Header: the clear px from the second value's icon box to its text. */
     fun iconGap(tokens: FieldTokens): Int
 
+    /**
+     * Header: whether a mark's ink keeps the clears from the card's top and between the icon
+     * rows as the shape's does, so a mark moves its icon. Off, the rider's rule: icons are placed
+     * by their shapes ([IconInk.shapeOf]), and a mark only stays in the card and off the other
+     * row's ink.
+     */
+    val marksKeepClears: Boolean
+
+    /**
+     * Header, the second value below the name: the least px its icon sits below the place its
+     * row gives it, beside text and not in a zone chip, the same in every cell. More where a
+     * mark needs more room.
+     */
+    val secondIconDrop: Double
+
+    /**
+     * Header, the second value below the name: whether the main icons stay centred on the name
+     * where the icon rows come too close, the second row alone moving down. Off, the mock's rule:
+     * the rows move apart half each, the main icons up.
+     */
+    val mainIconsStay: Boolean
+
+    /**
+     * Header: whether a mark's ink moves the icon rows apart where it would reach the other
+     * row's ink. Off, only the shapes keep their clear between the rows; a mark stays in the
+     * card.
+     */
+    val marksMoveRows: Boolean
+
+    /**
+     * Header: whether a zone chip's icon is placed as an icon beside text is, on its row with
+     * [secondIconDrop], rather than centred on the chip.
+     */
+    val chipIconOnRow: Boolean
+
     companion object {
         /** The rider's rules, −3 … 3 ([SecondarySize]). */
         val CURRENT: SecondaryRules = Current
@@ -81,5 +116,25 @@ interface SecondaryRules {
         }
 
         override fun iconGap(tokens: FieldTokens): Int = tokens.type.label.iconGap
+
+        override val marksKeepClears: Boolean = false
+
+        /**
+         * Owner, 2026-12-07: "three points as the default minimum", as "a global rule" for
+         * every cell.
+         */
+        override val secondIconDrop: Double = 3.0
+
+        /** Owner, 2026-12-07: the main icon is always centred on the name. */
+        override val mainIconsStay: Boolean = true
+
+        /**
+         * Owner, 2026-12-07, a trial: LAP AVG SPEED / AVG SPEED's second icon where SPEED / AVG
+         * SPEED has it.
+         */
+        override val marksMoveRows: Boolean = false
+
+        /** Owner, 2026-12-07: HR ZONE's icon sat above the other second icons. */
+        override val chipIconOnRow: Boolean = true
     }
 }

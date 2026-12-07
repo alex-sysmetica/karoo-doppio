@@ -115,6 +115,12 @@ internal object HeaderLayout : FieldLayout, SameSizer {
     private const val TOP_CLEAR = 6
     private const val ROW_CLEAR = 3
 
+    /**
+     * The clear px a mark keeps from the card's top and from the other row's ink where only the
+     * shapes keep [TOP_CLEAR] and [ROW_CLEAR] ([SecondaryRules.marksKeepClears] off).
+     */
+    private const val MARK_CLEAR = 0.0
+
     /** The clear px between the second value's line and a main it reaches down beside. */
     private const val BESIDE_CLEAR = 4
     private const val BESIDE_GAP = 8
@@ -422,8 +428,10 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         /** What of a probe set's icons the fit reads. */
         fun inkSignature(set: ProbeSet): List<Any?> {
             val secondInk = set.secondIcon?.let(::ink)
-            val mainInk = mainInks(set.mainIcons, set.secondIcon)
-            return listOf(mainInk, set.secondIcon != null, secondInk)
+            val mainInk = mainInks(set.mainIcons, set.secondIcon, ::ink)
+            val secondShape = set.secondIcon?.let(::shape)
+            val mainShape = mainInks(set.mainIcons, set.secondIcon, ::shape)
+            return listOf(mainInk, set.secondIcon != null, secondInk, mainShape, secondShape)
         }
 
         /**
@@ -503,23 +511,51 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             val s = if (narrow) JsMath.round(sv * dh / sdh) else sv
             val box = row.iconBox
             val k = box / ICON_UNITS
-            val mainInk = mainInks(f.icons, f.secondIcon)
+            // Whole ink, marks included, and the shapes' ink, where the icons are placed.
+            val mainInk = mainInks(f.icons, f.secondIcon, ::ink)
+            val mainShape = mainInks(f.icons, f.secondIcon, ::shape)
             val secInk = ink(f.secondIcon ?: IconIds.SPEED)
-            val mTop = mainInk.minOf { it.top }
-            val mBottom = mainInk.maxOf { it.bottom }
+            val secShape = shape(f.secondIcon ?: IconIds.SPEED)
+            val mTop = mainShape.minOf { it.top }
+            val mBottom = mainShape.maxOf { it.bottom }
+            val mTopInk = mainInk.minOf { it.top }
+            val mBottomInk = mainInk.maxOf { it.bottom }
 
             // Both icon rows keep the main icons' size: the first keeps 6 px from the card's
-            // top, and where the rows come closer than 3 px they move apart.
+            // top, and where the rows come closer than 3 px they move apart. The shapes keep
+            // these clears; a mark only stays in the card and off the other row's ink.
             var shift = 0.0
             var shiftUp = 0.0
             var labelTop: Int? = null
             if (!above) {
                 val y1 = lines[0] + row.caps / 2.0 + row.iconDy - box / 2.0
-                val base = max(0.0, TOP_CLEAR - (y1 + mTop * k))
-                val gap = lines[1] - lines[0] + (secInk.top - mBottom) * k
+                val base = max(
+                    max(0.0, TOP_CLEAR - (y1 + mTop * k)),
+                    MARK_CLEAR - (y1 + mTopInk * k),
+                )
+                val gap = lines[1] - lines[0] + (secShape.top - mBottom) * k
+                val gapInk = lines[1] - lines[0] + (secInk.top - mBottomInk) * k
                 val need = max(0.0, ROW_CLEAR - gap)
-                shiftUp = min(need / 2, max(0.0, y1 + base + mTop * k - TOP_CLEAR)) - base
+                // The rider's rule keeps the main icons centred on the name: the second row alone
+                // moves down. The mock's moves the rows apart half each, as far as the card's top
+                // allows.
+                val apart = if (rules.mainIconsStay) {
+                    0.0
+                } else {
+                    val up = min(
+                        y1 + base + mTop * k - TOP_CLEAR,
+                        y1 + base + mTopInk * k - MARK_CLEAR,
+                    )
+                    min(need / 2, max(0.0, up))
+                }
+                shiftUp = apart - base
                 shift = need - (shiftUp + base) + base
+                // A mark never moves the main icons up: what its ink still needs moves the
+                // second row down, where marks move rows at all.
+                if (rules.marksMoveRows) shift += max(0.0, MARK_CLEAR - (gapInk + need))
+                // The second value's icon beside text sits at least the rules' drop lower, in
+                // every cell alike.
+                if (!chip || rules.chipIconOnRow) shift = max(shift, rules.secondIconDrop)
             }
 
             // The second value's line, its icon in the main icons' column.
@@ -528,8 +564,8 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             val left = if (f.secondIcon != null) iconX + box + rules.iconGap(le.tokens) else iconX
             var baseline = JsMath.round(capsTop + s * sdh)
             val baseline0 = baseline
-            fun secIconY(): Double = if (chip) {
-                baseline - (s * sdh) / 2 - (k * (secInk.top + secInk.bottom)) / 2
+            fun secIconY(): Double = if (chip && !rules.chipIconOnRow) {
+                baseline - (s * sdh) / 2 - (k * (secShape.top + secShape.bottom)) / 2
             } else {
                 val centre = shift + (baseline0 - capsTop - row.caps) / 2.0
                 NameLines.iconBox(cell, 0, capsTop.toDouble(), centre).y + (baseline - baseline0)
@@ -542,11 +578,21 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                 }
             }
             if (above) {
-                lower(TOP_CLEAR - (iconY + secInk.top * k))
+                lower(
+                    max(
+                        TOP_CLEAR - (iconY + secShape.top * k),
+                        MARK_CLEAR - (iconY + secInk.top * k),
+                    ),
+                )
             } else if (chip) {
-                val mainIconsBottom =
-                    lines[0] + row.caps / 2.0 + row.iconDy - box / 2.0 - shiftUp + mBottom * k
-                lower(mainIconsBottom + ROW_CLEAR - (iconY + secInk.top * k))
+                val mainIconsY = lines[0] + row.caps / 2.0 + row.iconDy - box / 2.0 - shiftUp
+                val shapes = mainIconsY + mBottom * k + ROW_CLEAR - (iconY + secShape.top * k)
+                val marks = if (rules.marksMoveRows) {
+                    mainIconsY + mBottomInk * k + MARK_CLEAR - (iconY + secInk.top * k)
+                } else {
+                    Double.NEGATIVE_INFINITY
+                }
+                lower(max(shapes, marks))
             }
             // A lowered chip that would reach the main's digits: the main gives up a few px.
             if (!room && !above && chip && baseline + BESIDE_CLEAR > cell.baseline - m * dh) {
@@ -566,18 +612,22 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                 }
                 var lt = max(lines[1], JsMath.ceil(secBottom) + (lines[1] - lines[0] - row.caps))
                 fun mainY(l: Int): Double = l + row.caps / 2.0 + row.iconDy - box / 2.0
-                val clear = mainY(lt) + mTop * k - (iconY + secInk.bottom * k)
-                if (clear < ROW_CLEAR) lt += JsMath.ceil(ROW_CLEAR - clear)
+                val clear = mainY(lt) + mTop * k - (iconY + secShape.bottom * k)
+                val clearInk = mainY(lt) + mTopInk * k - (iconY + secInk.bottom * k)
+                val apart = max(ROW_CLEAR - clear, markApart(MARK_CLEAR - clearInk))
+                if (apart > 0) lt += JsMath.ceil(apart)
                 // The second value's text runs over the later main icons: 3 px clear there too.
                 val sw = (if (chip) chipEm(checkNotNull(f.zone)) else em(txt0, font)) * s
                 val rightA = style.side == Side.RIGHT
                 val sx0 = if (rightA) cell.inkRight - sw else left.toDouble()
                 val sx1 = if (rightA) cell.inkRight.toDouble() else left + sw
-                mainInk.forEachIndexed { i, ink ->
+                mainShape.forEachIndexed { i, shape ->
                     val bx = row.iconLeft + i * box
                     if (bx < sx1 && bx + box > sx0) {
-                        val c2 = mainY(lt) + ink.top * k - secBottom
-                        if (c2 < ROW_CLEAR) lt += JsMath.ceil(ROW_CLEAR - c2)
+                        val c2 = mainY(lt) + shape.top * k - secBottom
+                        val c2Ink = mainY(lt) + mainInk[i].top * k - secBottom
+                        val apart = max(ROW_CLEAR - c2, markApart(MARK_CLEAR - c2Ink))
+                        if (apart > 0) lt += JsMath.ceil(apart)
                     }
                 }
                 if (!full) {
@@ -759,11 +809,28 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         }
 
         /** A field without icons is placed as one with the second value's icon, else speed's. */
-        private fun mainInks(icons: List<IconId>, secondIcon: IconId?): List<InkBox> =
-            icons.ifEmpty { listOf(secondIcon ?: IconIds.SPEED) }.map(::ink)
+        private fun mainInks(
+            icons: List<IconId>,
+            secondIcon: IconId?,
+            of: (IconId) -> InkBox,
+        ): List<InkBox> = icons.ifEmpty { listOf(secondIcon ?: IconIds.SPEED) }.map(of)
+
+        /** What a mark needs between the rows, where marks move rows ([SecondaryRules]). */
+        private fun markApart(need: Double): Double =
+            if (rules.marksMoveRows) need else Double.NEGATIVE_INFINITY
 
         /** An id without a drawing counts as a full box. */
         private fun ink(id: IconId): InkBox = le.iconInk.of(id) ?: InkBox(0.0, ICON_UNITS)
+
+        /**
+         * Where an icon is placed: its shape's ink, or its whole ink where marks keep the clears
+         * ([SecondaryRules.marksKeepClears]).
+         */
+        private fun shape(id: IconId): InkBox = if (rules.marksKeepClears) {
+            ink(id)
+        } else {
+            le.iconInk.shapeOf(id) ?: InkBox(0.0, ICON_UNITS)
+        }
 
         private fun chipEm(zone: Second.Zone): Double =
             ChipGeometry.em(zone, style.zoneMeter, le)

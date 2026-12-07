@@ -45,6 +45,7 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.engine.EngineDims
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 
 /**
  * The lab frames of the kit's element views, by name: each element in each of its states, some
@@ -92,8 +93,8 @@ object U2Frames {
         "chrome",
         listOf(
             bar("CHROME"),
-            option("one", 150.0, 68.0, OptionVariant.LANGUAGE, "One option", selected = true),
-            option("two", 226.0, 68.0, OptionVariant.LANGUAGE, "Another option"),
+            option("one", 150.0, LANGUAGE_H, OptionVariant.LANGUAGE, "One option", selected = true),
+            option("two", 246.0, LANGUAGE_H, OptionVariant.LANGUAGE, "Another option"),
             pill("back", 0, Dims.PILL_Y, PillSide.BACK, "Back", showWord),
             pill("next", 380, Dims.PILL_Y, PillSide.ACTION, "Next", showWord, isStatic = true),
         ),
@@ -115,13 +116,14 @@ object U2Frames {
     private fun navRows(): List<Element> {
         val icon = IconRef("row_sample")
         val cobalt = ColourRef("cobalt")
-        val long = "A title that is too long for its row"
+        // A title too long for its row, split as the kit's line breaker splits it: 139 high.
+        val long = listOf("A title that is too", "long for its row")
         return listOf(
             row("icon", 60, RowKind.NAV, "With an icon", "Its second line", icon = icon),
             row("swatch", 163, RowKind.NAV, "With a swatch", "Cobalt", swatch = cobalt),
             row("single", 266, RowKind.NAV, "Without a sub line", icon = icon),
-            row("long", 369, RowKind.NAV, long, "Cut at the end", icon = icon),
-            row("static", 472, RowKind.STATIC, "A greyed row", "No stop", icon = icon)
+            rowOf("long", 369, RowKind.NAV, long, listOf("Wraps to two lines"), icon = icon),
+            row("static", 508, RowKind.STATIC, "A greyed row", "No stop", icon = icon)
                 .copy(spoken = Spoken("A greyed row. No stop", null, SpokenRole.TEXT)),
             // A row apart from the others shows the line over it, also faded.
             row("apart", 630, RowKind.STATIC, "A greyed row apart", "Two lines", icon = icon),
@@ -133,14 +135,13 @@ object U2Frames {
         return listOf(
             row("on", 60, RowKind.SWITCH, "Switched on", "One line of help", on = true),
             row("off", 163, RowKind.SWITCH, "Switched off", "One line of help", on = false),
-            row("help", 266, RowKind.SWITCH, "Two lines", on = true)
-                .copy(
-                    rect = RectPx(0.0, 266.0, 480.0, 120.0),
-                    sub = listOf("The first line of its help text", "and the second one"),
-                ),
-            row("greyedOn", 410, RowKind.SWITCH, "Greyed, on", "No stop", on = true)
+            rowOf(
+                "help", 266, RowKind.SWITCH, listOf("Two lines"),
+                listOf("The first line of its help text", "and the second one"), on = true,
+            ),
+            row("greyedOn", 423, RowKind.SWITCH, "Greyed, on", "No stop", on = true)
                 .copy(enabled = false, spoken = unavailable),
-            row("greyedOff", 513, RowKind.SWITCH, "Greyed, off", "No stop", on = false)
+            row("greyedOff", 526, RowKind.SWITCH, "Greyed, off", "No stop", on = false)
                 .copy(enabled = false, spoken = unavailable),
         )
     }
@@ -161,33 +162,36 @@ object U2Frames {
     }
 
     private fun switchBoxes(): List<Element> = listOf(
-        switchBox("on", 80, "Switched on", on = true),
-        switchBox("off", 160, "Switched off", on = false),
-        switchBox("greyed", 240, "Greyed, always on", on = true)
+        switchBox("on", 80, listOf("Switched on"), on = true),
+        switchBox("off", 160, listOf("Switched off"), on = false),
+        switchBox("greyed", 240, listOf("Greyed, always on"), on = true)
             .copy(
                 enabled = false,
                 spoken = Spoken("Greyed, always on", "unavailable", SpokenRole.SWITCH),
             ),
+        switchBox("long", 320, listOf("A switch whose name", "takes two lines"), on = false),
     )
 
     private fun languageOptions(): List<Element> {
         val flag = IconRef("flag_sample")
         val language = OptionVariant.LANGUAGE
-        val long = "A name too long for its place in the list"
+        val long = listOf("A name too long for", "its place in the list")
         return listOf(
-            option("picked", 80.0, 68.0, language, "Picked", selected = true).copy(flag = flag),
-            option("other", 156.0, 68.0, language, "Another one", "Its other name")
+            option("picked", 80.0, LANGUAGE_H, language, "Picked", selected = true)
                 .copy(flag = flag),
-            option("long", 232.0, 68.0, language, long, "Cut at the end").copy(flag = flag),
+            option("other", 176.0, LANGUAGE_H, language, "Another one", "Its other name")
+                .copy(flag = flag),
+            optionOf("long", 272.0, LANGUAGE_H, language, long, listOf("Wraps to two lines"))
+                .copy(flag = flag),
         )
     }
 
     private fun sampleOptions(): List<Element> {
         val sample = OptionVariant.SAMPLE
         return listOf(
-            option("one", 80.0, 108.0, sample, "One line", "How a name shows")
+            option("one", 80.0, SAMPLE_H, sample, "One line", "How a name shows")
                 .copy(sample = listOf("ONE LINE")),
-            option("two", 200.0, 108.0, sample, "Two lines", "How a name shows", selected = true)
+            option("two", 200.0, SAMPLE_H, sample, "Two lines", "How a name shows", selected = true)
                 .copy(sample = listOf("TWO LINES", "IN A SAMPLE")),
         )
     }
@@ -196,10 +200,10 @@ object U2Frames {
         val value = OptionVariant.VALUE
         fun lead(of: Option) = of.copy(lead = sign(of))
         return listOf(
-            option("single", 80.0, 84.0, value, "Nothing in front", "One sub line"),
-            lead(option("value", 172.0, 84.0, value, "An inner element", "27.8")),
-            lead(option("picked", 264.0, 84.0, value, "Picked", "21.5", selected = true)),
-            lead(option("greyed", 356.0, 84.0, value, "Unavailable", "The reason why"))
+            option("single", 80.0, VALUE_H, value, "Nothing in front", "One sub line"),
+            lead(option("value", 176.0, VALUE_H, value, "An inner element", "27.8")),
+            lead(option("picked", 272.0, VALUE_H, value, "Picked", "21.5", selected = true)),
+            lead(option("greyed", 368.0, VALUE_H, value, "Unavailable", "The reason why"))
                 .copy(enabled = false),
         )
     }
@@ -383,7 +387,7 @@ object U2Frames {
 
     /** The same ids and types, every part of them changed. */
     private fun reused(after: Boolean): List<Element> {
-        val option = option("option", 20.0, 84.0, OptionVariant.VALUE, "Before", "Sub", true)
+        val option = option("option", 20.0, VALUE_H, OptionVariant.VALUE, "Before", "Sub", true)
         val panel = RectPx(24.0, 130.0, 432.0, 120.0)
         val inner = RectPx(200.0, 160.0, 80.0, 60.0)
         val switch = row("row", 400, RowKind.SWITCH, "Before", "Help", on = true)
@@ -455,24 +459,37 @@ object U2Frames {
         icon: IconRef? = null,
         swatch: ColourRef? = null,
         on: Boolean? = null,
+    ) = rowOf(id, y, kind, listOf(title), listOfNotNull(sub), icon, swatch, on)
+
+    /** A row of [title] lines and [sub] lines, as high as they need ([Heights.row]). */
+    private fun rowOf(
+        id: String,
+        y: Int,
+        kind: RowKind,
+        title: List<String>,
+        sub: List<String>,
+        icon: IconRef? = null,
+        swatch: ColourRef? = null,
+        on: Boolean? = null,
     ) = Row(
         ElementId(id),
-        RectPx(0.0, y.toDouble(), 480.0, Dims.ROW_H.toDouble()),
+        RectPx(0.0, y.toDouble(), 480.0, Heights.row(title.size, sub.size)),
         kind = kind,
         icon = icon,
         swatch = swatch,
-        title = listOf(title),
-        sub = listOfNotNull(sub),
+        title = title,
+        sub = sub,
         on = on,
         toggleWord = on?.let { if (it) "On" else "Off" },
         count = null,
         open = null,
     )
 
-    private fun switchBox(id: String, y: Int, title: String, on: Boolean) = SwitchBox(
+    /** A switch in a box, as high as its [title] lines need ([Heights.switchBox]). */
+    private fun switchBox(id: String, y: Int, title: List<String>, on: Boolean) = SwitchBox(
         ElementId(id),
-        RectPx(16.0, y.toDouble(), 448.0, 64.0),
-        title = listOf(title),
+        RectPx(16.0, y.toDouble(), 448.0, Heights.switchBox(title.size)),
+        title = title,
         on = on,
         enabled = true,
         toggleWord = if (on) "On" else "Off",
@@ -481,17 +498,31 @@ object U2Frames {
     private fun option(
         id: String,
         y: Double,
-        h: Double,
+        min: Int,
         variant: OptionVariant,
         title: String,
         sub: String? = null,
         selected: Boolean = false,
+    ) = optionOf(id, y, min, variant, listOf(title), listOfNotNull(sub), selected)
+
+    /**
+     * An option of [title] lines and [sub] lines: [min], its list's least height, or as high as
+     * its lines need ([Heights.option]).
+     */
+    private fun optionOf(
+        id: String,
+        y: Double,
+        min: Int,
+        variant: OptionVariant,
+        title: List<String>,
+        sub: List<String>,
+        selected: Boolean = false,
     ) = Option(
         ElementId(id),
-        RectPx(24.0, y, 432.0, h),
+        RectPx(24.0, y, 432.0, Heights.option(title.size, sub.size, min)),
         variant = variant,
-        title = listOf(title),
-        sub = listOfNotNull(sub),
+        title = title,
+        sub = sub,
         lead = null,
         flag = null,
         sample = emptyList(),
@@ -596,6 +627,14 @@ object U2Frames {
     )
 
     private val LINK = RectPx(24.0, 80.0, 260.0, 60.0)
+
+    /**
+     * The least heights of the lists' options, as the app's lists have them: a language 88, a
+     * value 84 (88 with its second line), a long-name sample 108.
+     */
+    private const val LANGUAGE_H = 88
+    private const val VALUE_H = 84
+    private const val SAMPLE_H = 108
 
     private val HELLO = listOf(
         "111111101000001111111",

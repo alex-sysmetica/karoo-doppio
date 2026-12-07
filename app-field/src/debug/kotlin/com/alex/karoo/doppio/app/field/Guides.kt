@@ -35,6 +35,7 @@ enum class GuideKind(val label: String, val icons: Boolean = false) {
     ICON_HOME("Where it should be", icons = true),
     ICON_MOVED("Where it is", icons = true),
     ICON_UNJUDGED("Second icon not judged: SPEED / AVG SPEED has none here", icons = true),
+    SECOND_CENTRE("Second value's text centre", icons = true),
 }
 
 /** A box a guide outlines, in cell px. */
@@ -132,7 +133,9 @@ object Guides {
      * Where the reference has no second icon (it dropped it in this cell, or did not plan), the
      * second icon is [GuideKind.ICON_UNJUDGED]: there is nothing to judge it against.
      * [close]: the rows' ink comes closer than 3 px, so a second icon in its place is
-     * [GuideKind.ICON_CLOSE]. [shape] is a drawing's shape ink in 38 units.
+     * [GuideKind.ICON_CLOSE]. [shape] is a drawing's shape ink in 38 units. With [ink], the
+     * centre of the second value's own ink, its digits or its chip's word, as
+     * [GuideKind.SECOND_CENTRE], to judge its icon against.
      */
     fun icons(
         plan: FieldPlan,
@@ -140,6 +143,7 @@ object Guides {
         cell: CellMetrics?,
         shape: (IconId) -> InkBox?,
         close: Boolean = false,
+        ink: InkMeasure? = null,
     ): GuideSet {
         val now = plan.ops.filterIsInstance<DrawOp.Icon>()
         val ref = reference?.ops?.filterIsInstance<DrawOp.Icon>().orEmpty()
@@ -167,8 +171,24 @@ object Guides {
                     addAll(shapeLines(op, GuideKind.ICON_MOVED, shape))
                 }
             }
+            if (ink != null) {
+                secondInk(plan, ink)?.let {
+                    add(GuideLine(GuideKind.SECOND_CENTRE, true, floor((it.t + it.b) / 2)))
+                }
+            }
         }
         return GuideSet(emptyList(), lines)
+    }
+
+    /** The second value's ink: its glyphs, else its lines (Narrow, or a chip's word). */
+    private fun secondInk(plan: FieldPlan, ink: InkMeasure): Ink? {
+        val glyphs = runs(plan.ops.filterIsInstance<DrawOp.Glyph>(), ink)
+            .filter { it.role == ColourRole.Secondary }
+            .map { it.ink }
+        val lines = plan.ops.filterIsInstance<DrawOp.Line>()
+            .filter { lineKind(it, plan) == GuideKind.SECOND }
+            .mapNotNull { ink.line(it) }
+        return (glyphs.ifEmpty { lines }).reduceOrNull { a, b -> a.union(b) }
     }
 
     /**

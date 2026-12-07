@@ -95,6 +95,23 @@ class GuidesTest {
     }
 
     @Test
+    fun theIconGuidesDrawTheSecondValuesTextCentreWhenTheyCanMeasureIt() {
+        val ops = listOf(
+            glyph('2', 40.0, 40.0, ColourRole.Secondary, baseline = 80.0),
+            glyph('1', 58.4, 40.0, ColourRole.Secondary, baseline = 80.0),
+            glyph('2', 120.0, 94.0, ColourRole.Text),
+        )
+        val shape = { _: IconId -> null }
+        val centres = Guides.icons(plan(ops), null, cell, shape, ink = ink).lines
+            .filter { it.kind == GuideKind.SECOND_CENTRE }
+            .map { it.at }
+        // Digits 28 px tall, 52 to 80: the centre row is 66.
+        assertEquals(listOf(66.0), centres)
+        val none = Guides.icons(plan(ops), null, cell, shape).lines
+        assertTrue(none.none { it.kind == GuideKind.SECOND_CENTRE })
+    }
+
+    @Test
     fun aNewRoleStartsANewRun() {
         val ops = listOf(
             glyph('4', 10.0, 40.0, ColourRole.Text),

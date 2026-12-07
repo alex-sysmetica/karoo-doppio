@@ -65,7 +65,9 @@ class GuideArt(fonts: FontBook) : InkMeasure {
 
     /** The icon guides of [plan] in the cell [cellKey], against [reference]. */
     fun icons(plan: FieldPlan, reference: FieldPlan?, cellKey: String, close: Boolean): GuideSet =
-        Guides.icons(plan, reference, CellTableGen.byKey(cellKey), IconInkGen::shapeOf, close)
+        Guides.icons(
+            plan, reference, CellTableGen.byKey(cellKey), IconInkGen::shapeOf, close, ink = this,
+        )
 
     /**
      * Draws [set] over a picture shown at [zoom], its cell's top-left corner at ([dx], [dy])
@@ -135,6 +137,7 @@ class GuideArt(fonts: FontBook) : InkMeasure {
             GuideKind.ICON_HOME to 0xFF6B6B6B.toInt(),
             GuideKind.ICON_MOVED to 0xFFE5484D.toInt(),
             GuideKind.ICON_UNJUDGED to 0xFF8E4EC6.toInt(),
+            GuideKind.SECOND_CENTRE to 0xFF3E63DD.toInt(),
         )
 
         /** Whether [kind] is drawn dashed: the legend draws it the same way. */

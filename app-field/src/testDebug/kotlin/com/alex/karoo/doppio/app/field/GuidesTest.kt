@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FitInfo
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -95,20 +96,26 @@ class GuidesTest {
     }
 
     @Test
-    fun theIconGuidesDrawTheSecondValuesTextCentreWhenTheyCanMeasureIt() {
-        val ops = listOf(
+    fun theSecondIconIsGreenOnItsValuesCentreAndRedOff() {
+        // Digits 28 px tall, 52 to 80: the centre is 66.
+        val digits = listOf(
             glyph('2', 40.0, 40.0, ColourRole.Secondary, baseline = 80.0),
             glyph('1', 58.4, 40.0, ColourRole.Secondary, baseline = 80.0),
             glyph('2', 120.0, 94.0, ColourRole.Text),
         )
+        fun icon(y: Double) = DrawOp.Icon(IconIds.SPEED, 8.0, y, 29.0, ColourRole.Secondary)
         val shape = { _: IconId -> null }
-        val centres = Guides.icons(plan(ops), null, cell, shape, ink = ink).lines
-            .filter { it.kind == GuideKind.SECOND_CENTRE }
-            .map { it.at }
-        // Digits 28 px tall, 52 to 80: the centre row is 66.
-        assertEquals(listOf(66.0), centres)
-        val none = Guides.icons(plan(ops), null, cell, shape).lines
-        assertTrue(none.none { it.kind == GuideKind.SECOND_CENTRE })
+        val kinds = listOf(GuideKind.SECOND_CENTRE, GuideKind.SECOND_ON, GuideKind.SECOND_OFF)
+        fun centres(y: Double, measure: InkMeasure? = ink) =
+            Guides.icons(plan(digits + icon(y)), null, cell, shape, ink = measure).lines
+                .filter { it.kind in kinds }
+                .map { it.kind to it.at }
+        assertEquals(listOf(GuideKind.SECOND_ON to 66.0), centres(66.0 - 14.5))
+        assertEquals(
+            listOf(GuideKind.SECOND_CENTRE to 66.0, GuideKind.SECOND_OFF to 69.0),
+            centres(69.0 - 14.5),
+        )
+        assertEquals(emptyList<Pair<GuideKind, Double>>(), centres(66.0 - 14.5, measure = null))
     }
 
     @Test

@@ -36,6 +36,8 @@ enum class GuideKind(val label: String, val icons: Boolean = false) {
     ICON_MOVED("Where it is", icons = true),
     ICON_UNJUDGED("Second icon not judged: SPEED / AVG SPEED has none here", icons = true),
     SECOND_CENTRE("Second value's text centre", icons = true),
+    SECOND_ON("Second icon on its value's centre", icons = true),
+    SECOND_OFF("Second icon's centre, off its value's", icons = true),
 }
 
 /** A box a guide outlines, in cell px. */
@@ -134,8 +136,9 @@ object Guides {
      * second icon is [GuideKind.ICON_UNJUDGED]: there is nothing to judge it against.
      * [close]: the rows' ink comes closer than 3 px, so a second icon in its place is
      * [GuideKind.ICON_CLOSE]. [shape] is a drawing's shape ink in 38 units. With [ink], the
-     * centre of the second value's own ink, its digits or its chip's word, as
-     * [GuideKind.SECOND_CENTRE], to judge its icon against.
+     * second icon against the centre of its value's own ink, its digits or its chip's word, as
+     * the main icon against the name: [GuideKind.SECOND_ON] where its box's centre is on it, else
+     * [GuideKind.SECOND_OFF] with the value's centre as [GuideKind.SECOND_CENTRE].
      */
     fun icons(
         plan: FieldPlan,
@@ -171,9 +174,16 @@ object Guides {
                     addAll(shapeLines(op, GuideKind.ICON_MOVED, shape))
                 }
             }
-            if (ink != null) {
-                secondInk(plan, ink)?.let {
-                    add(GuideLine(GuideKind.SECOND_CENTRE, true, floor((it.t + it.b) / 2)))
+            val secondOp = now.getOrNull(second)
+            val text = if (ink != null) secondInk(plan, ink) else null
+            if (text != null) {
+                val want = (text.t + text.b) / 2
+                val centre = secondOp?.let { it.y + it.box / 2 }
+                if (centre != null && abs(want - centre) <= CENTRED) {
+                    add(GuideLine(GuideKind.SECOND_ON, true, floor(centre)))
+                } else {
+                    add(GuideLine(GuideKind.SECOND_CENTRE, true, floor(want)))
+                    if (centre != null) add(GuideLine(GuideKind.SECOND_OFF, true, floor(centre)))
                 }
             }
         }

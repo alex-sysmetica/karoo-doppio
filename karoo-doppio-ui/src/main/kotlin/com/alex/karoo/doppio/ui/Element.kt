@@ -50,7 +50,10 @@ enum class TextStyle(
     SUB(TextFamily.SANS, 400, 24.0, 1.25),
     MONO(TextFamily.MONO, 500, 15.0, 1.0, 0.04),
 
-    /** Row, card, option, hint and switch titles. */
+    /**
+     * Row, card, option, hint and switch titles. Split at the box's text column, as its second
+     * lines are: a long title wraps, and nothing cuts it.
+     */
     TITLE(TextFamily.SANS, 500, 30.0, 1.2),
 
     /** Preset and option-card captions. */
@@ -61,6 +64,10 @@ enum class TextStyle(
      * moves the other options. Only the widths of a [Segmented] measure it; it is never split.
      */
     SEGMENT(TextFamily.SANS, 700, 21.0, 1.0),
+    ;
+
+    /** The height of one line, in px: the size times the pitch. */
+    val pitchPx: Double get() = sizePx * pitch
 }
 
 /** The title bar of a screen that has one. */

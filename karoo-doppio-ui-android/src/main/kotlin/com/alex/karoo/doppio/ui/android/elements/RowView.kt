@@ -221,13 +221,10 @@ internal class TitleBlock {
     private companion object {
         /** Between the title and the sub lines. */
         const val GAP = 2f
-        val TITLE_PITCH = TextStyle.TITLE.pitchPx
-        val SUB_PITCH = TextStyle.SUB.pitchPx
+        val TITLE_PITCH = TextStyle.TITLE.pitchPx.toFloat()
+        val SUB_PITCH = TextStyle.SUB.pitchPx.toFloat()
     }
 }
-
-/** The height of one line, in px. */
-internal val TextStyle.pitchPx: Float get() = (sizePx * pitch).toFloat()
 
 /** [text] as it is, or cut at its end with an ellipsis where it is wider than [room]. */
 internal fun TextPen.cut(text: String, room: Float): String {

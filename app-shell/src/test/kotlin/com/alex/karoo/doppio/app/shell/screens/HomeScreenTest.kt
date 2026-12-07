@@ -296,10 +296,10 @@ internal object HomeFieldChecks {
     }
 
     /**
-     * The context [ctx] with widths of ten px a character, for a page no fixture line holds, so
-     * no run measured its texts.
+     * The context [ctx] with widths of [px] a character, ten by default, for a page no fixture
+     * line holds, so no run measured its texts.
      */
-    fun measuredByLength(ctx: BuildCtx): BuildCtx = BuildCtx(
+    fun measuredByLength(ctx: BuildCtx, px: Double = PX_PER_CHARACTER): BuildCtx = BuildCtx(
         ui = ctx.ui,
         route = ctx.route,
         view = ctx.view,
@@ -307,8 +307,7 @@ internal object HomeFieldChecks {
         valueNames = ctx.valueNames,
         names = ctx.names,
         measure = object : TextMeasure {
-            override fun width(text: String, style: TextStyle): Double =
-                text.length * PX_PER_CHARACTER
+            override fun width(text: String, style: TextStyle): Double = text.length * px
         },
         fieldProbe = ctx.fieldProbe,
         catalogue = ctx.catalogue,

@@ -72,4 +72,12 @@ class HeightsTest {
         assertEquals(63.0, Heights.stepText(2), 0.0)
         assertEquals(94.0, Heights.stepText(3), 0.0)
     }
+
+    /** An intro tile: 14 px over and under its lines, never under 128. */
+    @Test
+    fun anIntroTileIs128UntilItsLinesNeedMore() {
+        assertEquals(128.0, Heights.tile(1, 2), 0.0)
+        assertEquals(156.0, Heights.tile(1, 3), 0.0)
+        assertEquals(162.0, Heights.tile(2, 2), 0.0)
+    }
 }

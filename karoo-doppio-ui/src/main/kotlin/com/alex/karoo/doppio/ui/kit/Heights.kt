@@ -40,6 +40,10 @@ object Heights {
     const val SWITCH_BOX_H = 64
     const val SWITCH_BOX_PAD = 8.0
 
+    /** A tile of an example on a first-run page: its least height and its padding. */
+    const val TILE_H = 128
+    const val TILE_PAD = 14.0
+
     /** A line of a numbered step: body text, closer than the body style's own pitch. */
     val STEP_LINE: Double = TextStyle.BODY.sizePx * 1.3
 
@@ -83,6 +87,13 @@ object Heights {
      */
     fun switchBox(titleLines: Int): Double =
         atLeast(SWITCH_BOX_H, 2 * SWITCH_BOX_PAD + block(titleLines, 0))
+
+    /**
+     * A tile of an example on a first-run page, a field card with its title and second lines
+     * beside the field: [TILE_H], or [TILE_PAD] over and under its lines, whichever is more.
+     */
+    fun tile(titleLines: Int, subLines: Int): Double =
+        atLeast(TILE_H, 2 * TILE_PAD + block(titleLines, subLines))
 
     /** The height [lines] lines of body text take, at [TextStyle.BODY]'s pitch. */
     fun bodyText(lines: Int): Double = ceil(TextStyle.BODY.pitchPx * lines)

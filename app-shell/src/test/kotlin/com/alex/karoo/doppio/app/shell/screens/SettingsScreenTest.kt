@@ -121,36 +121,43 @@ class SettingsScreenTest {
         }
     }
 
-    /** Each switch flips its own setting and no other, and the page stays. */
+    /**
+     * Each switch flips its own setting and nothing else in the records, and the page stays.
+     * Pressed twice, it is back where it started.
+     */
     @Test
     fun eachSwitchFlipsItsSettingAndStays() {
-        val flips = mapOf<String, (AppSettings) -> Boolean>(
-            "sUpd" to { it.updateNotices },
-            "sAni" to { it.animateExamples },
-            "sTabs" to { it.topButtonArrows },
-            "sText" to { it.buttonText },
+        val flips = mapOf<String, (AppSettings) -> AppSettings>(
+            "sUpd" to { it.copy(updateNotices = !it.updateNotices) },
+            "sAni" to { it.copy(animateExamples = !it.animateExamples) },
+            "sTabs" to { it.copy(topButtonArrows = !it.topButtonArrows) },
+            "sText" to { it.copy(buttonText = !it.buttonText) },
         )
-        flips.forEach { (id, of) ->
+        flips.forEach { (id, flip) ->
             val editor = FakeEditor(SettingsAndTextPages.ui())
             val before = editor.ui
             assertNull(id, press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), id))
-            assertEquals(id, !of(before.app), of(editor.ui.app))
-            flips.filterKeys { it != id }.values.forEach { other ->
-                assertEquals(id, other(before.app), other(editor.ui.app))
-            }
-            assertEquals(id, before.copy(app = editor.ui.app), editor.ui)
+            assertEquals(id, before.copy(app = flip(before.app)), editor.ui)
+            assertNull(id, press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), id))
+            assertEquals(id, before, editor.ui)
         }
     }
 
-    /** What's new clears the badge: the newest release is seen, then its page opens. */
+    /**
+     * What's new clears the badge: the newest release is seen, and nothing else is written; then
+     * its page opens as a push.
+     */
     @Test
     fun whatsNewMarksTheNewestReleaseSeenAndOpensIt() {
         val editor = FakeEditor(SettingsAndTextPages.ui())
+        val before = editor.ui
         val outcome = press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), "rNew")
-        assertEquals(Route(ScreenId.WHATS_NEW), outcome?.go)
-        assertEquals(ReleasesGen.all.first().version, editor.ui.state.whatsNewSeen)
+        assertEquals(Outcome(go = Route(ScreenId.WHATS_NEW)), outcome)
+        val newest = ReleasesGen.all.first().version
+        assertEquals(before.copy(state = before.state.copy(whatsNewSeen = newest)), editor.ui)
     }
 
+    /** Every other row opens its screen as a push (`welcome` too: it is then no root). */
     @Test
     fun theOtherRowsOpenTheirScreensAndWriteNothing() {
         mapOf(
@@ -161,7 +168,7 @@ class SettingsScreenTest {
         ).forEach { (id, screen) ->
             val editor = FakeEditor(SettingsAndTextPages.ui())
             val outcome = press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), id)
-            assertEquals(id, Route(screen), outcome?.go)
+            assertEquals(id, Outcome(go = Route(screen)), outcome)
             assertEquals(id, SettingsAndTextPages.ui(), editor.ui)
         }
     }
@@ -191,18 +198,28 @@ class SettingsScreenTest {
     }
 
     /**
-     * The footer formats its template with the version and the short address. Once the template
-     * breaks the line itself, the dot is gone and the address stands on line 2.
+     * The footer formats its template with the app's own version and the short address. Once the
+     * template breaks the line itself, the dot is gone and the address stands on line 2. The
+     * version is the build's, not the newest release's, which What's new names.
      */
     @Test
     fun theFooterFollowsItsTemplateAndItsLineBreak() {
+        val version = SettingsAndTextPages.VERSION_NAME
+        val newest = ReleasesGen.all.first().version
+        assertTrue(version != newest)
         val english = StringTables.strings(LangIds.EN)
         assertEquals(
-            english.format(StringIds.SETTINGS_FOOTER, "1.0.0", AppInfoGen.shortUrl),
+            english.format(StringIds.SETTINGS_FOOTER, version, AppInfoGen.shortUrl),
             foot(english).joinToString(" "),
         )
         val broken = Override(english, StringIds.SETTINGS_FOOTER, "Doppio {0}\n{1}")
-        assertEquals(listOf("Doppio 1.0.0", AppInfoGen.shortUrl), foot(broken))
+        assertEquals(listOf("Doppio $version", AppInfoGen.shortUrl), foot(broken))
+        val rows = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS, t = broken))
+            .elements.filterIsInstance<Row>()
+        assertEquals(
+            listOf(english.format(StringIds.VERSION_LINE, newest)),
+            rows.single { it.id.id == "rNew" }.sub,
+        )
     }
 
     private fun foot(t: Strings): List<String> =
@@ -244,8 +261,9 @@ internal object SettingsAndTextPages {
 
     /**
      * The context of a one-entry stack on [screen] in the app's defaults, the app in English,
-     * without the fixtures. Texts measure [CharWidths]; there is no field to probe. [t] replaces
-     * the English texts, [editor] holds the records, [notices] is the notices text.
+     * the build's version [VERSION_NAME], without the fixtures. Texts measure [CharWidths]; there
+     * is no field to probe. [t] replaces the English texts, [editor] holds the records, [notices]
+     * is the notices text.
      */
     fun ctx(
         screen: ScreenId,
@@ -263,7 +281,7 @@ internal object SettingsAndTextPages {
         fieldProbe = NoProbe,
         catalogue = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen),
         env = Env(
-            versionName = "1.0.0",
+            versionName = VERSION_NAME,
             systemLang = LangIds.EN,
             notices = notices,
             animate = true,
@@ -343,6 +361,12 @@ internal object SettingsAndTextPages {
         override fun shortOf(name: FieldName, sizePx: Double, maxW: Double): String =
             error("no field on this page")
     }
+
+    /**
+     * The build's version in this context: unlike the newest release's, so a test can tell which
+     * of the two a page shows.
+     */
+    const val VERSION_NAME = "1.2.3"
 
     /** The ten Blends of the app. */
     private const val BLENDS = 10

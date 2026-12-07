@@ -1,0 +1,491 @@
+package com.alex.karoo.doppio.app.shell.screens
+
+import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.field.FieldShot
+import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.field.IconOrder
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Line
+import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MarkPlace
+import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
+import com.alex.karoo.doppio.app.core.field.SecondarySize
+import com.alex.karoo.doppio.app.core.field.Side
+import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneTint
+import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.gen.ColourIds
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Field
+import com.alex.karoo.doppio.app.shell.FieldOptionCard
+import com.alex.karoo.doppio.app.shell.FieldProbe
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.RowSlots
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.UiState
+import com.alex.karoo.doppio.app.shell.ZoneRows
+import com.alex.karoo.doppio.app.shell.harness.FakeEditor
+import com.alex.karoo.doppio.app.shell.harness.FixtureFieldProbe
+import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
+import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
+import com.alex.karoo.doppio.app.shell.harness.ScreenLine
+import com.alex.karoo.doppio.app.shell.harness.ScreenParity
+import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.ui.Panel
+import com.alex.karoo.doppio.ui.PillWord
+import com.alex.karoo.doppio.ui.Row
+import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.ScreenRegistry
+import com.alex.karoo.doppio.ui.Segmented
+import com.alex.karoo.doppio.ui.SpokenRole
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.TextMeasure
+import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.engine.ShellEngine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.ceil
+import kotlin.math.floor
+
+/**
+ * `style` against every fixture line of it and the walk that stays on it, and what no line holds:
+ * the focus order of both layouts, Zone tint left out by each of its two reasons, the Presets row
+ * without a match, a colour without a name, the Layout that starts the Secondary font, the two
+ * strips of Secondary size and Secondary font with their example, the patch of every card, and
+ * the zone examples.
+ *
+ * The fixtures predate Secondary size −3 … +3 and Secondary font, so a page built from a line
+ * cannot measure their texts there. The tests of what no line holds build it with widths of their
+ * own ([AnyText]) and check what does not depend on them.
+ */
+class StyleScreenTest {
+    @Test
+    fun thePageEqualsItsFixtureLines() {
+        val lines = ScreenParity.check(ScreenId.STYLE)
+        println("style: $lines fixture lines equal")
+    }
+
+    /** Rule 13: ▼ and ▲ through the long page, which scrolls to keep the focus whole. */
+    @Test
+    fun theLongPageWalkPassesOverTheRealScreen() {
+        val walks = ScreenFixtures.walks.filter { it.name == "long_page" }
+        assertTrue("no walk long_page", walks.isNotEmpty())
+        walks.forEach { walk ->
+            val fixture = FixtureWalk(walk)
+            val engine = ShellEngine(StyleOnly)
+            var state = fixture.start
+            walk.steps.forEachIndexed { i, step ->
+                fixture.step = i
+                val reduced = engine.reduce(state, step.event, fixture::ctx)
+                assertEquals("${walk.where}, step ${i + 1}", step.frame, fixture.frameOf(reduced))
+                state = reduced.state
+            }
+        }
+    }
+
+    @Test
+    fun theFocusFollowsThePageInBaseline() {
+        val frame = build(fresh().ui.style.copy(layout = Layout.BASELINE))
+        assertEquals(StopId("rPre"), frame.start)
+        assertEquals(
+            listOf("rPre", "rCol", "hl-0", "hl-1", "sty-0", "sty-1", "io-0", "io-1") + FONT +
+                ZONES + ICONS,
+            frame.stops.map { it.id.id },
+        )
+        assertInPageOrder(
+            frame,
+            listOf("rPre", "h-col", "rCol", "l-hl", "hl-0", "h-style", "l-sty", "sty-0", "l-io") +
+                FONT_ELEMENTS + ZONE_ELEMENTS + ICON_ELEMENTS,
+        )
+        listOf("l-sd", "l-sl", "sd-0", "sl-0").forEach { assertAbsent(frame, it) }
+    }
+
+    @Test
+    fun theFocusFollowsThePageInHeader() {
+        val frame = build(fresh().ui.style.copy(layout = Layout.HEADER))
+        assertEquals(
+            listOf("rPre", "rCol", "hl-0", "hl-1", "sty-0", "sty-1") +
+                listOf("sd-0", "sd-1", "sl-0", "sl-1") + FONT + ZONES + ICONS,
+            frame.stops.map { it.id.id },
+        )
+        assertInPageOrder(
+            frame,
+            listOf("l-sty", "sty-0", "l-sd", "sd-0", "l-sl", "sl-0") + FONT_ELEMENTS,
+        )
+        listOf("l-io", "io-0").forEach { assertAbsent(frame, it) }
+    }
+
+    @Test
+    fun zoneTintIsLeftOutWithTheKarooZoneColours() =
+        assertNoZoneTint(fresh().ui.style.copy(zoneColours = ZoneColours.KAROO))
+
+    @Test
+    fun zoneTintIsLeftOutWithHighlightOnTheSecondValue() =
+        assertNoZoneTint(fresh().ui.style.copy(highlight = Highlight.SECONDARY))
+
+    @Test
+    fun zoneTintIsShownWithShadesOrOneColourAndHighlightOnMain() {
+        listOf(ZoneColours.SHADES, ZoneColours.ONE).forEach { zones ->
+            val frame = build(fresh().ui.style.copy(zoneColours = zones))
+            assertEquals(listOf("zt-0", "zt-1"), frame.stops.map { it.id.id }.filter { "zt" in it })
+            frame.element("l-zt")
+        }
+    }
+
+    @Test
+    fun thePresetsRowNamesTheMatchingPresetElseYourOwn() {
+        val matching = build(StyleSettings())
+        val row = matching.element("rPre") as Row
+        assertEquals(listOf("Baseline"), row.sub)
+        assertEquals(RowSlots.PRESETS.ref(), row.icon)
+        val stop = matching.stop("rPre")
+        assertEquals(PillWord.OPEN, stop.pill)
+        assertEquals("Presets. Baseline", stop.spoken.label)
+        assertEquals(Route(ScreenId.PRESETS), stop.press(ctxOf(fresh(), StyleSettings()))?.go)
+
+        val own = StyleSettings(
+            layout = Layout.HEADER,
+            secondarySide = Side.RIGHT,
+            secondaryLine = Line.ABOVE,
+        )
+        assertEquals(listOf("Your own"), (build(own).element("rPre") as Row).sub)
+        // The font is no key of a preset: the other face keeps the match.
+        val narrow = StyleSettings(secondaryFont = SecondaryFont.NARROW)
+        assertEquals(listOf("Baseline"), (build(narrow).element("rPre") as Row).sub)
+    }
+
+    /** A colour only a later build offers keeps its swatch and has no name on the row. */
+    @Test
+    fun aColourWithoutANameKeepsItsSwatchAndLeavesTheLineOut() {
+        listOf(ColourIds.MOKA_POT, ColourIds.STARLIGHT).forEach { reserved ->
+            val frame = build(StyleSettings(colour = reserved))
+            val row = frame.element("rCol") as Row
+            assertEquals(reserved.ref(), row.swatch)
+            assertNull(row.icon)
+            assertTrue(row.sub.isEmpty())
+            assertEquals("Colour", frame.stop("rCol").spoken.label)
+        }
+        val named = build(StyleSettings(colour = ColourIds.COBALT))
+        assertEquals(listOf("Cobalt"), (named.element("rCol") as Row).sub)
+        assertEquals("Colour. Cobalt", named.stop("rCol").spoken.label)
+        val go = named.stop("rCol").press(ctxOf(fresh(), StyleSettings()))?.go
+        assertEquals(Route(ScreenId.COLOUR), go)
+    }
+
+    /** A new layout starts the font as its presets do; the layout already set keeps the rider's. */
+    @Test
+    fun aNewLayoutStartsTheSecondaryFontAndTheCurrentOneKeepsIt() {
+        assertEquals(
+            StyleSettings(layout = Layout.HEADER, secondaryFont = SecondaryFont.NARROW),
+            pressed(StyleSettings(), "sty-1"),
+        )
+        val header = StyleSettings(layout = Layout.HEADER, secondaryFont = SecondaryFont.VALUE)
+        assertEquals(header, pressed(header, "sty-1"))
+        assertEquals(StyleSettings(), pressed(header, "sty-0"))
+        val baseline = StyleSettings(secondaryFont = SecondaryFont.NARROW)
+        assertEquals(baseline, pressed(baseline, "sty-0"))
+
+        // Each card draws the font its pick gives.
+        val frame = build(baseline)
+        assertEquals(SecondaryFont.NARROW, card(frame, "sty-0").style.secondaryFont)
+        assertEquals(Layout.BASELINE, card(frame, "sty-0").style.layout)
+        assertEquals(SecondaryFont.NARROW, card(frame, "sty-1").style.secondaryFont)
+        assertEquals(Layout.HEADER, card(frame, "sty-1").style.layout)
+        val other = build(header)
+        assertEquals(SecondaryFont.VALUE, card(other, "sty-0").style.secondaryFont)
+        assertEquals(SecondaryFont.VALUE, card(other, "sty-1").style.secondaryFont)
+    }
+
+    @Test
+    fun theSecondarySizeStripHasSevenStepsAndEachPickStays() {
+        SecondarySize.entries.forEachIndexed { current, size ->
+            val style = StyleSettings(secondarySize = size)
+            val frame = build(style)
+            val strip = frame.element("seg-ss") as Segmented
+            assertEquals(SIZE_WORDS, strip.options)
+            assertEquals(current, strip.selected)
+            val stops = frame.stops.filter { it.id.id.startsWith("ss-") }
+            assertEquals((0..6).map { "ss-$it" }, stops.map { it.id.id })
+            stops.forEachIndexed { k, stop ->
+                assertEquals(strip.id, stop.element)
+                assertEquals(if (k == current) null else PillWord.SELECT, stop.pill)
+                assertEquals(SIZE_WORDS[k], stop.spoken.label)
+                assertEquals("option ${k + 1} of 7 in Secondary size", stop.spoken.position)
+                assertEquals(if (k == current) "selected" else null, stop.spoken.state)
+                val editor = FakeEditor(uiOf(style))
+                assertNull(stop.press(ctxOf(fresh(), style, editor)))
+                assertEquals(style.copy(secondarySize = SecondarySize.entries[k]), editor.ui.style)
+            }
+        }
+    }
+
+    @Test
+    fun theSecondaryFontStripPicksValueOrNarrowAndStays() {
+        val narrow = StyleSettings(secondaryFont = SecondaryFont.NARROW)
+        val frame = build(narrow)
+        val strip = frame.element("seg-sf") as Segmented
+        assertEquals(listOf("Value", "Narrow"), strip.options)
+        assertEquals(1, strip.selected)
+        val pills = listOf("sf-0", "sf-1").map { frame.stop(it).pill }
+        assertEquals(listOf(PillWord.SELECT, null), pills)
+        assertEquals("option 1 of 2 in Secondary font", frame.stop("sf-0").spoken.position)
+        assertEquals(StyleSettings(), pressed(narrow, "sf-0"))
+        assertEquals(narrow, pressed(StyleSettings(), "sf-1"))
+        assertTrue(frame.element("l-sf").rect.y > frame.element("seg-ss").rect.y)
+        assertTrue(frame.element("seg-sf").rect.y > frame.element("d-sf").rect.y)
+    }
+
+    /** One example over both strips, in the rider's own style, centred on the paper at 95 %. */
+    @Test
+    fun theExampleDrawsTheRidersSecondarySizeAndFont() {
+        val style = StyleSettings(
+            layout = Layout.HEADER,
+            secondarySize = SecondarySize.MINUS_2,
+            secondaryFont = SecondaryFont.NARROW,
+        )
+        val frame = build(style)
+        val panel = frame.element("ex-sec") as Panel
+        assertEquals(432.0, panel.rect.w, 0.0)
+        assertEquals(150.0, panel.rect.h, 0.0)
+        val field = panel.inner as Field
+        assertEquals(0.95, field.scale, 0.0)
+        assertEquals(panel.rect.x + (432 - PreviewCell.W * 0.95) / 2, field.rect.x, 1e-9)
+        assertEquals(panel.rect.y + (150 - PreviewCell.H * 0.95) / 2, field.rect.y, 1e-9)
+        assertEquals(-2, field.shot.style.secondarySize)
+        assertEquals(SecondaryFont.NARROW, field.shot.style.secondaryFont)
+        assertEquals(Layout.HEADER, field.shot.style.layout)
+        assertEquals(SpokenRole.IMAGE, panel.spoken?.role)
+        assertTrue(panel.spoken!!.label.endsWith("Secondary size −2, Secondary font Narrow"))
+        assertInPageOrder(frame, listOf("l-ss", "d-ss", "ex-sec", "seg-ss", "l-sf"))
+    }
+
+    /** Every card draws its one option over the rider's other settings. */
+    @Test
+    fun everyCardPatchesItsOneOption() {
+        val style = StyleSettings(
+            colour = ColourIds.COBALT,
+            secondarySize = SecondarySize.PLUS_1,
+            markPlace = MarkPlace.TOP,
+        )
+        val frame = build(style)
+        val checks = mapOf<String, (FieldShot) -> Any?>(
+            "hl-1" to { it.palette.highlight },
+            "io-1" to { it.style.iconOrder },
+            "ln-1" to { it.style.longNames },
+            "ms-1" to { it.style.mainSize },
+            "zc-2" to { it.palette.zoneColours },
+            "zt-0" to { it.palette.zoneTint },
+            "zm-0" to { it.style.zoneMeter },
+            "mp-2" to { it.style.markPlace },
+            "lb-1" to { it.style.lapAvgBar },
+        )
+        val expected = mapOf(
+            "hl-1" to Highlight.SECONDARY,
+            "io-1" to IconOrder.SECONDARY_FIRST,
+            "ln-1" to LongNames.WRAP,
+            "ms-1" to MainSize.PER_FIELD,
+            "zc-2" to ZoneColours.KAROO,
+            "zt-0" to ZoneTint.FOLLOW_HIGHLIGHT,
+            "zm-0" to false,
+            "mp-2" to MarkPlace.BOTTOM,
+            "lb-1" to true,
+        )
+        checks.forEach { (id, of) ->
+            val fields = (frame.element(id) as FieldOptionCard).fields
+            fields.forEach { shot ->
+                assertEquals(id, expected[id], of(shot))
+                assertEquals(id, ColourIds.COBALT, shot.palette.colour)
+                assertEquals(id, 1, shot.style.secondarySize)
+            }
+        }
+        assertEquals(2, (frame.element("ms-0") as FieldOptionCard).fields.size)
+        assertEquals(2, (frame.element("mp-0") as FieldOptionCard).fields.size)
+        // Icon marks in one column, the others side by side.
+        assertEquals(432.0, frame.element("mp-1").rect.w, 0.0)
+        assertEquals(frame.element("hl-0").rect.y, frame.element("hl-1").rect.y, 0.0)
+        assertEquals(frame.element("zc-0").rect.y, frame.element("zc-2").rect.y, 0.0)
+    }
+
+    /** ● on a card writes its one setting, keeps the page and the focus. */
+    @Test
+    fun aCardWritesItsOneSettingAndThePageStays() {
+        val start = StyleSettings()
+        val writes = mapOf(
+            "hl-1" to start.copy(highlight = Highlight.SECONDARY),
+            "io-1" to start.copy(iconOrder = IconOrder.SECONDARY_FIRST),
+            "ln-1" to start.copy(longNames = LongNames.WRAP),
+            "ms-1" to start.copy(mainSize = MainSize.PER_FIELD),
+            "zc-1" to start.copy(zoneColours = ZoneColours.ONE),
+            "zt-0" to start.copy(zoneTint = ZoneTint.FOLLOW_HIGHLIGHT),
+            "zm-0" to start.copy(zoneMeter = false),
+            "mp-1" to start.copy(markPlace = MarkPlace.TOP),
+            "lb-1" to start.copy(lapAvgBar = true),
+            "hl-0" to start,
+        )
+        writes.forEach { (id, after) -> assertEquals(id, after, pressed(start, id)) }
+        val header = StyleSettings(layout = Layout.HEADER, secondaryFont = SecondaryFont.NARROW)
+        assertEquals(header.copy(secondarySide = Side.RIGHT), pressed(header, "sd-1"))
+        assertEquals(header.copy(secondaryLine = Line.ABOVE), pressed(header, "sl-1"))
+    }
+
+    /**
+     * The kind in the field-names language, the count and the template in the app's. The chips
+     * per line and the height come from the chip's width the field answers.
+     */
+    @Test
+    fun theZoneExamplesTakeTheKindInTheFieldNamesLanguage() {
+        val line = ScreenFixtures.line(Lang("de"), "style__fields_en")
+        assertTrue(line.ui.app.fieldNamesEnglish)
+        val frame = StyleScreen.build(ctxOf(line, line.ui.style, probe = null))
+        val zx = frame.element("zx") as ZoneRows
+        assertEquals(listOf("Heart rate · 5 Zonen", "Power · 7 Zonen"), zx.rows.map { it.label })
+        assertEquals(
+            "Zonenbeispiele: Heart rate · 5 Zonen, Power · 7 Zonen",
+            zx.spoken?.label,
+        )
+        assertEquals(25, zx.sizePx)
+        assertEquals(listOf(ZoneKind.HR, ZoneKind.POWER), zx.rows.map { it.kind })
+        zx.rows.forEach { row ->
+            assertEquals((1..row.of).toList(), row.chips.map { it.zone.n })
+            assertTrue(row.chips.all { it.zone.of == row.of && it.zone.kind == row.kind })
+            assertTrue(row.chips.all { it.sizePx == 25 && it.zone.word == "ZONE" })
+            val w = line.probe.chipWidth.single { it.of == row.of }.width
+            assertEquals(maxOf(1, floor(440 / (w + 8)).toInt()), row.perLine)
+        }
+        val chipH = 25 * FieldTokensGen.type.number.digitHeight
+        val h = zx.rows.sumOf { 24 + ceil(it.of / it.perLine.toDouble()) * (chipH + 8) } + 8
+        assertEquals(ceil(h), zx.rect.h, 0.0)
+        assertTrue(frame.stops.none { it.element == zx.id })
+    }
+
+    /** The headings of the five sections carry their own spoken text; none is a stop. */
+    @Test
+    fun theFiveHeadingsAreSpokenAsHeadings() {
+        val frame = build(StyleSettings())
+        listOf(
+            "h-col" to "Colours",
+            "h-style" to "Style",
+            "h-font" to "Font",
+            "h-zones" to "Zones",
+            "h-icons" to "Icons",
+        ).forEach { (id, label) ->
+            val heading = frame.element(id)
+            assertEquals(SpokenRole.HEADING, heading.spoken?.role)
+            assertEquals(label, heading.spoken?.label)
+            assertFalse(frame.stops.any { it.element == heading.id })
+        }
+    }
+
+    private fun assertNoZoneTint(style: StyleSettings) {
+        val frame = build(style)
+        listOf("l-zt", "d-zt", "zt-0", "zt-1").forEach { assertAbsent(frame, it) }
+        assertTrue(frame.stops.none { it.id.id.startsWith("zt-") })
+        frame.element("zx")
+    }
+
+    private fun assertAbsent(frame: ScreenFrame<BuildCtx>, id: String) =
+        assertTrue("$id is on the page", frame.elements.none { it.id.id == id })
+
+    private fun assertInPageOrder(frame: ScreenFrame<BuildCtx>, ids: List<String>) {
+        val ys = ids.map { frame.element(it).rect.y }
+        ids.zipWithNext().zip(ys.zipWithNext()).forEach { (pair, y) ->
+            assertTrue("${pair.first} is not over ${pair.second}", y.first < y.second)
+        }
+    }
+
+    private fun card(frame: ScreenFrame<BuildCtx>, id: String): FieldShot =
+        (frame.element(id) as FieldOptionCard).fields.single()
+
+    private fun ScreenFrame<BuildCtx>.stop(id: String) =
+        stops.firstOrNull { it.id.id == id } ?: throw AssertionError("no stop $id")
+
+    /** The style after ● on stop [id] of the page built in [style]; the press keeps the page. */
+    private fun pressed(style: StyleSettings, id: String): StyleSettings {
+        val editor = FakeEditor(uiOf(style))
+        val ctx = ctxOf(fresh(), style, editor)
+        assertNull(id, StyleScreen.build(ctx).stop(id).press(ctx))
+        return editor.ui.style
+    }
+
+    private fun build(style: StyleSettings): ScreenFrame<BuildCtx> =
+        StyleScreen.build(ctxOf(fresh(), style))
+
+    private fun fresh(): ScreenLine = ScreenFixtures.line(Lang("en"), "style__fresh")
+
+    private fun uiOf(style: StyleSettings): UiState = fresh().ui.copy(style = style)
+
+    /**
+     * The context of [line] with [style], text widths of its own, and the line's chip widths
+     * whatever the meter ([probe] `null`: the line's own answers only).
+     */
+    private fun ctxOf(
+        line: ScreenLine,
+        style: StyleSettings,
+        editor: FakeEditor = FakeEditor(line.ui.copy(style = style)),
+        probe: FieldProbe? = AnyMeter(line),
+    ): BuildCtx {
+        val c = line.ctx(editor)
+        return BuildCtx(
+            ui = c.ui, route = c.route, view = c.view, t = c.t, valueNames = c.valueNames,
+            names = c.names, measure = AnyText, fieldProbe = probe ?: c.fieldProbe,
+            catalogue = c.catalogue, env = c.env, root = c.root, editor = c.editor, texts = c.texts,
+        )
+    }
+
+    /** A width for every text: what no fixture measured lays out all the same. */
+    private object AnyText : TextMeasure {
+        override fun width(text: String, style: TextStyle): Double =
+            text.length * style.sizePx * 0.5
+    }
+
+    /** The line's chip widths with the meter on, asked with it off too. */
+    private class AnyMeter(line: ScreenLine) : FieldProbe {
+        private val probe = FixtureFieldProbe(line, line.ctx().names)
+
+        override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
+            probe.chipWidth(word, of, sizePx, meter = true)
+
+        override fun shownName(
+            name: FieldName,
+            icons: Int,
+            longNames: LongNames,
+            cellKey: String,
+        ): List<String> = probe.shownName(name, icons, longNames, cellKey)
+
+        override fun shortOf(name: FieldName, sizePx: Double, maxW: Double): String =
+            probe.shortOf(name, sizePx, maxW)
+    }
+
+    private companion object {
+        val SIZE_WORDS = listOf("−3", "−2", "−1", "Default", "+1", "+2", "+3")
+
+        val FONT = listOf("ln-0", "ln-1", "ms-0", "ms-1") + (0..6).map { "ss-$it" } +
+            listOf("sf-0", "sf-1")
+        val ZONES = listOf("zc-0", "zc-1", "zc-2", "zt-0", "zt-1", "zm-0", "zm-1")
+        val ICONS = listOf("mp-0", "mp-1", "mp-2", "lb-0", "lb-1")
+
+        val FONT_ELEMENTS = listOf(
+            "h-font", "l-ln", "ln-0", "l-ms", "ms-0", "l-ss", "d-ss", "ex-sec", "seg-ss", "l-sf",
+            "d-sf", "seg-sf",
+        )
+        val ZONE_ELEMENTS = listOf("h-zones", "l-zc", "zc-0", "l-zt", "zt-0", "zx", "l-zm", "zm-0")
+        val ICON_ELEMENTS = listOf("h-icons", "l-mp", "mp-0", "mp-1", "mp-2", "l-lb", "lb-0")
+
+        /** The real `style` and no other page: a walk that leaves it fails here. */
+        val StyleOnly = ScreenRegistry<BuildCtx> { route ->
+            when (val screen = (route as Route).screen) {
+                ScreenId.STYLE -> StyleScreen
+                else -> throw AssertionError("${screen.id} is not this test's screen")
+            }
+        }
+    }
+}

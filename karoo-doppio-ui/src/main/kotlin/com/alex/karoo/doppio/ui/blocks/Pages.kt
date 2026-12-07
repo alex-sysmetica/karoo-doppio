@@ -59,6 +59,10 @@ fun <C> textPage(ui: UiCtx, title: String, body: Column<C>.() -> Unit): ScreenFr
  * always last. The page's title and everything else are its own [body], which starts at
  * [Dims.INTRO_TOP]. [start]: the stop that has the focus on a fresh entry; `null` takes the one
  * the body set, else the first stop. No `onBack`: ◀ pops, or leaves on a one-entry stack.
+ *
+ * The version stays between the bottom pills on a page that fits the screen. On a page that
+ * scrolls it follows the content, [Dims.VER_UNDER] under it, in the tail: it never sits over the
+ * content, and at the end of the scroll it rests where it stays on a page that fits.
  */
 fun <C> introPage(
     ui: UiCtx,
@@ -97,11 +101,20 @@ fun <C> introPage(
         )
     }
     col.body()
+    col.growBody()
+    val bottom = col.bottom
+    val scrolls = col.scrolls(bottom)
+    val versionY = if (scrolls) bottom + Dims.VER_UNDER else Dims.VER_Y.toDouble()
     col.put(
         VersionLabel(
             id = ElementId("appver"),
-            rect = rect(Dims.VER_X, Dims.VER_Y, Dims.VER_W, Dims.VER_H),
-            fixed = true,
+            rect = RectPx(
+                Dims.VER_X.toDouble(),
+                versionY,
+                Dims.VER_W.toDouble(),
+                Dims.VER_H.toDouble(),
+            ),
+            fixed = !scrolls,
             text = version,
             spoken = Speak.text(ui.texts.versionOf(version)),
         ),
@@ -131,7 +144,7 @@ fun <C> introPage(
             press = next.press,
         ),
     )
-    return col.frame(start = start ?: col.start)
+    return col.frame(start = start ?: col.start, bottom = bottom)
 }
 
 /**

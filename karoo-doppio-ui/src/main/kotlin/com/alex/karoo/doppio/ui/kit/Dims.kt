@@ -72,6 +72,12 @@ object Dims {
     const val VER_W = 200
     const val VER_H = 24
 
+    /**
+     * On a first-run page that scrolls, the version this far under the content: at the end of the
+     * scroll it rests at [VER_Y], where it stays on a page that fits.
+     */
+    const val VER_UNDER = VER_Y - BOTTOM
+
     /** The top of a text page's body, under its title bar. */
     const val TEXT_TOP = 76
 

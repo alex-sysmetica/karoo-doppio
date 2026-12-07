@@ -138,6 +138,48 @@ class BlocksTest {
         assertEquals(StopId("next"), frame.start)
     }
 
+    /** A first-run page that fits: the version stays between the pills, fixed. */
+    @Test
+    fun theVersionStaysBetweenThePillsWhileThePageFits() {
+        val frame = introPage<Unit>(ui, null, null, NextPill("Go", MarkIds.NEXT) { null }, "1.0.0",
+            start = null) {
+            add(text("h", 591.0, TextStyle.H2))
+        }
+        val ver = frame.elements.first { it.id.id == "appver" }
+        assertEquals(RectPx(140.0, 752.0, 200.0, 24.0), ver.rect)
+        assertTrue(ver.fixed)
+        assertEquals(800, frame.contentHeight)
+    }
+
+    /**
+     * A first-run page that scrolls: the version follows the content, 89 px under it, in the tail;
+     * the content height counts from the content, so at the end of the scroll it rests at 752.
+     */
+    @Test
+    fun theVersionFollowsTheContentOnAPageThatScrolls() {
+        val frame = introPage<Unit>(ui, null, null, NextPill("Go", MarkIds.NEXT) { null }, "1.0.0",
+            start = null) {
+            add(text("h", 700.0, TextStyle.H2))
+        }
+        val ver = frame.elements.first { it.id.id == "appver" }
+        assertEquals(RectPx(140.0, 861.0, 200.0, 24.0), ver.rect)
+        assertFalse(ver.fixed)
+        assertEquals(772 + 137, frame.contentHeight)
+        assertEquals(752.0, ver.rect.y - (frame.contentHeight - 800), 0.0)
+    }
+
+    /** A body text that grows past 663 makes the page scroll, and the version follows it. */
+    @Test
+    fun aBodyTextThatGrowsDecidesWhereTheVersionGoes() {
+        val frame = introPage<Unit>(ui, null, null, NextPill("Go", MarkIds.NEXT) { null }, "1.0.0",
+            start = null) {
+            put(Text(ElementId("p"), RectPx(24.0, 574.0, 432.0, 66.0), style = TextStyle.BODY,
+                lines = listOf("a", "b", "c")))
+        }
+        assertEquals(100.0, frame.elements.first { it.id.id == "p" }.rect.h, 0.0)
+        assertEquals(763.0, frame.elements.first { it.id.id == "appver" }.rect.y, 0.0)
+    }
+
     /**
      * A body text and a step take the room of their lines when the frame is made: 3 lines of
      * body text 100 (3 × 33.12), what starts below them moves down as much, an inner element with

@@ -1,0 +1,163 @@
+package com.alex.karoo.doppio.app.shell.screens
+
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.harness.FakeEditor
+import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
+import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
+import com.alex.karoo.doppio.app.shell.harness.ScreenLine
+import com.alex.karoo.doppio.app.shell.harness.ScreenParity
+import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.ui.Effect
+import com.alex.karoo.doppio.ui.Element
+import com.alex.karoo.doppio.ui.Entry
+import com.alex.karoo.doppio.ui.Key
+import com.alex.karoo.doppio.ui.MarkId
+import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.OptionVariant
+import com.alex.karoo.doppio.ui.Pill
+import com.alex.karoo.doppio.ui.PillSide
+import com.alex.karoo.doppio.ui.PillTone
+import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.ShellEvent
+import com.alex.karoo.doppio.ui.ShellState
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.engine.ShellEngine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * `lang` and `langSet` against every fixture line of theirs, and what no line holds: the flags,
+ * the variant of the options, the Next pill's mark and tone, and the start when the app has no
+ * language of its own yet.
+ */
+class LanguageScreenTest {
+    @Test
+    fun bothPagesEqualTheirFixtureLines() {
+        val lines = ScreenParity.check(ScreenId.LANG, ScreenId.LANG_SET)
+        println("lang, langSet: $lines fixture lines equal")
+    }
+
+    @Test
+    fun theOptionsAreLanguagesWithTheirFlags() =
+        eachLine(ScreenId.LANG, ScreenId.LANG_SET) { _, frame ->
+            val options = (0..4).map { frame.element("L$it") as Option }
+            assertTrue(options.all { it.variant == OptionVariant.LANGUAGE })
+            assertEquals(LanguageTableGen.rows.map { it.flagSlot.ref() }, options.map { it.flag })
+            assertEquals("flag_en", options.first().flag?.name)
+        }
+
+    @Test
+    fun langHasNoBackPillAndItsNextGoesOnWithAnArrow() = eachLine(ScreenId.LANG) { _, frame ->
+        assertNull(frame.elements.firstOrNull { it.id.id == "back" })
+        assertNull(frame.onBack)
+        frame.assertNext(MarkIds.NEXT)
+    }
+
+    /** Without a language of its own, the app speaks the Karoo's; without that, English. */
+    @Test
+    fun theStartIsTheLanguageInEffect() {
+        val line = ScreenFixtures.line(Lang("de"), "langSet__fresh")
+        val none = line.ui.copy(app = line.ui.app.copy(language = null))
+        val ctx = line.ctx(FakeEditor(none))
+        assertEquals(StopId("L1"), LanguageScreen.build(ctx).start)
+        val english = BuildCtx(
+            ui = ctx.ui, route = ctx.route, view = ctx.view, t = ctx.t,
+            valueNames = ctx.valueNames, names = ctx.names, measure = ctx.measure,
+            fieldProbe = ctx.fieldProbe, catalogue = ctx.catalogue,
+            env = ctx.env.copy(systemLang = null), root = ctx.root, editor = ctx.editor,
+            texts = ctx.texts,
+        )
+        assertEquals(StopId("L0"), LanguageScreen.build(english).start)
+    }
+
+    /**
+     * `lang` has no back action of its own: in the first run, its stack's only entry, ◀ leaves
+     * Doppio; opened again from Settings › Show introduction, ◀ goes back to `settings`.
+     */
+    @Test
+    fun backOnLangLeavesTheFirstRunAndReturnsToSettings() {
+        val editor = FakeEditor(ScreenFixtures.line(Lang("en"), "lang__fresh").ui)
+        val ctx = { entry: Entry, root: Boolean ->
+            val route = entry.route as Route
+            ScreenFixtures.line(Lang("en"), route, "fresh").ctx(editor, route, entry.view, root)
+        }
+        val engine = ShellEngine(Screens)
+        val back = ShellEvent.Press(Key.BACK)
+
+        val alone = engine.reduce(ShellState(listOf(Entry(Route(ScreenId.LANG)))), back, ctx)
+        assertTrue(Effect.Leave in alone.effects)
+
+        val again = ShellState(listOf(Entry(Route(ScreenId.SETTINGS)), Entry(Route(ScreenId.LANG))))
+        val popped = engine.reduce(again, back, ctx)
+        assertTrue(popped.effects.none { it is Effect.Leave })
+        assertEquals(listOf(Route(ScreenId.SETTINGS)), popped.state.stack.map { it.route })
+        assertEquals(ScreenId.SETTINGS.id, popped.frame.screen.id)
+    }
+
+    /** Field names in English, greyed while the language is English: a tap says why. */
+    @Test
+    fun theGreyedSwitchWalkPassesOverTheRealScreen() {
+        assertEquals(5, replayWalks("greyed_language_switch"))
+    }
+}
+
+// What the screen tests of this package share.
+
+/** Builds the screen of every fixture line of [screens] and runs [check] on it. */
+internal fun eachLine(
+    vararg screens: ScreenId,
+    check: (ScreenLine, ScreenFrame<BuildCtx>) -> Unit,
+) {
+    val lines = ScreenFixtures.lines().filter { it.screen in screens }
+    assertTrue("no fixture line of ${screens.map { it.id }}", lines.isNotEmpty())
+    lines.forEach { line ->
+        val frame = Screens.screen(line.route).build(line.ctx())
+        try {
+            check(line, frame)
+        } catch (failed: AssertionError) {
+            throw AssertionError("${line.where}: ${failed.message}", failed)
+        }
+    }
+}
+
+internal fun ScreenFrame<BuildCtx>.element(id: String): Element =
+    elements.firstOrNull { it.id.id == id } ?: throw AssertionError("$id is not on ${this.id}")
+
+/** The static Next pill of a first-run page: [mark], in the routine action's tone. */
+internal fun ScreenFrame<BuildCtx>.assertNext(mark: MarkId) {
+    val next = element("next") as Pill
+    assertEquals(PillSide.ACTION, next.side)
+    assertTrue(next.isStatic)
+    assertEquals(mark, next.icon)
+    assertEquals(PillTone.ACTION, next.tone)
+}
+
+/**
+ * Replays the walk [name] in every language through the engine over the real screens: after
+ * every event the screen, focus, ring, scroll, pill, tabs and what was said are the recorded
+ * ones. Returns how many walks ran.
+ */
+internal fun replayWalks(name: String): Int {
+    val walks = ScreenFixtures.walks.filter { it.name == name }
+    assertTrue("no walk $name", walks.isNotEmpty())
+    walks.forEach { walk ->
+        val fixture = FixtureWalk(walk)
+        val engine = ShellEngine(Screens)
+        var state = fixture.start
+        walk.steps.forEachIndexed { i, step ->
+            fixture.step = i
+            val reduced = engine.reduce(state, step.event, fixture::ctx)
+            assertEquals("${walk.where}, step ${i + 1}", step.frame, fixture.frameOf(reduced))
+            state = reduced.state
+        }
+    }
+    return walks.size
+}

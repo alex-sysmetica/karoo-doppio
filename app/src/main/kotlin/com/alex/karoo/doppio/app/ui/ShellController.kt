@@ -126,6 +126,7 @@ class ShellController(
             said = reduced.effects.filterIsInstance<Effect.Say>().lastOrNull()?.said as Said?
         }
         dress()
+        host.reduceMotion = (builtFrom ?: read()).ui.app.reduceAnimation
         host.show(reduced.frame)
         reduced.effects.forEach(::run)
     }
@@ -199,8 +200,9 @@ class ShellController(
                 versionName = BuildConfig.VERSION_NAME,
                 systemLang = LangRule.of(now.tag),
                 notices = notices,
-                animate = app.animateExamples && ValueAnimator.areAnimatorsEnabled(),
+                animate = !app.reduceAnimation && ValueAnimator.areAnimatorsEnabled(),
                 clock24h = graph.policies.clock24h.on(graph.locale),
+                animateHome = app.animateExamples && ValueAnimator.areAnimatorsEnabled(),
             ),
             root = root,
             editor = this,

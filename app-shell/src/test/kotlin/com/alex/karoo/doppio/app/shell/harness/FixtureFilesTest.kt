@@ -299,8 +299,8 @@ class FixtureFilesTest {
         val after = line.ctx(editor)
         assertEquals(line.ui, before.ui)
         assertFalse(before.topButtonArrows || before.buttonText)
-        assertTrue(after.topButtonArrows && after.buttonText && before.env.animate)
-        assertFalse(after.env.animate)
+        assertTrue(after.topButtonArrows && after.buttonText && before.env.animateHome)
+        assertFalse(after.env.animateHome)
         val keys = StateJson.keys(line.ui)
         assertEquals(
             setOf(

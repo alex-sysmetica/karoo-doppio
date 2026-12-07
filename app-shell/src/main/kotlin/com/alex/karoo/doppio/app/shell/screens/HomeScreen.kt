@@ -53,7 +53,7 @@ object HomeScreen : Screen<BuildCtx> {
                 rect = RectPx(0.0, 0.0, Dims.SCREEN_W.toDouble(), PICTURE_H),
                 picture = PictureIds.HOME.ref(ctx.ui.style.colour),
                 radius = 0,
-                animated = ctx.env.animate,
+                animated = ctx.env.animateHome,
             ),
         )
         val name = ctx.t[StringIds.DOPPIO]

@@ -105,7 +105,10 @@ class HomeScreenTest {
         assertEquals(ColourIds.COBALT.ref(), (cobalt.at("ill") as Picture).picture.tint)
         val still = line.ui.copy(app = line.ui.app.copy(animateExamples = false))
         assertFalse((HomeScreen.build(line.ctx(FakeEditor(still))).at("ill") as Picture).animated)
-        val noAnimators = ctxWith(ctx, env = ctx.env.copy(animate = false))
+        // Static Home image alone stills the rider (KE-94); Reduce animation does not.
+        val reduced = line.ui.copy(app = line.ui.app.copy(reduceAnimation = true))
+        assertTrue((HomeScreen.build(line.ctx(FakeEditor(reduced))).at("ill") as Picture).animated)
+        val noAnimators = ctxWith(ctx, env = ctx.env.copy(animateHome = false))
         assertTrue(noAnimators.ui.app.animateExamples)
         assertFalse((HomeScreen.build(noAnimators).at("ill") as Picture).animated)
     }

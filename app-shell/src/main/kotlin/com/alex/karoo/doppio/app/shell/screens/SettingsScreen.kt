@@ -76,11 +76,17 @@ object SettingsScreen : Screen<BuildCtx> {
                 ctx, "sUpd", StringIds.UPDATE_NOTICES, StringIds.SETTINGS_UPDATE_NOTICES_HELP,
                 app.updateNotices,
             ) { it.copy(updateNotices = !it.updateNotices) },
-            switch(
-                ctx, "sAni", StringIds.ANIMATE_EXAMPLES, StringIds.SETTINGS_ANIMATE_HELP,
-                app.animateExamples,
-            ) { it.copy(animateExamples = !it.animateExamples) },
             band(ctx, "hAcc", StringIds.ACCESSIBILITY),
+            // Owner, 2026-12-07 (KE-94): Reduce animation, and Static Home image in place of
+            // Animate examples, whose stored key it shows inverted.
+            switch(
+                ctx, "sRed", StringIds.REDUCE_ANIMATION, StringIds.SETTINGS_REDUCE_ANIMATION_HELP,
+                app.reduceAnimation,
+            ) { it.copy(reduceAnimation = !it.reduceAnimation) },
+            switch(
+                ctx, "sHome", StringIds.STATIC_HOME_IMAGE,
+                StringIds.SETTINGS_STATIC_HOME_IMAGE_HELP, !app.animateExamples,
+            ) { it.copy(animateExamples = !it.animateExamples) },
             switch(
                 ctx, "sTabs", StringIds.TOP_BUTTON_ARROWS,
                 StringIds.SETTINGS_TOP_BUTTON_ARROWS_HELP, app.topButtonArrows,

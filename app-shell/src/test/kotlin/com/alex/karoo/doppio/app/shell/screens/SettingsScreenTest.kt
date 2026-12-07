@@ -68,18 +68,23 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theRowsAreNineAndTheBandsTwoInTheDesignsOrder() {
+    fun theRowsAreTenAndTheBandsTwoInTheDesignsOrder() {
+        // Owner, 2026-12-07 (KE-94): Reduce animation and Static Home image under Accessibility,
+        // in place of Animate examples.
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
         val rows = frame.elements.filterIsInstance<Row>()
         assertEquals(
             listOf(
-                "rLang", "sUpd", "sAni", "hAcc", "sTabs", "sText", "hAbout", "rNew", "rIntro",
-                "rHelp", "rLic",
+                "rLang", "sUpd", "hAcc", "sRed", "sHome", "sTabs", "sText", "hAbout", "rNew",
+                "rIntro", "rHelp", "rLic",
             ),
             rows.map { it.id.id },
         )
         assertEquals(
-            listOf("rLang", "sUpd", "sAni", "sTabs", "sText", "rNew", "rIntro", "rHelp", "rLic"),
+            listOf(
+                "rLang", "sUpd", "sRed", "sHome", "sTabs", "sText", "rNew", "rIntro", "rHelp",
+                "rLic",
+            ),
             frame.stops.map { it.id.id },
         )
         assertEquals("rLang", frame.start?.id)
@@ -101,7 +106,7 @@ class SettingsScreenTest {
             assertEquals(id, RowKind.NAV, rows.getValue(id).kind)
             assertEquals(id, slot.ref(), rows.getValue(id).icon)
         }
-        listOf("sUpd", "sAni", "sTabs", "sText").forEach { id ->
+        listOf("sUpd", "sRed", "sHome", "sTabs", "sText").forEach { id ->
             assertEquals(id, RowKind.SWITCH, rows.getValue(id).kind)
             assertNull(id, rows.getValue(id).icon)
         }
@@ -132,13 +137,16 @@ class SettingsScreenTest {
     fun eachSwitchFlipsItsSettingAndStays() {
         val flags = mapOf<String, (AppSettings) -> Boolean>(
             "sUpd" to { it.updateNotices },
-            "sAni" to { it.animateExamples },
+            "sRed" to { it.reduceAnimation },
+            // Static Home image shows the stored animateExamples inverted (KE-94).
+            "sHome" to { !it.animateExamples },
             "sTabs" to { it.topButtonArrows },
             "sText" to { it.buttonText },
         )
         val flips = mapOf<String, (AppSettings) -> AppSettings>(
             "sUpd" to { it.copy(updateNotices = !it.updateNotices) },
-            "sAni" to { it.copy(animateExamples = !it.animateExamples) },
+            "sRed" to { it.copy(reduceAnimation = !it.reduceAnimation) },
+            "sHome" to { it.copy(animateExamples = !it.animateExamples) },
             "sTabs" to { it.copy(topButtonArrows = !it.topButtonArrows) },
             "sText" to { it.copy(buttonText = !it.buttonText) },
         )

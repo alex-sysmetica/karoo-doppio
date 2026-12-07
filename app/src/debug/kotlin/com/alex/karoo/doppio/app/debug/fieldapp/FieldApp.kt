@@ -190,7 +190,7 @@ class FieldApp(
         val now = state
         val gen = ++generation
         // The House blends stripes: worked out only while that picker shows them.
-        val stripes = now.view.guides && pickerTab == PickerPanel.Tab.BLENDS
+        val stripes = now.view.blendStatus && pickerTab == PickerPanel.Tab.BLENDS
         setStatus("Planning…")
         job?.cancel()
         job = scope.launch {
@@ -357,12 +357,16 @@ class FieldApp(
     /** What each guide colour marks. */
     private fun legend(width: Int): View {
         val flow = Flow(activity, look.dp(12), look.dp(6), width)
-        GuideKind.entries.filter { it.icons == state.view.iconGuides }.forEach { kind ->
+        val kinds = GuideKind.entries.filter { it.icons == state.view.iconGuides && it.legend }
+        kinds.forEach { kind ->
+            // The two line styles are drawn in the page's ink; the colours mean the status.
+            val styleOnly = kind == GuideKind.CENTRE_LINE || kind == GuideKind.ICON_EDGES
+            val colour = if (styleOnly) look.c.ink else GuideArt.COLOURS.getValue(kind)
             val sample = View(activity).apply {
                 background = GradientDrawable().apply {
                     setColor(Color.TRANSPARENT)
                     val dash = if (GuideArt.dashed(kind)) look.dp(3).toFloat() else 0f
-                    setStroke(look.dp(2), GuideArt.COLOURS.getValue(kind), dash, dash)
+                    setStroke(look.dp(2), colour, dash, dash)
                 }
                 layoutParams = LinearLayout.LayoutParams(look.dp(LEGEND_W), look.dp(LEGEND_H))
             }
@@ -377,15 +381,15 @@ class FieldApp(
 
     /** All the guides of [shot], or only its icons' when Guides show is Icons. */
     private fun guideSet(s: FieldAppState, shot: Shot): GuideSet = if (s.view.iconGuides) {
-        guides.icons(shot.plan, shot.home, shot.cell, shot.check == BlendCheck.CLOSE)
+        guides.icons(shot.plan, shot.cell)
     } else {
         guides.of(shot.plan, shot.cell)
     }
 
     private fun openPicker(tab: PickerPanel.Tab) {
         pickerTab = tab
-        // House blends with Guides on: plan again for its stripes.
-        if (tab == PickerPanel.Tab.BLENDS && state.view.guides) refresh() else left()
+        // House blends with its status on: plan again for its stripes.
+        if (tab == PickerPanel.Tab.BLENDS && state.view.blendStatus) refresh() else left()
     }
 
     private fun onTab(tab: PickerPanel.Tab) = openPicker(tab)

@@ -64,7 +64,7 @@ class PickerPanel(
 
     /**
      * The picker. [checks]: whether each House blend keeps its icons in place, as the icon guides
-     * judge it; shown as a stripe at each tile's end while the guides are on.
+     * judge it; shown as a stripe at each tile's end while House blends status is on.
      */
     fun view(
         state: FieldAppState,

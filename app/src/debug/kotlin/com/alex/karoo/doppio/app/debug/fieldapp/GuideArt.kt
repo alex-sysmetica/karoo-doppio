@@ -63,11 +63,9 @@ class GuideArt(fonts: FontBook) : InkMeasure {
     fun of(plan: FieldPlan, cellKey: String): GuideSet =
         Guides.of(plan, CellTableGen.byKey(cellKey), this)
 
-    /** The icon guides of [plan] in the cell [cellKey], against [reference]. */
-    fun icons(plan: FieldPlan, reference: FieldPlan?, cellKey: String, close: Boolean): GuideSet =
-        Guides.icons(
-            plan, reference, CellTableGen.byKey(cellKey), IconInkGen::shapeOf, close, ink = this,
-        )
+    /** The icon guides of [plan] in the cell [cellKey]: aligned, not, and where they belong. */
+    fun icons(plan: FieldPlan, cellKey: String): GuideSet =
+        Guides.alignment(plan, CellTableGen.byKey(cellKey), IconInkGen::shapeOf, this)
 
     /**
      * Draws [set] over a picture shown at [zoom], its cell's top-left corner at ([dx], [dy])
@@ -86,7 +84,7 @@ class GuideArt(fonts: FontBook) : InkMeasure {
         val half = z / 2
         stroke.strokeWidth = z
         set.lines.forEach { line ->
-            style(line.kind, z)
+            style(line.kind, z, line.dashed)
             val at = Math.round(line.at * z) + half
             if (line.across) {
                 canvas.drawLine(dx, dy + at, dx + w * z, dy + at, stroke)
@@ -104,16 +102,22 @@ class GuideArt(fonts: FontBook) : InkMeasure {
         }
     }
 
-    private fun style(kind: GuideKind, z: Float) {
+    private fun style(kind: GuideKind, z: Float, dashed: Boolean = false) {
         stroke.color = COLOURS.getValue(kind)
-        stroke.pathEffect = when (kind) {
+        stroke.pathEffect = when {
+            dashed -> DashPathEffect(floatArrayOf(3 * z, 2 * z), 0f)
+            else -> kindDash(kind, z)
+        }
+    }
+
+    private fun kindDash(kind: GuideKind, z: Float): DashPathEffect? =
+        when (kind) {
             GuideKind.MARGIN, GuideKind.EDGE -> DashPathEffect(floatArrayOf(4 * z, 3 * z), 0f)
             GuideKind.BAND -> DashPathEffect(floatArrayOf(9 * z, 4 * z), 0f)
             GuideKind.ICON_MOVED -> DashPathEffect(floatArrayOf(5 * z, 3 * z), 0f)
             GuideKind.MAIN_SHAPE -> DashPathEffect(floatArrayOf(z, 2 * z), 0f)
             else -> null
         }
-    }
 
     companion object {
         /**
@@ -137,13 +141,18 @@ class GuideArt(fonts: FontBook) : InkMeasure {
             GuideKind.ICON_HOME to 0xFF6B6B6B.toInt(),
             GuideKind.ICON_MOVED to 0xFFE5484D.toInt(),
             GuideKind.ICON_UNJUDGED to 0xFF8E4EC6.toInt(),
-            GuideKind.SECOND_CENTRE to 0xFF3E63DD.toInt(),
-            GuideKind.SECOND_ON to 0xFF30A46C.toInt(),
-            GuideKind.SECOND_OFF to 0xFFE5484D.toInt(),
+            // The legend's two line styles, in a grey that reads on both themes.
+            GuideKind.CENTRE_LINE to 0xFF9A9A9A.toInt(),
+            GuideKind.ICON_EDGES to 0xFF9A9A9A.toInt(),
+            GuideKind.ALIGNED to 0xFF30A46C.toInt(),
+            GuideKind.NOT_ALIGNED to 0xFFE5484D.toInt(),
+            // Where a red icon belongs: a light grey that shows on white, black and the zones.
+            GuideKind.IDEAL to 0xFF8C8C8C.toInt(),
         )
 
         /** Whether [kind] is drawn dashed: the legend draws it the same way. */
         fun dashed(kind: GuideKind) = kind == GuideKind.MARGIN || kind == GuideKind.EDGE ||
-            kind == GuideKind.BAND || kind == GuideKind.ICON_MOVED || kind == GuideKind.MAIN_SHAPE
+            kind == GuideKind.BAND || kind == GuideKind.ICON_MOVED ||
+            kind == GuideKind.MAIN_SHAPE || kind == GuideKind.ICON_EDGES
     }
 }

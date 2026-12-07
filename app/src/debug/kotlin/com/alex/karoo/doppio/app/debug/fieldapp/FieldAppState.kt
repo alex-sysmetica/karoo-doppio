@@ -43,7 +43,8 @@ data class SlotPick(
  * them. [iconGuides]: the guides show only where each icon row sits, and where a mark moved it.
  * [guidesOnBoard]: a Guides switch also beside the board's buttons, for use while a picker is
  * open in place of the panel. [darkScreen]: this app's own page dark whatever the board's
- * [theme], for a dark room; Off, the page follows the board.
+ * [theme], for a dark room; Off, the page follows the board. [blendStatus]: a stripe on each
+ * House blends tile, whether its icons are in place, whatever [guides] says.
  */
 data class ViewSettings(
     val rows: PageRows = PageRows.FOUR,
@@ -57,6 +58,7 @@ data class ViewSettings(
     val iconGuides: Boolean = false,
     val guidesOnBoard: Boolean = false,
     val darkScreen: Boolean = false,
+    val blendStatus: Boolean = true,
 ) {
     companion object {
         /** The zooms offered: each Karoo pixel shown as a square this many screen pixels wide. */

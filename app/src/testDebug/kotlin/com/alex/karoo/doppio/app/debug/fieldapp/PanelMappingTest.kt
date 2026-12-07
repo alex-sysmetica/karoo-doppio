@@ -107,8 +107,8 @@ class PanelMappingTest {
         assertEquals(
             listOf(
                 "Cells", "Key button icons", "Label size", "Theme", "Data boundaries",
-                "Dark screen", "Cell", "Zoom", "Guides", "Guides show", "Guides on board", "Main",
-                "Cause", "Second",
+                "Dark screen", "Cell", "Zoom", "Guides", "Guides show", "Guides on board",
+                "House blends status", "Main", "Cause", "Second",
             ),
             inPreview,
         )

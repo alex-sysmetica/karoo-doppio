@@ -154,6 +154,13 @@ object Panel {
             { s, i -> s.copy(view = s.view.copy(guidesOnBoard = i == 1)) },
             note = "On: a Guides switch beside the board's buttons too, for a picker",
         ),
+        PanelRow(
+            "Preview", "House blends status", listOf("Off", "On"),
+            { if (it.view.blendStatus) 1 else 0 },
+            { s, i -> s.copy(view = s.view.copy(blendStatus = i == 1)) },
+            note = "On: a stripe on each House blends tile, against SPEED / AVG SPEED: green " +
+                "in place, yellow rows under 3 px, red off",
+        ),
         // States, of the focused field
         PanelRow(
             "States", "Main", MainState.entries.map { StatePlan.stateName(it) },

@@ -18,7 +18,11 @@ import kotlin.math.roundToInt
  * What a guide marks. Each kind has one colour and one entry in the legend. [icons]: a kind of
  * the icon guides ([Guides.icons]), shown in their place of every other kind.
  */
-enum class GuideKind(val label: String, val icons: Boolean = false) {
+/**
+ * What a guide marks, and its legend line. [icons]: a kind of the icon guides (Guides show
+ * Icons). [legend]: listed in the legend; the House blends verdict's own kinds are not.
+ */
+enum class GuideKind(val label: String, val icons: Boolean = false, val legend: Boolean = true) {
     EDGE("Cell edge"),
     MARGIN("Margins"),
     BAND("Header band"),
@@ -27,17 +31,21 @@ enum class GuideKind(val label: String, val icons: Boolean = false) {
     MAIN("Main value"),
     SECOND("Second value"),
     SHAPE("Shapes"),
-    MAIN_SHAPE("Main icon's shape", icons = true),
-    MAIN_CENTRE("Main icon on the name's centre", icons = true),
-    MAIN_OFF("Main icon's centre, off the name's", icons = true),
-    ICON_KEPT("Second icon as SPEED / AVG SPEED", icons = true),
-    ICON_CLOSE("In place, rows under 3 px apart: fix in the icon", icons = true),
-    ICON_HOME("Where it should be", icons = true),
-    ICON_MOVED("Where it is", icons = true),
-    ICON_UNJUDGED("Second icon not judged: SPEED / AVG SPEED has none here", icons = true),
-    SECOND_CENTRE("Second value's text centre", icons = true),
-    SECOND_ON("Second icon on its value's centre", icons = true),
-    SECOND_OFF("Second icon's centre, off its value's", icons = true),
+    CENTRE_LINE("Centre line", icons = true),
+    ICON_EDGES("Icon edges", icons = true),
+    ALIGNED("Aligned: main on the name, second on its value", icons = true),
+    NOT_ALIGNED("Not aligned", icons = true),
+    IDEAL("Ideal place", icons = true),
+
+    // The House blends verdict ([Guides.icons]), against SPEED / AVG SPEED: not drawn.
+    MAIN_SHAPE("Main icon's shape", icons = true, legend = false),
+    MAIN_CENTRE("Main icon on the name's centre", icons = true, legend = false),
+    MAIN_OFF("Main icon's centre, off the name's", icons = true, legend = false),
+    ICON_KEPT("Second icon as SPEED / AVG SPEED", icons = true, legend = false),
+    ICON_CLOSE("In place, rows under 3 px apart", icons = true, legend = false),
+    ICON_HOME("Where it should be", icons = true, legend = false),
+    ICON_MOVED("Where it is", icons = true, legend = false),
+    ICON_UNJUDGED("Second icon not judged", icons = true, legend = false),
 }
 
 /** A box a guide outlines, in cell px. */
@@ -51,9 +59,14 @@ data class GuideBox(
 
 /**
  * A line across the whole cell: [across] true is a horizontal line. [at] is the pixel row or
- * column it covers, in cell px.
+ * column it covers, in cell px. [dashed]: drawn dashed whatever its kind, an icon's edge.
  */
-data class GuideLine(val kind: GuideKind, val across: Boolean, val at: Double)
+data class GuideLine(
+    val kind: GuideKind,
+    val across: Boolean,
+    val at: Double,
+    val dashed: Boolean = false,
+)
 
 /** Every guide of one field. */
 data class GuideSet(val boxes: List<GuideBox>, val lines: List<GuideLine>)
@@ -135,10 +148,8 @@ object Guides {
      * Where the reference has no second icon (it dropped it in this cell, or did not plan), the
      * second icon is [GuideKind.ICON_UNJUDGED]: there is nothing to judge it against.
      * [close]: the rows' ink comes closer than 3 px, so a second icon in its place is
-     * [GuideKind.ICON_CLOSE]. [shape] is a drawing's shape ink in 38 units. With [ink], the
-     * second icon against the centre of its value's own ink, its digits or its chip's word, as
-     * the main icon against the name: [GuideKind.SECOND_ON] where its box's centre is on it, else
-     * [GuideKind.SECOND_OFF] with the value's centre as [GuideKind.SECOND_CENTRE].
+     * [GuideKind.ICON_CLOSE]. [shape] is a drawing's shape ink in 38 units. The House blends
+     * verdict reads these; the screen draws [alignment].
      */
     fun icons(
         plan: FieldPlan,
@@ -146,7 +157,6 @@ object Guides {
         cell: CellMetrics?,
         shape: (IconId) -> InkBox?,
         close: Boolean = false,
-        ink: InkMeasure? = null,
     ): GuideSet {
         val now = plan.ops.filterIsInstance<DrawOp.Icon>()
         val ref = reference?.ops?.filterIsInstance<DrawOp.Icon>().orEmpty()
@@ -174,21 +184,49 @@ object Guides {
                     addAll(shapeLines(op, GuideKind.ICON_MOVED, shape))
                 }
             }
-            val secondOp = now.getOrNull(second)
-            val text = if (ink != null) secondInk(plan, ink) else null
-            if (text != null) {
-                val want = (text.t + text.b) / 2
-                val centre = secondOp?.let { it.y + it.box / 2 }
-                if (centre != null && abs(want - centre) <= CENTRED) {
-                    add(GuideLine(GuideKind.SECOND_ON, true, floor(centre)))
-                } else {
-                    add(GuideLine(GuideKind.SECOND_CENTRE, true, floor(want)))
-                    if (centre != null) add(GuideLine(GuideKind.SECOND_OFF, true, floor(centre)))
+        }
+        return GuideSet(emptyList(), lines)
+    }
+
+    /**
+     * The icon guides as the screen draws them: each icon's centre, solid, and its shape's top
+     * and last row, dashed, [GuideKind.ALIGNED] where its box's centre is within half a px of
+     * where it belongs, else [GuideKind.NOT_ALIGNED] with the same lines where it belongs as
+     * [GuideKind.IDEAL]. A main icon belongs on the centre of the name line nearest to it, moved
+     * by the cell's icon offset; the second value's icon on the centre of its value's own ink,
+     * its digits or its chip's word. An icon with nothing to measure against counts as aligned.
+     */
+    fun alignment(
+        plan: FieldPlan,
+        cell: CellMetrics?,
+        shape: (IconId) -> InkBox?,
+        ink: InkMeasure,
+    ): GuideSet {
+        val icons = plan.ops.filterIsInstance<DrawOp.Icon>()
+        val second = secondIcon(icons)
+        val value = secondInk(plan, ink)?.let { (it.t + it.b) / 2 }
+        val lines = buildList {
+            icons.forEachIndexed { i, op ->
+                val centre = op.y + op.box / 2
+                val want = if (i == second) value else cell?.let { nameCentre(plan, centre, it) }
+                val aligned = want == null || abs(want - centre) <= CENTRED
+                val kind = if (aligned) GuideKind.ALIGNED else GuideKind.NOT_ALIGNED
+                addAll(iconLines(op, kind, shape))
+                if (!aligned && want != null) {
+                    addAll(iconLines(op.copy(y = op.y + want - centre), GuideKind.IDEAL, shape))
                 }
             }
         }
         return GuideSet(emptyList(), lines)
     }
+
+    /** An icon's centre, solid, and its shape's top and last row, dashed. */
+    private fun iconLines(
+        op: DrawOp.Icon,
+        kind: GuideKind,
+        shape: (IconId) -> InkBox?,
+    ): List<GuideLine> = listOf(GuideLine(kind, true, floor(op.y + op.box / 2))) +
+        shapeLines(op, kind, shape).map { it.copy(dashed = true) }
 
     /** The second value's ink: its glyphs, else its lines (Narrow, or a chip's word). */
     private fun secondInk(plan: FieldPlan, ink: InkMeasure): Ink? {

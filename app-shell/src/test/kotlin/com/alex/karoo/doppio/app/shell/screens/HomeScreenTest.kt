@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Env
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -49,9 +50,10 @@ import org.junit.Test
 class HomeScreenTest {
     private val en = Lang("en")
 
+    /** Five states in five languages: a state lost from every language fails here too. */
     @Test
     fun everyLineOfHomeIsTheScreen() {
-        HomeFieldChecks.parity(ScreenId.HOME, HomeScreen)
+        assertEquals(HOME_LINES, HomeFieldChecks.parity(ScreenId.HOME, HomeScreen))
     }
 
     @Test
@@ -85,14 +87,27 @@ class HomeScreenTest {
         assertEquals(RowSlots.SETTINGS.ref(), (frame.at("rSettings") as Row).icon)
     }
 
+    /**
+     * The picture wears the page's colour, which every fixture line has as Karoo, so another
+     * colour is set here too (its Style row is in no line, so the widths are a stand-in). It moves
+     * only while [Env.animate] says so: off when the rider turns the examples off, and off when
+     * the system turns animators off with the examples still on.
+     */
     @Test
     fun thePictureIsTheRiderInTheRidersColourAndMovesOnlyWithAnimation() {
         val line = ScreenFixtures.line(en, "home__fresh")
-        val picture = HomeScreen.build(line.ctx()).at("ill") as Picture
+        val ctx = line.ctx()
+        val picture = HomeScreen.build(ctx).at("ill") as Picture
         assertTrue(picture.animated)
         assertEquals(ColourIds.KAROO.ref(), picture.picture.tint)
+        val inCobalt = ctxWith(ctx) { it.copy(colour = ColourIds.COBALT) }
+        val cobalt = HomeScreen.build(HomeFieldChecks.measuredByLength(inCobalt))
+        assertEquals(ColourIds.COBALT.ref(), (cobalt.at("ill") as Picture).picture.tint)
         val still = line.ui.copy(app = line.ui.app.copy(animateExamples = false))
         assertFalse((HomeScreen.build(line.ctx(FakeEditor(still))).at("ill") as Picture).animated)
+        val noAnimators = ctxWith(ctx, env = ctx.env.copy(animate = false))
+        assertTrue(noAnimators.ui.app.animateExamples)
+        assertFalse((HomeScreen.build(noAnimators).at("ill") as Picture).animated)
     }
 
     /** The news card holds the newest release in its own parts, which a line holds as one list. */
@@ -169,7 +184,7 @@ class HomeScreenTest {
 
     private fun styleRow(change: (StyleSettings) -> StyleSettings): Row {
         val ctx = ScreenFixtures.line(en, "home__fresh").ctx()
-        return HomeScreen.build(ctxWith(ctx, change)).at("rStyle") as Row
+        return HomeScreen.build(ctxWith(ctx, change = change)).at("rStyle") as Row
     }
 
     private fun build(id: String): ScreenFrame<BuildCtx> {
@@ -178,6 +193,9 @@ class HomeScreenTest {
     }
 
     private companion object {
+        /** `fresh`, `arrows_on`, `text_on`, `filled` and `news`, each in five languages. */
+        const val HOME_LINES = 25
+
         /** The hint card and the gap under it. */
         const val HINT_ROOM = 124.0
 
@@ -186,8 +204,15 @@ class HomeScreenTest {
     }
 }
 
-/** The context [ctx] with the style its page reads changed; its editor keeps the stored one. */
-private fun ctxWith(ctx: BuildCtx, change: (StyleSettings) -> StyleSettings): BuildCtx = BuildCtx(
+/**
+ * The context [ctx] with [env] and with the style its page reads changed; its editor keeps the
+ * stored one.
+ */
+private fun ctxWith(
+    ctx: BuildCtx,
+    env: Env = ctx.env,
+    change: (StyleSettings) -> StyleSettings = { it },
+): BuildCtx = BuildCtx(
     ui = ctx.ui.copy(style = change(ctx.ui.style)),
     route = ctx.route,
     view = ctx.view,
@@ -197,7 +222,7 @@ private fun ctxWith(ctx: BuildCtx, change: (StyleSettings) -> StyleSettings): Bu
     measure = ctx.measure,
     fieldProbe = ctx.fieldProbe,
     catalogue = ctx.catalogue,
-    env = ctx.env,
+    env = env,
     root = ctx.root,
     editor = ctx.editor,
     texts = ctx.texts,

@@ -25,9 +25,13 @@ import org.junit.Test
 class FieldsScreenTest {
     private val en = Lang("en")
 
+    /**
+     * Six states in five languages and `fields_en` in four (no English run): a state lost from
+     * every language fails here too.
+     */
     @Test
     fun everyLineOfFieldsIsTheScreen() {
-        HomeFieldChecks.parity(ScreenId.FIELDS, FieldsScreen)
+        assertEquals(FIELDS_LINES, HomeFieldChecks.parity(ScreenId.FIELDS, FieldsScreen))
     }
 
     /** Ten cards, Blend 1 first, each with a chevron and a preview of 150 px; ● opens it. */
@@ -89,6 +93,39 @@ class FieldsScreenTest {
         assertEquals(listOf("ブレンド1 · ハウスブレンド"), card.sub)
     }
 
+    /**
+     * A card grows past 116 px when its title and second line need more room: here two title
+     * lines and two second lines, 24 + 2 × 30 + 2 + 2 × 23.75 + 6 = 139.5, so 140. The next card
+     * starts 12 px under it. No line holds a card this tall, so the widths here are a stand-in:
+     * ten px a character.
+     */
+    @Test
+    fun aCardGrowsForTwoTitleLinesAndTwoSecondLines() {
+        val line = ScreenFixtures.line(en, "fields__fresh")
+        val pair = FieldConfig(ValueId("AVERAGE_SPEED_LAP"), ValueId("AVERAGE_SPEED_LAST_LAP"))
+        val ctx = line.ctx(FakeEditor(HomeFieldChecks.withBlend(line.ui, 1, pair)))
+        val frame = FieldsScreen.build(HomeFieldChecks.measuredByLength(ctx))
+        val grown = frame.card("f0")
+        assertEquals(listOf("Lap avg speed + Last", "lap speed"), grown.title)
+        assertEquals(listOf("Blend 1 · house", "blend"), grown.sub)
+        assertEquals(GROWN_H, grown.rect.h, 0.0)
+        val next = frame.card("f1")
+        assertEquals(grown.rect.y + GROWN_H + GAP, next.rect.y, 0.0)
+        assertEquals(MIN_H, next.rect.h, 0.0)
+    }
+
     private fun ScreenFrame<BuildCtx>.card(id: String): FieldCard =
         elements.single { it.id.id == id } as FieldCard
+
+    private companion object {
+        /** Six states in five languages, and `fields_en` in four. */
+        const val FIELDS_LINES = 34
+
+        /** A card with one title line and one second line, and one grown to two of each. */
+        const val MIN_H = 116.0
+        const val GROWN_H = 140.0
+
+        /** Between two cards. */
+        const val GAP = 12.0
+    }
 }

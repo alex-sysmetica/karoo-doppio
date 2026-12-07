@@ -44,9 +44,13 @@ import org.junit.Test
 class FieldScreenTest {
     private val en = Lang("en")
 
+    /**
+     * Blend 1 in five states and five languages, `fields_en` in four, and the `filled` Blends 1
+     * to 4 in five: a state or a Blend lost from every language fails here too.
+     */
     @Test
     fun everyLineOfFieldIsTheScreen() {
-        HomeFieldChecks.parity(ScreenId.FIELD, FieldScreen)
+        assertEquals(FIELD_LINES, HomeFieldChecks.parity(ScreenId.FIELD, FieldScreen))
     }
 
     @Test
@@ -176,4 +180,9 @@ class FieldScreenTest {
         FieldScreen.build(ScreenFixtures.line(en, id).ctx())
 
     private fun ScreenFrame<BuildCtx>.at(id: String): Element = elements.single { it.id.id == id }
+
+    private companion object {
+        /** 5 × 5 for Blend 1, 4 for `fields_en`, 4 × 5 for the `filled` Blends 1 to 4. */
+        const val FIELD_LINES = 49
+    }
 }

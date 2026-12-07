@@ -3,91 +3,144 @@ package com.alex.karoo.doppio.app.debug.fieldapp
 import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.RectF
-import android.util.TypedValue
+import android.text.TextUtils
+import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
-import android.widget.BaseExpandableListAdapter
-import android.widget.Button
-import android.widget.ExpandableListView
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
+import android.widget.ScrollView
 import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.MATCH
+import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.WRAP
 import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.paint.IconMark
 
 /**
- * The picker, in the panel's place: one plain list, grouped as the app's value picker groups it,
- * in three tabs. Each row: the value's icon, its name in the field-names language, its sample.
- * A pick changes the focused field.
+ * The picker, in the place of the settings columns: the values grouped as the app's value picker
+ * groups them, in three tabs. A group's heading carries its first value's icon; each value its
+ * icon, its name in the field-names language and its sample, as many to a line as fit. The
+ * focused field's own choice is filled. A pick changes the focused field.
  */
 class PickerPanel(
     private val activity: Activity,
     private val context: FieldAppContext,
     private val onPick: ((FieldAppState) -> FieldAppState) -> Unit,
     private val onBack: () -> Unit,
+    private val onTab: (Tab) -> Unit,
 ) {
-    enum class Tab { MAIN, SECOND, BLENDS }
+    enum class Tab(val title: String, val glyph: Glyph) {
+        MAIN("Main", Glyph.MAIN),
+        SECOND("Second", Glyph.SECOND),
+        BLENDS("House blends", Glyph.BLENDS),
+    }
 
     private val model = PickerModel(context.catalogue)
     private val marks = IconMark(IconPathsGen)
 
-    /** One row of the list: its text, its icon and what a tap does. */
+    /**
+     * One value of the list: its name, its sample (or, for a blend, its line: [prose]), its icon,
+     * whether it is the field's own.
+     */
     private class Item(
-        val text: String,
+        val name: String,
+        val sample: String,
         val icon: IconId?,
+        val chosen: Boolean,
+        val prose: Boolean = false,
         val pick: (FieldAppState) -> FieldAppState,
     )
 
-    private class Group(val title: String, val items: List<Item>)
+    private class Group(val title: String, val icon: IconId?, val items: List<Item>)
 
-    fun view(state: FieldAppState, tab: Tab): View {
-        val box = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        box.addView(button("Back") { onBack() })
-        val buttons = LinearLayout(activity)
-        Tab.entries.forEach { t ->
-            val label = when (t) {
-                Tab.MAIN -> "Main"
-                Tab.SECOND -> "Second"
-                Tab.BLENDS -> "House blends"
-            }
-            buttons.addView(
-                button(if (t == tab) "[$label]" else label) {
-                    val parent = box.parent as? ViewGroup ?: return@button
-                    parent.removeAllViews()
-                    parent.addView(view(state, t))
+    fun view(state: FieldAppState, tab: Tab, look: Look, width: Int): View {
+        val card = look.card()
+        val inner = width - 2 * look.dp(Look.CARD_PAD)
+        val blend = state.focus.coerceIn(0, state.slots.size - 1) + 1
+        card.addView(
+            look.row(
+                look.button("Settings", Glyph.BACK) { onBack() },
+                look.text("Blend $blend · pick ${tab.title.lowercase()}", Type.H3).apply {
+                    setPadding(look.dp(12), 0, 0, 0)
                 },
-            )
+            ).apply { gravity = Gravity.CENTER_VERTICAL },
+        )
+        card.addView(
+            look.seg(
+                Tab.entries.map { it.title },
+                tab.ordinal,
+                enabled = true,
+                glyphs = Tab.entries.map { it.glyph },
+            ) { onTab(Tab.entries[it]) },
+            LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = look.dp(12) },
+        )
+        val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val gap = look.dp(ITEM_GAP)
+        groups(state, tab).forEach { group ->
+            list.addView(heading(group, look))
+            val flow = Flow(activity, gap, gap, inner)
+            group.items.forEach { flow.addView(item(it, look)) }
+            list.addView(flow)
         }
-        box.addView(buttons)
-        val groups = groups(state, tab)
-        val list = ExpandableListView(activity)
-        list.setAdapter(Adapter(groups))
-        list.setOnChildClickListener { _, _, g, c, _ ->
-            onPick(groups[g].items[c].pick)
-            true
+        list.setPadding(0, 0, 0, look.dp(ITEM_GAP * 2))
+        val scroll = ScrollView(activity).apply {
+            isVerticalScrollBarEnabled = false
+            addView(list)
         }
-        box.addView(list, LinearLayout.LayoutParams(MATCH, MATCH))
-        groups.indices.forEach { list.expandGroup(it) }
-        return box
+        card.addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        return card.apply { layoutParams = LinearLayout.LayoutParams(width, MATCH) }
+    }
+
+    private fun heading(group: Group, look: Look): View = look.row().apply {
+        gravity = Gravity.CENTER_VERTICAL
+        group.icon?.let { addView(icon(it, look.heading, look.dp(HEAD_ICON))) }
+        addView(look.text(group.title, Type.GROUP).apply { setPadding(look.dp(8), 0, 0, 0) })
+        setPadding(0, look.dp(16), 0, look.dp(8))
+    }
+
+    private fun item(item: Item, look: Look): View {
+        val c = look.c
+        val ink = if (item.chosen) c.selInk else c.ink
+        val soft = if (item.chosen) c.selInk else c.muted
+        val words = look.column(
+            look.text(item.name, Type.CHIP, ink).apply {
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            },
+            look.text(item.sample, if (item.prose) Type.NOTE else Type.MONO, soft).apply {
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setPadding(0, look.dp(2), 0, 0)
+            },
+        ).apply { setPadding(look.dp(10), 0, 0, 0) }
+        return look.row().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            val box = look.dp(ITEM_ICON)
+            addView(item.icon?.let { icon(it, ink, box) } ?: look.gap(ITEM_ICON, ITEM_ICON))
+            addView(words)
+            setPadding(look.dp(10), look.dp(8), look.dp(14), look.dp(8))
+            background = look.round(if (item.chosen) c.sel else c.chip, Look.CHIP_RADIUS)
+            isClickable = true
+            setOnClickListener { onPick(item.pick) }
+        }
     }
 
     private fun groups(state: FieldAppState, tab: Tab): List<Group> {
         val ctx = context.assemble(state)
         val app = context.appStrings(state)
+        val focused = state.focused
         fun name(def: ValueDef) = ctx.names.name(def.fieldName).full
-        fun item(def: ValueDef, pick: (FieldAppState) -> FieldAppState) =
-            Item("${name(def)}  ·  ${sample(def.sample)}", def.icons.firstOrNull(), pick)
+        fun item(def: ValueDef, chosen: Boolean, pick: (FieldAppState) -> FieldAppState) =
+            Item(name(def), sample(def.sample), def.icons.firstOrNull(), chosen, pick = pick)
         return when (tab) {
             Tab.MAIN -> model.main.map { group ->
                 Group(
                     app[group.def.name],
+                    group.values.firstOrNull()?.icons?.firstOrNull(),
                     group.values.map { def ->
-                        item(def) { s ->
+                        item(def, def.id == focused.main) { s ->
                             s.withFocused { slot ->
                                 val second = slot.second?.takeIf { it != def.id }
                                 slot.copy(main = def.id, second = second)
@@ -96,23 +149,35 @@ class PickerPanel(
                     },
                 )
             }
-            Tab.SECOND -> model.second(state.focused.main).map { group ->
+            Tab.SECOND -> model.second(focused.main).map { group ->
                 Group(
                     app[group.def.name],
+                    group.values.firstOrNull()?.icons?.firstOrNull(),
                     group.values.map { def ->
-                        item(def) { s -> s.withFocused { it.copy(second = def.id) } }
+                        item(def, def.id == focused.second) { s ->
+                            s.withFocused { it.copy(second = def.id) }
+                        }
                     },
                 )
-            } + Group("None", listOf(Item("None: a single", null, NONE)))
+            } + Group(
+                "None",
+                null,
+                listOf(Item("None", "a single", null, focused.second == null, true, pick = NONE)),
+            )
             Tab.BLENDS -> model.blends.map { category ->
+                val first = category.blends.firstOrNull()
+                val firstMain = first?.let { context.catalogue.byId(it.main) }
                 Group(
                     app[category.def.name],
+                    firstMain?.icons?.firstOrNull(),
                     category.blends.map { blend ->
                         val main = context.catalogue.byId(blend.main)
                         val second = context.catalogue.byId(blend.second)
                         val text = "${main?.let(::name) ?: blend.main.value} / " +
-                            "${second?.let(::name) ?: blend.second.value}  ·  ${app[blend.line]}"
-                        Item(text, main?.icons?.firstOrNull()) { s ->
+                            (second?.let(::name) ?: blend.second.value)
+                        val chosen = focused.main == blend.main && focused.second == blend.second
+                        val icon = main?.icons?.firstOrNull()
+                        Item(text, app[blend.line], icon, chosen, prose = true) { s ->
                             s.withFocused { it.copy(main = blend.main, second = blend.second) }
                         }
                     },
@@ -130,78 +195,20 @@ class PickerPanel(
         is Sample.Zone -> "zone ${sample.n}"
     }
 
-    private inner class Adapter(private val groups: List<Group>) : BaseExpandableListAdapter() {
-        override fun getGroupCount() = groups.size
-
-        override fun getChildrenCount(group: Int) = groups[group].items.size
-
-        override fun getGroup(group: Int): Any = groups[group]
-
-        override fun getChild(group: Int, child: Int): Any = groups[group].items[child]
-
-        override fun getGroupId(group: Int) = group.toLong()
-
-        override fun getChildId(group: Int, child: Int) = group * CHILDREN + child.toLong()
-
-        override fun hasStableIds() = true
-
-        override fun isChildSelectable(group: Int, child: Int) = true
-
-        override fun getGroupView(
-            group: Int,
-            expanded: Boolean,
-            old: View?,
-            parent: ViewGroup?,
-        ): View = text(groups[group].title, LARGE).apply { setPadding(INDENT, PAD, PAD, PAD) }
-
-        override fun getChildView(
-            group: Int,
-            child: Int,
-            last: Boolean,
-            old: View?,
-            parent: ViewGroup?,
-        ): View {
-            val item = groups[group].items[child]
-            return LinearLayout(activity).apply {
-                setPadding(PAD, PAD / 2, PAD, PAD / 2)
-                addView(
-                    ImageView(activity).apply {
-                        item.icon?.let { setImageBitmap(icon(it)) }
-                        layoutParams = LinearLayout.LayoutParams(ICON, ICON)
-                    },
-                )
-                addView(text(item.text, SMALL).apply { setPadding(PAD, 0, 0, 0) })
-            }
+    private fun icon(id: IconId, colour: Int, size: Int): ImageView {
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        marks.draw(Canvas(bitmap), id, RectF(0f, 0f, size.toFloat(), size.toFloat()), colour)
+        bitmap.density = Bitmap.DENSITY_NONE
+        return ImageView(activity).apply {
+            setImageBitmap(bitmap)
+            layoutParams = LinearLayout.LayoutParams(size, size)
+            contentDescription = id.value
         }
     }
 
-    private fun icon(id: IconId): Bitmap {
-        val bitmap = Bitmap.createBitmap(ICON, ICON, Bitmap.Config.ARGB_8888)
-        marks.draw(Canvas(bitmap), id, RectF(0f, 0f, ICON.toFloat(), ICON.toFloat()), Color.BLACK)
-        bitmap.density = Bitmap.DENSITY_NONE
-        return bitmap
-    }
-
-    private fun text(value: String, size: Float) = TextView(activity).apply {
-        text = value
-        setTextColor(Color.BLACK)
-        setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
-    }
-
-    private fun button(label: String, onTap: () -> Unit) = Button(activity).apply {
-        text = label
-        isAllCaps = false
-        setTextSize(TypedValue.COMPLEX_UNIT_PX, SMALL)
-        setOnClickListener { onTap() }
-    }
-
     private companion object {
-        const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
-        const val ICON = 40
-        const val PAD = 12
-        const val INDENT = 56
-        const val LARGE = 26f
-        const val SMALL = 22f
-        const val CHILDREN = 1000L
+        const val ITEM_GAP = 8
+        const val ITEM_ICON = 26
+        const val HEAD_ICON = 20
     }
 }

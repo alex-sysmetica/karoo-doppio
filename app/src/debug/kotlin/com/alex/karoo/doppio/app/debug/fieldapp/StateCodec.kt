@@ -48,6 +48,7 @@ class StateCodec(context: Context) {
             put("theme", s.view.theme.name)
             put("boundaries", s.view.boundaries)
             put("zoom", s.view.zoom)
+            put("guides", s.view.guides)
             val st = s.style
             put("layout", st.layout.name)
             put("iconOrder", st.iconOrder.name)
@@ -110,7 +111,9 @@ class StateCodec(context: Context) {
                     cell = o.text("cell"),
                     theme = enum(o, "theme", Theme.LIGHT),
                     boundaries = o.optBoolean("boundaries", d.view.boundaries),
-                    zoom = o.optInt("zoom", d.view.zoom).coerceIn(1, 2),
+                    zoom = o.optInt("zoom", d.view.zoom)
+                        .takeIf { it in ViewSettings.ZOOMS } ?: d.view.zoom,
+                    guides = o.optBoolean("guides", d.view.guides),
                 ),
                 style = StyleSettings(
                     layout = enum(o, "layout", ds.layout),

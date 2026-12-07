@@ -50,6 +50,7 @@ interface SecondaryRules {
         private val MAIN = listOf(1.0, 0.9, 0.8, 0.7)
         private val SMALLER = listOf(1.0, 0.9, 0.8, 0.7)
         private const val THIRDS = 3.0
+        private const val STEPS = 3
 
         /** Baseline's Default share, and what a plus step adds to it. */
         private const val HALF = 0.5
@@ -57,19 +58,23 @@ interface SecondaryRules {
 
         private fun default(s0: Int): Int = JsMath.round(s0 * DEFAULT)
 
+        /** A step outside −3 … 3 counts as the nearest end. */
+        private fun clamp(step: Int): Int = step.coerceIn(-STEPS, STEPS)
+
         override fun second(step: Int, s0: Int, sMax: Int): Int {
             val base = default(s0)
-            return when {
-                step < 0 -> JsMath.round(base * SMALLER[-step])
+            return when (val step = clamp(step)) {
+                in -STEPS..-1 -> JsMath.round(base * SMALLER[-step])
                 else -> JsMath.round(base + ((sMax - base) * step) / THIRDS)
             }
         }
 
-        override fun mainShare(step: Int): Double = MAIN[step.coerceAtLeast(0)]
+        override fun mainShare(step: Int): Double = MAIN[clamp(step).coerceAtLeast(0)]
 
         override val leastShare: Double = MAIN.last()
 
         override fun baselineShare(step: Int, s0: Int, sMax: Int, n: Int): Double {
+            val step = clamp(step)
             if (step >= 0) return HALF + PLUS * step
             val header = default(s0).toDouble() / n
             return header + (HALF - header) * (THIRDS + step) / THIRDS

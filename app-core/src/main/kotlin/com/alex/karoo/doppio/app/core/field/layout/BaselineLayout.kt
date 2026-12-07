@@ -354,8 +354,14 @@ internal object BaselineLayout : FieldLayout, SameSizer {
         val s0 = JsMath.round(m.caps / dh)
         val sMax = JsMath.round(0.5 * m.valueSize)
         val share = style.secondaryRules.baselineShare(style.secondarySize, s0, sMax, m.valueSize)
+        return share * faceScale(style, number, le)
+    }
+
+    /** How many px of the second value's face are as tall as one of the value face. */
+    private fun faceScale(style: FieldStyle, number: SecondNumber, le: LayoutEnv): Double {
         val narrow = style.secondaryFont == SecondaryFont.NARROW && number.zone == null
-        return if (narrow) share * dh / le.tokens.type.label.capsRatio else share
+        val type = le.tokens.type
+        return if (narrow) type.number.digitHeight / type.label.capsRatio else 1.0
     }
 
     /** The fit at most at [same]; without it, at most at the cell's native size. */
@@ -386,14 +392,16 @@ internal object BaselineLayout : FieldLayout, SameSizer {
                 most = JsMath.round(fit.second * ratio / base)
             }
         }
-        return Fitter(cell, main, number, style, env, le, same, ratio, most).fit()
+        val scale = faceScale(style, number, le)
+        return Fitter(cell, main, number, style, env, le, same, ratio, most, scale).fit()
             ?: BaselineFit(alone, second = 0, BaselineFit.DROPPED, same)
     }
 
     /**
      * One pair in one cell. [ratio] is the second value's share of the main, [most] the largest
-     * size it may have beside that. Below half the main its floor keeps the share's part of the
-     * cell's floor, so a smaller Secondary size has a lower one; above, the cell's floor holds.
+     * size it may have beside that, [scale] the px of its face that are as tall as one of the
+     * value face. Below half the main its floor keeps the share's part of the cell's floor, so a
+     * smaller Secondary size has a lower one; above, the cell's floor holds.
      */
     private class Fitter(
         cell: Cell,
@@ -405,6 +413,7 @@ internal object BaselineLayout : FieldLayout, SameSizer {
         private val same: Int?,
         private val ratio: Double,
         private val most: Int,
+        private val scale: Double,
     ) {
         private val m = cell.m
         private val proposal = le.tokens.proposal
@@ -424,7 +433,9 @@ internal object BaselineLayout : FieldLayout, SameSizer {
                 val size = together(short)
                 if (holds(size)) return fit(size, share(size), BaselineFit.SHORTENED)
             }
-            val floor = JsMath.round(m.secFloor * min(ratio, proposal.secRatio) / proposal.secRatio)
+            // Counted in the value face, then turned into px of the second value's face.
+            val capped = min(ratio / scale, proposal.secRatio)
+            val floor = JsMath.round(m.secFloor * capped / proposal.secRatio * scale)
             val held = same ?: JsMath.floor(proposal.step1Min * m.valueSize)
             for (s in share(held) downTo floor) {
                 if (fits(held, s, short)) return fit(held, s, BaselineFit.MAIN_HELD)

@@ -106,6 +106,7 @@ object FixtureLoader {
             xFrac = o.num("xFrac"),
             grey = o.bool("grey"),
             flat = o.bool("flat"),
+            face = if ("face" in o) o.enum<Face>("face") else Face.VALUE,
         )
         "label" -> FixtureMetrics.replayKey(
             RowKey.Label(

@@ -46,7 +46,8 @@ import kotlin.math.min
  * A second value at its place on its header line: [text] as it was fitted, whole or without its
  * decimals ([step] 1 or 2; a plan draws the live text of the same shape), [size] in px, its
  * icon's top-left corner ([iconX], [iconY]), the room from [left] to [right], the side it is set
- * against, its [baseline] and the [font] it is drawn in.
+ * against, its [baseline] and the [font] it is drawn in. [valueSize] is the size of the value
+ * face whose digits are as tall: the rules count in it.
  */
 internal data class HeaderSecond(
     val text: String,
@@ -59,6 +60,7 @@ internal data class HeaderSecond(
     val alignRight: Boolean,
     val baseline: Int,
     val font: SecondaryFont,
+    val valueSize: Int = size,
 )
 
 /**
@@ -444,7 +446,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                 tries[i] ?: fitOne(f, step, noCap, step - i, half).also { tries[i] = it }
             fun ok(q: HeaderFit): Boolean {
                 val s = q.second ?: return false
-                return q.main >= FULL_FLOOR * s.size
+                return q.main >= FULL_FLOOR * s.valueSize
             }
             fun first(test: (HeaderFit) -> Boolean): Int =
                 (0..last).firstOrNull { test(at(it)) } ?: -1
@@ -720,6 +722,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                                 alignRight = alignRight,
                                 baseline = baseline,
                                 font = font,
+                                valueSize = sv,
                             ),
                             step = if (t == txt) 1 else 2,
                             stepDown = 0,

@@ -68,18 +68,19 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theRowsAreSevenAndTheBandOneInTheDesignsOrder() {
-        // Owner, 2026-12-07: the Accessibility switches on a page of their own, opened by a row.
+    fun theRowsAreSevenAndTheBandsTwoInTheDesignsOrder() {
+        // Owner, 2026-12-07: the Accessibility switches on a page of their own, opened by a row;
+        // Show introduction in a band Developer above About.
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
         val rows = frame.elements.filterIsInstance<Row>()
         assertEquals(
             listOf(
-                "rLang", "sUpd", "rAcc", "hAbout", "rNew", "rIntro", "rHelp", "rLic",
+                "rLang", "sUpd", "rAcc", "hDev", "rIntro", "hAbout", "rNew", "rHelp", "rLic",
             ),
             rows.map { it.id.id },
         )
         assertEquals(
-            listOf("rLang", "sUpd", "rAcc", "rNew", "rIntro", "rHelp", "rLic"),
+            listOf("rLang", "sUpd", "rAcc", "rIntro", "rNew", "rHelp", "rLic"),
             frame.stops.map { it.id.id },
         )
         assertEquals("rLang", frame.start?.id)
@@ -118,7 +119,7 @@ class SettingsScreenTest {
     fun theBandsArePlainBandsWithoutAStop() {
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
         // Accessibility is a row now, its switches on their own page (owner, 2026-12-07).
-        mapOf("hAbout" to "ABOUT").forEach { (id, title) ->
+        mapOf("hDev" to "DEVELOPER", "hAbout" to "ABOUT").forEach { (id, title) ->
             val band = frame.elements.filterIsInstance<Row>().single { it.id.id == id }
             assertEquals(RowKind.SECTION, band.kind)
             assertEquals(title, band.title)

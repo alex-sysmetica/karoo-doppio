@@ -38,8 +38,8 @@ import kotlin.math.max
  * The screen `settings`: one list of rows and two plain bands from the top, then the footer.
  *
  * Language, the switch Update notices, the row Accessibility (its switches on a page of their own:
- * owner, 2026-12-07), the band About with What's new, Show introduction, Help build Doppio and
- * Licences. A switch flips its setting and the page stays;
+ * owner, 2026-12-07), the band Developer with Show introduction and, in a debug build, Debug,
+ * then the band About with What's new, Help build Doppio and Licences. A switch flips its setting and the page stays;
  * a row opens its screen. The footer names the version and the repository's short address.
  */
 object SettingsScreen : Screen<BuildCtx> {
@@ -81,6 +81,14 @@ object SettingsScreen : Screen<BuildCtx> {
                 ctx, "rAcc", RowSlots.ACCESSIBILITY, StringIds.ACCESSIBILITY,
                 ctx.t[StringIds.SETTINGS_ACCESSIBILITY_SUB], ctx.t[StringIds.ACCESSIBILITY],
             ) { Outcome(go = Route(ScreenId.ACCESSIBILITY)) },
+            // Owner, 2026-12-07: Show introduction and Debug in a band of their own, above About.
+            band(ctx, "hDev", StringIds.DEVELOPER),
+            nav(
+                ctx, "rIntro", RowSlots.INTRO, StringIds.SHOW_INTRODUCTION,
+                ctx.t[StringIds.SETTINGS_INTRO_SUB],
+                ctx.t[StringIds.SHOW_INTRODUCTION],
+            ) { Outcome(go = Route(ScreenId.WELCOME)) },
+        ) + debugRow(ctx) + listOf(
             band(ctx, "hAbout", StringIds.ABOUT),
             nav(
                 ctx, "rNew", RowSlots.WHATS_NEW, StringIds.WHATS_NEW,
@@ -92,11 +100,6 @@ object SettingsScreen : Screen<BuildCtx> {
                 Outcome(go = Route(ScreenId.WHATS_NEW))
             },
             nav(
-                ctx, "rIntro", RowSlots.INTRO, StringIds.SHOW_INTRODUCTION,
-                ctx.t[StringIds.SETTINGS_INTRO_SUB],
-                ctx.t[StringIds.SHOW_INTRODUCTION],
-            ) { Outcome(go = Route(ScreenId.WELCOME)) },
-            nav(
                 ctx, "rHelp", RowSlots.HELP, StringIds.HELP_BUILD_DOPPIO,
                 ctx.t[StringIds.SETTINGS_HELP_SUB],
                 ctx.t[StringIds.SETTINGS_HELP_LABEL],
@@ -106,13 +109,13 @@ object SettingsScreen : Screen<BuildCtx> {
                 ctx.t[StringIds.SETTINGS_LICENCES_SUB],
                 ctx.t[StringIds.LICENCES],
             ) { Outcome(go = Route(ScreenId.LICENCES)) },
-        ) + debugRow(ctx)
+        )
     }
 
     /**
-     * A debug build's last row, Debug, which opens the Debug page (owner, 2026-12-07: the debug
-     * switch one level deeper). English only: a release build never shows it, and has no way to
-     * the page.
+     * A debug build's row Debug, under Show introduction, which opens the Debug page (owner,
+     * 2026-12-07: the debug switch one level deeper). English only: a release build never shows
+     * it, and has no way to the page.
      */
     private fun debugRow(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         ctx.debug ?: return emptyList()

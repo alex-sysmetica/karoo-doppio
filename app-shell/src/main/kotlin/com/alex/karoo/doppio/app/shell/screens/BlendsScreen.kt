@@ -1,21 +1,181 @@
-// STUB: owned by X4
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.GroupDef
+import com.alex.karoo.doppio.app.core.catalogue.HouseBlend
+import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
-import com.alex.karoo.doppio.app.shell.gen.ProtoDims
+import com.alex.karoo.doppio.app.shell.FieldCard
+import com.alex.karoo.doppio.app.shell.Said
+import com.alex.karoo.doppio.app.shell.Samples
+import com.alex.karoo.doppio.app.shell.blocks.categoryPicker
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.Stop
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.blocks.PickerItem
+import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Lines
+import com.alex.karoo.doppio.ui.kit.Speak
+import kotlin.math.ceil
+import kotlin.math.max
 
-/** The screen `blends`. The stub draws an empty frame: no element, no stop. */
+/**
+ * The screen `blends`, House blends: the catalogue's house blends in their categories on one
+ * picker page, for the Blend of `ctx.route.slot`.
+ *
+ * Each blend is a card `b<k>`, `k` its place in the whole blend list, also while a filter shows
+ * one category. The card shows the blend as a field, in the rider's style, with its two value
+ * names and its line. The card of the Blend's current pair is selected, and the page opens on it,
+ * else on its section header, else on `b0`.
+ *
+ * ● on a card pours that blend's main and second value into the Blend and goes back; ● on the
+ * current one keeps it and goes back. Either says what it did.
+ */
 object BlendsScreen : Screen<BuildCtx> {
-    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = ScreenFrame(
-        id = ctx.route.screen.id,
-        elements = emptyList(),
-        stops = emptyList(),
-        start = null,
-        contentHeight = ProtoDims.H,
-        topInset = null,
-        hasBar = false,
-        onBack = null,
+    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
+        val slot = requireNotNull(ctx.route.slot) { "blends opened without a Blend" }
+        val field = ctx.ui.fields[slot.n - 1]
+        val catalogue = ctx.catalogue
+        val categories = catalogue.blendCategories
+        val current = catalogue.blendOf(field.main, field.second)
+        val all = catalogue.blends.withIndex().toList()
+        val cur = all.firstOrNull { it.value == current }?.index
+        val section = categories.indexOfFirst { it.id == current?.category }
+        val byCategory = all.groupBy { it.value.category }
+        return categoryPicker(
+            ctx = ctx,
+            bar = StringIds.BAR_HOUSE_BLENDS,
+            categories = categories,
+            noun = PluralIds.N_BLENDS,
+            lead = PickerItem(intro(ctx, slot), stop = null),
+            leadGap = INTRO_GAP,
+            items = { category ->
+                val list = byCategory[category.id].orEmpty()
+                list.mapIndexed { j, (k, blend) ->
+                    card(ctx, slot, blend, k, k == cur, category, j, list.size)
+                }
+            },
+            itemGap = CARD_GAP,
+            closing = null,
+            start = listOf(
+                cur?.let { StopId("b$it") },
+                StopId("h$section").takeIf { section >= 0 },
+                StopId("b0"),
+            ),
+        )
+    }
+
+    /** The text in front of the sections: it names the Blend being filled. No stop. */
+    private fun intro(ctx: BuildCtx, slot: Slot) = Text(
+        id = ElementId("intro"),
+        rect = Column.rect(INTRO_H),
+        style = TextStyle.SMALL,
+        lines = Lines.split(
+            ctx.t.format(StringIds.BLENDS_INTRO, slot.n),
+            TextStyle.SMALL,
+            Dims.COL_W.toDouble(),
+            ctx.measure,
+        ),
     )
+
+    /**
+     * The card of [blend], blend [k] of the whole list and item [j] of the [n] of its [category],
+     * and its stop.
+     */
+    private fun card(
+        ctx: BuildCtx,
+        slot: Slot,
+        blend: HouseBlend,
+        k: Int,
+        selected: Boolean,
+        category: GroupDef,
+        j: Int,
+        n: Int,
+    ): PickerItem<BuildCtx> {
+        val id = ElementId("b$k")
+        val main = nameOf(ctx, blend.main)
+        val second = nameOf(ctx, blend.second)
+        val line = ctx.t[blend.line]
+        val title = Lines.split(
+            ctx.t.format(StringIds.PAIR_TITLE, main, second),
+            TextStyle.TITLE,
+            TEXT_W,
+            ctx.measure,
+        )
+        val sub = Lines.split(line, TextStyle.SUB, TEXT_W, ctx.measure)
+        val said = listOf(Arg.Value(blend.main), Arg.Value(blend.second), Arg.Num(slot.n))
+        return PickerItem(
+            FieldCard(
+                id = id,
+                rect = Column.rect(cardHeight(title.size, sub.size)),
+                field = Samples.ofBlend(ctx, blend),
+                title = title,
+                sub = sub,
+                chevron = true,
+                previewW = PREVIEW_W,
+                selected = selected,
+            ),
+            Stop(
+                id = StopId(id.id),
+                element = id,
+                pill = PillWord.SELECT,
+                spoken = Speak.option(
+                    ctx,
+                    ctx.t.format(StringIds.BLENDS_CARD_LABEL, main, second, line),
+                    selected,
+                    ctx.texts.positionOptionGroup(j + 1, n, ctx.t[category.name]),
+                ),
+                press = { c ->
+                    if (selected) {
+                        Outcome(pop = 1, say = Said(StringIds.SAID_KEPT, said))
+                    } else {
+                        c.editor.field(slot) { it.copy(main = blend.main, second = blend.second) }
+                        Outcome(pop = 1, say = Said(StringIds.SAID_POURED, said))
+                    }
+                },
+            ),
+        )
+    }
+
+    /** A value's name by the value-name rule. A house blend holds offered values only. */
+    private fun nameOf(ctx: BuildCtx, id: ValueId): String =
+        ctx.valueNames[checkNotNull(ctx.catalogue.byId(id)) { "no value ${id.value}" }.name]
+
+    /** A card grows for a title or a line of two lines; with one line each it is 116 high. */
+    private fun cardHeight(titleLines: Int, subLines: Int): Double = max(
+        CARD_MIN_H,
+        ceil(
+            CARD_PAD_TOP + TITLE_PITCH * titleLines + TITLE_SUB_GAP + SUB_PITCH * subLines +
+                CARD_PAD_BOTTOM,
+        ),
+    )
+
+    /** The intro text and the gap under it. */
+    private const val INTRO_H = 52.0
+    private const val INTRO_GAP = 14
+
+    /** Between two cards. */
+    private const val CARD_GAP = 12
+
+    /** The card's field preview, and the column its title and line wrap in. */
+    private const val PREVIEW_W = 150
+    private const val TEXT_W = 204.0
+
+    /** The card's height: its least, its padding, a line of the title and of the sub. */
+    private const val CARD_MIN_H = 116.0
+    private const val CARD_PAD_TOP = 24.0
+    private const val CARD_PAD_BOTTOM = 6.0
+    private const val TITLE_PITCH = 30.0
+    private const val TITLE_SUB_GAP = 2.0
+    private const val SUB_PITCH = 23.75
 }

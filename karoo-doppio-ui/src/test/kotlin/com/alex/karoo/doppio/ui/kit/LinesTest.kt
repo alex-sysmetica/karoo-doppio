@@ -138,6 +138,62 @@ class LinesTest {
         }
     }
 
+    /**
+     * Balance with words wider than the line: such a word is cut into pieces at the line's
+     * width, every piece but its last a line of its own, and the passes after keep those pieces;
+     * the rest are the greedy lines at the narrowest width that keeps the count. On random words
+     * and widths, many of them with a word wider than the line.
+     */
+    @Test
+    fun aLongWordKeepsItsPiecesWhileTheRestIsBalanced() {
+        val random = Random(97)
+        var withLongWords = 0
+        repeat(500) {
+            val words = List(random.nextInt(1, 20)) { "x".repeat(random.nextInt(1, 15)) }
+            val text = words.joinToString(" ")
+            val width = random.nextInt(3, 12) * 10.0
+            if (words.any { it.length * 10.0 > width }) withLongWords++
+            val greedy = withPieces(words, width, width)
+            val expected = if (greedy.size in 2..Lines.BALANCE_MAX) {
+                generateSequence(0.0) { it + 10.0 }
+                    .map { withPieces(words, width, it) }
+                    .first { it.size == greedy.size }
+            } else {
+                greedy
+            }
+            assertEquals("\"$text\" at $width", expected, split(text, width))
+        }
+        assertTrue("only $withLongWords of 500 with a long word", withLongWords > 250)
+    }
+
+    /**
+     * The greedy breaker at [limit], 10 px a character, as the reference, where a word wider than
+     * [w] is first cut into pieces of [w]: it closes the line before it, and its last piece is the
+     * line the next word may join.
+     */
+    private fun withPieces(words: List<String>, w: Double, limit: Double): List<String> {
+        val out = mutableListOf<String>()
+        var line = ""
+        words.forEach { word ->
+            if (word.length * 10.0 > w) {
+                if (line.isNotEmpty()) out += line
+                val pieces = word.chunked((w / 10).toInt())
+                out += pieces.dropLast(1)
+                line = pieces.last()
+                return@forEach
+            }
+            line = when {
+                line.isEmpty() -> word
+                (line.length + 1 + word.length) * 10.0 <= limit -> "$line $word"
+                else -> {
+                    out += line
+                    word
+                }
+            }
+        }
+        return out + line
+    }
+
     /** The plain greedy breaker at 10 px a character, as the reference. */
     private fun greedy(words: List<String>, width: Double): List<String> {
         val out = mutableListOf<String>()

@@ -183,7 +183,8 @@ class BlocksTest {
     /**
      * A body text and a step take the room of their lines when the frame is made: 3 lines of
      * body text 100 (3 × 33.12), what starts below them moves down as much, an inner element with
-     * its panel. Other text, a fixed element and what is above stay.
+     * its panel and an option's lead with its option. Other text, a fixed body text (whose lines
+     * need more than its box) and what is above stay.
      */
     @Test
     fun bodyTextGrowsWithItsLinesAndMovesWhatIsBelow() {
@@ -195,9 +196,10 @@ class BlocksTest {
             lines = listOf("a", "b", "c")))
         val inner = text("inner", 10.0, TextStyle.SMALL).at(RectPx(30.0, 194.0, 10.0, 10.0))
         col.add(Panel(ElementId("panel"), Column.rect(50.0), inner = inner))
-        col.put(text("pill", 100.0).at(RectPx(0.0, 683.0, 100.0, 100.0)).let {
-            (it as Text).copy(fixed = true)
-        })
+        val lead = text("lead", 29.0, TextStyle.SMALL).at(RectPx(44.0, 283.5, 29.0, 29.0))
+        col.add(option("option", 88.0).copy(lead = lead))
+        col.put(Text(ElementId("pill"), RectPx(0.0, 683.0, 100.0, 20.0), fixed = true,
+            style = TextStyle.BODY, lines = listOf("a", "b", "c")))
         val y = col.y
         val byId = col.frame().elements.associateBy { it.id.id }
         assertEquals(RectPx(24.0, 100.0, 432.0, 20.0), byId.getValue("above").rect)
@@ -206,7 +208,10 @@ class BlocksTest {
         val panel = byId.getValue("panel") as Panel
         assertEquals(240.0, panel.rect.y, 0.0)
         assertEquals(230.0, panel.inner!!.rect.y, 0.0)
-        assertEquals(683.0, byId.getValue("pill").rect.y, 0.0)
+        val option = byId.getValue("option") as Option
+        assertEquals(RectPx(24.0, 290.0, 432.0, 88.0), option.rect)
+        assertEquals(RectPx(44.0, 319.5, 29.0, 29.0), option.lead!!.rect)
+        assertEquals(RectPx(0.0, 683.0, 100.0, 20.0), byId.getValue("pill").rect)
         assertEquals(y + 36, col.y, 0.0)
         // Made again, nothing moves.
         assertEquals(col.frame().elements, col.frame().elements)

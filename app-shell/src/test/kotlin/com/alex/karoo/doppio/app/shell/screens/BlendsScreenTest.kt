@@ -185,8 +185,8 @@ internal fun replayOn(walk: Walk, real: Map<ScreenId, Screen<BuildCtx>>): String
             engine.reduce(state, step.event, fixture::ctx)
         } catch (e: FixtureMiss) {
             return "$at: ${e.message}"
-        } catch (e: IllegalStateException) {
-            return "$at: threw ${e.message}"
+        } catch (e: RuntimeException) {
+            return "$at: threw $e"
         }
         val got = fixture.frameOf(reduced)
         if (got != step.frame) return "$at: expected ${step.frame}, got $got"

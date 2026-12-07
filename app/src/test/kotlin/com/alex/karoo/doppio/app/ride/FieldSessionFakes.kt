@@ -10,6 +10,8 @@ import com.alex.karoo.doppio.app.core.field.TextBox
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.model.Slot
+import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -68,8 +70,11 @@ class FakePage : PageSource {
 class FakeLocale : LocaleSource {
     override val system = MutableStateFlow("en-US")
     var is24 = true
+    var timeZone: ZoneId = ZoneOffset.UTC
 
     override fun clock24h(): Boolean = is24
+
+    override fun zone(): ZoneId = timeZone
 }
 
 /** A [RideLog] that keeps its lines, each with its level letter, and its counts. */

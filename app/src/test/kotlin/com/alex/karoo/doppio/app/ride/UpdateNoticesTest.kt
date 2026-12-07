@@ -9,6 +9,8 @@ import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
 import com.alex.karoo.doppio.kit.UpdateTexts
+import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -134,6 +136,8 @@ class UpdateNoticesTest {
         override val system = MutableStateFlow(tag)
 
         override fun clock24h(): Boolean = true
+
+        override fun zone(): ZoneId = ZoneOffset.UTC
     }
 
     private class TaggedStrings(override val lang: Lang) : Strings {

@@ -54,8 +54,11 @@ object RawUnits {
     /** Base: s. */
     val DURATION = RawUnit("ms", perBase = 1_000.0)
 
-    /** Base: s since midnight. */
-    val CLOCK = RawUnit("ms since midnight", perBase = 1_000.0)
+    /**
+     * An instant, as the Karoo sends `CLOCK_TIME` and the sunrise and sunset. Base: s since
+     * 1970-01-01 00:00 UTC. Only the rider's zone makes it a time of day.
+     */
+    val CLOCK = RawUnit("ms since 1970-01-01 00:00 UTC", perBase = 1_000.0)
 
     /** A zone number, the first zone being [ZONE_BASE]. */
     val ZONE = RawUnit("zone number", perBase = 1.0)
@@ -67,7 +70,7 @@ object RawUnits {
 
     const val SECONDS_PER_HOUR = 3_600
 
-    /** A clock time wraps here. */
+    /** A time of day wraps here. */
     const val SECONDS_PER_DAY = 86_400
 
     /** A ratio of 1 in percent, such as a grade of one metre up for one along. */

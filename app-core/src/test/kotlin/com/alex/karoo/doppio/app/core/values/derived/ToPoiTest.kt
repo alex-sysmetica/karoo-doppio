@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.Why
+import java.time.ZoneOffset.UTC
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -202,7 +203,7 @@ class ToPoiTest {
             val row = poiRow(id)
             val calc = DerivedTable.of((row.source as SourceDef.Derived).calc)
             val live = calc.compute(poiInputs()) as Reading.Live
-            assertEquals(id.value, Shown.Text(text), Formatter.format(row, live, metric, true))
+            assertEquals(id.value, Shown.Text(text), Formatter.format(row, live, metric, true, UTC))
         }
     }
 }

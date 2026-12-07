@@ -32,6 +32,7 @@ import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
 import com.alex.karoo.doppio.app.store.RuntimeStore
 import com.alex.karoo.doppio.app.values.ValueHub
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -405,6 +406,23 @@ class FieldSessionTest {
         always.send(ValueIds.CLOCK_TIME, ms)
         advance(1_000)
         assertEquals("TIME OF DAY, 16:50", always.sink.last.description)
+    }
+
+    /** The Karoo sends the clock as an instant; the zone is read again for each frame. */
+    @Test
+    fun theClockShowsTheKarooZoneAndFollowsItsChange() = runTest {
+        val rig = rig(FieldConfig(main = ValueIds.CLOCK_TIME))
+        rig.locale.timeZone = ZoneId.of("Europe/Warsaw")
+        rig.start()
+        // 2026-12-07 04:29:30 UTC.
+        rig.send(ValueIds.CLOCK_TIME, 1_796_617_770_000.0)
+        advance(1_000)
+        assertEquals("TIME OF DAY, 05:29", rig.sink.last.description)
+
+        rig.locale.timeZone = ZoneId.of("America/New_York")
+        rig.send(ValueIds.CLOCK_TIME, 1_796_617_831_000.0)
+        advance(1_000)
+        assertEquals("TIME OF DAY, 23:30", rig.sink.last.description)
     }
 
     // Close.

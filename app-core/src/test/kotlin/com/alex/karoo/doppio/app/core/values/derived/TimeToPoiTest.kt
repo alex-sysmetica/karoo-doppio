@@ -1,8 +1,13 @@
 package com.alex.karoo.doppio.app.core.values.derived
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.format.Formatter
+import com.alex.karoo.doppio.app.core.format.Shown
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.StreamSample
+import com.alex.karoo.doppio.app.core.values.UnitPrefs
+import com.alex.karoo.doppio.app.core.values.UnitSystem
+import java.time.ZoneOffset.UTC
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -43,16 +48,22 @@ class TimeToPoiTest {
         assertPoiLive(17 * POI_HOUR + 1_968_875.0, PoiCalcs.ETA_AT_POI, i)
     }
 
-    /** Ten to midnight and half an hour is twenty past midnight, a time of day. */
+    /**
+     * The ETA is an instant, as the clock is: ten to midnight and half an hour is twenty past
+     * midnight of the next day. Only its text starts again at 0.
+     */
     @Test
-    fun anEtaPastMidnightStartsAgainAtZero() {
+    fun anEtaPastMidnightKeepsItsDayAndItsTextStartsAgainAtZero() {
         val tenToMidnight = 24 * POI_HOUR - 600 * POI_SECOND
         val late = poiInputs(clock = poiPoint(ValueIds.CLOCK_TIME, tenToMidnight))
-        assertPoiLive(1_200 * POI_SECOND, PoiCalcs.ETA_AT_POI, late)
+        assertPoiLive(24 * POI_HOUR + 1_200 * POI_SECOND, PoiCalcs.ETA_AT_POI, late)
+        assertEquals("00:20", etaText(late))
         val atMidnight = poiInputs(clock = poiPoint(ValueIds.CLOCK_TIME, 23.5 * POI_HOUR))
-        assertPoiLive(0.0, PoiCalcs.ETA_AT_POI, atMidnight)
+        assertPoiLive(24 * POI_HOUR, PoiCalcs.ETA_AT_POI, atMidnight)
+        assertEquals("00:00", etaText(atMidnight))
         val nextDayButOne = poiInputs(speed = poiPoint(ValueIds.AVERAGE_SPEED, 0.1))
-        assertPoiLive((17 + 35 - 48) * POI_HOUR, PoiCalcs.ETA_AT_POI, nextDayButOne)
+        assertPoiLive((17 + 35) * POI_HOUR, PoiCalcs.ETA_AT_POI, nextDayButOne)
+        assertEquals("04:00", etaText(nextDayButOne))
     }
 
     @Test
@@ -105,5 +116,12 @@ class TimeToPoiTest {
             assertEquals(case, poiNone, PoiCalcs.ETA_AT_POI.compute(i))
             assertPoiLive(1_800_000.0, PoiCalcs.TIME_TO_POI, i, case)
         }
+    }
+
+    private fun etaText(i: DerivedInputs): String {
+        val live = PoiCalcs.ETA_AT_POI.compute(i) as Reading.Live
+        val metric = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)
+        val row = poiRow(ValueIds.DOPPIO_ETA_AT_POI)
+        return (Formatter.format(row, live, metric, clock24h = true, zone = UTC) as Shown.Text).text
     }
 }

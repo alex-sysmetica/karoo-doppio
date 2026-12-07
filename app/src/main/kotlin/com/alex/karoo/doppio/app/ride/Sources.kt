@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.ride
 
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
+import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -26,10 +27,13 @@ interface PageSource {
 
 /**
  * The Karoo's language and clock setting. [system] is the Karoo's language tag as this process
- * sees it. [clock24h] is the 12/24 h setting, read again on each call.
+ * sees it. [clock24h] is the 12/24 h setting and [zone] the time zone, each read again on each
+ * call: a Karoo with the automatic time zone changes it on a trip.
  */
 interface LocaleSource {
     val system: StateFlow<String>
 
     fun clock24h(): Boolean
+
+    fun zone(): ZoneId
 }

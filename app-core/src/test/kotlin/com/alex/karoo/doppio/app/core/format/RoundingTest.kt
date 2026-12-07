@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
+import java.time.ZoneOffset.UTC
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -68,6 +69,8 @@ class RoundingTest {
         }
     }
 
-    private fun text(def: ValueDef, raw: Double, units: UnitPrefs = metric): String =
-        (Formatter.format(def, Reading.Live(raw), units, clock24h = true) as Shown.Text).text
+    private fun text(def: ValueDef, raw: Double, units: UnitPrefs = metric): String {
+        val shown = Formatter.format(def, Reading.Live(raw), units, clock24h = true, zone = UTC)
+        return (shown as Shown.Text).text
+    }
 }

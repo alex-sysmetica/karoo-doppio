@@ -31,6 +31,7 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
+import java.time.ZoneId
 
 /**
  * The one place where states become field content. Pure.
@@ -128,7 +129,8 @@ object FieldAssembler {
 /**
  * Everything [FieldAssembler] needs beside the field's record and its readings. [names] and
  * [fieldStrings] are in the field-names language: never pass the app-language strings as
- * [fieldStrings]. [clock24h] `true`: clock values in 24 h.
+ * [fieldStrings]. [clock24h] `true`: clock values in 24 h. [zone]: the rider's time zone, in
+ * which a clock value shows its time of day.
  */
 data class AssembleCtx(
     val units: UnitPrefs,
@@ -138,6 +140,7 @@ data class AssembleCtx(
     val catalogue: Catalogue,
     val app: AppSettings,
     val clock24h: Boolean,
+    val zone: ZoneId,
 )
 
 private val NOT_YET = Reading.NoData(Why.NOT_YET)
@@ -224,7 +227,7 @@ private fun neverHadOne(def: ValueDef, ctx: AssembleCtx): MainText = when (def.n
 private fun words(id: StringId, ctx: AssembleCtx): MainText = MainText.Words(ctx.fieldStrings[id])
 
 private fun mainNumber(def: ValueDef, live: Reading.Live, ctx: AssembleCtx): MainText =
-    when (val shown = Formatter.format(def, live, ctx.units, ctx.clock24h)) {
+    when (val shown = Formatter.format(def, live, ctx.units, ctx.clock24h, ctx.zone)) {
         is Shown.Text -> MainText.Text(shown.text, live = true)
         is Shown.Zone -> ZONE_AS_MAIN
     }
@@ -249,7 +252,7 @@ private fun secondOf(def: ValueDef, reading: Reading, ctx: AssembleCtx): Second 
 }
 
 private fun secondNumber(def: ValueDef, live: Reading.Live, ctx: AssembleCtx): Second =
-    when (val shown = Formatter.format(def, live, ctx.units, ctx.clock24h)) {
+    when (val shown = Formatter.format(def, live, ctx.units, ctx.clock24h, ctx.zone)) {
         is Shown.Text -> Second.Text(shown.text, def.secondIcon, live = true)
         is Shown.Zone -> zone(shown.n, shown.kind, ctx.zones, def.secondIcon, ctx)
     }

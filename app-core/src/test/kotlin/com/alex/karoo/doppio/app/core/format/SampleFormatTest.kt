@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
+import java.time.ZoneOffset.UTC
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -99,7 +100,8 @@ class SampleFormatTest {
         is Sample.Zone -> {
             val kind = (def.source as? SourceDef.ZoneStream)?.kind
             val live = Reading.Live((sample.n - 1 + RawUnits.ZONE_BASE).toDouble())
-            kind != null && Formatter.format(def, live, metric, true) == Shown.Zone(sample.n, kind)
+            kind != null &&
+                Formatter.format(def, live, metric, true, UTC) == Shown.Zone(sample.n, kind)
         }
     }
 
@@ -136,7 +138,7 @@ class SampleFormatTest {
     }
 
     private fun text(def: ValueDef, live: Reading.Live, units: UnitPrefs): String? =
-        (Formatter.format(def, live, units, clock24h = true) as? Shown.Text)?.text
+        (Formatter.format(def, live, units, clock24h = true, zone = UTC) as? Shown.Text)?.text
 
     /** Digits before the point as one `n`, each decimal as a `d`: 8.1 and 12.4 read alike. */
     private fun shape(text: String?): String? =

@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ComponentCallbacks
 import android.content.res.Configuration
 import android.text.format.DateFormat
+import java.time.ZoneId
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,7 +13,8 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * The Karoo's language and clock setting as this process sees them. [system] is the language tag
  * of the first locale of the configuration of [app], which tells each change. [clock24h] reads
- * the 12/24 h setting again on each call.
+ * the 12/24 h setting again on each call, and [zone] the process's time zone, which Android
+ * resets in every process when the Karoo's zone changes.
  */
 class AndroidLocaleSource(private val app: Application) : LocaleSource {
     private val state = MutableStateFlow(tagOf(app.resources.configuration))
@@ -33,6 +35,8 @@ class AndroidLocaleSource(private val app: Application) : LocaleSource {
     }
 
     override fun clock24h(): Boolean = DateFormat.is24HourFormat(app)
+
+    override fun zone(): ZoneId = ZoneId.systemDefault()
 }
 
 /** The first locale of [config]; the process's default when the list is empty. */

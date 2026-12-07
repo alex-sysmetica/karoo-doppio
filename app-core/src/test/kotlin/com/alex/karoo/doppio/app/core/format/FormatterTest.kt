@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
+import java.time.ZoneOffset.UTC
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -193,8 +194,8 @@ class FormatterTest {
             val live = Reading.Live(50_000_000.0, 8.0)
             assertEquals(
                 row.id.value,
-                Formatter.format(row, live, metric, clock24h = true),
-                Formatter.format(row, live, metric, clock24h = false),
+                Formatter.format(row, live, metric, clock24h = true, zone = UTC),
+                Formatter.format(row, live, metric, clock24h = false, zone = UTC),
             )
         }
     }
@@ -223,8 +224,9 @@ class FormatterTest {
     @Test
     fun anIntervalIsNOfTheTotalInTheSamePoint() {
         val row = row(ValueIds.WORKOUT_INTERVAL_COUNT)
-        assertEquals(Shown.Text("2/5"), Formatter.format(row, Reading.Live(2.0, 5.0), metric, true))
-        assertEquals(Shown.Text("--"), Formatter.format(row, Reading.Live(2.0), metric, true))
+        val both = Reading.Live(2.0, 5.0)
+        assertEquals(Shown.Text("2/5"), Formatter.format(row, both, metric, true, UTC))
+        assertEquals(Shown.Text("--"), Formatter.format(row, Reading.Live(2.0), metric, true, UTC))
     }
 
     @Test
@@ -242,13 +244,13 @@ class FormatterTest {
         for (row in ValueTableGen.rows) {
             for (value in wrong) {
                 val live = Reading.Live(value, 8.0)
-                val shown = Formatter.format(row, live, metric, clock24h = true)
+                val shown = Formatter.format(row, live, metric, clock24h = true, zone = UTC)
                 assertEquals("${row.id.value} $value", Shown.Text("--"), shown)
             }
         }
         val interval = row(ValueIds.WORKOUT_INTERVAL_COUNT)
         val live = Reading.Live(2.0, Double.NaN)
-        assertEquals(Shown.Text("--"), Formatter.format(interval, live, metric, true))
+        assertEquals(Shown.Text("--"), Formatter.format(interval, live, metric, true, UTC))
     }
 
     @Test
@@ -259,7 +261,7 @@ class FormatterTest {
         for (row in ValueTableGen.rows) {
             for (value in listOf(Double.MAX_VALUE, -Double.MAX_VALUE)) {
                 val live = Reading.Live(value, value)
-                val shown = Formatter.format(row, live, imperial, clock24h = true)
+                val shown = Formatter.format(row, live, imperial, clock24h = true, zone = UTC)
                 if (shown is Shown.Text) assertMatchesItsFormat(row, shown.text)
             }
         }
@@ -272,7 +274,8 @@ class FormatterTest {
             for (units in listOf(metric, imperial)) {
                 for (clock24h in listOf(true, false)) {
                     for (raw in raws) {
-                        val shown = Formatter.format(row, Reading.Live(raw, 8.0), units, clock24h)
+                        val live = Reading.Live(raw, 8.0)
+                        val shown = Formatter.format(row, live, units, clock24h, UTC)
                         val zone = row.format == FormatId.ZONE
                         assertEquals(row.id.value, zone, shown is Shown.Zone)
                         if (shown is Shown.Text) assertMatchesItsFormat(row, shown.text)
@@ -303,7 +306,7 @@ class FormatterTest {
     @Test
     fun aZoneFormatWithoutAZoneStreamNamesTheRow() {
         val wrong = row(ValueIds.POWER).copy(format = FormatId.ZONE)
-        val thrown = runCatching { Formatter.format(wrong, Reading.Live(1.0), metric, true) }
+        val thrown = runCatching { Formatter.format(wrong, Reading.Live(1.0), metric, true, UTC) }
             .exceptionOrNull()
         assertTrue("$thrown", thrown is IllegalArgumentException)
         assertTrue("$thrown", "POWER" in thrown?.message.orEmpty())
@@ -325,7 +328,7 @@ class FormatterTest {
     }
 
     private fun clock12(raw: Double): String =
-        text(Formatter.format(row(ValueIds.CLOCK_TIME), Reading.Live(raw), metric, false))
+        text(Formatter.format(row(ValueIds.CLOCK_TIME), Reading.Live(raw), metric, false, UTC))
 
     private fun text(id: ValueId, raw: Double, units: UnitPrefs): String =
         text(shown(id, raw, units))
@@ -333,7 +336,7 @@ class FormatterTest {
     private fun text(shown: Shown): String = (shown as Shown.Text).text
 
     private fun shown(id: ValueId, raw: Double, units: UnitPrefs = metric): Shown =
-        Formatter.format(row(id), Reading.Live(raw), units, clock24h = true)
+        Formatter.format(row(id), Reading.Live(raw), units, clock24h = true, zone = UTC)
 
     private fun row(id: ValueId): ValueDef = ValueTableGen.rows.first { it.id == id }
 

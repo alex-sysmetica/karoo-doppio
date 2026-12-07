@@ -56,15 +56,14 @@ object PoiCalcs {
         secondsFor(way, i)?.let(RawUnits.DURATION::toRaw)
     }
 
-    /** A time of day: past midnight it starts again at 0. */
+    /**
+     * The instant the rider is at the POI, as the clock is one. The formatter makes it a time of
+     * day in the rider's zone, so past midnight it starts again at 0.
+     */
     val ETA_AT_POI: DerivedCalc = calc(toDestination, speed, clock) { i, way ->
         val now = clock.read(i)
         val seconds = secondsFor(way, i)
-        if (now == null || seconds == null) {
-            null
-        } else {
-            RawUnits.CLOCK.toRaw((now + seconds).mod(RawUnits.SECONDS_PER_DAY.toDouble()))
-        }
+        if (now == null || seconds == null) null else RawUnits.CLOCK.toRaw(now + seconds)
     }
 
     val ASCENT_TO_POI: DerivedCalc = calc(toDestination) { i, way ->

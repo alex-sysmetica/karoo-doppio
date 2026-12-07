@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.Why
+import java.time.ZoneOffset.UTC
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -136,17 +137,23 @@ class ClimbCalcsTest {
         assertEquals("17:06", text(ValueIds.DOPPIO_ETA_AT_TOP, reading))
     }
 
+    /** The ETA is an instant, as the clock is: it keeps its day, and only its text wraps. */
     @Test
-    fun theEtaWrapsAtMidnight() {
+    fun theEtaKeepsItsDayAndItsTextWrapsAtMidnight() {
         val midnight = 24 * 60 * MINUTE
-        val before = onAClimb + (clock to midnight - 6 * MINUTE - 1_000)
-        assertEquals(Reading.Live(midnight - 1_000), eta(before))
-        assertEquals(Reading.Live(0.0), eta(onAClimb + (clock to midnight - 6 * MINUTE)))
+        val before = eta(onAClimb + (clock to midnight - 6 * MINUTE - 1_000))
+        assertEquals(Reading.Live(midnight - 1_000), before)
+        assertEquals("23:59", text(ValueIds.DOPPIO_ETA_AT_TOP, before))
+        val atMidnight = eta(onAClimb + (clock to midnight - 6 * MINUTE))
+        assertEquals(Reading.Live(midnight), atMidnight)
+        assertEquals("00:00", text(ValueIds.DOPPIO_ETA_AT_TOP, atMidnight))
         val late = eta(onAClimb + (clock to midnight - 2 * MINUTE))
-        assertEquals(Reading.Live(4 * MINUTE), late)
+        assertEquals(Reading.Live(midnight + 4 * MINUTE), late)
         assertEquals("00:04", text(ValueIds.DOPPIO_ETA_AT_TOP, late))
         // 64 hours from 17:00, at a speed of next to nothing: the third midnight is past.
-        assertEquals(Reading.Live(9 * 60 * MINUTE), eta(onAClimb + (speed to 1 / 128.0)))
+        val slow = eta(onAClimb + (speed to 1 / 128.0))
+        assertEquals(Reading.Live(FIVE_PM + 64 * 60 * MINUTE), slow)
+        assertEquals("09:00", text(ValueIds.DOPPIO_ETA_AT_TOP, slow))
     }
 
     /** 1,801 m at 8 m/s are 225.125 s. Only the shown text is cut to its unit. */
@@ -278,7 +285,8 @@ class ClimbCalcsTest {
 
     private fun text(id: ValueId, reading: Reading): String {
         val units = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)
-        val shown = Formatter.format(row(id), reading as Reading.Live, units, clock24h = true)
+        val live = reading as Reading.Live
+        val shown = Formatter.format(row(id), live, units, clock24h = true, zone = UTC)
         return (shown as Shown.Text).text
     }
 

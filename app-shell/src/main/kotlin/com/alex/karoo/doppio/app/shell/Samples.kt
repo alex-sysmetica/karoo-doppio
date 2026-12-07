@@ -21,6 +21,7 @@ import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import java.time.ZoneOffset
 
 /**
  * What a screen shows of a field: the one place a screen gets a shot. Every shot goes through
@@ -101,6 +102,7 @@ object Samples {
         catalogue = ctx.catalogue,
         app = ctx.ui.app,
         clock24h = ctx.env.clock24h,
+        zone = SAMPLE_TIME_ZONE,
     )
 
     /** The style with the patch's colour keys, the keys the palette reads. */
@@ -119,4 +121,7 @@ object Samples {
 
     /** The zones of the design's examples: 5 heart-rate zones, 7 power zones. */
     private val SAMPLE_ZONES = ZoneCounts(hr = 5, power = 7)
+
+    /** A sample is a time of day already, so no zone moves it. */
+    private val SAMPLE_TIME_ZONE = ZoneOffset.UTC
 }

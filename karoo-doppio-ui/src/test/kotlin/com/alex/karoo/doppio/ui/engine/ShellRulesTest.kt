@@ -479,6 +479,12 @@ class ShellRulesTest {
         assertNull("the picked chip shows all", rig.top.view.filter)
         assertEquals("c1", rig.focus)
         assertEquals(0, rig.top.scroll)
+
+        rig.top { it.copy(focus = StopId("c0"), view = ViewState(stripScroll = 500)) }
+        assertEquals(
+            "the outcome's strip scroll is clamped: the strip fits, so 0",
+            0, rig.press(SELECT).frame.stripScroll,
+        )
     }
 
     @Test

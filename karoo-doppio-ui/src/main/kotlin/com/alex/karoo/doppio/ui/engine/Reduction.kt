@@ -151,9 +151,17 @@ internal class Reduction<C : UiCtx>(
         outcome.focus?.let { top = top.copy(focus = it) }
         outcome.scroll?.let { top = top.copy(scroll = it) }
         outcome.view?.let { top = top.copy(view = it) }
-        val here = if (outcome.focus != null || outcome.scroll != null) build() else null
+        val here = if (outcome.focus != null || outcome.scroll != null || outcome.view != null) {
+            build()
+        } else {
+            null
+        }
         if (here != null && outcome.scroll != null) {
             top = top.copy(scroll = here.clampPage(top.scroll))
+        }
+        if (here != null && outcome.view != null) {
+            val strip = here.clampStrip(top.view.stripScroll)
+            top = top.copy(view = top.view.copy(stripScroll = strip))
         }
         val current = top
 

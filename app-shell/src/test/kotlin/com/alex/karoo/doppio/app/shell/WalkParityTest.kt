@@ -50,6 +50,8 @@ class WalkParityTest {
                 engine.reduce(state, step.event, fixture::ctx)
             } catch (e: AssertionError) {
                 return listOf("${walk.where}, step ${i + 1} (${step.event}): ${e.message}")
+            } catch (e: IllegalStateException) {
+                return listOf("${walk.where}, step ${i + 1} (${step.event}): threw ${e.message}")
             }
             val got = fixture.frameOf(reduced)
             if (got != step.frame) {

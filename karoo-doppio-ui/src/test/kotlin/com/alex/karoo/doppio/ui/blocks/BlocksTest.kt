@@ -212,6 +212,26 @@ class BlocksTest {
         assertEquals(col.frame().elements, col.frame().elements)
     }
 
+    /**
+     * Two body texts side by side, at one top: each grows by its own lines (2 to 67, 3 to 100),
+     * and what is below them moves once, by the larger growth (50), not by the sum of both.
+     */
+    @Test
+    fun bodyTextsSideBySideMoveWhatIsBelowByTheLargerGrowth() {
+        val col = Column<Unit>(ui, 100)
+        col.put(Text(ElementId("left"), RectPx(24.0, 100.0, 200.0, 50.0), style = TextStyle.BODY,
+            lines = listOf("a", "b")))
+        col.put(Text(ElementId("right"), RectPx(256.0, 100.0, 200.0, 50.0), style = TextStyle.BODY,
+            lines = listOf("a", "b", "c")))
+        col.y = 150.0
+        col.add(text("under", 20.0, TextStyle.SMALL))
+        val byId = col.frame().elements.associateBy { it.id.id }
+        assertEquals(RectPx(24.0, 100.0, 200.0, 67.0), byId.getValue("left").rect)
+        assertEquals(RectPx(256.0, 100.0, 200.0, 100.0), byId.getValue("right").rect)
+        assertEquals(200.0, byId.getValue("under").rect.y, 0.0)
+        assertEquals(220.0, col.y, 0.0)
+    }
+
     /** A switch row gets its word and its pill; a greyed row and a plain band are no stops. */
     @Test
     fun rowListLaysOutRowsBandsAndSwitches() {

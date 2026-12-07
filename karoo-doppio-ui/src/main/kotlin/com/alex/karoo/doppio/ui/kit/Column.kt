@@ -87,23 +87,29 @@ class Column<C>(val ui: UiCtx, y: Int) {
      * Gives every body text ([TextStyle.BODY]) and every numbered step that scrolls the room its
      * lines take ([Heights.bodyText], [Heights.stepText]) where its rect is lower, top first. Each
      * element that scrolls and starts below its top moves down as much, an inner element with
-     * its owner, and so does the column's [y]. A box keeps its design height while its lines fit.
-     * Run again, it changes nothing. [frame] runs it.
+     * its owner, and so does the column's [y]. Texts side by side, at one top, grow each by its
+     * own lines and move what is below them once, by the most one of them grows. A box keeps its
+     * design height while its lines fit. Run again, it changes nothing. [frame] runs it.
      */
     fun growBody() {
-        val grows = placed.indices
+        val rows = placed.indices
             .filter { placed[it].let { e -> !e.fixed && e.textHeight() != null } }
-            .sortedBy { placed[it].rect.y }
-        grows.forEach { i ->
-            val e = placed[i]
-            val d = (e.textHeight() ?: return@forEach) - e.rect.h
+            .groupBy { placed[it].rect.y }
+            .toSortedMap()
+            .values
+        rows.forEach { row ->
+            // The texts of one row keep a common top: whatever moved one moved all of them.
+            val top = placed[row.first()].rect.y
+            val d = row.maxOf { i -> placed[i].let { (it.textHeight() ?: it.rect.h) - it.rect.h } }
             if (d <= 0) return@forEach
-            val top = e.rect.y
+            row.forEach { i ->
+                val e = placed[i]
+                placed[i] = e.at(e.rect.copy(h = e.textHeight() ?: e.rect.h))
+            }
             placed.indices.forEach { j ->
                 val other = placed[j]
-                if (j != i && !other.fixed && other.rect.y > top) placed[j] = other.shifted(d)
+                if (!other.fixed && other.rect.y > top) placed[j] = other.shifted(d)
             }
-            placed[i] = e.at(e.rect.copy(h = e.rect.h + d))
             if (top < y) y += d
         }
     }

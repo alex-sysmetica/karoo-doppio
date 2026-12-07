@@ -97,6 +97,33 @@ class WhatsNewScreenTest {
         assertEquals(bullets, text.lines)
     }
 
+    /**
+     * A part of a bullet key wider than the column wraps inside its own line break: the key is
+     * split at its breaks first, then each part by the line breaker. No line holds a break.
+     */
+    @Test
+    fun aLongBulletPartWrapsBetweenItsBreaks() {
+        val english = StringTables.strings(LangIds.EN)
+        val bullets = ReleasesGen.all.first().bullets
+        // 10 px a character in a 432 px column: 43 fit, so the middle part wraps before "onto".
+        val t = SettingsAndTextPages.Override(
+            english,
+            bullets.first(),
+            "First line\nA line of the notes long enough to wrap onto a second line\nLast line",
+        )
+        val frame = WhatsNewScreen.build(SettingsAndTextPages.ctx(ScreenId.WHATS_NEW, t = t))
+        val text = frame.elements.single { it.id.id == "b1" } as Text
+        assertEquals(
+            listOf(
+                "First line",
+                "A line of the notes long enough to wrap",
+                "onto a second line",
+                "Last line",
+            ) + bullets.drop(1).flatMap { english[it].split('\n') },
+            text.lines,
+        )
+    }
+
     private companion object {
         /** Under a release's bullets, before the next release. */
         const val BLOCK_GAP = 16.0

@@ -139,8 +139,12 @@ class SavedStackTest {
         assertEquals(ShellState(listOf(Entry(Route(ScreenId.HOME)))), home)
     }
 
+    /**
+     * Each `route` and `view` of `states.json` reads into the one-entry stack the debug extras
+     * open, and writes back as it was. No screen is built here: the screens' own tests do that.
+     */
     @Test
-    fun everyRouteAndViewOfStatesJsonOpensItsScreen() {
+    fun everyRouteAndViewOfStatesJsonReadsIntoOneEntryAndWritesBack() {
         val file = root.resolve("app/src/debug/assets/states.json")
         assumeTrue("fixtures absent (Q30)", file.isFile)
 
@@ -219,9 +223,14 @@ class SavedStackTest {
             for (text in lines.drop(1)) {
                 val walk = Json.parseToJsonElement(text).jsonObject
                 val name = "${walk.text("walk")} (${walk.text("lang")})"
-                for ((i, step) in walk.getValue("steps").jsonArray.withIndex()) {
-                    val want = step.jsonObject["frame"] as? JsonObject ?: continue
+                val all = walk.getValue("steps").jsonArray
+                for ((i, step) in all.withIndex()) {
                     val where = "$name, step $i"
+                    val frame = step.jsonObject["frame"]
+                    // Only a last step may have no frame: it left Doppio.
+                    if (frame is JsonNull && i == all.lastIndex) continue
+                    val want = frame as? JsonObject
+                    checkNotNull(want) { "$where: a frame must be an object, not $frame" }
                     assertEquals(where, KEYS, want.keys.toList())
                     val line = DumpLine.of(frameOf(want), SavedStack.routeOf(want), saidOf(want))
                     assertEquals(where, want, line)
@@ -229,6 +238,7 @@ class SavedStackTest {
                 }
             }
         }
+        assertTrue("The walks gave no step to print", steps > 0)
         println("SavedStackTest: $steps walk steps printed as the walks have them")
     }
 

@@ -238,8 +238,8 @@ class CatalogueCompletenessTest {
     }
 
     /**
-     * A field of any two offered values has one probe whose icons have the same ink under every
-     * setting of Style › Icons, so one table serves all six.
+     * A field of any two offered values has one probe whose icons have the same ink and the same
+     * shape ink under every setting of Style › Icons, so one table serves all six.
      */
     @Test
     fun theProbeSetsCoverEveryPairOfOfferedValuesOnce() {
@@ -277,15 +277,20 @@ class CatalogueCompletenessTest {
         }
     }
 
-    /** What a layout reads of a set's icons: their ink, placed by each of the six settings. */
-    private fun ink(set: ProbeSet): List<Pair<List<InkBox?>, InkBox?>> =
+    /**
+     * What a layout reads of a set's icons: their ink and their shape's, placed by each of the six
+     * settings.
+     */
+    private fun ink(set: ProbeSet): List<Pair<List<List<InkBox?>>, List<InkBox?>?>> =
         settings.map { (place, bar) ->
             set.mainIcons.map { inkOf(it, place, bar) } to
                 set.secondIcon?.let { inkOf(it, place, bar) }
         }
 
-    private fun inkOf(icon: IconId, place: MarkPlace, bar: Boolean): InkBox? =
-        IconInkGen.of(IconChoicesGen.place(icon, place, bar))
+    private fun inkOf(icon: IconId, place: MarkPlace, bar: Boolean): List<InkBox?> {
+        val drawing = IconChoicesGen.place(icon, place, bar)
+        return listOf(IconInkGen.of(drawing), IconInkGen.shapeOf(drawing))
+    }
 
     /** The constants of an ids object: a value class constant is a static String on the JVM. */
     private fun constants(ids: Class<*>): List<String> = ids.declaredFields

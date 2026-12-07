@@ -86,6 +86,36 @@ class SettingsScreenTest {
         rows.zipWithNext().forEach { (a, b) -> assertEquals(a.rect.y + a.rect.h, b.rect.y, 0.0) }
     }
 
+    /**
+     * A switch row is 103 high while its name and its help take one line each (here at 8 px a
+     * character), as the Karoo's own rows are. A name too long for its column is split there, as
+     * its help is: on two lines it makes its row 139, and the rows under it move down 36.
+     */
+    @Test
+    fun aSwitchRowIs103AndItsNameWrapsAtItsColumn() {
+        val en = StringTables.strings(LangIds.EN)
+        val long = "Update notices for every fresh roast we pour"
+        fun ctx(t: Strings) = HomeFieldChecks.measuredByLength(
+            SettingsAndTextPages.ctx(ScreenId.SETTINGS, t = t),
+            8.0,
+        )
+        fun rows(t: Strings) = SettingsScreen.build(ctx(t)).elements.filterIsInstance<Row>()
+            .associateBy { it.id.id }
+        val one = rows(en)
+        val upd = one.getValue("sUpd")
+        assertEquals(listOf("Update notices"), upd.title)
+        assertEquals(1, upd.sub.size)
+        assertEquals(103.0, upd.rect.h, 0.0)
+        val two = rows(SettingsAndTextPages.Override(en, StringIds.UPDATE_NOTICES, long))
+        val wrapped = two.getValue("sUpd")
+        val split = Lines.split(long, TextStyle.TITLE, SWITCH_COLUMN, ctx(en).measure)
+        assertEquals(split, wrapped.title)
+        assertEquals(2, wrapped.title.size)
+        assertEquals(1, wrapped.sub.size)
+        assertEquals(139.0, wrapped.rect.h, 0.0)
+        assertEquals(one.getValue("sAni").rect.y + 36, two.getValue("sAni").rect.y, 0.0)
+    }
+
     /** The row icons are slots no fixture line holds; a switch row has none. */
     @Test
     fun eachRowCarriesItsIconSlotAndNoSwitchHasOne() {
@@ -270,6 +300,11 @@ class SettingsScreenTest {
             if (on) PillWord.TURN_OFF else PillWord.TURN_ON,
             frame.stops.single { it.id.id == id }.pill,
         )
+    }
+
+    private companion object {
+        /** A switch's name and help column: the row less its padding, the toggle and its word. */
+        const val SWITCH_COLUMN = 298.0
     }
 }
 

@@ -22,6 +22,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.PlanJson
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
@@ -381,7 +382,7 @@ class FieldApp(
 
     /** All the guides of [shot], or only its icons' when Guides show is Icons. */
     private fun guideSet(s: FieldAppState, shot: Shot): GuideSet = if (s.view.iconGuides) {
-        guides.icons(shot.plan, shot.cell)
+        guides.icons(shot.plan, shot.cell, s.style.layout == Layout.BASELINE)
     } else {
         guides.of(shot.plan, shot.cell)
     }

@@ -86,6 +86,21 @@ internal data class BaselineFit(val main: Int, val second: Int, val step: Int, v
 internal object BaselineLayout : FieldLayout, SameSizer {
     private const val NO_NUMBER = "--"
 
+    /** The side of the box an icon's ink is measured in. */
+    private const val ICON_UNITS = 38.0
+
+    /**
+     * The line where the icons' ink starts on their grid, and no second value's ink starts left
+     * of: the cell's right inset under [SecondaryRules.baselineInkAtInset], else where the cell's
+     * icon box puts it.
+     */
+    private fun inkLine(m: CellMetrics, style: FieldStyle, le: LayoutEnv): Double =
+        if (style.secondaryRules.baselineInkAtInset) {
+            m.rightInset.toDouble()
+        } else {
+            ValueRun.iconInkLeft(m, le.tokens)
+        }
+
     /** The clear px between an extra and the values' ink. */
     private const val EXTRA_CLEAR = 8
 
@@ -144,9 +159,16 @@ internal object BaselineLayout : FieldLayout, SameSizer {
         val fitted = fitted(layout, spec, values, mainText, le)
         val fit = fitted.fit
         val second = SecondNumber.of(values.second)?.takeIf { fit.second > 0 }
+        val rules = style.secondaryRules
+        val dx = inkLine(cell.m, style, le) - ValueRun.iconInkLeft(cell.m, le.tokens)
         val headerOps = icons(values, iconRole, second, style).mapIndexed { i, icon ->
-            val box = NameLines.iconBox(cell, i, gap = style.secondaryRules.iconPairGap)
-            DrawOp.Icon(icon.id, box.x, box.y, box.size, icon.role)
+            // With the rider's rules each icon's shape, not its box, is centred on the name.
+            val shape = if (rules.baselineIconsByShape) le.iconInk.shapeOf(icon.id) else null
+            val off = shape?.let {
+                ((it.top + it.bottom) / 2 - ICON_UNITS / 2) * cell.m.iconBox / ICON_UNITS
+            }
+            val box = NameLines.iconBox(cell, i, shift = -(off ?: 0.0), gap = rules.iconPairGap)
+            DrawOp.Icon(icon.id, box.x + dx, box.y, box.size, icon.role)
         } + fitted.name.lines.map { it.op() }
 
         val m = mainPx ?: fit.main
@@ -426,7 +448,7 @@ internal object BaselineLayout : FieldLayout, SameSizer {
         private val font = style.secondaryFont
         private val mainEm = ValueRun.em(main, le)
         private val right = cell.inkRight
-        private val iconLine = ValueRun.iconInkLeft(m, le.tokens)
+        private val iconLine = inkLine(m, style, le)
 
         /** The first step that holds; `null` when the second value has no room. */
         fun fit(): BaselineFit? {

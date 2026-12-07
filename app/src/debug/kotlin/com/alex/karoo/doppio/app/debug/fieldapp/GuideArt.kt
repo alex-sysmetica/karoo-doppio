@@ -63,9 +63,12 @@ class GuideArt(fonts: FontBook) : InkMeasure {
     fun of(plan: FieldPlan, cellKey: String): GuideSet =
         Guides.of(plan, CellTableGen.byKey(cellKey), this)
 
-    /** The icon guides of [plan] in the cell [cellKey]: aligned, not, and where they belong. */
-    fun icons(plan: FieldPlan, cellKey: String): GuideSet =
-        Guides.alignment(plan, CellTableGen.byKey(cellKey), IconInkGen::shapeOf, this)
+    /**
+     * The icon guides of [plan] in the cell [cellKey]: aligned, not, and where they belong; in
+     * [baseline], only each icon's centre on the name's.
+     */
+    fun icons(plan: FieldPlan, cellKey: String, baseline: Boolean = false): GuideSet =
+        Guides.alignment(plan, CellTableGen.byKey(cellKey), IconInkGen::shapeOf, this, baseline)
 
     /**
      * Draws [set] over a picture shown at [zoom], its cell's top-left corner at ([dx], [dy])

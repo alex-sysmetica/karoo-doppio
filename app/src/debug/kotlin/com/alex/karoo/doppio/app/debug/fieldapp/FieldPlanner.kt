@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldSpec
 import com.alex.karoo.doppio.app.core.field.Fill
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
@@ -159,7 +160,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         val icons = state.view.guides && state.view.iconGuides
         return try {
             val plan = engine.plan(spec)
-            val check = if (icons) check(plan, key) else null
+            val check = if (icons) check(plan, key, state.style.layout == Layout.BASELINE) else null
             Shot(plan, colours, title, caption, null, key, null, check)
         } catch (e: Exception) {
             Shot(engine.safePlan(spec), colours, title, caption, "safe plan: $e", key)
@@ -178,15 +179,17 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
             val check = runCatching {
                 val content = StatePlan.content(Slot(1), pick, ctx)
                 val spec = FieldSpec(engine.cell(key), content, state.fieldStyle(), state.env())
-                check(engine.plan(spec), key)
+                check(engine.plan(spec), key, state.style.layout == Layout.BASELINE)
             }.getOrDefault(BlendCheck.OFF)
             pick to check
         }.toMap()
     }
 
-    /** The icon guides' verdict on [plan] in [key]. */
-    private fun check(plan: FieldPlan, key: String): BlendCheck {
-        val set = Guides.alignment(plan, CellTableGen.byKey(key), IconInkGen::shapeOf, ink)
+    /** The icon guides' verdict on [plan] in [key]; in [baseline], every icon on the name. */
+    private fun check(plan: FieldPlan, key: String, baseline: Boolean): BlendCheck {
+        val set = Guides.alignment(
+            plan, CellTableGen.byKey(key), IconInkGen::shapeOf, ink, baseline,
+        )
         return when {
             set.lines.any { it.kind == GuideKind.NOT_ALIGNED } -> BlendCheck.OFF
             (clearance.of(plan) ?: IconClearance.LIMIT) < IconClearance.LIMIT -> BlendCheck.CLOSE

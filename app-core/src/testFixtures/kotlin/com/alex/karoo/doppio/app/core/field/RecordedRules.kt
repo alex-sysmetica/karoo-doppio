@@ -37,6 +37,10 @@ object RecordedRules : SecondaryRules {
 
     override val iconPairGap: Double = 0.0
 
+    override val baselineIconsByShape: Boolean = false
+
+    override val baselineInkAtInset: Boolean = false
+
     override val marksKeepClears: Boolean = true
 
     override val secondIconDrop: Double = 0.0

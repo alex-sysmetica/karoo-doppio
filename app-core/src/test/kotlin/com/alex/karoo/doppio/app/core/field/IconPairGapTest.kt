@@ -30,7 +30,8 @@ class IconPairGapTest {
                     )
                     val icons = engine.plan(spec).ops.filterIsInstance<DrawOp.Icon>()
                     icons.zipWithNext()
-                        .filter { (a, b) -> abs(a.y - b.y) < EPS && b.x > a.x }
+                        // One row: the boxes overlap up and down (each icon may sit by its shape).
+                        .filter { (a, b) -> abs(a.y - b.y) < a.box / 2 && b.x > a.x }
                         .forEach { (a, b) ->
                             counted.merge(rules, 1, Int::plus)
                             val gap = b.x - (a.x + a.box)

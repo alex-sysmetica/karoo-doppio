@@ -33,6 +33,22 @@ interface SecondaryRules {
     val iconPairGap: Double
 
     /**
+     * Baseline, and a single or an extra in either style: whether each icon is placed with its
+     * shape's centre ([IconInk.shapeOf], marks left out) on the name's centre, rather than its
+     * box's. A drawing whose shape sits high or low in its box (the heart, elevation, descent,
+     * grade) then lines up with the others.
+     */
+    val baselineIconsByShape: Boolean
+
+    /**
+     * Baseline, and a single or an extra in either style (Baseline's planner draws them): whether
+     * the icons' ink, on their 38-unit grid, starts as far from the card's left edge as the name
+     * ends from its right edge (the cell's right inset). The icon row moves left by the
+     * difference, and the line no second value starts left of moves with it.
+     */
+    val baselineInkAtInset: Boolean
+
+    /**
      * Header: whether a mark's ink keeps the clears from the card's top and between the icon
      * rows as the shape's does, so a mark moves its icon. Off, the rider's rule: icons are placed
      * by their shapes ([IconInk.shapeOf]), and a mark only stays in the card and off the other
@@ -125,6 +141,18 @@ interface SecondaryRules {
 
         /** Owner, 2026-12-07, on Baseline's two icons: "+2 px for all". */
         override val iconPairGap: Double = 2.0
+
+        /**
+         * Owner, 2026-12-07: "let's first finalize baseline as still are some red - re-align
+         * all to center".
+         */
+        override val baselineIconsByShape: Boolean = true
+
+        /**
+         * Owner, 2026-12-07: "left padding for the edge for the first icon … seems to be a bit
+         * bigger than field name to right edge … let's fix to be same as title to right".
+         */
+        override val baselineInkAtInset: Boolean = true
 
         override val marksKeepClears: Boolean = false
 

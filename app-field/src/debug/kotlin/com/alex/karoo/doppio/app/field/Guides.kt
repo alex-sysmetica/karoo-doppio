@@ -189,44 +189,56 @@ object Guides {
     }
 
     /**
-     * The icon guides as the screen draws them: each icon's centre, solid, and its shape's top
-     * and last row, dashed, [GuideKind.ALIGNED] where its box's centre is within half a px of
+     * The icon guides as the screen draws them: the centre of each icon's [drawing], solid, and
+     * its top and last row, dashed, [GuideKind.ALIGNED] where that centre is within half a px of
      * where it belongs, else [GuideKind.NOT_ALIGNED] with the same lines where it belongs as
      * [GuideKind.IDEAL]. A main icon belongs on the centre of the name line nearest to it, moved
      * by the cell's icon offset; the second value's icon on the centre of its value's own ink,
-     * its digits or its chip's word. An icon with nothing to measure against counts as aligned.
+     * its digits or its chip's word. [drawing] is the ink an icon is judged by, in 38 units: its
+     * shape, marks left out (owner, 2026-12-07: "by icon without modifiers"); `null` takes the
+     * box. An icon with nothing to measure against counts as aligned. [baseline]: Baseline's
+     * icons all stand in the name's row, where the rows' spacing is no question: each icon,
+     * the second value's too, is judged on the name's centre, and only its centre is drawn.
      */
     fun alignment(
         plan: FieldPlan,
         cell: CellMetrics?,
-        shape: (IconId) -> InkBox?,
+        drawing: (IconId) -> InkBox?,
         ink: InkMeasure,
+        baseline: Boolean = false,
     ): GuideSet {
         val icons = plan.ops.filterIsInstance<DrawOp.Icon>()
-        val second = secondIcon(icons)
+        val second = if (baseline) -1 else secondIcon(icons)
         val value = secondInk(plan, ink)?.let { (it.t + it.b) / 2 }
         val lines = buildList {
             icons.forEachIndexed { i, op ->
-                val centre = op.y + op.box / 2
+                val box = drawing(op.id) ?: InkBox(0.0, ICON_UNITS)
+                val centre = op.y + (box.top + box.bottom) / 2 * (op.box / ICON_UNITS)
                 val want = if (i == second) value else cell?.let { nameCentre(plan, centre, it) }
                 val aligned = want == null || abs(want - centre) <= CENTRED
                 val kind = if (aligned) GuideKind.ALIGNED else GuideKind.NOT_ALIGNED
-                addAll(iconLines(op, kind, shape))
+                fun lines(at: DrawOp.Icon, k: GuideKind) =
+                    if (baseline) iconLines(at, k, drawing).take(1) else iconLines(at, k, drawing)
+                addAll(lines(op, kind))
                 if (!aligned && want != null) {
-                    addAll(iconLines(op.copy(y = op.y + want - centre), GuideKind.IDEAL, shape))
+                    addAll(lines(op.copy(y = op.y + want - centre), GuideKind.IDEAL))
                 }
             }
         }
         return GuideSet(emptyList(), lines)
     }
 
-    /** An icon's centre, solid, and its shape's top and last row, dashed. */
+    /** The centre of an icon's [drawing], solid, and its top and last row, dashed. */
     private fun iconLines(
         op: DrawOp.Icon,
         kind: GuideKind,
-        shape: (IconId) -> InkBox?,
-    ): List<GuideLine> = listOf(GuideLine(kind, true, floor(op.y + op.box / 2))) +
-        shapeLines(op, kind, shape).map { it.copy(dashed = true) }
+        drawing: (IconId) -> InkBox?,
+    ): List<GuideLine> {
+        val box = drawing(op.id) ?: InkBox(0.0, ICON_UNITS)
+        val centre = op.y + (box.top + box.bottom) / 2 * (op.box / ICON_UNITS)
+        return listOf(GuideLine(kind, true, floor(centre))) +
+            shapeLines(op, kind, drawing).map { it.copy(dashed = true) }
+    }
 
     /** The second value's ink: its glyphs, else its lines (Narrow, or a chip's word). */
     private fun secondInk(plan: FieldPlan, ink: InkMeasure): Ink? {

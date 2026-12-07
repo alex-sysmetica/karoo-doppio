@@ -124,7 +124,7 @@ object SettingsScreen : Screen<BuildCtx> {
             PickerItem(
                 Row(
                     id = element,
-                    rect = fullWidth(Dims.ROW_H.toDouble()),
+                    rect = fullWidth(navHeight(lines.size)),
                     kind = RowKind.NAV,
                     icon = RowSlots.DEBUG.ref(),
                     swatch = null,
@@ -217,7 +217,7 @@ object SettingsScreen : Screen<BuildCtx> {
         return PickerItem(
             Row(
                 id = element,
-                rect = fullWidth(Dims.ROW_H.toDouble()),
+                rect = fullWidth(navHeight(lines.size)),
                 kind = RowKind.NAV,
                 icon = icon.ref(),
                 swatch = null,
@@ -306,6 +306,17 @@ object SettingsScreen : Screen<BuildCtx> {
         )
     }
 
+    /**
+     * A nav row's height for [subLines] second lines: the Karoo's row for one, and taller when the
+     * line wraps, the padding under the text as large as above it (owner, 2026-12-07).
+     */
+    private fun navHeight(subLines: Int): Double {
+        val title = TextStyle.TITLE.sizePx * TextStyle.TITLE.pitch
+        val sub = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
+        val pad = (Dims.ROW_H - (title + NAV_GAP + sub)) / 2
+        return max(Dims.ROW_H.toDouble(), ceil(2 * pad + title + NAV_GAP + sub * subLines))
+    }
+
     private fun fullWidth(h: Double) =
         Column.rect(h, x = 0.0, w = Dims.SCREEN_W.toDouble())
 
@@ -314,6 +325,9 @@ object SettingsScreen : Screen<BuildCtx> {
      * and the gaps between them (`480 − 2 × 24 − 44 − 12.171875 − 2 × 18`).
      */
     private const val ROW_SUB_W = 339.828125
+
+    /** Between a nav row's title and its second line, as the row's view draws them. */
+    private const val NAV_GAP = 2.0
 
     /** A switch's help column: `480 − 2 × 24` less the toggle (66), its word (36) and two gaps. */
     private const val SWITCH_HELP_W = 298.0

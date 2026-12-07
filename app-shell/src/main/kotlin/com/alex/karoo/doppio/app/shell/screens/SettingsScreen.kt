@@ -118,14 +118,15 @@ object SettingsScreen : Screen<BuildCtx> {
     }
 
     /**
-     * A debug build's Debug band, last: Remember the first run, off by default. Its words are
-     * English only: a release build never shows them.
+     * A debug build's Debug band, last: Always start at Welcome, on by default (it shows the
+     * opposite of the stored remember-the-first-run flag). Its words are English only: a release
+     * build never shows them.
      */
     private fun debugRows(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         val debug = ctx.debug ?: return emptyList()
-        val on = debug.rememberFirstRun
-        val name = "Remember the first run"
-        val helpText = "Off: Doppio starts at Welcome every time it opens."
+        val on = !debug.rememberFirstRun
+        val name = "Always start at Welcome"
+        val helpText = "On: every start opens at Welcome, the first run as new."
         val lines = Lines.split(helpText, TextStyle.SUB, SWITCH_HELP_W, ctx.measure)
         val pitch = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
         val h = max(Dims.ROW_H.toDouble(), ceil(SWITCH_FRAME + pitch * lines.size))
@@ -167,7 +168,7 @@ object SettingsScreen : Screen<BuildCtx> {
                 pill = null,
                 spoken = Speak.switch(ctx, ctx.texts.joinPeriod(name, helpText), on),
                 press = { c: BuildCtx ->
-                    c.debug?.setRememberFirstRun(!on)
+                    c.debug?.setRememberFirstRun(on)
                     null
                 },
             ),

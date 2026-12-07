@@ -29,6 +29,7 @@ import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.UiState
 import com.alex.karoo.doppio.app.shell.ZoneRows
+import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.FixtureFieldProbe
 import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
@@ -60,8 +61,8 @@ import kotlin.math.floor
  * `style` against every fixture line of it and the walk that stays on it, and what no line holds:
  * the focus order of both layouts, Zone tint left out by each of its two reasons, the Presets row
  * without a match, a colour without a name, the Layout that starts the Secondary font, the two
- * strips of Secondary size and Secondary font with their example, the patch of every card, and
- * the zone examples with the meter on and off.
+ * strips of Secondary size and Secondary font with their example and its demo row, the patch of
+ * every card, and the zone examples with the meter on and off.
  *
  * The fixtures predate Secondary size −3 … +3 and Secondary font, so a page built from a line
  * cannot measure their texts there. The tests of what no line holds build it with widths of their
@@ -373,6 +374,25 @@ class StyleScreenTest {
         val drawn = line.elements.single { it.id == zx.id }
         assertEquals(drawn.text, zx.rows.map { it.label })
         assertEquals(drawn.spoken, zx.spoken)
+    }
+
+    /**
+     * The example over the two strips reads its own demo row. Until the design's export draws
+     * `ex-sec`, the page draws the Colour page's example, the same field; once a line draws it,
+     * the row it names must be the one the page reads and must be there, so the stand-in can go.
+     */
+    @Test
+    fun theExampleReadsTheDemoRowTheDesignNames() {
+        val named = ScreenFixtures.lines()
+            .filter { it.screen == ScreenId.STYLE }
+            .flatMap { line -> line.elements.filter { it.id.id == "ex-sec" } }
+            .flatMap { it.f }
+            .mapNotNull { it?.demo }
+            .toSet()
+        named.forEach { assertEquals("the demo row of ex-sec", "style_ex-sec", it) }
+        if (named.isNotEmpty()) {
+            assertTrue("no demo row style_ex-sec", "style_ex-sec" in DemoFieldsGen.all)
+        }
     }
 
     /** The headings of the five sections carry their own spoken text; none is a stop. */

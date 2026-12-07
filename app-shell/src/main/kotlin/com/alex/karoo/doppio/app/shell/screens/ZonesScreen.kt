@@ -134,7 +134,8 @@ object ZonesScreen : Screen<BuildCtx> {
     private fun wordOf(z: ZoneColours) = when (z) {
         ZoneColours.SHADES -> StringIds.SHADES
         ZoneColours.ONE -> StringIds.ONE_COLOUR
-        // The Karoo's own colours: the colour's name, which reads Karoo in every language.
+        // The Karoo's own colours. A stand-in: the design has no key for this word yet, so it
+        // says the colour's name, which reads Karoo in every language, until the key arrives.
         ZoneColours.KAROO -> StringIds.COLOUR_KAROO
     }
 
@@ -279,9 +280,9 @@ private const val LABEL_GAP = 10
 /** Under the segmented box. */
 private const val SEG_GAP_AFTER = 12
 
-/** A switch row's line: split at 298 px, 19 px at 1.25. */
+/** A switch row's line: split at 298 px, in the line style's pitch. */
 private const val SUB_W = 298.0
-private const val SUB_PITCH = 23.75
+private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
 
 /** A switch row's room beside its line: 20 above, the title 30, 2 between, 20 below. */
 private const val ROW_TEXT = 20.0 + 30.0 + 2.0 + 20.0

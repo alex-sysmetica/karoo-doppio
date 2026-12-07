@@ -3,6 +3,8 @@ package com.alex.karoo.doppio.app.shell.screens
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Env
+import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
@@ -35,8 +37,8 @@ import org.junit.Test
 
 /**
  * `lang` and `langSet` against every fixture line of theirs, and what no line holds: the flags,
- * the variant of the options, the Next pill's mark and tone, and the start when the app has no
- * language of its own yet.
+ * the variant of the options, the Next pill's mark and tone, and the start and the selected row
+ * when no language of this build is picked.
  */
 class LanguageScreenTest {
     @Test
@@ -61,21 +63,21 @@ class LanguageScreenTest {
         frame.assertNext(MarkIds.NEXT)
     }
 
-    /** Without a language of its own, the app speaks the Karoo's; without that, English. */
+    /**
+     * The start is the selected row, the app language in effect: the picked one when this build
+     * has it, else the Karoo's, else English. No fixture line holds any of these three cases.
+     */
     @Test
-    fun theStartIsTheLanguageInEffect() {
-        val line = ScreenFixtures.line(Lang("de"), "langSet__fresh")
-        val none = line.ui.copy(app = line.ui.app.copy(language = null))
-        val ctx = line.ctx(FakeEditor(none))
-        assertEquals(StopId("L1"), LanguageScreen.build(ctx).start)
-        val english = BuildCtx(
-            ui = ctx.ui, route = ctx.route, view = ctx.view, t = ctx.t,
-            valueNames = ctx.valueNames, names = ctx.names, measure = ctx.measure,
-            fieldProbe = ctx.fieldProbe, catalogue = ctx.catalogue,
-            env = ctx.env.copy(systemLang = null), root = ctx.root, editor = ctx.editor,
-            texts = ctx.texts,
-        )
-        assertEquals(StopId("L0"), LanguageScreen.build(english).start)
+    fun theStartIsTheLanguageInEffect() = listOf("lang__fresh", "langSet__fresh").forEach { id ->
+        // A fresh install on a German Karoo: no language picked yet.
+        val german = ScreenFixtures.line(Lang("de"), id)
+        assertStartsOnTheSelectedRow("L1", german.ctx(FakeEditor(german.withLanguage(null))))
+        // A language a later build stored, which this one does not have: not in effect.
+        assertStartsOnTheSelectedRow("L1", german.ctx(FakeEditor(german.withLanguage(Lang("fr")))))
+        // A fresh install on a Karoo in none of the five languages: English, as the app builds it.
+        val english = ScreenFixtures.line(Lang("en"), id)
+        val ctx = english.ctx(FakeEditor(english.withLanguage(null)))
+        assertStartsOnTheSelectedRow("L0", ctx.with(env = ctx.env.copy(systemLang = null)))
     }
 
     /**
@@ -106,6 +108,17 @@ class LanguageScreenTest {
     @Test
     fun theGreyedSwitchWalkPassesOverTheRealScreen() {
         assertEquals(5, replayWalks("greyed_language_switch"))
+    }
+
+    private fun ScreenLine.withLanguage(language: Lang?) =
+        ui.copy(app = ui.app.copy(language = language))
+
+    private fun assertStartsOnTheSelectedRow(row: String, ctx: BuildCtx) {
+        val frame = LanguageScreen.build(ctx)
+        assertEquals(StopId(row), frame.start)
+        val selected = frame.elements.filterIsInstance<Option>().filter { it.selected }
+        assertEquals(listOf(row), selected.map { it.id.id })
+        assertNull(frame.stops.single { it.id.id == row }.pill)
     }
 }
 
@@ -139,6 +152,14 @@ internal fun ScreenFrame<BuildCtx>.assertNext(mark: MarkId) {
     assertEquals(mark, next.icon)
     assertEquals(PillTone.ACTION, next.tone)
 }
+
+/** [this] context with another [env] or [fieldProbe]: what no fixture line holds. */
+internal fun BuildCtx.with(env: Env = this.env, fieldProbe: FieldProbe = this.fieldProbe) =
+    BuildCtx(
+        ui = ui, route = route, view = view, t = t, valueNames = valueNames, names = names,
+        measure = measure, fieldProbe = fieldProbe, catalogue = catalogue, env = env,
+        root = root, editor = editor, texts = texts,
+    )
 
 /**
  * Replays the walk [name] in every language through the engine over the real screens: after

@@ -1,7 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
-import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
@@ -33,8 +32,8 @@ import kotlin.math.max
  * Next marks the rider's kit as seen, which ends the introduction's own colour, and goes on to
  * `tint`. `langSet` is its Settings twin under a title bar.
  *
- * Both start on the row of the app language in effect: the picked one, else the Karoo's, else
- * English.
+ * Both start on the row of the app language in effect, the row the list selects: the picked
+ * one when this build has it, else the Karoo's, else English.
  */
 object LanguageScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -59,11 +58,13 @@ object LanguageScreen : Screen<BuildCtx> {
             Outcome(go = Route(ScreenId.TINT))
         }
 
-    /** The row of the app language in effect. */
-    private fun startOf(ctx: BuildCtx): StopId {
-        val lang = ctx.ui.app.language ?: ctx.env.systemLang ?: LangIds.EN
-        return StopId("L${max(0, LanguageTableGen.rows.indexOfFirst { it.id == lang })}")
-    }
+    /**
+     * The row of the app language in effect, which [languageList] selects: the language of
+     * [BuildCtx.t]. A stored language this build does not have is not in effect, so the start
+     * never leaves the selected row.
+     */
+    private fun startOf(ctx: BuildCtx): StopId =
+        StopId("L${max(0, LanguageTableGen.rows.indexOfFirst { it.id == ctx.t.lang })}")
 
     /** The list under the heading and its line. */
     private const val LIST_Y = 154.0

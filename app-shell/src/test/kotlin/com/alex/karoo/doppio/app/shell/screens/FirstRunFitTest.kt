@@ -15,8 +15,8 @@ import org.junit.Test
 
 /**
  * The first-run pages on the design's widths, in English: each fits one screen, its content above
- * the bottom pills, but Welcome and the language step, which scroll. The faint version stays
- * between the pills on a page that fits, and follows the content on a page that scrolls.
+ * the bottom pills, but the language step, which scrolls. The faint version stays between the
+ * pills on a page that fits, and follows the content on a page that scrolls.
  */
 class FirstRunFitTest {
     @Test
@@ -70,9 +70,9 @@ class FirstRunFitTest {
         )
 
         /**
-         * The pages that scroll in English: Welcome by 11 px, and the language step, whose five
-         * languages, switch and help do not fit one screen at the Karoo's text sizes.
+         * The page that scrolls in English: the language step, whose five languages, switch and
+         * help do not fit one screen at the Karoo's text sizes until a change of its content.
          */
-        val SCROLLING = setOf(ScreenId.WELCOME, ScreenId.LANG)
+        val SCROLLING = setOf(ScreenId.LANG)
     }
 }

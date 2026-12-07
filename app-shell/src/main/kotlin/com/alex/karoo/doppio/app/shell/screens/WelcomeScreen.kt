@@ -57,10 +57,14 @@ object WelcomeScreen : Screen<BuildCtx> {
     /** The picture across the top of the page. It is not tinted. */
     private val PICTURE = RectPx(0.0, 0.0, Dims.SCREEN_W.toDouble(), 460.0)
 
-    /** The name, the lead and the body under the picture. */
-    private val NAME = introRect(474.0, 52.0)
-    private val LEAD = introRect(528.0, 40.0)
-    private val BODY = introRect(574.0, 66.0)
+    /**
+     * The name, the lead and the body under the picture. Each of the three gaps (under the
+     * picture, under the name, under the lead) is about a fifth smaller than the design's, 11 px
+     * in all: so the page fits one screen with the body on three lines at 24 px.
+     */
+    private val NAME = introRect(470.0, 52.0)
+    private val LEAD = introRect(522.0, 40.0)
+    private val BODY = introRect(563.0, 66.0)
 }
 
 // What the seven screens of this package share: the stop they open on, their sizes, their texts.

@@ -151,7 +151,10 @@ object BlendsScreen : Screen<BuildCtx> {
     private fun nameOf(ctx: BuildCtx, id: ValueId): String =
         ctx.valueNames[checkNotNull(ctx.catalogue.byId(id)) { "no value ${id.value}" }.name]
 
-    /** A card grows for a title or a line of two lines; with one line each it is 116 high. */
+    /**
+     * A card is 116 high, enough for three lines of title and line together; it grows only when
+     * they take four or more (two each, or three of one).
+     */
     private fun cardHeight(titleLines: Int, subLines: Int): Double = max(
         CARD_MIN_H,
         ceil(

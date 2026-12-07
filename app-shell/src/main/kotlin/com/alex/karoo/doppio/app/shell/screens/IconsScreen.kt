@@ -146,10 +146,14 @@ object IconsScreen : Screen<BuildCtx> {
     private val SMALL_PITCH = TextStyle.SMALL.sizePx * TextStyle.SMALL.pitch
     private const val DESC_TAIL = 1.0
 
-    /** The panel, 12 px under the lines, and the controls 14 px under it. */
+    /**
+     * The panel, 12 px under the lines, and the controls 12 px under it. The panel is 210 high and
+     * the gap under it 12, 8 and 2 px less than the design's: so the page fits one screen with
+     * Lap average bar's line on two lines at 24 px.
+     */
     private const val PANEL_GAP = 12.0
-    private const val PANEL_H = 218.0
-    private const val CONTROLS_GAP = 14.0
+    private const val PANEL_H = 210.0
+    private const val CONTROLS_GAP = 12.0
 
     /** The icons' boxes, and their captions: the short name that fits 74 px at 15 px. */
     private const val ICON_BOX = 58

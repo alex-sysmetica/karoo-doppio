@@ -40,10 +40,11 @@ class WelcomeScreenTest {
 
     /** No line holds a `welcome` below the root: the design opens it there only from Settings. */
     @Test
-    fun atTheRootWelcomeHasNoBackPillAndBelowItThePillBack() {
+    fun welcomeHasThePillBackAtTheRootAndBelowIt() {
+        // Owner, 2026-12-07 (KE-95): the pill also at the root, where it and ◀ close Doppio.
         welcomeLines().forEach { line ->
             val atRoot = WelcomeScreen.build(line.ctx(root = true))
-            assertTrue(line.where, atRoot.elements.none { it.id.id == "back" })
+            assertEquals(line.where, 1, atRoot.elements.count { it.id.id == "back" })
             assertNull(line.where, atRoot.onBack)
 
             val ctx = line.ctx(root = false)

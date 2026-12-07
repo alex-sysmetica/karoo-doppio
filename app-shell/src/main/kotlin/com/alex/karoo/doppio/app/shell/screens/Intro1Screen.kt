@@ -1,21 +1,152 @@
-// STUB: owned by X1
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.field.IconOrder
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Line
+import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.SecondarySize
+import com.alex.karoo.doppio.app.core.field.Side
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.shell.BuildCtx
-import com.alex.karoo.doppio.app.shell.gen.ProtoDims
+import com.alex.karoo.doppio.app.shell.Field
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.Samples
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.SkipKind
+import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
+import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
+import com.alex.karoo.doppio.ui.ArrowDir
+import com.alex.karoo.doppio.ui.Callout
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.blocks.NextPill
+import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Lines
+import com.alex.karoo.doppio.ui.kit.Speak
 
-/** The screen `intro1`. The stub draws an empty frame: no element, no stop. */
+/**
+ * Introduction, page 1 of 4, A double shot of data: the two layouts side by side on a diagonal,
+ * Baseline above with its callout to the right, Header below with its callout to the left.
+ *
+ * The two examples take only Highlight and the colour from the rider: their patches pin every
+ * key the design gives them, so a rider's Main size or Long names never reaches this page.
+ */
 object Intro1Screen : Screen<BuildCtx> {
-    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = ScreenFrame(
-        id = ctx.route.screen.id,
-        elements = emptyList(),
-        stops = emptyList(),
-        start = null,
-        contentHeight = ProtoDims.H,
-        topInset = null,
-        hasBar = false,
-        onBack = null,
+    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = firstRunPage(
+        ctx,
+        skip = SkipKind.INTRO,
+        next = NextPill(ctx.t[StringIds.NEXT], MarkIds.NEXT) {
+            Outcome(go = Route(ScreenId.INTRO2))
+        },
+        start = INTRO_NEXT,
+    ) {
+        introHeading("h", HEADING, TextStyle.H2, ctx.t[StringIds.INTRO1_HEADING])
+        introText("p", BODY, TextStyle.BODY, ctx.t[StringIds.INTRO1_BODY])
+        example(ctx, "fa", FA, BASELINE, StringIds.INTRO1_EXAMPLE_BASELINE_LABEL)
+        callout(
+            ctx, "ca", CA, ArrowDir.LEFT,
+            StringIds.BASELINE, StringIds.INTRO1_BASELINE_SUB, StringIds.INTRO1_BASELINE_LABEL,
+        )
+        example(ctx, "fb", FB, HEADER, StringIds.INTRO1_EXAMPLE_HEADER_LABEL)
+        callout(
+            ctx, "cb", CB, ArrowDir.RIGHT,
+            StringIds.HEADER, StringIds.INTRO1_HEADER_SUB, StringIds.INTRO1_HEADER_LABEL,
+        )
+        introText("foot", FOOT, TextStyle.BODY, ctx.t[StringIds.INTRO1_FOOTER])
+    }
+
+    /** One example field of the demo row `intro1_<id>`, its [patch] on the rider's style. */
+    private fun Column<BuildCtx>.example(
+        ctx: BuildCtx,
+        id: String,
+        rect: RectPx,
+        patch: StylePatch,
+        spoken: StringId,
+    ) {
+        put(
+            Field(
+                id = ElementId(id),
+                rect = rect,
+                shot = Samples.demo(ctx, DemoFieldsGen.of("intro1_$id"), patch),
+                scale = SCALE,
+                rotationDeg = 0.0,
+                spoken = Speak.image(ctx.t[spoken]),
+            ),
+        )
+    }
+
+    /**
+     * A callout: the [arrow] towards its example, the layout's name [title] and the [sub] split
+     * in the room beside the arrow.
+     */
+    private fun Column<BuildCtx>.callout(
+        ctx: BuildCtx,
+        id: String,
+        rect: RectPx,
+        arrow: ArrowDir,
+        title: StringId,
+        sub: StringId,
+        spoken: StringId,
+    ) {
+        put(
+            Callout(
+                id = ElementId(id),
+                rect = rect,
+                arrow = arrow,
+                title = ctx.t[title],
+                sub = Lines.split(ctx.t[sub], TextStyle.SMALL, rect.w - ARROW_ROOM, ctx.measure),
+                spoken = Speak.text(ctx.t[spoken]),
+            ),
+        )
+    }
+
+    private val HEADING = RectPx(24.0, 72.0, 432.0, 44.0)
+    private val BODY = RectPx(24.0, 120.0, 432.0, 64.0)
+    private val FOOT = RectPx(24.0, 476.0, 432.0, 64.0)
+
+    /** The two examples on a diagonal, each with its callout beside it. */
+    private val FA = RectPx(12.0, 200.0, 226.0, 120.0)
+    private val CA = RectPx(254.0, 220.0, 202.0, 80.0)
+    private val FB = RectPx(242.0, 336.0, 226.0, 120.0)
+    private val CB = RectPx(24.0, 356.0, 206.0, 80.0)
+
+    /** The examples are laid out at the preview cell and drawn at 95 %. */
+    private const val SCALE = 0.95
+
+    /**
+     * What a callout's arrow takes of its width: the design's arrow sign, 36.09375 px wide, and
+     * the 10 px between it and the texts. The sub breaks in the rest.
+     */
+    private const val ARROW_ROOM = 36.09375 + 10
+
+    /**
+     * The design gives its two examples only a layout, Highlight and the colour; every other key
+     * it names is the drawing default, pinned here: Secondary size 4 of the earlier sizes 1 … 6
+     * (at its nearest look), Shorten and Same for all.
+     */
+    private val BASELINE = StylePatch(
+        layout = Layout.BASELINE,
+        iconOrder = IconOrder.MAIN_FIRST,
+        secondarySize = SecondarySize.PLUS_2,
+        secondarySide = Side.LEFT,
+        secondaryLine = Line.BELOW,
+        longNames = LongNames.SHORTEN,
+        mainSize = MainSize.SAME,
+    )
+    private val HEADER = StylePatch(
+        layout = Layout.HEADER,
+        secondarySize = SecondarySize.PLUS_2,
+        secondarySide = Side.LEFT,
+        secondaryLine = Line.BELOW,
+        longNames = LongNames.SHORTEN,
+        mainSize = MainSize.SAME,
     )
 }

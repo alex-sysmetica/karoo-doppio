@@ -1,0 +1,124 @@
+package com.alex.karoo.doppio.app.shell.screens
+
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
+import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
+import com.alex.karoo.doppio.app.shell.harness.ScreenParity
+import com.alex.karoo.doppio.app.shell.harness.Walk
+import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.Pill
+import com.alex.karoo.doppio.ui.PillSide
+import com.alex.karoo.doppio.ui.PillTone
+import com.alex.karoo.doppio.ui.ScreenRegistry
+import com.alex.karoo.doppio.ui.Spoken
+import com.alex.karoo.doppio.ui.SpokenRole
+import com.alex.karoo.doppio.ui.engine.ShellEngine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * `welcome` against its fixture lines, at and below the root of the stack, and the key walks
+ * that pass the introduction, replayed over the real screens of this package.
+ */
+class WelcomeScreenTest {
+    @Test
+    fun everyLineOfWelcomeIsTheDesignsPage() {
+        val lines = ScreenParity.check(ScreenId.WELCOME)
+        println("welcome: $lines fixture lines equal")
+    }
+
+    /** No line holds a `welcome` below the root: the design opens it there only from Settings. */
+    @Test
+    fun atTheRootWelcomeHasNoBackPillAndBelowItThePillBack() {
+        welcomeLines().forEach { line ->
+            val atRoot = WelcomeScreen.build(line.ctx(root = true))
+            assertTrue(line.where, atRoot.elements.none { it.id.id == "back" })
+            assertNull(line.where, atRoot.onBack)
+
+            val ctx = line.ctx(root = false)
+            val below = WelcomeScreen.build(ctx)
+            val back = below.elements.single { it.id.id == "back" } as Pill
+            val word = ctx.t[StringIds.BACK]
+            assertEquals(line.where, PillSide.BACK, back.side)
+            assertEquals(line.where, word, back.word)
+            assertEquals(line.where, Spoken(word, null, SpokenRole.BUTTON), back.spoken)
+            assertEquals(line.where, ctx.buttonText, back.showWord)
+            assertNull(line.where, below.onBack)
+            assertEquals(line.where, atRoot.stops.map { it.id }, below.stops.map { it.id })
+        }
+    }
+
+    /** What no line holds: the mark of Let's roll. Its tone, the picture's ground, is compared. */
+    @Test
+    fun letsRollIsAnArrowOnThePicturesGround() {
+        welcomeLines().forEach { line ->
+            val next = WelcomeScreen.build(line.ctx()).elements.single { it.id.id == "next" }
+            next as Pill
+            assertEquals(line.where, MarkIds.NEXT, next.icon)
+            assertEquals(line.where, PillTone.PICTURE, next.tone)
+        }
+    }
+
+    /**
+     * The walks that pass the introduction, `done` or `howto`, each step as recorded, with this
+     * package's seven screens real and the other pages as the fixture draws them. No walk stays
+     * on these seven screens alone: the first-run walks go on to the language.
+     */
+    @Test
+    fun theWalksThatPassTheseScreensKeepTheirRecordedSteps() {
+        val walks = ScreenFixtures.walks.filter(::passesThisPackage)
+        assertTrue("no walk passes the introduction", walks.isNotEmpty())
+        val differences = walks.mapNotNull(::replay)
+        assertTrue(
+            "${differences.size} walk(s) differ:\n" + differences.joinToString("\n"),
+            differences.isEmpty(),
+        )
+        println(
+            "welcome: ${walks.size} walks over the real screens " +
+                "(${walks.map { it.name }.distinct().joinToString()}), " +
+                "${walks.sumOf { it.steps.size }} steps",
+        )
+    }
+
+    private fun welcomeLines() = ScreenFixtures.lines().filter { it.screen == ScreenId.WELCOME }
+        .also { assertTrue("no line of welcome", it.isNotEmpty()) }
+
+    private fun passesThisPackage(walk: Walk): Boolean =
+        walk.route.screen in PACKAGE ||
+            walk.steps.any { step -> step.frame?.screen?.let { it in PACKAGE } == true }
+
+    /** The first step of [walk] that differs, `null` when every step is the recorded one. */
+    private fun replay(walk: Walk): String? {
+        val fixture = FixtureWalk(walk)
+        val registry = ScreenRegistry<BuildCtx> { route ->
+            if ((route as Route).screen in PACKAGE) Screens.screen(route) else fixture.screen(route)
+        }
+        val engine = ShellEngine(registry)
+        var state = fixture.start
+        walk.steps.forEachIndexed { i, step ->
+            fixture.step = i
+            val reduced = engine.reduce(state, step.event, fixture::ctx)
+            val got = fixture.frameOf(reduced)
+            if (got != step.frame) {
+                return "${walk.where}, step ${i + 1} (${step.event}): expected ${step.frame}, " +
+                    "got $got"
+            }
+            state = reduced.state
+        }
+        return null
+    }
+
+    private companion object {
+        /** The screens of this package. */
+        val PACKAGE = setOf(
+            ScreenId.WELCOME, ScreenId.INTRO1, ScreenId.INTRO2, ScreenId.INTRO3, ScreenId.INTRO4,
+            ScreenId.DONE, ScreenId.HOWTO,
+        )
+    }
+}

@@ -42,6 +42,7 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.ViewState
 import com.alex.karoo.doppio.ui.engine.ShellEngine
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Lines
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -198,9 +199,10 @@ class SettingsScreenTest {
     }
 
     /**
-     * The footer formats its template with the app's own version and the short address. Once the
-     * template breaks the line itself, the dot is gone and the address stands on line 2. The
-     * version is the build's, not the newest release's, which What's new names.
+     * The footer formats its template with the app's own version and the short address and adds
+     * no break of its own, under today's template and under the one that breaks the line itself.
+     * With that one the dot is gone and the address stands on line 2. The version is the build's,
+     * not the newest release's, which What's new names.
      */
     @Test
     fun theFooterFollowsItsTemplateAndItsLineBreak() {
@@ -208,11 +210,23 @@ class SettingsScreenTest {
         val newest = ReleasesGen.all.first().version
         assertTrue(version != newest)
         val english = StringTables.strings(LangIds.EN)
-        assertEquals(
-            english.format(StringIds.SETTINGS_FOOTER, version, AppInfoGen.shortUrl),
-            foot(english).joinToString(" "),
+        val broken = SettingsAndTextPages.Override(
+            english,
+            StringIds.SETTINGS_FOOTER,
+            "Doppio {0}\n{1}",
         )
-        val broken = Override(english, StringIds.SETTINGS_FOOTER, "Doppio {0}\n{1}")
+        val measure = SettingsAndTextPages.ctx(ScreenId.SETTINGS).measure
+        listOf(english, broken).forEach { t ->
+            assertEquals(
+                Lines.split(
+                    t.format(StringIds.SETTINGS_FOOTER, version, AppInfoGen.shortUrl),
+                    TextStyle.SMALL,
+                    Dims.COL_W.toDouble(),
+                    measure,
+                ),
+                foot(t),
+            )
+        }
         assertEquals(listOf("Doppio $version", AppInfoGen.shortUrl), foot(broken))
         val rows = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS, t = broken))
             .elements.filterIsInstance<Row>()
@@ -228,22 +242,6 @@ class SettingsScreenTest {
 
     private fun press(ctx: BuildCtx, id: String): Outcome? =
         SettingsScreen.build(ctx).stops.single { it.id.id == id }.press(ctx)
-
-    /** [base], with the text of [id] replaced by [template]. */
-    private class Override(
-        private val base: Strings,
-        private val id: StringId,
-        private val template: String,
-    ) : Strings by base {
-        override fun get(id: StringId): String = if (id == this.id) template else base[id]
-
-        override fun format(id: StringId, vararg args: Any): String =
-            if (id != this.id) {
-                base.format(id, *args)
-            } else {
-                args.foldIndexed(template) { i, text, arg -> text.replace("{$i}", "$arg") }
-            }
-    }
 }
 
 /**
@@ -344,6 +342,22 @@ internal object SettingsAndTextPages {
     /** Every character 10 px wide: a measure for texts no fixture holds. */
     private object CharWidths : TextMeasure {
         override fun width(text: String, style: TextStyle): Double = text.length * CHAR_W
+    }
+
+    /** [base], with the text of [id] replaced by [template]. */
+    class Override(
+        private val base: Strings,
+        private val id: StringId,
+        private val template: String,
+    ) : Strings by base {
+        override fun get(id: StringId): String = if (id == this.id) template else base[id]
+
+        override fun format(id: StringId, vararg args: Any): String =
+            if (id != this.id) {
+                base.format(id, *args)
+            } else {
+                args.foldIndexed(template) { i, text, arg -> text.replace("{$i}", "$arg") }
+            }
     }
 
     /** The settings and text pages draw no field. */

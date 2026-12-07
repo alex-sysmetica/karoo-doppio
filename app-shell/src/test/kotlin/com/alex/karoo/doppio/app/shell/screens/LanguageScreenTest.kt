@@ -1,0 +1,211 @@
+package com.alex.karoo.doppio.app.shell.screens
+
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Env
+import com.alex.karoo.doppio.app.shell.FieldProbe
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.harness.FakeEditor
+import com.alex.karoo.doppio.app.shell.harness.FixtureScreen
+import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
+import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
+import com.alex.karoo.doppio.app.shell.harness.ScreenLine
+import com.alex.karoo.doppio.app.shell.harness.ScreenParity
+import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.ui.Effect
+import com.alex.karoo.doppio.ui.Element
+import com.alex.karoo.doppio.ui.Entry
+import com.alex.karoo.doppio.ui.Key
+import com.alex.karoo.doppio.ui.MarkId
+import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.OptionVariant
+import com.alex.karoo.doppio.ui.Pill
+import com.alex.karoo.doppio.ui.PillSide
+import com.alex.karoo.doppio.ui.PillTone
+import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.ScreenRegistry
+import com.alex.karoo.doppio.ui.ShellEvent
+import com.alex.karoo.doppio.ui.ShellState
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.engine.ShellEngine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * `lang` and `langSet` against every fixture line of theirs, and what no line holds: the flags,
+ * the variant of the options, the Next pill's mark and tone, and the start and the selected row
+ * when no language of this build is picked.
+ */
+class LanguageScreenTest {
+    @Test
+    fun bothPagesEqualTheirFixtureLines() {
+        val lines = ScreenParity.check(ScreenId.LANG, ScreenId.LANG_SET)
+        println("lang, langSet: $lines fixture lines equal")
+    }
+
+    @Test
+    fun theOptionsAreLanguagesWithTheirFlags() =
+        eachLine(ScreenId.LANG, ScreenId.LANG_SET) { _, frame ->
+            val options = (0..4).map { frame.element("L$it") as Option }
+            assertTrue(options.all { it.variant == OptionVariant.LANGUAGE })
+            assertEquals(LanguageTableGen.rows.map { it.flagSlot.ref() }, options.map { it.flag })
+            assertEquals("flag_en", options.first().flag?.name)
+        }
+
+    @Test
+    fun langHasNoBackPillAndItsNextGoesOnWithAnArrow() = eachLine(ScreenId.LANG) { _, frame ->
+        assertNull(frame.elements.firstOrNull { it.id.id == "back" })
+        assertNull(frame.onBack)
+        frame.assertNext(MarkIds.NEXT)
+    }
+
+    /**
+     * The start is the selected row, the app language in effect: the picked one when this build
+     * has it, else the Karoo's, else English. No fixture line holds any of these three cases.
+     */
+    @Test
+    fun theStartIsTheLanguageInEffect() = listOf("lang__fresh", "langSet__fresh").forEach { id ->
+        // A fresh install on a German Karoo: no language picked yet.
+        val german = ScreenFixtures.line(Lang("de"), id)
+        assertStartsOnTheSelectedRow("L1", german.ctx(FakeEditor(german.withLanguage(null))))
+        // A language a later build stored, which this one does not have: not in effect.
+        assertStartsOnTheSelectedRow("L1", german.ctx(FakeEditor(german.withLanguage(Lang("fr")))))
+        // A fresh install on a Karoo in none of the five languages: English, as the app builds it.
+        val english = ScreenFixtures.line(Lang("en"), id)
+        val ctx = english.ctx(FakeEditor(english.withLanguage(null)))
+        assertStartsOnTheSelectedRow("L0", ctx.with(env = ctx.env.copy(systemLang = null)))
+    }
+
+    /**
+     * `lang` has no back action of its own: in the first run, its stack's only entry, ◀ leaves
+     * Doppio; opened again from Settings › Show introduction, ◀ goes back to `settings`.
+     */
+    @Test
+    fun backOnLangLeavesTheFirstRunAndReturnsToSettings() {
+        val editor = FakeEditor(ScreenFixtures.line(Lang("en"), "lang__fresh").ui)
+        val ctx = { entry: Entry, root: Boolean ->
+            val route = entry.route as Route
+            ScreenFixtures.line(Lang("en"), route, "fresh").ctx(editor, route, entry.view, root)
+        }
+        // `settings` is another package's page: its fixture line stands in for it.
+        val settingsRoute = Route(ScreenId.SETTINGS)
+        val settings = FixtureScreen(ScreenFixtures.line(Lang("en"), settingsRoute, "fresh"))
+        val engine = ShellEngine(
+            ScreenRegistry<BuildCtx> { route ->
+                if (route == settingsRoute) settings else SetupScreens.screen(route)
+            },
+        )
+        val back = ShellEvent.Press(Key.BACK)
+
+        val alone = engine.reduce(ShellState(listOf(Entry(Route(ScreenId.LANG)))), back, ctx)
+        assertTrue(Effect.Leave in alone.effects)
+
+        val again = ShellState(listOf(Entry(Route(ScreenId.SETTINGS)), Entry(Route(ScreenId.LANG))))
+        val popped = engine.reduce(again, back, ctx)
+        assertTrue(popped.effects.none { it is Effect.Leave })
+        assertEquals(listOf(Route(ScreenId.SETTINGS)), popped.state.stack.map { it.route })
+        assertEquals(ScreenId.SETTINGS.id, popped.frame.screen.id)
+    }
+
+    /** Field names in English, greyed while the language is English: a tap says why. */
+    @Test
+    fun theGreyedSwitchWalkPassesOverTheRealScreen() {
+        assertEquals(5, replayWalks("greyed_language_switch"))
+    }
+
+    private fun ScreenLine.withLanguage(language: Lang?) =
+        ui.copy(app = ui.app.copy(language = language))
+
+    private fun assertStartsOnTheSelectedRow(row: String, ctx: BuildCtx) {
+        val frame = LanguageScreen.build(ctx)
+        assertEquals(StopId(row), frame.start)
+        val selected = frame.elements.filterIsInstance<Option>().filter { it.selected }
+        assertEquals(listOf(row), selected.map { it.id.id })
+        assertNull(frame.stops.single { it.id.id == row }.pill)
+    }
+}
+
+// What the screen tests of this package share.
+
+/**
+ * Builds the screen of every fixture line of [screens] and runs [check] on it. A failure in the
+ * build (a width the fixture never measured, say) or in [check] names its line.
+ */
+internal fun eachLine(
+    vararg screens: ScreenId,
+    check: (ScreenLine, ScreenFrame<BuildCtx>) -> Unit,
+) {
+    val lines = ScreenFixtures.lines().filter { it.screen in screens }
+    assertTrue("no fixture line of ${screens.map { it.id }}", lines.isNotEmpty())
+    lines.forEach { line ->
+        try {
+            check(line, Screens.screen(line.route).build(line.ctx()))
+        } catch (failed: Throwable) {
+            throw AssertionError("${line.where}: ${failed.message ?: failed}", failed)
+        }
+    }
+}
+
+internal fun ScreenFrame<BuildCtx>.element(id: String): Element =
+    elements.firstOrNull { it.id.id == id } ?: throw AssertionError("$id is not on ${this.id}")
+
+/** The static Next pill of a first-run page: [mark], in the routine action's tone. */
+internal fun ScreenFrame<BuildCtx>.assertNext(mark: MarkId) {
+    val next = element("next") as Pill
+    assertEquals(PillSide.ACTION, next.side)
+    assertTrue(next.isStatic)
+    assertEquals(mark, next.icon)
+    assertEquals(PillTone.ACTION, next.tone)
+}
+
+/** [this] context with another [env] or [fieldProbe]: what no fixture line holds. */
+internal fun BuildCtx.with(env: Env = this.env, fieldProbe: FieldProbe = this.fieldProbe) =
+    BuildCtx(
+        ui = ui, route = route, view = view, t = t, valueNames = valueNames, names = names,
+        measure = measure, fieldProbe = fieldProbe, catalogue = catalogue, env = env,
+        root = root, editor = editor, texts = texts,
+    )
+
+/**
+ * The nine screens of this package and nothing else: a page outside them is no page of theirs,
+ * and a walk or a back step that reaches one fails here.
+ */
+internal val SetupScreens = ScreenRegistry<BuildCtx> { route ->
+    when (val screen = (route as Route).screen) {
+        ScreenId.LANG, ScreenId.LANG_SET -> LanguageScreen
+        ScreenId.TINT, ScreenId.COLOUR -> ColourScreen
+        ScreenId.SETUP2 -> LongNamesScreen
+        ScreenId.SETUP1, ScreenId.PRESETS -> PresetsScreen
+        ScreenId.SETUP_ZONES -> ZonesScreen
+        ScreenId.SETUP_ICONS -> IconsScreen
+        else -> throw AssertionError("${screen.id} is not a screen of this package")
+    }
+}
+
+/**
+ * Replays the walk [name] in every language through the engine over the real screens of this
+ * package ([SetupScreens]): after every event the screen, focus, ring, scroll, pill, tabs and what
+ * was said are the recorded ones. Returns how many walks ran.
+ */
+internal fun replayWalks(name: String): Int {
+    val walks = ScreenFixtures.walks.filter { it.name == name }
+    assertTrue("no walk $name", walks.isNotEmpty())
+    walks.forEach { walk ->
+        val fixture = FixtureWalk(walk)
+        val engine = ShellEngine(SetupScreens)
+        var state = fixture.start
+        walk.steps.forEachIndexed { i, step ->
+            fixture.step = i
+            val reduced = engine.reduce(state, step.event, fixture::ctx)
+            assertEquals("${walk.where}, step ${i + 1}", step.frame, fixture.frameOf(reduced))
+            state = reduced.state
+        }
+    }
+    return walks.size
+}

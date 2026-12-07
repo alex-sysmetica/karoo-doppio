@@ -1,21 +1,99 @@
-// STUB: owned by X2
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.shell.BuildCtx
-import com.alex.karoo.doppio.app.shell.gen.ProtoDims
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.SkipKind
+import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
+import com.alex.karoo.doppio.app.shell.blocks.languageList
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.Spoken
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.blocks.NextPill
+import com.alex.karoo.doppio.ui.blocks.menuPage
+import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Lines
+import com.alex.karoo.doppio.ui.kit.Speak
+import kotlin.math.max
 
-/** The screens `lang` and `langSet`. The stub draws an empty frame: no element, no stop. */
+/**
+ * The screens `lang` and `langSet`: the five languages and Field names in English, through
+ * [languageList]. `lang` is the first page of the setup, without a back pill: ◀ alone acts. Its
+ * Next marks the rider's kit as seen, which ends the introduction's own colour, and goes on to
+ * `tint`. `langSet` is its Settings twin under a title bar.
+ *
+ * Both start on the row of the app language in effect, the row the list selects: the picked
+ * one when this build has it, else the Karoo's, else English.
+ */
 object LanguageScreen : Screen<BuildCtx> {
-    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = ScreenFrame(
-        id = ctx.route.screen.id,
-        elements = emptyList(),
-        stops = emptyList(),
-        start = null,
-        contentHeight = ProtoDims.H,
-        topInset = null,
-        hasBar = false,
-        onBack = null,
-    )
+    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
+        val start = startOf(ctx)
+        return when (ctx.route.screen) {
+            ScreenId.LANG -> firstRunPage(ctx, SkipKind.SETUP, next(ctx), start, back = false) {
+                heading(ctx.t[StringIds.LANG_HEADING], ctx.t[StringIds.LANG_HEADING_LABEL])
+                fixedText("desc", TextStyle.SMALL, ctx.t[StringIds.LANG_DESC], DESC)
+                y = LIST_Y
+                languageList(this, wizard = true)
+            }
+            else -> menuPage<BuildCtx>(ctx, ctx.t[StringIds.BAR_LANGUAGE], Dims.TEXT_TOP) {
+                languageList(this, wizard = false)
+                this.start = start
+            }
+        }
+    }
+
+    private fun next(ctx: BuildCtx) =
+        NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) { c ->
+            c.editor.state { it.copy(kitSeen = true) }
+            Outcome(go = Route(ScreenId.TINT))
+        }
+
+    /**
+     * The row of the app language in effect, which [languageList] selects: the language of
+     * [BuildCtx.t]. A stored language this build does not have is not in effect, so the start
+     * never leaves the selected row.
+     */
+    private fun startOf(ctx: BuildCtx): StopId =
+        StopId("L${max(0, LanguageTableGen.rows.indexOfFirst { it.id == ctx.t.lang })}")
+
+    /** The list under the heading and its line. */
+    private const val LIST_Y = 154.0
 }
+
+// The texts the setup pages share: the heading and the lines under it, each in the design's
+// fixed box.
+
+/** A setup page's line under the heading: 26 high at y 114. */
+internal val DESC = RectPx(Dims.COL_X.toDouble(), 114.0, Dims.COL_W.toDouble(), 26.0)
+
+/** The heading of a setup page, `h`, at the top of the body, and [spoken] as its label. */
+internal fun Column<BuildCtx>.heading(text: String, spoken: String = text) =
+    fixedText("h", TextStyle.H2, text, HEADING, Speak.heading(spoken))
+
+/**
+ * A text the design draws in a box of fixed height and leaves to wrap: split at the box's width
+ * by the line breaker, the box kept as it is, whatever the lines.
+ */
+internal fun Column<BuildCtx>.fixedText(
+    id: String,
+    style: TextStyle,
+    text: String,
+    rect: RectPx,
+    spoken: Spoken? = null,
+) {
+    val lines = Lines.split(text, style, rect.w, ui.measure)
+    put(Text(ElementId(id), rect, style = style, lines = lines, spoken = spoken))
+}
+
+private val HEADING =
+    RectPx(Dims.COL_X.toDouble(), Dims.INTRO_TOP.toDouble(), Dims.COL_W.toDouble(), 40.0)

@@ -42,9 +42,13 @@ class ColourScreenTest {
                 val swatches = frame.elements.filterIsInstance<Swatch>()
                 assertEquals(12, swatches.size)
                 assertTrue(swatches.none { it.selected })
+                // Every swatch is still offered as a stop, the start among them.
+                val ids = swatches.map { it.id }.toSet()
+                val stops = frame.stops.filter { it.element in ids }
+                assertEquals(12, stops.size)
                 assertEquals(StopId("c0"), frame.start)
-                assertTrue(frame.stops.filter { it.id.id.startsWith("c") }
-                    .all { it.pill == PillWord.SELECT })
+                assertTrue(stops.any { it.id == StopId("c0") })
+                assertTrue(stops.all { it.pill == PillWord.SELECT })
             }
         }
     }

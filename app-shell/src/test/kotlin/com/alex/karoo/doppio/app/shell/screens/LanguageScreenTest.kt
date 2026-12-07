@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
+import com.alex.karoo.doppio.app.shell.harness.FixtureScreen
 import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenLine
@@ -26,6 +27,7 @@ import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillSide
 import com.alex.karoo.doppio.ui.PillTone
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.ScreenRegistry
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellState
 import com.alex.karoo.doppio.ui.StopId
@@ -91,7 +93,14 @@ class LanguageScreenTest {
             val route = entry.route as Route
             ScreenFixtures.line(Lang("en"), route, "fresh").ctx(editor, route, entry.view, root)
         }
-        val engine = ShellEngine(Screens)
+        // `settings` is another package's page: its fixture line stands in for it.
+        val settingsRoute = Route(ScreenId.SETTINGS)
+        val settings = FixtureScreen(ScreenFixtures.line(Lang("en"), settingsRoute, "fresh"))
+        val engine = ShellEngine(
+            ScreenRegistry<BuildCtx> { route ->
+                if (route == settingsRoute) settings else SetupScreens.screen(route)
+            },
+        )
         val back = ShellEvent.Press(Key.BACK)
 
         val alone = engine.reduce(ShellState(listOf(Entry(Route(ScreenId.LANG)))), back, ctx)
@@ -162,16 +171,32 @@ internal fun BuildCtx.with(env: Env = this.env, fieldProbe: FieldProbe = this.fi
     )
 
 /**
- * Replays the walk [name] in every language through the engine over the real screens: after
- * every event the screen, focus, ring, scroll, pill, tabs and what was said are the recorded
- * ones. Returns how many walks ran.
+ * The nine screens of this package and nothing else: a page outside them is no page of theirs,
+ * and a walk or a back step that reaches one fails here.
+ */
+internal val SetupScreens = ScreenRegistry<BuildCtx> { route ->
+    when (val screen = (route as Route).screen) {
+        ScreenId.LANG, ScreenId.LANG_SET -> LanguageScreen
+        ScreenId.TINT, ScreenId.COLOUR -> ColourScreen
+        ScreenId.SETUP2 -> LongNamesScreen
+        ScreenId.SETUP1, ScreenId.PRESETS -> PresetsScreen
+        ScreenId.SETUP_ZONES -> ZonesScreen
+        ScreenId.SETUP_ICONS -> IconsScreen
+        else -> throw AssertionError("${screen.id} is not a screen of this package")
+    }
+}
+
+/**
+ * Replays the walk [name] in every language through the engine over the real screens of this
+ * package ([SetupScreens]): after every event the screen, focus, ring, scroll, pill, tabs and what
+ * was said are the recorded ones. Returns how many walks ran.
  */
 internal fun replayWalks(name: String): Int {
     val walks = ScreenFixtures.walks.filter { it.name == name }
     assertTrue("no walk $name", walks.isNotEmpty())
     walks.forEach { walk ->
         val fixture = FixtureWalk(walk)
-        val engine = ShellEngine(Screens)
+        val engine = ShellEngine(SetupScreens)
         var state = fixture.start
         walk.steps.forEachIndexed { i, step ->
             fixture.step = i

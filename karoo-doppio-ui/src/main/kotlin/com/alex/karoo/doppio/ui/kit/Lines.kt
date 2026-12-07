@@ -8,15 +8,19 @@ import com.alex.karoo.doppio.ui.TextStyle
  * helper breaks a line.
  *
  * - A `\n` is a forced break; each part is broken on its own.
- * - Greedy by word, words split at a space.
- * - A part with kana or CJK characters breaks by character, as Chrome breaks it with
+ * - By word, words split at a space, and balanced: a part that takes two to [BALANCE_MAX] lines
+ *   keeps that many lines at the narrowest width that still holds them, as CSS
+ *   `text-wrap: balance` does, so no word sits alone on a last line. A part on more lines breaks
+ *   greedily. See [byWord] for how the narrowest width is found.
+ * - A part with kana or CJK characters breaks by character, greedily, as Chrome breaks it with
  *   `line-break: strict`: no line starts with a mark of [NO_LINE_START] (the break moves back
  *   until the next line starts with none of them, the character before the mark going down with
- *   it), and a run of Latin letters stays whole.
+ *   it), and a run of Latin letters stays whole. It is not balanced.
  * - A word wider than the line stays whole on its own line.
  *
  * It measures only a line with the next word or character added, never the first word of a line
- * alone, so it asks exactly the widths the design's own line breaker asks.
+ * alone, so it asks exactly the widths the design's own line breaker asks: the design's breaker
+ * must balance by the same steps.
  */
 object Lines {
     /**
@@ -29,6 +33,9 @@ object Lines {
             "ァィゥェォッャュョヮヵヶ"
         ).codePoints().toArray().toSet()
 
+    /** The most lines a part may take and still be balanced. A longer part breaks greedily. */
+    const val BALANCE_MAX = 6
+
     /** The lines of [text] in [style] that fit [widthPx]. */
     fun split(text: String, style: TextStyle, widthPx: Double, measure: TextMeasure): List<String> =
         text.split('\n').flatMap { part ->
@@ -39,25 +46,71 @@ object Lines {
             }
         }
 
+    /**
+     * The words of [part] on balanced lines. First greedily at [w]; while that gives two to
+     * [BALANCE_MAX] lines, again greedily on a line that must be narrower than the widest line of
+     * two or more words so far, for as long as the count of lines stays the same. The last count
+     * that held is the answer: the narrowest width that keeps the greedy count. A line of one word
+     * never narrows the width, as nothing can move off it.
+     *
+     * Each pass is the greedy breaker on a narrower limit, so each asks only a line with its next
+     * word, and the widths it compares are those it asked.
+     */
     private fun byWord(
         part: String,
         style: TextStyle,
         w: Double,
         measure: TextMeasure,
     ): List<String> {
+        val words = part.split(' ')
+        var best = greedy(words, style, measure) { it <= w }
+        if (best.lines.size !in 2..BALANCE_MAX) return best.lines
+        while (true) {
+            val limit = best.widest ?: break
+            val narrower = greedy(words, style, measure) { it < limit }
+            if (narrower.lines.size != best.lines.size) break
+            best = narrower
+        }
+        return best.lines
+    }
+
+    /** Lines broken greedily, and the width of the widest line of two or more words. */
+    private class Broken(val lines: List<String>, val widest: Double?)
+
+    /** Greedy by word: a word joins its line while the line with it [fits]. */
+    private fun greedy(
+        words: List<String>,
+        style: TextStyle,
+        measure: TextMeasure,
+        fits: (Double) -> Boolean,
+    ): Broken {
         val out = mutableListOf<String>()
+        var widest: Double? = null
         var line = ""
-        part.split(' ').forEach { word ->
-            val next = if (line.isNotEmpty()) "$line $word" else word
-            if (line.isNotEmpty() && measure.width(next, style) > w) {
-                out += line
+        // The width of [line] while it holds two or more words; `null` for one word.
+        var lineWidth: Double? = null
+        fun close() {
+            out += line
+            lineWidth?.let { widest = maxOf(widest ?: it, it) }
+        }
+        words.forEach { word ->
+            if (line.isEmpty()) {
                 line = word
-            } else {
+                return@forEach
+            }
+            val next = "$line $word"
+            val width = measure.width(next, style)
+            if (fits(width)) {
                 line = next
+                lineWidth = width
+            } else {
+                close()
+                line = word
+                lineWidth = null
             }
         }
-        out += line
-        return out
+        close()
+        return Broken(out, widest)
     }
 
     private fun byCharacter(

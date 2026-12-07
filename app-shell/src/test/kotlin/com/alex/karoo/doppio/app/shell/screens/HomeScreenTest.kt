@@ -36,6 +36,8 @@ import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.TextMeasure
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.engine.ShellEngine
+import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -56,16 +58,41 @@ class HomeScreenTest {
         assertEquals(HOME_LINES, HomeFieldChecks.parity(ScreenId.HOME, HomeScreen))
     }
 
+    /**
+     * The content is 1165 high with the hint card and 1041 without while every row is 103 and
+     * the card 104 high, as in the design; a row or the card that grows with its lines makes it
+     * as much longer, and the cards follow the rows.
+     */
     @Test
     fun theContentIs1165HighWithTheHintCardAnd1041Without() {
         val fresh = build("home__fresh")
         val filled = build("home__filled")
-        assertEquals(1165, fresh.contentHeight)
-        assertEquals(1041, filled.contentHeight)
         assertTrue(fresh.has("hint"))
         assertFalse(filled.has("hint"))
-        assertEquals(fresh.at("hwn").rect.y - HINT_ROOM, filled.at("hwn").rect.y, 0.0)
-        assertEquals(fresh.at("news").rect.y - HINT_ROOM, filled.at("news").rect.y, 0.0)
+        assertEquals(1165 + fresh.grown(), fresh.contentHeight.toDouble(), 0.0)
+        assertEquals(1041 + filled.grown(), filled.contentHeight.toDouble(), 0.0)
+        assertTheCardsFollowTheRows(fresh)
+        assertTheCardsFollowTheRows(filled)
+    }
+
+    /**
+     * One row component (rule 2b): at 10 px a character the second line of Settings, "Updates,
+     * the intro, the small print", takes two lines in 339.8 px, as it does at the Karoo's own
+     * size. Its row is 133 high, and the hint card, the heading and the news move down 30.
+     */
+    @Test
+    fun aRowWhoseSecondLineWrapsMovesTheCardsDown() {
+        val fresh = HomeScreen.build(byLength("home__fresh"))
+        val settings = fresh.at("rSettings") as Row
+        assertEquals(listOf("Settings"), settings.title)
+        assertEquals(2, settings.sub.size)
+        assertEquals(133.0, settings.rect.h, 0.0)
+        assertEquals(690.0, fresh.at("hint").rect.y, 0.0)
+        assertEquals(1195, fresh.contentHeight)
+        assertTheCardsFollowTheRows(fresh)
+        val filled = HomeScreen.build(byLength("home__filled"))
+        assertEquals(1071, filled.contentHeight)
+        assertTheCardsFollowTheRows(filled)
     }
 
     /** No back pill and no Close pill: ◀ leaves Doppio. */
@@ -192,12 +219,50 @@ class HomeScreenTest {
         return HomeScreen.build(line.ctx())
     }
 
+    /** The context of the line [id], its texts 10 px a character. */
+    private fun byLength(id: String): BuildCtx =
+        HomeFieldChecks.measuredByLength(ScreenFixtures.line(en, id).ctx())
+
+    /** How much more than 103 the rows and than 104 the hint card are high, together. */
+    private fun ScreenFrame<BuildCtx>.grown(): Double {
+        val hint = elements.singleOrNull { it.id.id == "hint" }
+        val rows = ROWS.sumOf { at(it).rect.h - Dims.ROW_H }
+        return rows + (hint?.rect?.h?.minus(Heights.HINT_H) ?: 0.0)
+    }
+
+    /**
+     * Each row is as high as its lines need ([Heights.row]), one under the other; the hint card
+     * too ([Heights.hint]), 11 px under the rows, and the news heading 20 px under it, else 11 px
+     * under the rows.
+     */
+    private fun assertTheCardsFollowTheRows(frame: ScreenFrame<BuildCtx>) {
+        val rows = ROWS.map { frame.at(it) as Row }
+        rows.forEach {
+            assertEquals(it.id.id, Heights.row(it.title.size, it.sub.size), it.rect.h, 0.0)
+        }
+        rows.zipWithNext { a, b -> assertEquals(b.id.id, a.rect.y + a.rect.h, b.rect.y, 0.0) }
+        val cards = rows.last().rect.let { it.y + it.h } + ROWS_TO_CARDS
+        val hint = frame.elements.singleOrNull { it.id.id == "hint" } as Card?
+        val heading = if (hint == null) {
+            cards
+        } else {
+            assertEquals(cards, hint.rect.y, 0.0)
+            assertEquals(Heights.hint(hint.title.size, hint.lines.single().size), hint.rect.h, 0.0)
+            cards + hint.rect.h + HINT_TO_HEADING
+        }
+        assertEquals(heading, frame.at("hwn").rect.y, 0.0)
+    }
+
     private companion object {
         /** `fresh`, `arrows_on`, `text_on`, `filled` and `news`, each in five languages. */
         const val HOME_LINES = 25
 
-        /** The hint card and the gap under it. */
-        const val HINT_ROOM = 124.0
+        /** Fields, Style and Settings. */
+        val ROWS = listOf("rFields", "rStyle", "rSettings")
+
+        /** The cards 11 px under the rows; the news heading 20 px under the hint card. */
+        const val ROWS_TO_CARDS = 11.0
+        const val HINT_TO_HEADING = 20.0
 
         /** A value id no build has: one only a later build could have stored. */
         val UNKNOWN = ValueId("NOT_IN_THIS_BUILD")

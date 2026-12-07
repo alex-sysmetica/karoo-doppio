@@ -218,6 +218,7 @@ class FieldExtraTest {
 
     // Both in every style.
 
+    /** Line × Side × Main size, each at every Secondary size and in both Secondary fonts. */
     private val headerStyles = Line.entries.flatMap { line ->
         Side.entries.flatMap { side ->
             MainSize.entries.map { size ->
@@ -225,9 +226,19 @@ class FieldExtraTest {
                 header.copy(line = line, side = side)
             }
         }
+    }.flatMap { header ->
+        SecondarySize.entries.flatMap { step ->
+            SecondaryFont.entries.map { font ->
+                header.copy(secondarySize = step.step, secondaryFont = font)
+            }
+        }
     }
 
-    /** Both stay a Baseline pair when the rider picked Header: the same ops and the same fit. */
+    /**
+     * Both stay a Baseline pair when the rider picked Header: the same ops and the same fit, at
+     * every Secondary size and in both Secondary fonts (a Header preset picks the narrow one).
+     * At Secondary size Default the extra is drawn in every one of them.
+     */
     @Test
     fun bothExtrasLookTheSameUnderHeader() {
         for ((content, extra) in listOf(wind to dial, gears to ladder)) {
@@ -237,8 +248,10 @@ class FieldExtraTest {
                 )
                 val expected = engine.plan(spec(content, extra, baseline))
                 val actual = engine.plan(spec(content, extra, header))
-                val pair = room(spec(content, extra, baseline)).plan.ops
-                assertTrue("$extra: no extra drawn", expected.ops.size > pair.size)
+                if (header.secondarySize == SecondarySize.DEFAULT.step) {
+                    val pair = room(spec(content, extra, baseline)).plan.ops
+                    assertTrue("$extra, $header: no extra", expected.ops.size > pair.size)
+                }
                 assertEquals("$extra, $header", expected.ops, actual.ops)
                 assertEquals("$extra, $header", expected.fit, actual.fit)
             }

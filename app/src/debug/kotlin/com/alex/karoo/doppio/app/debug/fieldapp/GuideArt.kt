@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.GuideKind
 import com.alex.karoo.doppio.app.field.GuideSet
@@ -62,6 +63,10 @@ class GuideArt(fonts: FontBook) : InkMeasure {
     fun of(plan: FieldPlan, cellKey: String): GuideSet =
         Guides.of(plan, CellTableGen.byKey(cellKey), this)
 
+    /** The icon guides of [plan] in the cell [cellKey], against [reference]. */
+    fun icons(plan: FieldPlan, reference: FieldPlan?, cellKey: String, close: Boolean): GuideSet =
+        Guides.icons(plan, reference, CellTableGen.byKey(cellKey), IconInkGen::shapeOf, close)
+
     /**
      * Draws [set] over a picture shown at [zoom], its cell's top-left corner at ([dx], [dy])
      * picture px. Lines are one picture pixel per zoom step wide, on the pixel grid.
@@ -102,6 +107,8 @@ class GuideArt(fonts: FontBook) : InkMeasure {
         stroke.pathEffect = when (kind) {
             GuideKind.MARGIN, GuideKind.EDGE -> DashPathEffect(floatArrayOf(4 * z, 3 * z), 0f)
             GuideKind.BAND -> DashPathEffect(floatArrayOf(9 * z, 4 * z), 0f)
+            GuideKind.ICON_MOVED -> DashPathEffect(floatArrayOf(5 * z, 3 * z), 0f)
+            GuideKind.MAIN_SHAPE -> DashPathEffect(floatArrayOf(z, 2 * z), 0f)
             else -> null
         }
     }
@@ -120,10 +127,18 @@ class GuideArt(fonts: FontBook) : InkMeasure {
             GuideKind.MAIN to 0xFFF76808.toInt(),
             GuideKind.SECOND to 0xFF3E63DD.toInt(),
             GuideKind.SHAPE to 0xFF30A46C.toInt(),
+            GuideKind.MAIN_SHAPE to 0xFF30A46C.toInt(),
+            GuideKind.MAIN_CENTRE to 0xFF30A46C.toInt(),
+            GuideKind.MAIN_OFF to 0xFFE5484D.toInt(),
+            GuideKind.ICON_KEPT to 0xFF30A46C.toInt(),
+            GuideKind.ICON_CLOSE to 0xFFF5B400.toInt(),
+            GuideKind.ICON_HOME to 0xFF6B6B6B.toInt(),
+            GuideKind.ICON_MOVED to 0xFFE5484D.toInt(),
+            GuideKind.ICON_UNJUDGED to 0xFF8E4EC6.toInt(),
         )
 
         /** Whether [kind] is drawn dashed: the legend draws it the same way. */
-        fun dashed(kind: GuideKind) =
-            kind == GuideKind.MARGIN || kind == GuideKind.EDGE || kind == GuideKind.BAND
+        fun dashed(kind: GuideKind) = kind == GuideKind.MARGIN || kind == GuideKind.EDGE ||
+            kind == GuideKind.BAND || kind == GuideKind.ICON_MOVED || kind == GuideKind.MAIN_SHAPE
     }
 }

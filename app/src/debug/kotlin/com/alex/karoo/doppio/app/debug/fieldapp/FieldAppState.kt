@@ -40,7 +40,9 @@ data class SlotPick(
  * The Preview column of the panel: what the board and the pages are drawn at. [cell] is a cell
  * key that wins over the three rows that choose one, `null` for none. [zoom] is one of [ZOOMS].
  * [guides] outlines where each element of a field ends, on the screen only: a save never holds
- * them.
+ * them. [iconGuides]: the guides show only where each icon row sits, and where a mark moved it.
+ * [guidesOnBoard]: a Guides switch also beside the board's buttons, for use while a picker is
+ * open in place of the panel.
  */
 data class ViewSettings(
     val rows: PageRows = PageRows.FOUR,
@@ -51,6 +53,8 @@ data class ViewSettings(
     val boundaries: Boolean = true,
     val zoom: Int = 1,
     val guides: Boolean = false,
+    val iconGuides: Boolean = false,
+    val guidesOnBoard: Boolean = false,
 ) {
     companion object {
         /** The zooms offered: each Karoo pixel shown as a square this many screen pixels wide. */

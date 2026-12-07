@@ -5,13 +5,20 @@ import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldPlan
+import com.alex.karoo.doppio.app.core.field.InkBox
+import com.alex.karoo.doppio.app.core.model.IconId
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** What a guide marks. Each kind has one colour and one entry in the legend. */
-enum class GuideKind(val label: String) {
+/**
+ * What a guide marks. Each kind has one colour and one entry in the legend. [icons]: a kind of
+ * the icon guides ([Guides.icons]), shown in their place of every other kind.
+ */
+enum class GuideKind(val label: String, val icons: Boolean = false) {
     EDGE("Cell edge"),
     MARGIN("Margins"),
     BAND("Header band"),
@@ -20,6 +27,14 @@ enum class GuideKind(val label: String) {
     MAIN("Main value"),
     SECOND("Second value"),
     SHAPE("Shapes"),
+    MAIN_SHAPE("Main icon's shape", icons = true),
+    MAIN_CENTRE("Main icon on the name's centre", icons = true),
+    MAIN_OFF("Main icon's centre, off the name's", icons = true),
+    ICON_KEPT("Second icon as SPEED / AVG SPEED", icons = true),
+    ICON_CLOSE("In place, rows under 3 px apart: fix in the icon", icons = true),
+    ICON_HOME("Where it should be", icons = true),
+    ICON_MOVED("Where it is", icons = true),
+    ICON_UNJUDGED("Second icon not judged: SPEED / AVG SPEED has none here", icons = true),
 }
 
 /** A box a guide outlines, in cell px. */
@@ -105,6 +120,100 @@ object Guides {
         }
         return GuideSet(boxes, lines)
     }
+
+    /**
+     * The icon guides alone. A main icon: its shape's top and last row ([GuideKind.MAIN_SHAPE],
+     * always), and its centre, [GuideKind.MAIN_CENTRE] where it is on the centre of the name's
+     * capitals plus the cell's icon offset, else [GuideKind.MAIN_OFF] with that centre as
+     * [GuideKind.ICON_HOME]. The second value's icon, against [reference], a field planned in the
+     * same cell and style whose icons count as in their place (SPEED / AVG SPEED): where its box
+     * sits as high, its shape is [GuideKind.ICON_KEPT]; where it does not, its shape at the
+     * reference's height is [GuideKind.ICON_HOME] and, dashed, where it is [GuideKind.ICON_MOVED].
+     * Where the reference has no second icon (it dropped it in this cell, or did not plan), the
+     * second icon is [GuideKind.ICON_UNJUDGED]: there is nothing to judge it against.
+     * [close]: the rows' ink comes closer than 3 px, so a second icon in its place is
+     * [GuideKind.ICON_CLOSE]. [shape] is a drawing's shape ink in 38 units.
+     */
+    fun icons(
+        plan: FieldPlan,
+        reference: FieldPlan?,
+        cell: CellMetrics?,
+        shape: (IconId) -> InkBox?,
+        close: Boolean = false,
+    ): GuideSet {
+        val now = plan.ops.filterIsInstance<DrawOp.Icon>()
+        val ref = reference?.ops?.filterIsInstance<DrawOp.Icon>().orEmpty()
+        val refSecondY = ref.getOrNull(secondIcon(ref))?.y
+        val second = secondIcon(now)
+        val lines = buildList {
+            now.forEachIndexed { i, op ->
+                if (i != second) {
+                    addAll(shapeLines(op, GuideKind.MAIN_SHAPE, shape))
+                    val centre = op.y + op.box / 2
+                    val want = cell?.let { nameCentre(plan, centre, it) }
+                    if (want == null || abs(want - centre) <= CENTRED) {
+                        add(GuideLine(GuideKind.MAIN_CENTRE, true, floor(centre)))
+                    } else {
+                        add(GuideLine(GuideKind.ICON_HOME, true, floor(want)))
+                        add(GuideLine(GuideKind.MAIN_OFF, true, floor(centre)))
+                    }
+                } else if (refSecondY == null) {
+                    addAll(shapeLines(op, GuideKind.ICON_UNJUDGED, shape))
+                } else if (abs(refSecondY - op.y) <= MOVED) {
+                    val kind = if (close) GuideKind.ICON_CLOSE else GuideKind.ICON_KEPT
+                    addAll(shapeLines(op, kind, shape))
+                } else {
+                    addAll(shapeLines(op.copy(y = refSecondY), GuideKind.ICON_HOME, shape))
+                    addAll(shapeLines(op, GuideKind.ICON_MOVED, shape))
+                }
+            }
+        }
+        return GuideSet(emptyList(), lines)
+    }
+
+    /**
+     * Where a main icon's centre belongs: the centre of the capitals of the name line nearest to
+     * [at], moved by the cell's icon offset, as the layouts place the icons.
+     */
+    private fun nameCentre(plan: FieldPlan, at: Double, cell: CellMetrics): Double? =
+        plan.ops.filterIsInstance<DrawOp.Line>()
+            .filter { lineKind(it, plan) == GuideKind.NAME }
+            .map { it.baseline - cell.caps / 2.0 + cell.iconDy }
+            .minByOrNull { abs(it - at) }
+
+    /**
+     * The second value's icon among [icons]: its own role, else the last of two or more; -1 for
+     * none.
+     */
+    fun secondIcon(icons: List<DrawOp.Icon>): Int {
+        val own = icons.indexOfFirst { it.role == ColourRole.Secondary }
+        if (own >= 0) return own
+        val idle = icons.indexOfFirst { it.role == ColourRole.IdleIcon }
+        if (idle >= 0 && icons.any { it.role != ColourRole.IdleIcon }) return idle
+        return if (icons.size >= 2) icons.lastIndex else -1
+    }
+
+    /** The first and the last pixel row of [op]'s shape, as two lines across. */
+    private fun shapeLines(
+        op: DrawOp.Icon,
+        kind: GuideKind,
+        shape: (IconId) -> InkBox?,
+    ): List<GuideLine> {
+        val ink = shape(op.id) ?: InkBox(0.0, ICON_UNITS)
+        val k = op.box / ICON_UNITS
+        val top = floor(op.y + ink.top * k)
+        val last = ceil(op.y + ink.bottom * k) - 1
+        return listOf(GuideLine(kind, true, top), GuideLine(kind, true, last))
+    }
+
+    /** The side of the box an icon's ink is measured in. */
+    private const val ICON_UNITS = 38.0
+
+    /** Under this many px an icon has not moved. */
+    private const val MOVED = 0.01
+
+    /** Within this many px a main icon is on the name's centre: the baseline is whole px. */
+    private const val CENTRED = 0.5
 
     private fun lineKind(op: DrawOp.Line, plan: FieldPlan): GuideKind = when {
         op.face == Face.CHIP || op.role == ColourRole.Secondary -> GuideKind.SECOND

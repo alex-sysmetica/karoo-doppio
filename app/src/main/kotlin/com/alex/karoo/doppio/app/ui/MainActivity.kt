@@ -1,6 +1,364 @@
-// STUB: owned by I0
 package com.alex.karoo.doppio.app.ui
 
 import android.app.Activity
+import android.content.Intent
+import android.os.Bundle
+import android.view.KeyEvent
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.alex.karoo.doppio.app.BuildConfig
+import com.alex.karoo.doppio.app.DoppioApp
+import com.alex.karoo.doppio.app.core.model.Blends
+import com.alex.karoo.doppio.app.core.model.PickRole
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.shell.Arg
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.Said
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.ui.Entry
+import com.alex.karoo.doppio.ui.ShellEvent
+import com.alex.karoo.doppio.ui.ShellFrame
+import com.alex.karoo.doppio.ui.ShellState
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.ViewState
+import com.alex.karoo.doppio.ui.android.KeyMap
+import com.alex.karoo.doppio.ui.android.ViewDump
+import java.io.FileDescriptor
+import java.io.PrintWriter
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import timber.log.Timber
 
-class MainActivity : Activity()
+/**
+ * The app's one activity: it shows [ShellController]'s host full screen, without the system's
+ * bars, and hands it the four keys.
+ *
+ * - Keys: [KeyMap] turns a key event into a key; the key-down and the key-up of each of the four
+ *   are consumed, and each key-down that is no auto-repeat is one `ShellEvent.Press`. Every other
+ *   key goes to the system.
+ * - The stack is saved in [onSaveInstanceState] as [SavedStack]'s JSON, each entry with its
+ *   `moved`. The manifest's `configChanges` keep the activity through a configuration change, so
+ *   that is only the safety net.
+ * - `adb shell dumpsys activity com.alex.karoo.doppio/.app.ui.MainActivity` prints one JSON line
+ *   in the form of a walk step ([DumpLine]); with the argument `views` the lines of [ViewDump]
+ *   follow.
+ * - In a debug build only, the extras [EXTRA_ROUTE] and [EXTRA_VIEW] open a screen directly: the
+ *   stack becomes one entry for the route, with that picker view, focus on the frame's start
+ *   stop, scroll 0, the ring hidden and `moved` false. A new activity reads them in [onCreate],
+ *   unless it is made again from a saved state or relaunched from Recents (whose intent still
+ *   holds the extras of the first start). The launch mode is the standard one, so a running
+ *   activity gets them in [onNewIntent] only from a start with `FLAG_ACTIVITY_SINGLE_TOP` while
+ *   it is on top; there the stack on screen is replaced. A form it cannot read is logged, and
+ *   the app opens, or stays, as it would without the extras.
+ */
+class MainActivity : Activity() {
+    private var controller: ShellController? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val graph = (application as DoppioApp).graph
+        val start = if (savedInstanceState != null) restored(savedInstanceState) else asked(intent)
+        val controller = ShellController(this, graph, start)
+        this.controller = controller
+        setContentView(controller.host)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, controller.host).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
+        controller.send(ShellEvent.Refresh)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        asked(intent)?.let { controller?.open(it) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        controller?.watch()
+    }
+
+    override fun onStop() {
+        controller?.unwatch()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        controller?.close()
+        controller = null
+        super.onDestroy()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        controller?.let { outState.putString(SAVED, SavedStack.encode(it.state).toString()) }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val key = KeyMap.key(event.keyCode, event.scanCode) ?: return super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            controller?.send(ShellEvent.Press(key))
+        }
+        return true
+    }
+
+    override fun dump(
+        prefix: String,
+        fd: FileDescriptor?,
+        writer: PrintWriter,
+        args: Array<out String>?,
+    ) {
+        val controller = controller ?: return writer.println(JsonNull)
+        val frame = controller.frame ?: return writer.println(JsonNull)
+        writer.println(DumpLine.of(frame, controller.top, controller.said))
+        if (args?.contains(VIEWS) == true) writer.println(ViewDump.text(controller.host))
+    }
+
+    /** The stack saved before the activity was made again; `null` when it cannot be read. */
+    private fun restored(saved: Bundle): ShellState? {
+        val text = saved.getString(SAVED) ?: return null
+        return readOrNull("saved stack", text) { SavedStack.decode(Json.parseToJsonElement(text)) }
+    }
+
+    /**
+     * The stack the debug extras of [intent] ask for; `null` in a release build, or none. A start
+     * from Recents carries the first start's extras again: it opens the launch screen instead.
+     */
+    private fun asked(intent: Intent?): ShellState? {
+        if (BuildConfig.DEBUG) {
+            val fromRecents = Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
+            if (intent == null || (intent.flags and fromRecents) != 0) return null
+            val route = intent.getStringExtra(EXTRA_ROUTE) ?: return null
+            val view = intent.getStringExtra(EXTRA_VIEW)
+            return readOrNull("debug extras", "$route $view") { SavedStack.opened(route, view) }
+        }
+        return null
+    }
+
+    private fun <T> readOrNull(what: String, text: String, read: () -> T): T? = try {
+        read()
+    } catch (e: IllegalArgumentException) {
+        Timber.w(e, "ui.unread %s: %s", what, text)
+        null
+    } catch (e: IllegalStateException) {
+        Timber.w(e, "ui.unread %s: %s", what, text)
+        null
+    }
+
+    companion object {
+        /** Debug builds: the route to open, `{screen, slot, role}` as in `states.json`. */
+        const val EXTRA_ROUTE = "doppio.debug.route"
+
+        /** Debug builds: the picker view of that entry, `{filter, folded, stripScroll}`. */
+        const val EXTRA_VIEW = "doppio.debug.view"
+
+        /** The key of the saved stack in the activity's saved state. */
+        private const val SAVED = "doppio.stack"
+
+        /** The dump's argument that adds the views. */
+        private const val VIEWS = "views"
+    }
+}
+
+/**
+ * The navigator state as JSON, and back: the form of the saved stack, and of the route and the
+ * picker view the debug extras carry.
+ *
+ * ```
+ * {"ring": false, "stack": [{"route": {"screen": "field", "slot": 1, "role": null},
+ *   "focus": "rMain", "scroll": 0,
+ *   "view": {"filter": null, "folded": [], "stripScroll": 0}, "moved": true}]}
+ * ```
+ *
+ * `screen` is a `ScreenId`'s id, `slot` 1 to 10 or `null`, `role` `main`, `second` or `null`,
+ * `focus` a stop id or `null` (the frame's start stop). The stack's first entry is its bottom.
+ * Reading a route or a view, a key that is missing takes its default: `null`, an empty list, 0,
+ * `false`. A form it cannot read throws `IllegalArgumentException` or `IllegalStateException`.
+ */
+object SavedStack {
+    fun encode(state: ShellState): JsonObject = buildJsonObject {
+        put("ring", state.ring)
+        putJsonArray("stack") {
+            for (entry in state.stack) {
+                add(
+                    buildJsonObject {
+                        put("route", json(entry.route as Route))
+                        put("focus", entry.focus?.id)
+                        put("scroll", entry.scroll)
+                        put("view", json(entry.view))
+                        put("moved", entry.moved)
+                    },
+                )
+            }
+        }
+    }
+
+    fun decode(json: JsonElement): ShellState {
+        val o = json.jsonObject
+        val stack = requireNotNull(o["stack"]) { "No stack: $json" }.jsonArray.map { item ->
+            val entry = item.jsonObject
+            Entry(
+                route = routeOf(requireNotNull(entry["route"]) { "An entry needs a route: $item" }),
+                focus = entry.text("focus")?.let(::StopId),
+                scroll = entry.number("scroll") ?: 0,
+                view = entry["view"]?.let(::viewOf) ?: ViewState(),
+                moved = entry.flag("moved"),
+            )
+        }
+        require(stack.isNotEmpty()) { "The saved stack holds no entry" }
+        return ShellState(stack, ring = o.flag("ring"))
+    }
+
+    /**
+     * The one-entry stack the debug extras ask for: [route] and, when given, [view], both JSON
+     * texts. The ring is hidden, the focus on the frame's start stop.
+     */
+    fun opened(route: String, view: String?): ShellState = ShellState(
+        listOf(
+            Entry(
+                route = routeOf(Json.parseToJsonElement(route)),
+                view = view?.let { viewOf(Json.parseToJsonElement(it)) } ?: ViewState(),
+            ),
+        ),
+    )
+
+    fun json(route: Route): JsonObject = buildJsonObject {
+        put("screen", route.screen.id)
+        put("slot", route.slot?.n)
+        put("role", route.role?.name?.lowercase())
+    }
+
+    fun json(view: ViewState): JsonObject = buildJsonObject {
+        put("filter", view.filter)
+        putJsonArray("folded") { view.folded.sorted().forEach { add(it) } }
+        put("stripScroll", view.stripScroll)
+    }
+
+    /**
+     * A route. `field`, `blends` and `pickValue` need a slot from 1 to 10, `pickValue` a role
+     * too: a route without them could not be built.
+     */
+    fun routeOf(json: JsonElement): Route {
+        val o = json.jsonObject
+        val id = requireNotNull(o.text("screen")) { "A route needs a screen: $json" }
+        val screen = requireNotNull(ScreenId.entries.firstOrNull { it.id == id }) {
+            "No screen $id"
+        }
+        val slot = o.number("slot")?.let { n ->
+            require(n in 1..Blends.COUNT) { "No slot $n" }
+            Slot(n)
+        }
+        val role = o.text("role")?.let { name ->
+            val role = PickRole.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            requireNotNull(role) { "No role $name" }
+        }
+        require(slot != null || screen !in WITH_SLOT) { "The screen $id needs a slot" }
+        require(role != null || screen != ScreenId.PICK_VALUE) { "The screen $id needs a role" }
+        return Route(screen, slot, role)
+    }
+
+    fun viewOf(json: JsonElement): ViewState {
+        val o = json.jsonObject
+        return ViewState(
+            filter = o.text("filter"),
+            folded = o["folded"]?.takeUnless { it is JsonNull }?.jsonArray
+                ?.mapTo(LinkedHashSet()) { it.jsonPrimitive.content }
+                .orEmpty(),
+            stripScroll = o.number("stripScroll") ?: 0,
+        )
+    }
+
+    /** The screens that read a Blend. */
+    private val WITH_SLOT = setOf(ScreenId.FIELD, ScreenId.BLENDS, ScreenId.PICK_VALUE)
+
+    private fun JsonObject.text(key: String): String? =
+        get(key)?.takeUnless { it is JsonNull }?.jsonPrimitive?.also {
+            require(it.isString) { "$key is no text: $it" }
+        }?.content
+
+    private fun JsonObject.number(key: String): Int? =
+        get(key)?.takeUnless { it is JsonNull }?.jsonPrimitive?.let {
+            requireNotNull(it.intOrNull) { "$key is no whole number: $it" }
+        }
+
+    private fun JsonObject.flag(key: String): Boolean =
+        get(key)?.takeUnless { it is JsonNull }?.jsonPrimitive?.boolean ?: false
+}
+
+/**
+ * The line `MainActivity.dump` prints: one step of a walk of `walks.jsonl.gz`, its keys in this
+ * order and nothing more.
+ *
+ * ```
+ * {"screen": "intro1", "slot": null, "role": null, "focus": "next", "ring": true, "scroll": 0,
+ *  "stripScroll": 0, "pill": null, "tabs": null, "said": null}
+ * ```
+ *
+ * `screen` is the frame's screen id; `slot` and `role` those of the top entry's route; `pill` the
+ * shown pill's word and `tabs` the two marks, lower-case; `said` `{id, args}`, each argument
+ * `{type: "Value", id}`, `{type: "Str", id}`, `{type: "Num", n}` or `{type: "Text", text}`.
+ */
+object DumpLine {
+    fun of(frame: ShellFrame<*>, route: Route, said: Said?): JsonObject = buildJsonObject {
+        put("screen", frame.screen.id)
+        put("slot", route.slot?.n)
+        put("role", route.role?.name?.lowercase())
+        put("focus", frame.focus?.id)
+        put("ring", frame.ring)
+        put("scroll", frame.scroll)
+        put("stripScroll", frame.stripScroll)
+        put("pill", frame.pill?.word?.name?.lowercase())
+        put(
+            "tabs",
+            frame.tabs?.let { tabs ->
+                buildJsonObject {
+                    put("up", tabs.up.name.lowercase())
+                    put("down", tabs.down.name.lowercase())
+                }
+            } ?: JsonNull,
+        )
+        put("said", said?.let(::json) ?: JsonNull)
+    }
+
+    private fun json(said: Said): JsonObject = buildJsonObject {
+        put("id", said.id.value)
+        put("args", JsonArray(said.args.map(::json)))
+    }
+
+    private fun json(arg: Arg): JsonObject = buildJsonObject {
+        when (arg) {
+            is Arg.Value -> {
+                put("type", "Value")
+                put("id", arg.id.value)
+            }
+            is Arg.Str -> {
+                put("type", "Str")
+                put("id", arg.id.value)
+            }
+            is Arg.Num -> {
+                put("type", "Num")
+                put("n", JsonPrimitive(arg.n))
+            }
+            is Arg.Text -> {
+                put("type", "Text")
+                put("text", arg.text)
+            }
+        }
+    }
+}

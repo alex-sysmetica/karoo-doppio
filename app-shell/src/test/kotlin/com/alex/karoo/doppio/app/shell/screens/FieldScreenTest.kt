@@ -1,0 +1,189 @@
+package com.alex.karoo.doppio.app.shell.screens
+
+import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.PickRole
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Field
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.RowSlots
+import com.alex.karoo.doppio.app.shell.Said
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.harness.FakeEditor
+import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
+import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.ui.Element
+import com.alex.karoo.doppio.ui.Link
+import com.alex.karoo.doppio.ui.Panel
+import com.alex.karoo.doppio.ui.PillWord
+import com.alex.karoo.doppio.ui.RectPx
+import com.alex.karoo.doppio.ui.Row
+import com.alex.karoo.doppio.ui.RowKind
+import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.SpokenRole
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.Tape
+import com.alex.karoo.doppio.ui.TitleBar
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * `field` against the fixture in every exported state and five languages (the `filled` Blends 1
+ * to 4 among them), its walk over the real screen, and what no fixture line holds: the row icons,
+ * the field's scale on the panel, the tape's angle, Clear and a Blend whose value this build does
+ * not know.
+ */
+class FieldScreenTest {
+    private val en = Lang("en")
+
+    /**
+     * Blend 1 in five states and five languages, `fields_en` in four, and the `filled` Blends 1
+     * to 4 in five: a state or a Blend lost from every language fails here too.
+     */
+    @Test
+    fun everyLineOfFieldIsTheScreen() {
+        assertEquals(FIELD_LINES, HomeFieldChecks.parity(ScreenId.FIELD, FieldScreen))
+    }
+
+    @Test
+    fun theFieldStandsOnThePanelAtTheKaroosOwnSize() {
+        val panel = build("field-1__filled").at("ex") as Panel
+        val field = panel.inner as Field
+        assertEquals("ex.inner", field.id.id)
+        assertEquals(1.0, field.scale, 0.0)
+        assertEquals(0.0, field.rotationDeg, 0.0)
+        assertFalse(field.shadow)
+        val w = PreviewCell.W.toDouble()
+        val h = PreviewCell.H.toDouble()
+        val centred = RectPx(
+            panel.rect.x + (panel.rect.w - w) / 2, panel.rect.y + (panel.rect.h - h) / 2, w, h,
+        )
+        assertEquals(centred, field.rect)
+    }
+
+    @Test
+    fun onTapIsGreyedUnderTheTapeTurnedFourDegrees() {
+        val frame = build("field-1__filled")
+        val tap = frame.at("rTap") as Row
+        assertEquals(RowKind.STATIC, tap.kind)
+        assertEquals(SpokenRole.TEXT, tap.spoken?.role)
+        assertTrue(frame.stops.none { it.element.id == "rTap" })
+        val tape = frame.at("tape") as Tape
+        assertEquals(-4.0, tape.angleDeg, 0.0)
+        assertEquals("COMING IN A LATER UPDATE", tape.text)
+    }
+
+    @Test
+    fun theRowsCarryTheirIcons() {
+        val frame = build("field-1__filled")
+        assertEquals(RowSlots.HOUSE_BLEND.ref(), (frame.at("rBlend") as Row).icon)
+        assertEquals(RowSlots.MAIN_VALUE.ref(), (frame.at("rMain") as Row).icon)
+        assertEquals(RowSlots.SECOND_VALUE.ref(), (frame.at("rSec") as Row).icon)
+        assertEquals(RowSlots.ON_TAP.ref(), (frame.at("rTap") as Row).icon)
+    }
+
+    /** The rows open the house blends and the two pickers of this Blend. */
+    @Test
+    fun theRowsOpenThePickersOfTheBlend() {
+        val line = ScreenFixtures.line(en, "field-3__filled")
+        val ctx = line.ctx()
+        val gone = FieldScreen.build(ctx).stops.associate { it.id.id to it.press(ctx)?.go }
+        val slot = Slot(3)
+        assertEquals(Route(ScreenId.BLENDS, slot = slot), gone["rBlend"])
+        assertEquals(Route(ScreenId.PICK_VALUE, slot, PickRole.MAIN), gone["rMain"])
+        assertEquals(Route(ScreenId.PICK_VALUE, slot, PickRole.SECOND), gone["rSec"])
+    }
+
+    /**
+     * Clear empties the Blend, stays and says so. Built again, the page has no Clear, starts on
+     * House blend and is 841 high.
+     */
+    @Test
+    fun clearEmptiesTheBlendAndGoesAway() {
+        val line = ScreenFixtures.line(en, "field-1__filled")
+        val editor = FakeEditor(line.ui)
+        val ctx = line.ctx(editor)
+        val before = FieldScreen.build(ctx)
+        assertEquals(917, before.contentHeight)
+        val clear = before.stops.single { it.id == StopId("clear") }
+        assertEquals(PillWord.CLEAR, clear.pill)
+        val outcome = clear.press(ctx)
+        assertEquals(Said(StringIds.SAID_CLEARED), outcome?.say)
+        assertNull(outcome?.go)
+        assertEquals(FieldConfig(), editor.ui.fields.first())
+        assertEquals(line.ui.fields.drop(1), editor.ui.fields.drop(1))
+        val after = FieldScreen.build(line.ctx(editor))
+        assertFalse(after.elements.any { it is Link })
+        assertEquals(StopId("rBlend"), after.start)
+        assertEquals(841, after.contentHeight)
+    }
+
+    /**
+     * A Blend that holds a value this build does not know is an empty cup here too: the panel
+     * shows the empty cup and both value rows say Empty. Clear stays while a main is stored, so
+     * the rider can empty it; the record stays until then.
+     */
+    @Test
+    fun aBlendWithAnUnknownValueIsAnEmptyCupThatClearEmpties() {
+        val line = ScreenFixtures.line(en, "field-1__fresh")
+        val unknown = FieldConfig(ValueId("NOT_IN_THIS_BUILD"), ValueId("AVERAGE_SPEED"))
+        val editor = FakeEditor(HomeFieldChecks.withBlend(line.ui, 1, unknown))
+        val frame = FieldScreen.build(line.ctx(editor))
+        val panel = frame.at("ex") as Panel
+        assertNull((panel.inner as Field).shot.content)
+        assertEquals("Example field: an empty cup", panel.spoken?.label)
+        assertEquals(listOf("Pour a ready pair"), (frame.at("rBlend") as Row).sub)
+        assertEquals(listOf("Empty"), (frame.at("rMain") as Row).sub)
+        assertEquals(listOf("Empty"), (frame.at("rSec") as Row).sub)
+        assertTrue(frame.elements.any { it.id.id == "clear" })
+        assertEquals(StopId("rBlend"), frame.start)
+        assertEquals(917, frame.contentHeight)
+        assertEquals(unknown, editor.ui.fields.first())
+        val ctx = line.ctx(editor)
+        frame.stops.single { it.id == StopId("clear") }.press(ctx)
+        assertEquals(FieldConfig(), editor.ui.fields.first())
+    }
+
+    /**
+     * The title bar is an app text, `BLEND {0}` in the app language, not the ride tile's name in
+     * the field-names language; the value names follow Field names in English. No line holds a
+     * filled Blend in that state, so the widths here are a stand-in: ten px a character.
+     */
+    @Test
+    fun theTitleIsAnAppTextAndTheValueNamesFollowFieldNamesInEnglish() {
+        val line = ScreenFixtures.line(Lang("ja"), "field-1__fields_en")
+        val pair = FieldConfig(ValueId("SPEED"), ValueId("AVERAGE_SPEED"))
+        val ctx = line.ctx(FakeEditor(HomeFieldChecks.withBlend(line.ui, 1, pair)))
+        val frame = FieldScreen.build(HomeFieldChecks.measuredByLength(ctx))
+        assertEquals("ブレンド1", (frame.at("bar") as TitleBar).text)
+        // The precondition: here the ride tile's name differs, so the bar tells ctx.t from it.
+        assertEquals("BLEND 1", ctx.names.blend(1))
+        assertEquals("メインの値", (frame.at("rMain") as Row).title)
+        assertEquals(listOf("Speed"), (frame.at("rMain") as Row).sub)
+        assertEquals(listOf("Avg speed"), (frame.at("rSec") as Row).sub)
+    }
+
+    /** The walk `past_the_end` stays on One field: replayed over the real screen. */
+    @Test
+    fun theWalkPastTheEndPassesOverTheRealScreen() {
+        assertEquals(5, HomeFieldChecks.replay("past_the_end"))
+    }
+
+    private fun build(id: String): ScreenFrame<BuildCtx> =
+        FieldScreen.build(ScreenFixtures.line(en, id).ctx())
+
+    private fun ScreenFrame<BuildCtx>.at(id: String): Element = elements.single { it.id.id == id }
+
+    private companion object {
+        /** 5 × 5 for Blend 1, 4 for `fields_en`, 4 × 5 for the `filled` Blends 1 to 4. */
+        const val FIELD_LINES = 49
+    }
+}

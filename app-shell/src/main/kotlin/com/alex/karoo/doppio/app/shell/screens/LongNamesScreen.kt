@@ -32,6 +32,8 @@ import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.NextPill
+import com.alex.karoo.doppio.ui.blocks.PickerItem
+import com.alex.karoo.doppio.ui.blocks.optionList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Lines
@@ -69,48 +71,46 @@ object LongNamesScreen : Screen<BuildCtx> {
                     samples.getValue(current).joinToString(" "),
                 ),
             )
-            OPTIONS.forEachIndexed { i, option ->
-                val id = ElementId(idOf(option.value))
-                val selected = option.value == current
-                val title = ctx.t[option.title]
-                val desc = ctx.t[option.desc]
-                put(
-                    Option(
-                        id = id,
-                        rect = RectPx(
-                            Dims.COL_X.toDouble(),
-                            OPTION_Y + i * OPTION_PITCH,
-                            Dims.COL_W.toDouble(),
-                            OPTION_H,
+            y = OPTION_Y
+            optionList(
+                this,
+                OPTIONS.mapIndexed { i, option ->
+                    val id = ElementId(idOf(option.value))
+                    val selected = option.value == current
+                    val title = ctx.t[option.title]
+                    val desc = ctx.t[option.desc]
+                    PickerItem(
+                        Option(
+                            id = id,
+                            rect = Column.rect(OPTION_H),
+                            variant = OptionVariant.SAMPLE,
+                            title = title,
+                            sub = Lines.split(desc, TextStyle.SUB, SUB_W, ctx.measure),
+                            lead = null,
+                            flag = null,
+                            sample = samples.getValue(option.value),
+                            selected = selected,
+                            enabled = true,
                         ),
-                        variant = OptionVariant.SAMPLE,
-                        title = title,
-                        sub = Lines.split(desc, TextStyle.SUB, SUB_W, ctx.measure),
-                        lead = null,
-                        flag = null,
-                        sample = samples.getValue(option.value),
-                        selected = selected,
-                        enabled = true,
-                    ),
-                )
-                stop(
-                    Stop(
-                        id = StopId(id.id),
-                        element = id,
-                        pill = if (selected) null else PillWord.SELECT,
-                        spoken = Speak.option(
-                            ctx,
-                            ctx.texts.joinPeriod(title, desc),
-                            selected,
-                            ctx.texts.positionOption(i + 1, OPTIONS.size),
+                        Stop(
+                            id = StopId(id.id),
+                            element = id,
+                            pill = if (selected) null else PillWord.SELECT,
+                            spoken = Speak.option(
+                                ctx,
+                                ctx.texts.joinPeriod(title, desc),
+                                selected,
+                                ctx.texts.positionOption(i + 1, OPTIONS.size),
+                            ),
+                            press = { c ->
+                                if (!selected) c.editor.style { it.copy(longNames = option.value) }
+                                Outcome(focus = NEXT)
+                            },
                         ),
-                        press = { c ->
-                            if (!selected) c.editor.style { it.copy(longNames = option.value) }
-                            Outcome(focus = NEXT)
-                        },
-                    ),
-                )
-            }
+                    )
+                },
+                OPTION_PITCH,
+            )
             fixedText("foot", TextStyle.BODY, ctx.t[StringIds.SETUP2_FOOTER], FOOT)
         }
     }
@@ -138,7 +138,7 @@ object LongNamesScreen : Screen<BuildCtx> {
     /** The example's rows in the demo fields: `_a` and `_b` after it. */
     private const val KEY = "setup2_pv"
 
-    /** The options: 108 high, 120 apart, their line under the title split at 220 px. */
+    /** The options from y 290: 108 high, 120 apart, their line under the title split at 220 px. */
     private const val OPTION_Y = 290.0
     private const val OPTION_PITCH = 120
     private const val OPTION_H = 108.0

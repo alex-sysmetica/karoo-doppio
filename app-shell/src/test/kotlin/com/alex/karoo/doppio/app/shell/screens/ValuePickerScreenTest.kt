@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.ColourRole
@@ -7,10 +8,12 @@ import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.place
+import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.IconLeads
@@ -21,6 +24,7 @@ import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.Row
@@ -28,6 +32,7 @@ import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.ViewState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -68,6 +73,13 @@ class ValuePickerScreenTest {
         assertEquals("v-0-1", frame.start?.id)
     }
 
+    /** The icons of the chips and the headers are no fact of a line. */
+    @Test
+    fun theChipsAndHeadersCarryTheIconsOfTheirGroups() {
+        val ctx = ScreenFixtures.line(en, "pickValue-1-main__fresh").ctx()
+        assertPickerIcons(ValuePickerScreen.build(ctx).elements, ctx.catalogue.groups)
+    }
+
     /** No fixture state shows these bands, so the page is built for them alone. */
     @Test
     fun theDistanceFilterListsItsTaggedValuesUnderTheirBands() {
@@ -84,6 +96,8 @@ class ValuePickerScreenTest {
         )
         val bands = list.filterIsInstance<Row>()
         assertTrue(bands.all { it.kind == RowKind.SECTION && it.open == null })
+        val groups = line.ctx().catalogue.groups
+        assertEquals(listOf(groups[7], groups[10]).map { it.iconSlot.ref() }, bands.map { it.icon })
         assertEquals(listOf("2 values", "2 values"), bands.map { it.count })
         assertEquals(
             listOf("Navigation, 2 values", "Lap, 2 values"),
@@ -110,8 +124,16 @@ class ValuePickerScreenTest {
     @Test
     fun theIconsAreTheFieldsInTheColourOfTheRole() {
         val main = ScreenFixtures.line(en, "pickValue-1-main__marks_bottom")
+        val colour = ScreenFixtures.line(en, "pickValue-1-main__colour")
         val second = ScreenFixtures.line(en, "pickValue-1-second__filled")
-        listOf(main to ColourRole.MainIcon, second to ColourRole.Secondary).forEach { (line, ink) ->
+        val inks = listOf(
+            main to ColourRole.MainIcon,
+            colour to ColourRole.MainIcon,
+            second to ColourRole.Secondary,
+        )
+        val default = FieldAssembler.palette(StyleSettings(), Theme.LIGHT)
+        assertNotEquals(default, FieldAssembler.palette(colour.ctx().ui.style, Theme.LIGHT))
+        inks.forEach { (line, ink) ->
             val ctx = line.ctx()
             val options = ValuePickerScreen.build(ctx).elements.filterIsInstance<Option>()
                 .filter { it.id.id != "none" }
@@ -160,8 +182,11 @@ class ValuePickerScreenTest {
         val line = ScreenFixtures.line(en, "pickValue-1-second__filled")
         val route = Route(ScreenId.PICK_VALUE, Slot(5), PickRole.SECOND)
         val editor = FakeEditor(line.ui)
-        val frame = ValuePickerScreen.build(line.ctx(editor, route))
+        val ctx = line.ctx(editor, route)
+        val frame = ValuePickerScreen.build(ctx)
         assertEquals("none", frame.start?.id)
+        assertTrue((frame.elements.single { it.id.id == "none" } as Option).selected)
+        assertEquals(ctx.texts.selected, frame.stops.single { it.id.id == "none" }.spoken.state)
         val stop = frame.stops.single { it.id.id == "v-2-0" }
         assertEquals(1, stop.press(line.ctx(editor, route))?.pop)
         assertEquals(FieldConfig(second = ValueIds.HEART_RATE), editor.ui.fields[4])
@@ -175,6 +200,27 @@ class ValuePickerScreenTest {
         val second = build("pickValue-1-second__filled").elements.filterIsInstance<Option>()
         assertTrue(main.none { it.title in zones })
         assertEquals(zones, second.map { it.title }.filter { it in zones }.toSet())
+    }
+
+    /** A zone's sample is in the field names' language: English under Polish or Ukrainian. */
+    @Test
+    fun aZoneSampleIsInTheLanguageOfTheFieldNames() {
+        val english = StringTables.fieldNames(en).zoneWord
+        listOf(Lang("pl"), Lang("uk")).forEach { lang ->
+            assertNotEquals(english, StringTables.fieldNames(lang).zoneWord)
+            val line = ScreenFixtures.line(lang, "pickValue-1-main__fields_en")
+            val ctx = line.ctx(route = line.route.copy(role = PickRole.SECOND))
+            val options = ValuePickerScreen.build(ctx).elements.filterIsInstance<Option>()
+            val zones = ctx.catalogue.groups
+                .flatMap { ctx.catalogue.inGroup(it.id, PickRole.SECOND) }
+                .filter { it.sample is Sample.Zone }
+            assertEquals(2, zones.size)
+            zones.forEach { value ->
+                val option = options.single { it.title == ctx.valueNames[value.name] }
+                val n = (value.sample as Sample.Zone).n
+                assertEquals(line.where, listOf("$english $n"), option.sub)
+            }
+        }
     }
 
     private fun build(id: String): ScreenFrame<BuildCtx> =

@@ -1,16 +1,20 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.GroupDef
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapId
+import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.FixtureMiss
@@ -19,7 +23,13 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.Walk
 import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.ui.Chip
+import com.alex.karoo.doppio.ui.Element
+import com.alex.karoo.doppio.ui.IconRef
 import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.Row
+import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenRegistry
 import com.alex.karoo.doppio.ui.ViewState
@@ -58,6 +68,46 @@ class BlendsScreenTest {
         assertTrue(frame.centreStart)
         assertEquals(150, frame.topInset)
         assertEquals("b0", frame.start?.id)
+    }
+
+    /** The card of the pair the Blend holds is the one selected, wherever it is in the list. */
+    @Test
+    fun theCardOfTheStoredPairIsSelectedAndKept() {
+        val line = ScreenFixtures.line(en, "blends-1__fresh")
+        val pair = FieldConfig(ValueIds.HEART_RATE, ValueIds.AVERAGE_HR)
+        val ui = line.ui.copy(
+            fields = line.ui.fields.mapIndexed { i, field -> if (i == 3) pair else field },
+        )
+        val editor = FakeEditor(ui)
+        val route = Route(ScreenId.BLENDS, Slot(4))
+        val k = line.ctx().catalogue.blends
+            .indexOfFirst { it.main == pair.main && it.second == pair.second }
+        assertTrue("not a card after the first: $k", k > 0)
+        val frame = BlendsScreen.build(line.ctx(editor, route))
+        val selected = frame.elements.filterIsInstance<FieldCard>().filter { it.selected }
+        assertEquals(listOf("b$k"), selected.map { it.id.id })
+        assertEquals("b$k", frame.start?.id)
+        val outcome = frame.stops.single { it.id.id == "b$k" }.press(line.ctx(editor, route))
+        assertEquals(1, outcome?.pop)
+        val args = listOf(
+            Arg.Value(ValueIds.HEART_RATE),
+            Arg.Value(ValueIds.AVERAGE_HR),
+            Arg.Num(4),
+        )
+        assertEquals(Said(StringIds.SAID_KEPT, args), outcome?.say)
+        assertEquals(ui, editor.ui)
+    }
+
+    /** The icons of the chips and the headers are no fact of a line. POI's chip is `cat_poi`. */
+    @Test
+    fun theChipsAndHeadersCarryTheIconsOfTheirCategories() {
+        val ctx = ScreenFixtures.line(en, "blends-1__fresh").ctx()
+        val categories = ctx.catalogue.blendCategories
+        val elements = BlendsScreen.build(ctx).elements
+        assertPickerIcons(elements, categories)
+        assertEquals(6, categories.indexOfFirst { it.id == GroupIds.POI })
+        assertEquals(IconRef("cat_poi"), (elements.single { it.id.id == "c6" } as Chip).slot)
+        assertEquals(IconRef("cat_poi"), (elements.single { it.id.id == "h6" } as Row).icon)
     }
 
     /** The preview's width and the chevron are no fact of a line. */
@@ -102,7 +152,7 @@ class BlendsScreenTest {
         assertEquals(start.fields.drop(1), editor.ui.fields.drop(1))
     }
 
-    /** The page reads and writes the Blend of its route. */
+    /** A pour writes the Blend of the route and no other. */
     @Test
     fun thePageFillsTheBlendOfItsRoute() {
         val line = ScreenFixtures.line(en, "blends-1__fresh")
@@ -143,4 +193,18 @@ internal fun replayOn(walk: Walk, real: Map<ScreenId, Screen<BuildCtx>>): String
         state = reduced.state
     }
     return null
+}
+
+/**
+ * Asserts that chip `c<k>` and header `h<k>` of a category picker without a filter carry the icon
+ * of [categories] `k`, for every `k`.
+ */
+internal fun assertPickerIcons(elements: List<Element>, categories: List<GroupDef>) {
+    val icons = categories.map { it.iconSlot.ref() }
+    val chips = elements.filterIsInstance<Chip>().filterNot { it.isClear }
+    assertEquals(icons.indices.map { "c$it" }, chips.map { it.id.id })
+    assertEquals(icons, chips.map { it.slot })
+    val headers = elements.filterIsInstance<Row>().filter { it.kind == RowKind.SECTION }
+    assertEquals(icons.indices.map { "h$it" }, headers.map { it.id.id })
+    assertEquals(icons, headers.map { it.icon })
 }

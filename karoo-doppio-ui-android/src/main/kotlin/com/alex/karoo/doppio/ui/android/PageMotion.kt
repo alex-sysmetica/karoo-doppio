@@ -50,6 +50,7 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         val forward: Boolean,
         val leaving: Int = -1,
         val stay: Set<ElementId> = emptySet(),
+        val fresh: Set<ElementId> = emptySet(),
     )
 
     enum class Kind { PAGER, ZOOM }
@@ -75,10 +76,18 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         // A bottom pill both pages show stays put; only a new one slides in.
         val stay = old.bottomPills().map { it.id }.toSet() intersect
             next.bottomPills().map { it.id }.toSet()
+        // What only the new page has fixed (its Skip, say) fades in while the page slides.
+        val fresh = next.fixedIds() - old.fixedIds()
         val plan = when {
             from != null && to != null && from.count == to.count && from.current != to.current ->
-                Plan(Kind.PAGER, forward = to.current > from.current, leaving = from.current)
-            old.isFirstRun() && next.isFirstRun() -> Plan(Kind.PAGER, forward = !back)
+                Plan(
+                Kind.PAGER,
+                forward = to.current > from.current,
+                leaving = from.current,
+                fresh = fresh,
+            )
+            old.isFirstRun() && next.isFirstRun() ->
+                Plan(Kind.PAGER, forward = !back, fresh = fresh)
             else -> Plan(Kind.ZOOM, forward = !back, stay = stay)
         }
         if (plan.kind == Kind.PAGER) {
@@ -103,7 +112,7 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
     /** Runs [plan] once the host shows [next]. */
     fun run(plan: Plan, next: ShellFrame<*>) {
         when (plan.kind) {
-            Kind.PAGER -> pager(plan.forward, plan.leaving, next)
+            Kind.PAGER -> pager(plan.forward, plan.leaving, plan.fresh, next)
             Kind.ZOOM -> if (plan.forward) zoomIn(next, plan.stay) else zoomOut(next, plan.stay)
         }
     }
@@ -114,7 +123,13 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         running = null
     }
 
-    private fun pager(forward: Boolean, leaving: Int, next: ShellFrame<*>) {
+    private fun pager(
+        forward: Boolean,
+        leaving: Int,
+        fresh: Set<ElementId>,
+        next: ShellFrame<*>,
+    ) {
+        val arriving = fresh.mapNotNull { host.chrome.view(it) }
         val w = host.width.toFloat()
         val sign = if (forward) 1f else -1f
         // Dots that both pages show hold still and stretch; new ones come in with their page.
@@ -133,6 +148,7 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
             dots?.translationX = -shift
             ghost.translationX = shift - sign * w
             stretch?.move = f
+            for (v in arriving) v.alpha = f
         }
     }
 
@@ -257,6 +273,10 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
 
 /** The page dots of a frame, if it has them. */
 private fun ShellFrame<*>.dots(): Dots? = screen.elements.firstOrNull { it is Dots } as Dots?
+
+/** The ids of the frame's fixed elements: its chrome. */
+private fun ShellFrame<*>.fixedIds(): Set<ElementId> =
+    screen.elements.filter { it.fixed }.map { it.id }.toSet()
 
 /** The pills at the bottom of the screen, in the chrome. */
 private fun ShellFrame<*>.bottomPills(): List<Pill> = screen.elements

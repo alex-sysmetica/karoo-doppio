@@ -260,6 +260,31 @@ class FieldExtraTest {
         }
     }
 
+    /**
+     * Beside a wider main the pair's room sets the dial's size, not the digits: it ends 4 px
+     * before the ink of the leftmost value, never at the values' advance boxes.
+     */
+    @Test
+    fun theDialEndsWhereThePairsRoomEnds() {
+        val wider = FieldContent.Values(
+            name = FieldName("WIND", emptyList()),
+            icons = listOf(IconIds.WIND),
+            main = MainText.Text("188", live = true),
+            second = Second.Text("-2", IconIds.WIND, live = true),
+        )
+        val spec = spec(wider, dial)
+        val room = room(spec)
+        val left = spec.cell.m.iconLeft + 4.0
+        val d = room.freeRight - left
+        assertTrue("dial $d px", d >= 26 && d < 0.8 * 0.723 * room.main - 1)
+        // The advance boxes would give the dial another size, or none.
+        assertTrue("valuesLeft ${room.valuesLeft}", abs(room.valuesLeft - left - d) > 1)
+        val expected = kitDial(spec, room, dial.deg)
+        assertEquals(5, expected.size)
+        val diff = Diff().apply { ops(room.plan.ops + expected, engine.plan(spec).ops) }
+        assertEquals(emptyList<String>(), diff.lines)
+    }
+
     /** The dial under 26 px and the ladder under 40 px are left out, in both styles. */
     @Test
     fun aPairWithoutRoomHasNoExtra() {

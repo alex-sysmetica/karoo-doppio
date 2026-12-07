@@ -4,20 +4,24 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.Walk
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.Picture
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillSide
 import com.alex.karoo.doppio.ui.PillTone
+import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.ScreenRegistry
 import com.alex.karoo.doppio.ui.Spoken
 import com.alex.karoo.doppio.ui.SpokenRole
 import com.alex.karoo.doppio.ui.engine.ShellEngine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,6 +34,7 @@ class WelcomeScreenTest {
     @Test
     fun everyLineOfWelcomeIsTheDesignsPage() {
         val lines = ScreenParity.check(ScreenId.WELCOME)
+        assertExportedStates(ScreenId.WELCOME, "fresh", "arrows_on", "text_on", "intro_again")
         println("welcome: $lines fixture lines equal")
     }
 
@@ -51,6 +56,21 @@ class WelcomeScreenTest {
             assertEquals(line.where, ctx.buttonText, back.showWord)
             assertNull(line.where, below.onBack)
             assertEquals(line.where, atRoot.stops.map { it.id }, below.stops.map { it.id })
+        }
+    }
+
+    /**
+     * The props float while examples may move, and stand still once the rider turns Animate
+     * examples off: every line has it on.
+     */
+    @Test
+    fun thePropsStandStillWithAnimateExamplesOff() {
+        welcomeLines().forEach { line ->
+            val ctx = line.ctx()
+            assertEquals(line.where, ctx.env.animate, picture(WelcomeScreen.build(ctx)).animated)
+            val still = line.ui.copy(app = line.ui.app.copy(animateExamples = false))
+            val off = WelcomeScreen.build(line.ctx(FakeEditor(still)))
+            assertFalse(line.where, picture(off).animated)
         }
     }
 
@@ -86,6 +106,9 @@ class WelcomeScreenTest {
         )
     }
 
+    private fun picture(frame: ScreenFrame<BuildCtx>) =
+        frame.elements.single { it.id.id == "ill" } as Picture
+
     private fun welcomeLines() = ScreenFixtures.lines().filter { it.screen == ScreenId.WELCOME }
         .also { assertTrue("no line of welcome", it.isNotEmpty()) }
 
@@ -120,5 +143,17 @@ class WelcomeScreenTest {
             ScreenId.WELCOME, ScreenId.INTRO1, ScreenId.INTRO2, ScreenId.INTRO3, ScreenId.INTRO4,
             ScreenId.DONE, ScreenId.HOWTO,
         )
+    }
+}
+
+/**
+ * Fails unless each language holds a line of [screen] in every one of [states]: a state a test
+ * relies on as proof stays among the lines it compares, whatever a new export holds.
+ */
+internal fun assertExportedStates(screen: ScreenId, vararg states: String) {
+    ScreenFixtures.langs.forEach { lang ->
+        val held = ScreenFixtures.lines(lang).filter { it.screen == screen }.map { it.state }
+        val missing = states.filterNot { it in held }
+        assertTrue("${screen.id} · ${lang.value} has no line in $missing", missing.isEmpty())
     }
 }

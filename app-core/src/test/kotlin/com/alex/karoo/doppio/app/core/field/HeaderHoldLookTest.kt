@@ -171,7 +171,7 @@ class HeaderHoldLookTest {
 
     private val engine = FieldFixtures.engine(FakeMetrics)
     private val le = FieldFixtures.layoutEnv(FakeMetrics)
-    private val header = baselineStyle.copy(layout = Layout.HEADER)
+    private val header = baselineStyle.copy(layout = Layout.HEADER, secondarySize = 2)
     private val name = FieldName("LAP AVG SPEED", listOf("LAP SPEED"))
     private val text = Second.Text("21.5", IconIds.AC_AVG_TIPS_SPEED, live = true)
     private val zone = Second.Zone(3, 5, ZoneKind.HR, "ZONE", IconIds.HR_HEART, live = true)
@@ -245,7 +245,7 @@ class HeaderHoldLookTest {
     fun aLongSecondLosesItsDecimalsThenDropsWithItsIcon() {
         val seen = mutableSetOf<Int>()
         for (key in listOf("238x126", "238x148", "478x148", "478x200")) {
-            for (size in 1..6) {
+            for (size in -3..3) {
                 val style = header.copy(secondarySize = size)
                 // With decimals, as long as a number can be; then whole numbers far too long.
                 val texts = (1..15).map { "8".repeat(it) + ".5" } + (16..60).map { "8".repeat(it) }
@@ -303,7 +303,7 @@ class HeaderHoldLookTest {
             main = 100,
             alone = 100,
             second = secondBaseline?.let {
-                HeaderSecond("21.5", 40, 1, 8, 0.0, 46, 400.0, false, it)
+                HeaderSecond("21.5", 40, 1, 8, 0.0, 46, 400.0, false, it, SecondaryFont.VALUE)
             },
             step = if (secondBaseline == null) 4 else 1,
             stepDown = 0,

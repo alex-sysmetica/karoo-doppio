@@ -106,6 +106,7 @@ object FixtureLoader {
             xFrac = o.num("xFrac"),
             grey = o.bool("grey"),
             flat = o.bool("flat"),
+            face = if ("face" in o) o.enum<Face>("face") else Face.VALUE,
         )
         "label" -> FixtureMetrics.replayKey(
             RowKey.Label(
@@ -284,10 +285,11 @@ object FixtureLoader {
 
     private fun icon(o: JsonObject): IconId? = o.textOrNull("icon")?.let(::IconId)
 
+    /** A recorded size 1 … 6 is a step of [RecordedRules], which the case runs on. */
     private fun style(o: JsonObject) = FieldStyle(
         layout = o.enum<Layout>("layout"),
         iconOrder = o.enum<IconOrder>("iconOrder"),
-        secondarySize = o.int("secondarySize"),
+        secondarySize = RecordedRules.step(o.int("secondarySize")),
         side = o.enum<Side>("side"),
         line = o.enum<Line>("line"),
         longNames = o.enum<LongNames>("longNames"),
@@ -297,6 +299,7 @@ object FixtureLoader {
         markPlace = o.enum<MarkPlace>("markPlace"),
         lapAvgBar = o.bool("lapAvgBar"),
         secondaryFit = o.enum<SecondaryFit>("secondaryFit"),
+        secondaryRules = RecordedRules,
     )
 
     private fun env(o: JsonObject) = FieldEnv(

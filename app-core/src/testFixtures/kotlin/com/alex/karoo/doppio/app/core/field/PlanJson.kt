@@ -61,6 +61,8 @@ object PlanJson {
                 put("baseline", op.baseline)
                 put("size", op.size)
                 put("scaleY", op.scaleY)
+                // The mock draws every glyph in the value face: only the narrow one is written.
+                if (op.face != Face.VALUE) put("face", JsonPrimitive(op.face.name.lowercase()))
                 put("role", encode(op.role))
             }
             is DrawOp.Line -> {
@@ -126,6 +128,7 @@ object PlanJson {
                 size = o.num("size"),
                 role = role,
                 scaleY = o.num("scaleY"),
+                face = if ("face" in o) o.enum<Face>("face") else Face.VALUE,
             )
             "Line" -> DrawOp.Line(
                 text = o.text("text"),

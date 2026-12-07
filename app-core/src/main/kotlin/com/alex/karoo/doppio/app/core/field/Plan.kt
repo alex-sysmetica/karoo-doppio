@@ -41,7 +41,8 @@ data class FieldPlan(
  * - [Glyph.baseline] is the glyph's own origin, not always the run's baseline. A glyph that
  *   reaches below the baseline in a compact run is lifted onto it:
  *   `baseline = runBaseline − scaleY × descent(ch)`, and [Glyph.x] is the glyph centred in its
- *   advance. The lift applies also when `scaleY` is 1.
+ *   advance. The lift applies also when `scaleY` is 1. [Glyph.face] is the value face, or the
+ *   label face for a second value in the narrow face.
  * - [DrawOp.Line] is a run of text in a label face. It is not the style enum
  *   `com.alex.karoo.doppio.app.core.field.Line`. [DrawOp.Line.outline] is the stroke that
  *   makes a chip's bold heavier.
@@ -58,6 +59,7 @@ sealed interface DrawOp {
         val size: Double,
         val role: ColourRole,
         val scaleY: Double = 1.0,
+        val face: Face = Face.VALUE,
     ) : DrawOp
 
     data class Line(

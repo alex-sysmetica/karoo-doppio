@@ -1,17 +1,10 @@
 package com.alex.karoo.doppio.app.core.field.layout
 
 /**
- * The numbers of Header's layout, the second value on its own header line. Written as literals:
- * `floor(180 × 0.70)` gives 125.
+ * The numbers of Header's layout, the second value on its own header line. What a Secondary size
+ * gives, and the gap after the second value's icon, are the style's (`SecondaryRules`).
  */
 internal object HeaderRules {
-    /**
-     * The main's share of its native size per Secondary size: size 1 takes the first, size 6 the
-     * last. The second value grows over the same six sizes from the header's capitals to half the
-     * native main.
-     */
-    val C_MAIN: List<Double> = listOf(1.0, 0.94, 0.88, 0.82, 0.76, 0.70)
-
     /**
      * A full-width cell has no second name line: its second header line sits this many label
      * sizes under the first.

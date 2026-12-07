@@ -6,6 +6,8 @@ import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFit
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -32,8 +34,10 @@ class PanelMappingTest {
         assertEquals(StyleSettings(), fresh.style)
         assertEquals(ViewSettings(), fresh.view)
         assertEquals(MainSize.SAME, fresh.style.mainSize)
-        assertEquals(4, fresh.style.secondarySize)
-        assertEquals("4", row("Secondary size").options[row("Secondary size").selected(fresh)])
+        assertEquals(SecondarySize.DEFAULT, fresh.style.secondarySize)
+        assertEquals(SecondaryFont.VALUE, fresh.style.secondaryFont)
+        val size = row("Secondary size")
+        assertEquals("Default", size.options[size.selected(fresh)])
         assertEquals(SecondaryFit.COMPACT_SLASH, fresh.fieldStyle().secondaryFit)
         assertEquals("238x148", fresh.boardCell)
     }
@@ -56,7 +60,14 @@ class PanelMappingTest {
         assertEquals(Line.ABOVE, set("Secondary line", "Above name").fieldStyle().line)
         assertEquals(LongNames.WRAP, set("Long names", "Karoo (Wrap)").fieldStyle().longNames)
         assertEquals(MainSize.PER_FIELD, set("Main size", "Fit each field").fieldStyle().mainSize)
-        assertEquals(6, set("Secondary size", "6").fieldStyle().secondarySize)
+        assertEquals(3, set("Secondary size", "+3").fieldStyle().secondarySize)
+        assertEquals(-3, set("Secondary size", "−3").fieldStyle().secondarySize)
+        val narrow = set("Secondary font", "Narrow").fieldStyle().secondaryFont
+        assertEquals(SecondaryFont.NARROW, narrow)
+        // The style row starts the font as a preset does.
+        val header = set("Secondary", "Header")
+        assertEquals(SecondaryFont.NARROW, header.style.secondaryFont)
+        assertEquals(SecondaryFont.VALUE, set("Secondary", "Baseline", header).style.secondaryFont)
         val fit = set("Secondary fit", "Smaller").fieldStyle().secondaryFit
         assertEquals(SecondaryFit.SMALLER, fit)
         assertEquals(MarkPlace.TOP, set("Icon marks", "Top").fieldStyle().markPlace)

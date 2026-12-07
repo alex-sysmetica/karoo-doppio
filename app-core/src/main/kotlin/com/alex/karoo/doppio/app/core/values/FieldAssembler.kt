@@ -104,7 +104,7 @@ object FieldAssembler {
         FieldStyle(
             layout = override?.layout ?: style.layout,
             iconOrder = override?.iconOrder ?: style.iconOrder,
-            secondarySize = override?.secondarySize ?: style.secondarySize,
+            secondarySize = (override?.secondarySize ?: style.secondarySize).step,
             side = override?.secondarySide ?: style.secondarySide,
             line = override?.secondaryLine ?: style.secondaryLine,
             longNames = override?.longNames ?: style.longNames,
@@ -113,6 +113,7 @@ object FieldAssembler {
             dataIcons = true,
             markPlace = override?.markPlace ?: style.markPlace,
             lapAvgBar = override?.lapAvgBar ?: style.lapAvgBar,
+            secondaryFont = override?.secondaryFont ?: style.secondaryFont,
         )
 
     fun palette(style: StyleSettings, theme: Theme): PaletteSpec = PaletteSpec(

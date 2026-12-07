@@ -32,7 +32,7 @@ class FieldEngineTest {
     private val style = FieldStyle(
         layout = Layout.BASELINE,
         iconOrder = IconOrder.MAIN_FIRST,
-        secondarySize = 4,
+        secondarySize = 0,
         side = Side.LEFT,
         line = Line.BELOW,
         longNames = LongNames.SHORTEN,

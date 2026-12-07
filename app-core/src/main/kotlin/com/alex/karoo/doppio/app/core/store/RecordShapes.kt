@@ -7,6 +7,8 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MarkPlace
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -98,9 +100,6 @@ private val double = JsonType(
     { JsonPrimitive(it) },
 )
 
-private fun intIn(range: IntRange) =
-    JsonType({ json -> json.bare?.toIntOrNull()?.takeIf { it in range } }, { JsonPrimitive(it) })
-
 private inline fun <reified E : Enum<E>> enumOf() =
     EnumType(E::class.java.simpleName, enumEntries<E>())
 
@@ -138,8 +137,11 @@ internal fun styleShape(colours: ColourTable) = RecordShape(
         JsonKey("iconOrder", enumOf<IconOrder>(), StyleSettings::iconOrder) {
             copy(iconOrder = it)
         },
-        JsonKey("secondarySize", intIn(1..6), StyleSettings::secondarySize) {
+        JsonKey("secondarySize", enumOf<SecondarySize>(), StyleSettings::secondarySize) {
             copy(secondarySize = it)
+        },
+        JsonKey("secondaryFont", enumOf<SecondaryFont>(), StyleSettings::secondaryFont) {
+            copy(secondaryFont = it)
         },
         JsonKey("secondarySide", enumOf<Side>(), StyleSettings::secondarySide) {
             copy(secondarySide = it)

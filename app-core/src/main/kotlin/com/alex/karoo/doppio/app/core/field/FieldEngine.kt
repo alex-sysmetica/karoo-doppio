@@ -236,7 +236,7 @@ class FieldEngine(
     }
 
     private fun glyph(op: DrawOp.Glyph): TextBox =
-        metrics.text(Face.VALUE, op.size, op.ch.toString())
+        metrics.text(op.face, op.size, op.ch.toString())
 
     /** An id without a drawing counts as a full box. */
     private fun inkBottom(id: IconId): Double = iconInk.of(id)?.bottom ?: ICON_UNITS

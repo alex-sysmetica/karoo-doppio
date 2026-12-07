@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.store
 
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -18,7 +19,7 @@ class CorruptRecordTest {
     val log = StoreLog()
 
     private val whole = mapOf(
-        "schema" to 1,
+        "schema" to 2,
         "field.1" to """{ "main" : "SPEED" }""",
         "style" to """{ "layout" : "header" }""",
         "app" to """{ "language" : "de" }""",
@@ -76,11 +77,11 @@ class CorruptRecordTest {
     @Test
     fun anEditReplacesTheCorruptTextAndLeavesTheCopy() {
         val kv = file("style" to BAD)
-        load(kv).edit { style { it.copy(secondarySize = 2) } }
-        assertEquals("""{"secondarySize":2}""", kv.values["style"])
+        load(kv).edit { style { it.copy(secondarySize = SecondarySize.PLUS_1) } }
+        assertEquals("""{"secondarySize":"plus_1"}""", kv.values["style"])
         assertEquals(BAD, kv.values["style.bad"])
         log.clear()
-        assertEquals(StyleSettings(secondarySize = 2), load(kv).style.value)
+        assertEquals(StyleSettings(secondarySize = SecondarySize.PLUS_1), load(kv).style.value)
         assertEquals(emptyList<String>(), log.lines)
     }
 

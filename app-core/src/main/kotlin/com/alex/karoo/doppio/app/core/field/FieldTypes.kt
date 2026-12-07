@@ -133,9 +133,10 @@ data class NameProbe(val main: String, val second: String?)
 
 /**
  * Every part of the rider's style that changes geometry. Colours are not here.
- * [secondarySize] runs from 1 to 6. [dataIcons] is reserved: no layout reads it. [markPlace]
- * and [lapAvgBar] have no default: every caller decides. Both pick the drawing of a value icon
- * ([IconChoices.place]), and so its ink: with the bar, a lap average's ink starts higher.
+ * [secondarySize] is a step of [secondaryRules]: −3 … 3 for the rider's ([SecondarySize.step]).
+ * [dataIcons] is reserved: no layout reads it. [markPlace] and [lapAvgBar] have no default:
+ * every caller decides. Both pick the drawing of a value icon ([IconChoices.place]), and so its
+ * ink: with the bar, a lap average's ink starts higher.
  */
 data class FieldStyle(
     val layout: Layout,
@@ -150,6 +151,8 @@ data class FieldStyle(
     val markPlace: MarkPlace,
     val lapAvgBar: Boolean,
     val secondaryFit: SecondaryFit = SecondaryFit.COMPACT_SLASH,
+    val secondaryFont: SecondaryFont = SecondaryFont.VALUE,
+    val secondaryRules: SecondaryRules = SecondaryRules.CURRENT,
 )
 
 /** The style's layout. Not the interface of the layout objects, which is `FieldLayout`. */
@@ -204,6 +207,55 @@ enum class Align { LEFT, CENTER, RIGHT }
 
 /** How Baseline fits a wide second value. 1.0.0 uses [COMPACT_SLASH] only. */
 enum class SecondaryFit { COMPACT_SLASH, SMALLER, BOTH }
+
+/**
+ * The face of the second value: the main's ([VALUE]), or the name's narrow one ([NARROW]). A
+ * zone chip keeps its own face in both.
+ */
+enum class SecondaryFont { VALUE, NARROW }
+
+/**
+ * The rider's Secondary size, one for both styles ([SecondaryRules.CURRENT] says what each step
+ * draws). [DEFAULT], step 0: in Header the second value reads as tall as the name, in Baseline it
+ * is half the main. Stored by its name, so a size of the earlier 1 … 6 can never pass for one of
+ * these.
+ */
+enum class SecondarySize(val step: Int) {
+    MINUS_3(-3),
+    MINUS_2(-2),
+    MINUS_1(-1),
+    DEFAULT(0),
+    PLUS_1(1),
+    PLUS_2(2),
+    PLUS_3(3),
+    ;
+
+    companion object {
+        /**
+         * The size whose look is nearest to [old] of the earlier sizes 1 … 6, which ran in fifths
+         * from the name's size to half the main: 1 is [DEFAULT], 6 is [PLUS_3]. `null` out of
+         * that range.
+         */
+        fun nearest(old: Int): SecondarySize? = when (old) {
+            1 -> DEFAULT
+            2, 3 -> PLUS_1
+            4, 5 -> PLUS_2
+            6 -> PLUS_3
+            else -> null
+        }
+
+        /**
+         * The size an earlier size [old] 1 … 6 becomes in a style of [layout]: in Header the
+         * [nearest] look; in Baseline [DEFAULT], the look it always had, as Baseline never read
+         * the size. `null` out of that range.
+         */
+        fun migrated(old: Int, layout: Layout): SecondarySize? = when {
+            old !in 1..6 -> null
+            layout == Layout.HEADER -> nearest(old)
+            else -> DEFAULT
+        }
+    }
+}
 
 /** What the surroundings decide, not the rider's style. */
 data class FieldEnv(

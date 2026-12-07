@@ -60,11 +60,12 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
     }
 
     /**
-     * One character of a value, left-aligned at its own origin. [DrawOp.Glyph.scaleY] squeezes it
-     * about that origin. A lifted glyph's origin is already in the op.
+     * One character of a value in its face, left-aligned at its own origin.
+     * [DrawOp.Glyph.scaleY] squeezes it about that origin. A lifted glyph's origin is already in
+     * the op.
      */
     private fun glyph(canvas: Canvas, op: DrawOp.Glyph, argb: Int) {
-        val paint = text(Face.VALUE, op.size, argb)
+        val paint = text(op.face, op.size, argb)
         val ch = op.ch.toString()
         if (op.scaleY == 1.0) {
             canvas.drawText(ch, op.x.f, op.baseline.f, paint)

@@ -8,6 +8,8 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MarkPlace
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -40,11 +42,13 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
 /**
  * One style for all Blends, stored under `style`. No preset is stored: it is derived.
  * [markPlace] and [lapAvgBar] are the two settings of Style › Icons; no preset writes them.
+ * Every preset starts [secondaryFont] by its layout, and keeps no hold on it (`Presets`).
  */
 data class StyleSettings(
     val layout: Layout = Layout.BASELINE,
     val iconOrder: IconOrder = IconOrder.MAIN_FIRST,
-    val secondarySize: Int = 4,
+    val secondarySize: SecondarySize = SecondarySize.DEFAULT,
+    val secondaryFont: SecondaryFont = SecondaryFont.VALUE,
     val secondarySide: Side = Side.LEFT,
     val secondaryLine: Line = Line.BELOW,
     val longNames: LongNames = LongNames.SHORTEN,
@@ -65,7 +69,8 @@ data class StyleSettings(
 data class StylePatch(
     val layout: Layout? = null,
     val iconOrder: IconOrder? = null,
-    val secondarySize: Int? = null,
+    val secondarySize: SecondarySize? = null,
+    val secondaryFont: SecondaryFont? = null,
     val secondarySide: Side? = null,
     val secondaryLine: Line? = null,
     val longNames: LongNames? = null,

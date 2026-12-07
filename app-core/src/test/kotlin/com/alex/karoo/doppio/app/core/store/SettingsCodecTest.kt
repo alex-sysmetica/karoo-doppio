@@ -7,6 +7,8 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MarkPlace
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -44,7 +46,8 @@ class SettingsCodecTest {
             StyleSettings(
                 layout = Layout.BASELINE,
                 iconOrder = IconOrder.MAIN_FIRST,
-                secondarySize = 4,
+                secondarySize = SecondarySize.DEFAULT,
+                secondaryFont = SecondaryFont.VALUE,
                 secondarySide = Side.LEFT,
                 secondaryLine = Line.BELOW,
                 longNames = LongNames.SHORTEN,
@@ -145,7 +148,8 @@ class SettingsCodecTest {
 
     @Test
     fun everyKeyIsReadAndWrittenUnderItsName() {
-        val style = """{"layout":"header","iconOrder":"secondary_first","secondarySize":6,""" +
+        val style = """{"layout":"header","iconOrder":"secondary_first",""" +
+            """"secondarySize":"plus_3","secondaryFont":"narrow",""" +
             """"secondarySide":"right","secondaryLine":"above","longNames":"wrap",""" +
             """"mainSize":"per_field","colour":"mint","highlight":"secondary",""" +
             """"zoneColours":"one","zoneTint":"follow_highlight","zoneMeter":false,""" +
@@ -155,7 +159,8 @@ class SettingsCodecTest {
             style = StyleSettings(
                 layout = Layout.HEADER,
                 iconOrder = IconOrder.SECONDARY_FIRST,
-                secondarySize = 6,
+                secondarySize = SecondarySize.PLUS_3,
+                secondaryFont = SecondaryFont.NARROW,
                 secondarySide = Side.RIGHT,
                 secondaryLine = Line.ABOVE,
                 longNames = LongNames.WRAP,
@@ -301,7 +306,8 @@ class SettingsCodecTest {
     fun aWrongJsonTypeReadsAsTheDefaultAndIsNotCorrupt() {
         val kv = MapKeyValue(
             "field.1" to """{"main":7,"second":["CADENCE"],"tap":{}}""",
-            "style" to """{"layout":2,"secondarySize":"6","colour":true,"zoneMeter":"false"}""",
+            "style" to """{"layout":2,"secondarySize":"6","secondaryFont":1,""" +
+                """"colour":true,"zoneMeter":"false"}""",
             "app" to """{"language":1,"updateNotices":0,"dataIcons":"false"}""",
             "state" to """{"introDone":1,"whatsNewSeen":1.0}""",
         )
@@ -310,16 +316,30 @@ class SettingsCodecTest {
         assertEquals(emptyList<String>(), read.corrupt)
     }
 
+    /**
+     * Secondary size is stored by its step's name. A number, the earlier 1 … 6 included, is a
+     * wrong type: the migration has turned those into names before any read.
+     */
     @Test
-    fun aSecondarySizeOutOfRangeReadsAsTheDefaultAndIsNotCorrupt() {
-        for (size in listOf("0", "7", "-1", "4.5")) {
+    fun aSecondarySizeThatIsNoStepReadsAsTheDefaultAndIsNotCorrupt() {
+        for (size in listOf("0", "4", "7", "-1", "4.5", "\"zero\"", "\"PLUS_1\"", "\"+1\"")) {
             val read = codec.read(MapKeyValue("style" to """{"secondarySize":$size}"""))
-            assertEquals(size, 4, read.snapshot.style.secondarySize)
+            assertEquals(size, SecondarySize.DEFAULT, read.snapshot.style.secondarySize)
             assertEquals(size, emptyList<String>(), read.corrupt)
         }
-        for (size in 1..6) {
-            assertEquals(size, codec.style("""{"secondarySize":$size}""")!!.secondarySize)
-        }
+        val texts = listOf(
+            "minus_3", "minus_2", "minus_1", "default", "plus_1", "plus_2", "plus_3",
+        )
+        assertEquals(
+            SecondarySize.entries.toList(),
+            texts.map { codec.style("""{"secondarySize":"$it"}""")!!.secondarySize },
+        )
+        assertEquals(
+            listOf(SecondaryFont.VALUE, SecondaryFont.NARROW),
+            listOf("value", "narrow").map {
+                codec.style("""{"secondaryFont":"$it"}""")!!.secondaryFont
+            },
+        )
     }
 
     // Writes.
@@ -543,6 +563,9 @@ class SettingsCodecTest {
         mapOf(
             "Layout" to listOf("baseline", "header"),
             "IconOrder" to listOf("main_first", "secondary_first"),
+            "SecondarySize" to
+                listOf("minus_3", "minus_2", "minus_1", "default", "plus_1", "plus_2", "plus_3"),
+            "SecondaryFont" to listOf("value", "narrow"),
             "Side" to listOf("left", "right"),
             "Line" to listOf("below", "above"),
             "LongNames" to listOf("shorten", "wrap"),

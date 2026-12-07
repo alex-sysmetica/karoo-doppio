@@ -23,10 +23,11 @@ import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.ProbeSet
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
+import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.ABOVE_BOTTOM_REF
-import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.C_MAIN
 import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.FULL_FLOOR
 import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.FULL_PITCH
 import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.MAIN_TOP_REF
@@ -45,7 +46,8 @@ import kotlin.math.min
  * A second value at its place on its header line: [text] as it was fitted, whole or without its
  * decimals ([step] 1 or 2; a plan draws the live text of the same shape), [size] in px, its
  * icon's top-left corner ([iconX], [iconY]), the room from [left] to [right], the side it is set
- * against and its [baseline].
+ * against, its [baseline] and the [font] it is drawn in. [valueSize] is the size of the value
+ * face whose digits are as tall: the rules count in it.
  */
 internal data class HeaderSecond(
     val text: String,
@@ -57,6 +59,8 @@ internal data class HeaderSecond(
     val right: Double,
     val alignRight: Boolean,
     val baseline: Int,
+    val font: SecondaryFont,
+    val valueSize: Int = size,
 )
 
 /**
@@ -196,11 +200,11 @@ internal object HeaderLayout : FieldLayout, SameSizer {
     }
 
     override fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv, le: LayoutEnv): Int =
-        sameC(cell, style, style.secondarySize - 1, le)
+        sameC(cell, style, style.secondarySize, le)
 
     /** The Same-for-all size that caps a fit in [style], `null` where each field has its own. */
     private fun same(cell: Cell, style: FieldStyle, le: LayoutEnv): Int? = when (style.mainSize) {
-        MainSize.SAME -> sameC(cell, style, style.secondarySize - 1, le)
+        MainSize.SAME -> sameC(cell, style, style.secondarySize, le)
         MainSize.PER_FIELD -> null
     }
 
@@ -251,7 +255,8 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             val chip = ChipGeometry.of(zone, placed.size, style.zoneMeter, le)
             ZoneChip.ops(zone, chip, chip.at(anchor, x, baseline))
         } else {
-            ValueRun.place(text, placed.size, anchor, x, baseline, ColourRole.Secondary, le)
+            val role = ColourRole.Secondary
+            ValueRun.place(text, placed.size, anchor, x, baseline, role, le, font = placed.font)
         }
         return listOfNotNull(icon) + value
     }
@@ -323,7 +328,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             field.zone,
         )
         return le.cache.of(key) {
-            Fitter(spec.cell, spec.style, le).fitC(field, spec.style.secondarySize - 1, false)
+            Fitter(spec.cell, spec.style, le).fitC(field, spec.style.secondarySize, false)
         }
     }
 
@@ -344,6 +349,8 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             zoneMeter = style.zoneMeter,
             markPlace = style.markPlace,
             lapAvgBar = style.lapAvgBar,
+            font = style.secondaryFont,
+            rules = style.secondaryRules,
         )
         return le.cache.of(key) {
             val fitter = Fitter(cell, style, le)
@@ -387,6 +394,8 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         val zoneMeter: Boolean,
         val markPlace: MarkPlace,
         val lapAvgBar: Boolean,
+        val font: SecondaryFont,
+        val rules: SecondaryRules,
     ) : CacheKey<Int>
 
     /** Where a value is set: by its ink's left or right edge at [x]. */
@@ -400,6 +409,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
     ) {
         private val row = cell.m
         private val dh = le.tokens.type.number.digitHeight
+        private val rules = style.secondaryRules
         private val above = style.line == Line.ABOVE && style.longNames != LongNames.WRAP
         private val alignRight = style.longNames != LongNames.WRAP && style.side == Side.RIGHT
         private val mode = NameMode.of(style.longNames)
@@ -417,26 +427,29 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         }
 
         /**
-         * The fit at Secondary size [step] + 1. Half-width cells keep the plain fit unless it
-         * puts the second value beside the main's top; there, and at full width, the main makes
-         * room for the header, never under [FULL_FLOOR] times the second value, which first steps
-         * down a size at a time, then loses its decimals, then drops with its icon.
+         * The fit at Secondary size [step] of the style's rules. Half-width cells keep the plain
+         * fit unless it puts the second value beside the main's top; there, and at full width,
+         * the main makes room for the header, never under [FULL_FLOOR] times the second value,
+         * which first steps down a size at a time, never below 0 or the rider's own minus step,
+         * then loses its decimals, then drops with its icon.
          */
         fun fitC(f: Field, step: Int, noCap: Boolean): HeaderFit {
             val plain = fitOne(f, step, noCap, step, own = false)
             if (half && !plain.beside) return plain
             val r = if (half) fitOne(f, step, noCap, step, own = true) else plain
             val txt = f.second ?: NO_NUMBER
-            val tries = arrayOfNulls<HeaderFit>(step + 1)
+            // The tries, from the rider's own size down to 0, or that size alone below 0.
+            val last = step - min(step, 0)
+            val tries = arrayOfNulls<HeaderFit>(last + 1)
             tries[0] = r
             fun at(i: Int): HeaderFit =
                 tries[i] ?: fitOne(f, step, noCap, step - i, half).also { tries[i] = it }
             fun ok(q: HeaderFit): Boolean {
                 val s = q.second ?: return false
-                return q.main >= FULL_FLOOR * s.size
+                return q.main >= FULL_FLOOR * s.valueSize
             }
             fun first(test: (HeaderFit) -> Boolean): Int =
-                (0..step).firstOrNull { test(at(it)) } ?: -1
+                (0..last).firstOrNull { test(at(it)) } ?: -1
             var i = first { ok(it) && it.second?.text == txt }
             if (i < 0) i = first(::ok)
             if (i > 0) return at(i).copy(stepDown = i)
@@ -462,8 +475,9 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         }
 
         /**
-         * One try: the main at its share of the native size, the second value at Secondary size
-         * [sStep] + 1. [own]: the main makes room for the header in a half-width cell.
+         * One try: the main at its share of the native size at [step], the second value at
+         * Secondary size [sStep]. [own]: the main makes room for the header in a half-width cell.
+         * In the narrow face the second value's digits are as tall as the value face's would be.
          */
         fun fitOne(f: Field, step: Int, noCap: Boolean, sStep: Int, own: Boolean): HeaderFit {
             val n = row.valueSize
@@ -474,11 +488,19 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             } else {
                 n
             }
-            var m = minOf(ValueRun.aloneSize(cell, f.main, le), JsMath.floor(n * C_MAIN[step]), cap)
+            val share = JsMath.floor(n * rules.mainShare(step))
+            var m = minOf(ValueRun.aloneSize(cell, f.main, le), share, cap)
             val m0 = m
             val s0 = JsMath.round(row.caps / dh)
             val sMax = JsMath.round(0.5 * n)
-            val s = JsMath.round(s0 + ((sMax - s0) * sStep) / (C_MAIN.size - 1).toDouble())
+            val chip = f.zone != null && f.second != null
+            val narrow = style.secondaryFont == SecondaryFont.NARROW && !chip
+            val font = if (narrow) SecondaryFont.NARROW else SecondaryFont.VALUE
+            val capsRatio = le.tokens.type.label.capsRatio
+            // The second value's digit height in em of its own size.
+            val sdh = if (narrow) capsRatio else dh
+            val sv = rules.second(sStep, s0, sMax)
+            val s = if (narrow) JsMath.round(sv * dh / sdh) else sv
             val box = row.iconBox
             val k = box / ICON_UNITS
             val mainInk = mainInks(f.icons, f.secondIcon)
@@ -503,12 +525,11 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             // The second value's line, its icon in the main icons' column.
             val capsTop = if (above) lines[0] else lines[1]
             val iconX = row.iconLeft
-            val left = if (f.secondIcon != null) iconX + box + 2 else iconX
-            var baseline = JsMath.round(capsTop + s * dh)
+            val left = if (f.secondIcon != null) iconX + box + rules.iconGap(le.tokens) else iconX
+            var baseline = JsMath.round(capsTop + s * sdh)
             val baseline0 = baseline
-            val chip = f.zone != null && f.second != null
             fun secIconY(): Double = if (chip) {
-                baseline - (s * dh) / 2 - (k * (secInk.top + secInk.bottom)) / 2
+                baseline - (s * sdh) / 2 - (k * (secInk.top + secInk.bottom)) / 2
             } else {
                 val centre = shift + (baseline0 - capsTop - row.caps) / 2.0
                 NameLines.iconBox(cell, 0, capsTop.toDouble(), centre).y + (baseline - baseline0)
@@ -529,7 +550,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             }
             // A lowered chip that would reach the main's digits: the main gives up a few px.
             if (!room && !above && chip && baseline + BESIDE_CLEAR > cell.baseline - m * dh) {
-                val least = JsMath.floor(n * C_MAIN[C_MAIN.size - 1])
+                val least = JsMath.floor(n * rules.leastShare)
                 m = max(least, min(m, JsMath.floor((cell.baseline - baseline - BESIDE_CLEAR) / dh)))
             }
 
@@ -540,14 +561,15 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                 val secBottom = if (chip) {
                     baseline.toDouble()
                 } else {
-                    baseline + max(0.0, le.metrics.text(Face.VALUE, s.toDouble(), txt0).descent)
+                    val descent = le.metrics.text(ValueRun.face(font), s.toDouble(), txt0).descent
+                    baseline + max(0.0, descent)
                 }
                 var lt = max(lines[1], JsMath.ceil(secBottom) + (lines[1] - lines[0] - row.caps))
                 fun mainY(l: Int): Double = l + row.caps / 2.0 + row.iconDy - box / 2.0
                 val clear = mainY(lt) + mTop * k - (iconY + secInk.bottom * k)
                 if (clear < ROW_CLEAR) lt += JsMath.ceil(ROW_CLEAR - clear)
                 // The second value's text runs over the later main icons: 3 px clear there too.
-                val sw = (if (chip) chipEm(checkNotNull(f.zone)) else ValueRun.em(txt0, le)) * s
+                val sw = (if (chip) chipEm(checkNotNull(f.zone)) else em(txt0, font)) * s
                 val rightA = style.side == Side.RIGHT
                 val sx0 = if (rightA) cell.inkRight - sw else left.toDouble()
                 val sx1 = if (rightA) cell.inkRight.toDouble() else left + sw
@@ -573,7 +595,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                 val sLast = if (chip) {
                     baseline - 1
                 } else {
-                    secondRows(ABOVE_BOTTOM_REF.toString(), s, baseline, sAt, flat = true).last
+                    secondRows(ABOVE_BOTTOM_REF.toString(), s, baseline, sAt, true, font).last
                 }
                 if (full) {
                     m = mainFor(m, own = false) { r, _ -> r - nr.last - 1 >= nr.first - sLast - 1 }
@@ -599,26 +621,26 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             }
             val set0 = baseline
             fun secTop(b: Int, at: Place): Int = if (chip) {
-                JsMath.round(b - s * dh)
+                JsMath.round(b - s * sdh)
             } else {
-                secondRows(SEC_TOP_REF.toString(), s, b, at, flat = false).first
+                secondRows(SEC_TOP_REF.toString(), s, b, at, flat = false, font).first
             }
             fun secLast(b: Int, at: Place): Int = if (chip) {
                 b - 1
             } else {
-                secondRows(SEC_BOTTOM_REF.toString(), s, b, at, flat = true).last
+                secondRows(SEC_BOTTOM_REF.toString(), s, b, at, flat = true, font).last
             }
             val sTxt = f.second ?: NO_NUMBER
             // The glyphs that reach below the line, found the first time they are asked for.
             val down by lazy(LazyThreadSafetyMode.NONE) {
-                sTxt.filter { ValueRun.descends(it, le) }.toList().distinct()
+                sTxt.filter { ValueRun.descends(it, le, font) }.toList().distinct()
             }
             fun descLast(b: Int, at: Place): Int? {
                 if (chip) return null
-                return down.maxOfOrNull { secondRows(it.toString(), s, b, at, flat = false).last }
+                return down.maxOfOrNull { secondRows(it.toString(), s, b, at, false, font).last }
             }
             fun overMain(mm: Int, at: Place): Boolean {
-                val w = (if (chip) chipEm(checkNotNull(f.zone)) else ValueRun.em(sTxt, le)) * s
+                val w = (if (chip) chipEm(checkNotNull(f.zone)) else em(sTxt, font)) * s
                 val x0 = if (at.anchor == Anchor.INK_RIGHT) at.x - w else at.x
                 return x0 + w > cell.valueRight - ValueRun.em(f.main, le) * mm
             }
@@ -650,7 +672,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             }
             val txt = f.second ?: NO_NUMBER
             fun width(t: String): Double =
-                (if (f.zone != null && t != NO_NUMBER) chipEm(f.zone) else ValueRun.em(t, le)) * s
+                (if (f.zone != null && t != NO_NUMBER) chipEm(f.zone) else em(t, font)) * s
             fun placeAt(b: Int) {
                 baseline = b
                 iconY = secIconY()
@@ -699,6 +721,8 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                                 right = right,
                                 alignRight = alignRight,
                                 baseline = baseline,
+                                font = font,
+                                valueSize = sv,
                             ),
                             step = if (t == txt) 1 else 2,
                             stepDown = 0,
@@ -744,9 +768,20 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         private fun chipEm(zone: Second.Zone): Double =
             ChipGeometry.em(zone, style.zoneMeter, le)
 
+        /** The width of the second value's [text] in em of its size, in its [font]. */
+        private fun em(text: String, font: SecondaryFont): Double =
+            ValueRun.em(text, le, font = font)
+
         /** The rows of the second value's reference [text] at its place, in its grey. */
-        private fun secondRows(text: String, s: Int, b: Int, at: Place, flat: Boolean): InkRows =
-            HeaderProbes.value(text, s, b.toDouble(), at.anchor, at.x, grey = true, flat, le)
+        private fun secondRows(
+            text: String,
+            s: Int,
+            b: Int,
+            at: Place,
+            flat: Boolean,
+            font: SecondaryFont,
+        ): InkRows =
+            HeaderProbes.value(text, s, b.toDouble(), at.anchor, at.x, grey = true, flat, le, font)
 
         /** The main's first ink row at [m] px, on the cell's baseline and right edge. */
         private fun mainFirstRow(m: Int, own: Boolean): Int {

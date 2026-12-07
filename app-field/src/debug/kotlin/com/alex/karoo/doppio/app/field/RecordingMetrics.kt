@@ -94,6 +94,8 @@ class RecordingMetrics(private val inner: FieldMetrics) : FieldMetrics {
             put("xFrac", key.xFrac)
             put("grey", key.grey)
             put("flat", key.flat)
+            // The mock records the value face only: a second value's narrow face is written.
+            if (key.face != Face.VALUE) put("face", key.face.name.lowercase()) else Unit
         }
         is RowKey.Label -> {
             put("kind", "label")

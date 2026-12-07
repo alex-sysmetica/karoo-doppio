@@ -178,7 +178,7 @@ object BlendsScreen : Screen<BuildCtx> {
     private const val CARD_MIN_H = 116.0
     private const val CARD_PAD_TOP = 24.0
     private const val CARD_PAD_BOTTOM = 6.0
-    private const val TITLE_PITCH = 30.0
+    private val TITLE_PITCH = TextStyle.TITLE.sizePx * TextStyle.TITLE.pitch
     private const val TITLE_SUB_GAP = 2.0
-    private const val SUB_PITCH = 23.75
+    private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
 }

@@ -127,8 +127,8 @@ private fun roundHalfUp(x: Double): Double = floor(x + 0.5)
 private const val LABEL_H = 28.0
 private const val LABEL_GAP = 2
 
-/** The help line's pitch: a Home row's sub line, 19 px at 1.25. */
-private const val SUB_PITCH = 23.75
+/** The help line's pitch: a Home row's sub line. */
+private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
 
 /** Between the help line and the cards, between two cards both ways, and after the block. */
 private const val BEFORE_CARDS = 10

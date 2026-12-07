@@ -44,14 +44,14 @@ enum class TextStyle(
     H2(TextFamily.CONDENSED, 700, 38.0, 1.05, -0.01),
     LABEL(TextFamily.SANS, 600, 23.0, 1.2),
     EYEBROW(TextFamily.MONO, 600, 18.0, 1.2, 0.08, caps = true),
-    BODY(TextFamily.SANS, 400, 22.0, 1.38),
+    BODY(TextFamily.SANS, 400, 24.0, 1.38),
     LEAD(TextFamily.SANS, 500, 27.0, 1.38),
     SMALL(TextFamily.SANS, 400, 18.0, 1.38),
-    SUB(TextFamily.SANS, 400, 19.0, 1.25),
+    SUB(TextFamily.SANS, 400, 24.0, 1.25),
     MONO(TextFamily.MONO, 500, 15.0, 1.0, 0.04),
 
     /** Row, card, option, hint and switch titles. */
-    TITLE(TextFamily.SANS, 500, 25.0, 1.2),
+    TITLE(TextFamily.SANS, 500, 30.0, 1.2),
 
     /** Preset and option-card captions. */
     CAPTION(TextFamily.SANS, 600, 18.0, 1.2),

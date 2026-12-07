@@ -284,5 +284,5 @@ private const val SEG_GAP_AFTER = 12
 private const val SUB_W = 298.0
 private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
 
-/** A switch row's room beside its line: 20 above, the title 30, 2 between, 20 below. */
-private const val ROW_TEXT = 20.0 + 30.0 + 2.0 + 20.0
+/** A switch row's room beside its line: 20 above, the title line, 2 between, 20 below. */
+private val ROW_TEXT = 20.0 + TextStyle.TITLE.sizePx * TextStyle.TITLE.pitch + 2.0 + 20.0

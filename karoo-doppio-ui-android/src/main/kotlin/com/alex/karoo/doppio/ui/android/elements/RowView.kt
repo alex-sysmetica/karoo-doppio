@@ -169,12 +169,12 @@ class RowView(context: Context) : ElementView<Row>(context) {
         const val SECTION_ICON = 28f
         const val SECTION_RADIUS = 6f
 
-        const val NAME_SIZE = 20f
+        const val NAME_SIZE = 23f
         const val NAME_WEIGHT = 700
 
         /** In em. */
         const val NAME_TRACKING = 0.02f
-        const val COUNT_SIZE = 17f
+        const val COUNT_SIZE = 20f
         const val COUNT_WEIGHT = 400
     }
 }

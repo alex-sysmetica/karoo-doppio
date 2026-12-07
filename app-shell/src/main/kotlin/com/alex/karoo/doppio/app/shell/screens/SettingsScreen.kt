@@ -247,7 +247,7 @@ object SettingsScreen : Screen<BuildCtx> {
     private const val SWITCH_HELP_W = 298.0
 
     /** A switch row's height without its help lines: padding, title line and gap, padding. */
-    private const val SWITCH_FRAME = 20.0 + 30.0 + 2.0 + 20.0
+    private val SWITCH_FRAME = 20.0 + TextStyle.TITLE.sizePx * TextStyle.TITLE.pitch + 2.0 + 20.0
 
     /** The footer: 18 px under the last row, two lines high. */
     private const val FOOT_GAP = 18

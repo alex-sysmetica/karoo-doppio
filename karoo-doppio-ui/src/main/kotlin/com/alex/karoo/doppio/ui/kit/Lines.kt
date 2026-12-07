@@ -16,11 +16,13 @@ import com.alex.karoo.doppio.ui.TextStyle
  *   `line-break: strict`: no line starts with a mark of [NO_LINE_START] (the break moves back
  *   until the next line starts with none of them, the character before the mark going down with
  *   it), and a run of Latin letters stays whole. It is not balanced.
- * - A word wider than the line stays whole on its own line.
+ * - A word wider than the line breaks: after its last `/` or `:` that still fits, else at the
+ *   last character that fits, with no hyphen, so a web address never runs off the screen. What
+ *   is left of the word starts the next line, and the words after it may join that line.
  *
- * It measures only a line with the next word or character added, never the first word of a line
- * alone, so it asks exactly the widths the design's own line breaker asks: the design's breaker
- * must balance by the same steps.
+ * It measures a line with the next word or character added, and a line of one word alone, to
+ * find a word wider than the line. It asks exactly the widths the design's own line breaker must
+ * ask: the design's breaker must balance and break a long word by the same steps.
  */
 object Lines {
     /**
@@ -53,8 +55,9 @@ object Lines {
      * that held is the answer: the narrowest width that keeps the greedy count. A line of one word
      * never narrows the width, as nothing can move off it.
      *
-     * Each pass is the greedy breaker on a narrower limit, so each asks only a line with its next
-     * word, and the widths it compares are those it asked.
+     * Each pass is the greedy breaker on a narrower limit, so each asks a line with its next
+     * word, and the widths it compares are those it asked. The first pass also asks each line of
+     * one word alone, to find a word wider than [w]; the passes after it ask no word alone.
      */
     private fun byWord(
         part: String,
@@ -63,11 +66,13 @@ object Lines {
         measure: TextMeasure,
     ): List<String> {
         val words = part.split(' ')
-        var best = greedy(words, style, measure) { it <= w }
+        val long = LongWords(style, w, measure)
+        var best = greedy(words, style, measure, long) { it <= w }
+        long.learnt = true
         if (best.lines.size !in 2..BALANCE_MAX) return best.lines
         while (true) {
             val limit = best.widest ?: break
-            val narrower = greedy(words, style, measure) { it < limit }
+            val narrower = greedy(words, style, measure, long) { it < limit }
             if (narrower.lines.size != best.lines.size) break
             best = narrower
         }
@@ -77,11 +82,16 @@ object Lines {
     /** Lines broken greedily, and the width of the widest line of two or more words. */
     private class Broken(val lines: List<String>, val widest: Double?)
 
-    /** Greedy by word: a word joins its line while the line with it [fits]. */
+    /**
+     * Greedy by word: a word joins its line while the line with it [fits]. A line of one word
+     * wider than the line breaks ([LongWords]); what is left of it is the line the next word may
+     * join.
+     */
     private fun greedy(
         words: List<String>,
         style: TextStyle,
         measure: TextMeasure,
+        long: LongWords,
         fits: (Double) -> Boolean,
     ): Broken {
         val out = mutableListOf<String>()
@@ -93,6 +103,13 @@ object Lines {
             out += line
             lineWidth?.let { widest = maxOf(widest ?: it, it) }
         }
+        // A line of one word: all pieces of a long word but the last are lines. True if it broke.
+        fun breakLong(): Boolean {
+            val pieces = long.piecesOf(line) ?: return false
+            out += pieces.dropLast(1)
+            line = pieces.last()
+            return true
+        }
         words.forEach { word ->
             if (line.isEmpty()) {
                 line = word
@@ -103,14 +120,79 @@ object Lines {
             if (fits(width)) {
                 line = next
                 lineWidth = width
-            } else {
-                close()
-                line = word
-                lineWidth = null
+                return@forEach
             }
+            if (lineWidth == null && breakLong()) {
+                val rest = "$line $word"
+                val restWidth = measure.width(rest, style)
+                if (fits(restWidth)) {
+                    line = rest
+                    lineWidth = restWidth
+                    return@forEach
+                }
+            }
+            close()
+            line = word
+            lineWidth = null
         }
+        if (lineWidth == null) breakLong()
         close()
         return Broken(out, widest)
+    }
+
+    /**
+     * The words of a part that are wider than the line [w], and their pieces. The first greedy
+     * pass measures each line of one word alone and learns them; every word it put on a line of
+     * two or more fits. The balance passes after it only look them up, and ask nothing more.
+     */
+    private class LongWords(
+        private val style: TextStyle,
+        private val w: Double,
+        private val measure: TextMeasure,
+    ) {
+        private val pieces = mutableMapOf<String, List<String>>()
+
+        /** Set after the first pass: no word is measured alone any more. */
+        var learnt = false
+
+        /** The pieces of [word] when it is wider than the line, else `null`. */
+        fun piecesOf(word: String): List<String>? {
+            if (learnt || word in pieces) return pieces[word]
+            if (measure.width(word, style) <= w) return null
+            return longWord(word, style, w, measure).also { pieces[word] = it }
+        }
+    }
+
+    /**
+     * The pieces of a [word] wider than [w]: greedily by its parts, each ending after a `/` or a
+     * `:`, so a piece ends after the last of them that still fits; a part wider than the line
+     * breaks greedily by character. The last piece is what is left of the word.
+     */
+    private fun longWord(
+        word: String,
+        style: TextStyle,
+        w: Double,
+        measure: TextMeasure,
+    ): List<String> {
+        val out = mutableListOf<String>()
+        var piece = ""
+        fun add(token: String) {
+            if (piece.isNotEmpty() && measure.width(piece + token, style) <= w) {
+                piece += token
+                return
+            }
+            if (piece.isNotEmpty()) out += piece
+            piece = token
+        }
+        LONG_WORD_BREAK.split(word).filter { it.isNotEmpty() }.forEach { part ->
+            add(part)
+            // Only a piece of one part can be wider than the line: it breaks by character.
+            if (piece == part && measure.width(part, style) > w) {
+                piece = ""
+                part.codePoints().forEach { add(String(Character.toChars(it))) }
+            }
+        }
+        return out + piece
     }
 
     private fun byCharacter(
@@ -160,6 +242,9 @@ object Lines {
     /** A letter of the Latin alphabet, with or without accents. */
     private fun Int.isLatinLetter(): Boolean = Character.isLetter(this) &&
         Character.UnicodeScript.of(this) == Character.UnicodeScript.LATIN
+
+    /** The places a word wider than the line may break: after a `/` or a `:`. */
+    private val LONG_WORD_BREAK = Regex("(?<=[/:])")
 
     /** Kana, and the CJK ideographs of the extension A and the unified block. */
     private val CJK = Regex("[぀-ヿ㐀-鿿]")

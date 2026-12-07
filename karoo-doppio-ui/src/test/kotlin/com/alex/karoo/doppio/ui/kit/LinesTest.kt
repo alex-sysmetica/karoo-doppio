@@ -18,9 +18,40 @@ class LinesTest {
         assertEquals(listOf("one two three"), split("one two three", 130.0))
     }
 
+    /** What is left of the word starts the next line, and the next word joins it. */
     @Test
-    fun aWordWiderThanTheLineStaysWholeOnItsOwnLine() {
-        assertEquals(listOf("a", "unbreakable", "b"), split("a unbreakable b", 50.0))
+    fun aWordWiderThanTheLineBreaksAtTheLastCharacterThatFits() {
+        assertEquals(listOf("a", "unbre", "akabl", "e b"), split("a unbreakable b", 50.0))
+    }
+
+    /** No web address runs off the screen: it breaks after its last `/` that fits. */
+    @Test
+    fun aLongAddressBreaksAfterItsLastSlashThatFits() {
+        assertEquals(
+            listOf("https://github.com/", "org/repo"),
+            split("https://github.com/org/repo", 200.0),
+        )
+        assertEquals(
+            listOf("https://github.com/", "org/repo is here"),
+            split("https://github.com/org/repo is here", 200.0),
+        )
+    }
+
+    @Test
+    fun aLongWordBreaksAfterAColonToo() {
+        assertEquals(listOf("key:value:", "more"), split("key:value:more", 100.0))
+    }
+
+    /** A part between two breaks that is wider than the line breaks by character. */
+    @Test
+    fun aLongPartBetweenSlashesBreaksByCharacter() {
+        assertEquals(listOf("a/", "bcdef", "ghij/", "k"), split("a/bcdefghij/k", 50.0))
+    }
+
+    /** A word as wide as the line fits: only a wider one breaks. */
+    @Test
+    fun aWordAsWideAsTheLineStaysWhole() {
+        assertEquals(listOf("abcde", "fg"), split("abcde fg", 50.0))
     }
 
     @Test
@@ -29,16 +60,18 @@ class LinesTest {
     }
 
     /**
-     * It never measures the first word of a line alone, as the design's breaker does not. The
-     * balance pass asks the same kind of line: "one two" no longer fits under 70, so "two" starts
-     * a line and "two three" is asked.
+     * It asks a line with its next word, and in the first pass a line of one word alone, to find
+     * a word wider than the line: "three". The balance pass asks the same kind of line: "one two"
+     * no longer fits under 70, so "two" starts a line and "two three" is asked, and no word alone.
      */
     @Test
-    fun itAsksOnlyALineWithTheNextWord() {
+    fun itAsksALineWithTheNextWordAndOnceALineOfOneWord() {
         val m = TenPx()
         split("one two three", 80.0, m)
-        assertEquals(listOf("one two", "one two three", "one two", "two three"), m.asked)
-        assertTrue(m.asked.all { ' ' in it })
+        assertEquals(
+            listOf("one two", "one two three", "three", "one two", "two three"),
+            m.asked,
+        )
     }
 
     /** A word alone on the last line moves up a word from the line above. */
@@ -91,7 +124,8 @@ class LinesTest {
         repeat(500) {
             val words = List(random.nextInt(1, 30)) { "x".repeat(random.nextInt(1, 9)) }
             val text = words.joinToString(" ")
-            val width = random.nextInt(3, 40) * 10.0
+            // At least the widest word: no word breaks.
+            val width = random.nextInt(8, 40) * 10.0
             val greedy = greedy(words, width)
             val expected = if (greedy.size in 2..Lines.BALANCE_MAX) {
                 generateSequence(0.0) { it + 10.0 }

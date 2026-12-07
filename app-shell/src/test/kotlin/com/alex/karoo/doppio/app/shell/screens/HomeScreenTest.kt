@@ -70,11 +70,12 @@ class HomeScreenTest {
 
     /** No back pill and no Close pill: ◀ leaves Doppio. */
     @Test
-    fun homeHasNoBackPillAndItsBackLeaves() {
+    fun homeHasTheBackPillAndItsBackLeaves() {
+        // Owner, 2026-12-07 (KE-95): Home has the back pill; it and ◀ leave Doppio.
         val line = ScreenFixtures.line(en, "home__fresh")
         val ctx = line.ctx()
         val frame = HomeScreen.build(ctx)
-        assertFalse(frame.has("back"))
+        assertTrue(frame.has("back"))
         assertFalse(frame.hasBar)
         assertEquals(Outcome(leave = true), frame.onBack?.invoke(ctx))
     }

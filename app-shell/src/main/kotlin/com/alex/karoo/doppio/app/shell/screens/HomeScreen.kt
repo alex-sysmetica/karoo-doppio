@@ -32,13 +32,14 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.back
 import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
- * The screen `home`, where the app opens after the first run. No title bar, no back pill and no
- * Close pill: ◀ leaves Doppio.
+ * The screen `home`, where the app opens after the first run. No title bar and no Close pill; the
+ * back pill and ◀ leave Doppio (owner, 2026-12-07, KE-95: the page felt odd without the pill).
  *
  * Under the picture of the rider in the rider's colour, the app's name and its version; the rows
  * Fields, Style and Settings; the hint card while Doppio has not been on a ride page yet; then
@@ -112,6 +113,7 @@ object HomeScreen : Screen<BuildCtx> {
             AFTER_HEADING,
         )
         news(col, ctx)
+        col.put(back(ctx))
         return col.frame(onBack = { Outcome(leave = true) })
     }
 

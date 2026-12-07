@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.app.core.model.gen.PictureIds
 import com.alex.karoo.doppio.app.core.store.Editor
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.DebugHooks
 import com.alex.karoo.doppio.app.shell.Env
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
@@ -81,6 +82,8 @@ class ShellController(
     private val pictures = pictures(activity.applicationContext)
     private val previews = FieldPreviews(graph.engine, graph.fieldLane)
     private val notices: String by lazy { readNotices() }
+    private val debug: DebugHooks? =
+        if (BuildConfig.DEBUG) DebugFirstRun(activity.applicationContext) else null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var watching: Job? = null
 
@@ -205,6 +208,7 @@ class ShellController(
             root = root,
             editor = this,
             texts = ShellTexts(t),
+            debug = debug,
         )
     }
 

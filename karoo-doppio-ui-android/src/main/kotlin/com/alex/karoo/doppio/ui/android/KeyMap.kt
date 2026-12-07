@@ -33,7 +33,10 @@ object KeyMap {
     fun key(keyCode: Int, scanCode: Int): Key? = when (keyCode) {
         KeyEvent.KEYCODE_NAVIGATE_PREVIOUS, KeyEvent.KEYCODE_DPAD_UP -> Key.UP
         KeyEvent.KEYCODE_NAVIGATE_NEXT, KeyEvent.KEYCODE_DPAD_DOWN -> Key.DOWN
-        KeyEvent.KEYCODE_NAVIGATE_IN, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> Key.SELECT
+        KeyEvent.KEYCODE_NAVIGATE_IN,
+        KeyEvent.KEYCODE_DPAD_CENTER,
+        KeyEvent.KEYCODE_ENTER,
+        -> Key.SELECT
         KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> Key.BACK
         else -> null
     }

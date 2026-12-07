@@ -388,6 +388,20 @@ class ShellRulesTest {
         assertEquals("clamped to the frame's height", 400, page.press(DOWN).frame.scroll)
         assertEquals("a fixed element never scrolls", 400, page.press(DOWN).frame.scroll)
         assertEquals("next", page.focus)
+
+        val zones = Rig(
+            "zones" to {
+                contentHeight = 2000
+                stop("a0", 100.0)
+                segmented("z", 601.0, n = 2)
+                stop("a1", 1000.0)
+            },
+        ).open("zones", ring = true)
+        assertEquals("an option ends at 663, not its box", 9, zones.press(DOWN).frame.scroll)
+        assertEquals("z-0", zones.focus)
+        zones.top { it.copy(focus = StopId("a1"), scroll = 700) }
+        assertEquals("an option's top on the limit, not the box", 590, zones.press(UP).frame.scroll)
+        assertEquals("z-1", zones.focus)
     }
 
     @Test

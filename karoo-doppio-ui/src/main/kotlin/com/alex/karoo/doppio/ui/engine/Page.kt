@@ -6,10 +6,12 @@ import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Key
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.Segmented
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.TabMark
 import com.alex.karoo.doppio.ui.Tabs
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.partOf
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -55,6 +57,15 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
 
     /** The element a stop sits on. */
     fun element(stop: Stop<C>): Element = elements.getValue(stop.element)
+
+    /**
+     * The rect of [stop] itself: its element's, except for an option of a [Segmented], which
+     * sits at its own [Segmented.optionRect], inside the box.
+     */
+    fun rectOf(stop: Stop<C>): RectPx = when (val element = element(stop)) {
+        is Segmented -> element.optionRect(frame.partOf(stop.id))
+        else -> element.rect
+    }
 
     /** [scroll] within 0 … [maxScroll]. */
     fun clampPage(scroll: Int): Int = scroll.coerceIn(0, maxScroll)
@@ -110,8 +121,9 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
         val start = order.firstOrNull { it.id == frame.start } ?: return null
         val element = element(start)
         if (element.fixed || element is Chip) return null
+        val rect = rectOf(start)
         val middle = (topLimit() + Dims.BOTTOM) / 2.0
-        return clampPage((element.rect.y + element.rect.h / 2 - middle).roundToInt())
+        return clampPage((rect.y + rect.h / 2 - middle).roundToInt())
     }
 
     /**

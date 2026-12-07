@@ -193,8 +193,8 @@ internal class Reduction<C : UiCtx>(
     }
 
     /**
-     * Keep [stop]'s element whole (rules 13, 14): a chip scrolls the strip, a fixed element
-     * nothing, any other element the page.
+     * Keep [stop] whole (rules 13, 14): a chip scrolls the strip, a fixed element nothing, any
+     * other stop the page, by its own rect (a segmented option's, not its box's).
      */
     private fun keepWhole(page: Page<C>, stop: Stop<C>) {
         val element = page.element(stop)
@@ -203,7 +203,7 @@ internal class Reduction<C : UiCtx>(
                 view = top.view.copy(stripScroll = page.stripFor(element, top.view.stripScroll)),
             )
             element.fixed -> Unit
-            else -> top = top.copy(scroll = page.scrollFor(element.rect, top.scroll))
+            else -> top = top.copy(scroll = page.scrollFor(page.rectOf(stop), top.scroll))
         }
     }
 

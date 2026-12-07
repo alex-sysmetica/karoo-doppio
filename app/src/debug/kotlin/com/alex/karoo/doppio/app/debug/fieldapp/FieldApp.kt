@@ -367,8 +367,12 @@ class FieldApp(
         left()
     }
 
+    /**
+     * A pick in Main or Second goes back to the settings. House blends stays open, so one blend
+     * after another can be tried on the focused field; its Settings button goes back.
+     */
     private fun onPicked(edit: (FieldAppState) -> FieldAppState) {
-        pickerTab = null
+        if (pickerTab != PickerPanel.Tab.BLENDS) pickerTab = null
         change(edit(state))
     }
 

@@ -164,6 +164,7 @@ class FieldScreenTest {
         val ctx = line.ctx(FakeEditor(HomeFieldChecks.withBlend(line.ui, 1, pair)))
         val frame = FieldScreen.build(HomeFieldChecks.measuredByLength(ctx))
         assertEquals("ブレンド1", (frame.at("bar") as TitleBar).text)
+        // The precondition: here the ride tile's name differs, so the bar tells ctx.t from it.
         assertEquals("BLEND 1", ctx.names.blend(1))
         assertEquals("メインの値", (frame.at("rMain") as Row).title)
         assertEquals(listOf("Speed"), (frame.at("rMain") as Row).sub)

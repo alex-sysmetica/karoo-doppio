@@ -9,6 +9,9 @@ import org.junit.Test
  * field of every op, the role as recorded, the plan's size and its header band. Sizes and texts
  * are equal, coordinates within [Diff.PX].
  *
+ * Left out, and counted: the lines of an example field with an extra in Header
+ * ([extraInHeader]). That field is a Baseline pair in every style.
+ *
  * A layout object that is still a stub has its test skipped. See [Parity].
  */
 class PlanParityTest {
@@ -48,9 +51,12 @@ class PlanParityTest {
         fun parity(): Parity = run ?: FieldFixtures.read(FieldFixtures.PLANS) { gz ->
             val engine = FieldFixtures.engine()
             val parity = Parity("PlanParityTest")
+            var leftOut = 0
             FixtureLoader.plans(gz).filter { it.case.palette.theme == Theme.LIGHT }.forEach {
                 val chip = it.chip
-                if (chip == null) {
+                if (it.case.extraInHeader) {
+                    leftOut++
+                } else if (chip == null) {
                     val spec = it.case.spec(engine)
                     parity.case(Group.of(engine, spec), it.case.id) { diffs(it, engine.plan(spec)) }
                 } else {
@@ -59,6 +65,7 @@ class PlanParityTest {
                     }
                 }
             }
+            println("PlanParityTest: $leftOut lines with an extra in Header left out")
             parity
         }.also { run = it }
 

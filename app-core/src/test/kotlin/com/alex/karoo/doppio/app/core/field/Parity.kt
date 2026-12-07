@@ -48,6 +48,15 @@ internal enum class Group {
 }
 
 /**
+ * A recorded example field with an extra under a Header style. The example fields with an extra
+ * stay a Baseline pair in every style, so the recorded Header drawing has no plan: the parity
+ * tests of the plans and the fits leave these cases out. The invariants hold for them all the
+ * same.
+ */
+internal val FixtureCase.extraInHeader: Boolean
+    get() = env.extra != null && style.layout == Layout.HEADER
+
+/**
  * The outcome of one fixture file's cases, per [Group]. A file is read once for a test class, and
  * each test of the class [check]s one group.
  *

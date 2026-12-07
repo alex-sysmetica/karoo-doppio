@@ -120,7 +120,65 @@ object SettingsScreen : Screen<BuildCtx> {
                 ctx.t[StringIds.SETTINGS_LICENCES_SUB],
                 ctx.t[StringIds.LICENCES],
             ) { Outcome(go = Route(ScreenId.LICENCES)) },
+        ) + debugRows(ctx)
+    }
+
+    /**
+     * A debug build's Debug band, last: Remember the first run, off by default. Its words are
+     * English only: a release build never shows them.
+     */
+    private fun debugRows(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
+        val debug = ctx.debug ?: return emptyList()
+        val on = debug.rememberFirstRun
+        val name = "Remember the first run"
+        val helpText = "Off: Doppio starts at Welcome every time it opens."
+        val lines = Lines.split(helpText, TextStyle.SUB, SWITCH_HELP_W, ctx.measure)
+        val pitch = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
+        val h = max(Dims.ROW_H.toDouble(), ceil(SWITCH_FRAME + pitch * lines.size))
+        val band = PickerItem<BuildCtx>(
+            Row(
+                id = ElementId("hDebug"),
+                rect = fullWidth(Dims.SECTION_H.toDouble()),
+                kind = RowKind.SECTION,
+                icon = null,
+                swatch = null,
+                title = ctx.texts.upper("Debug"),
+                sub = emptyList(),
+                on = null,
+                toggleWord = null,
+                count = null,
+                open = null,
+                spoken = Speak.band(ctx, "Debug", count = null),
+            ),
+            stop = null,
         )
+        val element = ElementId("sDebugFirstRun")
+        val row = PickerItem<BuildCtx>(
+            Row(
+                id = element,
+                rect = fullWidth(h),
+                kind = RowKind.SWITCH,
+                icon = null,
+                swatch = null,
+                title = name,
+                sub = lines,
+                on = on,
+                toggleWord = null,
+                count = null,
+                open = null,
+            ),
+            Stop<BuildCtx>(
+                id = StopId("sDebugFirstRun"),
+                element = element,
+                pill = null,
+                spoken = Speak.switch(ctx, ctx.texts.joinPeriod(name, helpText), on),
+                press = { c: BuildCtx ->
+                    c.debug?.setRememberFirstRun(!on)
+                    null
+                },
+            ),
+        )
+        return listOf(band, row)
     }
 
     /**

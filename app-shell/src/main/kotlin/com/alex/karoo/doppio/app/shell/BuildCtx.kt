@@ -45,6 +45,7 @@ class BuildCtx(
     val root: Boolean,
     val editor: Editor,
     override val texts: KitTexts,
+    val debug: DebugHooks? = null,
 ) : UiCtx {
     override val screen: String get() = route.screen.id
 
@@ -53,6 +54,18 @@ class BuildCtx(
 
     /** Settings › Accessibility › Text on buttons. */
     override val buttonText: Boolean get() = ui.app.buttonText
+}
+
+/**
+ * The switches of a debug build's Debug section in Settings; `null` in a release build. They
+ * live outside the stored settings: no id, no schema, never in a release.
+ *
+ * [rememberFirstRun]: off, every cold start of the app begins the first run again at Welcome.
+ */
+interface DebugHooks {
+    val rememberFirstRun: Boolean
+
+    fun setRememberFirstRun(on: Boolean)
 }
 
 /**

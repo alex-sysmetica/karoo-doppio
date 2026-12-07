@@ -59,10 +59,11 @@ import timber.log.Timber
  * - In a debug build only, the extras [EXTRA_ROUTE] and [EXTRA_VIEW] open a screen directly: the
  *   stack becomes one entry for the route, with that picker view, focus on the frame's start
  *   stop, scroll 0, the ring hidden and `moved` false. A new activity reads them in [onCreate],
- *   unless it restores a saved stack. The launch mode is the standard one, so a running activity
- *   gets them in [onNewIntent] only from a start with `FLAG_ACTIVITY_SINGLE_TOP` while it is on
- *   top; there the stack on screen is replaced. A form it cannot read is logged, and the app
- *   opens, or stays, as it would without the extras.
+ *   unless it is made again from a saved state or relaunched from Recents (whose intent still
+ *   holds the extras of the first start). The launch mode is the standard one, so a running
+ *   activity gets them in [onNewIntent] only from a start with `FLAG_ACTIVITY_SINGLE_TOP` while
+ *   it is on top; there the stack on screen is replaced. A form it cannot read is logged, and
+ *   the app opens, or stays, as it would without the extras.
  */
 class MainActivity : Activity() {
     private var controller: ShellController? = null
@@ -70,13 +71,15 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val graph = (application as DoppioApp).graph
-        val start = savedInstanceState?.let(::restored) ?: asked(intent)
+        val start = if (savedInstanceState != null) restored(savedInstanceState) else asked(intent)
         val controller = ShellController(this, graph, start)
         this.controller = controller
         setContentView(controller.host)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowInsetsControllerCompat(window, controller.host)
-            .hide(WindowInsetsCompat.Type.systemBars())
+        WindowInsetsControllerCompat(window, controller.host).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
         controller.send(ShellEvent.Refresh)
     }
 
@@ -133,10 +136,15 @@ class MainActivity : Activity() {
         return readOrNull("saved stack", text) { SavedStack.decode(Json.parseToJsonElement(text)) }
     }
 
-    /** The stack the debug extras of [intent] ask for; `null` in a release build, or none. */
+    /**
+     * The stack the debug extras of [intent] ask for; `null` in a release build, or none. A start
+     * from Recents carries the first start's extras again: it opens the launch screen instead.
+     */
     private fun asked(intent: Intent?): ShellState? {
         if (BuildConfig.DEBUG) {
-            val route = intent?.getStringExtra(EXTRA_ROUTE) ?: return null
+            val fromRecents = Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
+            if (intent == null || (intent.flags and fromRecents) != 0) return null
+            val route = intent.getStringExtra(EXTRA_ROUTE) ?: return null
             val view = intent.getStringExtra(EXTRA_VIEW)
             return readOrNull("debug extras", "$route $view") { SavedStack.opened(route, view) }
         }

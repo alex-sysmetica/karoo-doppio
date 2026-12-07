@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.AppInfoGen
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.DebugHooks
 import com.alex.karoo.doppio.app.shell.Env
 import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.Route
@@ -43,6 +44,7 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.ViewState
 import com.alex.karoo.doppio.ui.engine.ShellEngine
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -114,7 +116,64 @@ class SettingsScreenTest {
         assertEquals(2, wrapped.title.size)
         assertEquals(1, wrapped.sub.size)
         assertEquals(139.0, wrapped.rect.h, 0.0)
-        assertEquals(one.getValue("sAni").rect.y + 36, two.getValue("sAni").rect.y, 0.0)
+        // Accessibility is the row under Update notices since its switches moved (KE-98).
+        assertEquals(one.getValue("rAcc").rect.y + 36, two.getValue("rAcc").rect.y, 0.0)
+    }
+
+    /**
+     * The rows of the two pages under Settings follow the one row rule, as Settings' own do:
+     * Accessibility's four switches and, in a debug build, Settings' row Debug and the Debug
+     * page's switch. Each title is split at its column (a switch's 298, a nav row's 339.83), and
+     * each row is as high as its lines need. At 20 px a character the names wrap and the rows
+     * grow; the rows of a page follow each other without a gap.
+     */
+    @Test
+    fun theAccessibilityAndDebugRowsFollowTheOneRowRule() {
+        val hooks = object : DebugHooks {
+            private var remember = false
+            override val rememberFirstRun: Boolean get() = remember
+
+            override fun setRememberFirstRun(on: Boolean) {
+                remember = on
+            }
+        }
+        val pages = mapOf(
+            ScreenId.SETTINGS to SettingsScreen,
+            ScreenId.ACCESSIBILITY to AccessibilityScreen,
+            ScreenId.DEBUG to DebugScreen,
+        )
+        listOf(8.0, 20.0).forEach { px ->
+            val measure = object : TextMeasure {
+                override fun width(text: String, style: TextStyle): Double = text.length * px
+            }
+            val wrapped = pages.mapValues { (id, screen) ->
+                val ctx = SettingsAndTextPages.ctx(id, debug = hooks, measure = measure)
+                val rows = screen.build(ctx).elements.filterIsInstance<Row>()
+                rows.zipWithNext { a, b -> assertEquals(a.rect.y + a.rect.h, b.rect.y, 0.0) }
+                val boxes = rows.filter { it.kind != RowKind.SECTION }
+                boxes.forEach { row ->
+                    val where = "${id.id} at $px px a character: ${row.id.id}"
+                    val column = if (row.kind == RowKind.SWITCH) SWITCH_COLUMN else NAV_COLUMN
+                    val name = row.title.joinToString(" ")
+                    val split = Lines.split(name, TextStyle.TITLE, column, measure)
+                    assertEquals(where, split, row.title)
+                    assertEquals(where, Heights.row(row.title.size, row.sub.size), row.rect.h, 0.0)
+                }
+                boxes.count { it.title.size > 1 }
+            }
+            val ids = pages.keys.associateWith { id ->
+                pages.getValue(id).build(SettingsAndTextPages.ctx(id, debug = hooks))
+                    .elements.filterIsInstance<Row>().map { it.id.id }
+            }
+            assertTrue(ids.getValue(ScreenId.SETTINGS).containsAll(listOf("rIntro", "rDebug")))
+            assertEquals(listOf("sDebugFirstRun"), ids.getValue(ScreenId.DEBUG))
+            if (px == 8.0) {
+                assertEquals(0, wrapped.getValue(ScreenId.ACCESSIBILITY))
+            } else {
+                assertEquals(4, wrapped.getValue(ScreenId.ACCESSIBILITY))
+                assertEquals(1, wrapped.getValue(ScreenId.DEBUG))
+            }
+        }
     }
 
     /** The row icons are slots no fixture line holds; a switch row has none. */
@@ -323,6 +382,9 @@ class SettingsScreenTest {
     private companion object {
         /** A switch's name and help column: the row less its padding, the toggle and its word. */
         const val SWITCH_COLUMN = 298.0
+
+        /** A nav row's title and second line column: less the icon and the chevron too. */
+        const val NAV_COLUMN = 339.828125
     }
 }
 
@@ -343,13 +405,15 @@ internal object SettingsAndTextPages {
      * The context of a one-entry stack on [screen] in the app's defaults, the app in English,
      * the build's version [VERSION_NAME], without the fixtures. Texts measure [CharWidths]; there
      * is no field to probe. [t] replaces the English texts, [editor] holds the records, [notices]
-     * is the notices text.
+     * is the notices text, [debug] a debug build's hooks and [measure] another measure.
      */
     fun ctx(
         screen: ScreenId,
         editor: FakeEditor = FakeEditor(ui()),
         notices: String = "",
         t: Strings = StringTables.strings(LangIds.EN),
+        debug: DebugHooks? = null,
+        measure: TextMeasure = CharWidths,
     ): BuildCtx = BuildCtx(
         ui = editor.ui,
         route = Route(screen),
@@ -357,7 +421,7 @@ internal object SettingsAndTextPages {
         t = t,
         valueNames = t,
         names = StringTables.fieldNames(LangIds.EN),
-        measure = CharWidths,
+        measure = measure,
         fieldProbe = NoProbe,
         catalogue = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen),
         env = Env(
@@ -370,6 +434,7 @@ internal object SettingsAndTextPages {
         root = true,
         editor = editor,
         texts = ShellTexts(t),
+        debug = debug,
     )
 
     /** The stored records of a fresh install, the app in English. */

@@ -114,24 +114,25 @@ object SettingsScreen : Screen<BuildCtx> {
     /**
      * A debug build's row Debug, under Show introduction, which opens the Debug page (owner,
      * 2026-12-07: the debug switch one level deeper). English only: a release build never shows
-     * it, and has no way to the page.
+     * it, and has no way to the page. Sized and split as every nav row is.
      */
     private fun debugRow(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         ctx.debug ?: return emptyList()
         val name = "Debug"
         val sub = "Switches for testing this build."
         val element = ElementId("rDebug")
-        val lines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
+        val titleLines = Lines.split(name, TextStyle.TITLE, ROW_SUB_W, ctx.measure)
+        val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
         return listOf(
             PickerItem(
                 Row(
                     id = element,
-                    rect = fullWidth(navHeight(lines.size)),
+                    rect = fullWidth(Heights.row(titleLines.size, subLines.size)),
                     kind = RowKind.NAV,
                     icon = RowSlots.DEBUG.ref(),
                     swatch = null,
-                    title = name,
-                    sub = lines,
+                    title = titleLines,
+                    sub = subLines,
                     on = null,
                     toggleWord = null,
                     count = null,
@@ -152,25 +153,25 @@ object SettingsScreen : Screen<BuildCtx> {
      * The Debug page's switch, Always start at Welcome, on by default: while it is on, each cold
      * start begins the first run again. It shows the stored "remember the first run" inverted,
      * as the owner reads the switch (2026-12-07: on means always the onboarding). English only,
-     * as the page shows only in a debug build; an empty list without the debug hooks.
+     * as the page shows only in a debug build; an empty list without the debug hooks. Its name
+     * and its help wrap at the switch column and the row grows with them, as every switch row.
      */
     internal fun debugSwitch(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         val debug = ctx.debug ?: return emptyList()
         val on = !debug.rememberFirstRun
         val name = "Always start at Welcome"
         val helpText = "On: every start opens at Welcome, the first run as new."
+        val titleLines = Lines.split(name, TextStyle.TITLE, SWITCH_HELP_W, ctx.measure)
         val lines = Lines.split(helpText, TextStyle.SUB, SWITCH_HELP_W, ctx.measure)
-        val pitch = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
-        val h = max(Dims.ROW_H.toDouble(), ceil(SWITCH_FRAME + pitch * lines.size))
         val element = ElementId("sDebugFirstRun")
         val row = PickerItem<BuildCtx>(
             Row(
                 id = element,
-                rect = fullWidth(h),
+                rect = fullWidth(Heights.row(titleLines.size, lines.size)),
                 kind = RowKind.SWITCH,
                 icon = null,
                 swatch = null,
-                title = name,
+                title = titleLines,
                 sub = lines,
                 on = on,
                 toggleWord = null,
@@ -313,17 +314,6 @@ object SettingsScreen : Screen<BuildCtx> {
         )
     }
 
-    /**
-     * A nav row's height for [subLines] second lines: the Karoo's row for one, and taller when the
-     * line wraps, the padding under the text as large as above it (owner, 2026-12-07).
-     */
-    private fun navHeight(subLines: Int): Double {
-        val title = TextStyle.TITLE.sizePx * TextStyle.TITLE.pitch
-        val sub = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
-        val pad = (Dims.ROW_H - (title + NAV_GAP + sub)) / 2
-        return max(Dims.ROW_H.toDouble(), ceil(2 * pad + title + NAV_GAP + sub * subLines))
-    }
-
     private fun fullWidth(h: Double) =
         Column.rect(h, x = 0.0, w = Dims.SCREEN_W.toDouble())
 
@@ -332,9 +322,6 @@ object SettingsScreen : Screen<BuildCtx> {
      * chevron and the gaps between them (`480 − 2 × 24 − 44 − 12.171875 − 2 × 18`).
      */
     private const val ROW_SUB_W = 339.828125
-
-    /** Between a nav row's title and its second line, as the row's view draws them. */
-    private const val NAV_GAP = 2.0
 
     /**
      * A switch's title and help column: `480 − 2 × 24` less the toggle (66), its word (36) and

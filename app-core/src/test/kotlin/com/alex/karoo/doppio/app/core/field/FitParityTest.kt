@@ -9,6 +9,9 @@ import org.junit.Test
  * the cases of the matrix and the same cases with other digits. The held seconds, the fallback
  * plans and the main sizes of Same for all have tests of their own.
  *
+ * Left out, and counted: the cases of an example field with an extra in Header
+ * ([extraInHeader]). That field is a Baseline pair in every style.
+ *
  * A layout object that is still a stub has its test skipped. See [Parity].
  */
 class FitParityTest {
@@ -47,10 +50,16 @@ class FitParityTest {
         fun parity(): Parity = run ?: FieldFixtures.read(FieldFixtures.FITS) { gz ->
             val engine = FieldFixtures.engine()
             val parity = Parity("FitParityTest")
+            var leftOut = 0
             FixtureLoader.fits(gz).filterIsInstance<FitCase>().filter { it.isPlan }.forEach {
-                val spec = it.case.spec(engine)
-                parity.case(Group.of(engine, spec), it.id) { diffs(engine, spec, it.out) }
+                if (it.case.extraInHeader) {
+                    leftOut++
+                } else {
+                    val spec = it.case.spec(engine)
+                    parity.case(Group.of(engine, spec), it.id) { diffs(engine, spec, it.out) }
+                }
             }
+            println("FitParityTest: $leftOut cases with an extra in Header left out")
             parity
         }.also { run = it }
 

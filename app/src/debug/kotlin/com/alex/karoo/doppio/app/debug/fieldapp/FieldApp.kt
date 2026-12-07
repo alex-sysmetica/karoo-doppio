@@ -30,6 +30,7 @@ import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.MATCH
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.WRAP
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.GuideKind
+import com.alex.karoo.doppio.app.field.GuideSet
 import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.field.view.FieldView
@@ -80,6 +81,9 @@ class FieldApp(
 
     /** The picker's open tab, `null` while the settings show. */
     private var pickerTab: PickerPanel.Tab? = null
+
+    /** The icon guides' verdict on each House blend, while the guides are on. */
+    private var blendChecks: Map<SlotPick, BlendCheck> = emptyMap()
 
     /** What the left side showed last: a picker tab, or [SETTINGS]. */
     private var leftShows: Any? = null
@@ -188,8 +192,16 @@ class FieldApp(
         setStatus("Planning…")
         job?.cancel()
         job = scope.launch {
-            val shots = try {
-                withContext(lane) { planner.page(now) }
+            val (shots, checks) = try {
+                withContext(lane) {
+                    val page = planner.page(now)
+                    val checks = if (now.view.guides) {
+                        planner.blendChecks(now, picker.blendPicks())
+                    } else {
+                        emptyMap()
+                    }
+                    page to checks
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -199,6 +211,10 @@ class FieldApp(
             }
             if (gen != generation) return@launch
             show(now, shots)
+            if (checks != blendChecks) {
+                blendChecks = checks
+                if (pickerTab == PickerPanel.Tab.BLENDS) left()
+            }
             setStatus(statusLine(now))
             if (saveWhenDrawn) {
                 saveWhenDrawn = false
@@ -268,7 +284,7 @@ class FieldApp(
         leftShows = shows
         leftHost.removeAllViews()
         if (tab != null) {
-            leftHost.addView(picker.view(state, tab, look, leftWidth()))
+            leftHost.addView(picker.view(state, tab, look, leftWidth(), blendChecks))
         } else {
             leftHost.addView(columns())
         }
@@ -337,7 +353,7 @@ class FieldApp(
     /** What each guide colour marks. */
     private fun legend(width: Int): View {
         val flow = Flow(activity, look.dp(12), look.dp(6), width)
-        GuideKind.entries.forEach { kind ->
+        GuideKind.entries.filter { it.icons == state.view.iconGuides }.forEach { kind ->
             val sample = View(activity).apply {
                 background = GradientDrawable().apply {
                     setColor(Color.TRANSPARENT)
@@ -353,6 +369,13 @@ class FieldApp(
             )
         }
         return flow.apply { setPadding(0, look.dp(6), 0, look.dp(2)) }
+    }
+
+    /** All the guides of [shot], or only its icons' when Guides show is Icons. */
+    private fun guideSet(s: FieldAppState, shot: Shot): GuideSet = if (s.view.iconGuides) {
+        guides.icons(shot.plan, shot.home, shot.cell, shot.check == BlendCheck.CLOSE)
+    } else {
+        guides.of(shot.plan, shot.cell)
     }
 
     private fun openPicker(tab: PickerPanel.Tab) {
@@ -448,15 +471,15 @@ class FieldApp(
                 change(now.copy(slots = slots, focus = (now.focus - 1).coerceAtLeast(0)))
             }
         }.apply { alpha = if (s.slots.size > 1) 1f else Look.GREYED }
-        pageHost.addView(
-            actions(
-                add,
-                remove,
-                look.button("Pick main", Glyph.MAIN) { openPicker(PickerPanel.Tab.MAIN) },
-                look.button("Pick second", Glyph.SECOND) { openPicker(PickerPanel.Tab.SECOND) },
-                look.button("House blends", Glyph.BLENDS) { openPicker(PickerPanel.Tab.BLENDS) },
-            ),
+        val buttons = listOfNotNull(
+            add,
+            remove,
+            look.button("Pick main", Glyph.MAIN) { openPicker(PickerPanel.Tab.MAIN) },
+            look.button("Pick second", Glyph.SECOND) { openPicker(PickerPanel.Tab.SECOND) },
+            look.button("House blends", Glyph.BLENDS) { openPicker(PickerPanel.Tab.BLENDS) },
+            guidesSwitch(s),
         )
+        pageHost.addView(actions(*buttons.toTypedArray()))
         val board = look.board(ground(s))
         shots.board.forEachIndexed { i, shot ->
             board.addView(
@@ -489,11 +512,41 @@ class FieldApp(
         change(state.copy(fill = values[Math.floorMod(at + by, values.size)]))
     }
 
+    /**
+     * The panel's Zoom and Guides switches, also on the pages while Guides on board is on: a
+     * picker takes the panel's place.
+     */
+    private fun guidesSwitch(s: FieldAppState): View? = if (s.view.guidesOnBoard) {
+        val zooms = ViewSettings.ZOOMS
+        look.row(
+            look.seg(zooms.map { "$it×" }, zooms.indexOf(s.view.zoom).coerceAtLeast(0), true) {
+                val now = state
+                change(now.copy(view = now.view.copy(zoom = zooms[it])))
+            },
+            look.gap(8, 0),
+            look.seg(listOf("Guides off", "Guides on"), if (s.view.guides) 1 else 0, true) {
+                val now = state
+                change(now.copy(view = now.view.copy(guides = it == 1)))
+            },
+        )
+    } else {
+        null
+    }
+
     private fun sizesPage(s: FieldAppState, shots: PageShots) {
         val n = s.focus + 1
         section("Every cell size", "Blend $n at each cell; under each, what the fit took.")
+        // The pickers, as on the board, so a field can change here too.
+        val buttons = listOfNotNull(
+            look.button("Pick main", Glyph.MAIN) { openPicker(PickerPanel.Tab.MAIN) },
+            look.button("Pick second", Glyph.SECOND) { openPicker(PickerPanel.Tab.SECOND) },
+            look.button("House blends", Glyph.BLENDS) { openPicker(PickerPanel.Tab.BLENDS) },
+            guidesSwitch(s),
+        )
+        pageHost.addView(actions(*buttons.toTypedArray()))
         val board = look.board(ground(s))
-        shots.sizes.sortedByDescending { it.plan.w }.forEach {
+        // Smallest first, so a switch of field shows the same small cell at the top.
+        shots.sizes.sortedWith(compareBy({ it.plan.w * it.plan.h }, { it.plan.h })).forEach {
             board.addView(tile(s, it, focused = false, onTap = null, captionLines = 2))
         }
         pageHost.addView(look.gap(0, 12))
@@ -592,7 +645,7 @@ class FieldApp(
         if (withGuides) {
             val over = Canvas(shown)
             map.cells.forEach { (at, shot) ->
-                val set = guides.of(shot.plan, shot.cell)
+                val set = guideSet(s, shot)
                 guides.draw(
                     over, set, shot.plan.w, shot.plan.h, zoom,
                     (at.x * zoom).toFloat(), (at.y * zoom).toFloat(),
@@ -663,7 +716,7 @@ class FieldApp(
         val picture = cell(s, shot).let { bitmap ->
             val shown = zoom(bitmap, zoom)
             if (s.view.guides) {
-                val set = guides.of(shot.plan, shot.cell)
+                val set = guideSet(s, shot)
                 guides.draw(Canvas(shown), set, shot.plan.w, shot.plan.h, zoom)
             }
             image(shown)

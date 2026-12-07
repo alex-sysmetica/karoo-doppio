@@ -49,6 +49,8 @@ class StateCodec(context: Context) {
             put("boundaries", s.view.boundaries)
             put("zoom", s.view.zoom)
             put("guides", s.view.guides)
+            put("iconGuides", s.view.iconGuides)
+            put("guidesOnBoard", s.view.guidesOnBoard)
             val st = s.style
             put("layout", st.layout.name)
             put("iconOrder", st.iconOrder.name)
@@ -114,6 +116,8 @@ class StateCodec(context: Context) {
                     zoom = o.optInt("zoom", d.view.zoom)
                         .takeIf { it in ViewSettings.ZOOMS } ?: d.view.zoom,
                     guides = o.optBoolean("guides", d.view.guides),
+                    iconGuides = o.optBoolean("iconGuides", d.view.iconGuides),
+                    guidesOnBoard = o.optBoolean("guidesOnBoard", d.view.guidesOnBoard),
                 ),
                 style = StyleSettings(
                     layout = enum(o, "layout", ds.layout),

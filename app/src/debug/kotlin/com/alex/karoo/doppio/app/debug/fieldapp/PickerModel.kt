@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.catalogue.GroupDef
 import com.alex.karoo.doppio.app.core.catalogue.HouseBlend
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
+import com.alex.karoo.doppio.app.core.catalogue.gen.GroupIds
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.ValueId
 
@@ -28,6 +29,25 @@ class PickerModel(private val catalogue: Catalogue) {
     val blends: List<Blends> = catalogue.blendCategories.map { category ->
         Blends(category, catalogue.blends.filter { it.category == category.id })
     }.filter { it.blends.isNotEmpty() }
+
+    /**
+     * The field app's own group after the house blends: every lap and last-lap value as a main,
+     * each with the next lap value of its kind (speed, power, …) as its second, so every lap
+     * icon shows in both rows across the group. A kind of one takes the next lap value.
+     */
+    val lapPairs: List<Pair<ValueDef, ValueDef>> = run {
+        val mains = catalogue.inGroup(GroupIds.LAP, PickRole.MAIN)
+        val seconds = catalogue.inGroup(GroupIds.LAP, PickRole.SECOND)
+        fun kind(v: ValueDef) = v.tags.firstOrNull() ?: v.group
+        mains.mapNotNull { main ->
+            val same = seconds.filter { kind(it) == kind(main) && it.id != main.id }
+            val after = same.firstOrNull { seconds.indexOf(it) > seconds.indexOf(main) }
+            val second = after ?: same.firstOrNull()
+                ?: seconds.firstOrNull { seconds.indexOf(it) > seconds.indexOf(main) }
+                ?: seconds.firstOrNull { it.id != main.id }
+            second?.let { main to it }
+        }
+    }
 
     private fun groups(role: PickRole, keep: (ValueDef) -> Boolean): List<Group> =
         catalogue.groups.map { Group(it, catalogue.inGroup(it.id, role).filter(keep)) }

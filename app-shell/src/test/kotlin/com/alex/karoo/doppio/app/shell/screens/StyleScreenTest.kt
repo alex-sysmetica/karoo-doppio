@@ -61,7 +61,7 @@ import kotlin.math.floor
  * the focus order of both layouts, Zone tint left out by each of its two reasons, the Presets row
  * without a match, a colour without a name, the Layout that starts the Secondary font, the two
  * strips of Secondary size and Secondary font with their example, the patch of every card, and
- * the zone examples.
+ * the zone examples with the meter on and off.
  *
  * The fixtures predate Secondary size −3 … +3 and Secondary font, so a page built from a line
  * cannot measure their texts there. The tests of what no line holds build it with widths of their
@@ -346,32 +346,33 @@ class StyleScreenTest {
 
     /**
      * The kind in the field-names language, the count and the template in the app's. The chips
-     * per line and the height come from the chip's width the field answers.
+     * per line and the height come from the chip's width the field answers, with the meter on.
      */
     @Test
     fun theZoneExamplesTakeTheKindInTheFieldNamesLanguage() {
         val line = ScreenFixtures.line(Lang("de"), "style__fields_en")
         assertTrue(line.ui.app.fieldNamesEnglish)
-        val frame = StyleScreen.build(ctxOf(line, line.ui.style, probe = null))
-        val zx = frame.element("zx") as ZoneRows
+        assertTrue(line.ui.style.zoneMeter)
+        val zx = zoneExamples(line)
         assertEquals(listOf("Heart rate · 5 Zonen", "Power · 7 Zonen"), zx.rows.map { it.label })
         assertEquals(
             "Zonenbeispiele: Heart rate · 5 Zonen, Power · 7 Zonen",
             zx.spoken?.label,
         )
-        assertEquals(25, zx.sizePx)
-        assertEquals(listOf(ZoneKind.HR, ZoneKind.POWER), zx.rows.map { it.kind })
-        zx.rows.forEach { row ->
-            assertEquals((1..row.of).toList(), row.chips.map { it.zone.n })
-            assertTrue(row.chips.all { it.zone.of == row.of && it.zone.kind == row.kind })
-            assertTrue(row.chips.all { it.sizePx == 25 && it.zone.word == "ZONE" })
-            val w = line.probe.chipWidth.single { it.of == row.of }.width
-            assertEquals(maxOf(1, floor(440 / (w + 8)).toInt()), row.perLine)
-        }
-        val chipH = 25 * FieldTokensGen.type.number.digitHeight
-        val h = zx.rows.sumOf { 24 + ceil(it.of / it.perLine.toDouble()) * (chipH + 8) } + 8
-        assertEquals(ceil(h), zx.rect.h, 0.0)
-        assertTrue(frame.stops.none { it.element == zx.id })
+    }
+
+    /**
+     * With Zone meter off the field is asked for the chip without its meter, which is narrower:
+     * more chips share a line. The labels and the spoken text are the line's own.
+     */
+    @Test
+    fun theZoneExamplesAskTheChipWithTheMeterPicked() {
+        val line = ScreenFixtures.line(Lang("en"), "style__colour")
+        assertFalse(line.ui.style.zoneMeter)
+        val zx = zoneExamples(line)
+        val drawn = line.elements.single { it.id == zx.id }
+        assertEquals(drawn.text, zx.rows.map { it.label })
+        assertEquals(drawn.spoken, zx.spoken)
     }
 
     /** The headings of the five sections carry their own spoken text; none is a stop. */
@@ -390,6 +391,34 @@ class StyleScreenTest {
             assertEquals(label, heading.spoken?.label)
             assertFalse(frame.stops.any { it.element == heading.id })
         }
+    }
+
+    /**
+     * `zx` built from [line] with the line's own chip answers only, so a question with another
+     * meter than the line's fails. Its rows, chips, height and no stop, against the line.
+     */
+    private fun zoneExamples(line: ScreenLine): ZoneRows {
+        val frame = StyleScreen.build(ctxOf(line, line.ui.style, probe = null))
+        val zx = frame.element("zx") as ZoneRows
+        val drawn = line.elements.single { it.id == zx.id }
+        assertEquals(25, zx.sizePx)
+        assertEquals(listOf(ZoneKind.HR, ZoneKind.POWER), zx.rows.map { it.kind })
+        assertEquals(drawn.rows.map { it.kind to it.of }, zx.rows.map { it.kind to it.of })
+        assertEquals(drawn.rows.map { it.perLine }, zx.rows.map { it.perLine })
+        assertEquals(drawn.rect.h, zx.rect.h, 0.0)
+        val meter = line.ui.style.zoneMeter
+        zx.rows.forEach { row ->
+            assertEquals((1..row.of).toList(), row.chips.map { it.zone.n })
+            assertTrue(row.chips.all { it.zone.of == row.of && it.zone.kind == row.kind })
+            assertTrue(row.chips.all { it.sizePx == 25 && it.zone.word == "ZONE" })
+            val w = line.probe.chipWidth.single { it.of == row.of && it.meter == meter }.width
+            assertEquals(maxOf(1, floor(440 / (w + 8)).toInt()), row.perLine)
+        }
+        val chipH = 25 * FieldTokensGen.type.number.digitHeight
+        val h = zx.rows.sumOf { 24 + ceil(it.of / it.perLine.toDouble()) * (chipH + 8) } + 8
+        assertEquals(ceil(h), zx.rect.h, 0.0)
+        assertTrue(frame.stops.none { it.element == zx.id })
+        return zx
     }
 
     private fun assertNoZoneTint(style: StyleSettings) {

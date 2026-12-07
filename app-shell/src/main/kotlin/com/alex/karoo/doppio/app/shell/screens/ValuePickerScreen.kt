@@ -146,7 +146,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
                     id = id,
                     rect = rect,
                     variant = OptionVariant.VALUE,
-                    title = title,
+                    title = Lines.split(title, TextStyle.TITLE, SUB_W_ICON, ctx.measure),
                     sub = Lines.split(sub, TextStyle.SUB, SUB_W_ICON, ctx.measure),
                     lead = IconLeads(
                         id = ElementId("${id.id}.lead"),
@@ -204,7 +204,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
                     id = ElementId(SINGLE.id),
                     rect = Column.rect(OPTION_H),
                     variant = OptionVariant.VALUE,
-                    title = title,
+                    title = Lines.split(title, TextStyle.TITLE, SUB_W, ctx.measure),
                     sub = Lines.split(
                         ctx.t[StringIds.PICK_VALUE_SINGLE_SUB],
                         TextStyle.SUB,
@@ -291,7 +291,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
     private const val LEAD = 29.0
     private const val LEAD_X = 20.0
 
-    /** The width of an option's second line, with the icon in front of it and without. */
+    /** The width of an option's title and second line, with the icon in front and without. */
     private const val SUB_W_ICON = 311.0
     private const val SUB_W = 356.0
 }

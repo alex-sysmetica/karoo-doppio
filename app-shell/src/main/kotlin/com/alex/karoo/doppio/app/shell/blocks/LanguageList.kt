@@ -46,7 +46,7 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
                     id = id,
                     rect = Column.rect(OPTION_H),
                     variant = OptionVariant.LANGUAGE,
-                    title = def.nativeName,
+                    title = Lines.split(def.nativeName, TextStyle.TITLE, SUB_W, ctx.measure),
                     sub = if (selected) {
                         emptyList()
                     } else {
@@ -87,7 +87,12 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
         SwitchBox(
             id = switch,
             rect = Column.rect(SWITCH_H, x = SWITCH_X, w = SWITCH_W),
-            title = ctx.t[StringIds.FIELD_NAMES_IN_ENGLISH],
+            title = Lines.split(
+                ctx.t[StringIds.FIELD_NAMES_IN_ENGLISH],
+                TextStyle.TITLE,
+                SWITCH_TITLE_W,
+                ctx.measure,
+            ),
             on = on,
             enabled = !english,
             toggleWord = if (on) ctx.texts.on else ctx.texts.off,
@@ -131,7 +136,7 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
     )
 }
 
-/** A language option: its height, the pitch of the list, and the width of its second line. */
+/** A language option: its height, the pitch of the list, the width of its title and second line. */
 private const val OPTION_H = 68.0
 private const val PITCH = 76
 private const val SUB_W = 288.0
@@ -142,6 +147,9 @@ private const val SWITCH_H = 64.0
 private const val SWITCH_X = 16.0
 private const val SWITCH_W = 448.0
 private const val SWITCH_BELOW = 8
+
+/** The switch's title column: `448 − 2 × 18` less the toggle (66), its word (36) and two gaps. */
+private const val SWITCH_TITLE_W = 278.0
 
 /** The help, in body text, clear of the switch's focus ring. */
 private const val HELP_H = 92.0

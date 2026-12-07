@@ -149,7 +149,7 @@ object SettingsScreen : Screen<BuildCtx> {
                 kind = RowKind.NAV,
                 icon = icon.ref(),
                 swatch = null,
-                title = ctx.t[title],
+                title = Lines.split(ctx.t[title], TextStyle.TITLE, ROW_SUB_W, ctx.measure),
                 sub = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure),
                 on = null,
                 toggleWord = null,
@@ -192,7 +192,7 @@ object SettingsScreen : Screen<BuildCtx> {
                 kind = RowKind.SWITCH,
                 icon = null,
                 swatch = null,
-                title = name,
+                title = Lines.split(name, TextStyle.TITLE, SWITCH_HELP_W, ctx.measure),
                 sub = lines,
                 on = on,
                 toggleWord = null,
@@ -222,7 +222,7 @@ object SettingsScreen : Screen<BuildCtx> {
                 kind = RowKind.SECTION,
                 icon = null,
                 swatch = null,
-                title = ctx.texts.upper(text),
+                title = listOf(ctx.texts.upper(text)),
                 sub = emptyList(),
                 on = null,
                 toggleWord = null,
@@ -238,12 +238,15 @@ object SettingsScreen : Screen<BuildCtx> {
         Column.rect(h, x = 0.0, w = Dims.SCREEN_W.toDouble())
 
     /**
-     * The width a row's second line wraps at: the row less its padding, the icon, the chevron
-     * and the gaps between them (`480 − 2 × 24 − 44 − 12.171875 − 2 × 18`).
+     * The width a row's title and second line wrap at: the row less its padding, the icon, the
+     * chevron and the gaps between them (`480 − 2 × 24 − 44 − 12.171875 − 2 × 18`).
      */
     private const val ROW_SUB_W = 339.828125
 
-    /** A switch's help column: `480 − 2 × 24` less the toggle (66), its word (36) and two gaps. */
+    /**
+     * A switch's title and help column: `480 − 2 × 24` less the toggle (66), its word (36) and
+     * two gaps.
+     */
     private const val SWITCH_HELP_W = 298.0
 
     /** A switch row's height without its help lines: padding, title line and gap, padding. */

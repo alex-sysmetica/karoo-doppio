@@ -166,7 +166,7 @@ object HostFrames {
         val greyed = SwitchBox(
             ElementId("greyed"),
             RectPx(16.0, 120.0, 448.0, 64.0),
-            title = "Greyed switch",
+            title = listOf("Greyed switch"),
             on = true,
             enabled = false,
             toggleWord = "On",

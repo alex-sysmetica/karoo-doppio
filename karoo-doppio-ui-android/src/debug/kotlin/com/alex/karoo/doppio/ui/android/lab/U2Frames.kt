@@ -268,7 +268,7 @@ object U2Frames {
             ElementId("hint"),
             RectPx(24.0, 70.0, 432.0, 104.0),
             kind = CardKind.HINT,
-            title = "A hint card",
+            title = listOf("A hint card"),
             lines = listOf(listOf("Its sub line")),
             version = null,
             badge = null,
@@ -278,7 +278,7 @@ object U2Frames {
             ElementId("news"),
             RectPx(24.0, 194.0, 432.0, 190.0),
             kind = CardKind.NEWS,
-            title = "the tag line",
+            title = listOf("the tag line"),
             lines = listOf(listOf("The first item"), listOf("The second item")),
             version = "1.0.0",
             badge = "NEW",
@@ -401,13 +401,13 @@ object U2Frames {
         val id = ElementId("panel.inner")
         val word = Text(id, inner, style = TextStyle.BODY, lines = listOf("Words"))
         return listOf(
-            option.copy(title = "After", selected = false, flag = IconRef("flag_sample")),
+            option.copy(title = listOf("After"), selected = false, flag = IconRef("flag_sample")),
             Panel(ElementId("panel"), panel, inner = word),
             segmented("seg", 270, listOf("Left", "Right"), 1, List(2) { 207.0 }),
             row("row", 400, RowKind.NAV, "After", swatch = ColourRef("mint")),
             pill.copy(side = PillSide.BACK, icon = MarkIds.BACK, showWord = false),
             step(1, 515, null, listOf("After")).copy(n = 2),
-            card.copy(kind = CardKind.HINT, title = "After", badge = null, more = null),
+            card.copy(kind = CardKind.HINT, title = listOf("After"), badge = null, more = null),
         )
     }
 
@@ -461,7 +461,7 @@ object U2Frames {
         kind = kind,
         icon = icon,
         swatch = swatch,
-        title = title,
+        title = listOf(title),
         sub = listOfNotNull(sub),
         on = on,
         toggleWord = on?.let { if (it) "On" else "Off" },
@@ -472,7 +472,7 @@ object U2Frames {
     private fun switchBox(id: String, y: Int, title: String, on: Boolean) = SwitchBox(
         ElementId(id),
         RectPx(16.0, y.toDouble(), 448.0, 64.0),
-        title = title,
+        title = listOf(title),
         on = on,
         enabled = true,
         toggleWord = if (on) "On" else "Off",
@@ -490,7 +490,7 @@ object U2Frames {
         ElementId(id),
         RectPx(24.0, y, 432.0, h),
         variant = variant,
-        title = title,
+        title = listOf(title),
         sub = listOfNotNull(sub),
         lead = null,
         flag = null,

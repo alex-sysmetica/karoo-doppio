@@ -142,12 +142,12 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
             id, rect, e.fixed, e.text.first().toInt(), e.picture?.ref(), e.text.drop(1), spoken,
         )
         "hint" -> Card(
-            id, rect, e.fixed, CardKind.HINT, e.text.first(), listOf(e.text.drop(1)),
+            id, rect, e.fixed, CardKind.HINT, e.text.take(1), listOf(e.text.drop(1)),
             version = null, badge = null, more = null, spoken,
         )
         "news" -> Card(
             id, rect, e.fixed, CardKind.NEWS,
-            title = e.text[1],
+            title = listOf(e.text[1]),
             lines = e.text.drop(2).dropLast(1).map { listOf(it) },
             version = e.text.first(),
             badge = null,
@@ -156,23 +156,23 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         )
         "row" -> Row(
             id, rect, e.fixed, if (e.enabled) RowKind.NAV else RowKind.STATIC,
-            icon = null, swatch = e.swatch?.ref(), title = e.text.first(), sub = e.text.drop(1),
+            icon = null, swatch = e.swatch?.ref(), title = e.text.take(1), sub = e.text.drop(1),
             on = null, toggleWord = null, count = null, open = null, spoken = spoken,
         )
         "switch.srow" -> Row(
             id, rect, e.fixed, RowKind.SWITCH,
-            icon = null, swatch = null, title = e.text.first(), sub = e.text.drop(1).dropLast(1),
+            icon = null, swatch = null, title = e.text.take(1), sub = e.text.drop(1).dropLast(1),
             on = e.on, toggleWord = e.text.last(), count = null, open = null,
             enabled = e.enabled, spoken = spoken,
         )
         "sect" -> Row(
             id, rect, e.fixed, RowKind.SECTION,
-            icon = null, swatch = null, title = e.text.first(), sub = emptyList(),
+            icon = null, swatch = null, title = e.text.take(1), sub = emptyList(),
             on = null, toggleWord = null, count = e.text.getOrNull(1), open = e.open,
             spoken = spoken,
         )
         "switch" -> SwitchBox(
-            id, rect, e.fixed, e.text[0], flag(e.on, "on"), e.enabled, e.text[1], spoken,
+            id, rect, e.fixed, e.text.take(1), flag(e.on, "on"), e.enabled, e.text[1], spoken,
         )
         "seg" -> {
             val options = options(e)
@@ -187,7 +187,7 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         "opt" -> Option(
             id, rect, e.fixed,
             variant = if (e.drawnIcons == null) OptionVariant.LANGUAGE else OptionVariant.VALUE,
-            title = e.text.first(),
+            title = e.text.take(1),
             sub = e.text.drop(1),
             lead = e.drawnIcons?.let { icons ->
                 IconLeads(

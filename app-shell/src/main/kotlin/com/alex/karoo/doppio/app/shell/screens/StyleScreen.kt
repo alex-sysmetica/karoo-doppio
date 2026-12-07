@@ -249,7 +249,7 @@ object StyleScreen : Screen<BuildCtx> {
             kind = RowKind.NAV,
             icon = icon,
             swatch = swatch,
-            title = ctx.t[title],
+            title = Lines.split(ctx.t[title], TextStyle.TITLE, ROW_SUB_W, ctx.measure),
             sub = sub?.let { Lines.split(it, TextStyle.SUB, ROW_SUB_W, ctx.measure) }.orEmpty(),
             on = null,
             toggleWord = null,

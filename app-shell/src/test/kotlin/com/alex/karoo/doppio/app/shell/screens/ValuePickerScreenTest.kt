@@ -92,7 +92,7 @@ class ValuePickerScreenTest {
         )
         assertEquals(
             listOf("Distance", "To destination", "To POI", "Lap distance", "Last lap distance"),
-            list.filterIsInstance<Option>().map { it.title },
+            list.filterIsInstance<Option>().map { it.name },
         )
         val bands = list.filterIsInstance<Row>()
         assertTrue(bands.all { it.kind == RowKind.SECTION && it.open == null })
@@ -198,8 +198,8 @@ class ValuePickerScreenTest {
         val zones = setOf("HR zone", "Power zone")
         val main = build("pickValue-1-main__fresh").elements.filterIsInstance<Option>()
         val second = build("pickValue-1-second__filled").elements.filterIsInstance<Option>()
-        assertTrue(main.none { it.title in zones })
-        assertEquals(zones, second.map { it.title }.filter { it in zones }.toSet())
+        assertTrue(main.none { it.name in zones })
+        assertEquals(zones, second.map { it.name }.filter { it in zones }.toSet())
     }
 
     /** A zone's sample is in the field names' language: English under Polish or Ukrainian. */
@@ -216,7 +216,7 @@ class ValuePickerScreenTest {
                 .filter { it.sample is Sample.Zone }
             assertEquals(2, zones.size)
             zones.forEach { value ->
-                val option = options.single { it.title == ctx.valueNames[value.name] }
+                val option = options.single { it.name == ctx.valueNames[value.name] }
                 val n = (value.sample as Sample.Zone).n
                 assertEquals(line.where, listOf("$english $n"), option.sub)
             }
@@ -228,4 +228,7 @@ class ValuePickerScreenTest {
 
     private fun UiState.withBlend1(field: FieldConfig) =
         copy(fields = fields.mapIndexed { i, it -> if (i == 0) field else it })
+
+    /** An option's title as one text: its lines joined at the spaces they were split at. */
+    private val Option.name: String get() = title.joinToString(" ")
 }

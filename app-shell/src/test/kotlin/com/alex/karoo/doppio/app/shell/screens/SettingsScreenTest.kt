@@ -114,7 +114,7 @@ class SettingsScreenTest {
         mapOf("hAcc" to "ACCESSIBILITY", "hAbout" to "ABOUT").forEach { (id, title) ->
             val band = frame.elements.filterIsInstance<Row>().single { it.id.id == id }
             assertEquals(RowKind.SECTION, band.kind)
-            assertEquals(title, band.title)
+            assertEquals(listOf(title), band.title)
             assertEquals(Dims.SECTION_H.toDouble(), band.rect.h, 0.0)
             assertNull(band.icon)
             assertNull(band.count)

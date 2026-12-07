@@ -116,16 +116,15 @@ object ViewDump {
         is SkipPill -> e.word
         is VersionLabel -> e.text
         is Text -> e.lines.joinToString("\n")
-        is Row -> (listOf(e.title) + e.sub + listOfNotNull(e.toggleWord, e.count))
-            .joinToString("\n")
-        is SwitchBox -> "${e.title}\n${e.toggleWord}"
-        is Option -> (listOf(e.title) + e.sub + e.sample).joinToString("\n")
+        is Row -> (e.title + e.sub + listOfNotNull(e.toggleWord, e.count)).joinToString("\n")
+        is SwitchBox -> (e.title + e.toggleWord).joinToString("\n")
+        is Option -> (e.title + e.sub + e.sample).joinToString("\n")
         is Segmented -> e.options.joinToString("\n")
         is Swatch -> e.name
         is Tape -> e.text
         is Callout -> (listOf(e.title) + e.sub).joinToString("\n")
         is Step -> (listOf(e.n.toString()) + e.lines).joinToString("\n")
-        is Card -> (listOfNotNull(e.title, e.version, e.badge) + e.lines.flatten() +
+        is Card -> (e.title + listOfNotNull(e.version, e.badge) + e.lines.flatten() +
             listOfNotNull(e.more)).joinToString("\n")
         is Link -> e.text
         else -> null

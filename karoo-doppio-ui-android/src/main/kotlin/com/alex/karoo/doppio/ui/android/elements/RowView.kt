@@ -53,14 +53,11 @@ class RowView(context: Context) : ElementView<Row>(context) {
     private fun dress(row: Row, deps: UiDeps) {
         val palette = deps.palette
         when (row.kind) {
-            RowKind.NAV, RowKind.STATIC -> {
-                val room = row.rect.w.toFloat() - PAD - CHEVRON_W - GAP - textLeft(row)
-                texts.bind(row.title, row.sub, room, deps.fonts, palette.text, grey(deps))
-            }
+            RowKind.NAV, RowKind.STATIC ->
+                texts.bind(row.title, row.sub, deps.fonts, palette.text, grey(deps))
             RowKind.SWITCH -> {
                 toggle.bind(row.on == true, row.toggleWord.orEmpty(), deps, onGrey = isActivated)
-                val room = row.rect.w.toFloat() - 2 * PAD - toggle.width - SWITCH_GAP
-                texts.bind(row.title, row.sub, room, deps.fonts, palette.text, grey(deps))
+                texts.bind(row.title, row.sub, deps.fonts, palette.text, grey(deps))
             }
             RowKind.SECTION -> {
                 val sans = TextFamily.SANS
@@ -144,9 +141,11 @@ class RowView(context: Context) : ElementView<Row>(context) {
             deps.icons.draw(canvas, icon, slot, SECTION_RADIUS, ink, standIn = palette.fill2)
             x += SECTION_ICON + SECTION_GAP
         }
-        name.draw(canvas, row.title, x, (h - NAME_SIZE) / 2, 0f, NAME_SIZE)
+        // A section header is one line, its name: the kit never splits it.
+        val title = row.title.firstOrNull().orEmpty()
+        name.draw(canvas, title, x, (h - NAME_SIZE) / 2, 0f, NAME_SIZE)
         row.count?.let {
-            x += name.width(row.title) + SECTION_GAP
+            x += name.width(title) + SECTION_GAP
             count.draw(canvas, it, x, (h - COUNT_SIZE) / 2, 0f, COUNT_SIZE)
         }
         val open = row.open ?: return
@@ -160,7 +159,6 @@ class RowView(context: Context) : ElementView<Row>(context) {
         const val LINE = 2f
         const val PAD = 24f
         const val GAP = 18f
-        const val SWITCH_GAP = 16f
         const val SECTION_GAP = 14f
         const val OPAQUE = 255
 
@@ -184,35 +182,38 @@ internal const val CHEVRON_W = 12f
 
 /**
  * A title with its sub lines under it, one block in the middle of a height: the texts of a row, a
- * switch box, an option and a hint card. One per view.
+ * switch box, an option and a hint card. One per view. The lines come split: it draws every one
+ * and cuts none.
  */
 internal class TitleBlock {
     private val titlePen = TextPen()
     private val subPen = TextPen()
-    private var title = ""
+    private var title: List<String> = emptyList()
     private var sub: List<String> = emptyList()
 
-    /** Takes the texts and their two colours. A [title] wider than [room] is cut at the end. */
+    /** Takes the title's lines, the sub lines and their two colours. */
     fun bind(
-        title: String,
+        title: List<String>,
         sub: List<String>,
-        room: Float,
         fonts: UiFonts,
         ink: Int,
         subInk: Int,
     ) {
         titlePen.set(fonts, TextStyle.TITLE, ink)
         subPen.set(fonts, TextStyle.SUB, subInk)
-        this.title = titlePen.cut(title, room)
+        this.title = title
         this.sub = sub
     }
 
     /** Draws the block from [left], in the middle of [height]. */
     fun draw(canvas: Canvas, left: Float, height: Float) {
-        val block = TITLE_PITCH + if (sub.isEmpty()) 0f else GAP + sub.size * SUB_PITCH
-        var top = (height - block) / 2
-        titlePen.draw(canvas, title, left, top, 0f, TITLE_PITCH)
-        top += TITLE_PITCH + GAP
+        val subBlock = if (sub.isEmpty()) 0f else GAP + sub.size * SUB_PITCH
+        var top = (height - title.size * TITLE_PITCH - subBlock) / 2
+        for (line in title) {
+            titlePen.draw(canvas, line, left, top, 0f, TITLE_PITCH)
+            top += TITLE_PITCH
+        }
+        top += GAP
         for (i in sub.indices) {
             subPen.draw(canvas, sub[i], left, top + i * SUB_PITCH, 0f, SUB_PITCH)
         }
@@ -226,7 +227,10 @@ internal class TitleBlock {
     }
 }
 
-/** [text] as it is, or cut at its end with an ellipsis where it is wider than [room]. */
+/**
+ * [text] as it is, or cut at its end with an ellipsis where it is wider than [room]. Only a pill's
+ * word is cut: titles wrap.
+ */
 internal fun TextPen.cut(text: String, room: Float): String {
     if (width(text) <= room) return text
     var end = text.length

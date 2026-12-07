@@ -242,7 +242,7 @@ object FieldScreen : Screen<BuildCtx> {
         kind = kind,
         icon = icon.ref(),
         swatch = null,
-        title = ctx.t[title],
+        title = Lines.split(ctx.t[title], TextStyle.TITLE, ROW_SUB_W, ctx.measure),
         sub = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure),
         on = null,
         toggleWord = null,
@@ -293,7 +293,7 @@ private const val PANEL_H = 200.0
 private const val AFTER_PANEL = 16
 private const val SCALE = 1.0
 
-/** A row's second line wraps at 339.828125 px: the design's chevron is 12.17 px wide. */
+/** A row's title and second line wrap at 339.828125 px: the design's chevron is 12.17 px wide. */
 private const val ROW_SUB_W = 339.828125
 
 /** 16 px under On tap. */

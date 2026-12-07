@@ -199,7 +199,9 @@ data class Picture(
 /**
  * The one full-width row: a navigation row, a switch row, a section header, a greyed row.
  *
- * [swatch]: a round colour swatch in place of the icon. [sub]: the second line, already split.
+ * [title] and [sub]: the title's lines and the second lines, already split at the row's text
+ * column. A section header's [title] is one line, its name. [swatch]: a round colour swatch in
+ * place of the icon.
  * [on] and [toggleWord]: the switch's state and the word for it. [count] and [open]: the count
  * and the fold state of a section header; a section with [open] `null` is a plain band.
  * `null` where the kind has none. [enabled] `false`: a greyed switch row, no stop.
@@ -211,7 +213,7 @@ data class Row(
     val kind: RowKind,
     val icon: IconRef?,
     val swatch: ColourRef?,
-    val title: String,
+    val title: List<String>,
     val sub: List<String>,
     val on: Boolean?,
     val toggleWord: String?,
@@ -229,12 +231,15 @@ data class Row(
  */
 enum class RowKind { NAV, SWITCH, SECTION, STATIC }
 
-/** The toggle in a box, outside a list. [enabled] `false`: greyed, and no stop. */
+/**
+ * The toggle in a box, outside a list. [title]: its lines, already split at the box's text
+ * column. [enabled] `false`: greyed, and no stop.
+ */
 data class SwitchBox(
     override val id: ElementId,
     override val rect: RectPx,
     override val fixed: Boolean = false,
-    val title: String,
+    val title: List<String>,
     val on: Boolean,
     val enabled: Boolean,
     val toggleWord: String,
@@ -244,17 +249,18 @@ data class SwitchBox(
 }
 
 /**
- * One choice in a list. [lead]: an inner element in front of the title, drawn by its registered
- * view; its id is `<id>.lead`. [flag]: the language's flag, for [OptionVariant.LANGUAGE] only.
- * [sample]: lines of sample text, for [OptionVariant.SAMPLE] only. [enabled] `false`: an
- * unavailable choice that stays a stop.
+ * One choice in a list. [title] and [sub]: the title's lines and the second lines, already split
+ * at the option's text column. [lead]: an inner element in front of the title, drawn by its
+ * registered view; its id is `<id>.lead`. [flag]: the language's flag, for
+ * [OptionVariant.LANGUAGE] only. [sample]: lines of sample text, for [OptionVariant.SAMPLE] only.
+ * [enabled] `false`: an unavailable choice that stays a stop.
  */
 data class Option(
     override val id: ElementId,
     override val rect: RectPx,
     override val fixed: Boolean = false,
     val variant: OptionVariant,
-    val title: String,
+    val title: List<String>,
     val sub: List<String>,
     val lead: Element?,
     val flag: IconRef?,
@@ -414,15 +420,17 @@ data class Step(
 }
 
 /**
- * A card on a home page: the hint card or the news card. A stop. [lines]: one list per item, each
- * holding that item's split lines. [version], [badge] and [more] are set on a news card only.
+ * A card on a home page: the hint card or the news card. A stop. [title]: a hint card's title
+ * lines, already split at its text column, or a news card's tag line, one line. [lines]: one list
+ * per item, each holding that item's split lines. [version], [badge] and [more] are set on a news
+ * card only.
  */
 data class Card(
     override val id: ElementId,
     override val rect: RectPx,
     override val fixed: Boolean = false,
     val kind: CardKind,
-    val title: String,
+    val title: List<String>,
     val lines: List<List<String>>,
     val version: String?,
     val badge: String?,

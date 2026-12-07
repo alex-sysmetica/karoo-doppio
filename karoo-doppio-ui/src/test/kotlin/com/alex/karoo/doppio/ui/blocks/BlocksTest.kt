@@ -51,8 +51,8 @@ class BlocksTest {
         enabled: Boolean = true,
     ) = Row(
         ElementId(id), Column.rect(103.0, x = 0.0, w = 480.0), kind = kind, icon = null,
-        swatch = null, title = id, sub = emptyList(), on = on, toggleWord = null, count = null,
-        open = null, enabled = enabled,
+        swatch = null, title = listOf(id), sub = emptyList(), on = on, toggleWord = null,
+        count = null, open = null, enabled = enabled,
     )
 
     private fun text(id: String, h: Double, style: TextStyle = TextStyle.BODY) =
@@ -143,8 +143,9 @@ class BlocksTest {
         val col = Column<Unit>(ui, 76)
         val band = Row(
             ElementId("hAcc"), Column.rect(64.0, x = 0.0, w = 480.0), kind = RowKind.SECTION,
-            icon = null, swatch = null, title = "ACCESSIBILITY", sub = emptyList(), on = null,
-            toggleWord = null, count = null, open = null, spoken = Speak.heading("Accessibility"),
+            icon = null, swatch = null, title = listOf("ACCESSIBILITY"), sub = emptyList(),
+            on = null, toggleWord = null, count = null, open = null,
+            spoken = Speak.heading("Accessibility"),
         )
         rowList(
             col,
@@ -219,7 +220,8 @@ class BlocksTest {
         .map { PickerSection(it, it.replaceFirstChar(Char::uppercase), null, "2 items") }
 
     private fun option(id: String, h: Double) = Option(
-        ElementId(id), Column.rect(h), variant = OptionVariant.VALUE, title = id, sub = emptyList(),
+        ElementId(id), Column.rect(h), variant = OptionVariant.VALUE, title = listOf(id),
+        sub = emptyList(),
         lead = null, flag = null, sample = emptyList(), selected = false, enabled = true,
     )
 
@@ -249,7 +251,7 @@ class BlocksTest {
         assertEquals(166.0, byId.getValue("none").rect.y, 0.0)
         val h0 = byId.getValue("h0") as Row
         assertEquals(166.0 + 84 + 16, h0.rect.y, 0.0)
-        assertEquals("SPEED", h0.title)
+        assertEquals(listOf("SPEED"), h0.title)
         assertEquals(true, h0.open)
         assertEquals(h0.rect.y + 64 + 12, byId.getValue("v-0-0").rect.y, 0.0)
         assertEquals(byId.getValue("v-0-1").rect.y + 84 + 8 + 4, byId.getValue("h1").rect.y, 0.0)

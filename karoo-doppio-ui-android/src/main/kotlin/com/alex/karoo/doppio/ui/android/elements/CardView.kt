@@ -38,11 +38,8 @@ class CardView(context: Context) : ElementView<Card>(context) {
         val palette = deps.palette
         val fonts = deps.fonts
         when (e.kind) {
-            CardKind.HINT -> {
-                val room = e.rect.w.toFloat() - 2 * HINT_PAD - CHEVRON_W - HINT_GAP
-                val grey = palette.muted
-                texts.bind(e.title, e.lines.flatten(), room, fonts, palette.text, grey)
-            }
+            CardKind.HINT ->
+                texts.bind(e.title, e.lines.flatten(), fonts, palette.text, palette.muted)
             CardKind.NEWS -> {
                 val sans = TextFamily.SANS
                 version.set(fonts, sans, VERSION_WEIGHT, VERSION_SIZE, palette.text)
@@ -103,8 +100,10 @@ class CardView(context: Context) : ElementView<Card>(context) {
             version.draw(canvas, it, x, NEWS_TOP, 0f, VERSION_SIZE)
             x += version.width(it) + HEAD_GAP
         }
-        tag.draw(canvas, card.title, x, middle - TAG_SIZE / 2, 0f, TAG_SIZE)
-        x += tag.width(card.title) + HEAD_GAP
+        // A news card's tag is one line.
+        val tagLine = card.title.firstOrNull().orEmpty()
+        tag.draw(canvas, tagLine, x, middle - TAG_SIZE / 2, 0f, TAG_SIZE)
+        x += tag.width(tagLine) + HEAD_GAP
         card.badge?.let {
             val badgeW = badge.width(it) + 2 * BADGE_PAD_X
             val r = BADGE_SIZE / 2 + BADGE_PAD_Y
@@ -117,7 +116,6 @@ class CardView(context: Context) : ElementView<Card>(context) {
 
     private companion object {
         const val HINT_PAD = 18f
-        const val HINT_GAP = 16f
 
         /** The border and the padding of a news card. */
         const val NEWS_LEFT = CardChrome.BORDER + 18f

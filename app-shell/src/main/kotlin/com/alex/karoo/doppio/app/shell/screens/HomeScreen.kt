@@ -124,7 +124,12 @@ object HomeScreen : Screen<BuildCtx> {
                 id = id,
                 rect = Column.rect(HINT_H),
                 kind = CardKind.HINT,
-                title = ctx.t[StringIds.ADD_DOPPIO_TO_RIDE],
+                title = Lines.split(
+                    ctx.t[StringIds.ADD_DOPPIO_TO_RIDE],
+                    TextStyle.TITLE,
+                    HINT_SUB_W,
+                    ctx.measure,
+                ),
                 lines = listOf(Lines.split(sub, TextStyle.SUB, HINT_SUB_W, ctx.measure)),
                 version = null,
                 badge = null,
@@ -156,7 +161,7 @@ object HomeScreen : Screen<BuildCtx> {
                 id = id,
                 rect = Column.rect(NEWS_H),
                 kind = CardKind.NEWS,
-                title = ctx.t[release.tag],
+                title = listOf(ctx.t[release.tag]),
                 // Drawn at a size no text style has, and each fits one line: never split.
                 lines = release.cardItems.map { listOf(ctx.t[it]) },
                 version = release.version,
@@ -199,7 +204,7 @@ object HomeScreen : Screen<BuildCtx> {
                 kind = RowKind.NAV,
                 icon = icon.ref(),
                 swatch = null,
-                title = name,
+                title = Lines.split(name, TextStyle.TITLE, ROW_SUB_W, ctx.measure),
                 sub = sub?.let { Lines.split(it, TextStyle.SUB, ROW_SUB_W, ctx.measure) }
                     .orEmpty(),
                 on = null,
@@ -264,13 +269,13 @@ private const val VER_H = 30.0
 /** The three rows from y 340, one under the other. */
 private const val ROWS_Y = 340
 
-/** A row's second line wraps at 339.828125 px: the design's chevron is 12.17 px wide. */
+/** A row's title and second line wrap at 339.828125 px: the design's chevron is 12.17 px wide. */
 private const val ROW_SUB_W = 339.828125
 
 /** The cards under the rows, from y 660. */
 private const val CARDS_Y = 660.0
 
-/** The hint card: 104 high, 20 px over the heading; its line wraps at 367.828125 px. */
+/** The hint card: 104 high, 20 px over the heading; its lines wrap at 367.828125 px. */
 private const val HINT_H = 104.0
 private const val AFTER_HINT = 20
 private const val HINT_SUB_W = 367.828125

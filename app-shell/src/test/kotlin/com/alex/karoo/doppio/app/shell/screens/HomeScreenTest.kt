@@ -118,7 +118,7 @@ class HomeScreenTest {
         val ctx = line.ctx()
         val read = HomeScreen.build(ctx).at("news") as Card
         assertEquals(CardKind.NEWS, read.kind)
-        assertEquals(ctx.t[release.tag], read.title)
+        assertEquals(listOf(ctx.t[release.tag]), read.title)
         assertEquals(release.version, read.version)
         assertEquals(release.cardItems.map { listOf(ctx.t[it]) }, read.lines)
         assertEquals(ctx.t[StringIds.NEWS_ALL_UPDATES], read.more)

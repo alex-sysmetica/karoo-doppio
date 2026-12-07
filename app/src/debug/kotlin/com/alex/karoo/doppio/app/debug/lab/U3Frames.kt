@@ -304,7 +304,7 @@ object U3Frames {
             ElementId(id),
             RectPx(24.0, y, 432.0, 84.0),
             variant = OptionVariant.VALUE,
-            title = title,
+            title = listOf(title),
             sub = listOf(sub),
             lead = IconLeads(
                 ElementId("$id.lead"),

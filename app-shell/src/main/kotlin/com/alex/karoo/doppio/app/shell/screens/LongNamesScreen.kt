@@ -84,7 +84,7 @@ object LongNamesScreen : Screen<BuildCtx> {
                             id = id,
                             rect = Column.rect(OPTION_H),
                             variant = OptionVariant.SAMPLE,
-                            title = title,
+                            title = Lines.split(title, TextStyle.TITLE, SUB_W, ctx.measure),
                             sub = Lines.split(desc, TextStyle.SUB, SUB_W, ctx.measure),
                             lead = null,
                             flag = null,
@@ -138,7 +138,7 @@ object LongNamesScreen : Screen<BuildCtx> {
     /** The example's rows in the demo fields: `_a` and `_b` after it. */
     private const val KEY = "setup2_pv"
 
-    /** The options from y 290: 108 high, 120 apart, their line under the title split at 220 px. */
+    /** The options from y 290: 108 high, 120 apart, their title and line split at 220 px. */
     private const val OPTION_Y = 290.0
     private const val OPTION_PITCH = 120
     private const val OPTION_H = 108.0

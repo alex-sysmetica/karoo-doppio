@@ -251,7 +251,7 @@ internal fun switchRow(
         kind = RowKind.SWITCH,
         icon = null,
         swatch = null,
-        title = title,
+        title = Lines.split(title, TextStyle.TITLE, SUB_W, ctx.measure),
         sub = sub,
         on = on,
         toggleWord = null,
@@ -280,7 +280,7 @@ private const val LABEL_GAP = 10
 /** Under the segmented box. */
 private const val SEG_GAP_AFTER = 12
 
-/** A switch row's line: split at 298 px, in the line style's pitch. */
+/** A switch row's title and line: split at 298 px, the line in the line style's pitch. */
 private const val SUB_W = 298.0
 private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
 

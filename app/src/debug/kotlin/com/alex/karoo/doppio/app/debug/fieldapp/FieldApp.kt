@@ -189,14 +189,18 @@ class FieldApp(
         left()
         val now = state
         val gen = ++generation
+        // The House blends stripes: worked out only while that picker shows them.
+        val stripes = now.view.guides && pickerTab == PickerPanel.Tab.BLENDS
         setStatus("Planning…")
         job?.cancel()
         job = scope.launch {
             val (shots, checks) = try {
                 withContext(lane) {
                     val page = planner.page(now)
-                    val checks = if (now.view.guides) {
-                        planner.blendChecks(now, picker.blendPicks())
+                    val checks = if (stripes) {
+                        runCatching { planner.blendChecks(now, picker.blendPicks()) }
+                            .onFailure { Timber.e(it, "field app: blend checks failed") }
+                            .getOrDefault(emptyMap())
                     } else {
                         emptyMap()
                     }
@@ -380,7 +384,8 @@ class FieldApp(
 
     private fun openPicker(tab: PickerPanel.Tab) {
         pickerTab = tab
-        left()
+        // House blends with Guides on: plan again for its stripes.
+        if (tab == PickerPanel.Tab.BLENDS && state.view.guides) refresh() else left()
     }
 
     private fun onTab(tab: PickerPanel.Tab) = openPicker(tab)

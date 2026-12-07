@@ -134,6 +134,7 @@ class GuideArt(fonts: FontBook) : InkMeasure {
             GuideKind.ICON_CLOSE to 0xFFF5B400.toInt(),
             GuideKind.ICON_HOME to 0xFF6B6B6B.toInt(),
             GuideKind.ICON_MOVED to 0xFFE5484D.toInt(),
+            GuideKind.ICON_UNJUDGED to 0xFF8E4EC6.toInt(),
         )
 
         /** Whether [kind] is drawn dashed: the legend draws it the same way. */

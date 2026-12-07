@@ -34,6 +34,7 @@ enum class GuideKind(val label: String, val icons: Boolean = false) {
     ICON_CLOSE("In place, rows under 3 px apart: fix in the icon", icons = true),
     ICON_HOME("Where it should be", icons = true),
     ICON_MOVED("Where it is", icons = true),
+    ICON_UNJUDGED("Second icon not judged: SPEED / AVG SPEED has none here", icons = true),
 }
 
 /** A box a guide outlines, in cell px. */
@@ -128,6 +129,8 @@ object Guides {
      * same cell and style whose icons count as in their place (SPEED / AVG SPEED): where its box
      * sits as high, its shape is [GuideKind.ICON_KEPT]; where it does not, its shape at the
      * reference's height is [GuideKind.ICON_HOME] and, dashed, where it is [GuideKind.ICON_MOVED].
+     * Where the reference has no second icon (it dropped it in this cell, or did not plan), the
+     * second icon is [GuideKind.ICON_UNJUDGED]: there is nothing to judge it against.
      * [close]: the rows' ink comes closer than 3 px, so a second icon in its place is
      * [GuideKind.ICON_CLOSE]. [shape] is a drawing's shape ink in 38 units.
      */
@@ -154,7 +157,9 @@ object Guides {
                         add(GuideLine(GuideKind.ICON_HOME, true, floor(want)))
                         add(GuideLine(GuideKind.MAIN_OFF, true, floor(centre)))
                     }
-                } else if (refSecondY == null || abs(refSecondY - op.y) <= MOVED) {
+                } else if (refSecondY == null) {
+                    addAll(shapeLines(op, GuideKind.ICON_UNJUDGED, shape))
+                } else if (abs(refSecondY - op.y) <= MOVED) {
                     val kind = if (close) GuideKind.ICON_CLOSE else GuideKind.ICON_KEPT
                     addAll(shapeLines(op, kind, shape))
                 } else {

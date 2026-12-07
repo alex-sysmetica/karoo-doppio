@@ -48,7 +48,8 @@ class Shot(
 /**
  * The icon guides' verdict on a field. [OK]: both icon rows in place. [CLOSE]: in place, but
  * the rows' ink comes closer than 3 px, to fix in the icon (a mark to redraw). [OFF]: an icon
- * is not where it belongs.
+ * is not where it belongs. No verdict (`null`) where the second icon cannot be judged: the
+ * reference has none in that cell.
  */
 enum class BlendCheck { OK, CLOSE, OFF }
 
@@ -167,27 +168,29 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
     /**
      * Whether each of [picks] keeps its icons in place in the board's cell and style, as the icon
      * guides judge it: the main icon on the name's centre, the second where SPEED / AVG SPEED has
-     * it. A pick that does not plan counts as off.
+     * it. A pick that does not plan counts as off; one that cannot be judged has no entry.
      */
     fun blendChecks(state: FieldAppState, picks: List<SlotPick>): Map<SlotPick, BlendCheck> {
         val key = state.boardCell
         val reference = reference(state, key)
         val ctx = context.assemble(state)
-        return picks.associateWith { pick ->
-            runCatching {
+        return picks.mapNotNull { pick ->
+            val check = runCatching {
                 val content = StatePlan.content(Slot(1), pick, ctx)
                 val spec = FieldSpec(engine.cell(key), content, state.fieldStyle(), state.env())
                 check(engine.plan(spec), reference, key)
             }.getOrDefault(BlendCheck.OFF)
-        }
+            check?.let { pick to it }
+        }.toMap()
     }
 
-    /** The icon guides' verdict on [plan] in [key], against [reference]. */
-    private fun check(plan: FieldPlan, reference: FieldPlan?, key: String): BlendCheck {
+    /** The icon guides' verdict on [plan] in [key], against [reference]; `null` for none. */
+    private fun check(plan: FieldPlan, reference: FieldPlan?, key: String): BlendCheck? {
         val set = Guides.icons(plan, reference, CellTableGen.byKey(key), IconInkGen::shapeOf)
-        val off = set.lines.any { it.kind == GuideKind.MAIN_OFF || it.kind == GuideKind.ICON_MOVED }
+        val kinds = set.lines.map { it.kind }.toSet()
         return when {
-            off -> BlendCheck.OFF
+            GuideKind.MAIN_OFF in kinds || GuideKind.ICON_MOVED in kinds -> BlendCheck.OFF
+            GuideKind.ICON_UNJUDGED in kinds -> null
             (clearance.of(plan) ?: IconClearance.LIMIT) < IconClearance.LIMIT -> BlendCheck.CLOSE
             else -> BlendCheck.OK
         }
@@ -196,11 +199,20 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
     /** How close the icon rows come: drawn on this planner's lane only. */
     private val clearance = IconClearance()
 
+    /** The references of one state, by cell key: a page and its blend checks plan each once. */
+    private var references: Pair<FieldAppState, MutableMap<String, FieldPlan?>>? = null
+
     /** SPEED / AVG SPEED in [key] with the state's style: the icon guides' reference. */
-    private fun reference(state: FieldAppState, key: String): FieldPlan? = runCatching {
-        val content = StatePlan.content(Slot(1), REFERENCE, context.assemble(state))
-        engine.plan(FieldSpec(engine.cell(key), content, state.fieldStyle(), state.env()))
-    }.getOrNull()
+    private fun reference(state: FieldAppState, key: String): FieldPlan? {
+        val known = references?.takeIf { it.first === state }?.second
+            ?: mutableMapOf<String, FieldPlan?>().also { references = state to it }
+        return known.getOrPut(key) {
+            runCatching {
+                val content = StatePlan.content(Slot(1), REFERENCE, context.assemble(state))
+                engine.plan(FieldSpec(engine.cell(key), content, state.fieldStyle(), state.env()))
+            }.getOrNull()
+        }
+    }
 
     /** [plan] painted on its theme's `Cell` colour, as the gallery paints a case. */
     fun plain(plan: FieldPlan, palette: FieldPalette): Bitmap {

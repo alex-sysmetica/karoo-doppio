@@ -7,7 +7,10 @@ import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.math.abs
+import kotlin.math.floor
 
 /**
  * Turns one live raw number into what the field shows. [RawUnits] says what the raw number means;
@@ -18,14 +21,22 @@ import kotlin.math.abs
  * - Decimals round half up by the magnitude, so `28.45` is `28.5` and `-2.35` is `-2.4`. A number
  *   that rounds to zero has no minus.
  * - A duration and a clock time are cut to the shown unit, never ahead.
+ * - A clock value is an instant. It shows as the time of day in the rider's zone at that instant,
+ *   so a change to or from summer time counts on the day it happens.
  */
 object Formatter {
     /**
-     * [clock24h] is read by `CLOCK` values only. A `ZONE` value gives its zone counted from 1; the
-     * caller clamps it to the rider's zones. A number that is not finite, and an n of total
-     * without its total, show `--`.
+     * [clock24h] and [zone] are read by `CLOCK` values only: [zone] is the rider's time zone. A
+     * `ZONE` value gives its zone counted from 1; the caller clamps it to the rider's zones. A
+     * number that is not finite, and an n of total without its total, show `--`.
      */
-    fun format(def: ValueDef, live: Reading.Live, units: UnitPrefs, clock24h: Boolean): Shown {
+    fun format(
+        def: ValueDef,
+        live: Reading.Live,
+        units: UnitPrefs,
+        clock24h: Boolean,
+        zone: ZoneId,
+    ): Shown {
         if (!live.value.isFinite()) return Shown.Text(NO_NUMBER)
         val raw = RawUnits.of(def)
         val base = raw.toBase(live.value)
@@ -34,7 +45,7 @@ object Formatter {
             FormatId.DEC_1 -> Shown.Text(decimal(inRidersUnit(base, def.unit, units), 1))
             FormatId.DEC_2 -> Shown.Text(decimal(inRidersUnit(base, def.unit, units), 2))
             FormatId.DURATION -> Shown.Text(duration(base))
-            FormatId.CLOCK -> Shown.Text(clock(base, clock24h))
+            FormatId.CLOCK -> Shown.Text(clock(base, clock24h, zone))
             FormatId.PERCENT -> Shown.Text("${decimal(base, 0)}%")
             FormatId.DRAIN -> Shown.Text(drain(base))
             FormatId.N_OF_TOTAL -> Shown.Text(nOfTotal(base, live.extra?.let(raw::toBase)))
@@ -125,13 +136,22 @@ private fun duration(seconds: Double): String {
     return if (seconds < 0 && whole > 0) "-$text" else text
 }
 
-/** `HH:mm`, or `h:mm` with no mark for the half of the day. Past midnight it starts again. */
-private fun clock(seconds: Double, clock24h: Boolean): String {
-    val whole = micros(seconds.mod(DAY.toDouble())) / MICROS % DAY
+/**
+ * The time of day in [zone] at the instant [seconds] after 1970-01-01 00:00 UTC: `HH:mm`, or
+ * `h:mm` with no mark for the half of the day. Past midnight it starts again.
+ */
+private fun clock(seconds: Double, clock24h: Boolean, zone: ZoneId): String {
+    val instant = seconds.coerceIn(-LIMIT, LIMIT)
+    val local = instant + offsetSeconds(instant, zone)
+    val whole = micros(local.mod(DAY.toDouble())) / MICROS % DAY
     val hour = whole / HOUR
     val shown = if (clock24h) twoDigits(hour) else hour12(hour.toInt()).toString()
     return "$shown:${twoDigits(whole % HOUR / MINUTE)}"
 }
+
+/** The offset of [zone] from UTC at the instant [seconds], summer time included. */
+private fun offsetSeconds(seconds: Double, zone: ZoneId): Int =
+    zone.rules.getOffset(Instant.ofEpochSecond(floor(seconds).toLong())).totalSeconds
 
 private fun hour12(hour: Int): Int = (hour + 11) % 12 + 1
 

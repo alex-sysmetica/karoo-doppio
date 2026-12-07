@@ -12,10 +12,12 @@ import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import java.time.ZoneOffset
 
 /**
- * What the field app assembles its fields with. Units and zones never change a sample's look,
- * so they are fixed: metric, five heart-rate zones and seven power zones, the Karoo's defaults.
+ * What the field app assembles its fields with. Units, zones and the time zone never change a
+ * sample's look, so they are fixed: metric, five heart-rate zones and seven power zones, the
+ * Karoo's defaults, and UTC.
  * [system] is the device's language tag, for an app language that is not set.
  */
 class FieldAppContext(private val system: String) {
@@ -32,6 +34,7 @@ class FieldAppContext(private val system: String) {
             catalogue = catalogue,
             app = state.app,
             clock24h = state.clock24h,
+            zone = ZoneOffset.UTC,
         )
     }
 

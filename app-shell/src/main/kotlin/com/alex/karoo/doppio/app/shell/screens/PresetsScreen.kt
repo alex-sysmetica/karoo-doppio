@@ -44,9 +44,13 @@ object PresetsScreen : Screen<BuildCtx> {
         Outcome(go = Route(ScreenId.SETUP_ZONES))
     }
 
-    /** On `setup1` the line under the heading takes two lines' room. */
+    /**
+     * On `setup1` the line under the heading takes two lines' room, and the cards start 2 px under
+     * it, 6 px higher than the design's: so the page fits one screen with two rows of cards whose
+     * caption takes two lines.
+     */
     private val SETUP1_DESC = DESC.copy(y = 116.0, h = 50.0)
-    private const val SETUP1_GRID_Y = 174.0
+    private const val SETUP1_GRID_Y = 168.0
 
     /** On `presets` the text under the title bar, then the cards. */
     private const val TEXT_Y = 72.0

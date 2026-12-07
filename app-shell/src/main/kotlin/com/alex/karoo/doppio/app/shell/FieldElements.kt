@@ -10,7 +10,10 @@ import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Spoken
+import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TickAt
+import kotlin.math.ceil
+import kotlin.math.max
 
 // The app's own elements. They keep the kit's element form: a data class that starts
 // (id, rect, fixed = false), ends with spoken: Spoken? = null, and implements at(rect) as
@@ -76,6 +79,23 @@ data class FieldOptionCard(
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    companion object {
+        /** A preset card's caption ([TickAt.CORNER]): its top, under the field, from the card's. */
+        const val CORNER_CAPTION_TOP = 106.0
+
+        /** Under a preset card's last caption line, the border included. */
+        const val CORNER_CAPTION_PAD = 10.0
+
+        /**
+         * A preset card's height: [min], or as high as its [captionLines] need, whichever is more.
+         * 150 for one line, 160 for two.
+         */
+        fun cornerHeight(captionLines: Int, min: Double): Double {
+            val caption = TextStyle.CAPTION.pitchPx * captionLines
+            return max(min, ceil(CORNER_CAPTION_TOP + caption + CORNER_CAPTION_PAD))
+        }
+    }
 }
 
 /**

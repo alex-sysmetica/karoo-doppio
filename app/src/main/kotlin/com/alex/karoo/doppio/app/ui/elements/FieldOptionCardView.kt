@@ -82,7 +82,7 @@ class FieldOptionCardView(context: Context, private val fieldDeps: FieldDeps) :
             slots[i].show(shot, CardLook.CARD, scale)
         }
         captionTop = when (e.tickAt) {
-            TickAt.CORNER -> CardChrome.BORDER + CORNER_CAPTION_TOP
+            TickAt.CORNER -> FieldOptionCard.CORNER_CAPTION_TOP.toFloat()
             TickAt.BY_NAME -> INSIDE + h + CAPTION_GAP
         }
         invalidate()
@@ -121,9 +121,6 @@ class FieldOptionCardView(context: Context, private val fieldDeps: FieldDeps) :
 
         /** A preset card's field, from the strip's left edge. */
         const val CORNER_FIELD_LEFT = 12f
-
-        /** A preset card's caption, from the inside of the border. */
-        const val CORNER_CAPTION_TOP = 104f
 
         /** The caption's left edge: border, then 12. */
         const val CAPTION_LEFT = CardChrome.BORDER + 12f

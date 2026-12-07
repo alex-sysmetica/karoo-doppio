@@ -43,6 +43,23 @@ class PresetsScreenTest {
         frame.assertNext(MarkIds.NEXT)
     }
 
+    /**
+     * A caption on two lines makes its row of cards 160 high, both cards of it, and a row of
+     * one-line captions stays 150; each row is 12 px under the one before, the first at 168. At
+     * 8 px a character the caption's 184 px hold 23: only "Baseline, second in colour" breaks.
+     */
+    @Test
+    fun aCaptionOnTwoLinesMakesItsRowTaller() {
+        val line = ScreenFixtures.line(Lang("en"), "setup1__fresh")
+        val frame = PresetsScreen.build(HomeFieldChecks.measuredByLength(line.ctx(), 8.0))
+        val cards = frame.elements.filterIsInstance<FieldOptionCard>()
+        assertEquals(listOf(1, 2, 1, 1, 1, 1), cards.map { it.caption.size })
+        assertEquals(listOf(160.0, 160.0, 150.0, 150.0, 150.0, 150.0), cards.map { it.rect.h })
+        assertEquals(listOf(168.0, 168.0, 340.0, 340.0, 502.0, 502.0), cards.map { it.rect.y })
+        assertEquals(160.0, FieldOptionCard.cornerHeight(2, 150.0), 0.0)
+        assertEquals(150.0, FieldOptionCard.cornerHeight(1, 150.0), 0.0)
+    }
+
     /** No card is selected, the page starts on the first, and every card's pill is Select. */
     @Test
     fun setup1WithAStyleNoPresetMatches() {

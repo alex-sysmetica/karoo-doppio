@@ -32,6 +32,7 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.Walk
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.Screen
@@ -124,10 +125,17 @@ class SettingsScreenTest {
 
     /**
      * Each switch flips its own setting and nothing else in the records, and the page stays.
-     * Pressed twice, it is back where it started.
+     * The page built after each press shows the switch in its new state: on or off, the toggle's
+     * word, and the pill that says what ● does next. Pressed twice, it is back where it started.
      */
     @Test
     fun eachSwitchFlipsItsSettingAndStays() {
+        val flags = mapOf<String, (AppSettings) -> Boolean>(
+            "sUpd" to { it.updateNotices },
+            "sAni" to { it.animateExamples },
+            "sTabs" to { it.topButtonArrows },
+            "sText" to { it.buttonText },
+        )
         val flips = mapOf<String, (AppSettings) -> AppSettings>(
             "sUpd" to { it.copy(updateNotices = !it.updateNotices) },
             "sAni" to { it.copy(animateExamples = !it.animateExamples) },
@@ -137,10 +145,14 @@ class SettingsScreenTest {
         flips.forEach { (id, flip) ->
             val editor = FakeEditor(SettingsAndTextPages.ui())
             val before = editor.ui
+            val was = flags.getValue(id)(before.app)
+            assertSwitchShows(id, editor, was)
             assertNull(id, press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), id))
             assertEquals(id, before.copy(app = flip(before.app)), editor.ui)
+            assertSwitchShows(id, editor, !was)
             assertNull(id, press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), id))
             assertEquals(id, before, editor.ui)
+            assertSwitchShows(id, editor, was)
         }
     }
 
@@ -242,6 +254,23 @@ class SettingsScreenTest {
 
     private fun press(ctx: BuildCtx, id: String): Outcome? =
         SettingsScreen.build(ctx).stops.single { it.id.id == id }.press(ctx)
+
+    /**
+     * The switch [id] on the page built from [editor]'s records is [on]: its toggle says On or
+     * Off, and its pill Turn off or Turn on.
+     */
+    private fun assertSwitchShows(id: String, editor: FakeEditor, on: Boolean) {
+        val ctx = SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor)
+        val frame = SettingsScreen.build(ctx)
+        val row = frame.elements.filterIsInstance<Row>().single { it.id.id == id }
+        assertEquals(id, on, row.on)
+        assertEquals(id, if (on) ctx.texts.on else ctx.texts.off, row.toggleWord)
+        assertEquals(
+            id,
+            if (on) PillWord.TURN_OFF else PillWord.TURN_ON,
+            frame.stops.single { it.id.id == id }.pill,
+        )
+    }
 }
 
 /**

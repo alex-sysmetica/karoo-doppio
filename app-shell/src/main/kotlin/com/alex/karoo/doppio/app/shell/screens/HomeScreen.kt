@@ -1,15 +1,12 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
-import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.IconSlot
 import com.alex.karoo.doppio.app.core.model.Presets
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.PictureIds
 import com.alex.karoo.doppio.app.core.model.gen.PresetTableGen
-import com.alex.karoo.doppio.app.core.model.isEmpty
-import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
@@ -225,15 +222,13 @@ object HomeScreen : Screen<BuildCtx> {
      * without a main, and a value this build does not know, leave a Blend an empty cup.
      */
     private fun fieldsSub(ctx: BuildCtx): String {
-        val ready = ctx.ui.fields.count { it.pours(ctx) }
+        val ready = ctx.ui.fields.count { it.pours(ctx.catalogue) }
         return if (ready == 0) {
             ctx.t[StringIds.HOME_FIELDS_SUB_EMPTY]
         } else {
             ctx.t.format(StringIds.HOME_FIELDS_SUB, ready)
         }
     }
-
-    private fun FieldConfig.pours(ctx: BuildCtx): Boolean = !isEmpty && known(ctx.catalogue)
 
     /**
      * The preset the style still matches and the colour's name; without a match the colour's name

@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -55,7 +56,8 @@ object FieldsScreen : Screen<BuildCtx> {
         val id = ElementId("f${slot.n - 1}")
         val config = ctx.ui.fields[slot.n - 1]
         val title = titleOf(ctx, config)
-        val house = config.pours(ctx) && ctx.catalogue.blendOf(config.main, config.second) != null
+        val house =
+            config.pours(ctx.catalogue) && ctx.catalogue.blendOf(config.main, config.second) != null
         val sub = ctx.t.format(
             if (house) StringIds.BLEND_N_HOUSE_BLEND else StringIds.BLEND_N,
             slot.n,
@@ -93,7 +95,8 @@ object FieldsScreen : Screen<BuildCtx> {
 
     /** Both value names, the main's name alone for a single shot, or Empty cup. */
     private fun titleOf(ctx: BuildCtx, config: FieldConfig): String {
-        val main = config.main?.takeIf { config.pours(ctx) } ?: return ctx.t[StringIds.EMPTY_CUP]
+        val main = config.main?.takeIf { config.pours(ctx.catalogue) }
+            ?: return ctx.t[StringIds.EMPTY_CUP]
         val second = config.second ?: return nameOf(ctx, main)
         return ctx.t.format(StringIds.PAIR_TITLE, nameOf(ctx, main), nameOf(ctx, second))
     }
@@ -101,9 +104,6 @@ object FieldsScreen : Screen<BuildCtx> {
     /** A known value's name, in the field-names language. */
     private fun nameOf(ctx: BuildCtx, id: ValueId): String =
         ctx.valueNames[requireNotNull(ctx.catalogue.byId(id)) { "No value ${id.value}" }.name]
-
-    /** A Blend shows a field when it has a main value and every value is known. */
-    private fun FieldConfig.pours(ctx: BuildCtx): Boolean = !isEmpty && known(ctx.catalogue)
 
     /**
      * A card is 116 high, or as high as its title and second line need: 24 px of padding, 30 px a
@@ -114,6 +114,12 @@ object FieldsScreen : Screen<BuildCtx> {
         ceil(PAD_TOP + TITLE_PITCH * titleLines + TITLE_GAP + SUB_PITCH * subLines + PAD_BOTTOM),
     )
 }
+
+/**
+ * A Blend pours, and shows a field, when it has a main value and every value it holds is known
+ * to this build, as `Samples.ofSlot` draws it. Fields names these Blends and Home counts them.
+ */
+internal fun FieldConfig.pours(catalogue: Catalogue): Boolean = !isEmpty && known(catalogue)
 
 /** The column's top, under the title bar. */
 private const val TOP = 72

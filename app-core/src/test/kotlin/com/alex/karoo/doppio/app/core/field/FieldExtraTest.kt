@@ -19,9 +19,9 @@ import org.junit.Test
 
 /**
  * The two example fields of the introduction: the wind dial and the gear ladder beside a Baseline
- * pair, over [FakeMetrics]. The recorded wind dials are in [PlanParityTest] and [FitParityTest].
- * The gear ladder has no recorded line: the prototype's drawing is its oracle, worked out here on
- * its own, never by the code under test.
+ * pair, over [FakeMetrics]. The recorded wind dials are in [PlanParityTest]; [FitParityTest]
+ * holds the fit of their pairs. The gear ladder has no recorded line: the prototype's drawing is
+ * its oracle, worked out here on its own, never by the code under test.
  */
 class FieldExtraTest {
     private val engine = FieldFixtures.engine(FakeMetrics)
@@ -80,8 +80,8 @@ class FieldExtraTest {
     )
 
     /**
-     * The prototype's `gearLadder`: the room from 14 px to 8 px before the values, at most 9 px a
-     * cog, none under 40 px. Bars 72 % of their step wide, the biggest 95 % of the digits tall, the
+     * The prototype's ladder: the room from 14 px to 8 px before the values, at most 9 px a cog,
+     * none under 40 px. Bars 72 % of their step wide, the biggest 95 % of the digits tall, the
      * smallest 20 % of that, their bottoms on [baseline] (120 in its fixed box).
      */
     private fun prototype(

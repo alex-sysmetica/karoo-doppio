@@ -151,5 +151,8 @@ private const val CARD_GAP = 6.0
 private val CAPTION_PITCH = TextStyle.CAPTION.pitchPx
 private const val CARD_BOTTOM = 12.0
 
-/** The caption's room: the card less its border, its inset and the tick's 40 px. */
-private const val CAPTION_OFF = 56.0
+/**
+ * The caption's room: the card less its left edge (border and inset, 14 px) and the tick by the
+ * name (36 px from the right), with 4 px between the caption and the tick.
+ */
+private const val CAPTION_OFF = 54.0

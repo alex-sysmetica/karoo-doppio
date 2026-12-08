@@ -21,7 +21,8 @@ import com.alex.karoo.doppio.ui.kit.Column
  * screen (the introduction's four pages, the setup's seven, none on `welcome`), the Skip pill of
  * [skip], the version name, the back pill unless [back] is `false` (with the exit mark when
  * [exit]: it closes the app), and [next] in the tone of its page: `PICTURE` on `welcome`,
- * `ACCENT` on `done`, else `ACTION`. The page's title and everything else are its own [body].
+ * `ACCENT` on `done`, else `ACTION`. `welcome` never shows the focus ring. The page's title and
+ * everything else are its own [body].
  */
 fun firstRunPage(
     ctx: BuildCtx,
@@ -54,6 +55,9 @@ fun firstRunPage(
         start = start,
         back = back,
         exit = exit,
+        // As the Karoo's own pages whose only stops are pills: no ring (owner, 2026-12-08,
+        // KE-107). ● still rolls, ◀ still closes.
+        showsRing = screen != ScreenId.WELCOME,
         body = body,
     )
 }

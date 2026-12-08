@@ -128,6 +128,7 @@ class Column<C>(val ui: UiCtx, y: Int) {
         topInset: Int? = null,
         centreStart: Boolean = false,
         bottom: Double? = null,
+        showsRing: Boolean = true,
     ): ScreenFrame<C> {
         growBody()
         val order = keyStops.filterNot { it.isNext } + keyStops.filter { it.isNext }
@@ -142,6 +143,7 @@ class Column<C>(val ui: UiCtx, y: Int) {
             onBack = onBack,
             touch = touchOnly.toList(),
             centreStart = centreStart,
+            showsRing = showsRing,
         )
     }
 

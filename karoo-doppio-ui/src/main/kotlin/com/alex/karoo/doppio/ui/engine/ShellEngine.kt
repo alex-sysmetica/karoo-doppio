@@ -11,7 +11,7 @@ import com.alex.karoo.doppio.ui.UiCtx
  * The one owner of focus, ring, scroll, tabs, the action pill and navigation. Pure: the same
  * input gives the same output. It keeps nothing between calls.
  *
- * [reduce] applies the 24 key and focus rules to one event:
+ * [reduce] applies the 25 key and focus rules to one event:
  * - ▲ ▼ move the focus along the frame's stops, an explicit link first, the static Next stop
  *   last, without wrap-around. Past the ends, and on a frame without stops, they scroll.
  * - ● presses the focused stop. With the ring hidden, ● and ▲ ▼ first only show the ring, except
@@ -23,6 +23,8 @@ import com.alex.karoo.doppio.ui.UiCtx
  *   chip between [EngineDims.STRIP_LEFT] and [EngineDims.STRIP_RIGHT] in the strip.
  * - The outcome of a press is applied in its order: focus, scroll, view, drop, go, pop, reset,
  *   leave, say. A `centreStart` frame opens centred on a go.
+ * - A frame that `showsRing` false never shows the ring nor the contextual pill: ▲ ▼ scroll it,
+ *   ● presses its focus, the start stop (owner, 2026-12-08, KE-107: as the Karoo's own pages).
  *
  * `ctx` makes the context of an entry; `root` is true when that entry is the bottom of the stack
  * the engine builds it in. The engine may call it more than once in one step. A press receives

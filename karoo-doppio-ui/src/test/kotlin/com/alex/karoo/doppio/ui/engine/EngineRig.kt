@@ -133,6 +133,7 @@ class FrameBuilder(private val id: String, val ctx: TestCtx) {
     var topInset: Int? = null
     var hasBar = false
     var centreStart = false
+    var showsRing = true
     var contentHeight: Int? = null
     var onBack: ((TestCtx) -> Outcome)? = null
 
@@ -232,6 +233,7 @@ class FrameBuilder(private val id: String, val ctx: TestCtx) {
             onBack = onBack,
             touch = touch.toList(),
             centreStart = centreStart,
+            showsRing = showsRing,
         )
     }
 }

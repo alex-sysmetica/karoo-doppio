@@ -70,6 +70,11 @@ internal class Reduction<C : UiCtx>(
             return
         }
         val focus = checkNotNull(resolve(page)) // rule 3
+        if (!page.frame.showsRing) { // rule 25
+            if (key == Key.SELECT) focus.press(page.ctx)?.let(::apply)
+            else scrollBy(page, key, EngineDims.STEP_PAGE)
+            return
+        }
         if (key != Key.SELECT) top = top.copy(moved = true) // rule 20
         when {
             key == Key.SELECT && !ring && !focus.isNext -> { // rule 9
@@ -243,14 +248,15 @@ internal class Reduction<C : UiCtx>(
         val page = build()
         val focus = resolve(page)
         val shown = page.ctx
-        val pill = focus?.takeIf { ring && top.moved && !it.isNext }?.pill // rule 20
+        val ringShown = ring && page.frame.showsRing // rule 25
+        val pill = focus?.takeIf { ringShown && top.moved && !it.isNext }?.pill // rule 20
         val frame = ShellFrame(
             screen = page.frame,
             focus = focus?.id,
-            ring = ring,
+            ring = ringShown,
             scroll = top.scroll,
             stripScroll = top.view.stripScroll,
-            tabs = if (shown.topButtonArrows) page.tabs(focus, ring, top.scroll) else null,
+            tabs = if (shown.topButtonArrows) page.tabs(focus, ringShown, top.scroll) else null,
             pill = pill?.let { pillOf(it, shown) }, // rule 21
         )
         val effects = listOfNotNull(said?.let(Effect::Say), Effect.Leave.takeIf { left != null })

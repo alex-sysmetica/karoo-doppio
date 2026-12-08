@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.ui.android.elements
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Rect
 import android.view.View
 import com.alex.karoo.doppio.ui.SkipPill
@@ -17,14 +18,16 @@ import kotlin.math.roundToInt
  * The view of [SkipPill]: a fully round pill with its word in the middle, at the right of its
  * room, as wide as the word needs ([Dims.SKIP_W] at least). A finger presses it over its whole
  * `touch`, past the pill it draws ([reach]). The ring goes round the pill drawn: [pill] is the
- * pill's box, the ring's part. When only its word changes, the pill layer [morph]s it: the width
- * goes from the old word's to the new one's, the old word fading out and then the new one in.
+ * pill's box, the ring's part. When only its word changes, the pill layer [morph]s it: the pill's
+ * width slides from the old word's to the new one's, and the new word stands in it at once, kept
+ * inside the pill while it grows (owner, 2026-12-08: the slide is good, a fading word was not).
  */
 class SkipPillView(context: Context) : ElementView<SkipPill>(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pen = TextPen()
     private var word = ""
     private val pill = View(context)
+    private val clip = Path()
 
     /** The word it morphs from, `null` when it does not, and how far: 0 the old, 1 the new. */
     private var from: String? = null
@@ -87,13 +90,13 @@ class SkipPillView(context: Context) : ElementView<SkipPill>(context) {
             pen.draw(canvas, word, left, 0f, w - left, h, TextAlign.CENTER)
             return
         }
-        // The old word fades out over the first half, the new one in over the second.
-        val ink = pen.alpha
-        val outgoing = progress < HALF
-        val share = if (outgoing) 1 - progress / HALF else (progress - HALF) / HALF
-        pen.alpha = (ink * share).roundToInt()
-        pen.draw(canvas, if (outgoing) old else word, left, 0f, w - left, h, TextAlign.CENTER)
-        pen.alpha = ink
+        // The new word at once, centred in the pill as it slides, never past its round ends.
+        canvas.save()
+        clip.rewind()
+        clip.addRoundRect(left, 0f, w, h, h / 2, h / 2, Path.Direction.CW)
+        canvas.clipPath(clip)
+        pen.draw(canvas, word, left, 0f, w - left, h, TextAlign.CENTER)
+        canvas.restore()
     }
 
     /** The width of the pill for [text]: the word and [Dims.SKIP_PAD] to either end. */
@@ -115,6 +118,5 @@ class SkipPillView(context: Context) : ElementView<SkipPill>(context) {
     private companion object {
         const val WORD_SIZE = 22f
         const val WORD_WEIGHT = 600
-        const val HALF = 0.5f
     }
 }

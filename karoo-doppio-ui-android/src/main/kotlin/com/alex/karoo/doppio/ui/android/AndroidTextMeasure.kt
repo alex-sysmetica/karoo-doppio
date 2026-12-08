@@ -77,13 +77,6 @@ class TextPen {
         paint.color = colour
     }
 
-    /** The opacity of the colour, 0 … 255: a word that fades. [set] and [colour] reset it. */
-    var alpha: Int
-        get() = paint.alpha
-        set(value) {
-            paint.alpha = value
-        }
-
     /** The width of [text] as drawn: the tracking after every character included. */
     fun width(text: String): Float = paint.advance(text)
 

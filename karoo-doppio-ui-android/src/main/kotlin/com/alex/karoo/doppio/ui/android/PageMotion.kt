@@ -32,8 +32,9 @@ import com.alex.karoo.doppio.ui.motion.PageTurn
  *   one.
  *
  * The host tells back from forward by the pages it showed: a page that was shown just before the
- * current one is back. A frame of the same page never moves. With the system's animator scale 0
- * nothing moves. Main thread only.
+ * current one is back. A frame of the same page never moves, and lets a motion that runs go on:
+ * a key pressed while a page comes in moves the ring, it does not throw the page to its end.
+ * With the system's animator scale 0 nothing moves. Main thread only.
  */
 @SuppressLint("ViewConstructor")
 internal class PageMotion(context: Context, private val host: ShellHost) {
@@ -60,11 +61,13 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
 
     /**
      * Before the host shows [next] over [old]: the motion it calls for, with the page that leaves
-     * drawn into [ghost]; `null` for none. Ends a motion that still runs.
+     * drawn into [ghost]; `null` for none. Another page, or a drag, ends a motion that still
+     * runs; another frame of the same page lets it run on.
      */
     fun prepare(old: ShellFrame<*>?, next: ShellFrame<*>, dragging: Boolean): Plan? {
-        finish()
         val id = next.screen.id
+        if (old != null && old.screen.id == id && !dragging) return null
+        finish()
         val back = shown.size >= 2 && shown[shown.size - 2] == id
         when {
             back -> shown.removeAt(shown.size - 1)

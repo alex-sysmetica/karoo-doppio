@@ -161,15 +161,19 @@ class MainActivity : Activity() {
     }
 
     /**
-     * The one-entry stack a debug build's cold start opens on when it was built with
-     * `-Pdoppio.debugStart=<screen id>` (`lang`, the setup's first page, for the setup work);
-     * `null` with no such property, or an id no screen has, which opens Welcome as before.
+     * The stack a debug build's cold start opens on when it was built with
+     * `-Pdoppio.debugStart=<screen id>`, for the setup work: a setup page has the setup's pages
+     * before it under it, from Language, so ◀ walks back through the setup as a rider's would; any
+     * other screen stands alone. `null` with no such property, or an id no screen has, which opens
+     * Welcome as before.
      */
     private fun debugStart(id: String): ShellState? {
         if (id.isEmpty()) return null
         val screen = ScreenId.entries.firstOrNull { it.id == id }
             ?: return null.also { Timber.w("ui.unread debug start: %s", id) }
-        return ShellState(listOf(Entry(Route(screen))))
+        val at = SETUP_ORDER.indexOf(screen)
+        val stack = if (at < 0) listOf(screen) else SETUP_ORDER.take(at + 1)
+        return ShellState(stack.map { Entry(Route(it)) })
     }
 
     private fun <T> readOrNull(what: String, text: String, read: () -> T): T? = try {
@@ -188,6 +192,17 @@ class MainActivity : Activity() {
 
         /** Debug builds: the picker view of that entry, `{filter, folded, stripScroll}`. */
         const val EXTRA_VIEW = "doppio.debug.view"
+
+        /** The setup's pages in a rider's order, for the debug start's stack. */
+        private val SETUP_ORDER = listOf(
+            ScreenId.LANG,
+            ScreenId.TINT,
+            ScreenId.SETUP2,
+            ScreenId.SETUP1,
+            ScreenId.SETUP_ZONES,
+            ScreenId.SETUP_ICONS,
+            ScreenId.DONE,
+        )
 
         /** The key of the saved stack in the activity's saved state. */
         private const val SAVED = "doppio.stack"

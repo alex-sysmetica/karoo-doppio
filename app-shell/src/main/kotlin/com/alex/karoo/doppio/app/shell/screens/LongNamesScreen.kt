@@ -121,7 +121,7 @@ object LongNamesScreen : Screen<BuildCtx> {
                 },
                 OPTION_GAP,
             )
-            // The footer 12 px under the options: at 518 while they are 108 high. Its box is as
+            // The footer 12 px under the options: at 524 while they are 108 high. Its box is as
             // high as its lines, so a short footer leaves no empty box that makes the page scroll.
             val footer = ctx.t[StringIds.SETUP2_FOOTER]
             val footLines = Lines.split(footer, TextStyle.BODY, FOOT.w, ctx.measure).size
@@ -157,11 +157,12 @@ object LongNamesScreen : Screen<BuildCtx> {
     private const val KEY = "setup2_pv"
 
     /**
-     * The options from y 282, 8 px under the example: 108 high, or both as high as the taller
-     * one's lines need ([Heights.option]), 8 px apart. They stand 12 px from either edge, as the
-     * example's fields (owner, 2026-12-08, KE-105: so the page fits in every language).
+     * The options from y 288, 14 px under the example as the example is under the line below
+     * the heading: 108 high, or both as high as the taller one's lines need ([Heights.option]),
+     * 8 px apart. They stand 12 px from either edge, as the example's fields (owner, 2026-12-08,
+     * KE-105: so the page fits in every language).
      */
-    private const val OPTION_Y = 282.0
+    private const val OPTION_Y = 288.0
     private const val OPTION_X = 12.0
     private const val OPTION_W = Dims.SCREEN_W - 2 * OPTION_X
     private const val OPTION_GAP = 8

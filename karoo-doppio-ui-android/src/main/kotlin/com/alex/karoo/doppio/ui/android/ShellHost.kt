@@ -112,11 +112,25 @@ class ShellHost(
         addView(pills, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
+    /**
+     * The next frame, when it is of the same page, fades in over a picture of this one, as the
+     * app's words change all at once: the app calls it before a change of its language (owner,
+     * 2026-12-08, KE-105). Not with Reduce animation, the animator scale 0, or during a drag.
+     */
+    fun fadeNextFrame() {
+        fadeNext = true
+    }
+
+    private var fadeNext = false
+
     /** Shows [frame]. Views are kept by element id and type; what did not change is not touched. */
     fun show(frame: ShellFrame<*>) {
         val old = this.frame
         val sameScreen = old != null && old.screen.id == frame.screen.id
+        val fade = fadeNext && sameScreen && !dragging && !pillsStill
+        fadeNext = false
         val plan = motion.prepare(old, frame, dragging || reduceMotion)
+        if (fade) motion.prepareFade()
         this.frame = frame
         presses = Presses(frame)
         if (!dragging && (!sameScreen || old.moved(frame))) finger.letGo()
@@ -124,6 +138,7 @@ class ShellHost(
         // The first frame's pills are simply there, as its page is.
         place(frame, plan?.turn ?: PageTurn.NONE, still = old == null || pillsStill)
         plan?.let { motion.run(it, frame) }
+        if (fade) motion.runFade()
         if (old != null && (!sameScreen || old.focus != frame.focus)) moveReader()
     }
 

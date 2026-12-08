@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
@@ -108,6 +109,9 @@ class ShellController(
     /** The colour the page on screen wears. */
     private var colour: ColourId = shownColour(top.screen, read().ui)
 
+    /** The app language of the frame shown last; `null` before the first. */
+    private var shownLang: Lang? = null
+
     /** Shows the frames. Taps and drags come back through [send]. */
     val host: ShellHost = ShellHost(activity, factory(), deps(colour), ::send)
 
@@ -129,7 +133,12 @@ class ShellController(
             said = reduced.effects.filterIsInstance<Effect.Say>().lastOrNull()?.said as Said?
         }
         dress()
-        host.reduceMotion = (builtFrom ?: read()).ui.app.reduceAnimation
+        val built = builtFrom ?: read()
+        host.reduceMotion = built.ui.app.reduceAnimation
+        // A new app language changes every word at once: the page fades over (KE-105).
+        val lang = LangRule.app(built.ui.app, built.tag)
+        if (shownLang != null && lang != shownLang) host.fadeNextFrame()
+        shownLang = lang
         host.show(reduced.frame)
         reduced.effects.forEach(::run)
     }

@@ -33,7 +33,9 @@ import com.alex.karoo.doppio.ui.motion.PageTurn
  *
  * The host tells back from forward by the pages it showed: a page that was shown just before the
  * current one is back. A frame of the same page never moves, and lets a motion that runs go on:
- * a key pressed while a page comes in moves the ring, it does not throw the page to its end.
+ * a key pressed while a page comes in moves the ring, it does not throw the page to its end. One
+ * exception: a new app language, where the page fades from a picture of its old words
+ * ([prepareFade], [runFade]).
  * With the system's animator scale 0 nothing moves. Main thread only.
  */
 @SuppressLint("ViewConstructor")
@@ -116,6 +118,18 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
             Kind.PAGER -> pager(plan.forward, plan.leaving, plan.fresh, next)
             Kind.ZOOM -> if (plan.forward) zoomIn() else zoomOut()
         }
+    }
+
+    /** Before a frame of the same page in another language: the page as it is, to fade from. */
+    fun prepareFade() {
+        finish()
+        ghost.take(host.width, host.height) { host.drawPages(it) }
+    }
+
+    /** Fades the picture [prepareFade] took off the page the host shows now. */
+    fun runFade() {
+        ghost.show(above = true)
+        animate(FADE_MS, FADE_EASE, cleanUp = {}) { f -> ghost.alpha = 1 - f }
     }
 
     /** Ends a motion that runs: everything at its place, the ghost gone. */
@@ -241,6 +255,10 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         const val ZOOM_FROM = 0.9f
         const val ZOOM_MS = 280L
         val ZOOM_EASE = PathInterpolator(0f, 0f, 0.2f, 1f)
+
+        /** A new app language: the old words fade off the page, as Skip's word changes. */
+        const val FADE_MS = 250L
+        val FADE_EASE = PathInterpolator(0.4f, 0f, 0.2f, 1f)
     }
 }
 

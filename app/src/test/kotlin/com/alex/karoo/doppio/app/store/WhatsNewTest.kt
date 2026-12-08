@@ -37,7 +37,7 @@ class WhatsNewTest {
 
     @Test
     fun anOlderReleaseStaysUntilTheRiderOpensTheNews() {
-        val kv = MemoryKeyValue("schema" to 2, "state" to """{"whatsNewSeen":"1.0.0"}""")
+        val kv = MemoryKeyValue("schema" to 3, "state" to """{"whatsNewSeen":"1.0.0"}""")
         val store = ConfigStore(kv, "1.2.0")
         assertEquals("1.0.0", store.state.value.whatsNewSeen)
         assertEquals(emptyList<Any>(), kv.writes)

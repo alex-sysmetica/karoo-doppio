@@ -1,0 +1,8 @@
+{
+  "schema": 2,
+  "field.1": "{\"main\":\"LAP_SPEED\",\"second\":\"AVERAGE_SPEED\"}",
+  "field.2": "{\"main\":\"POWER\"}",
+  "style": "{\"layout\":\"header\",\"iconOrder\":\"main_first\",\"secondarySize\":\"plus_2\",\"secondaryFont\":\"narrow\",\"secondarySide\":\"left\",\"secondaryLine\":\"below\",\"longNames\":\"shorten\",\"mainSize\":\"same\",\"colour\":\"karoo\",\"highlight\":\"main\",\"zoneColours\":\"shades\",\"zoneTint\":\"always_colour\",\"zoneMeter\":true,\"markPlace\":\"per_category\",\"lapAvgBar\":false,\"mainTone\":\"default\"}",
+  "app": "{\"language\":\"en\",\"fieldNamesEnglish\":false,\"updateNotices\":true,\"dataIcons\":true,\"animateExamples\":true,\"topButtonArrows\":false,\"buttonText\":false}",
+  "state": "{\"introDone\":true,\"seenOnRide\":false,\"whatsNewSeen\":\"1.0.0\",\"kitSeen\":true}"
+}

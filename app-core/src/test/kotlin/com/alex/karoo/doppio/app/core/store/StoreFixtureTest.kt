@@ -99,6 +99,40 @@ class StoreFixtureTest {
         )
     }
 
+    /**
+     * Schema 2 as the owner's Karoo stored it before KE-99: a Header style on the Left side,
+     * which reads as Right after the step from 2 to 3. Every other key keeps its stored value.
+     */
+    @Test
+    fun schemaTwoDecodesWithItsLeftSideOnTheRight() {
+        val kv = Fixture(2)
+        assertEquals(2, kv.int("schema"))
+        Migrations.run(2, kv)
+        val read = SettingsCodec(Colours).read(kv)
+        assertEquals(emptyList<String>(), read.corrupt)
+        assertEquals(
+            listOf(
+                FieldConfig(ValueId("LAP_SPEED"), ValueId("AVERAGE_SPEED")),
+                FieldConfig(ValueId("POWER")),
+            ) + List(8) { FieldConfig() },
+            read.snapshot.fields,
+        )
+        assertEquals(
+            StyleSettings(
+                layout = Layout.HEADER,
+                secondarySize = SecondarySize.PLUS_2,
+                secondaryFont = SecondaryFont.NARROW,
+                secondarySide = Side.RIGHT,
+            ),
+            read.snapshot.style,
+        )
+        assertEquals(AppSettings(language = Lang("en")), read.snapshot.app)
+        assertEquals(
+            AppState(introDone = true, whatsNewSeen = "1.0.0", kitSeen = true),
+            read.snapshot.state,
+        )
+    }
+
     private class Fixture(schema: Int) : KeyValue {
         private val values = Json.parseToJsonElement(
             checkNotNull(javaClass.getResource("/fixtures/store/schema-$schema.json")).readText(),

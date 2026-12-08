@@ -144,7 +144,7 @@ object LongNamesScreen : Screen<BuildCtx> {
     /** The example's two fields: a Baseline field with the main icon first, a Header field. */
     private val BASELINE = StylePatch(layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST)
     private val HEADER =
-        StylePatch(layout = Layout.HEADER, secondarySide = Side.LEFT, secondaryLine = Line.BELOW)
+        StylePatch(layout = Layout.HEADER, secondarySide = Side.RIGHT, secondaryLine = Line.BELOW)
 
     /** The example's rows in the demo fields: `_a` and `_b` after it. */
     private const val KEY = "setup2_pv"

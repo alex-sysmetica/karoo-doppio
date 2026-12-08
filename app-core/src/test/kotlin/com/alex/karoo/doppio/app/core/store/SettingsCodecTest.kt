@@ -49,7 +49,7 @@ class SettingsCodecTest {
                 iconOrder = IconOrder.MAIN_FIRST,
                 secondarySize = SecondarySize.DEFAULT,
                 secondaryFont = SecondaryFont.VALUE,
-                secondarySide = Side.LEFT,
+                secondarySide = Side.RIGHT,
                 secondaryLine = Line.BELOW,
                 longNames = LongNames.SHORTEN,
                 mainSize = MainSize.SAME,
@@ -156,7 +156,7 @@ class SettingsCodecTest {
     fun everyKeyIsReadAndWrittenUnderItsName() {
         val style = """{"layout":"header","iconOrder":"secondary_first",""" +
             """"secondarySize":"plus_3","secondaryFont":"narrow",""" +
-            """"secondarySide":"right","secondaryLine":"above","longNames":"wrap",""" +
+            """"secondarySide":"left","secondaryLine":"above","longNames":"wrap",""" +
             """"mainSize":"per_field","colour":"mint","highlight":"secondary",""" +
             """"zoneColours":"one","zoneTint":"follow_highlight","zoneMeter":false,""" +
             """"markPlace":"bottom","lapAvgBar":true}"""
@@ -167,7 +167,9 @@ class SettingsCodecTest {
                 iconOrder = IconOrder.SECONDARY_FIRST,
                 secondarySize = SecondarySize.PLUS_3,
                 secondaryFont = SecondaryFont.NARROW,
-                secondarySide = Side.RIGHT,
+                // Left is offered no more (KE-99) but stays readable, and differs from the
+                // default, so the record still carries the key.
+                secondarySide = Side.LEFT,
                 secondaryLine = Line.ABOVE,
                 longNames = LongNames.WRAP,
                 mainSize = MainSize.PER_FIELD,

@@ -193,8 +193,9 @@ preset baseline
 preset baseline_second_colour
 preset baseline_second_first
 preset header_above
-preset header_left
+preset header_left # reserved: retired by KE-99 (Header has no Left side), never reused
 preset header_right
+preset header_second_colour
 tap cycle_second # reserved: a tap action for later
 tap none
 tap open_settings # reserved: a tap action for later

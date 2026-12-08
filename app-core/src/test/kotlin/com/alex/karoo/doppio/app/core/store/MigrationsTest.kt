@@ -8,11 +8,12 @@ import org.junit.Test
 
 /**
  * The order of the migration steps, with steps of the test's own, and each step of this build:
- * schema 1 to 2 turns Secondary size 1 … 6 into its step −3 … 3.
+ * schema 1 to 2 turns Secondary size 1 … 6 into its step −3 … 3; schema 2 to 3 turns a stored
+ * Secondary side `left` into `right`.
  */
 class MigrationsTest {
     @Test
-    fun thisBuildReadsAndWritesSchemaTwo() = assertEquals(2, Migrations.SCHEMA)
+    fun thisBuildReadsAndWritesSchemaThree() = assertEquals(3, Migrations.SCHEMA)
 
     @Test
     fun noStepTouchesAFileOfThisSchema() = Migrations.run(Migrations.SCHEMA, Untouchable)
@@ -125,6 +126,69 @@ class MigrationsTest {
             """{"layout":"header","secondarySize":"plus_2","x":{"a":1},"zoneMeter":false}""",
             kv.map["style"],
         )
+    }
+
+    // Schema 2 to 3: Secondary side.
+
+    /** Left becomes Right in either layout, every other key of the record as it was. */
+    @Test
+    fun aLeftSideOfSchemaTwoBecomesRight() {
+        for (layout in listOf("header", "baseline")) {
+            val kv = MapKeyValue(
+                "style" to """{"layout":"$layout","secondarySide":"left","zoneMeter":false}""",
+                "field.1" to """{"secondarySide":"left"}""",
+            )
+            Migrations.run(2, kv)
+            assertEquals(
+                layout,
+                mapOf(
+                    "style" to """{"layout":"$layout","secondarySide":"right","zoneMeter":false}""",
+                    "field.1" to """{"secondarySide":"left"}""",
+                ),
+                kv.map,
+            )
+        }
+    }
+
+    /** A file of schema 1 runs both steps: the size moves, and so does the side. */
+    @Test
+    fun aFileOfSchemaOneRunsTheSideStepToo() {
+        val kv = MapKeyValue(
+            "style" to """{"layout":"header","secondarySize":4,"secondarySide":"left"}""",
+        )
+        Migrations.run(1, kv)
+        assertEquals(
+            """{"layout":"header","secondarySize":"plus_2","secondarySide":"right"}""",
+            kv.map["style"],
+        )
+    }
+
+    /**
+     * Right, no side, another value or type, a record no JSON object: none is touched. Right is
+     * also what the step leaves after a first run, when the process died before the new number.
+     */
+    @Test
+    fun theSideStepLeavesEveryOtherStyleAsItIs() {
+        val texts = listOf(
+            """{"secondarySide":"right"}""",
+            """{"layout":"header"}""",
+            """{"secondarySide":"LEFT"}""",
+            """{"secondarySide":"centre"}""",
+            """{"secondarySide":0}""",
+            """{"secondarySide":null}""",
+            """{"secondarySide":["left"]}""",
+            """["left"]""",
+            "not json",
+        )
+        for (text in texts) {
+            val kv = MapKeyValue("style" to text)
+            Migrations.run(2, kv)
+            Migrations.run(2, kv)
+            assertEquals(text, text, kv.map["style"])
+        }
+        val none = MapKeyValue()
+        Migrations.run(2, none)
+        assertNull(none.map["style"])
     }
 
     private fun stepsFrom(schema: Int): List<String> {

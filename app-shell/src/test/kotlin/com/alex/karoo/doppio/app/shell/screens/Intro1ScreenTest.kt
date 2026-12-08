@@ -83,8 +83,8 @@ class Intro1ScreenTest {
 
     /**
      * What no line varies: Highlight, Icon order, the side and the line. A rider who changes all
-     * four, and has a colour of their own, keeps the examples' pins; Highlight and the colour
-     * follow the rider.
+     * four, and has a colour of their own, keeps the examples' pins (Right, the only side since
+     * KE-99); Highlight and the colour follow the rider.
      */
     @Test
     fun theExamplesKeepTheirPinsAndTakeHighlightAndColourFromTheRider() {
@@ -107,7 +107,7 @@ class Intro1ScreenTest {
                 val shot = (elements.getValue(id) as Field).shot
                 val where = "${line.where} · $id"
                 assertEquals(where, layout, shot.style.layout)
-                assertEquals(where, Side.LEFT, shot.style.side)
+                assertEquals(where, Side.RIGHT, shot.style.side)
                 assertEquals(where, Line.BELOW, shot.style.line)
                 assertEquals(where, LongNames.SHORTEN, shot.style.longNames)
                 assertEquals(where, MainSize.SAME, shot.style.mainSize)

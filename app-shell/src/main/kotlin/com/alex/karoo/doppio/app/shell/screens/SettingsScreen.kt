@@ -36,10 +36,11 @@ import com.alex.karoo.doppio.ui.kit.Speak
 /**
  * The screen `settings`: one list of rows and two plain bands from the top, then the footer.
  *
- * Language, the switch Update notices, the row Accessibility (its switches on a page of their own:
- * owner, 2026-12-07), the band Developer with Show introduction and, in a debug build, Debug,
- * then the band About with What's new, Help build Doppio and Licences. A switch flips its setting and the page stays;
- * a row opens its screen. The footer names the version and the repository's short address.
+ * Language, the switch Update notices, What's new (owner, 2026-12-08: under Update notices),
+ * the row Accessibility (its switches on a page of their own: owner, 2026-12-07), the band
+ * Developer with Show introduction and, in a debug build, Debug, then the band About with Help
+ * build Doppio and Licences. A switch flips its setting and the page stays; a row opens its
+ * screen. The footer names the version and the repository's short address.
  */
 object SettingsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
@@ -75,6 +76,16 @@ object SettingsScreen : Screen<BuildCtx> {
                 ctx, "sUpd", StringIds.UPDATE_NOTICES, StringIds.SETTINGS_UPDATE_NOTICES_HELP,
                 app.updateNotices,
             ) { it.copy(updateNotices = !it.updateNotices) },
+            // Owner, 2026-12-08: What's new under Update notices, above Accessibility.
+            nav(
+                ctx, "rNew", RowSlots.WHATS_NEW, StringIds.WHATS_NEW,
+                ctx.t.format(StringIds.VERSION_LINE, newest.version),
+                ctx.t.format(StringIds.SETTINGS_WHATS_NEW_LABEL, newest.version),
+            ) { c ->
+                // Opening the notes clears the badge: What's new itself writes nothing.
+                c.editor.state { it.copy(whatsNewSeen = newest.version) }
+                Outcome(go = Route(ScreenId.WHATS_NEW))
+            },
             // Owner, 2026-12-07: the Accessibility switches one level deeper, on their own page.
             nav(
                 ctx, "rAcc", RowSlots.ACCESSIBILITY, StringIds.ACCESSIBILITY,
@@ -89,15 +100,6 @@ object SettingsScreen : Screen<BuildCtx> {
             ) { Outcome(go = Route(ScreenId.WELCOME)) },
         ) + debugRow(ctx) + listOf(
             band(ctx, "hAbout", StringIds.ABOUT),
-            nav(
-                ctx, "rNew", RowSlots.WHATS_NEW, StringIds.WHATS_NEW,
-                ctx.t.format(StringIds.VERSION_LINE, newest.version),
-                ctx.t.format(StringIds.SETTINGS_WHATS_NEW_LABEL, newest.version),
-            ) { c ->
-                // Opening the notes clears the badge: What's new itself writes nothing.
-                c.editor.state { it.copy(whatsNewSeen = newest.version) }
-                Outcome(go = Route(ScreenId.WHATS_NEW))
-            },
             nav(
                 ctx, "rHelp", RowSlots.HELP, StringIds.HELP_BUILD_DOPPIO,
                 ctx.t[StringIds.SETTINGS_HELP_SUB],

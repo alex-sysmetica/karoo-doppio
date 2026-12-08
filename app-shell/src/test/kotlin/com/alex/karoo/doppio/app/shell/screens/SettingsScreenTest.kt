@@ -72,17 +72,18 @@ class SettingsScreenTest {
     @Test
     fun theRowsAreSevenAndTheBandsTwoInTheDesignsOrder() {
         // Owner, 2026-12-07: the Accessibility switches on a page of their own, opened by a row;
-        // Show introduction in a band Developer above About.
+        // Show introduction in a band Developer above About. Owner, 2026-12-08: What's new under
+        // Update notices, above Accessibility.
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
         val rows = frame.elements.filterIsInstance<Row>()
         assertEquals(
             listOf(
-                "rLang", "sUpd", "rAcc", "hDev", "rIntro", "hAbout", "rNew", "rHelp", "rLic",
+                "rLang", "sUpd", "rNew", "rAcc", "hDev", "rIntro", "hAbout", "rHelp", "rLic",
             ),
             rows.map { it.id.id },
         )
         assertEquals(
-            listOf("rLang", "sUpd", "rAcc", "rIntro", "rNew", "rHelp", "rLic"),
+            listOf("rLang", "sUpd", "rNew", "rAcc", "rIntro", "rHelp", "rLic"),
             frame.stops.map { it.id.id },
         )
         assertEquals("rLang", frame.start?.id)

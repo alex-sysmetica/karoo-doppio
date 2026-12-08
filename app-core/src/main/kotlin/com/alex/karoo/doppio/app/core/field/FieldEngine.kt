@@ -173,14 +173,18 @@ class FieldEngine(
     }
 
     private inner class PlacedProbes(private val placing: Placing) : SameProbeSets {
+        /** Each id's drawing, placed once: the table names the same few ids thousands of times. */
+        private val drawings = HashMap<IconId, IconId>()
+
         override val sets: List<ProbeSet> by lazy(LazyThreadSafetyMode.NONE) {
             probes.sets.map { set ->
                 ProbeSet(set.mainIcons.map(::place), set.secondIcon?.let(::place))
             }
         }
 
-        private fun place(id: IconId): IconId =
+        private fun place(id: IconId): IconId = drawings.getOrPut(id) {
             iconChoices.place(id, placing.markPlace, placing.lapAvgBar)
+        }
     }
 
     private fun placed(content: FieldContent, style: FieldStyle): FieldContent = when (content) {

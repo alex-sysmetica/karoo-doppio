@@ -171,7 +171,7 @@ class MainActivity : Activity() {
         if (id.isEmpty()) return null
         val screen = ScreenId.entries.firstOrNull { it.id == id }
             ?: return null.also { Timber.w("ui.unread debug start: %s", id) }
-        val stack = if (screen in SETUP_ORDER && screen != ScreenId.LANG) {
+        val stack = if (screen in SETUP_PAGES && screen != ScreenId.LANG) {
             listOf(ScreenId.LANG, screen)
         } else {
             listOf(screen)
@@ -196,8 +196,8 @@ class MainActivity : Activity() {
         /** Debug builds: the picker view of that entry, `{filter, folded, stripScroll}`. */
         const val EXTRA_VIEW = "doppio.debug.view"
 
-        /** The setup's pages, for the debug start's stack. */
-        private val SETUP_ORDER = listOf(
+        /** The setup's pages, for the debug start's stack and its way back from Language. */
+        internal val SETUP_PAGES = listOf(
             ScreenId.LANG,
             ScreenId.TINT,
             ScreenId.SETUP2,

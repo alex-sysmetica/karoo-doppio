@@ -55,7 +55,8 @@ object LanguageScreen : Screen<BuildCtx> {
     private fun next(ctx: BuildCtx) =
         NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) { c ->
             c.editor.state { it.copy(kitSeen = true) }
-            Outcome(go = Route(ScreenId.TINT))
+            // A debug build that starts on a later setup page comes back to it (KE-105).
+            Outcome(go = Route(ctx.debug?.startPage ?: ScreenId.TINT))
         }
 
     /**

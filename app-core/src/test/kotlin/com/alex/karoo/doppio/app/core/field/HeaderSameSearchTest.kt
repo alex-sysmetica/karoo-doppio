@@ -15,15 +15,18 @@ import org.junit.Test
 /**
  * Header's Same-for-all search, which sizes the main of every Header field under Main size Same
  * for all, the app's option cards among them. It fits the widest kinds of pair beside more than
- * 3,000 probe sets, and once a try's icons are placed it keeps the rest of the try per state: a
- * set that reaches a state another set reached fits at once.
+ * 3,000 probe sets. The quick search keeps the rest of each try once its icons are placed, so a
+ * set that reaches a state another set reached fits at once, and it fits a kind of pair that no
+ * icon moves beside one set per count of icons only.
  *
- * These tests hold the kept search to the full one, fit for fit, and to the work it saves. They
- * need no fixture: the measurements are made up, but the same for both searches.
+ * These tests hold the quick search to the full one: each fit it makes is the full search's fit
+ * of that set, it finds every fit the full search finds but for the icon place, and the same
+ * least main; and to the work it saves. They need no fixture: the measurements are made up, but
+ * the same for both searches.
  */
 class HeaderSameSearchTest {
     @Test
-    fun keptTailsGiveEveryCellTheFitsOfTheFullSearch() {
+    fun theQuickSearchGivesEveryCellTheFitsOfTheFullSearch() {
         for (row in CellTableGen.all) {
             for (line in Line.entries) {
                 for (side in Side.entries) {
@@ -36,7 +39,7 @@ class HeaderSameSearchTest {
     }
 
     @Test
-    fun keptTailsGiveThePreviewCellsFitsUnderEverySetting() {
+    fun theQuickSearchGivesThePreviewCellsFitsUnderEverySetting() {
         val row = checkNotNull(CellTableGen.byKey(PreviewCell.KEY))
         for (step in -3..3) {
             for (font in SecondaryFont.entries) {
@@ -61,17 +64,21 @@ class HeaderSameSearchTest {
     }
 
     /**
-     * Before the kept tails the search measured as many texts as the full one: 47,106 for the
+     * Before the quick search the search measured as many texts as the full one: 47,106 for the
      * preview cell.
      */
     @Test
     fun aColdSearchMeasuresAHundredTimesFewerTexts() {
         val row = checkNotNull(CellTableGen.byKey(PreviewCell.KEY))
-        val full = textsOf(row, keepTails = false)
-        val kept = textsOf(row, keepTails = true)
-        println("HeaderSameSearchTest: a cold search measures $kept texts, the full one $full")
-        assertTrue("kept $kept, full $full", kept * 100 < full)
-        assertTrue("kept $kept", kept < 1_000)
+        val full = workOf(row, quick = false)
+        val quick = workOf(row, quick = true)
+        println(
+            "HeaderSameSearchTest: a cold search measures ${quick.texts} texts in " +
+                "${quick.fits} fits, the full one ${full.texts} in ${full.fits}",
+        )
+        assertTrue("quick ${quick.texts}, full ${full.texts}", quick.texts * 100 < full.texts)
+        assertTrue("quick ${quick.texts}", quick.texts < 1_000)
+        assertTrue("quick ${quick.fits} fits, full ${full.fits}", quick.fits * 2 < full.fits)
     }
 
     /** The engine's sizes are the search's least main, both ways. */
@@ -84,8 +91,9 @@ class HeaderSameSearchTest {
             val cell = engine.cell(row.key)
             val le = engine.envFor(style)
             var least = Int.MAX_VALUE
-            HeaderLayout.searchFits(cell, style, style.secondarySize, le, keepTails = false) {
-                least = minOf(least, it.main)
+            val step = style.secondarySize
+            HeaderLayout.searchFits(cell, style, step, le, quick = false) { _, _, fit ->
+                least = minOf(least, fit.main)
             }
             assertEquals(least, engine.sameMainSize(cell, style, env))
         }
@@ -93,36 +101,50 @@ class HeaderSameSearchTest {
 
     // Helpers.
 
-    /** Both searches of [row] in [style], on one engine, fit for fit. */
+    /** Both searches of [row] in [style], on one engine. */
     private fun same(row: CellMetrics, style: FieldStyle) {
         val engine = engine(Ruler())
         val cell = engine.cell(row.key)
         val le = engine.envFor(style)
-        val full = fits(cell, style, le, keepTails = false)
-        val kept = fits(cell, style, le, keepTails = true)
-        assertEquals("${row.key} $style: fits", full.size, kept.size)
-        full.indices.forEach { assertEquals("${row.key} $style: fit $it", full[it], kept[it]) }
+        val full = fits(cell, style, le, quick = false)
+        val quick = fits(cell, style, le, quick = true)
+        val at = "${row.key} $style"
+        quick.forEach { (setPair, fit) ->
+            assertEquals("$at: fit $setPair", full[setPair], fit)
+        }
+        assertEquals("$at: fits", placeLeftOut(full.values), placeLeftOut(quick.values))
+        assertEquals("$at: least", full.values.minOf { it.main }, quick.values.minOf { it.main })
     }
 
+    /** The fits of one search by set and kind of pair. */
     private fun fits(
         cell: Cell,
         style: FieldStyle,
         le: LayoutEnv,
-        keepTails: Boolean,
-    ): List<HeaderFit> {
-        val fits = ArrayList<HeaderFit>()
-        HeaderLayout.searchFits(cell, style, style.secondarySize, le, keepTails) { fits += it }
+        quick: Boolean,
+    ): Map<Pair<Int, Int>, HeaderFit> {
+        val fits = LinkedHashMap<Pair<Int, Int>, HeaderFit>()
+        HeaderLayout.searchFits(cell, style, style.secondarySize, le, quick) { set, pair, fit ->
+            fits[set to pair] = fit
+        }
         return fits
     }
 
-    /** The texts one cold search of [row] in [header] measures. */
-    private fun textsOf(row: CellMetrics, keepTails: Boolean): Int {
+    /** The distinct fits, the icon place left out: what the search tells apart. */
+    private fun placeLeftOut(fits: Collection<HeaderFit>): Set<HeaderFit> =
+        fits.map { it.copy(shiftUp = 0.0, second = it.second?.copy(iconY = 0.0)) }.toSet()
+
+    private class Work(val texts: Int, val fits: Int)
+
+    /** The texts one cold search of [row] in [header] measures, and the fits it makes. */
+    private fun workOf(row: CellMetrics, quick: Boolean): Work {
         val ruler = Ruler()
         val engine = engine(ruler)
         val cell = engine.cell(row.key)
         val before = ruler.texts
-        HeaderLayout.searchFits(cell, header, 0, engine.envFor(header), keepTails) { }
-        return ruler.texts - before
+        var fits = 0
+        HeaderLayout.searchFits(cell, header, 0, engine.envFor(header), quick) { _, _, _ -> fits++ }
+        return Work(ruler.texts - before, fits)
     }
 
     private fun engine(metrics: FieldMetrics) = FieldEngine(

@@ -361,30 +361,40 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         )
         return le.cache.of(key) {
             var least = Int.MAX_VALUE
-            searchFits(cell, style, step, le) { least = min(least, it.main) }
+            searchFits(cell, style, step, le) { _, _, fit -> least = min(least, fit.main) }
             least
         }
     }
 
     /**
-     * Every fit of the Same-for-all search of [cell] at [step], to [each]: the widest kinds of
-     * pair beside each probe set. [keepTails] `false` fits each set in full, as a test checks the
-     * kept tails against.
+     * The fits of the Same-for-all search of [cell] at [step], to [each] with the index of the
+     * probe set and of the kind of pair: the widest kinds of pair beside the probe sets.
+     *
+     * [quick] keeps each try's tail ([Fitter]), and fits a kind of pair that no icon moves
+     * ([Fitter.iconFree]) beside one set per count of icons only: the others would fit alike but
+     * for the icon place, which the search does not read. `false` fits every set in full, as a
+     * test checks the quick search against.
      */
     internal fun searchFits(
         cell: Cell,
         style: FieldStyle,
         step: Int,
         le: LayoutEnv,
-        keepTails: Boolean = true,
-        each: (HeaderFit) -> Unit,
+        quick: Boolean = true,
+        each: (set: Int, pair: Int, fit: HeaderFit) -> Unit,
     ) {
-        val fitter = Fitter(cell, style, le, keepTails)
+        val fitter = Fitter(cell, style, le, keepTails = quick)
         // Two sets whose icons ink alike fit alike: each is fitted once.
         val seen = HashSet<List<Any?>>()
-        for (set in le.probes.sets) {
-            if (!seen.add(fitter.inkSignature(set))) continue
-            for (pair in SAME_PAIRS) each(fitter.fitC(probe(set, pair), step, noCap = true))
+        // The counts of icons fitted so far beside each kind of pair that no icon moves.
+        val counts = HashSet<Triple<Int, Int, Boolean>>()
+        le.probes.sets.forEachIndexed { i, set ->
+            if (!seen.add(fitter.inkSignature(set))) return@forEachIndexed
+            SAME_PAIRS.forEachIndexed { p, pair ->
+                val count = Triple(p, set.mainIcons.size, set.secondIcon != null)
+                val skip = quick && fitter.iconFree(pair.zone) && !counts.add(count)
+                if (!skip) each(i, p, fitter.fitC(probe(set, pair), step, noCap = true))
+            }
         }
     }
 
@@ -476,6 +486,16 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         /** The capitals' tops of the header's two lines. Full width has no second name line. */
         private val lines: List<Int> = row.capsTop2
             ?: listOf(row.capsTop1, row.capsTop1 + JsMath.round(row.labelSize * FULL_PITCH))
+
+        /**
+         * Whether a try beside a second value with a chip or not ([chip]) is placed by no icon:
+         * below the name, a second value without a chip keeps its line, and the main its size,
+         * whatever the icon rows do; only the second icon's place and the main icons' shift
+         * differ, and the fit only reports them. So the fit is the same beside any icons of one
+         * count, with or without a second icon. `HeaderSameSearchTest` holds it to the full
+         * search: a rule that moves that line by an icon must change this too.
+         */
+        fun iconFree(chip: Boolean): Boolean = !above && !chip
 
         /** What of a probe set's icons the fit reads. */
         fun inkSignature(set: ProbeSet): List<Any?> {

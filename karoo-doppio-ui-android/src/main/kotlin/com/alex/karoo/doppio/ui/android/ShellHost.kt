@@ -213,9 +213,9 @@ class ShellHost(
 
         val stop = frame.screen.stops.firstOrNull { frame.ring && it.id == frame.focus }
         val part = stop?.let { frame.screen.partOf(it.id) } ?: 0
-        page.ring.aim(stop?.let { page.view(it.element) }, part, deps.palette)
-        chrome.ring.aim(stop?.let { chrome.view(it.element) }, part, deps.palette)
-        pills.ring.aim(stop?.let { pills.view(it.element) }, part, deps.palette)
+        page.ring.aim(stop?.let { page.view(it.element) }, part, deps.palette, still)
+        chrome.ring.aim(stop?.let { chrome.view(it.element) }, part, deps.palette, still)
+        pills.ring.aim(stop?.let { pills.view(it.element) }, part, deps.palette, still)
     }
 
     /** The key focus moved: a screen reader that is on follows it, and reads the new stop. */
@@ -640,6 +640,12 @@ internal open class ElementLayer(
         val more = super.drawChild(canvas, child, drawingTime)
         ring.draw(canvas, child, over = true)
         return more
+    }
+
+    /** A ring that is fading out goes over every view of the layer. */
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        ring.drawFading(canvas)
     }
 
     /** Explored by touch, a layer is no thing of its own: only the views on it are. */

@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.ui.Swatch
 import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TextFamily
 import com.alex.karoo.doppio.ui.android.TextPen
+import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
  * The view of [Swatch]: the colour in a circle over its name. The selected one is on a grey tile,
@@ -22,7 +23,8 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
         setWillNotDraw(false)
     }
 
-    override val focus: FocusLook = FocusLook.Ring(outerRadius = 23)
+    override val focus: FocusLook =
+        FocusLook.Ring(outerRadius = RADIUS.toInt() + Dims.RING_GAP + Dims.RING)
 
     override fun bind(e: Swatch, deps: UiDeps) {
         speakOrHide(e.spoken)

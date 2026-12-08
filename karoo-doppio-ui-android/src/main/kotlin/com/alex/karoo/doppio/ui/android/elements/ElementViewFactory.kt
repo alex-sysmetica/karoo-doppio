@@ -31,6 +31,7 @@ import com.alex.karoo.doppio.ui.android.IconSlots
 import com.alex.karoo.doppio.ui.android.PictureSlots
 import com.alex.karoo.doppio.ui.android.UiFonts
 import com.alex.karoo.doppio.ui.android.UiPalette
+import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
  * What every element view draws with: the palette, the typefaces and the two slots. Immutable:
@@ -121,8 +122,12 @@ abstract class ElementView<E : Element>(context: Context) : FrameLayout(context)
     /** Draws [e] with [deps]. Called after every change of the element or of the deps. */
     abstract fun bind(e: E, deps: UiDeps)
 
-    /** How the focus looks on this view. Each view that can hold a stop reports its own. */
-    open val focus: FocusLook = FocusLook.Ring(25)
+    /**
+     * How the focus looks on this view. Each view that can hold a stop reports its own; by
+     * default a ring round a card's corners, so the card's corner never cuts into it.
+     */
+    open val focus: FocusLook =
+        FocusLook.Ring(CardChrome.RADIUS.toInt() + Dims.RING_GAP + Dims.RING)
 
     /**
      * How far past this view's bounds a finger still presses it, in px on each side: left, top,

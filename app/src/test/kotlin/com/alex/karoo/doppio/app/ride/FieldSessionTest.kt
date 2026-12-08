@@ -7,10 +7,12 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.Align
+import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.FieldMetrics
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.FixtureMetrics
+import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
@@ -19,6 +21,7 @@ import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.field.gen.SameProbeSetsGen
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.i18n.StringTables
+import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.ValueId
@@ -43,6 +46,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume
@@ -363,14 +367,14 @@ class FieldSessionTest {
     // The preview.
 
     @Test
-    fun aPreviewSendsOneStillFrameAndEnds() = runTest {
+    fun aPreviewSendsOneStillFrameAndStaysOpen() = runTest {
         val rig = rig(HR_PAIR, view = VIEW.copy(preview = true))
         rig.start()
         rig.send(ValueIds.HEART_RATE, 150.0)
         advance(30_000)
         assertEquals(1, rig.sink.frames.size)
         assertEquals("HR, 142, 136", rig.sink.last.description)
-        assertTrue(rig.closed)
+        assertFalse(rig.closed)
         rig.assertHappy()
     }
 
@@ -381,8 +385,111 @@ class FieldSessionTest {
         advance(30_000)
         assertEquals(1, rig.sink.frames.size)
         assertTrue(rig.sink.last.description, rig.sink.last.description.startsWith("BLEND 1, "))
-        assertTrue(rig.closed)
+        assertFalse(rig.closed)
         rig.assertHappy()
+    }
+
+    /** KE-106: the page editor keeps its views while the rider picks a colour in Doppio. */
+    @Test
+    fun aPreviewDrawsAgainInTheColourPickedMeanwhile() = runTest {
+        val rig = rig(HR_PAIR, view = VIEW.copy(preview = true))
+        rig.start()
+        val karoo = rig.sink.last.palette.fill(ColourRole.MainIcon)
+        rig.store.edit { style { it.copy(colour = ColourId("raspberry")) } }
+        advance(30_000)
+        assertEquals(2, rig.sink.frames.size)
+        assertNotEquals(karoo, rig.sink.last.palette.fill(ColourRole.MainIcon))
+        assertEquals("HR, 142, 136", rig.sink.last.description)
+        assertTrue(rig.sink.times.toString(), rig.sink.times[1] - rig.sink.times[0] >= GAP_MS)
+        rig.assertHappy()
+    }
+
+    @Test
+    fun aRunOfPicksSendsOnlyTheLastAfterTheGap() = runTest {
+        val rig = rig(HR_PAIR, view = VIEW.copy(preview = true))
+        rig.start()
+        rig.store.edit { style { it.copy(colour = ColourId("raspberry")) } }
+        advance(100)
+        rig.store.edit { style { it.copy(colour = ColourId("cherry")) } }
+        advance(100)
+        rig.store.edit { style { it.copy(colour = ColourId("mint")) } }
+        advance(30_000)
+        assertEquals(2, rig.sink.frames.size)
+        val mint = rig(HR_PAIR, view = VIEW.copy(preview = true)).run {
+            store.edit { style { it.copy(colour = ColourId("mint")) } }
+            start()
+            sink.last.palette.fill(ColourRole.MainIcon)
+        }
+        assertEquals(mint, rig.sink.last.palette.fill(ColourRole.MainIcon))
+        rig.assertHappy()
+    }
+
+    @Test
+    fun aPreviewDrawsAgainWhenItsBlendIsPoured() = runTest {
+        val rig = rig(FieldConfig(), view = VIEW.copy(preview = true))
+        rig.start()
+        rig.store.edit { field(Slot(1)) { HR_PAIR } }
+        advance(30_000)
+        assertEquals(2, rig.sink.frames.size)
+        assertEquals("HR, 142, 136", rig.sink.last.description)
+        rig.assertHappy()
+    }
+
+    @Test
+    fun aPreviewSendsNothingWhenItsLookStaysTheSame() = runTest {
+        val rig = rig(HR_PAIR, view = VIEW.copy(preview = true))
+        rig.start()
+        // Other zone counts change the facts but not a pair without zones.
+        rig.link.profile.value = PROFILE.copy(zones = ZoneCounts(hr = 6, power = 7))
+        advance(30_000)
+        assertEquals(1, rig.sink.frames.size)
+    }
+
+    @Test
+    fun aPreviewDrawsAgainWhenTheKarooTurnsDark() = runTest {
+        val rig = rig(HR_PAIR, view = VIEW.copy(preview = true))
+        rig.start()
+        val light = rig.sink.last.palette.fill(ColourRole.Cell)
+        rig.theme.theme.value = Theme.DARK
+        advance(30_000)
+        assertEquals(2, rig.sink.frames.size)
+        assertNotEquals(light, rig.sink.last.palette.fill(ColourRole.Cell))
+        rig.assertHappy()
+    }
+
+    @Test
+    fun aPreviewDrawsAgainInTheRidersNewLanguage() = runTest {
+        val rig = rig(HR_PAIR, view = VIEW.copy(preview = true))
+        rig.start()
+        rig.locale.system.value = "de-DE"
+        advance(30_000)
+        assertEquals(2, rig.sink.frames.size)
+    }
+
+    @Test
+    fun theOldestPreviewBeyondTheCapCloses() = runTest {
+        val registry = SessionRegistry(maxPreviews = 2)
+        val ride = rig(HR_PAIR)
+        val previews = List(3) { rig(HR_PAIR, view = VIEW.copy(preview = true)) }
+        registry.add(ride.session)
+        previews.forEach { registry.add(it.session, preview = true) }
+        assertEquals(listOf(true, false, false), previews.map { it.closed })
+        assertFalse(ride.closed)
+        // A preview the Karoo stopped leaves room: the next one closes nothing.
+        registry.remove(previews[1].session)
+        registry.add(rig(HR_PAIR, view = VIEW.copy(preview = true)).session, preview = true)
+        assertEquals(listOf(true, false, false), previews.map { it.closed })
+    }
+
+    @Test
+    fun aPreviewTheKarooStoppedSendsNoMore() = runTest {
+        val rig = rig(HR_PAIR, view = VIEW.copy(preview = true))
+        rig.start()
+        rig.session.close()
+        rig.store.edit { style { it.copy(colour = ColourId("raspberry")) } }
+        advance(30_000)
+        assertEquals(1, rig.sink.frames.size)
+        assertEquals(1, rig.closes)
     }
 
     // The clock.
@@ -460,6 +567,7 @@ class FieldSessionTest {
         val sink = FakeSink { scope.testScheduler.currentTime }
         val page = FakePage()
         val locale = FakeLocale()
+        val theme = FakeTheme()
         val metrics = FailingMetrics(recorded())
         val catalogue = FailingCatalogue(CATALOGUE)
         val store = ConfigStore(MemoryKeyValue(), newestRelease = "1.0.0").apply {
@@ -484,7 +592,7 @@ class FieldSessionTest {
                 link = link,
                 engine = engine(metrics),
                 catalogue = catalogue,
-                theme = FakeTheme(),
+                theme = theme,
                 page = page,
                 locale = locale,
                 policies = policies,
@@ -551,6 +659,9 @@ class FieldSessionTest {
         )
 
         val HR_PAIR = FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.AVERAGE_HR)
+
+        /** The pacer's gap of the default policies. */
+        val GAP_MS = RidePolicies().pacing.minGapMs
 
         val PROFILE = ProfileSnapshot(
             UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC),

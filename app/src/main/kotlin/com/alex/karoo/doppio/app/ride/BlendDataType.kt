@@ -61,7 +61,7 @@ class BlendDataType(
             now = SystemClock::elapsedRealtime,
             onClose = registry::remove,
         )
-        registry.add(session)
+        registry.add(session, preview = view.preview)
         session.start(registry.scope)
         emitter.setCancellable { session.close() }
         if (!view.preview) {

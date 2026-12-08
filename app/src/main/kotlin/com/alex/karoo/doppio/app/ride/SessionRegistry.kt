@@ -17,17 +17,32 @@ import kotlinx.coroutines.cancel
  *
  * Sessions start in [scope]. A session that closes, whoever closes it, leaves through [remove].
  */
-class SessionRegistry {
+class SessionRegistry(private val maxPreviews: Int = MAX_PREVIEWS) {
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val sessions = ConcurrentHashMap.newKeySet<FieldSession>()
 
-    fun add(session: FieldSession) {
+    /** The page editor's live sessions, oldest first. Guarded by itself. */
+    private val previews = ArrayDeque<FieldSession>()
+
+    /**
+     * Adds [session]. A [preview] lives until the Karoo stops its view; should a view be replaced
+     * without a stop, the oldest preview beyond [maxPreviews] closes: its tile keeps its last
+     * frame and stops following the style.
+     */
+    fun add(session: FieldSession, preview: Boolean = false) {
         sessions.add(session)
+        if (!preview) return
+        val oldest = synchronized(previews) {
+            previews.addLast(session)
+            if (previews.size > maxPreviews) previews.removeFirst() else null
+        }
+        oldest?.close()
     }
 
     fun remove(session: FieldSession) {
         sessions.remove(session)
+        synchronized(previews) { previews.remove(session) }
     }
 
     /** Closes every session, then cancels [scope]: nothing started here runs on. */
@@ -36,6 +51,12 @@ class SessionRegistry {
         scope.cancel()
     }
 }
+
+/**
+ * The page editor's live previews kept at once: a data page holds a few fields and the field
+ * picker shows one tile per Blend, ten.
+ */
+const val MAX_PREVIEWS = 32
 
 /**
  * For a job of the service's own in [SessionRegistry.scope]: a failure nothing else caught is

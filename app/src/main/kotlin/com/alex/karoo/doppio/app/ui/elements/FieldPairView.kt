@@ -34,6 +34,9 @@ class FieldPairView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldP
     private var pair: FieldPair? = null
     private var started = 0L
 
+    /** The grey of a skeleton's shapes, the palette's `fill`. */
+    private var bone = 0
+
     init {
         clipChildren = false
         slots.forEach { addView(it.host) }
@@ -43,6 +46,7 @@ class FieldPairView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldP
         speakOrHide(e.spoken)
         val old = pair
         pair = e
+        bone = deps.palette.fill
         place(e)
         if (e.loop != old?.loop || e.scale != old?.scale) {
             started = SystemClock.uptimeMillis()
@@ -97,7 +101,7 @@ class FieldPairView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldP
     private fun show(i: Int, shot: FieldShot, e: FieldPair) {
         if (shown[i] == shot) return
         shown[i] = shot
-        slots[i].show(shot, CardLook.CARD, e.scale.toFloat())
+        slots[i].show(shot, CardLook.CARD, e.scale.toFloat(), bone = bone)
     }
 }
 

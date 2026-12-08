@@ -10,6 +10,7 @@ import android.view.View
 import androidx.core.graphics.toColorInt
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.Fill
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.field.FontBook
@@ -47,6 +48,18 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
     }
 
     /**
+     * Shows the skeleton of a field in [layout] still being planned ([FieldSkeleton]): the
+     * field's card at the preview cell's size, white and edged as [show] draws it, with grey
+     * [bone] shapes where the icons, the name and the values will stand. Scaled by [scale] and
+     * turned by [rotationDeg] about the centre, as the field will be, so the field comes into a
+     * frame already in place.
+     */
+    fun showSkeleton(layout: Layout, bone: Int, scale: Float, rotationDeg: Float = 0f) {
+        shown = Shown.Skeleton(layout, bone, scale, rotationDeg)
+        invalidate()
+    }
+
+    /**
      * Shows the app's empty cup: no plan, a dashed frame with [words] centred, at the preview
      * cell's size, scaled by [scale]. [CardLook.BARE] leaves out its white fill.
      */
@@ -58,12 +71,11 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
     override fun onDraw(canvas: Canvas) {
         val now = shown ?: return
         val save = canvas.save()
-        if (now is Shown.Field && now.rotationDeg != 0f) {
-            canvas.rotate(now.rotationDeg, width / 2f, height / 2f)
-        }
+        if (now.rotationDeg != 0f) canvas.rotate(now.rotationDeg, width / 2f, height / 2f)
         canvas.scale(now.scale, now.scale)
         when (now) {
             is Shown.Field -> field(canvas, now)
+            is Shown.Skeleton -> skeleton(canvas, now)
             is Shown.Cup -> cup(canvas, now)
         }
         canvas.restoreToCount(save)
@@ -75,11 +87,26 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
             val cell = when (val fill = field.frame.palette.fill(ColourRole.Cell)) {
                 is Fill.Solid -> fill.argb
             }
-            cardRect(plan.w, plan.h)
-            canvas.drawRoundRect(rect, radius, radius, filled(cell))
-            canvas.drawRoundRect(rect, radius, radius, edged(BORDER))
+            card(canvas, plan.w, plan.h, cell)
         }
         painter.draw(canvas, plan, field.frame.palette)
+    }
+
+    /** A field's card of [w] × [h]: filled with [cell], and its border. */
+    private fun card(canvas: Canvas, w: Int, h: Int, cell: Int) {
+        cardRect(w, h)
+        canvas.drawRoundRect(rect, radius, radius, filled(cell))
+        canvas.drawRoundRect(rect, radius, radius, edged(BORDER))
+    }
+
+    /** The skeleton: the light card of the preview cell, then its grey shapes. */
+    private fun skeleton(canvas: Canvas, skeleton: Shown.Skeleton) {
+        card(canvas, PreviewCell.W, PreviewCell.H, SKELETON_CELL)
+        val paint = filled(skeleton.bone)
+        for (bone in FieldSkeleton.bones(skeleton.layout)) {
+            rect.set(bone.x, bone.y, bone.x + bone.w, bone.y + bone.h)
+            canvas.drawRoundRect(rect, bone.r, bone.r, paint)
+        }
     }
 
     /** The empty cup, as the app's design draws it, with the card's radius. Light only. */
@@ -123,21 +150,34 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
         color = argb
     }
 
-    /** What the view shows: a field, or the empty cup. */
+    /** What the view shows: a field, the skeleton of one still being planned, or the empty cup. */
     private sealed interface Shown {
         val scale: Float
+
+        /** The turn about the centre. The empty cup is never turned. */
+        val rotationDeg: Float get() = 0f
 
         data class Field(
             val frame: PreviewFrame,
             val card: CardLook,
             override val scale: Float,
-            val rotationDeg: Float,
+            override val rotationDeg: Float,
+        ) : Shown
+
+        data class Skeleton(
+            val layout: Layout,
+            val bone: Int,
+            override val scale: Float,
+            override val rotationDeg: Float,
         ) : Shown
 
         data class Cup(val words: String, val card: CardLook, override val scale: Float) : Shown
     }
 
     private companion object {
+        /** The skeleton's card: the light cell, as the app's previews are light. */
+        val SKELETON_CELL = FieldTokensGen.colors.light.cell.toColorInt()
+
         /** The card's border, the same grey in both themes. */
         val BORDER = FieldTokensGen.colors.light.border.toColorInt()
 

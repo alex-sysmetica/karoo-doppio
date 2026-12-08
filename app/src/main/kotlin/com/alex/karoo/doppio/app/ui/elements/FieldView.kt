@@ -7,14 +7,13 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.view.View
 import android.widget.FrameLayout
-import com.alex.karoo.doppio.app.core.field.FieldShot
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Shot
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.field.view.PreviewFrame
 import com.alex.karoo.doppio.app.shell.Field
-import com.alex.karoo.doppio.app.ui.Cancellable
 import com.alex.karoo.doppio.app.ui.FieldPreviews
 import com.alex.karoo.doppio.ui.android.UiPalette
 import com.alex.karoo.doppio.ui.android.elements.ElementView
@@ -48,7 +47,10 @@ class FieldView(context: Context, fieldDeps: FieldDeps) : ElementView<Field>(con
         speakOrHide(e.spoken)
         field = e
         shadow.dress(deps.palette)
-        slot.show(e.shot, CardLook.CARD, e.scale.toFloat(), e.rotationDeg.toFloat())
+        slot.show(
+            e.shot, CardLook.CARD, e.scale.toFloat(), e.rotationDeg.toFloat(),
+            bone = deps.palette.fill,
+        )
         invalidate()
     }
 
@@ -65,9 +67,10 @@ class FieldView(context: Context, fieldDeps: FieldDeps) : ElementView<Field>(con
 }
 
 /**
- * One field picture of a view: the field module's view [host], and the shot it shows. A new shot
- * cancels the one still on its way; the last picture stays until the new one is ready. The empty
- * cup needs no plan. [onShown] runs each time a picture is shown, with its size known.
+ * One field picture of a view: the field module's view [host], and the shot it shows, handed off
+ * by [PreviewHandOff]: a new shot cancels the one still on its way; the last picture stays until
+ * the new one is ready; the empty cup needs no plan; where nothing was shown yet, the card's
+ * skeleton stands in. [onShown] runs each time something is shown, with its size known.
  */
 internal class PreviewSlot(
     fieldDeps: FieldDeps,
@@ -78,8 +81,36 @@ internal class PreviewSlot(
     val host = FieldHost(context, fieldDeps.book, fieldDeps.paths).apply {
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
-    private var shot: Shot? = null
-    private var pending: Cancellable? = null
+
+    /** The grey of the skeleton's shapes, from the last [show]. */
+    private var bone = 0
+
+    private val handOff = PreviewHandOff(
+        request = { shot: Shot, onReady: (PreviewFrame) -> Unit ->
+            previews.request(shot, onReady)
+        },
+        face = object : PreviewHandOff.Face<PreviewFrame> {
+            override fun field(
+                frame: PreviewFrame,
+                card: CardLook,
+                scale: Float,
+                rotationDeg: Float,
+            ) {
+                host.show(frame, card, scale, rotationDeg)
+                shown(frame.plan.w, frame.plan.h, scale, rotationDeg)
+            }
+
+            override fun skeleton(layout: Layout, scale: Float, rotationDeg: Float) {
+                host.showSkeleton(layout, bone, scale, rotationDeg)
+                shown(PreviewCell.W, PreviewCell.H, scale, rotationDeg)
+            }
+
+            override fun cup(words: String, card: CardLook, scale: Float) {
+                host.showEmptyCup(words, card, scale)
+                shown(PreviewCell.W, PreviewCell.H, scale, 0f)
+            }
+        },
+    )
 
     /** The width and the height of what is shown, unscaled; 0 while nothing is. */
     var shownW = 0
@@ -93,28 +124,17 @@ internal class PreviewSlot(
     var shownTurn = 0f
         private set
 
-    /** Shows [shot] on [card], scaled by [scale] and turned by [rotationDeg] about the centre. */
-    fun show(shot: Shot, card: CardLook, scale: Float, rotationDeg: Float = 0f) {
-        cancel()
-        this.shot = shot
-        if (shot is FieldShot && shot.content == null) {
-            host.showEmptyCup(shot.emptyWords.orEmpty(), card, scale)
-            shown(PreviewCell.W, PreviewCell.H, scale, 0f)
-            return
-        }
-        pending = previews.request(shot) { frame: PreviewFrame ->
-            if (this.shot !== shot) return@request
-            pending = null
-            host.show(frame, card, scale, rotationDeg)
-            shown(frame.plan.w, frame.plan.h, scale, rotationDeg)
-        }
+    /**
+     * Shows [shot] on [card], scaled by [scale] and turned by [rotationDeg] about the centre. A
+     * skeleton standing in draws its shapes in [bone], the palette's `fill`.
+     */
+    fun show(shot: Shot, card: CardLook, scale: Float, rotationDeg: Float = 0f, bone: Int) {
+        this.bone = bone
+        handOff.show(shot, card, scale, rotationDeg)
     }
 
     /** Drops the picture on its way, if any. */
-    fun cancel() {
-        pending?.cancel()
-        pending = null
-    }
+    fun cancel() = handOff.cancel()
 
     private fun shown(w: Int, h: Int, scale: Float, turn: Float) {
         shownW = w

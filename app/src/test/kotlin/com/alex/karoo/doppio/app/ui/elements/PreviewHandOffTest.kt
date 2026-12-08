@@ -1,0 +1,229 @@
+package com.alex.karoo.doppio.app.ui.elements
+
+import com.alex.karoo.doppio.app.core.field.ChipShot
+import com.alex.karoo.doppio.app.core.field.FieldContent
+import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.field.FieldShot
+import com.alex.karoo.doppio.app.core.field.FieldStyle
+import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.field.IconOrder
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Line
+import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainText
+import com.alex.karoo.doppio.app.core.field.MainTone
+import com.alex.karoo.doppio.app.core.field.MarkPlace
+import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.Shot
+import com.alex.karoo.doppio.app.core.field.Side
+import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneTint
+import com.alex.karoo.doppio.app.core.model.gen.ColourIds
+import com.alex.karoo.doppio.app.field.view.CardLook
+import com.alex.karoo.doppio.app.ui.Cancellable
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The hand-off of one preview slot (KE-101): what is drawn while a field is planned, and when the
+ * skeleton stands in. The lane is a list of requests answered by hand; the face writes down what
+ * it is asked to draw.
+ */
+class PreviewHandOffTest {
+    private val lane = Lane()
+    private val drawn = ArrayList<String>()
+    private val slot = PreviewHandOff(lane::request, Recorder(drawn))
+
+    @Test
+    fun aFieldBeingPlannedShowsItsSkeletonThenTheField() {
+        slot.show(FIELD, CardLook.CARD, SCALE, TURN)
+        assertEquals(listOf("skeleton HEADER 0.7 -3.0"), drawn)
+
+        lane.answer(FIELD, "power")
+        assertEquals(listOf("skeleton HEADER 0.7 -3.0", "field power CARD 0.7 -3.0"), drawn)
+    }
+
+    @Test
+    fun aBaselineFieldShowsTheBaselineSkeleton() {
+        val baseline = FIELD.copy(style = STYLE.copy(layout = Layout.BASELINE))
+        slot.show(baseline, CardLook.CARD, SCALE, TURN)
+        assertEquals(listOf("skeleton BASELINE 0.7 -3.0"), drawn)
+    }
+
+    @Test
+    fun aKeptFrameShowsAtOnceWithoutASkeleton() {
+        lane.kept[FIELD] = "power"
+        slot.show(FIELD, CardLook.CARD, SCALE, TURN)
+        assertEquals(listOf("field power CARD 0.7 -3.0"), drawn)
+    }
+
+    @Test
+    fun theEmptyCupShowsAtOnceAndAsksForNoPlan() {
+        slot.show(CUP, CardLook.CARD, SCALE, TURN)
+        assertEquals(listOf("cup Empty cup CARD 0.7"), drawn)
+        assertTrue(lane.asked.isEmpty())
+    }
+
+    @Test
+    fun aShownPictureStaysUntilTheNextFieldIsPlanned() {
+        lane.kept[FIELD] = "power"
+        slot.show(FIELD, CardLook.CARD, SCALE, TURN)
+        slot.show(OTHER, CardLook.CARD, SCALE, TURN)
+        assertEquals(listOf("field power CARD 0.7 -3.0"), drawn)
+
+        lane.answer(OTHER, "speed")
+        assertEquals(listOf("field power CARD 0.7 -3.0", "field speed CARD 0.7 -3.0"), drawn)
+    }
+
+    @Test
+    fun afterTheEmptyCupANewFieldKeepsTheCupUntilPlanned() {
+        slot.show(CUP, CardLook.CARD, SCALE, TURN)
+        slot.show(FIELD, CardLook.CARD, SCALE, TURN)
+        assertEquals(listOf("cup Empty cup CARD 0.7"), drawn)
+    }
+
+    @Test
+    fun aNewerShotCancelsTheOneOnItsWayAndItsAnswerIsDropped() {
+        slot.show(FIELD, CardLook.CARD, SCALE, TURN)
+        slot.show(OTHER, CardLook.CARD, SCALE, TURN)
+        assertEquals(listOf(FIELD), lane.cancelled)
+
+        lane.answer(FIELD, "power")
+        lane.answer(OTHER, "speed")
+        assertEquals(
+            listOf(
+                "skeleton HEADER 0.7 -3.0",
+                "skeleton HEADER 0.7 -3.0",
+                "field speed CARD 0.7 -3.0",
+            ),
+            drawn,
+        )
+    }
+
+    @Test
+    fun cancelDropsTheFieldOnItsWayAndKeepsTheSkeleton() {
+        slot.show(FIELD, CardLook.CARD, SCALE, TURN)
+        slot.cancel()
+        lane.answer(FIELD, "power")
+        assertEquals(listOf(FIELD), lane.cancelled)
+        assertEquals(listOf("skeleton HEADER 0.7 -3.0"), drawn)
+    }
+
+    @Test
+    fun aBareFieldHasNoSkeleton() {
+        slot.show(FIELD, CardLook.BARE, SCALE, TURN)
+        assertTrue(drawn.isEmpty())
+        lane.answer(FIELD, "power")
+        assertEquals(listOf("field power BARE 0.7 -3.0"), drawn)
+    }
+
+    @Test
+    fun whoStandsIn() {
+        assertTrue(standsIn(FIELD, CardLook.CARD))
+        assertFalse("a bare field", standsIn(FIELD, CardLook.BARE))
+        assertFalse("the empty cup needs no plan", standsIn(CUP, CardLook.CARD))
+        assertFalse(
+            "a field in another cell: the skeleton is drawn for the preview cell",
+            standsIn(FIELD.copy(cellKey = "478x200"), CardLook.CARD),
+        )
+        val chip = ChipShot(
+            Second.Zone(3, 7, ZoneKind.POWER, "Z", icon = null, live = true),
+            sizePx = 30,
+            meter = true,
+            palette = PALETTE,
+        )
+        assertFalse("a zone chip has no card", standsIn(chip, CardLook.CARD))
+    }
+
+    /** Requests answered by hand; a [kept] frame answers at once, as the previews' cache does. */
+    private class Lane {
+        val kept = HashMap<Shot, String>()
+        val asked = ArrayList<Shot>()
+        val cancelled = ArrayList<Shot>()
+        private val waiting = HashMap<Shot, (String) -> Unit>()
+
+        fun request(shot: Shot, onReady: (String) -> Unit): Cancellable {
+            asked += shot
+            kept[shot]?.let {
+                onReady(it)
+                return Cancellable {}
+            }
+            waiting[shot] = onReady
+            return Cancellable {
+                cancelled += shot
+                waiting.remove(shot)
+            }
+        }
+
+        fun answer(shot: Shot, frame: String) {
+            waiting.remove(shot)?.invoke(frame)
+        }
+    }
+
+    private class Recorder(private val drawn: MutableList<String>) : PreviewHandOff.Face<String> {
+        override fun field(frame: String, card: CardLook, scale: Float, rotationDeg: Float) {
+            drawn += "field $frame $card $scale $rotationDeg"
+        }
+
+        override fun skeleton(layout: Layout, scale: Float, rotationDeg: Float) {
+            drawn += "skeleton $layout $scale $rotationDeg"
+        }
+
+        override fun cup(words: String, card: CardLook, scale: Float) {
+            drawn += "cup $words $card $scale"
+        }
+    }
+
+    private companion object {
+        const val SCALE = 0.7f
+        const val TURN = -3f
+
+        val PALETTE = PaletteSpec(
+            Theme.LIGHT,
+            ColourIds.KAROO,
+            Highlight.MAIN,
+            ZoneColours.SHADES,
+            ZoneTint.ALWAYS_COLOUR,
+            MainTone.DEFAULT,
+        )
+        val STYLE = FieldStyle(
+            layout = Layout.HEADER,
+            iconOrder = IconOrder.MAIN_FIRST,
+            secondarySize = 0,
+            side = Side.RIGHT,
+            line = Line.BELOW,
+            longNames = LongNames.SHORTEN,
+            mainSize = MainSize.SAME,
+            zoneMeter = true,
+            dataIcons = true,
+            markPlace = MarkPlace.PER_CATEGORY,
+            lapAvgBar = false,
+        )
+
+        fun field(name: String, main: String) = FieldShot(
+            content = FieldContent.Values(
+                name = FieldName(name, emptyList()),
+                icons = emptyList(),
+                main = MainText.Text(main, live = true),
+                second = null,
+            ),
+            style = STYLE,
+            palette = PALETTE,
+        )
+
+        val FIELD = field("POWER", "245")
+        val OTHER = field("SPEED", "27.8")
+        val CUP = FieldShot(
+            content = null,
+            style = STYLE,
+            palette = PALETTE,
+            emptyWords = "Empty cup",
+        )
+    }
+}

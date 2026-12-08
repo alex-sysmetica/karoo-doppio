@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.Segmented
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellState
+import com.alex.karoo.doppio.ui.SkipPill
 import com.alex.karoo.doppio.ui.Spoken
 import com.alex.karoo.doppio.ui.SpokenRole
 import com.alex.karoo.doppio.ui.Stop
@@ -159,6 +160,17 @@ class FrameBuilder(private val id: String, val ctx: TestCtx) {
             StopId(id), ElementId(id), up?.let(::StopId), down?.let(::StopId), inStrip = false,
             isNext = isNext, pill = pill, spoken = Spoken(id, null, SpokenRole.BUTTON),
             press = press,
+        )
+    }
+
+    /** The Skip pill of a first-run page: a fixed stop at the top right. */
+    fun skip(press: (TestCtx) -> Outcome? = { it.store.pressed += "skip"; null }) {
+        elements += SkipPill(
+            ElementId("skip"), RectPx(318.0, 10.0, 150.0, 52.0), fixed = true, word = "Skip",
+        )
+        stops += Stop(
+            StopId("skip"), ElementId("skip"), pill = PillWord.HOME,
+            spoken = Spoken("skip", null, SpokenRole.BUTTON), press = press,
         )
     }
 

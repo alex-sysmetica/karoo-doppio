@@ -11,11 +11,12 @@ import com.alex.karoo.doppio.ui.UiCtx
  * The one owner of focus, ring, scroll, tabs, the action pill and navigation. Pure: the same
  * input gives the same output. It keeps nothing between calls.
  *
- * [reduce] applies the 25 key and focus rules to one event:
+ * [reduce] applies the 26 key and focus rules to one event:
  * - ▲ ▼ move the focus along the frame's stops, an explicit link first, the static Next stop
  *   last, without wrap-around. Past the ends, and on a frame without stops, they scroll.
  * - ● presses the focused stop. With the ring hidden, ● and ▲ ▼ first only show the ring, except
- *   ● on the static Next stop, which presses it.
+ *   ● on the static Next stop, which presses it. ● on a pill (the static Next, Skip) leaves the
+ *   ring hidden: the page it opens starts without it, as the Karoo's own pages.
  * - ◀ runs the frame's own back action, else pops one entry, else leaves the app.
  * - A tap hides the ring and clears `Entry.moved` on every entry, then presses; a tap on the
  *   contextual pill is ●. Drags scroll the page or the chip strip and press nothing.

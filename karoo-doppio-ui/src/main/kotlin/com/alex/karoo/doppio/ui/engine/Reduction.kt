@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.ui.ShellState
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.UiCtx
+import com.alex.karoo.doppio.ui.motion.PillBar
 
 /**
  * One `reduce`: a working copy of the state, changed by one event, then turned into a [Reduced].
@@ -71,8 +72,11 @@ internal class Reduction<C : UiCtx>(
         }
         val focus = checkNotNull(resolve(page)) // rule 3
         if (!page.frame.showsRing) { // rule 25
-            if (key == Key.SELECT) focus.press(page.ctx)?.let(::apply)
-            else scrollBy(page, key, EngineDims.STEP_PAGE)
+            if (key == Key.SELECT) {
+                select(page, focus)
+            } else {
+                scrollBy(page, key, EngineDims.STEP_PAGE)
+            }
             return
         }
         if (key != Key.SELECT) top = top.copy(moved = true) // rule 20
@@ -81,10 +85,7 @@ internal class Reduction<C : UiCtx>(
                 ring = true
                 keepWhole(page, focus)
             }
-            key == Key.SELECT -> {
-                ring = true
-                focus.press(page.ctx)?.let(::apply)
-            }
+            key == Key.SELECT -> select(page, focus)
             !ring -> { // rule 8
                 ring = true
                 keepWhole(page, focus)
@@ -99,6 +100,16 @@ internal class Reduction<C : UiCtx>(
                 }
             }
         }
+    }
+
+    /**
+     * ● on [stop]: it presses it. The ring shows from then on, except after a pill's press (the
+     * static Next, Skip): the Karoo never focuses its own pills, so the page a pill opens starts
+     * without the ring until ▲ or ▼ (rule 26; owner, 2026-12-08, KE-107).
+     */
+    private fun select(page: Page<C>, stop: Stop<C>) {
+        ring = !(stop.isNext || PillBar.isPill(page.element(stop)))
+        stop.press(page.ctx)?.let(::apply)
     }
 
     /** A tap on a stop: hide the ring, focus the stop, press it (rule 7). */

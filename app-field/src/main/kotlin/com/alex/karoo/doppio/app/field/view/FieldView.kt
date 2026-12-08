@@ -117,7 +117,14 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
     private fun cup(canvas: Canvas, cup: Shown.Cup) {
         cardRect(PreviewCell.W, PreviewCell.H)
         if (cup.card == CardLook.CARD) canvas.drawRoundRect(rect, radius, radius, filled(CUP_FILL))
-        canvas.drawRoundRect(rect, radius, radius, edged(CUP_EDGE).apply { pathEffect = CUP_DASH })
+        // The edge lies inside the card's outline, its dashes evenly round it (CupEdge).
+        val inset = CupEdge.INSET
+        rect.set(inset, inset, PreviewCell.W - inset, PreviewCell.H - inset)
+        val edge = edged(CUP_EDGE).apply {
+            strokeWidth = CupEdge.LINE
+            pathEffect = CUP_DASH
+        }
+        canvas.drawRoundRect(rect, CupEdge.radius, CupEdge.radius, edge)
         words.color = CUP_WORDS
         words.textSize = CUP_SIZE
         words.getFontMetrics(metrics)
@@ -186,16 +193,14 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
         val BORDER = FieldTokensGen.colors.light.border.toColorInt()
 
         /**
-         * The empty cup of the app's design: white, a 1 px dashed grey edge, the words in grey
-         * Plex Mono 500 at 22 px. The design names no dash: 3 px dashes with 3 px gaps are the
-         * build's own.
+         * The empty cup of the app's design: white, a dashed grey edge ([CupEdge]), the words in
+         * grey Plex Mono 500 at 22 px.
          */
         val CUP_FILL = FieldTokensGen.colors.light.cell.toColorInt()
         val CUP_EDGE = "#A8A8A8".toColorInt()
         val CUP_WORDS = "#8A8A8A".toColorInt()
         const val CUP_WEIGHT = 500
         const val CUP_SIZE = 22f
-        const val CUP_DASH_PX = 3f
-        val CUP_DASH = DashPathEffect(floatArrayOf(CUP_DASH_PX, CUP_DASH_PX), 0f)
+        val CUP_DASH = DashPathEffect(CupEdge.intervals(), 0f)
     }
 }

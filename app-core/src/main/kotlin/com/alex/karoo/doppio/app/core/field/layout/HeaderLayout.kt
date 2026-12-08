@@ -227,7 +227,8 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             val box = NameLines.iconBox(cell, i, capsTop, shift)
             DrawOp.Icon(id, box.x, box.y, box.size, role)
         }
-        return icons + fit.name.lines.map { it.op() }
+        // Header plans pairs only: the name is a pair's.
+        return icons + fit.name.lines.map { it.op(ColourRole.Name) }
     }
 
     /**

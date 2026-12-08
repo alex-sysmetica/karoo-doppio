@@ -41,6 +41,7 @@ internal object SafePlan : FieldLayout {
             icons = values.icons.map { HeaderIcon(it, role) },
             options = HeaderOptions(NameMode.BEST_FIT, noOverflow = true),
             le = le,
+            nameRole = if (values.second == null) ColourRole.Text else ColourRole.Name,
         )
         val text = when (val main = values.main) {
             is MainText.Text -> main.text

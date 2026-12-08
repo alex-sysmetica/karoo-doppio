@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
@@ -49,13 +50,13 @@ import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.TextMeasure
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.engine.ShellEngine
+import kotlin.math.ceil
+import kotlin.math.floor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.ceil
-import kotlin.math.floor
 
 /**
  * `style` against every fixture line of it and the walk that stays on it, and what no line holds:
@@ -236,6 +237,24 @@ class StyleScreenTest {
                 assertEquals(style.copy(secondarySize = SecondarySize.entries[k]), editor.ui.style)
             }
         }
+    }
+
+    /** Main name and icon (KE-100): under Highlight, only while the second value leads. */
+    @Test
+    fun mainNameAndIconShowsOnlyUnderHighlightSecondary() {
+        val main = StyleSettings(highlight = Highlight.MAIN)
+        listOf("l-mt", "mt-0", "mt-1").forEach { assertAbsent(build(main), it) }
+
+        val secondary = StyleSettings(highlight = Highlight.SECONDARY)
+        val frame = build(secondary)
+        val ids = frame.stops.map { it.id.id }
+        val picked = ids.filter { it.startsWith("hl-") || it.startsWith("mt-") }
+        assertEquals(listOf("hl-0", "hl-1", "mt-0", "mt-1"), picked)
+        assertEquals(ids.indexOf("hl-1") + 1, ids.indexOf("mt-0"))
+        assertInPageOrder(frame, listOf("l-hl", "hl-0", "l-mt", "mt-0"))
+        assertEquals(secondary.copy(mainTone = MainTone.MUTED), pressed(secondary, "mt-1"))
+        val muted = secondary.copy(mainTone = MainTone.MUTED)
+        assertEquals(secondary, pressed(muted, "mt-0"))
     }
 
     @Test

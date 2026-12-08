@@ -41,6 +41,8 @@ android {
         versionCode = prop("doppio.versionCode").toInt()
         versionName = prop("doppio.versionName")
         buildConfigField("String", "BUILD_STAMP", "\"$buildStamp\"")
+        // A release build always opens Welcome or Home; only debug builds read this (below).
+        buildConfigField("String", "DEBUG_START", "\"\"")
         // Where the Karoo and the update check find the latest version. To test the update card,
         // build with -PmanifestUrl=http://localhost:8791/manifest.json. Never publish such a build.
         manifestPlaceholders["manifestUrl"] = (findProperty("manifestUrl") as String?)
@@ -64,6 +66,11 @@ android {
         val signing = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         getByName("debug") {
             signingConfig = signing
+            // The screen a debug build's cold start opens when it begins the first run again,
+            // e.g. -Pdoppio.debugStart=lang for the setup pages; none opens Welcome.
+            val debugStart = (findProperty("doppio.debugStart") as String?).orEmpty()
+            require(debugStart.all { it.isLetterOrDigit() }) { "doppio.debugStart: $debugStart" }
+            buildConfigField("String", "DEBUG_START", "\"$debugStart\"")
         }
         getByName("release") {
             signingConfig = signing

@@ -71,13 +71,15 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val graph = (application as DoppioApp).graph
-        val start = if (savedInstanceState != null) restored(savedInstanceState) else asked(intent)
+        var start = if (savedInstanceState != null) restored(savedInstanceState) else asked(intent)
         // A debug build, unless its Debug switch says otherwise, begins the first run again at
-        // each cold start; a screen opened by the debug extras keeps the stored state.
+        // each cold start, at Welcome or at the build's debug start; a screen opened by the debug
+        // extras keeps the stored state.
         if (BuildConfig.DEBUG && savedInstanceState == null && start == null &&
             !DebugFirstRun(applicationContext).rememberFirstRun
         ) {
             graph.config.edit { state { it.copy(introDone = false, kitSeen = false) } }
+            start = debugStart(BuildConfig.DEBUG_START)
         }
         val controller = ShellController(this, graph, start)
         this.controller = controller
@@ -156,6 +158,18 @@ class MainActivity : Activity() {
             return readOrNull("debug extras", "$route $view") { SavedStack.opened(route, view) }
         }
         return null
+    }
+
+    /**
+     * The one-entry stack a debug build's cold start opens on when it was built with
+     * `-Pdoppio.debugStart=<screen id>` (`lang`, the setup's first page, for the setup work);
+     * `null` with no such property, or an id no screen has, which opens Welcome as before.
+     */
+    private fun debugStart(id: String): ShellState? {
+        if (id.isEmpty()) return null
+        val screen = ScreenId.entries.firstOrNull { it.id == id }
+            ?: return null.also { Timber.w("ui.unread debug start: %s", id) }
+        return ShellState(listOf(Entry(Route(screen))))
     }
 
     private fun <T> readOrNull(what: String, text: String, read: () -> T): T? = try {

@@ -5,7 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import com.alex.karoo.doppio.ui.Swatch
 import com.alex.karoo.doppio.ui.TextAlign
-import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.TextFamily
 import com.alex.karoo.doppio.ui.android.TextPen
 import com.alex.karoo.doppio.ui.kit.Dims
 
@@ -30,7 +30,7 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
         speakOrHide(e.spoken)
         swatch = e
         this.deps = deps
-        pen.set(deps.fonts, TextStyle.SMALL, deps.palette.text)
+        pen.set(deps.fonts, TextFamily.SANS, NAME_WEIGHT, NAME_LINE, deps.palette.text)
         invalidate()
     }
 
@@ -82,9 +82,10 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
         const val GAP = 6f
 
         /**
-         * The name, in the page intro's text (owner, 2026-12-08, KE-105): its line box is its
-         * size, as the circle's room above it is.
+         * The name: 20 px Medium in the text colour, between the design's 16 and the page intro's
+         * 23, which read too big in black (owner, 2026-12-08, KE-105). Its line box is its size.
          */
-        val NAME_LINE = TextStyle.SMALL.sizePx.toFloat()
+        const val NAME_LINE = 20f
+        const val NAME_WEIGHT = 500
     }
 }

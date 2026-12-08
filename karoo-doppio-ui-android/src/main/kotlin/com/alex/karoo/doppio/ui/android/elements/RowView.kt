@@ -136,7 +136,10 @@ class RowView(context: Context) : ElementView<Row>(context) {
         val h = height.toFloat()
         var x = PAD
         row.icon?.let { icon ->
-            slot.set(x, middle - SECTION_ICON / 2, x + SECTION_ICON, middle + SECTION_ICON / 2)
+            // The drawable is drawn larger than its slot, centred on it, as the design draws it.
+            val centre = x + SECTION_ICON / 2
+            val half = SECTION_ICON_DRAW / 2
+            slot.set(centre - half, middle - half, centre + half, middle + half)
             val ink = palette.sectionIcon
             deps.icons.draw(canvas, icon, slot, SECTION_RADIUS, ink, standIn = palette.fill2)
             x += SECTION_ICON + SECTION_GAP
@@ -165,6 +168,12 @@ class RowView(context: Context) : ElementView<Row>(context) {
         const val SLOT = 44f
         const val SLOT_RADIUS = 10f
         const val SECTION_ICON = 28f
+
+        /**
+         * The size a header icon's drawable is drawn at, centred on its [SECTION_ICON] slot: the
+         * approved design's ink of about 26 px with a 2.6 px line.
+         */
+        const val SECTION_ICON_DRAW = 33.6f
         const val SECTION_RADIUS = 6f
 
         /** A band's name: SemiBold, as the Karoo's own section bands. */

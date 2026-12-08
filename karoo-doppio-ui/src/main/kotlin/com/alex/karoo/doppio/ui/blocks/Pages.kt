@@ -93,7 +93,8 @@ fun <C> introPage(
         val id = ElementId("skip")
         val at = rect(Dims.SKIP_X, Dims.SKIP_Y, Dims.SKIP_W, Dims.SKIP_H)
         // Fixed: it stays put while the page scrolls or slides (owner, 2026-12-07, KE-93).
-        col.put(SkipPill(id, at, fixed = true, word = skip.word))
+        val touch = rect(Dims.SKIP_TOUCH_X, Dims.SKIP_TOUCH_Y, Dims.SKIP_TOUCH_W, Dims.SKIP_TOUCH_H)
+        col.put(SkipPill(id, at, fixed = true, word = skip.word, touch = touch))
         col.stop(
             Stop(
                 id = StopId(id.id),

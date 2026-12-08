@@ -504,9 +504,16 @@ internal class Shown(val view: ElementView<*>, private val send: (ShellEvent) ->
         }
     }
 
-    /** Whether ([x], [y]), in the layer's coordinates, is on this view, or on its [part]. */
+    /**
+     * Whether ([x], [y]), in the layer's coordinates, is on this view, or on its [part]. The
+     * whole view counts with its [ElementView.reach].
+     */
     fun isAt(x: Int, y: Int, part: View = view): Boolean {
         val box = Rect(0, 0, part.width, part.height)
+        if (part === view) {
+            val reach = view.reach
+            box.set(-reach.left, -reach.top, box.right + reach.right, box.bottom + reach.bottom)
+        }
         (view.parent as ViewGroup).offsetDescendantRectToMyCoords(part, box)
         return box.contains(x, y)
     }

@@ -153,7 +153,7 @@ object Dims {
      * as high as its circle and name with little room (owner, 2026-12-08, KE-105).
      */
     const val SWATCH_W = 108
-    const val SWATCH_H = 107
+    const val SWATCH_H = 109
 
     /** A numbered step. */
     const val STEP_H = 76

@@ -46,7 +46,7 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
         // The room round the circle is part of it, so a selected tile has the same space above
         // the ring as below the name.
         val circle = 2 * (DOT_R + ROOM)
-        val top = (h - circle - GAP - NAME_LINE) / 2
+        val top = (h - BELOW - circle - GAP - NAME_LINE) / 2
         val y = top + circle / 2
         if (swatch.selected) {
             disc(canvas, w / 2, y, DOT_R + ROOM, palette.accent)
@@ -80,6 +80,9 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
 
         /** Between the circle's room and the name. */
         const val GAP = 6f
+
+        /** More room under the name than over the circle, so a picked tile's name clears its edge. */
+        const val BELOW = 2f
 
         /**
          * The name: 20 px Medium in the text colour, between the design's 16 and the page intro's

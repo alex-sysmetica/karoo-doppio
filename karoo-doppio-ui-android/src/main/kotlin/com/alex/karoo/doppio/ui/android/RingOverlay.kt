@@ -116,7 +116,7 @@ internal class RingOverlay(private val layer: ViewGroup) {
         // A stroke is drawn on its middle line.
         val half = Dims.RING / 2f
         ring.set(box)
-        ring.inset(-Dims.RING_GAP - half, -Dims.RING_GAP - half)
+        ring.inset(-look.gap - half, -look.gap - half)
         radii.fill(look.outerRadius - half)
         if (look.flatRight) radii.fill(0f, fromIndex = 2, toIndex = 6)
         path.rewind()

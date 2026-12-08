@@ -39,7 +39,11 @@ class PillView(context: Context) : ElementView<Pill>(context) {
     /** The pill's own shape: an action pill is flat at the right. Only that one is a stop. */
     /** Round on its left end, as the pill's, square on the right. */
     override val focus: FocusLook
-        get() = FocusLook.Ring(height / 2 + Dims.RING_GAP + Dims.RING, flatRight = true)
+        get() = FocusLook.Ring(
+            height / 2 + Dims.PILL_RING_GAP + Dims.RING,
+            flatRight = true,
+            gap = Dims.PILL_RING_GAP,
+        )
 
     override fun bind(e: Pill, deps: UiDeps) {
         speakOrHide(e.spoken)

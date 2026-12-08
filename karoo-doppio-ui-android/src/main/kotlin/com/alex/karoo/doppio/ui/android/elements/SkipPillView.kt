@@ -44,7 +44,10 @@ class SkipPillView(context: Context) : ElementView<SkipPill>(context) {
 
     /** Round ends, as the pill's. */
     override val focus: FocusLook
-        get() = FocusLook.Ring(height / 2 + Dims.RING_GAP + Dims.RING)
+        get() = FocusLook.Ring(
+            height / 2 + Dims.PILL_RING_GAP + Dims.RING,
+            gap = Dims.PILL_RING_GAP,
+        )
 
     override fun bind(e: SkipPill, deps: UiDeps) {
         speakOrHide(e.spoken)

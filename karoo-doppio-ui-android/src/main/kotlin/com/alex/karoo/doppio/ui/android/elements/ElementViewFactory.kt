@@ -106,8 +106,15 @@ class ElementViewFactory {
 
 /** How the focus looks on a view: a ring with its outer corner radius, or the fill of a row. */
 sealed interface FocusLook {
-    /** A ring. [flatRight]: square at the right, as the static Next pill. */
-    data class Ring(val outerRadius: Int, val flatRight: Boolean = false) : FocusLook
+    /**
+     * A ring. [flatRight]: square at the right, as the static Next pill. [gap]: between the view
+     * and the ring, `Dims.RING_GAP` (none) but on the pills (`Dims.PILL_RING_GAP`).
+     */
+    data class Ring(
+        val outerRadius: Int,
+        val flatRight: Boolean = false,
+        val gap: Int = Dims.RING_GAP,
+    ) : FocusLook
 
     /** The fill of the whole element, no ring. */
     data object Fill : FocusLook

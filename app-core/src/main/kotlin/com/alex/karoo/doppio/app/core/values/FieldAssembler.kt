@@ -10,10 +10,12 @@ import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldStyle
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.NameProbe
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.format.Formatter
@@ -99,11 +101,13 @@ object FieldAssembler {
 
     /**
      * The global style, then the override on top, key by key. The icons are always on: Data icons
-     * is not offered, so [AppSettings.dataIcons] is not read.
+     * is not offered, so [AppSettings.dataIcons] is not read. Secondary font is Header's alone:
+     * Baseline always draws the second value in the Value font, whatever is stored.
      */
-    fun style(style: StyleSettings, app: AppSettings, override: StylePatch? = null): FieldStyle =
-        FieldStyle(
-            layout = override?.layout ?: style.layout,
+    fun style(style: StyleSettings, app: AppSettings, override: StylePatch? = null): FieldStyle {
+        val layout = override?.layout ?: style.layout
+        return FieldStyle(
+            layout = layout,
             iconOrder = override?.iconOrder ?: style.iconOrder,
             secondarySize = (override?.secondarySize ?: style.secondarySize).step,
             side = override?.secondarySide ?: style.secondarySide,
@@ -114,8 +118,13 @@ object FieldAssembler {
             dataIcons = true,
             markPlace = override?.markPlace ?: style.markPlace,
             lapAvgBar = override?.lapAvgBar ?: style.lapAvgBar,
-            secondaryFont = override?.secondaryFont ?: style.secondaryFont,
+            secondaryFont = if (layout == Layout.BASELINE) {
+                SecondaryFont.VALUE
+            } else {
+                override?.secondaryFont ?: style.secondaryFont
+            },
         )
+    }
 
     fun palette(style: StyleSettings, theme: Theme): PaletteSpec = PaletteSpec(
         theme = theme,

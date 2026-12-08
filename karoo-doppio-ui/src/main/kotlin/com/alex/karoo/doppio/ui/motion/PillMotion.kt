@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.ui.motion
 
 import com.alex.karoo.doppio.ui.RectPx
+import com.alex.karoo.doppio.ui.SkipPill
 import com.alex.karoo.doppio.ui.kit.Dims
 
 /** How the page changes under the pills: not at all, sideways as a pager, or by the zoom. */
@@ -34,14 +35,24 @@ data class PillShown(
  * How a pill is drawn at one moment: its top-left at ([x], [y]), the whole of it at [opacity],
  * and [mix], the share of its new look drawn over the picture of what it showed before (1: the
  * new look alone, 0: the picture alone). There is no scale: a pill keeps its size as it moves.
+ * [morphFrom]: the word a Skip pill changes from, while it [morph]s to its new one (0: the old
+ * word and width, 1: the new): its view draws that itself, over no picture.
  */
-data class PillPose(val x: Double, val y: Double, val opacity: Double, val mix: Double)
+data class PillPose(
+    val x: Double,
+    val y: Double,
+    val opacity: Double,
+    val mix: Double,
+    val morph: Double = 1.0,
+    val morphFrom: String? = null,
+)
 
 /**
  * What the pill of [slot] does from [startAt], over [delayMs] and then [ms], in the host's clock
  * in ms. [PillAct.ENTER]: [to] comes in from its slot's edge. [PillAct.LEAVE]: what [from] shows
  * goes out by that edge. [PillAct.STAY]: it goes from where [from] is drawn to [to]'s place and,
- * when it [restyles], cross-fades from the picture of [from] to [to]'s look.
+ * when it [restyles], cross-fades from the picture of [from] to [to]'s look; when it [morphs], a
+ * Skip pill whose word alone changes, its view goes from the old word to the new one itself.
  */
 data class PillTrack(
     val slot: PillSlot,
@@ -52,6 +63,7 @@ data class PillTrack(
     val startAt: Long,
     val delayMs: Long,
     val ms: Long,
+    val morphs: Boolean = false,
 ) {
     init {
         require(ms > 0) { "A track takes time" }
@@ -96,6 +108,8 @@ data class PillTrack(
                     y = lerp(from.y, to.rect.y, e),
                     opacity = lerp(from.opacity, 1.0, e),
                     mix = if (restyles) e else 1.0,
+                    morph = if (morphs) e else 1.0,
+                    morphFrom = if (morphs) from.look.face.word else null,
                 )
             }
         }
@@ -132,6 +146,9 @@ data class PillTrack(
  * - A pill that was on screen and still is never comes in again. Where its place, its word, its
  *   mark or its colour changes, it moves and cross-fades to the new look in one motion, at its
  *   own size: no scale, no overshoot, no bounce. Where nothing changes it stands still.
+ * - Skip, whose width follows its word, morphs where only its word changes (a new app language):
+ *   one pill resizes while the old word fades out and the new one in (owner, 2026-12-08,
+ *   KE-105), no picture of the old pill under it.
  * - A pill that goes goes out the way it came. The others do not notice.
  * - A new frame in the middle of a motion goes on from what is drawn then: a slot whose pill is
  *   the same keeps its motion, the others start from where and how they are drawn.
@@ -225,15 +242,22 @@ class PillMotion {
         }
         to == null -> PillTrack(slot, PillAct.LEAVE, from, null, false, now, 0L, LEAVE_MS)
         else -> {
-            val restyles = newDress || from.blended || from.look.face != to.face
+            val changes = newDress || from.blended || from.look.face != to.face
+            val morphs = changes && !newDress && !from.blended && wordOnly(from.look, to)
+            val restyles = changes && !morphs
             val moves = from.x != to.rect.x || from.y != to.rect.y || from.opacity != 1.0
-            if (!restyles && !moves) {
+            if (!changes && !moves) {
                 null
             } else {
-                PillTrack(slot, PillAct.STAY, from, to, restyles, now, 0L, STAY_MS)
+                PillTrack(slot, PillAct.STAY, from, to, restyles, now, 0L, STAY_MS, morphs)
             }
         }
     }
+
+    /** Two Skip pills that differ in their word alone: one morphs into the other. */
+    private fun wordOnly(from: PillLook, to: PillLook): Boolean =
+        from.element is SkipPill && to.element is SkipPill && from.rect == to.rect &&
+            from.face.copy(word = to.face.word) == to.face
 
     companion object {
         /**

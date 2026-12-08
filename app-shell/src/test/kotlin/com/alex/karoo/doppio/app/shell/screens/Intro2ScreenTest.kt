@@ -1,7 +1,9 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.shell.FieldCard
+import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
@@ -44,6 +46,26 @@ class Intro2ScreenTest {
         assertEquals(listOf(162.0, 162.0), listOf(c1.rect.h, c2.rect.h))
         assertEquals(c1.rect.y + 162 + 16, c2.rect.y, 0.0)
         assertEquals(c2.rect.y + 162 + 18, byId.getValue("foot").rect.y, 0.0)
+    }
+
+    /**
+     * The house blend is Ascent remaining with To top, drawn as its card on Blends draws it and
+     * said with its names and line (owner, 2026-12-08, KE-104).
+     */
+    @Test
+    fun theHouseBlendIsTheClimbBlendAsBlendsShowsIt() {
+        val line = ScreenFixtures.line(Lang("en"), "intro2__fresh")
+        val ctx = HomeFieldChecks.measuredByLength(line.ctx())
+        val c1 = Intro2Screen.build(ctx).elements.single { it.id.id == "c1" } as FieldCard
+        val blend = checkNotNull(
+            ctx.catalogue.blendOf(ValueIds.ELEVATION_REMAINING, ValueIds.DISTANCE_TO_TOP),
+        )
+        assertEquals(Samples.ofBlend(ctx, blend), c1.field)
+        assertEquals(
+            "House blend, Ascent remaining with To top. " +
+                "The day\u2019s climbing left, and this climb\u2019s top",
+            c1.spoken?.label,
+        )
     }
 
     /** What no line holds: the mark and tone of Next, and the two cards without a chevron. */

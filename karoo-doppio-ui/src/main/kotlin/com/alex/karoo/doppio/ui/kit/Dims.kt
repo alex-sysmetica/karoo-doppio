@@ -142,9 +142,13 @@ object Dims {
     const val CHIP_CLEAR_X = 34
     const val CHIP_CLEAR_Y = 85
 
-    /** A colour tile of a swatch grid. */
-    const val SWATCH_W = 100
-    const val SWATCH_H = 116
+    /**
+     * A colour tile of a swatch grid: as wide as its name at the page intro's size needs
+     * (Raspberry, Blueberry), as high as its circle and name with little room (owner, 2026-12-08,
+     * KE-105).
+     */
+    const val SWATCH_W = 108
+    const val SWATCH_H = 110
 
     /** A numbered step. */
     const val STEP_H = 76

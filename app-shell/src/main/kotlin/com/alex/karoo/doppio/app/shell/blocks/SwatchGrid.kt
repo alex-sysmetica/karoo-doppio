@@ -103,6 +103,7 @@ fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
         PER_ROW,
         PITCH_X,
         PITCH_Y,
+        x = GRID_X,
     )
 }
 
@@ -129,16 +130,20 @@ private val HEADER =
 /** The examples are laid out at the preview cell and drawn at 95 %. */
 private const val SCALE = 0.95
 
-/** The pair across the screen, 12 px from each edge; the swatches start 138 px under its top. */
+/** The pair across the screen, 12 px from each edge; the swatches start 132 px under its top. */
 private const val PAIR_H = 120.0
 private const val PAIR_PAD = 12
-private const val PAIR_BELOW = 138
+private const val PAIR_BELOW = 132
 
 /** The panel; the swatches start 168 px under its top. */
 private const val PANEL_H = 150.0
 private const val PANEL_BELOW = 168
 
-/** Four tiles to a row, 108 × 124 apart. */
+/**
+ * Four tiles to a row, 12 px from either edge as the pair, 8 px apart across and 4 px down, so
+ * the setup's three rows fit above the pills (owner, 2026-12-08, KE-105).
+ */
 private const val PER_ROW = 4
-private const val PITCH_X = 108
-private const val PITCH_Y = 124
+private const val GRID_X = 12
+private const val PITCH_X = 116
+private const val PITCH_Y = 114

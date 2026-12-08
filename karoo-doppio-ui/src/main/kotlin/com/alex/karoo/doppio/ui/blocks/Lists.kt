@@ -51,8 +51,8 @@ fun <C> optionList(col: Column<C>, options: List<PickerItem<C>>, gap: Int) {
 }
 
 /**
- * Adds the colour tiles of the items, [perRow] to a row, [pitchX] × [pitchY] apart from the
- * column's x and y, and each item's stop. The column moves down by the rows' pitches.
+ * Adds the colour tiles of the items, [perRow] to a row, [pitchX] × [pitchY] apart from [x] and
+ * the column's y, and each item's stop. The column moves down by the rows' pitches.
  */
 fun <C> swatchTiles(
     col: Column<C>,
@@ -60,11 +60,12 @@ fun <C> swatchTiles(
     perRow: Int,
     pitchX: Int,
     pitchY: Int,
+    x: Int = Dims.COL_X,
 ) {
     val top = col.y
     tiles.forEachIndexed { i, item ->
         val rect = item.element.rect.copy(
-            x = (Dims.COL_X + i % perRow * pitchX).toDouble(),
+            x = (x + i % perRow * pitchX).toDouble(),
             y = top + i / perRow * pitchY,
         )
         col.put(item.element.at(rect))

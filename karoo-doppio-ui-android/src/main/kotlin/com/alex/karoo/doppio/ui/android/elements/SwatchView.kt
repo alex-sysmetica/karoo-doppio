@@ -5,7 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import com.alex.karoo.doppio.ui.Swatch
 import com.alex.karoo.doppio.ui.TextAlign
-import com.alex.karoo.doppio.ui.TextFamily
+import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.android.TextPen
 import com.alex.karoo.doppio.ui.kit.Dims
 
@@ -30,7 +30,7 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
         speakOrHide(e.spoken)
         swatch = e
         this.deps = deps
-        pen.set(deps.fonts, TextFamily.SANS, NAME_WEIGHT, NAME_SIZE, deps.palette.text)
+        pen.set(deps.fonts, TextStyle.SMALL, deps.palette.text)
         invalidate()
     }
 
@@ -46,7 +46,7 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
         // The room round the circle is part of it, so a selected tile has the same space above
         // the ring as below the name.
         val circle = 2 * (DOT_R + ROOM)
-        val top = (h - circle - GAP - NAME_SIZE) / 2
+        val top = (h - circle - GAP - NAME_LINE) / 2
         val y = top + circle / 2
         if (swatch.selected) {
             disc(canvas, w / 2, y, DOT_R + ROOM, palette.accent)
@@ -55,7 +55,7 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
             disc(canvas, w / 2, y, DOT_R + LINE, palette.swatchRing)
         }
         disc(canvas, w / 2, y, DOT_R, palette.swatch(swatch.colour))
-        pen.draw(canvas, swatch.name, 0f, top + circle + GAP, w, NAME_SIZE, TextAlign.CENTER)
+        pen.draw(canvas, swatch.name, 0f, top + circle + GAP, w, NAME_LINE, TextAlign.CENTER)
     }
 
     private fun disc(canvas: Canvas, x: Float, y: Float, radius: Float, colour: Int) {
@@ -80,7 +80,11 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
 
         /** Between the circle's room and the name. */
         const val GAP = 6f
-        const val NAME_SIZE = 16f
-        const val NAME_WEIGHT = 500
+
+        /**
+         * The name, in the page intro's text (owner, 2026-12-08, KE-105): its line box is its
+         * size, as the circle's room above it is.
+         */
+        val NAME_LINE = TextStyle.SMALL.sizePx.toFloat()
     }
 }

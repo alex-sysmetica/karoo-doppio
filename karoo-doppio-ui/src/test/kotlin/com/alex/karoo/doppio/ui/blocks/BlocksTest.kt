@@ -376,6 +376,24 @@ class BlocksTest {
     }
 
     @Test
+    fun swatchTilesStartWhereTheyAreAsked() {
+        val col = Column<Unit>(ui, 300)
+        swatchTiles(
+            col,
+            (0..3).map { i ->
+                val tile = Swatch(
+                    ElementId("c$i"), RectPx(0.0, 0.0, 108.0, 110.0), colour = ColourRef("c$i"),
+                    name = "c$i", selected = false,
+                )
+                PickerItem(tile, stop("c$i"))
+            },
+            perRow = 4, pitchX = 116, pitchY = 114, x = 12,
+        )
+        assertEquals(RectPx(12.0, 300.0, 108.0, 110.0), col.elements[0].rect)
+        assertEquals(RectPx(360.0, 300.0, 108.0, 110.0), col.elements[3].rect)
+    }
+
+    @Test
     fun numberedStepsByTheirHeightAndGapAndNoStops() {
         val col = Column<Unit>(ui, 326)
         val steps = (1..3).map {

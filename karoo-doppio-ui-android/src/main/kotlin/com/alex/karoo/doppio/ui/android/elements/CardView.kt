@@ -125,7 +125,7 @@ class CardView(context: Context) : ElementView<Card>(context) {
         const val VERSION_SIZE = 25f
         const val VERSION_WEIGHT = 600
         const val TAG_SIZE = 18f
-        const val TAG_WEIGHT = 400
+        const val TAG_WEIGHT = 500
         const val BADGE_SIZE = 14f
         const val BADGE_WEIGHT = 700
         const val BADGE_PAD_X = 10f
@@ -135,7 +135,7 @@ class CardView(context: Context) : ElementView<Card>(context) {
         const val LIST_GAP = 12f
         const val ITEM_LEFT = NEWS_LEFT + 24f
         const val ITEM_SIZE = 20f
-        const val ITEM_WEIGHT = 400
+        const val ITEM_WEIGHT = 500
         const val ITEM_PITCH = ITEM_SIZE * 1.4f
 
         // The bullet is the one a browser draws for this text: a disc of 7 px, its middle so far

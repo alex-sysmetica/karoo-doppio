@@ -167,13 +167,14 @@ class RowView(context: Context) : ElementView<Row>(context) {
         const val SECTION_ICON = 28f
         const val SECTION_RADIUS = 6f
 
+        /** A band's name: SemiBold, as the Karoo's own section bands. */
         const val NAME_SIZE = 23f
-        const val NAME_WEIGHT = 700
+        const val NAME_WEIGHT = 600
 
         /** In em. */
         const val NAME_TRACKING = 0.02f
         const val COUNT_SIZE = 20f
-        const val COUNT_WEIGHT = 400
+        const val COUNT_WEIGHT = 500
     }
 }
 

@@ -31,6 +31,9 @@ enum class TextFamily { SANS, CONDENSED, MONO }
  * The text styles of the Karoo look: family, weight, size in px, line pitch as a factor of the
  * size, tracking in em, and capitals. Only texts that the line breaker splits, or that a layout
  * rule measures, need a constant.
+ *
+ * Plain text is Plex Medium 500 and emphasis SemiBold 600, the two weights the Karoo's own apps
+ * draw Plex in: its system maps Regular to the Medium file and Bold to the SemiBold one.
  */
 enum class TextStyle(
     val family: TextFamily,
@@ -44,10 +47,10 @@ enum class TextStyle(
     H2(TextFamily.CONDENSED, 700, 38.0, 1.05, -0.01),
     LABEL(TextFamily.SANS, 600, 23.0, 1.2),
     EYEBROW(TextFamily.MONO, 600, 18.0, 1.2, 0.08, caps = true),
-    BODY(TextFamily.SANS, 400, 24.0, 1.38),
+    BODY(TextFamily.SANS, 500, 24.0, 1.38),
     LEAD(TextFamily.SANS, 500, 27.0, 1.38),
-    SMALL(TextFamily.SANS, 400, 18.0, 1.38),
-    SUB(TextFamily.SANS, 400, 24.0, 1.25),
+    SMALL(TextFamily.SANS, 500, 18.0, 1.38),
+    SUB(TextFamily.SANS, 500, 24.0, 1.25),
     MONO(TextFamily.MONO, 500, 15.0, 1.0, 0.04),
 
     /**

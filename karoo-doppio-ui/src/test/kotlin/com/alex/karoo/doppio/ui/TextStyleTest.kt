@@ -1,0 +1,20 @@
+package com.alex.karoo.doppio.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** The text styles keep the weights and sizes of the Karoo's own text. */
+class TextStyleTest {
+    /**
+     * Plex Sans is drawn Medium or SemiBold, as the Karoo draws it. Only the segmented word is
+     * measured Bold, as a picked option draws it, so that a pick never moves the others.
+     */
+    @Test
+    fun plainTextIsMediumAndEmphasisSemiBold() {
+        val sans = TextStyle.entries.filter { it.family == TextFamily.SANS } - TextStyle.SEGMENT
+        assertEquals(setOf(500, 600), sans.map { it.weight }.toSet())
+        listOf(TextStyle.BODY, TextStyle.SMALL, TextStyle.SUB, TextStyle.LEAD, TextStyle.TITLE)
+            .forEach { assertEquals(it.name, 500, it.weight) }
+        assertEquals(700, TextStyle.SEGMENT.weight)
+    }
+}

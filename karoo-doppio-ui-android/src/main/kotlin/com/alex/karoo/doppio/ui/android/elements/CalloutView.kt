@@ -63,7 +63,7 @@ class CalloutView(context: Context) : ElementView<Callout>(context) {
         const val TITLE_WEIGHT = 600
         const val TITLE_PITCH = TITLE_SIZE * 1.2f
         const val SUB_SIZE = 18f
-        const val SUB_WEIGHT = 400
+        const val SUB_WEIGHT = 500
         const val SUB_PITCH = SUB_SIZE * 1.25f
     }
 }

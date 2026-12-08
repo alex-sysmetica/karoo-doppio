@@ -51,7 +51,7 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
         slot.host.layoutParams = childParams(e.previewW.toFloat(), PreviewCell.H * scale)
         slot.host.translationX = LEFT
         slot.host.translationY = (e.rect.h.toFloat() - strip) / 2
-        slot.show(e.field, CardLook.CARD, scale)
+        slot.show(e.field, CardLook.CARD, scale, bone = palette.fill)
         invalidate()
     }
 

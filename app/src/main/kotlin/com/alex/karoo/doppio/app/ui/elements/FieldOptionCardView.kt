@@ -79,7 +79,7 @@ class FieldOptionCardView(context: Context, private val fieldDeps: FieldDeps) :
             host.layoutParams = childParams(w, h)
             host.translationX = left + i * (w + FIELD_GAP)
             host.translationY = INSIDE
-            slots[i].show(shot, CardLook.CARD, scale)
+            slots[i].show(shot, CardLook.CARD, scale, bone = deps.palette.fill)
         }
         captionTop = when (e.tickAt) {
             TickAt.CORNER -> FieldOptionCard.CORNER_CAPTION_TOP.toFloat()

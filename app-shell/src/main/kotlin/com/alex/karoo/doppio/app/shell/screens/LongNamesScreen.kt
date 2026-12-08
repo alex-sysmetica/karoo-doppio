@@ -74,9 +74,9 @@ object LongNamesScreen : Screen<BuildCtx> {
             fixedText("desc", TextStyle.SMALL, ctx.t[StringIds.SETUP2_DESC], DESC)
             examplePair(
                 a = Samples.demo(ctx, a, BASELINE),
-                // When the ride ends, and sunset beside it: home before dark (owner, 2026-12-08,
-                // KE-105).
-                b = Samples.ofPair(ctx, ValueIds.TIME_OF_ARRIVAL, ValueIds.SUNSET, BASELINE),
+                // When the next stop is reached, before sunset beside it (owner, 2026-12-08,
+                // KE-105): the samples are 10:42 and 19:42.
+                b = Samples.ofPair(ctx, ValueIds.DOPPIO_ETA_AT_POI, ValueIds.SUNSET, BASELINE),
                 spoken = ctx.t.format(
                     StringIds.SETUP2_EXAMPLE_LABEL,
                     samples.getValue(current).joinToString(" "),

@@ -18,7 +18,7 @@ import com.alex.karoo.doppio.ui.kit.Dims
 object AccessibilityScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
         val app = ctx.ui.app
-        val title = ctx.t[StringIds.ACCESSIBILITY].uppercase()
+        val title = ctx.texts.upper(ctx.t[StringIds.ACCESSIBILITY])
         return menuPage(ctx, title, top = Dims.TEXT_TOP) {
             rowList(
                 this,

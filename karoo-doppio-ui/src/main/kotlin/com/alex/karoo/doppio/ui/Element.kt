@@ -61,8 +61,8 @@ enum class TextStyle(
      */
     TITLE(TextFamily.SANS, 500, 30.0, 1.2),
 
-    /** Preset and option-card captions. */
-    CAPTION(TextFamily.SANS, 600, 18.0, 1.2),
+    /** Preset and option-card captions: a choice's name, at the Karoo's smallest size, 11 sp. */
+    CAPTION(TextFamily.SANS, 600, 21.0, 1.2),
 
     /**
      * A segmented option's word, measured bold as it is drawn when picked, so that a pick never

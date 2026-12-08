@@ -89,7 +89,7 @@ data class FieldOptionCard(
 
         /**
          * A preset card's height: [min], or as high as its [captionLines] need, whichever is more.
-         * 150 for one line, 160 for two.
+         * 150 for one line, 167 for two.
          */
         fun cornerHeight(captionLines: Int, min: Double): Double {
             val caption = TextStyle.CAPTION.pitchPx * captionLines

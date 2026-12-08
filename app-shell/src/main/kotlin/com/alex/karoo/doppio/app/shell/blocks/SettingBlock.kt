@@ -148,7 +148,7 @@ private const val MAX_SCALE = 0.7
 /** A card's height: 10 above the fields, 6 under them, the caption lines, 12 under them. */
 private const val CARD_TOP = 10.0
 private const val CARD_GAP = 6.0
-private const val CAPTION_PITCH = 21.6
+private val CAPTION_PITCH = TextStyle.CAPTION.pitchPx
 private const val CARD_BOTTOM = 12.0
 
 /** The caption's room: the card less its border, its inset and the tick's 40 px. */

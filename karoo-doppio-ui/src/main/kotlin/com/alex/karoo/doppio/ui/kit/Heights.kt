@@ -12,8 +12,9 @@ import kotlin.math.max
  * grows by a line's pitch for each line more. The shell splits the lines with [Lines] and sizes
  * the box here; the view centres the block of lines in it.
  *
- * Also the room a text's lines take ([text]): body text and numbered steps get theirs from
- * [Column.growBody].
+ * Also the room a text's lines take at its style's pitch ([text]), for a box the shell sizes
+ * itself, such as a setting's name. [Column.growBody] gives body text, small text and numbered
+ * steps theirs, each at its own pitch.
  */
 object Heights {
     /** Between the title lines and the second lines. */

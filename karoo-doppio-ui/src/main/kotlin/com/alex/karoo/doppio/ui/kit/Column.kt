@@ -86,11 +86,11 @@ class Column<C>(val ui: UiCtx, y: Int) {
     /**
      * Gives every body text and small text ([GROWING]) and every numbered step that scrolls the
      * room its lines take, at the text's own pitch ([Text.pitchPx], [Heights.stepText]), where
-     * its rect is lower, top first. Each
-     * element that scrolls and starts below its top moves down as much, an inner element with
-     * its owner, and so does the column's [y]. Texts side by side, at one top, grow each by its
-     * own lines and move what is below them once, by the most one of them grows. A box keeps its
-     * design height while its lines fit. Run again, it changes nothing. [frame] runs it.
+     * its rect is lower, top first. Each element that scrolls and starts below its top moves
+     * down as much, an inner element with its owner, and so does the column's [y]. Texts side by
+     * side, at one top, grow each by its own lines and move what is below them once, by the most
+     * one of them grows. A box keeps its design height while its lines fit. Run again, it changes
+     * nothing. [frame] runs it.
      */
     fun growBody() {
         val rows = placed.indices

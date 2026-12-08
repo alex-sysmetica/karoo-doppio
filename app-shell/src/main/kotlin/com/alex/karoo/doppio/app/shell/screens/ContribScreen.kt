@@ -65,7 +65,10 @@ object ContribScreen : Screen<BuildCtx> {
         lines = Lines.split(ctx.t[text], TextStyle.BODY, STEP_TEXT_W, ctx.measure),
     )
 
-    /** One centred line of small text, across the column. */
+    /**
+     * Small text centred across the column. A text wider than the column takes more lines: at
+     * 23 px the address breaks after its last `/`.
+     */
     private fun centred(ctx: BuildCtx, id: String, text: String) = Text(
         id = ElementId(id),
         rect = Column.rect(SMALL_H),

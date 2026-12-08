@@ -158,17 +158,15 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
 }
 
 /**
- * [text]'s lines in body text from [top]: while a line ends above the Next pill's top it takes
- * as many words as fit [HELP_W] (not balanced, so the wide lines fill); the rest breaks, balanced,
- * at [BESIDE_NEXT_W], short of the pill and its ring. Text without spaces (Japanese) and a word
- * wider than the line break as the kit's line breaker breaks them.
+ * [text]'s lines in body text from [top]: [HELP_W] wide while a line ends above the Next pill's
+ * top, then [BESIDE_NEXT_W], short of the pill and its ring.
  */
 private fun besideNext(text: String, top: Double, ctx: BuildCtx): List<String> {
     val pitch = TextStyle.BODY.pitchPx
     val lines = mutableListOf<String>()
     var rest = text.trim()
     while (rest.isNotEmpty() && top + (lines.size + 1) * pitch <= Dims.PILL_Y) {
-        val line = widestFirst(rest.substringBefore('\n'), ctx)
+        val line = Lines.split(rest, TextStyle.BODY, HELP_W, ctx.measure).first()
         if (line.isEmpty() || !rest.startsWith(line)) break
         lines += line
         rest = rest.removePrefix(line).trim()
@@ -177,21 +175,6 @@ private fun besideNext(text: String, top: Double, ctx: BuildCtx): List<String> {
     return lines
 }
 
-/** The first line of [part] at [HELP_W]: as many of its words as fit, or the breaker's. */
-private fun widestFirst(part: String, ctx: BuildCtx): String {
-    val fits = { s: String -> ctx.measure.width(s, TextStyle.BODY) <= HELP_W }
-    val words = part.split(' ')
-    if (words.size < 2 || !fits(words.first())) {
-        return Lines.split(part, TextStyle.BODY, HELP_W, ctx.measure).first()
-    }
-    var line = words.first()
-    for (word in words.drop(1)) {
-        val next = "$line $word"
-        if (!fits(next)) break
-        line = next
-    }
-    return line
-}
 
 /**
  * The language options and the switch: 12 px from either edge of the screen, as the Skip pill's

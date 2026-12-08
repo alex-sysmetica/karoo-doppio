@@ -12,7 +12,6 @@ import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -70,10 +69,10 @@ import kotlin.math.max
  * The screen `style`: one style for all ten Blends, on one long page under the title bar.
  *
  * The Presets row, then the sections Colours (the Colour row, Highlight), Style (Layout, then
- * Secondary side and Secondary line for Header, or Icon order for Baseline), Font (Long names,
- * Main size, then Secondary size and Secondary font as two segmented strips under one example
- * field), Zones (Zone colours, Zone tint, the zone examples, Zone meter) and Icons (Icon marks,
- * Lap average bar). The focus follows the page.
+ * Secondary line for Header, or Icon order for Baseline; no Secondary side, KE-99), Font (Long
+ * names, Main size, then Secondary size and Secondary font as two segmented strips under one
+ * example field), Zones (Zone colours, Zone tint, the zone examples, Zone meter) and Icons (Icon
+ * marks, Lap average bar). The focus follows the page.
  *
  * Every other setting is a row of option cards, each drawing the field with that one option and
  * the rider's other settings. ● on a card or on a strip's option writes it; the page and the
@@ -120,13 +119,8 @@ object StyleScreen : Screen<BuildCtx> {
                 style.layout,
                 { StylePatch(layout = it, secondaryFont = fontOf(style, it)) },
             ) { s, v -> s.copy(layout = v, secondaryFont = fontOf(s, v) ?: s.secondaryFont) }
+            // No Secondary side: Header's second value always stands on the right (KE-99).
             if (style.layout == Layout.HEADER) {
-                choose(
-                    this, ctx, "sd", StringIds.SECONDARY_SIDE, StringIds.STYLE_SECONDARY_SIDE_HELP,
-                    listOf(Side.LEFT to StringIds.LEFT, Side.RIGHT to StringIds.RIGHT),
-                    style.secondarySide,
-                    { StylePatch(secondarySide = it) },
-                ) { s, v -> s.copy(secondarySide = v) }
                 choose(
                     this, ctx, "sl", StringIds.SECONDARY_LINE, StringIds.STYLE_SECONDARY_LINE_HELP,
                     listOf(Line.BELOW to StringIds.BELOW_NAME, Line.ABOVE to StringIds.ABOVE_NAME),

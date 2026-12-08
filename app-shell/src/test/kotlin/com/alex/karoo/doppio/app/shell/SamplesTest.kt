@@ -134,19 +134,19 @@ class SamplesTest {
         return when {
             key == "intro1_fa" -> StylePatch(
                 layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST,
-                secondarySide = Side.LEFT, secondaryLine = Line.BELOW,
+                secondarySide = Side.RIGHT, secondaryLine = Line.BELOW,
                 secondarySize = SecondarySize.PLUS_2, longNames = LongNames.SHORTEN,
                 mainSize = MainSize.SAME,
             )
             key == "intro1_fb" -> StylePatch(
-                layout = Layout.HEADER, secondarySide = Side.LEFT, secondaryLine = Line.BELOW,
+                layout = Layout.HEADER, secondarySide = Side.RIGHT, secondaryLine = Line.BELOW,
                 secondarySize = SecondarySize.PLUS_2, longNames = LongNames.SHORTEN,
                 mainSize = MainSize.SAME,
             )
             screen in setOf("tint", "setup2") && element == "pv_a" ->
                 StylePatch(layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST)
             screen in setOf("tint", "setup2") && element == "pv_b" -> StylePatch(
-                layout = Layout.HEADER, secondarySide = Side.LEFT, secondaryLine = Line.BELOW,
+                layout = Layout.HEADER, secondarySide = Side.RIGHT, secondaryLine = Line.BELOW,
             )
             screen in setOf("setup1", "presets") -> {
                 val p = PresetTableGen.rows[element.removePrefix("p").toInt()]

@@ -136,14 +136,14 @@ object Intro1Screen : Screen<BuildCtx> {
     /**
      * The design names a layout for both examples, and the side and the line for Header. Every
      * other key draws at the design's default, pinned here so the rider's choice stays out: main
-     * icon first, left, below, Secondary size 4 of the earlier sizes 1 … 6 (at its nearest step),
-     * Shorten and Same for all. Header reads no icon order.
+     * icon first, right (the only side, KE-99), below, Secondary size 4 of the earlier sizes
+     * 1 … 6 (at its nearest step), Shorten and Same for all. Header reads no icon order.
      */
     private val BASELINE = StylePatch(
         layout = Layout.BASELINE,
         iconOrder = IconOrder.MAIN_FIRST,
         secondarySize = SecondarySize.PLUS_2,
-        secondarySide = Side.LEFT,
+        secondarySide = Side.RIGHT,
         secondaryLine = Line.BELOW,
         longNames = LongNames.SHORTEN,
         mainSize = MainSize.SAME,
@@ -151,7 +151,7 @@ object Intro1Screen : Screen<BuildCtx> {
     private val HEADER = StylePatch(
         layout = Layout.HEADER,
         secondarySize = SecondarySize.PLUS_2,
-        secondarySide = Side.LEFT,
+        secondarySide = Side.RIGHT,
         secondaryLine = Line.BELOW,
         longNames = LongNames.SHORTEN,
         mainSize = MainSize.SAME,

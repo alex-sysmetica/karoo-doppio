@@ -20,7 +20,7 @@ object Migrations {
     private const val FIRST = 1
 
     /** `steps[0]` leads from schema 1 to 2, `steps[1]` from 2 to 3. */
-    private val steps: List<(KeyValue) -> Unit> = listOf(::secondarySizeSteps)
+    private val steps: List<(KeyValue) -> Unit> = listOf(::secondarySizeSteps, ::rightSideStep)
 
     /** The schema this build reads and writes. */
     val SCHEMA: Int = FIRST + steps.size
@@ -53,7 +53,28 @@ object Migrations {
         kv.write(mapOf(key to moved.toString()))
     }
 
+    /**
+     * Schema 2 to 3: Header's Left side is gone (owner, 2026-12-07 and 2026-12-08, KE-99), so a
+     * stored Secondary side `left` becomes `right`, whatever the layout: Baseline never read it,
+     * and a rider who turns to Header later must not meet the old side. `left` stays readable and
+     * is never reused. Any other value stays as it is, `right` among them, so a file the step has
+     * already changed is left alone; a record that is no JSON object is the codec's to report.
+     */
+    internal fun rightSideStep(kv: KeyValue) {
+        val key = SettingsCodec.STYLE_KEY
+        val text = kv.string(key) ?: return
+        val record = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+            ?: return
+        val side = record[SIDE] as? JsonPrimitive ?: return
+        if (!side.isString || side.content != LEFT) return
+        val moved = JsonObject(record + (SIDE to JsonPrimitive(RIGHT)))
+        kv.write(mapOf(key to moved.toString()))
+    }
+
     private const val SIZE = "secondarySize"
+    private const val SIDE = "secondarySide"
+    private const val LEFT = "left"
+    private const val RIGHT = "right"
     private const val LAYOUT = "layout"
     private const val HEADER = "header"
 }

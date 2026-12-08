@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
@@ -99,6 +100,19 @@ object StyleScreen : Screen<BuildCtx> {
                 style.highlight,
                 { StylePatch(highlight = it) },
             ) { s, v -> s.copy(highlight = v) }
+            // Main name and icon: only while the second value is highlighted (KE-100).
+            if (style.highlight == Highlight.SECONDARY) {
+                choose(
+                    this, ctx, "mt", StringIds.MAIN_TONE, StringIds.STYLE_MAIN_TONE_HELP,
+                    listOf(
+                        MainTone.DEFAULT to StringIds.TONE_DEFAULT,
+                        MainTone.MUTED to StringIds.TONE_MUTED,
+                    ),
+                    style.mainTone,
+                    { StylePatch(mainTone = it) },
+                    demoRow = { HIGHLIGHT_SECONDARY_DEMO },
+                ) { s, v -> s.copy(mainTone = v) }
+            }
             heading(this, ctx, "style", StringIds.STYLE)
             choose(
                 this, ctx, "sty", StringIds.LAYOUT, StringIds.STYLE_LAYOUT_HELP,
@@ -292,7 +306,8 @@ object StyleScreen : Screen<BuildCtx> {
      * One setting as option cards ([settingBlock]): the [choices] with their captions, [current]
      * picked. A card draws the demo rows `style_<key>-<k>` followed by each of [demos], with the
      * [patch] of its choice; ● writes its choice through [write]. Two choices make two columns,
-     * more make three, unless [columns] says.
+     * more make three, unless [columns] says. [demoRow] names a choice's demo row when the
+     * setting has none of its own.
      */
     private fun <T> choose(
         col: Column<BuildCtx>,
@@ -305,6 +320,7 @@ object StyleScreen : Screen<BuildCtx> {
         patch: (T) -> StylePatch,
         demos: List<String> = ONE,
         columns: Int = if (choices.size == 2) 2 else 3,
+        demoRow: (Int) -> String = { k -> "style_$key-$k" },
         write: (StyleSettings, T) -> StyleSettings,
     ) {
         val options = choices.mapIndexed { k, (value, caption) ->
@@ -312,7 +328,7 @@ object StyleScreen : Screen<BuildCtx> {
             SettingOption(
                 id = StopId("$key-$k"),
                 fields = demos.map {
-                    Samples.demo(ctx, DemoFieldsGen.of("style_$key-$k$it"), forced)
+                    Samples.demo(ctx, DemoFieldsGen.of(demoRow(k) + it), forced)
                 },
                 caption = ctx.t[caption],
                 selected = value == current,
@@ -573,6 +589,9 @@ object StyleScreen : Screen<BuildCtx> {
      */
     private const val EXAMPLE = "style_ex-sec"
     private const val EXAMPLE_STAND_IN = "colour_pv"
+
+    /** Main name and icon's cards draw Highlight's Secondary card: SPEED 27.8 over 21.5. */
+    private const val HIGHLIGHT_SECONDARY_DEMO = "style_hl-1"
     private const val EXAMPLE_ID = "ex-sec"
     private const val EXAMPLE_H = 150.0
     private const val EXAMPLE_GAP = 12

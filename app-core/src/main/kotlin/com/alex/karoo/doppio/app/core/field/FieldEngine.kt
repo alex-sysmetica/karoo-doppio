@@ -33,13 +33,16 @@ import java.util.concurrent.atomic.AtomicBoolean
 class FieldEngine(
     private val tokens: FieldTokens,
     private val cells: CellTable,
-    private val iconInk: IconInk,
+    iconInk: IconInk,
     private val iconChoices: IconChoices,
     private val probes: SameProbeSets,
     private val metrics: FieldMetrics,
     private val callCheck: (() -> Unit)? = null,
 ) {
     private val cache = EngineCache()
+
+    /** The ink table with its answers kept: a fit asks the same few drawings many times. */
+    private val iconInk: IconInk = KeptIconInk(iconInk)
     private val envs = HashMap<Placing, LayoutEnv>()
     private val running = AtomicBoolean(false)
 

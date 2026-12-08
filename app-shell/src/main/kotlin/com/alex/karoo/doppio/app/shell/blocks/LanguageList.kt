@@ -45,15 +45,17 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
             val id = ElementId("L$i")
             val selected = def.id == current
             val name = ctx.t[def.name]
-            // The name in the app language stands on the title's line, at the right before the
-            // tick (owner, 2026-12-08, KE-105): the title breaks in the room it leaves.
-            val sub = if (selected) emptyList() else listOf(name)
-            val aside = if (selected) 0.0 else ctx.measure.width(name, TextStyle.SUB) + ASIDE_GAP
-            val title = Lines.split(def.nativeName, TextStyle.TITLE, SUB_W - aside, ctx.measure)
+            // One line, never two (owner, 2026-12-08, KE-105): the native name, and on its line
+            // at the right, before the tick, its name in the app language in small text, left
+            // out where the two would not fit side by side.
+            val title = listOf(def.nativeName)
+            val room = SUB_W - ctx.measure.width(def.nativeName, TextStyle.TITLE) - ASIDE_GAP
+            val fits = ctx.measure.width(name, TextStyle.SMALL) <= room
+            val sub = if (selected || !fits) emptyList() else listOf(name)
             PickerItem(
                 Option(
                     id = id,
-                    rect = Column.rect(Heights.option(title.size, 0, OPTION_H)),
+                    rect = Column.rect(Heights.option(1, 0, OPTION_H), x = EDGE, w = EDGE_W),
                     variant = OptionVariant.LANGUAGE,
                     title = title,
                     sub = sub,
@@ -156,53 +158,74 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
 }
 
 /**
- * [text]'s lines in body text from [top]: [HELP_W] wide while a line ends above the Next pill's
- * top, then [BESIDE_NEXT_W], short of the pill and its ring. A word broken for its length breaks
- * the rest at the narrow width alike.
+ * [text]'s lines in body text from [top]: while a line ends above the Next pill's top it takes
+ * as many words as fit [HELP_W] (not balanced, so the wide lines fill); the rest breaks, balanced,
+ * at [BESIDE_NEXT_W], short of the pill and its ring. Text without spaces (Japanese) and a word
+ * wider than the line break as the kit's line breaker breaks them.
  */
 private fun besideNext(text: String, top: Double, ctx: BuildCtx): List<String> {
     val pitch = TextStyle.BODY.pitchPx
     val lines = mutableListOf<String>()
     var rest = text.trim()
-    while (rest.isNotEmpty()) {
-        val wide = top + (lines.size + 1) * pitch <= Dims.PILL_Y
-        val w = if (wide) HELP_W else BESIDE_NEXT_W
-        val line = Lines.split(rest, TextStyle.BODY, w, ctx.measure).first()
-        if (!rest.startsWith(line)) {
-            return lines + Lines.split(rest, TextStyle.BODY, BESIDE_NEXT_W, ctx.measure)
-        }
+    while (rest.isNotEmpty() && top + (lines.size + 1) * pitch <= Dims.PILL_Y) {
+        val line = widestFirst(rest.substringBefore('\n'), ctx)
+        if (line.isEmpty() || !rest.startsWith(line)) break
         lines += line
         rest = rest.removePrefix(line).trim()
     }
+    if (rest.isNotEmpty()) lines += Lines.split(rest, TextStyle.BODY, BESIDE_NEXT_W, ctx.measure)
     return lines
 }
 
+/** The first line of [part] at [HELP_W]: as many of its words as fit, or the breaker's. */
+private fun widestFirst(part: String, ctx: BuildCtx): String {
+    val fits = { s: String -> ctx.measure.width(s, TextStyle.BODY) <= HELP_W }
+    val words = part.split(' ')
+    if (words.size < 2 || !fits(words.first())) {
+        return Lines.split(part, TextStyle.BODY, HELP_W, ctx.measure).first()
+    }
+    var line = words.first()
+    for (word in words.drop(1)) {
+        val next = "$line $word"
+        if (!fits(next)) break
+        line = next
+    }
+    return line
+}
+
 /**
- * A language option: its least height, one line (it grows with its title's lines,
- * [Heights.option]), the gap between two, the width of its title and the name beside it, and the
- * least room between the two.
+ * The language options and the switch: 12 px from either edge of the screen, as the Skip pill's
+ * right end (owner, 2026-12-08, KE-105).
+ */
+private const val EDGE = 12.0
+private const val EDGE_W = Dims.SCREEN_W - 2 * EDGE
+
+/**
+ * A language option: one line, 72 px high, the gap between two, the width of its title and the
+ * name beside it (`456 − 20 − 52 − 16 − 56`: the edge and padding, the flag and its gap, the
+ * tick's place), and the least room between the two.
  */
 private const val OPTION_H = 72
 private const val GAP = 8
-private const val SUB_W = 288.0
+private const val SUB_W = 312.0
 private const val ASIDE_GAP = 16.0
 
 /**
- * The switch, 4 px under the list, 448 wide from x 16, 64 high or as high as its title needs
+ * The switch, 4 px under the list, as wide as the options, 64 high or as high as its title needs
  * ([Heights.switchBox]), and its help 8 px under it.
  */
 private const val SWITCH_ABOVE = 4
-private const val SWITCH_X = 16.0
-private const val SWITCH_W = 448.0
+private const val SWITCH_X = EDGE
+private const val SWITCH_W = EDGE_W
 private const val SWITCH_BELOW = 8
 
-/** The switch's title column: `448 − 2 × 18` less the toggle (66, no word) and the gap (16). */
-private const val SWITCH_TITLE_W = 330.0
+/** The switch's title column: `456 − 2 × 18` less the toggle (66, no word) and the gap (16). */
+private const val SWITCH_TITLE_W = 338.0
 
 /** The help, in body text, clear of the switch's focus ring. */
 private const val HELP_H = 92.0
-private const val HELP_X = 34.0
-private const val HELP_W = 412.0
+private const val HELP_X = 30.0
+private const val HELP_W = 420.0
 
 /**
  * The help beside the Next pill: from [HELP_X] to 16 px short of the pill's ring

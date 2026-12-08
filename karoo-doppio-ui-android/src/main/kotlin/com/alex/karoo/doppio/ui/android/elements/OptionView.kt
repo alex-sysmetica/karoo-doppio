@@ -61,7 +61,7 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
         val grey = if (e.enabled) chrome.subColour(palette, e.selected) else palette.unavailableSub
         val language = e.variant == OptionVariant.LANGUAGE
         texts.bind(e.title, if (language) emptyList() else e.sub, deps.fonts, palette.text, grey)
-        asidePen.set(deps.fonts, TextStyle.SUB, grey)
+        asidePen.set(deps.fonts, TextStyle.SMALL, grey)
         invalidate()
     }
 
@@ -107,8 +107,8 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
         const val FLAG_H = 36f
         const val FLAG_RADIUS = 4f
 
-        /** A language option's sub, on the title's line: one line of [TextStyle.SUB]. */
-        val ASIDE_PITCH = TextStyle.SUB.pitchPx.toFloat()
+        /** A language option's sub, on the title's line: one line of [TextStyle.SMALL]. */
+        val ASIDE_PITCH = TextStyle.SMALL.pitchPx.toFloat()
 
         const val SAMPLE_SIZE = 18f
         const val SAMPLE_WEIGHT = 600

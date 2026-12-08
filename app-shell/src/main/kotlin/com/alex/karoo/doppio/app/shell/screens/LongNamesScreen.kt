@@ -134,8 +134,8 @@ object LongNamesScreen : Screen<BuildCtx> {
     }
 
     /**
-     * The second example: the ETA at the next stop with sunset beside it, the stop reached about
-     * an hour before dark (owner, 2026-12-08, KE-105), in the catalogue's own name and icons.
+     * The second example: the ETA at the next stop with sunset beside it, the stop reached well
+     * before dark (owner, 2026-12-08, KE-105), in the catalogue's own name and icons.
      */
     private fun etaBeforeSunset(ctx: BuildCtx): DemoField {
         val eta = requireNotNull(ctx.catalogue.byId(ValueIds.DOPPIO_ETA_AT_POI))
@@ -153,8 +153,8 @@ object LongNamesScreen : Screen<BuildCtx> {
         )
     }
 
-    /** The example's times: the stop at 18:42, sunset at 19:42. */
-    private const val ETA_TEXT = "18:42"
+    /** The example's times: the stop at 18:20, sunset at 19:42. */
+    private const val ETA_TEXT = "18:20"
     private const val SUNSET_TEXT = "19:42"
 
     /** An option's stop and element id: `n` and the stored value. */

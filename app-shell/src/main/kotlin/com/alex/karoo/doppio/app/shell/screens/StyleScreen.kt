@@ -323,23 +323,28 @@ object StyleScreen : Screen<BuildCtx> {
     }
 
     /**
-     * Secondary size and Secondary font, for both layouts: Secondary size's name and help line,
-     * one example field on the drafting paper, its strip, then Secondary font's name, help line
-     * and strip. The example draws the rider's style, so it shows every pick at once.
+     * Secondary size for both layouts, Secondary font for Header only: Secondary size's name and
+     * help line, one example field on the drafting paper, its strip, then, in Header, Secondary
+     * font's name, help line and strip. Baseline always draws the second value in the main's
+     * font, so it has no font to pick; the stored font is kept for Header. The example draws the
+     * rider's style, so it shows every pick at once.
      */
     private fun secondary(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) {
         val sizes = SecondarySize.entries
         val size = sizes.indexOf(style.secondarySize)
         val sizeWords = sizes.map(::sizeWord)
         val fonts = SecondaryFont.entries
-        val font = fonts.indexOf(style.secondaryFont)
+        val header = style.layout == Layout.HEADER
+        val font = fonts.indexOf(if (header) style.secondaryFont else SecondaryFont.VALUE)
         val fontWords = fonts.map(::fontWord)
         val sizeName = ctx.t[StringIds.SECONDARY_SIZE]
         nameAndHelp(col, ctx, "ss", sizeName, ctx.t[StringIds.STYLE_SECONDARY_SIZE_HELP])
         example(col, ctx, Pending.example(sizeWords[size], fontWords[font]))
-        strip(col, ctx, "ss", sizeName, sizeWords, size, AFTER_SIZE) { s, k ->
+        strip(col, ctx, "ss", sizeName, sizeWords, size, if (header) AFTER_SIZE else AFTER_FONT) {
+                s, k ->
             s.copy(secondarySize = sizes[k])
         }
+        if (!header) return
         nameAndHelp(col, ctx, "sf", Pending.SECONDARY_FONT, Pending.SECONDARY_FONT_HELP)
         strip(col, ctx, "sf", Pending.SECONDARY_FONT, fontWords, font, AFTER_FONT) { s, k ->
             s.copy(secondaryFont = fonts[k])

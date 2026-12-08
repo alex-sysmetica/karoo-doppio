@@ -98,16 +98,18 @@ class StyleScreenTest {
         val frame = build(fresh().ui.style.copy(layout = Layout.BASELINE))
         assertEquals(StopId("rPre"), frame.start)
         assertEquals(
-            listOf("rPre", "rCol", "hl-0", "hl-1", "sty-0", "sty-1", "io-0", "io-1") + FONT +
-                ZONES + ICONS,
+            listOf("rPre", "rCol", "hl-0", "hl-1", "sty-0", "sty-1", "io-0", "io-1") +
+                BASELINE_FONT + ZONES + ICONS,
             frame.stops.map { it.id.id },
         )
         assertInPageOrder(
             frame,
             listOf("rPre", "h-col", "rCol", "l-hl", "hl-0", "h-style", "l-sty", "sty-0", "l-io") +
-                FONT_ELEMENTS + ZONE_ELEMENTS + ICON_ELEMENTS,
+                BASELINE_FONT_ELEMENTS + ZONE_ELEMENTS + ICON_ELEMENTS,
         )
         listOf("l-sd", "l-sl", "sd-0", "sl-0").forEach { assertAbsent(frame, it) }
+        // Baseline draws the second value in the main's font: no Secondary font to pick.
+        listOf("l-sf", "d-sf", "seg-sf", "sf-0", "sf-1").forEach { assertAbsent(frame, it) }
     }
 
     @Test
@@ -238,7 +240,8 @@ class StyleScreenTest {
 
     @Test
     fun theSecondaryFontStripPicksValueOrNarrowAndStays() {
-        val narrow = StyleSettings(secondaryFont = SecondaryFont.NARROW)
+        val header = StyleSettings(layout = Layout.HEADER, secondaryFont = SecondaryFont.VALUE)
+        val narrow = header.copy(secondaryFont = SecondaryFont.NARROW)
         val frame = build(narrow)
         val strip = frame.element("seg-sf") as Segmented
         assertEquals(listOf("Value", "Narrow"), strip.options)
@@ -246,8 +249,8 @@ class StyleScreenTest {
         val pills = listOf("sf-0", "sf-1").map { frame.stop(it).pill }
         assertEquals(listOf(PillWord.SELECT, null), pills)
         assertEquals("option 1 of 2 in Secondary font", frame.stop("sf-0").spoken.position)
-        assertEquals(StyleSettings(), pressed(narrow, "sf-0"))
-        assertEquals(narrow, pressed(StyleSettings(), "sf-1"))
+        assertEquals(header, pressed(narrow, "sf-0"))
+        assertEquals(narrow, pressed(header, "sf-1"))
         assertTrue(frame.element("l-sf").rect.y > frame.element("seg-ss").rect.y)
         assertTrue(frame.element("seg-sf").rect.y > frame.element("d-sf").rect.y)
     }
@@ -573,6 +576,10 @@ class StyleScreenTest {
             "h-font", "l-ln", "ln-0", "l-ms", "ms-0", "l-ss", "d-ss", "ex-sec", "seg-ss", "l-sf",
             "d-sf", "seg-sf",
         )
+
+        /** Baseline's Font section: Secondary size only, as Baseline has no font to pick. */
+        val BASELINE_FONT = FONT - setOf("sf-0", "sf-1")
+        val BASELINE_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-sf", "d-sf", "seg-sf")
         val ZONE_ELEMENTS = listOf("h-zones", "l-zc", "zc-0", "l-zt", "zt-0", "zx", "l-zm", "zm-0")
         val ICON_ELEMENTS = listOf("h-icons", "l-mp", "mp-0", "mp-1", "mp-2", "l-lb", "lb-0")
 

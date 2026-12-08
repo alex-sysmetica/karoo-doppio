@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.shell.harness
 import com.alex.karoo.doppio.app.core.field.FieldExtra
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
@@ -332,6 +333,8 @@ private fun readExample(json: JsonElement, at: String): ExampleField? = json.fie
                 highlight = enum("highlight"),
                 zoneColours = enum("zoneColours"),
                 zoneTint = enum("zoneTint"),
+                // The App Flow has no Main name and icon yet: its default.
+                mainTone = MainTone.DEFAULT,
             )
         },
     )

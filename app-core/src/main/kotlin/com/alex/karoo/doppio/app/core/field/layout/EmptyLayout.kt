@@ -95,6 +95,7 @@ internal object EmptyLayout : FieldLayout {
             icons = values.icons.map { HeaderIcon(it, role) },
             options = HeaderOptions(NameMode.of(spec.style.longNames), noOverflow = true),
             le = le,
+            nameRole = if (second == null) ColourRole.Text else ColourRole.Name,
         )
         return WordsHeader(header.ops, header.name.text, header.name.size)
     }

@@ -39,6 +39,8 @@ enum LongNames.shorten
 enum LongNames.wrap
 enum MainSize.per_field
 enum MainSize.same
+enum MainTone.default
+enum MainTone.muted
 enum MarkPlace.bottom
 enum MarkPlace.per_category
 enum MarkPlace.top
@@ -150,6 +152,7 @@ key doppio/style.lapAvgBar
 key doppio/style.layout
 key doppio/style.longNames
 key doppio/style.mainSize
+key doppio/style.mainTone
 key doppio/style.markPlace
 key doppio/style.powerZoneColour # reserved: a style setting for later
 key doppio/style.secondaryColour # reserved: a style setting for later

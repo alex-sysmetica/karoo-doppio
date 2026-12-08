@@ -247,7 +247,7 @@ private fun PictureLine.ref() = PictureRef(id.value, tint?.ref())
 private fun anyRole(icon: IconId) = IconLead(icon, ColourRole.SingleIcon)
 
 private fun palette(ctx: BuildCtx): PaletteSpec = with(ctx.ui.style) {
-    PaletteSpec(Theme.LIGHT, colour, highlight, zoneColours, zoneTint)
+    PaletteSpec(Theme.LIGHT, colour, highlight, zoneColours, zoneTint, mainTone)
 }
 
 private fun innerOf(e: ElementLine, shots: List<FieldShot>, ctx: BuildCtx): Element? {

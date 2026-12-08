@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
@@ -42,6 +43,7 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
 /**
  * One style for all Blends, stored under `style`. No preset is stored: it is derived.
  * [markPlace] and [lapAvgBar] are the two settings of Style › Icons; no preset writes them.
+ * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either.
  * Every preset starts [secondaryFont] by its layout, and keeps no hold on it (`Presets`).
  */
 data class StyleSettings(
@@ -60,6 +62,7 @@ data class StyleSettings(
     val zoneMeter: Boolean = true,
     val markPlace: MarkPlace = MarkPlace.PER_CATEGORY,
     val lapAvgBar: Boolean = false,
+    val mainTone: MainTone = MainTone.DEFAULT,
 )
 
 /**
@@ -82,6 +85,7 @@ data class StylePatch(
     val zoneMeter: Boolean? = null,
     val markPlace: MarkPlace? = null,
     val lapAvgBar: Boolean? = null,
+    val mainTone: MainTone? = null,
 )
 
 /**

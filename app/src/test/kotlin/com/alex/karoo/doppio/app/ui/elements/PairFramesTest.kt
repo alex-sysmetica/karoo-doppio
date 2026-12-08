@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Side
@@ -114,6 +115,7 @@ class PairFramesTest {
             Highlight.MAIN,
             ZoneColours.SHADES,
             ZoneTint.ALWAYS_COLOUR,
+            MainTone.DEFAULT,
         )
     }
 }

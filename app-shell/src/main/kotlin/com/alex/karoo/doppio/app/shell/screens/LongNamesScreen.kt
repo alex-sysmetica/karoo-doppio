@@ -39,6 +39,7 @@ import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
+import kotlin.math.ceil
 
 /**
  * The screen `setup2`, Long names: an example pair of a long name, the two options with the name
@@ -120,9 +121,15 @@ object LongNamesScreen : Screen<BuildCtx> {
                 },
                 OPTION_GAP,
             )
-            // The footer 16 px under the options: at 534 while they are 108 high.
-            val foot = FOOT.copy(y = y - OPTION_GAP + FOOT_GAP)
-            fixedText("foot", TextStyle.BODY, ctx.t[StringIds.SETUP2_FOOTER], foot)
+            // The footer 12 px under the options: at 518 while they are 108 high. Its box is as
+            // high as its lines, so a short footer leaves no empty box that makes the page scroll.
+            val footer = ctx.t[StringIds.SETUP2_FOOTER]
+            val footLines = Lines.split(footer, TextStyle.BODY, FOOT.w, ctx.measure).size
+            val foot = FOOT.copy(
+                y = y - OPTION_GAP + FOOT_GAP,
+                h = ceil(footLines * TextStyle.BODY.pitchPx),
+            )
+            fixedText("foot", TextStyle.BODY, footer, foot)
         }
     }
 
@@ -150,23 +157,31 @@ object LongNamesScreen : Screen<BuildCtx> {
     private const val KEY = "setup2_pv"
 
     /**
-     * The options from y 290: 108 high, or both as high as the taller one's lines need
-     * ([Heights.option]), 12 px apart, their title and line split at 220 px. They stand 12 px
-     * from either edge, as the example's fields (owner, 2026-12-08, KE-105).
+     * The options from y 282, 8 px under the example: 108 high, or both as high as the taller
+     * one's lines need ([Heights.option]), 8 px apart. They stand 12 px from either edge, as the
+     * example's fields (owner, 2026-12-08, KE-105: so the page fits in every language).
      */
-    private const val OPTION_Y = 290.0
+    private const val OPTION_Y = 282.0
     private const val OPTION_X = 12.0
     private const val OPTION_W = Dims.SCREEN_W - 2 * OPTION_X
-    private const val OPTION_GAP = 12
+    private const val OPTION_GAP = 8
     private const val OPTION_H = 108
-    private const val SUB_W = 220.0
+
+    /**
+     * Their title and line split at the room the sample leaves: the card less the room in front
+     * of the text (20), the tick's place (56) and the sample's room, its widest name on two lines
+     * (about 100) and a gap: 270. At 220 a short title such as "Karoo (перенос)" broke onto two
+     * lines beside empty space (owner, 2026-12-08, KE-105).
+     */
+    private const val SAMPLE_ROOM = 110.0
+    private const val SUB_W = OPTION_W - 20 - 56 - SAMPLE_ROOM
 
     /** A sample is the name beside two icons, as Baseline's example shows it. */
     private const val SAMPLE_ICONS = 2
 
-    /** The footer, 16 px under the options; its y comes from them. */
+    /** The footer, 12 px under the options; its y comes from them, its height from its lines. */
     private val FOOT = RectPx(Dims.COL_X.toDouble(), 0.0, Dims.COL_W.toDouble(), 92.0)
-    private const val FOOT_GAP = 16
+    private const val FOOT_GAP = 12
 }
 
 /**

@@ -19,7 +19,7 @@ class SwitchBoxView(context: Context) : ElementView<SwitchBox>(context) {
     override fun bind(e: SwitchBox, deps: UiDeps) {
         speakOrHide(e.spoken)
         chrome.fade(this, e.enabled)
-        toggle.bind(e.on, e.toggleWord, deps)
+        toggle.bind(e.on, e.toggleWord, deps, this)
         val palette = deps.palette
         texts.bind(e.title, emptyList(), deps.fonts, palette.text, palette.muted)
         invalidate()

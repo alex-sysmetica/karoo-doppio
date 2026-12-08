@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.ui.android.elements
 
 import android.content.Context
+import android.graphics.Rect
 import android.view.View
 import android.widget.FrameLayout
 import com.alex.karoo.doppio.ui.Callout
@@ -122,6 +123,13 @@ abstract class ElementView<E : Element>(context: Context) : FrameLayout(context)
 
     /** How the focus looks on this view. Each view that can hold a stop reports its own. */
     open val focus: FocusLook = FocusLook.Ring(25)
+
+    /**
+     * How far past this view's bounds a finger still presses it, in px on each side: left, top,
+     * right, bottom. All 0 but for an element whose tap area is more than what it draws, a
+     * [SkipPill] with its `touch`. The host reads it for a press on the whole view.
+     */
+    open val reach: Rect = Rect()
 
     /**
      * The view that holds part [part] of this element: the one the host rings with [focus] and

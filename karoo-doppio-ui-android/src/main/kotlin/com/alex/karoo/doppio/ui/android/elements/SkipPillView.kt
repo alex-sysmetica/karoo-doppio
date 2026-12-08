@@ -3,17 +3,24 @@ package com.alex.karoo.doppio.ui.android.elements
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Rect
 import com.alex.karoo.doppio.ui.SkipPill
 import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TextFamily
 import com.alex.karoo.doppio.ui.android.TextPen
 import com.alex.karoo.doppio.ui.kit.Dims
+import kotlin.math.roundToInt
 
-/** The view of [SkipPill]: a fully round pill with its word in the middle. */
+/**
+ * The view of [SkipPill]: a fully round pill with its word in the middle. A finger presses it
+ * over its whole `touch`, past the pill it draws ([reach]).
+ */
 class SkipPillView(context: Context) : ElementView<SkipPill>(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pen = TextPen()
     private var word = ""
+
+    override val reach = Rect()
 
     init {
         setWillNotDraw(false)
@@ -26,6 +33,13 @@ class SkipPillView(context: Context) : ElementView<SkipPill>(context) {
     override fun bind(e: SkipPill, deps: UiDeps) {
         speakOrHide(e.spoken)
         word = e.word
+        val touch = e.touch ?: e.rect
+        reach.set(
+            (e.rect.x - touch.x).roundToInt().coerceAtLeast(0),
+            (e.rect.y - touch.y).roundToInt().coerceAtLeast(0),
+            (touch.x + touch.w - e.rect.x - e.rect.w).roundToInt().coerceAtLeast(0),
+            (touch.y + touch.h - e.rect.y - e.rect.h).roundToInt().coerceAtLeast(0),
+        )
         paint.color = deps.palette.fill2
         pen.set(deps.fonts, TextFamily.SANS, WORD_WEIGHT, WORD_SIZE, deps.palette.link)
         invalidate()

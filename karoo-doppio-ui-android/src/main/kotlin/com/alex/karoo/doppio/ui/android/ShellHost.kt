@@ -213,9 +213,9 @@ class ShellHost(
 
         val stop = frame.screen.stops.firstOrNull { frame.ring && it.id == frame.focus }
         val part = stop?.let { frame.screen.partOf(it.id) } ?: 0
-        page.ring.aim(stop?.let { page.view(it.element) }, part, deps.palette)
-        chrome.ring.aim(stop?.let { chrome.view(it.element) }, part, deps.palette)
-        pills.ring.aim(stop?.let { pills.view(it.element) }, part, deps.palette)
+        page.ring.aim(stop?.let { page.view(it.element) }, part, deps.palette, still)
+        chrome.ring.aim(stop?.let { chrome.view(it.element) }, part, deps.palette, still)
+        pills.ring.aim(stop?.let { pills.view(it.element) }, part, deps.palette, still)
     }
 
     /** The key focus moved: a screen reader that is on follows it, and reads the new stop. */
@@ -236,10 +236,14 @@ class ShellHost(
      * What a tap at ([x], [y]) means. What stays in place is over the page, and the pills over
      * that: a tap on one never reaches what is under it.
      */
-    private fun pressAt(x: Int, y: Int): ShellEvent? = when {
-        pills.covers(x, y) -> pills.pressAt(x, y)
-        chrome.covers(x, y) -> chrome.pressAt(x, y)
-        else -> page.pressAt(x, y + page.scrollY)
+    private fun pressAt(x: Int, y: Int): ShellEvent? {
+        // A pill's tap area past its look holds only while nothing has scrolled up beside it.
+        val reach = page.scrollY == 0
+        return when {
+            pills.covers(x, y, reach) -> pills.pressAt(x, y, reach)
+            chrome.covers(x, y) -> chrome.pressAt(x, y)
+            else -> page.pressAt(x, y + page.scrollY)
+        }
     }
 
     /** The host alone reads the finger: no view under it is touched. */
@@ -504,9 +508,16 @@ internal class Shown(val view: ElementView<*>, private val send: (ShellEvent) ->
         }
     }
 
-    /** Whether ([x], [y]), in the layer's coordinates, is on this view, or on its [part]. */
-    fun isAt(x: Int, y: Int, part: View = view): Boolean {
+    /**
+     * Whether ([x], [y]), in the layer's coordinates, is on this view, or on its [part]. The
+     * whole view counts with its [ElementView.reach] when [reach].
+     */
+    fun isAt(x: Int, y: Int, part: View = view, reach: Boolean = false): Boolean {
         val box = Rect(0, 0, part.width, part.height)
+        if (reach && part === view) {
+            val reach = view.reach
+            box.set(-reach.left, -reach.top, box.right + reach.right, box.bottom + reach.bottom)
+        }
         (view.parent as ViewGroup).offsetDescendantRectToMyCoords(part, box)
         return box.contains(x, y)
     }
@@ -579,11 +590,11 @@ internal open class ElementLayer(
      * What a tap at ([x], [y]) means, in this layer's coordinates: the topmost stop or pill
      * there, else the topmost touch-only target.
      */
-    fun pressAt(x: Int, y: Int): ShellEvent? {
+    fun pressAt(x: Int, y: Int, reach: Boolean = false): ShellEvent? {
         var target: ShellEvent? = null
         for (shown in byId.values.toList().asReversed()) {
             shown.presses.forEachIndexed { part, press ->
-                if (shown.isAt(x, y, shown.view.partView(part))) {
+                if (shown.isAt(x, y, shown.view.partView(part), reach)) {
                     if (press.event !is ShellEvent.TapTarget) return press.event
                     target = target ?: press.event
                 }
@@ -633,6 +644,12 @@ internal open class ElementLayer(
         val more = super.drawChild(canvas, child, drawingTime)
         ring.draw(canvas, child, over = true)
         return more
+    }
+
+    /** A ring that is fading out goes over every view of the layer. */
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        ring.drawFading(canvas)
     }
 
     /** Explored by touch, a layer is no thing of its own: only the views on it are. */

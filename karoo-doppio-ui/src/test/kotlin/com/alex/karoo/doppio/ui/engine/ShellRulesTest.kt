@@ -29,7 +29,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The 24 key and focus rules, one test each, on hand-made frames over a test context. Rules 1,
+ * The 26 key and focus rules, one test each, on hand-made frames over a test context. Rules 1,
  * 22 and 23 have an Android half (the key table, the easing, the drag slop): these tests prove
  * what the engine sees of them.
  */
@@ -276,7 +276,7 @@ class ShellRulesTest {
 
         rig.open("page").top { it.copy(focus = StopId("next")) }.press(SELECT)
         assertEquals("Next is pressed", "then", rig.screen)
-        assertTrue("the next screen opens with the ring", rig.state.ring)
+        assertFalse("a pill's press leaves no ring for the next screen (rule 26)", rig.state.ring)
         assertNull(rig.pill)
 
         rig.open("page").top { it.copy(focus = StopId("next")) }.send(ShellEvent.TapPill)
@@ -822,6 +822,80 @@ class ShellRulesTest {
         assertEquals("not on a reset", 0, rig.top.scroll)
         rig.open("field", ring = true).top { it.copy(focus = StopId("plain")) }.press(SELECT)
         assertEquals("only where the frame asks", 0, rig.top.scroll)
+    }
+
+    @Test
+    fun rule25AFrameWithoutTheRingScrollsOnArrowsAndPressesItsStartOnSelect() {
+        val rig = Rig(
+            "welcome" to {
+                showsRing = false
+                start = "next"
+                box("picture", 0.0, h = 460.0)
+                box("tail", 1200.0)
+                next { Outcome(go = Place("intro1")) }
+            },
+            "intro1" to {
+                list(2)
+                next()
+            },
+        )
+        rig.open("welcome").press(DOWN)
+        assertFalse("▼ shows no ring", rig.last.frame.ring)
+        assertFalse(rig.state.ring)
+        assertEquals("▼ scrolls the page", EngineDims.STEP_PAGE, rig.top.scroll)
+        assertEquals("the focus stays on the start", "next", rig.focus)
+        assertNull("no contextual pill", rig.pill)
+        rig.press(UP)
+        assertEquals("▲ scrolls back", 0, rig.top.scroll)
+        assertFalse(rig.last.frame.ring)
+        rig.press(SELECT)
+        assertEquals("● presses the start stop", "intro1", rig.screen)
+
+        rig.open("welcome", ring = true).press(DOWN)
+        assertFalse("a ring from another page never shows here", rig.last.frame.ring)
+        assertNull(rig.pill)
+        assertTrue("the state keeps it", rig.state.ring)
+        rig.press(SELECT)
+        assertEquals("intro1", rig.screen)
+        assertFalse("Let's roll is a pill: none on the next page (rule 26)", rig.last.frame.ring)
+    }
+
+    @Test
+    fun rule26APillPressedByItsKeyLeavesNoRingForThePageItOpens() {
+        val rig = Rig(
+            "setup" to {
+                skip { Outcome(go = Place("home")) }
+                stop("a0", 100.0)
+                next { Outcome(go = Place("then")) }
+            },
+            "then" to {
+                list(2)
+                next()
+            },
+            "home" to { list(2) },
+            "rows" to { stop("r0", 100.0) { Outcome(go = Place("then")) } },
+        )
+        rig.open("setup", ring = true).top { it.copy(focus = StopId("next")) }.press(SELECT)
+        assertEquals("then", rig.screen)
+        assertFalse("Next leaves no ring", rig.state.ring)
+        assertFalse(rig.last.frame.ring)
+        assertNull(rig.pill)
+        rig.press(DOWN)
+        assertTrue("▼ brings it back, on the start (rule 8)", rig.last.frame.ring)
+        assertEquals("a0", rig.focus)
+
+        rig.open("setup", ring = true).top { it.copy(focus = StopId("skip")) }.press(SELECT)
+        assertEquals("home", rig.screen)
+        assertFalse("Skip leaves no ring", rig.state.ring)
+
+        rig.open("setup", ring = true).top { it.copy(focus = StopId("skip")) }
+            .send(ShellEvent.TapPill)
+        assertEquals("the contextual pill presses Skip as ● does", "home", rig.screen)
+        assertFalse(rig.state.ring)
+
+        rig.open("rows", ring = true).press(SELECT)
+        assertEquals("then", rig.screen)
+        assertTrue("any other stop keeps it", rig.state.ring)
     }
 }
 

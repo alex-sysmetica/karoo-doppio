@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -80,6 +81,24 @@ class WelcomeScreenTest {
             val on = WelcomeScreen.build(line.ctx(FakeEditor(homeStill)))
             assertEquals(line.where, ctx.env.animate, picture(on).animated)
         }
+    }
+
+    /**
+     * No focus ring on Welcome, as on the Karoo's own pages whose only stops are pills: ● still
+     * rolls, ◀ still closes (owner, 2026-12-08, KE-107).
+     */
+    @Test
+    fun welcomeNeverShowsTheRing() {
+        // Measured by length: the ring needs no text width.
+        welcomeLines().forEach { line ->
+            val ctx = HomeFieldChecks.measuredByLength(line.ctx())
+            assertFalse(line.where, WelcomeScreen.build(ctx).showsRing)
+        }
+        val intro1 = ScreenFixtures.line(Lang("en"), "intro1__fresh").ctx()
+        assertTrue(
+            "the other first-run pages keep it",
+            Intro1Screen.build(HomeFieldChecks.measuredByLength(intro1)).showsRing,
+        )
     }
 
     /** What no line holds: the mark of Let's roll. Its tone, the picture's ground, is compared. */

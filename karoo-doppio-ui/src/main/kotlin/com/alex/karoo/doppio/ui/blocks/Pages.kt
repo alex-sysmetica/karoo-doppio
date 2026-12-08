@@ -61,6 +61,7 @@ fun <C> textPage(ui: UiCtx, title: String, body: Column<C>.() -> Unit): ScreenFr
  * [Dims.INTRO_TOP]. [start]: the stop that has the focus on a fresh entry; `null` takes the one
  * the body set, else the first stop. [exit]: the back pill closes the app (the bottom of the
  * stack), so it draws the exit mark. No `onBack`: ◀ pops, or leaves on a one-entry stack.
+ * [showsRing] `false`: the page never shows the focus ring ([ScreenFrame.showsRing]).
  *
  * The version stays between the bottom pills on a page that fits the screen. On a page that
  * scrolls it follows the content, [Dims.VER_UNDER] under it, in the tail: it never sits over the
@@ -75,6 +76,7 @@ fun <C> introPage(
     start: StopId?,
     back: Boolean = true,
     exit: Boolean = false,
+    showsRing: Boolean = true,
     body: Column<C>.() -> Unit,
 ): ScreenFrame<C> {
     val col = Column<C>(ui, Dims.INTRO_TOP)
@@ -93,7 +95,8 @@ fun <C> introPage(
         val id = ElementId("skip")
         val at = rect(Dims.SKIP_X, Dims.SKIP_Y, Dims.SKIP_W, Dims.SKIP_H)
         // Fixed: it stays put while the page scrolls or slides (owner, 2026-12-07, KE-93).
-        col.put(SkipPill(id, at, fixed = true, word = skip.word))
+        val touch = rect(Dims.SKIP_TOUCH_X, Dims.SKIP_TOUCH_Y, Dims.SKIP_TOUCH_W, Dims.SKIP_TOUCH_H)
+        col.put(SkipPill(id, at, fixed = true, word = skip.word, touch = touch))
         col.stop(
             Stop(
                 id = StopId(id.id),
@@ -148,7 +151,7 @@ fun <C> introPage(
             press = next.press,
         ),
     )
-    return col.frame(start = start ?: col.start, bottom = bottom)
+    return col.frame(start = start ?: col.start, bottom = bottom, showsRing = showsRing)
 }
 
 /**

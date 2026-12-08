@@ -136,15 +136,25 @@ data class KeyTabs(
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
 
-/** The Skip pill of a first-run page. A stop. It has no mark, so it always shows its word. */
+/**
+ * The Skip pill of a first-run page. A stop. It has no mark, so it always shows its word.
+ * [touch]: where a finger presses it, when that is more than [rect]; the pill keeps its look
+ * (owner, 2026-12-08, KE-107). `null`: its rect.
+ */
 data class SkipPill(
     override val id: ElementId,
     override val rect: RectPx,
     override val fixed: Boolean = false,
     val word: String,
     override val spoken: Spoken? = null,
+    val touch: RectPx? = null,
 ) : Element {
-    override fun at(rect: RectPx): Element = copy(rect = rect)
+    /** Moves the pill and its tap area together. */
+    override fun at(rect: RectPx): Element {
+        val dx = rect.x - this.rect.x
+        val dy = rect.y - this.rect.y
+        return copy(rect = rect, touch = touch?.let { it.copy(x = it.x + dx, y = it.y + dy) })
+    }
 }
 
 /** The page indicator of a group of first-run pages. Not a stop. */

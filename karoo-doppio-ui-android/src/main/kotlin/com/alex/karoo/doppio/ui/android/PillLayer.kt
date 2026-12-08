@@ -94,9 +94,10 @@ internal class PillLayer(
 
     /**
      * Whether a pill is at ([x], [y]): the page and the chrome under it are out of a finger's
-     * reach there.
+     * reach there. [reach]: with the tap areas past the pills' looks (Skip's), only while the
+     * page is not scrolled, so no content scrolled up beside a pill is ever pressed as it.
      */
-    fun covers(x: Int, y: Int): Boolean = shown.any { it.isAt(x, y) }
+    fun covers(x: Int, y: Int, reach: Boolean): Boolean = shown.any { it.isAt(x, y, reach = reach) }
 
     /** One animation frame: every pill at its pose of [now]; ticks again while a track runs. */
     private fun onFrame(now: Long = AnimationUtils.currentAnimationTimeMillis()) {

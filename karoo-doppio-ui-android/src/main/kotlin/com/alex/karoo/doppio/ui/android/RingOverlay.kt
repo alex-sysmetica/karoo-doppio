@@ -7,9 +7,11 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AnimationUtils
 import com.alex.karoo.doppio.ui.android.elements.ElementView
 import com.alex.karoo.doppio.ui.android.elements.FocusLook
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.motion.RingFade
 import kotlin.math.roundToInt
 
 /**
@@ -28,6 +30,9 @@ import kotlin.math.roundToInt
  *
  * The ring keeps its full colour round a faded view, such as an unavailable option, so the focus
  * stays as clear as on any other stop. The fill of a row fades with its view.
+ *
+ * A ring that goes while its view stays on the layer, as round Next or Skip when ● opens the next
+ * page, fades out where it was ([RingFade]), over the layer's views, unless the frame is still.
  */
 internal class RingOverlay(private val layer: ViewGroup) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -41,6 +46,9 @@ internal class RingOverlay(private val layer: ViewGroup) {
     private val radii = FloatArray(8)
     private var palette: UiPalette? = null
 
+    /** A ring that went and is fading out: where it was, its colour, when it went. */
+    private var fading: Fading? = null
+
     /** The focused element's view; `null`: this layer shows no focus. */
     var view: ElementView<*>? = null
         private set
@@ -49,11 +57,16 @@ internal class RingOverlay(private val layer: ViewGroup) {
     var part: View? = null
         private set
 
-    /** Puts the focus on part [index] of [view]; `null`: on none. */
-    fun aim(view: ElementView<*>?, index: Int, palette: UiPalette) {
+    /**
+     * Puts the focus on part [index] of [view]; `null`: on none. A ring that goes fades out unless
+     * [still].
+     */
+    fun aim(view: ElementView<*>?, index: Int, palette: UiPalette, still: Boolean = true) {
         val part = view?.partView(index)
+        if (part != null) fading = null
         if (part == null && this.part == null) return
         if (part !== this.part) {
+            if (part == null && !still) fadeOut()
             this.part?.isActivated = false
             part?.isActivated = true
         }
@@ -81,7 +94,9 @@ internal class RingOverlay(private val layer: ViewGroup) {
         when (val look = view.focus) {
             is FocusLook.Ring -> {
                 colour(palette.ring, fade = 1f)
-                drawRing(canvas, look)
+                ringPath(look)
+                paint.style = Paint.Style.STROKE
+                canvas.drawPath(path, paint)
             }
             FocusLook.Fill -> {
                 colour(palette.focusFill, view.alpha)
@@ -96,7 +111,8 @@ internal class RingOverlay(private val layer: ViewGroup) {
         paint.alpha = (paint.alpha * fade).roundToInt()
     }
 
-    private fun drawRing(canvas: Canvas, look: FocusLook.Ring) {
+    /** [path] set to the ring of [look] round [box]. */
+    private fun ringPath(look: FocusLook.Ring) {
         // A stroke is drawn on its middle line.
         val half = Dims.RING / 2f
         ring.set(box)
@@ -105,7 +121,39 @@ internal class RingOverlay(private val layer: ViewGroup) {
         if (look.flatRight) radii.fill(0f, fromIndex = 2, toIndex = 6)
         path.rewind()
         path.addRoundRect(ring, radii, Path.Direction.CW)
-        paint.style = Paint.Style.STROKE
-        canvas.drawPath(path, paint)
     }
+
+    /**
+     * Keeps the ring shown now as [fading], when its view stays on the layer: a pill that stays
+     * from page to page. A view the new frame took away takes its ring with it at once.
+     */
+    private fun fadeOut() {
+        val view = view ?: return
+        val part = part ?: return
+        val palette = palette ?: return
+        val look = view.focus as? FocusLook.Ring ?: return
+        if (view.parent !== layer || part.width == 0) return
+        box.set(0, 0, part.width, part.height)
+        layer.offsetDescendantRectToMyCoords(part, box)
+        box.offset(view.translationX.roundToInt(), view.translationY.roundToInt())
+        ringPath(look)
+        fading = Fading(Path(path), palette.ring, AnimationUtils.currentAnimationTimeMillis())
+        layer.postInvalidateOnAnimation()
+    }
+
+    /** Draws the ring that is fading out, over the layer's views. The layer calls it last. */
+    fun drawFading(canvas: Canvas) {
+        val fading = fading ?: return
+        val opacity = RingFade.opacity(AnimationUtils.currentAnimationTimeMillis() - fading.since)
+        if (opacity <= 0.0) {
+            this.fading = null
+            return
+        }
+        colour(fading.colour, opacity.toFloat())
+        paint.style = Paint.Style.STROKE
+        canvas.drawPath(fading.path, paint)
+        layer.postInvalidateOnAnimation()
+    }
+
+    private class Fading(val path: Path, val colour: Int, val since: Long)
 }

@@ -131,6 +131,40 @@ class BlocksTest {
     }
 
     @Test
+    fun skipIsPressedOverTheTopBandAndKeepsItsLook() {
+        val frame = introPage<Unit>(
+            ui,
+            dots = PageDots(7, 1, "Setup"),
+            skip = IntroSkip("Skip setup", PillWord.HOME, "Skip setup, keep the defaults") { null },
+            next = NextPill("Next", MarkIds.NEXT) { null },
+            version = "1.0.0",
+            start = null,
+        ) {
+            add(text("h", 40.0, TextStyle.H2))
+        }
+        val byId = frame.elements.associateBy { it.id.id }
+        val skip = byId.getValue("skip") as SkipPill
+        val touch = checkNotNull(skip.touch)
+        assertEquals("the pill keeps its look", RectPx(318.0, 10.0, 150.0, 52.0), skip.rect)
+        assertEquals(RectPx(278.0, 0.0, 202.0, 72.0), touch)
+        val pill = skip.rect
+        assertTrue(
+            "the tap area holds the pill",
+            touch.x <= pill.x && touch.y <= pill.y &&
+                touch.x + touch.w >= pill.x + pill.w && touch.y + touch.h >= pill.y + pill.h,
+        )
+        assertEquals("from the screen's top", 0.0, touch.y, 0.0)
+        assertEquals("to the screen's right edge", 480.0, touch.x + touch.w, 0.0)
+        val heading = byId.getValue("h").rect
+        assertEquals("down to the heading, never into the body", heading.y, touch.y + touch.h, 0.0)
+        val dots = byId.getValue("dots").rect
+        assertTrue("clear of the dots", dots.x + dots.w < touch.x)
+
+        val moved = skip.at(pill.copy(x = 300.0, y = 20.0)) as SkipPill
+        assertEquals("it moves with the pill", RectPx(260.0, 10.0, 202.0, 72.0), moved.touch)
+    }
+
+    @Test
     fun introPageWithoutBackDotsOrSkip() {
         val frame = introPage<Unit>(ui, null, null, NextPill("Go", MarkIds.NEXT) { null }, "1.0.0",
             start = StopId("next"), back = false) {}

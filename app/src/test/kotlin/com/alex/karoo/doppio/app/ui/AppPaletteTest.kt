@@ -79,9 +79,9 @@ class AppPaletteTest {
     }
 
     @Test
-    fun theRingStaysTheKarooSlateForEveryColour() {
+    fun theRingStaysTheKarooRidesGreyForEveryColour() {
         for (colour in offered()) {
-            assertEquals(colour.value, "#FF214559", hex(AppPalette.of(colour).ring))
+            assertEquals(colour.value, "#FF617F8F", hex(AppPalette.of(colour).ring))
         }
     }
 
@@ -153,7 +153,7 @@ class AppPaletteTest {
             "fill2" to "#FFE3E3E3",
             "selectedFill" to "#FFC9C9C9",
             "selectedLine" to "#FF8F8F8F",
-            "ring" to "#FF214559",
+            "ring" to "#FF617F8F",
             "pill" to "#FFA0B4BE",
             "onPill" to "#FF000000",
             "action" to "#FF214559",

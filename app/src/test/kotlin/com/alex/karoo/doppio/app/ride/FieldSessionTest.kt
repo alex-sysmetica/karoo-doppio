@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.FieldMetrics
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.FixtureMetrics
+import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
@@ -445,6 +446,42 @@ class FieldSessionTest {
     }
 
     @Test
+    fun aPreviewDrawsAgainWhenTheKarooTurnsDark() = runTest {
+        val rig = rig(HR_PAIR, view = VIEW.copy(preview = true))
+        rig.start()
+        val light = rig.sink.last.palette.fill(ColourRole.Cell)
+        rig.theme.theme.value = Theme.DARK
+        advance(30_000)
+        assertEquals(2, rig.sink.frames.size)
+        assertNotEquals(light, rig.sink.last.palette.fill(ColourRole.Cell))
+        rig.assertHappy()
+    }
+
+    @Test
+    fun aPreviewDrawsAgainInTheRidersNewLanguage() = runTest {
+        val rig = rig(HR_PAIR, view = VIEW.copy(preview = true))
+        rig.start()
+        rig.locale.system.value = "de-DE"
+        advance(30_000)
+        assertEquals(2, rig.sink.frames.size)
+    }
+
+    @Test
+    fun theOldestPreviewBeyondTheCapCloses() = runTest {
+        val registry = SessionRegistry(maxPreviews = 2)
+        val ride = rig(HR_PAIR)
+        val previews = List(3) { rig(HR_PAIR, view = VIEW.copy(preview = true)) }
+        registry.add(ride.session)
+        previews.forEach { registry.add(it.session, preview = true) }
+        assertEquals(listOf(true, false, false), previews.map { it.closed })
+        assertFalse(ride.closed)
+        // A preview the Karoo stopped leaves room: the next one closes nothing.
+        registry.remove(previews[1].session)
+        registry.add(rig(HR_PAIR, view = VIEW.copy(preview = true)).session, preview = true)
+        assertEquals(listOf(true, false, false), previews.map { it.closed })
+    }
+
+    @Test
     fun aPreviewTheKarooStoppedSendsNoMore() = runTest {
         val rig = rig(HR_PAIR, view = VIEW.copy(preview = true))
         rig.start()
@@ -530,6 +567,7 @@ class FieldSessionTest {
         val sink = FakeSink { scope.testScheduler.currentTime }
         val page = FakePage()
         val locale = FakeLocale()
+        val theme = FakeTheme()
         val metrics = FailingMetrics(recorded())
         val catalogue = FailingCatalogue(CATALOGUE)
         val store = ConfigStore(MemoryKeyValue(), newestRelease = "1.0.0").apply {
@@ -554,7 +592,7 @@ class FieldSessionTest {
                 link = link,
                 engine = engine(metrics),
                 catalogue = catalogue,
-                theme = FakeTheme(),
+                theme = theme,
                 page = page,
                 locale = locale,
                 policies = policies,

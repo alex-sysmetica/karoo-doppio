@@ -516,8 +516,14 @@ class FieldSession(
                 val wait = pacer.decide(now(), Dirty.HARD)
                 if (wait is Decision.WaitMs) delay(wait.ms)
                 withContext(NonCancellable) {
-                    val frame = frameOf(a) ?: if (anySent) null else blank()
-                    if (frame != null && deliver(frame) == Sent.SENT) shown = a.key
+                    val frame = frameOf(a)
+                    // A blank stands in only once and marks nothing shown: the same look tries
+                    // its plan again at its next emission.
+                    if (frame == null) {
+                        if (!anySent) deliver(blank())
+                    } else if (deliver(frame) == Sent.SENT) {
+                        shown = a.key
+                    }
                 }
             }
     }

@@ -57,7 +57,7 @@ object Dims {
     /** The top of a first-run page's body, under the Skip pill: where its heading sits. */
     const val INTRO_TOP = 72
 
-    /** The Skip pill of a first-run page: x, y, width, height. */
+    /** The Skip pill of a first-run page: x, y, width, height, at its least width. */
     const val SKIP_X = 318
     const val SKIP_Y = 10
     const val SKIP_W = 150
@@ -74,6 +74,16 @@ object Dims {
     const val SKIP_TOUCH_Y = 0
     const val SKIP_TOUCH_W = SCREEN_W - SKIP_TOUCH_X
     const val SKIP_TOUCH_H = INTRO_TOP
+
+    /**
+     * The room of the Skip pill, right-aligned with it: a long word (German, Polish) makes the
+     * pill wider to the left, up to this, so the word keeps [SKIP_PAD] to either end (owner,
+     * 2026-12-08, KE-105). It ends where the pill's tap area starts, so the tap area holds it.
+     */
+    const val SKIP_ROOM = SKIP_X + SKIP_W - SKIP_TOUCH_X
+
+    /** The least room between the Skip pill's word and either of its ends. */
+    const val SKIP_PAD = 26
 
     /**
      * The page dots of a first-run page: x, y, width, height. Their row is centred on the Skip

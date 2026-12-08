@@ -138,6 +138,8 @@ data class KeyTabs(
 
 /**
  * The Skip pill of a first-run page. A stop. It has no mark, so it always shows its word.
+ * [rect]: the pill's room; the pill is drawn at its right, `Dims.SKIP_W` wide or as wide as its
+ * word and `Dims.SKIP_PAD` to either end need, and its ring goes round the pill drawn.
  * [touch]: where a finger presses it, when that is more than [rect]; the pill keeps its look
  * (owner, 2026-12-08, KE-107). `null`: its rect.
  */

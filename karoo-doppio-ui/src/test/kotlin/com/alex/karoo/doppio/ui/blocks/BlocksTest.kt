@@ -108,7 +108,8 @@ class BlocksTest {
         // Centred on the Skip pill's row (KE-93): 10 + (52 - 30) / 2.
         assertEquals(RectPx(24.0, 21.0, 170.0, 30.0), dots.rect)
         assertEquals(Spoken("Setup, page 2 of 7", null, SpokenRole.TEXT), dots.spoken)
-        assertEquals(RectPx(318.0, 10.0, 150.0, 52.0), (byId.getValue("skip") as SkipPill).rect)
+        // The Skip pill's room: the pill is drawn at its right, 150 wide or as its word needs.
+        assertEquals(RectPx(278.0, 10.0, 190.0, 52.0), (byId.getValue("skip") as SkipPill).rect)
         val ver = byId.getValue("appver") as VersionLabel
         assertEquals(RectPx(140.0, 752.0, 200.0, 24.0), ver.rect)
         assertEquals("Version 1.0.0", ver.spoken?.label)
@@ -145,7 +146,7 @@ class BlocksTest {
         val byId = frame.elements.associateBy { it.id.id }
         val skip = byId.getValue("skip") as SkipPill
         val touch = checkNotNull(skip.touch)
-        assertEquals("the pill keeps its look", RectPx(318.0, 10.0, 150.0, 52.0), skip.rect)
+        assertEquals("the pill's room", RectPx(278.0, 10.0, 190.0, 52.0), skip.rect)
         assertEquals(RectPx(278.0, 0.0, 202.0, 72.0), touch)
         val pill = skip.rect
         assertTrue(
@@ -161,7 +162,7 @@ class BlocksTest {
         assertTrue("clear of the dots", dots.x + dots.w < touch.x)
 
         val moved = skip.at(pill.copy(x = 300.0, y = 20.0)) as SkipPill
-        assertEquals("it moves with the pill", RectPx(260.0, 10.0, 202.0, 72.0), moved.touch)
+        assertEquals("it moves with the pill", RectPx(300.0, 10.0, 202.0, 72.0), moved.touch)
     }
 
     @Test

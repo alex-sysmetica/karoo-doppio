@@ -93,7 +93,9 @@ fun <C> introPage(
     }
     if (skip != null) {
         val id = ElementId("skip")
-        val at = rect(Dims.SKIP_X, Dims.SKIP_Y, Dims.SKIP_W, Dims.SKIP_H)
+        // The pill's room: the view draws the pill as wide as its word needs, at its right.
+        val roomX = Dims.SKIP_X + Dims.SKIP_W - Dims.SKIP_ROOM
+        val at = rect(roomX, Dims.SKIP_Y, Dims.SKIP_ROOM, Dims.SKIP_H)
         // Fixed: it stays put while the page scrolls or slides (owner, 2026-12-07, KE-93).
         val touch = rect(Dims.SKIP_TOUCH_X, Dims.SKIP_TOUCH_Y, Dims.SKIP_TOUCH_W, Dims.SKIP_TOUCH_H)
         col.put(SkipPill(id, at, fixed = true, word = skip.word, touch = touch))

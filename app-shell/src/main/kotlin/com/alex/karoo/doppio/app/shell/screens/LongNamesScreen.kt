@@ -4,9 +4,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
-import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
@@ -77,7 +75,7 @@ object LongNamesScreen : Screen<BuildCtx> {
             examplePair(
                 a = Samples.demo(ctx, a, BASELINE),
                 // Sunset, and when the ride ends: home before dark (owner, 2026-12-08, KE-105).
-                b = Samples.ofPair(ctx, ValueIds.SUNSET, ValueIds.TIME_OF_ARRIVAL, HEADER),
+                b = Samples.ofPair(ctx, ValueIds.SUNSET, ValueIds.TIME_OF_ARRIVAL, BASELINE),
                 spoken = ctx.t.format(
                     StringIds.SETUP2_EXAMPLE_LABEL,
                     samples.getValue(current).joinToString(" "),
@@ -150,10 +148,8 @@ object LongNamesScreen : Screen<BuildCtx> {
         LongNamesOption(LongNames.WRAP, StringIds.KAROO_WRAP, StringIds.KAROO_WRAP_DESC),
     )
 
-    /** The example's two fields: a Baseline field with the main icon first, a Header field. */
+    /** The example's two fields, both Baseline with the main icon first (owner, 2026-12-08). */
     private val BASELINE = StylePatch(layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST)
-    private val HEADER =
-        StylePatch(layout = Layout.HEADER, secondarySide = Side.RIGHT, secondaryLine = Line.BELOW)
 
     /** The example's rows in the demo fields: `_a` and `_b` after it. */
     private const val KEY = "setup2_pv"

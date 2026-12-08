@@ -26,8 +26,10 @@ import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Card
 import com.alex.karoo.doppio.ui.CardKind
 import com.alex.karoo.doppio.ui.Element
+import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Picture
+import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
@@ -103,6 +105,8 @@ class HomeScreenTest {
         val ctx = line.ctx()
         val frame = HomeScreen.build(ctx)
         assertTrue(frame.has("back"))
+        // Owner, 2026-12-08: the pill closes Doppio, so it draws the exit mark.
+        assertEquals(MarkIds.EXIT, (frame.elements.single { it.id.id == "back" } as Pill).icon)
         assertFalse(frame.hasBar)
         assertEquals(Outcome(leave = true), frame.onBack?.invoke(ctx))
     }

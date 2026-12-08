@@ -32,7 +32,8 @@ import org.json.JSONObject
  * number of element views · `ring`, the focus as it is drawn (`id`, `part`, `look`), only while
  * it shows.
  *
- * Then one line per element view, the page's first, then the chrome's, each in drawing order:
+ * Then one line per element view, the page's first, then the chrome's, then the pills', each in
+ * drawing order:
  * `id` · `type`, the element's class · `view`, the view's class · `fixed` · `rect`, its place in
  * the coordinates of `Element.rect` · `at`, its place on the host's screen · `text`, the words
  * the element has for its view to draw (the tabs: the names of their marks) · `label` and
@@ -47,7 +48,7 @@ object ViewDump {
     fun text(host: ShellHost): String = lines(host).joinToString("\n")
 
     fun lines(host: ShellHost): List<JSONObject> {
-        val layers = listOf(host.page, host.chrome)
+        val layers = listOf(host.page, host.chrome, host.pills)
         val head = JSONObject()
             .put("screen", host.frame?.screen?.id)
             .put("scroll", host.shownScroll)

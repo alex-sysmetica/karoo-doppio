@@ -34,6 +34,8 @@ import com.alex.karoo.doppio.ui.android.elements.bindAny
 import com.alex.karoo.doppio.ui.android.elements.speak
 import com.alex.karoo.doppio.ui.engine.EngineDims
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.motion.PageTurn
+import com.alex.karoo.doppio.ui.motion.PillBar
 import com.alex.karoo.doppio.ui.partOf
 import kotlin.math.abs
 import kotlin.math.max
@@ -43,8 +45,9 @@ import kotlin.math.sign
 
 /**
  * Shows any [ShellFrame] with plain views: one view per element at its rect, the page scrolled,
- * the chrome in place, the focus drawn. It decides nothing: [show] draws what the frame says, and
- * what a finger or a screen reader does leaves as a [ShellEvent] through [events].
+ * the chrome in place, the pills over everything ([PillLayer]), the focus drawn. It decides
+ * nothing: [show] draws what the frame says, and what a finger or a screen reader does leaves as
+ * a [ShellEvent] through [events].
  *
  * [events] runs the event and shows the frame that follows before it returns. The host tells a
  * drag's frame from any other by that: it follows a drag at once and eases every other scroll.
@@ -60,11 +63,15 @@ class ShellHost(
 ) : FrameLayout(context) {
     internal val page = ElementLayer(context, factory, events)
     internal val chrome = ChromeLayer(context, factory, events)
+
+    /** The pills, over everything else, the picture of a page that leaves included (KE-102). */
+    internal val pills = PillLayer(context, factory, events)
     private val motion = PageMotion(context, this)
 
     /**
      * Page motion stands still (the owner's Reduce animation switch, KE-94): the next page
-     * appears at once, the dots jump and the page scroll is not eased.
+     * appears at once, the dots jump, the page scroll is not eased and the pills neither slide
+     * nor fade.
      */
     var reduceMotion = false
     private val finger = Finger()
@@ -102,6 +109,7 @@ class ShellHost(
         addView(motion.ghost, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(page, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(chrome, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(pills, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
     /** Shows [frame]. Views are kept by element id and type; what did not change is not touched. */
@@ -113,7 +121,8 @@ class ShellHost(
         presses = Presses(frame)
         if (!dragging && (!sameScreen || old.moved(frame))) finger.letGo()
         movePage(frame, eased = sameScreen && !dragging && !reduceMotion)
-        place(frame)
+        // The first frame's pills are simply there, as its page is.
+        place(frame, plan?.turn ?: PageTurn.NONE, still = old == null || pillsStill)
         plan?.let { motion.run(it, frame) }
         if (old != null && (!sameScreen || old.focus != frame.focus)) moveReader()
     }
@@ -123,7 +132,12 @@ class ShellHost(
         scroll != to.scroll || focus != to.focus || ring != to.ring
 
     /** The view of the element [id]; `null` while it is too far from the screen to be attached. */
-    internal fun view(id: ElementId): ElementView<*>? = chrome.view(id) ?: page.view(id)
+    internal fun view(id: ElementId): ElementView<*>? =
+        pills.view(id) ?: chrome.view(id) ?: page.view(id)
+
+    /** The pills stand still: Reduce animation, the system's animator scale 0, no size yet. */
+    private val pillsStill: Boolean
+        get() = reduceMotion || !ValueAnimator.areAnimatorsEnabled() || width == 0
 
     private fun movePage(frame: ShellFrame<*>, eased: Boolean) {
         if (eased && easing != null && goal == frame.scroll) return
@@ -164,11 +178,11 @@ class ShellHost(
     /** The views of the chrome, its ring among them. */
     internal fun chromeViews(): List<View> = (0 until chrome.childCount).map(chrome::getChildAt)
 
-    /** Puts the page that leaves under the new one, or over it. */
+    /** Puts the page that leaves under the new one, or over it; always under the pills. */
     internal fun placeGhost(above: Boolean) {
         val ghost = motion.ghost
         removeView(ghost)
-        val at = if (above) childCount else 0
+        val at = if (above) indexOfChild(pills) else 0
         addView(ghost, at, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
@@ -178,7 +192,15 @@ class ShellHost(
         frame?.let { place(it) }
     }
 
-    private fun place(frame: ShellFrame<*>) {
+    /**
+     * Binds the views of what is near the screen and of what stays in place. [turn]: how the page
+     * changes under the pills; [still]: the pills go to their places at once.
+     */
+    private fun place(
+        frame: ShellFrame<*>,
+        turn: PageTurn = PageTurn.NONE,
+        still: Boolean = pillsStill,
+    ) {
         // From where the page is to where it goes, so nothing is missing on the way.
         val top = min(page.scrollY, goal) - ATTACHED_BEYOND
         val bottom = max(page.scrollY, goal) + Dims.SCREEN_H + ATTACHED_BEYOND
@@ -187,11 +209,13 @@ class ShellHost(
         }
         page.show(near, deps, presses)
         chrome.show(frame, deps, presses)
+        pills.show(frame, deps, presses, turn, still)
 
         val stop = frame.screen.stops.firstOrNull { frame.ring && it.id == frame.focus }
         val part = stop?.let { frame.screen.partOf(it.id) } ?: 0
         page.ring.aim(stop?.let { page.view(it.element) }, part, deps.palette)
         chrome.ring.aim(stop?.let { chrome.view(it.element) }, part, deps.palette)
+        pills.ring.aim(stop?.let { pills.view(it.element) }, part, deps.palette)
     }
 
     /** The key focus moved: a screen reader that is on follows it, and reads the new stop. */
@@ -209,11 +233,14 @@ class ShellHost(
     }
 
     /**
-     * What a tap at ([x], [y]) means. What stays in place is over the page: a tap on it never
-     * reaches a row under it.
+     * What a tap at ([x], [y]) means. What stays in place is over the page, and the pills over
+     * that: a tap on one never reaches what is under it.
      */
-    private fun pressAt(x: Int, y: Int): ShellEvent? =
-        if (chrome.covers(x, y)) chrome.pressAt(x, y) else page.pressAt(x, y + page.scrollY)
+    private fun pressAt(x: Int, y: Int): ShellEvent? = when {
+        pills.covers(x, y) -> pills.pressAt(x, y)
+        chrome.covers(x, y) -> chrome.pressAt(x, y)
+        else -> page.pressAt(x, y + page.scrollY)
+    }
 
     /** The host alone reads the finger: no view under it is touched. */
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
@@ -227,6 +254,7 @@ class ShellHost(
 
     override fun onDetachedFromWindow() {
         motion.finish()
+        pills.finish()
         finger.letGo()
         easing?.cancel()
         easing = null
@@ -422,7 +450,7 @@ internal class Presses private constructor(
 
     /** The presses of [e], one per part, in the order of `ScreenFrame.partOf`. */
     fun of(e: Element): List<PartPress> = when {
-        e.id == ChromeLayer.PILL -> listOf(PartPress(ShellEvent.TapPill))
+        e.id == PillBar.CONTEXTUAL -> listOf(PartPress(ShellEvent.TapPill))
         e is Pill && e.side == PillSide.BACK -> listOf(PartPress(ShellEvent.TapBack))
         e.id in stops -> stops.getValue(e.id).map { PartPress(ShellEvent.Tap(it.id), it.spoken) }
         e.id in targets -> listOf(PartPress(ShellEvent.TapTarget(e.id)))

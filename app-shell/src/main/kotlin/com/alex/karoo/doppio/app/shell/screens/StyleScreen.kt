@@ -376,7 +376,7 @@ object StyleScreen : Screen<BuildCtx> {
 
     private fun fontWord(font: SecondaryFont): String = when (font) {
         SecondaryFont.VALUE -> Pending.VALUE
-        SecondaryFont.NARROW -> Pending.NARROW
+        SecondaryFont.NARROW -> Pending.HEADER
     }
 
     /** A strip's name `l-<key>`, and its help line `d-<key>` 2 px under it. */
@@ -548,7 +548,8 @@ object StyleScreen : Screen<BuildCtx> {
             "The second value in the main’s font, or in the name’s narrow one."
         const val DEFAULT = "Default"
         const val VALUE = "Value"
-        const val NARROW = "Narrow"
+        /** `SecondaryFont.NARROW`'s title: the second value in the header's narrow face. */
+        const val HEADER = "Header"
 
         fun example(size: String, font: String): String =
             "Example field: speed 27.8, with average speed 21.5. " +

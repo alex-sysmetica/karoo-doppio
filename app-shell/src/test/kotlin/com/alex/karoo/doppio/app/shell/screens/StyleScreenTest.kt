@@ -258,12 +258,12 @@ class StyleScreenTest {
     }
 
     @Test
-    fun theSecondaryFontStripPicksValueOrNarrowAndStays() {
+    fun theSecondaryFontStripPicksValueOrHeaderAndStays() {
         val header = StyleSettings(layout = Layout.HEADER, secondaryFont = SecondaryFont.VALUE)
         val narrow = header.copy(secondaryFont = SecondaryFont.NARROW)
         val frame = build(narrow)
         val strip = frame.element("seg-sf") as Segmented
-        assertEquals(listOf("Value", "Narrow"), strip.options)
+        assertEquals(listOf("Value", "Header"), strip.options)
         assertEquals(1, strip.selected)
         val pills = listOf("sf-0", "sf-1").map { frame.stop(it).pill }
         assertEquals(listOf(PillWord.SELECT, null), pills)
@@ -294,7 +294,7 @@ class StyleScreenTest {
         assertEquals(SecondaryFont.NARROW, field.shot.style.secondaryFont)
         assertEquals(Layout.HEADER, field.shot.style.layout)
         assertEquals(SpokenRole.IMAGE, panel.spoken?.role)
-        assertTrue(panel.spoken!!.label.endsWith("Secondary size −2, Secondary font Narrow"))
+        assertTrue(panel.spoken!!.label.endsWith("Secondary size −2, Secondary font Header"))
         assertInPageOrder(frame, listOf("l-ss", "d-ss", "ex-sec", "seg-ss", "l-sf"))
     }
 

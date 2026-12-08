@@ -10,7 +10,6 @@ import android.view.View
 import androidx.core.graphics.toColorInt
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.Fill
-import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.field.FontBook
@@ -48,14 +47,19 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
     }
 
     /**
-     * Shows the skeleton of a field in [layout] still being planned ([FieldSkeleton]): the
-     * field's card at the preview cell's size, white and edged as [show] draws it, with grey
-     * [bone] shapes where the icons, the name and the values will stand. Scaled by [scale] and
-     * turned by [rotationDeg] about the centre, as the field will be, so the field comes into a
-     * frame already in place.
+     * Shows the skeleton of a field still being planned: the field's card at the preview cell's
+     * size, white and edged as [show] draws it, with [bones] in grey [bone] where the icons, the
+     * name and the values will stand ([FieldSkeleton]). Scaled by [scale] and turned by
+     * [rotationDeg] about the centre, as the field will be, so the field comes into a frame
+     * already in place.
      */
-    fun showSkeleton(layout: Layout, bone: Int, scale: Float, rotationDeg: Float = 0f) {
-        shown = Shown.Skeleton(layout, bone, scale, rotationDeg)
+    fun showSkeleton(
+        bones: List<FieldSkeleton.Bone>,
+        bone: Int,
+        scale: Float,
+        rotationDeg: Float = 0f,
+    ) {
+        shown = Shown.Skeleton(bones, bone, scale, rotationDeg)
         invalidate()
     }
 
@@ -103,7 +107,7 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
     private fun skeleton(canvas: Canvas, skeleton: Shown.Skeleton) {
         card(canvas, PreviewCell.W, PreviewCell.H, SKELETON_CELL)
         val paint = filled(skeleton.bone)
-        for (bone in FieldSkeleton.bones(skeleton.layout)) {
+        for (bone in skeleton.bones) {
             rect.set(bone.x, bone.y, bone.x + bone.w, bone.y + bone.h)
             canvas.drawRoundRect(rect, bone.r, bone.r, paint)
         }
@@ -165,7 +169,7 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
         ) : Shown
 
         data class Skeleton(
-            val layout: Layout,
+            val bones: List<FieldSkeleton.Bone>,
             val bone: Int,
             override val scale: Float,
             override val rotationDeg: Float,

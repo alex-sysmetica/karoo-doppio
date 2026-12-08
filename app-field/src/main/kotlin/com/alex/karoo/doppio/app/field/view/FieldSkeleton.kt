@@ -26,6 +26,20 @@ object FieldSkeleton {
         Layout.HEADER -> HEADER
     }
 
+    /**
+     * The shapes of a field in [layout] that draws only what it has: without [second] (a Single
+     * shot) no second value and no second icon; without [icons] (Data icons off) no icon.
+     */
+    fun bones(layout: Layout, second: Boolean, icons: Boolean): List<Bone> =
+        bones(layout).filterIndexed { i, _ ->
+            (icons || i != MAIN_ICON && i != SECOND_ICON) &&
+                (second || i != SECOND_ICON && i != SECOND_VALUE)
+        }
+
+    private const val MAIN_ICON = 0
+    private const val SECOND_ICON = 1
+    private const val SECOND_VALUE = 3
+
     /** Main icon, second icon, name, second value, main value. */
     val BASELINE: List<Bone> = listOf(
         Bone(x = 11f, y = 18f, w = 20f, h = 20f, r = 5f),

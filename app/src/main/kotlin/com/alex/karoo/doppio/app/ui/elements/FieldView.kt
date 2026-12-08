@@ -7,11 +7,11 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.view.View
 import android.widget.FrameLayout
-import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Shot
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.field.view.CardLook
+import com.alex.karoo.doppio.app.field.view.FieldSkeleton
 import com.alex.karoo.doppio.app.field.view.PreviewFrame
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.ui.FieldPreviews
@@ -100,8 +100,12 @@ internal class PreviewSlot(
                 shown(frame.plan.w, frame.plan.h, scale, rotationDeg)
             }
 
-            override fun skeleton(layout: Layout, scale: Float, rotationDeg: Float) {
-                host.showSkeleton(layout, bone, scale, rotationDeg)
+            override fun skeleton(
+                bones: List<FieldSkeleton.Bone>,
+                scale: Float,
+                rotationDeg: Float,
+            ) {
+                host.showSkeleton(bones, bone, scale, rotationDeg)
                 shown(PreviewCell.W, PreviewCell.H, scale, rotationDeg)
             }
 

@@ -1,10 +1,11 @@
 package com.alex.karoo.doppio.app.ui.elements
 
+import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
-import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Shot
 import com.alex.karoo.doppio.app.field.view.CardLook
+import com.alex.karoo.doppio.app.field.view.FieldSkeleton
 import com.alex.karoo.doppio.app.ui.Cancellable
 
 /**
@@ -28,8 +29,8 @@ internal class PreviewHandOff<F>(
         /** The planned field [frame] on [card], scaled and turned. */
         fun field(frame: F, card: CardLook, scale: Float, rotationDeg: Float)
 
-        /** The skeleton of a field in [layout] still being planned, scaled and turned. */
-        fun skeleton(layout: Layout, scale: Float, rotationDeg: Float)
+        /** The skeleton of a field still being planned, its [bones], scaled and turned. */
+        fun skeleton(bones: List<FieldSkeleton.Bone>, scale: Float, rotationDeg: Float)
 
         /** The empty cup with its [words]. It is never turned. */
         fun cup(words: String, card: CardLook, scale: Float)
@@ -58,7 +59,7 @@ internal class PreviewHandOff<F>(
         }
         val field = shot as? FieldShot ?: return
         if (!pictured && standsIn(field, card)) {
-            face.skeleton(field.style.layout, scale, rotationDeg)
+            face.skeleton(skeletonOf(field), scale, rotationDeg)
         }
     }
 
@@ -67,6 +68,19 @@ internal class PreviewHandOff<F>(
         pending?.cancel()
         pending = null
     }
+}
+
+/**
+ * The skeleton's shapes for [shot]: its layout's, without the parts it does not draw, a Single
+ * shot's second value and its icon, and the icons when Data icons is off.
+ */
+internal fun skeletonOf(shot: FieldShot): List<FieldSkeleton.Bone> {
+    val values = shot.content as? FieldContent.Values
+    return FieldSkeleton.bones(
+        shot.style.layout,
+        second = values == null || values.second != null,
+        icons = shot.style.dataIcons,
+    )
 }
 
 /**

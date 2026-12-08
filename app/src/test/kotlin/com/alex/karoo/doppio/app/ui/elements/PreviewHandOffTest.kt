@@ -24,6 +24,7 @@ import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.field.view.CardLook
+import com.alex.karoo.doppio.app.field.view.FieldSkeleton
 import com.alex.karoo.doppio.app.ui.Cancellable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,6 +55,22 @@ class PreviewHandOffTest {
         val baseline = FIELD.copy(style = STYLE.copy(layout = Layout.BASELINE))
         slot.show(baseline, CardLook.CARD, SCALE, TURN)
         assertEquals(listOf("skeleton BASELINE 0.7 -3.0"), drawn)
+    }
+
+    @Test
+    fun aSingleShotsSkeletonHasNoSecondValueNorItsIcon() {
+        val values = FIELD.content as FieldContent.Values
+        val single = FIELD.copy(content = values.copy(second = null))
+        assertEquals(
+            FieldSkeleton.HEADER.filterIndexed { i, _ -> i != 1 && i != 3 },
+            skeletonOf(single),
+        )
+    }
+
+    @Test
+    fun withDataIconsOffTheSkeletonHasNoIcons() {
+        val bare = FIELD.copy(style = STYLE.copy(dataIcons = false))
+        assertEquals(FieldSkeleton.HEADER.drop(2), skeletonOf(bare))
     }
 
     @Test
@@ -171,8 +188,17 @@ class PreviewHandOffTest {
             drawn += "field $frame $card $scale $rotationDeg"
         }
 
-        override fun skeleton(layout: Layout, scale: Float, rotationDeg: Float) {
-            drawn += "skeleton $layout $scale $rotationDeg"
+        override fun skeleton(
+            bones: List<FieldSkeleton.Bone>,
+            scale: Float,
+            rotationDeg: Float,
+        ) {
+            val name = when (bones) {
+                FieldSkeleton.HEADER -> "HEADER"
+                FieldSkeleton.BASELINE -> "BASELINE"
+                else -> "${bones.size} bones"
+            }
+            drawn += "skeleton $name $scale $rotationDeg"
         }
 
         override fun cup(words: String, card: CardLook, scale: Float) {
@@ -211,7 +237,7 @@ class PreviewHandOffTest {
                 name = FieldName(name, emptyList()),
                 icons = emptyList(),
                 main = MainText.Text(main, live = true),
-                second = null,
+                second = Second.Text("21.5", icon = null, live = true),
             ),
             style = STYLE,
             palette = PALETTE,

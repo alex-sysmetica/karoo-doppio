@@ -42,10 +42,13 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -127,8 +130,7 @@ class FieldSession(
     private suspend fun run() {
         writeCellLines()
         if (view.preview && deps.policies.preview == Preview.STILL) {
-            still()
-            close()
+            stills()
             return
         }
         try {
@@ -192,21 +194,23 @@ class FieldSession(
      * assembly reads the theme again.
      */
     private fun inputs(): Flow<Inputs> {
-        val config = deps.config
-        val ambient = combine(
-            config.style,
-            config.app,
-            deps.link.profile,
-            deps.theme.theme,
-            deps.locale.system,
-        ) { style, app, profile, _, system -> Ambient(style, app, profile, system) }
+        val ambient = ambient()
         val visible = deps.page.visible(BOUND_TYPE_ID, view)
-        return config.field(slot).flatMapLatest { cfg ->
+        return deps.config.field(slot).flatMapLatest { cfg ->
             combine(ambient, reading(cfg.main), reading(cfg.second), visible) { a, m, s, v ->
                 Inputs(cfg, a, m, s, v)
             }
         }
     }
+
+    /** The style, the app settings, the profile, the theme (a trigger only) and the language. */
+    private fun ambient(): Flow<Ambient> = combine(
+        deps.config.style,
+        deps.config.app,
+        deps.link.profile,
+        deps.theme.theme,
+        deps.locale.system,
+    ) { style, app, profile, _, system -> Ambient(style, app, profile, system) }
 
     /** A value that is not configured has no flow: the assembler gets `null`. */
     private fun reading(id: ValueId?): Flow<Reading?> =
@@ -493,24 +497,29 @@ class FieldSession(
 
     // The preview.
 
-    /** One still frame of the Blend's samples, or the unset tile. Never a loop. */
-    private suspend fun still() {
-        val config = deps.config
-        val inputs = Inputs(
-            cfg = config.field(slot).value,
-            ambient = Ambient(
-                config.style.value,
-                config.app.value,
-                deps.link.profile.value,
-                deps.locale.system.value,
-            ),
-            main = null,
-            second = null,
-            visible = true,
-        )
-        val a = assemble(inputs, sample = true)
-        val frame = frameOf(a) ?: blank()
-        deliver(frame)
+    /**
+     * A still frame of the Blend's samples, or the unset tile, and a new one each time its look
+     * changes: the Blend's record, the style, the app settings, the profile, the theme or the
+     * language. No readings, no page, no idle resend. The Karoo keeps a page editor's views
+     * while the rider is away in Doppio and stops them when the editor closes (device check
+     * KE-106), so the session lives until then: a colour picked meanwhile reaches the field.
+     */
+    private suspend fun stills() {
+        var shown: Key? = null
+        deps.config.field(slot)
+            .combine(ambient()) { cfg, a -> Inputs(cfg, a, null, null, visible = true) }
+            .collectLatest { inputs ->
+                val a = assemble(inputs, sample = true)
+                if (a.key == shown) return@collectLatest
+                // The SDK drops a view closer than its gate to the last one: wait the gap out.
+                // A change meanwhile cancels the wait, so a run of picks sends only the last.
+                val wait = pacer.decide(now(), Dirty.HARD)
+                if (wait is Decision.WaitMs) delay(wait.ms)
+                withContext(NonCancellable) {
+                    val frame = frameOf(a) ?: if (anySent) null else blank()
+                    if (frame != null && deliver(frame) == Sent.SENT) shown = a.key
+                }
+            }
     }
 
     private companion object {

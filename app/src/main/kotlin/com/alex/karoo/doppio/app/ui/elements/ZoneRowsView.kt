@@ -63,12 +63,13 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
             top += CHIPS_DOWN + lines * (chipH + GAP) + GAP
         }
         var i = 0
-        for (row in e.rows) for (chip in row.chips) show(i++, chip)
+        for (row in e.rows) for (chip in row.chips) show(i++, chip, deps.palette.fill)
         invalidate()
     }
 
-    private fun show(i: Int, chip: ChipShot) {
-        slots[i].show(chip, CardLook.BARE, 1f)
+    /** A chip has no card, so no skeleton: [bone] is only passed on. */
+    private fun show(i: Int, chip: ChipShot, bone: Int) {
+        slots[i].show(chip, CardLook.BARE, 1f, bone = bone)
     }
 
     /** A chip at its place, once its plan says how wide it is. */

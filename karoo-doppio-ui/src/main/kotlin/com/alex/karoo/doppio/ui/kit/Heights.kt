@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.ui.kit
 
+import com.alex.karoo.doppio.ui.Callout
 import com.alex.karoo.doppio.ui.TextStyle
 import kotlin.math.ceil
 import kotlin.math.max
@@ -40,6 +41,9 @@ object Heights {
     /** The switch in a box: its least height and the padding over and under its title. */
     const val SWITCH_BOX_H = 64
     const val SWITCH_BOX_PAD = 8.0
+
+    /** A callout beside an example: its least height. */
+    const val CALLOUT_H = 80
 
     /** A tile of an example on a first-run page: its least height and its padding. */
     const val TILE_H = 128
@@ -95,6 +99,13 @@ object Heights {
      */
     fun tile(titleLines: Int, subLines: Int): Double =
         atLeast(TILE_H, 2 * TILE_PAD + block(titleLines, subLines))
+
+    /**
+     * A callout: [CALLOUT_H], or its title's line and its [subLines] small lines, whichever is
+     * more.
+     */
+    fun callout(subLines: Int): Double =
+        atLeast(CALLOUT_H, Callout.TITLE_LINE + TextStyle.SMALL.pitchPx * subLines)
 
     /** The height [lines] lines of [style] take, at its pitch, in whole px. */
     fun text(style: TextStyle, lines: Int): Double = ceil(style.pitchPx * lines)

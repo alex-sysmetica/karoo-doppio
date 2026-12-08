@@ -81,6 +81,14 @@ class HeightsTest {
         assertEquals(Heights.bodyText(3), Heights.text(TextStyle.BODY, 3), 0.0)
     }
 
+    /** A callout: its title's line of 26 × 1.2 and its small lines, never under 80. */
+    @Test
+    fun aCalloutIs80UntilItsLinesNeedMore() {
+        assertEquals(80.0, Heights.callout(1), 0.0)
+        assertEquals(95.0, Heights.callout(2), 0.0)
+        assertEquals(127.0, Heights.callout(3), 0.0)
+    }
+
     /** An intro tile: 14 px over and under its lines, never under 128. */
     @Test
     fun anIntroTileIs128UntilItsLinesNeedMore() {

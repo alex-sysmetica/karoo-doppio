@@ -403,7 +403,10 @@ data class Tape(
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
 
-/** An arrow with a title and a text, beside an example. */
+/**
+ * An arrow with a title and a text, beside an example. [title]: one line, at [TITLE_PX]. [sub]:
+ * split in [TextStyle.SMALL], as it is drawn.
+ */
 data class Callout(
     override val id: ElementId,
     override val rect: RectPx,
@@ -414,6 +417,15 @@ data class Callout(
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    companion object {
+        /** The title: the Karoo's radio row and dialog option, 14 sp, SemiBold. */
+        const val TITLE_PX = 26.0
+        const val TITLE_WEIGHT = 600
+
+        /** The height of the title's line. */
+        const val TITLE_LINE = TITLE_PX * 1.2
+    }
 }
 
 /** The direction of a callout's arrow. */

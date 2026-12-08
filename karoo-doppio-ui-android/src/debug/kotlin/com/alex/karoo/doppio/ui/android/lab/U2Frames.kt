@@ -351,7 +351,7 @@ object U2Frames {
         fun callout(id: String, x: Int, y: Int, w: Int, arrow: ArrowDir, sub: List<String>) =
             Callout(
                 ElementId(id),
-                RectPx(x.toDouble(), y.toDouble(), w.toDouble(), 80.0),
+                RectPx(x.toDouble(), y.toDouble(), w.toDouble(), Heights.callout(sub.size)),
                 arrow = arrow,
                 title = "Arrow ${arrow.name.lowercase()}",
                 sub = sub,

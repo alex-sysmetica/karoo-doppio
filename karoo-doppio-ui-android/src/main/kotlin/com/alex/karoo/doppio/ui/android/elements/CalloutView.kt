@@ -7,11 +7,12 @@ import com.alex.karoo.doppio.ui.Callout
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TextFamily
+import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.android.TextPen
 
 /**
  * The view of [Callout]: an arrow with a title and its sub lines beside it, aligned to the side
- * the arrow is on and in the middle of the height.
+ * the arrow is on and in the middle of the height. The sub lines are small text.
  */
 class CalloutView(context: Context) : ElementView<Callout>(context) {
     private val title = TextPen()
@@ -27,9 +28,9 @@ class CalloutView(context: Context) : ElementView<Callout>(context) {
         speakOrHide(e.spoken)
         callout = e
         this.deps = deps
-        val sans = TextFamily.SANS
-        title.set(deps.fonts, sans, TITLE_WEIGHT, TITLE_SIZE, deps.palette.text)
-        sub.set(deps.fonts, sans, SUB_WEIGHT, SUB_SIZE, deps.palette.muted)
+        val size = Callout.TITLE_PX.toFloat()
+        title.set(deps.fonts, TextFamily.SANS, Callout.TITLE_WEIGHT, size, deps.palette.text)
+        sub.set(deps.fonts, TextStyle.SMALL, deps.palette.muted)
         invalidate()
     }
 
@@ -59,11 +60,7 @@ class CalloutView(context: Context) : ElementView<Callout>(context) {
     private companion object {
         /** Between the arrow's place and the texts. */
         const val GAP = 10f
-        const val TITLE_SIZE = 23f
-        const val TITLE_WEIGHT = 600
-        const val TITLE_PITCH = TITLE_SIZE * 1.2f
-        const val SUB_SIZE = 18f
-        const val SUB_WEIGHT = 500
-        const val SUB_PITCH = SUB_SIZE * 1.25f
+        const val TITLE_PITCH = Callout.TITLE_LINE.toFloat()
+        val SUB_PITCH = TextStyle.SMALL.pitchPx.toFloat()
     }
 }

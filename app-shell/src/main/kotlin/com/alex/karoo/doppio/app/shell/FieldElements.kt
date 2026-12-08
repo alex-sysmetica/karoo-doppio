@@ -84,12 +84,15 @@ data class FieldOptionCard(
         /** A preset card's caption ([TickAt.CORNER]): its top, under the field, from the card's. */
         const val CORNER_CAPTION_TOP = 106.0
 
-        /** Under a preset card's last caption line, the border included. */
-        const val CORNER_CAPTION_PAD = 10.0
+        /**
+         * Under a preset card's last caption line, the border included: 2 px less than the
+         * design's, so Style's Presets fits one screen with captions of two lines.
+         */
+        const val CORNER_CAPTION_PAD = 8.0
 
         /**
          * A preset card's height: [min], or as high as its [captionLines] need, whichever is more.
-         * 150 for one line, 167 for two.
+         * 150 for one line, 165 for two.
          */
         fun cornerHeight(captionLines: Int, min: Double): Double {
             val caption = TextStyle.CAPTION.pitchPx * captionLines

@@ -149,8 +149,11 @@ object ZonesScreen : Screen<BuildCtx> {
     /** One cycle of the zone loop. */
     private const val CYCLE_MS = 3500
 
-    /** The controls under the example. */
-    private const val CONTROLS_Y = 290.0
+    /**
+     * The controls 8 px under the example, where the design has 16: so the page fits one screen
+     * with the setting's name at 34 px and the line under the heading at 23.
+     */
+    private const val CONTROLS_Y = 282.0
 
     /**
      * The spoken state of the greyed Zone tint. The design has no key for it yet: it says the

@@ -47,14 +47,18 @@ object PresetsScreen : Screen<BuildCtx> {
     /**
      * On `setup1` the line under the heading takes two lines' room, where the other setup pages
      * start theirs, 2 px higher than the design's; the cards start 4 px higher than the design's.
-     * So the page fits one screen with two rows of cards whose caption takes two lines, and the
-     * focus ring of a top card stays clear of the line's descenders.
+     * The line grows with its lines and the cards follow it, so the focus ring of a top card
+     * stays clear of the line's descenders.
      */
     private val SETUP1_DESC = DESC.copy(h = 50.0)
     private const val SETUP1_GRID_Y = 170.0
 
-    /** On `presets` the text under the title bar, then the cards. */
+    /**
+     * On `presets` the text under the title bar, then the cards, 10 px under the text's box where
+     * the design has 16: so the page fits one screen with two lines of text at 23 px and a caption
+     * of two lines in every row.
+     */
     private const val TEXT_Y = 72.0
     private val PRESETS_TEXT = RectPx(Dims.COL_X.toDouble(), TEXT_Y, Dims.COL_W.toDouble(), 60.0)
-    private const val PRESETS_GRID_Y = 148.0
+    private const val PRESETS_GRID_Y = 142.0
 }

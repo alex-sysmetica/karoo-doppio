@@ -208,6 +208,8 @@ internal class CardShadow {
             ceil(cardH + 2 * margin).toInt(),
             Bitmap.Config.ARGB_8888,
         )
+        // No density: any canvas draws it pixel for pixel, as the picture slots' bitmaps.
+        bitmap.density = Bitmap.DENSITY_NONE
         val radius = FieldTokensGen.page.cornerRadius * scale
         card.rewind()
         card.addRoundRect(0f, 0f, cardW, cardH, radius, radius, Path.Direction.CW)

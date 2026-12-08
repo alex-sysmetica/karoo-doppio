@@ -66,8 +66,8 @@ object MarkIds {
     val HOME = MarkId("home")
 
     /**
-     * ⇥ the back pill on a root page, Welcome and Home, where it closes Doppio and goes back to
-     * the Karoo's Extensions: an arrow leaving a door frame.
+     * ⇥ the back pill on a root page, where it closes the app and goes back to the Karoo's
+     * Extensions: an arrow leaving a door frame.
      */
     val EXIT = MarkId("exit")
 

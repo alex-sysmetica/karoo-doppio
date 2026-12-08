@@ -149,7 +149,7 @@ object Dims {
     const val CHIP_CLEAR_Y = 85
 
     /**
-     * A colour tile of a swatch grid: wide enough for its longest names (Raspberry, Blueberry),
+     * A colour tile of a swatch grid: wide enough for its longest names (Raspberry, Lavender),
      * as high as its circle and name with little room (owner, 2026-12-08, KE-105).
      */
     const val SWATCH_W = 108

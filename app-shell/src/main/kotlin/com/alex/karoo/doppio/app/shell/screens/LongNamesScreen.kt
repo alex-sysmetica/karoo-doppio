@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
@@ -75,7 +76,13 @@ object LongNamesScreen : Screen<BuildCtx> {
             fixedText("desc", TextStyle.SMALL, ctx.t[StringIds.SETUP2_DESC], DESC)
             examplePair(
                 a = Samples.demo(ctx, a, BASELINE),
-                b = Samples.demo(ctx, DemoFieldsGen.of("${KEY}_b"), HEADER),
+                // Another long name than the Baseline example's (owner, 2026-12-08, KE-105).
+                b = Samples.ofPair(
+                    ctx,
+                    ValueIds.TIME_TO_SUNSET,
+                    ValueIds.DOPPIO_ETA_AT_POI,
+                    HEADER,
+                ),
                 spoken = ctx.t.format(
                     StringIds.SETUP2_EXAMPLE_LABEL,
                     samples.getValue(current).joinToString(" "),

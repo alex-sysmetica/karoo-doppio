@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
@@ -52,6 +53,26 @@ object Samples {
             assemble(ctx),
         ),
     )
+
+    /**
+     * A pair of catalogue values with their own samples, [patch] on the rider's style as for
+     * [demo]: an example that no design row holds.
+     */
+    fun ofPair(
+        ctx: BuildCtx,
+        main: ValueId,
+        second: ValueId,
+        patch: StylePatch? = null,
+    ): FieldShot =
+        FieldShot(
+            content = FieldAssembler.sample(
+                ctx.route.slot ?: Slot(1),
+                FieldConfig(main = main, second = second),
+                assemble(ctx),
+            ),
+            style = FieldAssembler.style(ctx.ui.style, ctx.ui.app, patch),
+            palette = light(ctx.ui.style.patched(patch)),
+        )
 
     /**
      * One example field of the design. [patch] forces style values; everything it does not name

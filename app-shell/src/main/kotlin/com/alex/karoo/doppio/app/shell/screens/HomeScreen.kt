@@ -162,7 +162,7 @@ object HomeScreen : Screen<BuildCtx> {
                 rect = Column.rect(NEWS_H),
                 kind = CardKind.NEWS,
                 title = listOf(ctx.t[release.tag]),
-                // Drawn at a size no text style has, and each fits one line: never split.
+                // Drawn by the card at its own sizes, and each fits one line: never split.
                 lines = release.cardItems.map { listOf(ctx.t[it]) },
                 version = release.version,
                 badge = if (unread) ctx.t[StringIds.BADGE_NEW] else null,

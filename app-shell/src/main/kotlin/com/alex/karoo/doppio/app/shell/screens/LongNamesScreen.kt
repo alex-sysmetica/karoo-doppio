@@ -91,7 +91,7 @@ object LongNamesScreen : Screen<BuildCtx> {
                     PickerItem(
                         Option(
                             id = id,
-                            rect = Column.rect(optionH),
+                            rect = Column.rect(optionH, x = OPTION_X, w = OPTION_W),
                             variant = OptionVariant.SAMPLE,
                             title = titles[i],
                             sub = descs[i],
@@ -151,9 +151,12 @@ object LongNamesScreen : Screen<BuildCtx> {
 
     /**
      * The options from y 290: 108 high, or both as high as the taller one's lines need
-     * ([Heights.option]), 12 px apart, their title and line split at 220 px.
+     * ([Heights.option]), 12 px apart, their title and line split at 220 px. They stand 12 px
+     * from either edge, as the example's fields (owner, 2026-12-08, KE-105).
      */
     private const val OPTION_Y = 290.0
+    private const val OPTION_X = 12.0
+    private const val OPTION_W = Dims.SCREEN_W - 2 * OPTION_X
     private const val OPTION_GAP = 12
     private const val OPTION_H = 108
     private const val SUB_W = 220.0

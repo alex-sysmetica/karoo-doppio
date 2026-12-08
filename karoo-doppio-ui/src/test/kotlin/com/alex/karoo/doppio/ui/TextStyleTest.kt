@@ -25,9 +25,14 @@ class TextStyleTest {
         assertEquals(500, TextStyle.LABEL.weight)
     }
 
-    /** Intros, notes and footers are the Karoo's page intro: 12 sp, drawn at 23 px. */
+    /**
+     * Intros, notes and footers are the Karoo's page intro, and the eyebrow its caps labels: 12 sp,
+     * drawn at 23 px. Captions are its smallest text, 11 sp: 21 px.
+     */
     @Test
-    fun aSmallLineIsTheKaroosPageIntro() {
+    fun smallTextIsTheKaroosPageIntroAndCaptionsItsSmallest() {
         assertEquals(23.0, TextStyle.SMALL.sizePx, 0.0)
+        assertEquals(23.0, TextStyle.EYEBROW.sizePx, 0.0)
+        assertEquals(21.0, TextStyle.CAPTION.sizePx, 0.0)
     }
 }

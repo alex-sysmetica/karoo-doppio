@@ -345,6 +345,14 @@ class StyleScreenTest {
         assertEquals(header.copy(secondaryLine = Line.ABOVE), pressed(header, "sl-1"))
     }
 
+    /** A zone row's label is small text on a line of 28 px; its chips start 6 px under it. */
+    @Test
+    fun aZoneRowsLabelIsSmallTextOverItsChips() {
+        assertEquals(TextStyle.SMALL, ZoneRows.LABEL_STYLE)
+        assertEquals(28.0, ZoneRows.LABEL_LINE, 0.0)
+        assertEquals(34.0, ZoneRows.CHIPS_DOWN, 0.0)
+    }
+
     /**
      * The kind in the field-names language, the count and the template in the app's. The chips
      * per line and the height come from the chip's width the field answers, with the meter on.
@@ -435,7 +443,9 @@ class StyleScreenTest {
             assertEquals(maxOf(1, floor(440 / (w + 8)).toInt()), row.perLine)
         }
         val chipH = 25 * FieldTokensGen.type.number.digitHeight
-        val h = zx.rows.sumOf { 24 + ceil(it.of / it.perLine.toDouble()) * (chipH + 8) } + 8
+        val h = zx.rows.sumOf {
+            ZoneRows.CHIPS_DOWN + ceil(it.of / it.perLine.toDouble()) * (chipH + 8)
+        } + 8
         assertEquals(ceil(h), zx.rect.h, 0.0)
         assertTrue(frame.stops.none { it.element == zx.id })
         return zx

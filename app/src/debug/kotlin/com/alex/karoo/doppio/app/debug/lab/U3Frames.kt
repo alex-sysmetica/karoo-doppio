@@ -286,7 +286,9 @@ object U3Frames {
             }
             ZoneRowSpec(label, kind, of, perLine, chips)
         }
-        val lines = rows.sumOf { 24 + ceil(it.of / it.perLine.toDouble()) * (chipH + 8) }
+        val lines = rows.sumOf {
+            ZoneRows.CHIPS_DOWN + ceil(it.of / it.perLine.toDouble()) * (chipH + 8)
+        }
         val h = lines + 8 * (rows.size - 1)
         return ZoneRows(
             ElementId("zx"),

@@ -117,7 +117,11 @@ data class FieldCard(
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
 
-/** The zone examples: one element for all rows. [sizePx]: the size the chips are drawn at. */
+/**
+ * The zone examples: one element for all rows. [sizePx]: the size the chips are drawn at. Each
+ * row starts with its label, in [LABEL_STYLE] on a line of [LABEL_LINE]; its chips start
+ * [CHIPS_DOWN] under the row's top.
+ */
 data class ZoneRows(
     override val id: ElementId,
     override val rect: RectPx,
@@ -127,6 +131,17 @@ data class ZoneRows(
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    companion object {
+        /** A row's label: a small grey line, as the Karoo's page intro, 12 sp. */
+        val LABEL_STYLE = TextStyle.SMALL
+
+        /** The label's line: 1.2 times its size, in whole px. */
+        val LABEL_LINE: Double = ceil(LABEL_STYLE.sizePx * 1.2)
+
+        /** Where a row's chips start: the label's line and 6 px under it. */
+        val CHIPS_DOWN: Double = LABEL_LINE + 6
+    }
 }
 
 /**

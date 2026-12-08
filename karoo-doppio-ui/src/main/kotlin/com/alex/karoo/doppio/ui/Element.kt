@@ -47,7 +47,8 @@ enum class TextStyle(
     H2(TextFamily.CONDENSED, 700, 38.0, 1.05, -0.01),
     /** A setting's name above its control: the Karoo's setting heading, 18 sp. */
     LABEL(TextFamily.SANS, 500, 34.0, 1.2),
-    EYEBROW(TextFamily.MONO, 600, 18.0, 1.2, 0.08, caps = true),
+    /** A caps line over a heading: the Karoo's caps labels, 12 sp. */
+    EYEBROW(TextFamily.MONO, 600, 23.0, 1.2, 0.08, caps = true),
     BODY(TextFamily.SANS, 500, 24.0, 1.38),
     LEAD(TextFamily.SANS, 500, 27.0, 1.38),
     /** Intros, the lines under setup headings, notes and footers: the Karoo's page intro, 12 sp. */

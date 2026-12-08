@@ -487,8 +487,9 @@ object StyleScreen : Screen<BuildCtx> {
             )
         }
         val chipH = ZONE_PX * FieldTokensGen.type.number.digitHeight
-        val h = rows.sumOf { ROW_HEAD + ceil(it.of / it.perLine.toDouble()) * (chipH + CHIP_GAP) } +
-            CHIP_GAP * (rows.size - 1)
+        val h = rows.sumOf {
+            ZoneRows.CHIPS_DOWN + ceil(it.of / it.perLine.toDouble()) * (chipH + CHIP_GAP)
+        } + CHIP_GAP * (rows.size - 1)
         col.add(
             ZoneRows(
                 id = ElementId("zx"),
@@ -581,11 +582,10 @@ object StyleScreen : Screen<BuildCtx> {
 
     /**
      * The zone examples: chips at the size where all five heart-rate zones share one line, 8 px
-     * apart; a row's label line and the 6 px under it; 24 px after the element.
+     * apart, each row's under its label ([ZoneRows.CHIPS_DOWN]); 24 px after the element.
      */
     private const val ZONE_PX = 25
     private const val CHIP_GAP = 8.0
-    private const val ROW_HEAD = 24.0
     private const val AFTER_ZONES = 24
 
     /** The row labels in the spoken text of the zone examples, joined as the design joins them. */

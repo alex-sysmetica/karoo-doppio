@@ -24,8 +24,12 @@ class AppPalette private constructor(override val accent: Int) : UiPalette {
     override val fill2 = rgb(0xE3E3E3)
     override val selectedFill = rgb(0xC9C9C9)
     override val selectedLine = rgb(0x8F8F8F)
-    /** The Karoo's own focus ring, read on a Karoo 3's Settings: the slate of [action]. */
-    override val ring = rgb(0x214559)
+    /**
+     * The Karoo's own focus ring as its Rides list draws it round a focused ride (owner,
+     * 2026-12-08, KE-107): a grey slate, lighter than the [action] slate the Settings ring had,
+     * which read as black on the Karoo. The colour of [rowIcon].
+     */
+    override val ring = rgb(0x617F8F)
     override val pill = rgb(0xA0B4BE)
     override val onPill = rgb(0x000000)
     override val action = rgb(0x214559)

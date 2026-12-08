@@ -61,6 +61,18 @@ object Dims {
     const val SKIP_H = 52
 
     /**
+     * Where a finger presses the Skip pill: x, y, width, height. More than the pill, which was
+     * hard to hit (owner, 2026-12-08, KE-107), and its look stays: from the screen's top and
+     * right edges down to the page's heading ([INTRO_TOP]), and [SKIP_REACH_LEFT] px left of the
+     * pill, far from the dots. So it never reaches into a page's body.
+     */
+    const val SKIP_REACH_LEFT = 40
+    const val SKIP_TOUCH_X = SKIP_X - SKIP_REACH_LEFT
+    const val SKIP_TOUCH_Y = 0
+    const val SKIP_TOUCH_W = SCREEN_W - SKIP_TOUCH_X
+    const val SKIP_TOUCH_H = INTRO_TOP
+
+    /**
      * The page dots of a first-run page: x, y, width, height. Their row is centred on the Skip
      * pill's (owner, 2026-12-07, KE-93).
      */

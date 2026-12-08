@@ -323,23 +323,28 @@ object StyleScreen : Screen<BuildCtx> {
     }
 
     /**
-     * Secondary size and Secondary font, for both layouts: Secondary size's name and help line,
-     * one example field on the drafting paper, its strip, then Secondary font's name, help line
-     * and strip. The example draws the rider's style, so it shows every pick at once.
+     * Secondary size for both layouts, Secondary font for Header only: Secondary size's name and
+     * help line, one example field on the drafting paper, its strip, then, in Header, Secondary
+     * font's name, help line and strip. Baseline always draws the second value in the main's
+     * font, so it has no font to pick; the stored font is kept for Header. The example draws the
+     * rider's style, so it shows every pick at once.
      */
     private fun secondary(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) {
         val sizes = SecondarySize.entries
         val size = sizes.indexOf(style.secondarySize)
         val sizeWords = sizes.map(::sizeWord)
         val fonts = SecondaryFont.entries
-        val font = fonts.indexOf(style.secondaryFont)
+        val header = style.layout == Layout.HEADER
+        val font = fonts.indexOf(if (header) style.secondaryFont else SecondaryFont.VALUE)
         val fontWords = fonts.map(::fontWord)
         val sizeName = ctx.t[StringIds.SECONDARY_SIZE]
         nameAndHelp(col, ctx, "ss", sizeName, ctx.t[StringIds.STYLE_SECONDARY_SIZE_HELP])
         example(col, ctx, Pending.example(sizeWords[size], fontWords[font]))
-        strip(col, ctx, "ss", sizeName, sizeWords, size, AFTER_SIZE) { s, k ->
+        strip(col, ctx, "ss", sizeName, sizeWords, size, if (header) AFTER_SIZE else AFTER_FONT) {
+                s, k ->
             s.copy(secondarySize = sizes[k])
         }
+        if (!header) return
         nameAndHelp(col, ctx, "sf", Pending.SECONDARY_FONT, Pending.SECONDARY_FONT_HELP)
         strip(col, ctx, "sf", Pending.SECONDARY_FONT, fontWords, font, AFTER_FONT) { s, k ->
             s.copy(secondaryFont = fonts[k])
@@ -366,12 +371,13 @@ object StyleScreen : Screen<BuildCtx> {
         name: String,
         help: String,
     ) {
+        val label = Lines.split(name, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure)
         col.add(
             Text(
                 id = ElementId("l-$key"),
-                rect = Column.rect(LABEL_H),
+                rect = Column.rect(Heights.text(TextStyle.LABEL, label.size)),
                 style = TextStyle.LABEL,
-                lines = Lines.split(name, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure),
+                lines = label,
             ),
             LABEL_GAP,
         )
@@ -486,8 +492,9 @@ object StyleScreen : Screen<BuildCtx> {
             )
         }
         val chipH = ZONE_PX * FieldTokensGen.type.number.digitHeight
-        val h = rows.sumOf { ROW_HEAD + ceil(it.of / it.perLine.toDouble()) * (chipH + CHIP_GAP) } +
-            CHIP_GAP * (rows.size - 1)
+        val h = rows.sumOf {
+            ZoneRows.CHIPS_DOWN + ceil(it.of / it.perLine.toDouble()) * (chipH + CHIP_GAP)
+        } + CHIP_GAP * (rows.size - 1)
         col.add(
             ZoneRows(
                 id = ElementId("zx"),
@@ -553,8 +560,7 @@ object StyleScreen : Screen<BuildCtx> {
     private const val HEADING_H = 40.0
     private const val AFTER_HEADING = 14
 
-    /** A strip's name, 28 high and 2 px over its help line; 10 px under the help line. */
-    private const val LABEL_H = 28.0
+    /** A strip's name, as high as its lines and 2 px over its help line; 10 px under the help. */
     private const val LABEL_GAP = 2
     private const val HELP_GAP = 10
 
@@ -581,11 +587,10 @@ object StyleScreen : Screen<BuildCtx> {
 
     /**
      * The zone examples: chips at the size where all five heart-rate zones share one line, 8 px
-     * apart; a row's label line and the 6 px under it; 24 px after the element.
+     * apart, each row's under its label ([ZoneRows.CHIPS_DOWN]); 24 px after the element.
      */
     private const val ZONE_PX = 25
     private const val CHIP_GAP = 8.0
-    private const val ROW_HEAD = 24.0
     private const val AFTER_ZONES = 24
 
     /** The row labels in the spoken text of the zone examples, joined as the design joins them. */

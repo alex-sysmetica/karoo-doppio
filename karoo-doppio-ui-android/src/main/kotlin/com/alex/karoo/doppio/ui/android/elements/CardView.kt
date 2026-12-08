@@ -121,30 +121,33 @@ class CardView(context: Context) : ElementView<Card>(context) {
         const val NEWS_LEFT = CardChrome.BORDER + 18f
         const val NEWS_TOP = CardChrome.BORDER + 16f
 
+        // The head line, at the Karoo's sizes: the version a card title (17 sp), the tag help text
+        // (13 sp), the badge's word a button word (11 sp), its pill as high as the line.
         const val HEAD_GAP = 10f
-        const val VERSION_SIZE = 25f
+        const val VERSION_SIZE = 32f
         const val VERSION_WEIGHT = 600
-        const val TAG_SIZE = 18f
-        const val TAG_WEIGHT = 400
-        const val BADGE_SIZE = 14f
+        const val TAG_SIZE = 24f
+        const val TAG_WEIGHT = 500
+        const val BADGE_SIZE = 21f
         const val BADGE_WEIGHT = 700
         const val BADGE_PAD_X = 10f
         const val BADGE_PAD_Y = 5f
 
-        /** Between the head and the list. */
+        /** Between the head and the list. The items are help text, 13 sp: each one line. */
         const val LIST_GAP = 12f
         const val ITEM_LEFT = NEWS_LEFT + 24f
-        const val ITEM_SIZE = 20f
-        const val ITEM_WEIGHT = 400
+        const val ITEM_SIZE = 24f
+        const val ITEM_WEIGHT = 500
         const val ITEM_PITCH = ITEM_SIZE * 1.4f
 
         // The bullet is the one a browser draws for this text: a disc of 7 px, its middle so far
-        // before the text and under the top of the line.
+        // before the text, and half a px over the middle of the line.
         const val BULLET_R = 3.5f
         const val BULLET_BEFORE = 17.5f
-        const val BULLET_DOWN = 13.5f
+        const val BULLET_DOWN = ITEM_PITCH / 2 - 0.5f
 
-        const val MORE_SIZE = 20f
+        /** The link line: a dialog button, 12 sp. */
+        const val MORE_SIZE = 23f
         const val MORE_WEIGHT = 600
         const val MORE_RIGHT = 18f
         const val MORE_BOTTOM = 14f

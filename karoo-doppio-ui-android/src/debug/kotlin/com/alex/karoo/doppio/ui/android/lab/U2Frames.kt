@@ -351,7 +351,7 @@ object U2Frames {
         fun callout(id: String, x: Int, y: Int, w: Int, arrow: ArrowDir, sub: List<String>) =
             Callout(
                 ElementId(id),
-                RectPx(x.toDouble(), y.toDouble(), w.toDouble(), 80.0),
+                RectPx(x.toDouble(), y.toDouble(), w.toDouble(), Heights.callout(sub.size)),
                 arrow = arrow,
                 title = "Arrow ${arrow.name.lowercase()}",
                 sub = sub,
@@ -534,7 +534,7 @@ object U2Frames {
     private fun sign(of: Option) = Text(
         ElementId("${of.id.id}.lead"),
         RectPx(of.rect.x + 20, of.rect.y + (of.rect.h - 29) / 2, 29.0, 29.0),
-        style = TextStyle.LABEL,
+        style = TextStyle.CAPTION,
         lines = listOf("ab"),
     )
 

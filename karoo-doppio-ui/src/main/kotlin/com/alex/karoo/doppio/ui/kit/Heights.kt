@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.ui.kit
 
+import com.alex.karoo.doppio.ui.Callout
 import com.alex.karoo.doppio.ui.TextStyle
 import kotlin.math.ceil
 import kotlin.math.max
@@ -11,7 +12,9 @@ import kotlin.math.max
  * grows by a line's pitch for each line more. The shell splits the lines with [Lines] and sizes
  * the box here; the view centres the block of lines in it.
  *
- * Also the room body text and numbered steps take, which [Column.growBody] gives them.
+ * Also the room a text's lines take at its style's pitch ([text]), for a box the shell sizes
+ * itself, such as a setting's name. [Column.growBody] gives body text, small text and numbered
+ * steps theirs, each at its own pitch.
  */
 object Heights {
     /** Between the title lines and the second lines. */
@@ -39,6 +42,9 @@ object Heights {
     /** The switch in a box: its least height and the padding over and under its title. */
     const val SWITCH_BOX_H = 64
     const val SWITCH_BOX_PAD = 8.0
+
+    /** A callout beside an example: its least height. */
+    const val CALLOUT_H = 80
 
     /** A tile of an example on a first-run page: its least height and its padding. */
     const val TILE_H = 128
@@ -95,8 +101,18 @@ object Heights {
     fun tile(titleLines: Int, subLines: Int): Double =
         atLeast(TILE_H, 2 * TILE_PAD + block(titleLines, subLines))
 
+    /**
+     * A callout: [CALLOUT_H], or its title's line and its [subLines] small lines, whichever is
+     * more.
+     */
+    fun callout(subLines: Int): Double =
+        atLeast(CALLOUT_H, Callout.TITLE_LINE + TextStyle.SMALL.pitchPx * subLines)
+
+    /** The height [lines] lines of [style] take, at its pitch, in whole px. */
+    fun text(style: TextStyle, lines: Int): Double = ceil(style.pitchPx * lines)
+
     /** The height [lines] lines of body text take, at [TextStyle.BODY]'s pitch. */
-    fun bodyText(lines: Int): Double = ceil(TextStyle.BODY.pitchPx * lines)
+    fun bodyText(lines: Int): Double = text(TextStyle.BODY, lines)
 
     /** The height [lines] lines of a numbered step take, at [STEP_LINE]. */
     fun stepText(lines: Int): Double = ceil(STEP_LINE * lines)

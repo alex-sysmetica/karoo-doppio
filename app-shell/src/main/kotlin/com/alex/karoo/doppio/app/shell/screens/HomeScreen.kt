@@ -74,8 +74,9 @@ object HomeScreen : Screen<BuildCtx> {
                 id = ElementId("ver"),
                 rect = RectPx(VER_X, VER_Y, VER_W, VER_H),
                 style = TextStyle.SMALL,
-                lines = Lines.split(version, TextStyle.SMALL, VER_W, ctx.measure),
+                lines = listOf(version),
                 align = TextAlign.END,
+                sizePx = VER_SIZE,
             ),
         )
         rowList(
@@ -163,7 +164,7 @@ object HomeScreen : Screen<BuildCtx> {
                 rect = Column.rect(NEWS_H),
                 kind = CardKind.NEWS,
                 title = listOf(ctx.t[release.tag]),
-                // Drawn at a size no text style has, and each fits one line: never split.
+                // Drawn by the card at its own sizes, and each fits one line: never split.
                 lines = release.cardItems.map { listOf(ctx.t[it]) },
                 version = release.version,
                 badge = if (unread) ctx.t[StringIds.BADGE_NEW] else null,
@@ -268,11 +269,15 @@ private const val NAME_Y = 268.0
 private const val NAME_W = 300.0
 private const val NAME_H = 56.0
 
-/** The version beside the name, right-aligned: x 330, y 284, 126 × 30. */
+/**
+ * The version beside the name, right-aligned: x 330, y 284, 126 × 30. A version mark, drawn at
+ * 18 px where the small lines are larger; one line in every language, never split.
+ */
 private const val VER_X = 330.0
 private const val VER_Y = 284.0
 private const val VER_W = 126.0
 private const val VER_H = 30.0
+private const val VER_SIZE = 18.0
 
 /** The three rows from y 340, one under the other. */
 private const val ROWS_Y = 340

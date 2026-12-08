@@ -84,12 +84,15 @@ data class FieldOptionCard(
         /** A preset card's caption ([TickAt.CORNER]): its top, under the field, from the card's. */
         const val CORNER_CAPTION_TOP = 106.0
 
-        /** Under a preset card's last caption line, the border included. */
-        const val CORNER_CAPTION_PAD = 10.0
+        /**
+         * Under a preset card's last caption line, the border included: 2 px less than the
+         * design's, so Style's Presets fits one screen with captions of two lines.
+         */
+        const val CORNER_CAPTION_PAD = 8.0
 
         /**
          * A preset card's height: [min], or as high as its [captionLines] need, whichever is more.
-         * 150 for one line, 160 for two.
+         * 150 for one line, 165 for two.
          */
         fun cornerHeight(captionLines: Int, min: Double): Double {
             val caption = TextStyle.CAPTION.pitchPx * captionLines
@@ -117,7 +120,11 @@ data class FieldCard(
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
 
-/** The zone examples: one element for all rows. [sizePx]: the size the chips are drawn at. */
+/**
+ * The zone examples: one element for all rows. [sizePx]: the size the chips are drawn at. Each
+ * row starts with its label, in [LABEL_STYLE] on a line of [LABEL_LINE]; its chips start
+ * [CHIPS_DOWN] under the row's top.
+ */
 data class ZoneRows(
     override val id: ElementId,
     override val rect: RectPx,
@@ -127,6 +134,25 @@ data class ZoneRows(
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    companion object {
+        /** A row's label: a small grey line, as the Karoo's page intro, 12 sp. */
+        val LABEL_STYLE = TextStyle.SMALL
+
+        /**
+         * The pitch of a label's line, as for the other one-line texts ([TextStyle.LABEL],
+         * [TextStyle.CAPTION]): Plex's ascenders and descenders, about 0.95 em, fit in 1.2 em.
+         * [LABEL_STYLE]'s own pitch, 1.38, is the step between the lines of a paragraph, and a
+         * label has only one line.
+         */
+        const val LABEL_PITCH = 1.2
+
+        /** The label's line: [LABEL_PITCH] times its size, in whole px. */
+        val LABEL_LINE: Double = ceil(LABEL_STYLE.sizePx * LABEL_PITCH)
+
+        /** Where a row's chips start: the label's line and 6 px under it. */
+        val CHIPS_DOWN: Double = LABEL_LINE + 6
+    }
 }
 
 /**

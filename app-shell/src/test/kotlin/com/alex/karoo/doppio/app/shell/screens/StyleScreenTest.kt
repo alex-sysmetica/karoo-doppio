@@ -98,16 +98,18 @@ class StyleScreenTest {
         val frame = build(fresh().ui.style.copy(layout = Layout.BASELINE))
         assertEquals(StopId("rPre"), frame.start)
         assertEquals(
-            listOf("rPre", "rCol", "hl-0", "hl-1", "sty-0", "sty-1", "io-0", "io-1") + FONT +
-                ZONES + ICONS,
+            listOf("rPre", "rCol", "hl-0", "hl-1", "sty-0", "sty-1", "io-0", "io-1") +
+                BASELINE_FONT + ZONES + ICONS,
             frame.stops.map { it.id.id },
         )
         assertInPageOrder(
             frame,
             listOf("rPre", "h-col", "rCol", "l-hl", "hl-0", "h-style", "l-sty", "sty-0", "l-io") +
-                FONT_ELEMENTS + ZONE_ELEMENTS + ICON_ELEMENTS,
+                BASELINE_FONT_ELEMENTS + ZONE_ELEMENTS + ICON_ELEMENTS,
         )
         listOf("l-sd", "l-sl", "sd-0", "sl-0").forEach { assertAbsent(frame, it) }
+        // Baseline draws the second value in the main's font: no Secondary font to pick.
+        listOf("l-sf", "d-sf", "seg-sf", "sf-0", "sf-1").forEach { assertAbsent(frame, it) }
     }
 
     @Test
@@ -238,7 +240,8 @@ class StyleScreenTest {
 
     @Test
     fun theSecondaryFontStripPicksValueOrNarrowAndStays() {
-        val narrow = StyleSettings(secondaryFont = SecondaryFont.NARROW)
+        val header = StyleSettings(layout = Layout.HEADER, secondaryFont = SecondaryFont.VALUE)
+        val narrow = header.copy(secondaryFont = SecondaryFont.NARROW)
         val frame = build(narrow)
         val strip = frame.element("seg-sf") as Segmented
         assertEquals(listOf("Value", "Narrow"), strip.options)
@@ -246,8 +249,8 @@ class StyleScreenTest {
         val pills = listOf("sf-0", "sf-1").map { frame.stop(it).pill }
         assertEquals(listOf(PillWord.SELECT, null), pills)
         assertEquals("option 1 of 2 in Secondary font", frame.stop("sf-0").spoken.position)
-        assertEquals(StyleSettings(), pressed(narrow, "sf-0"))
-        assertEquals(narrow, pressed(StyleSettings(), "sf-1"))
+        assertEquals(header, pressed(narrow, "sf-0"))
+        assertEquals(narrow, pressed(header, "sf-1"))
         assertTrue(frame.element("l-sf").rect.y > frame.element("seg-ss").rect.y)
         assertTrue(frame.element("seg-sf").rect.y > frame.element("d-sf").rect.y)
     }
@@ -346,6 +349,43 @@ class StyleScreenTest {
     }
 
     /**
+     * A caption has the card less its left edge (14 px) and the tick by the name (36 px from the
+     * right), 4 px clear of the tick: in a card 210 wide, 156 px of caption is one line, and a
+     * caption any wider breaks.
+     */
+    @Test
+    fun aCaptionHasTheCardUpTo4PxBeforeTheTickByTheName() {
+        val style = fresh().ui.style
+        val caption = (build(style).element("zt-0") as FieldOptionCard).caption.joinToString(" ")
+        fun linesAt(width: Double): List<String> {
+            val measure = object : TextMeasure {
+                override fun width(text: String, style: TextStyle): Double = when {
+                    style == TextStyle.CAPTION && text == caption -> width
+                    else -> AnyText.width(text, style)
+                }
+            }
+            val card = StyleScreen.build(ctxOf(fresh(), style, measure = measure)).element("zt-0")
+            assertEquals(210.0, card.rect.w, 0.0)
+            return (card as FieldOptionCard).caption
+        }
+        assertEquals(listOf(caption), linesAt(156.0))
+        assertEquals(2, linesAt(156.5).size)
+    }
+
+    /**
+     * A zone row's label is small text on a line of 28 px, 1.2 times its size as the other one-line
+     * texts; its chips start 6 px under it.
+     */
+    @Test
+    fun aZoneRowsLabelIsSmallTextOverItsChips() {
+        assertEquals(TextStyle.SMALL, ZoneRows.LABEL_STYLE)
+        assertEquals(TextStyle.LABEL.pitch, ZoneRows.LABEL_PITCH, 0.0)
+        assertEquals(TextStyle.CAPTION.pitch, ZoneRows.LABEL_PITCH, 0.0)
+        assertEquals(28.0, ZoneRows.LABEL_LINE, 0.0)
+        assertEquals(34.0, ZoneRows.CHIPS_DOWN, 0.0)
+    }
+
+    /**
      * The kind in the field-names language, the count and the template in the app's. The chips
      * per line and the height come from the chip's width the field answers, with the meter on.
      */
@@ -435,7 +475,9 @@ class StyleScreenTest {
             assertEquals(maxOf(1, floor(440 / (w + 8)).toInt()), row.perLine)
         }
         val chipH = 25 * FieldTokensGen.type.number.digitHeight
-        val h = zx.rows.sumOf { 24 + ceil(it.of / it.perLine.toDouble()) * (chipH + 8) } + 8
+        val h = zx.rows.sumOf {
+            ZoneRows.CHIPS_DOWN + ceil(it.of / it.perLine.toDouble()) * (chipH + 8)
+        } + 8
         assertEquals(ceil(h), zx.rect.h, 0.0)
         assertTrue(frame.stops.none { it.element == zx.id })
         return zx
@@ -488,11 +530,12 @@ class StyleScreenTest {
         style: StyleSettings,
         editor: FakeEditor = FakeEditor(line.ui.copy(style = style)),
         probe: FieldProbe? = AnyMeter(line),
+        measure: TextMeasure = AnyText,
     ): BuildCtx {
         val c = line.ctx(editor)
         return BuildCtx(
             ui = c.ui, route = c.route, view = c.view, t = c.t, valueNames = c.valueNames,
-            names = c.names, measure = AnyText, fieldProbe = probe ?: c.fieldProbe,
+            names = c.names, measure = measure, fieldProbe = probe ?: c.fieldProbe,
             catalogue = c.catalogue, env = c.env, root = c.root, editor = c.editor, texts = c.texts,
         )
     }
@@ -533,6 +576,10 @@ class StyleScreenTest {
             "h-font", "l-ln", "ln-0", "l-ms", "ms-0", "l-ss", "d-ss", "ex-sec", "seg-ss", "l-sf",
             "d-sf", "seg-sf",
         )
+
+        /** Baseline's Font section: Secondary size only, as Baseline has no font to pick. */
+        val BASELINE_FONT = FONT - setOf("sf-0", "sf-1")
+        val BASELINE_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-sf", "d-sf", "seg-sf")
         val ZONE_ELEMENTS = listOf("h-zones", "l-zc", "zc-0", "l-zt", "zt-0", "zx", "l-zm", "zm-0")
         val ICON_ELEMENTS = listOf("h-icons", "l-mp", "mp-0", "mp-1", "mp-2", "l-lb", "lb-0")
 

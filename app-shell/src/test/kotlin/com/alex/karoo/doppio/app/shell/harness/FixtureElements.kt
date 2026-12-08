@@ -104,7 +104,9 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
     val spoken = e.spoken
     val shots = e.f.map { shotOf(it, ctx) }
     fun flag(value: Boolean?, name: String) = value ?: error("$where.${id.id} has no $name")
-    TEXT_STYLES[e.type]?.let { return Text(id, rect, e.fixed, it, e.text, e.align, spoken) }
+    TEXT_STYLES[e.type]?.let {
+        return Text(id, rect, e.fixed, it, e.text, e.align, spoken = spoken)
+    }
     return when (e.type) {
         "bar" -> TitleBar(id, rect, e.fixed, e.text.single(), spoken)
         "pillb", "pillok", "pillok.pill-ground" -> Pill(

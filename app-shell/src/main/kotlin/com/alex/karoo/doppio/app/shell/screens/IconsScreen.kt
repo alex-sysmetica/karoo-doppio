@@ -27,9 +27,9 @@ import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.NextPill
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
-import kotlin.math.ceil
 
 /**
  * The screen `setupIcons`, Icons, the last step before All set: ten bare value icons with their
@@ -55,7 +55,7 @@ object IconsScreen : Screen<BuildCtx> {
                 "desc2" to StringIds.SETUP_ICONS_LAP_NOTE,
             ).forEach { (id, text) ->
                 val lines = Lines.split(ctx.t[text], TextStyle.SMALL, COL_W, ctx.measure)
-                val h = ceil(SMALL_PITCH * lines.size)
+                val h = Heights.text(TextStyle.SMALL, lines.size)
                 val rect = RectPx(COL_X, top, COL_W, h)
                 put(Text(ElementId(id), rect, style = TextStyle.SMALL, lines = lines))
                 top += h
@@ -139,11 +139,10 @@ object IconsScreen : Screen<BuildCtx> {
     private val COL_W = Dims.COL_W.toDouble()
 
     /**
-     * The two lines under the heading, from y 114, each as high as its lines in 18 px at 1.38,
+     * The two lines under the heading, from y 114, each as high as its lines of small text,
      * and one px under them.
      */
     private const val DESC_Y = 114.0
-    private val SMALL_PITCH = TextStyle.SMALL.sizePx * TextStyle.SMALL.pitch
     private const val DESC_TAIL = 1.0
 
     /**

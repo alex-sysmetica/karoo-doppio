@@ -534,7 +534,7 @@ object U2Frames {
     private fun sign(of: Option) = Text(
         ElementId("${of.id.id}.lead"),
         RectPx(of.rect.x + 20, of.rect.y + (of.rect.h - 29) / 2, 29.0, 29.0),
-        style = TextStyle.LABEL,
+        style = TextStyle.CAPTION,
         lines = listOf("ab"),
     )
 

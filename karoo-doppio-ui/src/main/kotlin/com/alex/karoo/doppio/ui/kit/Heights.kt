@@ -11,7 +11,8 @@ import kotlin.math.max
  * grows by a line's pitch for each line more. The shell splits the lines with [Lines] and sizes
  * the box here; the view centres the block of lines in it.
  *
- * Also the room body text and numbered steps take, which [Column.growBody] gives them.
+ * Also the room a text's lines take ([text]): body text and numbered steps get theirs from
+ * [Column.growBody].
  */
 object Heights {
     /** Between the title lines and the second lines. */
@@ -95,8 +96,11 @@ object Heights {
     fun tile(titleLines: Int, subLines: Int): Double =
         atLeast(TILE_H, 2 * TILE_PAD + block(titleLines, subLines))
 
+    /** The height [lines] lines of [style] take, at its pitch, in whole px. */
+    fun text(style: TextStyle, lines: Int): Double = ceil(style.pitchPx * lines)
+
     /** The height [lines] lines of body text take, at [TextStyle.BODY]'s pitch. */
-    fun bodyText(lines: Int): Double = ceil(TextStyle.BODY.pitchPx * lines)
+    fun bodyText(lines: Int): Double = text(TextStyle.BODY, lines)
 
     /** The height [lines] lines of a numbered step take, at [STEP_LINE]. */
     fun stepText(lines: Int): Double = ceil(STEP_LINE * lines)

@@ -17,4 +17,11 @@ class TextStyleTest {
             .forEach { assertEquals(it.name, 500, it.weight) }
         assertEquals(700, TextStyle.SEGMENT.weight)
     }
+
+    /** A setting's name above its control is the Karoo's setting heading: 18 sp, Medium. */
+    @Test
+    fun aSettingsNameIsTheKaroosSettingHeading() {
+        assertEquals(34.0, TextStyle.LABEL.sizePx, 0.0)
+        assertEquals(500, TextStyle.LABEL.weight)
+    }
 }

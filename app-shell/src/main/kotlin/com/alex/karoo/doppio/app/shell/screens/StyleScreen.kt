@@ -366,12 +366,13 @@ object StyleScreen : Screen<BuildCtx> {
         name: String,
         help: String,
     ) {
+        val label = Lines.split(name, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure)
         col.add(
             Text(
                 id = ElementId("l-$key"),
-                rect = Column.rect(LABEL_H),
+                rect = Column.rect(Heights.text(TextStyle.LABEL, label.size)),
                 style = TextStyle.LABEL,
-                lines = Lines.split(name, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure),
+                lines = label,
             ),
             LABEL_GAP,
         )
@@ -553,8 +554,7 @@ object StyleScreen : Screen<BuildCtx> {
     private const val HEADING_H = 40.0
     private const val AFTER_HEADING = 14
 
-    /** A strip's name, 28 high and 2 px over its help line; 10 px under the help line. */
-    private const val LABEL_H = 28.0
+    /** A strip's name, as high as its lines and 2 px over its help line; 10 px under the help. */
     private const val LABEL_GAP = 2
     private const val HELP_GAP = 10
 

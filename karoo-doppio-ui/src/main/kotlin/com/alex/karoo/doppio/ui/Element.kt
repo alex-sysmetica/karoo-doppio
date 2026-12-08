@@ -45,7 +45,8 @@ enum class TextStyle(
 ) {
     H1(TextFamily.CONDENSED, 700, 46.0, 1.1),
     H2(TextFamily.CONDENSED, 700, 38.0, 1.05, -0.01),
-    LABEL(TextFamily.SANS, 600, 23.0, 1.2),
+    /** A setting's name above its control: the Karoo's setting heading, 18 sp. */
+    LABEL(TextFamily.SANS, 500, 34.0, 1.2),
     EYEBROW(TextFamily.MONO, 600, 18.0, 1.2, 0.08, caps = true),
     BODY(TextFamily.SANS, 500, 24.0, 1.38),
     LEAD(TextFamily.SANS, 500, 27.0, 1.38),

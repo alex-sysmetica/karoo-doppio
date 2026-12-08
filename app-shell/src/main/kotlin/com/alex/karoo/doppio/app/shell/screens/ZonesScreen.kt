@@ -175,12 +175,13 @@ internal fun segmentedChoice(
     pick: (BuildCtx, Int) -> Unit,
 ) {
     val ctx = col.ctx
+    val label = Lines.split(name, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure)
     col.add(
         Text(
             ElementId("l-$key"),
-            Column.rect(LABEL_H),
+            Column.rect(Heights.text(TextStyle.LABEL, label.size)),
             style = TextStyle.LABEL,
-            lines = Lines.split(name, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure),
+            lines = label,
         ),
         LABEL_GAP,
     )
@@ -271,8 +272,7 @@ internal fun switchRow(
     rowList(col, listOf(PickerItem(row, stop)), gap = 0)
 }
 
-/** A control's name: 32 high, 10 px over its box. */
-private const val LABEL_H = 32.0
+/** A control's name: as high as its lines, 10 px over its box. */
 private const val LABEL_GAP = 10
 
 /** Under the segmented box. */

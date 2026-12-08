@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TickAt
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 import kotlin.math.ceil
@@ -43,7 +44,12 @@ fun settingBlock(
     val title = ctx.t[name]
     val label = Lines.split(title, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure)
     col.add(
-        Text(ElementId("l-$key"), Column.rect(LABEL_H), style = TextStyle.LABEL, lines = label),
+        Text(
+            ElementId("l-$key"),
+            Column.rect(Heights.text(TextStyle.LABEL, label.size)),
+            style = TextStyle.LABEL,
+            lines = label,
+        ),
         if (help == null) BEFORE_CARDS else LABEL_GAP,
     )
     if (help != null) {
@@ -123,8 +129,7 @@ data class SettingOption(
 /** As the design rounds a card's height: half up. */
 private fun roundHalfUp(x: Double): Double = floor(x + 0.5)
 
-/** The name: 28 high, 2 px over its help line. */
-private const val LABEL_H = 28.0
+/** The name: as high as its lines, 2 px over its help line. */
 private const val LABEL_GAP = 2
 
 /** The help line's pitch: a Home row's sub line. */

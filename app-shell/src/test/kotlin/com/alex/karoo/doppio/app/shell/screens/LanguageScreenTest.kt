@@ -49,6 +49,28 @@ class LanguageScreenTest {
         println("lang, langSet: $lines fixture lines equal")
     }
 
+    /**
+     * Each language is one line (owner, 2026-12-08, KE-105): the native name as the title, and
+     * for every language but the picked one its name in the app language as one sub, which stands
+     * on the title's line. A row is 72 px.
+     */
+    @Test
+    fun eachLanguageIsOneLine() {
+        val lines = ScreenFixtures.lines(Lang("en"))
+            .filter { it.screen == ScreenId.LANG || it.screen == ScreenId.LANG_SET }
+        assertTrue(lines.isNotEmpty())
+        lines.forEach { line ->
+            val ctx = HomeFieldChecks.measuredByLength(line.ctx())
+            val frame = Screens.screen(line.route).build(ctx)
+            (0..4).map { frame.element("L$it") as Option }.forEach { option ->
+                val where = "${line.where}: ${option.id.id}"
+                assertEquals(where, 1, option.title.size)
+                assertEquals(where, if (option.selected) 0 else 1, option.sub.size)
+                assertEquals(where, 72.0, option.rect.h, 0.0)
+            }
+        }
+    }
+
     @Test
     fun theOptionsAreLanguagesWithTheirFlags() =
         eachLine(ScreenId.LANG, ScreenId.LANG_SET) { _, frame ->

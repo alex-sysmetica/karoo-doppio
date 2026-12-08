@@ -42,16 +42,15 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
             val id = ElementId("L$i")
             val selected = def.id == current
             val name = ctx.t[def.name]
-            val title = Lines.split(def.nativeName, TextStyle.TITLE, SUB_W, ctx.measure)
-            val sub = if (selected) {
-                emptyList()
-            } else {
-                Lines.split(name, TextStyle.SUB, SUB_W, ctx.measure)
-            }
+            // The name in the app language stands on the title's line, at the right before the
+            // tick (owner, 2026-12-08, KE-105): the title breaks in the room it leaves.
+            val sub = if (selected) emptyList() else listOf(name)
+            val aside = if (selected) 0.0 else ctx.measure.width(name, TextStyle.SUB) + ASIDE_GAP
+            val title = Lines.split(def.nativeName, TextStyle.TITLE, SUB_W - aside, ctx.measure)
             PickerItem(
                 Option(
                     id = id,
-                    rect = Column.rect(Heights.option(title.size, sub.size, OPTION_H)),
+                    rect = Column.rect(Heights.option(title.size, 0, OPTION_H)),
                     variant = OptionVariant.LANGUAGE,
                     title = title,
                     sub = sub,
@@ -141,12 +140,14 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
 }
 
 /**
- * A language option: its least height (it grows with its lines, [Heights.option]), the gap
- * between two, the width of its title and second line.
+ * A language option: its least height, one line (it grows with its title's lines,
+ * [Heights.option]), the gap between two, the width of its title and the name beside it, and the
+ * least room between the two.
  */
-private const val OPTION_H = 88
+private const val OPTION_H = 72
 private const val GAP = 8
 private const val SUB_W = 288.0
+private const val ASIDE_GAP = 16.0
 
 /**
  * The switch, 4 px under the list, 448 wide from x 16, 64 high or as high as its title needs

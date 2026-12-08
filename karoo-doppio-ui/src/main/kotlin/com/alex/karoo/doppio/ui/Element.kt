@@ -274,8 +274,9 @@ data class SwitchBox(
 
 /**
  * One choice in a list. [title] and [sub]: the title's lines and the second lines, already split
- * at the option's text column. [lead]: an inner element in front of the title, drawn by its
- * registered view; its id is `<id>.lead`. [flag]: the language's flag, for
+ * at the option's text column; in [OptionVariant.LANGUAGE] [sub] is at most one text, which
+ * stands on the title's line at the right, before the tick. [lead]: an inner element in front of
+ * the title, drawn by its registered view; its id is `<id>.lead`. [flag]: the language's flag, for
  * [OptionVariant.LANGUAGE] only. [sample]: lines of sample text, for [OptionVariant.SAMPLE] only.
  * [enabled] `false`: an unavailable choice that stays a stop.
  */

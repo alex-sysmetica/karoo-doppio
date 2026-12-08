@@ -458,8 +458,12 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         /** The search's fits by the state they started from, the icon place left out. */
         private val tails: HashMap<Tail, HeaderFit>? = if (keepTails) HashMap() else null
 
-        /** The field [inks] belong to: a fit tries one field at several sizes. */
-        private var inksField: Field? = null
+        /**
+         * The icons [inks] belong to: a fit tries one field at several sizes, and the search
+         * fits each probe set's icons beside three kinds of pair.
+         */
+        private var inksIcons: List<IconId>? = null
+        private var inksSecond: IconId? = null
         private var inks: Pair<List<InkBox>, List<InkBox>> = emptyList<InkBox>() to emptyList()
         private val row = cell.m
         private val dh = le.tokens.type.number.digitHeight
@@ -476,9 +480,8 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         /** What of a probe set's icons the fit reads. */
         fun inkSignature(set: ProbeSet): List<Any?> {
             val secondInk = set.secondIcon?.let(::ink)
-            val mainInk = mainInks(set.mainIcons, set.secondIcon, ::ink)
             val secondShape = set.secondIcon?.let(::shape)
-            val mainShape = mainInks(set.mainIcons, set.secondIcon, ::shape)
+            val (mainInk, mainShape) = inksOf(set.mainIcons, set.secondIcon)
             return listOf(mainInk, set.secondIcon != null, secondInk, mainShape, secondShape)
         }
 
@@ -560,7 +563,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             val box = row.iconBox
             val k = box / ICON_UNITS
             // Whole ink, marks included, and the shapes' ink, where the icons are placed.
-            val (mainInk, mainShape) = inksOf(f)
+            val (mainInk, mainShape) = inksOf(f.icons, f.secondIcon)
             val secInk = ink(f.secondIcon ?: IconIds.SPEED)
             val secShape = shape(f.secondIcon ?: IconIds.SPEED)
             val mTop = mainShape.minOf { it.top }
@@ -881,12 +884,15 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             ).also { keep(tail, it) }
         }
 
-        /** The main icons' whole ink and shapes' ink of [f], kept for its next try. */
-        private fun inksOf(f: Field): Pair<List<InkBox>, List<InkBox>> {
-            if (inksField !== f) {
-                inks = mainInks(f.icons, f.secondIcon, ::ink) to
-                    mainInks(f.icons, f.secondIcon, ::shape)
-                inksField = f
+        /** The main icons' whole ink and shapes' ink of [icons], kept for the next ask. */
+        private fun inksOf(
+            icons: List<IconId>,
+            secondIcon: IconId?,
+        ): Pair<List<InkBox>, List<InkBox>> {
+            if (inksIcons !== icons || inksSecond != secondIcon) {
+                inks = mainInks(icons, secondIcon, ::ink) to mainInks(icons, secondIcon, ::shape)
+                inksIcons = icons
+                inksSecond = secondIcon
             }
             return inks
         }

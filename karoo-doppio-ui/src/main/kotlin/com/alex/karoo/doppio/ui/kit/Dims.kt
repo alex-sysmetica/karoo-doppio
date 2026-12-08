@@ -25,8 +25,8 @@ object Dims {
     const val RING_GAP = 0
 
     /**
-     * The gap between a pill (Next, back, Skip) and its focus ring: on a dark pill a ring on its
-     * edge was hard to see (owner, 2026-12-08, KE-105).
+     * The gap between a bottom pill (Next, back) and its focus ring: on a dark pill a ring on its
+     * edge was hard to see (owner, 2026-12-08, KE-105). Skip's ring stays on its edge.
      */
     const val PILL_RING_GAP = 2
 

@@ -108,7 +108,7 @@ class ElementViewFactory {
 sealed interface FocusLook {
     /**
      * A ring. [flatRight]: square at the right, as the static Next pill. [gap]: between the view
-     * and the ring, `Dims.RING_GAP` (none) but on the pills (`Dims.PILL_RING_GAP`).
+     * and the ring, `Dims.RING_GAP` (none) but on the bottom pills (`Dims.PILL_RING_GAP`).
      */
     data class Ring(
         val outerRadius: Int,

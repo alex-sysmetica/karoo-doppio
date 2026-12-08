@@ -98,10 +98,13 @@ object Intro2Screen : Screen<BuildCtx> {
         )
     }
 
-    /** The example house blend: Ascent remaining with To top. */
-    private fun houseBlend(ctx: BuildCtx): HouseBlend = checkNotNull(
-        ctx.catalogue.blendOf(ValueIds.ELEVATION_REMAINING, ValueIds.DISTANCE_TO_TOP),
-    ) { "no house blend Ascent remaining with To top" }
+    /**
+     * The example house blend: Ascent remaining with To top; the first blend offered should a
+     * catalogue no longer offer it, so the first run never stops here.
+     */
+    private fun houseBlend(ctx: BuildCtx): HouseBlend =
+        ctx.catalogue.blendOf(ValueIds.ELEVATION_REMAINING, ValueIds.DISTANCE_TO_TOP)
+            ?: ctx.catalogue.blends.first()
 
     /**
      * What the house blend's card says: its tile's title, then the blend as Blends says it, its

@@ -208,7 +208,9 @@ abstract class LabScaffold : Activity() {
             .put("events", JSONArray(events))
             .put("scrolls", JSONArray(scrolls.map { (ms, px) -> JSONArray(listOf(ms, px)) }))
             .put("inputFocus", currentFocus?.javaClass?.simpleName ?: "none")
-            .put("binds", (host.page.shown + host.chrome.shown).sumOf { it.binds })
+            .put("binds", listOf(host.page, host.chrome, host.pills).sumOf { layer ->
+                layer.shown.sumOf { it.binds }
+            })
         val names = frames().keys
         if (intent.getStringExtra("frame") !in names) {
             // No views and no check: what is on screen is the frame before, which would pass.

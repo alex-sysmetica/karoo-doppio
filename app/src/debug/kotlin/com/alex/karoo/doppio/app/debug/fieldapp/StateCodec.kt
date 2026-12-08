@@ -52,6 +52,7 @@ class StateCodec(context: Context) {
             put("iconGuides", s.view.iconGuides)
             put("guidesOnBoard", s.view.guidesOnBoard)
             put("secondIcon", s.secondIcon.name)
+            put("mainTone", s.mainTone.name)
             put("darkScreen", s.view.darkScreen)
             put("blendStatus", s.view.blendStatus)
             val st = s.style
@@ -150,6 +151,7 @@ class StateCodec(context: Context) {
                 page = enum(o, "page", d.page),
                 fill = o.text("fill")?.let(::ValueId),
                 secondIcon = enum(o, "secondIcon", d.secondIcon),
+                mainTone = enum(o, "mainTone", d.mainTone),
             )
         }
 

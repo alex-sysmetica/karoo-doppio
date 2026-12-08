@@ -69,6 +69,7 @@ class PanelMappingTest {
         assertEquals(SecondaryFont.NARROW, narrow)
         val baseline = set("Secondary font", "Header", set("Secondary", "Baseline"))
         assertEquals(SecondaryFont.VALUE, baseline.fieldStyle().secondaryFont)
+        assertEquals(MainTone.MUTED, set("Main name and icon", "Muted").mainTone)
         assertEquals(SecondaryFont.NARROW, header.style.secondaryFont)
         assertEquals(SecondaryFont.VALUE, set("Secondary", "Baseline", header).style.secondaryFont)
         assertEquals(MarkPlace.TOP, set("Icon marks", "Top").fieldStyle().markPlace)

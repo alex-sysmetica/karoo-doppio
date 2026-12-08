@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldSpec
 import com.alex.karoo.doppio.app.core.field.Fill
+import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
@@ -26,6 +27,7 @@ import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.GuideKind
 import com.alex.karoo.doppio.app.field.Guides
 import com.alex.karoo.doppio.app.field.IconClearance
+import com.alex.karoo.doppio.app.field.MainTone as FieldMainTone
 import com.alex.karoo.doppio.app.field.paint.FieldPainter
 
 /**
@@ -158,7 +160,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         val colours = palette(palette)
         val icons = state.view.guides && state.view.iconGuides
         return try {
-            val plan = engine.plan(spec)
+            val plan = tone(engine.plan(spec), content, state)
             val check = if (icons) check(plan, key, state) else null
             Shot(plan, colours, title, caption, null, key, null, check)
         } catch (e: Exception) {
@@ -204,6 +206,16 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
             (clearance.of(plan) ?: IconClearance.LIMIT) < IconClearance.LIMIT -> BlendCheck.CLOSE
             else -> BlendCheck.OK
         }
+    }
+
+    /**
+     * [plan] with the name and the main icons grey where [MainTone.MUTED] applies: a pair under
+     * Highlight Secondary. The grey is the second value's grey under Highlight Main.
+     */
+    private fun tone(plan: FieldPlan, content: FieldContent, state: FieldAppState): FieldPlan {
+        val pair = content is FieldContent.Values && content.second != null
+        val muted = state.mainTone == MainTone.MUTED && state.style.highlight == Highlight.SECONDARY
+        return if (pair && muted) FieldMainTone.muted(plan) else plan
     }
 
     /** How close the icon rows come: drawn on this planner's lane only. */

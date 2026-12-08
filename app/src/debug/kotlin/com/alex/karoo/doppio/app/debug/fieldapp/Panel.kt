@@ -253,6 +253,13 @@ object Panel {
             { it.style.highlight.ordinal },
             { s, i -> s.copy(style = s.style.copy(highlight = Highlight.entries[i])) },
         ),
+        PanelRow(
+            "Colours", "Main name and icon", listOf("Default", "Muted"),
+            { it.mainTone.ordinal },
+            { s, i -> s.copy(mainTone = MainTone.entries[i]) },
+            shown = { it.style.highlight == Highlight.SECONDARY },
+            note = "probe: Muted greys them, as Highlight Main greys the second value",
+        ),
         // Zones
         PanelRow(
             "Zones", "Zone colours", listOf("Shades", "One colour", "Karoo"),

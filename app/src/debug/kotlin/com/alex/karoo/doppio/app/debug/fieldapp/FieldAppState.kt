@@ -72,7 +72,8 @@ data class ViewSettings(
  * Everything the field app shows, held in memory and in its own prefs file. The style is the
  * code's model with the contract's defaults ([StyleSettings]). [fill] is the value of the fill
  * "One value, every state", `null` for the focused slot's main. The lab-only probes of Header:
- * [secondIcon], where the second icon stands or a mark alone in its place.
+ * [secondIcon], where the second icon stands or a mark alone in its place. [mainTone], the name
+ * and main icons under Highlight Secondary.
  */
 data class FieldAppState(
     val view: ViewSettings = ViewSettings(),
@@ -84,6 +85,7 @@ data class FieldAppState(
     val page: Page = Page.FIELDS,
     val fill: ValueId? = null,
     val secondIcon: SecondIconProbe = SecondIconProbe.FIXED,
+    val mainTone: MainTone = MainTone.DEFAULT,
 ) {
     val focused: SlotPick get() = slots[focus.coerceIn(0, slots.size - 1)]
 
@@ -147,3 +149,11 @@ object ProbeRules {
         SecondIconProbe.MODIFIER -> onValue
     }
 }
+
+/**
+ * A probe (owner, 2026-12-08): under Highlight Secondary, the name and the main icons in the text
+ * colour ([DEFAULT], as today) or grey ([MUTED]), as the second value and its icon are grey under
+ * Highlight Main. Pairs only: a single has no second value to give the colour to. The main
+ * value's digits keep the text colour. Drawn by the field app over the engine's plan.
+ */
+enum class MainTone { DEFAULT, MUTED }

@@ -46,12 +46,16 @@ class WelcomeScreenTest {
             val atRoot = WelcomeScreen.build(line.ctx(root = true))
             assertEquals(line.where, 1, atRoot.elements.count { it.id.id == "back" })
             assertNull(line.where, atRoot.onBack)
+            // Owner, 2026-12-08: at the root the pill closes Doppio: the exit mark, else Back.
+            val rootPill = atRoot.elements.single { it.id.id == "back" } as Pill
+            assertEquals(line.where, MarkIds.EXIT, rootPill.icon)
 
             val ctx = line.ctx(root = false)
             val below = WelcomeScreen.build(ctx)
             val back = below.elements.single { it.id.id == "back" } as Pill
             val word = ctx.t[StringIds.BACK]
             assertEquals(line.where, PillSide.BACK, back.side)
+            assertEquals(line.where, MarkIds.BACK, back.icon)
             assertEquals(line.where, word, back.word)
             assertEquals(line.where, Spoken(word, null, SpokenRole.BUTTON), back.spoken)
             assertEquals(line.where, ctx.buttonText, back.showWord)

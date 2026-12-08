@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Card
 import com.alex.karoo.doppio.ui.CardKind
 import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Picture
 import com.alex.karoo.doppio.ui.PillWord
@@ -32,10 +33,10 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
-import com.alex.karoo.doppio.ui.kit.back
 import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
+import com.alex.karoo.doppio.ui.kit.back
 
 /**
  * The screen `home`, where the app opens after the first run. No title bar and no Close pill; the
@@ -113,7 +114,8 @@ object HomeScreen : Screen<BuildCtx> {
             AFTER_HEADING,
         )
         news(col, ctx)
-        col.put(back(ctx))
+        // The pill closes Doppio, so it draws the exit mark (owner, 2026-12-08).
+        col.put(back(ctx).copy(icon = MarkIds.EXIT))
         return col.frame(onBack = { Outcome(leave = true) })
     }
 

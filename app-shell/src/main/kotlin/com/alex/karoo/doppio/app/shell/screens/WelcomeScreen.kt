@@ -40,6 +40,8 @@ object WelcomeScreen : Screen<BuildCtx> {
         },
         start = INTRO_NEXT,
         back = true,
+        // At the bottom of the stack the pill closes Doppio: the exit mark (owner, 2026-12-08).
+        exit = ctx.root,
     ) {
         put(
             Picture(

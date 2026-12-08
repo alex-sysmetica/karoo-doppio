@@ -19,9 +19,9 @@ import com.alex.karoo.doppio.ui.kit.Column
 /**
  * The scaffold of the twelve first-run pages, over the kit's [introPage]: the page dots from the
  * screen (the introduction's four pages, the setup's seven, none on `welcome`), the Skip pill of
- * [skip], the version name, the back pill unless [back] is `false`, and [next] in the tone of its
- * page: `PICTURE` on `welcome`, `ACCENT` on `done`, else `ACTION`. The page's title and
- * everything else are its own [body].
+ * [skip], the version name, the back pill unless [back] is `false` (with the exit mark when
+ * [exit]: it closes the app), and [next] in the tone of its page: `PICTURE` on `welcome`,
+ * `ACCENT` on `done`, else `ACTION`. The page's title and everything else are its own [body].
  */
 fun firstRunPage(
     ctx: BuildCtx,
@@ -29,6 +29,7 @@ fun firstRunPage(
     next: NextPill<BuildCtx>,
     start: StopId?,
     back: Boolean = true,
+    exit: Boolean = false,
     body: Column<BuildCtx>.() -> Unit,
 ): ScreenFrame<BuildCtx> {
     val screen = ctx.route.screen
@@ -52,6 +53,7 @@ fun firstRunPage(
         version = ctx.env.versionName,
         start = start,
         back = back,
+        exit = exit,
         body = body,
     )
 }

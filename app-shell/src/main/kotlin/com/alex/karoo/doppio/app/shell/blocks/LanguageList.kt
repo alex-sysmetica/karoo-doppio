@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.PillWord
+import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.SwitchBox
@@ -20,9 +21,11 @@ import com.alex.karoo.doppio.ui.TouchTarget
 import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.blocks.optionList
 import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
+import kotlin.math.ceil
 
 /**
  * The language list of `lang` and `langSet`: the five languages `L0` … `L4` through the kit's
@@ -98,7 +101,8 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
             title = switchTitle,
             on = on,
             enabled = !english,
-            toggleWord = if (on) ctx.texts.on else ctx.texts.off,
+            // No On / Off word: the title keeps one line in every language (owner, KE-105).
+            toggleWord = "",
             spoken = if (english) {
                 Speak.switch(ctx, label, on, ctx.t[StringIds.STATE_UNAVAILABLE_ENGLISH])
             } else {
@@ -124,19 +128,53 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
             ),
         )
     }
-    col.add(
-        Text(
-            id = ElementId("sEnH"),
-            rect = Column.rect(HELP_H, x = HELP_X, w = HELP_W),
-            style = TextStyle.BODY,
-            lines = Lines.split(
-                ctx.t[StringIds.FIELD_NAMES_IN_ENGLISH_HELP],
-                TextStyle.BODY,
-                HELP_W,
-                ctx.measure,
+    val help = ctx.t[StringIds.FIELD_NAMES_IN_ENGLISH_HELP]
+    if (wizard && !col.scrolls()) {
+        // The setup's page fits one screen: the help runs on into the band of the pills, full
+        // width above the Next pill and short of it beside it (owner, 2026-12-08, KE-105). It
+        // stays put, so the page does not scroll for it.
+        val lines = besideNext(help, col.y, ctx)
+        col.put(
+            Text(
+                id = ElementId("sEnH"),
+                rect = RectPx(HELP_X, col.y, HELP_W, ceil(lines.size * TextStyle.BODY.pitchPx)),
+                fixed = true,
+                style = TextStyle.BODY,
+                lines = lines,
             ),
-        ),
-    )
+        )
+    } else {
+        col.add(
+            Text(
+                id = ElementId("sEnH"),
+                rect = Column.rect(HELP_H, x = HELP_X, w = HELP_W),
+                style = TextStyle.BODY,
+                lines = Lines.split(help, TextStyle.BODY, HELP_W, ctx.measure),
+            ),
+        )
+    }
+}
+
+/**
+ * [text]'s lines in body text from [top]: [HELP_W] wide while a line ends above the Next pill's
+ * top, then [BESIDE_NEXT_W], short of the pill and its ring. A word broken for its length breaks
+ * the rest at the narrow width alike.
+ */
+private fun besideNext(text: String, top: Double, ctx: BuildCtx): List<String> {
+    val pitch = TextStyle.BODY.pitchPx
+    val lines = mutableListOf<String>()
+    var rest = text.trim()
+    while (rest.isNotEmpty()) {
+        val wide = top + (lines.size + 1) * pitch <= Dims.PILL_Y
+        val w = if (wide) HELP_W else BESIDE_NEXT_W
+        val line = Lines.split(rest, TextStyle.BODY, w, ctx.measure).first()
+        if (!rest.startsWith(line)) {
+            return lines + Lines.split(rest, TextStyle.BODY, BESIDE_NEXT_W, ctx.measure)
+        }
+        lines += line
+        rest = rest.removePrefix(line).trim()
+    }
+    return lines
 }
 
 /**
@@ -158,10 +196,16 @@ private const val SWITCH_X = 16.0
 private const val SWITCH_W = 448.0
 private const val SWITCH_BELOW = 8
 
-/** The switch's title column: `448 − 2 × 18` less the toggle (66), its word (36) and two gaps. */
-private const val SWITCH_TITLE_W = 278.0
+/** The switch's title column: `448 − 2 × 18` less the toggle (66, no word) and the gap (16). */
+private const val SWITCH_TITLE_W = 330.0
 
 /** The help, in body text, clear of the switch's focus ring. */
 private const val HELP_H = 92.0
 private const val HELP_X = 34.0
 private const val HELP_W = 412.0
+
+/**
+ * The help beside the Next pill: from [HELP_X] to 16 px short of the pill's ring
+ * (`NEXT_X − RING − 16`).
+ */
+private const val BESIDE_NEXT_W = Dims.NEXT_X - Dims.RING - 16 - HELP_X

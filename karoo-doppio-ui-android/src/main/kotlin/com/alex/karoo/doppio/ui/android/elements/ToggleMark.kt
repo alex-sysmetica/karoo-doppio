@@ -8,7 +8,7 @@ import com.alex.karoo.doppio.ui.android.TextPen
 import kotlin.math.max
 
 /**
- * The toggle with its On / Off word: the track, the knob and the word right of them. Drawn by a
+ * The toggle with its On / Off word: the track, the knob and the word right of them, or none. Drawn by a
  * switch row and a switch box. One per view.
  */
 class ToggleMark {
@@ -37,11 +37,11 @@ class ToggleMark {
         edge.color = palette.mutedOnGrey
         val ink = if (onGrey) palette.mutedOnGrey else palette.toggleLabel
         pen.set(deps.fonts, TextFamily.MONO, WORD_WEIGHT, WORD_SIZE, ink)
-        column = max(WORD_MIN, pen.width(word))
+        column = if (word.isEmpty()) 0f else max(WORD_MIN, pen.width(word))
     }
 
-    /** The width of the track, the gap and the word's column, after [bind]. */
-    val width: Float get() = TRACK_W + GAP + column
+    /** The width of the track, the gap and the word's column, after [bind]; no word, the track. */
+    val width: Float get() = TRACK_W + if (column == 0f) 0f else GAP + column
 
     /**
      * Draws it with its right end at [right], centred on [centreY]. The word is centred on
@@ -58,6 +58,7 @@ class ToggleMark {
         }
         val knobLeft = left + if (on) KNOB_ON else KNOB_IN
         canvas.drawCircle(knobLeft + KNOB / 2, centreY, KNOB / 2, knob)
+        if (column == 0f) return
         val wordTop = wordCentreY - WORD_SIZE / 2
         pen.draw(canvas, word, right - column, wordTop, column, WORD_SIZE)
     }

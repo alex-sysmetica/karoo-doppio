@@ -257,7 +257,8 @@ enum class RowKind { NAV, SWITCH, SECTION, STATIC }
 
 /**
  * The toggle in a box, outside a list. [title]: its lines, already split at the box's text
- * column. [enabled] `false`: greyed, and no stop.
+ * column. [enabled] `false`: greyed, and no stop. [toggleWord]: the On / Off word right of the
+ * toggle; empty, the toggle stands alone at the box's right and the title has its room.
  */
 data class SwitchBox(
     override val id: ElementId,

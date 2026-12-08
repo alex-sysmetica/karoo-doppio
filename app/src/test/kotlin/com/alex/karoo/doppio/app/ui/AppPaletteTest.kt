@@ -185,6 +185,7 @@ class AppPaletteTest {
             "foldMark" to "#FF000000",
             "tickLine" to "#FF8F8F8F",
             "tickFill" to "#FFFFFFFF",
+            "swatchGap" to "#FFFFFFFF",
             "swatchRing" to "#FF8F8F8F",
             "sample" to "#FF444444",
             "unavailableSub" to "#FF555555",

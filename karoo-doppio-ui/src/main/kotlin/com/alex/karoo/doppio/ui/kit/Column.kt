@@ -84,8 +84,9 @@ class Column<C>(val ui: UiCtx, y: Int) {
     fun scrolls(bottom: Double = this.bottom): Boolean = contentHeight(bottom) > Dims.SCREEN_H
 
     /**
-     * Gives every body text ([TextStyle.BODY]) and every numbered step that scrolls the room its
-     * lines take ([Heights.bodyText], [Heights.stepText]) where its rect is lower, top first. Each
+     * Gives every body text and small text ([GROWING]) and every numbered step that scrolls the
+     * room its lines take, at the text's own pitch ([Text.pitchPx], [Heights.stepText]), where
+     * its rect is lower, top first. Each
      * element that scrolls and starts below its top moves down as much, an inner element with
      * its owner, and so does the column's [y]. Texts side by side, at one top, grow each by its
      * own lines and move what is below them once, by the most one of them grows. A box keeps its
@@ -157,9 +158,15 @@ class Column<C>(val ui: UiCtx, y: Int) {
     }
 }
 
-/** The room the lines of a body text or a numbered step take; `null` for any other element. */
+/**
+ * The styles whose texts take the room of their lines: body text, and the small lines of intros,
+ * notes and footers, which the design drew in boxes for one size of them.
+ */
+private val GROWING = setOf(TextStyle.BODY, TextStyle.SMALL)
+
+/** The room the lines of a growing text or a numbered step take; `null` for any other element. */
 private fun Element.textHeight(): Double? = when {
-    this is Text && style == TextStyle.BODY -> max(rect.h, Heights.bodyText(lines.size))
+    this is Text && style in GROWING -> max(rect.h, ceil(pitchPx * lines.size))
     this is Step -> max(rect.h, Heights.stepText(lines.size))
     else -> null
 }

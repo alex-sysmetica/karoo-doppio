@@ -73,8 +73,9 @@ object HomeScreen : Screen<BuildCtx> {
                 id = ElementId("ver"),
                 rect = RectPx(VER_X, VER_Y, VER_W, VER_H),
                 style = TextStyle.SMALL,
-                lines = Lines.split(version, TextStyle.SMALL, VER_W, ctx.measure),
+                lines = listOf(version),
                 align = TextAlign.END,
+                sizePx = VER_SIZE,
             ),
         )
         rowList(
@@ -266,11 +267,15 @@ private const val NAME_Y = 268.0
 private const val NAME_W = 300.0
 private const val NAME_H = 56.0
 
-/** The version beside the name, right-aligned: x 330, y 284, 126 × 30. */
+/**
+ * The version beside the name, right-aligned: x 330, y 284, 126 × 30. A version mark, drawn at
+ * 18 px where the small lines are larger; one line in every language, never split.
+ */
 private const val VER_X = 330.0
 private const val VER_Y = 284.0
 private const val VER_W = 126.0
 private const val VER_H = 30.0
+private const val VER_SIZE = 18.0
 
 /** The three rows from y 340, one under the other. */
 private const val ROWS_Y = 340

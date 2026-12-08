@@ -189,14 +189,14 @@ class BlocksTest {
     @Test
     fun bodyTextGrowsWithItsLinesAndMovesWhatIsBelow() {
         val col = Column<Unit>(ui, 100)
-        col.add(text("above", 20.0, TextStyle.SMALL))
+        col.add(text("above", 20.0, TextStyle.LABEL))
         col.add(Text(ElementId("p"), Column.rect(64.0), style = TextStyle.BODY,
             lines = listOf("a", "b", "c")))
-        col.add(Text(ElementId("small"), Column.rect(20.0), style = TextStyle.SMALL,
+        col.add(Text(ElementId("small"), Column.rect(20.0), style = TextStyle.LABEL,
             lines = listOf("a", "b", "c")))
-        val inner = text("inner", 10.0, TextStyle.SMALL).at(RectPx(30.0, 194.0, 10.0, 10.0))
+        val inner = text("inner", 10.0, TextStyle.LABEL).at(RectPx(30.0, 194.0, 10.0, 10.0))
         col.add(Panel(ElementId("panel"), Column.rect(50.0), inner = inner))
-        val lead = text("lead", 29.0, TextStyle.SMALL).at(RectPx(44.0, 283.5, 29.0, 29.0))
+        val lead = text("lead", 29.0, TextStyle.LABEL).at(RectPx(44.0, 283.5, 29.0, 29.0))
         col.add(option("option", 88.0).copy(lead = lead))
         col.put(Text(ElementId("pill"), RectPx(0.0, 683.0, 100.0, 20.0), fixed = true,
             style = TextStyle.BODY, lines = listOf("a", "b", "c")))
@@ -218,6 +218,26 @@ class BlocksTest {
     }
 
     /**
+     * A small text grows as body text does, at its own pitch: 2 lines of 23 × 1.38 to 64 (a box
+     * of 26, the design's for one line of the old size), and what is below moves 38. A text at a
+     * size of its own takes that size's pitch: one line of 18 × 1.38 keeps its 30 px box.
+     */
+    @Test
+    fun smallTextGrowsWithItsLinesAtItsOwnPitch() {
+        val col = Column<Unit>(ui, 114)
+        col.put(Text(ElementId("ver"), RectPx(330.0, 60.0, 126.0, 30.0), style = TextStyle.SMALL,
+            lines = listOf("Version 1.0.0"), sizePx = 18.0))
+        col.add(Text(ElementId("desc"), Column.rect(26.0), style = TextStyle.SMALL,
+            lines = listOf("a", "b")), 14)
+        col.add(text("list", 88.0, TextStyle.LABEL))
+        val byId = col.frame().elements.associateBy { it.id.id }
+        assertEquals(30.0, byId.getValue("ver").rect.h, 0.0)
+        assertEquals(RectPx(24.0, 114.0, 432.0, 64.0), byId.getValue("desc").rect)
+        assertEquals(192.0, byId.getValue("list").rect.y, 0.0)
+        assertEquals(280.0, col.y, 0.0)
+    }
+
+    /**
      * Two body texts side by side, at one top: each grows by its own lines (2 to 67, 3 to 100),
      * and what is below them moves once, by the larger growth (50), not by the sum of both.
      */
@@ -229,7 +249,7 @@ class BlocksTest {
         col.put(Text(ElementId("right"), RectPx(256.0, 100.0, 200.0, 50.0), style = TextStyle.BODY,
             lines = listOf("a", "b", "c")))
         col.y = 150.0
-        col.add(text("under", 20.0, TextStyle.SMALL))
+        col.add(text("under", 20.0, TextStyle.LABEL))
         val byId = col.frame().elements.associateBy { it.id.id }
         assertEquals(RectPx(24.0, 100.0, 200.0, 67.0), byId.getValue("left").rect)
         assertEquals(RectPx(256.0, 100.0, 200.0, 100.0), byId.getValue("right").rect)

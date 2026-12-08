@@ -50,7 +50,8 @@ enum class TextStyle(
     EYEBROW(TextFamily.MONO, 600, 18.0, 1.2, 0.08, caps = true),
     BODY(TextFamily.SANS, 500, 24.0, 1.38),
     LEAD(TextFamily.SANS, 500, 27.0, 1.38),
-    SMALL(TextFamily.SANS, 500, 18.0, 1.38),
+    /** Intros, the lines under setup headings, notes and footers: the Karoo's page intro, 12 sp. */
+    SMALL(TextFamily.SANS, 500, 23.0, 1.38),
     SUB(TextFamily.SANS, 500, 24.0, 1.25),
     MONO(TextFamily.MONO, 500, 15.0, 1.0, 0.04),
 
@@ -168,7 +169,11 @@ data class VersionLabel(
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
 
-/** A plain text: a heading, a label, a body text. [lines] are already split by the line breaker. */
+/**
+ * A plain text: a heading, a label, a body text. [lines] are already split by the line breaker.
+ * [sizePx]: a size of the text's own, in place of its style's, for a text that is never split;
+ * `null` for the style's.
+ */
 data class Text(
     override val id: ElementId,
     override val rect: RectPx,
@@ -176,9 +181,13 @@ data class Text(
     val style: TextStyle,
     val lines: List<String>,
     val align: TextAlign = TextAlign.START,
+    val sizePx: Double? = null,
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    /** The height of one line, in px: the size drawn times the style's pitch. */
+    val pitchPx: Double get() = (sizePx ?: style.sizePx) * style.pitch
 }
 
 /** The alignment of a [Text] inside its rect. */

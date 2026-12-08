@@ -14,7 +14,10 @@ import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.SwitchBox
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.kit.Heights
+import kotlin.math.ceil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -63,6 +66,29 @@ class BoxHeightsTest {
         }
         println("boxes with a wrapped title: $wrapped")
         wrapped.forEach { (screen, n) -> assertTrue("no title wraps on ${screen.id}", n > 0) }
+    }
+
+    /**
+     * On every screen, in every English state, at [WIDTHS] px a character: a body or small text
+     * that scrolls holds its lines at its own pitch, and a setting's name is as high as its lines.
+     */
+    @Test
+    fun everyTextHoldsItsLines() {
+        val grow = setOf(TextStyle.BODY, TextStyle.SMALL)
+        ScreenFixtures.lines(EN).forEach { line ->
+            WIDTHS.forEach { px ->
+                val ctx = HomeFieldChecks.measuredByLength(line.ctx(), px)
+                val texts = Screens.screen(line.route).build(ctx).elements.filterIsInstance<Text>()
+                texts.forEach { t ->
+                    val where = "${line.where} at $px px a character: ${t.id.id}"
+                    val need = ceil(t.pitchPx * t.lines.size)
+                    when {
+                        t.style in grow && !t.fixed -> assertTrue(where, t.rect.h >= need)
+                        t.style == TextStyle.LABEL -> assertEquals(where, need, t.rect.h, 0.0)
+                    }
+                }
+            }
+        }
     }
 
     /** The boxes with a title the kit sizes: rows but bands, switches, options, cards. */

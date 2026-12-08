@@ -118,14 +118,15 @@ class StyleScreenTest {
         val frame = build(fresh().ui.style.copy(layout = Layout.HEADER))
         assertEquals(
             listOf("rPre", "rCol", "hl-0", "hl-1", "sty-0", "sty-1") +
-                listOf("sd-0", "sd-1", "sl-0", "sl-1") + FONT + ZONES + ICONS,
+                listOf("sl-0", "sl-1") + FONT + ZONES + ICONS,
             frame.stops.map { it.id.id },
         )
         assertInPageOrder(
             frame,
-            listOf("l-sty", "sty-0", "l-sd", "sd-0", "l-sl", "sl-0") + FONT_ELEMENTS,
+            listOf("l-sty", "sty-0", "l-sl", "sl-0") + FONT_ELEMENTS,
         )
-        listOf("l-io", "io-0").forEach { assertAbsent(frame, it) }
+        // No Secondary side: Header's second value always stands on the right (KE-99).
+        listOf("l-io", "io-0", "l-sd", "sd-0", "sd-1").forEach { assertAbsent(frame, it) }
     }
 
     @Test
@@ -363,7 +364,6 @@ class StyleScreenTest {
         )
         writes.forEach { (id, after) -> assertEquals(id, after, pressed(start, id)) }
         val header = StyleSettings(layout = Layout.HEADER, secondaryFont = SecondaryFont.NARROW)
-        assertEquals(header.copy(secondarySide = Side.RIGHT), pressed(header, "sd-1"))
         assertEquals(header.copy(secondaryLine = Line.ABOVE), pressed(header, "sl-1"))
     }
 

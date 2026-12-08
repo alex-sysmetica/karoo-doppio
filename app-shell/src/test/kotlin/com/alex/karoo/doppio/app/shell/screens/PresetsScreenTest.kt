@@ -55,9 +55,10 @@ class PresetsScreenTest {
         val line = ScreenFixtures.line(Lang("en"), "setup1__fresh")
         val frame = PresetsScreen.build(HomeFieldChecks.measuredByLength(line.ctx(), 8.0))
         val cards = frame.elements.filterIsInstance<FieldOptionCard>()
-        assertEquals(listOf(1, 2, 1, 1, 1, 1), cards.map { it.caption.size })
-        assertEquals(listOf(165.0, 165.0, 150.0, 150.0, 150.0, 150.0), cards.map { it.rect.h })
-        assertEquals(listOf(184.0, 184.0, 360.0, 360.0, 521.0, 521.0), cards.map { it.rect.y })
+        // Row 2, Baseline and Header second in colour, breaks its captions (KE-99's order).
+        assertEquals(listOf(1, 1, 2, 2, 1, 1), cards.map { it.caption.size })
+        assertEquals(listOf(150.0, 150.0, 165.0, 165.0, 150.0, 150.0), cards.map { it.rect.h })
+        assertEquals(listOf(184.0, 184.0, 345.0, 345.0, 521.0, 521.0), cards.map { it.rect.y })
         assertEquals(165.0, FieldOptionCard.cornerHeight(2, 150.0), 0.0)
         assertEquals(150.0, FieldOptionCard.cornerHeight(1, 150.0), 0.0)
     }

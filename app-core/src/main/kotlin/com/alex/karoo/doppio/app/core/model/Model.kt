@@ -45,13 +45,15 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
  * [markPlace] and [lapAvgBar] are the two settings of Style › Icons; no preset writes them.
  * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either.
  * Every preset starts [secondaryFont] by its layout, and keeps no hold on it (`Presets`).
+ * [secondarySide] is always [Side.RIGHT]: Header's Left side is gone (owner, 2026-12-07 and
+ * 2026-12-08, KE-99). Schema 3 rewrites a stored `left`; the value stays readable, never offered.
  */
 data class StyleSettings(
     val layout: Layout = Layout.BASELINE,
     val iconOrder: IconOrder = IconOrder.MAIN_FIRST,
     val secondarySize: SecondarySize = SecondarySize.DEFAULT,
     val secondaryFont: SecondaryFont = SecondaryFont.VALUE,
-    val secondarySide: Side = Side.LEFT,
+    val secondarySide: Side = Side.RIGHT,
     val secondaryLine: Line = Line.BELOW,
     val longNames: LongNames = LongNames.SHORTEN,
     val mainSize: MainSize = MainSize.SAME,

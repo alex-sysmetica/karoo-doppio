@@ -124,7 +124,7 @@ private val PREVIEW = ElementId("pv")
 /** The two examples of the wizard: a Baseline field with the main icon first, a Header field. */
 private val BASELINE = StylePatch(layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST)
 private val HEADER =
-    StylePatch(layout = Layout.HEADER, secondarySide = Side.LEFT, secondaryLine = Line.BELOW)
+    StylePatch(layout = Layout.HEADER, secondarySide = Side.RIGHT, secondaryLine = Line.BELOW)
 
 /** The examples are laid out at the preview cell and drawn at 95 %. */
 private const val SCALE = 0.95

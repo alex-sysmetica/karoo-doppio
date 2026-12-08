@@ -19,7 +19,7 @@ class CorruptRecordTest {
     val log = StoreLog()
 
     private val whole = mapOf(
-        "schema" to 2,
+        "schema" to 3,
         "field.1" to """{ "main" : "SPEED" }""",
         "style" to """{ "layout" : "header" }""",
         "app" to """{ "language" : "de" }""",

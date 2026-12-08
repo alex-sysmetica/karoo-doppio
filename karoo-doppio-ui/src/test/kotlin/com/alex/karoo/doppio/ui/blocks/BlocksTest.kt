@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillTone
 import com.alex.karoo.doppio.ui.PillWord
@@ -51,8 +52,8 @@ class BlocksTest {
         enabled: Boolean = true,
     ) = Row(
         ElementId(id), Column.rect(103.0, x = 0.0, w = 480.0), kind = kind, icon = null,
-        swatch = null, title = id, sub = emptyList(), on = on, toggleWord = null, count = null,
-        open = null, enabled = enabled,
+        swatch = null, title = listOf(id), sub = emptyList(), on = on, toggleWord = null,
+        count = null, open = null, enabled = enabled,
     )
 
     private fun text(id: String, h: Double, style: TextStyle = TextStyle.BODY) =
@@ -104,7 +105,8 @@ class BlocksTest {
         val byId = frame.elements.associateBy { it.id.id }
         assertEquals(72.0, byId.getValue("h").rect.y, 0.0)
         val dots = byId.getValue("dots") as Dots
-        assertEquals(RectPx(24.0, 24.0, 170.0, 30.0), dots.rect)
+        // Centred on the Skip pill's row (KE-93): 10 + (52 - 30) / 2.
+        assertEquals(RectPx(24.0, 21.0, 170.0, 30.0), dots.rect)
         assertEquals(Spoken("Setup, page 2 of 7", null, SpokenRole.TEXT), dots.spoken)
         assertEquals(RectPx(318.0, 10.0, 150.0, 52.0), (byId.getValue("skip") as SkipPill).rect)
         val ver = byId.getValue("appver") as VersionLabel
@@ -137,14 +139,134 @@ class BlocksTest {
         assertEquals(StopId("next"), frame.start)
     }
 
+    /** A first-run page that fits: the version stays between the pills, fixed. */
+    @Test
+    fun theVersionStaysBetweenThePillsWhileThePageFits() {
+        val frame = introPage<Unit>(ui, null, null, NextPill("Go", MarkIds.NEXT) { null }, "1.0.0",
+            start = null) {
+            add(text("h", 591.0, TextStyle.H2))
+        }
+        val ver = frame.elements.first { it.id.id == "appver" }
+        assertEquals(RectPx(140.0, 752.0, 200.0, 24.0), ver.rect)
+        assertTrue(ver.fixed)
+        assertEquals(800, frame.contentHeight)
+    }
+
+    /**
+     * A first-run page that scrolls: the version follows the content, 89 px under it, in the tail;
+     * the content height counts from the content, so at the end of the scroll it rests at 752.
+     */
+    @Test
+    fun theVersionFollowsTheContentOnAPageThatScrolls() {
+        val frame = introPage<Unit>(ui, null, null, NextPill("Go", MarkIds.NEXT) { null }, "1.0.0",
+            start = null) {
+            add(text("h", 700.0, TextStyle.H2))
+        }
+        val ver = frame.elements.first { it.id.id == "appver" }
+        assertEquals(RectPx(140.0, 861.0, 200.0, 24.0), ver.rect)
+        assertFalse(ver.fixed)
+        assertEquals(772 + 137, frame.contentHeight)
+        assertEquals(752.0, ver.rect.y - (frame.contentHeight - 800), 0.0)
+    }
+
+    /** A body text that grows past 663 makes the page scroll, and the version follows it. */
+    @Test
+    fun aBodyTextThatGrowsDecidesWhereTheVersionGoes() {
+        val frame = introPage<Unit>(ui, null, null, NextPill("Go", MarkIds.NEXT) { null }, "1.0.0",
+            start = null) {
+            put(Text(ElementId("p"), RectPx(24.0, 574.0, 432.0, 66.0), style = TextStyle.BODY,
+                lines = listOf("a", "b", "c")))
+        }
+        assertEquals(100.0, frame.elements.first { it.id.id == "p" }.rect.h, 0.0)
+        assertEquals(763.0, frame.elements.first { it.id.id == "appver" }.rect.y, 0.0)
+    }
+
+    /**
+     * A body text and a step take the room of their lines when the frame is made: 3 lines of
+     * body text 100 (3 × 33.12), what starts below them moves down as much, an inner element with
+     * its panel and an option's lead with its option. Other text, a fixed body text (whose lines
+     * need more than its box) and what is above stay.
+     */
+    @Test
+    fun bodyTextGrowsWithItsLinesAndMovesWhatIsBelow() {
+        val col = Column<Unit>(ui, 100)
+        col.add(text("above", 20.0, TextStyle.LABEL))
+        col.add(Text(ElementId("p"), Column.rect(64.0), style = TextStyle.BODY,
+            lines = listOf("a", "b", "c")))
+        col.add(Text(ElementId("small"), Column.rect(20.0), style = TextStyle.LABEL,
+            lines = listOf("a", "b", "c")))
+        val inner = text("inner", 10.0, TextStyle.LABEL).at(RectPx(30.0, 194.0, 10.0, 10.0))
+        col.add(Panel(ElementId("panel"), Column.rect(50.0), inner = inner))
+        val lead = text("lead", 29.0, TextStyle.LABEL).at(RectPx(44.0, 283.5, 29.0, 29.0))
+        col.add(option("option", 88.0).copy(lead = lead))
+        col.put(Text(ElementId("pill"), RectPx(0.0, 683.0, 100.0, 20.0), fixed = true,
+            style = TextStyle.BODY, lines = listOf("a", "b", "c")))
+        val y = col.y
+        val byId = col.frame().elements.associateBy { it.id.id }
+        assertEquals(RectPx(24.0, 100.0, 432.0, 20.0), byId.getValue("above").rect)
+        assertEquals(RectPx(24.0, 120.0, 432.0, 100.0), byId.getValue("p").rect)
+        assertEquals(RectPx(24.0, 220.0, 432.0, 20.0), byId.getValue("small").rect)
+        val panel = byId.getValue("panel") as Panel
+        assertEquals(240.0, panel.rect.y, 0.0)
+        assertEquals(230.0, panel.inner!!.rect.y, 0.0)
+        val option = byId.getValue("option") as Option
+        assertEquals(RectPx(24.0, 290.0, 432.0, 88.0), option.rect)
+        assertEquals(RectPx(44.0, 319.5, 29.0, 29.0), option.lead!!.rect)
+        assertEquals(RectPx(0.0, 683.0, 100.0, 20.0), byId.getValue("pill").rect)
+        assertEquals(y + 36, col.y, 0.0)
+        // Made again, nothing moves.
+        assertEquals(col.frame().elements, col.frame().elements)
+    }
+
+    /**
+     * A small text grows as body text does, at its own pitch: 2 lines of 23 × 1.38 to 64 (a box
+     * of 26, the design's for one line of the old size), and what is below moves 38. A text at a
+     * size of its own takes that size's pitch: one line of 18 × 1.38 keeps its 30 px box.
+     */
+    @Test
+    fun smallTextGrowsWithItsLinesAtItsOwnPitch() {
+        val col = Column<Unit>(ui, 114)
+        col.put(Text(ElementId("ver"), RectPx(330.0, 60.0, 126.0, 30.0), style = TextStyle.SMALL,
+            lines = listOf("Version 1.0.0"), sizePx = 18.0))
+        col.add(Text(ElementId("desc"), Column.rect(26.0), style = TextStyle.SMALL,
+            lines = listOf("a", "b")), 14)
+        col.add(text("list", 88.0, TextStyle.LABEL))
+        val byId = col.frame().elements.associateBy { it.id.id }
+        assertEquals(30.0, byId.getValue("ver").rect.h, 0.0)
+        assertEquals(RectPx(24.0, 114.0, 432.0, 64.0), byId.getValue("desc").rect)
+        assertEquals(192.0, byId.getValue("list").rect.y, 0.0)
+        assertEquals(280.0, col.y, 0.0)
+    }
+
+    /**
+     * Two body texts side by side, at one top: each grows by its own lines (2 to 67, 3 to 100),
+     * and what is below them moves once, by the larger growth (50), not by the sum of both.
+     */
+    @Test
+    fun bodyTextsSideBySideMoveWhatIsBelowByTheLargerGrowth() {
+        val col = Column<Unit>(ui, 100)
+        col.put(Text(ElementId("left"), RectPx(24.0, 100.0, 200.0, 50.0), style = TextStyle.BODY,
+            lines = listOf("a", "b")))
+        col.put(Text(ElementId("right"), RectPx(256.0, 100.0, 200.0, 50.0), style = TextStyle.BODY,
+            lines = listOf("a", "b", "c")))
+        col.y = 150.0
+        col.add(text("under", 20.0, TextStyle.LABEL))
+        val byId = col.frame().elements.associateBy { it.id.id }
+        assertEquals(RectPx(24.0, 100.0, 200.0, 67.0), byId.getValue("left").rect)
+        assertEquals(RectPx(256.0, 100.0, 200.0, 100.0), byId.getValue("right").rect)
+        assertEquals(200.0, byId.getValue("under").rect.y, 0.0)
+        assertEquals(220.0, col.y, 0.0)
+    }
+
     /** A switch row gets its word and its pill; a greyed row and a plain band are no stops. */
     @Test
     fun rowListLaysOutRowsBandsAndSwitches() {
         val col = Column<Unit>(ui, 76)
         val band = Row(
             ElementId("hAcc"), Column.rect(64.0, x = 0.0, w = 480.0), kind = RowKind.SECTION,
-            icon = null, swatch = null, title = "ACCESSIBILITY", sub = emptyList(), on = null,
-            toggleWord = null, count = null, open = null, spoken = Speak.heading("Accessibility"),
+            icon = null, swatch = null, title = listOf("ACCESSIBILITY"), sub = emptyList(),
+            on = null, toggleWord = null, count = null, open = null,
+            spoken = Speak.heading("Accessibility"),
         )
         rowList(
             col,
@@ -167,18 +289,35 @@ class BlocksTest {
     }
 
     @Test
-    fun optionListPlacesOptionsAtThePitch() {
+    fun optionListPlacesOptionsTheGapApart() {
         val col = Column<Unit>(ui, 154)
         optionList(
             col,
             (0..4).map { i ->
-                PickerItem(option("L$i", 68.0), stop("L$i"))
+                PickerItem(option("L$i", 88.0), stop("L$i"))
             },
-            pitch = 76,
+            gap = 8,
         )
-        assertEquals((0..4).map { 154.0 + 76 * it }, col.elements.map { it.rect.y })
-        assertEquals(154.0 + 5 * 76, col.y, 0.0)
+        assertEquals((0..4).map { 154.0 + 96 * it }, col.elements.map { it.rect.y })
+        assertEquals(154.0 + 5 * 96, col.y, 0.0)
         assertEquals(5, col.stops.size)
+    }
+
+    /** An option that grows with its lines moves the ones under it down. */
+    @Test
+    fun aTallerOptionMovesTheNextDown() {
+        val col = Column<Unit>(ui, 290)
+        optionList(
+            col,
+            listOf(
+                PickerItem(option("n0", 154.0), stop("n0")),
+                PickerItem(option("n1", 118.0), stop("n1")),
+            ),
+            gap = 12,
+        )
+        assertEquals(listOf(290.0, 456.0), col.elements.map { it.rect.y })
+        assertEquals(listOf(154.0, 118.0), col.elements.map { it.rect.h })
+        assertEquals(586.0, col.y, 0.0)
     }
 
     @Test
@@ -202,15 +341,29 @@ class BlocksTest {
     }
 
     @Test
-    fun numberedStepsAtThePitchAndNoStops() {
+    fun numberedStepsByTheirHeightAndGapAndNoStops() {
         val col = Column<Unit>(ui, 326)
         val steps = (1..3).map {
             Step(ElementId("s$it"), Column.rect(76.0), n = it, picture = null, lines = listOf("x"))
         }
-        numberedSteps(col, steps, 88)
+        numberedSteps(col, steps, 12)
         assertEquals(listOf(326.0, 414.0, 502.0), col.elements.map { it.rect.y })
         assertTrue(col.stops.isEmpty())
         assertEquals(326.0 + 3 * 88, col.y, 0.0)
+    }
+
+    /** A step of three lines grows to 94 (3 × 31.2) as the frame is made; the next moves down. */
+    @Test
+    fun aStepOfThreeLinesGrowsAndMovesTheNextDown() {
+        val col = Column<Unit>(ui, 326)
+        val steps = listOf(3, 1).mapIndexed { i, n ->
+            val lines = List(n) { "x" }
+            Step(ElementId("s$i"), Column.rect(76.0), n = i, picture = null, lines = lines)
+        }
+        numberedSteps(col, steps, 12)
+        val frame = col.frame()
+        assertEquals(RectPx(24.0, 326.0, 432.0, 94.0), frame.elements[0].rect)
+        assertEquals(RectPx(24.0, 432.0, 432.0, 76.0), frame.elements[1].rect)
     }
 
     private data class Said(val text: String) : Announcement
@@ -219,7 +372,8 @@ class BlocksTest {
         .map { PickerSection(it, it.replaceFirstChar(Char::uppercase), null, "2 items") }
 
     private fun option(id: String, h: Double) = Option(
-        ElementId(id), Column.rect(h), variant = OptionVariant.VALUE, title = id, sub = emptyList(),
+        ElementId(id), Column.rect(h), variant = OptionVariant.VALUE, title = listOf(id),
+        sub = emptyList(),
         lead = null, flag = null, sample = emptyList(), selected = false, enabled = true,
     )
 
@@ -249,7 +403,7 @@ class BlocksTest {
         assertEquals(166.0, byId.getValue("none").rect.y, 0.0)
         val h0 = byId.getValue("h0") as Row
         assertEquals(166.0 + 84 + 16, h0.rect.y, 0.0)
-        assertEquals("SPEED", h0.title)
+        assertEquals(listOf("SPEED"), h0.title)
         assertEquals(true, h0.open)
         assertEquals(h0.rect.y + 64 + 12, byId.getValue("v-0-0").rect.y, 0.0)
         assertEquals(byId.getValue("v-0-1").rect.y + 84 + 8 + 4, byId.getValue("h1").rect.y, 0.0)

@@ -40,10 +40,10 @@ class TitleBarView(context: Context) : ElementView<TitleBar>(context) {
 
     private companion object {
         const val LINE = 2f
-        const val TITLE_SIZE = 25f
+        const val TITLE_SIZE = 32f
         const val TITLE_WEIGHT = 600
 
         /** In em. */
-        const val TITLE_TRACKING = 0.05f
+        const val TITLE_TRACKING = 0f
     }
 }

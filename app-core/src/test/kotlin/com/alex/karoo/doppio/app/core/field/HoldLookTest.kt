@@ -74,7 +74,7 @@ class HoldLookTest {
         }
     }
 
-    /** The main icon keeps the colour of a pair, where a single's has its own. */
+    /** The main icon and the name keep the colours of a pair, where a single's have their own. */
     @Test
     fun thePairDoesNotTurnIntoASingle() {
         val held = plans(Second.Held(text))
@@ -83,7 +83,11 @@ class HoldLookTest {
             assertEquals(listOf(ColourRole.MainIcon), icons(pair).map { it.role })
             assertEquals(listOf(ColourRole.SingleIcon), icons(alone).map { it.role })
             val recoloured = alone.ops.map {
-                if (it is DrawOp.Icon) it.copy(role = ColourRole.MainIcon) else it
+                when {
+                    it is DrawOp.Icon -> it.copy(role = ColourRole.MainIcon)
+                    it is DrawOp.Line && it.face == Face.LABEL -> it.copy(role = ColourRole.Name)
+                    else -> it
+                }
             }
             assertEquals(recoloured, pair.ops)
             assertEquals(alone.fit, pair.fit)

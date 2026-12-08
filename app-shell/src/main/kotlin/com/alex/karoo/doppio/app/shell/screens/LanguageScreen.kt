@@ -70,8 +70,8 @@ object LanguageScreen : Screen<BuildCtx> {
     private const val LIST_Y = 154.0
 }
 
-// The texts the setup pages share: the heading and the lines under it, each in the design's
-// fixed box.
+// The texts the setup pages share: the heading and the line under it, each placed in the
+// design's box. The heading keeps its box; the line grows with its lines (`Column.growBody`).
 
 /** A setup page's line under the heading: 26 high at y 114. */
 internal val DESC = RectPx(Dims.COL_X.toDouble(), 114.0, Dims.COL_W.toDouble(), 26.0)
@@ -81,8 +81,9 @@ internal fun Column<BuildCtx>.heading(text: String, spoken: String = text) =
     fixedText("h", TextStyle.H2, text, HEADING, Speak.heading(spoken))
 
 /**
- * A text the design draws in a box of fixed height and leaves to wrap: split at the box's width
- * by the line breaker, the box kept as it is, whatever the lines.
+ * A text in the box the design draws for it, split at the box's width by the line breaker. Body
+ * and small text then take the room their lines need and move what is under them
+ * ([Column.growBody]); a text of any other style keeps the box as it is, whatever the lines.
  */
 internal fun Column<BuildCtx>.fixedText(
     id: String,

@@ -95,7 +95,7 @@ class FieldsScreenTest {
 
     /**
      * A card grows past 116 px when its title and second line need more room: here two title
-     * lines and two second lines, 24 + 2 × 30 + 2 + 2 × 23.75 + 6 = 139.5, so 140. The next card
+     * lines and two second lines, 24 + 2 × 36 + 2 + 2 × 30 + 6 = 164 (Heights.card). The next card
      * starts 12 px under it. No line holds a card this tall, so the widths here are a stand-in:
      * ten px a character.
      */
@@ -106,8 +106,8 @@ class FieldsScreenTest {
         val ctx = line.ctx(FakeEditor(HomeFieldChecks.withBlend(line.ui, 1, pair)))
         val frame = FieldsScreen.build(HomeFieldChecks.measuredByLength(ctx))
         val grown = frame.card("f0")
-        assertEquals(listOf("Lap avg speed + Last", "lap speed"), grown.title)
-        assertEquals(listOf("Blend 1 · house", "blend"), grown.sub)
+        assertEquals(listOf("Lap avg speed +", "Last lap speed"), grown.title)
+        assertEquals(listOf("Blend 1 ·", "house blend"), grown.sub)
         assertEquals(GROWN_H, grown.rect.h, 0.0)
         val next = frame.card("f1")
         assertEquals(grown.rect.y + GROWN_H + GAP, next.rect.y, 0.0)
@@ -123,7 +123,7 @@ class FieldsScreenTest {
 
         /** A card with one title line and one second line, and one grown to two of each. */
         const val MIN_H = 116.0
-        const val GROWN_H = 140.0
+        const val GROWN_H = 164.0
 
         /** Between two cards. */
         const val GAP = 12.0

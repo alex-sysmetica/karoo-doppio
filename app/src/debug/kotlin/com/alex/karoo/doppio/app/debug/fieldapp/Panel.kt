@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFit
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
@@ -244,6 +245,12 @@ object Panel {
             "Colours", "Highlight", listOf("Main", "Secondary"),
             { it.style.highlight.ordinal },
             { s, i -> s.copy(style = s.style.copy(highlight = Highlight.entries[i])) },
+        ),
+        PanelRow(
+            "Colours", "Main name and icon", listOf("Default", "Muted"),
+            { it.style.mainTone.ordinal },
+            { s, i -> s.copy(style = s.style.copy(mainTone = MainTone.entries[i])) },
+            shown = { it.style.highlight == Highlight.SECONDARY },
         ),
         // Zones
         PanelRow(

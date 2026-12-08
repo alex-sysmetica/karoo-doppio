@@ -163,6 +163,33 @@ interface IconInk {
     fun shapeOf(id: IconId): InkBox? = of(id)
 }
 
+/**
+ * [table] with every answer kept, both kinds. A generated table answers by going through its
+ * drawings one by one, and Header's Same-for-all size asks the same few drawings for thousands of
+ * probe sets. Not thread-safe: it belongs to one `FieldEngine`, whose calls never overlap.
+ */
+internal class KeptIconInk(private val table: IconInk) : IconInk {
+    private val inks = HashMap<IconId, Any>()
+    private val shapes = HashMap<IconId, Any>()
+
+    override fun of(id: IconId): InkBox? = kept(inks, id) { table.of(id) }
+
+    override fun shapeOf(id: IconId): InkBox? = kept(shapes, id) { table.shapeOf(id) }
+
+    private inline fun kept(
+        map: HashMap<IconId, Any>,
+        id: IconId,
+        answer: () -> InkBox?,
+    ): InkBox? {
+        val known = map[id]
+        if (known != null) return known as? InkBox
+        return answer().also { map[id] = it ?: NoDrawing }
+    }
+
+    /** What is kept for an id without a drawing: a map holds no `null`. */
+    private object NoDrawing
+}
+
 /** One row of [IconInk]: the ink top and the ink bottom, in 38 units. */
 data class InkBox(val top: Double, val bottom: Double)
 

@@ -65,7 +65,10 @@ object ContribScreen : Screen<BuildCtx> {
         lines = Lines.split(ctx.t[text], TextStyle.BODY, STEP_TEXT_W, ctx.measure),
     )
 
-    /** One centred line of small text, across the column. */
+    /**
+     * Small text centred across the column. A text wider than the column takes more lines: at
+     * 23 px the address breaks after its last `/`.
+     */
     private fun centred(ctx: BuildCtx, id: String, text: String) = Text(
         id = ElementId(id),
         rect = Column.rect(SMALL_H),
@@ -74,14 +77,18 @@ object ContribScreen : Screen<BuildCtx> {
         align = TextAlign.CENTER,
     )
 
-    /** The page from the top, each box and the gap under it. */
+    /**
+     * The page from the top, each box and the gap under it. Under the steps 12 and under the
+     * address 9, where the design has 20 and 14: so the page fits one screen with the address on
+     * two lines of small text.
+     */
     private const val BODY_H = 92.0
     private const val BODY_GAP = 16
     private const val STEP_GAP = 12
-    private const val STEPS_GAP = 20
+    private const val STEPS_GAP = 12
     private const val QR = 180.0
     private const val QR_GAP = 10
-    private const val URL_GAP = 14
+    private const val URL_GAP = 9
     private const val SMALL_H = 30.0
 
     /** A step's text without a picture: the column less the number and its gap. */

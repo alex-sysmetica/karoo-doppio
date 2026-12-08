@@ -740,7 +740,7 @@ class ShellRulesTest {
         assertEquals("one step to the end value", 297, moved.frame.scroll)
         assertEquals(moved.state.stack.last().scroll, moved.frame.scroll)
         assertEquals(400, rig.open("text").press(DOWN).frame.scroll)
-        assertEquals(180, EngineDims.SCROLL_MS)
+        assertEquals(300, EngineDims.SCROLL_MS)
     }
 
     @Test

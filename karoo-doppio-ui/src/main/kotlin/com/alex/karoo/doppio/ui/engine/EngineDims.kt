@@ -32,6 +32,9 @@ object EngineDims {
     /** From this distance a drag on the strip is not a tap (rule 23). */
     const val DRAG_SLOP = 6
 
-    /** The duration of the eased page scroll, in ms (rule 22). */
-    const val SCROLL_MS = 180
+    /**
+     * The eased page scroll's base duration, in ms (rule 22): the Karoo's own lists, measured on a
+     * Karoo 3 (owner, 2026-12-07, KE-93). A scroll of a whole screen takes twice as long.
+     */
+    const val SCROLL_MS = 300
 }

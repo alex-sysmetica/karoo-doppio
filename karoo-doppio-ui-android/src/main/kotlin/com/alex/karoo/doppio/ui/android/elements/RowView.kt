@@ -53,14 +53,11 @@ class RowView(context: Context) : ElementView<Row>(context) {
     private fun dress(row: Row, deps: UiDeps) {
         val palette = deps.palette
         when (row.kind) {
-            RowKind.NAV, RowKind.STATIC -> {
-                val room = row.rect.w.toFloat() - PAD - CHEVRON_W - GAP - textLeft(row)
-                texts.bind(row.title, row.sub, room, deps.fonts, palette.text, grey(deps))
-            }
+            RowKind.NAV, RowKind.STATIC ->
+                texts.bind(row.title, row.sub, deps.fonts, palette.text, grey(deps))
             RowKind.SWITCH -> {
                 toggle.bind(row.on == true, row.toggleWord.orEmpty(), deps, onGrey = isActivated)
-                val room = row.rect.w.toFloat() - 2 * PAD - toggle.width - SWITCH_GAP
-                texts.bind(row.title, row.sub, room, deps.fonts, palette.text, grey(deps))
+                texts.bind(row.title, row.sub, deps.fonts, palette.text, grey(deps))
             }
             RowKind.SECTION -> {
                 val sans = TextFamily.SANS
@@ -139,14 +136,19 @@ class RowView(context: Context) : ElementView<Row>(context) {
         val h = height.toFloat()
         var x = PAD
         row.icon?.let { icon ->
-            slot.set(x, middle - SECTION_ICON / 2, x + SECTION_ICON, middle + SECTION_ICON / 2)
+            // The drawable is drawn larger than its slot, centred on it, as the design draws it.
+            val centre = x + SECTION_ICON / 2
+            val half = SECTION_ICON_DRAW / 2
+            slot.set(centre - half, middle - half, centre + half, middle + half)
             val ink = palette.sectionIcon
             deps.icons.draw(canvas, icon, slot, SECTION_RADIUS, ink, standIn = palette.fill2)
             x += SECTION_ICON + SECTION_GAP
         }
-        name.draw(canvas, row.title, x, (h - NAME_SIZE) / 2, 0f, NAME_SIZE)
+        // A section header is one line, its name: the kit never splits it.
+        val title = row.title.firstOrNull().orEmpty()
+        name.draw(canvas, title, x, (h - NAME_SIZE) / 2, 0f, NAME_SIZE)
         row.count?.let {
-            x += name.width(row.title) + SECTION_GAP
+            x += name.width(title) + SECTION_GAP
             count.draw(canvas, it, x, (h - COUNT_SIZE) / 2, 0f, COUNT_SIZE)
         }
         val open = row.open ?: return
@@ -160,22 +162,28 @@ class RowView(context: Context) : ElementView<Row>(context) {
         const val LINE = 2f
         const val PAD = 24f
         const val GAP = 18f
-        const val SWITCH_GAP = 16f
         const val SECTION_GAP = 14f
         const val OPAQUE = 255
 
         const val SLOT = 44f
         const val SLOT_RADIUS = 10f
         const val SECTION_ICON = 28f
+
+        /**
+         * The size a header icon's drawable is drawn at, centred on its [SECTION_ICON] slot: the
+         * approved design's ink of about 26 px with a 2.6 px line.
+         */
+        const val SECTION_ICON_DRAW = 33.6f
         const val SECTION_RADIUS = 6f
 
-        const val NAME_SIZE = 20f
-        const val NAME_WEIGHT = 700
+        /** A band's name: SemiBold, as the Karoo's own section bands. */
+        const val NAME_SIZE = 23f
+        const val NAME_WEIGHT = 600
 
         /** In em. */
         const val NAME_TRACKING = 0.02f
-        const val COUNT_SIZE = 17f
-        const val COUNT_WEIGHT = 400
+        const val COUNT_SIZE = 20f
+        const val COUNT_WEIGHT = 500
     }
 }
 
@@ -184,35 +192,38 @@ internal const val CHEVRON_W = 12f
 
 /**
  * A title with its sub lines under it, one block in the middle of a height: the texts of a row, a
- * switch box, an option and a hint card. One per view.
+ * switch box, an option and a hint card. One per view. The lines come split: it draws every one
+ * and cuts none.
  */
 internal class TitleBlock {
     private val titlePen = TextPen()
     private val subPen = TextPen()
-    private var title = ""
+    private var title: List<String> = emptyList()
     private var sub: List<String> = emptyList()
 
-    /** Takes the texts and their two colours. A [title] wider than [room] is cut at the end. */
+    /** Takes the title's lines, the sub lines and their two colours. */
     fun bind(
-        title: String,
+        title: List<String>,
         sub: List<String>,
-        room: Float,
         fonts: UiFonts,
         ink: Int,
         subInk: Int,
     ) {
         titlePen.set(fonts, TextStyle.TITLE, ink)
         subPen.set(fonts, TextStyle.SUB, subInk)
-        this.title = titlePen.cut(title, room)
+        this.title = title
         this.sub = sub
     }
 
     /** Draws the block from [left], in the middle of [height]. */
     fun draw(canvas: Canvas, left: Float, height: Float) {
-        val block = TITLE_PITCH + if (sub.isEmpty()) 0f else GAP + sub.size * SUB_PITCH
-        var top = (height - block) / 2
-        titlePen.draw(canvas, title, left, top, 0f, TITLE_PITCH)
-        top += TITLE_PITCH + GAP
+        val subBlock = if (sub.isEmpty()) 0f else GAP + sub.size * SUB_PITCH
+        var top = (height - title.size * TITLE_PITCH - subBlock) / 2
+        for (line in title) {
+            titlePen.draw(canvas, line, left, top, 0f, TITLE_PITCH)
+            top += TITLE_PITCH
+        }
+        top += GAP
         for (i in sub.indices) {
             subPen.draw(canvas, sub[i], left, top + i * SUB_PITCH, 0f, SUB_PITCH)
         }
@@ -221,15 +232,15 @@ internal class TitleBlock {
     private companion object {
         /** Between the title and the sub lines. */
         const val GAP = 2f
-        val TITLE_PITCH = TextStyle.TITLE.pitchPx
-        val SUB_PITCH = TextStyle.SUB.pitchPx
+        val TITLE_PITCH = TextStyle.TITLE.pitchPx.toFloat()
+        val SUB_PITCH = TextStyle.SUB.pitchPx.toFloat()
     }
 }
 
-/** The height of one line, in px. */
-internal val TextStyle.pitchPx: Float get() = (sizePx * pitch).toFloat()
-
-/** [text] as it is, or cut at its end with an ellipsis where it is wider than [room]. */
+/**
+ * [text] as it is, or cut at its end with an ellipsis where it is wider than [room]. Only a pill's
+ * word is cut: titles wrap.
+ */
 internal fun TextPen.cut(text: String, room: Float): String {
     if (width(text) <= room) return text
     var end = text.length

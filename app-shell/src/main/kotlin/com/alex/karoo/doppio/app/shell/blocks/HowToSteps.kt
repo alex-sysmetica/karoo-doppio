@@ -31,7 +31,7 @@ fun howToSteps(col: Column<BuildCtx>) {
                 lines = Lines.split(ctx.t[text], TextStyle.BODY, TEXT_W, ctx.measure),
             )
         },
-        PITCH,
+        GAP,
     )
 }
 
@@ -41,6 +41,9 @@ private val STEPS = listOf(
     PictureIds.STEP_3 to StringIds.HOWTO_STEP_3,
 )
 
-/** One step every 88 px; its text beside the number and the picture, 296 px wide. */
-private const val PITCH = 88
+/**
+ * A step under the one before, 12 px apart: one every 88 px while each is 76 high. Its text beside
+ * the number and the picture, 296 px wide.
+ */
+private const val GAP = 12
 private const val TEXT_W = 296.0

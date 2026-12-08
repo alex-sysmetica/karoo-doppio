@@ -76,6 +76,8 @@ internal class RingOverlay(private val layer: ViewGroup) {
         val palette = palette ?: return
         box.set(0, 0, part.width, part.height)
         layer.offsetDescendantRectToMyCoords(part, box)
+        // A pill on its way in or to its new place takes its ring along (KE-102).
+        box.offset(view.translationX.roundToInt(), view.translationY.roundToInt())
         when (val look = view.focus) {
             is FocusLook.Ring -> {
                 colour(palette.ring, fade = 1f)

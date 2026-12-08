@@ -36,6 +36,7 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
@@ -140,14 +141,16 @@ object ValuePickerScreen : Screen<BuildCtx> {
                 else -> ctx.t[StringIds.PICK_VALUE_ALREADY_MAIN]
             }
             val icons = if (role == PickRole.MAIN) value.icons else listOfNotNull(value.secondIcon)
-            val rect = Column.rect(OPTION_H)
+            val titleLines = Lines.split(title, TextStyle.TITLE, SUB_W_ICON, ctx.measure)
+            val subLines = Lines.split(sub, TextStyle.SUB, SUB_W_ICON, ctx.measure)
+            val rect = Column.rect(Heights.option(titleLines.size, subLines.size, OPTION_H))
             return PickerItem(
                 Option(
                     id = id,
                     rect = rect,
                     variant = OptionVariant.VALUE,
-                    title = title,
-                    sub = Lines.split(sub, TextStyle.SUB, SUB_W_ICON, ctx.measure),
+                    title = titleLines,
+                    sub = subLines,
                     lead = IconLeads(
                         id = ElementId("${id.id}.lead"),
                         rect = leadRect(rect),
@@ -198,19 +201,21 @@ object ValuePickerScreen : Screen<BuildCtx> {
         /** Single shot: the Blend without a second value. */
         fun single(): PickerItem<BuildCtx> {
             val selected = field.second == null
-            val title = ctx.t[StringIds.SINGLE_SHOT]
+            val name = ctx.t[StringIds.SINGLE_SHOT]
+            val title = Lines.split(name, TextStyle.TITLE, SUB_W, ctx.measure)
+            val sub = Lines.split(
+                ctx.t[StringIds.PICK_VALUE_SINGLE_SUB],
+                TextStyle.SUB,
+                SUB_W,
+                ctx.measure,
+            )
             return PickerItem(
                 Option(
                     id = ElementId(SINGLE.id),
-                    rect = Column.rect(OPTION_H),
+                    rect = Column.rect(Heights.option(title.size, sub.size, OPTION_H)),
                     variant = OptionVariant.VALUE,
                     title = title,
-                    sub = Lines.split(
-                        ctx.t[StringIds.PICK_VALUE_SINGLE_SUB],
-                        TextStyle.SUB,
-                        SUB_W,
-                        ctx.measure,
-                    ),
+                    sub = sub,
                     lead = null,
                     flag = null,
                     sample = emptyList(),
@@ -279,8 +284,11 @@ object ValuePickerScreen : Screen<BuildCtx> {
 
     private val SINGLE = StopId("none")
 
-    /** An option, the gap between two, and the gap after Single shot. */
-    private const val OPTION_H = 84.0
+    /**
+     * An option's least height (it grows with its lines, [Heights.option]), the gap between two,
+     * and the gap after Single shot.
+     */
+    private const val OPTION_H = 84
     private const val OPTION_GAP = 8
     private const val SINGLE_GAP = 16
 
@@ -291,7 +299,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
     private const val LEAD = 29.0
     private const val LEAD_X = 20.0
 
-    /** The width of an option's second line, with the icon in front of it and without. */
+    /** The width of an option's title and second line, with the icon in front and without. */
     private const val SUB_W_ICON = 311.0
     private const val SUB_W = 356.0
 }

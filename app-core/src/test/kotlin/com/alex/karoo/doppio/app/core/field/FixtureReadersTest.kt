@@ -212,7 +212,7 @@ class FixtureReadersTest {
         assertEquals(
             PaletteSpec(
                 Theme.DARK, ColourId("forest"), Highlight.SECONDARY, ZoneColours.KAROO,
-                ZoneTint.FOLLOW_HIGHLIGHT,
+                ZoneTint.FOLLOW_HIGHLIGHT, MainTone.DEFAULT,
             ),
             dark.case.palette,
         )

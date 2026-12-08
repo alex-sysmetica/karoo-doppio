@@ -20,9 +20,8 @@ class SwitchBoxView(context: Context) : ElementView<SwitchBox>(context) {
         speakOrHide(e.spoken)
         chrome.fade(this, e.enabled)
         toggle.bind(e.on, e.toggleWord, deps)
-        val room = e.rect.w.toFloat() - 2 * PAD - toggle.width - GAP
         val palette = deps.palette
-        texts.bind(e.title, emptyList(), room, deps.fonts, palette.text, palette.muted)
+        texts.bind(e.title, emptyList(), deps.fonts, palette.text, palette.muted)
         invalidate()
     }
 
@@ -33,6 +32,5 @@ class SwitchBoxView(context: Context) : ElementView<SwitchBox>(context) {
 
     private companion object {
         const val PAD = 18f
-        const val GAP = 16f
     }
 }

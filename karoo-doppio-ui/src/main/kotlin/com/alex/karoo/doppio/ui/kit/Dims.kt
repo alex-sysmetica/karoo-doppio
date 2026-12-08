@@ -60,17 +60,26 @@ object Dims {
     const val SKIP_W = 150
     const val SKIP_H = 52
 
-    /** The page dots of a first-run page: x, y, width, height. */
+    /**
+     * The page dots of a first-run page: x, y, width, height. Their row is centred on the Skip
+     * pill's (owner, 2026-12-07, KE-93).
+     */
     const val DOTS_X = 24
-    const val DOTS_Y = 24
-    const val DOTS_W = 170
     const val DOTS_H = 30
+    const val DOTS_Y = SKIP_Y + (SKIP_H - DOTS_H) / 2
+    const val DOTS_W = 170
 
     /** The faint version between the bottom pills: x, y, width, height. */
     const val VER_X = 140
     const val VER_Y = 752
     const val VER_W = 200
     const val VER_H = 24
+
+    /**
+     * On a first-run page that scrolls, the version this far under the content: at the end of the
+     * scroll it rests at [VER_Y], where it stays on a page that fits.
+     */
+    const val VER_UNDER = VER_Y - BOTTOM
 
     /** The top of a text page's body, under its title bar. */
     const val TEXT_TOP = 76

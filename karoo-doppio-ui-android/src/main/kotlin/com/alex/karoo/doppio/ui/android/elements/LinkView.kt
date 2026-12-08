@@ -34,7 +34,8 @@ class LinkView(context: Context) : ElementView<Link>(context) {
     }
 
     private companion object {
-        const val TEXT_SIZE = 22f
+        /** A dialog button's word on the Karoo: 12 sp, SemiBold. */
+        const val TEXT_SIZE = 23f
         const val TEXT_WEIGHT = 600
     }
 }

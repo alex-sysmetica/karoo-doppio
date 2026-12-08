@@ -255,7 +255,7 @@ private fun header(
     kind = RowKind.SECTION,
     icon = icon,
     swatch = null,
-    title = name,
+    title = listOf(name),
     sub = emptyList(),
     on = null,
     toggleWord = null,

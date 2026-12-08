@@ -547,7 +547,9 @@ class FieldSession(
 
         /** A plan with no ops paints nothing: any palette will do. The stored default's. */
         val BLANK_PALETTE = StyleSettings().let {
-            PaletteSpec(Theme.LIGHT, it.colour, it.highlight, it.zoneColours, it.zoneTint)
+            PaletteSpec(
+                Theme.LIGHT, it.colour, it.highlight, it.zoneColours, it.zoneTint, it.mainTone,
+            )
         }
     }
 }

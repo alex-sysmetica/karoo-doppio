@@ -52,6 +52,7 @@ import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.TickAt
 import com.alex.karoo.doppio.ui.engine.EngineDims
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -224,11 +225,14 @@ object U3Frames {
         }
     }
 
-    /** Field cards with the preview of 150, one line and two lines each, and the tile of 190. */
+    /**
+     * Field cards with the preview of 150, one line and two lines each, as high as their lines
+     * need ([Heights.card]), and the tile of 190.
+     */
     private fun fieldCards(): List<Element> = listOf(
         FieldCard(
             ElementId("one"),
-            RectPx(24.0, 80.0, 432.0, 116.0),
+            RectPx(24.0, 80.0, 432.0, Heights.card(1, 1)),
             field = shot(SPEED),
             title = listOf("Blend 1"),
             sub = listOf("Speed · Average"),
@@ -238,7 +242,7 @@ object U3Frames {
         ),
         FieldCard(
             ElementId("two"),
-            RectPx(24.0, 208.0, 432.0, 140.0),
+            RectPx(24.0, 208.0, 432.0, Heights.card(2, 2)),
             field = shot(ASC_REM),
             title = listOf("A blend with a", "long name"),
             sub = listOf("Ascent remaining ·", "Total ascent"),
@@ -248,7 +252,7 @@ object U3Frames {
         ),
         FieldCard(
             ElementId("tile"),
-            RectPx(24.0, 360.0, 432.0, 128.0),
+            RectPx(24.0, 384.0, 432.0, Heights.tile(1, 1)),
             field = shot(POWER),
             title = listOf("Power"),
             sub = listOf("with 3s power"),
@@ -282,7 +286,9 @@ object U3Frames {
             }
             ZoneRowSpec(label, kind, of, perLine, chips)
         }
-        val lines = rows.sumOf { 24 + ceil(it.of / it.perLine.toDouble()) * (chipH + 8) }
+        val lines = rows.sumOf {
+            ZoneRows.CHIPS_DOWN + ceil(it.of / it.perLine.toDouble()) * (chipH + 8)
+        }
         val h = lines + 8 * (rows.size - 1)
         return ZoneRows(
             ElementId("zx"),
@@ -297,18 +303,22 @@ object U3Frames {
         )
     }
 
-    /** Value options with their icons: a top mark, a lap average's bar, one unavailable. */
+    /**
+     * Value options with their icons: a top mark, a lap average's bar, one unavailable. Each is
+     * as high as its lines need ([Heights.option]): 88 with its second line, 8 px apart.
+     */
     private fun valueOptions(): List<Element> {
         val palette = shot(SPEED).palette
+        val h = Heights.option(1, 1, VALUE_OPTION_H)
         fun option(id: String, y: Double, title: String, sub: String, lead: IconLead) = Option(
             ElementId(id),
-            RectPx(24.0, y, 432.0, 84.0),
+            RectPx(24.0, y, 432.0, h),
             variant = OptionVariant.VALUE,
-            title = title,
+            title = listOf(title),
             sub = listOf(sub),
             lead = IconLeads(
                 ElementId("$id.lead"),
-                RectPx(44.0, y + (84 - LEAD) / 2, LEAD, LEAD),
+                RectPx(44.0, y + (h - LEAD) / 2, LEAD, LEAD),
                 icons = listOf(lead),
                 palette = palette,
             ),
@@ -322,17 +332,20 @@ object U3Frames {
         val hr = iconOf(FieldNameIds.MAX_HR, MarkPlace.PER_CATEGORY, lapAvgBar = false)
         return listOf(
             option("max", 80.0, "Max speed", "48.2", IconLead(speed, ColourRole.MainIcon)),
-            option("lap", 172.0, "Lap avg speed", "27.8", IconLead(lap, ColourRole.Secondary))
+            option("lap", 176.0, "Lap avg speed", "27.8", IconLead(lap, ColourRole.Secondary))
                 .copy(selected = true),
-            option("hr", 264.0, "Max HR", "Needs a sensor", IconLead(hr, ColourRole.SingleIcon))
+            option("hr", 272.0, "Max HR", "Needs a sensor", IconLead(hr, ColourRole.SingleIcon))
                 .copy(enabled = false),
         )
     }
 
-    /** The Icons step's grid on two panels, under [place], with the lap average bar off and on. */
+    /**
+     * The Icons step's grid on two panels, under [place], with the lap average bar off and on. A
+     * panel is 210 high, as the step's own is.
+     */
     private fun grids(env: LabEnv, id: String, place: MarkPlace): ShellFrame<Unit> {
         fun panel(key: String, y: Double, bar: Boolean): Panel {
-            val rect = RectPx(24.0, y, 432.0, 218.0)
+            val rect = RectPx(24.0, y, 432.0, ICON_PANEL_H)
             val icons = ICON_GRID.map { IconLead(iconOf(it, place, bar), ColourRole.SingleIcon) }
             val captions = ICON_GRID.map {
                 env.fieldProbe.shortOf(names.name(it), CAPTION_PX, CAPTION_ROOM)
@@ -442,6 +455,12 @@ object U3Frames {
 
     private const val ZONE_SIZE = 25
     private const val LEAD = 29.0
+
+    /** A value option's least height, as the value pickers' (88 with its second line). */
+    private const val VALUE_OPTION_H = 84
+
+    /** The Icons step's example panel: 210 high, as the step has it so the page fits. */
+    private const val ICON_PANEL_H = 210.0
 
     /** The Icons step's ten values and their captions: the short name at 15 px in 74 px. */
     private val ICON_GRID = listOf(

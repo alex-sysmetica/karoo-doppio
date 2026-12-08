@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
@@ -42,6 +43,7 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
 /**
  * One style for all Blends, stored under `style`. No preset is stored: it is derived.
  * [markPlace] and [lapAvgBar] are the two settings of Style › Icons; no preset writes them.
+ * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either.
  * Every preset starts [secondaryFont] by its layout, and keeps no hold on it (`Presets`).
  */
 data class StyleSettings(
@@ -60,6 +62,7 @@ data class StyleSettings(
     val zoneMeter: Boolean = true,
     val markPlace: MarkPlace = MarkPlace.PER_CATEGORY,
     val lapAvgBar: Boolean = false,
+    val mainTone: MainTone = MainTone.DEFAULT,
 )
 
 /**
@@ -82,6 +85,7 @@ data class StylePatch(
     val zoneMeter: Boolean? = null,
     val markPlace: MarkPlace? = null,
     val lapAvgBar: Boolean? = null,
+    val mainTone: MainTone? = null,
 )
 
 /**
@@ -91,6 +95,10 @@ data class StylePatch(
  * [topButtonArrows] and [buttonText] are the two switches of Settings › Accessibility: the two
  * tabs by the top buttons, and the words under the pills' marks. They are the app's own choice,
  * not a Karoo setting, and only the app's screens read them; no field does.
+ *
+ * [animateExamples] is shown inverted as Settings › Accessibility › Static Home image (owner,
+ * 2026-12-07, KE-94: the stored key stays): `false` keeps Home's rider still. [reduceAnimation]
+ * is Settings › Accessibility › Reduce animation: page motion and Welcome's float stand still.
  */
 data class AppSettings(
     val language: Lang? = null,
@@ -100,6 +108,7 @@ data class AppSettings(
     val animateExamples: Boolean = true,
     val topButtonArrows: Boolean = false,
     val buttonText: Boolean = false,
+    val reduceAnimation: Boolean = false,
 )
 
 /**

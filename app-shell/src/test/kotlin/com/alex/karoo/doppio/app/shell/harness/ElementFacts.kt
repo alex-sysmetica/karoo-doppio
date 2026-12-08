@@ -114,10 +114,10 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
     )
     is Row -> rowFacts()
     is SwitchBox ->
-        facts("switch", listOf(title, toggleWord), "enabled" to enabled, "on" to on)
+        facts("switch", title + toggleWord, "enabled" to enabled, "on" to on)
     is Segmented -> facts("seg", emptyList())                // its options: ScreenParity
     is Option -> facts(
-        "opt", listOf(title) + sub + sample,
+        "opt", title + sub + sample,
         "selected" to selected, "enabled" to enabled, "lead" to lead?.id?.id,
         "drawnIcons" to (lead as? IconLeads)?.icons?.map { it.id },
     )
@@ -159,14 +159,14 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
 
 private fun Row.rowFacts(): Map<String, Any?> = when (kind) {
     RowKind.NAV, RowKind.STATIC -> facts(
-        "row", listOf(title) + sub,
+        "row", title + sub,
         "enabled" to (kind == RowKind.NAV), "swatch" to swatch?.let { ColourId(it.name) },
     )
     RowKind.SWITCH -> facts(
-        "switch.srow", listOf(title) + sub + listOfNotNull(toggleWord),
+        "switch.srow", title + sub + listOfNotNull(toggleWord),
         "enabled" to enabled, "on" to on,
     )
-    RowKind.SECTION -> facts("sect", listOf(title) + sub + listOfNotNull(count), "open" to open)
+    RowKind.SECTION -> facts("sect", title + sub + listOfNotNull(count), "open" to open)
 }
 
 private fun facts(type: String, text: List<String>, vararg more: Pair<String, Any?>) =

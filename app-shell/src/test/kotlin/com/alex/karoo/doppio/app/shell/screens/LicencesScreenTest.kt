@@ -5,11 +5,13 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.ceil
 
 /**
  * `licences`: the page equals the design in every exported state and five languages, with the
@@ -35,7 +37,8 @@ class LicencesScreenTest {
         val expected = Lines.split(notices, style, Dims.COL_W.toDouble(), ctx.measure)
         assertTrue(expected.size > notices.lines().size)
         assertEquals(expected, text.lines)
-        assertEquals(expected.size * style.sizePx * style.pitch, text.rect.h, 1e-9)
+        assertEquals(Heights.bodyText(expected.size), text.rect.h, 1e-9)
+        assertEquals(ceil(expected.size * style.sizePx * style.pitch), text.rect.h, 1e-9)
         assertTrue(frame.contentHeight > Dims.SCREEN_H)
         assertTrue(frame.stops.isEmpty())
         assertNull(frame.start)

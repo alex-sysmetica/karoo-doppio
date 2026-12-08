@@ -26,9 +26,10 @@ import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * The Welcome page: the picture with its floating props, the app's name, two texts and Let's
- * roll on the picture's ground. No Skip and no dots. At the bottom of the stack it has no back
- * pill, and ◀ alone closes Doppio; opened from Settings › Show introduction it has the pill Back.
- * It sets no `onBack`: the engine pops, or leaves on a one-entry stack.
+ * roll on the picture's ground. No Skip and no dots. It always has the back pill (owner,
+ * 2026-12-07, KE-95): at the bottom of the stack the pill and ◀ close Doppio; opened from
+ * Settings › Show introduction they go back to Settings. It sets no `onBack`: the engine pops,
+ * or leaves on a one-entry stack.
  */
 object WelcomeScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = firstRunPage(
@@ -38,7 +39,9 @@ object WelcomeScreen : Screen<BuildCtx> {
             Outcome(go = Route(ScreenId.INTRO1))
         },
         start = INTRO_NEXT,
-        back = !ctx.root,
+        back = true,
+        // At the bottom of the stack the pill closes Doppio: the exit mark (owner, 2026-12-08).
+        exit = ctx.root,
     ) {
         put(
             Picture(
@@ -57,10 +60,14 @@ object WelcomeScreen : Screen<BuildCtx> {
     /** The picture across the top of the page. It is not tinted. */
     private val PICTURE = RectPx(0.0, 0.0, Dims.SCREEN_W.toDouble(), 460.0)
 
-    /** The name, the lead and the body under the picture. */
-    private val NAME = introRect(474.0, 52.0)
-    private val LEAD = introRect(528.0, 40.0)
-    private val BODY = introRect(574.0, 66.0)
+    /**
+     * The name, the lead and the body under the picture. Each of the three gaps (under the
+     * picture, under the name, under the lead) is about a fifth smaller than the design's, 11 px
+     * in all: so the page fits one screen with the body on three lines at 24 px.
+     */
+    private val NAME = introRect(470.0, 52.0)
+    private val LEAD = introRect(522.0, 40.0)
+    private val BODY = introRect(563.0, 66.0)
 }
 
 // What the seven screens of this package share: the stop they open on, their sizes, their texts.

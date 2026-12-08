@@ -69,6 +69,37 @@ class FieldEngineTest {
         FieldEnv(cardsOff = false, extra = extra),
     )
 
+    // The name's colour.
+
+    /** The roles of a plan's label lines: the name's, and words in the main's place. */
+    private fun labelRoles(plan: FieldPlan): List<ColourRole> =
+        plan.ops.filterIsInstance<DrawOp.Line>().filter { it.face == Face.LABEL }.map { it.role }
+
+    /**
+     * A pair's name is [ColourRole.Name] in every layout, so Main name and icon reaches it; a
+     * single's name, and words in the main's place, stay [ColourRole.Text].
+     */
+    @Test
+    fun aPairsNameIsNameAndASinglesNameIsText() {
+        val words = MainText.Words("No GPS Signal")
+        for (layout in Layout.entries) {
+            for (mainSize in MainSize.entries) {
+                val pair = labelRoles(engine.plan(spec(values(), layout, mainSize)))
+                assertEquals("$layout $mainSize pair", setOf(ColourRole.Name), pair.toSet())
+                val single = engine.plan(spec(values(second = null), layout, mainSize))
+                val roles = labelRoles(single).toSet()
+                assertEquals("$layout $mainSize single", setOf(ColourRole.Text), roles)
+            }
+            val withWords = labelRoles(engine.plan(spec(values(main = words), layout)))
+            assertEquals("$layout words", ColourRole.Text, withWords.last())
+            assertEquals("$layout words", setOf(ColourRole.Name), withWords.dropLast(1).toSet())
+            val dial = engine.plan(spec(values(), layout, extra = FieldExtra.WindDial(90.0)))
+            assertEquals("$layout dial", setOf(ColourRole.Name), labelRoles(dial).toSet())
+            val safe = labelRoles(engine.safePlan(spec(values(), layout)))
+            assertEquals("$layout safe plan", setOf(ColourRole.Name), safe.toSet())
+        }
+    }
+
     // The routing.
 
     private fun route(

@@ -62,10 +62,23 @@ internal class AlphaRows(
      * [baselineRow]. Without such a pixel both are `-baselineRow`.
      */
     fun span(baselineRow: Int): RowSpan {
-        val inked = (0 until h).filter { y -> (0 until w).any { x -> at(x, y) >= HALF } }
-        val first = inked.firstOrNull() ?: 0
-        val last = inked.lastOrNull() ?: 0
+        // From the top down and from the bottom up, each to its first inked row: a probe's ink
+        // sits in a band of its bitmap, so most rows are never read.
+        var first = 0
+        while (first < h && !inked(first)) first++
+        if (first == h) return RowSpan(-baselineRow, -baselineRow)
+        var last = h - 1
+        while (!inked(last)) last--
         return RowSpan(first - baselineRow, last - baselineRow)
+    }
+
+    /** Whether row [y] has a pixel of half coverage or more. */
+    private fun inked(y: Int): Boolean {
+        val start = y * stride
+        for (i in start until start + w) {
+            if ((alpha[i].toInt() and 0xFF) >= HALF) return true
+        }
+        return false
     }
 
     /** Every row: its summed coverage in px and the centre of that ink, 0 without ink. */

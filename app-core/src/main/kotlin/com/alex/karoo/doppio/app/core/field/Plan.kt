@@ -115,6 +115,12 @@ sealed interface DrawOp {
 sealed interface ColourRole {
     data object Text : ColourRole
 
+    /**
+     * A pair's name: the text colour, or grey under Highlight Secondary with Main name and icon
+     * Muted ([MainTone]). A single's name, and every other text, is [Text].
+     */
+    data object Name : ColourRole
+
     data object MainIcon : ColourRole
 
     data object SingleIcon : ColourRole

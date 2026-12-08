@@ -9,7 +9,6 @@ import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TextFamily
 import com.alex.karoo.doppio.ui.android.TextPen
 import com.alex.karoo.doppio.ui.android.toPx
-import kotlin.math.max
 
 /**
  * The view of [Option]: a card with its flag or its inner element in front, the title and the sub
@@ -55,10 +54,8 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
             palette.sample,
             SAMPLE_TRACKING,
         )
-        val sample = e.sample.maxOfOrNull(samplePen::width)?.let { max(it, SAMPLE_MIN) + GAP } ?: 0f
-        val room = e.rect.w.toFloat() - RIGHT - sample - textLeft
         val grey = if (e.enabled) chrome.subColour(palette, e.selected) else palette.unavailableSub
-        texts.bind(e.title, e.sub, room, deps.fonts, palette.text, grey)
+        texts.bind(e.title, e.sub, deps.fonts, palette.text, grey)
         invalidate()
     }
 
@@ -104,9 +101,6 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
 
         /** In em. */
         const val SAMPLE_TRACKING = 0.03f
-
-        /** The narrowest column of a sample. */
-        const val SAMPLE_MIN = 120f
 
         /** The opacity of an unavailable option's inner element, on top of the option's own. */
         const val LEAD_UNAVAILABLE = 0.4f

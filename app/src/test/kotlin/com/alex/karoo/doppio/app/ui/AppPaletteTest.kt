@@ -172,7 +172,7 @@ class AppPaletteTest {
             "badge" to "#FF3A3A3A",
             "onBadge" to "#FFFFFFFF",
             "link" to "#FF555555",
-            "version" to "#FFCFCFCF",
+            "version" to "#FF6A6A6A",
             "dot" to "#FF8F8F8F",
             "dotOn" to "#FF555555",
             "calloutArrow" to "#FF555555",

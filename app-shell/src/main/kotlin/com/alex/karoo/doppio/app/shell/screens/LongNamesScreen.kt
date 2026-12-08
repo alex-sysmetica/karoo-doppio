@@ -36,6 +36,7 @@ import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.blocks.optionList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
@@ -60,6 +61,14 @@ object LongNamesScreen : Screen<BuildCtx> {
         val samples = OPTIONS.associate {
             it.value to ctx.fieldProbe.shownName(name, SAMPLE_ICONS, it.value)
         }
+        val titles = OPTIONS.map {
+            Lines.split(ctx.t[it.title], TextStyle.TITLE, SUB_W, ctx.measure)
+        }
+        val descs = OPTIONS.map { Lines.split(ctx.t[it.desc], TextStyle.SUB, SUB_W, ctx.measure) }
+        // Both options are as high as the taller one needs.
+        val optionH = OPTIONS.indices.maxOf {
+            Heights.option(titles[it].size, descs[it].size, OPTION_H)
+        }
         return firstRunPage(ctx, SkipKind.SETUP, next, StopId(idOf(current))) {
             heading(ctx.t[StringIds.SETUP2_HEADING])
             fixedText("desc", TextStyle.SMALL, ctx.t[StringIds.SETUP2_DESC], DESC)
@@ -82,10 +91,10 @@ object LongNamesScreen : Screen<BuildCtx> {
                     PickerItem(
                         Option(
                             id = id,
-                            rect = Column.rect(OPTION_H),
+                            rect = Column.rect(optionH),
                             variant = OptionVariant.SAMPLE,
-                            title = title,
-                            sub = Lines.split(desc, TextStyle.SUB, SUB_W, ctx.measure),
+                            title = titles[i],
+                            sub = descs[i],
                             lead = null,
                             flag = null,
                             sample = samples.getValue(option.value),
@@ -109,9 +118,11 @@ object LongNamesScreen : Screen<BuildCtx> {
                         ),
                     )
                 },
-                OPTION_PITCH,
+                OPTION_GAP,
             )
-            fixedText("foot", TextStyle.BODY, ctx.t[StringIds.SETUP2_FOOTER], FOOT)
+            // The footer 16 px under the options: at 534 while they are 108 high.
+            val foot = FOOT.copy(y = y - OPTION_GAP + FOOT_GAP)
+            fixedText("foot", TextStyle.BODY, ctx.t[StringIds.SETUP2_FOOTER], foot)
         }
     }
 
@@ -138,16 +149,21 @@ object LongNamesScreen : Screen<BuildCtx> {
     /** The example's rows in the demo fields: `_a` and `_b` after it. */
     private const val KEY = "setup2_pv"
 
-    /** The options from y 290: 108 high, 120 apart, their line under the title split at 220 px. */
+    /**
+     * The options from y 290: 108 high, or both as high as the taller one's lines need
+     * ([Heights.option]), 12 px apart, their title and line split at 220 px.
+     */
     private const val OPTION_Y = 290.0
-    private const val OPTION_PITCH = 120
-    private const val OPTION_H = 108.0
+    private const val OPTION_GAP = 12
+    private const val OPTION_H = 108
     private const val SUB_W = 220.0
 
     /** A sample is the name beside two icons, as Baseline's example shows it. */
     private const val SAMPLE_ICONS = 2
 
-    private val FOOT = RectPx(Dims.COL_X.toDouble(), 534.0, Dims.COL_W.toDouble(), 92.0)
+    /** The footer, 16 px under the options; its y comes from them. */
+    private val FOOT = RectPx(Dims.COL_X.toDouble(), 0.0, Dims.COL_W.toDouble(), 92.0)
+    private const val FOOT_GAP = 16
 }
 
 /**

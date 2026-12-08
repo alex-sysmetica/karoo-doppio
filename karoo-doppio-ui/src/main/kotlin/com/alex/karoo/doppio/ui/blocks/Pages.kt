@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.ui.blocks
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkId
+import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillSide
@@ -58,7 +59,12 @@ fun <C> textPage(ui: UiCtx, title: String, body: Column<C>.() -> Unit): ScreenFr
  * stop first), the back pill unless [back] is `false`, and the static Next pill, whose stop is
  * always last. The page's title and everything else are its own [body], which starts at
  * [Dims.INTRO_TOP]. [start]: the stop that has the focus on a fresh entry; `null` takes the one
- * the body set, else the first stop. No `onBack`: ◀ pops, or leaves on a one-entry stack.
+ * the body set, else the first stop. [exit]: the back pill closes the app (the bottom of the
+ * stack), so it draws the exit mark. No `onBack`: ◀ pops, or leaves on a one-entry stack.
+ *
+ * The version stays between the bottom pills on a page that fits the screen. On a page that
+ * scrolls it follows the content, [Dims.VER_UNDER] under it, in the tail: it never sits over the
+ * content, and at the end of the scroll it rests where it stays on a page that fits.
  */
 fun <C> introPage(
     ui: UiCtx,
@@ -68,6 +74,7 @@ fun <C> introPage(
     version: String,
     start: StopId?,
     back: Boolean = true,
+    exit: Boolean = false,
     body: Column<C>.() -> Unit,
 ): ScreenFrame<C> {
     val col = Column<C>(ui, Dims.INTRO_TOP)
@@ -85,7 +92,8 @@ fun <C> introPage(
     if (skip != null) {
         val id = ElementId("skip")
         val at = rect(Dims.SKIP_X, Dims.SKIP_Y, Dims.SKIP_W, Dims.SKIP_H)
-        col.put(SkipPill(id, at, word = skip.word))
+        // Fixed: it stays put while the page scrolls or slides (owner, 2026-12-07, KE-93).
+        col.put(SkipPill(id, at, fixed = true, word = skip.word))
         col.stop(
             Stop(
                 id = StopId(id.id),
@@ -97,16 +105,25 @@ fun <C> introPage(
         )
     }
     col.body()
+    col.growBody()
+    val bottom = col.bottom
+    val scrolls = col.scrolls(bottom)
+    val versionY = if (scrolls) bottom + Dims.VER_UNDER else Dims.VER_Y.toDouble()
     col.put(
         VersionLabel(
             id = ElementId("appver"),
-            rect = rect(Dims.VER_X, Dims.VER_Y, Dims.VER_W, Dims.VER_H),
-            fixed = true,
+            rect = RectPx(
+                Dims.VER_X.toDouble(),
+                versionY,
+                Dims.VER_W.toDouble(),
+                Dims.VER_H.toDouble(),
+            ),
+            fixed = !scrolls,
             text = version,
             spoken = Speak.text(ui.texts.versionOf(version)),
         ),
     )
-    if (back) col.put(backPill(ui))
+    if (back) col.put(backPill(ui).let { if (exit) it.copy(icon = MarkIds.EXIT) else it })
     val nextId = ElementId("next")
     col.put(
         Pill(
@@ -131,7 +148,7 @@ fun <C> introPage(
             press = next.press,
         ),
     )
-    return col.frame(start = start ?: col.start)
+    return col.frame(start = start ?: col.start, bottom = bottom)
 }
 
 /**

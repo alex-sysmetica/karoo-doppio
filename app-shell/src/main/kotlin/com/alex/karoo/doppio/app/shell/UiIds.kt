@@ -21,6 +21,8 @@ object RowSlots {
     val ON_TAP = IconSlot("row_on_tap")
     val PRESETS = IconSlot("row_presets")
     val LANGUAGE = IconSlot("row_language")
+    val ACCESSIBILITY = IconSlot("row_accessibility")
+    val DEBUG = IconSlot("row_debug")
     val WHATS_NEW = IconSlot("row_whats_new")
     val INTRO = IconSlot("row_intro")
     val HELP = IconSlot("row_help")

@@ -38,11 +38,8 @@ class CardView(context: Context) : ElementView<Card>(context) {
         val palette = deps.palette
         val fonts = deps.fonts
         when (e.kind) {
-            CardKind.HINT -> {
-                val room = e.rect.w.toFloat() - 2 * HINT_PAD - CHEVRON_W - HINT_GAP
-                val grey = palette.muted
-                texts.bind(e.title, e.lines.flatten(), room, fonts, palette.text, grey)
-            }
+            CardKind.HINT ->
+                texts.bind(e.title, e.lines.flatten(), fonts, palette.text, palette.muted)
             CardKind.NEWS -> {
                 val sans = TextFamily.SANS
                 version.set(fonts, sans, VERSION_WEIGHT, VERSION_SIZE, palette.text)
@@ -103,8 +100,10 @@ class CardView(context: Context) : ElementView<Card>(context) {
             version.draw(canvas, it, x, NEWS_TOP, 0f, VERSION_SIZE)
             x += version.width(it) + HEAD_GAP
         }
-        tag.draw(canvas, card.title, x, middle - TAG_SIZE / 2, 0f, TAG_SIZE)
-        x += tag.width(card.title) + HEAD_GAP
+        // A news card's tag is one line.
+        val tagLine = card.title.firstOrNull().orEmpty()
+        tag.draw(canvas, tagLine, x, middle - TAG_SIZE / 2, 0f, TAG_SIZE)
+        x += tag.width(tagLine) + HEAD_GAP
         card.badge?.let {
             val badgeW = badge.width(it) + 2 * BADGE_PAD_X
             val r = BADGE_SIZE / 2 + BADGE_PAD_Y
@@ -117,36 +116,38 @@ class CardView(context: Context) : ElementView<Card>(context) {
 
     private companion object {
         const val HINT_PAD = 18f
-        const val HINT_GAP = 16f
 
         /** The border and the padding of a news card. */
         const val NEWS_LEFT = CardChrome.BORDER + 18f
         const val NEWS_TOP = CardChrome.BORDER + 16f
 
+        // The head line, at the Karoo's sizes: the version a card title (17 sp), the tag help text
+        // (13 sp), the badge's word a button word (11 sp), its pill as high as the line.
         const val HEAD_GAP = 10f
-        const val VERSION_SIZE = 25f
+        const val VERSION_SIZE = 32f
         const val VERSION_WEIGHT = 600
-        const val TAG_SIZE = 18f
-        const val TAG_WEIGHT = 400
-        const val BADGE_SIZE = 14f
+        const val TAG_SIZE = 24f
+        const val TAG_WEIGHT = 500
+        const val BADGE_SIZE = 21f
         const val BADGE_WEIGHT = 700
         const val BADGE_PAD_X = 10f
         const val BADGE_PAD_Y = 5f
 
-        /** Between the head and the list. */
+        /** Between the head and the list. The items are help text, 13 sp: each one line. */
         const val LIST_GAP = 12f
         const val ITEM_LEFT = NEWS_LEFT + 24f
-        const val ITEM_SIZE = 20f
-        const val ITEM_WEIGHT = 400
+        const val ITEM_SIZE = 24f
+        const val ITEM_WEIGHT = 500
         const val ITEM_PITCH = ITEM_SIZE * 1.4f
 
         // The bullet is the one a browser draws for this text: a disc of 7 px, its middle so far
-        // before the text and under the top of the line.
+        // before the text, and half a px over the middle of the line.
         const val BULLET_R = 3.5f
         const val BULLET_BEFORE = 17.5f
-        const val BULLET_DOWN = 13.5f
+        const val BULLET_DOWN = ITEM_PITCH / 2 - 0.5f
 
-        const val MORE_SIZE = 20f
+        /** The link line: a dialog button, 12 sp. */
+        const val MORE_SIZE = 23f
         const val MORE_WEIGHT = 600
         const val MORE_RIGHT = 18f
         const val MORE_BOTTOM = 14f

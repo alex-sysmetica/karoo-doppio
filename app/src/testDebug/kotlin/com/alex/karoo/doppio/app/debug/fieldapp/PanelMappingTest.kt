@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFit
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
@@ -73,6 +74,11 @@ class PanelMappingTest {
         assertEquals(MarkPlace.TOP, set("Icon marks", "Top").fieldStyle().markPlace)
         assertTrue(set("Lap average bar", "On").fieldStyle().lapAvgBar)
         assertFalse(set("Zone meter", "Off").fieldStyle().zoneMeter)
+        val secondary = set("Highlight", "Secondary")
+        val muted = set("Main name and icon", "Muted", secondary).palette().mainTone
+        assertEquals(MainTone.MUTED, muted)
+        assertFalse(row("Main name and icon").shown(fresh))
+        assertTrue(row("Main name and icon").shown(secondary))
         val tint = set("Zone tint", "Follow highlight").palette().zoneTint
         assertEquals(ZoneTint.FOLLOW_HIGHLIGHT, tint)
         assertEquals(Theme.DARK, set("Theme", "Dark").palette().theme)

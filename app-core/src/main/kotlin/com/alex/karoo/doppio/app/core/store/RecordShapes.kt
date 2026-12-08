@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
@@ -166,6 +167,7 @@ internal fun styleShape(colours: ColourTable) = RecordShape(
             copy(markPlace = it)
         },
         JsonKey("lapAvgBar", boolean, StyleSettings::lapAvgBar) { copy(lapAvgBar = it) },
+        JsonKey("mainTone", enumOf<MainTone>(), StyleSettings::mainTone) { copy(mainTone = it) },
     ),
 )
 
@@ -185,6 +187,9 @@ internal val appShape = RecordShape(
             copy(topButtonArrows = it)
         },
         JsonKey("buttonText", boolean, AppSettings::buttonText) { copy(buttonText = it) },
+        JsonKey("reduceAnimation", boolean, AppSettings::reduceAnimation) {
+            copy(reduceAnimation = it)
+        },
     ),
 )
 

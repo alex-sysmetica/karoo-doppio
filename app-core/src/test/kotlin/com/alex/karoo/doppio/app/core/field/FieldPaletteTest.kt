@@ -28,8 +28,9 @@ class FieldPaletteTest {
         highlight: Highlight = Highlight.MAIN,
         zones: ZoneColours = ZoneColours.SHADES,
         tint: ZoneTint = ZoneTint.ALWAYS_COLOUR,
+        tone: MainTone = MainTone.DEFAULT,
     ) = FieldPalette.of(
-        PaletteSpec(theme, colour, highlight, zones, tint),
+        PaletteSpec(theme, colour, highlight, zones, tint, tone),
         ColourTableGen,
         FieldTokensGen,
     )
@@ -60,6 +61,32 @@ class FieldPaletteTest {
     )
 
     private fun plainHex(palette: FieldPalette) = plain.associateWith { palette.hex(it) }
+
+    /**
+     * Main name and icon: under Highlight Secondary, Muted gives a pair's name and main icons the
+     * grey Highlight Main gives the second value; the digits keep the text colour. Default and
+     * Highlight Main change nothing.
+     */
+    @Test
+    fun mainNameAndIconGreysThePairsNameAndMainIconsUnderSecondary() {
+        for (theme in Theme.entries) {
+            val grey = palette(theme).hex(ColourRole.Secondary)
+            val default = palette(theme, highlight = Highlight.SECONDARY)
+            val muted = palette(theme, highlight = Highlight.SECONDARY, tone = MainTone.MUTED)
+            val text = default.hex(ColourRole.Text)
+            assertEquals(text, default.hex(ColourRole.Name))
+            assertEquals(text, default.hex(ColourRole.MainIcon))
+            assertEquals(grey, muted.hex(ColourRole.Name))
+            assertEquals(grey, muted.hex(ColourRole.MainIcon))
+            assertEquals(text, muted.hex(ColourRole.Text))
+            val rest = plainHex(default) - ColourRole.MainIcon
+            assertEquals(rest, plainHex(muted) - ColourRole.MainIcon)
+            val main = palette(theme)
+            val mainMuted = palette(theme, tone = MainTone.MUTED)
+            assertEquals(plainHex(main), plainHex(mainMuted))
+            assertEquals(main.hex(ColourRole.Text), mainMuted.hex(ColourRole.Name))
+        }
+    }
 
     @Test
     fun highlightMainPutsTheColourOnTheMainIcons() {

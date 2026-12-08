@@ -45,6 +45,7 @@ class BuildCtx(
     val root: Boolean,
     val editor: Editor,
     override val texts: KitTexts,
+    val debug: DebugHooks? = null,
 ) : UiCtx {
     override val screen: String get() = route.screen.id
 
@@ -56,13 +57,27 @@ class BuildCtx(
 }
 
 /**
+ * The switches of a debug build's Debug section in Settings; `null` in a release build. They
+ * live outside the stored settings: no id, no schema, never in a release.
+ *
+ * [rememberFirstRun]: off, every cold start of the app begins the first run again at Welcome.
+ */
+interface DebugHooks {
+    val rememberFirstRun: Boolean
+
+    fun setRememberFirstRun(on: Boolean)
+}
+
+/**
  * Everything a screen needs from the Android side, as plain values. A screen never asks Android
  * for anything else; a new need is a new value here.
  *
  * [versionName]: the app's version name as the screens show it. [systemLang]: the Karoo's
- * language when the app has it, else `null`. [notices]: the notices text. [animate]: examples
- * may move (the setting and the system's animator scale together). [clock24h]: clock samples in
- * 24 h, else 12 h. The Karoo's Key Button Icons setting is not here: the app reads none.
+ * language when the app has it, else `null`. [notices]: the notices text. [animate]: Welcome's
+ * props may float (Reduce animation off and the system's animator scale not 0). [animateHome]:
+ * Home's rider may ride (Static Home image off and the system's animator scale not 0; KE-94).
+ * [clock24h]: clock samples in 24 h, else 12 h. The Karoo's Key Button Icons setting is not
+ * here: the app reads none.
  */
 data class Env(
     val versionName: String,
@@ -70,6 +85,7 @@ data class Env(
     val notices: String,
     val animate: Boolean,
     val clock24h: Boolean,
+    val animateHome: Boolean = animate,
 )
 
 /** The four stored records as one value: the ten Blends (Blend 1 first), style, app, state. */

@@ -114,6 +114,7 @@ object Samples {
             highlight = patch.highlight ?: highlight,
             zoneColours = patch.zoneColours ?: zoneColours,
             zoneTint = patch.zoneTint ?: zoneTint,
+            mainTone = patch.mainTone ?: mainTone,
         )
     }
 

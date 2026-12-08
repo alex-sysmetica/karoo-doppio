@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.textPage
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 
 /**
@@ -24,7 +25,7 @@ object LicencesScreen : Screen<BuildCtx> {
             add(
                 Text(
                     id = ElementId("p"),
-                    rect = Column.rect(lines.size * style.sizePx * style.pitch),
+                    rect = Column.rect(Heights.bodyText(lines.size)),
                     style = style,
                     lines = lines,
                 ),

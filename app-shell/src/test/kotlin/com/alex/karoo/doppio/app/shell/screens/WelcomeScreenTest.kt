@@ -40,17 +40,22 @@ class WelcomeScreenTest {
 
     /** No line holds a `welcome` below the root: the design opens it there only from Settings. */
     @Test
-    fun atTheRootWelcomeHasNoBackPillAndBelowItThePillBack() {
+    fun welcomeHasThePillBackAtTheRootAndBelowIt() {
+        // Owner, 2026-12-07 (KE-95): the pill also at the root, where it and ◀ close Doppio.
         welcomeLines().forEach { line ->
             val atRoot = WelcomeScreen.build(line.ctx(root = true))
-            assertTrue(line.where, atRoot.elements.none { it.id.id == "back" })
+            assertEquals(line.where, 1, atRoot.elements.count { it.id.id == "back" })
             assertNull(line.where, atRoot.onBack)
+            // Owner, 2026-12-08: at the root the pill closes Doppio: the exit mark, else Back.
+            val rootPill = atRoot.elements.single { it.id.id == "back" } as Pill
+            assertEquals(line.where, MarkIds.EXIT, rootPill.icon)
 
             val ctx = line.ctx(root = false)
             val below = WelcomeScreen.build(ctx)
             val back = below.elements.single { it.id.id == "back" } as Pill
             val word = ctx.t[StringIds.BACK]
             assertEquals(line.where, PillSide.BACK, back.side)
+            assertEquals(line.where, MarkIds.BACK, back.icon)
             assertEquals(line.where, word, back.word)
             assertEquals(line.where, Spoken(word, null, SpokenRole.BUTTON), back.spoken)
             assertEquals(line.where, ctx.buttonText, back.showWord)
@@ -60,17 +65,20 @@ class WelcomeScreenTest {
     }
 
     /**
-     * The props float while examples may move, and stand still once the rider turns Animate
-     * examples off: every line has it on.
+     * The props float while page motion may move, and stand still once the rider turns Reduce
+     * animation on; Static Home image is Home's alone (owner, 2026-12-07, KE-94).
      */
     @Test
-    fun thePropsStandStillWithAnimateExamplesOff() {
+    fun thePropsStandStillWithReduceAnimationOn() {
         welcomeLines().forEach { line ->
             val ctx = line.ctx()
             assertEquals(line.where, ctx.env.animate, picture(WelcomeScreen.build(ctx)).animated)
-            val still = line.ui.copy(app = line.ui.app.copy(animateExamples = false))
+            val still = line.ui.copy(app = line.ui.app.copy(reduceAnimation = true))
             val off = WelcomeScreen.build(line.ctx(FakeEditor(still)))
             assertFalse(line.where, picture(off).animated)
+            val homeStill = line.ui.copy(app = line.ui.app.copy(animateExamples = false))
+            val on = WelcomeScreen.build(line.ctx(FakeEditor(homeStill)))
+            assertEquals(line.where, ctx.env.animate, picture(on).animated)
         }
     }
 

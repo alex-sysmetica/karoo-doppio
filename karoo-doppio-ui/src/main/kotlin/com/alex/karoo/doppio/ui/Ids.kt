@@ -65,6 +65,12 @@ object MarkIds {
     /** ⌂ Home. */
     val HOME = MarkId("home")
 
+    /**
+     * ⇥ the back pill on a root page, where it closes the app and goes back to the Karoo's
+     * Extensions: an arrow leaving a door frame.
+     */
+    val EXIT = MarkId("exit")
+
     /** › Open, the row and card chevron. */
     val CHEVRON = MarkId("chevron")
 

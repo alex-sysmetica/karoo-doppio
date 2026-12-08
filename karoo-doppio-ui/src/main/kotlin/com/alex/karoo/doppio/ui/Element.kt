@@ -31,6 +31,9 @@ enum class TextFamily { SANS, CONDENSED, MONO }
  * The text styles of the Karoo look: family, weight, size in px, line pitch as a factor of the
  * size, tracking in em, and capitals. Only texts that the line breaker splits, or that a layout
  * rule measures, need a constant.
+ *
+ * Plain text is Plex Medium 500 and emphasis SemiBold 600, the two weights the Karoo's own apps
+ * draw Plex in: its system maps Regular to the Medium file and Bold to the SemiBold one.
  */
 enum class TextStyle(
     val family: TextFamily,
@@ -42,25 +45,35 @@ enum class TextStyle(
 ) {
     H1(TextFamily.CONDENSED, 700, 46.0, 1.1),
     H2(TextFamily.CONDENSED, 700, 38.0, 1.05, -0.01),
-    LABEL(TextFamily.SANS, 600, 23.0, 1.2),
-    EYEBROW(TextFamily.MONO, 600, 18.0, 1.2, 0.08, caps = true),
-    BODY(TextFamily.SANS, 400, 22.0, 1.38),
+    /** A setting's name above its control: the Karoo's setting heading, 18 sp. */
+    LABEL(TextFamily.SANS, 500, 34.0, 1.2),
+    /** A caps line over a heading: the Karoo's caps labels, 12 sp. */
+    EYEBROW(TextFamily.MONO, 600, 23.0, 1.2, 0.08, caps = true),
+    BODY(TextFamily.SANS, 500, 24.0, 1.38),
     LEAD(TextFamily.SANS, 500, 27.0, 1.38),
-    SMALL(TextFamily.SANS, 400, 18.0, 1.38),
-    SUB(TextFamily.SANS, 400, 19.0, 1.25),
+    /** Intros, the lines under setup headings, notes and footers: the Karoo's page intro, 12 sp. */
+    SMALL(TextFamily.SANS, 500, 23.0, 1.38),
+    SUB(TextFamily.SANS, 500, 24.0, 1.25),
     MONO(TextFamily.MONO, 500, 15.0, 1.0, 0.04),
 
-    /** Row, card, option, hint and switch titles. */
-    TITLE(TextFamily.SANS, 500, 25.0, 1.2),
+    /**
+     * Row, card, option, hint and switch titles. Split at the box's text column, as its second
+     * lines are: a long title wraps, and nothing cuts it.
+     */
+    TITLE(TextFamily.SANS, 500, 30.0, 1.2),
 
-    /** Preset and option-card captions. */
-    CAPTION(TextFamily.SANS, 600, 18.0, 1.2),
+    /** Preset and option-card captions: a choice's name, at the Karoo's smallest size, 11 sp. */
+    CAPTION(TextFamily.SANS, 600, 21.0, 1.2),
 
     /**
      * A segmented option's word, measured bold as it is drawn when picked, so that a pick never
      * moves the other options. Only the widths of a [Segmented] measure it; it is never split.
      */
     SEGMENT(TextFamily.SANS, 700, 21.0, 1.0),
+    ;
+
+    /** The height of one line, in px: the size times the pitch. */
+    val pitchPx: Double get() = sizePx * pitch
 }
 
 /** The title bar of a screen that has one. */
@@ -157,7 +170,11 @@ data class VersionLabel(
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
 
-/** A plain text: a heading, a label, a body text. [lines] are already split by the line breaker. */
+/**
+ * A plain text: a heading, a label, a body text. [lines] are already split by the line breaker.
+ * [sizePx]: a size of the text's own, in place of its style's, for a text that is never split;
+ * `null` for the style's.
+ */
 data class Text(
     override val id: ElementId,
     override val rect: RectPx,
@@ -165,9 +182,13 @@ data class Text(
     val style: TextStyle,
     val lines: List<String>,
     val align: TextAlign = TextAlign.START,
+    val sizePx: Double? = null,
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    /** The height of one line, in px: the size drawn times the style's pitch. */
+    val pitchPx: Double get() = (sizePx ?: style.sizePx) * style.pitch
 }
 
 /** The alignment of a [Text] inside its rect. */
@@ -192,7 +213,9 @@ data class Picture(
 /**
  * The one full-width row: a navigation row, a switch row, a section header, a greyed row.
  *
- * [swatch]: a round colour swatch in place of the icon. [sub]: the second line, already split.
+ * [title] and [sub]: the title's lines and the second lines, already split at the row's text
+ * column. A section header's [title] is one line, its name. [swatch]: a round colour swatch in
+ * place of the icon.
  * [on] and [toggleWord]: the switch's state and the word for it. [count] and [open]: the count
  * and the fold state of a section header; a section with [open] `null` is a plain band.
  * `null` where the kind has none. [enabled] `false`: a greyed switch row, no stop.
@@ -204,7 +227,7 @@ data class Row(
     val kind: RowKind,
     val icon: IconRef?,
     val swatch: ColourRef?,
-    val title: String,
+    val title: List<String>,
     val sub: List<String>,
     val on: Boolean?,
     val toggleWord: String?,
@@ -222,12 +245,15 @@ data class Row(
  */
 enum class RowKind { NAV, SWITCH, SECTION, STATIC }
 
-/** The toggle in a box, outside a list. [enabled] `false`: greyed, and no stop. */
+/**
+ * The toggle in a box, outside a list. [title]: its lines, already split at the box's text
+ * column. [enabled] `false`: greyed, and no stop.
+ */
 data class SwitchBox(
     override val id: ElementId,
     override val rect: RectPx,
     override val fixed: Boolean = false,
-    val title: String,
+    val title: List<String>,
     val on: Boolean,
     val enabled: Boolean,
     val toggleWord: String,
@@ -237,17 +263,18 @@ data class SwitchBox(
 }
 
 /**
- * One choice in a list. [lead]: an inner element in front of the title, drawn by its registered
- * view; its id is `<id>.lead`. [flag]: the language's flag, for [OptionVariant.LANGUAGE] only.
- * [sample]: lines of sample text, for [OptionVariant.SAMPLE] only. [enabled] `false`: an
- * unavailable choice that stays a stop.
+ * One choice in a list. [title] and [sub]: the title's lines and the second lines, already split
+ * at the option's text column. [lead]: an inner element in front of the title, drawn by its
+ * registered view; its id is `<id>.lead`. [flag]: the language's flag, for
+ * [OptionVariant.LANGUAGE] only. [sample]: lines of sample text, for [OptionVariant.SAMPLE] only.
+ * [enabled] `false`: an unavailable choice that stays a stop.
  */
 data class Option(
     override val id: ElementId,
     override val rect: RectPx,
     override val fixed: Boolean = false,
     val variant: OptionVariant,
-    val title: String,
+    val title: List<String>,
     val sub: List<String>,
     val lead: Element?,
     val flag: IconRef?,
@@ -377,7 +404,10 @@ data class Tape(
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
 
-/** An arrow with a title and a text, beside an example. */
+/**
+ * An arrow with a title and a text, beside an example. [title]: one line, at [TITLE_PX]. [sub]:
+ * split in [TextStyle.SMALL], as it is drawn.
+ */
 data class Callout(
     override val id: ElementId,
     override val rect: RectPx,
@@ -388,6 +418,15 @@ data class Callout(
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    companion object {
+        /** The title: the Karoo's radio row and dialog option, 14 sp, SemiBold. */
+        const val TITLE_PX = 26.0
+        const val TITLE_WEIGHT = 600
+
+        /** The height of the title's line. */
+        const val TITLE_LINE = TITLE_PX * 1.2
+    }
 }
 
 /** The direction of a callout's arrow. */
@@ -407,15 +446,17 @@ data class Step(
 }
 
 /**
- * A card on a home page: the hint card or the news card. A stop. [lines]: one list per item, each
- * holding that item's split lines. [version], [badge] and [more] are set on a news card only.
+ * A card on a home page: the hint card or the news card. A stop. [title]: a hint card's title
+ * lines, already split at its text column, or a news card's tag line, one line. [lines]: one list
+ * per item, each holding that item's split lines. [version], [badge] and [more] are set on a news
+ * card only.
  */
 data class Card(
     override val id: ElementId,
     override val rect: RectPx,
     override val fixed: Boolean = false,
     val kind: CardKind,
-    val title: String,
+    val title: List<String>,
     val lines: List<List<String>>,
     val version: String?,
     val badge: String?,

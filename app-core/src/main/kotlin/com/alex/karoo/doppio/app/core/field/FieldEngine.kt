@@ -33,13 +33,16 @@ import java.util.concurrent.atomic.AtomicBoolean
 class FieldEngine(
     private val tokens: FieldTokens,
     private val cells: CellTable,
-    private val iconInk: IconInk,
+    iconInk: IconInk,
     private val iconChoices: IconChoices,
     private val probes: SameProbeSets,
     private val metrics: FieldMetrics,
     private val callCheck: (() -> Unit)? = null,
 ) {
     private val cache = EngineCache()
+
+    /** The ink table with its answers kept: a fit asks the same few drawings many times. */
+    private val iconInk: IconInk = KeptIconInk(iconInk)
     private val envs = HashMap<Placing, LayoutEnv>()
     private val running = AtomicBoolean(false)
 
@@ -170,14 +173,18 @@ class FieldEngine(
     }
 
     private inner class PlacedProbes(private val placing: Placing) : SameProbeSets {
+        /** Each id's drawing, placed once: the table names the same few ids thousands of times. */
+        private val drawings = HashMap<IconId, IconId>()
+
         override val sets: List<ProbeSet> by lazy(LazyThreadSafetyMode.NONE) {
             probes.sets.map { set ->
                 ProbeSet(set.mainIcons.map(::place), set.secondIcon?.let(::place))
             }
         }
 
-        private fun place(id: IconId): IconId =
+        private fun place(id: IconId): IconId = drawings.getOrPut(id) {
             iconChoices.place(id, placing.markPlace, placing.lapAvgBar)
+        }
     }
 
     private fun placed(content: FieldContent, style: FieldStyle): FieldContent = when (content) {

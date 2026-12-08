@@ -21,7 +21,6 @@ import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.ScreenFrame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -38,7 +37,7 @@ class ZonesScreenTest {
 
     /** While examples may move: every zone of each example, in one 3.5 s cycle. */
     @Test
-    fun theExamplesLoopThroughTheirZonesWhileTheyMayMove() {
+    fun theExamplesAlwaysLoopThroughTheirZones() {
         val line = fresh()
         val moving = build(line, line.ui.style)
         assertTrue(line.animate && line.ui.app.animateExamples)
@@ -48,11 +47,13 @@ class ZonesScreenTest {
         assertEquals((1..7).map { "zone $it of 7" }, loop.b.map(::zoneOf))
         assertEquals(12, (moving.element("pv") as FieldPair).pad)
 
-        val still = line.ui.copy(app = line.ui.app.copy(animateExamples = false))
+        // The loop is how the step explains zones: neither switch stills it (owner, 2026-12-07,
+        // KE-94).
+        val still = line.ui.copy(
+            app = line.ui.app.copy(animateExamples = false, reduceAnimation = true),
+        )
         val pair = ZonesScreen.build(line.ctx(FakeEditor(still))).element("pv") as FieldPair
-        assertNull(pair.loop)
-        assertEquals("zone 3 of 5", zoneOf(pair.a))
-        assertEquals("zone 5 of 7", zoneOf(pair.b))
+        assertEquals(loop, pair.loop)
     }
 
     @Test

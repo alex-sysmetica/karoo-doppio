@@ -213,6 +213,12 @@ object Marks {
             ring(18.1f, 19f, 3.1f),
             share = 1.38f,
         ),
+        MarkIds.EXIT to lines(
+            listOf(12f to 3f, 21f to 3f, 21f to 21f, 12f to 21f),
+            listOf(17f to 12f, 2f to 12f),
+            listOf(6.5f to 7.5f, 2f to 12f, 6.5f to 16.5f),
+            share = 1.1f,
+        ),
         MarkIds.FOLD_OPEN to shape(DOWN),
         MarkIds.FOLD_CLOSED to shape(LEFT),
         MarkIds.TAB_UP to shape(UP),

@@ -175,18 +175,43 @@ object FixtureLoader {
         } else {
             null
         }
+        val case = case(o, theme, chip)
         return PlanCase(
-            case = case(o, theme, chip),
+            case = case,
             w = o.int("w"),
             h = o.int("h"),
             headerBandPx = o.int("headerBandPx"),
-            ops = ops,
+            ops = named(ops, case.content),
             hex = o.objects("ops").map {
                 it.getValue("hex").jsonObject.text(theme.name.lowercase())
             },
             chip = chip,
         )
     }
+
+    /**
+     * [ops] with a pair's name in [ColourRole.Name], which the field mock did not know: it drew
+     * every name as text. The name's lines are the label lines of the header, the icons and the
+     * name, that every plan starts with; words in the main's place follow them and stay text.
+     */
+    private fun named(ops: List<DrawOp>, content: FieldContent): List<DrawOp> {
+        if (content !is FieldContent.Values || content.second == null) return ops
+        val header = ops.takeWhile { it is DrawOp.Icon || it.isNameLine() }
+        val names = header.count { it is DrawOp.Line }
+        val words = if (content.main is MainText.Words) 1 else 0
+        var left = names - words
+        return ops.map { op ->
+            if (left > 0 && op is DrawOp.Line && op.isNameLine()) {
+                left--
+                op.copy(role = ColourRole.Name)
+            } else {
+                op
+            }
+        }
+    }
+
+    private fun DrawOp.isNameLine() =
+        this is DrawOp.Line && face == Face.LABEL && role == ColourRole.Text
 
     /** The `type` of a lone zone chip's field, which is no [FieldContent]. */
     private const val CHIP = "ZoneChip"
@@ -321,5 +346,7 @@ object FixtureLoader {
         highlight = o?.enum<Highlight>("highlight") ?: Highlight.MAIN,
         zoneColours = o?.enum<ZoneColours>("zoneColours") ?: ZoneColours.SHADES,
         zoneTint = o?.enum<ZoneTint>("zoneTint") ?: ZoneTint.FOLLOW_HIGHLIGHT,
+        // The recordings predate Main name and icon: its default.
+        mainTone = o?.takeIf { "mainTone" in it }?.enum<MainTone>("mainTone") ?: MainTone.DEFAULT,
     )
 }

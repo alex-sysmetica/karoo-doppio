@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.app.core.model.gen.PictureIds
 import com.alex.karoo.doppio.app.core.store.Editor
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.DebugHooks
 import com.alex.karoo.doppio.app.shell.Env
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
@@ -81,6 +82,8 @@ class ShellController(
     private val pictures = pictures(activity.applicationContext)
     private val previews = FieldPreviews(graph.engine, graph.fieldLane)
     private val notices: String by lazy { readNotices() }
+    private val debug: DebugHooks? =
+        if (BuildConfig.DEBUG) DebugFirstRun(activity.applicationContext) else null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var watching: Job? = null
 
@@ -126,6 +129,7 @@ class ShellController(
             said = reduced.effects.filterIsInstance<Effect.Say>().lastOrNull()?.said as Said?
         }
         dress()
+        host.reduceMotion = (builtFrom ?: read()).ui.app.reduceAnimation
         host.show(reduced.frame)
         reduced.effects.forEach(::run)
     }
@@ -199,12 +203,14 @@ class ShellController(
                 versionName = BuildConfig.VERSION_NAME,
                 systemLang = LangRule.of(now.tag),
                 notices = notices,
-                animate = app.animateExamples && ValueAnimator.areAnimatorsEnabled(),
+                animate = !app.reduceAnimation && ValueAnimator.areAnimatorsEnabled(),
                 clock24h = graph.policies.clock24h.on(graph.locale),
+                animateHome = app.animateExamples && ValueAnimator.areAnimatorsEnabled(),
             ),
             root = root,
             editor = this,
             texts = ShellTexts(t),
+            debug = debug,
         )
     }
 

@@ -23,6 +23,7 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.NextPill
 import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
@@ -61,7 +62,7 @@ object HowToScreen : Screen<BuildCtx> {
         introHeading("h", DONE_HEADING, TextStyle.H2, ctx.t[StringIds.DONE_HEADING])
         y = DONE_STEPS_Y
         howToSteps(this)
-        introText("p", DONE_FOOT, TextStyle.SMALL, ctx.t[StringIds.DONE_FOOTER])
+        introText("p", DONE_FOOT.copy(y = y), TextStyle.SMALL, ctx.t[StringIds.DONE_FOOTER])
     }
 
     private fun howTo(ctx: BuildCtx): ScreenFrame<BuildCtx> =
@@ -96,12 +97,15 @@ object HowToScreen : Screen<BuildCtx> {
             )
         }
 
-    /** `done`: the picture, the eyebrow and the heading over the steps, the footer under them. */
+    /**
+     * `done`: the picture; the eyebrow, its line high, and the heading 2 px under it; the steps
+     * 12 px under the heading; the footer 12 px under the steps, where the column is after them.
+     */
     private val DONE_PICTURE = introRect(70.0, 164.0)
-    private val DONE_EYEBROW = introRect(244.0, 24.0, w = 280.0)
-    private val DONE_HEADING = INTRO_HEADING.copy(y = 270.0)
-    private const val DONE_STEPS_Y = 326.0
-    private val DONE_FOOT = introRect(590.0, 60.0, w = 340.0)
+    private val DONE_EYEBROW = introRect(244.0, Heights.text(TextStyle.EYEBROW, 1), w = 280.0)
+    private val DONE_HEADING = INTRO_HEADING.copy(y = DONE_EYEBROW.y + DONE_EYEBROW.h + 2)
+    private val DONE_STEPS_Y = DONE_HEADING.y + DONE_HEADING.h + 12
+    private val DONE_FOOT = introRect(0.0, 60.0, w = 340.0)
 
     /** `howto`: the heading under the title bar, the steps, the footer. */
     private val HOWTO_HEADING = INTRO_HEADING.copy(y = 80.0)

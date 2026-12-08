@@ -2,7 +2,6 @@ package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
-import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Route
@@ -21,71 +20,90 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.NextPill
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * Introduction, page 2 of 4, House blends, or your own: two example cards, a house blend in the
- * rider's style and the empty cup of a field of one's own. The cards are no stops.
+ * rider's style and the empty cup of a field of one's own. The cards are no stops. Both are as
+ * high as the taller one's lines need ([Heights.tile]), and what is under them moves down.
  */
 object Intro2Screen : Screen<BuildCtx> {
-    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = firstRunPage(
-        ctx,
-        skip = SkipKind.INTRO,
-        next = NextPill(ctx.t[StringIds.NEXT], MarkIds.NEXT) {
-            Outcome(go = Route(ScreenId.INTRO3))
-        },
-        start = INTRO_NEXT,
-    ) {
-        introHeading("h", INTRO_HEADING, TextStyle.H2, ctx.t[StringIds.INTRO2_HEADING])
-        introText("p", BODY, TextStyle.BODY, ctx.t[StringIds.INTRO2_BODY])
-        card(
-            ctx, "c1", C1, Samples.demo(ctx, DemoFieldsGen.of("intro2_c1")),
-            StringIds.TILE_HOUSE_BLEND, StringIds.INTRO2_HOUSE_BLEND_SUB,
-            StringIds.INTRO2_EXAMPLE_HOUSE_BLEND_LABEL,
-        )
-        card(
-            ctx, "c2", C2, Samples.emptyCup(ctx),
-            StringIds.TILE_YOUR_OWN, StringIds.INTRO2_YOUR_OWN_SUB,
-            StringIds.INTRO2_EXAMPLE_YOUR_OWN_LABEL,
-        )
-        introText("foot", FOOT, TextStyle.BODY, ctx.t[StringIds.INTRO2_FOOTER])
+    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
+        val texts = listOf(
+            StringIds.TILE_HOUSE_BLEND to StringIds.INTRO2_HOUSE_BLEND_SUB,
+            StringIds.TILE_YOUR_OWN to StringIds.INTRO2_YOUR_OWN_SUB,
+        ).map { (title, sub) ->
+            Lines.split(ctx.t[title], TextStyle.TITLE, TEXT_W, ctx.measure) to
+                Lines.split(ctx.t[sub], TextStyle.SUB, TEXT_W, ctx.measure)
+        }
+        val tileH = texts.maxOf { (title, sub) -> Heights.tile(title.size, sub.size) }
+        val c1 = introRect(C1_Y, tileH)
+        val c2 = introRect(c1.y + tileH + CARD_GAP, tileH)
+        return firstRunPage(
+            ctx,
+            skip = SkipKind.INTRO,
+            next = NextPill(ctx.t[StringIds.NEXT], MarkIds.NEXT) {
+                Outcome(go = Route(ScreenId.INTRO3))
+            },
+            start = INTRO_NEXT,
+        ) {
+            introHeading("h", INTRO_HEADING, TextStyle.H2, ctx.t[StringIds.INTRO2_HEADING])
+            introText("p", BODY, TextStyle.BODY, ctx.t[StringIds.INTRO2_BODY])
+            card(
+                "c1", c1, Samples.demo(ctx, DemoFieldsGen.of("intro2_c1")), texts[0],
+                ctx.t[StringIds.INTRO2_EXAMPLE_HOUSE_BLEND_LABEL],
+            )
+            card(
+                "c2", c2, Samples.emptyCup(ctx), texts[1],
+                ctx.t[StringIds.INTRO2_EXAMPLE_YOUR_OWN_LABEL],
+            )
+            introText(
+                "foot",
+                introRect(c2.y + tileH + FOOT_GAP, FOOT_H),
+                TextStyle.BODY,
+                ctx.t[StringIds.INTRO2_FOOTER],
+            )
+        }
     }
 
     /**
-     * One example card: the field with the [title] and the [sub] beside it. The titles are the
-     * tile's own words, shorter where a language needs them, not the row's.
+     * One example card: the field with its title and second lines beside it, [texts], split. The
+     * titles are the tile's own words, shorter where a language needs them, not the row's.
      */
     private fun Column<BuildCtx>.card(
-        ctx: BuildCtx,
         id: String,
         rect: RectPx,
         field: FieldShot,
-        title: StringId,
-        sub: StringId,
-        spoken: StringId,
+        texts: Pair<List<String>, List<String>>,
+        spoken: String,
     ) {
         put(
             FieldCard(
                 id = ElementId(id),
                 rect = rect,
                 field = field,
-                title = Lines.split(ctx.t[title], TextStyle.TITLE, TEXT_W, ctx.measure),
-                sub = Lines.split(ctx.t[sub], TextStyle.SUB, TEXT_W, ctx.measure),
+                title = texts.first,
+                sub = texts.second,
                 chevron = false,
                 previewW = PREVIEW_W,
                 selected = false,
-                spoken = Speak.image(ctx.t[spoken]),
+                spoken = Speak.image(spoken),
             ),
         )
     }
 
     private val BODY = introRect(120.0, 92.0)
-    private val FOOT = introRect(514.0, 64.0)
 
-    /** The two example cards. */
-    private val C1 = introRect(224.0, 128.0)
-    private val C2 = introRect(368.0, 128.0)
+    /**
+     * The two example cards from y 224, 16 px apart, and the footer 18 px under them: at 368 and
+     * 514 while the cards are 128 high.
+     */
+    private const val C1_Y = 224.0
+    private const val CARD_GAP = 16.0
+    private const val FOOT_GAP = 18.0
+    private const val FOOT_H = 64.0
 
     /** The width of a card's field preview. */
     private const val PREVIEW_W = 190

@@ -227,7 +227,8 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             val box = NameLines.iconBox(cell, i, capsTop, shift)
             DrawOp.Icon(id, box.x, box.y, box.size, role)
         }
-        return icons + fit.name.lines.map { it.op() }
+        // Header plans pairs only: the name is a pair's.
+        return icons + fit.name.lines.map { it.op(ColourRole.Name) }
     }
 
     /**
@@ -359,17 +360,41 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             rules = style.secondaryRules,
         )
         return le.cache.of(key) {
-            val fitter = Fitter(cell, style, le)
-            // Two sets whose icons ink alike fit alike: each is fitted once.
-            val seen = HashSet<List<Any?>>()
             var least = Int.MAX_VALUE
-            for (set in le.probes.sets) {
-                if (!seen.add(fitter.inkSignature(set))) continue
-                for (pair in SAME_PAIRS) {
-                    least = min(least, fitter.fitC(probe(set, pair), step, noCap = true).main)
-                }
-            }
+            searchFits(cell, style, step, le) { _, _, fit -> least = min(least, fit.main) }
             least
+        }
+    }
+
+    /**
+     * The fits of the Same-for-all search of [cell] at [step], to [each] with the index of the
+     * probe set and of the kind of pair: the widest kinds of pair beside the probe sets.
+     *
+     * [quick] keeps each try's tail ([Fitter]), and fits a kind of pair that no icon moves
+     * ([Fitter.iconFree]) beside one set per count of icons only: the others would fit alike but
+     * for the icon place, which the search does not read. `false` fits every set in full, as a
+     * test checks the quick search against.
+     */
+    internal fun searchFits(
+        cell: Cell,
+        style: FieldStyle,
+        step: Int,
+        le: LayoutEnv,
+        quick: Boolean = true,
+        each: (set: Int, pair: Int, fit: HeaderFit) -> Unit,
+    ) {
+        val fitter = Fitter(cell, style, le, keepTails = quick)
+        // Two sets whose icons ink alike fit alike: each is fitted once.
+        val seen = HashSet<List<Any?>>()
+        // The counts of icons fitted so far beside each kind of pair that no icon moves.
+        val counts = HashSet<Triple<Int, Int, Boolean>>()
+        le.probes.sets.forEachIndexed { i, set ->
+            if (!seen.add(fitter.inkSignature(set))) return@forEachIndexed
+            SAME_PAIRS.forEachIndexed { p, pair ->
+                val count = Triple(p, set.mainIcons.size, set.secondIcon != null)
+                val skip = quick && fitter.iconFree(pair.zone) && !counts.add(count)
+                if (!skip) each(i, p, fitter.fitC(probe(set, pair), step, noCap = true))
+            }
         }
     }
 
@@ -407,12 +432,49 @@ internal object HeaderLayout : FieldLayout, SameSizer {
     /** Where a value is set: by its ink's left or right edge at [x]. */
     private class Place(val anchor: Anchor, val x: Double)
 
-    /** Header's fit of fields in one cell and style. */
+    /**
+     * All that one try of a fit reads once its icons are placed: the field's texts, how many main
+     * icons it has and whether its second value has one, the try's sizes, and where the icon rows
+     * left the main's size, the second value's line and, above, the name ([aboveTop]).
+     */
+    private data class Tail(
+        val name: FieldName,
+        val main: String,
+        val second: String?,
+        val zone: Second.Zone?,
+        val icons: Int,
+        val secondIcon: Boolean,
+        val step: Int,
+        val noCap: Boolean,
+        val sStep: Int,
+        val own: Boolean,
+        val m: Int,
+        val baseline: Int,
+        val aboveTop: Int?,
+    )
+
+    /**
+     * Header's fit of fields in one cell and style. [keepTails]: for the Same-for-all search,
+     * which fits the same few kinds of pair beside thousands of icon sets. It keeps each try's fit
+     * from the point where no icon is read any more ([tails]), so a set that reaches a state
+     * another set reached fits at once, with its own icon place.
+     */
     private class Fitter(
         private val cell: Cell,
         private val style: FieldStyle,
         private val le: LayoutEnv,
+        keepTails: Boolean = false,
     ) {
+        /** The search's fits by the state they started from, the icon place left out. */
+        private val tails: HashMap<Tail, HeaderFit>? = if (keepTails) HashMap() else null
+
+        /**
+         * The icons [inks] belong to: a fit tries one field at several sizes, and the search
+         * fits each probe set's icons beside three kinds of pair.
+         */
+        private var inksIcons: List<IconId>? = null
+        private var inksSecond: IconId? = null
+        private var inks: Pair<List<InkBox>, List<InkBox>> = emptyList<InkBox>() to emptyList()
         private val row = cell.m
         private val dh = le.tokens.type.number.digitHeight
         private val rules = style.secondaryRules
@@ -425,12 +487,21 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         private val lines: List<Int> = row.capsTop2
             ?: listOf(row.capsTop1, row.capsTop1 + JsMath.round(row.labelSize * FULL_PITCH))
 
+        /**
+         * Whether a try beside a second value with a chip or not ([chip]) is placed by no icon:
+         * below the name, a second value without a chip keeps its line, and the main its size,
+         * whatever the icon rows do; only the second icon's place and the main icons' shift
+         * differ, and the fit only reports them. So the fit is the same beside any icons of one
+         * count, with or without a second icon. `HeaderSameSearchTest` holds it to the full
+         * search: a rule that moves that line by an icon must change this too.
+         */
+        fun iconFree(chip: Boolean): Boolean = !above && !chip
+
         /** What of a probe set's icons the fit reads. */
         fun inkSignature(set: ProbeSet): List<Any?> {
             val secondInk = set.secondIcon?.let(::ink)
-            val mainInk = mainInks(set.mainIcons, set.secondIcon, ::ink)
             val secondShape = set.secondIcon?.let(::shape)
-            val mainShape = mainInks(set.mainIcons, set.secondIcon, ::shape)
+            val (mainInk, mainShape) = inksOf(set.mainIcons, set.secondIcon)
             return listOf(mainInk, set.secondIcon != null, secondInk, mainShape, secondShape)
         }
 
@@ -512,8 +583,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             val box = row.iconBox
             val k = box / ICON_UNITS
             // Whole ink, marks included, and the shapes' ink, where the icons are placed.
-            val mainInk = mainInks(f.icons, f.secondIcon, ::ink)
-            val mainShape = mainInks(f.icons, f.secondIcon, ::shape)
+            val (mainInk, mainShape) = inksOf(f.icons, f.secondIcon)
             val secInk = ink(f.secondIcon ?: IconIds.SPEED)
             val secShape = shape(f.secondIcon ?: IconIds.SPEED)
             val mTop = mainShape.minOf { it.top }
@@ -600,6 +670,8 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                 m = max(least, min(m, JsMath.floor((cell.baseline - baseline - BESIDE_CLEAR) / dh)))
             }
 
+            // Above: where the name's capitals start, as far as the icon rows need.
+            var aboveTop: Int? = null
             if (above) {
                 // The name under the second value, with the gap two header lines have, and 3 px
                 // of clear ink between the icon rows; spaced from the second value's ink.
@@ -630,6 +702,30 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                         if (apart > 0) lt += JsMath.ceil(apart)
                     }
                 }
+                aboveTop = lt
+            }
+
+            // From here on the fit reads no icon: only how many main icons there are and whether
+            // the second value has one. The second icon's place and the main icons' shift up are
+            // reported, never read. A search keeps what follows per state ([Tail]).
+            val tail = tails?.let {
+                // A chip's icon is the second icon: only its words and its zones are read.
+                val zone = f.zone?.copy(icon = null)
+                Tail(
+                    f.name, f.main, f.second, zone, f.icons.size, f.secondIcon != null, step,
+                    noCap, sStep, own, m, baseline, aboveTop,
+                )
+            }
+            tail?.let { tails?.get(it) }?.let { hit ->
+                // The kept fit with this set's icon place.
+                val second = hit.second ?: return hit.copy(shiftUp = shiftUp)
+                baseline = second.baseline
+                return hit.copy(shiftUp = shiftUp, second = second.copy(iconY = secIconY()))
+            }
+
+            if (above) {
+                var lt = checkNotNull(aboveTop)
+                val rightA = style.side == Side.RIGHT
                 if (!full) {
                     m = min(m, JsMath.floor((cell.baseline - (lt + row.caps + TOP_CLEAR)) / dh))
                 }
@@ -785,7 +881,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                             shiftUp = shiftUp,
                             name = hl,
                             options = ho,
-                        )
+                        ).also { keep(tail, it) }
                     }
                 }
             }
@@ -805,7 +901,25 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                 shiftUp = shiftUp,
                 name = hl,
                 options = ho,
-            )
+            ).also { keep(tail, it) }
+        }
+
+        /** The main icons' whole ink and shapes' ink of [icons], kept for the next ask. */
+        private fun inksOf(
+            icons: List<IconId>,
+            secondIcon: IconId?,
+        ): Pair<List<InkBox>, List<InkBox>> {
+            if (inksIcons !== icons || inksSecond != secondIcon) {
+                inks = mainInks(icons, secondIcon, ::ink) to mainInks(icons, secondIcon, ::shape)
+                inksIcons = icons
+                inksSecond = secondIcon
+            }
+            return inks
+        }
+
+        /** Keeps [fit] for [tail] where the search keeps tails. */
+        private fun keep(tail: Tail?, fit: HeaderFit) {
+            if (tail != null) tails?.put(tail, fit)
         }
 
         /** A field without icons is placed as one with the second value's icon, else speed's. */

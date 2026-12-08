@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
@@ -106,6 +107,11 @@ class SettingsCodecTest {
     @Test
     fun aStyleRecordOfABuildWithoutZoneTintReadsAlwaysColour() =
         assertEquals(ZoneTint.ALWAYS_COLOUR, codec.style("""{"zoneMeter":false}""")?.zoneTint)
+
+    /** An added key with its default: a record from before Main name and icon reads Default. */
+    @Test
+    fun aStyleRecordOfABuildWithoutMainToneReadsDefault() =
+        assertEquals(MainTone.DEFAULT, codec.style("""{"zoneMeter":false}""")?.mainTone)
 
     @Test
     fun aStyleRecordOfABuildWithoutMarkPlaceReadsPerCategory() =
@@ -574,6 +580,7 @@ class SettingsCodecTest {
             "ZoneColours" to listOf("shades", "one", "karoo"),
             "ZoneTint" to listOf("follow_highlight", "always_colour"),
             "MarkPlace" to listOf("per_category", "top", "bottom"),
+            "MainTone" to listOf("default", "muted"),
         ),
         codec.enumTexts,
     )

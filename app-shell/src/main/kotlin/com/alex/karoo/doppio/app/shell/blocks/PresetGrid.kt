@@ -37,7 +37,14 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
     val ctx = col.ctx
     val rows = PresetTableGen.rows
     val match = Presets.match(ctx.ui.style)
-    val top = col.y
+    val captions = rows.map {
+        Lines.split(ctx.t[it.name], TextStyle.CAPTION, CAPTION_W, ctx.measure)
+    }
+    // A row of cards is as high as its taller card's caption needs; each row under the one before.
+    val heights = captions.chunked(PER_ROW).map { row ->
+        row.maxOf { FieldOptionCard.cornerHeight(it.size, CARD_H) }
+    }
+    val tops = heights.runningFold(col.y) { y, h -> y + h + GAP_Y }
     rows.forEachIndexed { i, def ->
         val id = ElementId("p$i")
         val selected = def.id == match
@@ -47,9 +54,9 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
                 id = id,
                 rect = RectPx(
                     (Dims.COL_X + i % PER_ROW * PITCH_X).toDouble(),
-                    top + i / PER_ROW * PITCH_Y,
+                    tops[i / PER_ROW],
                     CARD_W,
-                    CARD_H,
+                    heights[i / PER_ROW],
                 ),
                 fields = listOf(
                     Samples.demo(
@@ -58,7 +65,7 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
                         patchOf(def),
                     ),
                 ),
-                caption = Lines.split(name, TextStyle.CAPTION, CAPTION_W, ctx.measure),
+                caption = captions[i],
                 tickAt = TickAt.CORNER,
                 selected = selected,
                 scale = SCALE,
@@ -83,7 +90,7 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
         )
     }
     col.start = StopId("p${max(0, rows.indexOfFirst { it.id == match })}")
-    col.y = top + (rows.size + PER_ROW - 1) / PER_ROW * PITCH_Y
+    col.y = tops.last()
 }
 
 /**
@@ -101,10 +108,14 @@ private fun patchOf(def: PresetDef) = StylePatch(
     zoneMeter = true,
 )
 
-/** Two cards to a row, 210 × 150, 222 × 164 apart; the field at 70 %; the caption over 184 px. */
+/**
+ * Two cards to a row, 210 × 150, or as high as a caption on two lines needs
+ * ([FieldOptionCard.cornerHeight]); 222 px apart across, and each row 11 px under the one before.
+ * The field at 70 %; the caption over 184 px.
+ */
 private const val PER_ROW = 2
 private const val PITCH_X = 222
-private const val PITCH_Y = 164
+private const val GAP_Y = 11
 private const val CARD_W = 210.0
 private const val CARD_H = 150.0
 private const val SCALE = 0.7

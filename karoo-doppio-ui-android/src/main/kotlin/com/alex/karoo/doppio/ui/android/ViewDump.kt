@@ -32,7 +32,8 @@ import org.json.JSONObject
  * number of element views · `ring`, the focus as it is drawn (`id`, `part`, `look`), only while
  * it shows.
  *
- * Then one line per element view, the page's first, then the chrome's, each in drawing order:
+ * Then one line per element view, the page's first, then the chrome's, then the pills', each in
+ * drawing order:
  * `id` · `type`, the element's class · `view`, the view's class · `fixed` · `rect`, its place in
  * the coordinates of `Element.rect` · `at`, its place on the host's screen · `text`, the words
  * the element has for its view to draw (the tabs: the names of their marks) · `label` and
@@ -47,7 +48,7 @@ object ViewDump {
     fun text(host: ShellHost): String = lines(host).joinToString("\n")
 
     fun lines(host: ShellHost): List<JSONObject> {
-        val layers = listOf(host.page, host.chrome)
+        val layers = listOf(host.page, host.chrome, host.pills)
         val head = JSONObject()
             .put("screen", host.frame?.screen?.id)
             .put("scroll", host.shownScroll)
@@ -116,16 +117,15 @@ object ViewDump {
         is SkipPill -> e.word
         is VersionLabel -> e.text
         is Text -> e.lines.joinToString("\n")
-        is Row -> (listOf(e.title) + e.sub + listOfNotNull(e.toggleWord, e.count))
-            .joinToString("\n")
-        is SwitchBox -> "${e.title}\n${e.toggleWord}"
-        is Option -> (listOf(e.title) + e.sub + e.sample).joinToString("\n")
+        is Row -> (e.title + e.sub + listOfNotNull(e.toggleWord, e.count)).joinToString("\n")
+        is SwitchBox -> (e.title + e.toggleWord).joinToString("\n")
+        is Option -> (e.title + e.sub + e.sample).joinToString("\n")
         is Segmented -> e.options.joinToString("\n")
         is Swatch -> e.name
         is Tape -> e.text
         is Callout -> (listOf(e.title) + e.sub).joinToString("\n")
         is Step -> (listOf(e.n.toString()) + e.lines).joinToString("\n")
-        is Card -> (listOfNotNull(e.title, e.version, e.badge) + e.lines.flatten() +
+        is Card -> (e.title + listOfNotNull(e.version, e.badge) + e.lines.flatten() +
             listOfNotNull(e.more)).joinToString("\n")
         is Link -> e.text
         else -> null

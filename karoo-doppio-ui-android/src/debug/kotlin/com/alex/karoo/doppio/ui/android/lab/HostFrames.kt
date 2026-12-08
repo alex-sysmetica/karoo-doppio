@@ -29,6 +29,7 @@ import com.alex.karoo.doppio.ui.android.elements.FocusLook
 import com.alex.karoo.doppio.ui.engine.EngineDims
 import com.alex.karoo.doppio.ui.engine.PillSpec
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 
 /**
  * The host's own lab frames, by name: what the host itself does, on plain boxes ([LabBox]) and a
@@ -96,7 +97,7 @@ object HostFrames {
         }
         val text = Text(
             ElementId("intro"),
-            RectPx(24.0, 72.0, 432.0, 32.0),
+            RectPx(24.0, 72.0, 432.0, Heights.text(TextStyle.LABEL, 1)),
             style = TextStyle.LABEL,
             lines = listOf("A long page"),
             spoken = Spoken("A long page", null, SpokenRole.HEADING),
@@ -166,7 +167,7 @@ object HostFrames {
         val greyed = SwitchBox(
             ElementId("greyed"),
             RectPx(16.0, 120.0, 448.0, 64.0),
-            title = "Greyed switch",
+            title = listOf("Greyed switch"),
             on = true,
             enabled = false,
             toggleWord = "On",

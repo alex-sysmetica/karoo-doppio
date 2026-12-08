@@ -42,6 +42,7 @@ import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
@@ -202,7 +203,7 @@ object FieldScreen : Screen<BuildCtx> {
         col.put(
             Tape(
                 id = ElementId("tape"),
-                rect = RectPx(TAPE_X, row.rect.y + TAPE_DOWN, TAPE_W, TAPE_H),
+                rect = RectPx(TAPE_X, row.rect.y + tapeDown(row.rect.h), TAPE_W, TAPE_H),
                 text = ctx.texts.upper(ctx.t[StringIds.COMING_IN_A_LATER_UPDATE]),
                 angleDeg = TAPE_ANGLE,
             ),
@@ -228,6 +229,7 @@ object FieldScreen : Screen<BuildCtx> {
         )
     }
 
+    /** A row across the screen, as high as its lines need ([Heights.row]). */
     private fun rowOf(
         ctx: BuildCtx,
         id: String,
@@ -236,20 +238,29 @@ object FieldScreen : Screen<BuildCtx> {
         title: StringId,
         sub: String,
         spoken: Spoken?,
-    ): Row = Row(
-        id = ElementId(id),
-        rect = RectPx(0.0, 0.0, Dims.SCREEN_W.toDouble(), Dims.ROW_H.toDouble()),
-        kind = kind,
-        icon = icon.ref(),
-        swatch = null,
-        title = ctx.t[title],
-        sub = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure),
-        on = null,
-        toggleWord = null,
-        count = null,
-        open = null,
-        spoken = spoken,
-    )
+    ): Row {
+        val titleLines = Lines.split(ctx.t[title], TextStyle.TITLE, ROW_SUB_W, ctx.measure)
+        val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
+        return Row(
+            id = ElementId(id),
+            rect = RectPx(
+                0.0,
+                0.0,
+                Dims.SCREEN_W.toDouble(),
+                Heights.row(titleLines.size, subLines.size),
+            ),
+            kind = kind,
+            icon = icon.ref(),
+            swatch = null,
+            title = titleLines,
+            sub = subLines,
+            on = null,
+            toggleWord = null,
+            count = null,
+            open = null,
+            spoken = spoken,
+        )
+    }
 
     /**
      * The panel's spoken text: the empty cup, or each value's name with the sample its field
@@ -293,18 +304,24 @@ private const val PANEL_H = 200.0
 private const val AFTER_PANEL = 16
 private const val SCALE = 1.0
 
-/** A row's second line wraps at 339.828125 px: the design's chevron is 12.17 px wide. */
+/** A row's title and second line wrap at 339.828125 px: the design's chevron is 12.17 px wide. */
 private const val ROW_SUB_W = 339.828125
 
 /** 16 px under On tap. */
 private const val AFTER_TAP = 16
 
-/** The tape: x 184, 31 px under the top of On tap, 262 × 34, turned −4°. */
+/**
+ * The tape: x 184, 31 px under the top of On tap while the row is a row's height, 262 × 34,
+ * turned −4°.
+ */
 private const val TAPE_X = 184.0
 private const val TAPE_DOWN = 31.0
 private const val TAPE_W = 262.0
 private const val TAPE_H = 34.0
 private const val TAPE_ANGLE = -4.0
+
+/** The tape's place under the top of On tap, [h] high: centred as on a row of [Dims.ROW_H]. */
+private fun tapeDown(h: Double): Double = TAPE_DOWN + Math.round((h - Dims.ROW_H) / 2)
 
 /** Clear: 260 × 60 at the column's x. */
 private const val CLEAR_W = 260.0

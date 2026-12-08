@@ -345,10 +345,15 @@ class StyleScreenTest {
         assertEquals(header.copy(secondaryLine = Line.ABOVE), pressed(header, "sl-1"))
     }
 
-    /** A zone row's label is small text on a line of 28 px; its chips start 6 px under it. */
+    /**
+     * A zone row's label is small text on a line of 28 px, 1.2 times its size as the other one-line
+     * texts; its chips start 6 px under it.
+     */
     @Test
     fun aZoneRowsLabelIsSmallTextOverItsChips() {
         assertEquals(TextStyle.SMALL, ZoneRows.LABEL_STYLE)
+        assertEquals(TextStyle.LABEL.pitch, ZoneRows.LABEL_PITCH, 0.0)
+        assertEquals(TextStyle.CAPTION.pitch, ZoneRows.LABEL_PITCH, 0.0)
         assertEquals(28.0, ZoneRows.LABEL_LINE, 0.0)
         assertEquals(34.0, ZoneRows.CHIPS_DOWN, 0.0)
     }

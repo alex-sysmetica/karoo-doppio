@@ -139,8 +139,16 @@ data class ZoneRows(
         /** A row's label: a small grey line, as the Karoo's page intro, 12 sp. */
         val LABEL_STYLE = TextStyle.SMALL
 
-        /** The label's line: 1.2 times its size, in whole px. */
-        val LABEL_LINE: Double = ceil(LABEL_STYLE.sizePx * 1.2)
+        /**
+         * The pitch of a label's line, as for the other one-line texts ([TextStyle.LABEL],
+         * [TextStyle.CAPTION]): Plex's ascenders and descenders, about 0.95 em, fit in 1.2 em.
+         * [LABEL_STYLE]'s own pitch, 1.38, is the step between the lines of a paragraph, and a
+         * label has only one line.
+         */
+        const val LABEL_PITCH = 1.2
+
+        /** The label's line: [LABEL_PITCH] times its size, in whole px. */
+        val LABEL_LINE: Double = ceil(LABEL_STYLE.sizePx * LABEL_PITCH)
 
         /** Where a row's chips start: the label's line and 6 px under it. */
         val CHIPS_DOWN: Double = LABEL_LINE + 6

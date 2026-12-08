@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.DemoField
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.IconOrder
@@ -74,9 +75,7 @@ object LongNamesScreen : Screen<BuildCtx> {
             fixedText("desc", TextStyle.SMALL, ctx.t[StringIds.SETUP2_DESC], DESC)
             examplePair(
                 a = Samples.demo(ctx, a, BASELINE),
-                // When the next stop is reached, before sunset beside it (owner, 2026-12-08,
-                // KE-105): the samples are 10:42 and 19:42.
-                b = Samples.ofPair(ctx, ValueIds.DOPPIO_ETA_AT_POI, ValueIds.SUNSET, BASELINE),
+                b = Samples.demo(ctx, etaBeforeSunset(ctx), BASELINE),
                 spoken = ctx.t.format(
                     StringIds.SETUP2_EXAMPLE_LABEL,
                     samples.getValue(current).joinToString(" "),
@@ -133,6 +132,30 @@ object LongNamesScreen : Screen<BuildCtx> {
             fixedText("foot", TextStyle.BODY, footer, foot)
         }
     }
+
+    /**
+     * The second example: the ETA at the next stop with sunset beside it, the stop reached about
+     * an hour before dark (owner, 2026-12-08, KE-105), in the catalogue's own name and icons.
+     */
+    private fun etaBeforeSunset(ctx: BuildCtx): DemoField {
+        val eta = requireNotNull(ctx.catalogue.byId(ValueIds.DOPPIO_ETA_AT_POI))
+        val sunset = requireNotNull(ctx.catalogue.byId(ValueIds.SUNSET))
+        return DemoField(
+            label = eta.fieldName,
+            main = eta.id,
+            second = sunset.id,
+            icons = eta.icons,
+            secondIcon = sunset.secondIcon ?: sunset.icons.firstOrNull(),
+            mainText = ETA_TEXT,
+            secondText = SUNSET_TEXT,
+            zone = null,
+            extra = null,
+        )
+    }
+
+    /** The example's times: the stop at 18:42, sunset at 19:42. */
+    private const val ETA_TEXT = "18:42"
+    private const val SUNSET_TEXT = "19:42"
 
     /** An option's stop and element id: `n` and the stored value. */
     private fun idOf(value: LongNames): String = "n" + when (value) {

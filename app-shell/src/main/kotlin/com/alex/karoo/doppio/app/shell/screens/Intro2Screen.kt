@@ -1,7 +1,10 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.HouseBlend
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Route
@@ -9,7 +12,6 @@ import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
-import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
@@ -28,6 +30,10 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * Introduction, page 2 of 4, House blends, or your own: two example cards, a house blend in the
  * rider's style and the empty cup of a field of one's own. The cards are no stops. Both are as
  * high as the taller one's lines need ([Heights.tile]), and what is under them moves down.
+ *
+ * The house blend is Ascent remaining with To top, the climb blend the owner picked (2026-12-08,
+ * KE-104), drawn and said as its card on Blends: more house blends are about climbs than any
+ * other ride.
  */
 object Intro2Screen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -51,10 +57,8 @@ object Intro2Screen : Screen<BuildCtx> {
         ) {
             introHeading("h", INTRO_HEADING, TextStyle.H2, ctx.t[StringIds.INTRO2_HEADING])
             introText("p", BODY, TextStyle.BODY, ctx.t[StringIds.INTRO2_BODY])
-            card(
-                "c1", c1, Samples.demo(ctx, DemoFieldsGen.of("intro2_c1")), texts[0],
-                ctx.t[StringIds.INTRO2_EXAMPLE_HOUSE_BLEND_LABEL],
-            )
+            val blend = houseBlend(ctx)
+            card("c1", c1, Samples.ofBlend(ctx, blend), texts[0], said(ctx, blend))
             card(
                 "c2", c2, Samples.emptyCup(ctx), texts[1],
                 ctx.t[StringIds.INTRO2_EXAMPLE_YOUR_OWN_LABEL],
@@ -93,6 +97,28 @@ object Intro2Screen : Screen<BuildCtx> {
             ),
         )
     }
+
+    /**
+     * The example house blend: Ascent remaining with To top; the first blend offered should a
+     * catalogue no longer offer it, so the first run never stops here.
+     */
+    private fun houseBlend(ctx: BuildCtx): HouseBlend =
+        ctx.catalogue.blendOf(ValueIds.ELEVATION_REMAINING, ValueIds.DISTANCE_TO_TOP)
+            ?: ctx.catalogue.blends.first()
+
+    /**
+     * What the house blend's card says: its tile's title, then the blend as Blends says it, its
+     * two names and its line.
+     */
+    private fun said(ctx: BuildCtx, blend: HouseBlend): String {
+        val main = nameOf(ctx, blend.main)
+        val second = nameOf(ctx, blend.second)
+        val blendSaid = ctx.t.format(StringIds.BLENDS_CARD_LABEL, main, second, ctx.t[blend.line])
+        return ctx.texts.joinComma(ctx.t[StringIds.TILE_HOUSE_BLEND], blendSaid)
+    }
+
+    private fun nameOf(ctx: BuildCtx, id: ValueId): String =
+        ctx.valueNames[checkNotNull(ctx.catalogue.byId(id)) { "no value ${id.value}" }.name]
 
     private val BODY = introRect(120.0, 92.0)
 

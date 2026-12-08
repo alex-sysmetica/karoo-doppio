@@ -42,7 +42,7 @@ enum class GuideKind(val label: String, val icons: Boolean = false, val legend: 
     MAIN_CENTRE("Main icon on the name's centre", icons = true, legend = false),
     MAIN_OFF("Main icon's centre, off the name's", icons = true, legend = false),
     ICON_KEPT("Second icon as SPEED / AVG SPEED", icons = true, legend = false),
-    ICON_CLOSE("In place, rows under 3 px apart", icons = true, legend = false),
+    ICON_CLOSE("Rows under 3 px apart", icons = true),
     ICON_HOME("Where it should be", icons = true, legend = false),
     ICON_MOVED("Where it is", icons = true, legend = false),
     ICON_UNJUDGED("Second icon not judged", icons = true, legend = false),
@@ -199,6 +199,9 @@ object Guides {
      * box. An icon with nothing to measure against counts as aligned. [baseline]: Baseline's
      * icons all stand in the name's row, where the rows' spacing is no question: each icon,
      * the second value's too, is judged on the name's centre, and only its centre is drawn.
+     * [fixedSecond]: Header's second icon stands in one place per cell, so it is not judged; it
+     * is drawn in this kind ([GuideKind.ALIGNED], or [GuideKind.ICON_CLOSE] where the rows come
+     * within 3 px).
      */
     fun alignment(
         plan: FieldPlan,
@@ -206,6 +209,7 @@ object Guides {
         drawing: (IconId) -> InkBox?,
         ink: InkMeasure,
         baseline: Boolean = false,
+        fixedSecond: GuideKind? = null,
     ): GuideSet {
         val icons = plan.ops.filterIsInstance<DrawOp.Icon>()
         val second = if (baseline) -1 else secondIcon(icons)
@@ -214,9 +218,14 @@ object Guides {
             icons.forEachIndexed { i, op ->
                 val box = drawing(op.id) ?: InkBox(0.0, ICON_UNITS)
                 val centre = op.y + (box.top + box.bottom) / 2 * (op.box / ICON_UNITS)
-                val want = if (i == second) value else cell?.let { nameCentre(plan, centre, it) }
+                val fixed = if (i == second) fixedSecond else null
+                val want = when {
+                    fixed != null -> null
+                    i == second -> value
+                    else -> cell?.let { nameCentre(plan, centre, it) }
+                }
                 val aligned = want == null || abs(want - centre) <= CENTRED
-                val kind = if (aligned) GuideKind.ALIGNED else GuideKind.NOT_ALIGNED
+                val kind = fixed ?: if (aligned) GuideKind.ALIGNED else GuideKind.NOT_ALIGNED
                 fun lines(at: DrawOp.Icon, k: GuideKind) =
                     if (baseline) iconLines(at, k, drawing).take(1) else iconLines(at, k, drawing)
                 addAll(lines(op, kind))

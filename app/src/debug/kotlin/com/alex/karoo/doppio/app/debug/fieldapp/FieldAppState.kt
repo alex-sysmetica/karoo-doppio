@@ -4,6 +4,9 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.FieldEnv
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.SecondIconPlace
+import com.alex.karoo.doppio.app.core.field.SecondaryRules
+import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.StyleSettings
@@ -68,7 +71,8 @@ data class ViewSettings(
 /**
  * Everything the field app shows, held in memory and in its own prefs file. The style is the
  * code's model with the contract's defaults ([StyleSettings]). [fill] is the value of the fill
- * "One value, every state", `null` for the focused slot's main.
+ * "One value, every state", `null` for the focused slot's main. The lab-only probes of Header:
+ * [secondIcon], where the second icon stands or a mark alone in its place.
  */
 data class FieldAppState(
     val view: ViewSettings = ViewSettings(),
@@ -79,6 +83,7 @@ data class FieldAppState(
     val focus: Int = 0,
     val page: Page = Page.FIELDS,
     val fill: ValueId? = null,
+    val secondIcon: SecondIconProbe = SecondIconProbe.FIXED,
 ) {
     val focused: SlotPick get() = slots[focus.coerceIn(0, slots.size - 1)]
 
@@ -86,7 +91,13 @@ data class FieldAppState(
     val boardCell: String get() = CellChoice.key(view)
 
     /** The field style the engine gets. */
+    /**
+     * The field style the engine gets. Header's second value always stands on the right: the
+     * Left side is dropped (owner, 2026-12-07: "let's drop left alignment of title, we won't
+     * support it").
+     */
     fun fieldStyle(): FieldStyle = FieldAssembler.style(style, app)
+        .copy(side = Side.RIGHT, secondaryRules = ProbeRules.of(secondIcon))
 
     fun palette(): PaletteSpec = FieldAssembler.palette(style, view.theme)
 
@@ -118,5 +129,21 @@ object CellChoice {
             else -> "238x168"
         }
         return if (five && view.large) base + "L" else base
+    }
+}
+
+/**
+ * The rider's rules with the field app's probe of Header's second icon: [SecondIconProbe.FIXED],
+ * one place per cell (the rider's rules today); [SecondIconProbe.MODIFIER], on the value, for a
+ * mark drawn alone. One rules object each, so the engine's caches keep working.
+ */
+object ProbeRules {
+    private val onValue: SecondaryRules = object : SecondaryRules by SecondaryRules.CURRENT {
+        override val secondIconPlace: SecondIconPlace = SecondIconPlace.ON_VALUE
+    }
+
+    fun of(probe: SecondIconProbe): SecondaryRules = when (probe) {
+        SecondIconProbe.FIXED -> SecondaryRules.CURRENT
+        SecondIconProbe.MODIFIER -> onValue
     }
 }

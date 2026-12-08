@@ -17,16 +17,15 @@ import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
-import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.field.gen.SameProbeSetsGen
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.GuideKind
 import com.alex.karoo.doppio.app.field.Guides
 import com.alex.karoo.doppio.app.field.IconClearance
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.paint.FieldPainter
 
 /**
@@ -73,13 +72,13 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
     private val engine = FieldEngine(
         tokens = FieldTokensGen,
         cells = CellTableGen,
-        iconInk = IconInkGen,
+        iconInk = ProbeIcons.ink,
         iconChoices = IconChoicesGen,
         probes = SameProbeSetsGen,
-        metrics = AndroidFieldMetrics(fonts, IconPathsGen),
+        metrics = AndroidFieldMetrics(fonts, ProbeIcons.paths),
         callCheck = { check(Looper.myLooper() != Looper.getMainLooper()) },
     )
-    private val painter = FieldPainter(fonts, IconPathsGen)
+    private val painter = FieldPainter(fonts, ProbeIcons.paths)
 
     /** Measures the second value's ink for the verdicts: on this planner's lane only. */
     private val ink = GuideArt(fonts)
@@ -99,7 +98,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         val value = state.fill ?: state.focused.main
         val slot = Slot(state.focus + 1)
         val fill = StatePlan.fill(value, state.focused, ctx.catalogue).map { tile ->
-            shot(state, state.boardCell, StatePlan.content(slot, tile.pick, ctx), tile.title, "")
+            shot(state, state.boardCell, content(state, slot, tile.pick, ctx), tile.title, "")
         }
         return PageShots(board(state), fill, StatePlan.caption(value, ctx))
     }
@@ -108,14 +107,14 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         val ctx = context.assemble(state)
         return state.slots.mapIndexed { i, pick ->
             val title = "Blend ${i + 1} · ${pick.main.value} / ${pick.second?.value ?: "None"}"
-            shot(state, state.boardCell, StatePlan.content(Slot(i + 1), pick, ctx), title, "")
+            shot(state, state.boardCell, content(state, Slot(i + 1), pick, ctx), title, "")
         }
     }
 
     private fun sizes(state: FieldAppState): PageShots {
         val ctx = context.assemble(state)
         val slot = Slot(state.focus + 1)
-        val focused = StatePlan.content(slot, state.focused, ctx)
+        val focused = content(state, slot, state.focused, ctx)
         val pair = (focused as? FieldContent.Values)?.second != null
         val sizes = PageTable.sizes(state.view.keyIcons).map { key ->
             val cell = requireNotNull(CellTableGen.byKey(key)) { "no cell $key" }
@@ -135,7 +134,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
                         i == 0 -> focused
                         i - 1 < others.size -> {
                             val at = others[i - 1]
-                            StatePlan.content(Slot(at + 1), state.slots[at], ctx)
+                            content(state, Slot(at + 1), state.slots[at], ctx)
                         }
                         else -> DASHES
                     }
@@ -160,7 +159,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         val icons = state.view.guides && state.view.iconGuides
         return try {
             val plan = engine.plan(spec)
-            val check = if (icons) check(plan, key, state.style.layout == Layout.BASELINE) else null
+            val check = if (icons) check(plan, key, state) else null
             Shot(plan, colours, title, caption, null, key, null, check)
         } catch (e: Exception) {
             Shot(engine.safePlan(spec), colours, title, caption, "safe plan: $e", key)
@@ -177,18 +176,28 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         val ctx = context.assemble(state)
         return picks.mapNotNull { pick ->
             val check = runCatching {
-                val content = StatePlan.content(Slot(1), pick, ctx)
+                val content = content(state, Slot(1), pick, ctx)
                 val spec = FieldSpec(engine.cell(key), content, state.fieldStyle(), state.env())
-                check(engine.plan(spec), key, state.style.layout == Layout.BASELINE)
+                check(engine.plan(spec), key, state)
             }.getOrDefault(BlendCheck.OFF)
             pick to check
         }.toMap()
     }
 
-    /** The icon guides' verdict on [plan] in [key]; in [baseline], every icon on the name. */
-    private fun check(plan: FieldPlan, key: String, baseline: Boolean): BlendCheck {
+    /**
+     * The icon guides' verdict on [plan] in [key], in [state]'s style: in Baseline every icon on
+     * the name; in Header with the Fixed place probe, the second icon is not judged.
+     */
+    private fun check(plan: FieldPlan, key: String, state: FieldAppState): BlendCheck {
+        val baseline = state.style.layout == Layout.BASELINE
+        val fixed = !baseline && state.secondIcon == SecondIconProbe.FIXED
         val set = Guides.alignment(
-            plan, CellTableGen.byKey(key), IconInkGen::shapeOf, ink, baseline,
+            plan,
+            CellTableGen.byKey(key),
+            ProbeIcons.ink::shapeOf,
+            ink,
+            baseline,
+            if (fixed) GuideKind.ALIGNED else null,
         )
         return when {
             set.lines.any { it.kind == GuideKind.NOT_ALIGNED } -> BlendCheck.OFF
@@ -199,6 +208,17 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
 
     /** How close the icon rows come: drawn on this planner's lane only. */
     private val clearance = IconClearance()
+
+    /** A slot's field; in Header with the marks probe, its second icon as its mark alone. */
+    private fun content(state: FieldAppState, slot: Slot, pick: SlotPick, ctx: AssembleCtx) =
+        StatePlan.content(slot, pick, ctx).let {
+            if (state.style.layout != Layout.HEADER) {
+                it
+            } else {
+                val marks = state.secondIcon == SecondIconProbe.MODIFIER
+                if (marks) ProbeIcons.marksOnly(it) else it
+            }
+        }
 
     /** [plan] painted on its theme's `Cell` colour, as the gallery paints a case. */
     fun plain(plan: FieldPlan, palette: FieldPalette): Bitmap {

@@ -9,7 +9,6 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -188,7 +187,8 @@ object Panel {
                 val layout = Layout.entries[i]
                 s.copy(style = s.style.copy(layout = layout, secondaryFont = startFont(layout)))
             },
-            note = "starts the Secondary font as a preset does: Header Narrow, Baseline Value",
+            note = "starts the Secondary font as a preset does: Header the Header font, Baseline " +
+                "Value",
         ),
         PanelRow(
             "Style", "Icon order", listOf("Main first", "Secondary first"),
@@ -197,11 +197,12 @@ object Panel {
             shown = ::baseline,
         ),
         PanelRow(
-            "Style", "Secondary side", listOf("Left", "Right"),
-            { if (it.style.secondarySide == Side.LEFT) 0 else 1 },
-            { s, i -> s.copy(style = s.style.copy(secondarySide = Side.entries[i])) },
+            "Style", "Second icon (probe)", listOf("Fixed place", "Mark on value"),
+            { it.secondIcon.ordinal },
+            { s, i -> s.copy(secondIcon = SecondIconProbe.entries[i]) },
             shown = ::header,
-            greyed = ::wrap,
+            note = "lab only: Fixed, every second icon in one place per cell; Mark, its mark " +
+                "alone on the value, the icon's box in grey",
         ),
         // Font
         PanelRow(
@@ -227,9 +228,11 @@ object Panel {
             note = "Default: Header a little above the name's size, Baseline half the main",
         ),
         PanelRow(
-            "Font", "Secondary font", listOf("Value", "Narrow"),
+            "Font", "Secondary font", listOf("Value", "Header"),
             { it.style.secondaryFont.ordinal },
             { s, i -> s.copy(style = s.style.copy(secondaryFont = SecondaryFont.entries[i])) },
+            // Header only (owner, 2026-12-08): Baseline always draws the Value font.
+            shown = ::header,
             note = "Value is a stand-in on the tablet: the Karoo's own font shows on the Karoo",
         ),
         PanelRow(

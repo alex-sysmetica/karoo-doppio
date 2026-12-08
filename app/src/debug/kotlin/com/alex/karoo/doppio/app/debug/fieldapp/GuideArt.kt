@@ -9,7 +9,6 @@ import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
-import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.GuideKind
 import com.alex.karoo.doppio.app.field.GuideSet
@@ -67,8 +66,14 @@ class GuideArt(fonts: FontBook) : InkMeasure {
      * The icon guides of [plan] in the cell [cellKey]: aligned, not, and where they belong; in
      * [baseline], only each icon's centre on the name's.
      */
-    fun icons(plan: FieldPlan, cellKey: String, baseline: Boolean = false): GuideSet =
-        Guides.alignment(plan, CellTableGen.byKey(cellKey), IconInkGen::shapeOf, this, baseline)
+    fun icons(
+        plan: FieldPlan,
+        cellKey: String,
+        baseline: Boolean = false,
+        fixedSecond: GuideKind? = null,
+    ): GuideSet = Guides.alignment(
+        plan, CellTableGen.byKey(cellKey), ProbeIcons.ink::shapeOf, this, baseline, fixedSecond,
+    )
 
     /**
      * Draws [set] over a picture shown at [zoom], its cell's top-left corner at ([dx], [dy])

@@ -56,16 +56,19 @@ class PanelMappingTest {
     @Test
     fun eachRowSetsItsKey() {
         assertEquals(Layout.HEADER, set("Secondary", "Header").fieldStyle().layout)
-        assertEquals(Side.RIGHT, set("Secondary side", "Right").fieldStyle().side)
+        // Header's second value always stands on the right: the Left side is dropped.
+        assertEquals(Side.RIGHT, fresh.fieldStyle().side)
         assertEquals(Line.ABOVE, set("Secondary line", "Above name").fieldStyle().line)
         assertEquals(LongNames.WRAP, set("Long names", "Karoo (Wrap)").fieldStyle().longNames)
         assertEquals(MainSize.PER_FIELD, set("Main size", "Fit each field").fieldStyle().mainSize)
         assertEquals(3, set("Secondary size", "+3").fieldStyle().secondarySize)
         assertEquals(-3, set("Secondary size", "−3").fieldStyle().secondarySize)
-        val narrow = set("Secondary font", "Narrow").fieldStyle().secondaryFont
-        assertEquals(SecondaryFont.NARROW, narrow)
-        // The style row starts the font as a preset does.
+        // The style row starts the font as a preset does. Secondary font is Header's alone.
         val header = set("Secondary", "Header")
+        val narrow = set("Secondary font", "Header", header).fieldStyle().secondaryFont
+        assertEquals(SecondaryFont.NARROW, narrow)
+        val baseline = set("Secondary font", "Header", set("Secondary", "Baseline"))
+        assertEquals(SecondaryFont.VALUE, baseline.fieldStyle().secondaryFont)
         assertEquals(SecondaryFont.NARROW, header.style.secondaryFont)
         assertEquals(SecondaryFont.VALUE, set("Secondary", "Baseline", header).style.secondaryFont)
         assertEquals(MarkPlace.TOP, set("Icon marks", "Top").fieldStyle().markPlace)
@@ -120,12 +123,12 @@ class PanelMappingTest {
         assertFalse(row("Label size").shown(fresh))
         assertTrue(row("Label size").shown(set("Cells", "5 rows")))
         assertTrue(row("Icon order").shown(fresh))
-        assertFalse(row("Secondary side").shown(fresh))
+        assertFalse(row("Secondary line").shown(fresh))
         val header = set("Secondary", "Header")
-        assertTrue(row("Secondary side").shown(header))
+        assertTrue(row("Secondary line").shown(header))
         assertFalse(row("Icon order").shown(header))
         val wrap = set("Long names", "Karoo (Wrap)", header)
-        assertTrue(row("Secondary side").greyed(wrap) && row("Secondary line").greyed(wrap))
+        assertTrue(row("Secondary line").greyed(wrap))
         assertFalse(row("Cause").shown(fresh))
     }
 

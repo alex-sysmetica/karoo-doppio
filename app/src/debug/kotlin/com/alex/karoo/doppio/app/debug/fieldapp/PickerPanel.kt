@@ -16,7 +16,6 @@ import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.MATCH
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.WRAP
 import com.alex.karoo.doppio.app.field.GuideKind
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.paint.IconMark
 
 /**
@@ -39,7 +38,7 @@ class PickerPanel(
     }
 
     private val model = PickerModel(context.catalogue)
-    private val marks = IconMark(IconPathsGen)
+    private val marks = IconMark(ProbeIcons.paths)
 
     /**
      * One value of the list: its name, its sample (or, for a blend, its line: [prose]), its icon,

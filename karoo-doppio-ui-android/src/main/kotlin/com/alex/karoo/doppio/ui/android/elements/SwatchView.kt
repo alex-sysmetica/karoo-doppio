@@ -11,7 +11,8 @@ import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
  * The view of [Swatch]: the colour in a circle over its name. The selected one is on a grey tile,
- * with a ring in the app's colour round the circle and a gap between them.
+ * its circle as large as its room, with no white gap or ring of another colour round it (owner,
+ * 2026-12-08, KE-105).
  */
 class SwatchView(context: Context) : ElementView<Swatch>(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -48,13 +49,13 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
         val circle = 2 * (DOT_R + ROOM)
         val top = (h - circle - GAP - NAME_LINE) / 2
         val y = top + circle / 2
+        val colour = palette.swatch(swatch.colour)
         if (swatch.selected) {
-            disc(canvas, w / 2, y, DOT_R + ROOM, palette.accent)
-            disc(canvas, w / 2, y, DOT_R + SELECTED_GAP, palette.swatchGap)
+            disc(canvas, w / 2, y, DOT_R + ROOM, colour)
         } else {
             disc(canvas, w / 2, y, DOT_R + LINE, palette.swatchRing)
+            disc(canvas, w / 2, y, DOT_R, colour)
         }
-        disc(canvas, w / 2, y, DOT_R, palette.swatch(swatch.colour))
         pen.draw(canvas, swatch.name, 0f, top + circle + GAP, w, NAME_LINE, TextAlign.CENTER)
     }
 
@@ -69,11 +70,8 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
         /** The radius of the colour's circle. */
         const val DOT_R = 30f
 
-        /** Round the circle: the gap and the ring of a selected one together. */
+        /** Round the circle: room a selected one grows into. */
         const val ROOM = 7f
-
-        /** Between the circle and the ring of a selected one. */
-        const val SELECTED_GAP = 4f
 
         /** The thin ring of a swatch that is not selected. */
         const val LINE = 2f

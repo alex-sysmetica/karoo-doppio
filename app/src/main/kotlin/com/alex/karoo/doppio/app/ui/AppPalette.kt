@@ -65,7 +65,6 @@ class AppPalette private constructor(override val accent: Int) : UiPalette {
     override val foldMark = rgb(0x000000)
     override val tickLine = rgb(0x8F8F8F)
     override val tickFill = rgb(0xFFFFFF)
-    override val swatchGap = rgb(0xFFFFFF)
     override val swatchRing = rgb(0x8F8F8F)
     override val sample = rgb(0x444444)
     override val unavailableSub = rgb(0x555555)

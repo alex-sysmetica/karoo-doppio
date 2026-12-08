@@ -18,8 +18,11 @@ object Dims {
     /** The width of the focus ring. */
     const val RING = 5
 
-    /** The gap between an element and its focus ring. */
-    const val RING_GAP = 2
+    /**
+     * The gap between an element and its focus ring: none, the ring lies on the element's edge
+     * (owner, 2026-12-08: the 2 px gap showed as a white strip between ring and border).
+     */
+    const val RING_GAP = 0
 
     const val SCREEN_W = 480
     const val SCREEN_H = 800

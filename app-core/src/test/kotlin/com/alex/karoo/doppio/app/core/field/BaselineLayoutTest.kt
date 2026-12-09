@@ -26,6 +26,15 @@ import org.junit.Test
 class BaselineLayoutTest {
     private val engine = FieldFixtures.engine(FakeMetrics)
     private val text = Second.Text("21.5", IconIds.AC_AVG_TIPS_SPEED, live = true)
+
+    /**
+     * The rider's rules with the icon line where the cell's icon box puts it, not at the right
+     * inset ([SecondaryRules.baselineInkAtInset]): the line the script's sizes were worked out
+     * from.
+     */
+    private val boxLine = object : SecondaryRules by SecondaryRules.CURRENT {
+        override val baselineInkAtInset: Boolean = false
+    }
     private val zone = Second.Zone(3, 5, ZoneKind.HR, "ZONE", IconIds.HR_HEART, live = true)
 
     private fun spec(
@@ -94,15 +103,19 @@ class BaselineLayoutTest {
         }
     }
 
-    /** No cell of the table tells it from rounding: four fifths of 82 are 65.6. */
+    /**
+     * No cell of the table tells it from rounding: four fifths of 82 are 65.6. With the icon line
+     * where the cell's box puts it, as the case was built ([boxLine]).
+     */
     @Test
     fun theHeldMainIsFourFifthsRoundedDown() {
         val row = engine.cell("238x126").m.copy(valueSize = 82)
         val cell = engine.cell(ResolvedCell(row, exact = false, note = "by hand"))
         val time = text.copy(text = "88:88")
         val env = FieldEnv(cardsOff = false)
+        val style = baselineStyle.copy(secondaryRules = boxLine)
         val held = listOf("88:88", "888", "88.8")
-            .map { BaselineLayout.fit(cell, it, time, baselineStyle, env, le()) }
+            .map { BaselineLayout.fit(cell, it, time, style, env, le()) }
             .filter { it.step == 3 }
         assertEquals(setOf(65), held.map { it.main }.toSet())
     }
@@ -403,13 +416,18 @@ class BaselineLayoutTest {
     /**
      * Under Same for all each way has its own main size, and the share is of what the compact
      * slash gets under its own. The sizes are worked out apart from this code, by the script
-     * that the layout rules come from, with this font.
+     * that the layout rules come from, with this font, from the cell's own icon line
+     * ([boxLine]).
      */
     @Test
     fun eachWayHasItsOwnOneMainSize() {
         val le = le(SlashMetrics)
         fun fit(way: SecondaryFit, cell: String, main: String, second: String): BaselineFit {
-            val style = baselineStyle.copy(mainSize = MainSize.SAME, secondaryFit = way)
+            val style = baselineStyle.copy(
+                mainSize = MainSize.SAME,
+                secondaryFit = way,
+                secondaryRules = boxLine,
+            )
             val env = FieldEnv(cardsOff = false)
             return BaselineLayout.fit(
                 engine.cell(cell), main, text.copy(text = second), style, env, le,

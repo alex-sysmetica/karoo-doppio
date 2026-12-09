@@ -298,7 +298,7 @@ class HeaderHoldLookTest {
     // By hand: Keep second, words beside a live second value.
 
     private fun fit(cell: Cell, secondBaseline: Int?, labelTop: Int? = null): HeaderFit {
-        val options = HeaderOptions(NameMode.SHORTEN, topLine = true)
+        val options = HeaderOptions(NameMode.SHORTEN, 0.0, topLine = true)
         return HeaderFit(
             main = 100,
             alone = 100,

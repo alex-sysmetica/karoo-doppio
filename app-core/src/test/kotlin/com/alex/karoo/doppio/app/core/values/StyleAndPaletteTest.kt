@@ -84,6 +84,22 @@ class StyleAndPaletteTest {
         assertTrue(steps.all { it.secondaryRules == SecondaryRules.CURRENT })
     }
 
+    /** Secondary font is Header's alone: Baseline draws Value, even over a stored Header font. */
+    @Test
+    fun baselineAlwaysDrawsTheValueFont() {
+        val narrow = other.copy(secondaryFont = SecondaryFont.NARROW)
+        assertEquals(
+            SecondaryFont.VALUE,
+            FieldAssembler.style(narrow.copy(layout = Layout.BASELINE), app).secondaryFont,
+        )
+        val patch = StylePatch(layout = Layout.BASELINE, secondaryFont = SecondaryFont.NARROW)
+        assertEquals(SecondaryFont.VALUE, FieldAssembler.style(narrow, app, patch).secondaryFont)
+        assertEquals(
+            SecondaryFont.NARROW,
+            FieldAssembler.style(narrow.copy(layout = Layout.HEADER), app).secondaryFont,
+        )
+    }
+
     /** Data icons is not offered: a record that holds Off still draws the icons. */
     @Test
     fun theDataIconsAreAlwaysOn() {

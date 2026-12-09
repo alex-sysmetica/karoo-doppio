@@ -67,7 +67,7 @@ class MarkPlacementTest {
 
     @Test
     fun theSecondIconSitsUpToTheDropLowerAndLeavesTheMainIcons() {
-        val noDrop = object : SecondaryRules by SecondaryRules.CURRENT {
+        val noDrop = object : SecondaryRules by BY_RULES {
             override val secondIconDrop: Double = 0.0
         }
         val drop = SecondaryRules.CURRENT.secondIconDrop
@@ -78,7 +78,7 @@ class MarkPlacementTest {
             pairs(gz).map { it.copy(style = it.style.rider()) }
                 .filter { it.style.line == Line.BELOW }
                 .forEach { case ->
-                    val rider = engine.plan(case.spec(engine))
+                    val rider = engine.plan(case.withRules(BY_RULES).spec(engine))
                     val off = engine.plan(case.withRules(noDrop).spec(engine))
                     val dy = secondY(rider) - secondY(off)
                     if (dy > EPS) lower++
@@ -93,7 +93,7 @@ class MarkPlacementTest {
 
     @Test
     fun aZoneChipsIconOnItsRowLeavesTheMainIcons() {
-        val centred = object : SecondaryRules by SecondaryRules.CURRENT {
+        val centred = object : SecondaryRules by BY_RULES {
             override val chipIconOnRow: Boolean = false
         }
         var checked = 0
@@ -104,7 +104,7 @@ class MarkPlacementTest {
             pairs(gz, zone = true).map { it.copy(style = it.style.rider()) }
                 .filter { it.style.line == Line.BELOW }
                 .forEach { case ->
-                    val rider = engine.plan(case.spec(engine))
+                    val rider = engine.plan(case.withRules(BY_RULES).spec(engine))
                     val off = engine.plan(case.withRules(centred).spec(engine))
                     checked++
                     if (abs(secondY(rider) - secondY(off)) > EPS) placed++
@@ -152,6 +152,15 @@ class MarkPlacementTest {
     }
 
     private companion object {
+        /**
+         * The rider's rules with the second icon placed by the rules' drop and row
+         * ([SecondIconPlace.RULES]): the drop and the chip's row act only there, as the rider's
+         * fixed place ignores them (`SecondIconPlaceTest`).
+         */
+        val BY_RULES = object : SecondaryRules by SecondaryRules.CURRENT {
+            override val secondIconPlace: SecondIconPlace = SecondIconPlace.RULES
+        }
+
         const val PRINTED = 20
         const val EPS = 1e-6
         val LS_BADGE_SPEED = IconId("ls_badge_speed")

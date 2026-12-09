@@ -22,6 +22,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.alex.karoo.doppio.app.core.field.DrawOp
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.PlanJson
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
@@ -29,9 +31,9 @@ import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.MATCH
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.WRAP
 import com.alex.karoo.doppio.app.field.FontBook
+import com.alex.karoo.doppio.app.field.GuideBox
 import com.alex.karoo.doppio.app.field.GuideKind
 import com.alex.karoo.doppio.app.field.GuideSet
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.field.view.FieldView
 import com.alex.karoo.doppio.app.field.view.PreviewFrame
@@ -70,7 +72,7 @@ class FieldApp(
     private val lane = Dispatchers.Default.limitedParallelism(1)
     private val planner = FieldPlanner(fonts, FieldAppContext(Locale.getDefault().toLanguageTag()))
     private val codec = StateCodec(activity)
-    private val fieldView = FieldView(activity, fonts, IconPathsGen)
+    private val fieldView = FieldView(activity, fonts, ProbeIcons.paths)
     private val guides = GuideArt(fonts)
     private val picker = PickerPanel(activity, planner.context, ::onPicked, ::closePicker, ::onTab)
 
@@ -82,7 +84,7 @@ class FieldApp(
     /** The picker's open tab, `null` while the settings show. */
     private var pickerTab: PickerPanel.Tab? = null
 
-    /** The icon guides' verdict on each House blend, while the guides are on. */
+    /** The icon guides' verdict on each House blend, while House blends status is on. */
     private var blendChecks: Map<SlotPick, BlendCheck> = emptyMap()
 
     /** What the left side showed last: a picker tab, or [SETTINGS]. */
@@ -117,7 +119,7 @@ class FieldApp(
 
     // The screen: the two settings columns, then the header and the page.
 
-    private fun dark(s: FieldAppState) = s.view.theme == Theme.DARK
+    private fun dark(s: FieldAppState) = s.view.darkScreen || s.view.theme == Theme.DARK
 
     /** The rider's colour in the screen's theme: group headings and the focus ring. */
     private fun riderColour(s: FieldAppState): Int {
@@ -190,7 +192,7 @@ class FieldApp(
         val now = state
         val gen = ++generation
         // The House blends stripes: worked out only while that picker shows them.
-        val stripes = now.view.guides && pickerTab == PickerPanel.Tab.BLENDS
+        val stripes = now.view.blendStatus && pickerTab == PickerPanel.Tab.BLENDS
         setStatus("Planning…")
         job?.cancel()
         job = scope.launch {
@@ -357,12 +359,16 @@ class FieldApp(
     /** What each guide colour marks. */
     private fun legend(width: Int): View {
         val flow = Flow(activity, look.dp(12), look.dp(6), width)
-        GuideKind.entries.filter { it.icons == state.view.iconGuides }.forEach { kind ->
+        val kinds = GuideKind.entries.filter { it.icons == state.view.iconGuides && it.legend }
+        kinds.forEach { kind ->
+            // The two line styles are drawn in the page's ink; the colours mean the status.
+            val styleOnly = kind == GuideKind.CENTRE_LINE || kind == GuideKind.ICON_EDGES
+            val colour = if (styleOnly) look.c.ink else GuideArt.COLOURS.getValue(kind)
             val sample = View(activity).apply {
                 background = GradientDrawable().apply {
                     setColor(Color.TRANSPARENT)
                     val dash = if (GuideArt.dashed(kind)) look.dp(3).toFloat() else 0f
-                    setStroke(look.dp(2), GuideArt.COLOURS.getValue(kind), dash, dash)
+                    setStroke(look.dp(2), colour, dash, dash)
                 }
                 layoutParams = LinearLayout.LayoutParams(look.dp(LEGEND_W), look.dp(LEGEND_H))
             }
@@ -375,17 +381,33 @@ class FieldApp(
         return flow.apply { setPadding(0, look.dp(6), 0, look.dp(2)) }
     }
 
+    /**
+     * Header's second icon in its one place per cell (the Fixed place probe): not judged, drawn
+     * green, or yellow where the rows come within 3 px ([close]); `null` elsewhere.
+     */
+    private fun fixedSecond(s: FieldAppState, close: Boolean): GuideKind? =
+        if (s.style.layout == Layout.HEADER && s.secondIcon == SecondIconProbe.FIXED) {
+            if (close) GuideKind.ICON_CLOSE else GuideKind.ALIGNED
+        } else {
+            null
+        }
+
     /** All the guides of [shot], or only its icons' when Guides show is Icons. */
     private fun guideSet(s: FieldAppState, shot: Shot): GuideSet = if (s.view.iconGuides) {
-        guides.icons(shot.plan, shot.home, shot.cell, shot.check == BlendCheck.CLOSE)
+        guides.icons(
+            shot.plan,
+            shot.cell,
+            baseline = s.style.layout == Layout.BASELINE,
+            fixedSecond = fixedSecond(s, shot.check == BlendCheck.CLOSE),
+        )
     } else {
         guides.of(shot.plan, shot.cell)
     }
 
     private fun openPicker(tab: PickerPanel.Tab) {
         pickerTab = tab
-        // House blends with Guides on: plan again for its stripes.
-        if (tab == PickerPanel.Tab.BLENDS && state.view.guides) refresh() else left()
+        // House blends with its status on: plan again for its stripes.
+        if (tab == PickerPanel.Tab.BLENDS && state.view.blendStatus) refresh() else left()
     }
 
     private fun onTab(tab: PickerPanel.Tab) = openPicker(tab)
@@ -479,9 +501,9 @@ class FieldApp(
         val buttons = listOfNotNull(
             add,
             remove,
+            look.button("House blends", Glyph.BLENDS) { openPicker(PickerPanel.Tab.BLENDS) },
             look.button("Pick main", Glyph.MAIN) { openPicker(PickerPanel.Tab.MAIN) },
             look.button("Pick second", Glyph.SECOND) { openPicker(PickerPanel.Tab.SECOND) },
-            look.button("House blends", Glyph.BLENDS) { openPicker(PickerPanel.Tab.BLENDS) },
             guidesSwitch(s),
         )
         pageHost.addView(actions(*buttons.toTypedArray()))
@@ -543,9 +565,9 @@ class FieldApp(
         section("Every cell size", "Blend $n at each cell; under each, what the fit took.")
         // The pickers, as on the board, so a field can change here too.
         val buttons = listOfNotNull(
+            look.button("House blends", Glyph.BLENDS) { openPicker(PickerPanel.Tab.BLENDS) },
             look.button("Pick main", Glyph.MAIN) { openPicker(PickerPanel.Tab.MAIN) },
             look.button("Pick second", Glyph.SECOND) { openPicker(PickerPanel.Tab.SECOND) },
-            look.button("House blends", Glyph.BLENDS) { openPicker(PickerPanel.Tab.BLENDS) },
             guidesSwitch(s),
         )
         pageHost.addView(actions(*buttons.toTypedArray()))
@@ -722,6 +744,14 @@ class FieldApp(
             val shown = zoom(bitmap, zoom)
             if (s.view.guides) {
                 val set = guideSet(s, shot)
+                guides.draw(Canvas(shown), set, shot.plan.w, shot.plan.h, zoom)
+            }
+            // The second icon's box in grey while it is drawn as a mark alone (a probe).
+            if (s.secondIcon == SecondIconProbe.MODIFIER && s.style.layout == Layout.HEADER) {
+                val marks = shot.plan.ops.filterIsInstance<DrawOp.Icon>()
+                    .filter { ProbeMark.byId(it.id) != null }
+                    .map { GuideBox(GuideKind.IDEAL, it.x, it.y, it.x + it.box, it.y + it.box) }
+                val set = GuideSet(marks, emptyList())
                 guides.draw(Canvas(shown), set, shot.plan.w, shot.plan.h, zoom)
             }
             image(shown)

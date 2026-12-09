@@ -199,10 +199,11 @@ class StyleScreenTest {
         val baseline = StyleSettings(secondaryFont = SecondaryFont.NARROW)
         assertEquals(baseline, pressed(baseline, "sty-0"))
 
-        // Each card draws the font its pick gives: the current layout the rider's font, the
-        // other layout its start font. Where the two differ, a card that drops either fails.
+        // Each Header card draws the font its pick gives: the current layout the rider's font,
+        // the other layout its start font. Where the two differ, a card that drops either fails.
+        // Baseline always draws the Value font, whatever is stored (decision 2026-12-08).
         val frame = build(baseline)
-        assertEquals(SecondaryFont.NARROW, card(frame, "sty-0").style.secondaryFont)
+        assertEquals(SecondaryFont.VALUE, card(frame, "sty-0").style.secondaryFont)
         assertEquals(Layout.BASELINE, card(frame, "sty-0").style.layout)
         assertEquals(SecondaryFont.NARROW, card(frame, "sty-1").style.secondaryFont)
         assertEquals(Layout.HEADER, card(frame, "sty-1").style.layout)

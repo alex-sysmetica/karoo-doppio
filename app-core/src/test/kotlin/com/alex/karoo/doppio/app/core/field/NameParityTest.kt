@@ -55,7 +55,8 @@ class NameParityTest {
             val drawn = case.out.secText != null && secondIcon != null
             val icons = values.icons.size + if (drawn) 1 else 0
             val cell = engine.cell(case.case.cellKey)
-            val lines = engine.nameLines(cell, values.name, icons, style.longNames)
+            val lines =
+                engine.nameLines(cell, values.name, icons, style.longNames, style.secondaryRules)
             assertEquals(case.id, case.out.name, lines.joinToString("\n"))
             seen.merge(style.longNames to (case.out.name != values.name.full), 1, Int::plus)
         }
@@ -96,6 +97,7 @@ class NameParityTest {
         /** The header options a line of `names.jsonl.gz` was recorded with. */
         fun NameCase.options() = HeaderOptions(
             mode = MODES.getValue(mode),
+            pairGap = RecordedRules.iconPairGap,
             topLine = topLine,
             noOverflow = noOverflow,
         )

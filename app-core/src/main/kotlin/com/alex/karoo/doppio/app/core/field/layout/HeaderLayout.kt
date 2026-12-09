@@ -23,6 +23,7 @@ import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.ProbeSet
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.SecondIconPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.Side
@@ -111,6 +112,24 @@ internal object HeaderLayout : FieldLayout, SameSizer {
     /** The side of the box an icon's ink is measured in. */
     private const val ICON_UNITS = 38.0
 
+    /** The tallest shape of the icons, the bolt, in [ICON_UNITS]: the fixed place reads it. */
+    internal const val TALLEST_SHAPE = 33.84
+
+    /** The least clear px between one row's marks and the other row's ink. */
+    private const val MARK_ROW_CLEAR = 1.0
+
+    /**
+     * How far, in [ICON_UNITS], an icon's ink reaches below its shape's centre at most (LAP
+     * DESCENT's badge) and above it (LAP AVG ELEVATION's bar): the second icon's one place per
+     * cell ([SecondIconPlace.FIXED]) keeps the two apart. Measured over the drawings a field can
+     * show with Icon marks at the bottom and the lap average bar on, the last-lap drawings left
+     * out, as their check is to stand apart (owner, 2026-12-07: "re-measure with setting
+     * icon-marks bottom and ignore last lap indicator"; "lap average bar don't move it, leave it
+     * as on"). `SecondIconPlaceTest` reads them from the tables.
+     */
+    internal const val INK_BELOW_SHAPE = 21.5
+    internal const val INK_ABOVE_SHAPE = 22.54
+
     /** The clear px the icons keep from the card's top, and between two rows of ink. */
     private const val TOP_CLEAR = 6
     private const val ROW_CLEAR = 3
@@ -180,7 +199,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         }
         val placed = fit.second
         val shown = placed?.let { shown(field, second, it) }
-        val ops = headerOps(cell, values, fit) + mainOps +
+        val ops = headerOps(cell, values, fit, spec.style, le) + mainOps +
             placed?.let { secondOps(cell, spec.style, field, second, it, checkNotNull(shown), le) }
                 .orEmpty()
         return FieldPlan(
@@ -214,18 +233,35 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         MainSize.PER_FIELD -> null
     }
 
+    /**
+     * How far Header's icon column moves, to the whole px, so that the icons' ink starts at the
+     * cell's right inset ([SecondaryRules.headerInkAtInset]), as Baseline's does; 0 without the
+     * rule.
+     */
+    private fun iconDx(cell: Cell, style: FieldStyle, le: LayoutEnv): Int {
+        if (!style.secondaryRules.headerInkAtInset) return 0
+        val ink = cell.m.iconLeft + le.tokens.proposal.iconInkLeft * cell.m.iconBox / ICON_UNITS
+        return JsMath.round(cell.m.rightInset - ink)
+    }
+
     // The plan's ops.
 
     /** The main icons on the name's line, or on the line under the second value, then the name. */
-    private fun headerOps(cell: Cell, values: FieldContent.Values, fit: HeaderFit): List<DrawOp> {
+    private fun headerOps(
+        cell: Cell,
+        values: FieldContent.Values,
+        fit: HeaderFit,
+        style: FieldStyle,
+        le: LayoutEnv,
+    ): List<DrawOp> {
         val main = values.main
         val role =
             if (main is MainText.Text && !main.live) ColourRole.IdleIcon else ColourRole.MainIcon
         val capsTop = (if (fit.above) checkNotNull(fit.labelTop) else fit.lines[0]).toDouble()
         val shift = if (fit.above) 0.0 else -fit.shiftUp
         val icons = values.icons.mapIndexed { i, id ->
-            val box = NameLines.iconBox(cell, i, capsTop, shift)
-            DrawOp.Icon(id, box.x, box.y, box.size, role)
+            val box = NameLines.iconBox(cell, i, capsTop, shift, style.secondaryRules.iconPairGap)
+            DrawOp.Icon(id, box.x + iconDx(cell, style, le), box.y, box.size, role)
         }
         // Header plans pairs only: the name is a pair's.
         return icons + fit.name.lines.map { it.op(ColourRole.Name) }
@@ -534,7 +570,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             if (i > 0) return at(i).copy(stepDown = i)
             if (i == 0) return r
             // Dropped: the name on the first line, the main as it would be without the second.
-            val options = HeaderOptions(mode, topLine = true)
+            val options = HeaderOptions(mode, rules.iconPairGap, topLine = true)
             return HeaderFit(
                 main = r.alone,
                 alone = r.alone,
@@ -619,6 +655,13 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                     min(need / 2, max(0.0, up))
                 }
                 shiftUp = apart - base
+                // The main icons' shapes, marks left out, centred on the name, as far as the
+                // card's top allows; the recorded rules keep the mock's place.
+                if (rules.secondIconPlace != SecondIconPlace.RULES) {
+                    val want = ((mTop + mBottom) / 2 - ICON_UNITS / 2) * k
+                    val room = min(y1 + mTop * k - TOP_CLEAR, y1 + mTopInk * k - MARK_CLEAR)
+                    shiftUp = min(want, room)
+                }
                 shift = need - (shiftUp + base) + base
                 // A mark never moves the main icons up: what its ink still needs moves the
                 // second row down, where marks move rows at all.
@@ -630,11 +673,34 @@ internal object HeaderLayout : FieldLayout, SameSizer {
 
             // The second value's line, its icon in the main icons' column.
             val capsTop = if (above) lines[0] else lines[1]
-            val iconX = row.iconLeft
-            val left = if (f.secondIcon != null) iconX + box + rules.iconGap(le.tokens) else iconX
+            val iconX = row.iconLeft + iconDx(cell, style, le)
+            val left = if (f.secondIcon != null) {
+                iconX + box + rules.iconGap(le.tokens)
+            } else {
+                row.iconLeft
+            }
             var baseline = JsMath.round(capsTop + s * sdh)
             val baseline0 = baseline
-            fun secIconY(): Double = if (chip && !rules.chipIconOnRow) {
+            val place = if (above) SecondIconPlace.RULES else rules.secondIconPlace
+            // The main icons' centre on the name.
+            val names = lines[0] + row.caps / 2.0 + row.iconDy
+            fun secIconY(): Double = if (place == SecondIconPlace.FIXED) {
+                // One place per cell, clear of every pair: 3 px between the tallest shapes and
+                // 1 px between the marks that reach furthest, each shape centred.
+                val apart = max(
+                    ROW_CLEAR + TALLEST_SHAPE * k,
+                    MARK_ROW_CLEAR + (INK_BELOW_SHAPE + INK_ABOVE_SHAPE) * k,
+                )
+                names + apart - (secShape.top + secShape.bottom) / 2 * k
+            } else if (place == SecondIconPlace.ON_VALUE) {
+                // On the digits' centre, lowered only as far as the rows need.
+                val centre = baseline - (s * sdh) / 2
+                val y = centre - (secShape.top + secShape.bottom) / 2 * k
+                val mainY = names - box / 2.0 - shiftUp
+                val shapes = mainY + mBottom * k + ROW_CLEAR - (y + secShape.top * k)
+                val marks = mainY + mBottomInk * k + MARK_ROW_CLEAR - (y + secInk.top * k)
+                y + max(0.0, max(shapes, marks))
+            } else if (chip && !rules.chipIconOnRow) {
                 baseline - (s * sdh) / 2 - (k * (secShape.top + secShape.bottom)) / 2
             } else {
                 val centre = shift + (baseline0 - capsTop - row.caps) / 2.0
@@ -694,7 +760,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                 val sx0 = if (rightA) cell.inkRight - sw else left.toDouble()
                 val sx1 = if (rightA) cell.inkRight.toDouble() else left + sw
                 mainShape.forEachIndexed { i, shape ->
-                    val bx = row.iconLeft + i * box
+                    val bx = row.iconLeft + i * (box + rules.iconPairGap) + iconDx(cell, style, le)
                     if (bx < sx1 && bx + box > sx0) {
                         val c2 = mainY(lt) + shape.top * k - secBottom
                         val c2Ink = mainY(lt) + mainInk[i].top * k - secBottom
@@ -730,7 +796,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                     m = min(m, JsMath.floor((cell.baseline - (lt + row.caps + TOP_CLEAR)) / dh))
                 }
                 // The name halfway between the second value's ink and the main's digits.
-                val nameAt = HeaderOptions(mode, capsTop = lt.toDouble())
+                val nameAt = HeaderOptions(mode, rules.iconPairGap, capsTop = lt.toDouble())
                 val nameLine = NameLines.layout(cell, f.name, f.icons.size, nameAt, le).lines[0]
                 val nr = HeaderProbes.line(nameLine, le)
                 val sAt = if (rightA) {
@@ -755,14 +821,14 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             }
 
             var ho = if (above) {
-                HeaderOptions(mode, capsTop = checkNotNull(labelTop).toDouble())
+                HeaderOptions(mode, rules.iconPairGap, capsTop = checkNotNull(labelTop).toDouble())
             } else {
-                HeaderOptions(mode, topLine = true)
+                HeaderOptions(mode, rules.iconPairGap, topLine = true)
             }
             var hl = NameLines.layout(cell, f.name, f.icons.size, ho, le)
             // The second value never shares the name's line: a wrapped name goes on one line.
             if (hl.lines.size > 1) {
-                ho = HeaderOptions(NameMode.BEST_FIT, topLine = true)
+                ho = HeaderOptions(NameMode.BEST_FIT, rules.iconPairGap, topLine = true)
                 hl = NameLines.layout(cell, f.name, f.icons.size, ho, le)
             }
             val set0 = baseline

@@ -93,7 +93,13 @@ internal object EmptyLayout : FieldLayout {
             cell = spec.cell,
             name = values.name,
             icons = values.icons.map { HeaderIcon(it, role) },
-            options = HeaderOptions(NameMode.of(spec.style.longNames), noOverflow = true),
+            options = HeaderOptions(
+                NameMode.of(spec.style.longNames),
+                spec.style.secondaryRules.iconPairGap,
+                noOverflow = true,
+                iconDx = NameLines.inkDx(spec.cell, spec.style.secondaryRules, le),
+                byShape = spec.style.secondaryRules.baselineIconsByShape,
+            ),
             le = le,
             nameRole = if (second == null) ColourRole.Text else ColourRole.Name,
         )
@@ -129,10 +135,22 @@ internal object EmptyLayout : FieldLayout {
             cell = cell,
             name = content.name,
             icons = emptyList(),
-            options = HeaderOptions(NameMode.of(spec.style.longNames), noOverflow = true),
+            options = HeaderOptions(
+                NameMode.of(spec.style.longNames),
+                spec.style.secondaryRules.iconPairGap,
+                noOverflow = true,
+            ),
             le = le,
         )
-        val box = NameLines.iconBox(cell, 0)
+        // The glyph stands where a first icon does: its shape centred, its ink at the inset.
+        val rules = spec.style.secondaryRules
+        val off = if (rules.baselineIconsByShape) {
+            NameLines.shapeOffset(cell, content.glyph, le)
+        } else {
+            0.0
+        }
+        val box = NameLines.iconBox(cell, 0, shift = -off)
+        val glyphX = box.x + NameLines.inkDx(cell, rules, le)
         val ink = ColourRole.UnsetInk
         val nameBottom = header.name.lines
             .maxOf { it.capsTop + (cell.m.caps * it.size) / cell.m.labelSize }
@@ -145,7 +163,7 @@ internal object EmptyLayout : FieldLayout {
             val y = JsMath.round(base - (last - i) * (hint.size * HINT_PITCH))
             rightAligned(text, hint.size, y.toDouble(), ink, cell, le)
         }
-        val glyph = DrawOp.Icon(content.glyph, box.x, box.y, box.size, ink)
+        val glyph = DrawOp.Icon(content.glyph, glyphX, box.y, box.size, ink)
         return plan(spec, header.ops + glyph + hintOps, header.name.text, header.name.size)
     }
 

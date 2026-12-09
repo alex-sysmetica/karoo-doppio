@@ -272,6 +272,7 @@ class FixtureReadersTest {
         DrawOp.Icon(IconId("dp_glyph"), 8.0, 1.0, 29.0, ColourRole.UnsetInk),
         DrawOp.Icon(IconId("speed"), 8.0, 1.0, 29.0, ColourRole.MainIcon),
         DrawOp.Icon(IconId("speed"), 8.0, 1.0, 29.0, ColourRole.IdleIcon),
+        DrawOp.Glyph('4', 3.0, 2.0, 40.0, ColourRole.Secondary, 0.8, Face.LABEL, stroke = 0.8),
     )
 
     @Test
@@ -291,5 +292,25 @@ class FixtureReadersTest {
                 """"role":"Text"}""",
             o.getValue("ops").jsonArray[0].toString(),
         )
+        assertEquals(
+            """{"op":"Glyph","ch":"4","x":3,"baseline":2,"size":40,"scaleY":0.8,""" +
+                """"face":"label","stroke":0.8,"role":"Secondary"}""",
+            o.getValue("ops").jsonArray.last().toString(),
+        )
+    }
+
+    @Test
+    fun aGlyphWithoutAStrokeReadsAsUnstroked() {
+        val ops = """[{"op":"Glyph","ch":"7","x":1.5,"baseline":2,"size":88,"scaleY":1,""" +
+            """"role":"Text"}]"""
+        assertEquals(
+            listOf(DrawOp.Glyph('7', 1.5, 2.0, 88.0, ColourRole.Text)),
+            PlanJson.decodeOps(ops),
+        )
+        val stroked = DrawOp.Glyph('7', 1.5, 2.0, 88.0, ColourRole.Text, stroke = 2.64)
+        val fit = FitInfo(70, 0, null, 0, 0, "HR", 28.5, null, true, null, null, null)
+        val json = PlanJson.encode(FieldPlan(238, 126, listOf(stroked), fit, 0))
+        val back = Json.parseToJsonElement(json).jsonObject.getValue("ops").jsonArray
+        assertEquals(listOf(stroked), PlanJson.decodeOps(back.toString()))
     }
 }

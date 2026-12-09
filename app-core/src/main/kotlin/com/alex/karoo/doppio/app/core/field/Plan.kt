@@ -43,6 +43,10 @@ data class FieldPlan(
  *   `baseline = runBaseline − scaleY × descent(ch)`, and [Glyph.x] is the glyph centred in its
  *   advance. The lift applies also when `scaleY` is 1. [Glyph.face] is the value face, or the
  *   label face for a second value in the narrow face.
+ * - [Glyph.stroke] above 0 makes a glyph heavier ([BoldStroke]): it is filled and stroked in one
+ *   paint, the stroke [Glyph.stroke] px wide with round joins, inside the same
+ *   `scale(1, scaleY)`. Its ink grows by `stroke / 2` left and right and by
+ *   `stroke × scaleY / 2` above and below; its advance stays. 0 is a plain fill.
  * - [DrawOp.Line] is a run of text in a label face. It is not the style enum
  *   `com.alex.karoo.doppio.app.core.field.Line`. [DrawOp.Line.outline] is the stroke that
  *   makes a chip's bold heavier.
@@ -60,6 +64,7 @@ sealed interface DrawOp {
         val role: ColourRole,
         val scaleY: Double = 1.0,
         val face: Face = Face.VALUE,
+        val stroke: Double = 0.0,
     ) : DrawOp
 
     data class Line(

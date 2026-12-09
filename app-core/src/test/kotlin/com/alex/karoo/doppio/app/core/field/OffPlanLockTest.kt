@@ -44,7 +44,8 @@ import org.junit.Test
  *
  * The text that is hashed prints the fields of [FieldPlan], [FitInfo] and each [DrawOp] that
  * exist now, one by one, each number as [Double.toString] gives it, so a field added later with
- * a default of 0 does not change it. A failure names the cells that changed.
+ * a default of 0 does not change it. A glyph's stroke, added since, is printed only when it is
+ * not 0. A failure names the cells that changed.
  */
 class OffPlanLockTest {
     @Test
@@ -57,6 +58,15 @@ class OffPlanLockTest {
         val changed = got.filter { (key, hash) -> PINNED[key] != hash }.keys
         val message = "Plans changed in $changed; the hashes now:\n" + listing(got)
         assertEquals(message, PINNED, got)
+    }
+
+    /** At Off no glyph has a stroke, not even -0.0. */
+    @Test
+    fun noGlyphIsStrokedAtOff() {
+        val plans = CellTableGen.all.flatMap { plansOf(it.key) } + chips()
+        val stroked = plans.flatMap { it.ops }.filterIsInstance<DrawOp.Glyph>()
+            .filter { it.stroke.toRawBits() != 0L }
+        assertEquals(emptyList<DrawOp.Glyph>(), stroked)
     }
 
     /** The lock would prove little if its cases missed a kind of op or a part of the fit. */
@@ -145,8 +155,12 @@ class OffPlanLockTest {
 
     private fun StringBuilder.op(op: DrawOp) {
         when (op) {
-            is DrawOp.Glyph -> append("|G ").s(op.ch.toString()).d(op.x).d(op.baseline)
-                .d(op.size).role(op.role).d(op.scaleY).s(op.face.name)
+            is DrawOp.Glyph -> {
+                append("|G ").s(op.ch.toString()).d(op.x).d(op.baseline).d(op.size)
+                    .role(op.role).d(op.scaleY).s(op.face.name)
+                // Printed only when it is not 0, so every hash pinned before it still holds.
+                if (op.stroke.toRawBits() != 0L) append("w ").d(op.stroke)
+            }
             is DrawOp.Line -> append("|L ").s(op.text).d(op.x).d(op.baseline).d(op.size)
                 .s(op.face.name).role(op.role).d(op.outline)
             is DrawOp.Box -> append("|B ").d(op.l).d(op.t).d(op.r).d(op.b).d(op.radius)

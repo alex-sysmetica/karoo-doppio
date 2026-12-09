@@ -10,8 +10,9 @@ import com.alex.karoo.doppio.app.core.model.IconId
  * [w], [h]: the cell's size; for a zone-chip plan, the size of the chip box.
  *
  * [headerBandPx] is `ceil(B)`, with `B` the largest ink bottom among the header ops. It is 0 for
- * an unset tile, and when the main value's ink top is above `B`. A layout object writes 0, and
- * `FieldEngine` replaces it in every plan it returns. 0 means "do not split".
+ * an unset tile, and when the main value's ink top is above `B`. A glyph's ink includes its
+ * [DrawOp.Glyph.stroke]. A layout object writes 0, and `FieldEngine` replaces it in every plan it
+ * returns. 0 means "do not split".
  */
 data class FieldPlan(
     val w: Int,

@@ -26,6 +26,7 @@ import org.junit.Test
 class BaselineLayoutTest {
     private val engine = FieldFixtures.engine(FakeMetrics)
     private val text = Second.Text("21.5", IconIds.AC_AVG_TIPS_SPEED, live = true)
+
     private val zone = Second.Zone(3, 5, ZoneKind.HR, "ZONE", IconIds.HR_HEART, live = true)
 
     private fun spec(
@@ -57,12 +58,15 @@ class BaselineLayoutTest {
     private fun gap(m: Int): Double = max(8.0, 0.1 * m)
 
     /**
-     * The rider's rules with the mock's room, a fifth of the main and 12 px at least: the sizes
-     * some tests pin were worked out with it, by the script the layout rules come from.
+     * The rider's rules as the script the layout rules come from worked out the sizes some tests
+     * pin: the mock's room, a fifth of the main and 12 px at least, and the icon line where the
+     * cell's icon box puts it, not at the right inset ([SecondaryRules.baselineInkAtInset]).
      */
-    private val mockGap = object : SecondaryRules by SecondaryRules.CURRENT {
+    private val script = object : SecondaryRules by SecondaryRules.CURRENT {
         override fun baselineGap(main: Int, tokens: FieldTokens): Double =
             max(tokens.proposal.gapMin.toDouble(), tokens.proposal.gapRatio * main)
+
+        override val baselineInkAtInset: Boolean = false
     }
 
     private fun mainLeft(spec: FieldSpec, main: String, m: Int): Double =
@@ -104,18 +108,19 @@ class BaselineLayoutTest {
         }
     }
 
-    /** No cell of the table tells it from rounding: four fifths of 82 are 65.6. */
+    /**
+     * No cell of the table tells it from rounding: four fifths of 82 are 65.6. With the icon line
+     * where the cell's box puts it, as the case was built ([script]).
+     */
     @Test
     fun theHeldMainIsFourFifthsRoundedDown() {
         val row = engine.cell("238x126").m.copy(valueSize = 82)
         val cell = engine.cell(ResolvedCell(row, exact = false, note = "by hand"))
         val time = text.copy(text = "88:88")
         val env = FieldEnv(cardsOff = false)
+        val style = baselineStyle.copy(secondaryRules = script)
         val held = listOf("88:88", "888", "88.8")
-            .map {
-                val style = baselineStyle.copy(secondaryRules = mockGap)
-                BaselineLayout.fit(cell, it, time, style, env, le())
-            }
+            .map { BaselineLayout.fit(cell, it, time, style, env, le()) }
             .filter { it.step == 3 }
         assertEquals(setOf(65), held.map { it.main }.toSet())
     }
@@ -416,7 +421,8 @@ class BaselineLayoutTest {
     /**
      * Under Same for all each way has its own main size, and the share is of what the compact
      * slash gets under its own. The sizes are worked out apart from this code, by the script
-     * that the layout rules come from, with this font.
+     * that the layout rules come from, with this font, from the cell's own icon line
+     * ([script]).
      */
     @Test
     fun eachWayHasItsOwnOneMainSize() {
@@ -425,7 +431,7 @@ class BaselineLayoutTest {
             val style = baselineStyle.copy(
                 mainSize = MainSize.SAME,
                 secondaryFit = way,
-                secondaryRules = mockGap,
+                secondaryRules = script,
             )
             val env = FieldEnv(cardsOff = false)
             return BaselineLayout.fit(

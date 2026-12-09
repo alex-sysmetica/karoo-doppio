@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.NameProbe
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.format.Formatter
@@ -101,7 +102,8 @@ object FieldAssembler {
 
     /**
      * The global style, then the override on top, key by key. The icons are always on: Data icons
-     * is not offered, so [AppSettings.dataIcons] is not read.
+     * is not offered, so [AppSettings.dataIcons] is not read. Secondary font is Header's alone:
+     * Baseline always draws the second value in the Value font, whatever is stored.
      *
      * Main size is Baseline's only: a Header field is always Per field, whatever the rider's
      * Main size (owner, 2026-12-09, KE-105). Header's main is as large as the cell's height lets
@@ -127,7 +129,11 @@ object FieldAssembler {
             dataIcons = true,
             markPlace = override?.markPlace ?: style.markPlace,
             lapAvgBar = override?.lapAvgBar ?: style.lapAvgBar,
-            secondaryFont = override?.secondaryFont ?: style.secondaryFont,
+            secondaryFont = if (layout == Layout.BASELINE) {
+                SecondaryFont.VALUE
+            } else {
+                override?.secondaryFont ?: style.secondaryFont
+            },
         )
     }
 

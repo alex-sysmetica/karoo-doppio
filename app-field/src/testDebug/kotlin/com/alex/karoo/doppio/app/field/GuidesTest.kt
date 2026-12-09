@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FitInfo
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -92,6 +93,41 @@ class GuidesTest {
         val kinds = Guides.of(plan(ops), null, ink).boxes.drop(1).map { it.kind }
         val expected = listOf(GuideKind.SECOND, GuideKind.NAME, GuideKind.MAIN, GuideKind.SECOND)
         assertEquals(expected, kinds)
+    }
+
+    @Test
+    fun theSecondIconIsAlignedOnItsValuesCentreAndShowsItsIdealPlaceWhenNot() {
+        // Digits 28 px tall, 52 to 80: the centre is 66. No shape: the box's edges, 0 and 38.
+        val digits = listOf(
+            glyph('2', 40.0, 40.0, ColourRole.Secondary, baseline = 80.0),
+            glyph('1', 58.4, 40.0, ColourRole.Secondary, baseline = 80.0),
+            glyph('2', 120.0, 94.0, ColourRole.Text),
+        )
+        fun icon(y: Double) = DrawOp.Icon(IconIds.SPEED, 8.0, y, 38.0, ColourRole.Secondary)
+        val shape = { _: IconId -> null }
+        fun lines(y: Double) = Guides.alignment(plan(digits + icon(y)), null, shape, ink).lines
+
+        val on = lines(66.0 - 19)
+        assertEquals(
+            listOf(
+                GuideLine(GuideKind.ALIGNED, true, 66.0),
+                GuideLine(GuideKind.ALIGNED, true, 47.0, dashed = true),
+                GuideLine(GuideKind.ALIGNED, true, 84.0, dashed = true),
+            ),
+            on,
+        )
+        val off = lines(69.0 - 19)
+        assertEquals(
+            listOf(
+                GuideLine(GuideKind.NOT_ALIGNED, true, 69.0),
+                GuideLine(GuideKind.NOT_ALIGNED, true, 50.0, dashed = true),
+                GuideLine(GuideKind.NOT_ALIGNED, true, 87.0, dashed = true),
+                GuideLine(GuideKind.IDEAL, true, 66.0),
+                GuideLine(GuideKind.IDEAL, true, 47.0, dashed = true),
+                GuideLine(GuideKind.IDEAL, true, 84.0, dashed = true),
+            ),
+            off,
+        )
     }
 
     @Test

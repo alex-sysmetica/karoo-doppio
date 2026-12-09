@@ -8,10 +8,8 @@ import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
-import com.alex.karoo.doppio.app.core.field.SecondaryFit
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -120,6 +118,12 @@ object Panel {
         ),
         // Preview: how this app shows the board
         PanelRow(
+            "Preview", "Dark screen", listOf("Off", "On"),
+            { if (it.view.darkScreen) 1 else 0 },
+            { s, i -> s.copy(view = s.view.copy(darkScreen = i == 1)) },
+            note = "On: this page dark, whatever the board's Theme",
+        ),
+        PanelRow(
             "Preview", "Cell", listOf(FROM_ROWS) + CELL_KEYS,
             { s -> s.view.cell?.let { CELL_KEYS.indexOf(it) + 1 } ?: 0 },
             { s, i -> s.copy(view = s.view.copy(cell = if (i == 0) null else CELL_KEYS[i - 1])) },
@@ -140,14 +144,21 @@ object Panel {
             { if (it.view.iconGuides) 1 else 0 },
             { s, i -> s.copy(view = s.view.copy(iconGuides = i == 1)) },
             shown = { it.view.guides },
-            note = "Icons: the main icon on the name's centre; the second against SPEED / AVG " +
-                "SPEED in the same cell and style",
+            note = "Icons: each icon's centre and edges, green on the name's or its value's " +
+                "centre, red off, grey where it belongs",
         ),
         PanelRow(
             "Preview", "Guides on board", listOf("Off", "On"),
             { if (it.view.guidesOnBoard) 1 else 0 },
             { s, i -> s.copy(view = s.view.copy(guidesOnBoard = i == 1)) },
             note = "On: a Guides switch beside the board's buttons too, for a picker",
+        ),
+        PanelRow(
+            "Preview", "House blends status", listOf("Off", "On"),
+            { if (it.view.blendStatus) 1 else 0 },
+            { s, i -> s.copy(view = s.view.copy(blendStatus = i == 1)) },
+            note = "On: a stripe on each House blends tile, as the icon guides judge it: green " +
+                "aligned, yellow rows under 3 px, red not aligned",
         ),
         // States, of the focused field
         PanelRow(
@@ -177,7 +188,8 @@ object Panel {
                 val layout = Layout.entries[i]
                 s.copy(style = s.style.copy(layout = layout, secondaryFont = startFont(layout)))
             },
-            note = "starts the Secondary font as a preset does: Header Narrow, Baseline Value",
+            note = "starts the Secondary font as a preset does: Header the Header font, Baseline " +
+                "Value",
         ),
         PanelRow(
             "Style", "Icon order", listOf("Main first", "Secondary first"),
@@ -186,18 +198,12 @@ object Panel {
             shown = ::baseline,
         ),
         PanelRow(
-            "Style", "Secondary fit", listOf("Compact slash", "Smaller", "Both"),
-            { it.secondaryFit.ordinal },
-            { s, i -> s.copy(secondaryFit = SecondaryFit.entries[i]) },
-            shown = ::baseline,
-            note = "lab only: not in the app's settings",
-        ),
-        PanelRow(
-            "Style", "Secondary side", listOf("Left", "Right"),
-            { if (it.style.secondarySide == Side.LEFT) 0 else 1 },
-            { s, i -> s.copy(style = s.style.copy(secondarySide = Side.entries[i])) },
+            "Style", "Second icon (probe)", listOf("Fixed place", "Mark on value"),
+            { it.secondIcon.ordinal },
+            { s, i -> s.copy(secondIcon = SecondIconProbe.entries[i]) },
             shown = ::header,
-            greyed = ::wrap,
+            note = "lab only: Fixed, every second icon in one place per cell; Mark, its mark " +
+                "alone on the value, the icon's box in grey",
         ),
         // Font
         PanelRow(
@@ -225,9 +231,11 @@ object Panel {
             note = "Default: Header a little above the name's size, Baseline half the main",
         ),
         PanelRow(
-            "Font", "Secondary font", listOf("Value", "Narrow"),
+            "Font", "Secondary font", listOf("Value", "Header"),
             { it.style.secondaryFont.ordinal },
             { s, i -> s.copy(style = s.style.copy(secondaryFont = SecondaryFont.entries[i])) },
+            // Header only (owner, 2026-12-08): Baseline always draws the Value font.
+            shown = ::header,
             note = "Value is a stand-in on the tablet: the Karoo's own font shows on the Karoo",
         ),
         PanelRow(
@@ -314,7 +322,6 @@ object Panel {
             view = fresh.view,
             style = StyleSettings(),
             app = fresh.app,
-            secondaryFit = fresh.secondaryFit,
             clock24h = fresh.clock24h,
         )
     }

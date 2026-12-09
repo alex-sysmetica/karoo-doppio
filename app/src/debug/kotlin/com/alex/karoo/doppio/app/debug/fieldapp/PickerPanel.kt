@@ -16,7 +16,6 @@ import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.MATCH
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.WRAP
 import com.alex.karoo.doppio.app.field.GuideKind
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.paint.IconMark
 
 /**
@@ -33,13 +32,13 @@ class PickerPanel(
     private val onTab: (Tab) -> Unit,
 ) {
     enum class Tab(val title: String, val glyph: Glyph) {
+        BLENDS("House blends", Glyph.BLENDS),
         MAIN("Main", Glyph.MAIN),
         SECOND("Second", Glyph.SECOND),
-        BLENDS("House blends", Glyph.BLENDS),
     }
 
     private val model = PickerModel(context.catalogue)
-    private val marks = IconMark(IconPathsGen)
+    private val marks = IconMark(ProbeIcons.paths)
 
     /**
      * One value of the list: its name, its sample (or, for a blend, its line: [prose]), its icon,
@@ -64,7 +63,7 @@ class PickerPanel(
 
     /**
      * The picker. [checks]: whether each House blend keeps its icons in place, as the icon guides
-     * judge it; shown as a stripe at each tile's end while the guides are on.
+     * judge it; shown as a stripe at each tile's end while House blends status is on.
      */
     fun view(
         state: FieldAppState,
@@ -95,7 +94,7 @@ class PickerPanel(
         )
         val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         val gap = look.dp(ITEM_GAP)
-        groups(state, tab, checks.takeIf { state.view.guides }.orEmpty()).forEach { group ->
+        groups(state, tab, checks.takeIf { state.view.blendStatus }.orEmpty()).forEach { group ->
             list.addView(heading(group, look))
             val flow = Flow(activity, gap, gap, inner)
             group.items.forEach { flow.addView(item(it, look)) }

@@ -38,6 +38,14 @@ object RecordedRules : SecondaryRules {
     override fun baselineGap(main: Int, tokens: FieldTokens): Double =
         maxOf(tokens.proposal.gapMin.toDouble(), tokens.proposal.gapRatio * main)
 
+    override val iconPairGap: Double = 0.0
+
+    override val baselineIconsByShape: Boolean = false
+
+    override val baselineInkAtInset: Boolean = false
+
+    override val headerInkAtInset: Boolean = false
+
     override val marksKeepClears: Boolean = true
 
     override val secondIconDrop: Double = 0.0
@@ -51,4 +59,6 @@ object RecordedRules : SecondaryRules {
     override val oneMainSize: Boolean = false
 
     override val linesAlike: Boolean = false
+
+    override val secondIconPlace: SecondIconPlace = SecondIconPlace.RULES
 }

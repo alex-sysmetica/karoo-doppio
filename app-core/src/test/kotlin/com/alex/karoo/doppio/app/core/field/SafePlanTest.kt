@@ -222,7 +222,8 @@ class SafePlanTest {
 
     /**
      * Every recorded field has one icon. A ride that has no content to fall back to has none:
-     * its name and dashes. Two icons stand side by side, and the name starts behind them.
+     * its name and dashes. Two icons stand side by side, [SecondaryRules.iconPairGap] apart, and
+     * the name starts behind them.
      */
     @Test
     fun itTakesAnyNumberOfIcons() {
@@ -240,7 +241,8 @@ class SafePlanTest {
         val one = plan(values(name = name))
         val two = plan(values(name = name).copy(icons = ids))
         assertEquals(ids, icons(two).map { it.id })
-        assertEquals(cell.m.iconBox.toDouble(), icons(two)[1].x - icons(two)[0].x, 0.0)
+        val step = cell.m.iconBox + SecondaryRules.CURRENT.iconPairGap
+        assertEquals(step, icons(two)[1].x - icons(two)[0].x, 0.0)
         assertTrue(two.fit.nameSize < one.fit.nameSize)
     }
 

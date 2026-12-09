@@ -166,9 +166,9 @@ class SecondarySizeTest {
             val plan = engine.plan(spec(text("21.5"), cell, header.copy(side = Side.LEFT)))
             val first = plan.ops.filterIsInstance<DrawOp.Glyph>()
                 .first { it.role == ColourRole.Secondary }
-            val m = engine.cell(cell).m
+            val icon = plan.ops.filterIsInstance<DrawOp.Icon>().last()
             val gap = le.tokens.type.label.iconGap
-            assertEquals(cell, (m.iconLeft + m.iconBox + gap).toDouble(), first.x, 1e-9)
+            assertEquals(cell, icon.x + icon.box + gap, first.x, 1e-9)
         }
     }
 

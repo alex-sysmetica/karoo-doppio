@@ -51,6 +51,9 @@ class StateCodec(context: Context) {
             put("guides", s.view.guides)
             put("iconGuides", s.view.iconGuides)
             put("guidesOnBoard", s.view.guidesOnBoard)
+            put("secondIcon", s.secondIcon.name)
+            put("darkScreen", s.view.darkScreen)
+            put("blendStatus", s.view.blendStatus)
             val st = s.style
             put("layout", st.layout.name)
             put("iconOrder", st.iconOrder.name)
@@ -70,7 +73,6 @@ class StateCodec(context: Context) {
             put("lapAvgBar", st.lapAvgBar)
             put("language", s.app.language?.value ?: JSONObject.NULL)
             put("fieldNamesEnglish", s.app.fieldNamesEnglish)
-            put("secondaryFit", s.secondaryFit.name)
             put("clock24h", s.clock24h)
             put("focus", s.focus)
             put("page", s.page.name)
@@ -119,6 +121,8 @@ class StateCodec(context: Context) {
                     guides = o.optBoolean("guides", d.view.guides),
                     iconGuides = o.optBoolean("iconGuides", d.view.iconGuides),
                     guidesOnBoard = o.optBoolean("guidesOnBoard", d.view.guidesOnBoard),
+                    darkScreen = o.optBoolean("darkScreen", d.view.darkScreen),
+                    blendStatus = o.optBoolean("blendStatus", d.view.blendStatus),
                 ),
                 style = StyleSettings(
                     layout = enum(o, "layout", ds.layout),
@@ -142,12 +146,12 @@ class StateCodec(context: Context) {
                     language = o.text("language")?.let(::Lang),
                     fieldNamesEnglish = o.optBoolean("fieldNamesEnglish", false),
                 ),
-                secondaryFit = enum(o, "secondaryFit", d.secondaryFit),
                 clock24h = o.optBoolean("clock24h", d.clock24h),
                 slots = slots,
                 focus = o.optInt("focus", 0).coerceIn(0, slots.size - 1),
                 page = enum(o, "page", d.page),
                 fill = o.text("fill")?.let(::ValueId),
+                secondIcon = enum(o, "secondIcon", d.secondIcon),
             )
         }
 

@@ -36,7 +36,13 @@ internal object HeaderSingle : FieldLayout {
             cell = cell,
             name = values.name,
             icons = values.icons.map { HeaderIcon(it, role) },
-            options = HeaderOptions(NameMode.of(spec.style.longNames), noOverflow = true),
+            options = HeaderOptions(
+                NameMode.of(spec.style.longNames),
+                spec.style.secondaryRules.iconPairGap,
+                noOverflow = true,
+                iconDx = NameLines.inkDx(cell, spec.style.secondaryRules, le),
+                byShape = spec.style.secondaryRules.baselineIconsByShape,
+            ),
             le = le,
         )
         val value = ValueRun.place(

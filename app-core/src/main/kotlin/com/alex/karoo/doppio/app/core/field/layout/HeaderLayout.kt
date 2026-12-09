@@ -760,7 +760,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                 val sx0 = if (rightA) cell.inkRight - sw else left.toDouble()
                 val sx1 = if (rightA) cell.inkRight.toDouble() else left + sw
                 mainShape.forEachIndexed { i, shape ->
-                    val bx = row.iconLeft + i * box
+                    val bx = row.iconLeft + i * (box + rules.iconPairGap) + iconDx(cell, style, le)
                     if (bx < sx1 && bx + box > sx0) {
                         val c2 = mainY(lt) + shape.top * k - secBottom
                         val c2Ink = mainY(lt) + mainInk[i].top * k - secBottom

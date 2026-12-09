@@ -189,8 +189,9 @@ class BlocksTest {
     }
 
     /**
-     * A first-run page that scrolls: the version follows the content, 89 px under it, in the tail;
-     * the content height counts from the content, so at the end of the scroll it rests at 752.
+     * A first-run page that scrolls: the version follows the content, [Dims.VER_UNDER] under it,
+     * in the tail; the content height counts from the content, so at the end of the scroll it
+     * rests at 752.
      */
     @Test
     fun theVersionFollowsTheContentOnAPageThatScrolls() {

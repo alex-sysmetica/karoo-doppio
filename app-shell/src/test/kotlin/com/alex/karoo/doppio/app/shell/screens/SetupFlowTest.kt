@@ -24,6 +24,8 @@ import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.RectPx
+import com.alex.karoo.doppio.ui.Row
+import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.Segmented
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
@@ -310,6 +312,30 @@ class SetupFlowTest {
     /** The main value's text of [this] shot. */
     private fun FieldShot.main(): String =
         ((content as FieldContent.Values).main as MainText.Text).text
+
+    /**
+     * Zones and Icons build their strip as the bold strips (owner, 2026-12-09, KE-105): the box
+     * 12 px from the screen's edges, its name 12 px in from the box; their switches show no
+     * On / Off word; and the page ends above the pills.
+     */
+    @Test
+    fun zonesAndIconsStripsStand12PxFromTheEdgesAndTheirSwitchesHaveNoWord() {
+        for ((screen, key) in listOf(ScreenId.SETUP_ZONES to "zc", ScreenId.SETUP_ICONS to "mp")) {
+            val (frame, _) = frame(screen, BASELINE)
+            val strip = frame.elements.single { it.id == ElementId("seg-$key") }
+            assertEquals("$screen", RectPx(12.0, strip.rect.y, 456.0, strip.rect.h), strip.rect)
+            val name = frame.elements.single { it.id == ElementId("l-$key") }
+            assertEquals("$screen", 24.0, name.rect.x, 0.0)
+            assertEquals("$screen", strip.rect.y - 6, name.rect.y + name.rect.h, 0.0)
+            val switches = frame.elements.filterIsInstance<Row>()
+                .filter { it.kind == RowKind.SWITCH }
+            assertTrue("$screen", switches.isNotEmpty())
+            assertTrue("$screen", switches.all { it.toggleWord.isNullOrEmpty() })
+        }
+        val (zones, _) = frame(ScreenId.SETUP_ZONES, BASELINE)
+        val bottom = zones.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
+        assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
+    }
 
     /** The main and second weights of the example pair's fields, a's then b's, if alike. */
     private fun ScreenFrame<BuildCtx>.pairWeights(): List<Int> {

@@ -18,16 +18,22 @@ data class PickerItem<C>(val element: Element, val stop: Stop<C>?)
  * Adds one row per item, [gap] apart, and each item's stop.
  *
  * - A switch row (a [Row] of [RowKind.SWITCH] with its state) gets the toggle's word for its
- *   state, and its stop the pill that says what ● will do: Turn off while on, Turn on while off.
+ *   state, unless [toggleWords] is `false` (no word, the toggle alone), and its stop the pill
+ *   that says what ● will do: Turn off while on, Turn on while off.
  * - A row with `enabled = false` is greyed and no stop, whatever its item holds.
  * - An item without a stop is laid out like the others: a plain band between rows.
  */
-fun <C> rowList(col: Column<C>, rows: List<PickerItem<C>>, gap: Int) {
+fun <C> rowList(col: Column<C>, rows: List<PickerItem<C>>, gap: Int, toggleWords: Boolean = true) {
     rows.forEach { item ->
         val row = item.element as? Row
         val on = row?.on?.takeIf { row.kind == RowKind.SWITCH }
         val element = if (on != null) {
-            row.copy(toggleWord = if (on) col.ui.texts.on else col.ui.texts.off)
+            val word = when {
+                !toggleWords -> ""
+                on -> col.ui.texts.on
+                else -> col.ui.texts.off
+            }
+            row.copy(toggleWord = word)
         } else {
             item.element
         }

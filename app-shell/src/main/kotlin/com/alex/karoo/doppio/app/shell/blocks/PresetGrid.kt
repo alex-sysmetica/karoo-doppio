@@ -1,6 +1,8 @@
 package com.alex.karoo.doppio.app.shell.blocks
 
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -91,7 +93,7 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
                     Samples.demo(
                         ctx,
                         DemoFieldsGen.of("${ctx.route.screen.id}_${id.id}"),
-                        patchOf(def),
+                        patchOf(def, wizard),
                     ),
                 ),
                 caption = captions[i],
@@ -136,15 +138,20 @@ private fun shortName(def: PresetDef): StringId = when (def.id) {
 }
 
 /**
- * What a preset card forces on the rider's style: the preset's own keys, and the zones as the
- * design draws them by default. Long names, the sizes and the colour stay the rider's.
+ * What a preset card forces on the rider's style: the preset's own keys, the Secondary font the
+ * preset starts with ([Presets.apply]), and the zones as the design draws them by default. So a
+ * card looks the same whichever preset the rider picked (owner, 2026-12-09, KE-105). In the
+ * setup ([wizard]) Main size is Per field: the setup asks it on the next page. Long names, the
+ * sizes and the colour stay the rider's.
  */
-private fun patchOf(def: PresetDef) = StylePatch(
+private fun patchOf(def: PresetDef, wizard: Boolean) = StylePatch(
     layout = def.layout,
     iconOrder = def.iconOrder,
     secondarySide = def.side,
     secondaryLine = def.line,
+    secondaryFont = if (def.layout == Layout.HEADER) SecondaryFont.NARROW else SecondaryFont.VALUE,
     highlight = def.highlight,
+    mainSize = if (wizard) MainSize.PER_FIELD else null,
     zoneColours = ZoneColours.SHADES,
     zoneTint = ZoneTint.ALWAYS_COLOUR,
     zoneMeter = true,

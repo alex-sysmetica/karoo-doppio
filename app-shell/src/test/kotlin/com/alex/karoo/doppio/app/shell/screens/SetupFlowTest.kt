@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.field.FieldContent
+import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
@@ -14,6 +15,7 @@ import com.alex.karoo.doppio.app.shell.BoldTrial
 import com.alex.karoo.doppio.app.shell.BoldTrialKeeper
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
+import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -384,13 +386,32 @@ class SetupFlowTest {
         return Screens.screen(Route(screen)).build(ctx) to ctx
     }
 
-    /** [this] context with the bold trial [kept] holds now, written through [kept]. */
+    /**
+     * [this] context with the bold trial [kept] holds now, written through [kept], and the names
+     * under the icons shortened by length ([ShortByLength]).
+     */
     private fun BuildCtx.keeping(kept: BoldTrialKeeper) = BuildCtx(
         ui = ui, route = route, view = view, t = t, valueNames = valueNames, names = names,
-        measure = measure, fieldProbe = fieldProbe, catalogue = catalogue, env = env,
-        root = root, editor = editor, texts = texts, debug = debug,
+        measure = measure, fieldProbe = ShortByLength(fieldProbe), catalogue = catalogue,
+        env = env, root = root, editor = editor, texts = texts, debug = debug,
         bold = kept.now, boldTrials = kept,
     )
+
+    /**
+     * [inner], but a name's short form by length, [PX] a character: the first of the full name
+     * and its short forms that fits, else the last. The fixtures' probe answers hold only the
+     * widths the design asked, not the icons page's own (KE-105).
+     */
+    private class ShortByLength(private val inner: FieldProbe) : FieldProbe by inner {
+        override fun shortOf(name: FieldName, sizePx: Double, maxW: Double): String {
+            val forms = listOf(name.full) + name.shorts
+            return forms.firstOrNull { it.length * PX <= maxW } ?: forms.last()
+        }
+
+        private companion object {
+            const val PX = 8.0
+        }
+    }
 
     private fun next(screen: ScreenId, style: StyleSettings): Route? {
         val (frame, ctx) = frame(screen, style)

@@ -47,7 +47,7 @@ class PresetsTest {
         presets.map { Presets.apply(StyleSettings(), it.id) } +
         presets.map { Presets.apply(rider, it.id) }
 
-    /** Its own keys, and the Secondary font it starts. */
+    /** Its own keys only. */
     @Test
     fun applyWritesExactlyThePresetsOwnKeys() {
         presets.forEach { p ->
@@ -57,14 +57,12 @@ class PresetsTest {
                     highlight = p.highlight,
                     secondarySide = p.side,
                     secondaryLine = p.line,
-                    secondaryFont = SecondaryFont.NARROW,
                 )
             } else {
                 rider.copy(
                     layout = p.layout,
                     highlight = p.highlight,
                     iconOrder = p.iconOrder,
-                    secondaryFont = SecondaryFont.VALUE,
                 )
             }
             assertEquals(p.id.value, own, Presets.apply(rider, p.id))
@@ -86,16 +84,16 @@ class PresetsTest {
     }
 
     /**
-     * A Header preset starts the second value in the name's narrow face, Baseline's in the main's.
-     * The rider may pick the other face: the preset stays in effect.
+     * A preset changes no font setting and no Main size (owner, 2026-12-09, KE-105), and stays in
+     * effect whichever face the second value is in.
      */
     @Test
-    fun aPresetStartsTheSecondaryFontByItsLayout() {
+    fun aPresetKeepsTheFontAndMainSize() {
         presets.forEach { p ->
-            val font = if (p.layout == Layout.HEADER) SecondaryFont.NARROW else SecondaryFont.VALUE
             starts.forEach {
                 val applied = Presets.apply(it, p.id)
-                assertEquals(p.id.value, font, applied.secondaryFont)
+                assertEquals(p.id.value, it.secondaryFont, applied.secondaryFont)
+                assertEquals(p.id.value, it.mainSize, applied.mainSize)
                 SecondaryFont.entries.forEach { other ->
                     assertEquals(p.id, Presets.match(applied.copy(secondaryFont = other)))
                 }

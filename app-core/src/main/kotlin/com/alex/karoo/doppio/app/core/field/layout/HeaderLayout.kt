@@ -15,13 +15,17 @@ import com.alex.karoo.doppio.app.core.field.FieldSpec
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.FitInfo
 import com.alex.karoo.doppio.app.core.field.FitKey
+import com.alex.karoo.doppio.app.core.field.IndexedProbeSets
 import com.alex.karoo.doppio.app.core.field.InkBox
 import com.alex.karoo.doppio.app.core.field.Line
+import com.alex.karoo.doppio.app.core.field.LongMap
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.MarkPlace
+import com.alex.karoo.doppio.app.core.field.ProbeIndex
 import com.alex.karoo.doppio.app.core.field.ProbeSet
+import com.alex.karoo.doppio.app.core.field.SameProbeSets
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondIconPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
@@ -152,6 +156,15 @@ internal object HeaderLayout : FieldLayout, SameSizer {
 
     /** The clear rows the moved words keep from the card's border. */
     private const val BORDER_CLEAR = 2
+
+    /** A packed search state that does not fit its bits ([Fitter]): not kept. */
+    private const val NO_KEY = Long.MIN_VALUE
+
+    /** The span of each px number in a packed search state. */
+    private const val KEY_SPAN = 4096
+
+    /** The most main icons a probe set has, and one more. */
+    private const val MAX_PROBE_ICONS = 4
 
     /** The name of the Same-for-all probe fields. No shared constant names it. */
     private val SAME_NAME = FieldName("HR", emptyList())
@@ -395,21 +408,17 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             font = style.secondaryFont,
             rules = style.secondaryRules,
         )
-        return le.cache.of(key) {
-            var least = Int.MAX_VALUE
-            searchFits(cell, style, step, le) { _, _, fit -> least = min(least, fit.main) }
-            least
-        }
+        return le.cache.of(key) { Fitter(cell, style, le).least(members(le, style), step) }
     }
 
     /**
-     * The fits of the Same-for-all search of [cell] at [step], to [each] with the index of the
-     * probe set and of the kind of pair: the widest kinds of pair beside the probe sets.
+     * Every fit of the Same-for-all search of [cell] at [step], to [each] with the index of the
+     * probe set and of the kind of pair, each with its own set's icon place: for the tests. The
+     * engine reads only the least main ([Fitter.least]).
      *
-     * [quick] keeps each try's tail ([Fitter]), and fits a kind of pair that no icon moves
-     * ([Fitter.iconFree]) beside one set per count of icons only: the others would fit alike but
-     * for the icon place, which the search does not read. `false` fits every set in full, as a
-     * test checks the quick search against.
+     * [quick] fits each group of sets whose icons the fit reads alike once ([Members]), and each
+     * state the icon rows leave a try in once ([Fitter]). `false` fits every set in full, as the
+     * tests hold the quick search to.
      */
     internal fun searchFits(
         cell: Cell,
@@ -419,19 +428,38 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         quick: Boolean = true,
         each: (set: Int, pair: Int, fit: HeaderFit) -> Unit,
     ) {
-        val fitter = Fitter(cell, style, le, keepTails = quick)
-        // Two sets whose icons ink alike fit alike: each is fitted once.
-        val seen = HashSet<List<Any?>>()
-        // The counts of icons fitted so far beside each kind of pair that no icon moves.
-        val counts = HashSet<Triple<Int, Int, Boolean>>()
-        le.probes.sets.forEachIndexed { i, set ->
-            if (!seen.add(fitter.inkSignature(set))) return@forEachIndexed
-            SAME_PAIRS.forEachIndexed { p, pair ->
-                val count = Triple(p, set.mainIcons.size, set.secondIcon != null)
-                val skip = quick && fitter.iconFree(pair.zone) && !counts.add(count)
-                if (!skip) each(i, p, fitter.fitC(probe(set, pair), step, noCap = true))
+        val fitter = Fitter(cell, style, le)
+        if (!quick) {
+            le.probes.sets.forEachIndexed { i, set ->
+                SAME_PAIRS.forEachIndexed { p, pair ->
+                    each(i, p, fitter.fitC(probe(set, pair), step, noCap = true))
+                }
             }
+            return
         }
+        val members = members(le, style)
+        SAME_PAIRS.indices.forEach { p ->
+            val fits = fitter.memberFits(members, p, step)
+            members.ofSet.forEachIndexed { i, x -> each(i, p, fits[x]) }
+        }
+    }
+
+    /** The work one cold search of [cell] does: for the tests. */
+    internal fun searchWork(cell: Cell, style: FieldStyle, step: Int, le: LayoutEnv): SearchWork {
+        val fitter = Fitter(cell, style, le)
+        fitter.least(members(le, style), step)
+        return fitter.work
+    }
+
+    /**
+     * What a search did: the sets' groups it looked at, the heads it worked out, the fits it ran
+     * ([Fitter.fitC]) and the tries it fitted in full.
+     */
+    internal class SearchWork {
+        var members = 0
+        var heads = 0
+        var fits = 0
+        var tails = 0
     }
 
     private fun probe(set: ProbeSet, pair: SamePair): Field {
@@ -469,25 +497,113 @@ internal object HeaderLayout : FieldLayout, SameSizer {
     private class Place(val anchor: Anchor, val x: Double)
 
     /**
-     * All that one try of a fit reads once its icons are placed: the field's texts, how many main
-     * icons it has and whether its second value has one, the try's sizes, and where the icon rows
-     * left the main's size, the second value's line and, above, the name ([aboveTop]).
+     * The probe sets as the fit reads them: groups of sets ([ofSet]) whose icons ink alike, each
+     * with what the fit reads of them ([icons]), how many main icons they have and whether their
+     * second value has one. [classes] holds one group per count of icons and second icon: a kind
+     * of pair whose state reads no icon fits alike beside every group of one class. Made once per
+     * placing of the icons and per [SecondaryRules.marksKeepClears].
      */
-    private data class Tail(
-        val name: FieldName,
-        val main: String,
-        val second: String?,
-        val zone: Second.Zone?,
-        val icons: Int,
-        val secondIcon: Boolean,
-        val step: Int,
-        val noCap: Boolean,
-        val sStep: Int,
-        val own: Boolean,
-        val m: Int,
-        val baseline: Int,
-        val aboveTop: Int?,
+    private class Members(
+        val icons: List<Icons>,
+        val count: IntArray,
+        val hasSecond: BooleanArray,
+        val ofSet: IntArray,
+        val classes: IntArray,
     )
+
+    /** The key of [Members]: the placed probe table, and the one rule that reads other ink. */
+    private data class MembersKey(
+        override val metricsId: String,
+        val probes: SameProbeSets,
+        val marksKeepClears: Boolean,
+    ) : CacheKey<Members>
+
+    /** The groups of [le]'s probe sets under [style]'s rules, made once. */
+    private fun members(le: LayoutEnv, style: FieldStyle): Members {
+        val rules = style.secondaryRules
+        val key = MembersKey(le.metrics.id, le.probes, rules.marksKeepClears)
+        return le.cache.of(key) { membersOf(le, rules) }
+    }
+
+    /**
+     * [Members] of [le]'s probe sets: each distinct main list and second icon is placed and read
+     * once, then each set is only a pair of indices. What the fit reads of a set is exactly what
+     * [Fitter.iconsOf] gives for it.
+     */
+    private fun membersOf(le: LayoutEnv, rules: SecondaryRules): Members {
+        val probes = le.probes
+        val indexed = probes as? IndexedProbeSets
+        val index = indexed?.index ?: ProbeIndex.of(probes.sets)
+        val place: (IconId) -> IconId = if (indexed != null) indexed::place else { id -> id }
+        val mains = index.mains.map { it.map(place) }
+        val seconds = index.seconds.map { it?.let(place) }
+
+        // The distinct inks of the main icons, and of the second icon, by class.
+        val mainKinds = ArrayList<Pair<List<InkBox>, List<InkBox>>>()
+        val mainKindAt = HashMap<Pair<List<InkBox>, List<InkBox>>, Int>()
+        fun mainKind(ids: List<IconId>): Int {
+            val kind = ids.map { inkOf(it, le) } to ids.map { shapeOf(it, le, rules) }
+            return mainKindAt.getOrPut(kind) {
+                mainKinds += kind
+                mainKinds.size - 1
+            }
+        }
+        val secondKinds = ArrayList<Pair<InkBox, InkBox>>()
+        val secondKindAt = HashMap<Pair<InkBox, InkBox>, Int>()
+        val secondKind = IntArray(seconds.size) { j ->
+            val id = seconds[j] ?: IconIds.SPEED
+            val kind = inkOf(id, le) to shapeOf(id, le, rules)
+            secondKindAt.getOrPut(kind) {
+                secondKinds += kind
+                secondKinds.size - 1
+            }
+        }
+        // A field without main icons is placed as one with the second value's icon, else speed's.
+        val mainKind = IntArray(mains.size) { if (mains[it].isEmpty()) -1 else mainKind(mains[it]) }
+        val alone = IntArray(seconds.size) { mainKind(listOf(seconds[it] ?: IconIds.SPEED)) }
+
+        val icons = ArrayList<Icons>()
+        val count = ArrayList<Int>()
+        val hasSecond = ArrayList<Boolean>()
+        val memberAt = HashMap<Long, Int>()
+        val ofSet = IntArray(index.setMain.size)
+        for (i in ofSet.indices) {
+            val mi = index.setMain[i]
+            val sj = index.setSecond[i]
+            val main = if (mainKind[mi] >= 0) mainKind[mi] else alone[sj]
+            val second = secondKind[sj]
+            val n = mains[mi].size
+            val has = seconds[sj] != null
+            require(n < MAX_PROBE_ICONS) { "a probe set of $n main icons" }
+            val key = ((main.toLong() * secondKinds.size + second) * MAX_PROBE_ICONS + n) * 2 +
+                if (has) 1 else 0
+            ofSet[i] = memberAt.getOrPut(key) {
+                val (mainInk, mainShape) = mainKinds[main]
+                val (secInk, secShape) = secondKinds[second]
+                icons += Icons(mainInk, mainShape, secInk, secShape)
+                count += n
+                hasSecond += has
+                icons.size - 1
+            }
+        }
+        val classes = icons.indices.distinctBy { count[it] to hasSecond[it] }.toIntArray()
+        return Members(icons, count.toIntArray(), hasSecond.toBooleanArray(), ofSet, classes)
+    }
+
+    /** An id's whole ink; an id without a drawing counts as a full box. */
+    private fun inkOf(id: IconId, le: LayoutEnv): InkBox =
+        le.iconInk.of(id) ?: InkBox(0.0, ICON_UNITS)
+
+    /**
+     * Where an icon is placed: its shape's ink, or its whole ink where marks keep the clears
+     * ([SecondaryRules.marksKeepClears]).
+     */
+    private fun shapeOf(id: IconId, le: LayoutEnv, rules: SecondaryRules): InkBox =
+        if (rules.marksKeepClears) {
+            inkOf(id, le)
+        } else {
+            le.iconInk.shapeOf(id) ?: InkBox(0.0, ICON_UNITS)
+        }
 
     /**
      * What one try of a fit reads that no icon changes: the main's size before the icon rows
@@ -549,19 +665,34 @@ internal object HeaderLayout : FieldLayout, SameSizer {
     }
 
     /**
-     * Header's fit of fields in one cell and style. [keepTails]: for the Same-for-all search,
-     * which fits the same few kinds of pair beside thousands of icon sets. It keeps each try's fit
-     * from the point where no icon is read any more ([tails]), so a set that reaches a state
-     * another set reached fits at once, with its own icon place.
+     * Header's fit of fields in one cell and style. For the Same-for-all search, which fits the
+     * same few kinds of pair beside thousands of icon sets, it also runs in search mode
+     * ([least], [memberFits]): a try's fit from the point where no icon is read any more is kept
+     * by the state the head leaves ([memo]), so a group of sets that reaches a state another
+     * reached fits at once.
      */
     private class Fitter(
         private val cell: Cell,
         private val style: FieldStyle,
         private val le: LayoutEnv,
-        keepTails: Boolean = false,
     ) {
-        /** The search's fits by the state they started from, the icon place left out. */
-        private val tails: HashMap<Tail, HeaderFit>? = if (keepTails) HashMap() else null
+        /** In search mode: the fits by kind of pair and state, the icon place left out. */
+        private var memo: LongMap<HeaderFit>? = null
+
+        /** In search mode: each kind of pair's try, by its sizes ([tryKey]). */
+        private val tries = LongMap<Try>()
+
+        /** In search mode: the icons of the group being fitted, read instead of [Field]'s. */
+        private var pinned: Icons? = null
+
+        /** In search mode: the kind of pair being fitted, an index of [SAME_PAIRS]. */
+        private var pairAt = 0
+
+        /** Whether a kept fit gets the icon place of the group that reaches it: for the tests. */
+        private var exactPlace = true
+
+        /** What this fitter did in search mode. */
+        val work = SearchWork()
 
         /** The icons of the field fitted last ([iconsOf]), and what the fit reads of them. */
         private var iconsMain: List<IconId>? = null
@@ -581,22 +712,121 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             ?: listOf(row.capsTop1, row.capsTop1 + JsMath.round(row.labelSize * FULL_PITCH))
 
         /**
-         * Whether a try beside a second value with a chip or not ([chip]) is placed by no icon:
-         * below the name, a second value without a chip keeps its line, and the main its size,
-         * whatever the icon rows do; only the second icon's place and the main icons' shift
-         * differ, and the fit only reports them. So the fit is the same beside any icons of one
-         * count, with or without a second icon. `HeaderSameSearchTest` holds it to the full
-         * search: a rule that moves that line by an icon must change this too.
+         * The least main of the widest kinds of pair beside the groups of [members], at Secondary
+         * size [step]: the one main size of the cell. A kind of pair whose state reads no icon
+         * ([stateReadsIcons]) is fitted beside one group of each class only. A group whose plain
+         * try reaches a state another group's plain try reached gets that group's main, where
+         * the fit was that one try alone: it read nothing else.
          */
-        fun iconFree(chip: Boolean): Boolean = !above && !chip
+        fun least(members: Members, step: Int): Int {
+            memo = LongMap()
+            exactPlace = false
+            val plain = LongMap<Int>()
+            var least = Int.MAX_VALUE
+            SAME_PAIRS.forEachIndexed { p, pair ->
+                pairAt = p
+                val all = stateReadsIcons(pair.zone)
+                val n = if (all) members.icons.size else members.classes.size
+                for (k in 0 until n) {
+                    val x = if (all) k else members.classes[k]
+                    work.members++
+                    val f = template(pair, members.count[x], members.hasSecond[x])
+                    val ic = members.icons[x]
+                    pinned = ic
+                    work.heads++
+                    head(tryAt(f, step, true, step, false), ic, scratch)
+                    val h = scratch
+                    val key = stateKey(f, step, own = false, h.m, h.baseline, h.aboveTop)
+                    val kept = if (key == NO_KEY) null else plain[key]
+                    val main = kept ?: run {
+                        val calls = work.heads
+                        val fit = fitC(f, step, noCap = true)
+                        work.fits++
+                        // The plain try alone: its fit and one head before it.
+                        if (key != NO_KEY && work.heads - calls == 1) plain[key] = fit.main
+                        fit.main
+                    }
+                    least = min(least, main)
+                }
+            }
+            pinned = null
+            memo = null
+            return least
+        }
 
-        /** What of a probe set's icons the fit reads. */
-        fun inkSignature(set: ProbeSet): List<Any?> {
-            val secondInk = set.secondIcon?.let(::ink)
-            val secondShape = set.secondIcon?.let(::shape)
-            val mainInk = mainInks(set.mainIcons, set.secondIcon, ::ink)
-            val mainShape = mainInks(set.mainIcons, set.secondIcon, ::shape)
-            return listOf(mainInk, set.secondIcon != null, secondInk, mainShape, secondShape)
+        /**
+         * The fit of kind of pair [p] beside each group of [members] at Secondary size [step],
+         * each with its own group's icon place: for the tests.
+         */
+        fun memberFits(members: Members, p: Int, step: Int): List<HeaderFit> {
+            memo = LongMap()
+            exactPlace = true
+            pairAt = p
+            val pair = SAME_PAIRS[p]
+            val fits = members.icons.indices.map { x ->
+                pinned = members.icons[x]
+                fitC(template(pair, members.count[x], members.hasSecond[x]), step, noCap = true)
+            }
+            pinned = null
+            memo = null
+            return fits
+        }
+
+        /**
+         * Whether a try's state reads the icons beside a second value with a chip or not
+         * ([chip]): above the name the icon rows place the name, and below it a chip's icon may
+         * lower its line. Below the name a second value without a chip keeps its line, and the
+         * main its size, whatever the icon rows do: only the second icon's place and the main
+         * icons' shift differ, and the fit only reports them. It is the head's own condition.
+         */
+        private fun stateReadsIcons(chip: Boolean): Boolean = above || chip
+
+        /** The fields of each kind of pair, by count of main icons and second icon. */
+        private val templates = HashMap<Triple<SamePair, Int, Boolean>, Field>()
+
+        /**
+         * A field of kind of pair [pair] beside [count] main icons and a second icon or not: in
+         * search mode the fit reads its texts and its counts, and the icons of the group.
+         */
+        private fun template(pair: SamePair, count: Int, hasSecond: Boolean): Field =
+            templates.getOrPut(Triple(pair, count, hasSecond)) {
+                val icons = List(count) { IconIds.SPEED }
+                probe(ProbeSet(icons, if (hasSecond) IconIds.SPEED else null), pair)
+            }
+
+        /** The try of [f] at these sizes; in search mode kept per kind of pair. */
+        private fun tryAt(f: Field, step: Int, noCap: Boolean, sStep: Int, own: Boolean): Try {
+            if (memo == null) return tryOf(f, step, noCap, sStep, own)
+            val key = tryKey(f, sStep, own)
+            return tries[key] ?: tryOf(f, step, noCap, sStep, own).also { tries[key] = it }
+        }
+
+        /** A try's key in search mode, where the step and the cap stay the same. */
+        private fun tryKey(f: Field, sStep: Int, own: Boolean): Long =
+            (((pairAt * 2L + (if (f.secondIcon != null) 1 else 0)) * 64 + (sStep + 32)) * 2) +
+                if (own) 1 else 0
+
+        /**
+         * A try's state in search mode, packed: the kind of pair, the counts, the try's sizes,
+         * and where the head left the main, the second value's line and the name. [NO_KEY] where
+         * a number would not fit its bits: that try is not kept.
+         */
+        private fun stateKey(f: Field, sStep: Int, own: Boolean, m: Int, b: Int, top: Int): Long {
+            val n = f.icons.size
+            val s = sStep + 32
+            val bl = b + KEY_SPAN / 2
+            val t = if (above) top + 1 else 0
+            if (n !in 0 until 4 || s !in 0 until 64 || m !in 0 until KEY_SPAN) return NO_KEY
+            if (bl !in 0 until KEY_SPAN || t !in 0 until KEY_SPAN) return NO_KEY
+            var key = pairAt.toLong()
+            key = key * 4 + n
+            key = key * 2 + (if (f.secondIcon != null) 1 else 0)
+            key = key * 64 + s
+            key = key * 2 + (if (own) 1 else 0)
+            key = key * KEY_SPAN + m
+            key = key * KEY_SPAN + bl
+            key = key * KEY_SPAN + t
+            return key
         }
 
         /**
@@ -882,8 +1112,9 @@ internal object HeaderLayout : FieldLayout, SameSizer {
          * In the narrow face the second value's digits are as tall as the value face's would be.
          */
         fun fitOne(f: Field, step: Int, noCap: Boolean, sStep: Int, own: Boolean): HeaderFit {
-            val t = tryOf(f, step, noCap, sStep, own)
-            val ic = iconsOf(f)
+            val t = tryAt(f, step, noCap, sStep, own)
+            val ic = pinned ?: iconsOf(f)
+            if (memo != null) work.heads++
             head(t, ic, scratch)
             var m = scratch.m
             var baseline = scratch.baseline
@@ -906,21 +1137,18 @@ internal object HeaderLayout : FieldLayout, SameSizer {
 
             // From here on the fit reads no icon: only how many main icons there are and whether
             // the second value has one. The second icon's place and the main icons' shift up are
-            // reported, never read. A search keeps what follows per state ([Tail]).
-            val tail = tails?.let {
-                // A chip's icon is the second icon: only its words and its zones are read.
-                val zone = f.zone?.copy(icon = null)
-                Tail(
-                    f.name, f.main, f.second, zone, f.icons.size, f.secondIcon != null, step,
-                    noCap, sStep, own, m, baseline, aboveTop,
-                )
+            // reported, never read. A search keeps what follows per state ([memo]).
+            val key = if (memo == null) NO_KEY else {
+                stateKey(f, sStep, own, m, baseline, scratch.aboveTop)
             }
-            tail?.let { tails?.get(it) }?.let { hit ->
-                // The kept fit with this set's icon place.
+            if (key != NO_KEY) memo?.get(key)?.let { hit ->
+                if (!exactPlace) return hit
+                // The kept fit with this group's icon place.
                 val second = hit.second ?: return hit.copy(shiftUp = shiftUp)
                 baseline = second.baseline
                 return hit.copy(shiftUp = shiftUp, second = second.copy(iconY = secIconY()))
             }
+            if (memo != null) work.tails++
 
             if (above) {
                 var lt = checkNotNull(aboveTop)
@@ -1080,7 +1308,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                             shiftUp = shiftUp,
                             name = hl,
                             options = ho,
-                        ).also { keep(tail, it) }
+                        ).also { keep(key, it) }
                     }
                 }
             }
@@ -1100,7 +1328,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                 shiftUp = shiftUp,
                 name = hl,
                 options = ho,
-            ).also { keep(tail, it) }
+            ).also { keep(key, it) }
         }
 
         /** What the fit reads of [f]'s icons, kept for the next ask: see [Icons]. */
@@ -1120,9 +1348,9 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             }
         }
 
-        /** Keeps [fit] for [tail] where the search keeps tails. */
-        private fun keep(tail: Tail?, fit: HeaderFit) {
-            if (tail != null) tails?.put(tail, fit)
+        /** Keeps [fit] by its state [key] in search mode. */
+        private fun keep(key: Long, fit: HeaderFit) {
+            if (key != NO_KEY) memo?.set(key, fit)
         }
 
         /** A field without icons is placed as one with the second value's icon, else speed's. */
@@ -1136,18 +1364,9 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         private fun markApart(need: Double): Double =
             if (rules.marksMoveRows) need else Double.NEGATIVE_INFINITY
 
-        /** An id without a drawing counts as a full box. */
-        private fun ink(id: IconId): InkBox = le.iconInk.of(id) ?: InkBox(0.0, ICON_UNITS)
+        private fun ink(id: IconId): InkBox = inkOf(id, le)
 
-        /**
-         * Where an icon is placed: its shape's ink, or its whole ink where marks keep the clears
-         * ([SecondaryRules.marksKeepClears]).
-         */
-        private fun shape(id: IconId): InkBox = if (rules.marksKeepClears) {
-            ink(id)
-        } else {
-            le.iconInk.shapeOf(id) ?: InkBox(0.0, ICON_UNITS)
-        }
+        private fun shape(id: IconId): InkBox = shapeOf(id, le, rules)
 
         private fun chipEm(zone: Second.Zone): Double =
             ChipGeometry.em(zone, style.zoneMeter, le)

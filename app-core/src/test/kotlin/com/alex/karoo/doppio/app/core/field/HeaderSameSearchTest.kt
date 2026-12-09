@@ -15,14 +15,15 @@ import org.junit.Test
 /**
  * Header's Same-for-all search, which sizes the main of every Header field under Main size Same
  * for all, the app's option cards among them. It fits the widest kinds of pair beside more than
- * 3,000 probe sets. The quick search keeps the rest of each try once its icons are placed, so a
- * set that reaches a state another set reached fits at once, and it fits a kind of pair that no
- * icon moves beside one set per count of icons only.
+ * 3,000 probe sets. The quick search reads each group of sets whose icons ink alike once, works
+ * out only where the icon rows leave each try (the head), and fits the rest of a try once per
+ * state the head leaves; a kind of pair whose state reads no icon it fits beside one group per
+ * count of icons only.
  *
- * These tests hold the quick search to the full one: each fit it makes is the full search's fit
- * of that set, it finds every fit the full search finds but for the icon place, and the same
- * least main; and to the work it saves. They need no fixture: the measurements are made up, but
- * the same for both searches.
+ * These tests hold the quick search to the full one, which fits every set in full: each fit it
+ * makes is the full search's fit of that set, icon place included, and the same least main; and
+ * to the work it saves. They need no fixture: the measurements are made up, but the same for
+ * both searches. HeaderSameGoldenTest pins what both give.
  */
 class HeaderSameSearchTest {
     @Test
@@ -70,15 +71,35 @@ class HeaderSameSearchTest {
     @Test
     fun aColdSearchMeasuresAHundredTimesFewerTexts() {
         val row = checkNotNull(CellTableGen.byKey(PreviewCell.KEY))
-        val full = workOf(row, quick = false)
-        val quick = workOf(row, quick = true)
-        println(
-            "HeaderSameSearchTest: a cold search measures ${quick.texts} texts in " +
-                "${quick.fits} fits, the full one ${full.texts} in ${full.fits}",
-        )
-        assertTrue("quick ${quick.texts}, full ${full.texts}", quick.texts * 100 < full.texts)
-        assertTrue("quick ${quick.texts}", quick.texts < 1_000)
-        assertTrue("quick ${quick.fits} fits, full ${full.fits}", quick.fits * 2 < full.fits)
+        for (line in Line.entries) {
+            val style = header.copy(line = line)
+            val full = textsOf(row, style, quick = false)
+            val quick = textsOf(row, style, quick = true)
+            println("HeaderSameSearchTest: $line, a cold search measures $quick texts, full $full")
+            assertTrue("$line: quick $quick, full $full", quick * 100 < full)
+            assertTrue("$line: quick $quick", quick < 1_000)
+        }
+    }
+
+    /**
+     * The engine's search fits the rest of a try once per state its head leaves, a handful per
+     * cell, where the search before KE-101 fitted about 3,100 sets below the name and 9,400 above.
+     */
+    @Test
+    fun aColdSearchFitsEachStateOnce() {
+        val row = checkNotNull(CellTableGen.byKey(PreviewCell.KEY))
+        for (line in Line.entries) {
+            val style = header.copy(line = line)
+            val engine = engine(Ruler())
+            val cell = engine.cell(row.key)
+            val work = HeaderLayout.searchWork(cell, style, 0, engine.envFor(style))
+            println(
+                "HeaderSameSearchTest: $line, ${work.members} groups, ${work.heads} heads, " +
+                    "${work.fits} fits, ${work.tails} tails",
+            )
+            assertTrue("$line: ${work.tails} tails", work.tails <= MAX_TAILS)
+            assertTrue("$line: ${work.fits} fits", work.fits <= MAX_FITS)
+        }
     }
 
     /** The engine's sizes are the search's least main, both ways. */
@@ -134,17 +155,14 @@ class HeaderSameSearchTest {
     private fun placeLeftOut(fits: Collection<HeaderFit>): Set<HeaderFit> =
         fits.map { it.copy(shiftUp = 0.0, second = it.second?.copy(iconY = 0.0)) }.toSet()
 
-    private class Work(val texts: Int, val fits: Int)
-
-    /** The texts one cold search of [row] in [header] measures, and the fits it makes. */
-    private fun workOf(row: CellMetrics, quick: Boolean): Work {
+    /** The texts one cold search of [row] in [style] measures. */
+    private fun textsOf(row: CellMetrics, style: FieldStyle, quick: Boolean): Int {
         val ruler = Ruler()
         val engine = engine(ruler)
         val cell = engine.cell(row.key)
         val before = ruler.texts
-        var fits = 0
-        HeaderLayout.searchFits(cell, header, 0, engine.envFor(header), quick) { _, _, _ -> fits++ }
-        return Work(ruler.texts - before, fits)
+        HeaderLayout.searchFits(cell, style, 0, engine.envFor(style), quick) { _, _, _ -> }
+        return ruler.texts - before
     }
 
     private fun engine(metrics: FieldMetrics) = FieldEngine(
@@ -157,6 +175,10 @@ class HeaderSameSearchTest {
     )
 
     private companion object {
+        /** The most fits of a try's rest, and of whole fits, one cold search may make. */
+        const val MAX_TAILS = 40
+        const val MAX_FITS = 60
+
         val header = FieldStyle(
             layout = Layout.HEADER,
             iconOrder = IconOrder.MAIN_FIRST,

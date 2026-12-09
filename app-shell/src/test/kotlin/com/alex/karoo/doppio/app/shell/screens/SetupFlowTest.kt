@@ -332,9 +332,15 @@ class SetupFlowTest {
             assertTrue("$screen", switches.isNotEmpty())
             assertTrue("$screen", switches.all { it.toggleWord.isNullOrEmpty() })
         }
-        val (zones, _) = frame(ScreenId.SETUP_ZONES, BASELINE)
-        val bottom = zones.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
-        assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
+        for (screen in listOf(ScreenId.SETUP_ZONES, ScreenId.SETUP_ICONS)) {
+            val (frame, _) = frame(screen, BASELINE)
+            val bottom = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
+            assertTrue("$screen ends at $bottom", bottom <= Dims.BOTTOM)
+        }
+        // Icons has one line under its heading: the lap note is gone (owner, 2026-12-09, KE-105).
+        val (icons, _) = frame(ScreenId.SETUP_ICONS, BASELINE)
+        assertTrue(icons.elements.none { it.id == ElementId("desc2") })
+        assertEquals(196.0, icons.elements.single { it.id == ElementId("pv") }.rect.h, 0.0)
     }
 
     /** The main and second weights of the example pair's fields, a's then b's, if alike. */

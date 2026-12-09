@@ -245,7 +245,7 @@ class ShellRulesTest {
             rig.open("long").top { it.copy(focus = StopId("a1")) }.press(key)
             assertTrue(rig.state.ring)
             assertEquals("$key does not move", "a1", rig.focus)
-            assertEquals("$key scrolls the focus into view", 297, rig.top.scroll)
+            assertEquals("$key scrolls the focus into view", 296, rig.top.scroll)
             assertTrue(rig.top.moved)
             assertEquals("the pill comes with the ring", PillWord.OPEN, rig.pill)
         }
@@ -264,14 +264,14 @@ class ShellRulesTest {
         rig.open("page").top { it.copy(focus = StopId("a1")) }.press(SELECT)
         assertTrue(rig.state.ring)
         assertEquals("a1", rig.focus)
-        assertEquals(297, rig.top.scroll)
+        assertEquals(296, rig.top.scroll)
         assertTrue("nothing pressed", rig.store.pressed.isEmpty())
         assertFalse("moved does not change", rig.top.moved)
         assertNull(rig.pill)
 
         rig.open("page").top { it.copy(focus = StopId("a1")) }.send(ShellEvent.TapPill)
         assertTrue("the pill is ● while the ring is hidden too", rig.state.ring)
-        assertEquals(297, rig.top.scroll)
+        assertEquals(296, rig.top.scroll)
         assertTrue("nothing pressed", rig.store.pressed.isEmpty())
 
         rig.open("page").top { it.copy(focus = StopId("next")) }.press(SELECT)
@@ -345,7 +345,7 @@ class ShellRulesTest {
     fun rule11ArrowsScrollAPageWithoutStopsAndSelectDoesNothing() {
         val rig = Rig("text" to { box("p", 100.0, h = 1263.0) }).open("text")
         val scrolls = listOf(DOWN, DOWN, DOWN, UP).map { rig.press(it).frame.scroll }
-        assertEquals(listOf(400, 700, 700, 300), scrolls)
+        assertEquals(listOf(400, 699, 699, 299), scrolls)
         val before = rig.state
         rig.press(SELECT)
         assertEquals(before, rig.state)
@@ -365,12 +365,12 @@ class ShellRulesTest {
             },
         ).open("page", ring = true).top { it.copy(focus = StopId("a1")) }
         val down = listOf(DOWN, DOWN, DOWN).map { rig.press(it).frame.scroll }
-        assertEquals(listOf(200, 400, 400), down)
+        assertEquals(listOf(200, 399, 399), down)
         assertEquals("a1", rig.focus)
         assertEquals("the pill comes with the scroll", PillWord.OPEN, rig.pill)
         rig.top { it.copy(focus = StopId("a0")) }
         val up = listOf(UP, UP, UP).map { rig.press(it).frame.scroll }
-        assertEquals(listOf(200, 0, 0), up)
+        assertEquals(listOf(199, 0, 0), up)
     }
 
     @Test
@@ -394,11 +394,11 @@ class ShellRulesTest {
         assertEquals("an inset: 150 + 16", 34, upFromA1(inset = 150).scroll)
 
         val page = rig()
-        assertEquals("ends at 663, a half rounded up", 70, page.press(DOWN).frame.scroll)
+        assertEquals("ends at 664, a half rounded up", 69, page.press(DOWN).frame.scroll)
         assertEquals("clamped to the frame's height", 400, page.press(DOWN).frame.scroll)
         val fixed = rig().top { it.copy(focus = StopId("a2"), scroll = 0) }.press(DOWN).frame
         assertEquals("next", fixed.focus?.id)
-        assertEquals("a fixed element never scrolls, though it ends below 663", 0, fixed.scroll)
+        assertEquals("a fixed element never scrolls, though it ends below 664", 0, fixed.scroll)
 
         val zones = Rig(
             "zones" to {
@@ -408,7 +408,7 @@ class ShellRulesTest {
                 stop("a1", 1000.0)
             },
         ).open("zones", ring = true)
-        assertEquals("an option ends at 663, not its box", 9, zones.press(DOWN).frame.scroll)
+        assertEquals("an option ends at 664, not its box", 8, zones.press(DOWN).frame.scroll)
         assertEquals("z-0", zones.focus)
         zones.top { it.copy(focus = StopId("a1"), scroll = 700) }
         assertEquals("an option's top on the limit, not the box", 590, zones.press(UP).frame.scroll)
@@ -471,7 +471,7 @@ class ShellRulesTest {
         val said = rig.press(SELECT)
         assertEquals("k1", rig.top.view.filter)
         assertEquals("i0", rig.focus)
-        assertEquals("scroll 0, then the focus kept whole", 297, rig.top.scroll)
+        assertEquals("scroll 0, then the focus kept whole", 296, rig.top.scroll)
         assertEquals(listOf(Effect.Say(Note("Showing k1"))), said.effects)
         assertEquals("built with the filter", listOf("c0", "c1", "i0", "i1"), rig.stops())
 
@@ -737,7 +737,7 @@ class ShellRulesTest {
             "text" to { box("p", 100.0, h = 1263.0) },
         ).open("long", ring = true)
         val moved = rig.press(DOWN)
-        assertEquals("one step to the end value", 297, moved.frame.scroll)
+        assertEquals("one step to the end value", 296, moved.frame.scroll)
         assertEquals(moved.state.stack.last().scroll, moved.frame.scroll)
         assertEquals(400, rig.open("text").press(DOWN).frame.scroll)
         assertEquals(300, EngineDims.SCROLL_MS)
@@ -771,7 +771,7 @@ class ShellRulesTest {
         val scrolls = listOf(-150, -500, 1000).map {
             rig.send(ShellEvent.PageDrag(it)).frame.scroll
         }
-        assertEquals("against the finger, clamped", listOf(150, 400, 0), scrolls)
+        assertEquals("against the finger, clamped", listOf(150, 399, 0), scrolls)
         assertTrue(rig.state.ring)
         assertTrue(rig.top.moved)
         assertTrue(rig.store.pressed.isEmpty())
@@ -809,7 +809,7 @@ class ShellRulesTest {
         rig.open("field", ring = true).press(SELECT)
         assertEquals("picker", rig.screen)
         assertEquals("s", rig.focus)
-        assertEquals("476 − 406.5, a half rounded up", 70, rig.top.scroll)
+        assertEquals("476 − 407", 69, rig.top.scroll)
 
         rig.top { it.copy(scroll = 300) }.press(SELECT, BACK)
         assertEquals("picker", rig.screen)

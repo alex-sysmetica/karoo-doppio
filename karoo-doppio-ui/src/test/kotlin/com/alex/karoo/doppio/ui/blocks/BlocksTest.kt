@@ -30,6 +30,7 @@ import com.alex.karoo.doppio.ui.VersionLabel
 import com.alex.karoo.doppio.ui.ViewState
 import com.alex.karoo.doppio.ui.Announcement
 import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Speak
 import com.alex.karoo.doppio.ui.kit.TestUi
 import org.junit.Assert.assertEquals
@@ -198,13 +199,13 @@ class BlocksTest {
             add(text("h", 700.0, TextStyle.H2))
         }
         val ver = frame.elements.first { it.id.id == "appver" }
-        assertEquals(RectPx(140.0, 861.0, 200.0, 24.0), ver.rect)
+        assertEquals(RectPx(140.0, 772.0 + Dims.VER_UNDER, 200.0, 24.0), ver.rect)
         assertFalse(ver.fixed)
-        assertEquals(772 + 137, frame.contentHeight)
+        assertEquals(772 + 136, frame.contentHeight)
         assertEquals(752.0, ver.rect.y - (frame.contentHeight - 800), 0.0)
     }
 
-    /** A body text that grows past 663 makes the page scroll, and the version follows it. */
+    /** A body text that grows past 664 makes the page scroll, and the version follows it. */
     @Test
     fun aBodyTextThatGrowsDecidesWhereTheVersionGoes() {
         val frame = introPage<Unit>(ui, null, null, NextPill("Go", MarkIds.NEXT) { null }, "1.0.0",
@@ -213,7 +214,8 @@ class BlocksTest {
                 lines = listOf("a", "b", "c")))
         }
         assertEquals(100.0, frame.elements.first { it.id.id == "p" }.rect.h, 0.0)
-        assertEquals(763.0, frame.elements.first { it.id.id == "appver" }.rect.y, 0.0)
+        val version = frame.elements.first { it.id.id == "appver" }
+        assertEquals(674.0 + Dims.VER_UNDER, version.rect.y, 0.0)
     }
 
     /**

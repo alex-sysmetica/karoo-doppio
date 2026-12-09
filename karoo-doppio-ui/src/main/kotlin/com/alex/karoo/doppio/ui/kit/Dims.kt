@@ -36,9 +36,6 @@ object Dims {
     /** The top of the two bottom pills. */
     const val PILL_Y = 683
 
-    /** The lowest y a focused element may reach. */
-    const val BOTTOM = 663
-
     /** A segmented option's padding at each side of its word, while the room allows it. */
     const val SEG_PAD = 20
 
@@ -56,6 +53,18 @@ object Dims {
 
     /** A bottom pill: a square of this side, the back pill at x 0, the action pill at [NEXT_X]. */
     const val PILL = 100
+
+    /**
+     * Between the lowest content and the bottom pills' top: 19 px, about as much as under the
+     * pills, whose [PILL] ends 17 px over the screen's edge.
+     */
+    const val CONTENT_GAP = 19
+
+    /**
+     * The lowest y a focused element may reach, and the content of a page that fits the screen:
+     * [CONTENT_GAP] over the bottom pills, 664 (owner, 2026-12-09, KE-105; it was 663).
+     */
+    const val BOTTOM = PILL_Y - CONTENT_GAP
 
     /** The x of the action pill. */
     const val NEXT_X = 380

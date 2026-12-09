@@ -162,10 +162,10 @@ data class SkipPill(
 /**
  * The page indicator of a group of first-run pages. Not a stop.
  *
- * [count] dots, the page [current] (from 0) among them. [gone]: where the dot of a page the group
- * may still add would go, among the [full] row of `count + 1`; `-1` when every page counts. A dot
- * that comes or goes between two frames drops in from above or rises out (owner, 2026-12-09,
- * KE-105).
+ * [count] dots, the page [current] (from 0) among them. [gone]: where the dots of the pages the
+ * group may still add would go, in rising order, among the [full] row of `count + gone.size`;
+ * empty when every page counts. Dots that come or go between two frames drop in from above or
+ * rise out (owner, 2026-12-09, KE-105).
  */
 data class Dots(
     override val id: ElementId,
@@ -173,16 +173,18 @@ data class Dots(
     override val fixed: Boolean = false,
     val count: Int,
     val current: Int,
-    val gone: Int = -1,
+    val gone: List<Int> = emptyList(),
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 
-    /** The dots of the full row: [count], and the one at [gone] if a page may still come. */
-    val full: Int get() = if (gone >= 0) count + 1 else count
+    /** The dots of the full row: [count], and those at [gone] of the pages that may still come. */
+    val full: Int get() = count + gone.size
 
-    /** Where the dot [i] of the [count] sits in the [full] row. */
-    fun place(i: Int): Int = if (gone in 0..i) i + 1 else i
+    /**
+     * Where the dot [i] of the [count] sits in the [full] row: past each [gone] place up to it.
+     */
+    fun place(i: Int): Int = gone.fold(i) { at, g -> if (g <= at) at + 1 else at }
 }
 
 /** The faint version between the two bottom pills of a first-run page. Not a stop. */

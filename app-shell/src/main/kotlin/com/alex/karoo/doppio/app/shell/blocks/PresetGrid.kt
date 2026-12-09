@@ -47,9 +47,9 @@ import kotlin.math.max
  *
  * The selected card is the preset the style matches ([Presets.match]), and the page starts on it;
  * with no match no card is selected and the page starts on `p0`. Each card draws the same example
- * in the preset's own keys, with the rider's Long names, sizes and colour; in the setup also with
- * its bold trial ([boldOf]). A pick applies the preset's own keys; with [wizard] the focus moves
- * to `next`, else the page pops.
+ * in the preset's own keys, with the rider's Long names, sizes and colour; in the setup it is the
+ * setup's SPEED example ([SETUP_SPEED]), painted with its bold trial ([boldOf]). A pick applies
+ * the preset's own keys; with [wizard] the focus moves to `next`, else the page pops.
  */
 fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
     val ctx = col.ctx
@@ -94,9 +94,10 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
                 fields = listOf(
                     Samples.demo(
                         ctx,
-                        DemoFieldsGen.of("${ctx.route.screen.id}_${id.id}"),
+                        DemoFieldsGen.of(demoOf(ctx, id, wizard)),
                         patchOf(def, wizard),
-                    ).let { if (wizard) boldOf(ctx, it) else it },
+                    )
+                        .let { if (wizard) boldOf(ctx, it) else it },
                 ),
                 caption = captions[i],
                 tickAt = TickAt.BY_NAME,
@@ -164,6 +165,10 @@ private fun patchOf(def: PresetDef, wizard: Boolean) = StylePatch(
  */
 private fun boldOf(ctx: BuildCtx, shot: FieldShot): FieldShot =
     shot.copy(mainWeight = ctx.bold.main, secondWeight = ctx.bold.second)
+
+/** The example of the card [id]: the setup's SPEED in the setup, else the page's own. */
+private fun demoOf(ctx: BuildCtx, id: ElementId, wizard: Boolean): String =
+    if (wizard) SETUP_SPEED else "${ctx.route.screen.id}_${id.id}"
 
 /** The left edge of the column [k]. */
 private fun xOf(k: Int): Double = EDGE + k * (CARD_W + GAP_X)

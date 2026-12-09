@@ -18,9 +18,10 @@ import kotlin.math.abs
  * its leading end first, then its trailing end follows (owner, 2026-12-07, KE-93). At rest
  * [leaving] is `-1`.
  *
- * A page the group adds or takes away between two frames ([Dots.gone]): its gap opens and its dot
- * drops in from above with a small bounce, or it rises straight out and the gap closes (owner,
- * 2026-12-09, KE-105). Not with Reduce animation or the animator scale 0: the row is simply there.
+ * Pages the group adds or takes away between two frames ([Dots.gone]): their gaps open and their
+ * dots drop in from above with a small bounce, or they rise straight out and the gaps close, all
+ * at once (owner, 2026-12-09, KE-105). Not with Reduce animation or the animator scale 0: the row
+ * is simply there.
  */
 class DotsView(context: Context) : ElementView<Dots>(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -28,11 +29,11 @@ class DotsView(context: Context) : ElementView<Dots>(context) {
     private var rest = 0
     private var current = 0
 
-    /** The place in the full row of the dot that comes or goes, and how far it is in, 0 to 1. */
-    private var slot = -1
+    /** The places in the full row of the dots that come or go, and how far they are in, 0 to 1. */
+    private var slots: List<Int> = emptyList()
     private var presence = 1f
 
-    /** Whether the dot on its way comes (and bounces as it lands) or goes (and only rises). */
+    /** Whether the dots on their way come (and bounce as they land) or go (and only rise). */
     private var coming = true
     private var dropping: ValueAnimator? = null
 
@@ -60,8 +61,10 @@ class DotsView(context: Context) : ElementView<Dots>(context) {
         dots = e
         rest = deps.palette.dot
         current = deps.palette.dotOn
-        val comes = before != null && before.gone >= 0 && e.gone < 0 && e.count == before.count + 1
-        val goes = before != null && before.gone < 0 && e.gone >= 0 && e.count + 1 == before.count
+        val comes = before != null && before.gone.isNotEmpty() && e.gone.isEmpty() &&
+            e.full == before.full
+        val goes = before != null && before.gone.isEmpty() && e.gone.isNotEmpty() &&
+            e.full == before.full
         when {
             comes -> drop(before!!.gone, from = presenceOf(before.gone), to = 1f)
             goes -> drop(e.gone, from = presenceOf(e.gone, otherwise = 1f), to = 0f)
@@ -70,14 +73,14 @@ class DotsView(context: Context) : ElementView<Dots>(context) {
         invalidate()
     }
 
-    /** Where the dot [at] is now: in, out, or on its way. */
-    private fun presenceOf(at: Int, otherwise: Float = 0f): Float =
-        if (dropping != null && slot == at) presence else otherwise
+    /** Where the dots [at] are now: in, out, or on their way. */
+    private fun presenceOf(at: List<Int>, otherwise: Float = 0f): Float =
+        if (dropping != null && slots == at) presence else otherwise
 
-    private fun drop(at: Int, from: Float, to: Float) {
+    private fun drop(at: List<Int>, from: Float, to: Float) {
         dropping?.cancel()
         dropping = null
-        slot = at
+        slots = at
         coming = to > from
         if (!mayMove()) {
             presence = to
@@ -104,7 +107,7 @@ class DotsView(context: Context) : ElementView<Dots>(context) {
     private fun settle() {
         dropping?.cancel()
         dropping = null
-        slot = -1
+        slots = emptyList()
         presence = 1f
     }
 
@@ -117,22 +120,22 @@ class DotsView(context: Context) : ElementView<Dots>(context) {
         val dots = dots ?: return
         val top = (height - DOT) / 2
         val full = dots.full
-        // The dot of a page that may still come takes no room while it is out.
-        val out = if (dots.gone >= 0 && slot != dots.gone) dots.gone else -1
+        // The dots of the pages that may still come take no room while they are out.
+        val out = dots.gone - slots.toSet()
         val to = dots.place(dots.current)
         val from = leaving.takeIf { it in 0 until full && it != to } ?: to
         val p = if (from == to) 1f else move.coerceIn(0f, 1f)
         val open = (presence / OPEN).coerceIn(0f, 1f)
         paint.color = rest
         for (i in 0 until full) {
-            if (i == out) continue
+            if (i in out) continue
             val x = lerp(start(i, from, open, out), start(i, to, open, out), p)
-            if (i != slot) {
+            if (i !in slots) {
                 paint.alpha = 255
                 canvas.drawRoundRect(x, top, x + DOT, top + DOT, DOT / 2, DOT / 2, paint)
                 continue
             }
-            // The dot that comes or goes: it falls into its gap once the gap is half open.
+            // A dot that comes or goes: it falls into its gap once the gap is half open.
             val fall = ((presence - FALL_FROM) / (1 - FALL_FROM)).coerceIn(0f, 1f)
             val y = top - DROP * (1 - if (coming) bounce(fall) else fall)
             paint.alpha = (255 * fall.coerceAtMost(FADE) / FADE).toInt()
@@ -152,15 +155,15 @@ class DotsView(context: Context) : ElementView<Dots>(context) {
     }
 
     /**
-     * Where the dot [i] of the full row starts while the long one is at [long]: the dot [out]
-     * takes no room, the [slot] dot as much as its gap is [open].
+     * Where the dot [i] of the full row starts while the long one is at [long]: the dots [out]
+     * take no room, the [slots] dots as much as their gaps are [open].
      */
-    private fun start(i: Int, long: Int, open: Float, out: Int): Float {
+    private fun start(i: Int, long: Int, open: Float, out: List<Int>): Float {
         var x = 0f
         for (j in 0 until i) {
-            if (j == out) continue
+            if (j in out) continue
             val w = (if (j == long) CURRENT_W else DOT) + GAP
-            x += if (j == slot && j != long) w * open else w
+            x += if (j in slots && j != long) w * open else w
         }
         return x
     }

@@ -14,9 +14,11 @@ import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.BoldTrial
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.blocks.asksLongNames
+import com.alex.karoo.doppio.app.shell.blocks.BASELINE_PAGES
+import com.alex.karoo.doppio.app.shell.blocks.asksBaselinePages
 import com.alex.karoo.doppio.ui.Entry
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellFrame
@@ -52,8 +54,8 @@ import timber.log.Timber
  *   are consumed, and each key-down that is no auto-repeat is one `ShellEvent.Press`. Every other
  *   key goes to the system.
  * - The stack is saved in [onSaveInstanceState] as [SavedStack]'s JSON, each entry with its
- *   `moved`. The manifest's `configChanges` keep the activity through a configuration change, so
- *   that is only the safety net.
+ *   `moved`, and the setup's bold trial beside it ([BoldTrial]). The manifest's `configChanges`
+ *   keep the activity through a configuration change, so that is only the safety net.
  * - `adb shell dumpsys activity com.alex.karoo.doppio/.app.ui.MainActivity` prints one JSON line
  *   in the form of a walk step ([DumpLine]); with the argument `views` the lines of [ViewDump]
  *   follow.
@@ -80,9 +82,13 @@ class MainActivity : Activity() {
             !DebugFirstRun(applicationContext).rememberFirstRun
         ) {
             graph.config.edit { state { it.copy(introDone = false, kitSeen = false) } }
-            start = debugStart(BuildConfig.DEBUG_START, asksLongNames(graph.config.style.value))
+            start = debugStart(BuildConfig.DEBUG_START, asksBaselinePages(graph.config.style.value))
         }
-        val controller = ShellController(this, graph, start)
+        val bold = savedInstanceState?.getIntArray(BOLD)
+            ?.takeIf { it.size == 2 }
+            ?.let { BoldTrial(main = it[0], second = it[1]) }
+            ?: BoldTrial()
+        val controller = ShellController(this, graph, start, bold)
         this.controller = controller
         setContentView(controller.host)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -117,7 +123,10 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        controller?.let { outState.putString(SAVED, SavedStack.encode(it.state).toString()) }
+        controller?.let {
+            outState.putString(SAVED, SavedStack.encode(it.state).toString())
+            outState.putIntArray(BOLD, intArrayOf(it.bold.main, it.bold.second))
+        }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -164,17 +173,18 @@ class MainActivity : Activity() {
     /**
      * The stack a debug build's cold start opens on when it was built with
      * `-Pdoppio.debugStart=<screen id>`, for the setup work: a setup page has the setup's pages
-     * before it under it, as a rider who came through them has, Long names only where the style
-     * asks it ([longNames]), so ◀ goes back page by page; any other screen stands alone. `null`
-     * with no such property, or an id no screen has, which opens Welcome as before.
+     * before it under it, as a rider who came through them has, Main size and Long names only
+     * where the style asks them ([baseline]), so ◀ goes back page by page; any other screen
+     * stands alone. `null` with no such property, or an id no screen has, which opens Welcome as
+     * before.
      */
-    private fun debugStart(id: String, longNames: Boolean): ShellState? {
+    private fun debugStart(id: String, baseline: Boolean): ShellState? {
         if (id.isEmpty()) return null
         val screen = ScreenId.entries.firstOrNull { it.id == id }
             ?: return null.also { Timber.w("ui.unread debug start: %s", id) }
         val stack = if (screen in SETUP_PAGES) {
             SETUP_PAGES.take(SETUP_PAGES.indexOf(screen) + 1)
-                .filter { it == screen || it != ScreenId.SETUP2 || longNames }
+                .filter { it == screen || it !in BASELINE_PAGES || baseline }
         } else {
             listOf(screen)
         }
@@ -213,6 +223,9 @@ class MainActivity : Activity() {
 
         /** The key of the saved stack in the activity's saved state. */
         private const val SAVED = "doppio.stack"
+
+        /** The key of the setup's bold trial, main then second, in the saved state. */
+        private const val BOLD = "doppio.bold"
 
         /** The dump's argument that adds the views. */
         private const val VIEWS = "views"

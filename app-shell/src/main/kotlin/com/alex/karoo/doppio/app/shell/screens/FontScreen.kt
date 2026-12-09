@@ -11,7 +11,9 @@ import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
-import com.alex.karoo.doppio.app.shell.blocks.asksLongNames
+import com.alex.karoo.doppio.app.shell.blocks.BASELINE_PAGES
+import com.alex.karoo.doppio.app.shell.blocks.SETUP_SPEED
+import com.alex.karoo.doppio.app.shell.blocks.asksBaselinePages
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.ui.ElementId
@@ -34,29 +36,38 @@ import com.alex.karoo.doppio.ui.kit.Speak
 import com.alex.karoo.doppio.ui.kit.segWidths
 
 /**
- * The screen `setupFont`, the second value's page, after Main size, which sets the main's bold
- * (owner, 2026-12-09, KE-105): the example pair in the rider's own style, SPEED and DISTANCE, and
- * under it Bold second value, Off or +1 to +3: how much heavier the setup's previews paint the
- * second value ([BoldTrial.second]). With the second value in colour (Highlight Secondary) a
- * second strip, Main name and icon, Default or Muted, as Style offers it.
+ * The screen `setupFont`, the second value's page (owner, 2026-12-09, KE-105): the example pair in
+ * the rider's own style, SPEED and DISTANCE, and under it Bold second value, Off or +1 to +3: how
+ * much heavier the setup's previews paint the second value ([BoldTrial.second]). With the second
+ * value in colour (Highlight Secondary) one more strip, Main name and icon, Default or Muted, as
+ * Style offers it.
  *
- * The example paints both bold picks, the main's from Main size. Bold second value is a trial
- * until the fields draw it: nothing is stored and no field on the ride reads it. Main name and
- * icon is the stored setting, as in Style. Next goes on to `setup2` for a Baseline style, else to `setupZones`. The
- * page's own words are English only until the page is settled.
+ * A Baseline style comes here from Main size, which holds Bold main value. A Header style has no
+ * Main size page ([BASELINE_PAGES]): it comes from the cup, and the page, The values, holds Bold
+ * main value ([BoldTrial.main]) above Bold second value.
+ *
+ * The example paints both bold picks. They are a trial until the fields draw them: nothing is
+ * stored and no field on the ride reads them. Main name and icon is the stored setting, as in
+ * Style. Next goes on to `setup2` for a Baseline style, else to `setupZones`. The page's own words
+ * are English only until the page is settled.
  */
 object FontScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
         val next = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) { c ->
-            val longNames = asksLongNames(c.ui.style)
-            Outcome(go = Route(if (longNames) ScreenId.SETUP2 else ScreenId.SETUP_ZONES))
+            val baseline = asksBaselinePages(c.ui.style)
+            Outcome(go = Route(if (baseline) ScreenId.SETUP2 else ScreenId.SETUP_ZONES))
         }
         val bold = ctx.bold
+        // Header has no Main size page: its main's bold is here too.
+        val withMain = !asksBaselinePages(ctx.ui.style)
+        val toned = ctx.ui.style.highlight == Highlight.SECONDARY
+        // Three strips stand closer, so that the page still ends above the pills.
+        val gap = if (withMain && toned) TIGHT_GAP else STRIP_GAP
         return firstRunPage(ctx, SkipKind.SETUP, next, start = null) {
-            heading(Trial.HEADING)
-            fixedText("desc", TextStyle.SMALL, Trial.DESC, DESC)
+            heading(if (withMain) Trial.BOTH_HEADING else Trial.HEADING)
+            fixedText("desc", TextStyle.SMALL, if (withMain) Trial.BOTH_DESC else Trial.DESC, DESC)
             examplePair(
-                a = Samples.demo(ctx, DemoFieldsGen.of(SPEED)).copy(
+                a = Samples.demo(ctx, DemoFieldsGen.of(SETUP_SPEED)).copy(
                     mainWeight = bold.main,
                     secondWeight = bold.second,
                 ),
@@ -67,27 +78,35 @@ object FontScreen : Screen<BuildCtx> {
                 spoken = Trial.EXAMPLE,
             )
             y = STRIPS_Y
-            weightStrip(this, ctx, bold.second)
-            if (ctx.ui.style.highlight == Highlight.SECONDARY) toneStrip(this, ctx)
+            if (withMain) mainStrip(this, ctx, bold.main, gap)
+            weightStrip(this, ctx, bold.second, gap)
+            if (toned) toneStrip(this, ctx, gap)
         }
     }
 
+    /** Bold main value, for Header: Off or +1 to +3, the setup's trial ([BoldTrial.main]). */
+    private fun mainStrip(col: Column<BuildCtx>, ctx: BuildCtx, current: Int, gap: Int) =
+        strip(col, ctx, MAIN, Trial.MAIN, WEIGHTS, current, gap) { c, k ->
+            c.boldTrials.bold { it.copy(main = k) }
+            null
+        }
+
     /** Bold second value: Off or +1 to +3, the setup's trial ([BoldTrial.second]). */
-    private fun weightStrip(col: Column<BuildCtx>, ctx: BuildCtx, current: Int) =
-        strip(col, ctx, SECOND, Trial.SECOND, WEIGHTS, current) { c, k ->
-            c.boldTrial.bold { it.copy(second = k) }
+    private fun weightStrip(col: Column<BuildCtx>, ctx: BuildCtx, current: Int, gap: Int) =
+        strip(col, ctx, SECOND, Trial.SECOND, WEIGHTS, current, gap) { c, k ->
+            c.boldTrials.bold { it.copy(second = k) }
             null
         }
 
     /** Main name and icon, as Style offers it: Default or Muted, the stored setting. */
-    private fun toneStrip(col: Column<BuildCtx>, ctx: BuildCtx) {
+    private fun toneStrip(col: Column<BuildCtx>, ctx: BuildCtx, gap: Int) {
         val tones = listOf(
             MainTone.DEFAULT to StringIds.TONE_DEFAULT,
             MainTone.MUTED to StringIds.TONE_MUTED,
         )
         val current = tones.indexOfFirst { it.first == ctx.ui.style.mainTone }
         val words = tones.map { ctx.t[it.second] }
-        strip(col, ctx, TONE, ctx.t[StringIds.MAIN_TONE], words, current) { c, k ->
+        strip(col, ctx, TONE, ctx.t[StringIds.MAIN_TONE], words, current, gap) { c, k ->
             c.editor.style { it.copy(mainTone = tones[k].first) }
             null
         }
@@ -95,7 +114,8 @@ object FontScreen : Screen<BuildCtx> {
 
     /**
      * One strip: its [name] over a segmented strip of [words], as wide as the screen less 12 px
-     * each side, [current] picked; [pick] answers a press of the word at its index.
+     * each side, [current] picked, [gap] px above the next; [pick] answers a press of the word at
+     * its index.
      */
     private fun strip(
         col: Column<BuildCtx>,
@@ -104,6 +124,7 @@ object FontScreen : Screen<BuildCtx> {
         name: String,
         words: List<String>,
         current: Int,
+        gap: Int,
         pick: (BuildCtx, Int) -> Outcome?,
     ) {
         val lines = Lines.split(name, TextStyle.TITLE, STRIP_W - 2 * NAME_IN, ctx.measure)
@@ -126,7 +147,7 @@ object FontScreen : Screen<BuildCtx> {
                 selected = current,
                 widths = segWidths(words, room, ctx.measure),
             ),
-            STRIP_GAP,
+            gap,
         )
         words.forEachIndexed { k, word ->
             val selected = k == current
@@ -162,14 +183,15 @@ object FontScreen : Screen<BuildCtx> {
     private object Trial {
         const val HEADING = "The second value"
         const val DESC = "Give the smaller number some weight."
+        const val BOTH_HEADING = "The values"
+        const val BOTH_DESC = "Give the numbers some weight."
+        const val MAIN = "Bold main value"
         const val EXAMPLE = "Example fields: SPEED 27.8 over 21.5, DISTANCE 128.4 over 45.6"
         const val SECOND = "Bold second value"
     }
 
-    /** The first example: Style's SPEED 27.8 over 21.5. */
-    private const val SPEED = "style_ms-1_a"
-
-    /** The strips' keys, and Bold second value's weights. */
+    /** The strips' keys, and the bold strips' weights. */
+    private const val MAIN = "weightMain"
     private const val SECOND = "weightSecond"
     private const val TONE = "mainTone"
     private val WEIGHTS = listOf("Off", "+1", "+2", "+3")
@@ -181,4 +203,5 @@ object FontScreen : Screen<BuildCtx> {
     private const val NAME_IN = 12.0
     private const val NAME_GAP = 6
     private const val STRIP_GAP = 16
+    private const val TIGHT_GAP = 6
 }

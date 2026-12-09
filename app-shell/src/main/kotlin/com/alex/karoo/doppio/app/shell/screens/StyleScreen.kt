@@ -148,16 +148,20 @@ object StyleScreen : Screen<BuildCtx> {
                 style.longNames,
                 { StylePatch(longNames = it) },
             ) { s, v -> s.copy(longNames = v) }
-            choose(
-                this, ctx, "ms", StringIds.MAIN_SIZE, StringIds.STYLE_MAIN_SIZE_HELP,
-                listOf(
-                    MainSize.SAME to StringIds.SAME_FOR_ALL,
-                    MainSize.PER_FIELD to StringIds.PER_FIELD,
-                ),
-                style.mainSize,
-                { StylePatch(mainSize = it) },
-                demos = PAIR,
-            ) { s, v -> s.copy(mainSize = v) }
+            // Main size: Baseline only. Header's main is as large as its cell lets it be, so
+            // Same for all would barely change it (owner, 2026-12-09, KE-105).
+            if (style.layout == Layout.BASELINE) {
+                choose(
+                    this, ctx, "ms", StringIds.MAIN_SIZE, StringIds.STYLE_MAIN_SIZE_HELP,
+                    listOf(
+                        MainSize.SAME to StringIds.SAME_FOR_ALL,
+                        MainSize.PER_FIELD to StringIds.PER_FIELD,
+                    ),
+                    style.mainSize,
+                    { StylePatch(mainSize = it) },
+                    demos = PAIR,
+                ) { s, v -> s.copy(mainSize = v) }
+            }
             secondary(this, ctx, style)
             heading(this, ctx, "zones", StringIds.ZONES)
             choose(

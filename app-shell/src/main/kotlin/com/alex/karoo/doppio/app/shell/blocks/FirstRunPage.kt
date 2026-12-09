@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.endSetup
 import com.alex.karoo.doppio.ui.Destination
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.PillTone
@@ -83,7 +84,7 @@ private fun introSkip(ctx: BuildCtx, kind: SkipKind): IntroSkip<BuildCtx> = when
         pill = PillWord.HOME,
         spoken = ctx.t[StringIds.SKIP_SETUP_LABEL],
         press = { c ->
-            c.editor.state { it.copy(introDone = true) }
+            c.endSetup()
             Outcome(reset = Route(ScreenId.HOME))
         },
     )
@@ -106,8 +107,9 @@ private val INTRODUCTION = setOf(
 private val INTRO_PAGES = listOf(ScreenId.INTRO1, ScreenId.INTRO2, ScreenId.INTRO3, ScreenId.INTRO4)
 
 /**
- * The setup's pages, from the language to All set. Which cup is yours?, Main size and Font come
- * before When a name runs long, which only a Baseline style asks ([asksLongNames]).
+ * The setup's pages, from the language to All set. After Which cup is yours? a Baseline style
+ * asks Main size, the second value's page and When a name runs long; a Header style only the
+ * second value's page, which then also holds the main's bold ([BASELINE_PAGES]).
  */
 private val SETUP_PAGES = listOf(
     ScreenId.LANG,
@@ -121,26 +123,39 @@ private val SETUP_PAGES = listOf(
     ScreenId.DONE,
 )
 
-/** The pages before Which cup is yours?: their dots never count When a name runs long. */
+/**
+ * The pages only a Baseline style asks (owner, 2026-12-09, KE-105): Main size, which Header does
+ * not read (`FieldAssembler.style`), and When a name runs long, which only Baseline wraps or
+ * shortens.
+ */
+val BASELINE_PAGES = setOf(ScreenId.SETUP_SIZE, ScreenId.SETUP2)
+
+/** The pages before Which cup is yours?: their dots never count [BASELINE_PAGES]. */
 private val BEFORE_THE_CUP = setOf(ScreenId.LANG, ScreenId.TINT)
 
 /**
- * The setup's dots on [screen]: eight, and a ninth for When a name runs long from Which cup is
- * yours? on while the style is Baseline (owner, 2026-12-09, KE-105). Until the cup the setup
- * shows eight; there, with Baseline ticked, the ninth drops in, and a Header pick takes it out.
- * The page itself always counts.
+ * The setup's dots on [screen]: seven, and two more for [BASELINE_PAGES] from Which cup is yours?
+ * on while the style is Baseline (owner, 2026-12-09, KE-105). Until the cup the setup shows
+ * seven; there, with Baseline ticked, the two drop in, and a Header pick takes them out. A
+ * Baseline page itself always counts them.
  */
 private fun setupDots(ctx: BuildCtx, screen: ScreenId): PageDots {
-    val counted = screen == ScreenId.SETUP2 ||
-        screen !in BEFORE_THE_CUP && asksLongNames(ctx.ui.style)
-    val pages = if (counted) SETUP_PAGES else SETUP_PAGES - ScreenId.SETUP2
+    val counted = screen in BASELINE_PAGES ||
+        screen !in BEFORE_THE_CUP && asksBaselinePages(ctx.ui.style)
+    val pages = if (counted) SETUP_PAGES else SETUP_PAGES - BASELINE_PAGES
     return PageDots(
         count = pages.size,
         current = pages.indexOf(screen),
         group = ctx.t[StringIds.SETUP],
-        gone = if (counted) -1 else SETUP_PAGES.indexOf(ScreenId.SETUP2),
+        gone = if (counted) emptyList() else BASELINE_PAGES.map(SETUP_PAGES::indexOf).sorted(),
     )
 }
 
-/** Whether the setup asks When a name runs long: only a Baseline style wraps or shortens it. */
-fun asksLongNames(style: StyleSettings): Boolean = style.layout == Layout.BASELINE
+/**
+ * The setup's example field from the cup on: Style's SPEED 27.8 over its average 21.5, the same
+ * on every page that draws one (owner, 2026-12-09, KE-105).
+ */
+internal const val SETUP_SPEED = "style_ms-1_a"
+
+/** Whether the setup asks [BASELINE_PAGES]: only for a Baseline style. */
+fun asksBaselinePages(style: StyleSettings): Boolean = style.layout == Layout.BASELINE

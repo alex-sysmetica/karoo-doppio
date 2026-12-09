@@ -170,10 +170,15 @@ data class IntroSkip<C>(
 
 /**
  * The page dots of an [introPage]: page [current] (from 0) of [count] of the group [group], the
- * group's finished name for the spoken label. [gone]: the place of a page the group may still
- * add, among `count + 1` dots, else `-1` ([Dots.gone]).
+ * group's finished name for the spoken label. [gone]: the places of the pages the group may still
+ * add, in rising order, among `count + gone.size` dots ([Dots.gone]).
  */
-data class PageDots(val count: Int, val current: Int, val group: String, val gone: Int = -1)
+data class PageDots(
+    val count: Int,
+    val current: Int,
+    val group: String,
+    val gone: List<Int> = emptyList(),
+)
 
 /**
  * The static Next pill of a first-run page: its finished [word], its [mark], its spoken label

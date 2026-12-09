@@ -64,7 +64,7 @@ object MainSizeScreen : Screen<BuildCtx> {
     /** The two cards, one under the other, 12 px from the screen's edges. */
     private fun cards(col: Column<BuildCtx>, ctx: BuildCtx) {
         val current = ctx.ui.style.mainSize
-        // Both bold picks show in the cards' previews ([FieldShot.mainWeight], [secondWeight]).
+        // Both bold picks show in the cards' previews (FieldShot's mainWeight and secondWeight).
         val bold = ctx.bold
         // Per field first, the default (owner, 2026-12-09, KE-105).
         val options = listOf(
@@ -175,7 +175,7 @@ object MainSizeScreen : Screen<BuildCtx> {
                         ctx.texts.positionOptionIn(k + 1, WEIGHTS.size, Trial.BOLD),
                     ),
                     press = { c ->
-                        c.boldTrial.bold { it.copy(main = k) }
+                        c.boldTrials.bold { it.copy(main = k) }
                         null
                     },
                 ),

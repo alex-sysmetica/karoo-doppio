@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
+import com.alex.karoo.doppio.app.shell.blocks.asksBaselinePages
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.blocks.presetGrid
 import com.alex.karoo.doppio.ui.MarkIds
@@ -19,8 +20,9 @@ import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
  * The screens `setup1` and `presets`: the six preset cards, through [presetGrid]. `setup1` is the
- * setup's Which cup is yours?, whose Next goes on to Main size (`setupSize`); `presets` is its
- * Settings twin under a title bar, which closes on a pick.
+ * setup's Which cup is yours?, whose Next goes on to Main size (`setupSize`) for a Baseline cup
+ * and to the second value's page (`setupFont`) for a Header one ([asksBaselinePages]);
+ * `presets` is its Settings twin under a title bar, which closes on a pick.
  *
  * Both start on the card of the preset the style matches, else on the first card: the block
  * sets it.
@@ -39,7 +41,8 @@ object PresetsScreen : Screen<BuildCtx> {
     }
 
     private fun next(ctx: BuildCtx) = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) {
-        Outcome(go = Route(ScreenId.SETUP_SIZE))
+        val baseline = asksBaselinePages(it.ui.style)
+        Outcome(go = Route(if (baseline) ScreenId.SETUP_SIZE else ScreenId.SETUP_FONT))
     }
 
     /**

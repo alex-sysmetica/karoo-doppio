@@ -84,6 +84,22 @@ class StyleAndPaletteTest {
         assertTrue(steps.all { it.secondaryRules == SecondaryRules.CURRENT })
     }
 
+    /**
+     * Main size is Baseline's only: a Header field is Per field whatever the record or a patch
+     * holds, and the stored setting stays for Baseline (owner, 2026-12-09, KE-105).
+     */
+    @Test
+    fun headerIsAlwaysPerField() {
+        val same = global.copy(mainSize = MainSize.SAME)
+        assertEquals(MainSize.SAME, FieldAssembler.style(same, app).mainSize)
+        val header = same.copy(layout = Layout.HEADER)
+        assertEquals(MainSize.PER_FIELD, FieldAssembler.style(header, app).mainSize)
+        val patched = StylePatch(layout = Layout.HEADER, mainSize = MainSize.SAME)
+        assertEquals(MainSize.PER_FIELD, FieldAssembler.style(same, app, patched).mainSize)
+        val back = StylePatch(layout = Layout.BASELINE)
+        assertEquals(MainSize.SAME, FieldAssembler.style(header, app, back).mainSize)
+    }
+
     /** Data icons is not offered: a record that holds Off still draws the icons. */
     @Test
     fun theDataIconsAreAlwaysOn() {

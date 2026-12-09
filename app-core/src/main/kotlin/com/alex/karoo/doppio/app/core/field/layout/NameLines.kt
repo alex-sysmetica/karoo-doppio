@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.math.JsMath
 import com.alex.karoo.doppio.app.core.model.IconId
 import kotlin.math.max
@@ -45,6 +46,9 @@ internal enum class NameMode {
  * - [iconCapsTop]: the capitals' top that the icons are centred on, `null` for the one-line
  *   name's. [iconShift] moves the icons down.
  * - [pairGap]: the clear px between two icon boxes, [SecondaryRules.iconPairGap] of the style.
+ * - [iconDx]: how far the icon row moves right, left where negative ([NameLines.inkDx]); the
+ *   name beside icons starts that much further right too. [byShape]: each icon's shape, marks
+ *   left out, is centred where its box would be ([SecondaryRules.baselineIconsByShape]).
  */
 internal data class HeaderOptions(
     val mode: NameMode,
@@ -54,6 +58,8 @@ internal data class HeaderOptions(
     val noOverflow: Boolean = false,
     val iconCapsTop: Double? = null,
     val iconShift: Double = 0.0,
+    val iconDx: Double = 0.0,
+    val byShape: Boolean = false,
 )
 
 /**
@@ -106,6 +112,9 @@ internal data class IconBox(val x: Double, val y: Double, val size: Double)
 
 /** The name and the icons of a field. Labels have no letter spacing. */
 internal object NameLines {
+    /** The side of the box an icon's ink is measured in. */
+    private const val ICON_UNITS = 38.0
+
     /**
      * The header of a cell: [icons] from the left, the name against the cell's ink edge, its
      * lines in [nameRole] (a pair's is [ColourRole.Name]).
@@ -120,13 +129,16 @@ internal object NameLines {
     ): Header {
         val layout = layout(cell, name, icons.size, options, le)
         val iconOps = icons.mapIndexed { i, icon ->
-            val box = iconBox(cell, i, options.iconCapsTop, options.iconShift, options.pairGap)
-            DrawOp.Icon(icon.id, box.x, box.y, box.size, icon.role)
+            val off = if (options.byShape) shapeOffset(cell, icon.id, le) else 0.0
+            val shift = options.iconShift - off
+            val box = iconBox(cell, i, options.iconCapsTop, shift, options.pairGap)
+            DrawOp.Icon(icon.id, box.x + options.iconDx, box.y, box.size, icon.role)
         }
+        val dx = if (icons.isEmpty()) 0.0 else options.iconDx
         return Header(
             ops = iconOps + layout.lines.map { it.op(nameRole) },
             name = layout,
-            iconsEnd = cell.m.iconLeft + iconsWidth(cell, icons.size, options.pairGap),
+            iconsEnd = cell.m.iconLeft + iconsWidth(cell, icons.size, options.pairGap) + dx,
         )
     }
 
@@ -160,6 +172,26 @@ internal object NameLines {
         )
     }
 
+    /**
+     * How far an icon's box moves up so that the shape of [id], marks left out, is centred where
+     * the box's centre would be ([SecondaryRules.baselineIconsByShape]); 0 without a drawing.
+     */
+    fun shapeOffset(cell: Cell, id: IconId, le: LayoutEnv): Double =
+        le.iconInk.shapeOf(id)?.let {
+            ((it.top + it.bottom) / 2 - ICON_UNITS / 2) * cell.m.iconBox / ICON_UNITS
+        } ?: 0.0
+
+    /**
+     * How far the icon row moves right (left where negative) so that the icons' ink starts at
+     * the cell's right inset ([SecondaryRules.baselineInkAtInset]); 0 without the rule.
+     */
+    fun inkDx(cell: Cell, rules: SecondaryRules, le: LayoutEnv): Double =
+        if (rules.baselineInkAtInset) {
+            cell.m.rightInset.toDouble() - ValueRun.iconInkLeft(cell.m, le.tokens)
+        } else {
+            0.0
+        }
+
     /** The width of [icons] icon boxes in a row, [gap] px clear between two. */
     fun iconsWidth(cell: Cell, icons: Int, gap: Double): Double =
         if (icons <= 0) 0.0 else icons * cell.m.iconBox + (icons - 1) * gap
@@ -187,7 +219,7 @@ internal object NameLines {
         private val m = cell.m
         private val full = m.labelSize.toDouble()
         private val left = m.iconLeft + NameLines.iconsWidth(cell, icons, options.pairGap) +
-            if (icons > 0) le.tokens.type.label.iconGap else 0
+            if (icons > 0) le.tokens.type.label.iconGap + options.iconDx else 0.0
         private val room = cell.inkRight - left
 
         /** A line before its baseline is known. */

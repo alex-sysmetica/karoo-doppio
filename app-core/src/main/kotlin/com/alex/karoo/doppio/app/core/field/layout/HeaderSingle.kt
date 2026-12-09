@@ -40,6 +40,8 @@ internal object HeaderSingle : FieldLayout {
                 NameMode.of(spec.style.longNames),
                 spec.style.secondaryRules.iconPairGap,
                 noOverflow = true,
+                iconDx = NameLines.inkDx(cell, spec.style.secondaryRules, le),
+                byShape = spec.style.secondaryRules.baselineIconsByShape,
             ),
             le = le,
         )

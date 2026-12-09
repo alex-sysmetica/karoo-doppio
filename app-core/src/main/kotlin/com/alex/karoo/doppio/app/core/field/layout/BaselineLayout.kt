@@ -86,9 +86,6 @@ internal data class BaselineFit(val main: Int, val second: Int, val step: Int, v
 internal object BaselineLayout : FieldLayout, SameSizer {
     private const val NO_NUMBER = "--"
 
-    /** The side of the box an icon's ink is measured in. */
-    private const val ICON_UNITS = 38.0
-
     /**
      * The line where the icons' ink starts on their grid, and no second value's ink starts left
      * of: the cell's right inset under [SecondaryRules.baselineInkAtInset], else where the cell's
@@ -164,14 +161,12 @@ internal object BaselineLayout : FieldLayout, SameSizer {
         val fit = fitted.fit
         val second = SecondNumber.of(values.second)?.takeIf { fit.second > 0 }
         val rules = style.secondaryRules
-        val dx = inkLine(cell.m, style, le) - ValueRun.iconInkLeft(cell.m, le.tokens)
+        val dx = NameLines.inkDx(cell, rules, le)
         val headerOps = icons(values, iconRole, second, style).mapIndexed { i, icon ->
             // With the rider's rules each icon's shape, not its box, is centred on the name.
-            val shape = if (rules.baselineIconsByShape) le.iconInk.shapeOf(icon.id) else null
-            val off = shape?.let {
-                ((it.top + it.bottom) / 2 - ICON_UNITS / 2) * cell.m.iconBox / ICON_UNITS
-            }
-            val box = NameLines.iconBox(cell, i, shift = -(off ?: 0.0), gap = rules.iconPairGap)
+            val off =
+                if (rules.baselineIconsByShape) NameLines.shapeOffset(cell, icon.id, le) else 0.0
+            val box = NameLines.iconBox(cell, i, shift = -off, gap = rules.iconPairGap)
             DrawOp.Icon(icon.id, box.x + dx, box.y, box.size, icon.role)
         } + fitted.name.lines.map { it.op(nameRole(iconRole)) }
 
@@ -280,10 +275,12 @@ internal object BaselineLayout : FieldLayout, SameSizer {
             val fit = fit(spec.cell, mainText, values.second, spec.style, spec.env, le)
             // The second value's icon shows with it: the name makes room.
             val secondIcons = if (fit.second > 0 && second?.icon != null) 1 else 0
+            val rules = spec.style.secondaryRules
             val options = HeaderOptions(
                 NameMode.of(spec.style.longNames),
-                spec.style.secondaryRules.iconPairGap,
+                rules.iconPairGap,
                 noOverflow = true,
+                iconDx = NameLines.inkDx(spec.cell, rules, le),
             )
             val icons = values.icons.size + secondIcons
             Fitted(fit, NameLines.layout(spec.cell, values.name, icons, options, le))

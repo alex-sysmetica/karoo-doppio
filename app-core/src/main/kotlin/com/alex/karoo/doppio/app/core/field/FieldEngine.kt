@@ -87,8 +87,12 @@ class FieldEngine(
         rules: SecondaryRules = SecondaryRules.CURRENT,
     ): List<String> =
         call {
-            val options =
-                HeaderOptions(NameMode.of(longNames), rules.iconPairGap, noOverflow = true)
+            val options = HeaderOptions(
+                NameMode.of(longNames),
+                rules.iconPairGap,
+                noOverflow = true,
+                iconDx = NameLines.inkDx(cell, rules, anyEnv()),
+            )
             NameLines.layout(cell, name, icons, options, anyEnv()).lines.map { it.text }
         }
 

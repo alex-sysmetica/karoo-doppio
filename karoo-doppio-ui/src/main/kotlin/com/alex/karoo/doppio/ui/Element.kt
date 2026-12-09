@@ -159,16 +159,30 @@ data class SkipPill(
     }
 }
 
-/** The page indicator of a group of first-run pages. Not a stop. */
+/**
+ * The page indicator of a group of first-run pages. Not a stop.
+ *
+ * [count] dots, the page [current] (from 0) among them. [gone]: where the dot of a page the group
+ * may still add would go, among the [full] row of `count + 1`; `-1` when every page counts. A dot
+ * that comes or goes between two frames drops in from above or rises out (owner, 2026-12-09,
+ * KE-105).
+ */
 data class Dots(
     override val id: ElementId,
     override val rect: RectPx,
     override val fixed: Boolean = false,
     val count: Int,
     val current: Int,
+    val gone: Int = -1,
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    /** The dots of the full row: [count], and the one at [gone] if a page may still come. */
+    val full: Int get() = if (gone >= 0) count + 1 else count
+
+    /** Where the dot [i] of the [count] sits in the [full] row. */
+    fun place(i: Int): Int = if (gone in 0..i) i + 1 else i
 }
 
 /** The faint version between the two bottom pills of a first-run page. Not a stop. */
@@ -185,7 +199,7 @@ data class VersionLabel(
 /**
  * A plain text: a heading, a label, a body text. [lines] are already split by the line breaker.
  * [sizePx]: a size of the text's own, in place of its style's, for a text that is never split;
- * `null` for the style's.
+ * `null` for the style's. [accent]: in the rider's colour, not the style's.
  */
 data class Text(
     override val id: ElementId,
@@ -196,6 +210,7 @@ data class Text(
     val align: TextAlign = TextAlign.START,
     val sizePx: Double? = null,
     override val spoken: Spoken? = null,
+    val accent: Boolean = false,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 

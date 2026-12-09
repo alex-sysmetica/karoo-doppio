@@ -22,7 +22,8 @@ import com.alex.karoo.doppio.ui.motion.PageTurn
  *
  * - Two first-run pages of one group, both with page dots: the page slides sideways like a pager,
  *   forward to the left, back to the right. The dots stay where they are and their pill stretches
- *   to the next dot ([DotsView][com.alex.karoo.doppio.ui.android.elements.DotsView]).
+ *   to the next dot ([DotsView][com.alex.karoo.doppio.ui.android.elements.DotsView]), a dot
+ *   that the group adds or takes away dropping in or rising out as it goes.
  * - Two other first-run pages (Welcome and the first page of a group, say): the same slide,
  *   the new page's dots coming in with it (owner, 2026-12-07: the zoom looked bad there).
  * - Any other new page: it zooms in from the centre and fades in over the old one. Back to the
@@ -84,12 +85,15 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         // What only the new page has fixed fades in while the page slides. Its pills, Skip among
         // them, are the pill layer's.
         val fresh = next.fixedIds() - old.fixedIds()
+        // The places in the full row: a page the group adds or takes away on the way does not
+        // stop the dots from staying put (the dots view drops it in or out).
+        val fromAt = from?.place(from.current)
+        val toAt = to?.place(to.current)
         val plan = when {
-            from != null && to != null && from.count == to.count && from.current != to.current ->
-                Plan(
+            from != null && to != null && from.full == to.full && fromAt != toAt -> Plan(
                 Kind.PAGER,
-                forward = to.current > from.current,
-                leaving = from.current,
+                forward = toAt!! > fromAt!!,
+                leaving = fromAt,
                 fresh = fresh,
             )
             old.isFirstRun() && next.isFirstRun() ->

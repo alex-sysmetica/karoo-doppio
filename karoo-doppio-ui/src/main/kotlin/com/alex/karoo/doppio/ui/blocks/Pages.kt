@@ -87,6 +87,7 @@ fun <C> introPage(
                 rect = rect(Dims.DOTS_X, Dims.DOTS_Y, Dims.DOTS_W, Dims.DOTS_H),
                 count = dots.count,
                 current = dots.current,
+                gone = dots.gone,
                 spoken = Speak.text(ui.texts.pageOf(dots.group, dots.current + 1, dots.count)),
             ),
         )
@@ -169,9 +170,10 @@ data class IntroSkip<C>(
 
 /**
  * The page dots of an [introPage]: page [current] (from 0) of [count] of the group [group], the
- * group's finished name for the spoken label.
+ * group's finished name for the spoken label. [gone]: the place of a page the group may still
+ * add, among `count + 1` dots, else `-1` ([Dots.gone]).
  */
-data class PageDots(val count: Int, val current: Int, val group: String)
+data class PageDots(val count: Int, val current: Int, val group: String, val gone: Int = -1)
 
 /**
  * The static Next pill of a first-run page: its finished [word], its [mark], its spoken label

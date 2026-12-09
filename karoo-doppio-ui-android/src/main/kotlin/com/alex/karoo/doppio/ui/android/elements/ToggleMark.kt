@@ -135,7 +135,7 @@ class ToggleMark {
  * Whether this view may move: the system's animator scale is on and the app's Reduce animation
  * is off, as the host above it holds it.
  */
-private fun View.mayMove(): Boolean {
+internal fun View.mayMove(): Boolean {
     if (!ValueAnimator.areAnimatorsEnabled() || !isAttachedToWindow) return false
     var up = parent
     while (up != null) {

@@ -1,16 +1,26 @@
 package com.alex.karoo.doppio.ui.android.elements
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.view.animation.LinearInterpolator
 import com.alex.karoo.doppio.ui.Dots
+import kotlin.math.abs
 
 /**
  * The view of [Dots]: one dot per page from the left, the current page's one longer and darker.
  *
- * While the page slides to the next one, [leaving] is the page it comes from and [move] runs from
- * 0 to 1: the long dot stretches to the next one, its leading end first, then its trailing end
- * follows (owner, 2026-12-07, KE-93). At rest [leaving] is `-1`.
+ * While the page slides to the next one, [leaving] is the place of the page it comes from in the
+ * full row ([Dots.place]) and [move] runs from 0 to 1: the long dot stretches to the next one,
+ * its leading end first, then its trailing end follows (owner, 2026-12-07, KE-93). At rest
+ * [leaving] is `-1`.
+ *
+ * A page the group adds or takes away between two frames ([Dots.gone]): its gap opens and its dot
+ * drops in from above with a small bounce, or it rises straight out and the gap closes (owner,
+ * 2026-12-09, KE-105). Not with Reduce animation or the animator scale 0: the row is simply there.
  */
 class DotsView(context: Context) : ElementView<Dots>(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -18,7 +28,15 @@ class DotsView(context: Context) : ElementView<Dots>(context) {
     private var rest = 0
     private var current = 0
 
-    /** The page the long dot leaves while it moves; `-1` at rest. */
+    /** The place in the full row of the dot that comes or goes, and how far it is in, 0 to 1. */
+    private var slot = -1
+    private var presence = 1f
+
+    /** Whether the dot on its way comes (and bounces as it lands) or goes (and only rises). */
+    private var coming = true
+    private var dropping: ValueAnimator? = null
+
+    /** The page the long dot leaves while it moves, as its place in the full row; `-1` at rest. */
     var leaving = -1
         set(value) {
             field = value
@@ -38,42 +56,122 @@ class DotsView(context: Context) : ElementView<Dots>(context) {
 
     override fun bind(e: Dots, deps: UiDeps) {
         speakOrHide(e.spoken)
+        val before = dots
         dots = e
         rest = deps.palette.dot
         current = deps.palette.dotOn
+        val comes = before != null && before.gone >= 0 && e.gone < 0 && e.count == before.count + 1
+        val goes = before != null && before.gone < 0 && e.gone >= 0 && e.count + 1 == before.count
+        when {
+            comes -> drop(before!!.gone, from = presenceOf(before.gone), to = 1f)
+            goes -> drop(e.gone, from = presenceOf(e.gone, otherwise = 1f), to = 0f)
+            before == null || before.full != e.full || before.gone != e.gone -> settle()
+        }
         invalidate()
+    }
+
+    /** Where the dot [at] is now: in, out, or on its way. */
+    private fun presenceOf(at: Int, otherwise: Float = 0f): Float =
+        if (dropping != null && slot == at) presence else otherwise
+
+    private fun drop(at: Int, from: Float, to: Float) {
+        dropping?.cancel()
+        dropping = null
+        slot = at
+        coming = to > from
+        if (!mayMove()) {
+            presence = to
+            return
+        }
+        presence = from
+        val motion = ValueAnimator.ofFloat(from, to)
+        motion.duration = (DROP_MS * abs(to - from)).toLong().coerceAtLeast(1)
+        motion.interpolator = LinearInterpolator()
+        motion.addUpdateListener {
+            presence = it.animatedValue as Float
+            invalidate()
+        }
+        motion.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
+                if (dropping === animation) dropping = null
+            }
+        })
+        dropping = motion
+        motion.start()
+    }
+
+    /** At rest: the row as the frame says, nothing on its way. */
+    private fun settle() {
+        dropping?.cancel()
+        dropping = null
+        slot = -1
+        presence = 1f
+    }
+
+    override fun onDetachedFromWindow() {
+        settle()
+        super.onDetachedFromWindow()
     }
 
     override fun onDraw(canvas: Canvas) {
         val dots = dots ?: return
         val top = (height - DOT) / 2
-        val to = dots.current
-        val from = leaving.takeIf { it in 0 until dots.count && it != to } ?: to
+        val full = dots.full
+        // The dot of a page that may still come takes no room while it is out.
+        val out = if (dots.gone >= 0 && slot != dots.gone) dots.gone else -1
+        val to = dots.place(dots.current)
+        val from = leaving.takeIf { it in 0 until full && it != to } ?: to
         val p = if (from == to) 1f else move.coerceIn(0f, 1f)
+        val open = (presence / OPEN).coerceIn(0f, 1f)
         paint.color = rest
-        for (i in 0 until dots.count) {
-            val x = lerp(start(i, from), start(i, to), p)
-            canvas.drawRoundRect(x, top, x + DOT, top + DOT, DOT / 2, DOT / 2, paint)
+        for (i in 0 until full) {
+            if (i == out) continue
+            val x = lerp(start(i, from, open, out), start(i, to, open, out), p)
+            if (i != slot) {
+                paint.alpha = 255
+                canvas.drawRoundRect(x, top, x + DOT, top + DOT, DOT / 2, DOT / 2, paint)
+                continue
+            }
+            // The dot that comes or goes: it falls into its gap once the gap is half open.
+            val fall = ((presence - FALL_FROM) / (1 - FALL_FROM)).coerceIn(0f, 1f)
+            val y = top - DROP * (1 - if (coming) bounce(fall) else fall)
+            paint.alpha = (255 * fall.coerceAtMost(FADE) / FADE).toInt()
+            canvas.drawRoundRect(x, y, x + DOT, y + DOT, DOT / 2, DOT / 2, paint)
         }
+        paint.alpha = 255
         // The end towards the next dot leads, the other follows.
         val forward = to > from
         val lead = (p / LEAD).coerceIn(0f, 1f)
         val follow = ((p - (1 - LEAD)) / LEAD).coerceIn(0f, 1f)
-        val left = lerp(start(from, from), start(to, to), if (forward) follow else lead)
-        val right = lerp(
-            start(from, from) + CURRENT_W,
-            start(to, to) + CURRENT_W,
-            if (forward) lead else follow,
-        )
+        val fromX = start(from, from, open, out)
+        val toX = start(to, to, open, out)
+        val left = lerp(fromX, toX, if (forward) follow else lead)
+        val right = lerp(fromX + CURRENT_W, toX + CURRENT_W, if (forward) lead else follow)
         paint.color = current
         canvas.drawRoundRect(left, top, right, top + DOT, DOT / 2, DOT / 2, paint)
     }
 
-    /** Where the dot [i] starts while the long one is at [long]. */
-    private fun start(i: Int, long: Int): Float =
-        i * (DOT + GAP) + if (i > long) CURRENT_W - DOT else 0f
+    /**
+     * Where the dot [i] of the full row starts while the long one is at [long]: the dot [out]
+     * takes no room, the [slot] dot as much as its gap is [open].
+     */
+    private fun start(i: Int, long: Int, open: Float, out: Int): Float {
+        var x = 0f
+        for (j in 0 until i) {
+            if (j == out) continue
+            val w = (if (j == long) CURRENT_W else DOT) + GAP
+            x += if (j == slot && j != long) w * open else w
+        }
+        return x
+    }
 
     private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+
+    /** From 0 to 1 past 1 and back: the dot lands, dips a little lower, and settles. */
+    private fun bounce(t: Float): Float {
+        val u = t - 1
+        return 1 + u * u * ((OVERSHOOT + 1) * u + OVERSHOOT)
+    }
 
     private companion object {
         const val DOT = 12f
@@ -82,5 +180,17 @@ class DotsView(context: Context) : ElementView<Dots>(context) {
 
         /** Each end of the long dot moves over this share of the motion. */
         const val LEAD = 0.65f
+
+        /** A dot that comes or goes: its whole motion, in ms. */
+        const val DROP_MS = 480L
+
+        /** The gap opens over the first share of it; the dot falls from this share on. */
+        const val OPEN = 0.45f
+        const val FALL_FROM = 0.3f
+
+        /** How far above its place the dot starts, how soon it is opaque, how much it dips. */
+        const val DROP = 18f
+        const val FADE = 0.35f
+        const val OVERSHOOT = 2.2f
     }
 }

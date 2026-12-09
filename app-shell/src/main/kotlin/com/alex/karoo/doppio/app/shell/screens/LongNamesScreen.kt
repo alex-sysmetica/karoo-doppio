@@ -48,13 +48,14 @@ import kotlin.math.ceil
  * `n1` is Shorten and comes first, `n0` is Karoo (Wrap): the digits are the stored values, not
  * places. Each option's sample is the field's own answer for the example's name, asked of
  * [BuildCtx.fieldProbe]: the page shows what the field does, and joins or breaks nothing itself.
- * A pick applies at once and moves the focus to Next.
+ * A pick applies at once and moves the focus to Next, which goes on to `setupZones`. The setup
+ * shows the page after Which cup is yours? only for a Baseline style (owner, 2026-12-09, KE-105).
  */
 object LongNamesScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
         val current = ctx.ui.style.longNames
         val next = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) {
-            Outcome(go = Route(ScreenId.SETUP1))
+            Outcome(go = Route(ScreenId.SETUP_ZONES))
         }
         val a = DemoFieldsGen.of("${KEY}_a")
         // Both fields of the example share one name: its samples are the field's own answers.

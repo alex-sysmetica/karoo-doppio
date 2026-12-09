@@ -37,7 +37,6 @@ class FieldEngine(
     private val cells: CellTable,
     iconInk: IconInk,
     private val iconChoices: IconChoices,
-    private val probes: SameProbeSets,
     private val metrics: FieldMetrics,
     private val callCheck: (() -> Unit)? = null,
 ) {
@@ -45,18 +44,30 @@ class FieldEngine(
 
     /** The ink table with its answers kept: a fit asks the same few drawings many times. */
     private val iconInk: IconInk = KeptIconInk(iconInk)
-    private val envs = HashMap<Placing, LayoutEnv>()
+
+    /**
+     * What every layout object reads. One serves every style: the engine places the icon ids
+     * before a layout object sees them.
+     */
+    private val le = LayoutEnv(
+        tokens = tokens,
+        cells = cells,
+        iconInk = this.iconInk,
+        iconChoices = iconChoices,
+        metrics = metrics,
+        cache = cache,
+    )
     private val running = AtomicBoolean(false)
 
     /** "238x126", "238x126L", …; an unknown key throws [IllegalArgumentException]. */
     fun cell(key: String): Cell = call {
         val row = requireNotNull(cells.byKey(key)) { "FieldEngine: no cell $key" }
-        Cells.of(row, exact = true, le = anyEnv())
+        Cells.of(row, exact = true, le = le)
     }
 
     /** A cell from `CellResolver`. */
     fun cell(resolved: ResolvedCell): Cell = call {
-        Cells.of(resolved.metrics, resolved.exact, anyEnv())
+        Cells.of(resolved.metrics, resolved.exact, le)
     }
 
     /** May throw. Memoised by text shape. */
@@ -83,7 +94,7 @@ class FieldEngine(
 
     /** A plan the size of the chip box. */
     fun zoneChip(zone: Second.Zone, sizePx: Int, meter: Boolean): FieldPlan = call {
-        ZoneChip.plan(zone, sizePx, meter, anyEnv()).copy(headerBandPx = 0)
+        ZoneChip.plan(zone, sizePx, meter, le).copy(headerBandPx = 0)
     }
 
     /** The name as Baseline shows it beside [icons] icons, the boxes apart by [rules]. */
@@ -99,9 +110,9 @@ class FieldEngine(
                 NameMode.of(longNames),
                 rules.iconPairGap,
                 noOverflow = true,
-                iconDx = NameLines.inkDx(cell, rules, anyEnv()),
+                iconDx = NameLines.inkDx(cell, rules, le),
             )
-            NameLines.layout(cell, name, icons, options, anyEnv()).lines.map { it.text }
+            NameLines.layout(cell, name, icons, options, le).lines.map { it.text }
         }
 
     /** The field label's advance of [text] at [sizePx], in px, as the field measures a name. */
@@ -139,7 +150,7 @@ class FieldEngine(
 
     private fun plan(spec: FieldSpec, layout: FieldLayout): FieldPlan {
         val placed = placed(spec, layout)
-        val plan = layout.plan(placed, envFor(spec.style))
+        val plan = layout.plan(placed, le)
         return plan.copy(headerBandPx = headerBandPx(plan, placed))
     }
 
@@ -165,46 +176,13 @@ class FieldEngine(
         require(style.layout == Layout.BASELINE) {
             "FieldEngine: only Baseline has one main size per cell, not ${style.layout}"
         }
-        return BaselineLayout.sameMain(cell, style, env, envFor(style))
+        return BaselineLayout.sameMain(cell, style, env, le)
     }
+
+    /** The env a layout object gets under [style]: [le], the same for every style. */
+    internal fun envFor(style: FieldStyle): LayoutEnv = le
 
     // Icons: a choice id stands for one drawing under the two settings of the style.
-
-    private data class Placing(val markPlace: MarkPlace, val lapAvgBar: Boolean)
-
-    /** The env of [style]: all of them share one cache, only the probe sets' drawings differ. */
-    internal fun envFor(style: FieldStyle): LayoutEnv =
-        envFor(Placing(style.markPlace, style.lapAvgBar))
-
-    /** For what reads no icon. */
-    private fun anyEnv(): LayoutEnv = envFor(Placing(MarkPlace.PER_CATEGORY, false))
-
-    private fun envFor(placing: Placing): LayoutEnv = envs.getOrPut(placing) {
-        LayoutEnv(
-            tokens = tokens,
-            cells = cells,
-            iconInk = iconInk,
-            iconChoices = iconChoices,
-            probes = PlacedProbes(placing),
-            metrics = metrics,
-            cache = cache,
-        )
-    }
-
-    private inner class PlacedProbes(private val placing: Placing) : SameProbeSets {
-        /** Each id's drawing, placed once: the table names the same few ids thousands of times. */
-        private val drawings = HashMap<IconId, IconId>()
-
-        override val sets: List<ProbeSet> by lazy(LazyThreadSafetyMode.NONE) {
-            probes.sets.map { set ->
-                ProbeSet(set.mainIcons.map(::place), set.secondIcon?.let(::place))
-            }
-        }
-
-        private fun place(id: IconId): IconId = drawings.getOrPut(id) {
-            iconChoices.place(id, placing.markPlace, placing.lapAvgBar)
-        }
-    }
 
     private fun placed(content: FieldContent, style: FieldStyle): FieldContent = when (content) {
         is FieldContent.Unset -> content.copy(glyph = place(content.glyph, style))

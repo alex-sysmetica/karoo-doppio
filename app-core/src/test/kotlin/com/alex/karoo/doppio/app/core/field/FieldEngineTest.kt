@@ -4,7 +4,6 @@ import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
-import com.alex.karoo.doppio.app.core.field.gen.SameProbeSetsGen
 import com.alex.karoo.doppio.app.core.field.layout.BaselineLayout
 import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
 import com.alex.karoo.doppio.app.core.field.layout.FieldLayout
@@ -217,7 +216,7 @@ class FieldEngineTest {
     // The call check.
 
     private fun checked(check: () -> Unit, metrics: FieldMetrics = FakeMetrics) = FieldEngine(
-        FieldTokensGen, CellTableGen, IconInkGen, IconChoicesGen, SameProbeSetsGen, metrics, check,
+        FieldTokensGen, CellTableGen, IconInkGen, IconChoicesGen, metrics, check,
     )
 
     @Test
@@ -337,19 +336,6 @@ class FieldEngineTest {
             Second.Held(text.copy(icon = drawing)), placed(Second.Held(text.copy(icon = lap))),
         )
         assertEquals(Second.Missing(null), placed(Second.Missing(null)))
-    }
-
-    /** The probe sets of Same for all hold drawings too: each has ink under every setting. */
-    @Test
-    fun everyProbeSetIsPlacedByTheStyle() {
-        for (place in MarkPlace.entries) for (bar in listOf(false, true)) {
-            val sets = engine.envFor(style.copy(markPlace = place, lapAvgBar = bar)).probes.sets
-            assertEquals(SameProbeSetsGen.sets.size, sets.size)
-            val ids = sets.flatMap { it.mainIcons + listOfNotNull(it.secondIcon) }.toSet()
-            assertEquals(emptyList<IconId>(), ids.filter { IconInkGen.of(it) == null })
-            assertTrue(IconChoicesGen.place(IconIds.MAX_SPEED, place, bar) in ids)
-            assertTrue(IconChoicesGen.place(IconIds.LAP_AVG_SPEED, place, bar) in ids)
-        }
     }
 
     // The header band.

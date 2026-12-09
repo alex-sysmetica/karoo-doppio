@@ -24,7 +24,6 @@ import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
-import com.alex.karoo.doppio.app.core.field.gen.SameProbeSetsGen
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
@@ -126,7 +125,6 @@ class GalleryActivity : Activity() {
             cells = CellTableGen,
             iconInk = IconInkGen,
             iconChoices = IconChoicesGen,
-            probes = SameProbeSetsGen,
             metrics = AndroidFieldMetrics(fonts, IconPathsGen),
             callCheck = { check(Looper.myLooper() != Looper.getMainLooper()) },
         )

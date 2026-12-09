@@ -138,6 +138,8 @@ data class KeyTabs(
 
 /**
  * The Skip pill of a first-run page. A stop. It has no mark, so it always shows its word.
+ * [rect]: the pill's room; the pill is drawn at its right, `Dims.SKIP_W` wide or as wide as its
+ * word and `Dims.SKIP_PAD` to either end need, and its ring goes round the pill drawn.
  * [touch]: where a finger presses it, when that is more than [rect]; the pill keeps its look
  * (owner, 2026-12-08, KE-107). `null`: its rect.
  */
@@ -157,16 +159,32 @@ data class SkipPill(
     }
 }
 
-/** The page indicator of a group of first-run pages. Not a stop. */
+/**
+ * The page indicator of a group of first-run pages. Not a stop.
+ *
+ * [count] dots, the page [current] (from 0) among them. [gone]: where the dots of the pages the
+ * group may still add would go, in rising order, among the [full] row of `count + gone.size`;
+ * empty when every page counts. Dots that come or go between two frames drop in from above or
+ * rise out (owner, 2026-12-09, KE-105).
+ */
 data class Dots(
     override val id: ElementId,
     override val rect: RectPx,
     override val fixed: Boolean = false,
     val count: Int,
     val current: Int,
+    val gone: List<Int> = emptyList(),
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    /** The dots of the full row: [count], and those at [gone] of the pages that may still come. */
+    val full: Int get() = count + gone.size
+
+    /**
+     * Where the dot [i] of the [count] sits in the [full] row: past each [gone] place up to it.
+     */
+    fun place(i: Int): Int = gone.fold(i) { at, g -> if (g <= at) at + 1 else at }
 }
 
 /** The faint version between the two bottom pills of a first-run page. Not a stop. */
@@ -183,7 +201,7 @@ data class VersionLabel(
 /**
  * A plain text: a heading, a label, a body text. [lines] are already split by the line breaker.
  * [sizePx]: a size of the text's own, in place of its style's, for a text that is never split;
- * `null` for the style's.
+ * `null` for the style's. [accent]: in the rider's colour, not the style's.
  */
 data class Text(
     override val id: ElementId,
@@ -194,6 +212,7 @@ data class Text(
     val align: TextAlign = TextAlign.START,
     val sizePx: Double? = null,
     override val spoken: Spoken? = null,
+    val accent: Boolean = false,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 
@@ -257,7 +276,8 @@ enum class RowKind { NAV, SWITCH, SECTION, STATIC }
 
 /**
  * The toggle in a box, outside a list. [title]: its lines, already split at the box's text
- * column. [enabled] `false`: greyed, and no stop.
+ * column. [enabled] `false`: greyed, and no stop. [toggleWord]: the On / Off word right of the
+ * toggle; empty, the toggle stands alone at the box's right and the title has its room.
  */
 data class SwitchBox(
     override val id: ElementId,
@@ -274,8 +294,9 @@ data class SwitchBox(
 
 /**
  * One choice in a list. [title] and [sub]: the title's lines and the second lines, already split
- * at the option's text column. [lead]: an inner element in front of the title, drawn by its
- * registered view; its id is `<id>.lead`. [flag]: the language's flag, for
+ * at the option's text column; in [OptionVariant.LANGUAGE] [title] is one line and [sub] at most
+ * one text, in small text on the title's line at the right, before the tick. [lead]: an inner element in front of
+ * the title, drawn by its registered view; its id is `<id>.lead`. [flag]: the language's flag, for
  * [OptionVariant.LANGUAGE] only. [sample]: lines of sample text, for [OptionVariant.SAMPLE] only.
  * [enabled] `false`: an unavailable choice that stays a stop.
  */
@@ -390,7 +411,8 @@ data class Swatch(
 
 /**
  * The grey drafting-paper panel with an optional inner element centred in it. The inner element
- * is never in the frame's elements and never a stop; its id is `<id>.inner`.
+ * is never in the frame's elements and never a stop; its id is `<id>.inner`. [border]: a line
+ * round the paper's edge.
  */
 data class Panel(
     override val id: ElementId,
@@ -398,6 +420,7 @@ data class Panel(
     override val fixed: Boolean = false,
     val inner: Element?,
     override val spoken: Spoken? = null,
+    val border: Boolean = false,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }

@@ -29,6 +29,7 @@ import com.alex.karoo.doppio.ui.SpokenRole
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Tape
 import com.alex.karoo.doppio.ui.TitleBar
+import com.alex.karoo.doppio.ui.engine.EngineDims
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -104,7 +105,7 @@ class FieldScreenTest {
 
     /**
      * Clear empties the Blend, stays and says so. Built again, the page has no Clear, starts on
-     * House blend and is 841 high.
+     * House blend and is [EMPTY_H] high.
      */
     @Test
     fun clearEmptiesTheBlendAndGoesAway() {
@@ -112,7 +113,7 @@ class FieldScreenTest {
         val editor = FakeEditor(line.ui)
         val ctx = line.ctx(editor)
         val before = FieldScreen.build(ctx)
-        assertEquals(917, before.contentHeight)
+        assertEquals(FILLED_H, before.contentHeight)
         val clear = before.stops.single { it.id == StopId("clear") }
         assertEquals(PillWord.CLEAR, clear.pill)
         val outcome = clear.press(ctx)
@@ -123,7 +124,7 @@ class FieldScreenTest {
         val after = FieldScreen.build(line.ctx(editor))
         assertFalse(after.elements.any { it is Link })
         assertEquals(StopId("rBlend"), after.start)
-        assertEquals(841, after.contentHeight)
+        assertEquals(EMPTY_H, after.contentHeight)
     }
 
     /**
@@ -145,7 +146,7 @@ class FieldScreenTest {
         assertEquals(listOf("Empty"), (frame.at("rSec") as Row).sub)
         assertTrue(frame.elements.any { it.id.id == "clear" })
         assertEquals(StopId("rBlend"), frame.start)
-        assertEquals(917, frame.contentHeight)
+        assertEquals(FILLED_H, frame.contentHeight)
         assertEquals(unknown, editor.ui.fields.first())
         val ctx = line.ctx(editor)
         frame.stops.single { it.id == StopId("clear") }.press(ctx)
@@ -203,3 +204,10 @@ class FieldScreenTest {
         const val FIELD_LINES = 49
     }
 }
+
+/**
+ * The page's content height: the lowest element's bottom, 780 filled and 704 empty, and the tail
+ * under it ([EngineDims.TAIL]).
+ */
+private const val FILLED_H = 780 + EngineDims.TAIL
+private const val EMPTY_H = 704 + EngineDims.TAIL

@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.ui.Card
 import com.alex.karoo.doppio.ui.CardKind
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.ScreenFrame
@@ -109,8 +110,12 @@ class BoxHeightsTest {
         else -> error("no box: $id")
     }
 
-    private fun Option.height(min: Int?): Double =
-        Heights.option(title.size, sub.size, checkNotNull(min) { "an option on a page without" })
+    /** A language option's sub stands on its title's line, so only the title adds height. */
+    private fun Option.height(min: Int?): Double = Heights.option(
+        title.size,
+        if (variant == OptionVariant.LANGUAGE) 0 else sub.size,
+        checkNotNull(min) { "an option on a page without" },
+    )
 
     private fun Element.titleLines(): Int = when (this) {
         is Row -> title.size
@@ -138,7 +143,7 @@ class BoxHeightsTest {
 
         /**
          * The screens with such boxes, and the least height of their options: the value pickers
-         * 84, the language lists 88, Long names 108; `null` where a page has no option.
+         * 84, the language lists 72, Long names 108; `null` where a page has no option.
          */
         val PAGES: Map<ScreenId, Int?> = mapOf(
             ScreenId.HOME to null,
@@ -148,8 +153,8 @@ class BoxHeightsTest {
             ScreenId.BLENDS to null,
             ScreenId.PICK_VALUE to 84,
             ScreenId.STYLE to null,
-            ScreenId.LANG to 88,
-            ScreenId.LANG_SET to 88,
+            ScreenId.LANG to 72,
+            ScreenId.LANG_SET to 72,
             ScreenId.SETUP2 to 108,
             ScreenId.SETUP_ZONES to null,
             ScreenId.SETUP_ICONS to null,

@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.NameProbe
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
@@ -103,6 +104,12 @@ object FieldAssembler {
      * The global style, then the override on top, key by key. The icons are always on: Data icons
      * is not offered, so [AppSettings.dataIcons] is not read. Secondary font is Header's alone:
      * Baseline always draws the second value in the Value font, whatever is stored.
+     *
+     * Main size is Baseline's only: a Header field is always Per field, whatever the rider's
+     * Main size (owner, 2026-12-09, KE-105). Header's main is as large as the cell's height lets
+     * it be for nearly every value, so Same for all took a few px off at most. The stored
+     * setting stays, for a switch back to Baseline; the engine still plans Header under Same for
+     * all, for the design's own tests.
      */
     fun style(style: StyleSettings, app: AppSettings, override: StylePatch? = null): FieldStyle {
         val layout = override?.layout ?: style.layout
@@ -113,7 +120,11 @@ object FieldAssembler {
             side = override?.secondarySide ?: style.secondarySide,
             line = override?.secondaryLine ?: style.secondaryLine,
             longNames = override?.longNames ?: style.longNames,
-            mainSize = override?.mainSize ?: style.mainSize,
+            mainSize = if (layout == Layout.HEADER) {
+                MainSize.PER_FIELD
+            } else {
+                override?.mainSize ?: style.mainSize
+            },
             zoneMeter = override?.zoneMeter ?: style.zoneMeter,
             dataIcons = true,
             markPlace = override?.markPlace ?: style.markPlace,

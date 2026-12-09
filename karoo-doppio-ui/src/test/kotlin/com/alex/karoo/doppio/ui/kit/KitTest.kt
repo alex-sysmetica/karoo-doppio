@@ -60,7 +60,7 @@ class KitTest {
         col.stop(stop("a"))
         val frame = col.frame()
         assertEquals("test", frame.id)
-        assertEquals(600 + 200 + 137, frame.contentHeight)
+        assertEquals(600 + 200 + 136, frame.contentHeight)
         assertEquals(listOf("a", "next"), frame.stops.map { it.id.id })
         assertEquals(StopId("a"), frame.start)
         assertTrue(frame.hasBar)

@@ -21,9 +21,10 @@ import com.alex.karoo.doppio.ui.kit.Dims
 /**
  * The view of [FieldOptionCard], on the kit's card look.
  *
- * - A preset card ([TickAt.CORNER]): its field in a strip at the top, the caption under it, the
- *   tick on the top right corner. While it has the focus the tick carries a ring of its own, so
- *   the host's ring, which is under this view, curves round it.
+ * - A corner card ([TickAt.CORNER], the labs' since the presets moved their tick, KE-105): its
+ *   field in a strip at the top, the caption under it, the tick on the top right corner. While
+ *   it has the focus the tick carries a ring of its own, so the host's ring, which is under this
+ *   view, curves round it.
  * - An option card ([TickAt.BY_NAME]): one or two fields side by side, centred at the top, the
  *   caption under them, the small tick by the name at the bottom right.
  *
@@ -67,6 +68,8 @@ class FieldOptionCardView(context: Context, private val fieldDeps: FieldDeps) :
         val scale = e.scale.toFloat()
         val w = PreviewCell.W * scale
         val h = PreviewCell.H * scale
+        // A corner card's fields start at its padding; a card with the tick by the name says where.
+        val top = if (e.tickAt == TickAt.CORNER) INSIDE else e.fieldsTop.toFloat()
         val left = when (e.tickAt) {
             TickAt.CORNER -> INSIDE + CORNER_FIELD_LEFT
             TickAt.BY_NAME -> {
@@ -78,12 +81,12 @@ class FieldOptionCardView(context: Context, private val fieldDeps: FieldDeps) :
             val host = slots[i].host
             host.layoutParams = childParams(w, h)
             host.translationX = left + i * (w + FIELD_GAP)
-            host.translationY = INSIDE
+            host.translationY = top
             slots[i].show(shot, CardLook.CARD, scale, bone = deps.palette.fill)
         }
         captionTop = when (e.tickAt) {
             TickAt.CORNER -> FieldOptionCard.CORNER_CAPTION_TOP.toFloat()
-            TickAt.BY_NAME -> INSIDE + h + CAPTION_GAP
+            TickAt.BY_NAME -> top + h + CAPTION_GAP
         }
         invalidate()
     }

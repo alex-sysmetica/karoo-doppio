@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.field.ChipShot
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.ui.Element
@@ -13,7 +14,6 @@ import com.alex.karoo.doppio.ui.Spoken
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TickAt
 import kotlin.math.ceil
-import kotlin.math.max
 
 // The app's own elements. They keep the kit's element form: a data class that starts
 // (id, rect, fixed = false), ends with spoken: Spoken? = null, and implements at(rect) as
@@ -65,7 +65,7 @@ data class ZoneLoop(val a: List<FieldShot>, val b: List<FieldShot>, val cycleMs:
 /**
  * A card that shows one or two fields and a caption: a preset card, or an option card of a
  * setting. [caption]: already split. [scale]: the scale of its fields, computed by the block that
- * builds the card.
+ * builds the card. [fieldsTop]: over the fields of a card with its tick by the name.
  */
 data class FieldOptionCard(
     override val id: ElementId,
@@ -77,26 +77,29 @@ data class FieldOptionCard(
     val selected: Boolean,
     val scale: Double,
     override val spoken: Spoken? = null,
+    val fieldsTop: Double = FIELDS_TOP,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 
     companion object {
-        /** A preset card's caption ([TickAt.CORNER]): its top, under the field, from the card's. */
+        /**
+         * A corner card's caption ([TickAt.CORNER], the labs' since KE-105): its top, under the
+         * field, from the card's.
+         */
         const val CORNER_CAPTION_TOP = 106.0
 
-        /**
-         * Under a preset card's last caption line, the border included: 2 px less than the
-         * design's, so Style's Presets fits one screen with captions of two lines.
-         */
-        const val CORNER_CAPTION_PAD = 8.0
+        /** Over a card's fields, from the card's top: its border and 10 px. */
+        const val FIELDS_TOP = 12.0
 
         /**
-         * A preset card's height: [min], or as high as its [captionLines] need, whichever is more.
-         * 150 for one line, 165 for two.
+         * A card with its tick by the name ([TickAt.BY_NAME]) and its fields at [scale]: [top]
+         * over the fields, then 6 px and the [captionLines], then 10 px to the bottom, where the
+         * tick ends too.
          */
-        fun cornerHeight(captionLines: Int, min: Double): Double {
-            val caption = TextStyle.CAPTION.pitchPx * captionLines
-            return max(min, ceil(CORNER_CAPTION_TOP + caption + CORNER_CAPTION_PAD))
+        fun byNameHeight(scale: Double, captionLines: Int, top: Double = FIELDS_TOP): Double {
+            val caption =
+                if (captionLines > 0) 6 + TextStyle.CAPTION.pitchPx * captionLines else 0.0
+            return ceil(top + PreviewCell.H * scale + caption + 10)
         }
     }
 }

@@ -31,7 +31,11 @@ import com.alex.karoo.doppio.ui.ScreenRegistry
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellState
 import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.SwitchBox
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.engine.ShellEngine
+import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -47,6 +51,53 @@ class LanguageScreenTest {
     fun bothPagesEqualTheirFixtureLines() {
         val lines = ScreenParity.check(ScreenId.LANG, ScreenId.LANG_SET)
         println("lang, langSet: $lines fixture lines equal")
+    }
+
+    /**
+     * Each language is one line (owner, 2026-12-08, KE-105): the native name as the title, and
+     * for every language but the picked one its name in the app language as one sub, which stands
+     * on the title's line. A row is 72 px.
+     */
+    @Test
+    fun eachLanguageIsOneLine() {
+        val lines = ScreenFixtures.lines(Lang("en"))
+            .filter { it.screen == ScreenId.LANG || it.screen == ScreenId.LANG_SET }
+        assertTrue(lines.isNotEmpty())
+        lines.forEach { line ->
+            val ctx = HomeFieldChecks.measuredByLength(line.ctx())
+            val frame = Screens.screen(line.route).build(ctx)
+            (0..4).map { frame.element("L$it") as Option }.forEach { option ->
+                val where = "${line.where}: ${option.id.id}"
+                assertEquals(where, 1, option.title.size)
+                assertEquals(where, if (option.selected) 0 else 1, option.sub.size)
+                assertEquals(where, 72.0, option.rect.h, 0.0)
+            }
+        }
+    }
+
+    /**
+     * `lang` fits one screen (owner, 2026-12-08, KE-105): the switch has no On / Off word, and its
+     * help stays put, its lines beside the Next pill short of the pill's ring.
+     */
+    @Test
+    fun langFitsOneScreenWithItsHelpClearOfNext() {
+        val lines = ScreenFixtures.lines(Lang("en")).filter { it.screen == ScreenId.LANG }
+        assertTrue(lines.isNotEmpty())
+        lines.forEach { line ->
+            val ctx = HomeFieldChecks.measuredByLength(line.ctx())
+            val frame = Screens.screen(line.route).build(ctx)
+            assertEquals(line.where, Dims.SCREEN_H, frame.contentHeight)
+            assertEquals(line.where, "", (frame.element("sEn") as SwitchBox).toggleWord)
+            val help = frame.element("sEnH") as Text
+            assertTrue(line.where, help.fixed)
+            help.lines.forEachIndexed { i, text ->
+                val bottom = help.rect.y + (i + 1) * help.pitchPx
+                val right = help.rect.x + ctx.measure.width(text, TextStyle.BODY)
+                if (bottom > Dims.PILL_Y) {
+                    assertTrue("${line.where}: $text", right <= Dims.NEXT_X - Dims.RING - 16)
+                }
+            }
+        }
     }
 
     @Test

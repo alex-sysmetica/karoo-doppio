@@ -29,7 +29,8 @@ import com.alex.karoo.doppio.ui.ViewState
  * names come from; English while Field names in English is on, else the app language. [names]:
  * the field names in the field-names language. [catalogue]: values, groups, house blends. [env]:
  * the values from the Android side. [root]: the entry is the bottom of the stack. [editor]: what
- * a press writes through. [texts]: the kit's words in the app language.
+ * a press writes through. [texts]: the kit's words in the app language. [bold]: the setup's bold
+ * trial as it is now, and [boldTrials] what a press writes it through.
  */
 class BuildCtx(
     val ui: UiState,
@@ -46,6 +47,8 @@ class BuildCtx(
     val editor: Editor,
     override val texts: KitTexts,
     val debug: DebugHooks? = null,
+    val bold: BoldTrial = BoldTrial(),
+    val boldTrials: BoldTrials = BoldTrials.NONE,
 ) : UiCtx {
     override val screen: String get() = route.screen.id
 
@@ -54,6 +57,54 @@ class BuildCtx(
 
     /** Settings › Accessibility › Text on buttons. */
     override val buttonText: Boolean get() = ui.app.buttonText
+}
+
+/**
+ * The setup's trial of heavier values (owner, 2026-12-09, KE-105): how much heavier the setup's
+ * previews paint the main value ([main]) and the second value ([second]), 0 (Off) to 3. Main size
+ * sets [main], the second value's page [second] (and [main] too for a Header style); Which cup is
+ * yours? and both pages paint their previews with both. The app keeps it in memory for one run of
+ * the setup ([BoldTrialKeeper]), so Back, Next and a new cup keep it; nothing is stored, and no
+ * field on the ride reads it until the fields draw it.
+ */
+data class BoldTrial(val main: Int = 0, val second: Int = 0)
+
+/** What a press writes the [BoldTrial] through: a pure change, old to new. */
+fun interface BoldTrials {
+    fun bold(f: (BoldTrial) -> BoldTrial)
+
+    companion object {
+        /** Writes nothing: a context with no trial to keep. */
+        val NONE = BoldTrials { }
+    }
+}
+
+/**
+ * Where the app keeps the [BoldTrial]: [now], from [start], changed by each [bold]. A run of the
+ * setup starts at Off ([startSetup]), and its end, done or skipped, sets it back to Off
+ * ([endSetup]).
+ */
+class BoldTrialKeeper(start: BoldTrial = BoldTrial()) : BoldTrials {
+    var now: BoldTrial = start
+        private set
+
+    override fun bold(f: (BoldTrial) -> BoldTrial) {
+        now = f(now)
+    }
+}
+
+/**
+ * A run of the setup starts, from the introduction to the language: the bold trial is Off, also
+ * after a run left with ◀.
+ */
+fun BuildCtx.startSetup() {
+    boldTrials.bold { BoldTrial() }
+}
+
+/** The setup ends, done or skipped: the intro is done and the bold trial is Off again. */
+fun BuildCtx.endSetup() {
+    editor.state { it.copy(introDone = true) }
+    boldTrials.bold { BoldTrial() }
 }
 
 /**

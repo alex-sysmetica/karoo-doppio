@@ -10,6 +10,7 @@ import android.view.animation.AnimationUtils
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellFrame
 import com.alex.karoo.doppio.ui.android.elements.ElementViewFactory
+import com.alex.karoo.doppio.ui.android.elements.SkipPillView
 import com.alex.karoo.doppio.ui.android.elements.UiDeps
 import com.alex.karoo.doppio.ui.motion.PageTurn
 import com.alex.karoo.doppio.ui.motion.PillBar
@@ -109,11 +110,13 @@ internal class PillLayer(
                 view.translationX = 0f
                 view.translationY = 0f
                 view.alpha = 1f
+                (view as? SkipPillView)?.morph(null, 1f)
             } else {
                 val at = look.rect.toPx()
                 view.translationX = (pose.x - at.left).toFloat()
                 view.translationY = (pose.y - at.top).toFloat()
                 view.alpha = (pose.opacity * pose.mix).toFloat()
+                (view as? SkipPillView)?.morph(pose.morphFrom, pose.morph.toFloat())
             }
         }
         val running = motion.running(now)

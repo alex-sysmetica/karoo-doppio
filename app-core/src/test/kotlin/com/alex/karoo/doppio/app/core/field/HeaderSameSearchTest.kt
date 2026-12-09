@@ -92,8 +92,11 @@ class HeaderSameSearchTest {
             val le = engine.envFor(style)
             var least = Int.MAX_VALUE
             val step = style.secondarySize
-            HeaderLayout.searchFits(cell, style, step, le, quick = false) { _, _, fit ->
-                least = minOf(least, fit.main)
+            // The rider's rules share one size between both lines ([SecondaryRules.linesAlike]).
+            for (each in Line.entries) {
+                HeaderLayout.searchFits(cell, style.copy(line = each), step, le, quick = false) {
+                    _, _, fit -> least = minOf(least, fit.main)
+                }
             }
             assertEquals(least, engine.sameMainSize(cell, style, env))
         }

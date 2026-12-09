@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TextFamily
 import com.alex.karoo.doppio.ui.android.PictureSlots
 import com.alex.karoo.doppio.ui.android.TextPen
+import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
  * The view of [Pill], whichever of its three uses: flat on the screen's edge, round on the other
@@ -36,7 +37,13 @@ class PillView(context: Context) : ElementView<Pill>(context) {
     }
 
     /** The pill's own shape: an action pill is flat at the right. Only that one is a stop. */
-    override val focus: FocusLook = FocusLook.Ring(outerRadius = 57, flatRight = true)
+    /** Round on its left end, as the pill's, square on the right. */
+    override val focus: FocusLook
+        get() = FocusLook.Ring(
+            height / 2 + Dims.PILL_RING_GAP + Dims.RING,
+            flatRight = true,
+            gap = Dims.PILL_RING_GAP,
+        )
 
     override fun bind(e: Pill, deps: UiDeps) {
         speakOrHide(e.spoken)

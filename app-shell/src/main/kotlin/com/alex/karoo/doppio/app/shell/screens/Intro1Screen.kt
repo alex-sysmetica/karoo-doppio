@@ -38,8 +38,9 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * Baseline above with its callout to the right, Header below with its callout to the left.
  *
  * The two examples pin the keys the design draws them with: the layout, the icon order (Header
- * reads none), the side and the line, the Secondary size, Shorten and Same for all. So a rider's
- * Main size, Secondary size or Long names never reaches this page. Highlight and the colour follow
+ * reads none), the side and the line, the Secondary size, Shorten, and Same for all for Baseline
+ * (Header is always Per field, KE-105). So a rider's Main size, Secondary size or Long names
+ * never reaches this page. Highlight and the colour follow
  * the rider, and so does every key the patches leave out: Secondary font, the zone keys, Mark
  * place and Lap avg bar.
  */
@@ -137,7 +138,8 @@ object Intro1Screen : Screen<BuildCtx> {
      * The design names a layout for both examples, and the side and the line for Header. Every
      * other key draws at the design's default, pinned here so the rider's choice stays out: main
      * icon first, right (the only side, KE-99), below, Secondary size 4 of the earlier sizes
-     * 1 … 6 (at its nearest step), Shorten and Same for all. Header reads no icon order.
+     * 1 … 6 (at its nearest step), Shorten, and for Baseline Same for all. Header reads no icon
+     * order and no Main size: it is always Per field (KE-105).
      */
     private val BASELINE = StylePatch(
         layout = Layout.BASELINE,
@@ -154,6 +156,5 @@ object Intro1Screen : Screen<BuildCtx> {
         secondarySide = Side.RIGHT,
         secondaryLine = Line.BELOW,
         longNames = LongNames.SHORTEN,
-        mainSize = MainSize.SAME,
     )
 }

@@ -190,6 +190,40 @@ class PillMotionTest {
         assertTrue(fresh.all { it.act == PillAct.STAY && it.restyles })
     }
 
+    /**
+     * A new app language changes Skip's word alone: one pill morphs, its width and word going
+     * over in its own view, with no picture of the old pill under it (owner, 2026-12-08, KE-105).
+     */
+    @Test
+    fun skipMorphsToANewWordWithoutAPicture() {
+        val motion = settled(PillBar.looks(intro(skip = true)))
+        val track = motion.go(
+            PillBar.looks(intro(skip = true, skipWord = "Überspringen")),
+            NOW,
+            PageTurn.NONE,
+        ).single()
+        assertEquals(PillSlot.SKIP, track.slot)
+        assertEquals(PillAct.STAY, track.act)
+        assertTrue(track.morphs)
+        assertFalse(track.restyles)
+        assertFalse(track.needsPicture)
+        assertEquals("Skip", track.at(track.startAt).morphFrom)
+        assertEquals(0.0, track.at(track.startAt).morph, 0.0)
+        assertEquals(1.0, track.at(track.endAt).morph, 0.0)
+        assertEquals(1.0, track.at(track.startAt).mix, 0.0)
+        assertMonotone(track) { it.morph }
+    }
+
+    @Test
+    fun aNewColourStillCrossFadesSkip() {
+        val looks = PillBar.looks(intro(skip = true))
+        val next = PillBar.looks(intro(skip = true, skipWord = "Überspringen"))
+        val skip = settled(looks).go(next, NOW, PageTurn.NONE, newDress = true)
+            .single { it.slot == PillSlot.SKIP }
+        assertTrue(skip.restyles)
+        assertFalse(skip.morphs)
+    }
+
     @Test
     fun aNewColourCrossFadesEveryPillOnScreen() {
         val looks = PillBar.looks(intro(skip = true))
@@ -372,11 +406,16 @@ class PillMotionTest {
         pill: PillSpec? = null,
     ): ShellFrame<Unit> = frame(menuPage<Unit>(ui, title, top = 76, back = back) {}, pill)
 
-    private fun intro(skip: Boolean, pill: PillSpec? = null, ui: TestUi = this.ui) = frame(
+    private fun intro(
+        skip: Boolean,
+        pill: PillSpec? = null,
+        ui: TestUi = this.ui,
+        skipWord: String = "Skip",
+    ) = frame(
         introPage<Unit>(
             ui,
             dots = null,
-            skip = if (skip) IntroSkip("Skip", PillWord.SETUP) { null } else null,
+            skip = if (skip) IntroSkip(skipWord, PillWord.SETUP) { null } else null,
             next = NextPill("Next", MarkIds.NEXT) { null },
             version = "1.0",
             start = null,

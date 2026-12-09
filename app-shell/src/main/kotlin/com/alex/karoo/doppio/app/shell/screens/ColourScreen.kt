@@ -21,7 +21,7 @@ import kotlin.math.max
 /**
  * The screens `tint` and `colour`: the example and the twelve colours, through [swatchGrid].
  * `tint` is the setup's Match your kit, with a Baseline and a Header field side by side; its Next
- * goes on to `setup2`. `colour` is its Settings twin under a title bar, with one field in the
+ * goes on to `setup1`. `colour` is its Settings twin under a title bar, with one field in the
  * rider's own style on the drafting paper.
  *
  * Both start on the swatch of the stored colour. A colour this build draws but does not offer
@@ -49,7 +49,7 @@ object ColourScreen : Screen<BuildCtx> {
     }
 
     private fun next(ctx: BuildCtx) = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) {
-        Outcome(go = Route(ScreenId.SETUP2))
+        Outcome(go = Route(ScreenId.SETUP1))
     }
 
     /** The swatch of the stored colour among the offered ones, else the first. */

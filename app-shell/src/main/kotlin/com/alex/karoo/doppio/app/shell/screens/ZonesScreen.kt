@@ -168,7 +168,9 @@ object ZonesScreen : Screen<BuildCtx> {
 /**
  * A choice as a segmented control: its name `l-<key>` and the box `seg-<key>` with one stop per
  * option, `<key>-<k>`, on part k of the box. A new option is written through [pick] and the
- * focus stays; the option already picked moves the focus to Next.
+ * focus stays; the option already picked moves the focus to Next. Built as the setup's bold
+ * strips (owner, 2026-12-09, KE-105): the box 12 px from the screen's edges, its name 12 px in
+ * from the box, 6 px over it.
  */
 internal fun segmentedChoice(
     col: Column<BuildCtx>,
@@ -179,22 +181,26 @@ internal fun segmentedChoice(
     pick: (BuildCtx, Int) -> Unit,
 ) {
     val ctx = col.ctx
-    val label = Lines.split(name, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure)
+    val label = Lines.split(name, TextStyle.TITLE, STRIP_W - 2 * NAME_IN, ctx.measure)
     col.add(
         Text(
             ElementId("l-$key"),
-            Column.rect(Heights.text(TextStyle.LABEL, label.size)),
-            style = TextStyle.LABEL,
+            Column.rect(
+                Heights.text(TextStyle.TITLE, label.size),
+                x = STRIP_X + NAME_IN,
+                w = STRIP_W - 2 * NAME_IN,
+            ),
+            style = TextStyle.TITLE,
             lines = label,
         ),
         LABEL_GAP,
     )
     val box = ElementId("seg-$key")
-    val room = Dims.COL_W - 2.0 * Dims.SEG_INSET - Dims.SEG_GAP * (words.size - 1)
+    val room = STRIP_W - 2.0 * Dims.SEG_INSET - Dims.SEG_GAP * (words.size - 1)
     col.add(
         Segmented(
             id = box,
-            rect = Column.rect(Dims.SEG_H.toDouble()),
+            rect = Column.rect(Dims.SEG_H.toDouble(), x = STRIP_X, w = STRIP_W),
             options = words,
             selected = current,
             widths = segWidths(words, room, ctx.measure),
@@ -231,7 +237,8 @@ internal fun segmentedChoice(
  * A switch row across the screen: [title], the line [help] under it, the toggle. ● flips it
  * through [press], and the focus stays. With [unavailable] it is greyed and no stop, and that
  * word is its spoken state. The row is a row's height, or as high as its lines need
- * ([Heights.row]). The kit's [rowList] gives the toggle its word and the stop its pill.
+ * ([Heights.row]). The kit's [rowList] gives the stop its pill; the toggle has no On / Off word
+ * (owner, 2026-12-09, KE-105), so the texts run to 16 px before it.
  */
 internal fun switchRow(
     col: Column<BuildCtx>,
@@ -273,14 +280,22 @@ internal fun switchRow(
             null
         },
     )
-    rowList(col, listOf(PickerItem(row, stop)), gap = 0)
+    rowList(col, listOf(PickerItem(row, stop)), gap = 0, toggleWords = false)
 }
 
-/** A control's name: as high as its lines, 10 px over its box. */
-private const val LABEL_GAP = 10
+/** A control's name: as high as its lines, 6 px over its box, as the bold strips' names. */
+private const val LABEL_GAP = 6
+
+/** The box 12 px from the screen's edges, its name 12 px in from the box. */
+private const val STRIP_X = 12.0
+private const val STRIP_W = Dims.SCREEN_W - 2 * STRIP_X
+private const val NAME_IN = 12.0
 
 /** Under the segmented box. */
 private const val SEG_GAP_AFTER = 12
 
-/** A switch row's title and line: split at 298 px. */
-private const val SUB_W = 298.0
+/**
+ * A switch row's title and line: split at 350 px, the row's text column with the toggle alone
+ * (66 px) 16 px right of it and no word.
+ */
+private const val SUB_W = 350.0

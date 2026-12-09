@@ -29,7 +29,7 @@ class TextBlockView(context: Context) : ElementView<Text>(context) {
         lines = if (e.style.caps) e.lines.map { it.uppercase(Locale.ROOT) } else e.lines
         val style = e.style
         val size = (e.sizePx ?: style.sizePx).toFloat()
-        val colour = deps.palette.colourOf(style)
+        val colour = if (e.accent) deps.palette.accent else deps.palette.colourOf(style)
         pen.set(deps.fonts, style.family, style.weight, size, colour, style.trackingEm.toFloat())
         invalidate()
     }

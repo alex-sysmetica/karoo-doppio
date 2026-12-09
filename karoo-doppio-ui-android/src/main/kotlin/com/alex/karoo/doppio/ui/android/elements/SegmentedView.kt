@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.ui.Segmented
 import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TextFamily
 import com.alex.karoo.doppio.ui.android.TextPen
+import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
  * The view of [Segmented]: a round box with its options side by side, the picked one filled and
@@ -28,7 +29,9 @@ class SegmentedView(context: Context) : ElementView<Segmented>(context) {
     }
 
     /** A pill round an option of 66 px. */
-    override val focus: FocusLook = FocusLook.Ring(outerRadius = 40)
+    /** Round ends, as its ground's. */
+    override val focus: FocusLook
+        get() = FocusLook.Ring(height / 2 + Dims.RING_GAP + Dims.RING)
 
     override fun partView(part: Int): View = requireNotNull(getChildAt(part)) {
         "The segmented control ${segmented?.id?.id} has no option $part"

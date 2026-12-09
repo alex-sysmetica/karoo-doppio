@@ -8,10 +8,13 @@ import com.alex.karoo.doppio.ui.TextStyle
  * helper breaks a line.
  *
  * - A `\n` is a forced break; each part is broken on its own.
- * - By word, words split at a space, and balanced: a part that takes two to [BALANCE_MAX] lines
- *   keeps that many lines at the narrowest width that still holds them, as CSS
- *   `text-wrap: balance` does, so no word sits alone on a last line. A part on more lines breaks
- *   greedily. See [byWord] for how the narrowest width is found.
+ * - By word, words split at a space. Body text ([FILLED]: page intros and lines under headings,
+ *   help, bodies) fills each line before it breaks, a last word alone included (owner,
+ *   2026-12-08, KE-105: balanced, a line under a heading left half the screen free). Every other
+ *   style is balanced: a part that takes two to [BALANCE_MAX] lines keeps that many lines at the
+ *   narrowest width that still holds them, as CSS `text-wrap: balance` does, so no word sits
+ *   alone on a last line. A part on more lines breaks greedily. See [byWord] for how the
+ *   narrowest width is found.
  * - A part with kana or CJK characters breaks by character, greedily, as Chrome breaks it with
  *   `line-break: strict`: no line starts with a mark of [NO_LINE_START] (the break moves back
  *   until the next line starts with none of them, the character before the mark going down with
@@ -22,7 +25,8 @@ import com.alex.karoo.doppio.ui.TextStyle
  *
  * It measures a line with the next word or character added, and a line of one word alone, to
  * find a word wider than the line. It asks exactly the widths the design's own line breaker must
- * ask: the design's breaker must balance and break a long word by the same steps.
+ * ask: the design's breaker must balance and break a long word by the same steps (the App Flow
+ * still balances body text until it catches up; this breaker wins).
  */
 object Lines {
     /**
@@ -37,6 +41,9 @@ object Lines {
 
     /** The most lines a part may take and still be balanced. A longer part breaks greedily. */
     const val BALANCE_MAX = 6
+
+    /** The styles of body text, which fill their lines instead of balancing them. */
+    val FILLED: Set<TextStyle> = setOf(TextStyle.BODY, TextStyle.LEAD, TextStyle.SMALL)
 
     /** The lines of [text] in [style] that fit [widthPx]. */
     fun split(text: String, style: TextStyle, widthPx: Double, measure: TextMeasure): List<String> =
@@ -69,7 +76,7 @@ object Lines {
         val long = LongWords(style, w, measure)
         var best = greedy(words, style, measure, long) { it <= w }
         long.learnt = true
-        if (best.lines.size !in 2..BALANCE_MAX) return best.lines
+        if (style in FILLED || best.lines.size !in 2..BALANCE_MAX) return best.lines
         while (true) {
             val limit = best.widest ?: break
             val narrower = greedy(words, style, measure, long) { it < limit }

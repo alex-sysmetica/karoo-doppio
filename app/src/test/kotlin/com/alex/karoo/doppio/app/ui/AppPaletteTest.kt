@@ -163,6 +163,7 @@ class AppPaletteTest {
             "panel" to "#FFF1F2F3",
             "panelLine" to "#FFD8DBDE",
             "panelLineFine" to "#FFE6E8EA",
+            "panelBorder" to "#FF9AA3AB",
             "tapeLight" to "#00000000",
             "qrDark" to "#FF000000",
             "qrLight" to "#FFFFFFFF",

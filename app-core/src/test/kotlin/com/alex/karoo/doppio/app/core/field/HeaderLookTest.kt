@@ -124,27 +124,30 @@ class HeaderLookTest {
             }.also { check((it.first() as FieldContent.Values).icons.first() == IconIds.SPEED) }
         }
 
-        /** The approved hashes, by cell. */
+        /**
+         * The approved hashes, by cell. Re-pinned with KE-105 (owner, 2026-12-09): one value looks
+         * alike in the three Header presets, and the Baseline room is a tenth of the main.
+         */
         val APPROVED: Map<String, String> = mapOf(
-            "478x200" to "62cfa981a80f736d",
-            "478x190" to "45750bf89540bc62",
-            "478x148" to "5b26a5ddf4de6bc2",
-            "238x148" to "234ba6a5bc26abca",
-            "238x126" to "d78b0db041c4074d",
-            "238x126L" to "5a29fdb217efda68",
-            "236x125" to "bf8971be44d96ef5",
-            "474x167" to "1d28f5df043454ca",
-            "474x125" to "f5a6282ce5d3ed66",
-            "478x228" to "0b75223a2150b9f4",
-            "478x216" to "8eec764c0af00f52",
-            "478x168" to "f48b58c1fc1e6d58",
-            "478x142" to "0120bbd846d57203",
-            "238x168" to "ce60bee08a01c23b",
-            "238x142" to "69c0e6e02606206b",
-            "238x142L" to "d5c4e03d1c1c3f24",
-            "236x141" to "1ac0761ad6dd894d",
-            "474x188" to "cbb1a200f8136f64",
-            "474x141" to "99078b68f7324193",
+            "478x200" to "30167e556d176773",
+            "478x190" to "d0360a71c17d13ef",
+            "478x148" to "1442b35258ac65a6",
+            "238x148" to "a1ebbfc686a46781",
+            "238x126" to "cc824210212ab6f8",
+            "238x126L" to "9d0de4017cce95d1",
+            "236x125" to "fddfd137debcb0b2",
+            "474x167" to "3cbcd715ce1867fa",
+            "474x125" to "389562937874325d",
+            "478x228" to "f0c40031bf6f6063",
+            "478x216" to "fec6e19f2d64aba5",
+            "478x168" to "26eea145d0a74920",
+            "478x142" to "44dda66c323938eb",
+            "238x168" to "604967b5da924f5d",
+            "238x142" to "b8f66be5dbd5b007",
+            "238x142L" to "e9c9a1022162f96c",
+            "236x141" to "8f21c405999823a9",
+            "474x188" to "f243d361525cdd92",
+            "474x141" to "9110fd3465c76590",
         )
     }
 }

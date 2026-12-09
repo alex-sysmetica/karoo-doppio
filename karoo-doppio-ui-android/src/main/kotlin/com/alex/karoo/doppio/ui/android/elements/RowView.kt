@@ -56,7 +56,7 @@ class RowView(context: Context) : ElementView<Row>(context) {
             RowKind.NAV, RowKind.STATIC ->
                 texts.bind(row.title, row.sub, deps.fonts, palette.text, grey(deps))
             RowKind.SWITCH -> {
-                toggle.bind(row.on == true, row.toggleWord.orEmpty(), deps, onGrey = isActivated)
+                toggle.bind(row.on == true, row.toggleWord.orEmpty(), deps, this, onGrey = isActivated)
                 texts.bind(row.title, row.sub, deps.fonts, palette.text, grey(deps))
             }
             RowKind.SECTION -> {

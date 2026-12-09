@@ -1,11 +1,11 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.DemoField
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
-import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
@@ -39,6 +39,7 @@ import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
+import kotlin.math.ceil
 
 /**
  * The screen `setup2`, Long names: an example pair of a long name, the two options with the name
@@ -47,13 +48,14 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * `n1` is Shorten and comes first, `n0` is Karoo (Wrap): the digits are the stored values, not
  * places. Each option's sample is the field's own answer for the example's name, asked of
  * [BuildCtx.fieldProbe]: the page shows what the field does, and joins or breaks nothing itself.
- * A pick applies at once and moves the focus to Next.
+ * A pick applies at once and moves the focus to Next, which goes on to `setupZones`. The setup
+ * shows the page after Which cup is yours? only for a Baseline style (owner, 2026-12-09, KE-105).
  */
 object LongNamesScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
         val current = ctx.ui.style.longNames
         val next = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) {
-            Outcome(go = Route(ScreenId.SETUP1))
+            Outcome(go = Route(ScreenId.SETUP_ZONES))
         }
         val a = DemoFieldsGen.of("${KEY}_a")
         // Both fields of the example share one name: its samples are the field's own answers.
@@ -74,7 +76,7 @@ object LongNamesScreen : Screen<BuildCtx> {
             fixedText("desc", TextStyle.SMALL, ctx.t[StringIds.SETUP2_DESC], DESC)
             examplePair(
                 a = Samples.demo(ctx, a, BASELINE),
-                b = Samples.demo(ctx, DemoFieldsGen.of("${KEY}_b"), HEADER),
+                b = Samples.demo(ctx, etaBeforeSunset(ctx), BASELINE),
                 spoken = ctx.t.format(
                     StringIds.SETUP2_EXAMPLE_LABEL,
                     samples.getValue(current).joinToString(" "),
@@ -91,7 +93,7 @@ object LongNamesScreen : Screen<BuildCtx> {
                     PickerItem(
                         Option(
                             id = id,
-                            rect = Column.rect(optionH),
+                            rect = Column.rect(optionH, x = OPTION_X, w = OPTION_W),
                             variant = OptionVariant.SAMPLE,
                             title = titles[i],
                             sub = descs[i],
@@ -120,11 +122,41 @@ object LongNamesScreen : Screen<BuildCtx> {
                 },
                 OPTION_GAP,
             )
-            // The footer 16 px under the options: at 534 while they are 108 high.
-            val foot = FOOT.copy(y = y - OPTION_GAP + FOOT_GAP)
-            fixedText("foot", TextStyle.BODY, ctx.t[StringIds.SETUP2_FOOTER], foot)
+            // The footer 12 px under the options: at 524 while they are 108 high. Its box is as
+            // high as its lines, so a short footer leaves no empty box that makes the page scroll.
+            val footer = ctx.t[StringIds.SETUP2_FOOTER]
+            val footLines = Lines.split(footer, TextStyle.BODY, FOOT.w, ctx.measure).size
+            val foot = FOOT.copy(
+                y = y - OPTION_GAP + FOOT_GAP,
+                h = ceil(footLines * TextStyle.BODY.pitchPx),
+            )
+            fixedText("foot", TextStyle.BODY, footer, foot)
         }
     }
+
+    /**
+     * The second example: the ETA at the next stop with sunset beside it, the stop reached well
+     * before dark (owner, 2026-12-08, KE-105), in the catalogue's own name and icons.
+     */
+    private fun etaBeforeSunset(ctx: BuildCtx): DemoField {
+        val eta = requireNotNull(ctx.catalogue.byId(ValueIds.DOPPIO_ETA_AT_POI))
+        val sunset = requireNotNull(ctx.catalogue.byId(ValueIds.SUNSET))
+        return DemoField(
+            label = eta.fieldName,
+            main = eta.id,
+            second = sunset.id,
+            icons = eta.icons,
+            secondIcon = sunset.secondIcon ?: sunset.icons.firstOrNull(),
+            mainText = ETA_TEXT,
+            secondText = SUNSET_TEXT,
+            zone = null,
+            extra = null,
+        )
+    }
+
+    /** The example's times: the stop at 18:20, sunset at 19:42. */
+    private const val ETA_TEXT = "18:20"
+    private const val SUNSET_TEXT = "19:42"
 
     /** An option's stop and element id: `n` and the stored value. */
     private fun idOf(value: LongNames): String = "n" + when (value) {
@@ -141,29 +173,39 @@ object LongNamesScreen : Screen<BuildCtx> {
         LongNamesOption(LongNames.WRAP, StringIds.KAROO_WRAP, StringIds.KAROO_WRAP_DESC),
     )
 
-    /** The example's two fields: a Baseline field with the main icon first, a Header field. */
+    /** The example's two fields, both Baseline with the main icon first (owner, 2026-12-08). */
     private val BASELINE = StylePatch(layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST)
-    private val HEADER =
-        StylePatch(layout = Layout.HEADER, secondarySide = Side.RIGHT, secondaryLine = Line.BELOW)
 
     /** The example's rows in the demo fields: `_a` and `_b` after it. */
     private const val KEY = "setup2_pv"
 
     /**
-     * The options from y 290: 108 high, or both as high as the taller one's lines need
-     * ([Heights.option]), 12 px apart, their title and line split at 220 px.
+     * The options from y 288, 14 px under the example as the example is under the line below
+     * the heading: 108 high, or both as high as the taller one's lines need ([Heights.option]),
+     * 8 px apart. They stand 12 px from either edge, as the example's fields (owner, 2026-12-08,
+     * KE-105: so the page fits in every language).
      */
-    private const val OPTION_Y = 290.0
-    private const val OPTION_GAP = 12
+    private const val OPTION_Y = 288.0
+    private const val OPTION_X = 12.0
+    private const val OPTION_W = Dims.SCREEN_W - 2 * OPTION_X
+    private const val OPTION_GAP = 8
     private const val OPTION_H = 108
-    private const val SUB_W = 220.0
+
+    /**
+     * Their title and line split at the room the sample leaves: the card less the room in front
+     * of the text (20), the tick's place (56) and the sample's room, its widest name on two lines
+     * (about 100) and a gap: 270. At 220 a short title such as "Karoo (перенос)" broke onto two
+     * lines beside empty space (owner, 2026-12-08, KE-105).
+     */
+    private const val SAMPLE_ROOM = 110.0
+    private const val SUB_W = OPTION_W - 20 - 56 - SAMPLE_ROOM
 
     /** A sample is the name beside two icons, as Baseline's example shows it. */
     private const val SAMPLE_ICONS = 2
 
-    /** The footer, 16 px under the options; its y comes from them. */
+    /** The footer, 12 px under the options; its y comes from them, its height from its lines. */
     private val FOOT = RectPx(Dims.COL_X.toDouble(), 0.0, Dims.COL_W.toDouble(), 92.0)
-    private const val FOOT_GAP = 16
+    private const val FOOT_GAP = 12
 }
 
 /**

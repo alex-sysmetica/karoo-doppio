@@ -180,7 +180,7 @@ internal object BaselineLayout : FieldLayout {
             x = cell.valueRight,
             baseline = baseline,
             le = le,
-            bold = RunBold.OFF,
+            bold = RunBold.of(style.mainBold, m),
         )
         val mainLeft = cell.valueRight - ValueRun.em(mainText, le) * m
         val room = style.secondaryRules.baselineGap(m, le.tokens)
@@ -221,7 +221,8 @@ internal object BaselineLayout : FieldLayout {
      * The sizes of [main] and [second] in [cell]: the first step of [BaselineFit] that gives both
      * room. A [second] without a number counts as none. Under Main size Same for all the steps
      * run at the cell's one main size only. Of the style it reads the main size, the meter, the
-     * secondary fit and the Secondary size and font: a Header style gives the same fit.
+     * secondary fit, the Secondary size and font and Bold second value: a Header style gives the
+     * same fit.
      */
     fun fit(
         cell: Cell,
@@ -242,7 +243,8 @@ internal object BaselineLayout : FieldLayout {
     fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv, le: LayoutEnv): Int {
         val key = SameKey(
             le.metrics.id, cell.m, env.cardsOff, style.zoneMeter, style.secondaryFit,
-            style.secondarySize, style.secondaryFont, style.secondaryRules,
+            style.secondarySize, style.secondaryFont, style.secondaryRules, style.mainBold,
+            style.secondBold,
         )
         return le.cache.of(key) {
             SAME_PROBES.minOf { (main, second) ->
@@ -261,6 +263,8 @@ internal object BaselineLayout : FieldLayout {
         val secondarySize: Int,
         val secondaryFont: SecondaryFont,
         val rules: SecondaryRules,
+        val mainBold: Int,
+        val secondBold: Int,
     ) : CacheKey<Int>
 
     /** What a tick that keeps the shape of both texts keeps. */
@@ -364,7 +368,7 @@ internal object BaselineLayout : FieldLayout {
             x = right,
             baseline = baseline,
             le = le,
-            bold = RunBold.OFF,
+            bold = RunBold.of(style.secondBold, fit.second),
             compact = compact(style.secondaryFit),
             font = style.secondaryFont,
         )
@@ -511,11 +515,13 @@ internal object BaselineLayout : FieldLayout {
         /**
          * What stays clear on the left. The second value's ink never starts left of the line
          * where the first header icon's does, so it keeps room for how far its first character
-         * can reach. With the cards off nothing separates two fields: it keeps twice the gap.
+         * can reach, its outline under Bold second value included. With the cards off nothing
+         * separates two fields: it keeps twice the gap.
          */
         private fun leftClear(main: Int, s: Int, text: String): Double {
-            val lead = if (second.zone != null) 0.0
-            else ValueRun.lead(text, s, compact, le, RunBold.OFF, font)
+            val bold = RunBold.of(style.secondBold, s)
+            val lead =
+                if (second.zone != null) 0.0 else ValueRun.lead(text, s, compact, le, bold, font)
             val inset = m.rightInset.toDouble()
             val edge = if (env.cardsOff) max(inset, 2 * gap(main)) else inset
             return max(iconLine + lead, edge)

@@ -176,7 +176,7 @@ internal object HeaderLayout : FieldLayout {
                 baseline = cell.baseline.toDouble(),
                 role = ColourRole.Text,
                 le = le,
-                bold = RunBold.OFF,
+                bold = RunBold.of(spec.style.mainBold, fit.main),
             )
         }
         val placed = fit.second
@@ -273,7 +273,7 @@ internal object HeaderLayout : FieldLayout {
         } else {
             ValueRun.place(
                 text, placed.size, anchor, x, baseline, ColourRole.Secondary, le,
-                bold = RunBold.OFF, font = placed.font,
+                bold = RunBold.of(style.secondBold, placed.size), font = placed.font,
             )
         }
         return listOfNotNull(icon) + value

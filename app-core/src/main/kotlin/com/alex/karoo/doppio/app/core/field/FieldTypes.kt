@@ -138,6 +138,9 @@ data class NameProbe(val main: String, val second: String?)
  * [dataIcons] is reserved: no layout reads it. [markPlace] and [lapAvgBar] have no default:
  * every caller decides. Both pick the drawing of a value icon ([IconChoices.place]), and so its
  * ink: with the bar, a lap average's ink starts higher.
+ * [mainBold] and [secondBold] are Bold main value and Bold second value, steps 0 (Off) to
+ * [BoldStroke.MAX]: the outline round each glyph of the value ([BoldStroke]). A style with a step
+ * outside them is not made, so a plan never fails on one.
  */
 data class FieldStyle(
     val layout: Layout,
@@ -154,7 +157,16 @@ data class FieldStyle(
     val secondaryFit: SecondaryFit = SecondaryFit.COMPACT_SLASH,
     val secondaryFont: SecondaryFont = SecondaryFont.VALUE,
     val secondaryRules: SecondaryRules = SecondaryRules.CURRENT,
-)
+    val mainBold: Int = 0,
+    val secondBold: Int = 0,
+) {
+    init {
+        require(mainBold in 0..BoldStroke.MAX && secondBold in 0..BoldStroke.MAX) {
+            "FieldStyle: Bold main value $mainBold and Bold second value $secondBold " +
+                "are not both 0 to ${BoldStroke.MAX}"
+        }
+    }
+}
 
 /** The style's layout. Not the interface of the layout objects, which is `FieldLayout`. */
 enum class Layout { BASELINE, HEADER }

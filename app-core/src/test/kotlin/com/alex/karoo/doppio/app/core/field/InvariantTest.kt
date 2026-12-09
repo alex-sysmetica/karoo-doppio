@@ -109,7 +109,7 @@ class InvariantTest {
                 baseline = cell.baseline.toDouble(),
                 role = ColourRole.Text,
                 le = le,
-                bold = RunBold.OFF,
+                bold = RunBold.of(spec.style.mainBold, size.toInt()),
             )
             return Diff().apply { ops(run, drawn) }.lines
         }

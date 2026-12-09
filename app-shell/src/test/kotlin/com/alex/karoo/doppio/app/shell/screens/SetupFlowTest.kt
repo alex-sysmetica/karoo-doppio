@@ -130,7 +130,8 @@ class SetupFlowTest {
         val cards = frame.elements.filterIsInstance<FieldOptionCard>()
         assertEquals(listOf("Same for all", "Per field"), cards.map { it.caption.single() })
         assertTrue(cards.all { it.fields.size == 2 && it.rect.x == 12.0 && it.rect.w == 456.0 })
-        assertEquals(listOf(true, false), cards.map { it.selected })
+        // A new rider starts at Per field.
+        assertEquals(listOf(false, true), cards.map { it.selected })
         val bottom = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
         assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
         assertEquals(NEXT, frame.stops.single { it.id == StopId("ms-1") }.press(ctx)?.focus)

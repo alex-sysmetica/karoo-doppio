@@ -34,7 +34,7 @@ class PanelMappingTest {
     fun theDefaultsAreTheContracts() {
         assertEquals(StyleSettings(), fresh.style)
         assertEquals(ViewSettings(), fresh.view)
-        assertEquals(MainSize.SAME, fresh.style.mainSize)
+        assertEquals(MainSize.PER_FIELD, fresh.style.mainSize)
         assertEquals(SecondarySize.DEFAULT, fresh.style.secondarySize)
         assertEquals(SecondaryFont.VALUE, fresh.style.secondaryFont)
         val size = row("Secondary size")

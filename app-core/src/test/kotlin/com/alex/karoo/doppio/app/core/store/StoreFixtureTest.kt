@@ -123,6 +123,8 @@ class StoreFixtureTest {
                 secondarySize = SecondarySize.PLUS_2,
                 secondaryFont = SecondaryFont.NARROW,
                 secondarySide = Side.RIGHT,
+                // The record holds Same for all, no longer the default (KE-105).
+                mainSize = MainSize.SAME,
             ),
             read.snapshot.style,
         )

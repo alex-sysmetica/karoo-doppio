@@ -46,4 +46,6 @@ object RecordedRules : SecondaryRules {
     override val chipIconOnRow: Boolean = false
 
     override val oneMainSize: Boolean = false
+
+    override val linesAlike: Boolean = false
 }

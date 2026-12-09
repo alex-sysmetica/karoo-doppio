@@ -18,6 +18,11 @@ class SecondarySizeTest {
     private val env = FieldEnv(cardsOff = false)
     private val steps = (-3..3).toList()
 
+    /** The rider's rules, each line of Header fitted on its own. */
+    private val lineAlone = object : SecondaryRules by SecondaryRules.CURRENT {
+        override val linesAlike: Boolean = false
+    }
+
     /**
      * Header's second value at −3 … 3 in a full-width cell: capitals 25 px, which 35 px of the
      * value face match, main 180 px. Default is 15 % above that.
@@ -105,7 +110,9 @@ class SecondarySizeTest {
     fun headerDrawsTheSecondValueAtItsStep() {
         for ((cell, px) in listOf("478x200" to full, "238x148" to half)) {
             val drawn = steps.map { step ->
-                val fit = engine.plan(spec(text("5"), cell, header.copy(secondarySize = step))).fit
+                // Each line on its own: [HeaderOneMainSizeTest] holds the two lines alike.
+                val style = header.copy(secondarySize = step, secondaryRules = lineAlone)
+                val fit = engine.plan(spec(text("5"), cell, style)).fit
                 assertEquals("$cell $step", 0, fit.stepDown)
                 fit.second
             }

@@ -69,6 +69,15 @@ interface SecondaryRules {
      */
     val oneMainSize: Boolean
 
+    /**
+     * Header: whether one value in one cell looks alike in every Header preset, under both Main
+     * sizes. The second value takes the larger step down of both lines and the main, at that step,
+     * the smaller size; the field's own line is fitted at both, so below the name the second value
+     * sits evenly between the name and that main, as the name does above it. Same for all takes
+     * the smaller size of both lines. Off, each line fits alone ([oneMainSize] may share the main).
+     */
+    val linesAlike: Boolean
+
     companion object {
         /** The rider's rules, −3 … 3 ([SecondarySize]). */
         val CURRENT: SecondaryRules = Current
@@ -150,5 +159,11 @@ interface SecondaryRules {
          * than Header, above the name; one size for all three, more room under the second value.
          */
         override val oneMainSize: Boolean = true
+
+        /**
+         * Owner, 2026-12-09 (KE-105): above or below the name changes neither the main's size nor
+         * the second value's; only Secondary size does. Below the name the gap as above it.
+         */
+        override val linesAlike: Boolean = true
     }
 }

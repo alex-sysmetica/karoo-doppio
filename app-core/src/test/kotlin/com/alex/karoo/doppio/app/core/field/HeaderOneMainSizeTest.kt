@@ -57,6 +57,7 @@ class HeaderOneMainSizeTest {
     fun withoutTheRuleTheMainBelowTheNameGrowsBesideTheSecondValue() {
         val off = object : SecondaryRules by SecondaryRules.CURRENT {
             override val oneMainSize: Boolean = false
+            override val linesAlike: Boolean = false
         }
         var larger = 0
         for (cell in cells) {
@@ -98,16 +99,51 @@ class HeaderOneMainSizeTest {
         private const val ROUND = "03568"
     }
 
-    /** Same for all keeps its one size per cell: the rule is Per field's. */
+    /** Same for all draws one size in both lines too ([SecondaryRules.linesAlike]). */
     @Test
-    fun sameForAllKeepsItsOwnSize() {
-        val off = object : SecondaryRules by SecondaryRules.CURRENT {
-            override val oneMainSize: Boolean = false
-        }
+    fun sameForAllIsOneSizeInBothLines() {
         val same = header.copy(mainSize = MainSize.SAME)
         for (cell in cells) {
-            val free = main(cell, "45:07", same.copy(secondaryRules = off))
-            assertEquals(cell, free, main(cell, "45:07", same))
+            val below = main(cell, "45:07", same)
+            assertEquals(cell, below, main(cell, "45:07", same.copy(line = Line.ABOVE)))
         }
     }
+
+    /**
+     * The second value too is one size in both lines, at every Secondary size and under both Main
+     * sizes: only Secondary size changes it ([SecondaryRules.linesAlike]).
+     */
+    @Test
+    fun theSecondValueIsOneSizeInBothLines() {
+        for (cell in cells) {
+            for (step in -3..3) {
+                for (size in MainSize.entries) {
+                    val style = header.copy(secondarySize = step, mainSize = size)
+                    val fits = Line.entries.map { fit(cell, "45:07", style.copy(line = it)) }
+                    val where = "$cell, $step, $size"
+                    assertEquals(where, fits[0].main, fits[1].main)
+                    // Where a line has no room for the second value at all, the mains are shared
+                    // alone: a second value is never dropped for the other line's sake.
+                    if (fits.any { it.second == 0 }) continue
+                    assertEquals(where, fits[0].second, fits[1].second)
+                    assertEquals(where, fits[0].stepDown, fits[1].stepDown)
+                }
+            }
+        }
+    }
+
+    private fun fit(cell: String, second: String, style: FieldStyle): FitInfo = engine.plan(
+        FieldSpec(
+            cell = engine.cell(cell),
+            content = FieldContent.Values(
+                name = FieldName("SPEED", listOf("SPD")),
+                icons = listOf(IconIds.SPEED),
+                main = MainText.Text("12:34", live = true),
+                second = Second.Text(second, IconIds.AC_AVG_TIPS_SPEED, live = true),
+                nameProbe = null,
+            ),
+            style = style,
+            env = env,
+        ),
+    ).fit
 }

@@ -39,7 +39,7 @@ import kotlin.math.floor
 /**
  * The screen `setupSize`, Main size, after Which cup is yours? (owner, 2026-12-09, KE-105): two
  * cards, Per field (the default) and Same for all, each with the same two example fields as its
- * pick draws them, a short main beside a long one ([longTime]), and under them a trial switch,
+ * pick draws them, a narrow main beside a wide one ([distance]), and under them a trial switch,
  * Bold main value.
  *
  * A pick applies Main size at once and moves the focus to Next, which goes on to `setup2` for a
@@ -82,7 +82,7 @@ object MainSizeScreen : Screen<BuildCtx> {
                     rect = RectPx(EDGE, 0.0, CARD_W, h),
                     fields = listOf(
                         Samples.demo(ctx, DemoFieldsGen.of(DEMOS.getValue(value)), patch),
-                        Samples.demo(ctx, longTime(ctx), patch),
+                        Samples.demo(ctx, distance(ctx), patch),
                     ),
                     caption = words,
                     tickAt = TickAt.BY_NAME,
@@ -114,17 +114,18 @@ object MainSizeScreen : Screen<BuildCtx> {
     }
 
     /**
-     * The second example: a long main beside the first's short one, so that the two picks differ
-     * (owner, 2026-12-09, KE-105): ELAPSED TIME 3:12:47 over the lap's 45:07, in the catalogue's
-     * own names and icons.
+     * The second example: a main wider than the first's, which still leaves room for its second
+     * value, so that Per field draws the two mains at two sizes and Same for all at one (owner,
+     * 2026-12-09, KE-105): DISTANCE 128.4 over 45.6 to the destination, in the catalogue's own
+     * names and icons.
      */
-    private fun longTime(ctx: BuildCtx): DemoField {
-        val main = requireNotNull(ctx.catalogue.byId(ValueIds.ELAPSED_TIME))
-        val second = requireNotNull(ctx.catalogue.byId(ValueIds.ELAPSED_TIME_LAP))
+    private fun distance(ctx: BuildCtx): DemoField {
+        val main = requireNotNull(ctx.catalogue.byId(ValueIds.DISTANCE))
+        val second = requireNotNull(ctx.catalogue.byId(ValueIds.DISTANCE_TO_DESTINATION))
         return DemoField(
             label = main.fieldName, main = main.id, second = second.id, icons = main.icons,
             secondIcon = second.secondIcon ?: second.icons.firstOrNull(),
-            mainText = LONG_MAIN, secondText = LONG_SECOND, zone = null, extra = null,
+            mainText = WIDE_MAIN, secondText = WIDE_SECOND, zone = null, extra = null,
         )
     }
 
@@ -168,9 +169,9 @@ object MainSizeScreen : Screen<BuildCtx> {
     /** The first example of each pick: Style's own Main size cards'. */
     private val DEMOS = mapOf(MainSize.SAME to "style_ms-0_a", MainSize.PER_FIELD to "style_ms-1_a")
 
-    /** The long example's times. */
-    private const val LONG_MAIN = "3:12:47"
-    private const val LONG_SECOND = "45:07"
+    /** The wide example's distances. */
+    private const val WIDE_MAIN = "128.4"
+    private const val WIDE_SECOND = "45.6"
 
     /** The trial switch's key in the page's view state. */
     private const val BOLD = "trial-bold-main"

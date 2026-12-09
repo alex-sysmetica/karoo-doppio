@@ -44,4 +44,6 @@ object RecordedRules : SecondaryRules {
     override val marksMoveRows: Boolean = true
 
     override val chipIconOnRow: Boolean = false
+
+    override val oneMainSize: Boolean = false
 }

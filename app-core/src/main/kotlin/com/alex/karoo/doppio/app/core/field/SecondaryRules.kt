@@ -61,6 +61,14 @@ interface SecondaryRules {
      */
     val chipIconOnRow: Boolean
 
+    /**
+     * Header, Main size Per field: whether a field's main takes the smaller of the sizes it gets
+     * with its second value below and above the name, in the same cell, so that one value shows
+     * at one main size in every Header preset. Off, the mock's rule: below the name the main
+     * grows into the room beside the second value.
+     */
+    val oneMainSize: Boolean
+
     companion object {
         /** The rider's rules, −3 … 3 ([SecondarySize]). */
         val CURRENT: SecondaryRules = Current
@@ -136,5 +144,11 @@ interface SecondaryRules {
 
         /** Owner, 2026-12-07: HR ZONE's icon sat above the other second icons. */
         override val chipIconOnRow: Boolean = true
+
+        /**
+         * Owner, 2026-12-09 (KE-105): Header and Header, second in colour drew a larger main
+         * than Header, above the name; one size for all three, more room under the second value.
+         */
+        override val oneMainSize: Boolean = true
     }
 }

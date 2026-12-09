@@ -330,6 +330,27 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         field: Field,
         le: LayoutEnv,
     ): HeaderFit {
+        val own = fittedOn(spec, values, field, le)
+        val style = spec.style
+        // One value, one main size in every Header preset ([SecondaryRules.oneMainSize]): the
+        // smaller of the mains the field gets with its second value below and above the name.
+        // A smaller main on the same baseline and right edge only leaves more room, so nothing
+        // else of the fit moves.
+        val one = style.secondaryRules.oneMainSize && style.mainSize == MainSize.PER_FIELD &&
+            style.longNames != LongNames.WRAP
+        if (!one) return own
+        val otherLine = if (style.line == Line.ABOVE) Line.BELOW else Line.ABOVE
+        val other = fittedOn(spec.copy(style = style.copy(line = otherLine)), values, field, le)
+        return if (other.main < own.main) own.copy(main = other.main) else own
+    }
+
+    /** The fit of [field] in [spec]'s own style alone, kept per [FitKey]. */
+    private fun fittedOn(
+        spec: FieldSpec,
+        values: FieldContent.Values,
+        field: Field,
+        le: LayoutEnv,
+    ): HeaderFit {
         val key = FitKey.of<HeaderFit>(
             le, this, spec, values, field.main, field.second ?: NO_NUMBER, field.secondIcon,
             field.zone,

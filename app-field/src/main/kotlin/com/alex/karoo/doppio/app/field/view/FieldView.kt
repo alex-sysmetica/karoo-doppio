@@ -93,7 +93,7 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
             }
             card(canvas, plan.w, plan.h, cell)
         }
-        painter.draw(canvas, plan, field.frame.palette)
+        painter.draw(canvas, plan, field.frame.palette, field.frame.boldMain)
     }
 
     /** A field's card of [w] × [h]: filled with [cell], and its border. */

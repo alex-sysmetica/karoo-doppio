@@ -44,7 +44,8 @@ import kotlin.math.floor
  *
  * A pick applies Main size at once and moves the focus to Next, which goes on to `setup2` for a
  * Baseline style, else to `setupZones`. The switch is a trial of the page's look: it is kept in the
- * page's view state only, and no field reads it yet. English only until the page is settled.
+ * page's view state only; the cards' previews show its look, and no field on the ride reads it.
+ * English only until the page is settled.
  */
 object MainSizeScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -63,6 +64,8 @@ object MainSizeScreen : Screen<BuildCtx> {
     /** The two cards, one under the other, 12 px from the screen's edges. */
     private fun cards(col: Column<BuildCtx>, ctx: BuildCtx) {
         val current = ctx.ui.style.mainSize
+        // The trial switch shows its look in the cards' previews ([FieldShot.boldMain]).
+        val bold = BOLD in ctx.view.folded
         // Per field first, the default (owner, 2026-12-09, KE-105).
         val options = listOf(
             MainSize.PER_FIELD to StringIds.PER_FIELD,
@@ -83,7 +86,7 @@ object MainSizeScreen : Screen<BuildCtx> {
                     fields = listOf(
                         Samples.demo(ctx, DemoFieldsGen.of(DEMOS.getValue(value)), patch),
                         Samples.demo(ctx, distance(ctx), patch),
-                    ),
+                    ).map { it.copy(boldMain = bold) },
                     caption = words,
                     tickAt = TickAt.BY_NAME,
                     selected = selected,
@@ -129,7 +132,10 @@ object MainSizeScreen : Screen<BuildCtx> {
         )
     }
 
-    /** Bold main value, a trial: on or off in the page's view state, read by no field yet. */
+    /**
+     * Bold main value, a trial: on or off in the page's view state. The cards' previews paint
+     * their main values heavier while it is on; no field on the ride reads it.
+     */
     private fun boldSwitch(col: Column<BuildCtx>, ctx: BuildCtx) {
         val on = BOLD in ctx.view.folded
         val title = Lines.split(Trial.BOLD, TextStyle.TITLE, SWITCH_TITLE_W, ctx.measure)

@@ -170,10 +170,10 @@ private const val HEAD_H = 26.0
 private const val HEAD_GAP = 4.0
 
 /**
- * The fields: 6 px under the card's top, 4 inside its border, so that they can be larger (owner,
+ * The fields: 8 px under the card's top, 6 inside its border, so that they can be larger (owner,
  * 2026-12-09, KE-105); 80 % at most, half size at the least, where the page would rather scroll.
  */
-private const val FIELDS_TOP = 6.0
+private const val FIELDS_TOP = 8.0
 private const val MAX_SCALE = 0.8
 private const val MIN_SCALE = 0.5
 

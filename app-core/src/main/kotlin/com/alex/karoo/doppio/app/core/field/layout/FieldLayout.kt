@@ -6,7 +6,6 @@ import com.alex.karoo.doppio.app.core.field.FieldMetrics
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldSpec
 import com.alex.karoo.doppio.app.core.field.FieldTokens
-import com.alex.karoo.doppio.app.core.field.IconChoices
 import com.alex.karoo.doppio.app.core.field.IconInk
 
 // The interface of the layout objects is FieldLayout, never Layout: the style enum Layout is
@@ -22,7 +21,6 @@ internal class LayoutEnv(
     val tokens: FieldTokens,
     val cells: CellTable,
     val iconInk: IconInk,
-    val iconChoices: IconChoices,
     val metrics: FieldMetrics,
     val cache: EngineCache,
 )

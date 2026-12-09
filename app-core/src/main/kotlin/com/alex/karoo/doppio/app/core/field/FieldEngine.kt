@@ -53,7 +53,6 @@ class FieldEngine(
         tokens = tokens,
         cells = cells,
         iconInk = this.iconInk,
-        iconChoices = iconChoices,
         metrics = metrics,
         cache = cache,
     )

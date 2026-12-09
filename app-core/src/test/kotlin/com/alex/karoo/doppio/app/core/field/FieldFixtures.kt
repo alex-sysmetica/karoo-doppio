@@ -56,7 +56,6 @@ internal object FieldFixtures {
         tokens = FieldTokensGen,
         cells = CellTableGen,
         iconInk = IconInkGen,
-        iconChoices = IconChoicesGen,
         metrics = metrics,
         cache = EngineCache(),
     )

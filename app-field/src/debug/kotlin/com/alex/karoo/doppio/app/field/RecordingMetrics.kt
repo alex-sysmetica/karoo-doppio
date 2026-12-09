@@ -41,7 +41,8 @@ class RecordingMetrics(private val inner: FieldMetrics) : FieldMetrics {
      * Everything asked so far: the metrics' `id` and `standIn`, then one list per kind of query,
      * `text`, `rows` and `glyphRows`. Each entry holds the query and its answer in one object, as
      * `metrics.json.gz` writes them, so one reader takes both. A row entry also has its `w`, and a
-     * label's its `face`, which the recording leaves out.
+     * label's its `face`, which the recording leaves out. A value row with an outline has its
+     * `stroke`, which no recording has.
      */
     fun toJson(): JsonObject = buildJsonObject {
         put("id", id)
@@ -95,7 +96,9 @@ class RecordingMetrics(private val inner: FieldMetrics) : FieldMetrics {
             put("grey", key.grey)
             put("flat", key.flat)
             // The mock records the value face only: a second value's narrow face is written.
-            if (key.face != Face.VALUE) put("face", key.face.name.lowercase()) else Unit
+            if (key.face != Face.VALUE) put("face", key.face.name.lowercase())
+            // The mock draws no outline: a bold probe's outline is written.
+            if (key.stroke > 0.0) put("stroke", key.stroke) else Unit
         }
         is RowKey.Label -> {
             put("kind", "label")

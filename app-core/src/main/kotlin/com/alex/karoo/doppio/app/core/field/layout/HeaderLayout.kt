@@ -926,7 +926,10 @@ internal object HeaderLayout : FieldLayout {
         private fun em(text: String, font: SecondaryFont): Double =
             ValueRun.em(text, le, font = font)
 
-        /** The rows of the second value's reference [text] at its place, in its grey. */
+        /**
+         * The rows of the second value's reference [text] at its place, in its grey, with the
+         * outline of Bold second value.
+         */
         private fun secondRows(
             text: String,
             s: Int,
@@ -934,15 +937,25 @@ internal object HeaderLayout : FieldLayout {
             at: Place,
             flat: Boolean,
             font: SecondaryFont,
-        ): InkRows =
-            HeaderProbes.value(text, s, b.toDouble(), at.anchor, at.x, grey = true, flat, le, font)
+        ): InkRows {
+            val bold = RunBold.of(style.secondBold, s)
+            return HeaderProbes.value(
+                text, s, b.toDouble(), at.anchor, at.x, grey = true, flat, le, bold, font,
+            )
+        }
 
-        /** The main's first ink row at [m] px, on the cell's baseline and right edge. */
+        /**
+         * The main's first ink row at [m] px, on the cell's baseline and right edge, with the
+         * outline of Bold main value.
+         */
         private fun mainFirstRow(m: Int, own: Boolean): Int {
             val ref = if (row.labelLines < 2 || own) MAIN_TOP_REF_ROOM else MAIN_TOP_REF
             val x = cell.valueRight
             val b = cell.baseline.toDouble()
-            return HeaderProbes.value(ref.toString(), m, b, Anchor.RIGHT, x, false, false, le).first
+            val bold = RunBold.of(style.mainBold, m)
+            return HeaderProbes.value(
+                ref.toString(), m, b, Anchor.RIGHT, x, grey = false, flat = false, le, bold,
+            ).first
         }
 
         /**

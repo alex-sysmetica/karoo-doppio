@@ -90,6 +90,34 @@ class FixtureReadersTest {
         assertEquals("not in metrics.json.gz: ${miss.query}", miss.message)
     }
 
+    /**
+     * The recording has no outline: a bold probe is never answered with its plain rows. A key
+     * with an outline of 0.0 is the plain one.
+     */
+    @Test
+    fun aStrokedRowIsNeverTheRecordedOne() {
+        for (stroke in listOf(0.44, 0.88, 2.7)) {
+            assertThrows(MetricsMiss::class.java) {
+                metrics.rows(probe(valueKey.copy(stroke = stroke), 48, 70))
+            }
+        }
+        assertEquals(RowSpan(-31, 0), metrics.rows(probe(valueKey.copy(stroke = 0.0), 48, 70)))
+    }
+
+    /** A row written with an outline reads back with it, and only with it. */
+    @Test
+    fun aRowWithAStrokeReadsWithIt() {
+        val file = """
+            {"tokenHash": "", "iconInk": {}, "glyphRows": [], "text": [], "rows": [
+              {"kind": "value", "text": "8", "size": 44, "baseFrac": 0, "anchor": "ink_left",
+               "xFrac": 0.25, "grey": true, "flat": false, "stroke": 0.88, "first": -32,
+               "last": 1, "baselineRow": 48, "h": 70}]}
+        """
+        val stroked = FixtureLoader.metrics(gz(file))
+        assertEquals(RowSpan(-32, 1), stroked.rows(probe(valueKey.copy(stroke = 0.88), 48, 70)))
+        assertThrows(MetricsMiss::class.java) { stroked.rows(probe(valueKey, 48, 70)) }
+    }
+
     /** A probe without ink spans the first row of its bitmap. The face is no part of the key. */
     @Test
     fun aRecordedRowWithoutInkAndWithoutAFace() {

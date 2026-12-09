@@ -17,7 +17,8 @@ internal data class InkRows(val first: Int, val last: Int)
 /**
  * The pixel rows Header's gaps are counted in. Each drawing is painted alone on a probe bitmap,
  * with the fractions of a pixel of its place, and its rows are turned back into rows of the
- * cell. A row is asked once per text, size and fractions: the engine's cache keeps it.
+ * cell. A value is painted with its bold outline, which grows its rows. A row is asked once per
+ * text, size, fractions and outline: the engine's cache keeps it.
  */
 internal object HeaderProbes {
     /** The probe bitmap's width, and the x of a drawing placed by its left or right edge. */
@@ -31,7 +32,7 @@ internal object HeaderProbes {
     /**
      * The rows of value [text] at [size] px on [baseline], placed with [anchor] at [x]. [grey]:
      * in the second value's colour. [flat]: without the glyphs that reach below the baseline.
-     * [font]: the second value's face.
+     * [bold]: each glyph's outline, painted and in the key. [font]: the second value's face.
      */
     fun value(
         text: String,
@@ -42,6 +43,7 @@ internal object HeaderProbes {
         grey: Boolean,
         flat: Boolean,
         le: LayoutEnv,
+        bold: RunBold,
         font: SecondaryFont = SecondaryFont.VALUE,
     ): InkRows {
         val whole = JsMath.floor(baseline)
@@ -50,12 +52,12 @@ internal object HeaderProbes {
         val xFrac = x - JsMath.floor(x)
         val at = (if (anchor == Anchor.INK_LEFT) PAD else RIGHT_X) + xFrac
         val face = ValueRun.face(font)
-        val key = RowKey.Value(text, size, baseFrac, anchor, xFrac, grey, flat, face)
+        val key = RowKey.Value(text, size, baseFrac, anchor, xFrac, grey, flat, face, bold.stroke)
         val span = rows(key, row, size.toDouble(), le) {
             val role = if (grey) ColourRole.Secondary else ColourRole.Text
             val y = row + baseFrac
             ValueRun.place(
-                text, size, anchor, at, y, role, le, RunBold.OFF, flat = flat, font = font,
+                text, size, anchor, at, y, role, le, bold, flat = flat, font = font,
             )
         }
         return InkRows(span.first + whole, span.last + whole)

@@ -24,6 +24,7 @@ import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
+import kotlin.math.ceil
 import kotlin.math.max
 
 /**
@@ -95,6 +96,17 @@ internal fun Column<BuildCtx>.fixedText(
 ) {
     val lines = Lines.split(text, style, rect.w, ui.measure)
     put(Text(ElementId(id), rect, style = style, lines = lines, spoken = spoken))
+}
+
+/**
+ * A small text in [rect], as high as its lines are at once, so that what is under it knows its
+ * room and `Column.growBody` moves nothing. Returns its bottom.
+ */
+internal fun Column<BuildCtx>.grownText(id: String, text: String, rect: RectPx): Double {
+    val lines = Lines.split(text, TextStyle.SMALL, rect.w, ui.measure)
+    val h = max(rect.h, ceil(TextStyle.SMALL.pitchPx * lines.size))
+    put(Text(ElementId(id), rect.copy(h = h), style = TextStyle.SMALL, lines = lines))
+    return rect.y + h
 }
 
 private val HEADING =

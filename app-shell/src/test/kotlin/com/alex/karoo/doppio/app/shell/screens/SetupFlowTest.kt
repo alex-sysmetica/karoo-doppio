@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ctx
@@ -33,26 +34,30 @@ class SetupFlowTest {
     @Test
     fun theCupComesAfterTheKitAndLongNamesOnlyAfterABaselineCup() {
         assertEquals(Route(ScreenId.SETUP1), next(ScreenId.TINT, BASELINE))
-        assertEquals(Route(ScreenId.SETUP2), next(ScreenId.SETUP1, BASELINE))
-        assertEquals(Route(ScreenId.SETUP_ZONES), next(ScreenId.SETUP1, HEADER))
+        assertEquals(Route(ScreenId.SETUP_SIZE), next(ScreenId.SETUP1, BASELINE))
+        assertEquals(Route(ScreenId.SETUP_SIZE), next(ScreenId.SETUP1, HEADER))
+        assertEquals(Route(ScreenId.SETUP2), next(ScreenId.SETUP_SIZE, BASELINE))
+        assertEquals(Route(ScreenId.SETUP_ZONES), next(ScreenId.SETUP_SIZE, HEADER))
         assertEquals(Route(ScreenId.SETUP_ZONES), next(ScreenId.SETUP2, BASELINE))
     }
 
     /**
-     * Six dots until the cup; from the cup on, seven for a Baseline style and six for a Header
-     * one. Where the page is not counted, its place (the fourth) is [Dots.gone].
+     * Seven dots until the cup; from the cup on, eight for a Baseline style and seven for a
+     * Header one. Where Long names is not counted, its place (the fifth) is [Dots.gone].
      */
     @Test
     fun theDotsCountLongNamesFromTheCupOnForBaselineOnly() {
-        val six = listOf(6, 3)
-        assertEquals(listOf(0) + six, dots(ScreenId.LANG, BASELINE))
-        assertEquals(listOf(1) + six, dots(ScreenId.TINT, BASELINE))
-        assertEquals(listOf(1) + six, dots(ScreenId.TINT, HEADER))
-        assertEquals(listOf(2, 7, -1), dots(ScreenId.SETUP1, BASELINE))
-        assertEquals(listOf(2) + six, dots(ScreenId.SETUP1, HEADER))
-        assertEquals(listOf(3, 7, -1), dots(ScreenId.SETUP2, BASELINE))
-        assertEquals(listOf(4, 7, -1), dots(ScreenId.SETUP_ZONES, BASELINE))
-        assertEquals(listOf(3) + six, dots(ScreenId.SETUP_ZONES, HEADER))
+        val seven = listOf(7, 4)
+        assertEquals(listOf(0) + seven, dots(ScreenId.LANG, BASELINE))
+        assertEquals(listOf(1) + seven, dots(ScreenId.TINT, BASELINE))
+        assertEquals(listOf(1) + seven, dots(ScreenId.TINT, HEADER))
+        assertEquals(listOf(2, 8, -1), dots(ScreenId.SETUP1, BASELINE))
+        assertEquals(listOf(2) + seven, dots(ScreenId.SETUP1, HEADER))
+        assertEquals(listOf(3, 8, -1), dots(ScreenId.SETUP_SIZE, BASELINE))
+        assertEquals(listOf(3) + seven, dots(ScreenId.SETUP_SIZE, HEADER))
+        assertEquals(listOf(4, 8, -1), dots(ScreenId.SETUP2, BASELINE))
+        assertEquals(listOf(5, 8, -1), dots(ScreenId.SETUP_ZONES, BASELINE))
+        assertEquals(listOf(4) + seven, dots(ScreenId.SETUP_ZONES, HEADER))
     }
 
     @Test
@@ -115,15 +120,35 @@ class SetupFlowTest {
         assertTrue(spoken, spoken.startsWith("Baseline, second first"))
     }
 
+    /**
+     * Main size: Same for all and Per field, each with two fields, 12 px from the edges; the page
+     * fits one screen; a pick moves the focus to Next; the trial switch flips in the view state.
+     */
+    @Test
+    fun mainSizeOffersBothSizesAndATrialSwitch() {
+        val (frame, ctx) = frame(ScreenId.SETUP_SIZE, BASELINE)
+        val cards = frame.elements.filterIsInstance<FieldOptionCard>()
+        assertEquals(listOf("Same for all", "Per field"), cards.map { it.caption.single() })
+        assertTrue(cards.all { it.fields.size == 2 && it.rect.x == 12.0 && it.rect.w == 456.0 })
+        assertEquals(listOf(true, false), cards.map { it.selected })
+        val bottom = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
+        assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
+        assertEquals(NEXT, frame.stops.single { it.id == StopId("ms-1") }.press(ctx)?.focus)
+        val bold = frame.stops.single { it.id == StopId("bold") }.press(ctx)?.view
+        assertTrue(bold?.folded.orEmpty().isNotEmpty())
+    }
+
     private fun frame(
         screen: ScreenId,
         style: StyleSettings,
     ): Pair<ScreenFrame<BuildCtx>, BuildCtx> {
-        // Widths by length: the fixtures' widths predate the pages' newer words.
-        val line = ScreenFixtures.line(Lang("en"), "${screen.id}__fresh")
+        // Widths by length: the fixtures' widths predate the pages' newer words. Main size has
+        // no fixture line yet: it borrows the cup's.
+        val fixture = if (screen == ScreenId.SETUP_SIZE) ScreenId.SETUP1 else screen
+        val line = ScreenFixtures.line(Lang("en"), "${fixture.id}__fresh")
         val stored = FakeEditor(line.ui.copy(style = style))
-        val ctx = HomeFieldChecks.measuredByLength(line.ctx(stored))
-        return Screens.screen(line.route).build(ctx) to ctx
+        val ctx = HomeFieldChecks.measuredByLength(line.ctx(stored, route = Route(screen)))
+        return Screens.screen(Route(screen)).build(ctx) to ctx
     }
 
     private fun next(screen: ScreenId, style: StyleSettings): Route? {

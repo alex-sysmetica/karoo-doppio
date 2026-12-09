@@ -1,0 +1,166 @@
+package com.alex.karoo.doppio.app.shell.screens
+
+import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.StylePatch
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.FieldOptionCard
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.Samples
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.NEXT
+import com.alex.karoo.doppio.app.shell.blocks.SkipKind
+import com.alex.karoo.doppio.app.shell.blocks.asksLongNames
+import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
+import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.PillWord
+import com.alex.karoo.doppio.ui.RectPx
+import com.alex.karoo.doppio.ui.Screen
+import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.Stop
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.SwitchBox
+import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.TickAt
+import com.alex.karoo.doppio.ui.blocks.NextPill
+import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
+import com.alex.karoo.doppio.ui.kit.Lines
+import com.alex.karoo.doppio.ui.kit.Speak
+import kotlin.math.floor
+
+/**
+ * The screen `setupSize`, Main size, after Which cup is yours? (owner, 2026-12-09, KE-105): two
+ * cards, Same for all and Per field, each with the same two example fields as its pick draws
+ * them, and under them a trial switch, Bold main value.
+ *
+ * A pick applies Main size at once and moves the focus to Next, which goes on to `setup2` for a
+ * Baseline style, else to `setupZones`. The switch is a trial of the page's look: it is kept in the
+ * page's view state only, and no field reads it yet. English only until the page is settled.
+ */
+object MainSizeScreen : Screen<BuildCtx> {
+    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
+        val next = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) { c ->
+            val longNames = asksLongNames(c.ui.style)
+            Outcome(go = Route(if (longNames) ScreenId.SETUP2 else ScreenId.SETUP_ZONES))
+        }
+        return firstRunPage(ctx, SkipKind.SETUP, next, start = null) {
+            heading(Trial.HEADING)
+            y = grownText("desc", Trial.DESC, DESC) + GRID_GAP
+            cards(this, ctx)
+            boldSwitch(this, ctx)
+        }
+    }
+
+    /** The two cards, one under the other, 12 px from the screen's edges. */
+    private fun cards(col: Column<BuildCtx>, ctx: BuildCtx) {
+        val current = ctx.ui.style.mainSize
+        val options = listOf(
+            MainSize.SAME to StringIds.SAME_FOR_ALL,
+            MainSize.PER_FIELD to StringIds.PER_FIELD,
+        )
+        val scale = floor((CARD_W - 2 * INSIDE - FIELD_GAP) / 2 / PREVIEW_W * 100).div(100)
+            .coerceAtMost(MAX_SCALE)
+        val h = FieldOptionCard.byNameHeight(scale, 1, FIELDS_TOP)
+        options.forEachIndexed { k, (value, caption) ->
+            val words = Lines.split(ctx.t[caption], TextStyle.CAPTION, CAPTION_W, ctx.measure)
+            val id = ElementId("ms-$k")
+            val selected = value == current
+            val patch = StylePatch(mainSize = value)
+            col.add(
+                FieldOptionCard(
+                    id = id,
+                    rect = RectPx(EDGE, 0.0, CARD_W, h),
+                    fields = listOf("_a", "_b").map {
+                        Samples.demo(ctx, DemoFieldsGen.of("style_ms-$k$it"), patch)
+                    },
+                    caption = words,
+                    tickAt = TickAt.BY_NAME,
+                    selected = selected,
+                    scale = scale,
+                    fieldsTop = FIELDS_TOP,
+                ),
+                CARD_GAP,
+            )
+            col.stop(
+                Stop(
+                    id = StopId(id.id),
+                    element = id,
+                    pill = if (selected) null else PillWord.SELECT,
+                    spoken = Speak.option(
+                        ctx,
+                        ctx.t[caption],
+                        selected,
+                        ctx.texts.positionOption(k + 1, options.size),
+                    ),
+                    press = { c ->
+                        c.editor.style { it.copy(mainSize = value) }
+                        Outcome(focus = NEXT)
+                    },
+                ),
+            )
+        }
+        col.start = StopId("ms-${maxOf(0, options.indexOfFirst { it.first == current })}")
+    }
+
+    /** Bold main value, a trial: on or off in the page's view state, read by no field yet. */
+    private fun boldSwitch(col: Column<BuildCtx>, ctx: BuildCtx) {
+        val on = BOLD in ctx.view.folded
+        val title = Lines.split(Trial.BOLD, TextStyle.TITLE, SWITCH_TITLE_W, ctx.measure)
+        val id = ElementId("bold")
+        col.y += SWITCH_ABOVE - CARD_GAP
+        col.add(
+            SwitchBox(
+                id = id,
+                rect = Column.rect(Heights.switchBox(title.size), x = EDGE, w = CARD_W),
+                title = title,
+                on = on,
+                enabled = true,
+                toggleWord = "",
+            ),
+        )
+        col.stop(
+            Stop(
+                id = StopId(id.id),
+                element = id,
+                pill = if (on) PillWord.TURN_OFF else PillWord.TURN_ON,
+                spoken = Speak.switch(ctx, Trial.BOLD, on),
+                press = { c ->
+                    val folded = c.view.folded
+                    Outcome(view = c.view.copy(folded = if (on) folded - BOLD else folded + BOLD))
+                },
+            ),
+        )
+    }
+
+    /** The page's words, English only while the page is a trial. */
+    private object Trial {
+        const val HEADING = "One size for all?"
+        const val DESC = "Keep every main value one size, or fill each field to the brim."
+        const val BOLD = "Bold main value"
+    }
+
+    /** The trial switch's key in the page's view state. */
+    private const val BOLD = "trial-bold-main"
+
+    /** Cards 12 px from the edges, 8 px apart, their fields 8 px under the top, 80 % at most. */
+    private const val EDGE = 12.0
+    private const val CARD_W = Dims.SCREEN_W - 2 * EDGE
+    private const val CARD_GAP = 8
+    private const val INSIDE = 12.0
+    private const val FIELD_GAP = 6.0
+    private const val FIELDS_TOP = 8.0
+    private const val MAX_SCALE = 0.8
+    private const val PREVIEW_W = PreviewCell.W.toDouble()
+    private const val CAPTION_W = CARD_W - 54
+
+    /** The cards 6 px under the line under the heading; the switch 12 px under the cards. */
+    private const val GRID_GAP = 6.0
+    private const val SWITCH_ABOVE = 12
+    private const val SWITCH_TITLE_W = 338.0
+}

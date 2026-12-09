@@ -15,6 +15,7 @@ enum class ScreenId(val id: String) {
     TINT("tint"),
     SETUP2("setup2"),
     SETUP1("setup1"),
+    SETUP_SIZE("setupSize"),
     SETUP_ZONES("setupZones"),
     SETUP_ICONS("setupIcons"),
     DONE("done"),

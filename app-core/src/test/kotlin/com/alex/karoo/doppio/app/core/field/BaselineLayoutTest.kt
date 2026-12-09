@@ -53,7 +53,17 @@ class BaselineLayoutTest {
     private fun room(spec: FieldSpec, mainPx: Int? = null): PairRoom =
         BaselineLayout.planPair(spec, le(), mainPx)
 
-    private fun gap(m: Int): Double = max(12.0, 0.2 * m)
+    /** The rider's room between the main and the second value: 15 % of the main, 10 px at least. */
+    private fun gap(m: Int): Double = max(10.0, 0.15 * m)
+
+    /**
+     * The rider's rules with the mock's room, a fifth of the main and 12 px at least: the sizes
+     * some tests pin were worked out with it, by the script the layout rules come from.
+     */
+    private val mockGap = object : SecondaryRules by SecondaryRules.CURRENT {
+        override fun baselineGap(main: Int, tokens: FieldTokens): Double =
+            max(tokens.proposal.gapMin.toDouble(), tokens.proposal.gapRatio * main)
+    }
 
     private fun mainLeft(spec: FieldSpec, main: String, m: Int): Double =
         spec.cell.valueRight - ValueRun.em(main, le()) * m
@@ -102,7 +112,10 @@ class BaselineLayoutTest {
         val time = text.copy(text = "88:88")
         val env = FieldEnv(cardsOff = false)
         val held = listOf("88:88", "888", "88.8")
-            .map { BaselineLayout.fit(cell, it, time, baselineStyle, env, le()) }
+            .map {
+                val style = baselineStyle.copy(secondaryRules = mockGap)
+                BaselineLayout.fit(cell, it, time, style, env, le())
+            }
             .filter { it.step == 3 }
         assertEquals(setOf(65), held.map { it.main }.toSet())
     }
@@ -224,18 +237,18 @@ class BaselineLayoutTest {
                     ColourRole.Text, le(),
                 )
                 assertTrue("${forced.plan.ops}", forced.plan.ops.containsAll(main))
-                // The gap is the drawn main's: 12 px here, as 0.2 of 60 is.
+                // The gap is the drawn main's: 10 px here, the least.
                 val width = if (second is Second.Zone) {
                     ChipGeometry.of(second, forced.plan.fit.second, meter = true, le()).w
                 } else {
                     ValueRun.em("21.5", le()) * forced.plan.fit.second
                 }
-                val left = mainLeft(spec, "28.4", 60) - 12 - width
+                val left = mainLeft(spec, "28.4", 60) - gap(60) - width
                 assertEquals(left, forced.valuesLeft, Diff.PX)
             }
         }
         val large = room(spec(cell = "478x200"), mainPx = 100)
-        val left = mainLeft(spec(cell = "478x200"), "28.4", 100) - 20 -
+        val left = mainLeft(spec(cell = "478x200"), "28.4", 100) - gap(100) -
             ValueRun.em("21.5", le()) * large.plan.fit.second
         assertEquals(left, large.valuesLeft, Diff.PX)
     }
@@ -409,7 +422,11 @@ class BaselineLayoutTest {
     fun eachWayHasItsOwnOneMainSize() {
         val le = le(SlashMetrics)
         fun fit(way: SecondaryFit, cell: String, main: String, second: String): BaselineFit {
-            val style = baselineStyle.copy(mainSize = MainSize.SAME, secondaryFit = way)
+            val style = baselineStyle.copy(
+                mainSize = MainSize.SAME,
+                secondaryFit = way,
+                secondaryRules = mockGap,
+            )
             val env = FieldEnv(cardsOff = false)
             return BaselineLayout.fit(
                 engine.cell(cell), main, text.copy(text = second), style, env, le,

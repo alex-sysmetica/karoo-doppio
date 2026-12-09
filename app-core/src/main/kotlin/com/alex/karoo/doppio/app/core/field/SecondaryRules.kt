@@ -23,6 +23,12 @@ interface SecondaryRules {
     /** Baseline: the second value's share of the main at [step], in a cell of native main [n]. */
     fun baselineShare(step: Int, s0: Int, sMax: Int, n: Int): Double
 
+    /**
+     * Baseline: the room between a main of [main] px and its second value, from the main's box,
+     * whatever its first digit, so the second value never moves as the main ticks.
+     */
+    fun baselineGap(main: Int, tokens: FieldTokens): Double
+
     /** Header: the clear px from the second value's icon box to its text. */
     fun iconGap(tokens: FieldTokens): Int
 
@@ -133,6 +139,16 @@ interface SecondaryRules {
         }
 
         override fun iconGap(tokens: FieldTokens): Int = tokens.type.label.iconGap
+
+        /**
+         * Owner, 2026-12-09 (KE-105): the mock's room (a fifth of the main, 12 px at least) read
+         * too wide beside LAP TIME and SPEED: 15 % of the main, 10 px at least.
+         */
+        override fun baselineGap(main: Int, tokens: FieldTokens): Double =
+            maxOf(GAP_MIN, GAP_RATIO * main)
+
+        private const val GAP_MIN = 10.0
+        private const val GAP_RATIO = 0.15
 
         override val marksKeepClears: Boolean = false
 

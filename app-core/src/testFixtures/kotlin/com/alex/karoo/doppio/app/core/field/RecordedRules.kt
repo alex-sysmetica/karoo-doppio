@@ -35,6 +35,9 @@ object RecordedRules : SecondaryRules {
 
     override fun iconGap(tokens: FieldTokens): Int = ICON_GAP
 
+    override fun baselineGap(main: Int, tokens: FieldTokens): Double =
+        maxOf(tokens.proposal.gapMin.toDouble(), tokens.proposal.gapRatio * main)
+
     override val marksKeepClears: Boolean = true
 
     override val secondIconDrop: Double = 0.0

@@ -43,7 +43,10 @@ class FitParityTest {
         parity().groups,
     )
 
-    /** The cases of Header under Same for all that are left out, and the Header ones that run. */
+    /**
+     * The cases of Header under Same for all that are left out, and the Header ones that run.
+     * The numbers are the recorded fixtures': a new export of them re-pins these, not the engine.
+     */
     @Test
     fun headerUnderSameForAllIsLeftOut() {
         assertEquals(31_407, parity().counted(Counted.SAME_IN_HEADER))

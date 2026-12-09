@@ -44,7 +44,10 @@ class PlanParityTest {
     fun everyCaseHasATest() =
         assertEquals(Group.entries.toSet() - Group.GEAR_LADDER, parity().groups)
 
-    /** The lines of Header under Same for all that are left out, and the Header ones that run. */
+    /**
+     * The lines of Header under Same for all that are left out, and the Header ones that run.
+     * The numbers are the recorded fixtures': a new export of them re-pins these, not the engine.
+     */
     @Test
     fun headerUnderSameForAllIsLeftOut() {
         assertEquals(2_128, parity().counted(Counted.SAME_IN_HEADER))

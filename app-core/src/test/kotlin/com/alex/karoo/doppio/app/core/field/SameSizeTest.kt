@@ -12,7 +12,10 @@ class SameSizeTest {
     @Test
     fun baselineLayout() = run().check(Group.BASELINE)
 
-    /** The recorded Header sizes that are left out, and the Baseline ones that run. */
+    /**
+     * The recorded Header sizes that are left out, and the Baseline ones that run.
+     * The numbers are the recorded fixtures': a new export of them re-pins these, not the engine.
+     */
     @Test
     fun headerIsLeftOut() {
         assertEquals(532, run().counted(Counted.SAME_IN_HEADER))

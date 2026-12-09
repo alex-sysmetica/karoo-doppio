@@ -41,7 +41,10 @@ class HeaderHoldLookTest {
     @Test
     fun aHeldSecondKeepsTheFitOfItsLastValue() = held().check(Group.HEADER)
 
-    /** The held lines of Header under Same for all that are left out, and the ones that run. */
+    /**
+     * The held lines of Header under Same for all that are left out, and the ones that run.
+     * The numbers are the recorded fixtures': a new export of them re-pins these, not the engine.
+     */
     @Test
     fun headerUnderSameForAllIsLeftOut() {
         assertEquals(1_387, held().counted(Counted.SAME_IN_HEADER))

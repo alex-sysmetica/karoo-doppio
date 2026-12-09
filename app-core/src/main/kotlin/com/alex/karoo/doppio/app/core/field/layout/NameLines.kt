@@ -164,12 +164,18 @@ internal object NameLines {
         gap: Double = 0.0,
     ): IconBox {
         val m = cell.m
-        val top = capsTop ?: m.capsTop1.toDouble()
         return IconBox(
             x = m.iconLeft + i * (m.iconBox + gap),
-            y = top + m.caps / 2.0 + m.iconDy - m.iconBox / 2.0 + shift,
+            y = iconTop(cell, capsTop, shift),
             size = m.iconBox.toDouble(),
         )
+    }
+
+    /** The top of [iconBox]'s square, without making the box. */
+    fun iconTop(cell: Cell, capsTop: Double? = null, shift: Double = 0.0): Double {
+        val m = cell.m
+        val top = capsTop ?: m.capsTop1.toDouble()
+        return top + m.caps / 2.0 + m.iconDy - m.iconBox / 2.0 + shift
     }
 
     /**

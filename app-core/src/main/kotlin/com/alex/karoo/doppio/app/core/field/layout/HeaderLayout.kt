@@ -679,8 +679,11 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         /** In search mode: the fits by kind of pair and state, the icon place left out. */
         private var memo: LongMap<HeaderFit>? = null
 
-        /** In search mode: each kind of pair's try, by its sizes ([tryKey]). */
-        private val tries = LongMap<Try>()
+        /** In search mode: each kind of pair's try, by its sizes ([tryKey]); one step a search. */
+        private var tries = LongMap<Try>()
+
+        /** In search mode: the tries [fitOne] has fitted, head and all. */
+        private var tryFits = 0
 
         /** In search mode: the icons of the group being fitted, read instead of [Field]'s. */
         private var pinned: Icons? = null
@@ -720,6 +723,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
          */
         fun least(members: Members, step: Int): Int {
             memo = LongMap()
+            tries = LongMap()
             exactPlace = false
             val plain = LongMap<Int>()
             var least = Int.MAX_VALUE
@@ -739,11 +743,11 @@ internal object HeaderLayout : FieldLayout, SameSizer {
                     val key = stateKey(f, step, own = false, h.m, h.baseline, h.aboveTop)
                     val kept = if (key == NO_KEY) null else plain[key]
                     val main = kept ?: run {
-                        val calls = work.heads
+                        val calls = tryFits
                         val fit = fitC(f, step, noCap = true)
                         work.fits++
-                        // The plain try alone: its fit and one head before it.
-                        if (key != NO_KEY && work.heads - calls == 1) plain[key] = fit.main
+                        // Only where the fit was the plain try alone does its state decide it.
+                        if (key != NO_KEY && tryFits - calls == 1) plain[key] = fit.main
                         fit.main
                     }
                     least = min(least, main)
@@ -760,6 +764,7 @@ internal object HeaderLayout : FieldLayout, SameSizer {
          */
         fun memberFits(members: Members, p: Int, step: Int): List<HeaderFit> {
             memo = LongMap()
+            tries = LongMap()
             exactPlace = true
             pairAt = p
             val pair = SAME_PAIRS[p]
@@ -782,17 +787,19 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         private fun stateReadsIcons(chip: Boolean): Boolean = above || chip
 
         /** The fields of each kind of pair, by count of main icons and second icon. */
-        private val templates = HashMap<Triple<SamePair, Int, Boolean>, Field>()
+        private val templates = arrayOfNulls<Field>(SAME_PAIRS.size * MAX_PROBE_ICONS * 2)
 
         /**
          * A field of kind of pair [pair] beside [count] main icons and a second icon or not: in
          * search mode the fit reads its texts and its counts, and the icons of the group.
          */
-        private fun template(pair: SamePair, count: Int, hasSecond: Boolean): Field =
-            templates.getOrPut(Triple(pair, count, hasSecond)) {
+        private fun template(pair: SamePair, count: Int, hasSecond: Boolean): Field {
+            val at = (pairAt * MAX_PROBE_ICONS + count) * 2 + if (hasSecond) 1 else 0
+            return templates[at] ?: run {
                 val icons = List(count) { IconIds.SPEED }
                 probe(ProbeSet(icons, if (hasSecond) IconIds.SPEED else null), pair)
-            }
+            }.also { templates[at] = it }
+        }
 
         /** The try of [f] at these sizes; in search mode kept per kind of pair. */
         private fun tryAt(f: Field, step: Int, noCap: Boolean, sStep: Int, own: Boolean): Try {
@@ -1114,7 +1121,10 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         fun fitOne(f: Field, step: Int, noCap: Boolean, sStep: Int, own: Boolean): HeaderFit {
             val t = tryAt(f, step, noCap, sStep, own)
             val ic = pinned ?: iconsOf(f)
-            if (memo != null) work.heads++
+            if (memo != null) {
+                work.heads++
+                tryFits++
+            }
             head(t, ic, scratch)
             var m = scratch.m
             var baseline = scratch.baseline

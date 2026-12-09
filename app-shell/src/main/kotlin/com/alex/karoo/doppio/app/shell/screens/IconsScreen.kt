@@ -62,12 +62,13 @@ object IconsScreen : Screen<BuildCtx> {
                 put(Text(ElementId(id), rect, style = TextStyle.SMALL, lines = lines))
                 top += h
             }
-            val panel = RectPx(COL_X, top + DESC_TAIL + PANEL_GAP, COL_W, PANEL_H)
+            val panel = RectPx(PANEL_X, top + DESC_TAIL + PANEL_GAP, PANEL_W, PANEL_H)
             put(
                 Panel(
                     id = ElementId("pv"),
                     rect = panel,
                     inner = grid(ctx, panel),
+                    border = true,
                     spoken = Speak.image(
                         ctx.t.format(
                             StringIds.SETUP_ICONS_EXAMPLE_LABEL,
@@ -154,6 +155,13 @@ object IconsScreen : Screen<BuildCtx> {
      * line on two lines at 24 px (owner, 2026-12-09, KE-105).
      */
     private const val PANEL_GAP = 12.0
+
+    /**
+     * The panel as wide as Icon marks under it: 12 px from the screen's edges, with a border
+     * (owner, 2026-12-09, KE-105).
+     */
+    private const val PANEL_X = 12.0
+    private const val PANEL_W = Dims.SCREEN_W - 2 * PANEL_X
     private const val PANEL_H = 196.0
     private const val CONTROLS_GAP = 12.0
 

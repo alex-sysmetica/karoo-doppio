@@ -16,7 +16,8 @@ import com.alex.karoo.doppio.ui.android.toPx
 
 /**
  * The view of [Panel]: drafting paper with a fine and a coarse grid, and the inner element on it
- * with a soft shadow round it. The factory makes it; no layout file inflates it.
+ * with a soft shadow round it; with [Panel.border], a line round the paper. The factory makes
+ * it; no layout file inflates it.
  */
 @SuppressLint("ViewConstructor")
 class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Panel>(context) {
@@ -26,6 +27,8 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
     private val shape = Path()
     private val card = Path()
     private var deps: UiDeps? = null
+    private var border = false
+    private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
     init {
         setWillNotDraw(false)
@@ -35,6 +38,7 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
     override fun bind(e: Panel, deps: UiDeps) {
         speakOrHide(e.spoken)
         this.deps = deps
+        border = e.border
         inner.show(e.inner, e.rect, deps)
         card.rewind()
         e.inner?.let {
@@ -63,6 +67,12 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
             clipOutPath(card)
             drawPath(card, shadow)
         }
+        if (border) {
+            edge.color = palette.panelBorder
+            edge.strokeWidth = BORDER_W
+            val half = BORDER_W / 2
+            canvas.drawRoundRect(half, half, w - half, h - half, RADIUS - half, RADIUS - half, edge)
+        }
     }
 
     /** Lines both ways, the first of them one px outside the paper. */
@@ -78,6 +88,9 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
 
     private companion object {
         const val RADIUS = 16f
+
+        /** A panel's border: 2 px inside its edge (owner, 2026-12-09, KE-105). */
+        const val BORDER_W = 2f
 
         const val GRID_START = -1f
         const val FINE_PITCH = 12f

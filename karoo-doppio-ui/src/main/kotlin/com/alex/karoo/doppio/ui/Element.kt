@@ -411,7 +411,8 @@ data class Swatch(
 
 /**
  * The grey drafting-paper panel with an optional inner element centred in it. The inner element
- * is never in the frame's elements and never a stop; its id is `<id>.inner`.
+ * is never in the frame's elements and never a stop; its id is `<id>.inner`. [border]: a line
+ * round the paper's edge.
  */
 data class Panel(
     override val id: ElementId,
@@ -419,6 +420,7 @@ data class Panel(
     override val fixed: Boolean = false,
     val inner: Element?,
     override val spoken: Spoken? = null,
+    val border: Boolean = false,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }

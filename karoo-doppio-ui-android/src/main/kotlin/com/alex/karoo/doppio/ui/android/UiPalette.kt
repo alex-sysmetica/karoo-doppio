@@ -37,6 +37,9 @@ interface UiPalette {
     val panel: Int
     val panelLine: Int
     val panelLineFine: Int
+
+    /** The line round a panel that asks for one ([com.alex.karoo.doppio.ui.Panel.border]). */
+    val panelBorder: Int
     val tapeDark: Int
     val tapeLight: Int
 

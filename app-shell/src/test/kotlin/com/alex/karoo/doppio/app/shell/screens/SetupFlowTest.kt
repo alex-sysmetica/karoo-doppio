@@ -23,6 +23,7 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
@@ -346,7 +347,10 @@ class SetupFlowTest {
             listOf(listOf("You can move single marks."), listOf("Icons with two marks stay put.")),
             lines,
         )
-        assertEquals(196.0, icons.elements.single { it.id == ElementId("pv") }.rect.h, 0.0)
+        // The icons' panel as wide as Icon marks, 12 px from the edges, with a border.
+        val panel = icons.elements.filterIsInstance<Panel>().single { it.id == ElementId("pv") }
+        assertEquals(RectPx(12.0, panel.rect.y, 456.0, 196.0), panel.rect)
+        assertTrue(panel.border)
     }
 
     /** The main and second weights of the example pair's fields, a's then b's, if alike. */

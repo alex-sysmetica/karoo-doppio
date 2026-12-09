@@ -337,9 +337,15 @@ class SetupFlowTest {
             val bottom = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
             assertTrue("$screen ends at $bottom", bottom <= Dims.BOTTOM)
         }
-        // Icons has one line under its heading: the lap note is gone (owner, 2026-12-09, KE-105).
+        // Icons says what moves in two lines of one line each (owner, 2026-12-09, KE-105).
         val (icons, _) = frame(ScreenId.SETUP_ICONS, BASELINE)
-        assertTrue(icons.elements.none { it.id == ElementId("desc2") })
+        val lines = listOf("desc", "desc2").map { id ->
+            icons.elements.filterIsInstance<Text>().single { it.id == ElementId(id) }.lines
+        }
+        assertEquals(
+            listOf(listOf("You can move single marks."), listOf("Icons with two marks stay put.")),
+            lines,
+        )
         assertEquals(196.0, icons.elements.single { it.id == ElementId("pv") }.rect.h, 0.0)
     }
 

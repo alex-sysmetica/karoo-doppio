@@ -34,8 +34,9 @@ import com.alex.karoo.doppio.ui.kit.Speak
 /**
  * The screen `setupIcons`, Icons, the last step before All set: ten bare value icons with their
  * short names on the drafting paper, then Icon marks as a segmented control and the switch Lap
- * average bar. The page fits one screen in every language: the line that said lap values keep
- * their marks at the top is gone, as the icons show it (owner, 2026-12-09, KE-105).
+ * average bar. Two short lines under the heading say what moves (owner, 2026-12-09, KE-105):
+ * single marks can move, icons with two marks stay put. Each is one line in every language, so
+ * the page fits one screen.
  *
  * The icons take the rider's colour and follow every change at once: Icon marks moves the marks,
  * Lap average bar puts the bar on the lap average. A new choice applies and keeps the focus, the
@@ -50,12 +51,18 @@ object IconsScreen : Screen<BuildCtx> {
         val marks = MARK_PLACES.indexOf(style.markPlace)
         return firstRunPage(ctx, SkipKind.SETUP, next, StopId("$KEY-$marks")) {
             heading(ctx.t[StringIds.SETUP_ICONS_HEADING])
-            val desc = ctx.t[StringIds.SETUP_ICONS_DESC]
-            val lines = Lines.split(desc, TextStyle.SMALL, COL_W, ctx.measure)
-            val h = Heights.text(TextStyle.SMALL, lines.size)
-            val rect = RectPx(COL_X, DESC_Y, COL_W, h)
-            put(Text(ElementId("desc"), rect, style = TextStyle.SMALL, lines = lines))
-            val panel = RectPx(COL_X, DESC_Y + h + DESC_TAIL + PANEL_GAP, COL_W, PANEL_H)
+            var top = DESC_Y
+            listOf(
+                "desc" to StringIds.SETUP_ICONS_DESC,
+                "desc2" to StringIds.SETUP_ICONS_TWO_MARKS,
+            ).forEach { (id, text) ->
+                val lines = Lines.split(ctx.t[text], TextStyle.SMALL, COL_W, ctx.measure)
+                val h = Heights.text(TextStyle.SMALL, lines.size)
+                val rect = RectPx(COL_X, top, COL_W, h)
+                put(Text(ElementId(id), rect, style = TextStyle.SMALL, lines = lines))
+                top += h
+            }
+            val panel = RectPx(COL_X, top + DESC_TAIL + PANEL_GAP, COL_W, PANEL_H)
             put(
                 Panel(
                     id = ElementId("pv"),
@@ -133,14 +140,17 @@ object IconsScreen : Screen<BuildCtx> {
     private val COL_X = Dims.COL_X.toDouble()
     private val COL_W = Dims.COL_W.toDouble()
 
-    /** The line under the heading, from y 114, as high as its lines of small text, and 1 px. */
+    /**
+     * The two lines under the heading, from y 114, each as high as its lines of small text,
+     * and one px under them.
+     */
     private const val DESC_Y = 114.0
     private const val DESC_TAIL = 1.0
 
     /**
-     * The panel, 12 px under the line, and the controls 12 px under it. The panel is 196 high,
+     * The panel, 12 px under the lines, and the controls 12 px under it. The panel is 196 high,
      * 22 px less than the design's, with 5 px over and under each row of icons: so the page fits
-     * one screen in every language, the line under the heading on two lines and Lap average bar's
+     * one screen in every language, with the two lines under the heading and Lap average bar's
      * line on two lines at 24 px (owner, 2026-12-09, KE-105).
      */
     private const val PANEL_GAP = 12.0

@@ -142,13 +142,13 @@ interface SecondaryRules {
 
         /**
          * Owner, 2026-12-09 (KE-105): the mock's room (a fifth of the main, 12 px at least) read
-         * too wide beside LAP TIME and SPEED: 15 % of the main, 10 px at least.
+         * too wide beside LAP TIME and SPEED: a tenth of the main, 8 px at least.
          */
         override fun baselineGap(main: Int, tokens: FieldTokens): Double =
             maxOf(GAP_MIN, GAP_RATIO * main)
 
-        private const val GAP_MIN = 10.0
-        private const val GAP_RATIO = 0.15
+        private const val GAP_MIN = 8.0
+        private const val GAP_RATIO = 0.1
 
         override val marksKeepClears: Boolean = false
 

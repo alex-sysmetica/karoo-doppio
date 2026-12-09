@@ -53,8 +53,8 @@ class BaselineLayoutTest {
     private fun room(spec: FieldSpec, mainPx: Int? = null): PairRoom =
         BaselineLayout.planPair(spec, le(), mainPx)
 
-    /** The rider's room between the main and the second value: 15 % of the main, 10 px at least. */
-    private fun gap(m: Int): Double = max(10.0, 0.15 * m)
+    /** The rider's room between the main and the second value: a tenth of the main, 8 px least. */
+    private fun gap(m: Int): Double = max(8.0, 0.1 * m)
 
     /**
      * The rider's rules with the mock's room, a fifth of the main and 12 px at least: the sizes
@@ -237,7 +237,7 @@ class BaselineLayoutTest {
                     ColourRole.Text, le(),
                 )
                 assertTrue("${forced.plan.ops}", forced.plan.ops.containsAll(main))
-                // The gap is the drawn main's: 10 px here, the least.
+                // The gap is the drawn main's: 8 px here, the least.
                 val width = if (second is Second.Zone) {
                     ChipGeometry.of(second, forced.plan.fit.second, meter = true, le()).w
                 } else {

@@ -103,14 +103,18 @@ class Intro1ScreenTest {
             )
             val elements = Intro1Screen.build(line.ctx(FakeEditor(rider))).elements
                 .associateBy { it.id.id }
-            listOf("fa" to Layout.BASELINE, "fb" to Layout.HEADER).forEach { (id, layout) ->
+            // Same for all for Baseline; Header is always Per field (KE-105).
+            listOf(
+                Triple("fa", Layout.BASELINE, MainSize.SAME),
+                Triple("fb", Layout.HEADER, MainSize.PER_FIELD),
+            ).forEach { (id, layout, size) ->
                 val shot = (elements.getValue(id) as Field).shot
                 val where = "${line.where} · $id"
                 assertEquals(where, layout, shot.style.layout)
                 assertEquals(where, Side.RIGHT, shot.style.side)
                 assertEquals(where, Line.BELOW, shot.style.line)
                 assertEquals(where, LongNames.SHORTEN, shot.style.longNames)
-                assertEquals(where, MainSize.SAME, shot.style.mainSize)
+                assertEquals(where, size, shot.style.mainSize)
                 assertEquals(where, Highlight.SECONDARY, shot.palette.highlight)
                 assertEquals(where, ColourIds.COBALT, shot.palette.colour)
             }

@@ -182,7 +182,8 @@ internal object BaselineLayout : FieldLayout, SameSizer {
             le = le,
         )
         val mainLeft = cell.valueRight - ValueRun.em(mainText, le) * m
-        val placed = second?.let { place(it, fit, mainLeft - gap(m, le), baseline, style, le) }
+        val room = style.secondaryRules.baselineGap(m, le.tokens)
+        val placed = second?.let { place(it, fit, mainLeft - room, baseline, style, le) }
 
         val ops = headerOps + mainRun.ops(ColourRole.Text) + placed?.ops.orEmpty()
         return PairRoom(
@@ -364,10 +365,6 @@ internal object BaselineLayout : FieldLayout, SameSizer {
         return PlacedSecond(run.ops(ColourRole.Secondary), run.left, run.inkLeft)
     }
 
-    /** The room between a main of [m] px and its second value. */
-    private fun gap(m: Int, le: LayoutEnv): Double =
-        max(le.tokens.proposal.gapMin.toDouble(), le.tokens.proposal.gapRatio * m)
-
     /** Whether nothing of the second value reaches below the baseline. */
     private fun compact(fit: SecondaryFit): Boolean = fit != SecondaryFit.SMALLER
 
@@ -495,7 +492,10 @@ internal object BaselineLayout : FieldLayout, SameSizer {
             (cap downTo 1).find { fits(it, part(it), text) } ?: 0
 
         private fun fits(main: Int, s: Int, text: String): Boolean =
-            main * mainEm + s * em(text) + gap(main, le) <= right - leftClear(main, s, text)
+            main * mainEm + s * em(text) + gap(main) <= right - leftClear(main, s, text)
+
+        /** The room between a main of [main] px and its second value ([SecondaryRules]). */
+        private fun gap(main: Int): Double = style.secondaryRules.baselineGap(main, le.tokens)
 
         /** A zone chip is wider than its text. */
         private fun em(text: String): Double =
@@ -510,7 +510,7 @@ internal object BaselineLayout : FieldLayout, SameSizer {
         private fun leftClear(main: Int, s: Int, text: String): Double {
             val lead = if (second.zone == null) ValueRun.lead(text, s, compact, le, font) else 0.0
             val inset = m.rightInset.toDouble()
-            val edge = if (env.cardsOff) max(inset, 2 * gap(main, le)) else inset
+            val edge = if (env.cardsOff) max(inset, 2 * gap(main)) else inset
             return max(iconLine + lead, edge)
         }
     }

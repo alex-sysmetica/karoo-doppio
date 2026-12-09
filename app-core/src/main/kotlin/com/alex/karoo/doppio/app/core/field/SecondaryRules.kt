@@ -23,6 +23,12 @@ interface SecondaryRules {
     /** Baseline: the second value's share of the main at [step], in a cell of native main [n]. */
     fun baselineShare(step: Int, s0: Int, sMax: Int, n: Int): Double
 
+    /**
+     * Baseline: the room between a main of [main] px and its second value, from the main's box,
+     * whatever its first digit, so the second value never moves as the main ticks.
+     */
+    fun baselineGap(main: Int, tokens: FieldTokens): Double
+
     /** Header: the clear px from the second value's icon box to its text. */
     fun iconGap(tokens: FieldTokens): Int
 
@@ -91,6 +97,23 @@ interface SecondaryRules {
     val chipIconOnRow: Boolean
 
     /**
+     * Header, Main size Per field: whether a field's main takes the smaller of the sizes it gets
+     * with its second value below and above the name, in the same cell, so that one value shows
+     * at one main size in every Header preset. Off, the mock's rule: below the name the main
+     * grows into the room beside the second value.
+     */
+    val oneMainSize: Boolean
+
+    /**
+     * Header: whether one value in one cell looks alike in every Header preset, under both Main
+     * sizes. The second value takes the larger step down of both lines and the main, at that step,
+     * the smaller size; the field's own line is fitted at both, so below the name the second value
+     * sits evenly between the name and that main, as the name does above it. Same for all takes
+     * the smaller size of both lines. Off, each line fits alone ([oneMainSize] may share the main).
+     */
+    val linesAlike: Boolean
+
+    /**
      * Header below the name: where the second value's icon stands ([SecondIconPlace]). Except
      * under [SecondIconPlace.RULES], the main icons' shapes, marks left out, are centred on the
      * name.
@@ -153,6 +176,16 @@ interface SecondaryRules {
 
         override fun iconGap(tokens: FieldTokens): Int = tokens.type.label.iconGap
 
+        /**
+         * Owner, 2026-12-09 (KE-105): the mock's room (a fifth of the main, 12 px at least) read
+         * too wide beside LAP TIME and SPEED: a tenth of the main, 8 px at least.
+         */
+        override fun baselineGap(main: Int, tokens: FieldTokens): Double =
+            maxOf(GAP_MIN, GAP_RATIO * main)
+
+        private const val GAP_MIN = 8.0
+        private const val GAP_RATIO = 0.1
+
         /** Owner, 2026-12-07, on Baseline's two icons: "+2 px for all". */
         override val iconPairGap: Double = 2.0
 
@@ -194,6 +227,18 @@ interface SecondaryRules {
 
         /** Owner, 2026-12-07: HR ZONE's icon sat above the other second icons. */
         override val chipIconOnRow: Boolean = true
+
+        /**
+         * Owner, 2026-12-09 (KE-105): Header and Header, second in colour drew a larger main
+         * than Header, above the name; one size for all three, more room under the second value.
+         */
+        override val oneMainSize: Boolean = true
+
+        /**
+         * Owner, 2026-12-09 (KE-105): above or below the name changes neither the main's size nor
+         * the second value's; only Secondary size does. Below the name the gap as above it.
+         */
+        override val linesAlike: Boolean = true
 
         /**
          * Owner, 2026-12-07: "let's just generate one global icon size to be same as baseline

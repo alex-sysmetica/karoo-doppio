@@ -2,7 +2,9 @@ package com.alex.karoo.doppio.app.shell.harness
 
 import com.alex.karoo.doppio.app.core.field.FieldExtra
 import com.alex.karoo.doppio.app.core.field.FieldStyle
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.SecondarySize
@@ -319,7 +321,11 @@ private fun readExample(json: JsonElement, at: String): ExampleField? = json.fie
                 side = enum("side"),
                 line = enum("line"),
                 longNames = enum("longNames"),
-                mainSize = enum("mainSize"),
+                // The design's state may hold Same for all for Header: Header is always Per field
+                // (`FieldAssembler.style`, KE-105).
+                mainSize = enum<MainSize>("mainSize").takeIf {
+                    enum<Layout>("layout") == Layout.BASELINE
+                } ?: MainSize.PER_FIELD,
                 zoneMeter = flag("zoneMeter"),
                 dataIcons = true,
                 markPlace = enum("markPlace"),

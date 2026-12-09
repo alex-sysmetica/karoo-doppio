@@ -22,7 +22,8 @@ import com.alex.karoo.doppio.ui.motion.PageTurn
  *
  * - Two first-run pages of one group, both with page dots: the page slides sideways like a pager,
  *   forward to the left, back to the right. The dots stay where they are and their pill stretches
- *   to the next dot ([DotsView][com.alex.karoo.doppio.ui.android.elements.DotsView]).
+ *   to the next dot ([DotsView][com.alex.karoo.doppio.ui.android.elements.DotsView]), a dot
+ *   that the group adds or takes away dropping in or rising out as it goes.
  * - Two other first-run pages (Welcome and the first page of a group, say): the same slide,
  *   the new page's dots coming in with it (owner, 2026-12-07: the zoom looked bad there).
  * - Any other new page: it zooms in from the centre and fades in over the old one. Back to the
@@ -33,7 +34,9 @@ import com.alex.karoo.doppio.ui.motion.PageTurn
  *
  * The host tells back from forward by the pages it showed: a page that was shown just before the
  * current one is back. A frame of the same page never moves, and lets a motion that runs go on:
- * a key pressed while a page comes in moves the ring, it does not throw the page to its end.
+ * a key pressed while a page comes in moves the ring, it does not throw the page to its end. One
+ * exception: a new app language, where the page fades from a picture of its old words
+ * ([prepareFade], [runFade]).
  * With the system's animator scale 0 nothing moves. Main thread only.
  */
 @SuppressLint("ViewConstructor")
@@ -82,12 +85,15 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         // What only the new page has fixed fades in while the page slides. Its pills, Skip among
         // them, are the pill layer's.
         val fresh = next.fixedIds() - old.fixedIds()
+        // The places in the full row: a page the group adds or takes away on the way does not
+        // stop the dots from staying put (the dots view drops it in or out).
+        val fromAt = from?.place(from.current)
+        val toAt = to?.place(to.current)
         val plan = when {
-            from != null && to != null && from.count == to.count && from.current != to.current ->
-                Plan(
+            from != null && to != null && from.full == to.full && fromAt != toAt -> Plan(
                 Kind.PAGER,
-                forward = to.current > from.current,
-                leaving = from.current,
+                forward = toAt!! > fromAt!!,
+                leaving = fromAt,
                 fresh = fresh,
             )
             old.isFirstRun() && next.isFirstRun() ->
@@ -116,6 +122,18 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
             Kind.PAGER -> pager(plan.forward, plan.leaving, plan.fresh, next)
             Kind.ZOOM -> if (plan.forward) zoomIn() else zoomOut()
         }
+    }
+
+    /** Before a frame of the same page in another language: the page as it is, to fade from. */
+    fun prepareFade() {
+        finish()
+        ghost.take(host.width, host.height) { host.drawPages(it) }
+    }
+
+    /** Fades the picture [prepareFade] took off the page the host shows now. */
+    fun runFade() {
+        ghost.show(above = true)
+        animate(FADE_MS, FADE_EASE, cleanUp = {}) { f -> ghost.alpha = 1 - f }
     }
 
     /** Ends a motion that runs: everything at its place, the ghost gone. */
@@ -241,6 +259,10 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
         const val ZOOM_FROM = 0.9f
         const val ZOOM_MS = 280L
         val ZOOM_EASE = PathInterpolator(0f, 0f, 0.2f, 1f)
+
+        /** A new app language: the old words fade off the page, as Skip's word changes. */
+        const val FADE_MS = 250L
+        val FADE_EASE = PathInterpolator(0.4f, 0f, 0.2f, 1f)
     }
 }
 

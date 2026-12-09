@@ -18,6 +18,8 @@ import com.alex.karoo.doppio.app.core.model.IconId
  * - [liveSecond] is the second text as it is, only for Header with the second line above the
  *   name: that layout reads how far the live text reaches below the line. Not under names on two
  *   lines, where the second line always sits below the name.
+ * - [part] tells a layout's fits of one field apart: Header's of one line from the one both
+ *   lines share (`SecondaryRules.linesAlike`).
  */
 internal data class FitKey<V : Any>(
     override val metricsId: String,
@@ -31,6 +33,7 @@ internal data class FitKey<V : Any>(
     val mainShape: String,
     val second: SecondShape?,
     val liveSecond: String?,
+    val part: Int = 0,
 ) : CacheKey<V> {
     /**
      * A second value as a fit reads it: the shape of its text and of the text without decimals
@@ -72,6 +75,7 @@ internal data class FitKey<V : Any>(
             second: String?,
             icon: IconId? = null,
             zone: Second.Zone? = null,
+            part: Int = 0,
         ): FitKey<V> {
             val style = spec.style
             val above = style.layout == Layout.HEADER && style.line == Line.ABOVE &&
@@ -88,6 +92,7 @@ internal data class FitKey<V : Any>(
                 mainShape = shapeOf(main),
                 second = second?.let { SecondShape.of(it, icon, zone) },
                 liveSecond = if (above) second else null,
+                part = part,
             )
         }
 

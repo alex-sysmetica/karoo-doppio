@@ -13,12 +13,15 @@ import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.PictureIds
 import com.alex.karoo.doppio.app.core.store.Editor
 import com.alex.karoo.doppio.app.shell.Arg
+import com.alex.karoo.doppio.app.shell.BoldTrial
+import com.alex.karoo.doppio.app.shell.BoldTrialKeeper
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.DebugHooks
 import com.alex.karoo.doppio.app.shell.Env
@@ -65,6 +68,10 @@ import timber.log.Timber
  * built from are kept, and a collector that sees others builds the frame again. The collectors
  * are dispatched, never run in place, so they run only after the `reduce` that wrote returned.
  *
+ * The setup's bold trial ([BoldTrial]) lives here, in memory: each context carries it as it is,
+ * and a press writes it like a store, ready for the next build. It starts at [bold], which the
+ * activity saves with the stack, so a recreated activity keeps it.
+ *
  * The page wears the colour of its top entry: Doppio's own on `welcome` and `intro1` … `intro4`
  * until the rider has reached Match your kit or finished the first run, else the rider's. When
  * that colour changes, the host gets a new [UiDeps] and binds its views again.
@@ -73,6 +80,7 @@ class ShellController(
     private val activity: Activity,
     private val graph: AppGraph,
     start: ShellState?,
+    bold: BoldTrial = BoldTrial(),
 ) : Editor {
     private val engine = ShellEngine(graph.screens)
     private val fonts = AppFonts(graph.fonts)
@@ -86,6 +94,12 @@ class ShellController(
         if (BuildConfig.DEBUG) DebugFirstRun(activity.applicationContext) else null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var watching: Job? = null
+
+    /** The setup's bold trial: in memory, written by a press, saved with the stack. */
+    private val boldKeeper = BoldTrialKeeper(bold)
+
+    /** The setup's bold trial as it is now, for the saved state. */
+    val bold: BoldTrial get() = boldKeeper.now
 
     /** The stores and the language as the last context read them. */
     private var lastRead: Read? = null
@@ -108,6 +122,9 @@ class ShellController(
     /** The colour the page on screen wears. */
     private var colour: ColourId = shownColour(top.screen, read().ui)
 
+    /** The app language of the frame shown last; `null` before the first. */
+    private var shownLang: Lang? = null
+
     /** Shows the frames. Taps and drags come back through [send]. */
     val host: ShellHost = ShellHost(activity, factory(), deps(colour), ::send)
 
@@ -129,7 +146,12 @@ class ShellController(
             said = reduced.effects.filterIsInstance<Effect.Say>().lastOrNull()?.said as Said?
         }
         dress()
-        host.reduceMotion = (builtFrom ?: read()).ui.app.reduceAnimation
+        val built = builtFrom ?: read()
+        host.reduceMotion = built.ui.app.reduceAnimation
+        // A new app language changes every word at once: the page fades over (KE-105).
+        val lang = LangRule.app(built.ui.app, built.tag)
+        if (shownLang != null && lang != shownLang) host.fadeNextFrame()
+        shownLang = lang
         host.show(reduced.frame)
         reduced.effects.forEach(::run)
     }
@@ -211,6 +233,8 @@ class ShellController(
             editor = this,
             texts = ShellTexts(t),
             debug = debug,
+            bold = boldKeeper.now,
+            boldTrials = boldKeeper,
         )
     }
 

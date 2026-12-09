@@ -42,8 +42,12 @@ class IconPairGapTest {
                 }
             }
         }
-        assertTrue("no recorded pair of icons in a row", (counted[SecondaryRules.CURRENT] ?: 0) > 0)
-        assertEquals(counted[SecondaryRules.CURRENT], counted[RecordedRules])
+        val current = counted[SecondaryRules.CURRENT] ?: 0
+        val recorded = counted[RecordedRules] ?: 0
+        assertTrue("no recorded pair of icons in a row", recorded > 0)
+        // The rider's smaller Baseline room (a tenth of the main, 8 px at least; KE-105) keeps a
+        // second value, and its icon, in a few cards-off cells where the mock's room drops it.
+        assertTrue("$current pairs under the rider's rules, $recorded recorded", current >= recorded)
         assertEquals("icon pairs off the gap", emptyList<String>(), wrong.take(PRINTED))
     }
 

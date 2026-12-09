@@ -61,18 +61,18 @@ class HomeScreenTest {
     }
 
     /**
-     * The content is 1165 high with the hint card and 1041 without while every row is 103 and
+     * The content is 1164 high with the hint card and 1040 without while every row is 103 and
      * the card 104 high, as in the design; a row or the card that grows with its lines makes it
      * as much longer, and the cards follow the rows.
      */
     @Test
-    fun theContentIs1165HighWithTheHintCardAnd1041Without() {
+    fun theContentIs1164HighWithTheHintCardAnd1040Without() {
         val fresh = build("home__fresh")
         val filled = build("home__filled")
         assertTrue(fresh.has("hint"))
         assertFalse(filled.has("hint"))
-        assertEquals(1165 + fresh.grown(), fresh.contentHeight.toDouble(), 0.0)
-        assertEquals(1041 + filled.grown(), filled.contentHeight.toDouble(), 0.0)
+        assertEquals(1164 + fresh.grown(), fresh.contentHeight.toDouble(), 0.0)
+        assertEquals(1040 + filled.grown(), filled.contentHeight.toDouble(), 0.0)
         assertTheCardsFollowTheRows(fresh)
         assertTheCardsFollowTheRows(filled)
     }
@@ -90,10 +90,10 @@ class HomeScreenTest {
         assertEquals(2, settings.sub.size)
         assertEquals(133.0, settings.rect.h, 0.0)
         assertEquals(690.0, fresh.at("hint").rect.y, 0.0)
-        assertEquals(1195, fresh.contentHeight)
+        assertEquals(1194, fresh.contentHeight)
         assertTheCardsFollowTheRows(fresh)
         val filled = HomeScreen.build(byLength("home__filled"))
-        assertEquals(1071, filled.contentHeight)
+        assertEquals(1070, filled.contentHeight)
         assertTheCardsFollowTheRows(filled)
     }
 
@@ -388,6 +388,9 @@ internal object HomeFieldChecks {
         root = ctx.root,
         editor = ctx.editor,
         texts = ctx.texts,
+        debug = ctx.debug,
+        bold = ctx.bold,
+        boldTrials = ctx.boldTrials,
     )
 
     /** A copy of the records with Blend [n] (from 1) changed to [f]. */

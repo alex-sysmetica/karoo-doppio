@@ -52,7 +52,7 @@ class SettingsCodecTest {
                 secondarySide = Side.RIGHT,
                 secondaryLine = Line.BELOW,
                 longNames = LongNames.SHORTEN,
-                mainSize = MainSize.SAME,
+                mainSize = MainSize.PER_FIELD,
                 colour = ColourId("karoo"),
                 highlight = Highlight.MAIN,
                 zoneColours = ZoneColours.SHADES,
@@ -108,10 +108,13 @@ class SettingsCodecTest {
     fun aStyleRecordOfABuildWithoutZoneTintReadsAlwaysColour() =
         assertEquals(ZoneTint.ALWAYS_COLOUR, codec.style("""{"zoneMeter":false}""")?.zoneTint)
 
-    /** An added key with its default: a record from before Main name and icon reads Default. */
+    /**
+     * An added key with its default: a record from before Main name and icon reads Muted, the
+     * default since 2026-12-09 (KE-105; no build had been released).
+     */
     @Test
-    fun aStyleRecordOfABuildWithoutMainToneReadsDefault() =
-        assertEquals(MainTone.DEFAULT, codec.style("""{"zoneMeter":false}""")?.mainTone)
+    fun aStyleRecordOfABuildWithoutMainToneReadsMuted() =
+        assertEquals(MainTone.MUTED, codec.style("""{"zoneMeter":false}""")?.mainTone)
 
     @Test
     fun aStyleRecordOfABuildWithoutMarkPlaceReadsPerCategory() =
@@ -157,7 +160,7 @@ class SettingsCodecTest {
         val style = """{"layout":"header","iconOrder":"secondary_first",""" +
             """"secondarySize":"plus_3","secondaryFont":"narrow",""" +
             """"secondarySide":"left","secondaryLine":"above","longNames":"wrap",""" +
-            """"mainSize":"per_field","colour":"mint","highlight":"secondary",""" +
+            """"mainSize":"same","colour":"mint","highlight":"secondary",""" +
             """"zoneColours":"one","zoneTint":"follow_highlight","zoneMeter":false,""" +
             """"markPlace":"bottom","lapAvgBar":true}"""
         val expected = fresh.copy(
@@ -172,7 +175,7 @@ class SettingsCodecTest {
                 secondarySide = Side.LEFT,
                 secondaryLine = Line.ABOVE,
                 longNames = LongNames.WRAP,
-                mainSize = MainSize.PER_FIELD,
+                mainSize = MainSize.SAME,
                 colour = MINT,
                 highlight = Highlight.SECONDARY,
                 zoneColours = ZoneColours.ONE,
@@ -355,9 +358,9 @@ class SettingsCodecTest {
     @Test
     fun aKeyReadAsAFallbackKeepsItsTextWhenAnotherKeyIsEdited() {
         val kv = MapKeyValue("style" to """{"secondarySize":9,"zoneMeter":"on","layout":[]}""")
-        edit(kv) { copy(style = style.copy(mainSize = MainSize.PER_FIELD)) }
+        edit(kv) { copy(style = style.copy(mainSize = MainSize.SAME)) }
         assertEquals(
-            """{"secondarySize":9,"zoneMeter":"on","layout":[],"mainSize":"per_field"}""",
+            """{"secondarySize":9,"zoneMeter":"on","layout":[],"mainSize":"same"}""",
             kv.map["style"],
         )
     }

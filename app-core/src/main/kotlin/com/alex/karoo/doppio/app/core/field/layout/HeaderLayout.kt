@@ -106,6 +106,9 @@ internal data class HeaderFit(
 internal object HeaderLayout : FieldLayout, SameSizer {
     private const val NO_NUMBER = "--"
 
+    /** The [FitKey.part] of a fit both lines share ([SecondaryRules.linesAlike]). */
+    private const val ALIKE = 1
+
     /** `FitInfo.step` of a fit whose second value is dropped with its icon. */
     private const val DROPPED = 4
 
@@ -366,6 +369,86 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         field: Field,
         le: LayoutEnv,
     ): HeaderFit {
+        val style = spec.style
+        val rules = style.secondaryRules
+        val wrap = style.longNames == LongNames.WRAP
+        // Under Wrap both lines already sit below the name.
+        val alike = rules.linesAlike && !wrap
+        val ruled = rules.oneMainSize && style.mainSize == MainSize.PER_FIELD && !wrap
+        if (!alike && !ruled) return fittedOn(spec, values, field, le)
+        // Both lines are fitted on the second value's shape, every digit a 0, whose round bottom
+        // reaches lowest: above the name the fit reads how far the text reaches below its line,
+        // and the main then holds its size and place while the value ticks. What is drawn is the
+        // live text, at the size and on the line the fit gave ([shown]).
+        val second = field.second
+        val shaped = if (second != null && field.zone == null) {
+            val shape = FitKey.shapeOf(second)
+            Field(field.name, field.icons, field.main, shape, field.secondIcon, zone = null)
+        } else {
+            field
+        }
+        if (alike) {
+            val key = FitKey.of<HeaderFit>(
+                le, this, spec, values, shaped.main, shaped.second ?: NO_NUMBER,
+                shaped.secondIcon, shaped.zone, part = ALIKE,
+            )
+            return le.cache.of(key) { alike(spec, values, shaped, le) }
+        }
+        // One value, one main size in every Header preset ([SecondaryRules.oneMainSize]): the
+        // smaller of the mains the field gets with its second value below and above the name.
+        // A smaller main on the same baseline and right edge only leaves more room, so nothing
+        // else of the fit moves.
+        val own = fittedOn(spec, values, shaped, le)
+        val least = Line.entries.minOf { line ->
+            fittedOn(spec.copy(style = style.copy(line = line)), values, shaped, le).main
+        }
+        return if (least < own.main) own.copy(main = least) else own
+    }
+
+    /**
+     * [f] in [spec] alike in both lines ([SecondaryRules.linesAlike]): each line's own fit gives
+     * its step down and main; the second value takes the larger step down, the main the smaller
+     * size at that step, and the field's own line is fitted at both ([Fitter.fitAt]), so the
+     * second value finds its place against the main it is drawn with. Where a line drops the
+     * second value the mains are shared alone.
+     */
+    private fun alike(
+        spec: FieldSpec,
+        values: FieldContent.Values,
+        f: Field,
+        le: LayoutEnv,
+    ): HeaderFit {
+        val style = spec.style
+        fun styleOf(line: Line) = style.copy(line = line)
+        val fits = Line.entries.associateWith {
+            fittedOn(spec.copy(style = styleOf(it)), values, f, le)
+        }
+        val own = fits.getValue(style.line)
+        if (fits.values.any { it.second == null }) {
+            val least = fits.values.minOf { it.main }
+            return if (least < own.main) own.copy(main = least) else own
+        }
+        val down = fits.values.maxOf { it.stepDown }
+        val fitters = Line.entries.associateWith { Fitter(spec.cell, styleOf(it), le) }
+        val main = Line.entries.minOf { line ->
+            val fit = fits.getValue(line)
+            if (fit.stepDown == down) fit.main else fitters.getValue(line).fitAt(f, down).main
+        }
+        val shared = Line.entries.associateWith { fitters.getValue(it).fitAt(f, down, main) }
+        // A line whose room holds less than the shared main takes the other down with it: a
+        // smaller main keeps its baseline and right edge.
+        val least = shared.values.minOf { it.main }
+        val mine = shared.getValue(style.line)
+        return if (least < mine.main) mine.copy(main = least) else mine
+    }
+
+    /** The fit of [field] in [spec]'s own style alone, kept per [FitKey]. */
+    private fun fittedOn(
+        spec: FieldSpec,
+        values: FieldContent.Values,
+        field: Field,
+        le: LayoutEnv,
+    ): HeaderFit {
         val key = FitKey.of<HeaderFit>(
             le, this, spec, values, field.main, field.second ?: NO_NUMBER, field.secondIcon,
             field.zone,
@@ -382,11 +465,13 @@ internal object HeaderLayout : FieldLayout, SameSizer {
      * the icons' drawings.
      */
     private fun sameC(cell: Cell, style: FieldStyle, step: Int, le: LayoutEnv): Int {
+        // Alike in both lines ([SecondaryRules.linesAlike]): the smaller size of both searches.
+        val alike = style.secondaryRules.linesAlike && style.longNames != LongNames.WRAP
         val key = SameKey(
             metricsId = le.metrics.id,
             cell = cell.m,
             step = step,
-            line = style.line,
+            line = if (alike) null else style.line,
             side = style.side,
             longNames = style.longNames,
             zoneMeter = style.zoneMeter,
@@ -397,7 +482,11 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         )
         return le.cache.of(key) {
             var least = Int.MAX_VALUE
-            searchFits(cell, style, step, le) { _, _, fit -> least = min(least, fit.main) }
+            for (line in if (alike) Line.entries else listOf(style.line)) {
+                searchFits(cell, style.copy(line = line), step, le) { _, _, fit ->
+                    least = min(least, fit.main)
+                }
+            }
             least
         }
     }
@@ -455,7 +544,8 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         override val metricsId: String,
         val cell: CellMetrics,
         val step: Int,
-        val line: Line,
+        /** `null`: the size both lines share ([SecondaryRules.linesAlike]). */
+        val line: Line?,
         val side: Side,
         val longNames: LongNames,
         val zoneMeter: Boolean,
@@ -590,19 +680,39 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         }
 
         /**
+         * The fit at the style's Secondary size less [down], its main at most [most], made as
+         * [fitC] makes its tries: a half-width cell keeps the plain fit unless it puts the second
+         * value beside the main's top ([SecondaryRules.linesAlike]).
+         */
+        fun fitAt(f: Field, down: Int, most: Int = Int.MAX_VALUE): HeaderFit {
+            val step = style.secondarySize
+            val plain = fitOne(f, step, false, step - down, own = false, most = most)
+            if (half && !plain.beside) return plain.copy(stepDown = down)
+            if (!half) return plain.copy(stepDown = down)
+            return fitOne(f, step, false, step - down, own = true, most = most).copy(stepDown = down)
+        }
+
+        /**
          * One try: the main at its share of the native size at [step], the second value at
          * Secondary size [sStep]. [own]: the main makes room for the header in a half-width cell.
+         * [most]: the most the main may take.
          * In the narrow face the second value's digits are as tall as the value face's would be.
          */
-        fun fitOne(f: Field, step: Int, noCap: Boolean, sStep: Int, own: Boolean): HeaderFit {
+        fun fitOne(
+            f: Field,
+            step: Int,
+            noCap: Boolean,
+            sStep: Int,
+            own: Boolean,
+            most: Int = Int.MAX_VALUE,
+        ): HeaderFit {
             val n = row.valueSize
             val full = row.labelLines < 2
             val room = full || own
-            val cap = if (style.mainSize == MainSize.SAME && !noCap) {
-                sameC(cell, style, step, le)
-            } else {
-                n
-            }
+            val cap = min(
+                most,
+                if (style.mainSize == MainSize.SAME && !noCap) sameC(cell, style, step, le) else n,
+            )
             val share = JsMath.floor(n * rules.mainShare(step))
             var m = minOf(ValueRun.aloneSize(cell, f.main, le), share, cap)
             val m0 = m

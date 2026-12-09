@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.blocks.howToSteps
+import com.alex.karoo.doppio.app.shell.endSetup
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
@@ -43,7 +44,7 @@ object HowToScreen : Screen<BuildCtx> {
         ctx,
         skip = null,
         next = NextPill(ctx.t[StringIds.HOME], MarkIds.HOME) { c ->
-            c.editor.state { it.copy(introDone = true) }
+            c.endSetup()
             Outcome(reset = Route(ScreenId.HOME))
         },
         start = INTRO_NEXT,

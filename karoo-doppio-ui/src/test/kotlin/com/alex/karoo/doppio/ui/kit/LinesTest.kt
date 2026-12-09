@@ -7,10 +7,30 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
-/** The one line breaker on hand-made widths: 10 px a character. */
+/**
+ * The one line breaker on hand-made widths: 10 px a character. In a title, which is balanced, but
+ * where a test says body text, which fills its lines.
+ */
 class LinesTest {
     private fun split(text: String, width: Double, measure: TenPx = TenPx()) =
-        Lines.split(text, TextStyle.BODY, width, measure)
+        Lines.split(text, TextStyle.TITLE, width, measure)
+
+    private fun body(text: String, width: Double) =
+        Lines.split(text, TextStyle.BODY, width, TenPx())
+
+    /**
+     * Body text fills each line, a last word alone included, where a title balances (owner,
+     * 2026-12-08, KE-105).
+     */
+    @Test
+    fun bodyTextFillsItsLines() {
+        assertEquals(listOf("one two three four", "five"), body("one two three four five", 190.0))
+        assertEquals(listOf("aaa bbb ccc", "ddd"), body("aaa bbb ccc ddd", 110.0))
+        assertEquals(listOf("one two three", "four five"), split("one two three four five", 190.0))
+        for (style in listOf(TextStyle.BODY, TextStyle.LEAD, TextStyle.SMALL)) {
+            assertTrue(style.name, style in Lines.FILLED)
+        }
+    }
 
     @Test
     fun greedyByWord() {

@@ -87,13 +87,16 @@ fun <C> introPage(
                 rect = rect(Dims.DOTS_X, Dims.DOTS_Y, Dims.DOTS_W, Dims.DOTS_H),
                 count = dots.count,
                 current = dots.current,
+                gone = dots.gone,
                 spoken = Speak.text(ui.texts.pageOf(dots.group, dots.current + 1, dots.count)),
             ),
         )
     }
     if (skip != null) {
         val id = ElementId("skip")
-        val at = rect(Dims.SKIP_X, Dims.SKIP_Y, Dims.SKIP_W, Dims.SKIP_H)
+        // The pill's room: the view draws the pill as wide as its word needs, at its right.
+        val roomX = Dims.SKIP_X + Dims.SKIP_W - Dims.SKIP_ROOM
+        val at = rect(roomX, Dims.SKIP_Y, Dims.SKIP_ROOM, Dims.SKIP_H)
         // Fixed: it stays put while the page scrolls or slides (owner, 2026-12-07, KE-93).
         val touch = rect(Dims.SKIP_TOUCH_X, Dims.SKIP_TOUCH_Y, Dims.SKIP_TOUCH_W, Dims.SKIP_TOUCH_H)
         col.put(SkipPill(id, at, fixed = true, word = skip.word, touch = touch))
@@ -167,9 +170,15 @@ data class IntroSkip<C>(
 
 /**
  * The page dots of an [introPage]: page [current] (from 0) of [count] of the group [group], the
- * group's finished name for the spoken label.
+ * group's finished name for the spoken label. [gone]: the places of the pages the group may still
+ * add, in rising order, among `count + gone.size` dots ([Dots.gone]).
  */
-data class PageDots(val count: Int, val current: Int, val group: String)
+data class PageDots(
+    val count: Int,
+    val current: Int,
+    val group: String,
+    val gone: List<Int> = emptyList(),
+)
 
 /**
  * The static Next pill of a first-run page: its finished [word], its [mark], its spoken label

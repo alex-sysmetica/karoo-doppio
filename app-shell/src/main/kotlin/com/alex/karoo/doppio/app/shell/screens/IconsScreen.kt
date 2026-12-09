@@ -34,7 +34,9 @@ import com.alex.karoo.doppio.ui.kit.Speak
 /**
  * The screen `setupIcons`, Icons, the last step before All set: ten bare value icons with their
  * short names on the drafting paper, then Icon marks as a segmented control and the switch Lap
- * average bar. The page fits one screen.
+ * average bar. Two short lines under the heading say what moves (owner, 2026-12-09, KE-105):
+ * single marks can move, icons with two marks stay put. Each is one line in every language, so
+ * the page fits one screen.
  *
  * The icons take the rider's colour and follow every change at once: Icon marks moves the marks,
  * Lap average bar puts the bar on the lap average. A new choice applies and keeps the focus, the
@@ -52,7 +54,7 @@ object IconsScreen : Screen<BuildCtx> {
             var top = DESC_Y
             listOf(
                 "desc" to StringIds.SETUP_ICONS_DESC,
-                "desc2" to StringIds.SETUP_ICONS_LAP_NOTE,
+                "desc2" to StringIds.SETUP_ICONS_TWO_MARKS,
             ).forEach { (id, text) ->
                 val lines = Lines.split(ctx.t[text], TextStyle.SMALL, COL_W, ctx.measure)
                 val h = Heights.text(TextStyle.SMALL, lines.size)
@@ -60,12 +62,13 @@ object IconsScreen : Screen<BuildCtx> {
                 put(Text(ElementId(id), rect, style = TextStyle.SMALL, lines = lines))
                 top += h
             }
-            val panel = RectPx(COL_X, top + DESC_TAIL + PANEL_GAP, COL_W, PANEL_H)
+            val panel = RectPx(PANEL_X, top + DESC_TAIL + PANEL_GAP, PANEL_W, PANEL_H)
             put(
                 Panel(
                     id = ElementId("pv"),
                     rect = panel,
                     inner = grid(ctx, panel),
+                    border = true,
                     spoken = Speak.image(
                         ctx.t.format(
                             StringIds.SETUP_ICONS_EXAMPLE_LABEL,
@@ -146,16 +149,27 @@ object IconsScreen : Screen<BuildCtx> {
     private const val DESC_TAIL = 1.0
 
     /**
-     * The panel, 12 px under the lines, and the controls 12 px under it. The panel is 210 high and
-     * the gap under it 12, 8 and 2 px less than the design's: so the page fits one screen with
-     * Lap average bar's line on two lines at 24 px.
+     * The panel, 12 px under the lines, and the controls 12 px under it. The panel is 196 high,
+     * 22 px less than the design's, with 5 px over and under each row of icons: so the page fits
+     * one screen in every language, with the two lines under the heading and Lap average bar's
+     * line on two lines at 24 px (owner, 2026-12-09, KE-105).
      */
     private const val PANEL_GAP = 12.0
-    private const val PANEL_H = 210.0
+
+    /**
+     * The panel as wide as Icon marks under it: 12 px from the screen's edges, with a border
+     * (owner, 2026-12-09, KE-105).
+     */
+    private const val PANEL_X = 12.0
+    private const val PANEL_W = Dims.SCREEN_W - 2 * PANEL_X
+    private const val PANEL_H = 196.0
     private const val CONTROLS_GAP = 12.0
 
-    /** The icons' boxes, and their captions: the short name that fits 74 px at 15 px. */
+    /**
+     * The icons' boxes, and their captions: the short name that fits 80 px at 15 px, so a
+     * short form keeps its space ("МАКС. ШВ.", owner, 2026-12-09, KE-105).
+     */
     private const val ICON_BOX = 58
     private const val CAPTION_PX = 15.0
-    private const val CAPTION_W = 74.0
+    private const val CAPTION_W = 80.0
 }

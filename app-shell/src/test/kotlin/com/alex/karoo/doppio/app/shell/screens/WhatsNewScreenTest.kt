@@ -105,8 +105,8 @@ class WhatsNewScreenTest {
     fun aLongBulletPartWrapsBetweenItsBreaks() {
         val english = StringTables.strings(LangIds.EN)
         val bullets = ReleasesGen.all.first().bullets
-        // 10 px a character in a 432 px column: 43 fit, so the middle part takes two lines, and
-        // balanced it breaks before "to wrap": the narrowest width that keeps two lines.
+        // 10 px a character in a 432 px column: 43 fit, so the middle part takes two lines, the
+        // first as full as it goes.
         val t = SettingsAndTextPages.Override(
             english,
             bullets.first(),
@@ -117,8 +117,8 @@ class WhatsNewScreenTest {
         assertEquals(
             listOf(
                 "First line",
-                "A line of the notes long enough",
-                "to wrap onto a second line",
+                "A line of the notes long enough to wrap",
+                "onto a second line",
                 "Last line",
             ) + bullets.drop(1).flatMap { english[it].split('\n') },
             text.lines,

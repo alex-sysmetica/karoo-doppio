@@ -221,6 +221,8 @@ object Panel {
                 val size = if (i == 0) MainSize.SAME else MainSize.PER_FIELD
                 s.copy(style = s.style.copy(mainSize = size))
             },
+            // Header is always Per field (KE-105).
+            shown = ::baseline,
         ),
         PanelRow(
             "Font", "Secondary size", SIZE_NAMES,
@@ -255,9 +257,12 @@ object Panel {
             { s, i -> s.copy(style = s.style.copy(highlight = Highlight.entries[i])) },
         ),
         PanelRow(
-            "Colours", "Main name and icon", listOf("Default", "Muted"),
-            { it.style.mainTone.ordinal },
-            { s, i -> s.copy(style = s.style.copy(mainTone = MainTone.entries[i])) },
+            "Colours", "Main name and icon", listOf("Muted", "Default"),
+            { if (it.style.mainTone == MainTone.MUTED) 0 else 1 },
+            { s, i ->
+                val tone = if (i == 0) MainTone.MUTED else MainTone.DEFAULT
+                s.copy(style = s.style.copy(mainTone = tone))
+            },
             shown = { it.style.highlight == Highlight.SECONDARY },
         ),
         // Zones

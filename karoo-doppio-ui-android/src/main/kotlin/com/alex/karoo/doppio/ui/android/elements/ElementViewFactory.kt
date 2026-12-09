@@ -31,6 +31,7 @@ import com.alex.karoo.doppio.ui.android.IconSlots
 import com.alex.karoo.doppio.ui.android.PictureSlots
 import com.alex.karoo.doppio.ui.android.UiFonts
 import com.alex.karoo.doppio.ui.android.UiPalette
+import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
  * What every element view draws with: the palette, the typefaces and the two slots. Immutable:
@@ -105,8 +106,15 @@ class ElementViewFactory {
 
 /** How the focus looks on a view: a ring with its outer corner radius, or the fill of a row. */
 sealed interface FocusLook {
-    /** A ring. [flatRight]: square at the right, as the static Next pill. */
-    data class Ring(val outerRadius: Int, val flatRight: Boolean = false) : FocusLook
+    /**
+     * A ring. [flatRight]: square at the right, as the static Next pill. [gap]: between the view
+     * and the ring, `Dims.RING_GAP` (none) but on the bottom pills (`Dims.PILL_RING_GAP`).
+     */
+    data class Ring(
+        val outerRadius: Int,
+        val flatRight: Boolean = false,
+        val gap: Int = Dims.RING_GAP,
+    ) : FocusLook
 
     /** The fill of the whole element, no ring. */
     data object Fill : FocusLook
@@ -121,8 +129,12 @@ abstract class ElementView<E : Element>(context: Context) : FrameLayout(context)
     /** Draws [e] with [deps]. Called after every change of the element or of the deps. */
     abstract fun bind(e: E, deps: UiDeps)
 
-    /** How the focus looks on this view. Each view that can hold a stop reports its own. */
-    open val focus: FocusLook = FocusLook.Ring(25)
+    /**
+     * How the focus looks on this view. Each view that can hold a stop reports its own; by
+     * default a ring round a card's corners, so the card's corner never cuts into it.
+     */
+    open val focus: FocusLook =
+        FocusLook.Ring(CardChrome.RADIUS.toInt() + Dims.RING_GAP + Dims.RING)
 
     /**
      * How far past this view's bounds a finger still presses it, in px on each side: left, top,

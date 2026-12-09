@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.ui.engine
 
+import com.alex.karoo.doppio.ui.kit.Dims
+
 /**
  * The engine's numbers, once. In px, except [SCROLL_MS]. With the kit's `Dims` (the screen height
  * and the lowest y a focused element may reach) they are every number the engine reads.
@@ -14,8 +16,11 @@ object EngineDims {
     /** Per ▲ or ▼ on a screen without stops (rule 11). */
     const val STEP_PAGE = 400
 
-    /** Under the lowest element, in the content height (rule 13). */
-    const val TAIL = 137
+    /**
+     * Under the lowest element, in the content height (rule 13): the screen under `Dims.BOTTOM`,
+     * so that a page whose content ends there fits the screen.
+     */
+    const val TAIL = Dims.SCREEN_H - Dims.BOTTOM
 
     /** Between the top limit and the focused element (rule 13). */
     const val FOCUS_MARGIN = 16

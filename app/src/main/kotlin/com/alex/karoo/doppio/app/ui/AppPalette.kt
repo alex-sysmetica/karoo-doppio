@@ -40,6 +40,9 @@ class AppPalette private constructor(override val accent: Int) : UiPalette {
     override val panel = rgb(0xF1F2F3)
     override val panelLine = rgb(0xD8DBDE)
     override val panelLineFine = rgb(0xE6E8EA)
+
+    /** The setup's icons panel's edge, 2 px (owner, 2026-12-09, KE-105). */
+    override val panelBorder = rgb(0x9AA3AB)
     override val tapeDark = accent
     override val tapeLight = TRANSPARENT
     override val qrDark = rgb(0x000000)

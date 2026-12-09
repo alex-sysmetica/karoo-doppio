@@ -118,12 +118,12 @@ class StyleScreenTest {
         val frame = build(fresh().ui.style.copy(layout = Layout.HEADER))
         assertEquals(
             listOf("rPre", "rCol", "hl-0", "hl-1", "sty-0", "sty-1") +
-                listOf("sl-0", "sl-1") + FONT + ZONES + ICONS,
+                listOf("sl-0", "sl-1") + HEADER_FONT + ZONES + ICONS,
             frame.stops.map { it.id.id },
         )
         assertInPageOrder(
             frame,
-            listOf("l-sty", "sty-0", "l-sl", "sl-0") + FONT_ELEMENTS,
+            listOf("l-sty", "sty-0", "l-sl", "sl-0") + HEADER_FONT_ELEMENTS,
         )
         // No Secondary side: Header's second value always stands on the right (KE-99).
         listOf("l-io", "io-0", "l-sd", "sd-0", "sd-1").forEach { assertAbsent(frame, it) }
@@ -241,6 +241,15 @@ class StyleScreenTest {
         }
     }
 
+    /** Main size: Baseline's only, as Header is always Per field (owner, 2026-12-09, KE-105). */
+    @Test
+    fun mainSizeShowsOnlyForBaseline() {
+        val header = StyleSettings(layout = Layout.HEADER)
+        listOf("l-ms", "ms-0", "ms-1").forEach { assertAbsent(build(header), it) }
+        val ids = build(StyleSettings()).stops.map { it.id.id }
+        assertTrue(ids.toString(), ids.containsAll(listOf("ms-0", "ms-1")))
+    }
+
     /** Main name and icon (KE-100): under Highlight, only while the second value leads. */
     @Test
     fun mainNameAndIconShowsOnlyUnderHighlightSecondary() {
@@ -254,9 +263,11 @@ class StyleScreenTest {
         assertEquals(listOf("hl-0", "hl-1", "mt-0", "mt-1"), picked)
         assertEquals(ids.indexOf("hl-1") + 1, ids.indexOf("mt-0"))
         assertInPageOrder(frame, listOf("l-hl", "hl-0", "l-mt", "mt-0"))
-        assertEquals(secondary.copy(mainTone = MainTone.MUTED), pressed(secondary, "mt-1"))
-        val muted = secondary.copy(mainTone = MainTone.MUTED)
-        assertEquals(secondary, pressed(muted, "mt-0"))
+        // Muted first, and the default (owner, 2026-12-09, KE-105).
+        assertEquals(MainTone.MUTED, secondary.mainTone)
+        val plain = secondary.copy(mainTone = MainTone.DEFAULT)
+        assertEquals(plain, pressed(secondary, "mt-1"))
+        assertEquals(secondary, pressed(plain, "mt-0"))
     }
 
     @Test
@@ -596,6 +607,10 @@ class StyleScreenTest {
             "h-font", "l-ln", "ln-0", "l-ms", "ms-0", "l-ss", "d-ss", "ex-sec", "seg-ss", "l-sf",
             "d-sf", "seg-sf",
         )
+
+        /** Header's Font section: no Main size, as Header is always Per field (KE-105). */
+        val HEADER_FONT = FONT - setOf("ms-0", "ms-1")
+        val HEADER_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-ms", "ms-0")
 
         /** Baseline's Font section: Secondary size only, as Baseline has no font to pick. */
         val BASELINE_FONT = FONT - setOf("sf-0", "sf-1")

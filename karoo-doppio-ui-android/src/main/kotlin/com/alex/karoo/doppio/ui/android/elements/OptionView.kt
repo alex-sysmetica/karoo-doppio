@@ -5,14 +5,17 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.RectF
 import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TextFamily
+import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.android.TextPen
 import com.alex.karoo.doppio.ui.android.toPx
 
 /**
  * The view of [Option]: a card with its flag or its inner element in front, the title and the sub
- * lines, the sample at the right, and the tick. An unavailable one is faded, its inner element
+ * lines, the sample at the right, and the tick. A language option has its one sub on the title's
+ * line, at the right before the tick. An unavailable one is faded, its inner element
  * once more. The factory makes it; no layout file inflates it.
  */
 @SuppressLint("ViewConstructor")
@@ -21,6 +24,7 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
     private val chrome = CardChrome()
     private val texts = TitleBlock()
     private val samplePen = TextPen()
+    private val asidePen = TextPen()
     private val flagBox = RectF()
     private val tick = RectF()
     private var option: Option? = null
@@ -55,7 +59,9 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
             SAMPLE_TRACKING,
         )
         val grey = if (e.enabled) chrome.subColour(palette, e.selected) else palette.unavailableSub
-        texts.bind(e.title, e.sub, deps.fonts, palette.text, grey)
+        val language = e.variant == OptionVariant.LANGUAGE
+        texts.bind(e.title, if (language) emptyList() else e.sub, deps.fonts, palette.text, grey)
+        asidePen.set(deps.fonts, TextStyle.SMALL, grey)
         invalidate()
     }
 
@@ -73,6 +79,12 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
             deps.icons.draw(canvas, flag, flagBox, FLAG_RADIUS, ink, standIn = palette.fill2)
         }
         texts.draw(canvas, textLeft, h)
+        if (option.variant == OptionVariant.LANGUAGE) {
+            option.sub.firstOrNull()?.let { aside ->
+                val top = (h - ASIDE_PITCH) / 2
+                asidePen.draw(canvas, aside, 0f, top, w - RIGHT, ASIDE_PITCH, TextAlign.END)
+            }
+        }
         val lines = option.sample
         val top = (h - lines.size * SAMPLE_PITCH) / 2
         for (i in lines.indices) {
@@ -94,6 +106,9 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
         const val FLAG_W = 52f
         const val FLAG_H = 36f
         const val FLAG_RADIUS = 4f
+
+        /** A language option's sub, on the title's line: one line of [TextStyle.SMALL]. */
+        val ASIDE_PITCH = TextStyle.SMALL.pitchPx.toFloat()
 
         const val SAMPLE_SIZE = 18f
         const val SAMPLE_WEIGHT = 600

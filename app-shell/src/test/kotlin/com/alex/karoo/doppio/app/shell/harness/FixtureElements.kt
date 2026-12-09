@@ -123,7 +123,7 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         "link" -> Link(id, rect, e.fixed, e.text.single(), spoken)
         "ver" -> VersionLabel(id, rect, e.fixed, e.text.single(), spoken)
         "tape" -> Tape(id, rect, e.fixed, e.text.single(), angleDeg = 0.0, spoken)
-        "dots" -> Dots(id, rect, e.fixed, e.count ?: 0, e.current ?: 0, spoken)
+        "dots" -> Dots(id, rect, e.fixed, e.count ?: 0, e.current ?: 0, spoken = spoken)
         "illus", "illus.r" -> {
             val picture = e.picture ?: error("$where.${id.id} has no picture")
             val radius = if (e.type == "illus") 0 else PICTURE_RADIUS

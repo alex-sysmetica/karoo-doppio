@@ -307,9 +307,9 @@ sealed interface Shot
 
 /**
  * One field as an element of a screen shows it. [content] `null`: the app's empty cup, with
- * [emptyWords]; no plan is made. [mainWeight]: a trial of the look (KE-105): how much heavier the
- * picture paints the main value, 0 not at all, up to 3, on the plan as it is; no field on the
- * ride has it.
+ * [emptyWords]; no plan is made. [mainWeight] and [secondWeight]: a trial of the look (KE-105):
+ * how much heavier the picture paints the main value and the second value, 0 not at all, up to 3,
+ * on the plan as it is; no field on the ride has them.
  */
 data class FieldShot(
     val content: FieldContent?,
@@ -319,6 +319,7 @@ data class FieldShot(
     val extra: FieldExtra? = null,
     val emptyWords: String? = null,
     val mainWeight: Int = 0,
+    val secondWeight: Int = 0,
 ) : Shot
 
 /** One zone chip alone. */

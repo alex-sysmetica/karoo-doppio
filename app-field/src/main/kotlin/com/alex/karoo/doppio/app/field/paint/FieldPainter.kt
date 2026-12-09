@@ -35,11 +35,18 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
     private val rect = RectF()
 
     /**
-     * Paints [plan], each colour role resolved through [palette]. [mainWeight]: how much heavier
-     * the main value is painted, 0 to 3, on the plan's places: a preview's trial, never a ride's.
+     * Paints [plan], each colour role resolved through [palette]. [mainWeight], [secondWeight]:
+     * how much heavier the main and the second value are painted, 0 to 3, on the plan's places:
+     * a preview's trial, never a ride's.
      */
-    fun draw(canvas: Canvas, plan: FieldPlan, palette: FieldPalette, mainWeight: Int = 0) =
-        drawOps(canvas, plan.ops, mainWeight) { role ->
+    fun draw(
+        canvas: Canvas,
+        plan: FieldPlan,
+        palette: FieldPalette,
+        mainWeight: Int = 0,
+        secondWeight: Int = 0,
+    ) =
+        drawOps(canvas, plan.ops, mainWeight, secondWeight) { role ->
             when (val fill = palette.fill(role)) {
                 is Fill.Solid -> fill.argb
             }
@@ -50,9 +57,10 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
         canvas: Canvas,
         ops: List<DrawOp>,
         mainWeight: Int = 0,
+        secondWeight: Int = 0,
         argb: (ColourRole) -> Int,
     ) {
-        fun heavy(face: Face, role: ColourRole) = weight(mainWeight, face, role)
+        fun heavy(face: Face, role: ColourRole) = weight(mainWeight, secondWeight, face, role)
         for (op in ops) {
             when (op) {
                 is DrawOp.Glyph -> glyph(canvas, op, argb(op.role), heavy(op.face, op.role))
@@ -99,10 +107,17 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
         canvas.drawText(op.text, op.x.f, op.baseline.f, paint)
     }
 
-    /** How much heavier a text is painted: [mainWeight] for the main, the value face in Text. */
-    private fun weight(mainWeight: Int, face: Face, role: ColourRole): Int {
-        val main = face == Face.VALUE && role == ColourRole.Text
-        return if (main) mainWeight.coerceIn(0, HEAVIER.lastIndex) else 0
+    /**
+     * How much heavier a text is painted: [mainWeight] for the main (the value face in Text),
+     * [secondWeight] for the second value (its role, in either face).
+     */
+    private fun weight(mainWeight: Int, secondWeight: Int, face: Face, role: ColourRole): Int {
+        val weight = when {
+            face == Face.VALUE && role == ColourRole.Text -> mainWeight
+            role == ColourRole.Secondary -> secondWeight
+            else -> 0
+        }
+        return weight.coerceIn(0, HEAVIER.lastIndex)
     }
 
     /**

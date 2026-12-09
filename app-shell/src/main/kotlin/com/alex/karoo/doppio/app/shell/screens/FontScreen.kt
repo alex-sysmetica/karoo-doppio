@@ -33,15 +33,16 @@ import com.alex.karoo.doppio.ui.kit.Speak
 import com.alex.karoo.doppio.ui.kit.segWidths
 
 /**
- * The screen `setupFont`, after Main size (owner, 2026-12-09, KE-105): the example pair in the
- * rider's own style, SPEED and DISTANCE, and under it Main value, Off or +1 to +3: how much
- * heavier the example paints the main ([FieldShot.mainWeight]). With the second value in colour
- * (Highlight Secondary) a second strip, Main name and icon, Default or Muted, as Style offers it.
+ * The screen `setupFont`, the second value's page, after Main size, which sets the main's bold
+ * (owner, 2026-12-09, KE-105): the example pair in the rider's own style, SPEED and DISTANCE, and
+ * under it Bold second value, Off or +1 to +3: how much heavier the example paints the second
+ * value ([FieldShot.secondWeight]). With the second value in colour (Highlight Secondary) a second
+ * strip, Main name and icon, Default or Muted, as Style offers it.
  *
- * Main value is kept for the rider until the fields draw it: in the page's view state only, so no
- * field on the ride reads it and nothing is stored. Main name and icon is the stored setting, as
- * in Style. Next goes on to `setup2` for a Baseline style, else to `setupZones`. The page's own
- * words are English only until the page is settled.
+ * Bold second value is kept for the rider until the fields draw it: in the page's view state only,
+ * so no field on the ride reads it and nothing is stored. Main name and icon is the stored
+ * setting, as in Style. Next goes on to `setup2` for a Baseline style, else to `setupZones`. The
+ * page's own words are English only until the page is settled.
  */
 object FontScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -49,26 +50,26 @@ object FontScreen : Screen<BuildCtx> {
             val longNames = asksLongNames(c.ui.style)
             Outcome(go = Route(if (longNames) ScreenId.SETUP2 else ScreenId.SETUP_ZONES))
         }
-        val main = weightOf(ctx, MAIN)
+        val second = weightOf(ctx, SECOND)
         return firstRunPage(ctx, SkipKind.SETUP, next, start = null) {
             heading(Trial.HEADING)
             fixedText("desc", TextStyle.SMALL, Trial.DESC, DESC)
             examplePair(
-                a = Samples.demo(ctx, DemoFieldsGen.of(SPEED)).copy(mainWeight = main),
-                b = Samples.demo(ctx, distance(ctx)).copy(mainWeight = main),
+                a = Samples.demo(ctx, DemoFieldsGen.of(SPEED)).copy(secondWeight = second),
+                b = Samples.demo(ctx, distance(ctx)).copy(secondWeight = second),
                 spoken = Trial.EXAMPLE,
             )
             y = STRIPS_Y
-            weightStrip(this, ctx, main)
+            weightStrip(this, ctx, second)
             if (ctx.ui.style.highlight == Highlight.SECONDARY) toneStrip(this, ctx)
         }
     }
 
-    /** Main value: Off or +1 to +3, kept in the page's view state. */
+    /** Bold second value: Off or +1 to +3, kept in the page's view state. */
     private fun weightStrip(col: Column<BuildCtx>, ctx: BuildCtx, current: Int) =
-        strip(col, ctx, MAIN, Trial.MAIN, WEIGHTS, current) { c, k ->
-            val kept = c.view.folded.filterNot { it.startsWith("$MAIN=") }.toSet()
-            Outcome(view = c.view.copy(folded = if (k == 0) kept else kept + "$MAIN=$k"))
+        strip(col, ctx, SECOND, Trial.SECOND, WEIGHTS, current) { c, k ->
+            val kept = c.view.folded.filterNot { it.startsWith("$SECOND=") }.toSet()
+            Outcome(view = c.view.copy(folded = if (k == 0) kept else kept + "$SECOND=$k"))
         }
 
     /** Main name and icon, as Style offers it: Default or Muted, the stored setting. */
@@ -157,17 +158,17 @@ object FontScreen : Screen<BuildCtx> {
 
     /** The page's words, English only while the page is a trial. */
     private object Trial {
-        const val HEADING = "How bold?"
-        const val DESC = "Heavier numbers read easier."
+        const val HEADING = "The second value"
+        const val DESC = "Heavier, and how it stands beside the main."
         const val EXAMPLE = "Example fields: SPEED 27.8 over 21.5, DISTANCE 128.4 over 45.6"
-        const val MAIN = "Main value"
+        const val SECOND = "Bold second value"
     }
 
     /** The first example: Style's SPEED 27.8 over 21.5. */
     private const val SPEED = "style_ms-1_a"
 
-    /** The strips' keys (Main value's also in the page's view state), and its weights. */
-    private const val MAIN = "weightMain"
+    /** The strips' keys (Bold second value's also in the page's view state), and its weights. */
+    private const val SECOND = "weightSecond"
     private const val TONE = "mainTone"
     private val WEIGHTS = listOf("Off", "+1", "+2", "+3")
 

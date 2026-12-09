@@ -142,29 +142,32 @@ class SetupFlowTest {
         val bottom = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
         assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
         assertEquals(NEXT, frame.stops.single { it.id == StopId("ms-1") }.press(ctx)?.focus)
+        val bold = frame.stops.single { it.id == StopId("bold-2") }.press(ctx)?.view
+        assertEquals(setOf("trial-bold-main-2"), bold?.folded)
     }
 
     /**
-     * Font: the example pair, then Main value, Off to +3, kept in the view state and shown in the
-     * example; with the second value in colour also Main name and icon, the stored setting. The
-     * page fits one screen.
+     * The second value's page: the example pair, then Bold second value, Off to +3, kept in the
+     * view state and shown in the example; with the second value in colour also Main name and
+     * icon, the stored setting. The page fits one screen.
      */
     @Test
-    fun fontShowsTheExampleMainValueAndTheMainsTone() {
+    fun theSecondValuesPageShowsItsBoldAndTheMainsTone() {
         val (frame, ctx) = frame(ScreenId.SETUP_FONT, BASELINE)
         val strips = frame.elements.filterIsInstance<Segmented>()
-        assertEquals(listOf("weightMain"), strips.map { it.id.id })
+        assertEquals(listOf("weightSecond"), strips.map { it.id.id })
         assertEquals(listOf("Off", "+1", "+2", "+3"), strips.single().options)
-        val view = frame.stops.single { it.id == StopId("weightMain-2") }.press(ctx)?.view
-        assertEquals(setOf("weightMain=2"), view?.folded)
+        val view = frame.stops.single { it.id == StopId("weightSecond-2") }.press(ctx)?.view
+        assertEquals(setOf("weightSecond=2"), view?.folded)
         val weighted = FontScreen.build(ctx.viewing(checkNotNull(view)))
         val pair = weighted.elements.filterIsInstance<FieldPair>().single()
-        assertEquals(listOf(2, 2), listOf(pair.a.mainWeight, pair.b.mainWeight))
+        assertEquals(listOf(2, 2), listOf(pair.a.secondWeight, pair.b.secondWeight))
+        assertEquals(listOf(0, 0), listOf(pair.a.mainWeight, pair.b.mainWeight))
 
         val coloured = BASELINE.copy(highlight = Highlight.SECONDARY)
         val (toned, _) = frame(ScreenId.SETUP_FONT, coloured)
         val both = toned.elements.filterIsInstance<Segmented>()
-        assertEquals(listOf("weightMain", "mainTone"), both.map { it.id.id })
+        assertEquals(listOf("weightSecond", "mainTone"), both.map { it.id.id })
         val bottom = toned.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
         assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
     }

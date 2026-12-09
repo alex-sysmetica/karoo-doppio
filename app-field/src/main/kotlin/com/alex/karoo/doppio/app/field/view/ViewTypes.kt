@@ -13,10 +13,10 @@ enum class CardLook { CARD, BARE }
 /**
  * What a field view shows: a plan and the palette to draw it with. It sits in `:app-field`,
  * beside the view that takes it, because `:app-field` cannot see the app that makes it.
- * [boldMain]: the main value painted heavier, a trial of the look (`FieldShot.boldMain`).
+ * [mainWeight]: how much heavier the main value is painted, a trial (`FieldShot.mainWeight`).
  */
 data class PreviewFrame(
     val plan: FieldPlan,
     val palette: FieldPalette,
-    val boldMain: Boolean = false,
+    val mainWeight: Int = 0,
 )

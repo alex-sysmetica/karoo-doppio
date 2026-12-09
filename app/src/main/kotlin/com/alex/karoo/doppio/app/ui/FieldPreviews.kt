@@ -85,7 +85,7 @@ class FieldPreviews(private val engine: FieldEngine, private val lane: Coroutine
     }
 
     private fun frameOf(shot: Shot): PreviewFrame = when (shot) {
-        is FieldShot -> PreviewFrame(fieldPlan(shot), paletteOf(shot.palette), shot.boldMain)
+        is FieldShot -> PreviewFrame(fieldPlan(shot), paletteOf(shot.palette), shot.mainWeight)
         is ChipShot -> PreviewFrame(
             engine.zoneChip(shot.zone, shot.sizePx, shot.meter),
             paletteOf(shot.palette),

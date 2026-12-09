@@ -122,7 +122,8 @@ class SetupFlowTest {
 
     /**
      * Main size: Per field and Same for all, each with two fields, 12 px from the edges; the page
-     * fits one screen; a pick moves the focus to Next; the trial switch flips in the view state.
+     * fits one screen; a pick moves the focus to Next; the trial strip keeps its weight in the view
+     * state.
      */
     @Test
     fun mainSizeOffersBothSizesAndATrialSwitch() {
@@ -135,8 +136,8 @@ class SetupFlowTest {
         val bottom = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
         assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
         assertEquals(NEXT, frame.stops.single { it.id == StopId("ms-1") }.press(ctx)?.focus)
-        val bold = frame.stops.single { it.id == StopId("bold") }.press(ctx)?.view
-        assertTrue(bold?.folded.orEmpty().isNotEmpty())
+        val bold = frame.stops.single { it.id == StopId("bold-2") }.press(ctx)?.view
+        assertEquals(setOf("trial-bold-main-2"), bold?.folded)
     }
 
     private fun frame(

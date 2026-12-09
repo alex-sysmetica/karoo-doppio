@@ -330,18 +330,30 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         field: Field,
         le: LayoutEnv,
     ): HeaderFit {
-        val own = fittedOn(spec, values, field, le)
         val style = spec.style
         // One value, one main size in every Header preset ([SecondaryRules.oneMainSize]): the
         // smaller of the mains the field gets with its second value below and above the name.
         // A smaller main on the same baseline and right edge only leaves more room, so nothing
         // else of the fit moves.
-        val one = style.secondaryRules.oneMainSize && style.mainSize == MainSize.PER_FIELD &&
+        val ruled = style.secondaryRules.oneMainSize && style.mainSize == MainSize.PER_FIELD &&
             style.longNames != LongNames.WRAP
-        if (!one) return own
-        val otherLine = if (style.line == Line.ABOVE) Line.BELOW else Line.ABOVE
-        val other = fittedOn(spec.copy(style = style.copy(line = otherLine)), values, field, le)
-        return if (other.main < own.main) own.copy(main = other.main) else own
+        if (!ruled) return fittedOn(spec, values, field, le)
+        // Both lines are fitted on the second value's shape, every digit a 0, whose round bottom
+        // reaches lowest: above the name the fit reads how far the text reaches below its line,
+        // and the main then holds its size and place while the value ticks. What is drawn is the
+        // live text, at the size and on the line the fit gave ([shown]).
+        val second = field.second
+        val shaped = if (second != null && field.zone == null) {
+            val shape = FitKey.shapeOf(second)
+            Field(field.name, field.icons, field.main, shape, field.secondIcon, zone = null)
+        } else {
+            field
+        }
+        val own = fittedOn(spec, values, shaped, le)
+        val least = Line.entries.minOf { line ->
+            fittedOn(spec.copy(style = style.copy(line = line)), values, shaped, le).main
+        }
+        return if (least < own.main) own.copy(main = least) else own
     }
 
     /** The fit of [field] in [spec]'s own style alone, kept per [FitKey]. */

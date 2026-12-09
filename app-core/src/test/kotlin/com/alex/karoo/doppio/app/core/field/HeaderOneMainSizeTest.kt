@@ -18,7 +18,12 @@ class HeaderOneMainSizeTest {
     private val cells = listOf("238x126", "236x125", "238x148", "474x125", "478x148")
     private val seconds = listOf("45:07", "21.5", "188")
 
-    private fun main(cell: String, second: String, style: FieldStyle): Int = engine.plan(
+    private fun main(
+        cell: String,
+        second: String,
+        style: FieldStyle,
+        engine: FieldEngine = this.engine,
+    ): Int = engine.plan(
         FieldSpec(
             cell = engine.cell(cell),
             content = FieldContent.Values(
@@ -63,6 +68,34 @@ class HeaderOneMainSizeTest {
             }
         }
         assertTrue("the rule changes no cell", larger > 0)
+    }
+
+    /**
+     * A second value that ticks keeps the main's size, in both lines, though above the name the
+     * fit reads how far the text reaches below its line: here, as in the Karoo's font, the digits
+     * with a round bottom reach lower than the others.
+     */
+    @Test
+    fun aTickingSecondValueKeepsTheMainsSize() {
+        val ticking = FieldFixtures.engine(RoundDigits)
+        for (cell in cells) {
+            for (line in Line.entries) {
+                val style = header.copy(line = line)
+                val sizes = listOf("147", "148", "141", "150").map { main(cell, it, style, ticking) }
+                assertEquals("$cell, $line: $sizes", 1, sizes.toSet().size)
+            }
+        }
+    }
+
+    /** Digits with a round bottom reach below the line; the others stand on it. */
+    private object RoundDigits : FieldMetrics by FakeMetrics {
+        override fun text(face: Face, sizePx: Double, text: String): TextBox {
+            val box = FakeMetrics.text(face, sizePx, text)
+            val round = text.any { it in ROUND } || '/' in text
+            return box.copy(descent = if (round) box.descent else 0.0)
+        }
+
+        private const val ROUND = "03568"
     }
 
     /** Same for all keeps its one size per cell: the rule is Per field's. */

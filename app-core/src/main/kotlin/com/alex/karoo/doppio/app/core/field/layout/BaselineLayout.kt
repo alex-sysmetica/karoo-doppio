@@ -83,7 +83,7 @@ internal data class BaselineFit(val main: Int, val second: Int, val step: Int, v
  * The main's right edge and the baseline are the cell's and never move. The second value is
  * placed from the main's advance box, not its ink, so it keeps still while the digits change.
  */
-internal object BaselineLayout : FieldLayout, SameSizer {
+internal object BaselineLayout : FieldLayout {
     private const val NO_NUMBER = "--"
 
     /**
@@ -234,7 +234,11 @@ internal object BaselineLayout : FieldLayout, SameSizer {
         return fitUnder(same, cell, main, second, style, env, le)
     }
 
-    override fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv, le: LayoutEnv): Int {
+    /**
+     * The one main size of [cell] under Main size Same for all: the smallest main the
+     * [SAME_PROBES] get. [HeaderLayout] has none: the engine plans it at Per field.
+     */
+    fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv, le: LayoutEnv): Int {
         val key = SameKey(
             le.metrics.id, cell.m, env.cardsOff, style.zoneMeter, style.secondaryFit,
             style.secondarySize, style.secondaryFont, style.secondaryRules,

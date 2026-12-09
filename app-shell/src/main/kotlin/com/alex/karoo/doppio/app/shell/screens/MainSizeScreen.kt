@@ -38,9 +38,9 @@ import kotlin.math.floor
 
 /**
  * The screen `setupSize`, Main size, after Which cup is yours? (owner, 2026-12-09, KE-105): two
- * cards, Same for all and Per field, each with the same two example fields as its pick draws
- * them, a short main beside a long one ([longTime]), and under them a trial switch, Bold main
- * value.
+ * cards, Per field (the default) and Same for all, each with the same two example fields as its
+ * pick draws them, a short main beside a long one ([longTime]), and under them a trial switch,
+ * Bold main value.
  *
  * A pick applies Main size at once and moves the focus to Next, which goes on to `setup2` for a
  * Baseline style, else to `setupZones`. The switch is a trial of the page's look: it is kept in the
@@ -63,9 +63,10 @@ object MainSizeScreen : Screen<BuildCtx> {
     /** The two cards, one under the other, 12 px from the screen's edges. */
     private fun cards(col: Column<BuildCtx>, ctx: BuildCtx) {
         val current = ctx.ui.style.mainSize
+        // Per field first, the default (owner, 2026-12-09, KE-105).
         val options = listOf(
-            MainSize.SAME to StringIds.SAME_FOR_ALL,
             MainSize.PER_FIELD to StringIds.PER_FIELD,
+            MainSize.SAME to StringIds.SAME_FOR_ALL,
         )
         val scale = floor((CARD_W - 2 * INSIDE - FIELD_GAP) / 2 / PREVIEW_W * 100).div(100)
             .coerceAtMost(MAX_SCALE)
@@ -80,7 +81,7 @@ object MainSizeScreen : Screen<BuildCtx> {
                     id = id,
                     rect = RectPx(EDGE, 0.0, CARD_W, h),
                     fields = listOf(
-                        Samples.demo(ctx, DemoFieldsGen.of("style_ms-${k}_a"), patch),
+                        Samples.demo(ctx, DemoFieldsGen.of(DEMOS.getValue(value)), patch),
                         Samples.demo(ctx, longTime(ctx), patch),
                     ),
                     caption = words,
@@ -163,6 +164,9 @@ object MainSizeScreen : Screen<BuildCtx> {
         const val DESC = "Keep every main value one size, or fill each field to the brim."
         const val BOLD = "Bold main value"
     }
+
+    /** The first example of each pick: Style's own Main size cards'. */
+    private val DEMOS = mapOf(MainSize.SAME to "style_ms-0_a", MainSize.PER_FIELD to "style_ms-1_a")
 
     /** The long example's times. */
     private const val LONG_MAIN = "3:12:47"

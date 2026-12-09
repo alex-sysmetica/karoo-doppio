@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.endSetup
+import com.alex.karoo.doppio.app.shell.startSetup
 import com.alex.karoo.doppio.ui.Destination
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.PillTone
@@ -20,8 +21,8 @@ import com.alex.karoo.doppio.ui.blocks.introPage
 import com.alex.karoo.doppio.ui.kit.Column
 
 /**
- * The scaffold of the twelve first-run pages, over the kit's [introPage]: the page dots from the
- * screen (the introduction's four pages, the setup's eight or nine ([setupDots]), none on
+ * The scaffold of the fourteen first-run pages, over the kit's [introPage]: the page dots from
+ * the screen (the introduction's four pages, the setup's seven or nine ([setupDots]), none on
  * `welcome`), the Skip pill of
  * [skip], the version name, the back pill unless [back] is `false` (with the exit mark when
  * [exit]: it closes the app), and [next] in the tone of its page: `PICTURE` on `welcome`,
@@ -77,7 +78,10 @@ private fun introSkip(ctx: BuildCtx, kind: SkipKind): IntroSkip<BuildCtx> = when
         word = ctx.t[StringIds.SKIP],
         pill = PillWord.SETUP,
         spoken = ctx.t[StringIds.SKIP_INTRO_LABEL],
-        press = { Outcome(drop = ::inIntroduction, go = Route(ScreenId.LANG)) },
+        press = { c ->
+            c.startSetup()
+            Outcome(drop = ::inIntroduction, go = Route(ScreenId.LANG))
+        },
     )
     SkipKind.SETUP -> IntroSkip(
         word = ctx.t[StringIds.SKIP_SETUP],
@@ -152,8 +156,8 @@ private fun setupDots(ctx: BuildCtx, screen: ScreenId): PageDots {
 }
 
 /**
- * The setup's example field from the cup on: Style's SPEED 27.8 over its average 21.5, the same
- * on every page that draws one (owner, 2026-12-09, KE-105).
+ * The example field of the cup, Main size and the second value's page: Style's SPEED 27.8 over
+ * its average 21.5, the same on all three (owner, 2026-12-09, KE-105).
  */
 internal const val SETUP_SPEED = "style_ms-1_a"
 

@@ -98,6 +98,16 @@ class StyleAndPaletteTest {
         assertEquals(MainSize.PER_FIELD, FieldAssembler.style(same, app, patched).mainSize)
         val back = StylePatch(layout = Layout.BASELINE)
         assertEquals(MainSize.SAME, FieldAssembler.style(header, app, back).mainSize)
+        val perField = StylePatch(mainSize = MainSize.PER_FIELD)
+        assertEquals(MainSize.PER_FIELD, FieldAssembler.style(same, app, perField).mainSize)
+        assertEquals(MainSize.SAME, FieldAssembler.style(global, app, patchOf(same)).mainSize)
+    }
+
+    /** A new rider's Main name and icon is Muted (owner, 2026-12-09, KE-105). */
+    @Test
+    fun aNewRiderStartsMuted() {
+        assertEquals(MainTone.MUTED, StyleSettings().mainTone)
+        assertEquals(MainTone.MUTED, FieldAssembler.palette(global, Theme.LIGHT).mainTone)
     }
 
     /** Data icons is not offered: a record that holds Off still draws the icons. */

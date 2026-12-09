@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
@@ -123,8 +124,9 @@ class StoreFixtureTest {
                 secondarySize = SecondarySize.PLUS_2,
                 secondaryFont = SecondaryFont.NARROW,
                 secondarySide = Side.RIGHT,
-                // The record holds Same for all, no longer the default (KE-105).
+                // The record holds Same for all and Default, no longer the defaults (KE-105).
                 mainSize = MainSize.SAME,
+                mainTone = MainTone.DEFAULT,
             ),
             read.snapshot.style,
         )

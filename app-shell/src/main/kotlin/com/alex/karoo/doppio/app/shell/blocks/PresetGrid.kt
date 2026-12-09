@@ -96,8 +96,7 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
                         ctx,
                         DemoFieldsGen.of(demoOf(ctx, id, wizard)),
                         patchOf(def, wizard),
-                    )
-                        .let { if (wizard) boldOf(ctx, it) else it },
+                    ).let { if (wizard) boldOf(ctx, it) else it },
                 ),
                 caption = captions[i],
                 tickAt = TickAt.BY_NAME,
@@ -144,8 +143,8 @@ private fun shortName(def: PresetDef): StringId = when (def.id) {
  * What a preset card forces on the rider's style: the preset's own keys, and the zones as the
  * design draws them by default. A pick changes no font setting ([Presets.apply]), so a card looks
  * the same whichever preset the rider picked (owner, 2026-12-09, KE-105). In the setup ([wizard])
- * Main size is Per field: the setup asks it on the next page. Long names, the sizes, the fonts and
- * the colour stay the rider's.
+ * Main size is Per field: after a Baseline cup the setup asks it on the next page, and a Header
+ * field is always Per field. Long names, the sizes, the fonts and the colour stay the rider's.
  */
 private fun patchOf(def: PresetDef, wizard: Boolean) = StylePatch(
     layout = def.layout,

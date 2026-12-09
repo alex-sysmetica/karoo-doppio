@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainText
+import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Presets
 import com.alex.karoo.doppio.app.core.model.StyleSettings
@@ -138,15 +139,22 @@ class SetupFlowTest {
     }
 
     /**
-     * Every cup card draws the setup's example, SPEED 27.8 over 21.5, as Main size and the
-     * second value's page do; Home's Presets keeps its own.
+     * Every cup card draws the setup's example, SPEED 27.8 over 21.5, the same field Main size's
+     * Per field card and the second value's page start with; Home's Presets keeps its own.
      */
     @Test
     fun theCupsCardsDrawTheSetupsSpeed() {
-        val (cup, _) = frame(ScreenId.SETUP1, BASELINE)
-        assertEquals(List(6) { "27.8" }, cup.cardMains())
-        val (font, _) = frame(ScreenId.SETUP_FONT, BASELINE)
-        assertEquals("27.8", font.elements.filterIsInstance<FieldPair>().single().a.main())
+        val cup = frame(ScreenId.SETUP1, BASELINE).first.elements
+            .filterIsInstance<FieldOptionCard>().map { it.fields.single().content }
+        val size = frame(ScreenId.SETUP_SIZE, BASELINE).first.elements
+            .filterIsInstance<FieldOptionCard>().first().fields.first().content
+        val font = frame(ScreenId.SETUP_FONT, BASELINE).first.elements
+            .filterIsInstance<FieldPair>().single().a.content
+        val speed = (size as FieldContent.Values)
+        assertEquals("27.8", (speed.main as MainText.Text).text)
+        assertEquals("21.5", (speed.second as Second.Text).text)
+        assertEquals(List(6) { size }, cup)
+        assertEquals(size, font)
         val (home, _) = frame(ScreenId.PRESETS, BASELINE)
         assertTrue(home.cardMains().toString(), "27.8" !in home.cardMains())
     }
@@ -184,6 +192,8 @@ class SetupFlowTest {
         val strips = frame.elements.filterIsInstance<Segmented>()
         assertEquals(listOf("weightSecond"), strips.map { it.id.id })
         assertEquals(listOf("Off", "+1", "+2", "+3"), strips.single().options)
+        // It starts on its strip's pick, not on Skip setup.
+        assertEquals(StopId("weightSecond-0"), frame.start)
         assertEquals(null, frame.stops.single { it.id == StopId("weightSecond-2") }.press(ctx))
         assertEquals(BoldTrial(second = 2), kept.now)
 
@@ -191,6 +201,9 @@ class SetupFlowTest {
         val (toned, _) = frame(ScreenId.SETUP_FONT, coloured)
         val both = toned.elements.filterIsInstance<Segmented>()
         assertEquals(listOf("weightSecond", "mainTone"), both.map { it.id.id })
+        // Muted first, and a new rider's (owner, 2026-12-09, KE-105).
+        assertEquals(listOf("Muted", "Default"), both[1].options)
+        assertEquals(0, both[1].selected)
         val bottom = toned.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
         assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
     }
@@ -207,6 +220,7 @@ class SetupFlowTest {
         assertEquals("The values", frame.elements.filterIsInstance<Text>().first().lines.single())
         val strips = frame.elements.filterIsInstance<Segmented>()
         assertEquals(listOf("weightMain", "weightSecond"), strips.map { it.id.id })
+        assertEquals(StopId("weightMain-0"), frame.start)
         frame.stops.single { it.id == StopId("weightMain-1") }.press(ctx)
         assertEquals(BoldTrial(main = 1), kept.now)
 
@@ -266,6 +280,27 @@ class SetupFlowTest {
         end.stops.single { it.id == StopId("skip") }.press(endCtx)
         assertEquals(BoldTrial(), kept.now)
         assertTrue((endCtx.editor as FakeEditor).ui.state.introDone)
+    }
+
+    /**
+     * The bold trial is Off at both ends of a run of the setup: All set's Home pill sets it back,
+     * and so does the way in from the introduction, after a run left with ◀.
+     */
+    @Test
+    fun aRunOfTheSetupStartsAndEndsAtOff() {
+        val kept = BoldTrialKeeper(BoldTrial(main = 3, second = 2))
+        val (done, doneCtx) = frame(ScreenId.DONE, BASELINE, kept)
+        done.stops.single { it.id == StopId("next") }.press(doneCtx)
+        assertEquals(BoldTrial(), kept.now)
+        assertTrue((doneCtx.editor as FakeEditor).ui.state.introDone)
+
+        for (way in listOf("next", "skip")) {
+            kept.bold { BoldTrial(main = 2, second = 1) }
+            val (intro, introCtx) = frame(ScreenId.INTRO4, BASELINE, kept)
+            val go = intro.stops.single { it.id == StopId(way) }.press(introCtx)?.go
+            assertEquals(way, Route(ScreenId.LANG), go)
+            assertEquals(way, BoldTrial(), kept.now)
+        }
     }
 
     /** The main value's text of each card's field. */

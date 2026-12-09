@@ -80,8 +80,9 @@ fun interface BoldTrials {
 }
 
 /**
- * Where the app keeps the [BoldTrial]: [now], from [start], changed by each [bold]. The setup's
- * end, done or skipped, sets it back to Off ([endSetup]), so the next run starts afresh.
+ * Where the app keeps the [BoldTrial]: [now], from [start], changed by each [bold]. A run of the
+ * setup starts at Off ([startSetup]), and its end, done or skipped, sets it back to Off
+ * ([endSetup]).
  */
 class BoldTrialKeeper(start: BoldTrial = BoldTrial()) : BoldTrials {
     var now: BoldTrial = start
@@ -90,6 +91,14 @@ class BoldTrialKeeper(start: BoldTrial = BoldTrial()) : BoldTrials {
     override fun bold(f: (BoldTrial) -> BoldTrial) {
         now = f(now)
     }
+}
+
+/**
+ * A run of the setup starts, from the introduction to the language: the bold trial is Off, also
+ * after a run left with ◀.
+ */
+fun BuildCtx.startSetup() {
+    boldTrials.bold { BoldTrial() }
 }
 
 /** The setup ends, done or skipped: the intro is done and the bold trial is Off again. */

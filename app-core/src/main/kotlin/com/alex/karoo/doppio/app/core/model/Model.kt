@@ -43,9 +43,11 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
 /**
  * One style for all Blends, stored under `style`. No preset is stored: it is derived.
  * [markPlace] and [lapAvgBar] are the two settings of Style › Icons; no preset writes them.
- * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either.
- * Every preset starts [secondaryFont] by its layout, and keeps no hold on it (`Presets`).
+ * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either. It
+ * starts at Muted (owner, 2026-12-09, KE-105).
+ * No preset writes [secondaryFont] or [mainSize] (`Presets`).
  * [mainSize] starts at Per field: each field fills its own cell (owner, 2026-12-09, KE-105).
+ * Header reads it not: a Header field is always Per field (`FieldAssembler.style`).
  * [secondarySide] is always [Side.RIGHT]: Header's Left side is gone (owner, 2026-12-07 and
  * 2026-12-08, KE-99). Schema 3 rewrites a stored `left`; the value stays readable, never offered.
  */
@@ -65,7 +67,7 @@ data class StyleSettings(
     val zoneMeter: Boolean = true,
     val markPlace: MarkPlace = MarkPlace.PER_CATEGORY,
     val lapAvgBar: Boolean = false,
-    val mainTone: MainTone = MainTone.DEFAULT,
+    val mainTone: MainTone = MainTone.MUTED,
 )
 
 /**

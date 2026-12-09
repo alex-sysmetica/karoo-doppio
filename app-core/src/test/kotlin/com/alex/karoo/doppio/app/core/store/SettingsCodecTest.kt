@@ -108,10 +108,13 @@ class SettingsCodecTest {
     fun aStyleRecordOfABuildWithoutZoneTintReadsAlwaysColour() =
         assertEquals(ZoneTint.ALWAYS_COLOUR, codec.style("""{"zoneMeter":false}""")?.zoneTint)
 
-    /** An added key with its default: a record from before Main name and icon reads Default. */
+    /**
+     * An added key with its default: a record from before Main name and icon reads Muted, the
+     * default since 2026-12-09 (KE-105; no build had been released).
+     */
     @Test
-    fun aStyleRecordOfABuildWithoutMainToneReadsDefault() =
-        assertEquals(MainTone.DEFAULT, codec.style("""{"zoneMeter":false}""")?.mainTone)
+    fun aStyleRecordOfABuildWithoutMainToneReadsMuted() =
+        assertEquals(MainTone.MUTED, codec.style("""{"zoneMeter":false}""")?.mainTone)
 
     @Test
     fun aStyleRecordOfABuildWithoutMarkPlaceReadsPerCategory() =

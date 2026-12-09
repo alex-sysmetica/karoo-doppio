@@ -10,9 +10,9 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.BASELINE_PAGES
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_SPEED
+import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.asksBaselinePages
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
@@ -39,7 +39,7 @@ import com.alex.karoo.doppio.ui.kit.segWidths
  * The screen `setupFont`, the second value's page (owner, 2026-12-09, KE-105): the example pair in
  * the rider's own style, SPEED and DISTANCE, and under it Bold second value, Off or +1 to +3: how
  * much heavier the setup's previews paint the second value ([BoldTrial.second]). With the second
- * value in colour (Highlight Secondary) one more strip, Main name and icon, Default or Muted, as
+ * value in colour (Highlight Secondary) one more strip, Main name and icon, Muted or Default, as
  * Style offers it.
  *
  * A Baseline style comes here from Main size, which holds Bold main value. A Header style has no
@@ -63,7 +63,9 @@ object FontScreen : Screen<BuildCtx> {
         val toned = ctx.ui.style.highlight == Highlight.SECONDARY
         // Three strips stand closer, so that the page still ends above the pills.
         val gap = if (withMain && toned) TIGHT_GAP else STRIP_GAP
-        return firstRunPage(ctx, SkipKind.SETUP, next, start = null) {
+        // The page starts on the first strip's pick, as every setup page starts on its own.
+        val start = if (withMain) "$MAIN-${bold.main}" else "$SECOND-${bold.second}"
+        return firstRunPage(ctx, SkipKind.SETUP, next, start = StopId(start)) {
             heading(if (withMain) Trial.BOTH_HEADING else Trial.HEADING)
             fixedText("desc", TextStyle.SMALL, if (withMain) Trial.BOTH_DESC else Trial.DESC, DESC)
             examplePair(
@@ -79,7 +81,7 @@ object FontScreen : Screen<BuildCtx> {
             )
             y = STRIPS_Y
             if (withMain) mainStrip(this, ctx, bold.main, gap)
-            weightStrip(this, ctx, bold.second, gap)
+            secondStrip(this, ctx, bold.second, gap)
             if (toned) toneStrip(this, ctx, gap)
         }
     }
@@ -92,17 +94,17 @@ object FontScreen : Screen<BuildCtx> {
         }
 
     /** Bold second value: Off or +1 to +3, the setup's trial ([BoldTrial.second]). */
-    private fun weightStrip(col: Column<BuildCtx>, ctx: BuildCtx, current: Int, gap: Int) =
+    private fun secondStrip(col: Column<BuildCtx>, ctx: BuildCtx, current: Int, gap: Int) =
         strip(col, ctx, SECOND, Trial.SECOND, WEIGHTS, current, gap) { c, k ->
             c.boldTrials.bold { it.copy(second = k) }
             null
         }
 
-    /** Main name and icon, as Style offers it: Default or Muted, the stored setting. */
+    /** Main name and icon, as Style offers it: Muted (the default) or Default, as stored. */
     private fun toneStrip(col: Column<BuildCtx>, ctx: BuildCtx, gap: Int) {
         val tones = listOf(
-            MainTone.DEFAULT to StringIds.TONE_DEFAULT,
             MainTone.MUTED to StringIds.TONE_MUTED,
+            MainTone.DEFAULT to StringIds.TONE_DEFAULT,
         )
         val current = tones.indexOfFirst { it.first == ctx.ui.style.mainTone }
         val words = tones.map { ctx.t[it.second] }

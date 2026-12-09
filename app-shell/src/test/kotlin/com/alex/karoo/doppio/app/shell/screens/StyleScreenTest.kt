@@ -262,9 +262,11 @@ class StyleScreenTest {
         assertEquals(listOf("hl-0", "hl-1", "mt-0", "mt-1"), picked)
         assertEquals(ids.indexOf("hl-1") + 1, ids.indexOf("mt-0"))
         assertInPageOrder(frame, listOf("l-hl", "hl-0", "l-mt", "mt-0"))
-        assertEquals(secondary.copy(mainTone = MainTone.MUTED), pressed(secondary, "mt-1"))
-        val muted = secondary.copy(mainTone = MainTone.MUTED)
-        assertEquals(secondary, pressed(muted, "mt-0"))
+        // Muted first, and the default (owner, 2026-12-09, KE-105).
+        assertEquals(MainTone.MUTED, secondary.mainTone)
+        val plain = secondary.copy(mainTone = MainTone.DEFAULT)
+        assertEquals(plain, pressed(secondary, "mt-1"))
+        assertEquals(secondary, pressed(plain, "mt-0"))
     }
 
     @Test

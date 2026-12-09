@@ -104,8 +104,9 @@ object StyleScreen : Screen<BuildCtx> {
                 choose(
                     this, ctx, "mt", StringIds.MAIN_TONE, StringIds.STYLE_MAIN_TONE_HELP,
                     listOf(
-                        MainTone.DEFAULT to StringIds.TONE_DEFAULT,
+                        // Muted first: the default (owner, 2026-12-09, KE-105).
                         MainTone.MUTED to StringIds.TONE_MUTED,
+                        MainTone.DEFAULT to StringIds.TONE_DEFAULT,
                     ),
                     style.mainTone,
                     { StylePatch(mainTone = it) },

@@ -92,7 +92,7 @@ class ValuePickerScreenTest {
         )
         assertEquals(
             listOf("Distance", "To destination", "To POI", "Lap distance", "Last lap distance"),
-            list.filterIsInstance<Option>().map { it.title },
+            list.filterIsInstance<Option>().map { it.name },
         )
         val bands = list.filterIsInstance<Row>()
         assertTrue(bands.all { it.kind == RowKind.SECTION && it.open == null })
@@ -157,18 +157,21 @@ class ValuePickerScreenTest {
 
     /**
      * The lead is a page position: the icon's box at the option's left, half way down it, where
-     * the picker placed the option. Every option is a value option.
+     * the picker placed the option, however high its lines make it. Every option is a value
+     * option. Widths of 20 px a character wrap the longer titles, so some options grow.
      */
     @Test
     fun theIconSitsInFrontOfTheTitleOfItsOption() {
         listOf("pickValue-1-main__fresh", "pickValue-1-second__filled").forEach { id ->
-            val options = build(id).elements.filterIsInstance<Option>()
+            val ctx = HomeFieldChecks.measuredByLength(ScreenFixtures.line(en, id).ctx(), 20.0)
+            val options = ValuePickerScreen.build(ctx).elements.filterIsInstance<Option>()
             assertTrue(options.all { it.variant == OptionVariant.VALUE })
+            assertTrue(id, options.any { it.rect.h > 88 })
             options.filter { it.id.id != "none" }.forEach { option ->
                 val lead = option.lead as IconLeads
                 assertEquals("${option.id.id}.lead", lead.id.id)
                 assertEquals(option.rect.x + 20, lead.rect.x, 0.0)
-                assertEquals(option.rect.y + (84 - 29) / 2.0, lead.rect.y, 0.0)
+                assertEquals(option.rect.y + (option.rect.h - 29) / 2.0, lead.rect.y, 0.0)
                 assertEquals(29.0, lead.rect.w, 0.0)
                 assertEquals(29.0, lead.rect.h, 0.0)
             }
@@ -198,8 +201,8 @@ class ValuePickerScreenTest {
         val zones = setOf("HR zone", "Power zone")
         val main = build("pickValue-1-main__fresh").elements.filterIsInstance<Option>()
         val second = build("pickValue-1-second__filled").elements.filterIsInstance<Option>()
-        assertTrue(main.none { it.title in zones })
-        assertEquals(zones, second.map { it.title }.filter { it in zones }.toSet())
+        assertTrue(main.none { it.name in zones })
+        assertEquals(zones, second.map { it.name }.filter { it in zones }.toSet())
     }
 
     /** A zone's sample is in the field names' language: English under Polish or Ukrainian. */
@@ -216,7 +219,7 @@ class ValuePickerScreenTest {
                 .filter { it.sample is Sample.Zone }
             assertEquals(2, zones.size)
             zones.forEach { value ->
-                val option = options.single { it.title == ctx.valueNames[value.name] }
+                val option = options.single { it.name == ctx.valueNames[value.name] }
                 val n = (value.sample as Sample.Zone).n
                 assertEquals(line.where, listOf("$english $n"), option.sub)
             }
@@ -228,4 +231,7 @@ class ValuePickerScreenTest {
 
     private fun UiState.withBlend1(field: FieldConfig) =
         copy(fields = fields.mapIndexed { i, it -> if (i == 0) field else it })
+
+    /** An option's title as one text: its lines joined at the spaces they were split at. */
+    private val Option.name: String get() = title.joinToString(" ")
 }

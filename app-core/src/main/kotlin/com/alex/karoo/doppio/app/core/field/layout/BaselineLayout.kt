@@ -140,6 +140,10 @@ internal object BaselineLayout : FieldLayout, SameSizer {
         return planValues(this, spec, values, ColourRole.MainIcon, le, mainPx)
     }
 
+    /** A pair's name, where its main icons are [ColourRole.MainIcon]; a single's is text. */
+    private fun nameRole(iconRole: ColourRole): ColourRole =
+        if (iconRole == ColourRole.MainIcon) ColourRole.Name else ColourRole.Text
+
     /**
      * The field of [layout]: a pair, or a single, which is drawn the same way without a second
      * value. [iconRole] is the role of the main icons. They keep it also where the second value
@@ -169,7 +173,7 @@ internal object BaselineLayout : FieldLayout, SameSizer {
             }
             val box = NameLines.iconBox(cell, i, shift = -(off ?: 0.0), gap = rules.iconPairGap)
             DrawOp.Icon(icon.id, box.x + dx, box.y, box.size, icon.role)
-        } + fitted.name.lines.map { it.op() }
+        } + fitted.name.lines.map { it.op(nameRole(iconRole)) }
 
         val m = mainPx ?: fit.main
         val baseline = cell.baseline.toDouble()

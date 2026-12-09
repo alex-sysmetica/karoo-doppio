@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.FieldTokens
 import com.alex.karoo.doppio.app.core.field.Fill
 import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -14,8 +15,8 @@ import com.alex.karoo.doppio.app.core.model.ColourTable
  * Turns a [PaletteSpec] into the colour of every [ColourRole]. Pure and immutable.
  *
  * - Highlight gives the rider's colour to one part of a pair. Main: the main icons, the second
- *   value is grey. Secondary: the second value and its icon, the main icons are in the text
- *   colour.
+ *   value is grey. Secondary: the second value and its icon, the main icons and the name are in
+ *   the text colour, or grey with Main name and icon Muted ([MainTone]).
  * - A single's icons have the rider's colour under both Highlights.
  * - The unset tile's glyph and hint are grey under both Highlights.
  * - A zone chip starts from the rider's colour, or from the second value's: see [ZoneTint]. Heart
@@ -23,6 +24,7 @@ import com.alex.karoo.doppio.app.core.model.ColourTable
  */
 class FieldPalette private constructor(
     private val text: Fill,
+    private val name: Fill,
     private val mainIcon: Fill,
     private val singleIcon: Fill,
     private val idleIcon: Fill,
@@ -34,6 +36,7 @@ class FieldPalette private constructor(
 ) {
     fun fill(role: ColourRole): Fill = when (role) {
         ColourRole.Text -> text
+        ColourRole.Name -> name
         ColourRole.MainIcon -> mainIcon
         ColourRole.SingleIcon -> singleIcon
         ColourRole.IdleIcon -> idleIcon
@@ -64,9 +67,13 @@ class FieldPalette private constructor(
             val grey = argb(theme.secondary)
             val onMain = spec.highlight == Highlight.MAIN
             val secondary = if (onMain) grey else rider
+            // Main name and icon acts under Highlight Secondary only.
+            val muted = !onMain && spec.mainTone == MainTone.MUTED
+            val quiet = if (muted) grey else text
             return FieldPalette(
                 text = Fill.Solid(text),
-                mainIcon = Fill.Solid(if (onMain) rider else text),
+                name = Fill.Solid(quiet),
+                mainIcon = Fill.Solid(if (onMain) rider else quiet),
                 singleIcon = Fill.Solid(rider),
                 idleIcon = Fill.Solid(argb(theme.iconIdle)),
                 secondary = Fill.Solid(secondary),

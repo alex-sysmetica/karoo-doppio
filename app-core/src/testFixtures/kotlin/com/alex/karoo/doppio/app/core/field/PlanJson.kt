@@ -173,6 +173,7 @@ object PlanJson {
     /** The roles without a field, by their names. */
     private val PLAIN_ROLES: Map<String, ColourRole> = mapOf(
         "Text" to ColourRole.Text,
+        "Name" to ColourRole.Name,
         "MainIcon" to ColourRole.MainIcon,
         "SingleIcon" to ColourRole.SingleIcon,
         "IdleIcon" to ColourRole.IdleIcon,

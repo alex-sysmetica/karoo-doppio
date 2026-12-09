@@ -1,6 +1,9 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.shell.FieldCard
+import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
@@ -8,6 +11,7 @@ import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillTone
+import com.alex.karoo.doppio.ui.kit.Heights
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,6 +27,45 @@ class Intro2ScreenTest {
             "fresh", "arrows_on", "text_on", "header", "lap_bar_on", "intro_again",
         )
         println("intro2: $lines fixture lines equal")
+    }
+
+    /**
+     * Both cards are as high as the taller one's lines need, 16 px apart, and the footer 18 px
+     * under them. At 20 px a character the house blend's title and line take two lines each:
+     * 28 + 2 × 36 + 2 + 2 × 30 = 162.
+     */
+    @Test
+    fun theCardsAreAsHighAsTheTallerOnesLines() {
+        val line = ScreenFixtures.line(Lang("en"), "intro2__fresh")
+        val ctx = HomeFieldChecks.measuredByLength(line.ctx(), 20.0)
+        val byId = Intro2Screen.build(ctx).elements.associateBy { it.id.id }
+        val c1 = byId.getValue("c1") as FieldCard
+        val c2 = byId.getValue("c2") as FieldCard
+        assertEquals(listOf(2, 2), listOf(c1.title.size, c1.sub.size))
+        assertEquals(162.0, Heights.tile(2, 2), 0.0)
+        assertEquals(listOf(162.0, 162.0), listOf(c1.rect.h, c2.rect.h))
+        assertEquals(c1.rect.y + 162 + 16, c2.rect.y, 0.0)
+        assertEquals(c2.rect.y + 162 + 18, byId.getValue("foot").rect.y, 0.0)
+    }
+
+    /**
+     * The house blend is Ascent remaining with To top, drawn as its card on Blends draws it and
+     * said with its names and line (owner, 2026-12-08, KE-104).
+     */
+    @Test
+    fun theHouseBlendIsTheClimbBlendAsBlendsShowsIt() {
+        val line = ScreenFixtures.line(Lang("en"), "intro2__fresh")
+        val ctx = HomeFieldChecks.measuredByLength(line.ctx())
+        val c1 = Intro2Screen.build(ctx).elements.single { it.id.id == "c1" } as FieldCard
+        val blend = checkNotNull(
+            ctx.catalogue.blendOf(ValueIds.ELEVATION_REMAINING, ValueIds.DISTANCE_TO_TOP),
+        )
+        assertEquals(Samples.ofBlend(ctx, blend), c1.field)
+        assertEquals(
+            "House blend, Ascent remaining with To top. " +
+                "The day\u2019s climbing left, and this climb\u2019s top",
+            c1.spoken?.label,
+        )
     }
 
     /** What no line holds: the mark and tone of Next, and the two cards without a chevron. */

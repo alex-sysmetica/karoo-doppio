@@ -267,6 +267,7 @@ class LayoutPartsTest {
                     iconCapsTop = top,
                 ),
                 le = le,
+                nameRole = ColourRole.Name,
             )
             Diff().apply { ops(EmptyLayout.headerOps(plan.ops), header.ops) }
         }

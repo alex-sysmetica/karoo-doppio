@@ -28,6 +28,8 @@ enum class ScreenId(val id: String) {
     COLOUR("colour"),
     SETTINGS("settings"),
     LANG_SET("langSet"),
+    ACCESSIBILITY("accessibility"),
+    DEBUG("debug"),
     WHATS_NEW("whatsnew"),
     CONTRIB("contrib"),
     LICENCES("licences"),

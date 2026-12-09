@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
@@ -255,10 +256,9 @@ object Panel {
         ),
         PanelRow(
             "Colours", "Main name and icon", listOf("Default", "Muted"),
-            { it.mainTone.ordinal },
-            { s, i -> s.copy(mainTone = MainTone.entries[i]) },
+            { it.style.mainTone.ordinal },
+            { s, i -> s.copy(style = s.style.copy(mainTone = MainTone.entries[i])) },
             shown = { it.style.highlight == Highlight.SECONDARY },
-            note = "probe: Muted greys them, as Highlight Main greys the second value",
         ),
         // Zones
         PanelRow(

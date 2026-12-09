@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
@@ -48,7 +49,7 @@ class SettingsCodecTest {
                 iconOrder = IconOrder.MAIN_FIRST,
                 secondarySize = SecondarySize.DEFAULT,
                 secondaryFont = SecondaryFont.VALUE,
-                secondarySide = Side.LEFT,
+                secondarySide = Side.RIGHT,
                 secondaryLine = Line.BELOW,
                 longNames = LongNames.SHORTEN,
                 mainSize = MainSize.SAME,
@@ -107,6 +108,11 @@ class SettingsCodecTest {
     fun aStyleRecordOfABuildWithoutZoneTintReadsAlwaysColour() =
         assertEquals(ZoneTint.ALWAYS_COLOUR, codec.style("""{"zoneMeter":false}""")?.zoneTint)
 
+    /** An added key with its default: a record from before Main name and icon reads Default. */
+    @Test
+    fun aStyleRecordOfABuildWithoutMainToneReadsDefault() =
+        assertEquals(MainTone.DEFAULT, codec.style("""{"zoneMeter":false}""")?.mainTone)
+
     @Test
     fun aStyleRecordOfABuildWithoutMarkPlaceReadsPerCategory() =
         assertEquals(MarkPlace.PER_CATEGORY, codec.style("""{"zoneMeter":false}""")?.markPlace)
@@ -150,7 +156,7 @@ class SettingsCodecTest {
     fun everyKeyIsReadAndWrittenUnderItsName() {
         val style = """{"layout":"header","iconOrder":"secondary_first",""" +
             """"secondarySize":"plus_3","secondaryFont":"narrow",""" +
-            """"secondarySide":"right","secondaryLine":"above","longNames":"wrap",""" +
+            """"secondarySide":"left","secondaryLine":"above","longNames":"wrap",""" +
             """"mainSize":"per_field","colour":"mint","highlight":"secondary",""" +
             """"zoneColours":"one","zoneTint":"follow_highlight","zoneMeter":false,""" +
             """"markPlace":"bottom","lapAvgBar":true}"""
@@ -161,7 +167,9 @@ class SettingsCodecTest {
                 iconOrder = IconOrder.SECONDARY_FIRST,
                 secondarySize = SecondarySize.PLUS_3,
                 secondaryFont = SecondaryFont.NARROW,
-                secondarySide = Side.RIGHT,
+                // Left is offered no more (KE-99) but stays readable, and differs from the
+                // default, so the record still carries the key.
+                secondarySide = Side.LEFT,
                 secondaryLine = Line.ABOVE,
                 longNames = LongNames.WRAP,
                 mainSize = MainSize.PER_FIELD,
@@ -574,6 +582,7 @@ class SettingsCodecTest {
             "ZoneColours" to listOf("shades", "one", "karoo"),
             "ZoneTint" to listOf("follow_highlight", "always_colour"),
             "MarkPlace" to listOf("per_category", "top", "bottom"),
+            "MainTone" to listOf("default", "muted"),
         ),
         codec.enumTexts,
     )

@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TickAt
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 import kotlin.math.ceil
@@ -43,7 +44,12 @@ fun settingBlock(
     val title = ctx.t[name]
     val label = Lines.split(title, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure)
     col.add(
-        Text(ElementId("l-$key"), Column.rect(LABEL_H), style = TextStyle.LABEL, lines = label),
+        Text(
+            ElementId("l-$key"),
+            Column.rect(Heights.text(TextStyle.LABEL, label.size)),
+            style = TextStyle.LABEL,
+            lines = label,
+        ),
         if (help == null) BEFORE_CARDS else LABEL_GAP,
     )
     if (help != null) {
@@ -123,12 +129,11 @@ data class SettingOption(
 /** As the design rounds a card's height: half up. */
 private fun roundHalfUp(x: Double): Double = floor(x + 0.5)
 
-/** The name: 28 high, 2 px over its help line. */
-private const val LABEL_H = 28.0
+/** The name: as high as its lines, 2 px over its help line. */
 private const val LABEL_GAP = 2
 
-/** The help line's pitch: a Home row's sub line, 19 px at 1.25. */
-private const val SUB_PITCH = 23.75
+/** The help line's pitch: a Home row's sub line. */
+private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
 
 /** Between the help line and the cards, between two cards both ways, and after the block. */
 private const val BEFORE_CARDS = 10
@@ -143,8 +148,11 @@ private const val MAX_SCALE = 0.7
 /** A card's height: 10 above the fields, 6 under them, the caption lines, 12 under them. */
 private const val CARD_TOP = 10.0
 private const val CARD_GAP = 6.0
-private const val CAPTION_PITCH = 21.6
+private val CAPTION_PITCH = TextStyle.CAPTION.pitchPx
 private const val CARD_BOTTOM = 12.0
 
-/** The caption's room: the card less its border, its inset and the tick's 40 px. */
-private const val CAPTION_OFF = 56.0
+/**
+ * The caption's room: the card less its left edge (border and inset, 14 px) and the tick by the
+ * name (36 px from the right), with 4 px between the caption and the tick.
+ */
+private const val CAPTION_OFF = 54.0

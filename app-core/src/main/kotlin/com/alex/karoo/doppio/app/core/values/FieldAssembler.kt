@@ -132,6 +132,7 @@ object FieldAssembler {
         highlight = style.highlight,
         zoneColours = style.zoneColours,
         zoneTint = style.zoneTint,
+        mainTone = style.mainTone,
     )
 }
 

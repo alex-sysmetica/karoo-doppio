@@ -45,6 +45,7 @@ internal object SafePlan : FieldLayout {
                 noOverflow = true,
             ),
             le = le,
+            nameRole = if (values.second == null) ColourRole.Text else ColourRole.Name,
         )
         val text = when (val main = values.main) {
             is MainText.Text -> main.text

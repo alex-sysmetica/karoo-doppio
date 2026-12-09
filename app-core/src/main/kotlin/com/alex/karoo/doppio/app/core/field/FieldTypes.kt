@@ -187,6 +187,14 @@ enum class ZoneColours { SHADES, ONE, KAROO }
 enum class ZoneTint { FOLLOW_HIGHLIGHT, ALWAYS_COLOUR }
 
 /**
+ * Main name and icon, a setting shown only under [Highlight.SECONDARY]: a pair's name and main
+ * icons in the text colour ([DEFAULT], the stored default) or in the grey Highlight Main gives
+ * the second value ([MUTED]). The main digits keep the text colour, and a single keeps its look.
+ * Under [Highlight.MAIN] it changes nothing. Part of [PaletteSpec], never of [FieldStyle].
+ */
+enum class MainTone { DEFAULT, MUTED }
+
+/**
  * Where the corner marks of a value icon sit: the max and min triangle, the target's bull's-eye
  * and the sun arrow. [TOP]: at the shape's top right. [BOTTOM]: at its bottom right.
  * [PER_CATEGORY], the stored default: each value's own place, speed, power and target power at
@@ -283,7 +291,7 @@ sealed interface FieldExtra {
 
 /**
  * Everything that only picks colours. It never reaches the engine. No defaults: every caller
- * decides, so none drops [zoneTint] by accident.
+ * decides, so none drops [zoneTint] or [mainTone] by accident.
  */
 data class PaletteSpec(
     val theme: Theme,
@@ -291,6 +299,7 @@ data class PaletteSpec(
     val highlight: Highlight,
     val zoneColours: ZoneColours,
     val zoneTint: ZoneTint,
+    val mainTone: MainTone,
 )
 
 /** What a screen passes to show a piece of a field. It carries no [Cell]. */

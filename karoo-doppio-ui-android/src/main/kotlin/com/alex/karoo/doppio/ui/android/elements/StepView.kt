@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TextFamily
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.android.TextPen
+import com.alex.karoo.doppio.ui.kit.Heights
 
 /** The view of [Step]: the number on a disc, the picture if it has one, and the text. */
 class StepView(context: Context) : ElementView<Step>(context) {
@@ -63,7 +64,7 @@ class StepView(context: Context) : ElementView<Step>(context) {
         const val PICTURE = 64f
         const val PICTURE_RADIUS = 12f
 
-        /** Closer than the body style's own pitch. */
-        val LINE_PITCH = TextStyle.BODY.sizePx.toFloat() * 1.3f
+        /** Closer than the body style's own pitch: the kit's, which sizes the step. */
+        val LINE_PITCH = Heights.STEP_LINE.toFloat()
     }
 }

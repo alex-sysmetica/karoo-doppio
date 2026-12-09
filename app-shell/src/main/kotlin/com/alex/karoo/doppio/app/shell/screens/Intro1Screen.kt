@@ -29,6 +29,7 @@ import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.NextPill
 import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
@@ -88,7 +89,8 @@ object Intro1Screen : Screen<BuildCtx> {
 
     /**
      * A callout: the [arrow] towards its example, the layout's name [title] and the [sub] split
-     * in the room beside the arrow.
+     * in the room beside the arrow. It is as high as its lines need ([Heights.callout]), on the
+     * middle of the design's [rect], which is the middle of its example.
      */
     private fun Column<BuildCtx>.callout(
         ctx: BuildCtx,
@@ -99,13 +101,15 @@ object Intro1Screen : Screen<BuildCtx> {
         sub: StringId,
         spoken: StringId,
     ) {
+        val lines = Lines.split(ctx.t[sub], TextStyle.SMALL, rect.w - ARROW_ROOM, ctx.measure)
+        val h = Heights.callout(lines.size)
         put(
             Callout(
                 id = ElementId(id),
-                rect = rect,
+                rect = rect.copy(y = rect.y + (rect.h - h) / 2, h = h),
                 arrow = arrow,
                 title = ctx.t[title],
-                sub = Lines.split(ctx.t[sub], TextStyle.SMALL, rect.w - ARROW_ROOM, ctx.measure),
+                sub = lines,
                 spoken = Speak.text(ctx.t[spoken]),
             ),
         )
@@ -114,7 +118,10 @@ object Intro1Screen : Screen<BuildCtx> {
     private val BODY = introRect(120.0, 64.0)
     private val FOOT = introRect(476.0, 64.0)
 
-    /** The two examples on a diagonal, each with its callout beside it. */
+    /**
+     * The two examples on a diagonal, each with its callout beside it: a callout of 80 has its
+     * example's middle.
+     */
     private val FA = RectPx(12.0, 200.0, 226.0, 120.0)
     private val CA = RectPx(254.0, 220.0, 202.0, 80.0)
     private val FB = RectPx(242.0, 336.0, 226.0, 120.0)
@@ -129,14 +136,14 @@ object Intro1Screen : Screen<BuildCtx> {
     /**
      * The design names a layout for both examples, and the side and the line for Header. Every
      * other key draws at the design's default, pinned here so the rider's choice stays out: main
-     * icon first, left, below, Secondary size 4 of the earlier sizes 1 … 6 (at its nearest step),
-     * Shorten and Same for all. Header reads no icon order.
+     * icon first, right (the only side, KE-99), below, Secondary size 4 of the earlier sizes
+     * 1 … 6 (at its nearest step), Shorten and Same for all. Header reads no icon order.
      */
     private val BASELINE = StylePatch(
         layout = Layout.BASELINE,
         iconOrder = IconOrder.MAIN_FIRST,
         secondarySize = SecondarySize.PLUS_2,
-        secondarySide = Side.LEFT,
+        secondarySide = Side.RIGHT,
         secondaryLine = Line.BELOW,
         longNames = LongNames.SHORTEN,
         mainSize = MainSize.SAME,
@@ -144,7 +151,7 @@ object Intro1Screen : Screen<BuildCtx> {
     private val HEADER = StylePatch(
         layout = Layout.HEADER,
         secondarySize = SecondarySize.PLUS_2,
-        secondarySide = Side.LEFT,
+        secondarySide = Side.RIGHT,
         secondaryLine = Line.BELOW,
         longNames = LongNames.SHORTEN,
         mainSize = MainSize.SAME,

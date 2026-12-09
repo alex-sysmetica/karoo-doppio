@@ -111,9 +111,9 @@ class TextPen {
     }
 }
 
-/** Text at fractional positions and unhinted widths, so a scaled or measured text is the same. */
+/** Text at fractional positions, hinted like the Karoo's own text; measured as it is drawn. */
 private fun textPaint(): TextPaint =
-    TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG)
+    TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
 
 /** The advance of a whole line. `Paint.measureText` would round it up to a whole px. */
 private fun Paint.advance(text: String): Float =

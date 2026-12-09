@@ -36,11 +36,10 @@ import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 import com.alex.karoo.doppio.ui.kit.segWidths
-import kotlin.math.ceil
-import kotlin.math.max
 
 /**
  * The screen `setupZones`, Zones: a heart-rate and a power example, then Zone colours as a
@@ -67,7 +66,8 @@ object ZonesScreen : Screen<BuildCtx> {
                 a = Samples.demo(ctx, DemoFieldsGen.of("${EXAMPLE}_a")),
                 b = Samples.demo(ctx, DemoFieldsGen.of("${EXAMPLE}_b")),
                 spoken = ctx.t[StringIds.SETUP_ZONES_EXAMPLE_LABEL],
-                loop = if (ctx.env.animate) loop(ctx) else null,
+                // Part of how the step explains zones: never stilled (owner, 2026-12-07, KE-94).
+                loop = loop(ctx),
             )
             y = CONTROLS_Y
             segmentedChoice(
@@ -102,7 +102,6 @@ object ZonesScreen : Screen<BuildCtx> {
             help = ctx.t[if (always) StringIds.ALWAYS_COLOUR else StringIds.FOLLOW_HIGHLIGHT],
             on = always,
             unavailable = if (can) null else UNAVAILABLE,
-            fixedH = Dims.ROW_H.toDouble(),
         ) { c -> c.editor.style { it.copy(zoneTint = flipped(it.zoneTint)) } }
         if (!can) {
             val why = Said(StringIds.SAID_ZONE_TINT_UNAVAILABLE)
@@ -151,8 +150,11 @@ object ZonesScreen : Screen<BuildCtx> {
     /** One cycle of the zone loop. */
     private const val CYCLE_MS = 3500
 
-    /** The controls under the example. */
-    private const val CONTROLS_Y = 290.0
+    /**
+     * The controls 8 px under the example, where the design has 16: so the page fits one screen
+     * with the setting's name at 34 px and the line under the heading at 23.
+     */
+    private const val CONTROLS_Y = 282.0
 
     /**
      * The spoken state of the greyed Zone tint. The design has no key for it yet: it says the
@@ -177,12 +179,13 @@ internal fun segmentedChoice(
     pick: (BuildCtx, Int) -> Unit,
 ) {
     val ctx = col.ctx
+    val label = Lines.split(name, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure)
     col.add(
         Text(
             ElementId("l-$key"),
-            Column.rect(LABEL_H),
+            Column.rect(Heights.text(TextStyle.LABEL, label.size)),
             style = TextStyle.LABEL,
-            lines = Lines.split(name, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure),
+            lines = label,
         ),
         LABEL_GAP,
     )
@@ -227,8 +230,8 @@ internal fun segmentedChoice(
 /**
  * A switch row across the screen: [title], the line [help] under it, the toggle. ● flips it
  * through [press], and the focus stays. With [unavailable] it is greyed and no stop, and that
- * word is its spoken state. The row is [fixedH] high, else at least a row's height and as high
- * as its lines need. The kit's [rowList] gives the toggle its word and the stop its pill.
+ * word is its spoken state. The row is a row's height, or as high as its lines need
+ * ([Heights.row]). The kit's [rowList] gives the toggle its word and the stop its pill.
  */
 internal fun switchRow(
     col: Column<BuildCtx>,
@@ -237,13 +240,13 @@ internal fun switchRow(
     help: String,
     on: Boolean,
     unavailable: String? = null,
-    fixedH: Double? = null,
     press: (BuildCtx) -> Unit,
 ) {
     val ctx = col.ctx
+    val titleLines = Lines.split(title, TextStyle.TITLE, SUB_W, ctx.measure)
     val sub = Lines.split(help, TextStyle.SUB, SUB_W, ctx.measure)
     val label = ctx.texts.joinPeriod(title, help)
-    val h = fixedH ?: max(Dims.ROW_H.toDouble(), ceil(ROW_TEXT + SUB_PITCH * sub.size))
+    val h = Heights.row(titleLines.size, sub.size)
     val element = ElementId(id)
     val row = Row(
         id = element,
@@ -251,7 +254,7 @@ internal fun switchRow(
         kind = RowKind.SWITCH,
         icon = null,
         swatch = null,
-        title = title,
+        title = titleLines,
         sub = sub,
         on = on,
         toggleWord = null,
@@ -273,16 +276,11 @@ internal fun switchRow(
     rowList(col, listOf(PickerItem(row, stop)), gap = 0)
 }
 
-/** A control's name: 32 high, 10 px over its box. */
-private const val LABEL_H = 32.0
+/** A control's name: as high as its lines, 10 px over its box. */
 private const val LABEL_GAP = 10
 
 /** Under the segmented box. */
 private const val SEG_GAP_AFTER = 12
 
-/** A switch row's line: split at 298 px, in the line style's pitch. */
+/** A switch row's title and line: split at 298 px. */
 private const val SUB_W = 298.0
-private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
-
-/** A switch row's room beside its line: 20 above, the title 30, 2 between, 20 below. */
-private const val ROW_TEXT = 20.0 + 30.0 + 2.0 + 20.0

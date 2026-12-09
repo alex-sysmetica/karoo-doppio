@@ -7,7 +7,6 @@ import com.alex.karoo.doppio.app.core.field.ChipShot
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.shell.ZoneRows
-import com.alex.karoo.doppio.ui.TextFamily
 import com.alex.karoo.doppio.ui.android.TextPen
 import com.alex.karoo.doppio.ui.android.elements.ElementView
 import com.alex.karoo.doppio.ui.android.elements.UiDeps
@@ -38,7 +37,7 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
     override fun bind(e: ZoneRows, deps: UiDeps) {
         speakOrHide(e.spoken)
         rows = e
-        label.set(deps.fonts, TextFamily.SANS, LABEL_WEIGHT, LABEL_SIZE, deps.palette.muted)
+        label.set(deps.fonts, ZoneRows.LABEL_STYLE, deps.palette.muted)
         val chips = e.rows.sumOf { it.chips.size }
         while (slots.size > chips) {
             val gone = slots.removeAt(slots.lastIndex)
@@ -64,12 +63,13 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
             top += CHIPS_DOWN + lines * (chipH + GAP) + GAP
         }
         var i = 0
-        for (row in e.rows) for (chip in row.chips) show(i++, chip)
+        for (row in e.rows) for (chip in row.chips) show(i++, chip, deps.palette.fill)
         invalidate()
     }
 
-    private fun show(i: Int, chip: ChipShot) {
-        slots[i].show(chip, CardLook.BARE, 1f)
+    /** A chip has no card, so no skeleton: [bone] is only passed on. */
+    private fun show(i: Int, chip: ChipShot, bone: Int) {
+        slots[i].show(chip, CardLook.BARE, 1f, bone = bone)
     }
 
     /** A chip at its place, once its plan says how wide it is. */
@@ -86,7 +86,7 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
         val rows = rows ?: return
         rows.rows.forEachIndexed { r, row ->
             val top = labelTops.getOrNull(r) ?: return
-            label.draw(canvas, row.label, 0f, top, 0f, LABEL_LINE)
+            label.draw(canvas, row.label, 0f, top, 0f, ZoneRows.LABEL_LINE.toFloat())
         }
     }
 
@@ -94,12 +94,8 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
     private data class Place(val column: Int, val top: Float)
 
     private companion object {
-        const val LABEL_SIZE = 15f
-        const val LABEL_WEIGHT = 500
-        const val LABEL_LINE = 18f
-
-        /** The label's line and the 6 px under it: where a row's chips start. */
-        const val CHIPS_DOWN = LABEL_LINE + 6f
+        /** Where a row's chips start, under its label. */
+        val CHIPS_DOWN = ZoneRows.CHIPS_DOWN.toFloat()
 
         /** Between two chips, two lines of chips and two rows. */
         const val GAP = 8f

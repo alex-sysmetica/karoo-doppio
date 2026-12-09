@@ -106,13 +106,17 @@ internal data class IconBox(val x: Double, val y: Double, val size: Double)
 
 /** The name and the icons of a field. Labels have no letter spacing. */
 internal object NameLines {
-    /** The header of a cell: [icons] from the left, the name against the cell's ink edge. */
+    /**
+     * The header of a cell: [icons] from the left, the name against the cell's ink edge, its
+     * lines in [nameRole] (a pair's is [ColourRole.Name]).
+     */
     fun header(
         cell: Cell,
         name: FieldName,
         icons: List<HeaderIcon>,
         options: HeaderOptions,
         le: LayoutEnv,
+        nameRole: ColourRole = ColourRole.Text,
     ): Header {
         val layout = layout(cell, name, icons.size, options, le)
         val iconOps = icons.mapIndexed { i, icon ->
@@ -120,7 +124,7 @@ internal object NameLines {
             DrawOp.Icon(icon.id, box.x, box.y, box.size, icon.role)
         }
         return Header(
-            ops = iconOps + layout.lines.map { it.op() },
+            ops = iconOps + layout.lines.map { it.op(nameRole) },
             name = layout,
             iconsEnd = cell.m.iconLeft + iconsWidth(cell, icons.size, options.pairGap),
         )

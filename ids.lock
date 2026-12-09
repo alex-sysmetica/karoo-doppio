@@ -39,6 +39,8 @@ enum LongNames.shorten
 enum LongNames.wrap
 enum MainSize.per_field
 enum MainSize.same
+enum MainTone.default
+enum MainTone.muted
 enum MarkPlace.bottom
 enum MarkPlace.per_category
 enum MarkPlace.top
@@ -80,6 +82,7 @@ key doppio/app.buttonText
 key doppio/app.dataIcons
 key doppio/app.fieldNamesEnglish
 key doppio/app.language
+key doppio/app.reduceAnimation
 key doppio/app.topButtonArrows
 key doppio/app.updateNotices
 key doppio/field.1
@@ -150,6 +153,7 @@ key doppio/style.lapAvgBar
 key doppio/style.layout
 key doppio/style.longNames
 key doppio/style.mainSize
+key doppio/style.mainTone
 key doppio/style.markPlace
 key doppio/style.powerZoneColour # reserved: a style setting for later
 key doppio/style.secondaryColour # reserved: a style setting for later
@@ -189,8 +193,9 @@ preset baseline
 preset baseline_second_colour
 preset baseline_second_first
 preset header_above
-preset header_left
+preset header_left # reserved: retired by KE-99 (Header has no Left side), never reused
 preset header_right
+preset header_second_colour
 tap cycle_second # reserved: a tap action for later
 tap none
 tap open_settings # reserved: a tap action for later

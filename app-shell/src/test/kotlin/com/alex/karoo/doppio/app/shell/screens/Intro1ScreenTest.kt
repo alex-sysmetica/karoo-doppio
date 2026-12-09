@@ -19,6 +19,7 @@ import com.alex.karoo.doppio.ui.Callout
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillTone
+import com.alex.karoo.doppio.ui.kit.Heights
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,9 +55,36 @@ class Intro1ScreenTest {
     }
 
     /**
+     * Each callout is as high as its lines need, its sub split in small text beside the arrow, on
+     * the middle of its example: at 8 and 20 px a character, so with few lines and with many.
+     */
+    @Test
+    fun eachCalloutIsAsHighAsItsLinesOnTheMiddleOfItsExample() {
+        val lines = ScreenFixtures.lines().filter { it.screen == ScreenId.INTRO1 }
+        assertTrue("no line of intro1", lines.isNotEmpty())
+        var tall = 0
+        lines.forEach { line ->
+            listOf(8.0, 20.0).forEach { px ->
+                val ctx = HomeFieldChecks.measuredByLength(line.ctx(), px)
+                val elements = Intro1Screen.build(ctx).elements.associateBy { it.id.id }
+                listOf("ca" to "fa", "cb" to "fb").forEach { (id, example) ->
+                    val where = "${line.where} at $px px a character · $id"
+                    val callout = elements.getValue(id) as Callout
+                    val field = elements.getValue(example).rect
+                    assertEquals(where, Heights.callout(callout.sub.size), callout.rect.h, 0.0)
+                    val middle = callout.rect.y + callout.rect.h / 2
+                    assertEquals(where, field.y + field.h / 2, middle, 1e-9)
+                    if (callout.sub.size >= 3) tall++
+                }
+            }
+        }
+        assertTrue("no callout of three lines or more", tall > 0)
+    }
+
+    /**
      * What no line varies: Highlight, Icon order, the side and the line. A rider who changes all
-     * four, and has a colour of their own, keeps the examples' pins; Highlight and the colour
-     * follow the rider.
+     * four, and has a colour of their own, keeps the examples' pins (Right, the only side since
+     * KE-99); Highlight and the colour follow the rider.
      */
     @Test
     fun theExamplesKeepTheirPinsAndTakeHighlightAndColourFromTheRider() {
@@ -79,7 +107,7 @@ class Intro1ScreenTest {
                 val shot = (elements.getValue(id) as Field).shot
                 val where = "${line.where} · $id"
                 assertEquals(where, layout, shot.style.layout)
-                assertEquals(where, Side.LEFT, shot.style.side)
+                assertEquals(where, Side.RIGHT, shot.style.side)
                 assertEquals(where, Line.BELOW, shot.style.line)
                 assertEquals(where, LongNames.SHORTEN, shot.style.longNames)
                 assertEquals(where, MainSize.SAME, shot.style.mainSize)

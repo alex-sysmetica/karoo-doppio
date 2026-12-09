@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.SecondaryFit
@@ -49,6 +50,7 @@ class StyleAndPaletteTest {
         zoneMeter = false,
         markPlace = MarkPlace.TOP,
         lapAvgBar = true,
+        mainTone = MainTone.MUTED,
     )
 
     private val otherStyle = FieldStyle(
@@ -146,6 +148,7 @@ class StyleAndPaletteTest {
                 highlight = Highlight.SECONDARY,
                 zoneColours = ZoneColours.KAROO,
                 zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
+                mainTone = MainTone.MUTED,
             ),
             FieldAssembler.palette(other, Theme.DARK),
         )

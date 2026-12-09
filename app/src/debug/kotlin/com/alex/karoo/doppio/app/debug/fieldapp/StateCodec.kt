@@ -52,7 +52,6 @@ class StateCodec(context: Context) {
             put("iconGuides", s.view.iconGuides)
             put("guidesOnBoard", s.view.guidesOnBoard)
             put("secondIcon", s.secondIcon.name)
-            put("mainTone", s.mainTone.name)
             put("darkScreen", s.view.darkScreen)
             put("blendStatus", s.view.blendStatus)
             val st = s.style
@@ -68,6 +67,7 @@ class StateCodec(context: Context) {
             put("highlight", st.highlight.name)
             put("zoneColours", st.zoneColours.name)
             put("zoneTint", st.zoneTint.name)
+            put("mainTone", st.mainTone.name)
             put("zoneMeter", st.zoneMeter)
             put("markPlace", st.markPlace.name)
             put("lapAvgBar", st.lapAvgBar)
@@ -137,6 +137,7 @@ class StateCodec(context: Context) {
                     highlight = enum(o, "highlight", ds.highlight),
                     zoneColours = enum(o, "zoneColours", ds.zoneColours),
                     zoneTint = enum(o, "zoneTint", ds.zoneTint),
+                    mainTone = enum(o, "mainTone", ds.mainTone),
                     zoneMeter = o.optBoolean("zoneMeter", ds.zoneMeter),
                     markPlace = enum(o, "markPlace", ds.markPlace),
                     lapAvgBar = o.optBoolean("lapAvgBar", ds.lapAvgBar),
@@ -151,7 +152,6 @@ class StateCodec(context: Context) {
                 page = enum(o, "page", d.page),
                 fill = o.text("fill")?.let(::ValueId),
                 secondIcon = enum(o, "secondIcon", d.secondIcon),
-                mainTone = enum(o, "mainTone", d.mainTone),
             )
         }
 

@@ -1,0 +1,329 @@
+package com.alex.karoo.doppio.app.ui
+
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import com.alex.karoo.doppio.app.AppGraph
+import com.alex.karoo.doppio.app.BuildConfig
+import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.i18n.LangRule
+import com.alex.karoo.doppio.app.core.i18n.Strings
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.ColourId
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.gen.ColourIds
+import com.alex.karoo.doppio.app.core.model.gen.PictureIds
+import com.alex.karoo.doppio.app.core.store.Editor
+import com.alex.karoo.doppio.app.shell.Arg
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.DebugHooks
+import com.alex.karoo.doppio.app.shell.Env
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.Said
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.ShellTexts
+import com.alex.karoo.doppio.app.shell.UiState
+import com.alex.karoo.doppio.app.ui.elements.FieldDeps
+import com.alex.karoo.doppio.app.ui.elements.FieldViews
+import com.alex.karoo.doppio.ui.Effect
+import com.alex.karoo.doppio.ui.Entry
+import com.alex.karoo.doppio.ui.ShellEvent
+import com.alex.karoo.doppio.ui.ShellFrame
+import com.alex.karoo.doppio.ui.ShellState
+import com.alex.karoo.doppio.ui.android.AndroidTextMeasure
+import com.alex.karoo.doppio.ui.android.IconSlots
+import com.alex.karoo.doppio.ui.android.PictureSlots
+import com.alex.karoo.doppio.ui.android.ShellHost
+import com.alex.karoo.doppio.ui.android.elements.ElementViewFactory
+import com.alex.karoo.doppio.ui.android.elements.UiDeps
+import com.alex.karoo.doppio.ui.engine.ShellEngine
+import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
+import timber.log.Timber
+
+/**
+ * Doppio's navigator on Android: it holds the [ShellState], feeds every [ShellEvent] to
+ * [ShellEngine.reduce], shows the frame on [host] and runs the effects. It is the [Editor] a
+ * press writes through, over `ConfigStore.edit`. Main thread only.
+ *
+ * [start] is the stack to open with; `null` opens on `home` once the introduction is done, else
+ * on `welcome`. Nothing shows until the first [send], `ShellEvent.Refresh`.
+ *
+ * Each context ([ctx]) reads the stores at the moment the engine asks, so the frame after a press
+ * holds what the press wrote. A change of the stores that no `reduce` made, or of the Karoo's
+ * language, sends `Refresh` while [watch] runs: the stores and the language the last frame was
+ * built from are kept, and a collector that sees others builds the frame again. The collectors
+ * are dispatched, never run in place, so they run only after the `reduce` that wrote returned.
+ *
+ * The page wears the colour of its top entry: Doppio's own on `welcome` and `intro1` … `intro4`
+ * until the rider has reached Match your kit or finished the first run, else the rider's. When
+ * that colour changes, the host gets a new [UiDeps] and binds its views again.
+ */
+class ShellController(
+    private val activity: Activity,
+    private val graph: AppGraph,
+    start: ShellState?,
+) : Editor {
+    private val engine = ShellEngine(graph.screens)
+    private val fonts = AppFonts(graph.fonts)
+    private val measure = AndroidTextMeasure(fonts)
+    private val probe = AndroidFieldProbe(graph.uiEngine)
+    private val icons = IconSlots(activity)
+    private val pictures = pictures(activity.applicationContext)
+    private val previews = FieldPreviews(graph.engine, graph.fieldLane)
+    private val notices: String by lazy { readNotices() }
+    private val debug: DebugHooks? =
+        if (BuildConfig.DEBUG) DebugFirstRun(activity.applicationContext) else null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var watching: Job? = null
+
+    /** The stores and the language as the last context read them. */
+    private var lastRead: Read? = null
+
+    /** The stores and the language the frame on screen was built from. */
+    private var builtFrom: Read? = null
+
+    /** The navigator state: the stack and the ring. */
+    var state: ShellState = start ?: launch(read().ui.state)
+        private set
+
+    /** The frame on screen; `null` before the first [send]. */
+    var frame: ShellFrame<BuildCtx>? = null
+        private set
+
+    /** What the last event announced, `null` when it said nothing. A `Refresh` keeps it. */
+    var said: Said? = null
+        private set
+
+    /** The colour the page on screen wears. */
+    private var colour: ColourId = shownColour(top.screen, read().ui)
+
+    /** Shows the frames. Taps and drags come back through [send]. */
+    val host: ShellHost = ShellHost(activity, factory(), deps(colour), ::send)
+
+    /** The route of the top entry. */
+    val top: Route get() = state.stack.last().route as Route
+
+    /**
+     * Runs [event]: the engine reduces it, the frame that follows is shown and the effects run,
+     * all before this returns, as the host needs for a drag. Nothing runs once the activity is
+     * finishing.
+     */
+    fun send(event: ShellEvent) {
+        if (activity.isFinishing) return
+        val reduced = engine.reduce(state, event, ::ctx)
+        state = reduced.state
+        frame = reduced.frame
+        builtFrom = lastRead
+        if (event != ShellEvent.Refresh) {
+            said = reduced.effects.filterIsInstance<Effect.Say>().lastOrNull()?.said as Said?
+        }
+        dress()
+        host.reduceMotion = (builtFrom ?: read()).ui.app.reduceAnimation
+        host.show(reduced.frame)
+        reduced.effects.forEach(::run)
+    }
+
+    /** Replaces the stack by [start], as the debug extras ask, and shows it. */
+    fun open(start: ShellState) {
+        state = start
+        said = null
+        send(ShellEvent.Refresh)
+    }
+
+    /**
+     * Builds the frame again on every change of the stores or the Karoo's language that the
+     * frame on screen does not hold, and readies the previews now and after every style change.
+     * From the activity's start to its stop.
+     */
+    fun watch() {
+        watching?.cancel()
+        watching = scope.launch {
+            launch { graph.config.style.collect { previews.warm() } }
+            val config = graph.config
+            merge(config.fields, config.style, config.app, config.state, graph.locale.system)
+                .collect { if (frame != null && read() != builtFrom) send(ShellEvent.Refresh) }
+        }
+    }
+
+    fun unwatch() {
+        watching?.cancel()
+        watching = null
+    }
+
+    /** The activity is gone: nothing runs any more. */
+    fun close() {
+        scope.cancel()
+    }
+
+    override fun field(slot: Slot, f: (FieldConfig) -> FieldConfig) =
+        graph.config.edit { field(slot, f) }
+
+    override fun style(f: (StyleSettings) -> StyleSettings) = graph.config.edit { style(f) }
+
+    override fun app(f: (AppSettings) -> AppSettings) = graph.config.edit { app(f) }
+
+    override fun state(f: (AppState) -> AppState) = graph.config.edit { state(f) }
+
+    /**
+     * The context of [entry]: the stores as they are now, its route and picker view, the two
+     * languages, the colour its page wears, and [root], whether the engine builds it at the
+     * bottom of the stack. The four records are read one after the other on the main thread; an
+     * edit from another thread in between is caught by the next `Refresh`.
+     */
+    private fun ctx(entry: Entry, root: Boolean): BuildCtx {
+        val now = read()
+        lastRead = now
+        val route = entry.route as Route
+        val app = now.ui.app
+        val style = now.ui.style.copy(colour = shownColour(route.screen, now.ui))
+        val t = graph.strings(LangRule.app(app, now.tag))
+        val fieldLang = LangRule.field(app, now.tag)
+        return BuildCtx(
+            ui = now.ui.copy(style = style),
+            route = route,
+            view = entry.view,
+            t = t,
+            valueNames = graph.strings(fieldLang),
+            names = graph.fieldNames(fieldLang),
+            measure = measure,
+            fieldProbe = probe,
+            catalogue = graph.catalogue,
+            env = Env(
+                versionName = BuildConfig.VERSION_NAME,
+                systemLang = LangRule.of(now.tag),
+                notices = notices,
+                animate = !app.reduceAnimation && ValueAnimator.areAnimatorsEnabled(),
+                clock24h = graph.policies.clock24h.on(graph.locale),
+                animateHome = app.animateExamples && ValueAnimator.areAnimatorsEnabled(),
+            ),
+            root = root,
+            editor = this,
+            texts = ShellTexts(t),
+            debug = debug,
+        )
+    }
+
+    private fun read(): Read {
+        val config = graph.config
+        val ui = UiState(
+            fields = config.fields.value,
+            style = config.style.value,
+            app = config.app.value,
+            state = config.state.value,
+        )
+        return Read(ui, graph.locale.system.value)
+    }
+
+    /** The host wears the colour of the top entry's page: a new one binds every view again. */
+    private fun dress() {
+        val ui = (builtFrom ?: read()).ui
+        val now = shownColour(top.screen, ui)
+        if (now == colour) return
+        colour = now
+        host.deps = deps(now)
+    }
+
+    private fun run(effect: Effect) {
+        when (effect) {
+            is Effect.Say -> announce(effect.said as Said)
+            Effect.Leave -> activity.finish()
+        }
+    }
+
+    /** Speaks [said] in the app language; a value name in the field-names language. */
+    // The Karoo runs Android 12; the announcement is what the app's design asks for there.
+    @Suppress("DEPRECATION")
+    private fun announce(said: Said) {
+        val now = builtFrom ?: read()
+        val t = graph.strings(LangRule.app(now.ui.app, now.tag))
+        val valueNames = graph.strings(LangRule.field(now.ui.app, now.tag))
+        host.announceForAccessibility(said.text(t, valueNames, graph.catalogue))
+    }
+
+    private fun factory(): ElementViewFactory = ElementViewFactory.withKitViews().also {
+        FieldViews.register(it, FieldDeps(previews, graph.fonts, graph.icons))
+    }
+
+    private fun deps(colour: ColourId) = UiDeps(AppPalette.of(colour), fonts, icons, pictures)
+
+    /** The notices the Licences screen shows: the APK's asset, read once. */
+    private fun readNotices(): String = try {
+        activity.assets.open(NOTICES).bufferedReader().use { it.readText() }
+    } catch (e: IOException) {
+        Timber.w(e, "ui.notices missing")
+        ""
+    }
+
+    /** What a context reads: the four records and the Karoo's language tag. */
+    private data class Read(val ui: UiState, val tag: String)
+
+    companion object {
+        private const val NOTICES = "notices.txt"
+
+        /**
+         * The pictures of the process: one for the app's life, so a moving picture goes on where
+         * it was when the app opens again, and one loader thread serves every opening.
+         */
+        // It holds the application's context only, which lives as long as the process.
+        @SuppressLint("StaticFieldLeak")
+        private var shared: PictureSlots? = null
+
+        private fun pictures(app: Context): PictureSlots = shared ?: PictureSlots(app).apply {
+            register(PictureIds.WELCOME.value, WelcomeFloat())
+            register(PictureIds.HOME.value, HomeRide())
+        }.also { shared = it }
+
+        /** The stack Doppio opens with: `home` once the introduction is done, else `welcome`. */
+        internal fun launch(state: AppState): ShellState = ShellState(
+            listOf(Entry(Route(if (state.introDone) ScreenId.HOME else ScreenId.WELCOME))),
+        )
+
+        /**
+         * The colour the page of [screen] wears: Doppio's own on the introduction until the
+         * rider has reached Match your kit or finished the first run, else the stored one.
+         */
+        internal fun shownColour(screen: ScreenId, ui: UiState): ColourId =
+            if (screen in INTRODUCTION && !ui.state.kitSeen && !ui.state.introDone) {
+                ColourIds.DOPPIO
+            } else {
+                ui.style.colour
+            }
+
+        /** The pages before the first choice. */
+        private val INTRODUCTION = setOf(
+            ScreenId.WELCOME,
+            ScreenId.INTRO1,
+            ScreenId.INTRO2,
+            ScreenId.INTRO3,
+            ScreenId.INTRO4,
+        )
+    }
+}
+
+/**
+ * The text of an announcement: its template in the app language [t], a value said by its name
+ * from [valueNames], a group or another text by its id from [t]. A value the catalogue does not
+ * know is said by its id.
+ */
+internal fun Said.text(t: Strings, valueNames: Strings, catalogue: Catalogue): String {
+    val words = args.map<Arg, Any> { arg ->
+        when (arg) {
+            is Arg.Text -> arg.text
+            is Arg.Str -> t[arg.id]
+            is Arg.Value -> catalogue.byId(arg.id)?.let { valueNames[it.name] } ?: arg.id.value
+            is Arg.Num -> arg.n
+        }
+    }
+    return t.format(id, *words.toTypedArray())
+}

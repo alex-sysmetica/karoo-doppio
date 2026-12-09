@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Card
 import com.alex.karoo.doppio.ui.CardKind
 import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Picture
 import com.alex.karoo.doppio.ui.PillWord
@@ -33,12 +34,14 @@ import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
+import com.alex.karoo.doppio.ui.kit.back
 
 /**
- * The screen `home`, where the app opens after the first run. No title bar, no back pill and no
- * Close pill: ◀ leaves Doppio.
+ * The screen `home`, where the app opens after the first run. No title bar and no Close pill; the
+ * back pill and ◀ leave Doppio (owner, 2026-12-07, KE-95: the page felt odd without the pill).
  *
  * Under the picture of the rider in the rider's colour, the app's name and its version; the rows
  * Fields, Style and Settings; the hint card while Doppio has not been on a ride page yet; then
@@ -53,7 +56,7 @@ object HomeScreen : Screen<BuildCtx> {
                 rect = RectPx(0.0, 0.0, Dims.SCREEN_W.toDouble(), PICTURE_H),
                 picture = PictureIds.HOME.ref(ctx.ui.style.colour),
                 radius = 0,
-                animated = ctx.env.animate,
+                animated = ctx.env.animateHome,
             ),
         )
         val name = ctx.t[StringIds.DOPPIO]
@@ -72,8 +75,9 @@ object HomeScreen : Screen<BuildCtx> {
                 id = ElementId("ver"),
                 rect = RectPx(VER_X, VER_Y, VER_W, VER_H),
                 style = TextStyle.SMALL,
-                lines = Lines.split(version, TextStyle.SMALL, VER_W, ctx.measure),
+                lines = listOf(version),
                 align = TextAlign.END,
+                sizePx = VER_SIZE,
             ),
         )
         rowList(
@@ -94,7 +98,7 @@ object HomeScreen : Screen<BuildCtx> {
             ),
             gap = 0,
         )
-        col.y = CARDS_Y
+        col.y += CARDS_GAP
         if (!ctx.ui.state.seenOnRide) hint(col, ctx)
         col.add(
             Text(
@@ -112,20 +116,25 @@ object HomeScreen : Screen<BuildCtx> {
             AFTER_HEADING,
         )
         news(col, ctx)
+        // The pill closes Doppio, so it draws the exit mark (owner, 2026-12-08).
+        col.put(back(ctx).copy(icon = MarkIds.EXIT))
         return col.frame(onBack = { Outcome(leave = true) })
     }
 
     /** The hint card: it opens How to add to a ride. */
     private fun hint(col: Column<BuildCtx>, ctx: BuildCtx) {
         val id = ElementId("hint")
-        val sub = ctx.t[StringIds.HOME_HINT_SUB]
+        val title = ctx.t[StringIds.ADD_DOPPIO_TO_RIDE]
+        val titleLines = Lines.split(title, TextStyle.TITLE, HINT_SUB_W, ctx.measure)
+        val subText = ctx.t[StringIds.HOME_HINT_SUB]
+        val sub = Lines.split(subText, TextStyle.SUB, HINT_SUB_W, ctx.measure)
         col.add(
             Card(
                 id = id,
-                rect = Column.rect(HINT_H),
+                rect = Column.rect(Heights.hint(titleLines.size, sub.size)),
                 kind = CardKind.HINT,
-                title = ctx.t[StringIds.ADD_DOPPIO_TO_RIDE],
-                lines = listOf(Lines.split(sub, TextStyle.SUB, HINT_SUB_W, ctx.measure)),
+                title = titleLines,
+                lines = listOf(sub),
                 version = null,
                 badge = null,
                 more = null,
@@ -156,8 +165,8 @@ object HomeScreen : Screen<BuildCtx> {
                 id = id,
                 rect = Column.rect(NEWS_H),
                 kind = CardKind.NEWS,
-                title = ctx.t[release.tag],
-                // Drawn at a size no text style has, and each fits one line: never split.
+                title = listOf(ctx.t[release.tag]),
+                // Drawn by the card at its own sizes, and each fits one line: never split.
                 lines = release.cardItems.map { listOf(ctx.t[it]) },
                 version = release.version,
                 badge = if (unread) ctx.t[StringIds.BADGE_NEW] else null,
@@ -181,7 +190,8 @@ object HomeScreen : Screen<BuildCtx> {
 
     /**
      * A row that opens [to]: its title, its second line [sub] split, and both spoken. A row
-     * without a second line ([sub] `null`) speaks its title alone.
+     * without a second line ([sub] `null`) speaks its title alone. It grows when its title or
+     * its line wraps.
      */
     private fun row(
         ctx: BuildCtx,
@@ -192,16 +202,22 @@ object HomeScreen : Screen<BuildCtx> {
         to: ScreenId,
     ): PickerItem<BuildCtx> {
         val name = ctx.t[title]
+        val titleLines = Lines.split(name, TextStyle.TITLE, ROW_SUB_W, ctx.measure)
+        val subLines = sub?.let { Lines.split(it, TextStyle.SUB, ROW_SUB_W, ctx.measure) }.orEmpty()
         return PickerItem(
             Row(
                 id = ElementId(id),
-                rect = RectPx(0.0, 0.0, Dims.SCREEN_W.toDouble(), Dims.ROW_H.toDouble()),
+                rect = RectPx(
+                    0.0,
+                    0.0,
+                    Dims.SCREEN_W.toDouble(),
+                    Heights.row(titleLines.size, subLines.size),
+                ),
                 kind = RowKind.NAV,
                 icon = icon.ref(),
                 swatch = null,
-                title = name,
-                sub = sub?.let { Lines.split(it, TextStyle.SUB, ROW_SUB_W, ctx.measure) }
-                    .orEmpty(),
+                title = titleLines,
+                sub = subLines,
                 on = null,
                 toggleWord = null,
                 count = null,
@@ -255,23 +271,29 @@ private const val NAME_Y = 268.0
 private const val NAME_W = 300.0
 private const val NAME_H = 56.0
 
-/** The version beside the name, right-aligned: x 330, y 284, 126 × 30. */
+/**
+ * The version beside the name, right-aligned: x 330, y 284, 126 × 30. A version mark, drawn at
+ * 18 px where the small lines are larger; one line in every language, never split.
+ */
 private const val VER_X = 330.0
 private const val VER_Y = 284.0
 private const val VER_W = 126.0
 private const val VER_H = 30.0
+private const val VER_SIZE = 18.0
 
 /** The three rows from y 340, one under the other. */
 private const val ROWS_Y = 340
 
-/** A row's second line wraps at 339.828125 px: the design's chevron is 12.17 px wide. */
+/** A row's title and second line wrap at 339.828125 px: the design's chevron is 12.17 px wide. */
 private const val ROW_SUB_W = 339.828125
 
-/** The cards under the rows, from y 660. */
-private const val CARDS_Y = 660.0
+/** The cards 11 px under the rows: from y 660 while the three rows are 103 high. */
+private const val CARDS_GAP = 11
 
-/** The hint card: 104 high, 20 px over the heading; its line wraps at 367.828125 px. */
-private const val HINT_H = 104.0
+/**
+ * The hint card: 104 high, or as high as its lines need, 20 px over the heading; its lines wrap
+ * at 367.828125 px.
+ */
 private const val AFTER_HINT = 20
 private const val HINT_SUB_W = 367.828125
 

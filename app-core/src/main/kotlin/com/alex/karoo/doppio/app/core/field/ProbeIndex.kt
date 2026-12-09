@@ -18,20 +18,38 @@ internal class ProbeIndex(
             val mains = ArrayList<List<IconId>>()
             val seconds = ArrayList<IconId?>()
             val mainAt = HashMap<List<IconId>, Int>()
-            val secondAt = HashMap<IconId?, Int>()
+            val secondAt = HashMap<String?, Int>()
             val setMain = IntArray(sets.size)
             val setSecond = IntArray(sets.size)
-            sets.forEachIndexed { i, set ->
-                setMain[i] = mainAt.getOrPut(set.mainIcons) {
-                    mains += set.mainIcons
-                    mains.size - 1
+            // The table lists each main list beside every second icon in a row: the last one
+            // found is the next one's, mostly.
+            var last: List<IconId>? = null
+            var lastAt = -1
+            for (i in sets.indices) {
+                val set = sets[i]
+                val main = set.mainIcons
+                if (last == null || !sameIds(main, last)) {
+                    lastAt = mainAt.getOrPut(main) {
+                        mains += main
+                        mains.size - 1
+                    }
+                    last = main
                 }
-                setSecond[i] = secondAt.getOrPut(set.secondIcon) {
-                    seconds += set.secondIcon
+                setMain[i] = lastAt
+                val second = set.secondIcon
+                setSecond[i] = secondAt.getOrPut(second?.value) {
+                    seconds += second
                     seconds.size - 1
                 }
             }
             return ProbeIndex(mains, seconds, setMain, setSecond)
+        }
+
+        /** Whether [a] and [b] name the same ids in order, without an iterator. */
+        private fun sameIds(a: List<IconId>, b: List<IconId>): Boolean {
+            if (a.size != b.size) return false
+            for (i in a.indices) if (a[i] != b[i]) return false
+            return true
         }
     }
 }

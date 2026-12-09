@@ -539,12 +539,13 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         val seconds = index.seconds.map { it?.let(place) }
 
         // The distinct inks of the main icons, and of the second icon, by class.
-        val mainKinds = ArrayList<Pair<List<InkBox>, List<InkBox>>>()
+        val mainKinds = ArrayList<MainInks>()
         val mainKindAt = HashMap<Pair<List<InkBox>, List<InkBox>>, Int>()
         fun mainKind(ids: List<IconId>): Int {
-            val kind = ids.map { inkOf(it, le) } to ids.map { shapeOf(it, le, rules) }
-            return mainKindAt.getOrPut(kind) {
-                mainKinds += kind
+            val ink = ids.map { inkOf(it, le) }
+            val shape = ids.map { shapeOf(it, le, rules) }
+            return mainKindAt.getOrPut(ink to shape) {
+                mainKinds += MainInks(ink, shape)
                 mainKinds.size - 1
             }
         }
@@ -562,12 +563,14 @@ internal object HeaderLayout : FieldLayout, SameSizer {
         val mainKind = IntArray(mains.size) { if (mains[it].isEmpty()) -1 else mainKind(mains[it]) }
         val alone = IntArray(seconds.size) { mainKind(listOf(seconds[it] ?: IconIds.SPEED)) }
 
+        // Each set's group, by its kinds, count and second icon, in a table of every such key.
+        val sets = index.setMain.size
+        val memberAt = IntArray(mainKinds.size * secondKinds.size * MAX_PROBE_ICONS * 2) { -1 }
         val icons = ArrayList<Icons>()
-        val count = ArrayList<Int>()
-        val hasSecond = ArrayList<Boolean>()
-        val memberAt = HashMap<Long, Int>()
-        val ofSet = IntArray(index.setMain.size)
-        for (i in ofSet.indices) {
+        val count = IntArray(sets)
+        val hasSecond = BooleanArray(sets)
+        val ofSet = IntArray(sets)
+        for (i in 0 until sets) {
             val mi = index.setMain[i]
             val sj = index.setSecond[i]
             val main = if (mainKind[mi] >= 0) mainKind[mi] else alone[sj]
@@ -575,19 +578,28 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             val n = mains[mi].size
             val has = seconds[sj] != null
             require(n < MAX_PROBE_ICONS) { "a probe set of $n main icons" }
-            val key = ((main.toLong() * secondKinds.size + second) * MAX_PROBE_ICONS + n) * 2 +
+            val at = ((main * secondKinds.size + second) * MAX_PROBE_ICONS + n) * 2 +
                 if (has) 1 else 0
-            ofSet[i] = memberAt.getOrPut(key) {
-                val (mainInk, mainShape) = mainKinds[main]
+            var x = memberAt[at]
+            if (x < 0) {
+                x = icons.size
                 val (secInk, secShape) = secondKinds[second]
-                icons += Icons(mainInk, mainShape, secInk, secShape)
-                count += n
-                hasSecond += has
-                icons.size - 1
+                icons += Icons(mainKinds[main], secInk, secShape)
+                count[x] = n
+                hasSecond[x] = has
+                memberAt[at] = x
             }
+            ofSet[i] = x
         }
-        val classes = icons.indices.distinctBy { count[it] to hasSecond[it] }.toIntArray()
-        return Members(icons, count.toIntArray(), hasSecond.toBooleanArray(), ofSet, classes)
+        val size = icons.size
+        // One group per count of icons and second icon, the first of each.
+        val firsts = IntArray(MAX_PROBE_ICONS * 2) { -1 }
+        for (x in 0 until size) {
+            val c = count[x] * 2 + if (hasSecond[x]) 1 else 0
+            if (firsts[c] < 0) firsts[c] = x
+        }
+        val classes = firsts.filter { it >= 0 }.sorted().toIntArray()
+        return Members(icons, count.copyOf(size), hasSecond.copyOf(size), ofSet, classes)
     }
 
     /** An id's whole ink; an id without a drawing counts as a full box. */
@@ -641,15 +653,27 @@ internal object HeaderLayout : FieldLayout, SameSizer {
      * placed as one with the second value's icon, else speed's.
      */
     private class Icons(
-        val mainInk: List<InkBox>,
-        val mainShape: List<InkBox>,
+        val main: MainInks,
         val secInk: InkBox,
         val secShape: InkBox,
     ) {
-        val mTop = mainShape.minOf { it.top }
-        val mBottom = mainShape.maxOf { it.bottom }
-        val mTopInk = mainInk.minOf { it.top }
-        val mBottomInk = mainInk.maxOf { it.bottom }
+        val mainInk: List<InkBox> get() = main.ink
+        val mainShape: List<InkBox> get() = main.shape
+        val mTop: Double get() = main.top
+        val mBottom: Double get() = main.bottom
+        val mTopInk: Double get() = main.topInk
+        val mBottomInk: Double get() = main.bottomInk
+    }
+
+    /**
+     * The main icons' whole ink and shapes' ink, and the extremes a fit reads of them: made once
+     * per list of icons, shared by every field or group with that list.
+     */
+    private class MainInks(val ink: List<InkBox>, val shape: List<InkBox>) {
+        val top = shape.minOf { it.top }
+        val bottom = shape.maxOf { it.bottom }
+        val topInk = ink.minOf { it.top }
+        val bottomInk = ink.maxOf { it.bottom }
     }
 
     /**
@@ -1347,8 +1371,10 @@ internal object HeaderLayout : FieldLayout, SameSizer {
             if (kept != null && iconsMain === f.icons && iconsSecond == f.secondIcon) return kept
             val second = f.secondIcon ?: IconIds.SPEED
             return Icons(
-                mainInk = mainInks(f.icons, f.secondIcon, ::ink),
-                mainShape = mainInks(f.icons, f.secondIcon, ::shape),
+                main = MainInks(
+                    ink = mainInks(f.icons, f.secondIcon, ::ink),
+                    shape = mainInks(f.icons, f.secondIcon, ::shape),
+                ),
                 secInk = ink(second),
                 secShape = shape(second),
             ).also {

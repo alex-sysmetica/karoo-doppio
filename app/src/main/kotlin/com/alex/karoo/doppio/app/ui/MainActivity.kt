@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.asksLongNames
 import com.alex.karoo.doppio.ui.Entry
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellFrame
@@ -79,7 +80,7 @@ class MainActivity : Activity() {
             !DebugFirstRun(applicationContext).rememberFirstRun
         ) {
             graph.config.edit { state { it.copy(introDone = false, kitSeen = false) } }
-            start = debugStart(BuildConfig.DEBUG_START)
+            start = debugStart(BuildConfig.DEBUG_START, asksLongNames(graph.config.style.value))
         }
         val controller = ShellController(this, graph, start)
         this.controller = controller
@@ -162,17 +163,18 @@ class MainActivity : Activity() {
 
     /**
      * The stack a debug build's cold start opens on when it was built with
-     * `-Pdoppio.debugStart=<screen id>`, for the setup work: a later setup page has Language
-     * under it, so ◀ goes straight back to Language to try another language (owner, 2026-12-08);
-     * any other screen stands alone. `null` with no such property, or an id no screen has, which
-     * opens Welcome as before.
+     * `-Pdoppio.debugStart=<screen id>`, for the setup work: a setup page has the setup's pages
+     * before it under it, as a rider who came through them has, Long names only where the style
+     * asks it ([longNames]), so ◀ goes back page by page; any other screen stands alone. `null`
+     * with no such property, or an id no screen has, which opens Welcome as before.
      */
-    private fun debugStart(id: String): ShellState? {
+    private fun debugStart(id: String, longNames: Boolean): ShellState? {
         if (id.isEmpty()) return null
         val screen = ScreenId.entries.firstOrNull { it.id == id }
             ?: return null.also { Timber.w("ui.unread debug start: %s", id) }
-        val stack = if (screen in SETUP_PAGES && screen != ScreenId.LANG) {
-            listOf(ScreenId.LANG, screen)
+        val stack = if (screen in SETUP_PAGES) {
+            SETUP_PAGES.take(SETUP_PAGES.indexOf(screen) + 1)
+                .filter { it == screen || it != ScreenId.SETUP2 || longNames }
         } else {
             listOf(screen)
         }
@@ -196,7 +198,7 @@ class MainActivity : Activity() {
         /** Debug builds: the picker view of that entry, `{filter, folded, stripScroll}`. */
         const val EXTRA_VIEW = "doppio.debug.view"
 
-        /** The setup's pages, for the debug start's stack and its way back from Language. */
+        /** The setup's pages, in order, for the debug start's stack. */
         internal val SETUP_PAGES = listOf(
             ScreenId.LANG,
             ScreenId.TINT,

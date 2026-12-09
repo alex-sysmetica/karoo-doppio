@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.DemoField
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
@@ -37,7 +39,8 @@ import kotlin.math.floor
 /**
  * The screen `setupSize`, Main size, after Which cup is yours? (owner, 2026-12-09, KE-105): two
  * cards, Same for all and Per field, each with the same two example fields as its pick draws
- * them, and under them a trial switch, Bold main value.
+ * them, a short main beside a long one ([longTime]), and under them a trial switch, Bold main
+ * value.
  *
  * A pick applies Main size at once and moves the focus to Next, which goes on to `setup2` for a
  * Baseline style, else to `setupZones`. The switch is a trial of the page's look: it is kept in the
@@ -76,9 +79,10 @@ object MainSizeScreen : Screen<BuildCtx> {
                 FieldOptionCard(
                     id = id,
                     rect = RectPx(EDGE, 0.0, CARD_W, h),
-                    fields = listOf("_a", "_b").map {
-                        Samples.demo(ctx, DemoFieldsGen.of("style_ms-$k$it"), patch)
-                    },
+                    fields = listOf(
+                        Samples.demo(ctx, DemoFieldsGen.of("style_ms-${k}_a"), patch),
+                        Samples.demo(ctx, longTime(ctx), patch),
+                    ),
                     caption = words,
                     tickAt = TickAt.BY_NAME,
                     selected = selected,
@@ -106,6 +110,21 @@ object MainSizeScreen : Screen<BuildCtx> {
             )
         }
         col.start = StopId("ms-${maxOf(0, options.indexOfFirst { it.first == current })}")
+    }
+
+    /**
+     * The second example: a long main beside the first's short one, so that the two picks differ
+     * (owner, 2026-12-09, KE-105): ELAPSED TIME 3:12:47 over the lap's 45:07, in the catalogue's
+     * own names and icons.
+     */
+    private fun longTime(ctx: BuildCtx): DemoField {
+        val main = requireNotNull(ctx.catalogue.byId(ValueIds.ELAPSED_TIME))
+        val second = requireNotNull(ctx.catalogue.byId(ValueIds.ELAPSED_TIME_LAP))
+        return DemoField(
+            label = main.fieldName, main = main.id, second = second.id, icons = main.icons,
+            secondIcon = second.secondIcon ?: second.icons.firstOrNull(),
+            mainText = LONG_MAIN, secondText = LONG_SECOND, zone = null, extra = null,
+        )
     }
 
     /** Bold main value, a trial: on or off in the page's view state, read by no field yet. */
@@ -144,6 +163,10 @@ object MainSizeScreen : Screen<BuildCtx> {
         const val DESC = "Keep every main value one size, or fill each field to the brim."
         const val BOLD = "Bold main value"
     }
+
+    /** The long example's times. */
+    private const val LONG_MAIN = "3:12:47"
+    private const val LONG_SECOND = "45:07"
 
     /** The trial switch's key in the page's view state. */
     private const val BOLD = "trial-bold-main"

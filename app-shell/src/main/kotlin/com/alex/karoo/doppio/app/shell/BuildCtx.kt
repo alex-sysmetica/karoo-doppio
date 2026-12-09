@@ -61,13 +61,9 @@ class BuildCtx(
  * live outside the stored settings: no id, no schema, never in a release.
  *
  * [rememberFirstRun]: off, every cold start of the app begins the first run again at Welcome.
- * [startPage]: the setup page a debug build starts on (`-Pdoppio.debugStart`), where Language's
- * Next goes back to while it is tried in each language; `null`: none, Next goes on as for a rider.
  */
 interface DebugHooks {
     val rememberFirstRun: Boolean
-
-    val startPage: ScreenId? get() = null
 
     fun setRememberFirstRun(on: Boolean)
 }

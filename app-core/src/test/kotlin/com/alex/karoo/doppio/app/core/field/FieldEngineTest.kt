@@ -10,8 +10,8 @@ import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
 import com.alex.karoo.doppio.app.core.field.layout.FieldLayout
 import com.alex.karoo.doppio.app.core.field.layout.GearLadder
 import com.alex.karoo.doppio.app.core.field.layout.HeaderLayout
-import com.alex.karoo.doppio.app.core.field.layout.HeaderSingle
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
+import com.alex.karoo.doppio.app.core.field.layout.SafePlan
 import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.field.layout.WindDial
 import com.alex.karoo.doppio.app.core.model.IconId
@@ -120,13 +120,13 @@ class FieldEngineTest {
     }
 
     @Test
-    fun aSingleIsTheSameInBothStylesButUnderSameForAll() {
+    fun aSingleIsTheSameInBothStyles() {
         val single = values(second = null)
-        for (size in MainSize.entries) {
-            assertSame(SingleLayout, route(single, Layout.BASELINE, size))
+        for (layout in Layout.entries) {
+            for (size in MainSize.entries) {
+                assertSame("$layout $size", SingleLayout, route(single, layout, size))
+            }
         }
-        assertSame(SingleLayout, route(single, Layout.HEADER, MainSize.PER_FIELD))
-        assertSame(HeaderSingle, route(single, Layout.HEADER, MainSize.SAME))
     }
 
     @Test
@@ -164,6 +164,54 @@ class FieldEngineTest {
         assertEquals(dial, engine.placed(spec(values(), extra = dial), WindDial).env.extra)
         val words = values(MainText.Words("No Route"), second = null)
         assertEquals(engine.plan(spec(words)), engine.plan(spec(words, extra = dial)))
+    }
+
+    // Header has no Same for all.
+
+    /**
+     * Every layout object of a Header field gets it at Per field, and the rest of the style as it
+     * is. The wind dial and the gear ladder keep the style's Main size: their pair is a Baseline
+     * pair in every style. A Baseline field keeps it everywhere.
+     */
+    @Test
+    fun aHeaderFieldIsPlacedAtPerField() {
+        val dial = FieldExtra.WindDial(200.0)
+        val ladder = FieldExtra.GearLadder(cogs = 12, current = 3, mainPx = 60)
+        val headers = listOf(HeaderLayout, SingleLayout, EmptyLayout, SafePlan)
+        for (size in MainSize.entries) {
+            val header = spec(values(), Layout.HEADER, size)
+            val perField = header.style.copy(mainSize = MainSize.PER_FIELD)
+            for (layout in headers) {
+                assertEquals("$layout $size", perField, engine.placed(header, layout).style)
+            }
+            val withDial = spec(values(), Layout.HEADER, size, dial)
+            assertEquals("dial $size", withDial.style, engine.placed(withDial, WindDial).style)
+            val withLadder = spec(values(), Layout.HEADER, size, ladder)
+            val ladderStyle = engine.placed(withLadder, GearLadder).style
+            assertEquals("ladder $size", withLadder.style, ladderStyle)
+            val baseline = spec(values(), Layout.BASELINE, size)
+            for (layout in headers + BaselineLayout + WindDial + GearLadder) {
+                assertEquals("$layout $size", baseline.style, engine.placed(baseline, layout).style)
+            }
+        }
+    }
+
+    /** Only Baseline has one main size per cell. */
+    @Test
+    fun theOneMainSizeOfACellIsBaselinesOnly() {
+        val env = FieldEnv(cardsOff = false)
+        for (size in MainSize.entries) {
+            val header = style.copy(layout = Layout.HEADER, mainSize = size)
+            assertThrows(IllegalArgumentException::class.java) {
+                engine.sameMainSize(cell, header, env)
+            }
+            assertThrows(IllegalArgumentException::class.java) {
+                engine.warm(listOf(cell), header, env)
+            }
+        }
+        val same = style.copy(mainSize = MainSize.SAME)
+        assertTrue(engine.sameMainSize(cell, same, env) > 0)
+        engine.warm(listOf(cell), same, env)
     }
 
     // The call check.

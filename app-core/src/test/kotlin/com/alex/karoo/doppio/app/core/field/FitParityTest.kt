@@ -7,10 +7,13 @@ import org.junit.Test
 /**
  * The engine's fits against the recorded ones, every case of `fits.jsonl.gz` that a plan answers:
  * the cases of the matrix and the same cases with other digits. The held seconds, the fallback
- * plans and the main sizes of Same for all have tests of their own.
+ * plans and Baseline's main sizes of Same for all have tests of their own.
  *
- * Left out, and counted: the cases of an example field with an extra in Header
- * ([extraInHeader]). That field is a Baseline pair in every style.
+ * Left out, and counted:
+ *
+ * - The cases of an example field with an extra in Header ([extraInHeader]). That field is a
+ *   Baseline pair in every style.
+ * - Header under Main size Same for all ([sameInHeader]). The engine plans it at Per field.
  *
  * A layout object that is still a stub has its test skipped. See [Parity].
  */
@@ -31,9 +34,6 @@ class FitParityTest {
     fun headerLayout() = parity().check(Group.HEADER)
 
     @Test
-    fun headerSingle() = parity().check(Group.HEADER_SINGLE)
-
-    @Test
     fun windDial() = parity().check(Group.WIND_DIAL)
 
     /** The recording has no gear ladder, and a lone chip has no fit. */
@@ -42,6 +42,13 @@ class FitParityTest {
         Group.entries.toSet() - Group.GEAR_LADDER - Group.ZONE_CHIP,
         parity().groups,
     )
+
+    /** The cases of Header under Same for all that are left out, and the Header ones that run. */
+    @Test
+    fun headerUnderSameForAllIsLeftOut() {
+        assertEquals(31_407, parity().counted(Counted.SAME_IN_HEADER))
+        assertEquals(41_686, parity().counted(Counted.HEADER_RUN))
+    }
 
     private companion object {
         private var run: Parity? = null
@@ -54,12 +61,20 @@ class FitParityTest {
             FixtureLoader.fits(gz).filterIsInstance<FitCase>().filter { it.isPlan }.forEach {
                 if (it.case.extraInHeader) {
                     leftOut++
+                } else if (it.case.sameInHeader) {
+                    parity.count(Counted.SAME_IN_HEADER)
                 } else {
+                    parity.ran(it.case.style)
                     val spec = it.case.spec(engine)
                     parity.case(Group.of(engine, spec), it.id) { diffs(engine, spec, it.out) }
                 }
             }
-            println("FitParityTest: $leftOut cases with an extra in Header left out")
+            println(
+                "FitParityTest: left out $leftOut cases with an extra in Header and " +
+                    "${parity.counted(Counted.SAME_IN_HEADER)} of Header under Same for all; " +
+                    "ran ${parity.counted(Counted.HEADER_RUN)} under Header and " +
+                    "${parity.counted(Counted.BASELINE_RUN)} under Baseline",
+            )
             parity
         }.also { run = it }
 

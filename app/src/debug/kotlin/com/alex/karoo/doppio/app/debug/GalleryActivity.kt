@@ -10,9 +10,12 @@ import com.alex.karoo.doppio.app.core.field.ChipCase
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.FieldSpec
+import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.Fill
 import com.alex.karoo.doppio.app.core.field.FixtureCase
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.PlanJson
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Theme
@@ -112,8 +115,10 @@ class GalleryActivity : Activity() {
 
     /**
      * The matrix: every line of `plans.jsonl.gz` once, by its id (the cases the design drew, so
-     * each PNG has the design's picture beside it), but the lines with an extra beside the pair,
-     * and one empty-cup case. Every plan runs on the caller's lane, which is the only one.
+     * each PNG has the design's picture beside it), and one empty-cup case. Left out: the lines
+     * with an extra beside the pair, and those of Header under Main size Same for all, which the
+     * engine plans at Per field, so they would not match their picture. Every plan runs on the
+     * caller's lane, which is the only one.
      */
     private class Matrix(private val fonts: FontBook, private val cup: Bitmap) {
         private val engine = FieldEngine(
@@ -135,6 +140,7 @@ class GalleryActivity : Activity() {
             LabFixtures.open(PLANS).use { gz ->
                 FixtureLoader.plans(gz)
                     .filter { it.case.palette.theme == Theme.LIGHT && it.case.env.extra == null }
+                    .filterNot { sameInHeader(it.case.style) }
                     .forEach { cases.putIfAbsent(it.case.id, Case(it.case, it.chip)) }
             }
             val names = cases.keys.toList() + EMPTY_CUP
@@ -146,6 +152,10 @@ class GalleryActivity : Activity() {
                 }
             }
         }
+
+        /** Header has no Same for all: the engine plans such a line at Per field. */
+        private fun sameInHeader(style: FieldStyle): Boolean =
+            style.layout == Layout.HEADER && style.mainSize == MainSize.SAME
 
         private fun shot(case: Case, night: Boolean): GalleryShot {
             val spec = case.case

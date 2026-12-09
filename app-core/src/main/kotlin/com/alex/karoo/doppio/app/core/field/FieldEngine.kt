@@ -7,12 +7,10 @@ import com.alex.karoo.doppio.app.core.field.layout.FieldLayout
 import com.alex.karoo.doppio.app.core.field.layout.GearLadder
 import com.alex.karoo.doppio.app.core.field.layout.HeaderLayout
 import com.alex.karoo.doppio.app.core.field.layout.HeaderOptions
-import com.alex.karoo.doppio.app.core.field.layout.HeaderSingle
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
 import com.alex.karoo.doppio.app.core.field.layout.NameLines
 import com.alex.karoo.doppio.app.core.field.layout.NameMode
 import com.alex.karoo.doppio.app.core.field.layout.SafePlan
-import com.alex.karoo.doppio.app.core.field.layout.SameSizer
 import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.field.layout.WindDial
 import com.alex.karoo.doppio.app.core.field.layout.ZoneChip
@@ -29,6 +27,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * The engine routes each spec to one layout object and does what belongs to all of them: it
  * places the icon ids by the style, so a layout object sees drawings only, and it sets the
  * plan's header band.
+ *
+ * Header has no Same for all: the engine plans a Header field at Main size Per field. Only the
+ * pair beside a wind dial or a gear ladder keeps the style's Main size, as it is a Baseline pair
+ * in every style.
  */
 class FieldEngine(
     private val tokens: FieldTokens,
@@ -63,12 +65,18 @@ class FieldEngine(
     /** Never throws: the name on one line by Best fit, the main alone at its alone size. */
     fun safePlan(spec: FieldSpec): FieldPlan = call { plan(spec, SafePlan) }
 
-    /** The one main size of [cell] under Main size Same for all, in the style's layout. */
+    /**
+     * The one main size of [cell] under Main size Same for all. Baseline only: a Header style
+     * throws [IllegalArgumentException].
+     */
     fun sameMainSize(cell: Cell, style: FieldStyle, env: FieldEnv): Int = call {
         sameMain(cell, style, env)
     }
 
-    /** Fills the Same-for-all cache. */
+    /**
+     * Fills the Same-for-all cache. Baseline only: a Header style throws
+     * [IllegalArgumentException].
+     */
     fun warm(cells: List<Cell>, style: FieldStyle, env: FieldEnv): Unit = call {
         cells.forEach { sameMain(it, style, env) }
     }
@@ -106,8 +114,7 @@ class FieldEngine(
      *
      * - The unset tile, and words without a live second value on Header's second line:
      *   [EmptyLayout]. Baseline hides the second value beside words.
-     * - A single: [SingleLayout] in both styles, but [HeaderSingle] where Header's one main size
-     *   counts.
+     * - A single: [SingleLayout] in both styles.
      * - A pair with an extra: the extra's object, which plans the pair too.
      * - Any other pair: the style's layout.
      */
@@ -122,10 +129,7 @@ class FieldEngine(
             val live = second is Second.Text || second is Second.Zone
             return if (header && live) HeaderLayout else EmptyLayout
         }
-        if (second == null) {
-            val same = spec.style.mainSize == MainSize.SAME
-            return if (header && same) HeaderSingle else SingleLayout
-        }
+        if (second == null) return SingleLayout
         return when (spec.env.extra) {
             is FieldExtra.WindDial -> WindDial
             is FieldExtra.GearLadder -> GearLadder
@@ -142,22 +146,26 @@ class FieldEngine(
     /**
      * [spec] as [layout] gets it: every icon id is a drawing. An extra goes with a pair only, so
      * no other layout object sees one.
+     *
+     * A Header style comes at Main size Per field: Header has no Same for all. The wind dial and
+     * the gear ladder get the style as it is: their pair is a Baseline pair in every style.
      */
     internal fun placed(spec: FieldSpec, layout: FieldLayout): FieldSpec {
         val extra = spec.env.extra
         val used = layout === WindDial || layout === GearLadder
+        val perField = spec.style.layout == Layout.HEADER && !used
         return spec.copy(
             content = placed(spec.content, spec.style),
+            style = if (perField) spec.style.copy(mainSize = MainSize.PER_FIELD) else spec.style,
             env = if (extra == null || used) spec.env else spec.env.copy(extra = null),
         )
     }
 
     private fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv): Int {
-        val sizer: SameSizer = when (style.layout) {
-            Layout.BASELINE -> BaselineLayout
-            Layout.HEADER -> HeaderLayout
+        require(style.layout == Layout.BASELINE) {
+            "FieldEngine: only Baseline has one main size per cell, not ${style.layout}"
         }
-        return sizer.sameMain(cell, style, env, envFor(style))
+        return BaselineLayout.sameMain(cell, style, env, envFor(style))
     }
 
     // Icons: a choice id stands for one drawing under the two settings of the style.

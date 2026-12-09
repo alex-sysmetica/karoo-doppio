@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.core.field
 import com.alex.karoo.doppio.app.core.field.FieldFixtures.spec
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
+import com.alex.karoo.doppio.app.core.field.layout.RunBold
 import com.alex.karoo.doppio.app.core.field.layout.ValueRun
 import org.junit.Test
 
@@ -108,6 +109,7 @@ class InvariantTest {
                 baseline = cell.baseline.toDouble(),
                 role = ColourRole.Text,
                 le = le,
+                bold = RunBold.OFF,
             )
             return Diff().apply { ops(run, drawn) }.lines
         }

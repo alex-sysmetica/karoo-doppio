@@ -180,6 +180,7 @@ internal object BaselineLayout : FieldLayout {
             x = cell.valueRight,
             baseline = baseline,
             le = le,
+            bold = RunBold.OFF,
         )
         val mainLeft = cell.valueRight - ValueRun.em(mainText, le) * m
         val room = style.secondaryRules.baselineGap(m, le.tokens)
@@ -363,6 +364,7 @@ internal object BaselineLayout : FieldLayout {
             x = right,
             baseline = baseline,
             le = le,
+            bold = RunBold.OFF,
             compact = compact(style.secondaryFit),
             font = style.secondaryFont,
         )
@@ -512,7 +514,8 @@ internal object BaselineLayout : FieldLayout {
          * can reach. With the cards off nothing separates two fields: it keeps twice the gap.
          */
         private fun leftClear(main: Int, s: Int, text: String): Double {
-            val lead = if (second.zone == null) ValueRun.lead(text, s, compact, le, font) else 0.0
+            val lead = if (second.zone != null) 0.0
+            else ValueRun.lead(text, s, compact, le, RunBold.OFF, font)
             val inset = m.rightInset.toDouble()
             val edge = if (env.cardsOff) max(inset, 2 * gap(main)) else inset
             return max(iconLine + lead, edge)

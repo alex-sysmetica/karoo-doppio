@@ -176,6 +176,7 @@ internal object HeaderLayout : FieldLayout {
                 baseline = cell.baseline.toDouble(),
                 role = ColourRole.Text,
                 le = le,
+                bold = RunBold.OFF,
             )
         }
         val placed = fit.second
@@ -270,8 +271,10 @@ internal object HeaderLayout : FieldLayout {
             val chip = ChipGeometry.of(zone, placed.size, style.zoneMeter, le)
             ZoneChip.ops(zone, chip, chip.at(anchor, x, baseline))
         } else {
-            val role = ColourRole.Secondary
-            ValueRun.place(text, placed.size, anchor, x, baseline, role, le, font = placed.font)
+            ValueRun.place(
+                text, placed.size, anchor, x, baseline, ColourRole.Secondary, le,
+                bold = RunBold.OFF, font = placed.font,
+            )
         }
         return listOfNotNull(icon) + value
     }

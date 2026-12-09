@@ -67,6 +67,7 @@ internal object SafePlan : FieldLayout {
             baseline = cell.baseline.toDouble(),
             role = ColourRole.Text,
             le = le,
+            bold = RunBold.OFF,
         )
         return plan(spec, header, ops, size)
     }

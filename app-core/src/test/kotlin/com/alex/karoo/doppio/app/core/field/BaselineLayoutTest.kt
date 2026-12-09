@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.field.layout.BaselineLayout
 import com.alex.karoo.doppio.app.core.field.layout.ChipGeometry
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
 import com.alex.karoo.doppio.app.core.field.layout.PairRoom
+import com.alex.karoo.doppio.app.core.field.layout.RunBold
 import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.field.layout.ValueRun
 import com.alex.karoo.doppio.app.core.model.IconId
@@ -239,7 +240,7 @@ class BaselineLayoutTest {
                 assertEquals(header(fitted), header(forced))
                 val main = ValueRun.place(
                     "28.4", 60, Anchor.RIGHT, spec.cell.valueRight, spec.cell.baseline.toDouble(),
-                    ColourRole.Text, le(),
+                    ColourRole.Text, le(), RunBold.OFF,
                 )
                 assertTrue("${forced.plan.ops}", forced.plan.ops.containsAll(main))
                 // The gap is the drawn main's: 8 px here, the least.
@@ -276,7 +277,7 @@ class BaselineLayoutTest {
         val main = withDashes.ops.filter { it is DrawOp.Glyph && it.role == ColourRole.Text }
         val expected = ValueRun.place(
             "--", withDashes.fit.main, Anchor.RIGHT, dashes.cell.valueRight,
-            dashes.cell.baseline.toDouble(), ColourRole.Text, le(),
+            dashes.cell.baseline.toDouble(), ColourRole.Text, le(), RunBold.OFF,
         )
         assertEquals(expected, main)
     }

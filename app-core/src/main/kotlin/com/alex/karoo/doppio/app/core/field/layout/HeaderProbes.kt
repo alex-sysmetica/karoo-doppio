@@ -54,7 +54,9 @@ internal object HeaderProbes {
         val span = rows(key, row, size.toDouble(), le) {
             val role = if (grey) ColourRole.Secondary else ColourRole.Text
             val y = row + baseFrac
-            ValueRun.place(text, size, anchor, at, y, role, le, flat = flat, font = font)
+            ValueRun.place(
+                text, size, anchor, at, y, role, le, RunBold.OFF, flat = flat, font = font,
+            )
         }
         return InkRows(span.first + whole, span.last + whole)
     }

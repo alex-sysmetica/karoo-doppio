@@ -27,6 +27,35 @@ interface SecondaryRules {
     fun iconGap(tokens: FieldTokens): Int
 
     /**
+     * The clear px between two icon boxes side by side in a row: a value's two icons, and
+     * Baseline's main and second icon. The name starts that much further right.
+     */
+    val iconPairGap: Double
+
+    /**
+     * Baseline, and a single or an extra in either style: whether each icon is placed with its
+     * shape's centre ([IconInk.shapeOf], marks left out) on the name's centre, rather than its
+     * box's. A drawing whose shape sits high or low in its box (the heart, elevation, descent,
+     * grade) then lines up with the others.
+     */
+    val baselineIconsByShape: Boolean
+
+    /**
+     * Baseline, and a single or an extra in either style (Baseline's planner draws them): whether
+     * the icons' ink, on their 38-unit grid, starts as far from the card's left edge as the name
+     * ends from its right edge (the cell's right inset). The icon row moves left by the
+     * difference, and the line no second value starts left of moves with it.
+     */
+    val baselineInkAtInset: Boolean
+
+    /**
+     * Header: whether its icons' ink, on their 38-unit grid, starts at the cell's right inset as
+     * Baseline's does ([baselineInkAtInset]); the icon column moves left by the difference, to
+     * the whole px, and the second value after its icon with it.
+     */
+    val headerInkAtInset: Boolean
+
+    /**
      * Header: whether a mark's ink keeps the clears from the card's top and between the icon
      * rows as the shape's does, so a mark moves its icon. Off, the rider's rule: icons are placed
      * by their shapes ([IconInk.shapeOf]), and a mark only stays in the card and off the other
@@ -60,6 +89,13 @@ interface SecondaryRules {
      * [secondIconDrop], rather than centred on the chip.
      */
     val chipIconOnRow: Boolean
+
+    /**
+     * Header below the name: where the second value's icon stands ([SecondIconPlace]). Except
+     * under [SecondIconPlace.RULES], the main icons' shapes, marks left out, are centred on the
+     * name.
+     */
+    val secondIconPlace: SecondIconPlace
 
     companion object {
         /** The rider's rules, −3 … 3 ([SecondarySize]). */
@@ -117,6 +153,28 @@ interface SecondaryRules {
 
         override fun iconGap(tokens: FieldTokens): Int = tokens.type.label.iconGap
 
+        /** Owner, 2026-12-07, on Baseline's two icons: "+2 px for all". */
+        override val iconPairGap: Double = 2.0
+
+        /**
+         * Owner, 2026-12-07: "let's first finalize baseline as still are some red - re-align
+         * all to center".
+         */
+        override val baselineIconsByShape: Boolean = true
+
+        /**
+         * Owner, 2026-12-07: "left padding for the edge for the first icon … seems to be a bit
+         * bigger than field name to right edge … let's fix to be same as title to right".
+         */
+        override val baselineInkAtInset: Boolean = true
+
+        /**
+         * Owner, 2026-12-07: "let's have same logic for equal spacing from edges for icon left
+         * and title right - for beginning let's just try same value as baseline"; approved with
+         * Header's look on 2026-12-08.
+         */
+        override val headerInkAtInset: Boolean = true
+
         override val marksKeepClears: Boolean = false
 
         /**
@@ -136,5 +194,30 @@ interface SecondaryRules {
 
         /** Owner, 2026-12-07: HR ZONE's icon sat above the other second icons. */
         override val chipIconOnRow: Boolean = true
+
+        /**
+         * Owner, 2026-12-07: "let's just generate one global icon size to be same as baseline
+         * and secondary value icon is not trying to align with secondary value itself, let's
+         * just determine some kind of secondary position that fits all with decent padding";
+         * place C on the card, "one place clear of every mark"; approved on 2026-12-08: "I'm
+         * pretty much happy where we are right now".
+         */
+        override val secondIconPlace: SecondIconPlace = SecondIconPlace.FIXED
     }
 }
+
+/**
+ * Header below the name: where the second value's icon stands, the icons at the cell's own box,
+ * as Baseline's.
+ *
+ * - [RULES]: the field mock's place, kept by `RecordedRules` for parity: by the rules' drop
+ *   ([SecondaryRules.secondIconDrop]) and the rows' clear.
+ * - [FIXED], the rider's (owner, 2026-12-07: "one place clear of every mark"): one place per
+ *   cell, whatever the value, clear of every pair: its shape's centre as far below the main
+ *   icons' as the tallest shapes need for 3 px between them, and the marks that reach furthest
+ *   (a badge below, a bar above) for 1 px.
+ * - [ON_VALUE], a field app probe: its shape centred on the second value's digits, lowered only
+ *   as far as the rows need (3 px between the shapes, the marks off the other row); for a mark
+ *   drawn alone as the second icon.
+ */
+enum class SecondIconPlace { RULES, FIXED, ON_VALUE }

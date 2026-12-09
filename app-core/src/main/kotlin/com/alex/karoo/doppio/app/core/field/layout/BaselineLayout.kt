@@ -86,6 +86,18 @@ internal data class BaselineFit(val main: Int, val second: Int, val step: Int, v
 internal object BaselineLayout : FieldLayout, SameSizer {
     private const val NO_NUMBER = "--"
 
+    /**
+     * The line where the icons' ink starts on their grid, and no second value's ink starts left
+     * of: the cell's right inset under [SecondaryRules.baselineInkAtInset], else where the cell's
+     * icon box puts it.
+     */
+    private fun inkLine(m: CellMetrics, style: FieldStyle, le: LayoutEnv): Double =
+        if (style.secondaryRules.baselineInkAtInset) {
+            m.rightInset.toDouble()
+        } else {
+            ValueRun.iconInkLeft(m, le.tokens)
+        }
+
     /** The clear px between an extra and the values' ink. */
     private const val EXTRA_CLEAR = 8
 
@@ -148,9 +160,14 @@ internal object BaselineLayout : FieldLayout, SameSizer {
         val fitted = fitted(layout, spec, values, mainText, le)
         val fit = fitted.fit
         val second = SecondNumber.of(values.second)?.takeIf { fit.second > 0 }
+        val rules = style.secondaryRules
+        val dx = NameLines.inkDx(cell, rules, le)
         val headerOps = icons(values, iconRole, second, style).mapIndexed { i, icon ->
-            val box = NameLines.iconBox(cell, i)
-            DrawOp.Icon(icon.id, box.x, box.y, box.size, icon.role)
+            // With the rider's rules each icon's shape, not its box, is centred on the name.
+            val off =
+                if (rules.baselineIconsByShape) NameLines.shapeOffset(cell, icon.id, le) else 0.0
+            val box = NameLines.iconBox(cell, i, shift = -off, gap = rules.iconPairGap)
+            DrawOp.Icon(icon.id, box.x + dx, box.y, box.size, icon.role)
         } + fitted.name.lines.map { it.op(nameRole(iconRole)) }
 
         val m = mainPx ?: fit.main
@@ -258,7 +275,13 @@ internal object BaselineLayout : FieldLayout, SameSizer {
             val fit = fit(spec.cell, mainText, values.second, spec.style, spec.env, le)
             // The second value's icon shows with it: the name makes room.
             val secondIcons = if (fit.second > 0 && second?.icon != null) 1 else 0
-            val options = HeaderOptions(NameMode.of(spec.style.longNames), noOverflow = true)
+            val rules = spec.style.secondaryRules
+            val options = HeaderOptions(
+                NameMode.of(spec.style.longNames),
+                rules.iconPairGap,
+                noOverflow = true,
+                iconDx = NameLines.inkDx(spec.cell, rules, le),
+            )
             val icons = values.icons.size + secondIcons
             Fitted(fit, NameLines.layout(spec.cell, values.name, icons, options, le))
         }
@@ -426,7 +449,7 @@ internal object BaselineLayout : FieldLayout, SameSizer {
         private val font = style.secondaryFont
         private val mainEm = ValueRun.em(main, le)
         private val right = cell.inkRight
-        private val iconLine = ValueRun.iconInkLeft(m, le.tokens)
+        private val iconLine = inkLine(m, style, le)
 
         /** The first step that holds; `null` when the second value has no room. */
         fun fit(): BaselineFit? {

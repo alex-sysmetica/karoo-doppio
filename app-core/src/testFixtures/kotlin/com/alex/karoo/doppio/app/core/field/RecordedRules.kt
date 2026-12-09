@@ -35,6 +35,14 @@ object RecordedRules : SecondaryRules {
 
     override fun iconGap(tokens: FieldTokens): Int = ICON_GAP
 
+    override val iconPairGap: Double = 0.0
+
+    override val baselineIconsByShape: Boolean = false
+
+    override val baselineInkAtInset: Boolean = false
+
+    override val headerInkAtInset: Boolean = false
+
     override val marksKeepClears: Boolean = true
 
     override val secondIconDrop: Double = 0.0
@@ -44,4 +52,6 @@ object RecordedRules : SecondaryRules {
     override val marksMoveRows: Boolean = true
 
     override val chipIconOnRow: Boolean = false
+
+    override val secondIconPlace: SecondIconPlace = SecondIconPlace.RULES
 }

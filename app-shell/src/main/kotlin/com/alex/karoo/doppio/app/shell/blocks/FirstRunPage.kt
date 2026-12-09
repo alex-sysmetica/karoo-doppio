@@ -20,7 +20,7 @@ import com.alex.karoo.doppio.ui.kit.Column
 
 /**
  * The scaffold of the twelve first-run pages, over the kit's [introPage]: the page dots from the
- * screen (the introduction's four pages, the setup's seven or eight ([setupDots]), none on
+ * screen (the introduction's four pages, the setup's eight or nine ([setupDots]), none on
  * `welcome`), the Skip pill of
  * [skip], the version name, the back pill unless [back] is `false` (with the exit mark when
  * [exit]: it closes the app), and [next] in the tone of its page: `PICTURE` on `welcome`,
@@ -106,14 +106,15 @@ private val INTRODUCTION = setOf(
 private val INTRO_PAGES = listOf(ScreenId.INTRO1, ScreenId.INTRO2, ScreenId.INTRO3, ScreenId.INTRO4)
 
 /**
- * The setup's pages, from the language to All set. Which cup is yours? and Main size come before
- * When a name runs long, which only a Baseline style asks ([asksLongNames]).
+ * The setup's pages, from the language to All set. Which cup is yours?, Main size and Font come
+ * before When a name runs long, which only a Baseline style asks ([asksLongNames]).
  */
 private val SETUP_PAGES = listOf(
     ScreenId.LANG,
     ScreenId.TINT,
     ScreenId.SETUP1,
     ScreenId.SETUP_SIZE,
+    ScreenId.SETUP_FONT,
     ScreenId.SETUP2,
     ScreenId.SETUP_ZONES,
     ScreenId.SETUP_ICONS,
@@ -124,9 +125,9 @@ private val SETUP_PAGES = listOf(
 private val BEFORE_THE_CUP = setOf(ScreenId.LANG, ScreenId.TINT)
 
 /**
- * The setup's dots on [screen]: seven, and an eighth for When a name runs long from Which cup is
+ * The setup's dots on [screen]: eight, and a ninth for When a name runs long from Which cup is
  * yours? on while the style is Baseline (owner, 2026-12-09, KE-105). Until the cup the setup
- * shows seven; there, with Baseline ticked, the eighth drops in, and a Header pick takes it out.
+ * shows eight; there, with Baseline ticked, the ninth drops in, and a Header pick takes it out.
  * The page itself always counts.
  */
 private fun setupDots(ctx: BuildCtx, screen: ScreenId): PageDots {

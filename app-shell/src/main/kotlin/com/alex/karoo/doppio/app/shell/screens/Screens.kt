@@ -24,6 +24,7 @@ object Screens : ScreenRegistry<BuildCtx> {
         ScreenId.SETUP2 -> LongNamesScreen
         ScreenId.SETUP1 -> PresetsScreen
         ScreenId.SETUP_SIZE -> MainSizeScreen
+        ScreenId.SETUP_FONT -> FontScreen
         ScreenId.SETUP_ZONES -> ZonesScreen
         ScreenId.SETUP_ICONS -> IconsScreen
         ScreenId.DONE -> HowToScreen

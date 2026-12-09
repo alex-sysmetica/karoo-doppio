@@ -204,6 +204,7 @@ class MainActivity : Activity() {
             ScreenId.TINT,
             ScreenId.SETUP1,
             ScreenId.SETUP_SIZE,
+            ScreenId.SETUP_FONT,
             ScreenId.SETUP2,
             ScreenId.SETUP_ZONES,
             ScreenId.SETUP_ICONS,

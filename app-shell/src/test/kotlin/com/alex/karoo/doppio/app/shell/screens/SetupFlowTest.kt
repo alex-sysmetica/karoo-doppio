@@ -1,11 +1,13 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Presets
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.PresetIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
+import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
@@ -15,11 +17,13 @@ import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.RectPx
+import com.alex.karoo.doppio.ui.Segmented
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TickAt
+import com.alex.karoo.doppio.ui.ViewState
 import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,28 +40,30 @@ class SetupFlowTest {
         assertEquals(Route(ScreenId.SETUP1), next(ScreenId.TINT, BASELINE))
         assertEquals(Route(ScreenId.SETUP_SIZE), next(ScreenId.SETUP1, BASELINE))
         assertEquals(Route(ScreenId.SETUP_SIZE), next(ScreenId.SETUP1, HEADER))
-        assertEquals(Route(ScreenId.SETUP2), next(ScreenId.SETUP_SIZE, BASELINE))
-        assertEquals(Route(ScreenId.SETUP_ZONES), next(ScreenId.SETUP_SIZE, HEADER))
+        assertEquals(Route(ScreenId.SETUP_FONT), next(ScreenId.SETUP_SIZE, BASELINE))
+        assertEquals(Route(ScreenId.SETUP2), next(ScreenId.SETUP_FONT, BASELINE))
+        assertEquals(Route(ScreenId.SETUP_ZONES), next(ScreenId.SETUP_FONT, HEADER))
         assertEquals(Route(ScreenId.SETUP_ZONES), next(ScreenId.SETUP2, BASELINE))
     }
 
     /**
-     * Seven dots until the cup; from the cup on, eight for a Baseline style and seven for a
-     * Header one. Where Long names is not counted, its place (the fifth) is [Dots.gone].
+     * Eight dots until the cup; from the cup on, nine for a Baseline style and eight for a
+     * Header one. Where Long names is not counted, its place (the sixth) is [Dots.gone].
      */
     @Test
     fun theDotsCountLongNamesFromTheCupOnForBaselineOnly() {
-        val seven = listOf(7, 4)
-        assertEquals(listOf(0) + seven, dots(ScreenId.LANG, BASELINE))
-        assertEquals(listOf(1) + seven, dots(ScreenId.TINT, BASELINE))
-        assertEquals(listOf(1) + seven, dots(ScreenId.TINT, HEADER))
-        assertEquals(listOf(2, 8, -1), dots(ScreenId.SETUP1, BASELINE))
-        assertEquals(listOf(2) + seven, dots(ScreenId.SETUP1, HEADER))
-        assertEquals(listOf(3, 8, -1), dots(ScreenId.SETUP_SIZE, BASELINE))
-        assertEquals(listOf(3) + seven, dots(ScreenId.SETUP_SIZE, HEADER))
-        assertEquals(listOf(4, 8, -1), dots(ScreenId.SETUP2, BASELINE))
-        assertEquals(listOf(5, 8, -1), dots(ScreenId.SETUP_ZONES, BASELINE))
-        assertEquals(listOf(4) + seven, dots(ScreenId.SETUP_ZONES, HEADER))
+        val eight = listOf(8, 5)
+        assertEquals(listOf(0) + eight, dots(ScreenId.LANG, BASELINE))
+        assertEquals(listOf(1) + eight, dots(ScreenId.TINT, BASELINE))
+        assertEquals(listOf(1) + eight, dots(ScreenId.TINT, HEADER))
+        assertEquals(listOf(2, 9, -1), dots(ScreenId.SETUP1, BASELINE))
+        assertEquals(listOf(2) + eight, dots(ScreenId.SETUP1, HEADER))
+        assertEquals(listOf(3, 9, -1), dots(ScreenId.SETUP_SIZE, BASELINE))
+        assertEquals(listOf(4, 9, -1), dots(ScreenId.SETUP_FONT, BASELINE))
+        assertEquals(listOf(4) + eight, dots(ScreenId.SETUP_FONT, HEADER))
+        assertEquals(listOf(5, 9, -1), dots(ScreenId.SETUP2, BASELINE))
+        assertEquals(listOf(6, 9, -1), dots(ScreenId.SETUP_ZONES, BASELINE))
+        assertEquals(listOf(5) + eight, dots(ScreenId.SETUP_ZONES, HEADER))
     }
 
     @Test
@@ -136,17 +142,47 @@ class SetupFlowTest {
         val bottom = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
         assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
         assertEquals(NEXT, frame.stops.single { it.id == StopId("ms-1") }.press(ctx)?.focus)
-        val bold = frame.stops.single { it.id == StopId("bold-2") }.press(ctx)?.view
-        assertEquals(setOf("trial-bold-main-2"), bold?.folded)
     }
+
+    /**
+     * Font: the example pair, then Main value, Off to +3, kept in the view state and shown in the
+     * example; with the second value in colour also Main name and icon, the stored setting. The
+     * page fits one screen.
+     */
+    @Test
+    fun fontShowsTheExampleMainValueAndTheMainsTone() {
+        val (frame, ctx) = frame(ScreenId.SETUP_FONT, BASELINE)
+        val strips = frame.elements.filterIsInstance<Segmented>()
+        assertEquals(listOf("weightMain"), strips.map { it.id.id })
+        assertEquals(listOf("Off", "+1", "+2", "+3"), strips.single().options)
+        val view = frame.stops.single { it.id == StopId("weightMain-2") }.press(ctx)?.view
+        assertEquals(setOf("weightMain=2"), view?.folded)
+        val weighted = FontScreen.build(ctx.viewing(checkNotNull(view)))
+        val pair = weighted.elements.filterIsInstance<FieldPair>().single()
+        assertEquals(listOf(2, 2), listOf(pair.a.mainWeight, pair.b.mainWeight))
+
+        val coloured = BASELINE.copy(highlight = Highlight.SECONDARY)
+        val (toned, _) = frame(ScreenId.SETUP_FONT, coloured)
+        val both = toned.elements.filterIsInstance<Segmented>()
+        assertEquals(listOf("weightMain", "mainTone"), both.map { it.id.id })
+        val bottom = toned.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
+        assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
+    }
+
+    /** [this] context on another view state. */
+    private fun BuildCtx.viewing(view: ViewState) = BuildCtx(
+        ui = ui, route = route, view = view, t = t, valueNames = valueNames, names = names,
+        measure = measure, fieldProbe = fieldProbe, catalogue = catalogue, env = env,
+        root = root, editor = editor, texts = texts,
+    )
 
     private fun frame(
         screen: ScreenId,
         style: StyleSettings,
     ): Pair<ScreenFrame<BuildCtx>, BuildCtx> {
-        // Widths by length: the fixtures' widths predate the pages' newer words. Main size has
-        // no fixture line yet: it borrows the cup's.
-        val fixture = if (screen == ScreenId.SETUP_SIZE) ScreenId.SETUP1 else screen
+        // Widths by length: the fixtures' widths predate the pages' newer words. Main size and
+        // Font have no fixture line yet: they borrow the cup's.
+        val fixture = if (screen in NEW_PAGES) ScreenId.SETUP1 else screen
         val line = ScreenFixtures.line(Lang("en"), "${fixture.id}__fresh")
         val stored = FakeEditor(line.ui.copy(style = style))
         val ctx = HomeFieldChecks.measuredByLength(line.ctx(stored, route = Route(screen)))
@@ -164,6 +200,7 @@ class SetupFlowTest {
     }
 
     private companion object {
+        val NEW_PAGES = setOf(ScreenId.SETUP_SIZE, ScreenId.SETUP_FONT)
         val BASELINE = StyleSettings()
         val HEADER = Presets.apply(StyleSettings(), PresetIds.HEADER_RIGHT)
         val dotsId = ElementId("dots")

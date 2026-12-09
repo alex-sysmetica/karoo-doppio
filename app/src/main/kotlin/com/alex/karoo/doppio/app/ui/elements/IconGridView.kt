@@ -69,8 +69,11 @@ class IconGridView(context: Context, fieldDeps: FieldDeps) : ElementView<IconGri
         const val COLUMNS = 5
         const val ROWS = 2
 
-        /** The grid's padding: 12 at the sides, 10 at the top and the bottom. */
-        const val PAD_X = 12f
+        /**
+         * The grid's padding: 4 at the sides, so the icons spread towards the paper's edges and
+         * each caption has 89.6 px (owner, 2026-12-09, KE-105), 10 at the top and the bottom.
+         */
+        const val PAD_X = 4f
         const val PAD_Y = 10f
 
         /**

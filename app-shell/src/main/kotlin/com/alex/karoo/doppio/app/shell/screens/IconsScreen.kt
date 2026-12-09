@@ -165,8 +165,11 @@ object IconsScreen : Screen<BuildCtx> {
     private const val PANEL_H = 196.0
     private const val CONTROLS_GAP = 12.0
 
-    /** The icons' boxes, and their captions: the short name that fits 74 px at 15 px. */
+    /**
+     * The icons' boxes, and their captions: the short name that fits 80 px at 15 px, so a
+     * short form keeps its space ("МАКС. ШВ.", owner, 2026-12-09, KE-105).
+     */
     private const val ICON_BOX = 58
     private const val CAPTION_PX = 15.0
-    private const val CAPTION_W = 74.0
+    private const val CAPTION_W = 80.0
 }

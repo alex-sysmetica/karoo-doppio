@@ -5,6 +5,8 @@ import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Presets
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.PresetIds
+import com.alex.karoo.doppio.app.shell.BoldTrial
+import com.alex.karoo.doppio.app.shell.BoldTrials
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
@@ -23,7 +25,6 @@ import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TickAt
-import com.alex.karoo.doppio.ui.ViewState
 import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -128,12 +129,13 @@ class SetupFlowTest {
 
     /**
      * Main size: Per field and Same for all, each with two fields, 12 px from the edges; the page
-     * fits one screen; a pick moves the focus to Next; the trial strip keeps its weight in the view
-     * state.
+     * fits one screen; a pick moves the focus to Next; the trial strip writes the bold trial's
+     * main weight and leaves the focus where it is.
      */
     @Test
     fun mainSizeOffersBothSizesAndATrialSwitch() {
-        val (frame, ctx) = frame(ScreenId.SETUP_SIZE, BASELINE)
+        val kept = KeptBold()
+        val (frame, ctx) = frame(ScreenId.SETUP_SIZE, BASELINE, kept)
         val cards = frame.elements.filterIsInstance<FieldOptionCard>()
         assertEquals(listOf("Per field", "Same for all"), cards.map { it.caption.single() })
         assertTrue(cards.all { it.fields.size == 2 && it.rect.x == 12.0 && it.rect.w == 456.0 })
@@ -142,27 +144,24 @@ class SetupFlowTest {
         val bottom = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
         assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
         assertEquals(NEXT, frame.stops.single { it.id == StopId("ms-1") }.press(ctx)?.focus)
-        val bold = frame.stops.single { it.id == StopId("bold-2") }.press(ctx)?.view
-        assertEquals(setOf("trial-bold-main-2"), bold?.folded)
+        assertEquals(null, frame.stops.single { it.id == StopId("bold-2") }.press(ctx))
+        assertEquals(BoldTrial(main = 2), kept.now)
     }
 
     /**
-     * The second value's page: the example pair, then Bold second value, Off to +3, kept in the
-     * view state and shown in the example; with the second value in colour also Main name and
-     * icon, the stored setting. The page fits one screen.
+     * The second value's page: the example pair, then Bold second value, Off to +3, which writes
+     * the bold trial's second weight; with the second value in colour also Main name and icon,
+     * the stored setting. The page fits one screen.
      */
     @Test
     fun theSecondValuesPageShowsItsBoldAndTheMainsTone() {
-        val (frame, ctx) = frame(ScreenId.SETUP_FONT, BASELINE)
+        val kept = KeptBold()
+        val (frame, ctx) = frame(ScreenId.SETUP_FONT, BASELINE, kept)
         val strips = frame.elements.filterIsInstance<Segmented>()
         assertEquals(listOf("weightSecond"), strips.map { it.id.id })
         assertEquals(listOf("Off", "+1", "+2", "+3"), strips.single().options)
-        val view = frame.stops.single { it.id == StopId("weightSecond-2") }.press(ctx)?.view
-        assertEquals(setOf("weightSecond=2"), view?.folded)
-        val weighted = FontScreen.build(ctx.viewing(checkNotNull(view)))
-        val pair = weighted.elements.filterIsInstance<FieldPair>().single()
-        assertEquals(listOf(2, 2), listOf(pair.a.secondWeight, pair.b.secondWeight))
-        assertEquals(listOf(0, 0), listOf(pair.a.mainWeight, pair.b.mainWeight))
+        assertEquals(null, frame.stops.single { it.id == StopId("weightSecond-2") }.press(ctx))
+        assertEquals(BoldTrial(second = 2), kept.now)
 
         val coloured = BASELINE.copy(highlight = Highlight.SECONDARY)
         val (toned, _) = frame(ScreenId.SETUP_FONT, coloured)
@@ -172,16 +171,69 @@ class SetupFlowTest {
         assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
     }
 
-    /** [this] context on another view state. */
-    private fun BuildCtx.viewing(view: ViewState) = BuildCtx(
-        ui = ui, route = route, view = view, t = t, valueNames = valueNames, names = names,
-        measure = measure, fieldProbe = fieldProbe, catalogue = catalogue, env = env,
-        root = root, editor = editor, texts = texts,
-    )
+    /**
+     * Both bold picks stay with the rider through the setup (owner, 2026-12-09, KE-105): Main
+     * size's and the second value's page's strips show the picks, every preview of the cup, Main
+     * size and the second value's page paints both, and Back to the cup and a new cup keep them.
+     * Home's Presets paints neither: the trial is the setup's.
+     */
+    @Test
+    fun theBoldPicksStayThroughTheSetup() {
+        val kept = KeptBold()
+        val (size, sizeCtx) = frame(ScreenId.SETUP_SIZE, BASELINE, kept)
+        size.stops.single { it.id == StopId("bold-2") }.press(sizeCtx)
+        val (font, fontCtx) = frame(ScreenId.SETUP_FONT, BASELINE, kept)
+        assertEquals(listOf(2, 0), font.pairWeights())
+        font.stops.single { it.id == StopId("weightSecond-3") }.press(fontCtx)
+        assertEquals(BoldTrial(main = 2, second = 3), kept.now)
 
+        val again = frame(ScreenId.SETUP_FONT, BASELINE, kept).first
+        assertEquals(listOf(2, 3), again.pairWeights())
+        assertEquals(3, again.elements.filterIsInstance<Segmented>().single().selected)
+
+        val back = frame(ScreenId.SETUP_SIZE, BASELINE, kept).first
+        assertEquals(2, back.elements.filterIsInstance<Segmented>().single().selected)
+        assertEquals(setOf(listOf(2, 3)), back.cardWeights())
+
+        val (cup, cupCtx) = frame(ScreenId.SETUP1, BASELINE, kept)
+        assertEquals(setOf(listOf(2, 3)), cup.cardWeights())
+        cup.stops.single { it.id == StopId("p1") }.press(cupCtx)
+        assertEquals(BoldTrial(main = 2, second = 3), kept.now)
+        assertEquals(setOf(listOf(2, 3)), frame(ScreenId.SETUP1, HEADER, kept).first.cardWeights())
+
+        val home = frame(ScreenId.PRESETS, BASELINE, kept).first
+        assertEquals(setOf(listOf(0, 0)), home.cardWeights())
+    }
+
+    /** The setup's bold trial as the app keeps it: in memory, written by a press. */
+    private class KeptBold : BoldTrials {
+        var now = BoldTrial()
+
+        override fun bold(f: (BoldTrial) -> BoldTrial) {
+            now = f(now)
+        }
+    }
+
+    /** The main and second weights of the example pair's fields, a's then b's, if alike. */
+    private fun ScreenFrame<BuildCtx>.pairWeights(): List<Int> {
+        val pair = elements.filterIsInstance<FieldPair>().single()
+        assertEquals(pair.a.mainWeight, pair.b.mainWeight)
+        assertEquals(pair.a.secondWeight, pair.b.secondWeight)
+        return listOf(pair.a.mainWeight, pair.a.secondWeight)
+    }
+
+    /** The main and second weights of every card's fields. */
+    private fun ScreenFrame<BuildCtx>.cardWeights(): Set<List<Int>> =
+        elements.filterIsInstance<FieldOptionCard>()
+            .flatMap { it.fields }
+            .map { listOf(it.mainWeight, it.secondWeight) }
+            .toSet()
+
+    /** The frame of [screen] with the stored [style] and the bold trial [kept] holds now. */
     private fun frame(
         screen: ScreenId,
         style: StyleSettings,
+        kept: KeptBold = KeptBold(),
     ): Pair<ScreenFrame<BuildCtx>, BuildCtx> {
         // Widths by length: the fixtures' widths predate the pages' newer words. Main size and
         // Font have no fixture line yet: they borrow the cup's.
@@ -189,8 +241,17 @@ class SetupFlowTest {
         val line = ScreenFixtures.line(Lang("en"), "${fixture.id}__fresh")
         val stored = FakeEditor(line.ui.copy(style = style))
         val ctx = HomeFieldChecks.measuredByLength(line.ctx(stored, route = Route(screen)))
+            .keeping(kept)
         return Screens.screen(Route(screen)).build(ctx) to ctx
     }
+
+    /** [this] context with the bold trial [kept] holds now, written through [kept]. */
+    private fun BuildCtx.keeping(kept: KeptBold) = BuildCtx(
+        ui = ui, route = route, view = view, t = t, valueNames = valueNames, names = names,
+        measure = measure, fieldProbe = fieldProbe, catalogue = catalogue, env = env,
+        root = root, editor = editor, texts = texts, debug = debug,
+        bold = kept.now, boldTrial = kept,
+    )
 
     private fun next(screen: ScreenId, style: StyleSettings): Route? {
         val (frame, ctx) = frame(screen, style)

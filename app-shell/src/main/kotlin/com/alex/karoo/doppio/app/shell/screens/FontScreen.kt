@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.shell.BoldTrial
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Samples
@@ -35,13 +36,13 @@ import com.alex.karoo.doppio.ui.kit.segWidths
 /**
  * The screen `setupFont`, the second value's page, after Main size, which sets the main's bold
  * (owner, 2026-12-09, KE-105): the example pair in the rider's own style, SPEED and DISTANCE, and
- * under it Bold second value, Off or +1 to +3: how much heavier the example paints the second
- * value ([FieldShot.secondWeight]). With the second value in colour (Highlight Secondary) a second
- * strip, Main name and icon, Default or Muted, as Style offers it.
+ * under it Bold second value, Off or +1 to +3: how much heavier the setup's previews paint the
+ * second value ([BoldTrial.second]). With the second value in colour (Highlight Secondary) a
+ * second strip, Main name and icon, Default or Muted, as Style offers it.
  *
- * Bold second value is kept for the rider until the fields draw it: in the page's view state only,
- * so no field on the ride reads it and nothing is stored. Main name and icon is the stored
- * setting, as in Style. Next goes on to `setup2` for a Baseline style, else to `setupZones`. The
+ * The example paints both bold picks, the main's from Main size. Bold second value is a trial
+ * until the fields draw it: nothing is stored and no field on the ride reads it. Main name and
+ * icon is the stored setting, as in Style. Next goes on to `setup2` for a Baseline style, else to `setupZones`. The
  * page's own words are English only until the page is settled.
  */
 object FontScreen : Screen<BuildCtx> {
@@ -50,26 +51,32 @@ object FontScreen : Screen<BuildCtx> {
             val longNames = asksLongNames(c.ui.style)
             Outcome(go = Route(if (longNames) ScreenId.SETUP2 else ScreenId.SETUP_ZONES))
         }
-        val second = weightOf(ctx, SECOND)
+        val bold = ctx.bold
         return firstRunPage(ctx, SkipKind.SETUP, next, start = null) {
             heading(Trial.HEADING)
             fixedText("desc", TextStyle.SMALL, Trial.DESC, DESC)
             examplePair(
-                a = Samples.demo(ctx, DemoFieldsGen.of(SPEED)).copy(secondWeight = second),
-                b = Samples.demo(ctx, distance(ctx)).copy(secondWeight = second),
+                a = Samples.demo(ctx, DemoFieldsGen.of(SPEED)).copy(
+                    mainWeight = bold.main,
+                    secondWeight = bold.second,
+                ),
+                b = Samples.demo(ctx, distance(ctx)).copy(
+                    mainWeight = bold.main,
+                    secondWeight = bold.second,
+                ),
                 spoken = Trial.EXAMPLE,
             )
             y = STRIPS_Y
-            weightStrip(this, ctx, second)
+            weightStrip(this, ctx, bold.second)
             if (ctx.ui.style.highlight == Highlight.SECONDARY) toneStrip(this, ctx)
         }
     }
 
-    /** Bold second value: Off or +1 to +3, kept in the page's view state. */
+    /** Bold second value: Off or +1 to +3, the setup's trial ([BoldTrial.second]). */
     private fun weightStrip(col: Column<BuildCtx>, ctx: BuildCtx, current: Int) =
         strip(col, ctx, SECOND, Trial.SECOND, WEIGHTS, current) { c, k ->
-            val kept = c.view.folded.filterNot { it.startsWith("$SECOND=") }.toSet()
-            Outcome(view = c.view.copy(folded = if (k == 0) kept else kept + "$SECOND=$k"))
+            c.boldTrial.bold { it.copy(second = k) }
+            null
         }
 
     /** Main name and icon, as Style offers it: Default or Muted, the stored setting. */
@@ -140,11 +147,6 @@ object FontScreen : Screen<BuildCtx> {
         }
     }
 
-    /** The weight picked on the strip [key], 0 for Off. */
-    private fun weightOf(ctx: BuildCtx, key: String): Int = ctx.view.folded
-        .firstOrNull { it.startsWith("$key=") }
-        ?.removePrefix("$key=")?.toIntOrNull() ?: 0
-
     /** The second example, as Main size's: DISTANCE 128.4 over 45.6 to the destination. */
     private fun distance(ctx: BuildCtx): DemoField {
         val main = requireNotNull(ctx.catalogue.byId(ValueIds.DISTANCE))
@@ -159,7 +161,7 @@ object FontScreen : Screen<BuildCtx> {
     /** The page's words, English only while the page is a trial. */
     private object Trial {
         const val HEADING = "The second value"
-        const val DESC = "Heavier, and how it stands beside the main."
+        const val DESC = "Give the smaller number some weight."
         const val EXAMPLE = "Example fields: SPEED 27.8 over 21.5, DISTANCE 128.4 over 45.6"
         const val SECOND = "Bold second value"
     }
@@ -167,7 +169,7 @@ object FontScreen : Screen<BuildCtx> {
     /** The first example: Style's SPEED 27.8 over 21.5. */
     private const val SPEED = "style_ms-1_a"
 
-    /** The strips' keys (Bold second value's also in the page's view state), and its weights. */
+    /** The strips' keys, and Bold second value's weights. */
     private const val SECOND = "weightSecond"
     private const val TONE = "mainTone"
     private val WEIGHTS = listOf("Off", "+1", "+2", "+3")

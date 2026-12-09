@@ -388,6 +388,9 @@ internal object HomeFieldChecks {
         root = ctx.root,
         editor = ctx.editor,
         texts = ctx.texts,
+        debug = ctx.debug,
+        bold = ctx.bold,
+        boldTrial = ctx.boldTrial,
     )
 
     /** A copy of the records with Blend [n] (from 1) changed to [f]. */

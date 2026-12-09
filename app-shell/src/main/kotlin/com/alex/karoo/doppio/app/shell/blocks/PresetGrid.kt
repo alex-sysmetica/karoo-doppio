@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.blocks
 
+import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.PreviewCell
@@ -12,6 +13,7 @@ import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.gen.PresetIds
 import com.alex.karoo.doppio.app.core.model.gen.PresetTableGen
+import com.alex.karoo.doppio.app.shell.BoldTrial
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.Samples
@@ -45,8 +47,9 @@ import kotlin.math.max
  *
  * The selected card is the preset the style matches ([Presets.match]), and the page starts on it;
  * with no match no card is selected and the page starts on `p0`. Each card draws the same example
- * in the preset's own keys, with the rider's Long names, sizes and colour. A pick applies the
- * preset's own keys; with [wizard] the focus moves to `next`, else the page pops.
+ * in the preset's own keys, with the rider's Long names, sizes and colour; in the setup also with
+ * its bold trial ([boldOf]). A pick applies the preset's own keys; with [wizard] the focus moves
+ * to `next`, else the page pops.
  */
 fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
     val ctx = col.ctx
@@ -93,7 +96,7 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
                         ctx,
                         DemoFieldsGen.of("${ctx.route.screen.id}_${id.id}"),
                         patchOf(def, wizard),
-                    ),
+                    ).let { if (wizard) boldOf(ctx, it) else it },
                 ),
                 caption = captions[i],
                 tickAt = TickAt.BY_NAME,
@@ -154,6 +157,13 @@ private fun patchOf(def: PresetDef, wizard: Boolean) = StylePatch(
     zoneTint = ZoneTint.ALWAYS_COLOUR,
     zoneMeter = true,
 )
+
+/**
+ * [shot] painted with the setup's bold trial ([BoldTrial]): the setup's cards show the bold picks
+ * of Main size and the second value's page, so Back to the cups keeps the look the rider picked.
+ */
+private fun boldOf(ctx: BuildCtx, shot: FieldShot): FieldShot =
+    shot.copy(mainWeight = ctx.bold.main, secondWeight = ctx.bold.second)
 
 /** The left edge of the column [k]. */
 private fun xOf(k: Int): Double = EDGE + k * (CARD_W + GAP_X)

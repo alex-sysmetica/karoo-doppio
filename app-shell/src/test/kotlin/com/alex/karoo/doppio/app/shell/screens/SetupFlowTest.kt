@@ -256,6 +256,8 @@ class SetupFlowTest {
         assertEquals(Bold.PLUS_2 to Bold.PLUS_3, stored.bold())
 
         val again = frame(ScreenId.SETUP_FONT, stored).first
+        // It starts on the stored Bold second value, not on the main value's pick.
+        assertEquals(StopId("weightSecond-3"), again.start)
         assertEquals(listOf(2, 3), again.pairWeights())
         assertEquals(3, again.elements.filterIsInstance<Segmented>().single().selected)
 

@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFit
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
+import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
@@ -17,6 +18,7 @@ import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.core.values.Why
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -41,6 +43,9 @@ class PanelMappingTest {
         assertEquals("Default", size.options[size.selected(fresh)])
         assertEquals(SecondaryFit.COMPACT_SLASH, fresh.fieldStyle().secondaryFit)
         assertEquals("238x148", fresh.boardCell)
+        assertEquals(0, fresh.fieldStyle().mainBold)
+        assertEquals(0, fresh.fieldStyle().secondBold)
+        assertSame(SecondaryRules.CURRENT, fresh.fieldStyle().secondaryRules)
     }
 
     @Test
@@ -100,6 +105,22 @@ class PanelMappingTest {
         assertEquals(SecondState.DATA_STOPS, set("Second", "Data stops").focused.secondState)
         val cause = set("Main", "A cause")
         assertEquals(Why.OFF_CLIMB, set("Cause", "OFF_CLIMB", cause).focused.cause)
+        assertEquals(3, set("Bold main value", "+3").fieldStyle().mainBold)
+        assertEquals(0, set("Bold main value", "+3").fieldStyle().secondBold)
+        assertEquals(1, set("Bold second value", "+1").fieldStyle().secondBold)
+        assertEquals(0, set("Bold second value", "+1").fieldStyle().mainBold)
+        assertEquals(listOf("Off", "+1", "+2", "+3"), row("Bold main value").options)
+    }
+
+    /** The bold steps travel in the style; the rules stay the rider's own. */
+    @Test
+    fun theBoldStepsTravelInTheStyle() {
+        val bold = set("Bold main value", "+2", set("Bold second value", "+3"))
+        assertEquals(2, bold.fieldStyle().mainBold)
+        assertEquals(3, bold.fieldStyle().secondBold)
+        assertSame(SecondaryRules.CURRENT, bold.fieldStyle().secondaryRules)
+        assertEquals(BoldStep.PLUS_2, bold.mainBold)
+        assertEquals(BoldStep.PLUS_3, bold.secondBold)
     }
 
     @Test
@@ -136,6 +157,14 @@ class PanelMappingTest {
         val wrap = set("Long names", "Karoo (Wrap)", header)
         assertTrue(row("Secondary line").greyed(wrap))
         assertFalse(row("Cause").shown(fresh))
+        // Bold's two rows, in both layouts, never greyed; no probe of bold is left.
+        val bold = Panel.rows.filter { it.label.startsWith("Bold") }.map { it.label }
+        assertEquals(listOf("Bold main value", "Bold second value"), bold)
+        bold.forEach {
+            assertTrue(it, row(it).shown(fresh))
+            assertTrue(it, row(it).shown(header))
+            assertFalse(it, row(it).greyed(fresh))
+        }
     }
 
     @Test
@@ -145,5 +174,10 @@ class PanelMappingTest {
         assertEquals(StyleSettings(), reset.style)
         assertEquals(changed.slots, reset.slots)
         assertEquals(1, reset.focus)
+        val steps = set("Bold main value", "+3", set("Bold second value", "+2"))
+        val cleared = Panel.reset(steps)
+        assertEquals(BoldStep.OFF, cleared.mainBold)
+        assertEquals(BoldStep.OFF, cleared.secondBold)
+        assertSame(SecondaryRules.CURRENT, cleared.fieldStyle().secondaryRules)
     }
 }

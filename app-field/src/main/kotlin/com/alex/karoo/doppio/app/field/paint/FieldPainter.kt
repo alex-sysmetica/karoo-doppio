@@ -23,7 +23,8 @@ import kotlin.math.roundToInt
  *
  * Every text is painted with the paint it was measured with (`textPaint`): anti-aliased,
  * sub-pixel, linear, no hinting. A [DrawOp.Line] is drawn whole, on its face's chain typeface,
- * so a name keeps the kerning Android gives it.
+ * so a name keeps the kerning Android gives it. A glyph's stroke is not measured: the engine
+ * grows its ink by the stroke's width.
  */
 class FieldPainter(fonts: FontBook, icons: IconPaths) {
     private val texts: Map<Face, Paint> =
@@ -34,37 +35,20 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
     private val path = Path()
     private val rect = RectF()
 
-    /**
-     * Paints [plan], each colour role resolved through [palette]. [mainWeight], [secondWeight]:
-     * how much heavier the main and the second value are painted, 0 to 3, on the plan's places:
-     * a preview's trial, never a ride's.
-     */
-    fun draw(
-        canvas: Canvas,
-        plan: FieldPlan,
-        palette: FieldPalette,
-        mainWeight: Int = 0,
-        secondWeight: Int = 0,
-    ) =
-        drawOps(canvas, plan.ops, mainWeight, secondWeight) { role ->
+    /** Paints [plan], each colour role resolved through [palette]. */
+    fun draw(canvas: Canvas, plan: FieldPlan, palette: FieldPalette) =
+        drawOps(canvas, plan.ops) { role ->
             when (val fill = palette.fill(role)) {
                 is Fill.Solid -> fill.argb
             }
         }
 
     /** Paints [ops], each colour role resolved through [argb]: for a caller with no palette. */
-    fun drawOps(
-        canvas: Canvas,
-        ops: List<DrawOp>,
-        mainWeight: Int = 0,
-        secondWeight: Int = 0,
-        argb: (ColourRole) -> Int,
-    ) {
-        fun heavy(face: Face, role: ColourRole) = weight(mainWeight, secondWeight, face, role)
+    fun drawOps(canvas: Canvas, ops: List<DrawOp>, argb: (ColourRole) -> Int) {
         for (op in ops) {
             when (op) {
-                is DrawOp.Glyph -> glyph(canvas, op, argb(op.role), heavy(op.face, op.role))
-                is DrawOp.Line -> line(canvas, op, argb(op.role), heavy(op.face, op.role))
+                is DrawOp.Glyph -> glyph(canvas, op, argb(op.role))
+                is DrawOp.Line -> line(canvas, op, argb(op.role))
                 is DrawOp.Box -> box(canvas, op, argb(op.role))
                 is DrawOp.Poly -> poly(canvas, op, argb(op.role))
                 is DrawOp.Icon -> {
@@ -79,11 +63,11 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
 
     /**
      * One character of a value in its face, left-aligned at its own origin.
-     * [DrawOp.Glyph.scaleY] squeezes it about that origin. A lifted glyph's origin is already in
-     * the op.
+     * [DrawOp.Glyph.scaleY] squeezes it about that origin, its stroke too. A lifted glyph's
+     * origin is already in the op. Its [DrawOp.Glyph.stroke] makes it heavier.
      */
-    private fun glyph(canvas: Canvas, op: DrawOp.Glyph, argb: Int, weight: Int) {
-        val paint = text(op.face, op.size, argb, weight)
+    private fun glyph(canvas: Canvas, op: DrawOp.Glyph, argb: Int) {
+        val paint = text(op.face, op.size, argb, op.stroke)
         val ch = op.ch.toString()
         if (op.scaleY == 1.0) {
             canvas.drawText(ch, op.x.f, op.baseline.f, paint)
@@ -97,8 +81,8 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
     }
 
     /** A text in a label face. An outline strokes the same text again, with round joins. */
-    private fun line(canvas: Canvas, op: DrawOp.Line, argb: Int, weight: Int) {
-        val paint = text(op.face, op.size, argb, weight)
+    private fun line(canvas: Canvas, op: DrawOp.Line, argb: Int) {
+        val paint = text(op.face, op.size, argb, 0.0)
         canvas.drawText(op.text, op.x.f, op.baseline.f, paint)
         if (op.outline <= 0.0) return
         paint.style = Paint.Style.STROKE
@@ -108,26 +92,15 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
     }
 
     /**
-     * How much heavier a text is painted: [mainWeight] for the main (the value face in Text),
-     * [secondWeight] for the second value (its role, in either face).
+     * The paint of a text of [face] at [size] in [argb]; a [stroke] above 0 px draws its outline
+     * too, that wide with round joins, so the glyphs grow heavier on their own advances. Glyphs
+     * and lines share the paint of a face, and a line leaves it stroked: style, width and join
+     * are set on every call.
      */
-    private fun weight(mainWeight: Int, secondWeight: Int, face: Face, role: ColourRole): Int {
-        val weight = when {
-            face == Face.VALUE && role == ColourRole.Text -> mainWeight
-            role == ColourRole.Secondary -> secondWeight
-            else -> 0
-        }
-        return weight.coerceIn(0, HEAVIER.lastIndex)
-    }
-
-    /**
-     * The paint of a text of [face] at [size] in [argb]; [weight] above 0 draws its outline too,
-     * [HEAVIER] of the size wide, so the glyphs grow heavier on their own advances.
-     */
-    private fun text(face: Face, size: Double, argb: Int, weight: Int = 0): Paint =
+    private fun text(face: Face, size: Double, argb: Int, stroke: Double): Paint =
         texts.getValue(face).apply {
-            style = if (weight > 0) Paint.Style.FILL_AND_STROKE else Paint.Style.FILL
-            strokeWidth = (HEAVIER[weight] * size).f
+            style = if (stroke > 0.0) Paint.Style.FILL_AND_STROKE else Paint.Style.FILL
+            strokeWidth = stroke.f
             strokeJoin = Paint.Join.ROUND
             color = argb
             textSize = size.f
@@ -206,9 +179,3 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
         const val RGB = 0x00FFFFFF
     }
 }
-
-/**
- * A trial's main value a little heavier (KE-105): the outline drawn with the glyphs, this share of
- * the text's size wide, at weights 0 to 3. SemiBold's strokes are about 4 % wider than Regular's.
- */
-private val HEAVIER = listOf(0.0, 0.01, 0.02, 0.03)

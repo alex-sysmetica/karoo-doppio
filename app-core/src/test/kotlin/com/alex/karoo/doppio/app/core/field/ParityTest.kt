@@ -86,6 +86,7 @@ class ParityTest {
             it to listOf(
                 it.copy(ch = '1'), it.copy(x = 1 + off), it.copy(baseline = 2 - off),
                 it.copy(size = 88.0001), it.copy(role = grey), it.copy(scaleY = 1 - off),
+                it.copy(face = Face.LABEL), it.copy(stroke = off),
             )
         },
         DrawOp.Line("HR", 1.0, 2.0, 29.0, Face.LABEL, text).let {

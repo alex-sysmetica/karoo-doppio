@@ -90,6 +90,34 @@ class FixtureReadersTest {
         assertEquals("not in metrics.json.gz: ${miss.query}", miss.message)
     }
 
+    /**
+     * The recording has no outline: a bold probe is never answered with its plain rows. A key
+     * with an outline of 0.0 is the plain one.
+     */
+    @Test
+    fun aStrokedRowIsNeverTheRecordedOne() {
+        for (stroke in listOf(0.44, 0.88, 2.7)) {
+            assertThrows(MetricsMiss::class.java) {
+                metrics.rows(probe(valueKey.copy(stroke = stroke), 48, 70))
+            }
+        }
+        assertEquals(RowSpan(-31, 0), metrics.rows(probe(valueKey.copy(stroke = 0.0), 48, 70)))
+    }
+
+    /** A row written with an outline reads back with it, and only with it. */
+    @Test
+    fun aRowWithAStrokeReadsWithIt() {
+        val file = """
+            {"tokenHash": "", "iconInk": {}, "glyphRows": [], "text": [], "rows": [
+              {"kind": "value", "text": "8", "size": 44, "baseFrac": 0, "anchor": "ink_left",
+               "xFrac": 0.25, "grey": true, "flat": false, "stroke": 0.88, "first": -32,
+               "last": 1, "baselineRow": 48, "h": 70}]}
+        """
+        val stroked = FixtureLoader.metrics(gz(file))
+        assertEquals(RowSpan(-32, 1), stroked.rows(probe(valueKey.copy(stroke = 0.88), 48, 70)))
+        assertThrows(MetricsMiss::class.java) { stroked.rows(probe(valueKey, 48, 70)) }
+    }
+
     /** A probe without ink spans the first row of its bitmap. The face is no part of the key. */
     @Test
     fun aRecordedRowWithoutInkAndWithoutAFace() {
@@ -272,6 +300,7 @@ class FixtureReadersTest {
         DrawOp.Icon(IconId("dp_glyph"), 8.0, 1.0, 29.0, ColourRole.UnsetInk),
         DrawOp.Icon(IconId("speed"), 8.0, 1.0, 29.0, ColourRole.MainIcon),
         DrawOp.Icon(IconId("speed"), 8.0, 1.0, 29.0, ColourRole.IdleIcon),
+        DrawOp.Glyph('4', 3.0, 2.0, 40.0, ColourRole.Secondary, 0.8, Face.LABEL, stroke = 0.8),
     )
 
     @Test
@@ -291,5 +320,25 @@ class FixtureReadersTest {
                 """"role":"Text"}""",
             o.getValue("ops").jsonArray[0].toString(),
         )
+        assertEquals(
+            """{"op":"Glyph","ch":"4","x":3,"baseline":2,"size":40,"scaleY":0.8,""" +
+                """"face":"label","stroke":0.8,"role":"Secondary"}""",
+            o.getValue("ops").jsonArray.last().toString(),
+        )
+    }
+
+    @Test
+    fun aGlyphWithoutAStrokeReadsAsUnstroked() {
+        val ops = """[{"op":"Glyph","ch":"7","x":1.5,"baseline":2,"size":88,"scaleY":1,""" +
+            """"role":"Text"}]"""
+        assertEquals(
+            listOf(DrawOp.Glyph('7', 1.5, 2.0, 88.0, ColourRole.Text)),
+            PlanJson.decodeOps(ops),
+        )
+        val stroked = DrawOp.Glyph('7', 1.5, 2.0, 88.0, ColourRole.Text, stroke = 2.64)
+        val fit = FitInfo(70, 0, null, 0, 0, "HR", 28.5, null, true, null, null, null)
+        val json = PlanJson.encode(FieldPlan(238, 126, listOf(stroked), fit, 0))
+        val back = Json.parseToJsonElement(json).jsonObject.getValue("ops").jsonArray
+        assertEquals(listOf(stroked), PlanJson.decodeOps(back.toString()))
     }
 }

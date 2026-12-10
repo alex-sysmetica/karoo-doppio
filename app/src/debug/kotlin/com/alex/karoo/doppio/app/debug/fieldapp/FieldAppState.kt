@@ -26,6 +26,9 @@ enum class MainState { LIVE, DATA_STOPS, NEVER_HAD_ONE, CAUSE, UNSET }
 /** A state of a slot's second value. */
 enum class SecondState { LIVE, DATA_STOPS, NEVER_HAD_ONE }
 
+/** A step of Bold main value or Bold second value: Off, +1, +2, +3. */
+enum class BoldStep(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
+
 /**
  * One field of the board: a main value and a second value, or none for a single, and the state
  * each is shown in.
@@ -73,6 +76,9 @@ data class ViewSettings(
  * code's model with the contract's defaults ([StyleSettings]). [fill] is the value of the fill
  * "One value, every state", `null` for the focused slot's main. The lab-only probes of Header:
  * [secondIcon], where the second icon stands or a mark alone in its place.
+ *
+ * [mainBold] and [secondBold] are Bold main value and Bold second value. They are the field
+ * app's own until the style holds them.
  */
 data class FieldAppState(
     val view: ViewSettings = ViewSettings(),
@@ -84,20 +90,25 @@ data class FieldAppState(
     val page: Page = Page.FIELDS,
     val fill: ValueId? = null,
     val secondIcon: SecondIconProbe = SecondIconProbe.FIXED,
+    val mainBold: BoldStep = BoldStep.OFF,
+    val secondBold: BoldStep = BoldStep.OFF,
 ) {
     val focused: SlotPick get() = slots[focus.coerceIn(0, slots.size - 1)]
 
     /** The board's cell key. */
     val boardCell: String get() = CellChoice.key(view)
 
-    /** The field style the engine gets. */
     /**
-     * The field style the engine gets. Header's second value always stands on the right: the
-     * Left side is dropped (owner, 2026-12-07: "let's drop left alignment of title, we won't
-     * support it").
+     * The field style the engine gets, with the bold steps and the probe's rules. Header's second
+     * value always stands on the right: the Left side is dropped (owner, 2026-12-07: "let's drop
+     * left alignment of title, we won't support it").
      */
-    fun fieldStyle(): FieldStyle = FieldAssembler.style(style, app)
-        .copy(side = Side.RIGHT, secondaryRules = ProbeRules.of(secondIcon))
+    fun fieldStyle(): FieldStyle = FieldAssembler.style(style, app).copy(
+        side = Side.RIGHT,
+        secondaryRules = ProbeRules.of(secondIcon),
+        mainBold = mainBold.step,
+        secondBold = secondBold.step,
+    )
 
     fun palette(): PaletteSpec = FieldAssembler.palette(style, view.theme)
 

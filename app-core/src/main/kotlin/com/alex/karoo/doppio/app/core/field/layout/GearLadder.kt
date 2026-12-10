@@ -22,7 +22,10 @@ internal object GearLadder : FieldLayout {
     /** The ladder's left edge in the cell, in px: the example's own place, tied to no token. */
     private const val LEFT = 14
 
-    /** The clear px between the ladder and the values' advance boxes. */
+    /**
+     * The clear px between the ladder and the values' advance boxes, and their outlines under
+     * bold ([PairRoom.valuesLeft]).
+     */
     private const val CLEAR = 8
 
     /** The most room one cog takes, in px. */

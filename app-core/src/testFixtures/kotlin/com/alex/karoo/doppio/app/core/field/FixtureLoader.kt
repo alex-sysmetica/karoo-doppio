@@ -107,6 +107,7 @@ object FixtureLoader {
             grey = o.bool("grey"),
             flat = o.bool("flat"),
             face = if ("face" in o) o.enum<Face>("face") else Face.VALUE,
+            stroke = if ("stroke" in o) o.num("stroke") else 0.0,
         )
         "label" -> FixtureMetrics.replayKey(
             RowKey.Label(

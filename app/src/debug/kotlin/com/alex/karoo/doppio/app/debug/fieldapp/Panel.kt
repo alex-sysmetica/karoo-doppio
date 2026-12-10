@@ -63,6 +63,9 @@ object Panel {
     /** Secondary size's steps −3 … 3, as the design names them. */
     val SIZE_NAMES = listOf("−3", "−2", "−1", "Default", "+1", "+2", "+3")
 
+    /** Bold main value's and Bold second value's steps, as the design names them. */
+    val BOLD_NAMES = listOf("Off", "+1", "+2", "+3")
+
     /** Every cell key of the table, for the Cell row; first the three rows' own choice. */
     val CELL_KEYS: List<String> = CellTableGen.all.map { it.key }
     const val FROM_ROWS = "From the rows"
@@ -245,6 +248,17 @@ object Panel {
             shown = ::header,
             greyed = ::wrap,
         ),
+        PanelRow(
+            "Font", "Bold main value", BOLD_NAMES,
+            { it.mainBold.ordinal },
+            { s, i -> s.copy(mainBold = BoldStep.entries[i]) },
+        ),
+        PanelRow(
+            "Font", "Bold second value", BOLD_NAMES,
+            { it.secondBold.ordinal },
+            { s, i -> s.copy(secondBold = BoldStep.entries[i]) },
+            note = "a zone chip, a name and words stay as they are",
+        ),
         // Colours
         PanelRow(
             "Colours", "Colour", COLOURS.map { title(it.value) },
@@ -315,7 +329,10 @@ object Panel {
         ),
     )
 
-    /** Reset: the contract's style and app settings and the View defaults; the board stays. */
+    /**
+     * Reset: the contract's style and app settings, bold Off, and the View defaults; the board
+     * stays.
+     */
     fun reset(s: FieldAppState): FieldAppState {
         val fresh = FieldAppState()
         return s.copy(
@@ -323,6 +340,8 @@ object Panel {
             style = StyleSettings(),
             app = fresh.app,
             clock24h = fresh.clock24h,
+            mainBold = fresh.mainBold,
+            secondBold = fresh.secondBold,
         )
     }
 

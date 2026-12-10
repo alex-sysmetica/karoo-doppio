@@ -19,7 +19,9 @@ import kotlinx.serialization.json.jsonObject
  *
  * An op is an object: `op` (the name of the [DrawOp] class), its fields by their Kotlin names, and
  * `role`, the name of the [ColourRole] or, for the three zone roles, an object with `type`, `n`,
- * `of` and `kind`. Enum texts are lower case. Whole numbers have no decimal point.
+ * `of` and `kind`. Enum texts are lower case. Whole numbers have no decimal point. A glyph's
+ * `face` is written only when it is not the value face, and its `stroke` only when it is above
+ * 0; a reader takes the value face and 0 when they are left out.
  *
  * The recorded files add `hex` to each op. [encode] has no colours: it writes `w`, `h`,
  * `headerBandPx`, `ops`, and the fit as `out`, with the keys of `fits.jsonl.gz`.
@@ -63,6 +65,8 @@ object PlanJson {
                 put("scaleY", op.scaleY)
                 // The mock draws every glyph in the value face: only the narrow one is written.
                 if (op.face != Face.VALUE) put("face", JsonPrimitive(op.face.name.lowercase()))
+                // The mock draws no bold: only a glyph with a stroke has one.
+                if (op.stroke > 0.0) put("stroke", op.stroke)
                 put("role", encode(op.role))
             }
             is DrawOp.Line -> {
@@ -129,6 +133,7 @@ object PlanJson {
                 role = role,
                 scaleY = o.num("scaleY"),
                 face = if ("face" in o) o.enum<Face>("face") else Face.VALUE,
+                stroke = if ("stroke" in o) o.num("stroke") else 0.0,
             )
             "Line" -> DrawOp.Line(
                 text = o.text("text"),

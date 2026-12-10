@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.layout.HeaderOptions
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
 import com.alex.karoo.doppio.app.core.field.layout.NameLines
 import com.alex.karoo.doppio.app.core.field.layout.NameMode
+import com.alex.karoo.doppio.app.core.field.layout.RunBold
 import com.alex.karoo.doppio.app.core.field.layout.SlashRule
 import com.alex.karoo.doppio.app.core.field.layout.ValueRun
 import com.alex.karoo.doppio.app.core.field.layout.inkRight
@@ -81,6 +82,7 @@ class LayoutPartsTest {
                 baseline = spec.cell.baseline.toDouble(),
                 role = ColourRole.Secondary,
                 le = le,
+                bold = RunBold.OFF,
                 compact = true,
             )
             Diff().apply { ops(run, ops) }
@@ -111,6 +113,7 @@ class LayoutPartsTest {
                 baseline = first.baseline,
                 role = ColourRole.Secondary,
                 le = le,
+                bold = RunBold.OFF,
             )
             Diff().apply { ops(run, ops) }
         }
@@ -365,7 +368,8 @@ class LayoutPartsTest {
     fun onlyAGlyphBelowTheBaselineIsLeftOutOfAFlatRun() {
         val le = FieldFixtures.layoutEnv(FakeMetrics)
         fun ops(flat: Boolean) = ValueRun.place(
-            "-6%/h", 100, Anchor.INK_LEFT, 4.5, 60.25, ColourRole.Secondary, le, flat = flat,
+            "-6%/h", 100, Anchor.INK_LEFT, 4.5, 60.25, ColourRole.Secondary, le, RunBold.OFF,
+            flat = flat,
         )
         assertEquals("-6%/h", ops(false).joinToString("") { "${(it as DrawOp.Glyph).ch}" })
         assertEquals(ops(false).filter { (it as DrawOp.Glyph).ch != '/' }, ops(true))
@@ -394,7 +398,7 @@ class LayoutPartsTest {
             },
         )
         fun glyph(ch: String, compact: Boolean) = ValueRun.place(
-            ch, 100, Anchor.RIGHT, 100.0, 60.0, ColourRole.Secondary, le, compact,
+            ch, 100, Anchor.RIGHT, 100.0, 60.0, ColourRole.Secondary, le, RunBold.OFF, compact,
         ).single() as DrawOp.Glyph
         // Centred in an advance of 46.
         val comma = DrawOp.Glyph(',', 100 - 33.0, 45.0, 100.0, ColourRole.Secondary)
@@ -413,7 +417,7 @@ class LayoutPartsTest {
     @Test
     fun theLeadOfAValueDoesNotFollowItsFirstDigit() {
         val le = FieldFixtures.layoutEnv()
-        val leads = (0..9).map { ValueRun.lead("$it:59", 88, true, le) }.toSet()
+        val leads = (0..9).map { ValueRun.lead("$it:59", 88, true, le, RunBold.OFF) }.toSet()
         assertEquals(1, leads.size)
         assertTrue("$leads", leads.first() >= 0.0)
     }
@@ -443,7 +447,8 @@ class LayoutPartsTest {
     @Test
     fun theTopOfARunIsItsTallestGlyphs() {
         val le = FieldFixtures.layoutEnv(FakeMetrics)
-        fun top(text: String) = ValueRun.run(text, 100, Anchor.RIGHT, 229.0, 120.0, le).top
+        fun top(text: String) =
+            ValueRun.run(text, 100, Anchor.RIGHT, 229.0, 120.0, le, RunBold.OFF).top
         assertEquals(50.0, top("8"), Diff.PX)
         assertTrue("${top(".")}", top(".") > 100)
         assertEquals(50.0, top(".8"), Diff.PX)
@@ -496,11 +501,11 @@ class LayoutPartsTest {
     @Test
     fun anEmptyTextHasNoInk() {
         val le = FieldFixtures.layoutEnv(FakeMetrics)
-        val run = ValueRun.run("", 88, Anchor.RIGHT, 229.0, 120.0, le)
+        val run = ValueRun.run("", 88, Anchor.RIGHT, 229.0, 120.0, le, RunBold.OFF)
         assertEquals(Double.POSITIVE_INFINITY, run.inkLeft, 0.0)
         assertEquals(Double.NEGATIVE_INFINITY, run.inkRight, 0.0)
         assertEquals(229.0, run.right, 0.0)
-        assertEquals(0.0, ValueRun.lead("", 88, true, le), 0.0)
+        assertEquals(0.0, ValueRun.lead("", 88, true, le, RunBold.OFF), 0.0)
     }
 
     @Test

@@ -74,6 +74,17 @@ data class GuideSet(val boxes: List<GuideBox>, val lines: List<GuideLine>)
 /** A box in cell px, the shape [InkMeasure] answers in. */
 data class Ink(val l: Double, val t: Double, val r: Double, val b: Double) {
     fun union(o: Ink) = Ink(min(l, o.l), min(t, o.t), max(r, o.r), max(b, o.b))
+
+    /**
+     * This ink with an outline [stroke] px wide drawn round it inside `scale(1, scaleY)`, as
+     * the painter draws a [DrawOp.Glyph]: half the stroke wider on each side, and half the
+     * stroke times [scaleY] taller above and below.
+     */
+    fun stroked(stroke: Double, scaleY: Double): Ink {
+        val across = stroke / 2
+        val down = stroke * scaleY / 2
+        return Ink(l - across, t - down, r + across, b + down)
+    }
 }
 
 /** Where text puts ink, as the painter draws it. `null` for a text with no ink, a space. */

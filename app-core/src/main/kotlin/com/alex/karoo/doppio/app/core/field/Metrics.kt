@@ -46,7 +46,8 @@ data class RowProbe(
 sealed interface RowKey {
     /**
      * [grey] is ignored on Android. [flat]: glyphs below the baseline are left out. [face]: the
-     * second value's narrow face is [Face.LABEL].
+     * second value's narrow face is [Face.LABEL]. [stroke]: each glyph's outline in px
+     * ([DrawOp.Glyph.stroke]); 0.0 without bold.
      */
     data class Value(
         val text: String,
@@ -57,6 +58,7 @@ sealed interface RowKey {
         val grey: Boolean,
         val flat: Boolean,
         val face: Face = Face.VALUE,
+        val stroke: Double = 0.0,
     ) : RowKey
 
     data class Label(

@@ -1,9 +1,11 @@
 package com.alex.karoo.doppio.app.core.field.layout
 
+import com.alex.karoo.doppio.app.core.field.BoldStroke
 import com.alex.karoo.doppio.app.core.field.CacheKey
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.CellMetrics
 import com.alex.karoo.doppio.app.core.field.Face
+import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.math.JsMath
 
 /** Makes a cell ready for layout, and names the cells of a page. */
@@ -15,6 +17,8 @@ internal object Cells {
      * - A '0' at the native size ends on the row [CellMetrics.digitsBottom].
      * - A value is right-aligned by its advance box, as the Karoo does: the box ends where a '0'
      *   at the native size ends its ink [CellMetrics.zeroInset] before the cell's edge.
+     * - Under Bold main value, Baseline's main ends its box half its outline left of that edge
+     *   ([baselineMainRight]), so its outlined ink ends where its ink ends without bold.
      */
     fun of(m: CellMetrics, exact: Boolean, le: LayoutEnv): Cell =
         le.cache.of(Key(le.metrics.id, m, exact)) {
@@ -61,3 +65,26 @@ internal val Cell.valueRoom: Int get() = m.w - 2 * m.rightInset
 
 /** Where the ink of a name ends, and of a second value that is set against the cell's edge. */
 internal val Cell.inkRight: Int get() = m.w - m.rightInset
+
+/**
+ * How far left of [Cell.valueRight] Baseline's main of [m] px ends its advance box, and the safe
+ * plan's: half the outline of Bold main value ([BoldStroke]), so its outlined ink ends where its
+ * ink ends without bold; 0.0 at Off. Baseline's fit counts it as room the main takes.
+ */
+internal fun baselineMainInset(style: FieldStyle, m: Int): Double =
+    BoldStroke.stroke(style.mainBold, m) / 2
+
+/**
+ * How many px Baseline's main of [m] px alone takes in the cell's value room beyond its
+ * advances ([ValueRun.aloneSize]): its inset ([baselineMainInset]) and half its outline past
+ * its advance box's left edge. Its outlined ink then reaches no further left than its ink may
+ * without bold. 0.0 at Off.
+ */
+internal fun baselineMainReach(style: FieldStyle, m: Int): Double =
+    baselineMainInset(style, m) + BoldStroke.stroke(style.mainBold, m) / 2
+
+/** Where the advance box of Baseline's main of [m] px ends ([baselineMainInset]). */
+internal fun Cell.baselineMainRight(style: FieldStyle, m: Int): Double {
+    val inset = baselineMainInset(style, m)
+    return if (inset == 0.0) valueRight else valueRight - inset
+}

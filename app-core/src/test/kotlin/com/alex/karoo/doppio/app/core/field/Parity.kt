@@ -197,6 +197,7 @@ internal class Diff {
                 near("$at.scaleY", e.scaleY, a.scaleY)
                 same("$at.role", e.role, a.role)
                 same("$at.face", e.face, a.face)
+                near("$at.stroke", e.stroke, a.stroke)
             }
             e is DrawOp.Line && a is DrawOp.Line -> {
                 same("$at.text", e.text, a.text)

@@ -50,6 +50,15 @@ class AndroidFieldMetricsTest {
         assertNotEquals(skiaKey(black), skiaKey(black.copy(flat = false)))
     }
 
+    /** The outline is painted, so a bold probe and a plain one are two. */
+    @Test
+    fun theOutlineIsPartOfTheProbe() {
+        val black = RowKey.Value("88", 90, 0.5, Anchor.INK_RIGHT, 0.25, grey = false, flat = true)
+        val bold = black.copy(stroke = 2.7)
+        assertEquals(bold, skiaKey(bold.copy(grey = true)))
+        assertNotEquals(skiaKey(black), skiaKey(bold))
+    }
+
     @Test
     fun aLabelKeyStaysAsItIs() {
         val key = RowKey.Label("SPEED", Face.LABEL, 25.5, 0.0, 0.5)

@@ -103,6 +103,24 @@ class RecordingMetricsTest {
         assertEquals(Inner.inks, replayed.glyphRows(Face.VALUE, 200, '1'))
     }
 
+    /** A bold probe's outline is written, and read back; a plain one writes none. */
+    @Test
+    fun aBoldProbeKeepsItsOutline() {
+        val bold = value.copy(stroke = 2.7)
+        metrics.rows(probe(value))
+        metrics.rows(probe(bold))
+        val rows = metrics.toJson().getValue("rows").toString()
+        assertEquals(1, Regex(""""stroke":""").findAll(rows).count())
+        assertEquals(true, """"flat":false,"stroke":2.7,""" in rows)
+        val noInk = JsonObject(emptyMap())
+        val report = metrics.toJson() + mapOf("tokenHash" to JsonPrimitive(""), "iconInk" to noInk)
+        val gz = ByteArrayOutputStream()
+        GZIPOutputStream(gz).use { it.write(JsonObject(report).toString().toByteArray()) }
+        val replayed = FixtureLoader.metrics(gz.toByteArray().inputStream())
+        assertEquals(Inner.span, replayed.rows(probe(bold)))
+        assertEquals(Inner.span, replayed.rows(probe(value)))
+    }
+
     @Test
     fun aQueryAskedTwiceIsReportedOnceInTheOrderFirstAsked() {
         listOf("0", "1", "0").forEach { metrics.text(Face.VALUE, 90.0, it) }

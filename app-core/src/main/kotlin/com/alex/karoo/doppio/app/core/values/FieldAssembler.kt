@@ -108,8 +108,9 @@ object FieldAssembler {
      * Main size is Baseline's only: a Header field is always Per field, whatever the rider's
      * Main size (owner, 2026-12-09, KE-105). Header's main is as large as the cell's height lets
      * it be for nearly every value, so Same for all took a few px off at most. The stored
-     * setting stays, for a switch back to Baseline; the engine still plans Header under Same for
-     * all, for the design's own tests.
+     * setting stays, for a switch back to Baseline. The engine plans a Header field at Per field
+     * too (`FieldEngine.placed`), so this stays as a second guard. It also gives Per field to the
+     * pair beside a wind dial or a gear ladder, which the engine plans at the style's Main size.
      */
     fun style(style: StyleSettings, app: AppSettings, override: StylePatch? = null): FieldStyle {
         val layout = override?.layout ?: style.layout

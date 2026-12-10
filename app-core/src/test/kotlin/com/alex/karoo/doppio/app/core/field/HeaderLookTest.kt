@@ -33,11 +33,11 @@ import org.junit.Test
  * second value on the right.
  *
  * Every House blend and the field app's lap pairs, in every cell of the table, at Secondary size
- * −3, Default and +3, in both fonts, both main sizes and both Secondary lines, is planned under
- * the rider's rules over [FakeMetrics]. Each cell's plans, every op and the fit, hash to one
- * value in [APPROVED]. A change to Header fails here and names the cells it changed; after a
- * change the owner approved, copy the new hashes from the failure. [BaselineLookTest] locks
- * Baseline the same way.
+ * −3, Default and +3, in both fonts and both Secondary lines, is planned under the rider's rules
+ * over [FakeMetrics]. Main size is Per field only: Header has no Same for all. Each cell's plans,
+ * every op and the fit, hash to one value in [APPROVED]. A change to Header fails here and names
+ * the cells it changed; after a change the owner approved, copy the new hashes from the failure.
+ * [BaselineLookTest] locks Baseline the same way.
  */
 class HeaderLookTest {
     @Test
@@ -59,14 +59,14 @@ class HeaderLookTest {
 
     private fun styles(): List<FieldStyle> = buildList {
         for (step in listOf(-3, 0, 3)) for (font in SecondaryFont.entries) {
-            for (main in MainSize.entries) for (line in Line.entries) {
+            for (line in Line.entries) {
                 add(
                     FieldStyle(
                         layout = Layout.HEADER, iconOrder = IconOrder.MAIN_FIRST,
                         secondarySize = step, side = Side.RIGHT, line = line,
-                        longNames = LongNames.SHORTEN, mainSize = main, zoneMeter = true,
-                        dataIcons = true, markPlace = MarkPlace.PER_CATEGORY, lapAvgBar = false,
-                        secondaryFont = font,
+                        longNames = LongNames.SHORTEN, mainSize = MainSize.PER_FIELD,
+                        zoneMeter = true, dataIcons = true, markPlace = MarkPlace.PER_CATEGORY,
+                        lapAvgBar = false, secondaryFont = font,
                     ),
                 )
             }
@@ -127,27 +127,29 @@ class HeaderLookTest {
         /**
          * The approved hashes, by cell. Re-pinned with KE-105 (owner, 2026-12-09): one value looks
          * alike in the three Header presets, and the Baseline room is a tenth of the main.
+         * Re-pinned with KE-109 on the same engine: Per field only, so Header has no Same for
+         * all here. No plan changed, only the set of styles.
          */
         val APPROVED: Map<String, String> = mapOf(
-            "478x200" to "30167e556d176773",
-            "478x190" to "d0360a71c17d13ef",
-            "478x148" to "1442b35258ac65a6",
-            "238x148" to "a1ebbfc686a46781",
-            "238x126" to "cc824210212ab6f8",
-            "238x126L" to "9d0de4017cce95d1",
-            "236x125" to "fddfd137debcb0b2",
-            "474x167" to "3cbcd715ce1867fa",
-            "474x125" to "389562937874325d",
-            "478x228" to "f0c40031bf6f6063",
-            "478x216" to "fec6e19f2d64aba5",
-            "478x168" to "26eea145d0a74920",
-            "478x142" to "44dda66c323938eb",
-            "238x168" to "604967b5da924f5d",
-            "238x142" to "b8f66be5dbd5b007",
-            "238x142L" to "e9c9a1022162f96c",
-            "236x141" to "8f21c405999823a9",
-            "474x188" to "f243d361525cdd92",
-            "474x141" to "9110fd3465c76590",
+            "478x200" to "f6c2b85e6c555c0e",
+            "478x190" to "693c7bdceb81f234",
+            "478x148" to "34c617a37a650456",
+            "238x148" to "2798ef2c5332f955",
+            "238x126" to "2978298767e1d44f",
+            "238x126L" to "339796f3994fd495",
+            "236x125" to "365ce2ec3917066e",
+            "474x167" to "505f049deb800b71",
+            "474x125" to "e033426030da5da7",
+            "478x228" to "d690d9ac51304921",
+            "478x216" to "6399aeebaf2f87c1",
+            "478x168" to "ce2d87d5fb7fd6d2",
+            "478x142" to "9439fae70417d21a",
+            "238x168" to "4b7522884f6782a3",
+            "238x142" to "dd94d38cd4fba8d9",
+            "238x142L" to "75a9d375fd5be9d3",
+            "236x141" to "749835df862f6113",
+            "474x188" to "12a431e0f8168b15",
+            "474x141" to "55c38c4ba33e1e6c",
         )
     }
 }

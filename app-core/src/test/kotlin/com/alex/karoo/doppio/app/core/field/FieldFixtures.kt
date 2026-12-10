@@ -4,7 +4,6 @@ import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
-import com.alex.karoo.doppio.app.core.field.gen.SameProbeSetsGen
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
 import java.io.InputStream
 import org.junit.Assume
@@ -49,7 +48,6 @@ internal object FieldFixtures {
         cells = CellTableGen,
         iconInk = IconInkGen,
         iconChoices = IconChoicesGen,
-        probes = SameProbeSetsGen,
         metrics = metrics,
     )
 
@@ -58,8 +56,6 @@ internal object FieldFixtures {
         tokens = FieldTokensGen,
         cells = CellTableGen,
         iconInk = IconInkGen,
-        iconChoices = IconChoicesGen,
-        probes = SameProbeSetsGen,
         metrics = metrics,
         cache = EngineCache(),
     )

@@ -7,12 +7,10 @@ import com.alex.karoo.doppio.app.core.field.layout.FieldLayout
 import com.alex.karoo.doppio.app.core.field.layout.GearLadder
 import com.alex.karoo.doppio.app.core.field.layout.HeaderLayout
 import com.alex.karoo.doppio.app.core.field.layout.HeaderOptions
-import com.alex.karoo.doppio.app.core.field.layout.HeaderSingle
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
 import com.alex.karoo.doppio.app.core.field.layout.NameLines
 import com.alex.karoo.doppio.app.core.field.layout.NameMode
 import com.alex.karoo.doppio.app.core.field.layout.SafePlan
-import com.alex.karoo.doppio.app.core.field.layout.SameSizer
 import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.field.layout.WindDial
 import com.alex.karoo.doppio.app.core.field.layout.ZoneChip
@@ -29,13 +27,16 @@ import java.util.concurrent.atomic.AtomicBoolean
  * The engine routes each spec to one layout object and does what belongs to all of them: it
  * places the icon ids by the style, so a layout object sees drawings only, and it sets the
  * plan's header band.
+ *
+ * Header has no Same for all: the engine plans a Header field at Main size Per field. Only the
+ * pair beside a wind dial or a gear ladder keeps the style's Main size, as it is a Baseline pair
+ * in every style.
  */
 class FieldEngine(
     private val tokens: FieldTokens,
     private val cells: CellTable,
     iconInk: IconInk,
     private val iconChoices: IconChoices,
-    private val probes: SameProbeSets,
     private val metrics: FieldMetrics,
     private val callCheck: (() -> Unit)? = null,
 ) {
@@ -43,18 +44,29 @@ class FieldEngine(
 
     /** The ink table with its answers kept: a fit asks the same few drawings many times. */
     private val iconInk: IconInk = KeptIconInk(iconInk)
-    private val envs = HashMap<Placing, LayoutEnv>()
+
+    /**
+     * What every layout object reads. One serves every style: the engine places the icon ids
+     * before a layout object sees them.
+     */
+    private val le = LayoutEnv(
+        tokens = tokens,
+        cells = cells,
+        iconInk = this.iconInk,
+        metrics = metrics,
+        cache = cache,
+    )
     private val running = AtomicBoolean(false)
 
     /** "238x126", "238x126L", …; an unknown key throws [IllegalArgumentException]. */
     fun cell(key: String): Cell = call {
         val row = requireNotNull(cells.byKey(key)) { "FieldEngine: no cell $key" }
-        Cells.of(row, exact = true, le = anyEnv())
+        Cells.of(row, exact = true, le = le)
     }
 
     /** A cell from `CellResolver`. */
     fun cell(resolved: ResolvedCell): Cell = call {
-        Cells.of(resolved.metrics, resolved.exact, anyEnv())
+        Cells.of(resolved.metrics, resolved.exact, le)
     }
 
     /** May throw. Memoised by text shape. */
@@ -63,19 +75,25 @@ class FieldEngine(
     /** Never throws: the name on one line by Best fit, the main alone at its alone size. */
     fun safePlan(spec: FieldSpec): FieldPlan = call { plan(spec, SafePlan) }
 
-    /** The one main size of [cell] under Main size Same for all, in the style's layout. */
+    /**
+     * The one main size of [cell] under Main size Same for all. Baseline only: a Header style
+     * throws [IllegalArgumentException].
+     */
     fun sameMainSize(cell: Cell, style: FieldStyle, env: FieldEnv): Int = call {
         sameMain(cell, style, env)
     }
 
-    /** Fills the Same-for-all cache. */
+    /**
+     * Fills the Same-for-all cache. Baseline only: a Header style throws
+     * [IllegalArgumentException].
+     */
     fun warm(cells: List<Cell>, style: FieldStyle, env: FieldEnv): Unit = call {
         cells.forEach { sameMain(it, style, env) }
     }
 
     /** A plan the size of the chip box. */
     fun zoneChip(zone: Second.Zone, sizePx: Int, meter: Boolean): FieldPlan = call {
-        ZoneChip.plan(zone, sizePx, meter, anyEnv()).copy(headerBandPx = 0)
+        ZoneChip.plan(zone, sizePx, meter, le).copy(headerBandPx = 0)
     }
 
     /** The name as Baseline shows it beside [icons] icons, the boxes apart by [rules]. */
@@ -91,9 +109,9 @@ class FieldEngine(
                 NameMode.of(longNames),
                 rules.iconPairGap,
                 noOverflow = true,
-                iconDx = NameLines.inkDx(cell, rules, anyEnv()),
+                iconDx = NameLines.inkDx(cell, rules, le),
             )
-            NameLines.layout(cell, name, icons, options, anyEnv()).lines.map { it.text }
+            NameLines.layout(cell, name, icons, options, le).lines.map { it.text }
         }
 
     /** The field label's advance of [text] at [sizePx], in px, as the field measures a name. */
@@ -106,8 +124,7 @@ class FieldEngine(
      *
      * - The unset tile, and words without a live second value on Header's second line:
      *   [EmptyLayout]. Baseline hides the second value beside words.
-     * - A single: [SingleLayout] in both styles, but [HeaderSingle] where Header's one main size
-     *   counts.
+     * - A single: [SingleLayout] in both styles.
      * - A pair with an extra: the extra's object, which plans the pair too.
      * - Any other pair: the style's layout.
      */
@@ -122,10 +139,7 @@ class FieldEngine(
             val live = second is Second.Text || second is Second.Zone
             return if (header && live) HeaderLayout else EmptyLayout
         }
-        if (second == null) {
-            val same = spec.style.mainSize == MainSize.SAME
-            return if (header && same) HeaderSingle else SingleLayout
-        }
+        if (second == null) return SingleLayout
         return when (spec.env.extra) {
             is FieldExtra.WindDial -> WindDial
             is FieldExtra.GearLadder -> GearLadder
@@ -135,68 +149,39 @@ class FieldEngine(
 
     private fun plan(spec: FieldSpec, layout: FieldLayout): FieldPlan {
         val placed = placed(spec, layout)
-        val plan = layout.plan(placed, envFor(spec.style))
+        val plan = layout.plan(placed, le)
         return plan.copy(headerBandPx = headerBandPx(plan, placed))
     }
 
     /**
      * [spec] as [layout] gets it: every icon id is a drawing. An extra goes with a pair only, so
      * no other layout object sees one.
+     *
+     * A Header style comes at Main size Per field: Header has no Same for all. The wind dial and
+     * the gear ladder get the style as it is: their pair is a Baseline pair in every style.
      */
     internal fun placed(spec: FieldSpec, layout: FieldLayout): FieldSpec {
         val extra = spec.env.extra
         val used = layout === WindDial || layout === GearLadder
+        val perField = spec.style.layout == Layout.HEADER && !used
         return spec.copy(
             content = placed(spec.content, spec.style),
+            style = if (perField) spec.style.copy(mainSize = MainSize.PER_FIELD) else spec.style,
             env = if (extra == null || used) spec.env else spec.env.copy(extra = null),
         )
     }
 
     private fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv): Int {
-        val sizer: SameSizer = when (style.layout) {
-            Layout.BASELINE -> BaselineLayout
-            Layout.HEADER -> HeaderLayout
+        require(style.layout == Layout.BASELINE) {
+            "FieldEngine: only Baseline has one main size per cell, not ${style.layout}"
         }
-        return sizer.sameMain(cell, style, env, envFor(style))
+        return BaselineLayout.sameMain(cell, style, env, le)
     }
+
+    /** The env a layout object gets under [style]: [le], the same for every style. */
+    internal fun envFor(style: FieldStyle): LayoutEnv = le
 
     // Icons: a choice id stands for one drawing under the two settings of the style.
-
-    private data class Placing(val markPlace: MarkPlace, val lapAvgBar: Boolean)
-
-    /** The env of [style]: all of them share one cache, only the probe sets' drawings differ. */
-    internal fun envFor(style: FieldStyle): LayoutEnv =
-        envFor(Placing(style.markPlace, style.lapAvgBar))
-
-    /** For what reads no icon. */
-    private fun anyEnv(): LayoutEnv = envFor(Placing(MarkPlace.PER_CATEGORY, false))
-
-    private fun envFor(placing: Placing): LayoutEnv = envs.getOrPut(placing) {
-        LayoutEnv(
-            tokens = tokens,
-            cells = cells,
-            iconInk = iconInk,
-            iconChoices = iconChoices,
-            probes = PlacedProbes(placing),
-            metrics = metrics,
-            cache = cache,
-        )
-    }
-
-    private inner class PlacedProbes(private val placing: Placing) : SameProbeSets {
-        /** Each id's drawing, placed once: the table names the same few ids thousands of times. */
-        private val drawings = HashMap<IconId, IconId>()
-
-        override val sets: List<ProbeSet> by lazy(LazyThreadSafetyMode.NONE) {
-            probes.sets.map { set ->
-                ProbeSet(set.mainIcons.map(::place), set.secondIcon?.let(::place))
-            }
-        }
-
-        private fun place(id: IconId): IconId = drawings.getOrPut(id) {
-            iconChoices.place(id, placing.markPlace, placing.lapAvgBar)
-        }
-    }
 
     private fun placed(content: FieldContent, style: FieldStyle): FieldContent = when (content) {
         is FieldContent.Unset -> content.copy(glyph = place(content.glyph, style))

@@ -6,7 +6,6 @@ import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
-import com.alex.karoo.doppio.app.core.field.gen.SameProbeSetsGen
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.debug.lab.LabEnv
 import com.alex.karoo.doppio.app.debug.lab.U3Frames
@@ -65,7 +64,6 @@ class LabActivity : LabScaffold() {
         cells = CellTableGen,
         iconInk = IconInkGen,
         iconChoices = IconChoicesGen,
-        probes = SameProbeSetsGen,
         metrics = AndroidFieldMetrics(book, IconPathsGen),
         callCheck = callCheck,
     )

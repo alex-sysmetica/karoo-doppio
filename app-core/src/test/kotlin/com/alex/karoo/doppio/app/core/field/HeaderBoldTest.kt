@@ -95,8 +95,7 @@ class HeaderBoldTest {
     /**
      * A second value set against the right edge ends its outlined ink at the cell's ink edge and
      * starts it clear of its icon. Below the name in a half-width cell, its outlined ink ends
-     * above the main's: a second value whose line and half its outline come within 4 px of the
-     * main's outlined top is beside the main, and the main makes room.
+     * above the main's ([aSecondValueBesideTheMainHasTheMainMakeRoom]).
      */
     @Test
     fun aRightPlacedSecondsInkEndsAtTheEdgeAboveTheMain() {
@@ -122,6 +121,46 @@ class HeaderBoldTest {
             }
         }
         assertTrue("$half", half > 0)
+    }
+
+    /**
+     * Below the name in a half-width cell, a second value whose line and half its outline come
+     * within 4 px of the main's outlined top is beside the main, and the main makes room: the
+     * clear rows from the name's ink to the second value's outlined ink and from there to the
+     * main's outlined ink come within a row of each other, or the main's are more. A second value
+     * that keeps the 4 px but sits above that even place does so on the lowest line that keeps
+     * them. At every Secondary size, in both faces, on either side and under Wrap.
+     */
+    @Test
+    fun aSecondValueBesideTheMainHasTheMainMakeRoom() {
+        var beside = 0
+        var outlined = 0
+        var lowest = 0
+        val styles = listOf("below", "narrow", "left", "wrap", "wrapNarrow")
+        for (case in cases(styles, listOf("text", "big", "wide", "wideBare"), SIZES)) {
+            if (case.cell.m.labelLines < 2) continue
+            for ((main, second) in bolds) {
+                val plan = case.plan(main, second)
+                val line = plan.fit.secondBaseline ?: continue
+                val (up, down) = gaps(plan) ?: continue
+                val ws = BoldStroke.stroke(second, plan.fit.second)
+                val top = mainInkTop(case.cell, plan, main)
+                val clear = top - (line + ws / 2)
+                val at = "${case.name} $main/$second: $clear px clear, rows $up above, $down below"
+                if (clear < BESIDE_CLEAR) {
+                    beside++
+                    assertTrue("$at: the main made no room", down >= up - 1)
+                    val plain = case.cell.baseline - plan.fit.main * DH - line
+                    if (plain >= BESIDE_CLEAR) outlined++
+                } else if (down > up + 1) {
+                    lowest++
+                    assertTrue("$at: not the lowest line clear", clear < BESIDE_CLEAR + 1)
+                }
+            }
+        }
+        assertTrue("$beside", beside > 0)
+        assertTrue("$lowest", lowest > 0)
+        assertTrue("no outline put a second value beside the main", outlined > 0)
     }
 
     /**
@@ -450,6 +489,7 @@ class HeaderBoldTest {
         /** HeaderLayout's clears, in px. */
         const val TOP_CLEAR = 6
         const val WORDS_CLEAR = 4
+        const val BESIDE_CLEAR = 4
 
         val DH: Double = FieldTokensGen.type.number.digitHeight
 

@@ -153,9 +153,23 @@ internal object ValueRun {
     fun shorten(text: String): String =
         if (DECIMAL.matches(text)) JsMath.roundText(text) else text
 
-    /** The largest whole size at which [text] alone fits the cell, at most the native size. */
-    fun aloneSize(cell: Cell, text: String, le: LayoutEnv): Int =
-        min(cell.m.valueSize, JsMath.floor(cell.valueRoom / em(text, le)))
+    /**
+     * The largest whole size at which [text] alone fits the cell, at most the native size: its
+     * advances take at most the cell's value room. [more] is how many px a value of a size takes
+     * in the room beyond its advances: under bold the size gives way a px at a time while the
+     * two do not fit. Without bold, 0.0, it is the size of the advances alone, to the bit.
+     */
+    fun aloneSize(
+        cell: Cell,
+        text: String,
+        le: LayoutEnv,
+        more: (size: Int) -> Double = { 0.0 },
+    ): Int {
+        val em = em(text, le)
+        var size = min(cell.m.valueSize, JsMath.floor(cell.valueRoom / em))
+        while (size > 1 && more(size) > 0.0 && size * em + more(size) > cell.valueRoom) size--
+        return size
+    }
 
     /**
      * How far the first glyph of a value can reach left of its advance box at [size]: the fit
@@ -380,7 +394,7 @@ internal object ValueRun {
 
 /**
  * A value run at its place. [left] and [right] are its advance box, [inkLeft], [inkRight] and
- * [top] its ink, the outline of a bold run included.
+ * [top] its ink, the outline of a bold run included. [stroke] is that outline, 0.0 for none.
  */
 internal class PlacedRun(
     private val glyphs: ValueRun.Glyphs,
@@ -395,6 +409,7 @@ internal class PlacedRun(
     val inkLeft: Double = glyphs.inkLeft + dx
     val inkRight: Double = glyphs.inkRight + dx
     val top: Double = baseline - glyphs.inkUp
+    val stroke: Double get() = glyphs.stroke
 
     /** The run's ops, as [ValueRun.place] gives them. */
     fun ops(role: ColourRole, flat: Boolean = false): List<DrawOp> =

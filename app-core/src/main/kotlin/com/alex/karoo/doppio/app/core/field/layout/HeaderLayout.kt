@@ -547,7 +547,9 @@ internal object HeaderLayout : FieldLayout {
             val room = full || own
             val cap = min(most, n)
             val share = JsMath.floor(n * rules.mainShare(step))
-            var m = minOf(ValueRun.aloneSize(cell, f.main, le), share, cap)
+            // Alone, the main's outline reaches half of itself past its advance box's left edge.
+            val alone = ValueRun.aloneSize(cell, f.main, le) { mainStroke(it) / 2 }
+            var m = minOf(alone, share, cap)
             val m0 = m
             val s0 = JsMath.round(row.caps / dh)
             val sMax = JsMath.round(0.5 * n)

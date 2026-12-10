@@ -17,6 +17,9 @@ package com.alex.karoo.doppio.app.core.field
  *   ink ends without bold.
  * - Header ends its main's advance box at the cell's, and works out its gaps and clears on the
  *   outlined ink of both values.
+ * - A main alone in its room, in either layout, gives way a px at a time until its outlined ink
+ *   reaches no further left than its ink may without bold. The wind dial and the gear ladder
+ *   keep their clears from the outlined ink.
  */
 object BoldStroke {
     /** The highest step. */

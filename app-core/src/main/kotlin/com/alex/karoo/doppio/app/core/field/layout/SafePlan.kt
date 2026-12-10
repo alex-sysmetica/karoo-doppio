@@ -60,7 +60,7 @@ internal object SafePlan : FieldLayout {
             }
         }
         // A cell too narrow for its insets still gets a size that can be drawn.
-        val size = max(1, ValueRun.aloneSize(cell, text, le))
+        val size = max(1, ValueRun.aloneSize(cell, text, le) { baselineMainReach(spec.style, it) })
         val ops = ValueRun.place(
             text = text,
             size = size,

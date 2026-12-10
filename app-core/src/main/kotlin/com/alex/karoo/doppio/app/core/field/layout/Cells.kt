@@ -72,6 +72,15 @@ internal val Cell.inkRight: Int get() = m.w - m.rightInset
 internal fun baselineMainInset(style: FieldStyle, m: Int): Double =
     BoldStroke.stroke(style.mainBold, m) / 2
 
+/**
+ * How many px Baseline's main of [m] px alone takes in the cell's value room beyond its
+ * advances ([ValueRun.aloneSize]): its inset ([baselineMainInset]) and half its outline past
+ * its advance box's left edge. Its outlined ink then reaches no further left than its ink may
+ * without bold. 0.0 at Off.
+ */
+internal fun baselineMainReach(style: FieldStyle, m: Int): Double =
+    baselineMainInset(style, m) + BoldStroke.stroke(style.mainBold, m) / 2
+
 /** Where the advance box of Baseline's main of [m] px ends ([baselineMainInset]). */
 internal fun Cell.baselineMainRight(style: FieldStyle, m: Int): Double {
     val inset = baselineMainInset(style, m)

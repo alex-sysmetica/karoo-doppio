@@ -34,7 +34,8 @@ import kotlin.math.min
  * - [main]: the main value's size as drawn, in px.
  * - [freeRight]: where the dial's room ends, left of the ink of the leftmost value drawn.
  * - [dial]: whether the dial may be drawn. [dialTop]: its top limit, `null` without one.
- * - [valuesLeft]: the left edge of the values' advance boxes.
+ * - [valuesLeft]: the left edge of the values' advance boxes, and half the outline of the value
+ *   there further left: under bold its ink reaches that much further past its box.
  */
 internal class PairRoom(
     val plan: FieldPlan,
@@ -214,7 +215,7 @@ internal object BaselineLayout : FieldLayout {
             freeRight = (placed?.inkLeft ?: mainRun.inkLeft) - EXTRA_CLEAR,
             dial = true,
             dialTop = null,
-            valuesLeft = placed?.left ?: mainLeft,
+            valuesLeft = placed?.let { it.left - it.stroke / 2 } ?: (mainLeft - mainRun.stroke / 2),
         )
     }
 
@@ -346,8 +347,16 @@ internal object BaselineLayout : FieldLayout {
         }
     }
 
-    /** A second value at its place: the left edges of its advance box and of its ink. */
-    private class PlacedSecond(val ops: List<DrawOp>, val left: Double, val inkLeft: Double)
+    /**
+     * A second value at its place: the left edges of its advance box and of its ink, and the
+     * outline of its glyphs, 0.0 for a chip's.
+     */
+    private class PlacedSecond(
+        val ops: List<DrawOp>,
+        val left: Double,
+        val inkLeft: Double,
+        val stroke: Double,
+    )
 
     private fun place(
         second: SecondNumber,
@@ -360,7 +369,7 @@ internal object BaselineLayout : FieldLayout {
         if (second.zone != null) {
             val chip = ChipGeometry.of(second.zone, fit.second, style.zoneMeter, le)
             val at = chip.at(Anchor.RIGHT, right, baseline)
-            return PlacedSecond(ZoneChip.ops(second.zone, chip, at), at.left, at.left)
+            return PlacedSecond(ZoneChip.ops(second.zone, chip, at), at.left, at.left, 0.0)
         }
         val run = ValueRun.run(
             text = fit.shown(second.text),
@@ -373,7 +382,7 @@ internal object BaselineLayout : FieldLayout {
             compact = compact(style.secondaryFit),
             font = style.secondaryFont,
         )
-        return PlacedSecond(run.ops(ColourRole.Secondary), run.left, run.inkLeft)
+        return PlacedSecond(run.ops(ColourRole.Secondary), run.left, run.inkLeft, run.stroke)
     }
 
     /** Whether nothing of the second value reaches below the baseline. */
@@ -409,7 +418,8 @@ internal object BaselineLayout : FieldLayout {
         env: FieldEnv,
         le: LayoutEnv,
     ): BaselineFit {
-        val alone = min(same ?: cell.m.valueSize, ValueRun.aloneSize(cell, main, le))
+        val reach = { size: Int -> baselineMainReach(style, size) }
+        val alone = min(same ?: cell.m.valueSize, ValueRun.aloneSize(cell, main, le, reach))
         val number = SecondNumber.of(second)
             ?: return BaselineFit(alone, second = 0, BaselineFit.ALONE, same)
         val proposal = le.tokens.proposal

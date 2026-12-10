@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.blocks.languageList
+import com.alex.karoo.doppio.app.shell.keepLanguage
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
@@ -30,11 +31,13 @@ import kotlin.math.max
 /**
  * The screens `lang` and `langSet`: the five languages and Field names in English, through
  * [languageList]. `lang` is the first page of the setup, without a back pill: ◀ alone acts. Its
- * Next marks the rider's kit as seen, which ends the introduction's own colour, and goes on to
- * `tint`. `langSet` is its Settings twin under a title bar.
+ * Next keeps the language in effect as the picked one, marks the rider's kit as seen, which ends
+ * the introduction's own colour, and goes on to `tint`. `langSet` is its Settings twin under a
+ * title bar.
  *
  * Both start on the row of the app language in effect, the row the list selects: the picked
- * one when this build has it, else the Karoo's, else English.
+ * one when this build has it, else the Karoo's (its time zone's while it is in English, KE-112),
+ * else English.
  */
 object LanguageScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -55,6 +58,7 @@ object LanguageScreen : Screen<BuildCtx> {
 
     private fun next(ctx: BuildCtx) =
         NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) { c ->
+            c.keepLanguage()
             c.editor.state { it.copy(kitSeen = true) }
             // A debug build that starts on a later setup page comes back to it (KE-105).
             Outcome(go = Route(ScreenId.TINT))

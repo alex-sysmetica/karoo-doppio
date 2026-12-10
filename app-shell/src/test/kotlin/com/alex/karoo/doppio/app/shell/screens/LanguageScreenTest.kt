@@ -134,6 +134,23 @@ class LanguageScreenTest {
     }
 
     /**
+     * Next and Skip setup on `lang` keep the language in effect as the picked one while none is
+     * picked (owner, 2026-12-10, KE-112): a Polish Karoo's, or the one its time zone gave, then
+     * stays on a trip abroad. A stored language is never changed, even one this build lacks.
+     */
+    @Test
+    fun nextAndSkipKeepTheLanguageInEffect() = listOf("next", "skip").forEach { way ->
+        val polish = ScreenFixtures.line(Lang("pl"), "lang__fresh")
+        for ((stored, kept) in listOf(null to Lang("pl"), Lang("fr") to Lang("fr"))) {
+            val editor = FakeEditor(polish.withLanguage(stored))
+            // Widths by length: the fixtures measure only the texts their own lines show.
+            val ctx = HomeFieldChecks.measuredByLength(polish.ctx(editor))
+            LanguageScreen.build(ctx).stops.single { it.id == StopId(way) }.press(ctx)
+            assertEquals("$way, stored $stored", kept, editor.ui.app.language)
+        }
+    }
+
+    /**
      * `lang` has no back action of its own: in the first run, its stack's only entry, ◀ leaves
      * Doppio; opened again from Settings › Show introduction, ◀ goes back to `settings`.
      */

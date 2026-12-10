@@ -106,10 +106,24 @@ fun BuildCtx.startSetup() {
     boldTrials.bold { BoldTrial() }
 }
 
-/** The setup ends, done or skipped: the intro is done and the bold trial is Off again. */
+/**
+ * The setup ends, done or skipped: the language in effect is kept ([keepLanguage]), the intro is
+ * done and the bold trial is Off again.
+ */
 fun BuildCtx.endSetup() {
+    keepLanguage()
     editor.state { it.copy(introDone = true) }
     boldTrials.bold { BoldTrial() }
+}
+
+/**
+ * While no language is picked, the language in effect becomes the picked one: the first run's
+ * Language page is passed, or the setup ends. A language the Karoo's time zone gave then stays
+ * on a trip abroad, and the field names with it (owner, 2026-12-10, KE-112).
+ */
+fun BuildCtx.keepLanguage() {
+    val inEffect = t.lang
+    editor.app { if (it.language == null) it.copy(language = inEffect) else it }
 }
 
 /**
@@ -129,8 +143,9 @@ interface DebugHooks {
  * for anything else; a new need is a new value here.
  *
  * [versionName]: the app's version name as the screens show it. [systemLang]: the Karoo's
- * language when the app has it, else `null`. [notices]: the notices text. [animate]: Welcome's
- * props may float (Reduce animation off and the system's animator scale not 0). [animateHome]:
+ * language as `LangRule.karoo` gives it (its time zone's while it is in English), else `null`.
+ * [notices]: the notices text. [animate]: Welcome's props may float (Reduce animation off and
+ * the system's animator scale not 0). [animateHome]:
  * Home's rider may ride (Static Home image off and the system's animator scale not 0; KE-94).
  * [clock24h]: clock samples in 24 h, else 12 h. The Karoo's Key Button Icons setting is not
  * here: the app reads none.

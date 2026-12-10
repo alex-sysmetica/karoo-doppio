@@ -192,6 +192,9 @@ internal val appShape = RecordShape(
         JsonKey("reduceAnimation", boolean, AppSettings::reduceAnimation) {
             copy(reduceAnimation = it)
         },
+        JsonKey("controlCenterCards", boolean, AppSettings::controlCenterCards) {
+            copy(controlCenterCards = it)
+        },
         JsonKey("cardColour", enumOf<CardColour>(), AppSettings::cardColour) {
             copy(cardColour = it)
         },

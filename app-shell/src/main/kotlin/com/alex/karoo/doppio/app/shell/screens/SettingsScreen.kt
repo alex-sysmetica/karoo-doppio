@@ -296,8 +296,9 @@ object SettingsScreen : Screen<BuildCtx> {
     }
 
     /**
-     * Control Center: its band, then the row Card colour with the colour picked, which opens its
-     * page with the cards' preview (owner, 2026-12-10, KE-113). Above Developer.
+     * Control Center: its band; the switch Show in Control Center, on by default; then the row
+     * Card colour with the colour picked, which opens its page with the cards' preview (owner,
+     * 2026-12-10, KE-113). Above Developer.
      */
     private fun cards(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         val title = ctx.t[StringIds.CARD_COLOUR]
@@ -327,7 +328,11 @@ object SettingsScreen : Screen<BuildCtx> {
                 press = { Outcome(go = Route(ScreenId.CARD_COLOUR)) },
             ),
         )
-        return listOf(band(ctx, "hCards", StringIds.CONTROL_CENTER), row)
+        val shown = switch(
+            ctx, "sCards", StringIds.SHOW_IN_CONTROL_CENTER, StringIds.SETTINGS_CARDS_HELP,
+            ctx.ui.app.controlCenterCards,
+        ) { it.copy(controlCenterCards = !it.controlCenterCards) }
+        return listOf(band(ctx, "hCards", StringIds.CONTROL_CENTER), shown, row)
     }
 
     /** A plain band: the name in capitals, no icon, no count, no fold mark, no stop. */

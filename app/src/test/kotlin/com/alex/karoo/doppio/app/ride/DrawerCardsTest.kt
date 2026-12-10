@@ -45,8 +45,8 @@ class DrawerCardsTest {
         val cards = texts.cards(blue("en"))
         assertEquals(
             listOf(
-                "Tap to quickly open the style settings",
-                "Tap to quickly open the fields’ settings",
+                "Tap to quickly open the style settings. $OFF",
+                "Tap to quickly open the fields’ settings. $OFF",
             ),
             cards.map { it.message },
         )
@@ -136,6 +136,14 @@ class DrawerCardsTest {
         assertEquals(listOf("Style · Doppio", "Fields · Doppio"), headers)
     }
 
+    /** Show in Control Center off: the look says so, and the cards are not posted. */
+    @Test
+    fun turnedOffTheCardsAreNotShown() = runBlocking {
+        assertEquals(true, texts.looks().first().shown)
+        config.edit { app { it.copy(controlCenterCards = false) } }
+        assertEquals(false, texts.looks().first().shown)
+    }
+
     /** The Control Center is the Karoo's own: the cards follow Field names in English. */
     @Test
     fun fieldNamesInEnglishMakesTheCardsEnglish() = runBlocking {
@@ -173,5 +181,6 @@ class DrawerCardsTest {
 
     private companion object {
         const val PKG = "com.alex.karoo.doppio"
+        const val OFF = "You can turn these cards off in Settings."
     }
 }

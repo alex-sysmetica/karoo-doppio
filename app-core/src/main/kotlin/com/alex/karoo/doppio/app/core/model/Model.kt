@@ -120,8 +120,9 @@ enum class Bold(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
  * 2026-12-07, KE-94: the stored key stays): `false` keeps Home's rider still. [reduceAnimation]
  * is Settings › Accessibility › Reduce animation: page motion and Welcome's float stand still.
  *
- * [cardColour] is Settings › Control Center › Card colour: the colour of Doppio's cards in the
- * Karoo's Control Center, blue unless the rider picks purple (owner, 2026-12-10, KE-113).
+ * [controlCenterCards] is Settings › Control Center › Show in Control Center: Doppio posts its
+ * cards there while it is on (the default). [cardColour] is Settings › Control Center › Card
+ * colour: their colour, blue unless the rider picks purple (owner, 2026-12-10, KE-113).
  */
 data class AppSettings(
     val language: Lang? = null,
@@ -132,6 +133,7 @@ data class AppSettings(
     val topButtonArrows: Boolean = false,
     val buttonText: Boolean = false,
     val reduceAnimation: Boolean = false,
+    val controlCenterCards: Boolean = true,
     val cardColour: CardColour = CardColour.BLUE,
 )
 

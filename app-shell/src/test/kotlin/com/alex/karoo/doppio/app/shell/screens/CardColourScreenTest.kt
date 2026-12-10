@@ -43,7 +43,7 @@ class CardColourScreenTest {
             val card = preview.cards.single()
             assertEquals("FIELDS · DOPPIO", card.header.joinToString(" "))
             assertEquals("OPEN", card.action)
-            assertEquals("Tap to quickly open the fields’ settings", card.body.joinToString(" "))
+            assertEquals(FIELDS_LINE, card.body.joinToString(" "))
             assertTrue(card.header.size <= NoticeGeometry.MAX_HEADER_LINES)
         }
     }
@@ -126,5 +126,10 @@ class CardColourScreenTest {
     fun alonePageDrawsTheExitMark() {
         val back = frame().elements.single { it.id.id == "back" } as Pill
         assertEquals(MarkIds.EXIT, back.icon)
+    }
+
+    private companion object {
+        const val FIELDS_LINE =
+            "Tap to quickly open the fields’ settings. You can turn these cards off in Settings."
     }
 }

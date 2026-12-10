@@ -48,6 +48,9 @@ class DrawerCards(
      */
     fun start(scope: CoroutineScope): Job = scope.launch(uncaught(log)) {
         combine(texts.looks(), again) { look, _ -> look }.collectLatest { look ->
+            // Off: no new card, and none posted again. The Karoo keeps a card it shows until it
+            // is tapped: the SDK has no way to take one away.
+            if (!look.shown) return@collectLatest
             for (card in texts.cards(look)) {
                 while (!post(card)) delay(RETRY_MS)
             }
@@ -95,11 +98,16 @@ data class DrawerCard(
 }
 
 /**
- * What the cards are made from: their language, the rider's card colour, and whether a card has
+ * What the cards are made from: their language, the rider's card colour, whether a card has
  * opened the app once (as of the service's start or the last new ride), after which the cards
- * drop the line under their header.
+ * drop the line under their header, and whether the rider shows them at all.
  */
-data class CardLook(val lang: Lang, val colour: CardColour, val helpSeen: Boolean = false)
+data class CardLook(
+    val lang: Lang,
+    val colour: CardColour,
+    val helpSeen: Boolean = false,
+    val shown: Boolean = true,
+)
 
 /**
  * The cards' texts and actions, with no Android type: the texts of [ControlCenterCards] (the
@@ -116,7 +124,12 @@ class DrawerCardTexts(
     /** The cards' language and colour, now and at each change, and their line ([helpSeen]). */
     fun looks(): Flow<CardLook> =
         combine(config.app, locale.system, helpSeen()) { app, system, seen ->
-            CardLook(ControlCenterCards.lang(app, system), app.cardColour, seen)
+            CardLook(
+                ControlCenterCards.lang(app, system),
+                app.cardColour,
+                seen,
+                shown = app.controlCenterCards,
+            )
         }.distinctUntilChanged()
 
     /**

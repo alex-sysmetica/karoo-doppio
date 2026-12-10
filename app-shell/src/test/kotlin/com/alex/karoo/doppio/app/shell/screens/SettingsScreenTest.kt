@@ -70,28 +70,42 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theRowsAreEightAndTheBandsThreeInTheDesignsOrder() {
+    fun theRowsAreNineAndTheBandsThreeInTheDesignsOrder() {
         // Owner, 2026-12-07: the Accessibility switches on a page of their own, opened by a row;
         // Show introduction in a band Developer above About. Owner, 2026-12-08: What's new under
         // Update notices, above Accessibility. Owner, 2026-12-10 (KE-113): a band Control Center
-        // with the row Card colour, above Developer.
+        // with Show in Control Center and the row Card colour, above Developer.
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
         val rows = frame.elements.filterIsInstance<Row>()
         assertEquals(
             listOf(
-                "rLang", "sUpd", "rNew", "rAcc", "hCards", "rCards", "hDev", "rIntro", "hAbout",
-                "rHelp", "rLic",
+                "rLang", "sUpd", "rNew", "rAcc", "hCards", "sCards", "rCards", "hDev", "rIntro",
+                "hAbout", "rHelp", "rLic",
             ),
             rows.map { it.id.id },
         )
         assertEquals(
             listOf(
-                "rLang", "sUpd", "rNew", "rAcc", "rCards", "rIntro", "rHelp", "rLic",
+                "rLang", "sUpd", "rNew", "rAcc", "sCards", "rCards", "rIntro", "rHelp", "rLic",
             ),
             frame.stops.map { it.id.id },
         )
         assertEquals("rLang", frame.start?.id)
         rows.zipWithNext().forEach { (a, b) -> assertEquals(a.rect.y + a.rect.h, b.rect.y, 0.0) }
+    }
+
+    /** Show in Control Center is on for a new rider, and ● turns it off (KE-113). */
+    @Test
+    fun showInControlCenterIsOnAndTurnsOff() {
+        val editor = FakeEditor(SettingsAndTextPages.ui())
+        val ctx = SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor = editor)
+        val frame = SettingsScreen.build(ctx)
+        val row = frame.elements.filterIsInstance<Row>().single { it.id.id == "sCards" }
+        assertEquals(listOf("Show in Control Center"), row.title)
+        assertEquals(true, row.on)
+        frame.stops.single { it.id.id == "sCards" }
+            .press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor = editor))
+        assertEquals(false, editor.ui.app.controlCenterCards)
     }
 
     /** Card colour, under Control Center, names the colour picked and opens its page. */

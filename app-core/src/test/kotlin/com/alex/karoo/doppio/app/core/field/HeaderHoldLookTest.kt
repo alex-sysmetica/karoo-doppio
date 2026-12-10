@@ -115,8 +115,8 @@ class HeaderHoldLookTest {
 
         /**
          * The held plan is the kept plan with "--" for the second value: the same fit, header,
-         * main and icon, and "--" in the second value's colour on its line, set against the same
-         * edge as the last value's ink.
+         * main and icon, and "--" in the second value's colour on its line, set against the right
+         * edge of the last value's ink.
          */
         fun diffs(
             spec: FieldSpec,
@@ -148,11 +148,8 @@ class HeaderHoldLookTest {
                 near("dash baseline", k.secondBaseline, it.baseline)
             }
             val last = kept.ops.filter(::ofSecondValue)
-            if (spec.style.side == Side.RIGHT && spec.style.longNames != LongNames.WRAP) {
-                near("ink right", inkOf(last, le).second, inkOf(dashes, le).second)
-            } else {
-                near("ink left", inkOf(last, le).first, inkOf(dashes, le).first)
-            }
+            // Header's second value always stands on the right (KE-114).
+            near("ink right", inkOf(last, le).second, inkOf(dashes, le).second)
         }.lines
 
         /** The second value's own ops: not its icon, which [Diff.ops] compares with the header. */
@@ -321,7 +318,7 @@ class HeaderHoldLookTest {
             main = 100,
             alone = 100,
             second = secondBaseline?.let {
-                HeaderSecond("21.5", 40, 1, 8, 0.0, 46, 400.0, false, it, SecondaryFont.VALUE)
+                HeaderSecond("21.5", 40, 1, 8, 0.0, 46, 400.0, it, SecondaryFont.VALUE)
             },
             step = if (secondBaseline == null) 4 else 1,
             stepDown = 0,

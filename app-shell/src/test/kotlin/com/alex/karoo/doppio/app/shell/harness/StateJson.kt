@@ -91,6 +91,21 @@ private fun <R, T> key(
     take = { record, from -> record.set(get(from)) },
 )
 
+/**
+ * A key the app no longer has, which the exported fixtures still write: one of [texts] is read
+ * and sets nothing. Its text is always the last of [texts], the one value the app stands for.
+ */
+private fun <R> retired(name: String, texts: List<String>) = StateKey<R>(
+    name = name,
+    text = { texts.last() },
+    read = { record, json, where ->
+        val text = json.asText(where)
+        check(text in texts) { "$where is $text, none of $texts" }
+        record
+    },
+    take = { record, _ -> record },
+)
+
 private fun <R> flag(name: String, get: (R) -> Boolean, set: R.(Boolean) -> R) =
     key(name, get, { json, where -> json.asFlag(where) }, set = set)
 
@@ -133,7 +148,8 @@ private val styleKeys: List<StateKey<StyleSettings>> = listOf(
     key("secondarySize", StyleSettings::secondarySize, { json, where -> json.asSize(where) }) {
         copy(secondarySize = it)
     },
-    enum("secondarySide", StyleSettings::secondarySide) { copy(secondarySide = it) },
+    // Header has no side since KE-114; the exported fixtures still write one, mostly the old left.
+    retired("secondarySide", listOf("left", "right")),
     enum("secondaryLine", StyleSettings::secondaryLine) { copy(secondaryLine = it) },
     enum("longNames", StyleSettings::longNames) { copy(longNames = it) },
     enum("mainSize", StyleSettings::mainSize) { copy(mainSize = it) },

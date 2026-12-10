@@ -12,7 +12,6 @@ import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneColours
@@ -134,24 +133,24 @@ class SamplesTest {
         return when {
             key == "intro1_fa" -> StylePatch(
                 layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST,
-                secondarySide = Side.RIGHT, secondaryLine = Line.BELOW,
+                secondaryLine = Line.BELOW,
                 secondarySize = SecondarySize.PLUS_2, longNames = LongNames.SHORTEN,
                 mainSize = MainSize.SAME,
             )
             key == "intro1_fb" -> StylePatch(
-                layout = Layout.HEADER, secondarySide = Side.RIGHT, secondaryLine = Line.BELOW,
+                layout = Layout.HEADER, secondaryLine = Line.BELOW,
                 secondarySize = SecondarySize.PLUS_2, longNames = LongNames.SHORTEN,
                 mainSize = MainSize.SAME,
             )
             screen in setOf("tint", "setup2") && element == "pv_a" ->
                 StylePatch(layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST)
             screen in setOf("tint", "setup2") && element == "pv_b" -> StylePatch(
-                layout = Layout.HEADER, secondarySide = Side.RIGHT, secondaryLine = Line.BELOW,
+                layout = Layout.HEADER, secondaryLine = Line.BELOW,
             )
             screen in setOf("setup1", "presets") -> {
                 val p = PresetTableGen.rows[element.removePrefix("p").toInt()]
                 StylePatch(
-                    layout = p.layout, iconOrder = p.iconOrder, secondarySide = p.side,
+                    layout = p.layout, iconOrder = p.iconOrder,
                     secondaryLine = p.line, highlight = p.highlight,
                     zoneColours = ZoneColours.SHADES, zoneTint = ZoneTint.ALWAYS_COLOUR,
                     zoneMeter = true,
@@ -172,7 +171,8 @@ class SamplesTest {
         "io" -> StylePatch(iconOrder = IconOrder.entries[k])
         // The mock's six sizes, each at the step of its nearest look.
         "ss" -> StylePatch(secondarySize = SecondarySize.nearest(k + 1))
-        "sd" -> StylePatch(secondarySide = Side.entries[k])
+        // Secondary side: Header has no side since KE-114, so either option draws on the right.
+        "sd" -> StylePatch()
         "sl" -> StylePatch(secondaryLine = Line.entries[k])
         "ln" -> StylePatch(longNames = LongNames.entries[k])
         "ms" -> StylePatch(mainSize = MainSize.entries[k])

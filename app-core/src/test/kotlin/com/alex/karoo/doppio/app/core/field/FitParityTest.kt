@@ -14,6 +14,8 @@ import org.junit.Test
  * - The cases of an example field with an extra in Header ([extraInHeader]). That field is a
  *   Baseline pair in every style.
  * - Header under Main size Same for all ([sameInHeader]). The engine plans it at Per field.
+ * - Header recorded with its second value on the left ([leftInHeader]): the engine sets it on the
+ *   right (KE-114).
  *
  * A layout object that is still a stub has its test skipped. See [Parity].
  */
@@ -44,13 +46,15 @@ class FitParityTest {
     )
 
     /**
-     * The cases of Header under Same for all that are left out, and the Header ones that run.
-     * The numbers are the recorded fixtures': a new export of them re-pins these, not the engine.
+     * The cases of Header under Same for all and of Header on the left that are left out, and the
+     * Header ones that run. The numbers are the recorded fixtures': a new export of them re-pins
+     * these, not the engine.
      */
     @Test
-    fun headerUnderSameForAllIsLeftOut() {
+    fun headerUnderSameForAllAndOnTheLeftIsLeftOut() {
         assertEquals(31_407, parity().counted(Counted.SAME_IN_HEADER))
-        assertEquals(41_686, parity().counted(Counted.HEADER_RUN))
+        assertEquals(23_731, parity().counted(Counted.LEFT_IN_HEADER))
+        assertEquals(17_955, parity().counted(Counted.HEADER_RUN))
     }
 
     private companion object {
@@ -66,6 +70,10 @@ class FitParityTest {
                     leftOut++
                 } else if (it.case.sameInHeader) {
                     parity.count(Counted.SAME_IN_HEADER)
+                } else if (it.case.leftInHeader &&
+                    Group.of(engine, it.case.spec(engine)) == Group.HEADER
+                ) {
+                    parity.count(Counted.LEFT_IN_HEADER)
                 } else {
                     parity.ran(it.case.style)
                     val spec = it.case.spec(engine)
@@ -74,7 +82,8 @@ class FitParityTest {
             }
             println(
                 "FitParityTest: left out $leftOut cases with an extra in Header and " +
-                    "${parity.counted(Counted.SAME_IN_HEADER)} of Header under Same for all; " +
+                    "${parity.counted(Counted.SAME_IN_HEADER)} of Header under Same for all and " +
+                    "${parity.counted(Counted.LEFT_IN_HEADER)} of Header on the left; " +
                     "ran ${parity.counted(Counted.HEADER_RUN)} under Header and " +
                     "${parity.counted(Counted.BASELINE_RUN)} under Baseline",
             )

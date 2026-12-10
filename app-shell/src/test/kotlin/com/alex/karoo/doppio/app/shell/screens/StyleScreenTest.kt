@@ -13,7 +13,6 @@ import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -159,7 +158,6 @@ class StyleScreenTest {
 
         val own = StyleSettings(
             layout = Layout.HEADER,
-            secondarySide = Side.RIGHT,
             secondaryLine = Line.ABOVE,
         )
         assertEquals(listOf("Your own"), (build(own).element("rPre") as Row).sub)

@@ -218,13 +218,10 @@ class FieldExtraTest {
 
     // Both in every style.
 
-    /** Line × Side × Main size, each at every Secondary size and in both Secondary fonts. */
+    /** Line × Main size, each at every Secondary size and in both Secondary fonts. */
     private val headerStyles = Line.entries.flatMap { line ->
-        Side.entries.flatMap { side ->
-            MainSize.entries.map { size ->
-                val header = baselineStyle.copy(layout = Layout.HEADER, mainSize = size)
-                header.copy(line = line, side = side)
-            }
+        MainSize.entries.map { size ->
+            baselineStyle.copy(layout = Layout.HEADER, mainSize = size, line = line)
         }
     }.flatMap { header ->
         SecondarySize.entries.flatMap { step ->
@@ -244,7 +241,7 @@ class FieldExtraTest {
         for ((content, extra) in listOf(wind to dial, gears to ladder)) {
             for (header in headerStyles) {
                 val baseline = header.copy(
-                    layout = Layout.BASELINE, line = Line.BELOW, side = Side.LEFT,
+                    layout = Layout.BASELINE, line = Line.BELOW,
                 )
                 val expected = engine.plan(spec(content, extra, baseline))
                 val actual = engine.plan(spec(content, extra, header))

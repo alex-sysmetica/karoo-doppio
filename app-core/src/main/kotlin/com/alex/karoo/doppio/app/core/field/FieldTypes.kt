@@ -148,7 +148,6 @@ data class FieldStyle(
     val layout: Layout,
     val iconOrder: IconOrder,
     val secondarySize: Int,
-    val side: Side,
     val line: Line,
     val longNames: LongNames,
     val mainSize: MainSize,
@@ -175,9 +174,6 @@ enum class Layout { BASELINE, HEADER }
 
 /** Which icon comes first in the header. */
 enum class IconOrder { MAIN_FIRST, SECONDARY_FIRST }
-
-/** Header: the side of the second value on its line. */
-enum class Side { LEFT, RIGHT }
 
 /** Header: the second value's line sits below or above the name. Not the op `DrawOp.Line`. */
 enum class Line { BELOW, ABOVE }

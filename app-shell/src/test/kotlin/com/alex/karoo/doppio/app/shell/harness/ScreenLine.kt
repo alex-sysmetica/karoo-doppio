@@ -313,12 +313,13 @@ private fun readExample(json: JsonElement, at: String): ExampleField? = json.fie
         zone = orNull("zone")?.fields("$at.zone") { ZoneLine(int("n"), int("of")) },
         extra = orNull("extra")?.let { readExtra(it, "$at.extra") },
         style = value("style").fields("$at.style") {
+            // The export still writes a Secondary side: Header has none since KE-114.
+            optional("side")
             FieldStyle(
                 layout = enum("layout"),
                 iconOrder = enum("iconOrder"),
                 // A recorded size 1 … 6, at the step of its nearest look.
                 secondarySize = requireNotNull(SecondarySize.nearest(int("secondarySize"))).step,
-                side = enum("side"),
                 line = enum("line"),
                 longNames = enum("longNames"),
                 // The design's state may hold Same for all for Header: Header is always Per field

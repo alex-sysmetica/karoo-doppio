@@ -63,7 +63,6 @@ class StateCodec(context: Context) {
             put("iconOrder", st.iconOrder.name)
             put("secondarySize", st.secondarySize.name)
             put("secondaryFont", st.secondaryFont.name)
-            put("secondarySide", st.secondarySide.name)
             put("secondaryLine", st.secondaryLine.name)
             put("longNames", st.longNames.name)
             put("mainSize", st.mainSize.name)
@@ -135,7 +134,6 @@ class StateCodec(context: Context) {
                     iconOrder = enum(o, "iconOrder", ds.iconOrder),
                     secondarySize = size(o, enum(o, "layout", ds.layout), ds.secondarySize),
                     secondaryFont = enum(o, "secondaryFont", ds.secondaryFont),
-                    secondarySide = enum(o, "secondarySide", ds.secondarySide),
                     secondaryLine = enum(o, "secondaryLine", ds.secondaryLine),
                     longNames = enum(o, "longNames", ds.longNames),
                     mainSize = enum(o, "mainSize", ds.mainSize),

@@ -27,8 +27,9 @@ import org.junit.Test
  * Bold second value: the room the second value needs, its line beside the main, the name under
  * a second value above it, the main's cap under that name and the words of Keep second. A zone
  * chip is no glyph and gets none of it. Over [BoxRowsMetrics], so the measured gaps follow the
- * outline too: below and above the name, Long names Wrap, the narrow face and a second value on
- * the left. A heavier value only ever makes the sizes smaller, but for the main's room (see
+ * outline too: below and above the name, Long names Wrap and the narrow face, the second value
+ * always on the right (KE-114). A heavier value only ever makes the sizes smaller, but for the
+ * main's room (see
  * [raisingBoldSecondValueNeverGrowsTheSecond]).
  */
 class HeaderBoldTest {
@@ -129,14 +130,14 @@ class HeaderBoldTest {
      * clear rows from the name's ink to the second value's outlined ink and from there to the
      * main's outlined ink come within a row of each other, or the main's are more. A second value
      * that keeps the 4 px but sits above that even place does so on the lowest line that keeps
-     * them. At every Secondary size, in both faces, on either side and under Wrap.
+     * them. At every Secondary size, in both faces, and under Wrap.
      */
     @Test
     fun aSecondValueBesideTheMainHasTheMainMakeRoom() {
         var beside = 0
         var outlined = 0
         var lowest = 0
-        val styles = listOf("below", "narrow", "left", "wrap", "wrapNarrow")
+        val styles = listOf("below", "narrow", "wrap", "wrapNarrow")
         for (case in cases(styles, listOf("text", "big", "wide", "wideBare"), SIZES)) {
             if (case.cell.m.labelLines < 2) continue
             for ((main, second) in bolds) {
@@ -234,9 +235,9 @@ class HeaderBoldTest {
     }
 
     /**
-     * Under Long names Wrap the second value sits on the left, below the name, where the clear
-     * rows from the name's ink to its outlined ink and from there to the main's outlined ink come
-     * closest to equal: within a row, or it sits as high as it goes.
+     * Under Long names Wrap the second value sits below the name, on the right as under Shorten
+     * (KE-114), where the clear rows from the name's ink to its outlined ink and from there to
+     * the main's outlined ink come closest to equal: within a row, or it sits as high as it goes.
      */
     @Test
     fun wrapKeepsEvenGapsOnTheOutlinedInk() {
@@ -465,7 +466,7 @@ class HeaderBoldTest {
     private fun fit(cell: Cell, secondBaseline: Int, labelTop: Int? = null): HeaderFit {
         val options = HeaderOptions(NameMode.SHORTEN, 0.0, topLine = true)
         val second = HeaderSecond(
-            "21.5", 40, 1, 8, 0.0, 46, 400.0, false, secondBaseline, SecondaryFont.VALUE,
+            "21.5", 40, 1, 8, 0.0, 46, 400.0, secondBaseline, SecondaryFont.VALUE,
         )
         return HeaderFit(
             main = 100,
@@ -500,20 +501,19 @@ class HeaderBoldTest {
         /** Every Secondary size of the rider's. */
         val SIZES = (-3..3).toList()
 
-        val header = baselineStyle.copy(layout = Layout.HEADER, side = Side.RIGHT)
+        val header = baselineStyle.copy(layout = Layout.HEADER)
         val styleOf: Map<String, FieldStyle> = linkedMapOf(
             "below" to header,
             "above" to header.copy(line = Line.ABOVE),
             "wrap" to header.copy(longNames = LongNames.WRAP),
             "narrow" to header.copy(secondaryFont = SecondaryFont.NARROW),
-            "left" to header.copy(side = Side.LEFT),
             "wrapNarrow" to header.copy(
                 longNames = LongNames.WRAP,
                 secondaryFont = SecondaryFont.NARROW,
             ),
         )
         /** The styles most tests run: all but Wrap in the narrow face. */
-        val all = listOf("below", "above", "wrap", "narrow", "left")
+        val all = listOf("below", "above", "wrap", "narrow")
 
         val name = FieldName("LAP AVG SPEED", listOf("LAP SPEED"))
 

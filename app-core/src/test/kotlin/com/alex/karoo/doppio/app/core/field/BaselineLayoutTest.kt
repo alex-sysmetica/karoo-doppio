@@ -99,7 +99,7 @@ class BaselineLayoutTest {
     fun theFitDoesNotReadTheLayout() {
         val same = baselineStyle.copy(mainSize = MainSize.SAME)
         for (style in listOf(baselineStyle, same)) {
-            val header = style.copy(layout = Layout.HEADER, line = Line.ABOVE, side = Side.RIGHT)
+            val header = style.copy(layout = Layout.HEADER, line = Line.ABOVE)
             val fits = listOf(style, header).map {
                 val cell = engine.cell("238x126")
                 BaselineLayout.fit(cell, "12:34", text, it, FieldEnv(cardsOff = false), le())

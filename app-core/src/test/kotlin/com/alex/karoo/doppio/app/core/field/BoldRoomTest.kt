@@ -158,7 +158,7 @@ class BoldRoomTest {
             "same" to baselineStyle.copy(mainSize = MainSize.SAME),
         )
         val STYLES = BASELINE +
-            ("header" to baselineStyle.copy(layout = Layout.HEADER, side = Side.RIGHT))
+            ("header" to baselineStyle.copy(layout = Layout.HEADER))
 
         val SECOND = Second.Text("21.5", IconIds.AC_AVG_TIPS_SPEED, live = true)
 

@@ -66,10 +66,30 @@ internal val FieldStyle.sameInHeader: Boolean
 internal val FixtureCase.sameInHeader: Boolean
     get() = style.sameInHeader
 
+/**
+ * Header recorded with a second value on the left: Secondary side Left, or Long names Wrap,
+ * where the mock set it beside its icon. Header has no left since KE-114: the engine sets the
+ * second value on the right in every style, so where `HeaderLayout` draws it the recorded output
+ * is not its plan, and a measure of the right side may be missing from the recorded metrics. The
+ * tests that compare the recorded output leave out such cases of [Group.HEADER], after
+ * [sameInHeader], and count them. A pair's words ([Group.EMPTY_IN_HEADER]) draw no second value,
+ * so those cases still run.
+ */
+internal val FixtureCase.leftInHeader: Boolean
+    get() = style.layout == Layout.HEADER &&
+        (content as? FieldContent.Values)?.second != null &&
+        (recordedSide == "left" || style.longNames == LongNames.WRAP)
+
 /** What a test counts beside its groups' cases. */
 internal enum class Counted {
     /** Left out: Header under Main size Same for all ([sameInHeader]). */
     SAME_IN_HEADER,
+
+    /** Left out: Header recorded with its second value on the left ([leftInHeader]). */
+    LEFT_IN_HEADER,
+
+    /** Left out: a pair's words whose recorded header the second value's new side moved. */
+    MOVED_BY_SIDE,
 
     /** Run, under a Header style. */
     HEADER_RUN,

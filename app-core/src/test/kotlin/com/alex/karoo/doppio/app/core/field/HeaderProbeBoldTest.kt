@@ -84,7 +84,7 @@ class HeaderProbeBoldTest {
         secondBold: Int,
     ): List<FieldPlan> {
         val engine = FieldFixtures.engine(metrics)
-        val header = baselineStyle.copy(layout = Layout.HEADER, side = Side.RIGHT)
+        val header = baselineStyle.copy(layout = Layout.HEADER)
         val styles = listOf(
             header,
             header.copy(line = Line.ABOVE),

@@ -118,7 +118,6 @@ object FieldAssembler {
             layout = layout,
             iconOrder = override?.iconOrder ?: style.iconOrder,
             secondarySize = (override?.secondarySize ?: style.secondarySize).step,
-            side = override?.secondarySide ?: style.secondarySide,
             line = override?.secondaryLine ?: style.secondaryLine,
             longNames = override?.longNames ?: style.longNames,
             mainSize = if (layout == Layout.HEADER) {

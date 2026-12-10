@@ -17,7 +17,6 @@ import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.Shot
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
@@ -222,7 +221,6 @@ class PreviewHandOffTest {
             layout = Layout.HEADER,
             iconOrder = IconOrder.MAIN_FIRST,
             secondarySize = 0,
-            side = Side.RIGHT,
             line = Line.BELOW,
             longNames = LongNames.SHORTEN,
             mainSize = MainSize.SAME,

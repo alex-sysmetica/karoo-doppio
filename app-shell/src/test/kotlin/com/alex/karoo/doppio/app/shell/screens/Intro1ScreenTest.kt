@@ -6,7 +6,6 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -95,7 +94,6 @@ class Intro1ScreenTest {
                 style = line.ui.style.copy(
                     highlight = Highlight.SECONDARY,
                     iconOrder = IconOrder.SECONDARY_FIRST,
-                    secondarySide = Side.RIGHT,
                     secondaryLine = Line.ABOVE,
                     colour = ColourIds.COBALT,
                 ),
@@ -111,7 +109,6 @@ class Intro1ScreenTest {
                 val shot = (elements.getValue(id) as Field).shot
                 val where = "${line.where} · $id"
                 assertEquals(where, layout, shot.style.layout)
-                assertEquals(where, Side.RIGHT, shot.style.side)
                 assertEquals(where, Line.BELOW, shot.style.line)
                 assertEquals(where, LongNames.SHORTEN, shot.style.longNames)
                 assertEquals(where, size, shot.style.mainSize)

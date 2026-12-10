@@ -15,7 +15,7 @@ import org.junit.Test
  */
 class HeaderOneMainSizeTest {
     private val engine = FieldFixtures.engine(FakeMetrics)
-    private val header = baselineStyle.copy(layout = Layout.HEADER, side = Side.RIGHT)
+    private val header = baselineStyle.copy(layout = Layout.HEADER)
     private val env = FieldEnv(cardsOff = false)
     private val cells = listOf("238x126", "236x125", "238x148", "474x125", "478x148")
     private val seconds = listOf("45:07", "21.5", "188")

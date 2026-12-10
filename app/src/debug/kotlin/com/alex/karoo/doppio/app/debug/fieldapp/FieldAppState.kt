@@ -6,7 +6,6 @@ import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.SecondIconPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.StyleSettings
@@ -101,11 +100,10 @@ data class FieldAppState(
 
     /**
      * The field style the engine gets, with the bold steps and the probe's rules. Header's second
-     * value always stands on the right: the Left side is dropped (owner, 2026-12-07: "let's drop
-     * left alignment of title, we won't support it").
+     * value always stands on the right: the engine has no other side (owner, 2026-12-07: "let's
+     * drop left alignment of title, we won't support it"; KE-114).
      */
     fun fieldStyle(): FieldStyle = FieldAssembler.style(style, app).copy(
-        side = Side.RIGHT,
         secondaryRules = ProbeRules.of(secondIcon),
         mainBold = mainBold.step,
         secondBold = secondBold.step,

@@ -5,7 +5,6 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.PreviewCell
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
@@ -124,8 +123,7 @@ private val PREVIEW = ElementId("pv")
 
 /** The two examples of the wizard: a Baseline field with the main icon first, a Header field. */
 private val BASELINE = StylePatch(layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST)
-private val HEADER =
-    StylePatch(layout = Layout.HEADER, secondarySide = Side.RIGHT, secondaryLine = Line.BELOW)
+private val HEADER = StylePatch(layout = Layout.HEADER, secondaryLine = Line.BELOW)
 
 /** The examples are laid out at the preview cell and drawn at 95 %. */
 private const val SCALE = 0.95

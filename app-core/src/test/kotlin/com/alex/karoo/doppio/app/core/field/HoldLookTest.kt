@@ -103,7 +103,6 @@ internal val baselineStyle = FieldStyle(
     layout = Layout.BASELINE,
     iconOrder = IconOrder.MAIN_FIRST,
     secondarySize = 0,
-    side = Side.LEFT,
     line = Line.BELOW,
     longNames = LongNames.SHORTEN,
     mainSize = MainSize.PER_FIELD,

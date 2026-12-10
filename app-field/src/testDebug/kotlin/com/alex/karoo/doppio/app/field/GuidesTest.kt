@@ -131,6 +131,28 @@ class GuidesTest {
     }
 
     @Test
+    fun aStrokeGrowsTheInkByHalfItsWidthAndTheSqueeze() {
+        val plain = Ink(10.0, 20.0, 40.0, 60.0)
+        assertEquals(Ink(8.0, 18.0, 42.0, 62.0), plain.stroked(4.0, 1.0))
+        assertEquals(Ink(8.0, 18.4, 42.0, 61.6), plain.stroked(4.0, 0.8))
+        assertEquals(plain, plain.stroked(0.0, 0.8))
+
+        // A run's box is the union of its stroked glyphs.
+        val stroked = object : InkMeasure by ink {
+            override fun glyph(op: DrawOp.Glyph) = ink.glyph(op)?.stroked(op.stroke, op.scaleY)
+        }
+        val ops = listOf(
+            DrawOp.Glyph('2', 40.0, 80.0, 40.0, ColourRole.Text, 0.8, stroke = 1.2),
+            DrawOp.Glyph('1', 58.4, 80.0, 40.0, ColourRole.Text, 0.8, stroke = 1.2),
+        )
+        val main = Guides.of(plan(ops), null, stroked).boxes.single { it.kind == GuideKind.MAIN }
+        val down = 1.2 * 0.8 / 2
+        val t = 80.0 - 40 * 0.7 * 0.8 - down
+        val r = 58.4 + 40 * 0.46 + 0.6
+        assertEquals(GuideBox(GuideKind.MAIN, 40.0 - 0.6, t, r, 80.0 + down), main)
+    }
+
+    @Test
     fun aNewRoleStartsANewRun() {
         val ops = listOf(
             glyph('4', 10.0, 40.0, ColourRole.Text),

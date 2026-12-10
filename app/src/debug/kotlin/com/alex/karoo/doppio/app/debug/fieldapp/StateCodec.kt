@@ -17,6 +17,10 @@ import timber.log.Timber
 /**
  * The field app's selections in a prefs file of its own, so a recreated activity keeps them.
  * Never the app's own store: a debug build shares its data with the real app.
+ *
+ * Bold main value and Bold second value are written by step name (`OFF` … `PLUS_3`) under
+ * `mainBold` and `secondBold`, the names the style's own keys take, so they read the same once
+ * the style holds them.
  */
 class StateCodec(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -71,6 +75,8 @@ class StateCodec(context: Context) {
             put("zoneMeter", st.zoneMeter)
             put("markPlace", st.markPlace.name)
             put("lapAvgBar", st.lapAvgBar)
+            put("mainBold", s.mainBold.name)
+            put("secondBold", s.secondBold.name)
             put("language", s.app.language?.value ?: JSONObject.NULL)
             put("fieldNamesEnglish", s.app.fieldNamesEnglish)
             put("clock24h", s.clock24h)
@@ -152,6 +158,8 @@ class StateCodec(context: Context) {
                 page = enum(o, "page", d.page),
                 fill = o.text("fill")?.let(::ValueId),
                 secondIcon = enum(o, "secondIcon", d.secondIcon),
+                mainBold = enum(o, "mainBold", d.mainBold),
+                secondBold = enum(o, "secondBold", d.secondBold),
             )
         }
 

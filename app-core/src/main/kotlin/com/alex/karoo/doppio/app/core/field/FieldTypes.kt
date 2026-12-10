@@ -45,8 +45,10 @@ data class CellMetrics(
 
 /**
  * A cell that is ready for layout: its metrics row, the main value's [baseline] and the right
- * edge of its advance box [valueRight]. Only a `FieldEngine` makes one. [exact] is false when
- * the cell approximates the real view.
+ * edge of its advance box [valueRight]. Header's main always ends its box there, Baseline's only
+ * without Bold main value: with it, Baseline's main ends its box half its outline further in
+ * (`baselineMainRight`). Only a `FieldEngine` makes one. [exact] is false when the cell
+ * approximates the real view.
  */
 class Cell internal constructor(
     val m: CellMetrics,
@@ -138,6 +140,9 @@ data class NameProbe(val main: String, val second: String?)
  * [dataIcons] is reserved: no layout reads it. [markPlace] and [lapAvgBar] have no default:
  * every caller decides. Both pick the drawing of a value icon ([IconChoices.place]), and so its
  * ink: with the bar, a lap average's ink starts higher.
+ * [mainBold] and [secondBold] are Bold main value and Bold second value, steps 0 (Off) to
+ * [BoldStroke.MAX]: the outline round each glyph of the value ([BoldStroke]). A style with a step
+ * outside them is not made, so a plan never fails on one.
  */
 data class FieldStyle(
     val layout: Layout,
@@ -154,7 +159,16 @@ data class FieldStyle(
     val secondaryFit: SecondaryFit = SecondaryFit.COMPACT_SLASH,
     val secondaryFont: SecondaryFont = SecondaryFont.VALUE,
     val secondaryRules: SecondaryRules = SecondaryRules.CURRENT,
-)
+    val mainBold: Int = 0,
+    val secondBold: Int = 0,
+) {
+    init {
+        require(mainBold in 0..BoldStroke.MAX && secondBold in 0..BoldStroke.MAX) {
+            "FieldStyle: Bold main value $mainBold and Bold second value $secondBold " +
+                "are not both 0 to ${BoldStroke.MAX}"
+        }
+    }
+}
 
 /** The style's layout. Not the interface of the layout objects, which is `FieldLayout`. */
 enum class Layout { BASELINE, HEADER }
@@ -312,9 +326,8 @@ sealed interface Shot
 
 /**
  * One field as an element of a screen shows it. [content] `null`: the app's empty cup, with
- * [emptyWords]; no plan is made. [mainWeight] and [secondWeight]: a trial of the look (KE-105):
- * how much heavier the picture paints the main value and the second value, 0 not at all, up to 3,
- * on the plan as it is; no field on the ride has them.
+ * [emptyWords]; no plan is made. A trial of Bold main value and Bold second value travels in
+ * [style] (`FieldStyle.mainBold`, `FieldStyle.secondBold`), so the plan draws it.
  */
 data class FieldShot(
     val content: FieldContent?,
@@ -323,8 +336,6 @@ data class FieldShot(
     val cellKey: String = PreviewCell.KEY,
     val extra: FieldExtra? = null,
     val emptyWords: String? = null,
-    val mainWeight: Int = 0,
-    val secondWeight: Int = 0,
 ) : Shot
 
 /** One zone chip alone. */

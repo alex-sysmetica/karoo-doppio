@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
+import com.alex.karoo.doppio.app.shell.withBold
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
@@ -45,8 +46,8 @@ import kotlin.math.floor
  *
  * A pick applies Main size at once and moves the focus to Next, which goes on to the second
  * value's page (`setupFont`). The strip is a trial of the look ([BoldTrial.main]): the cards'
- * previews paint both bold picks, the second value's from its own page, and no field on the ride
- * reads them. English only until the page is settled.
+ * previews draw both bold picks in their style, the second value's from its own page, and no
+ * field on the ride reads them. English only until the page is settled.
  */
 object MainSizeScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -64,7 +65,7 @@ object MainSizeScreen : Screen<BuildCtx> {
     /** The two cards, one under the other, 12 px from the screen's edges. */
     private fun cards(col: Column<BuildCtx>, ctx: BuildCtx) {
         val current = ctx.ui.style.mainSize
-        // Both bold picks show in the cards' previews (FieldShot's mainWeight and secondWeight).
+        // Both bold picks show in the cards' previews, through their style.
         val bold = ctx.bold
         // Per field first, the default (owner, 2026-12-09, KE-105).
         val options = listOf(
@@ -86,7 +87,7 @@ object MainSizeScreen : Screen<BuildCtx> {
                     fields = listOf(
                         Samples.demo(ctx, DemoFieldsGen.of(DEMOS.getValue(value)), patch),
                         Samples.demo(ctx, distance(ctx), patch),
-                    ).map { it.copy(mainWeight = bold.main, secondWeight = bold.second) },
+                    ).map { it.withBold(bold) },
                     caption = words,
                     tickAt = TickAt.BY_NAME,
                     selected = selected,
@@ -133,7 +134,7 @@ object MainSizeScreen : Screen<BuildCtx> {
     }
 
     /**
-     * Bold main value, a trial: how much heavier the setup's previews paint their main values,
+     * Bold main value, a trial: how much heavier the setup's previews draw their main values,
      * Off or +1 to +3 ([BoldTrial.main]); no field on the ride reads it. Its name over a
      * segmented strip as wide as the cards.
      */

@@ -21,6 +21,8 @@ import kotlin.concurrent.thread
  * - `fonts`: shows the report of [FontSelfCheck].
  * - `metrics`: runs [MetricsDump] on [AndroidFieldMetrics] and shows a summary of its report.
  * - `plans`: runs [PlanPaintLab], which writes `DONE` or `FAILED`.
+ * - `bold`: runs [BoldLab] into `files/lab/bold/`, which writes `DONE` or `FAILED`. It needs
+ *   no ride.
  *
  * Start it with `am start -S`: without it, a second start can show the first one's result.
  */
@@ -52,7 +54,8 @@ class FieldLabActivity : Activity() {
         MODE_FONTS -> fonts()
         MODE_METRICS -> metrics()
         MODE_PLANS -> plans()
-        else -> "No such mode: $mode.\nModes: $MODE_FONTS, $MODE_METRICS, $MODE_PLANS"
+        MODE_BOLD -> bold()
+        else -> "No such mode: $mode.\nModes: $MODE_FONTS, $MODE_METRICS, $MODE_PLANS, $MODE_BOLD"
     }
 
     /** The report, a face per paragraph, then the line as the ride log gets it. */
@@ -71,11 +74,19 @@ class FieldLabActivity : Activity() {
             .joinToString("\n") { "${it.name}: ${it.readText()}" }
     }
 
+    private fun bold(): String {
+        val dir = File(lab, BoldLab.DIR)
+        BoldLab.run(this, dir)
+        return listOf("FAILED", "DONE").map { File(dir, it) }.filter { it.isFile }
+            .joinToString("\n") { "${it.name}: ${it.readText()}" }
+    }
+
     private companion object {
         const val EXTRA_MODE = "mode"
         const val MODE_FONTS = "fonts"
         const val MODE_METRICS = "metrics"
         const val MODE_PLANS = "plans"
+        const val MODE_BOLD = "bold"
         const val TEXT_PX = 20f
         const val PADDING_PX = 16
     }

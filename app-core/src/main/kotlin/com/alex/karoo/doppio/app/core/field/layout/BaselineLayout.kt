@@ -34,7 +34,8 @@ import kotlin.math.min
  * - [main]: the main value's size as drawn, in px.
  * - [freeRight]: where the dial's room ends, left of the ink of the leftmost value drawn.
  * - [dial]: whether the dial may be drawn. [dialTop]: its top limit, `null` without one.
- * - [valuesLeft]: the left edge of the values' advance boxes.
+ * - [valuesLeft]: the left edge of the values' advance boxes, and half the outline of the value
+ *   there further left: under bold its ink reaches that much further past its box.
  */
 internal class PairRoom(
     val plan: FieldPlan,
@@ -80,7 +81,8 @@ internal data class BaselineFit(val main: Int, val second: Int, val step: Int, v
  * The Baseline pair: the second value left of the main, on its baseline. A second value without
  * a number is dropped with its icon, and the main takes its room.
  *
- * The main's right edge and the baseline are the cell's and never move. The second value is
+ * The main's right edge and the baseline are the cell's and never move; under Bold main value
+ * the main ends half its outline in from that edge ([baselineMainInset]). The second value is
  * placed from the main's advance box, not its ink, so it keeps still while the digits change.
  */
 internal object BaselineLayout : FieldLayout {
@@ -177,11 +179,12 @@ internal object BaselineLayout : FieldLayout {
             text = if (main is MainText.Text) main.text else NO_NUMBER,
             size = m,
             anchor = Anchor.RIGHT,
-            x = cell.valueRight,
+            x = cell.baselineMainRight(style, m),
             baseline = baseline,
             le = le,
+            bold = RunBold.main(style, m),
         )
-        val mainLeft = cell.valueRight - ValueRun.em(mainText, le) * m
+        val mainLeft = cell.baselineMainRight(style, m) - ValueRun.em(mainText, le) * m
         val room = style.secondaryRules.baselineGap(m, le.tokens)
         val placed = second?.let { place(it, fit, mainLeft - room, baseline, style, le) }
 
@@ -212,7 +215,7 @@ internal object BaselineLayout : FieldLayout {
             freeRight = (placed?.inkLeft ?: mainRun.inkLeft) - EXTRA_CLEAR,
             dial = true,
             dialTop = null,
-            valuesLeft = placed?.left ?: mainLeft,
+            valuesLeft = placed?.let { it.left - it.stroke / 2 } ?: (mainLeft - mainRun.stroke / 2),
         )
     }
 
@@ -220,7 +223,8 @@ internal object BaselineLayout : FieldLayout {
      * The sizes of [main] and [second] in [cell]: the first step of [BaselineFit] that gives both
      * room. A [second] without a number counts as none. Under Main size Same for all the steps
      * run at the cell's one main size only. Of the style it reads the main size, the meter, the
-     * secondary fit and the Secondary size and font: a Header style gives the same fit.
+     * secondary fit, the Secondary size and font, Bold main value and Bold second value: a
+     * Header style gives the same fit.
      */
     fun fit(
         cell: Cell,
@@ -241,7 +245,8 @@ internal object BaselineLayout : FieldLayout {
     fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv, le: LayoutEnv): Int {
         val key = SameKey(
             le.metrics.id, cell.m, env.cardsOff, style.zoneMeter, style.secondaryFit,
-            style.secondarySize, style.secondaryFont, style.secondaryRules,
+            style.secondarySize, style.secondaryFont, style.secondaryRules, style.mainBold,
+            style.secondBold,
         )
         return le.cache.of(key) {
             SAME_PROBES.minOf { (main, second) ->
@@ -260,6 +265,8 @@ internal object BaselineLayout : FieldLayout {
         val secondarySize: Int,
         val secondaryFont: SecondaryFont,
         val rules: SecondaryRules,
+        val mainBold: Int,
+        val secondBold: Int,
     ) : CacheKey<Int>
 
     /** What a tick that keeps the shape of both texts keeps. */
@@ -340,8 +347,16 @@ internal object BaselineLayout : FieldLayout {
         }
     }
 
-    /** A second value at its place: the left edges of its advance box and of its ink. */
-    private class PlacedSecond(val ops: List<DrawOp>, val left: Double, val inkLeft: Double)
+    /**
+     * A second value at its place: the left edges of its advance box and of its ink, and the
+     * outline of its glyphs, 0.0 for a chip's.
+     */
+    private class PlacedSecond(
+        val ops: List<DrawOp>,
+        val left: Double,
+        val inkLeft: Double,
+        val stroke: Double,
+    )
 
     private fun place(
         second: SecondNumber,
@@ -354,7 +369,7 @@ internal object BaselineLayout : FieldLayout {
         if (second.zone != null) {
             val chip = ChipGeometry.of(second.zone, fit.second, style.zoneMeter, le)
             val at = chip.at(Anchor.RIGHT, right, baseline)
-            return PlacedSecond(ZoneChip.ops(second.zone, chip, at), at.left, at.left)
+            return PlacedSecond(ZoneChip.ops(second.zone, chip, at), at.left, at.left, 0.0)
         }
         val run = ValueRun.run(
             text = fit.shown(second.text),
@@ -363,13 +378,17 @@ internal object BaselineLayout : FieldLayout {
             x = right,
             baseline = baseline,
             le = le,
+            bold = RunBold.second(style, fit.second),
             compact = compact(style.secondaryFit),
             font = style.secondaryFont,
         )
-        return PlacedSecond(run.ops(ColourRole.Secondary), run.left, run.inkLeft)
+        return PlacedSecond(run.ops(ColourRole.Secondary), run.left, run.inkLeft, run.stroke)
     }
 
-    /** Whether nothing of the second value reaches below the baseline. */
+    /**
+     * Whether nothing of the second value reaches below the baseline but a bold glyph's outline
+     * ([ValueRun]).
+     */
     private fun compact(fit: SecondaryFit): Boolean = fit != SecondaryFit.SMALLER
 
     /**
@@ -402,7 +421,8 @@ internal object BaselineLayout : FieldLayout {
         env: FieldEnv,
         le: LayoutEnv,
     ): BaselineFit {
-        val alone = min(same ?: cell.m.valueSize, ValueRun.aloneSize(cell, main, le))
+        val reach = { size: Int -> baselineMainReach(style, size) }
+        val alone = min(same ?: cell.m.valueSize, ValueRun.aloneSize(cell, main, le, reach))
         val number = SecondNumber.of(second)
             ?: return BaselineFit(alone, second = 0, BaselineFit.ALONE, same)
         val proposal = le.tokens.proposal
@@ -495,10 +515,17 @@ internal object BaselineLayout : FieldLayout {
         private fun together(text: String): Int =
             (cap downTo 1).find { fits(it, part(it), text) } ?: 0
 
-        private fun fits(main: Int, s: Int, text: String): Boolean =
-            main * mainEm + s * em(text) + gap(main) <= right - leftClear(main, s, text)
+        /** A main moved in from the edge ([baselineMainInset]) needs that much more room. */
+        private fun fits(main: Int, s: Int, text: String): Boolean {
+            val need = main * mainEm + s * em(text) + gap(main)
+            val inset = baselineMainInset(style, main)
+            return (if (inset == 0.0) need else need + inset) <= right - leftClear(main, s, text)
+        }
 
-        /** The room between a main of [main] px and its second value ([SecondaryRules]). */
+        /**
+         * The room between a main of [main] px and its second value ([SecondaryRules]). Bold
+         * adds none: the outlines take from the clear ink.
+         */
         private fun gap(main: Int): Double = style.secondaryRules.baselineGap(main, le.tokens)
 
         /** A zone chip is wider than its text. */
@@ -509,10 +536,13 @@ internal object BaselineLayout : FieldLayout {
         /**
          * What stays clear on the left. The second value's ink never starts left of the line
          * where the first header icon's does, so it keeps room for how far its first character
-         * can reach. With the cards off nothing separates two fields: it keeps twice the gap.
+         * can reach, its outline under Bold second value included. With the cards off nothing
+         * separates two fields: it keeps twice the gap.
          */
         private fun leftClear(main: Int, s: Int, text: String): Double {
-            val lead = if (second.zone == null) ValueRun.lead(text, s, compact, le, font) else 0.0
+            val bold = RunBold.second(style, s)
+            val lead =
+                if (second.zone != null) 0.0 else ValueRun.lead(text, s, compact, le, bold, font)
             val inset = m.rightInset.toDouble()
             val edge = if (env.cardsOff) max(inset, 2 * gap(main)) else inset
             return max(iconLine + lead, edge)

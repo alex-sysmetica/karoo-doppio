@@ -46,7 +46,9 @@ class GuideArt(fonts: FontBook) : InkMeasure {
     override fun glyph(op: DrawOp.Glyph): Ink? {
         // The glyph's own face: a second value in Narrow draws in the name's face.
         val paint = faces.getValue(op.face).apply { textSize = op.size.toFloat() }
-        return ink(paint, op.ch.toString(), op.x, op.baseline, op.scaleY)
+        val ink = ink(paint, op.ch.toString(), op.x, op.baseline, op.scaleY)
+        // A bold glyph's outline is drawn round it, inside its squeeze.
+        return if (op.stroke > 0.0) ink?.stroked(op.stroke, op.scaleY) else ink
     }
 
     private fun ink(paint: Paint, text: String, x: Double, y: Double, scaleY: Double): Ink? {

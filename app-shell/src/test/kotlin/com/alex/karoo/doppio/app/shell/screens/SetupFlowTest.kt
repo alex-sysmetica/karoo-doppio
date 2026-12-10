@@ -355,19 +355,22 @@ class SetupFlowTest {
         assertTrue(panel.border)
     }
 
-    /** The main and second weights of the example pair's fields, a's then b's, if alike. */
+    /**
+     * Bold main value and Bold second value in the style of the example pair's fields, a's then
+     * b's, if alike.
+     */
     private fun ScreenFrame<BuildCtx>.pairWeights(): List<Int> {
         val pair = elements.filterIsInstance<FieldPair>().single()
-        assertEquals(pair.a.mainWeight, pair.b.mainWeight)
-        assertEquals(pair.a.secondWeight, pair.b.secondWeight)
-        return listOf(pair.a.mainWeight, pair.a.secondWeight)
+        assertEquals(pair.a.style.mainBold, pair.b.style.mainBold)
+        assertEquals(pair.a.style.secondBold, pair.b.style.secondBold)
+        return listOf(pair.a.style.mainBold, pair.a.style.secondBold)
     }
 
-    /** The main and second weights of every card's fields. */
+    /** Bold main value and Bold second value in the style of every card's fields. */
     private fun ScreenFrame<BuildCtx>.cardWeights(): Set<List<Int>> =
         elements.filterIsInstance<FieldOptionCard>()
             .flatMap { it.fields }
-            .map { listOf(it.mainWeight, it.secondWeight) }
+            .map { listOf(it.style.mainBold, it.style.secondBold) }
             .toSet()
 
     /** The frame of [screen] with the stored [style] and the bold trial [kept] holds now. */

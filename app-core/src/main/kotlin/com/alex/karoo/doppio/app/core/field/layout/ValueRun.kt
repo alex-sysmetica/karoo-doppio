@@ -1,17 +1,20 @@
 package com.alex.karoo.doppio.app.core.field.layout
 
 import com.alex.karoo.doppio.app.core.field.Anchor
+import com.alex.karoo.doppio.app.core.field.BoldStroke
 import com.alex.karoo.doppio.app.core.field.CacheKey
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.CellMetrics
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
+import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.FieldTokens
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.TextBox
 import com.alex.karoo.doppio.app.core.math.JsMath
 import kotlin.math.min
+import kotlin.math.sqrt
 
 /**
  * One value as a run of glyphs, placed glyph by glyph in the Karoo's own advances: all digits
@@ -22,6 +25,13 @@ import kotlin.math.min
  * - '.' and ':' are the Karoo's rectangles, not the font's dots.
  * - A compact run has nothing below the baseline: '/' is the compact slash, and any other glyph
  *   that reaches below it is lifted onto it, and squeezed where it is taller than the digits.
+ *   Only a bold glyph's outline reaches below it, by half its width (times the squeeze).
+ * - A bold run ([RunBold]) draws an outline round each glyph of the font: its ink grows by half
+ *   the outline on every side, and a squeezed glyph's by that times its squeeze above and below.
+ *   Its advances, and so its advance box, do not change. The rectangles and the compact slash
+ *   get no outline: they are drawn larger instead, a rectangle by half the outline on every
+ *   side and its corners as round as an outlined corner, the slash thicker along a row by the
+ *   outline across its slant, on the same line and as tall.
  *
  * A second value in the narrow face ([SecondaryFont.NARROW]) is the name's face, set in its own
  * advances: its digits are as wide as each other too. It has none of the Karoo's rectangles and
@@ -41,8 +51,9 @@ internal object ValueRun {
      * run sits at [x]: its ink's left or right edge, or the right edge of its advance box.
      * [baseline] may lie between two pixel rows.
      *
-     * [compact]: see the class. [flat] leaves out every glyph that reaches below the baseline
-     * ([descends]) and keeps the others where they are: for a row probe of the digits' bottom.
+     * [bold]: how heavy the run is drawn; every caller says it. [compact]: see the class. [flat]
+     * leaves out every glyph that reaches below the baseline ([descends]) and keeps the others
+     * where they are: for a row probe of the digits' bottom.
      */
     fun place(
         text: String,
@@ -52,10 +63,11 @@ internal object ValueRun {
         baseline: Double,
         role: ColourRole,
         le: LayoutEnv,
+        bold: RunBold,
         compact: Boolean = false,
         flat: Boolean = false,
         font: SecondaryFont = SecondaryFont.VALUE,
-    ): List<DrawOp> = run(text, size, anchor, x, baseline, le, compact, font).ops(role, flat)
+    ): List<DrawOp> = run(text, size, anchor, x, baseline, le, bold, compact, font).ops(role, flat)
 
     /** The same run before it has a colour: its edges, and its ops for a role. */
     fun run(
@@ -65,10 +77,11 @@ internal object ValueRun {
         x: Double,
         baseline: Double,
         le: LayoutEnv,
+        bold: RunBold,
         compact: Boolean = false,
         font: SecondaryFont = SecondaryFont.VALUE,
     ): PlacedRun {
-        val glyphs = glyphs(text, size, compact, baseline, le, font)
+        val glyphs = glyphs(text, size, compact, baseline, le, bold, font)
         val dx = when (anchor) {
             Anchor.INK_LEFT -> x - glyphs.inkLeft
             Anchor.INK_RIGHT -> x - glyphs.inkRight
@@ -140,28 +153,45 @@ internal object ValueRun {
     fun shorten(text: String): String =
         if (DECIMAL.matches(text)) JsMath.roundText(text) else text
 
-    /** The largest whole size at which [text] alone fits the cell, at most the native size. */
-    fun aloneSize(cell: Cell, text: String, le: LayoutEnv): Int =
-        min(cell.m.valueSize, JsMath.floor(cell.valueRoom / em(text, le)))
+    /**
+     * The largest whole size at which [text] alone fits the cell, at most the native size: its
+     * advances take at most the cell's value room. [more] is how many px a value of a size takes
+     * in the room beyond its advances: under bold the size gives way a px at a time while the
+     * two do not fit. Without bold, 0.0, it is the size of the advances alone, to the bit.
+     */
+    fun aloneSize(
+        cell: Cell,
+        text: String,
+        le: LayoutEnv,
+        more: (size: Int) -> Double = { 0.0 },
+    ): Int {
+        val em = em(text, le)
+        var size = min(cell.m.valueSize, JsMath.floor(cell.valueRoom / em))
+        while (size > 1 && more(size) > 0.0 && size * em + more(size) > cell.valueRoom) size--
+        return size
+    }
 
     /**
      * How far the first glyph of a value can reach left of its advance box at [size]: the fit
      * keeps that much more room. A value that starts with a digit takes the worst of the ten, so
-     * the fit never changes as the value ticks.
+     * the fit never changes as the value ticks. A [bold] glyph reaches up to half its outline
+     * further.
      */
     fun lead(
         text: String,
         size: Int,
         compact: Boolean,
         le: LayoutEnv,
+        bold: RunBold,
         font: SecondaryFont = SecondaryFont.VALUE,
     ): Double {
         val first = text.firstOrNull() ?: return 0.0
         val any = if (first in '0'..'9') null else first
-        return le.cache.of(LeadKey(le.metrics.id, any, size, compact, font)) {
+        return le.cache.of(LeadKey(le.metrics.id, any, size, compact, font, bold.stroke)) {
             val chars = any?.toString() ?: "0123456789"
-            chars.maxOf { ch -> -glyphs(ch.toString(), size, compact, 0.0, le, font).inkLeft }
-                .coerceAtLeast(0.0)
+            chars.maxOf { ch ->
+                -glyphs(ch.toString(), size, compact, 0.0, le, bold, font).inkLeft
+            }.coerceAtLeast(0.0)
         }
     }
 
@@ -188,13 +218,17 @@ internal object ValueRun {
     private fun squeezeTo(font: SecondaryFont, le: LayoutEnv): Double =
         if (font == SecondaryFont.NARROW) le.tokens.type.label.capsRatio else slash(le).h
 
-    /** The run from x 0: every glyph with its ink edges. [baseline] places only the dots. */
+    /**
+     * The run from x 0: every glyph with its ink edges. [baseline] places only the dots. A glyph
+     * of the font grows by half of [bold]'s outline; the rectangles and the slash grow with it.
+     */
     private fun glyphs(
         text: String,
         size: Int,
         compact: Boolean,
         baseline: Double,
         le: LayoutEnv,
+        bold: RunBold,
         font: SecondaryFont,
     ): Glyphs {
         val number = le.tokens.type.number
@@ -208,6 +242,9 @@ internal object ValueRun {
         val zeroGap = (advance('0', le) * size + zero.advance) / 2 - zero.inkRight
         // The round digits' bottom edge, where the dots are counted from.
         val round = baseline + zero.descent
+        val grow = bold.stroke / 2
+        // Without an outline no mark grows: not even by 0.0.
+        val heavy = bold.stroke > 0.0
         var x = 0.0
         val parts = text.map { ch ->
             val a = advance(ch, le, compact, font) * size
@@ -219,14 +256,31 @@ internal object ValueRun {
                     val bottoms =
                         if (ch == '.') listOf(dot.bottom) else listOf(dot.colonBottom, dot.bottom)
                     val tops = bottoms.map { round - it * size - h }
-                    Part.Dots(ch, tops, w, h, left, left + w, baseline - tops[0])
+                    val radius = dot.r * size
+                    if (heavy) {
+                        // As the rectangle with an outline: half of it larger on every side.
+                        val grown = tops.map { it - grow }
+                        Part.Dots(
+                            ch, grown, h + bold.stroke, left - grow, left + w + grow,
+                            up = baseline - grown[0], radius + grow,
+                        )
+                    } else {
+                        Part.Dots(ch, tops, h, left, left + w, baseline - tops[0], radius)
+                    }
                 }
                 karoo && compact && ch == '/' -> {
                     val s = slash(le)
                     val left = x + s.lsb * size
                     val h = s.h * size
                     val th = s.th * size
-                    Part.Slash(ch, th, s.slope * h, left, left + th + s.slope * h, h)
+                    if (heavy) {
+                        // The outline across the slant, measured along a row, as its stem is.
+                        val more = bold.stroke * sqrt(1 + s.slope * s.slope)
+                        val l = left - more / 2
+                        Part.Slash(ch, th + more, s.slope * h, l, l + th + more + s.slope * h, h)
+                    } else {
+                        Part.Slash(ch, th, s.slope * h, left, left + th + s.slope * h, h)
+                    }
                 }
                 else -> {
                     val box = le.metrics.text(face, px, ch.toString())
@@ -235,18 +289,20 @@ internal object ValueRun {
                     if (compact && descends(ch, le, font)) {
                         val tall = box.ascent + box.descent
                         val k = min(1.0, (squeezeTo(font, le) * size) / tall)
-                        Part.Letter(ch, box, centred, k, lift = k * box.descent, up = k * tall)
+                        Part.Letter(
+                            ch, box, centred, k, lift = k * box.descent, up = k * tall, grow,
+                        )
                     } else {
                         val at = if (own == null) centred
                         else x + a - zeroGap - own * size - box.inkRight
-                        Part.Letter(ch, box, at, k = 1.0, lift = 0.0, up = box.ascent)
+                        Part.Letter(ch, box, at, k = 1.0, lift = 0.0, up = box.ascent, grow)
                     }
                 }
             }
             x += a
             part
         }
-        return Glyphs(parts, x)
+        return Glyphs(parts, x, bold.stroke)
     }
 
     private data class AdvanceKey(override val metricsId: String, val ch: Char, val face: Face) :
@@ -258,19 +314,23 @@ internal object ValueRun {
         val face: Face,
     ) : CacheKey<Boolean>
 
-    /** [first] `null`: any digit. */
+    /** [first] `null`: any digit. [stroke]: the outline in px, as [RunBold] has it. */
     private data class LeadKey(
         override val metricsId: String,
         val first: Char?,
         val size: Int,
         val compact: Boolean,
         val font: SecondaryFont,
+        val stroke: Double,
     ) : CacheKey<Double>
 
     private data class SlashKey(override val metricsId: String) : CacheKey<SlashGeometry>
 
-    /** A run from x 0. A run without a glyph has no ink: its edges are infinite. */
-    internal class Glyphs(val parts: List<Part>, val advance: Double) {
+    /**
+     * A run from x 0, drawn with an outline [stroke] px wide round each glyph of the font. A run
+     * without a glyph has no ink: its edges are infinite.
+     */
+    internal class Glyphs(val parts: List<Part>, val advance: Double, val stroke: Double) {
         val inkLeft: Double = parts.minOfOrNull { it.l } ?: Double.POSITIVE_INFINITY
         val inkRight: Double = parts.maxOfOrNull { it.r } ?: Double.NEGATIVE_INFINITY
         val inkUp: Double = parts.maxOfOrNull { it.up } ?: Double.NEGATIVE_INFINITY
@@ -283,28 +343,41 @@ internal object ValueRun {
         val r: Double
         val up: Double
 
-        /** A glyph of the font at [x], squeezed to [k] of its height and lifted by [lift]. */
+        /**
+         * A glyph of the font at [x], squeezed to [k] of its height and lifted by [lift]. The
+         * `up` it is made with is its ink's without the outline. `grow` is half the outline: the
+         * ink grows by it left and right, and by [k] times it up. With no outline every edge
+         * stays as it is, to the bit.
+         */
         class Letter(
             override val ch: Char,
             box: TextBox,
             val x: Double,
             val k: Double,
             val lift: Double,
-            override val up: Double,
+            up: Double,
+            grow: Double,
         ) : Part {
-            override val l: Double = x - box.inkLeft
-            override val r: Double = x + box.inkRight
+            override val l: Double = out(x - box.inkLeft, -grow)
+            override val r: Double = out(x + box.inkRight, grow)
+            override val up: Double = out(up, k * grow)
+
+            /** [edge] moved [by]; not at all without an outline, so that -0.0 stays -0.0. */
+            private fun out(edge: Double, by: Double): Double = if (by == 0.0) edge else edge + by
         }
 
-        /** The rectangles of '.' and ':', with their [tops] as rows of the cell. */
+        /**
+         * The rectangles of '.' and ':', [h] tall with corners of [radius], with their [tops] as
+         * rows of the cell.
+         */
         class Dots(
             override val ch: Char,
             val tops: List<Double>,
-            val w: Double,
             val h: Double,
             override val l: Double,
             override val r: Double,
             override val up: Double,
+            val radius: Double,
         ) : Part
 
         /** The compact slash: [th] thick along a row, leaning right by [lean]. */
@@ -321,7 +394,7 @@ internal object ValueRun {
 
 /**
  * A value run at its place. [left] and [right] are its advance box, [inkLeft], [inkRight] and
- * [top] its ink.
+ * [top] its ink, the outline of a bold run included. [stroke] is that outline, 0.0 for none.
  */
 internal class PlacedRun(
     private val glyphs: ValueRun.Glyphs,
@@ -336,6 +409,7 @@ internal class PlacedRun(
     val inkLeft: Double = glyphs.inkLeft + dx
     val inkRight: Double = glyphs.inkRight + dx
     val top: Double = baseline - glyphs.inkUp
+    val stroke: Double get() = glyphs.stroke
 
     /** The run's ops, as [ValueRun.place] gives them. */
     fun ops(role: ColourRole, flat: Boolean = false): List<DrawOp> =
@@ -352,6 +426,7 @@ internal class PlacedRun(
                             role = role,
                             scaleY = part.k,
                             face = ValueRun.face(font),
+                            stroke = glyphs.stroke,
                         ),
                     )
                     is ValueRun.Part.Dots -> part.tops.map { top ->
@@ -360,7 +435,7 @@ internal class PlacedRun(
                             t = top,
                             r = part.r + dx,
                             b = top + part.h,
-                            radius = le.tokens.type.number.dot.r * size,
+                            radius = part.radius,
                             role = role,
                         )
                     }
@@ -381,4 +456,29 @@ internal class PlacedRun(
                     }
                 }
             }
+}
+
+/**
+ * How heavy a value run is drawn: the width in px of the outline round each glyph of the font
+ * ([DrawOp.Glyph.stroke]), 0.0 for none; the rectangles and the compact slash grow with it. It
+ * is in px, not a step, so that a key that holds it tells two outlines of one step apart.
+ */
+internal data class RunBold(val stroke: Double) {
+    init {
+        require(stroke >= 0.0) { "RunBold: the outline $stroke is below 0" }
+    }
+
+    companion object {
+        /** No outline: the run as it is drawn without bold. */
+        val OFF = RunBold(0.0)
+
+        /** The outline of Bold [step] ([BoldStroke]) for a value of [sizePx] px. */
+        fun of(step: Int, sizePx: Int): RunBold = RunBold(BoldStroke.stroke(step, sizePx))
+
+        /** [style]'s Bold main value for a main of [sizePx] px. */
+        fun main(style: FieldStyle, sizePx: Int): RunBold = of(style.mainBold, sizePx)
+
+        /** [style]'s Bold second value for a second value of [sizePx] px. */
+        fun second(style: FieldStyle, sizePx: Int): RunBold = of(style.secondBold, sizePx)
+    }
 }

@@ -1,0 +1,361 @@
+package com.alex.karoo.doppio.app.core.field
+
+import com.alex.karoo.doppio.app.core.catalogue.TableCatalogue
+import com.alex.karoo.doppio.app.core.catalogue.ValueDef
+import com.alex.karoo.doppio.app.core.catalogue.gen.GroupIds
+import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
+import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
+import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.i18n.StringTables
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.PickRole
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
+import com.alex.karoo.doppio.app.core.model.gen.LangIds
+import com.alex.karoo.doppio.app.core.values.AssembleCtx
+import com.alex.karoo.doppio.app.core.values.FieldAssembler
+import com.alex.karoo.doppio.app.core.values.UnitPrefs
+import com.alex.karoo.doppio.app.core.values.UnitSystem
+import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import java.security.MessageDigest
+import java.time.ZoneOffset
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/**
+ * Every plan the engine makes today, to the last bit. [HeaderLookTest] and [BaselineLookTest]
+ * round to a thousandth and leave out the header band; this lock does neither. A change that
+ * must leave the look as it is, such as a new setting at its old value, keeps every hash here.
+ *
+ * Each cell of the table plans, over [SlashMetrics], with [FieldEngine.plan] and
+ * [FieldEngine.safePlan]:
+ *
+ * - every House blend and the field app's lap pairs, as [HeaderLookTest] has them;
+ * - a single, a "--" main, words with and without a live second value, a held and a missing
+ *   second value, a chip of 7 zones, a second value with the compact slash and the unset tile;
+ * - a wind dial and a gear ladder beside their pairs;
+ *
+ * in Baseline (Per field and Same for all, Shorten; Per field, Wrap) and Header (below and above
+ * the name, Shorten and Wrap), at Secondary size −3, Default and +3, in both Secondary fonts,
+ * with cards on and off. [FieldEngine.zoneChip]'s plans hash under [CHIPS].
+ *
+ * The text that is hashed prints the fields of [FieldPlan], [FitInfo] and each [DrawOp] that
+ * exist now, one by one, each number as [Double.toString] gives it, so a field added later with
+ * a default of 0 does not change it. A glyph's stroke, added since, is printed only when it is
+ * not 0. A failure names the cells that changed.
+ */
+class OffPlanLockTest {
+    @Test
+    fun everyPlanIsAsPinned() {
+        val got = CellTableGen.all.associate { m ->
+            val out = StringBuilder()
+            plansOf(m.key).forEach { out.plan(it) }
+            m.key to hash(out)
+        } + (CHIPS to hash(StringBuilder().apply { chips().forEach { plan(it) } }))
+        val changed = got.filter { (key, hash) -> PINNED[key] != hash }.keys
+        val message = "Plans changed in $changed; the hashes now:\n" + listing(got)
+        assertEquals(message, PINNED, got)
+    }
+
+    /** At Off no glyph has a stroke, not even -0.0. */
+    @Test
+    fun noGlyphIsStrokedAtOff() {
+        val plans = CellTableGen.all.flatMap { plansOf(it.key) } + chips()
+        val stroked = plans.flatMap { it.ops }.filterIsInstance<DrawOp.Glyph>()
+            .filter { it.stroke.toRawBits() != 0L }
+        assertEquals(emptyList<DrawOp.Glyph>(), stroked)
+    }
+
+    /** The lock would prove little if its cases missed a kind of op or a part of the fit. */
+    @Test
+    fun theCasesReachEveryPart() {
+        val plans = CellTableGen.all.flatMap { plansOf(it.key) } + chips()
+        val ops = plans.flatMap { it.ops }
+        val glyphs = ops.filterIsInstance<DrawOp.Glyph>()
+        val seen = mapOf(
+            "a squeezed glyph" to glyphs.any { it.scaleY != 1.0 },
+            "a second value in the narrow face" to glyphs.any { it.face == Face.LABEL },
+            "a held or missing '--' in Header" to glyphs.any {
+                it.ch == '-' && it.role == ColourRole.Secondary
+            },
+            "the compact slash" to ops.any { it is DrawOp.Poly },
+            "a dot" to ops.any { it is DrawOp.Box && it.role == ColourRole.Text },
+            "a chip of 7 zones" to ops.any {
+                it is DrawOp.Box && (it.role as? ColourRole.ZoneFill)?.of == 7
+            },
+            "a chip's outline" to ops.any { it is DrawOp.Line && it.outline > 0 },
+            "the wind dial" to ops.any { it is DrawOp.Arc },
+            "the gear ladder" to ops.any { it is DrawOp.Box && it.role == ColourRole.DialTrack },
+            "the unset tile" to ops.any { (it as? DrawOp.Icon)?.id == IconIds.DP_GLYPH },
+            "words" to ops.any { it is DrawOp.Line && it.text == "No Sensor" },
+            "a header band" to plans.any { it.headerBandPx > 0 },
+            "no header band" to plans.any { it.headerBandPx == 0 },
+            "Same for all" to plans.any { it.fit.sameSize != null },
+            "a shortened second value" to plans.any { it.fit.step > 0 },
+            "a name on two lines" to plans.any { '\n' in it.fit.name },
+        )
+        assertEquals(emptyList<String>(), seen.filterValues { !it }.keys.toList())
+    }
+
+    /**
+     * Every plan of the cell [key], in one order, from an engine of its own: a cell's hash does
+     * not hang on what the engine planned before it.
+     */
+    private fun plansOf(key: String): List<FieldPlan> {
+        val engine = FieldFixtures.engine(SlashMetrics)
+        val cell = engine.cell(key)
+        return buildList {
+            for (style in styles) for (env in envs) {
+                val specs = contents.map { FieldSpec(cell, it, style, env) } +
+                    extras.map { (content, extra) ->
+                        FieldSpec(cell, content, style, env.copy(extra = extra))
+                    }
+                for (spec in specs) {
+                    add(engine.plan(spec))
+                    add(engine.safePlan(spec))
+                }
+            }
+        }
+    }
+
+    private fun chips(): List<FieldPlan> {
+        val engine = FieldFixtures.engine(SlashMetrics)
+        return buildList {
+            for (zone in listOf(zone5, zone7)) for (size in listOf(18, 25, 40)) {
+                for (meter in listOf(true, false)) add(engine.zoneChip(zone, size, meter))
+            }
+        }
+    }
+
+    private fun hash(text: StringBuilder): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(text.toString().toByteArray())
+        return digest.joinToString("") { "%02x".format(it) }.take(HASH)
+    }
+
+    private fun listing(got: Map<String, String>) =
+        got.entries.joinToString("\n") { (k, v) -> "            \"$k\" to \"$v\"," }
+
+    // The printer: every field by name, never a data class's toString.
+
+    private fun StringBuilder.plan(plan: FieldPlan) {
+        append("P ").n(plan.w).n(plan.h).n(plan.headerBandPx)
+        fit(plan.fit)
+        for (op in plan.ops) op(op)
+        append('\n')
+    }
+
+    private fun StringBuilder.fit(f: FitInfo) {
+        append("F ").n(f.main).n(f.second).s(f.secondText).n(f.step).n(f.stepDown).s(f.name)
+            .d(f.nameSize).n(f.sameSize).b(f.cellExact).d(f.secondBaseline).d(f.labelTop)
+            .d(f.iconY)
+    }
+
+    private fun StringBuilder.op(op: DrawOp) {
+        when (op) {
+            is DrawOp.Glyph -> {
+                append("|G ").s(op.ch.toString()).d(op.x).d(op.baseline).d(op.size)
+                    .role(op.role).d(op.scaleY).s(op.face.name)
+                // Printed only when it is not 0, so every hash pinned before it still holds.
+                if (op.stroke.toRawBits() != 0L) append("w ").d(op.stroke)
+            }
+            is DrawOp.Line -> append("|L ").s(op.text).d(op.x).d(op.baseline).d(op.size)
+                .s(op.face.name).role(op.role).d(op.outline)
+            is DrawOp.Box -> append("|B ").d(op.l).d(op.t).d(op.r).d(op.b).d(op.radius)
+                .role(op.role).d(op.alpha)
+            is DrawOp.Poly -> append("|Y ").ds(op.pts).role(op.role)
+            is DrawOp.Icon -> append("|I ").s(op.id.value).d(op.x).d(op.y).d(op.box)
+                .role(op.role)
+            is DrawOp.Arc -> append("|A ").d(op.cx).d(op.cy).d(op.r).d(op.startDeg)
+                .d(op.sweepDeg).d(op.width).role(op.role)
+            is DrawOp.Stroke -> append("|S ").ds(op.pts).d(op.width).role(op.role).b(op.round)
+        }
+    }
+
+    private fun StringBuilder.role(role: ColourRole): StringBuilder = when (role) {
+        ColourRole.Text -> s("Text")
+        ColourRole.Name -> s("Name")
+        ColourRole.MainIcon -> s("MainIcon")
+        ColourRole.SingleIcon -> s("SingleIcon")
+        ColourRole.IdleIcon -> s("IdleIcon")
+        ColourRole.Secondary -> s("Secondary")
+        ColourRole.Cell -> s("Cell")
+        ColourRole.DialTrack -> s("DialTrack")
+        ColourRole.UnsetInk -> s("UnsetInk")
+        is ColourRole.ZoneFill -> s("ZoneFill").n(role.n).n(role.of).s(role.kind.name)
+        is ColourRole.ZoneRim -> s("ZoneRim").n(role.n).n(role.of).s(role.kind.name)
+        is ColourRole.ZoneInk -> s("ZoneInk").n(role.n).n(role.of).s(role.kind.name)
+    }
+
+    /** A number to the last bit: `Double.toString` reads back to the same double, −0.0 too. */
+    private fun StringBuilder.d(x: Double?): StringBuilder = append(x?.toString() ?: "null")
+        .append(' ')
+
+    private fun StringBuilder.ds(xs: List<Double>): StringBuilder {
+        n(xs.size)
+        xs.forEach { d(it) }
+        return this
+    }
+
+    private fun StringBuilder.n(x: Int?): StringBuilder = append(x?.toString() ?: "null")
+        .append(' ')
+
+    private fun StringBuilder.b(x: Boolean): StringBuilder = append(x).append(' ')
+
+    /** A text with its length first, so no text can pass for two. */
+    private fun StringBuilder.s(x: String?): StringBuilder =
+        if (x == null) append("null ") else append(x.length).append(':').append(x).append(' ')
+
+    private companion object {
+        const val HASH = 16
+
+        /** The key of [FieldEngine.zoneChip]'s plans, which no cell changes. */
+        const val CHIPS = "chips"
+
+        val envs = listOf(FieldEnv(cardsOff = false), FieldEnv(cardsOff = true))
+
+        val styles: List<FieldStyle> = buildList {
+            val baseline = FieldStyle(
+                layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST, secondarySize = 0,
+                side = Side.LEFT, line = Line.BELOW, longNames = LongNames.SHORTEN,
+                mainSize = MainSize.PER_FIELD, zoneMeter = true, dataIcons = true,
+                markPlace = MarkPlace.PER_CATEGORY, lapAvgBar = false,
+            )
+            val header = baseline.copy(layout = Layout.HEADER, side = Side.RIGHT)
+            val looks = listOf(
+                baseline,
+                baseline.copy(mainSize = MainSize.SAME),
+                baseline.copy(longNames = LongNames.WRAP),
+            ) + LongNames.entries.flatMap { names ->
+                Line.entries.map { header.copy(line = it, longNames = names) }
+            }
+            for (look in looks) for (step in listOf(-3, 0, 3)) for (font in SecondaryFont.entries) {
+                add(look.copy(secondarySize = step, secondaryFont = font))
+            }
+        }
+
+        private val name = FieldName("LAP AVG SPEED", listOf("LAP SPEED"))
+        private val text = Second.Text("21.5", IconIds.AC_AVG_TIPS_SPEED, live = true)
+        private val zone5 = Second.Zone(3, 5, ZoneKind.HR, "ZONE", IconIds.HR_HEART, live = true)
+        private val zone7 =
+            Second.Zone(6, 7, ZoneKind.POWER, "ZONE", IconIds.LAP_AVG_POWER, live = true)
+
+        private fun pair(main: MainText, second: Second?) = FieldContent.Values(
+            name = name,
+            icons = listOf(IconIds.SPEED),
+            main = main,
+            second = second,
+            nameProbe = NameProbe("27.8", "21.5"),
+        )
+
+        private val live = MainText.Text("27.8", live = true)
+
+        /** The House blends and the lap pairs, then the cases they leave out. */
+        val contents: List<FieldContent> = houseAndLap() + listOf(
+            pair(live, second = null),
+            pair(MainText.Dashes, text),
+            pair(MainText.Words("No Sensor"), text),
+            pair(MainText.Words("No Sensor"), second = null),
+            pair(live, Second.Held(text)),
+            pair(live, Second.Held(zone5)),
+            pair(live, Second.Missing(IconIds.AC_AVG_TIPS_SPEED)),
+            pair(live, zone7),
+            pair(MainText.Text("64", live = true), Second.Text("\u22129%/h", null, live = true)),
+            FieldContent.Unset(
+                FieldName("BLEND 1", emptyList()), IconIds.DP_GLYPH,
+                "Open Doppio to configure it", "Open Doppio",
+            ),
+        )
+
+        /** A wind dial and a gear ladder, each beside its own pair. */
+        val extras: List<Pair<FieldContent, FieldExtra>> = listOf(
+            FieldContent.Values(
+                name = FieldName("WIND", emptyList()),
+                icons = listOf(IconIds.WIND),
+                main = MainText.Text("18", live = true),
+                second = Second.Text("-2", IconIds.WIND, live = true),
+            ) to FieldExtra.WindDial(200.0),
+            FieldContent.Values(
+                name = FieldName("GEAR RATIO", emptyList()),
+                icons = emptyList(),
+                main = MainText.Text("2.94", live = true),
+                second = Second.Text("17", icon = null, live = true),
+            ) to FieldExtra.GearLadder(cogs = 12, current = 6, mainPx = 60),
+        )
+
+        /** As [HeaderLookTest] has them: SPEED / AVG SPEED first. */
+        private fun houseAndLap(): List<FieldContent> {
+            val catalogue = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen)
+            val ctx = AssembleCtx(
+                units = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC),
+                zones = ZoneCounts(hr = 5, power = 7),
+                names = StringTables.fieldNames(LangIds.EN),
+                fieldStrings = StringTables.strings(LangIds.EN),
+                catalogue = catalogue,
+                app = AppSettings(language = null),
+                clock24h = true,
+                zone = ZoneOffset.UTC,
+            )
+            val mains = catalogue.inGroup(GroupIds.LAP, PickRole.MAIN)
+            val seconds = catalogue.inGroup(GroupIds.LAP, PickRole.SECOND)
+            fun kind(v: ValueDef) = v.tags.firstOrNull() ?: v.group
+            val lap = mains.mapNotNull { main ->
+                val same = seconds.filter { kind(it) == kind(main) && it.id != main.id }
+                val after = same.firstOrNull { seconds.indexOf(it) > seconds.indexOf(main) }
+                (after ?: same.firstOrNull())?.let { main.id to it.id }
+            }
+            val pairs: List<Pair<ValueId, ValueId?>> =
+                HouseBlendTableGen.rows.map { it.main to it.second } + lap
+            return pairs.map { (main, second) ->
+                FieldAssembler.sample(Slot(1), FieldConfig(main = main, second = second), ctx)
+            }.also { check((it.first() as FieldContent.Values).icons.first() == IconIds.SPEED) }
+        }
+
+        /**
+         * The hashes by cell, and [CHIPS], pinned on the engine before Bold main value and Bold
+         * second value. They change only with a change the look tests take too.
+         */
+        val PINNED: Map<String, String> = mapOf(
+            "478x200" to "b49941c58cb236ed",
+            "478x190" to "3534321b722af49d",
+            "478x148" to "58fc4fc45b7b70a5",
+            "238x148" to "21454828df998ea4",
+            "238x126" to "b7886448ab121e01",
+            "238x126L" to "5bdb5c530e07158b",
+            "236x125" to "80bb9a58d41a93e9",
+            "474x167" to "3d568aaaf3c80213",
+            "474x125" to "c8ac2783bddb05b1",
+            "478x228" to "333c3f09b4d9740c",
+            "478x216" to "f5096c21c68ca7e9",
+            "478x168" to "6a847dbe87f9e0c5",
+            "478x142" to "4e2cbf125631ceaa",
+            "238x168" to "2fcfe15f44fd5c2b",
+            "238x142" to "f49b358f94b04708",
+            "238x142L" to "844746fafd0eeec8",
+            "236x141" to "afa5726ba01f02a1",
+            "474x188" to "f6d1bc3f9efe6e5a",
+            "474x141" to "5e1758fbe7dd73a8",
+            "chips" to "72fdd91710bf09fa",
+        )
+    }
+}
+
+/**
+ * [FakeMetrics] with pixel rows for '/' and '1', so the compact slash has a shape: a stem a tenth
+ * of the size thick, leaning right by a quarter px per px up. Over [FakeMetrics] alone the
+ * slash's numbers are NaN, and every second value with a '/' is dropped.
+ */
+private object SlashMetrics : FieldMetrics by FakeMetrics {
+    override val id: String = "fake/slash"
+
+    override fun glyphRows(face: Face, sizePx: Int, ch: Char): List<RowInk> = when (ch) {
+        '/' -> List(2 * sizePx) { y -> RowInk(y, STEM * sizePx, LEAN * (2 * sizePx - y)) }
+        '1' -> List(2 * sizePx) { y -> RowInk(y, STEM * sizePx, sizePx / 2.0) }
+        else -> FakeMetrics.glyphRows(face, sizePx, ch)
+    }
+
+    private const val STEM = 0.1
+    private const val LEAN = 0.25
+}

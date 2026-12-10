@@ -207,6 +207,8 @@ class FieldEngine(
      * The height of the band that holds the whole header, in px: the largest ink bottom among
      * the header's ops, rounded up. 0, "do not split", for the unset tile, and when the main
      * value's ink starts above that. It is worked out from measurements, never from pixel rows.
+     * A glyph's outline counts as ink: it reaches half its width above the main's top, and half
+     * of it, squeezed as the glyph is, below a header glyph's bottom.
      *
      * The header is the icons, the name's lines and, in Header, the second value with its chip.
      */
@@ -225,11 +227,12 @@ class FieldEngine(
                 val descent = metrics.text(op.face, op.size, op.text).descent
                 bottom = maxOf(bottom, op.baseline + descent)
             } else if (op is DrawOp.Glyph && op.role == ColourRole.Text) {
-                mainTop = minOf(mainTop, op.baseline - glyph(op).ascent)
+                mainTop = minOf(mainTop, op.baseline - glyph(op).ascent - op.stroke / 2)
             } else if (op is DrawOp.Box && op.role == ColourRole.Text) {
                 mainTop = minOf(mainTop, op.t)
             } else if (secondInHeader && op is DrawOp.Glyph) {
-                bottom = maxOf(bottom, op.baseline + glyph(op).descent * op.scaleY)
+                val outline = op.stroke * op.scaleY / 2
+                bottom = maxOf(bottom, op.baseline + glyph(op).descent * op.scaleY + outline)
             } else if (secondInHeader && op is DrawOp.Box && op.role is ColourRole.ZoneRim) {
                 bottom = maxOf(bottom, op.b)
             }

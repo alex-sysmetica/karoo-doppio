@@ -9,7 +9,10 @@ import android.os.SystemClock
 import android.view.View
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.toColorInt
+import com.alex.karoo.doppio.app.core.field.BoldStroke
 import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.DrawOp
+import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.Fill
@@ -52,8 +55,9 @@ import kotlin.math.max
  *
  * - `<case id>__<light|dark>.png`: each line in both themes, at the plan's size, on the theme's
  *   `Cell` colour, then the plan. Named as the reference PNGs they are compared with.
- * - `marks/`: the icon checks no recorded plan holds (see [marks]), as PNGs for the eye. They
- *   are no plan case, so they sit below the folder the comparison reads.
+ * - `marks/`: the icon checks and the glyph strokes no recorded plan holds (see [marks] and
+ *   [strokes]), as PNGs for the eye. They are no plan case, so they sit below the folder the
+ *   comparison reads.
  * - `DONE` with what it painted and checked, or `FAILED` with the error.
  *
  * Every plan is also rendered through [FieldBitmaps] into a bitmap reused per size, and that
@@ -121,11 +125,13 @@ object PlanPaintLab {
         }
         check(count > 0) { "$PLANS holds no plan" }
         val marks = marks(File(outDir, MARKS))
+        val strokes = strokes(File(outDir, MARKS), painter)
         val views = ViewChecks(context, fonts, File(outDir, VIEWS)).run(previews)
         return listOf(
             "$count PNGs, each line of $PLANS in both themes ($unset of them unset tiles)",
             bitmaps.summary(),
             marks,
+            strokes,
             views,
         ).joinToString("\n")
     }
@@ -374,6 +380,81 @@ object PlanPaintLab {
         return "Marks: " + found.joinToString("; ")
     }
 
+    /**
+     * The glyph strokes no recorded plan holds, each a PNG in [dir]: a glyph with Bold's
+     * widest stroke beside the same glyph plain, at `scaleY` 1 and 0.8. The stroke must grow
+     * the ink by half its width on each side, and by half of it times `scaleY` above and below,
+     * to a pixel. A plain glyph painted after an outlined line of its face, which leaves the
+     * face's paint stroked, must paint as it does alone.
+     */
+    private fun strokes(dir: File, painter: FieldPainter): String {
+        dir.mkdirs()
+        val found = mutableListOf<String>()
+        val w = BoldStroke.stroke(BoldStroke.MAX, GLYPH_SIZE.toInt())
+        for (scaleY in listOf(1.0, SQUEEZE)) {
+            val plain = GlyphSheet(painter)
+            plain.draw(listOf(glyph(scaleY, 0.0)))
+            val bold = GlyphSheet(painter)
+            bold.draw(listOf(glyph(scaleY, w)))
+            val p = plain.inkBox()
+            val b = bold.inkBox()
+            val grown = listOf(p[0] - b[0], b[2] - p[2], p[1] - b[1], b[3] - p[3])
+            val want = listOf(w / 2, w / 2, w * scaleY / 2, w * scaleY / 2)
+            check(grown.zip(want).all { (g, e) -> abs(g - e) <= 1.0 }) {
+                "a glyph stroked $w px at scaleY $scaleY grows its ink by $grown, not $want"
+            }
+            val name = "glyph-${(scaleY * PERCENT).toInt()}"
+            plain.save(File(dir, "$name-plain.png"))
+            bold.save(File(dir, "$name-bold.png"))
+            found += "a glyph stroked ${"%.1f".format(w)} px at scaleY $scaleY grows by $grown px"
+        }
+        val alone = GlyphSheet(painter)
+        alone.draw(listOf(glyph(1.0, 0.0)))
+        val after = GlyphSheet(painter)
+        val outline = DrawOp.Line(" ", 0.0, GLYPH_BASELINE, GLYPH_SIZE, Face.VALUE,
+            ColourRole.Text, outline = w)
+        after.draw(listOf(outline, glyph(1.0, 0.0)))
+        check(after.same(alone)) { "a plain glyph after an outlined line is painted stroked" }
+        found += "a plain glyph after an outlined line of its face paints as it does alone"
+        return "Strokes: " + found.joinToString("; ")
+    }
+
+    private fun glyph(scaleY: Double, stroke: Double) = DrawOp.Glyph(
+        GLYPH, GLYPH_X, GLYPH_BASELINE, GLYPH_SIZE, ColourRole.Text, scaleY, stroke = stroke,
+    )
+
+    /** Ops drawn by the real painter on a sheet of [GLYPH_SHEET] px: black on white for the eye. */
+    private class GlyphSheet(private val painter: FieldPainter) {
+        private val bitmap = createBitmap(GLYPH_SHEET, GLYPH_SHEET)
+
+        fun draw(ops: List<DrawOp>) {
+            bitmap.eraseColor(Color.TRANSPARENT)
+            painter.drawOps(Canvas(bitmap), ops) { INK }
+        }
+
+        /** The inked pixels' box: left, top, right, bottom, the last two one past the ink. */
+        fun inkBox(): List<Double> {
+            val px = pixelsOf(bitmap)
+            val inked = px.indices.filter { Color.alpha(px[it]) > 0 }
+            check(inked.isNotEmpty()) { "a glyph with no ink" }
+            val xs = inked.map { it % GLYPH_SHEET }
+            val ys = inked.map { it / GLYPH_SHEET }
+            return listOf(xs.min(), ys.min(), xs.max() + 1, ys.max() + 1).map { it.toDouble() }
+        }
+
+        fun same(other: GlyphSheet): Boolean =
+            pixelsOf(bitmap).contentEquals(pixelsOf(other.bitmap))
+
+        fun save(file: File) {
+            val shown = createBitmap(GLYPH_SHEET, GLYPH_SHEET)
+            shown.eraseColor(Color.WHITE)
+            Canvas(shown).drawBitmap(bitmap, 0f, 0f, null)
+            file.outputStream().buffered().use {
+                shown.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it)
+            }
+        }
+    }
+
     /** One icon in a box of [BOX] px, with room around it: black on white for the eye. */
     private class MarkSheet(private val mark: IconMark) {
         private val bitmap = createBitmap(SHEET, SHEET)
@@ -481,6 +562,15 @@ object PlanPaintLab {
      */
     private const val UNION_D = "M4,4L24,4L24,24L4,24Z M14,14L14,34L34,34L34,14Z"
     private const val OVERLAP = 19f
+
+    /** A round glyph, '8', at 180 px on a sheet of 240 px: Bold's widest stroke is 5.4 px. */
+    private const val GLYPH = '8'
+    private const val GLYPH_SIZE = 180.0
+    private const val GLYPH_X = 40.0
+    private const val GLYPH_BASELINE = 200.0
+    private const val GLYPH_SHEET = 240
+    private const val SQUEEZE = 0.8
+    private const val PERCENT = 100
 
     /** A line across the box at unit 19, from unit 10 to 28, 6 units wide. */
     private const val STROKE_D = "M10,19L28,19"

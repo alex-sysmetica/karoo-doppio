@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.shell
 
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
@@ -60,14 +61,18 @@ class BuildCtx(
 }
 
 /**
- * The setup's trial of heavier values (owner, 2026-12-09, KE-105): how much heavier the setup's
- * previews paint the main value ([main]) and the second value ([second]), 0 (Off) to 3. Main size
- * sets [main], the second value's page [second] (and [main] too for a Header style); Which cup is
- * yours? and both pages paint their previews with both. The app keeps it in memory for one run of
- * the setup ([BoldTrialKeeper]), so Back, Next and a new cup keep it; nothing is stored, and no
- * field on the ride reads it until the fields draw it.
+ * The setup's trial of heavier values (owner, 2026-12-09, KE-105): Bold main value ([main]) and
+ * Bold second value ([second]), 0 (Off) to 3, as the setup's previews draw them. Main size sets
+ * [main], the second value's page [second] (and [main] too for a Header style); Which cup is
+ * yours? and both pages put both in their previews' style ([withBold]), so the plans draw them.
+ * The app keeps it in memory for one run of the setup ([BoldTrialKeeper]), so Back, Next and a
+ * new cup keep it; nothing is stored, and no field on the ride reads it yet.
  */
 data class BoldTrial(val main: Int = 0, val second: Int = 0)
+
+/** This shot with [bold] in its style: its plan draws Bold main value and Bold second value. */
+fun FieldShot.withBold(bold: BoldTrial): FieldShot =
+    copy(style = style.copy(mainBold = bold.main, secondBold = bold.second))
 
 /** What a press writes the [BoldTrial] through: a pure change, old to new. */
 fun interface BoldTrials {

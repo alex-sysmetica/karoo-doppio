@@ -25,7 +25,8 @@ interface SecondaryRules {
 
     /**
      * Baseline: the room between a main of [main] px and its second value, from the main's box,
-     * whatever its first digit, so the second value never moves as the main ticks.
+     * whatever its first digit, so the second value never moves as the main ticks. Bold adds
+     * nothing to it: the outlines take from the clear ink ([BoldStroke]).
      */
     fun baselineGap(main: Int, tokens: FieldTokens): Double
 

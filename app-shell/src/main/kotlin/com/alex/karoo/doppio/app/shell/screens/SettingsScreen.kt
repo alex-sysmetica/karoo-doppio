@@ -45,7 +45,7 @@ import com.alex.karoo.doppio.ui.kit.Speak
 object SettingsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
         // The list starts where a text page's body starts, under the title bar.
-        menuPage(ctx, ctx.t[StringIds.BAR_SETTINGS], top = Dims.TEXT_TOP) {
+        menuPage(ctx, ctx.t[StringIds.BAR_SETTINGS], top = Dims.TEXT_TOP, exit = ctx.root) {
             rowList(this, rows(ctx), gap = 0)
             y += FOOT_GAP
             val foot = ctx.t.format(

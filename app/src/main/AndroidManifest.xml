@@ -8,15 +8,25 @@
     android:icon="@drawable/ic_doppio"
     android:label="@string/host_app_name">
 
-    <!-- The app: set up the ten Blends. In the Karoo's app list. -->
+    <!-- The app: set up the ten Blends. In the Karoo's app list. The OPEN_* actions open one page
+         alone (PageLink): the Control Center cards ask for them. One task, one activity
+         (singleTask): a card's start reaches a running app in onNewIntent, so ◀ on the page it
+         opened closes Doppio instead of uncovering a second copy. -->
     <activity
       android:name=".ui.MainActivity"
       android:configChanges="uiMode|locale|layoutDirection|keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale"
       android:exported="true"
+      android:launchMode="singleTask"
       android:theme="@style/Theme.Doppio">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="${applicationId}.OPEN_FIELDS" />
+        <action android:name="${applicationId}.OPEN_STYLE" />
+        <action android:name="${applicationId}.OPEN_SETTINGS" />
+        <category android:name="android.intent.category.DEFAULT" />
       </intent-filter>
     </activity>
 

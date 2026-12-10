@@ -412,7 +412,8 @@ internal object SettingsAndTextPages {
      * The context of a one-entry stack on [screen] in the app's defaults, the app in English,
      * the build's version [VERSION_NAME], without the fixtures. Texts measure [CharWidths]; there
      * is no field to probe. [t] replaces the English texts, [editor] holds the records, [notices]
-     * is the notices text, [debug] a debug build's hooks and [measure] another measure.
+     * is the notices text, [debug] a debug build's hooks and [measure] another measure. [root]
+     * `false`: the entry stands on another, as when Home opened it.
      */
     fun ctx(
         screen: ScreenId,
@@ -422,6 +423,7 @@ internal object SettingsAndTextPages {
         debug: DebugHooks? = null,
         measure: TextMeasure = CharWidths,
         karooEnglish: Boolean = false,
+        root: Boolean = true,
     ): BuildCtx = BuildCtx(
         ui = editor.ui,
         route = Route(screen),
@@ -440,7 +442,7 @@ internal object SettingsAndTextPages {
             clock24h = true,
             karooEnglish = karooEnglish,
         ),
-        root = true,
+        root = root,
         editor = editor,
         texts = ShellTexts(t),
         debug = debug,

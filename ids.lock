@@ -1,4 +1,7 @@
 # ids.lock: add-only. One entry per line: <family> <id>
+action com.alex.karoo.doppio.OPEN_FIELDS
+action com.alex.karoo.doppio.OPEN_SETTINGS
+action com.alex.karoo.doppio.OPEN_STYLE
 action com.alex.karoo.doppio.UPDATE
 application com.alex.karoo.doppio
 asset doppio-icon.png

@@ -10,6 +10,8 @@ import com.alex.karoo.doppio.app.core.field.layout.HeaderRules
 import com.alex.karoo.doppio.app.core.field.layout.HeaderSecond
 import com.alex.karoo.doppio.app.core.field.layout.NameLines
 import com.alex.karoo.doppio.app.core.field.layout.NameMode
+import com.alex.karoo.doppio.app.core.field.layout.RunBold
+import com.alex.karoo.doppio.app.core.field.layout.ValueRun
 import com.alex.karoo.doppio.app.core.field.layout.inkRight
 import com.alex.karoo.doppio.app.core.math.JsMath
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
@@ -19,6 +21,8 @@ import kotlin.math.floor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
 
 /**
  * Header's clears that are worked out, not measured, count the outline of Bold main value and
@@ -28,8 +32,15 @@ import org.junit.Test
  * outline too: below and above the name, Long names Wrap, the narrow face and a second value on
  * the left. A heavier value only ever makes the sizes smaller, but for the main's room (see
  * [raisingBoldSecondValueNeverGrowsTheSecond]).
+ *
+ * Once for each [HeaderPlace]: the clears hold on the ink the place counts, the outlined ink
+ * but under [HeaderPlace.PREVIEW], which counts the ink without the outline and fits as without
+ * bold. Under [HeaderPlace.INK_EDGE] the main moves left by half its outline.
  */
-class HeaderBoldTest {
+@RunWith(Parameterized::class)
+class HeaderBoldTest(private val place: HeaderPlace) {
+    private val counts = place != HeaderPlace.PREVIEW
+
     @Test
     fun raisingBoldMainValueNeverGrowsASize() {
         var cases = 0
@@ -43,12 +54,13 @@ class HeaderBoldTest {
                     val at = "${case.name} $main→${main + 1}/$second"
                     assertTrue("$at: main ${lo.main} → ${hi.main}", hi.main <= lo.main)
                     assertTrue("$at: second ${lo.second} → ${hi.second}", hi.second <= lo.second)
+                    if (!counts) assertEquals(at, lo, hi)
                     if (hi.main < lo.main) smaller++
                 }
             }
         }
         assertTrue("$cases", cases > 0)
-        assertTrue("no main gave up a px to its outline", smaller > 0)
+        if (counts) assertTrue("no main gave up a px to its outline", smaller > 0)
     }
 
     /**
@@ -67,6 +79,7 @@ class HeaderBoldTest {
                     cases++
                     val at = "${case.name} $main/$second→${second + 1}"
                     assertTrue("$at: second ${lo.second} → ${hi.second}", hi.second <= lo.second)
+                    if (!counts) assertEquals(at, lo, hi)
                 }
             }
         }
@@ -178,7 +191,11 @@ class HeaderBoldTest {
             }
         }
         assertTrue("$even", even > 0)
-        assertTrue("the outline moved no gap", moved > 0)
+        if (counts) {
+            assertTrue("the outline moved no gap", moved > 0)
+        } else {
+            assertEquals("a place without the outline moved a gap", 0, moved)
+        }
     }
 
     /** Keep second's words keep 4 px from the second value's line and half its outline. */
@@ -219,12 +236,44 @@ class HeaderBoldTest {
                     .singleOrNull { it.text == "No Sensor" } ?: continue
                 val secondInk = glyphs(plan, ColourRole.Secondary).ifEmpty { null } ?: continue
                 val top = line.baseline - FakeMetrics.text(line.face, line.size, line.text).ascent
-                val head2 = checkNotNull(plan.fit.secondBaseline) + secondInk.first().stroke / 2
+                val head2 = checkNotNull(plan.fit.secondBaseline) + counted(secondInk.first()) / 2
                 cases++
                 assertTrue("${case.name} $main/$second: $top", top >= head2 + WORDS_CLEAR)
             }
         }
         assertTrue("$cases", cases > 0)
+    }
+
+    /**
+     * The main ends its advance box at the cell's, or under [HeaderPlace.INK_EDGE] half its
+     * outline further left: its outlined ink then ends where its ink ends without bold.
+     */
+    @Test
+    fun theMainEndsWhereThePlaceSays() {
+        var moved = 0
+        val le = FieldFixtures.layoutEnv(FakeMetrics)
+        for (case in cases(listOf("below", "above", "wrap"), listOf("text", "big"))) {
+            val values = case.content as FieldContent.Values
+            val text = (values.main as MainText.Text).text
+            for ((main, second) in bolds) {
+                val plan = case.plan(main, second)
+                val m = plan.fit.main
+                val style = case.style.copy(mainBold = main)
+                val edge = place == HeaderPlace.INK_EDGE
+                val half = if (edge) BoldStroke.stroke(main, m) / 2 else 0.0
+                val want = ValueRun.place(
+                    text, m, Anchor.RIGHT, case.cell.valueRight - half,
+                    case.cell.baseline.toDouble(), ColourRole.Text, le, RunBold.main(style, m),
+                )
+                val got = plan.ops.filter {
+                    it is DrawOp.Glyph && it.role == ColourRole.Text ||
+                        it is DrawOp.Box && it.role == ColourRole.Text
+                }
+                assertEquals("${case.name} $main/$second", want, got)
+                if (half > 0.0) moved++
+            }
+        }
+        if (place == HeaderPlace.INK_EDGE) assertTrue("$moved", moved > 0)
     }
 
     // The cases.
@@ -262,28 +311,37 @@ class HeaderBoldTest {
             styles.flatMap { style ->
                 contents.map {
                     val content = HeaderBoldTest.contents.getValue(it)
-                    Case("${m.key} $style $it", engine, cell, content, styleOf.getValue(style))
+                    val ruled = styleOf.getValue(style).copy(secondaryRules = rules)
+                    Case("${m.key} $style $it", engine, cell, content, ruled)
                 }
             }
         }
 
-    // What the ops show, over FakeMetrics: a glyph's ink is its advance box.
+    /** The rider's rules with this run's place. */
+    private val rules = BoldLooks.rules(BoldLook.DEFAULT.copy(headerPlace = place))
+
+    // What the ops show, over FakeMetrics: a glyph's ink is its advance box. The outline is
+    // counted as the place counts it.
+
+    /** A glyph's outline as the place counts it: none under [HeaderPlace.PREVIEW]. */
+    private fun counted(op: DrawOp.Glyph): Double = if (counts) op.stroke else 0.0
 
     private fun glyphs(plan: FieldPlan, role: ColourRole): List<DrawOp.Glyph> =
         plan.ops.filterIsInstance<DrawOp.Glyph>().filter { it.role == role }
 
     private fun box(op: DrawOp.Glyph): TextBox = FakeMetrics.text(op.face, op.size, "${op.ch}")
 
-    private fun left(op: DrawOp.Glyph): Double = op.x + box(op).inkLeft - op.stroke / 2
+    private fun left(op: DrawOp.Glyph): Double = op.x + box(op).inkLeft - counted(op) / 2
 
-    private fun right(op: DrawOp.Glyph): Double = op.x + box(op).inkRight + op.stroke / 2
+    private fun right(op: DrawOp.Glyph): Double = op.x + box(op).inkRight + counted(op) / 2
 
-    private fun bottom(op: DrawOp.Glyph): Double = op.baseline + box(op).descent + op.stroke / 2
+    private fun bottom(op: DrawOp.Glyph): Double = op.baseline + box(op).descent + counted(op) / 2
 
     /** The main's top as the fit counts it: its digits' height and half its outline. */
     private fun mainInkTop(cell: Cell, plan: FieldPlan, bold: Int): Double {
         val m = plan.fit.main
-        return cell.baseline - m * DH - BoldStroke.stroke(bold, m) / 2
+        val outline = if (counts) BoldStroke.stroke(bold, m) else 0.0
+        return cell.baseline - m * DH - outline / 2
     }
 
     /**
@@ -320,7 +378,7 @@ class HeaderBoldTest {
     private fun span(op: DrawOp): Pair<Double, Double> = when (op) {
         is DrawOp.Glyph -> {
             val b = box(op)
-            val grow = op.stroke * op.scaleY / 2
+            val grow = counted(op) * op.scaleY / 2
             op.baseline - b.ascent * op.scaleY - grow to op.baseline + b.descent * op.scaleY + grow
         }
         is DrawOp.Line -> {
@@ -361,7 +419,11 @@ class HeaderBoldTest {
         )
     }
 
-    private companion object {
+    companion object {
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun places(): List<HeaderPlace> = HeaderPlace.entries
+
         /** HeaderLayout's clears, in px. */
         const val TOP_CLEAR = 6
         const val WORDS_CLEAR = 4

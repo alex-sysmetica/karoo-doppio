@@ -54,7 +54,8 @@ internal object ValueRun {
      *
      * [bold]: how heavy the run is drawn; every caller says it. [compact]: see the class. [flat]
      * leaves out every glyph that reaches below the baseline ([descends]) and keeps the others
-     * where they are: for a row probe of the digits' bottom.
+     * where they are: for a row probe of the digits' bottom. [plainInk]: an ink anchor is the
+     * ink's edge without the outline.
      */
     fun place(
         text: String,
@@ -68,7 +69,9 @@ internal object ValueRun {
         compact: Boolean = false,
         flat: Boolean = false,
         font: SecondaryFont = SecondaryFont.VALUE,
-    ): List<DrawOp> = run(text, size, anchor, x, baseline, le, bold, compact, font).ops(role, flat)
+        plainInk: Boolean = false,
+    ): List<DrawOp> =
+        run(text, size, anchor, x, baseline, le, bold, compact, font, plainInk).ops(role, flat)
 
     /** The same run before it has a colour: its edges, and its ops for a role. */
     fun run(
@@ -81,11 +84,12 @@ internal object ValueRun {
         bold: RunBold,
         compact: Boolean = false,
         font: SecondaryFont = SecondaryFont.VALUE,
+        plainInk: Boolean = false,
     ): PlacedRun {
         val glyphs = glyphs(text, size, compact, baseline, le, bold, font)
         val dx = when (anchor) {
-            Anchor.INK_LEFT -> x - glyphs.inkLeft
-            Anchor.INK_RIGHT -> x - glyphs.inkRight
+            Anchor.INK_LEFT -> x - if (plainInk) glyphs.plainInkLeft else glyphs.inkLeft
+            Anchor.INK_RIGHT -> x - if (plainInk) glyphs.plainInkRight else glyphs.inkRight
             Anchor.RIGHT -> x - glyphs.advance
         }
         return PlacedRun(glyphs, dx, size, baseline, le, font)

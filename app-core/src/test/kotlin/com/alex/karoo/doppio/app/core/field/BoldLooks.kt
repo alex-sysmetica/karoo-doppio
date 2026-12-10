@@ -19,11 +19,23 @@ internal object BoldLooks {
     /** A cap in px that holds the outline of the larger values at +2 and +3. */
     const val CAP = 2.0
 
-    /** Each switch turned from [BoldLook.DEFAULT] alone, then all of them together. */
+    /**
+     * Each switch turned from [BoldLook.DEFAULT] alone, then all of them together, with each
+     * Header place.
+     */
     val variants: List<BoldLook> = listOf(
         BoldLook.DEFAULT.copy(heavyMarks = false),
         BoldLook.DEFAULT.copy(gapKeepsInk = true),
         BoldLook.DEFAULT.copy(capPx = CAP),
-        BoldLook.DEFAULT.copy(heavyMarks = false, gapKeepsInk = true, capPx = CAP),
+        BoldLook.DEFAULT.copy(headerPlace = HeaderPlace.PREVIEW),
+        BoldLook.DEFAULT.copy(headerPlace = HeaderPlace.INK_EDGE),
+        BoldLook(
+            heavyMarks = false, gapKeepsInk = true, capPx = CAP,
+            headerPlace = HeaderPlace.PREVIEW,
+        ),
+        BoldLook(
+            heavyMarks = false, gapKeepsInk = true, capPx = CAP,
+            headerPlace = HeaderPlace.INK_EDGE,
+        ),
     )
 }

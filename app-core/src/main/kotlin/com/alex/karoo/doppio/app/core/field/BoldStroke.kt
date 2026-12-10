@@ -42,11 +42,13 @@ object BoldStroke {
  *   between their advance boxes stays, and the outlines take from the clear ink.
  * - [capPx]: the widest outline in px, so the largest values do not grow heavier than a
  *   smaller one; `null` for none. Every outline the layouts draw or count is [stroke]'s.
+ * - [headerPlace]: where Header places its values under bold ([HeaderPlace]).
  */
 data class BoldLook(
     val heavyMarks: Boolean,
     val gapKeepsInk: Boolean,
     val capPx: Double?,
+    val headerPlace: HeaderPlace,
 ) {
     init {
         require(capPx == null || capPx >= 0.0) { "BoldLook: the cap $capPx is below 0" }
@@ -61,6 +63,21 @@ data class BoldLook(
             heavyMarks = true,
             gapKeepsInk = false,
             capPx = null,
+            headerPlace = HeaderPlace.BALANCE,
         )
     }
 }
+
+/**
+ * Where Header places its values under bold. The values are drawn with their outlines in each.
+ *
+ * - [PREVIEW]: as without bold, the outlines left out of every row probe and every clear, and
+ *   the second value set by its ink without the outline: as the setup's previews drew bold
+ *   before it was laid out.
+ * - [BALANCE]: the rows are probed and the clears worked out on the outlined ink, so the gaps
+ *   between the name, the second value and the main stay even, and the second value's outlined
+ *   ink ends at the cell's edge.
+ * - [INK_EDGE]: as [BALANCE], and the main moves left by half its outline, so its outlined ink
+ *   ends where its ink ends without bold.
+ */
+enum class HeaderPlace { PREVIEW, BALANCE, INK_EDGE }

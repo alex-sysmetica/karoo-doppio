@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.field.FieldSpec
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.FitInfo
 import com.alex.karoo.doppio.app.core.field.FitKey
+import com.alex.karoo.doppio.app.core.field.HeaderPlace
 import com.alex.karoo.doppio.app.core.field.InkBox
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
@@ -173,7 +174,7 @@ internal object HeaderLayout : FieldLayout {
                 text = if (main is MainText.Text) main.text else NO_NUMBER,
                 size = fit.main,
                 anchor = Anchor.RIGHT,
-                x = cell.valueRight,
+                x = mainRight(cell, spec.style, fit.main),
                 baseline = cell.baseline.toDouble(),
                 role = ColourRole.Text,
                 le = le,
@@ -275,6 +276,7 @@ internal object HeaderLayout : FieldLayout {
             ValueRun.place(
                 text, placed.size, anchor, x, baseline, ColourRole.Secondary, le,
                 bold = RunBold.second(style, placed.size), font = placed.font,
+                plainInk = !countsOutline(style),
             )
         }
         return listOfNotNull(icon) + value
@@ -290,9 +292,33 @@ internal object HeaderLayout : FieldLayout {
         return if (placed.step == 1) live else ValueRun.shorten(live)
     }
 
-    /** The outline of Bold second value at the size [fit] draws the second value, or 0.0. */
-    private fun secondStroke(style: FieldStyle, fit: HeaderFit): Double =
-        fit.second?.let { style.secondaryRules.boldLook.stroke(style.secondBold, it.size) } ?: 0.0
+    /**
+     * The outline of Bold second value at the size [fit] draws the second value, as the place
+     * counts it ([countsOutline]), or 0.0.
+     */
+    private fun secondStroke(style: FieldStyle, fit: HeaderFit): Double {
+        val placed = fit.second ?: return 0.0
+        if (!countsOutline(style)) return 0.0
+        return style.secondaryRules.boldLook.stroke(style.secondBold, placed.size)
+    }
+
+    /**
+     * Whether Header places its values on their outlined ink: every place but
+     * [HeaderPlace.PREVIEW], which places them as without bold.
+     */
+    private fun countsOutline(style: FieldStyle): Boolean =
+        style.secondaryRules.boldLook.headerPlace != HeaderPlace.PREVIEW
+
+    /**
+     * The right edge of the main's advance box at [m] px: the cell's ([Cell.valueRight]), or
+     * under [HeaderPlace.INK_EDGE] half the main's outline further left.
+     */
+    private fun mainRight(cell: Cell, style: FieldStyle, m: Int): Double {
+        val look = style.secondaryRules.boldLook
+        if (look.headerPlace != HeaderPlace.INK_EDGE) return cell.valueRight
+        val half = look.stroke(style.mainBold, m) / 2
+        return if (half == 0.0) cell.valueRight else cell.valueRight - half
+    }
 
     /**
      * Where the words of a main without a number sit beside a live second value: as all words do,
@@ -463,6 +489,9 @@ internal object HeaderLayout : FieldLayout {
         private val mode = NameMode.of(style.longNames)
         private val half = row.labelLines >= 2
 
+        /** Whether the rows and the clears count the values' outlines ([countsOutline]). */
+        private val counts = countsOutline(style)
+
         /** The capitals' tops of the header's two lines. Full width has no second name line. */
         private val lines: List<Int> = row.capsTop2
             ?: listOf(row.capsTop1, row.capsTop1 + JsMath.round(row.labelSize * FULL_PITCH))
@@ -559,8 +588,9 @@ internal object HeaderLayout : FieldLayout {
             val sv = rules.second(sStep, s0, sMax)
             val s = if (narrow) JsMath.round(sv * dh / sdh) else sv
             // Bold second value's outline at the drawn size: its ink reaches half of it further
-            // on every side. A chip is no glyph and has none.
-            val ws = if (chip) 0.0 else rules.boldLook.stroke(style.secondBold, s)
+            // on every side. A chip is no glyph and has none; a place that leaves the outline
+            // out counts none.
+            val ws = if (chip || !counts) 0.0 else rules.boldLook.stroke(style.secondBold, s)
             val box = row.iconBox
             val k = box / ICON_UNITS
             // Whole ink, marks included, and the shapes' ink, where the icons are placed.
@@ -779,7 +809,8 @@ internal object HeaderLayout : FieldLayout {
             fun overMain(mm: Int, at: Place): Boolean {
                 val w = (if (chip) chipEm(checkNotNull(f.zone)) else em(sTxt, font)) * s
                 val x0 = if (at.anchor == Anchor.INK_RIGHT) at.x - w else at.x
-                return x0 + w > cell.valueRight - ValueRun.em(f.main, le) * mm - mainStroke(mm) / 2
+                return x0 + w > mainRight(cell, style, mm) - ValueRun.em(f.main, le) * mm -
+                    mainStroke(mm) / 2
             }
             if (room && !above) {
                 // The main just small enough that its gap to the second value is the name's gap
@@ -799,10 +830,11 @@ internal object HeaderLayout : FieldLayout {
                 }
             }
             val mainTop = mainInkTop(m)
-            val mainLeft = cell.valueRight - ValueRun.em(f.main, le) * m - mainStroke(m) / 2
+            val mainLeft =
+                mainRight(cell, style, m) - ValueRun.em(f.main, le) * m - mainStroke(m) / 2
             // The line ends at the cell's ink edge, 8 px before the main where it reaches down
-            // beside it, each value's outline counted. Where the main makes room it always
-            // reaches the edge.
+            // beside it, each value's outline counted where the place counts it. Where the main
+            // makes room it always reaches the edge.
             fun rightOf(): Double {
                 var r = cell.inkRight.toDouble()
                 if (!room && baseline + ws / 2 + BESIDE_CLEAR > mainTop) {
@@ -899,8 +931,9 @@ internal object HeaderLayout : FieldLayout {
             )
         }
 
-        /** The outline of Bold main value for a main of [m] px. */
-        private fun mainStroke(m: Int): Double = rules.boldLook.stroke(style.mainBold, m)
+        /** The outline of Bold main value for a main of [m] px, as the place counts it. */
+        private fun mainStroke(m: Int): Double =
+            if (counts) rules.boldLook.stroke(style.mainBold, m) else 0.0
 
         /** The top of the main's digits at [m] px, half its outline above their height. */
         private fun mainInkTop(m: Int): Double = cell.baseline - m * dh - mainStroke(m) / 2
@@ -961,7 +994,7 @@ internal object HeaderLayout : FieldLayout {
 
         /**
          * The rows of the second value's reference [text] at its place, in its grey, with the
-         * outline of Bold second value.
+         * outline of Bold second value where the place counts it.
          */
         private fun secondRows(
             text: String,
@@ -971,21 +1004,21 @@ internal object HeaderLayout : FieldLayout {
             flat: Boolean,
             font: SecondaryFont,
         ): InkRows {
-            val bold = RunBold.second(style, s)
+            val bold = if (counts) RunBold.second(style, s) else RunBold.OFF
             return HeaderProbes.value(
                 text, s, b.toDouble(), at.anchor, at.x, grey = true, flat, le, bold, font,
             )
         }
 
         /**
-         * The main's first ink row at [m] px, on the cell's baseline and right edge, with the
-         * outline of Bold main value.
+         * The main's first ink row at [m] px, on the cell's baseline and where the main ends
+         * ([mainRight]), with the outline of Bold main value where the place counts it.
          */
         private fun mainFirstRow(m: Int, own: Boolean): Int {
             val ref = if (row.labelLines < 2 || own) MAIN_TOP_REF_ROOM else MAIN_TOP_REF
-            val x = cell.valueRight
+            val x = mainRight(cell, style, m)
             val b = cell.baseline.toDouble()
-            val bold = RunBold.main(style, m)
+            val bold = if (counts) RunBold.main(style, m) else RunBold.OFF
             return HeaderProbes.value(
                 ref.toString(), m, b, Anchor.RIGHT, x, grey = false, flat = false, le, bold,
             ).first

@@ -17,8 +17,8 @@ internal data class InkRows(val first: Int, val last: Int)
 /**
  * The pixel rows Header's gaps are counted in. Each drawing is painted alone on a probe bitmap,
  * with the fractions of a pixel of its place, and its rows are turned back into rows of the
- * cell. A value is painted with its bold outline, which grows its rows. A row is asked once per
- * text, size, fractions and outline: the engine's cache keeps it.
+ * cell. A value is painted with the outline it is given, which grows its rows. A row is asked
+ * once per text, size, fractions and outline: the engine's cache keeps it.
  */
 internal object HeaderProbes {
     /** The probe bitmap's width, and the x of a drawing placed by its left or right edge. */

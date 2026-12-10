@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneTint
+import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.core.values.Why
@@ -109,15 +110,15 @@ class PanelMappingTest {
         assertEquals(listOf("Off", "+1", "+2", "+3"), row("Bold main value").options)
     }
 
-    /** The bold steps travel in the style; the rules stay the rider's own. */
+    /** The bold steps are the style's, as the app stores them; the rules stay the rider's own. */
     @Test
     fun theBoldStepsTravelInTheStyle() {
         val bold = set("Bold main value", "+2", set("Bold second value", "+3"))
         assertEquals(2, bold.fieldStyle().mainBold)
         assertEquals(3, bold.fieldStyle().secondBold)
         assertSame(SecondaryRules.CURRENT, bold.fieldStyle().secondaryRules)
-        assertEquals(BoldStep.PLUS_2, bold.mainBold)
-        assertEquals(BoldStep.PLUS_3, bold.secondBold)
+        assertEquals(Bold.PLUS_2, bold.style.mainBold)
+        assertEquals(Bold.PLUS_3, bold.style.secondBold)
     }
 
     @Test
@@ -173,8 +174,8 @@ class PanelMappingTest {
         assertEquals(1, reset.focus)
         val steps = set("Bold main value", "+3", set("Bold second value", "+2"))
         val cleared = Panel.reset(steps)
-        assertEquals(BoldStep.OFF, cleared.mainBold)
-        assertEquals(BoldStep.OFF, cleared.secondBold)
+        assertEquals(Bold.OFF, cleared.style.mainBold)
+        assertEquals(Bold.OFF, cleared.style.secondBold)
         assertSame(SecondaryRules.CURRENT, cleared.fieldStyle().secondaryRules)
     }
 }

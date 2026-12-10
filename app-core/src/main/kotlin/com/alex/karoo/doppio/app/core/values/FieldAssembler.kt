@@ -111,6 +111,9 @@ object FieldAssembler {
      * setting stays, for a switch back to Baseline. The engine plans a Header field at Per field
      * too (`FieldEngine.placed`), so this stays as a second guard. It also gives Per field to the
      * pair beside a wind dial or a gear ladder, which the engine plans at the style's Main size.
+     *
+     * Bold main value and Bold second value pass as their steps under both layouts: one stored
+     * pick serves Baseline and Header, so it follows a change of layout.
      */
     fun style(style: StyleSettings, app: AppSettings, override: StylePatch? = null): FieldStyle {
         val layout = override?.layout ?: style.layout
@@ -134,6 +137,8 @@ object FieldAssembler {
             } else {
                 override?.secondaryFont ?: style.secondaryFont
             },
+            mainBold = (override?.mainBold ?: style.mainBold).step,
+            secondBold = (override?.secondBold ?: style.secondBold).step,
         )
     }
 

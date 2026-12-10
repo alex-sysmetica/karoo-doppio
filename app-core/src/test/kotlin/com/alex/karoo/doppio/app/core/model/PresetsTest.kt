@@ -38,6 +38,8 @@ class PresetsTest {
         zoneMeter = false,
         markPlace = MarkPlace.BOTTOM,
         lapAvgBar = true,
+        mainBold = Bold.PLUS_2,
+        secondBold = Bold.PLUS_3,
     )
 
     /** A spread of start styles: the defaults, the rider's, and each preset's own. */
@@ -76,6 +78,24 @@ class PresetsTest {
                 assertEquals(s.lapAvgBar, after.lapAvgBar)
                 assertEquals(s.zoneTint, after.zoneTint)
                 assertEquals(s.secondarySize, after.secondarySize)
+            }
+        }
+    }
+
+    /** Bold main value and Bold second value are no preset's: a preset keeps them as they are. */
+    @Test
+    fun aPresetKeepsBoldAndStaysInEffectWithIt() {
+        presets.forEach { p ->
+            starts.forEach {
+                val applied = Presets.apply(it, p.id)
+                assertEquals(p.id.value, it.mainBold, applied.mainBold)
+                assertEquals(p.id.value, it.secondBold, applied.secondBold)
+                Bold.entries.forEach { main ->
+                    Bold.entries.forEach { second ->
+                        val bold = applied.copy(mainBold = main, secondBold = second)
+                        assertEquals(p.id, Presets.match(bold))
+                    }
+                }
             }
         }
     }

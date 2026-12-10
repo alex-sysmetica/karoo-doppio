@@ -52,6 +52,8 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
  * 2026-12-08 and 2026-12-10, KE-99, KE-114). The stored key `secondarySide` is retired: no
  * record reads it, and the codec keeps it in the file through writes. Only the schema 3 step of
  * `Migrations` still rewrites an old `left` there.
+ * [mainBold] and [secondBold] are Bold main value and Bold second value: the setup's strips set
+ * them, no preset writes them. Both start at Off, which draws the fields as they were before bold.
  */
 data class StyleSettings(
     val layout: Layout = Layout.BASELINE,
@@ -69,6 +71,8 @@ data class StyleSettings(
     val markPlace: MarkPlace = MarkPlace.PER_CATEGORY,
     val lapAvgBar: Boolean = false,
     val mainTone: MainTone = MainTone.MUTED,
+    val mainBold: Bold = Bold.OFF,
+    val secondBold: Bold = Bold.OFF,
 )
 
 /**
@@ -91,7 +95,16 @@ data class StylePatch(
     val markPlace: MarkPlace? = null,
     val lapAvgBar: Boolean? = null,
     val mainTone: MainTone? = null,
+    val mainBold: Bold? = null,
+    val secondBold: Bold? = null,
 )
+
+/**
+ * How much heavier a value draws: Off, or +1 to +3. [step] is the engine's step of the outline
+ * (`FieldStyle.mainBold`, `FieldStyle.secondBold`, `BoldStroke`). Stored by its name, as every
+ * enum: the class name and the constant names are permanent.
+ */
+enum class Bold(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
 
 /**
  * The choices of the Settings screen and of the Language page, stored under `app`.

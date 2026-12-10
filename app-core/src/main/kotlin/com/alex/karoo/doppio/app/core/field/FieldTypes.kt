@@ -322,8 +322,8 @@ sealed interface Shot
 
 /**
  * One field as an element of a screen shows it. [content] `null`: the app's empty cup, with
- * [emptyWords]; no plan is made. A trial of Bold main value and Bold second value travels in
- * [style] (`FieldStyle.mainBold`, `FieldStyle.secondBold`), so the plan draws it.
+ * [emptyWords]; no plan is made. The rider's Bold main value and Bold second value travel in
+ * [style] (`FieldStyle.mainBold`, `FieldStyle.secondBold`), so the plan draws them.
  */
 data class FieldShot(
     val content: FieldContent?,

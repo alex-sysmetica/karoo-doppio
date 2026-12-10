@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.field.layout
 
 import com.alex.karoo.doppio.app.core.field.Anchor
+import com.alex.karoo.doppio.app.core.field.BoldStroke
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
@@ -164,7 +165,8 @@ internal object HeaderLayout : FieldLayout {
         val mainOps = when (main) {
             is MainText.Words -> {
                 // Keep second: where the words leave the cell, the field falls back to Native.
-                val baseline = wordsBaseline(cell, main.text, fit, le)
+                val stroke = if (field.zone == null) secondStroke(spec.style, fit) else 0.0
+                val baseline = wordsBaseline(cell, main.text, fit, le, stroke)
                     ?: return EmptyLayout.plan(spec, le)
                 listOf(EmptyLayout.wordsOp(main.text, cell, le, baseline))
             }
@@ -289,17 +291,28 @@ internal object HeaderLayout : FieldLayout {
         return if (placed.step == 1) live else ValueRun.shorten(live)
     }
 
+    /** The outline of Bold second value at the size [fit] draws the second value, or 0.0. */
+    private fun secondStroke(style: FieldStyle, fit: HeaderFit): Double =
+        fit.second?.let { BoldStroke.stroke(style.secondBold, it.size) } ?: 0.0
+
     /**
      * Where the words of a main without a number sit beside a live second value: as all words do,
      * but 4 px under the header where a tall second value reaches their ink. `null` where they
-     * would then come closer than 2 px to the border: the field falls back to Native.
+     * would then come closer than 2 px to the border: the field falls back to Native. A second
+     * value below the name drawn with an outline [stroke] px wide reaches half of it lower.
      * Internal, not private, for the hand test of Keep second: no recorded case moves the words.
      */
-    internal fun wordsBaseline(cell: Cell, text: String, fit: HeaderFit, le: LayoutEnv): Double? {
+    internal fun wordsBaseline(
+        cell: Cell,
+        text: String,
+        fit: HeaderFit,
+        le: LayoutEnv,
+        stroke: Double = 0.0,
+    ): Double? {
         val placed = fit.second
-        val line = if (placed != null && !fit.above) placed.baseline else 0
+        val line = if (placed != null && !fit.above) placed.baseline + stroke / 2 else 0.0
         val name = if (fit.above) checkNotNull(fit.labelTop) + cell.m.caps else 0
-        val head = max(line, name)
+        val head = max(line, name.toDouble())
         val box = le.metrics.text(Face.LABEL, EmptyLayout.wordsSize(le), text)
         val native = EmptyLayout.baseline(cell, le)
         if (native - box.ascent >= head + WORDS_CLEAR) return native.toDouble()
@@ -546,6 +559,9 @@ internal object HeaderLayout : FieldLayout {
             val sdh = if (narrow) capsRatio else dh
             val sv = rules.second(sStep, s0, sMax)
             val s = if (narrow) JsMath.round(sv * dh / sdh) else sv
+            // Bold second value's outline at the drawn size: its ink reaches half of it further
+            // on every side. A chip is no glyph and has none.
+            val ws = if (chip) 0.0 else BoldStroke.stroke(style.secondBold, s)
             val box = row.iconBox
             val k = box / ICON_UNITS
             // Whole ink, marks included, and the shapes' ink, where the icons are placed.
@@ -661,9 +677,9 @@ internal object HeaderLayout : FieldLayout {
                 lower(max(shapes, marks))
             }
             // A lowered chip that would reach the main's digits: the main gives up a few px.
-            if (!room && !above && chip && baseline + BESIDE_CLEAR > cell.baseline - m * dh) {
+            if (!room && !above && chip && baseline + BESIDE_CLEAR > mainInkTop(m)) {
                 val least = JsMath.floor(n * rules.leastShare)
-                m = max(least, min(m, JsMath.floor((cell.baseline - baseline - BESIDE_CLEAR) / dh)))
+                m = max(least, min(m, mainUnder((baseline + BESIDE_CLEAR).toDouble())))
             }
 
             // Above: where the name's capitals start, as far as the icon rows need.
@@ -676,7 +692,7 @@ internal object HeaderLayout : FieldLayout {
                     baseline.toDouble()
                 } else {
                     val descent = le.metrics.text(ValueRun.face(font), s.toDouble(), txt0).descent
-                    baseline + max(0.0, descent)
+                    baseline + max(0.0, descent) + ws / 2
                 }
                 var lt = max(lines[1], JsMath.ceil(secBottom) + (lines[1] - lines[0] - row.caps))
                 fun mainY(l: Int): Double = l + row.caps / 2.0 + row.iconDy - box / 2.0
@@ -704,9 +720,7 @@ internal object HeaderLayout : FieldLayout {
             if (above) {
                 var lt = checkNotNull(aboveTop)
                 val rightA = style.side == Side.RIGHT
-                if (!full) {
-                    m = min(m, JsMath.floor((cell.baseline - (lt + row.caps + TOP_CLEAR)) / dh))
-                }
+                if (!full) m = min(m, mainUnder((lt + row.caps + TOP_CLEAR).toDouble()))
                 // The name halfway between the second value's ink and the main's digits.
                 val nameAt = HeaderOptions(mode, rules.iconPairGap, capsTop = lt.toDouble())
                 val nameLine = NameLines.layout(cell, f.name, f.icons.size, nameAt, le).lines[0]
@@ -766,7 +780,7 @@ internal object HeaderLayout : FieldLayout {
             fun overMain(mm: Int, at: Place): Boolean {
                 val w = (if (chip) chipEm(checkNotNull(f.zone)) else em(sTxt, font)) * s
                 val x0 = if (at.anchor == Anchor.INK_RIGHT) at.x - w else at.x
-                return x0 + w > cell.valueRight - ValueRun.em(f.main, le) * mm
+                return x0 + w > cell.valueRight - ValueRun.em(f.main, le) * mm - mainStroke(mm) / 2
             }
             if (room && !above) {
                 // The main just small enough that its gap to the second value is the name's gap
@@ -785,13 +799,16 @@ internal object HeaderLayout : FieldLayout {
                         (dLast == null || !overMain(mm, at) || r - dLast - 1 >= SLASH_CLEAR)
                 }
             }
-            val mainTop = cell.baseline - m * dh
-            val mainLeft = cell.valueRight - ValueRun.em(f.main, le) * m
+            val mainTop = mainInkTop(m)
+            val mainLeft = cell.valueRight - ValueRun.em(f.main, le) * m - mainStroke(m) / 2
             // The line ends at the cell's ink edge, 8 px before the main where it reaches down
-            // beside it. Where the main makes room it always reaches the edge.
+            // beside it, each value's outline counted. Where the main makes room it always
+            // reaches the edge.
             fun rightOf(): Double {
                 var r = cell.inkRight.toDouble()
-                if (!room && baseline + BESIDE_CLEAR > mainTop) r = min(r, mainLeft - BESIDE_GAP)
+                if (!room && baseline + ws / 2 + BESIDE_CLEAR > mainTop) {
+                    r = min(r, mainLeft - BESIDE_GAP)
+                }
                 return r
             }
             val txt = f.second ?: NO_NUMBER
@@ -822,7 +839,8 @@ internal object HeaderLayout : FieldLayout {
                         even--
                     }
                 }
-                val clearOfMain = max(set0, min(even, JsMath.floor(mainTop - BESIDE_CLEAR)))
+                val clearOfMain =
+                    max(set0, min(even, JsMath.floor(mainTop - BESIDE_CLEAR - ws / 2)))
                 return listOf(even, clearOfMain, set0).distinct()
             }
             // The full text at any place first, then without decimals.
@@ -830,8 +848,8 @@ internal object HeaderLayout : FieldLayout {
                 for (b in spots()) {
                     placeAt(b)
                     val right = rightOf()
-                    val beside = !room && !above && baseline + BESIDE_CLEAR > mainTop
-                    if (width(t) <= right - left) {
+                    val beside = !room && !above && baseline + ws / 2 + BESIDE_CLEAR > mainTop
+                    if (width(t) + ws <= right - left) {
                         return HeaderFit(
                             main = m,
                             alone = m0,
@@ -880,6 +898,22 @@ internal object HeaderLayout : FieldLayout {
                 name = hl,
                 options = ho,
             )
+        }
+
+        /** The outline of Bold main value for a main of [m] px. */
+        private fun mainStroke(m: Int): Double = BoldStroke.stroke(style.mainBold, m)
+
+        /** The top of the main's digits at [m] px, half its outline above their height. */
+        private fun mainInkTop(m: Int): Double = cell.baseline - m * dh - mainStroke(m) / 2
+
+        /**
+         * The largest main whose digits' top, the outline included, stays at or below [y]. The
+         * size from their height alone, less a px at a time while the outline reaches above.
+         */
+        private fun mainUnder(y: Double): Int {
+            var m = JsMath.floor((cell.baseline - y) / dh)
+            while (m > 1 && mainStroke(m) > 0.0 && mainInkTop(m) < y) m--
+            return m
         }
 
         /** The main icons' whole ink and shapes' ink of [icons], kept for the next ask. */

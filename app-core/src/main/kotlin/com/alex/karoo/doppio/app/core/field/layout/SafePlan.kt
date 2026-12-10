@@ -14,7 +14,8 @@ import kotlin.math.max
 /**
  * The fallback plan, for a field whose own plan failed: the name on one line by Best fit, the
  * main alone at its alone size. No second value, no extra, and no setting of the style but Bold
- * main value, which a style always holds at a step that can be drawn.
+ * main value, which a style always holds at a step that can be drawn, and where its outline
+ * ends ([baselineMainRight]).
  *
  * It asks no layout object that fits a pair and keeps no fit, so a fault there does not reach it.
  * Words stay where the field without data has them. The unset tile is the same tile.
@@ -64,7 +65,7 @@ internal object SafePlan : FieldLayout {
             text = text,
             size = size,
             anchor = Anchor.RIGHT,
-            x = cell.valueRight,
+            x = cell.baselineMainRight(spec.style, size),
             baseline = cell.baseline.toDouble(),
             role = ColourRole.Text,
             le = le,

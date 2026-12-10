@@ -177,12 +177,12 @@ internal object BaselineLayout : FieldLayout {
             text = if (main is MainText.Text) main.text else NO_NUMBER,
             size = m,
             anchor = Anchor.RIGHT,
-            x = cell.valueRight,
+            x = cell.baselineMainRight(style, m),
             baseline = baseline,
             le = le,
             bold = RunBold.main(style, m),
         )
-        val mainLeft = cell.valueRight - ValueRun.em(mainText, le) * m
+        val mainLeft = cell.baselineMainRight(style, m) - ValueRun.em(mainText, le) * m
         val placed = second?.let {
             val room = room(m, fit.second, chip = it.zone != null, style, le)
             place(it, fit, mainLeft - room, baseline, style, le)
@@ -519,9 +519,12 @@ internal object BaselineLayout : FieldLayout {
         private fun together(text: String): Int =
             (cap downTo 1).find { fits(it, part(it), text) } ?: 0
 
+        /** A main moved in from the edge ([baselineMainInset]) needs that much more room. */
         private fun fits(main: Int, s: Int, text: String): Boolean {
             val room = room(main, s, chip = second.zone != null, style, le)
-            return main * mainEm + s * em(text) + room <= right - leftClear(main, s, text)
+            val need = main * mainEm + s * em(text) + room
+            val inset = baselineMainInset(style, main)
+            return (if (inset == 0.0) need else need + inset) <= right - leftClear(main, s, text)
         }
 
         /** The rules' room beside a main of [main] px, without bold's ([SecondaryRules]). */

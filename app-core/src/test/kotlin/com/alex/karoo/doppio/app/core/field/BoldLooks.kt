@@ -29,13 +29,14 @@ internal object BoldLooks {
         BoldLook.DEFAULT.copy(capPx = CAP),
         BoldLook.DEFAULT.copy(headerPlace = HeaderPlace.PREVIEW),
         BoldLook.DEFAULT.copy(headerPlace = HeaderPlace.INK_EDGE),
+        BoldLook.DEFAULT.copy(baselineMainAtInk = true),
         BoldLook(
             heavyMarks = false, gapKeepsInk = true, capPx = CAP,
-            headerPlace = HeaderPlace.PREVIEW,
+            headerPlace = HeaderPlace.PREVIEW, baselineMainAtInk = true,
         ),
         BoldLook(
             heavyMarks = false, gapKeepsInk = true, capPx = CAP,
-            headerPlace = HeaderPlace.INK_EDGE,
+            headerPlace = HeaderPlace.INK_EDGE, baselineMainAtInk = true,
         ),
     )
 }

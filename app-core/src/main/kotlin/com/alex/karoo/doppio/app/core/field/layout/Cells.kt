@@ -1,9 +1,11 @@
 package com.alex.karoo.doppio.app.core.field.layout
 
+import com.alex.karoo.doppio.app.core.field.BoldLook
 import com.alex.karoo.doppio.app.core.field.CacheKey
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.CellMetrics
 import com.alex.karoo.doppio.app.core.field.Face
+import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.math.JsMath
 
 /** Makes a cell ready for layout, and names the cells of a page. */
@@ -61,3 +63,19 @@ internal val Cell.valueRoom: Int get() = m.w - 2 * m.rightInset
 
 /** Where the ink of a name ends, and of a second value that is set against the cell's edge. */
 internal val Cell.inkRight: Int get() = m.w - m.rightInset
+
+/**
+ * How far left of [Cell.valueRight] Baseline's main of [m] px ends its advance box, and the safe
+ * plan's: half its outline where its outlined ink ends where its plain ink would
+ * ([BoldLook.baselineMainAtInk]), else 0.0. Baseline's fit counts it as room the main takes.
+ */
+internal fun baselineMainInset(style: FieldStyle, m: Int): Double {
+    val look = style.secondaryRules.boldLook
+    return if (look.baselineMainAtInk) look.stroke(style.mainBold, m) / 2 else 0.0
+}
+
+/** Where the advance box of Baseline's main of [m] px ends ([baselineMainInset]). */
+internal fun Cell.baselineMainRight(style: FieldStyle, m: Int): Double {
+    val inset = baselineMainInset(style, m)
+    return if (inset == 0.0) valueRight else valueRight - inset
+}

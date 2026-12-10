@@ -43,12 +43,17 @@ object BoldStroke {
  * - [capPx]: the widest outline in px, so the largest values do not grow heavier than a
  *   smaller one; `null` for none. Every outline the layouts draw or count is [stroke]'s.
  * - [headerPlace]: where Header places its values under bold ([HeaderPlace]).
+ * - [baselineMainAtInk]: Baseline's main, alone or with its second value, and the safe plan's
+ *   main end their advance box half the main's outline left of the cell's, so the outlined
+ *   ink ends where the ink ends without bold. Off, the box stays and the outline reaches half
+ *   of itself past it.
  */
 data class BoldLook(
     val heavyMarks: Boolean,
     val gapKeepsInk: Boolean,
     val capPx: Double?,
     val headerPlace: HeaderPlace,
+    val baselineMainAtInk: Boolean,
 ) {
     init {
         require(capPx == null || capPx >= 0.0) { "BoldLook: the cap $capPx is below 0" }
@@ -64,6 +69,7 @@ data class BoldLook(
             gapKeepsInk = false,
             capPx = null,
             headerPlace = HeaderPlace.BALANCE,
+            baselineMainAtInk = false,
         )
     }
 }

@@ -22,6 +22,7 @@ import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
@@ -518,7 +519,7 @@ class FieldSessionTest {
     @Test
     fun theClockShowsTheKarooZoneAndFollowsItsChange() = runTest {
         val rig = rig(FieldConfig(main = ValueIds.CLOCK_TIME))
-        rig.locale.timeZone = ZoneId.of("Europe/Warsaw")
+        rig.locale.timeZone = ZoneId.of("Europe/Berlin")
         rig.start()
         // 2026-12-07 04:29:30 UTC.
         rig.send(ValueIds.CLOCK_TIME, 1_796_617_770_000.0)
@@ -529,6 +530,25 @@ class FieldSessionTest {
         rig.send(ValueIds.CLOCK_TIME, 1_796_617_831_000.0)
         advance(1_000)
         assertEquals("TIME OF DAY, 23:30", rig.sink.last.description)
+    }
+
+    /**
+     * A Karoo in English in Poland names the field in Polish while no language is picked, and a
+     * picked language stays wherever the Karoo is (owner, 2026-12-10, KE-112).
+     */
+    @Test
+    fun aKarooInEnglishInPolandNamesTheFieldInPolishUntilALanguageIsPicked() = runTest {
+        for ((picked, name) in listOf(null to "GODZINA", Lang("en") to "TIME OF DAY")) {
+            val rig = rig(FieldConfig(main = ValueIds.CLOCK_TIME))
+            rig.store.edit { app { it.copy(language = picked) } }
+            rig.locale.timeZone = ZoneId.of("Europe/Warsaw")
+            rig.start()
+            // 2026-12-07 04:29:30 UTC.
+            rig.send(ValueIds.CLOCK_TIME, 1_796_617_770_000.0)
+            advance(1_000)
+            assertEquals("picked $picked", "$name, 05:29", rig.sink.last.description)
+            rig.session.close()
+        }
     }
 
     // Close.

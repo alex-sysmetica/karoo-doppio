@@ -33,8 +33,8 @@ fun ScreenLine.ctx(
     root: Boolean = true,
 ): BuildCtx {
     val stored = editor.ui
-    val strings = StringTables.strings(LangRule.app(stored.app, lang.value))
-    val fieldLang = LangRule.field(stored.app, lang.value)
+    val strings = StringTables.strings(LangRule.app(stored.app, lang.value, NO_COUNTRY_ZONE))
+    val fieldLang = LangRule.field(stored.app, lang.value, NO_COUNTRY_ZONE)
     val names = StringTables.fieldNames(fieldLang)
     return BuildCtx(
         ui = stored.copy(
@@ -83,3 +83,6 @@ private val INTRODUCTION = setOf(
 )
 
 private val catalogue: Catalogue = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen)
+
+/** The fixtures' Karoo is in their line's language: its zone guesses none (KE-112). */
+private const val NO_COUNTRY_ZONE = "UTC"

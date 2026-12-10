@@ -149,7 +149,7 @@ class ShellController(
         val built = builtFrom ?: read()
         host.reduceMotion = built.ui.app.reduceAnimation
         // A new app language changes every word at once: the page fades over (KE-105).
-        val lang = LangRule.app(built.ui.app, built.tag)
+        val lang = built.appLang
         if (shownLang != null && lang != shownLang) host.fadeNextFrame()
         shownLang = lang
         host.show(reduced.frame)
@@ -209,8 +209,8 @@ class ShellController(
         val route = entry.route as Route
         val app = now.ui.app
         val style = now.ui.style.copy(colour = shownColour(route.screen, now.ui))
-        val t = graph.strings(LangRule.app(app, now.tag))
-        val fieldLang = LangRule.field(app, now.tag)
+        val t = graph.strings(now.appLang)
+        val fieldLang = now.fieldLang
         return BuildCtx(
             ui = now.ui.copy(style = style),
             route = route,
@@ -223,7 +223,7 @@ class ShellController(
             catalogue = graph.catalogue,
             env = Env(
                 versionName = BuildConfig.VERSION_NAME,
-                systemLang = LangRule.of(now.tag),
+                systemLang = LangRule.karoo(now.tag, now.zone),
                 notices = notices,
                 animate = !app.reduceAnimation && ValueAnimator.areAnimatorsEnabled(),
                 clock24h = graph.policies.clock24h.on(graph.locale),
@@ -246,7 +246,7 @@ class ShellController(
             app = config.app.value,
             state = config.state.value,
         )
-        return Read(ui, graph.locale.system.value)
+        return Read(ui, graph.locale.system.value, graph.locale.zone().id)
     }
 
     /** The host wears the colour of the top entry's page: a new one binds every view again. */
@@ -270,8 +270,8 @@ class ShellController(
     @Suppress("DEPRECATION")
     private fun announce(said: Said) {
         val now = builtFrom ?: read()
-        val t = graph.strings(LangRule.app(now.ui.app, now.tag))
-        val valueNames = graph.strings(LangRule.field(now.ui.app, now.tag))
+        val t = graph.strings(now.appLang)
+        val valueNames = graph.strings(now.fieldLang)
         host.announceForAccessibility(said.text(t, valueNames, graph.catalogue))
     }
 
@@ -289,8 +289,14 @@ class ShellController(
         ""
     }
 
-    /** What a context reads: the four records and the Karoo's language tag. */
-    private data class Read(val ui: UiState, val tag: String)
+    /**
+     * What a context reads: the four records, the Karoo's language tag and its time zone, and
+     * the two languages they give.
+     */
+    private data class Read(val ui: UiState, val tag: String, val zone: String) {
+        val appLang: Lang get() = LangRule.app(ui.app, tag, zone)
+        val fieldLang: Lang get() = LangRule.field(ui.app, tag, zone)
+    }
 
     companion object {
         private const val NOTICES = "notices.txt"

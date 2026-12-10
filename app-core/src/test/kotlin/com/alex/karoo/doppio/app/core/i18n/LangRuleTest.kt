@@ -6,15 +6,28 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** The app language and the field-names language for each kind of input, and [LangRule.of]. */
+/**
+ * The app language and the field-names language for each kind of input, and [LangRule.of],
+ * [LangRule.ofZone] and [LangRule.karoo].
+ */
 class LangRuleTest {
     private val en = Lang("en")
     private val de = Lang("de")
     private val pl = Lang("pl")
 
-    private fun check(app: AppSettings, system: String, appLang: Lang, fieldLang: Lang) {
-        assertEquals("app $app, system $system", appLang, LangRule.app(app, system))
-        assertEquals("field $app, system $system", fieldLang, LangRule.field(app, system))
+    private val uk = Lang("uk")
+    private val ja = Lang("ja")
+
+    private fun check(
+        app: AppSettings,
+        system: String,
+        appLang: Lang,
+        fieldLang: Lang,
+        zone: String = "UTC",
+    ) {
+        val at = "app $app, system $system, zone $zone"
+        assertEquals(at, appLang, LangRule.app(app, system, zone))
+        assertEquals(at, fieldLang, LangRule.field(app, system, zone))
     }
 
     @Test
@@ -73,5 +86,55 @@ class LangRuleTest {
         assertNull(LangRule.of("pt-BR"))
         assertNull(LangRule.of("english"))
         assertNull(LangRule.of(""))
+    }
+
+    @Test
+    fun aKarooInEnglishInPolandOrUkraineGivesThatLanguage() {
+        for (system in listOf("en", "en-US", "en-GB")) {
+            check(AppSettings(), system, pl, pl, zone = "Europe/Warsaw")
+            check(AppSettings(), system, uk, uk, zone = "Europe/Kyiv")
+            check(AppSettings(fieldNamesEnglish = true), system, pl, en, zone = "Europe/Warsaw")
+        }
+    }
+
+    @Test
+    fun aKarooInEnglishElsewhereStaysEnglish() {
+        for (zone in listOf("UTC", "Europe/Berlin", "Europe/London", "Europe/Minsk", "")) {
+            check(AppSettings(), "en", en, en, zone = zone)
+        }
+    }
+
+    @Test
+    fun theZoneNeverOverridesAnotherKarooLanguage() {
+        check(AppSettings(), "de-DE", de, de, zone = "Europe/Warsaw")
+        check(AppSettings(), "ja-JP", ja, ja, zone = "Europe/Kyiv")
+        // A language the app does not have stays English, as before: the rider chose it.
+        check(AppSettings(), "es-ES", en, en, zone = "Europe/Warsaw")
+        check(AppSettings(), "", en, en, zone = "Europe/Kyiv")
+    }
+
+    @Test
+    fun aPickedLanguageWinsOverTheZone() {
+        check(AppSettings(language = en), "en", en, en, zone = "Europe/Warsaw")
+        check(AppSettings(language = de), "en", de, de, zone = "Europe/Kyiv")
+    }
+
+    @Test
+    fun ofZoneKnowsTheOlderNames() {
+        for (zone in listOf("Europe/Kyiv", "Europe/Kiev", "Europe/Uzhgorod", "Europe/Zaporozhye")) {
+            assertEquals(zone, uk, LangRule.ofZone(zone))
+        }
+        assertEquals(pl, LangRule.ofZone("Europe/Warsaw"))
+        assertEquals(pl, LangRule.ofZone("Poland"))
+        assertNull(LangRule.ofZone("europe/warsaw"))
+        assertNull(LangRule.ofZone("Europe/Vilnius"))
+    }
+
+    @Test
+    fun karooIsTheKaroosLanguageWithTheZoneGuess() {
+        assertEquals(pl, LangRule.karoo("en", "Europe/Warsaw"))
+        assertEquals(en, LangRule.karoo("en", "Europe/Paris"))
+        assertEquals(de, LangRule.karoo("de", "Europe/Warsaw"))
+        assertNull(LangRule.karoo("fr", "Europe/Warsaw"))
     }
 }

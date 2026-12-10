@@ -64,7 +64,9 @@ import kotlin.math.min
  *   cards on and off and pair of steps, with Baseline's gap kept by advance boxes and by ink.
  * - `digits.tsv`: the smallest clear px between the painted inks of a main's neighbouring
  *   digits, and between a digit and a rectangle of '.' or ':', for every cell at its largest
- *   main, without bold, at +3 and at +3 under a cap.
+ *   main, without bold, at +3 and at +3 under a cap, with the main's size and fit step. It is
+ *   measured along the rows both parts ink, so a part above another, as the bar of '4' over a
+ *   dot, counts once the outlines bring their rows together.
  * - `fits.tsv`: what bold changes, for every cell in Baseline (Same for all and Per field) and
  *   the three Header presets, at the steps (0, 0), (3, 0), (0, 3) and (3, 3) under the rider's
  *   look: the fit, the header band, the main's and the second value's ink, and which of them
@@ -389,8 +391,8 @@ object BoldLab {
             )
             val rows = mutableListOf(
                 listOf(
-                    "cell", "value", "variant", "mainPx", "strokePx", "digitsAny", "digitsHalf",
-                    "digitsAt", "marksAny", "marksHalf", "marksAt",
+                    "cell", "value", "variant", "mainPx", "step", "strokePx", "digitsAny",
+                    "digitsHalf", "digitsAt", "marksAny", "marksHalf", "marksAt",
                 ),
             )
             val worst = HashMap<String, Int>()
@@ -401,6 +403,7 @@ object BoldLab {
                         val c = clears(plan)
                         rows += listOf(
                             cell.key, v.mainText, name, plan.fit.main.toString(),
+                            plan.fit.step.toString(),
                             "%.2f".format(Locale.ROOT, c.stroke),
                             px(c.digits.any), px(c.digits.half), c.digits.at,
                             px(c.marks.any), px(c.marks.half), c.marks.at,

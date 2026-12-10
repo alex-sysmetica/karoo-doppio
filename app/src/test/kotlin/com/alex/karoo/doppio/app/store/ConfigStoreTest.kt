@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneTint
+import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -166,6 +167,18 @@ class ConfigStoreTest {
             assertEquals(Lang("ja"), read.app.value.language)
             assertTrue(read.state.value.kitSeen)
         }
+    }
+
+    /** The setup's bold picks are stored: a new store on the same file, as after a restart. */
+    @Test
+    fun theBoldPicksSurviveARestart() {
+        val kv = MemoryKeyValue()
+        ConfigStore(kv, RELEASE).edit {
+            style { it.copy(mainBold = Bold.PLUS_3, secondBold = Bold.PLUS_1) }
+        }
+        assertEquals("""{"mainBold":"plus_3","secondBold":"plus_1"}""", kv.values["style"])
+        val restarted = ConfigStore(kv, RELEASE).style.value
+        assertEquals(Bold.PLUS_3 to Bold.PLUS_1, restarted.mainBold to restarted.secondBold)
     }
 
     @Test

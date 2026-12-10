@@ -165,8 +165,9 @@ interface IconInk {
 
 /**
  * [table] with every answer kept, both kinds. A generated table answers by going through its
- * drawings one by one, and Header's Same-for-all size asks the same few drawings for thousands of
- * probe sets. Not thread-safe: it belongs to one `FieldEngine`, whose calls never overlap.
+ * drawings one by one, and a fit asks the same few drawings many times: the engine wraps its
+ * table in one for every layout. Not thread-safe: it belongs to one `FieldEngine`, whose calls
+ * never overlap.
  */
 internal class KeptIconInk(private val table: IconInk) : IconInk {
     private val inks = HashMap<IconId, Any>()
@@ -221,14 +222,3 @@ fun IconChoices.place(id: IconId, markPlace: MarkPlace, lapAvgBar: Boolean): Ico
         }
         is IconChoice.Bar -> if (lapAvgBar) c.on else c.off
     }
-
-/** The icon sets Header's Same for all probes. */
-interface SameProbeSets {
-    val sets: List<ProbeSet>
-}
-
-/**
- * One row of [SameProbeSets]. The ids are as the catalogue names them, choice ids among them:
- * the engine places them by the style before it reads their ink.
- */
-data class ProbeSet(val mainIcons: List<IconId>, val secondIcon: IconId?)

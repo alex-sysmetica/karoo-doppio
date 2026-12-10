@@ -134,6 +134,7 @@ data class NameProbe(val main: String, val second: String?)
 /**
  * Every part of the rider's style that changes geometry. Colours are not here.
  * [secondarySize] is a step of [secondaryRules]: −3 … 3 for the rider's ([SecondarySize.step]).
+ * [mainSize] is Baseline's: [MainSize] says how a Header style is planned under it.
  * [dataIcons] is reserved: no layout reads it. [markPlace] and [lapAvgBar] have no default:
  * every caller decides. Both pick the drawing of a value icon ([IconChoices.place]), and so its
  * ink: with the bar, a lap average's ink starts higher.
@@ -170,7 +171,11 @@ enum class Line { BELOW, ABOVE }
 /** A name that does not fit one line: a short name at full size, or two lines. */
 enum class LongNames { SHORTEN, WRAP }
 
-/** One main size per cell and style, or each field's own. */
+/**
+ * Baseline: one main size per cell and style, or each field's own. A Header field is always
+ * [PER_FIELD]: the engine plans a Header style under [SAME] as under [PER_FIELD]. Only the pair
+ * beside a wind dial or a gear ladder keeps [SAME], as it is a Baseline pair in every style.
+ */
 enum class MainSize { SAME, PER_FIELD }
 
 /** Which part takes the rider's colour. Part of [PaletteSpec], never of [FieldStyle]. */

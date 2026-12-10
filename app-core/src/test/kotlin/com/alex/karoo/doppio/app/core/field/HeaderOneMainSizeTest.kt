@@ -1,15 +1,17 @@
 package com.alex.karoo.doppio.app.core.field
 
+import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * One value, one main size in every Header preset (owner, 2026-12-09, KE-105): under Main size
- * Per field, a Header field draws its main at the smaller of the sizes it gets with its second
- * value below and above the name, in the same cell ([SecondaryRules.oneMainSize]). The recorded
- * rules keep the mock's sizes, and Same for all keeps its own size.
+ * One value, one main size in every Header preset (owner, 2026-12-09, KE-105): a Header field
+ * draws its main at the smaller of the sizes it gets with its second value below and above the
+ * name, in the same cell ([SecondaryRules.oneMainSize]). The recorded rules keep the mock's
+ * sizes. Header has no Same for all: under it, a Header field is planned at Per field.
  */
 class HeaderOneMainSizeTest {
     private val engine = FieldFixtures.engine(FakeMetrics)
@@ -99,35 +101,70 @@ class HeaderOneMainSizeTest {
         private const val ROUND = "03568"
     }
 
-    /** Same for all draws one size in both lines too ([SecondaryRules.linesAlike]). */
+    /**
+     * Header has no Same for all: under it a Header field has the plan it has under Per field,
+     * the whole plan, in every cell, and no Same size. No field here has a wind dial or a gear
+     * ladder: their pair is a Baseline pair in every style.
+     */
     @Test
-    fun sameForAllIsOneSizeInBothLines() {
-        val same = header.copy(mainSize = MainSize.SAME)
-        for (cell in cells) {
-            val below = main(cell, "45:07", same)
-            assertEquals(cell, below, main(cell, "45:07", same.copy(line = Line.ABOVE)))
+    fun sameForAllPlansAsPerField() {
+        val name = FieldName("LAP AVG SPEED", listOf("LAP SPEED"))
+        fun values(main: MainText, second: Second?) =
+            FieldContent.Values(name, listOf(IconIds.SPEED), main, second)
+        val live = MainText.Text("12:34", live = true)
+        val text = Second.Text("21.5", IconIds.AC_AVG_TIPS_SPEED, live = true)
+        val zone = Second.Zone(3, 5, ZoneKind.HR, "ZONE", IconIds.HR_HEART, live = true)
+        val words = MainText.Words("No Sensor")
+        val contents = listOf(
+            values(live, text),
+            values(MainText.Dashes, text),
+            values(live, zone),
+            values(live, Second.Held(text)),
+            values(live, Second.Missing(IconIds.HR_HEART)),
+            values(live, null),
+            values(MainText.Dashes, null),
+            values(words, text),
+            values(words, Second.Missing(IconIds.HR_HEART)),
+            FieldContent.Unset(name, IconIds.DP_GLYPH, "Open Doppio to set it", "Open Doppio"),
+        )
+        val styles = Line.entries.flatMap { line ->
+            SecondaryFont.entries.flatMap { font ->
+                (-3..3).map { header.copy(line = line, secondaryFont = font, secondarySize = it) }
+            }
+        }
+        for (row in CellTableGen.all) {
+            val cell = engine.cell(row.key)
+            for (style in styles) {
+                for (content in contents) {
+                    val where = "${row.key}, ${style.line}, ${style.secondaryFont}, " +
+                        "${style.secondarySize}: $content"
+                    val plans = MainSize.entries.map {
+                        engine.plan(FieldSpec(cell, content, style.copy(mainSize = it), env))
+                    }
+                    assertEquals(where, plans[0], plans[1])
+                    assertNull(where, plans[0].fit.sameSize)
+                }
+            }
         }
     }
 
     /**
-     * The second value too is one size in both lines, at every Secondary size and under both Main
-     * sizes: only Secondary size changes it ([SecondaryRules.linesAlike]).
+     * The second value too is one size in both lines, at every Secondary size: only Secondary
+     * size changes it ([SecondaryRules.linesAlike]).
      */
     @Test
     fun theSecondValueIsOneSizeInBothLines() {
         for (cell in cells) {
             for (step in -3..3) {
-                for (size in MainSize.entries) {
-                    val style = header.copy(secondarySize = step, mainSize = size)
-                    val fits = Line.entries.map { fit(cell, "45:07", style.copy(line = it)) }
-                    val where = "$cell, $step, $size"
-                    assertEquals(where, fits[0].main, fits[1].main)
-                    // Where a line has no room for the second value at all, the mains are shared
-                    // alone: a second value is never dropped for the other line's sake.
-                    if (fits.any { it.second == 0 }) continue
-                    assertEquals(where, fits[0].second, fits[1].second)
-                    assertEquals(where, fits[0].stepDown, fits[1].stepDown)
-                }
+                val style = header.copy(secondarySize = step)
+                val fits = Line.entries.map { fit(cell, "45:07", style.copy(line = it)) }
+                val where = "$cell, $step"
+                assertEquals(where, fits[0].main, fits[1].main)
+                // Where a line has no room for the second value at all, the mains are shared
+                // alone: a second value is never dropped for the other line's sake.
+                if (fits.any { it.second == 0 }) continue
+                assertEquals(where, fits[0].second, fits[1].second)
+                assertEquals(where, fits[0].stepDown, fits[1].stepDown)
             }
         }
     }

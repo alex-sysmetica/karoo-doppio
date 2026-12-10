@@ -48,9 +48,6 @@ class InvariantTest {
     fun headerLayout() = plans().check(Group.HEADER)
 
     @Test
-    fun headerSingle() = plans().check(Group.HEADER_SINGLE)
-
-    @Test
     fun windDial() = plans().check(Group.WIND_DIAL)
 
     private companion object {

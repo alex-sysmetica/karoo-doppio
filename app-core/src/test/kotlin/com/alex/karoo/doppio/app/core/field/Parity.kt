@@ -5,7 +5,6 @@ import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
 import com.alex.karoo.doppio.app.core.field.layout.FieldLayout
 import com.alex.karoo.doppio.app.core.field.layout.GearLadder
 import com.alex.karoo.doppio.app.core.field.layout.HeaderLayout
-import com.alex.karoo.doppio.app.core.field.layout.HeaderSingle
 import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.field.layout.WindDial
 import kotlin.math.abs
@@ -22,7 +21,6 @@ internal enum class Group {
     BASELINE,
     SINGLE,
     HEADER,
-    HEADER_SINGLE,
     WIND_DIAL,
     GEAR_LADDER,
     ZONE_CHIP,
@@ -38,7 +36,6 @@ internal enum class Group {
                 BaselineLayout -> BASELINE
                 SingleLayout -> SINGLE
                 HeaderLayout -> HEADER
-                HeaderSingle -> HEADER_SINGLE
                 WindDial -> WIND_DIAL
                 GearLadder -> GEAR_LADDER
                 else -> error("no group for $layout")
@@ -57,6 +54,31 @@ internal val FixtureCase.extraInHeader: Boolean
     get() = env.extra != null && style.layout == Layout.HEADER
 
 /**
+ * Header under Main size Same for all. Header has no Same for all: the engine plans such a field
+ * at Per field, so the recorded output, made at the Same size, is not its plan. The tests that
+ * compare the recorded output leave these cases out before they look for a group, and count
+ * them. The invariants hold for them all the same.
+ */
+internal val FieldStyle.sameInHeader: Boolean
+    get() = layout == Layout.HEADER && mainSize == MainSize.SAME
+
+/** A recorded case of Header under Main size Same for all: see [FieldStyle.sameInHeader]. */
+internal val FixtureCase.sameInHeader: Boolean
+    get() = style.sameInHeader
+
+/** What a test counts beside its groups' cases. */
+internal enum class Counted {
+    /** Left out: Header under Main size Same for all ([sameInHeader]). */
+    SAME_IN_HEADER,
+
+    /** Run, under a Header style. */
+    HEADER_RUN,
+
+    /** Run, under a Baseline style. */
+    BASELINE_RUN,
+}
+
+/**
  * The outcome of one fixture file's cases, per [Group]. A file is read once for a test class, and
  * each test of the class [check]s one group.
  *
@@ -72,9 +94,26 @@ internal class Parity(private val test: String) {
     }
 
     private val tallies = sortedMapOf<Group, Tally>()
+    private val counts = sortedMapOf<Counted, Int>()
 
     /** The groups that had a case. */
     val groups: Set<Group> get() = tallies.keys
+
+    /**
+     * Counts one case as [what], apart from the groups. A case left out goes here, never to a
+     * group's skips: one skip skips the whole group ([check]).
+     */
+    fun count(what: Counted) {
+        counts[what] = counted(what) + 1
+    }
+
+    /** Counts a case that runs, by the layout of its [style]. */
+    fun ran(style: FieldStyle) {
+        count(if (style.layout == Layout.HEADER) Counted.HEADER_RUN else Counted.BASELINE_RUN)
+    }
+
+    /** How many cases were counted as [what]. */
+    fun counted(what: Counted): Int = counts[what] ?: 0
 
     /** Runs one case. [diffs] gives a line per difference, none for a case that holds. */
     fun case(group: Group, id: String, diffs: () -> List<String>) {

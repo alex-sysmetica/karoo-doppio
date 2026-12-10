@@ -159,8 +159,10 @@ sealed interface Fill {
  * - [step]: the fit step taken. [stepDown]: by how many Secondary sizes Header's second value
  *   came down.
  * - [name], [nameSize]: the name line as drawn.
- * - [sameSize]: the Same-for-all main size that capped this fit; `null` under
- *   [MainSize.PER_FIELD] and for a plan that took no Same-for-all cap.
+ * - [sameSize]: Baseline's one main size of the cell under [MainSize.SAME], which capped this
+ *   fit; also for the pair beside a wind dial or a gear ladder under a Header style, as it is a
+ *   Baseline pair in every style. `null` under [MainSize.PER_FIELD], for a plan that took no
+ *   such cap, and for every other plan of a Header style: Header is always Per field.
  * - [cellExact]: copied from [Cell.exact].
  * - [secondBaseline]: `null` when no second value is drawn. [labelTop], [iconY]: `null` where
  *   the style draws no such element.

@@ -6,17 +6,13 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.IconChoice
-import com.alex.karoo.doppio.app.core.field.InkBox
 import com.alex.karoo.doppio.app.core.field.MarkPlace
-import com.alex.karoo.doppio.app.core.field.ProbeSet
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
-import com.alex.karoo.doppio.app.core.field.gen.SameProbeSetsGen
 import com.alex.karoo.doppio.app.core.field.place
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.GroupId
-import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.IconSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.ValueId
@@ -32,8 +28,8 @@ import org.junit.Test
 
 /**
  * Every offered value has a name and a field name in every language, one icon that has ink under
- * every setting of Style › Icons, a format and a sample, and the groups, the house blends and the
- * probe sets fit the values.
+ * every setting of Style › Icons, a format and a sample, and the groups and the house blends fit
+ * the values.
  */
 class CatalogueCompletenessTest {
     private val offered = ValueTableGen.rows.filter { it.offered }
@@ -237,26 +233,6 @@ class CatalogueCompletenessTest {
         assertEquals("the blends follow the categories", places.sorted(), places)
     }
 
-    /**
-     * A field of any two offered values has one probe whose icons have the same ink and the same
-     * shape ink under every setting of Style › Icons, so one table serves all six.
-     */
-    @Test
-    fun theProbeSetsCoverEveryPairOfOfferedValuesOnce() {
-        val probed = SameProbeSetsGen.sets.map(::ink)
-        assertEquals("two probes of one ink", probed.size, probed.toSet().size)
-        assertEquals(1, SameProbeSetsGen.sets.count { it == ProbeSet(emptyList(), null) })
-        val mains = offered.filter { it.role != Role.SECOND_ONLY }.map { it.icons }.distinct()
-        val seconds = offered.filter { it.role != Role.MAIN_ONLY }.map { it.secondIcon }.distinct()
-        val pairs = mains.flatMap { main -> seconds.map { ProbeSet(main, it) } }
-        // plusElement: the ink of a set is a list, and `+` would add its items one by one.
-        assertEquals(
-            "pairs without a probe, or probes without a pair",
-            pairs.map(::ink).toSet().plusElement(ink(ProbeSet(emptyList(), null))),
-            probed.toSet(),
-        )
-    }
-
     private fun assertNamed(what: String, id: StringId) {
         for (lang in StringTables.langs) {
             assertTrue("$what in ${lang.value}", StringTables.strings(lang)[id].isNotBlank())
@@ -275,21 +251,6 @@ class CatalogueCompletenessTest {
                 assertTrue("$where: zone ${sample.n} of $count", sample.n in 1..count)
             }
         }
-    }
-
-    /**
-     * What a layout reads of a set's icons: their ink and their shape's, placed by each of the six
-     * settings.
-     */
-    private fun ink(set: ProbeSet): List<Pair<List<List<InkBox?>>, List<InkBox?>?>> =
-        settings.map { (place, bar) ->
-            set.mainIcons.map { inkOf(it, place, bar) } to
-                set.secondIcon?.let { inkOf(it, place, bar) }
-        }
-
-    private fun inkOf(icon: IconId, place: MarkPlace, bar: Boolean): List<InkBox?> {
-        val drawing = IconChoicesGen.place(icon, place, bar)
-        return listOf(IconInkGen.of(drawing), IconInkGen.shapeOf(drawing))
     }
 
     /** The constants of an ids object: a value class constant is a static String on the JVM. */

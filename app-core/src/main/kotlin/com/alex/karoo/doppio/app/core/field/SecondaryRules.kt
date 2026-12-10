@@ -97,19 +97,19 @@ interface SecondaryRules {
     val chipIconOnRow: Boolean
 
     /**
-     * Header, Main size Per field: whether a field's main takes the smaller of the sizes it gets
-     * with its second value below and above the name, in the same cell, so that one value shows
-     * at one main size in every Header preset. Off, the mock's rule: below the name the main
-     * grows into the room beside the second value.
+     * Header: whether a field's main takes the smaller of the sizes it gets with its second value
+     * below and above the name, in the same cell, so that one value shows at one main size in
+     * every Header preset. Off, the mock's rule: below the name the main grows into the room
+     * beside the second value.
      */
     val oneMainSize: Boolean
 
     /**
-     * Header: whether one value in one cell looks alike in every Header preset, under both Main
-     * sizes. The second value takes the larger step down of both lines and the main, at that step,
-     * the smaller size; the field's own line is fitted at both, so below the name the second value
-     * sits evenly between the name and that main, as the name does above it. Same for all takes
-     * the smaller size of both lines. Off, each line fits alone ([oneMainSize] may share the main).
+     * Header: whether one value in one cell looks alike in every Header preset. The second value
+     * takes the larger step down of both lines and the main, at that step, the smaller size; the
+     * field's own line is fitted at both, so below the name the second value sits evenly between
+     * the name and that main, as the name does above it. Off, each line fits alone
+     * ([oneMainSize] may share the main).
      */
     val linesAlike: Boolean
 

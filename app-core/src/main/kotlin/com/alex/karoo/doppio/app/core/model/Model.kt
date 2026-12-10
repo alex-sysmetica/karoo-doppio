@@ -47,7 +47,8 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
  * starts at Muted (owner, 2026-12-09, KE-105).
  * No preset writes [secondaryFont] or [mainSize] (`Presets`).
  * [mainSize] starts at Per field: each field fills its own cell (owner, 2026-12-09, KE-105).
- * Header reads it not: a Header field is always Per field (`FieldAssembler.style`).
+ * Header reads it not: `FieldAssembler.style` makes a Header field Per field, and the engine
+ * plans it so too (`FieldEngine.placed`).
  * [secondarySide] is always [Side.RIGHT]: Header's Left side is gone (owner, 2026-12-07 and
  * 2026-12-08, KE-99). Schema 3 rewrites a stored `left`; the value stays readable, never offered.
  */

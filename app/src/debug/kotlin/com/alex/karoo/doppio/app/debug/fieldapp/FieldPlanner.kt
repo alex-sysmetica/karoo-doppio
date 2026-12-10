@@ -17,7 +17,6 @@ import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
-import com.alex.karoo.doppio.app.core.field.gen.SameProbeSetsGen
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
@@ -74,7 +73,6 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         cells = CellTableGen,
         iconInk = ProbeIcons.ink,
         iconChoices = IconChoicesGen,
-        probes = SameProbeSetsGen,
         metrics = AndroidFieldMetrics(fonts, ProbeIcons.paths),
         callCheck = { check(Looper.myLooper() != Looper.getMainLooper()) },
     )

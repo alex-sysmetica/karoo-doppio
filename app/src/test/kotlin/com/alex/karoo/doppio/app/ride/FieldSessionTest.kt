@@ -18,7 +18,6 @@ import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
-import com.alex.karoo.doppio.app.core.field.gen.SameProbeSetsGen
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.ColourId
@@ -689,7 +688,6 @@ class FieldSessionTest {
             cells = CellTableGen,
             iconInk = IconInkGen,
             iconChoices = IconChoicesGen,
-            probes = SameProbeSetsGen,
             metrics = metrics,
         )
     }

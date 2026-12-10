@@ -1,9 +1,10 @@
 package com.alex.karoo.doppio.app.ride
 
 import com.alex.karoo.doppio.app.PageLink
-import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.i18n.Strings
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.CardColour
+import com.alex.karoo.doppio.app.core.model.ControlCenterCards
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.store.ConfigStore
 import io.hammerhead.karooext.KarooSystemService
@@ -24,7 +25,7 @@ import kotlinx.coroutines.launch
  * or a panel to the Control Center, only these notifications (`SystemNotification`).
  *
  * The cards are always there: posted each time the extension service starts, so a card the rider
- * dismissed comes back at the next start; posted again in the new language when the app language
+ * dismissed comes back at the next start; posted again when the app language or the card colour
  * changes; and posted again when a card opened the app ([again]), as the Karoo removes the card
  * whose Open the rider tapped. Each card keeps its id, so posting it again replaces it. Until the
  * Karoo is connected a card waits and tries again. The Karoo shows the newest card first and four
@@ -37,8 +38,8 @@ class DrawerCards(
 ) {
     /** Posts the cards in [scope], again at each change of language or ask, until [scope] ends. */
     fun start(scope: CoroutineScope): Job = scope.launch {
-        combine(texts.lang(), again) { lang, _ -> lang }.collectLatest { lang ->
-            for (card in texts.cards(lang)) {
+        combine(texts.looks(), again) { look, _ -> look }.collectLatest { look ->
+            for (card in texts.cards(look)) {
                 while (!service.dispatch(card.notification())) delay(RETRY_MS)
             }
         }
@@ -51,9 +52,9 @@ class DrawerCards(
 }
 
 /**
- * One card: [id] stays the same at every post, [actionIntent] is its page's action. Blue, the
- * Karoo's "education" card with its light bulb (owner, 2026-12-10); the Karoo gives each kind of
- * card its own colour and icon, and no other.
+ * One card: [id] stays the same at every post, [actionIntent] is its page's action. The Karoo
+ * gives each kind of card its own colour and icon, and no other: blue is its "education" card
+ * with a light bulb, purple its "update" card with the device (owner, 2026-12-10).
  */
 data class DrawerCard(
     val id: String,
@@ -61,22 +62,28 @@ data class DrawerCard(
     val message: String,
     val action: String,
     val actionIntent: String,
+    val colour: CardColour,
 ) {
     fun notification(): SystemNotification = SystemNotification(
         id = id,
         message = message,
         header = header,
-        style = SystemNotification.Style.EDUCATION,
+        style = when (colour) {
+            CardColour.BLUE -> SystemNotification.Style.EDUCATION
+            CardColour.PURPLE -> SystemNotification.Style.UPDATE
+        },
         action = action,
         actionIntent = actionIntent,
     )
 }
 
+/** What the cards are made from: the app language and the rider's card colour. */
+data class CardLook(val lang: Lang, val colour: CardColour)
+
 /**
- * The cards' texts and actions, with no Android type. A collapsed card shows its header alone,
- * so the header names the app on its first line and the page on its second (owner, 2026-12-10,
- * on the Karoo, which shows two header lines); the line under it names the page, and the button
- * says Open. All in the app language: the picked one, else the Karoo's.
+ * The cards' texts and actions, with no Android type: the texts of [ControlCenterCards] (the
+ * page, then Doppio; the line saying what Open does; the field names' language) and the button
+ * Open.
  */
 class DrawerCardTexts(
     private val config: ConfigStore,
@@ -84,27 +91,26 @@ class DrawerCardTexts(
     private val strings: (Lang) -> Strings,
     private val packageName: String,
 ) {
-    /** The app language now and at each change. */
-    fun lang(): Flow<Lang> =
-        combine(config.app, locale.system) { app, system -> LangRule.app(app, system) }
-            .distinctUntilChanged()
+    /** The cards' language and colour, now and at each change. */
+    fun looks(): Flow<CardLook> =
+        combine(config.app, locale.system) { app, system ->
+            CardLook(ControlCenterCards.lang(app, system), app.cardColour)
+        }.distinctUntilChanged()
 
-    /** The cards in [lang], in the order they are posted ([ORDER]). */
-    fun cards(lang: Lang): List<DrawerCard> {
-        val table = strings(lang)
-        return ORDER.map { link ->
+    /** The cards of [look], in the order they are posted: Fields last, so it shows first. */
+    fun cards(look: CardLook): List<DrawerCard> {
+        val table = strings(look.lang)
+        return ControlCenterCards.NEWEST_FIRST.reversed().map { page ->
+            val link = PageLink.of(page)
+            val text = ControlCenterCards.text(table, page)
             DrawerCard(
                 id = "$packageName.card.${link.name.lowercase()}",
-                header = "${table[StringIds.DOPPIO]}\n${table[link.title]}",
-                message = table[link.title],
+                header = text.header,
+                message = text.help,
                 action = table[StringIds.OPEN],
                 actionIntent = link.action(packageName),
+                colour = look.colour,
             )
         }
-    }
-
-    companion object {
-        /** Posted last, Fields stands on top where the Karoo shows the newest first. */
-        val ORDER = listOf(PageLink.SETTINGS, PageLink.STYLE, PageLink.FIELDS)
     }
 }

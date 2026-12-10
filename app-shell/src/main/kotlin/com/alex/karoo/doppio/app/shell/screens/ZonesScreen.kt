@@ -168,7 +168,8 @@ object ZonesScreen : Screen<BuildCtx> {
 /**
  * A choice as a segmented control: its name `l-<key>` and the box `seg-<key>` with one stop per
  * option, `<key>-<k>`, on part k of the box. A new option is written through [pick] and the
- * focus stays; the option already picked moves the focus to Next. Built as the setup's bold
+ * focus stays; ● on the option already picked does [again]: on a setup page, the focus moves to
+ * Next. Built as the setup's bold
  * strips (owner, 2026-12-09, KE-105): the box 12 px from the screen's edges, its name 12 px in
  * from the box, 6 px over it.
  */
@@ -178,6 +179,7 @@ internal fun segmentedChoice(
     name: String,
     words: List<String>,
     current: Int,
+    again: Outcome? = Outcome(focus = NEXT),
     pick: (BuildCtx, Int) -> Unit,
 ) {
     val ctx = col.ctx
@@ -222,7 +224,7 @@ internal fun segmentedChoice(
                 ),
                 press = { c ->
                     if (selected) {
-                        Outcome(focus = NEXT)
+                        again
                     } else {
                         pick(c, k)
                         null

@@ -70,24 +70,41 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theRowsAreSevenAndTheBandsTwoInTheDesignsOrder() {
+    fun theRowsAreSevenAndTheBandsThreeInTheDesignsOrder() {
         // Owner, 2026-12-07: the Accessibility switches on a page of their own, opened by a row;
         // Show introduction in a band Developer above About. Owner, 2026-12-08: What's new under
-        // Update notices, above Accessibility.
+        // Update notices, above Accessibility. Owner, 2026-12-10 (KE-113): a band Control Center
+        // with the row Card colour, above Developer.
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
         val rows = frame.elements.filterIsInstance<Row>()
         assertEquals(
             listOf(
-                "rLang", "sUpd", "rNew", "rAcc", "hDev", "rIntro", "hAbout", "rHelp", "rLic",
+                "rLang", "sUpd", "rNew", "rAcc", "hCards", "rCards", "hDev", "rIntro", "hAbout",
+                "rHelp", "rLic",
             ),
             rows.map { it.id.id },
         )
         assertEquals(
-            listOf("rLang", "sUpd", "rNew", "rAcc", "rIntro", "rHelp", "rLic"),
+            listOf(
+                "rLang", "sUpd", "rNew", "rAcc", "rCards", "rIntro", "rHelp", "rLic",
+            ),
             frame.stops.map { it.id.id },
         )
         assertEquals("rLang", frame.start?.id)
         rows.zipWithNext().forEach { (a, b) -> assertEquals(a.rect.y + a.rect.h, b.rect.y, 0.0) }
+    }
+
+    /** Card colour, under Control Center, names the colour picked and opens its page. */
+    @Test
+    fun cardColourNamesItsColourAndOpensItsPage() {
+        val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
+        val band = frame.elements.filterIsInstance<Row>().single { it.id.id == "hCards" }
+        assertEquals(listOf("CONTROL CENTER"), band.title)
+        val row = frame.elements.filterIsInstance<Row>().single { it.id.id == "rCards" }
+        assertEquals(listOf("Card colour"), row.title)
+        assertEquals(listOf("Blue"), row.sub)
+        val stop = frame.stops.single { it.id.id == "rCards" }
+        assertEquals(Route(ScreenId.CARD_COLOUR), stop.press(SettingsAndTextPages.ctx(ScreenId.SETTINGS))?.go)
     }
 
     /**
@@ -413,7 +430,8 @@ internal object SettingsAndTextPages {
      * the build's version [VERSION_NAME], without the fixtures. Texts measure [CharWidths]; there
      * is no field to probe. [t] replaces the English texts, [editor] holds the records, [notices]
      * is the notices text, [debug] a debug build's hooks and [measure] another measure. [root]
-     * `false`: the entry stands on another, as when Home opened it.
+     * `false`: the entry stands on another, as when Home opened it. [valueNames]: the field
+     * names' table, [t] unless Field names in English says otherwise.
      */
     fun ctx(
         screen: ScreenId,
@@ -424,12 +442,13 @@ internal object SettingsAndTextPages {
         measure: TextMeasure = CharWidths,
         karooEnglish: Boolean = false,
         root: Boolean = true,
+        valueNames: Strings = t,
     ): BuildCtx = BuildCtx(
         ui = editor.ui,
         route = Route(screen),
         view = ViewState(),
         t = t,
-        valueNames = t,
+        valueNames = valueNames,
         names = StringTables.fieldNames(LangIds.EN),
         measure = measure,
         fieldProbe = NoProbe,

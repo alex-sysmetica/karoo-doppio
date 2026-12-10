@@ -46,7 +46,11 @@ object SettingsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
         // The list starts where a text page's body starts, under the title bar.
         menuPage(ctx, ctx.t[StringIds.BAR_SETTINGS], top = Dims.TEXT_TOP, exit = ctx.root) {
-            rowList(this, rows(ctx), gap = 0)
+            val rows = rows(ctx)
+            val cut = rows.indexOfFirst { it.element.id.id == "hDev" }
+            rowList(this, rows.take(cut), gap = 0)
+            cards(this, ctx)
+            rowList(this, rows.drop(cut), gap = 0)
             y += FOOT_GAP
             val foot = ctx.t.format(
                 StringIds.SETTINGS_FOOTER,
@@ -295,6 +299,41 @@ object SettingsScreen : Screen<BuildCtx> {
     }
 
     /** A plain band: the name in capitals, no icon, no count, no fold mark, no stop. */
+    /**
+     * Control Center: its band, then the row Card colour with the colour picked, which opens its
+     * page with the cards' preview (owner, 2026-12-10, KE-113). Above Developer.
+     */
+    private fun cards(col: Column<BuildCtx>, ctx: BuildCtx) {
+        val title = ctx.t[StringIds.CARD_COLOUR]
+        val sub = ctx.t[CardColourScreen.colourName(ctx.ui.app.cardColour)]
+        val titleLines = Lines.split(title, TextStyle.TITLE, ROW_SUB_W, ctx.measure)
+        val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
+        val element = ElementId("rCards")
+        val row = PickerItem(
+            Row(
+                id = element,
+                rect = fullWidth(Heights.row(titleLines.size, subLines.size)),
+                kind = RowKind.NAV,
+                icon = null,
+                swatch = null,
+                title = titleLines,
+                sub = subLines,
+                on = null,
+                toggleWord = null,
+                count = null,
+                open = null,
+            ),
+            Stop<BuildCtx>(
+                id = StopId("rCards"),
+                element = element,
+                pill = PillWord.OPEN,
+                spoken = Speak.button(ctx.texts.joinPeriod(title, sub)),
+                press = { Outcome(go = Route(ScreenId.CARD_COLOUR)) },
+            ),
+        )
+        rowList(col, listOf(band(ctx, "hCards", StringIds.CONTROL_CENTER), row), gap = 0)
+    }
+
     private fun band(ctx: BuildCtx, id: String, name: StringId): PickerItem<BuildCtx> {
         val text = ctx.t[name]
         return PickerItem(
@@ -333,5 +372,6 @@ object SettingsScreen : Screen<BuildCtx> {
 
     /** The footer: 18 px under the last row, two lines high. */
     private const val FOOT_GAP = 18
+
     private const val FOOT_H = 60.0
 }

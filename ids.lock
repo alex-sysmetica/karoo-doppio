@@ -34,6 +34,8 @@ enum Bold.off
 enum Bold.plus_1
 enum Bold.plus_2
 enum Bold.plus_3
+enum CardColour.blue
+enum CardColour.purple
 enum Highlight.main
 enum Highlight.secondary
 enum IconOrder.main_first
@@ -86,6 +88,7 @@ key doppio/*.bad # the copy of a corrupt record, one per key
 key doppio/app
 key doppio/app.animateExamples
 key doppio/app.buttonText
+key doppio/app.cardColour
 key doppio/app.dataIcons
 key doppio/app.fieldNamesEnglish
 key doppio/app.language

@@ -3,6 +3,8 @@ package com.alex.karoo.doppio.app.ride
 import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.CardColour
+import com.alex.karoo.doppio.app.core.model.CardPage
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
@@ -14,11 +16,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The Control Center cards (KE-113), with no Android type: three blue cards headed Doppio over
- * the page, Fields posted last, each opening its page; the same ids in every language; the texts of the app
+ * The Control Center cards (KE-113), with no Android type: three blue cards headed "<page> ·
+ * Doppio", the line under saying what Open does, Fields posted last, each opening its page; the same ids in every language; the texts of the app
  * language, the picked one, else the Karoo's.
  */
 class DrawerCardsTest {
@@ -35,14 +38,21 @@ class DrawerCardsTest {
 
     @Test
     fun threeCardsWithFieldsPostedLast() {
-        val cards = texts.cards(Lang("en"))
-        assertEquals(listOf("Settings", "Style", "Fields"), cards.map { it.message })
+        val cards = texts.cards(blue("en"))
+        assertEquals(
+            listOf(
+                "Tap to quickly open Doppio’s settings",
+                "Tap to quickly open the style settings",
+                "Tap to quickly open the fields’ settings",
+            ),
+            cards.map { it.message },
+        )
         assertEquals(
             listOf("$PKG.OPEN_SETTINGS", "$PKG.OPEN_STYLE", "$PKG.OPEN_FIELDS"),
             cards.map { it.actionIntent },
         )
         assertEquals(
-            listOf("Doppio\nSettings", "Doppio\nStyle", "Doppio\nFields"),
+            listOf("Settings · Doppio", "Style · Doppio", "Fields · Doppio"),
             cards.map { it.header },
         )
         for (card in cards) assertEquals("Open", card.action)
@@ -50,15 +60,18 @@ class DrawerCardsTest {
 
     @Test
     fun eachCardOpensThePageItNames() {
-        for (card in texts.cards(Lang("en"))) {
-            val link = PageLink.of(card.actionIntent, PKG)
-            assertEquals(card.message, StringTables.strings(Lang("en"))[link!!.title])
+        val en = StringTables.strings(Lang("en"))
+        for (card in texts.cards(blue("en"))) {
+            val page = PageLink.of(card.actionIntent, PKG)!!.page
+            assertTrue(card.header, card.header.startsWith(en[page.title] + " · "))
+            assertEquals(en[page.help], card.message)
         }
     }
 
     @Test
     fun theIdsAreTheSameInEveryLanguageAndNotTheUpdateCards() {
-        val ids = five.map { lang -> texts.cards(lang).map { it.id } }.distinct()
+        val ids = five.map { lang -> texts.cards(CardLook(lang, CardColour.BLUE)).map { it.id } }
+            .distinct()
         assertEquals(1, ids.size)
         assertEquals(3, ids.single().toSet().size)
         assertFalse("$PKG.update" in ids.single())
@@ -68,29 +81,50 @@ class DrawerCardsTest {
     fun eachLanguageTakesItsOwnTable() {
         for (lang in five) {
             val table = StringTables.strings(lang)
-            val cards = texts.cards(lang)
+            val cards = texts.cards(CardLook(lang, CardColour.BLUE))
+            val pages = listOf(CardPage.SETTINGS, CardPage.STYLE, CardPage.FIELDS)
+            assertEquals(pages.map { table[it.help] }, cards.map { it.message })
             assertEquals(
-                listOf(StringIds.SETTINGS, StringIds.STYLE, StringIds.FIELDS).map { table[it] },
-                cards.map { it.message },
+                pages.map {
+                    table.format(StringIds.JOIN_DOT, table[it.title], table[StringIds.DOPPIO])
+                },
+                cards.map { it.header },
             )
-            for (card in cards) {
-                assertEquals(table[StringIds.DOPPIO] + "\n" + card.message, card.header)
-                assertEquals(table[StringIds.OPEN], card.action)
-            }
+            for (card in cards) assertEquals(table[StringIds.OPEN], card.action)
         }
     }
 
     @Test
     fun theLanguageIsThePickElseTheKaroos() = runBlocking {
         locale.system.value = "de-DE"
-        assertEquals(Lang("de"), texts.lang().first())
+        assertEquals(Lang("de"), texts.looks().first().lang)
         config.edit { app { it.copy(language = Lang("pl")) } }
-        assertEquals(Lang("pl"), texts.lang().first())
+        assertEquals(Lang("pl"), texts.looks().first().lang)
+    }
+
+    /** The Control Center is the Karoo's own: the cards follow Field names in English. */
+    @Test
+    fun fieldNamesInEnglishMakesTheCardsEnglish() = runBlocking {
+        config.edit { app { it.copy(language = Lang("uk"), fieldNamesEnglish = true) } }
+        assertEquals(Lang("en"), texts.looks().first().lang)
+        config.edit { app { it.copy(fieldNamesEnglish = false) } }
+        assertEquals(Lang("uk"), texts.looks().first().lang)
+    }
+
+    @Test
+    fun theCardsAreBlueUntilTheRiderPicksPurple() = runBlocking {
+        assertEquals(CardColour.BLUE, texts.looks().first().colour)
+        config.edit { app { it.copy(cardColour = CardColour.PURPLE) } }
+        val look = texts.looks().first()
+        assertEquals(CardColour.PURPLE, look.colour)
+        for (card in texts.cards(look)) {
+            assertEquals(SystemNotification.Style.UPDATE, card.notification().style)
+        }
     }
 
     @Test
     fun theNotificationCarriesTheCard() {
-        val card = texts.cards(Lang("en")).last()
+        val card = texts.cards(blue("en")).last()
         val notification = card.notification()
         assertEquals(card.id, notification.id)
         assertEquals(card.header, notification.header)
@@ -100,6 +134,8 @@ class DrawerCardsTest {
         assertEquals(card.actionIntent, notification.actionIntent)
         assertEquals(SystemNotification.Style.EDUCATION, notification.style)
     }
+
+    private fun blue(lang: String) = CardLook(Lang(lang), CardColour.BLUE)
 
     private companion object {
         const val PKG = "com.alex.karoo.doppio"

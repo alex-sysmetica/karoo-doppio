@@ -78,7 +78,8 @@ class SettingsCodec(colours: ColourTable) {
 
     /** The stored text of every constant of every enum a record stores, by the enum's name. */
     val enumTexts: Map<String, List<String>> =
-        styleShape.keys.mapNotNull { it.type as? EnumType<*> }.associate { it.name to it.texts }
+        (styleShape.keys + appShape.keys).mapNotNull { it.type as? EnumType<*> }
+            .associate { it.name to it.texts }
 
     /** Decodes every record of the file [FILE]. It never throws. */
     fun read(kv: KeyValue): Loaded {

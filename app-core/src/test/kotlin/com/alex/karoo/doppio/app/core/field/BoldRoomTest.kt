@@ -58,11 +58,16 @@ class BoldRoomTest {
         assertTrue("no size gave way in ${all - gaveWay}", gaveWay == all)
     }
 
+    /**
+     * Beside a second value and beside a main alone: a held second value keeps the field a pair,
+     * so the ladder is drawn, but Baseline places no number for it.
+     */
     @Test
     fun theLaddersRoomEndsItsClearBeforeTheOutlinedValue() {
         val le = FieldFixtures.layoutEnv(FakeMetrics)
         var cases = 0
-        var held = 0
+        var reachedSecond = 0
+        var reachedMain = 0
         for (m in CellTableGen.all) {
             val engine = FieldFixtures.engine(FakeMetrics)
             val cell = engine.cell(m.key)
@@ -88,12 +93,15 @@ class BoldRoomTest {
                 assertTrue("$at: room to $roomEnd", roomEnd + CLEAR <= reach + EXACT)
                 val outline = plan.ops.filterIsInstance<DrawOp.Glyph>()
                     .first { it.role == left }.stroke
-                if (outline > 0.0 && abs(roomEnd + CLEAR - reach) < EXACT) held++
+                if (outline > 0.0 && abs(roomEnd + CLEAR - reach) < EXACT) {
+                    if (fit.second > 0) reachedSecond++ else reachedMain++
+                }
                 cases++
             }
         }
         assertTrue("$cases", cases > 0)
-        assertTrue("no ladder's room reached an outlined value", held > 0)
+        assertTrue("no ladder's room reached an outlined second value", reachedSecond > 0)
+        assertTrue("no ladder's room reached an outlined main alone", reachedMain > 0)
     }
 
     @Test
@@ -165,7 +173,10 @@ class BoldRoomTest {
         val LADDER = FieldExtra.GearLadder(cogs = 12, current = 6, mainPx = 60)
         val LADDERS = listOf(
             values(MainText.Text(MAIN_TEXT, live = true), Second.Text("17", null, live = true)),
-            values(MainText.Text(MAIN_TEXT, live = true), second = null),
+            values(
+                MainText.Text(MAIN_TEXT, live = true),
+                Second.Held(Second.Text("17", null, live = true)),
+            ),
         )
 
         val DIAL = FieldExtra.WindDial(200.0)

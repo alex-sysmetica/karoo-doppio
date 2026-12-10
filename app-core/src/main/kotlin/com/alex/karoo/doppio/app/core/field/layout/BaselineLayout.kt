@@ -223,8 +223,8 @@ internal object BaselineLayout : FieldLayout {
      * The sizes of [main] and [second] in [cell]: the first step of [BaselineFit] that gives both
      * room. A [second] without a number counts as none. Under Main size Same for all the steps
      * run at the cell's one main size only. Of the style it reads the main size, the meter, the
-     * secondary fit, the Secondary size and font and Bold second value: a Header style gives the
-     * same fit.
+     * secondary fit, the Secondary size and font, Bold main value and Bold second value: a
+     * Header style gives the same fit.
      */
     fun fit(
         cell: Cell,

@@ -3,7 +3,7 @@ package com.alex.karoo.doppio.app.core.field
 import com.alex.karoo.doppio.app.core.math.JsMath
 
 /**
- * What a step of Secondary size means in px, and where the second value starts after its icon.
+ * What a step of Secondary size means in px, and the least room after the second value's icon.
  * A cell gives two sizes to count from: `s0`, where the second value's digits are as tall as the
  * name's capitals, and `sMax`, half the native main. Both are in px of the value face.
  *
@@ -30,7 +30,10 @@ interface SecondaryRules {
      */
     fun baselineGap(main: Int, tokens: FieldTokens): Double
 
-    /** Header: the clear px from the second value's icon box to its text. */
+    /**
+     * Header: the least clear px from the second value's icon box to its text, the left edge of
+     * its room. The text itself stands on the right (KE-114).
+     */
     fun iconGap(tokens: FieldTokens): Int
 
     /**
@@ -135,7 +138,7 @@ interface SecondaryRules {
      * main; each minus step takes it a third of the way down to Header's Default beside a
      * native main.
      *
-     * The second value starts after its icon as the name does after the icons.
+     * The second value's room starts after its icon as the name does after the icons.
      */
     private object Current : SecondaryRules {
         /** Header's Default over `s0`. */

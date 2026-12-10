@@ -37,7 +37,7 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * Baseline above with its callout to the right, Header below with its callout to the left.
  *
  * The two examples pin the keys the design draws them with: the layout, the icon order (Header
- * reads none), the side and the line, the Secondary size, Shorten, and Same for all for Baseline
+ * reads none), the line, the Secondary size, Shorten, and Same for all for Baseline
  * (Header is always Per field, KE-105). So a rider's Main size, Secondary size or Long names
  * never reaches this page. Highlight and the colour follow
  * the rider, and so does every key the patches leave out: Secondary font, the zone keys, Mark

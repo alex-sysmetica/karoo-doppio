@@ -27,8 +27,9 @@ import org.junit.Test
  * Bold second value: the room the second value needs, its line beside the main, the name under
  * a second value above it, the main's cap under that name and the words of Keep second. A zone
  * chip is no glyph and gets none of it. Over [BoxRowsMetrics], so the measured gaps follow the
- * outline too: below and above the name, Long names Wrap, the narrow face and a second value on
- * the left. A heavier value only ever makes the sizes smaller, but for the main's room (see
+ * outline too: below and above the name, Long names Wrap and the narrow face, the second value
+ * always on the right (KE-114). A heavier value only ever makes the sizes smaller, but for the
+ * main's room (see
  * [raisingBoldSecondValueNeverGrowsTheSecond]).
  */
 class HeaderBoldTest {
@@ -129,7 +130,7 @@ class HeaderBoldTest {
      * clear rows from the name's ink to the second value's outlined ink and from there to the
      * main's outlined ink come within a row of each other, or the main's are more. A second value
      * that keeps the 4 px but sits above that even place does so on the lowest line that keeps
-     * them. At every Secondary size, in both faces, on either side and under Wrap.
+     * them. At every Secondary size, in both faces, and under Wrap.
      */
     @Test
     fun aSecondValueBesideTheMainHasTheMainMakeRoom() {
@@ -234,9 +235,9 @@ class HeaderBoldTest {
     }
 
     /**
-     * Under Long names Wrap the second value sits on the left, below the name, where the clear
-     * rows from the name's ink to its outlined ink and from there to the main's outlined ink come
-     * closest to equal: within a row, or it sits as high as it goes.
+     * Under Long names Wrap the second value sits below the name, on the right as under Shorten
+     * (KE-114), where the clear rows from the name's ink to its outlined ink and from there to
+     * the main's outlined ink come closest to equal: within a row, or it sits as high as it goes.
      */
     @Test
     fun wrapKeepsEvenGapsOnTheOutlinedInk() {

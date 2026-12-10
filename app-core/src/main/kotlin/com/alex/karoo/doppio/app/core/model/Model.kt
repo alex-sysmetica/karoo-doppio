@@ -49,8 +49,9 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
  * Header reads it not: `FieldAssembler.style` makes a Header field Per field, and the engine
  * plans it so too (`FieldEngine.placed`).
  * Header has no Secondary side: its second value always stands on the right (owner, 2026-12-07,
- * 2026-12-08 and 2026-12-10, KE-99, KE-114). The stored key `secondarySide` is retired: nothing
- * reads it, and an old value stays in the file untouched.
+ * 2026-12-08 and 2026-12-10, KE-99, KE-114). The stored key `secondarySide` is retired: no
+ * record reads it, and the codec keeps it in the file through writes. Only the schema 3 step of
+ * `Migrations` still rewrites an old `left` there.
  */
 data class StyleSettings(
     val layout: Layout = Layout.BASELINE,

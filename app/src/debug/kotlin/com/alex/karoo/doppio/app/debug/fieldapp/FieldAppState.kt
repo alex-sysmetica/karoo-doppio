@@ -83,7 +83,8 @@ data class ViewSettings(
 data class FieldAppState(
     val view: ViewSettings = ViewSettings(),
     val style: StyleSettings = StyleSettings(),
-    val app: AppSettings = AppSettings(language = null),
+    // The panel's switch is the field app's own: Off until flipped, whatever the device says.
+    val app: AppSettings = AppSettings(language = null, fieldNamesEnglish = false),
     val clock24h: Boolean = true,
     val slots: List<SlotPick> = listOf(FIRST_SLOT),
     val focus: Int = 0,

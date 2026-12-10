@@ -22,6 +22,7 @@ import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
@@ -224,6 +225,7 @@ class FieldSession(
         val profile: ProfileSnapshot?,
         val theme: Theme,
         val system: String,
+        val lang: Lang,
     )
 
     /**
@@ -258,11 +260,11 @@ class FieldSession(
     private fun assemble(inputs: Inputs, sample: Boolean): Assembled {
         val a = inputs.ambient
         val theme = deps.theme.reread()
-        val lang = LangRule.field(a.app, a.system)
+        val lang = LangRule.field(a.app, a.system, deps.locale.zone().id)
         val names = deps.fieldNames(lang)
         val style = FieldAssembler.style(a.style, a.app, inputs.cfg.style)
         val palette = FieldAssembler.palette(a.style, theme)
-        val facts = Facts(inputs.cfg, a.style, a.app, a.profile, theme, a.system)
+        val facts = Facts(inputs.cfg, a.style, a.app, a.profile, theme, a.system, lang)
         return try {
             val main = beforeProfile(inputs.cfg.main, inputs.main, a.profile)
             val second = beforeProfile(inputs.cfg.second, inputs.second, a.profile)

@@ -423,7 +423,7 @@ class StyleScreenTest {
     @Test
     fun theZoneExamplesTakeTheKindInTheFieldNamesLanguage() {
         val line = ScreenFixtures.line(Lang("de"), "style__fields_en")
-        assertTrue(line.ui.app.fieldNamesEnglish)
+        assertEquals(true, line.ui.app.fieldNamesEnglish)
         assertTrue(line.ui.style.zoneMeter)
         val zx = zoneExamples(line)
         assertEquals(listOf("Heart rate · 5 Zonen", "Power · 7 Zonen"), zx.rows.map { it.label })

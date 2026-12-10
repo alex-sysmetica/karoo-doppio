@@ -86,7 +86,7 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
     )
 
     val english = current == LangIds.EN
-    val on = english || ctx.ui.app.fieldNamesEnglish
+    val on = english || ctx.fieldNamesEnglish
     val label = ctx.t[StringIds.FIELD_NAMES_IN_ENGLISH_LABEL]
     val switch = ElementId("sEn")
     val switchTitle = Lines.split(
@@ -124,7 +124,9 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
                 pill = if (on) PillWord.TURN_OFF else PillWord.TURN_ON,
                 spoken = Speak.switch(ctx, label, on),
                 press = { c ->
-                    c.editor.app { it.copy(fieldNamesEnglish = !it.fieldNamesEnglish) }
+                    // The switch in effect flips; from then on the rider's choice is stored.
+                    val now = c.fieldNamesEnglish
+                    c.editor.app { it.copy(fieldNamesEnglish = !now) }
                     null
                 },
             ),

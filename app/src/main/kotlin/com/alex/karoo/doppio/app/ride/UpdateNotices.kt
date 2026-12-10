@@ -77,7 +77,7 @@ internal class UpdateNoticeTexts(
     fun enabled(): Boolean = config.app.value.updateNotices
 
     override fun texts(latest: String, installed: String): UpdateTexts {
-        val lang = LangRule.app(config.app.value, locale.system.value)
+        val lang = LangRule.app(config.app.value, locale.system.value, locale.zone().id)
         val table = strings(lang)
         return UpdateTexts(
             header = table[StringIds.UPDATE_HEADER],

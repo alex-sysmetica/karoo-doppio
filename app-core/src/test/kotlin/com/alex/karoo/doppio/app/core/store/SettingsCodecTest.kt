@@ -66,7 +66,8 @@ class SettingsCodecTest {
         assertEquals(
             AppSettings(
                 language = null,
-                fieldNamesEnglish = false,
+                // Absent: on while the Karoo is in English (KE-112).
+                fieldNamesEnglish = null,
                 updateNotices = true,
                 dataIcons = true,
                 animateExamples = true,

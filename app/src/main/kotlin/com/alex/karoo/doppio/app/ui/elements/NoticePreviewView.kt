@@ -49,8 +49,9 @@ class NoticePreviewView(context: Context) : ElementView<NoticePreview>(context) 
         speakOrHide(e.spoken)
         preview = e
         accent = deps.palette.accent
-        header.set(deps.fonts, TextFamily.SANS, WEIGHT, TEXT_PX, WHITE, TRACKING)
-        action.set(deps.fonts, TextFamily.SANS, WEIGHT, TEXT_PX, ACTION, TRACKING)
+        // No tracking: the page splits the header with TextStyle.SMALL's measure, which has none.
+        header.set(deps.fonts, TextFamily.SANS, WEIGHT, TEXT_PX, WHITE)
+        action.set(deps.fonts, TextFamily.SANS, WEIGHT, TEXT_PX, ACTION)
         body.set(deps.fonts, TextFamily.SANS, WEIGHT, TEXT_PX, WHITE)
         invalidate()
     }
@@ -119,7 +120,7 @@ class NoticePreviewView(context: Context) : ElementView<NoticePreview>(context) 
             canvas.drawRect(x, y + bandH, x + w, y + cardH, paint)
         }
         canvas.restore()
-        drawIcon(canvas, colour, x + ICON_X, y + bandH / 2)
+        drawIcon(canvas, colour, x, y + bandH / 2)
         val textX = x + NoticeGeometry.TEXT_X.toFloat()
         val actionRight = x + w - NoticeGeometry.ACTION_END.toFloat()
         val actionW = action.width(card.action)
@@ -145,40 +146,60 @@ class NoticePreviewView(context: Context) : ElementView<NoticePreview>(context) 
         return text.substring(0, end) + ELLIPSIS
     }
 
-    /** The icon of [colour], its box 25 × 35 px centred on ([left] + 12.5, [cy]). */
+    /**
+     * The icon of [colour], traced at 1:1 px from the Karoo 3's own cards (KE-113): [left] is the
+     * card's left edge, [cy] the middle of its header band. Strokes are 3 px with round ends.
+     *
+     * - Light bulb: a glass of radius 10.5 round (31.5, -4.5) that opens 5.2 px either side of
+     *   its axis into a neck down to 8.8, closed by a line; a base bar 3.5 px thick at 15.4,
+     *   from 28 to 35.
+     * - Device: a body from (21.8, -13.5) to (39.2, 14.5), corners of 3.5; on each side two
+     *   buttons 2.7 px out, from -1.7 to 5.5 and from 7.6 to 12.3.
+     */
     private fun drawIcon(canvas: Canvas, colour: CardColour, left: Float, cy: Float) {
-        val top = cy - ICON_H / 2
         icon.reset()
         when (colour) {
             CardColour.BLUE -> {
-                // A light bulb: the glass, its neck, and the two lines of its base.
-                val cx = left + 12.5f
-                val r = 10f
-                val oval = RectF(cx - r, top + 1.5f, cx + r, top + 1.5f + 2 * r)
-                icon.arcTo(oval, 140f, 260f)
-                icon.lineTo(cx + 4.5f, top + 25f)
-                icon.lineTo(cx - 4.5f, top + 25f)
+                val cx = left + 31.5f
+                val gy = cy - 4.5f
+                val r = 10.5f
+                val neck = 5.2f
+                // Where the glass meets the neck: 119.7° and 60.3°, y down.
+                val open = Math.toDegrees(Math.acos((neck / r).toDouble())).toFloat()
+                val bottom = cy + 8.8f
+                icon.moveTo(cx - neck, bottom)
+                icon.lineTo(cx - neck, gy + r * sin(180f - open))
+                icon.arcTo(cx - r, gy - r, cx + r, gy + r, 180f - open, 180f + 2 * open, false)
+                icon.lineTo(cx + neck, bottom)
                 icon.close()
-                icon.moveTo(cx - 4.5f, top + 29f)
-                icon.lineTo(cx + 4.5f, top + 29f)
-                icon.moveTo(cx - 2.5f, top + 33f)
-                icon.lineTo(cx + 2.5f, top + 33f)
+                canvas.drawPath(icon, line)
+                line.strokeWidth = BASE_STROKE
+                canvas.drawLine(left + 28.25f, cy + 15.4f, left + 34.75f, cy + 15.4f, line)
+                line.strokeWidth = ICON_STROKE
             }
             CardColour.PURPLE -> {
-                // The device: its body, and a button on each side, top and bottom.
                 icon.addRoundRect(
-                    left + 5f, top + 2f, left + 20f, top + 33f, 4f, 4f, Path.Direction.CW,
+                    left + 21.8f, cy - 13.5f, left + 39.2f, cy + 14.5f, 3.5f, 3.5f,
+                    Path.Direction.CW,
                 )
-                for (side in listOf(left + 2f, left + 23f)) {
-                    icon.moveTo(side, top + 8f)
-                    icon.lineTo(side, top + 11f)
-                    icon.moveTo(side, top + 24f)
-                    icon.lineTo(side, top + 27f)
+                canvas.drawPath(icon, line)
+                paint.style = Paint.Style.FILL
+                paint.color = WHITE
+                for ((from, to) in listOf(-1.7f to 5.5f, 7.6f to 12.3f)) {
+                    canvas.drawRoundRect(
+                        left + 18.3f, cy + from, left + 21.8f, cy + to, BUTTON_R, BUTTON_R, paint,
+                    )
+                    canvas.drawRoundRect(
+                        left + 39.2f, cy + from, left + 42.7f, cy + to, BUTTON_R, BUTTON_R, paint,
+                    )
                 }
             }
         }
-        canvas.drawPath(icon, line)
     }
+
+    /** The sine of [degrees]. */
+    private fun sin(degrees: Float): Float =
+        kotlin.math.sin(Math.toRadians(degrees.toDouble())).toFloat()
 
     private companion object {
         const val WHITE = 0xFFFFFFFF.toInt()
@@ -196,17 +217,16 @@ class NoticePreviewView(context: Context) : ElementView<NoticePreview>(context) 
         const val PANEL_R = 28f
         const val CARD_R = 15f
 
-        /** From the card's left: the icon box. */
-        const val ICON_X = 18f
-        const val ICON_H = 35f
+        /** The icons' line, and the bulb's base bar. */
         const val ICON_STROKE = 3f
+        const val BASE_STROKE = 3.5f
+        const val BUTTON_R = 0.8f
 
         /** The line box of every text: 32 px, starting 11 px into its band. */
         const val TEXT_TOP = 11f
         const val LINE_BOX = 32f
         const val TEXT_PX = 23f
         const val WEIGHT = 500
-        const val TRACKING = 0.02f
         const val ELLIPSIS = "…"
 
         /** The tick: a disc of 15 px with a 3 px white rim, 6 px into the panel's corner. */

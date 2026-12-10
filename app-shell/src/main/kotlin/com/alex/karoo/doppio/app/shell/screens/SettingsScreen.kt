@@ -34,7 +34,7 @@ import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
- * The screen `settings`: one list of rows and two plain bands from the top, then the footer.
+ * The screen `settings`: one list of rows and three plain bands from the top, then the footer.
  *
  * Language, the switch Update notices, What's new (owner, 2026-12-08: under Update notices),
  * the row Accessibility (its switches on a page of their own: owner, 2026-12-07), the band
@@ -298,7 +298,6 @@ object SettingsScreen : Screen<BuildCtx> {
         )
     }
 
-    /** A plain band: the name in capitals, no icon, no count, no fold mark, no stop. */
     /**
      * Control Center: its band, then the row Card colour with the colour picked, which opens its
      * page with the cards' preview (owner, 2026-12-10, KE-113). Above Developer.
@@ -334,6 +333,7 @@ object SettingsScreen : Screen<BuildCtx> {
         rowList(col, listOf(band(ctx, "hCards", StringIds.CONTROL_CENTER), row), gap = 0)
     }
 
+    /** A plain band: the name in capitals, no icon, no count, no fold mark, no stop. */
     private fun band(ctx: BuildCtx, id: String, name: StringId): PickerItem<BuildCtx> {
         val text = ctx.t[name]
         return PickerItem(

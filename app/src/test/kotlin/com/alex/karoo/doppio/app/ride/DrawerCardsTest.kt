@@ -101,6 +101,18 @@ class DrawerCardsTest {
         assertEquals(Lang("pl"), texts.looks().first().lang)
     }
 
+    /** Once a card has opened the app, the cards drop the line saying what a tap does. */
+    @Test
+    fun theLineGoesOnceACardHasOpenedTheApp() = runBlocking {
+        assertEquals(false, texts.looks().first().helpSeen)
+        config.edit { state { it.copy(cardHelpSeen = true) } }
+        val look = texts.looks().first()
+        assertEquals(true, look.helpSeen)
+        assertEquals(listOf("", ""), texts.cards(look).map { it.message })
+        val headers = texts.cards(look).map { it.header }
+        assertEquals(listOf("Style · Doppio", "Fields · Doppio"), headers)
+    }
+
     /** The Control Center is the Karoo's own: the cards follow Field names in English. */
     @Test
     fun fieldNamesInEnglishMakesTheCardsEnglish() = runBlocking {

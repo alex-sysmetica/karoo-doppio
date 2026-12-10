@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.ride
 
+import android.os.RemoteException
 import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.core.i18n.Strings
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
@@ -35,14 +36,28 @@ class DrawerCards(
     private val service: KarooSystemService,
     private val texts: DrawerCardTexts,
     private val again: StateFlow<Int>,
+    private val log: RideLog,
 ) {
-    /** Posts the cards in [scope], again at each change of language or ask, until [scope] ends. */
-    fun start(scope: CoroutineScope): Job = scope.launch {
+    /**
+     * Posts the cards in [scope], again at each change of language or ask, until [scope] ends.
+     * Like every job of the service's own, a failure is logged ([uncaught]), never thrown at the
+     * process that hosts every field; a post that throws (the Karoo's system process died before
+     * the link noticed) counts as one that found no connection, and is tried again.
+     */
+    fun start(scope: CoroutineScope): Job = scope.launch(uncaught(log)) {
         combine(texts.looks(), again) { look, _ -> look }.collectLatest { look ->
             for (card in texts.cards(look)) {
-                while (!service.dispatch(card.notification())) delay(RETRY_MS)
+                while (!post(card)) delay(RETRY_MS)
             }
         }
+    }
+
+    /** `true` when the Karoo took [card]. */
+    private fun post(card: DrawerCard): Boolean = try {
+        service.dispatch(card.notification())
+    } catch (e: RemoteException) {
+        log.w("cards.post ${card.id}: ${e.javaClass.simpleName}")
+        false
     }
 
     private companion object {
@@ -77,8 +92,11 @@ data class DrawerCard(
     )
 }
 
-/** What the cards are made from: the app language and the rider's card colour. */
-data class CardLook(val lang: Lang, val colour: CardColour)
+/**
+ * What the cards are made from: their language, the rider's card colour, and whether a card has
+ * opened the app once, after which the cards drop the line under their header.
+ */
+data class CardLook(val lang: Lang, val colour: CardColour, val helpSeen: Boolean = false)
 
 /**
  * The cards' texts and actions, with no Android type: the texts of [ControlCenterCards] (the
@@ -91,10 +109,10 @@ class DrawerCardTexts(
     private val strings: (Lang) -> Strings,
     private val packageName: String,
 ) {
-    /** The cards' language and colour, now and at each change. */
+    /** The cards' language, colour and line, now and at each change. */
     fun looks(): Flow<CardLook> =
-        combine(config.app, locale.system) { app, system ->
-            CardLook(ControlCenterCards.lang(app, system), app.cardColour)
+        combine(config.app, config.state, locale.system) { app, state, system ->
+            CardLook(ControlCenterCards.lang(app, system), app.cardColour, state.cardHelpSeen)
         }.distinctUntilChanged()
 
     /** The cards of [look], in the order they are posted: Fields last, so it shows first. */
@@ -102,7 +120,7 @@ class DrawerCardTexts(
         val table = strings(look.lang)
         return ControlCenterCards.NEWEST_FIRST.reversed().map { page ->
             val link = PageLink.of(page)
-            val text = ControlCenterCards.text(table, page)
+            val text = ControlCenterCards.text(table, page, look.helpSeen)
             DrawerCard(
                 id = "$packageName.card.${link.name.lowercase()}",
                 header = text.header,

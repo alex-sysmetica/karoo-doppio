@@ -163,7 +163,11 @@ class MainActivity : Activity() {
         if (intent == null || (intent.flags and fromRecents) != 0) return null
         PageLink.of(intent.action, packageName)?.let { link ->
             val graph = (application as DoppioApp).graph
-            // The Karoo removed the card whose Open was tapped: post the cards again.
+            // A card has been used: from now on the cards drop the line saying what a tap does
+            // (owner, 2026-12-10). The Karoo removed the card whose Open was tapped: post again.
+            if (!graph.config.state.value.cardHelpSeen) {
+                graph.config.edit { state { it.copy(cardHelpSeen = true) } }
+            }
             graph.cardsAgain.ask()
             return if (graph.config.state.value.introDone) linked(link) else null
         }

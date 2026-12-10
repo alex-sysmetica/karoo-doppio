@@ -31,19 +31,20 @@ data class NoticePreview(
 data class NoticeLines(val header: List<String>, val action: String, val body: List<String>)
 
 /**
- * The Karoo's card list, measured on the Karoo 3 at 1:1 px: a panel 380 px wide, its cards 17 px
- * in and 346 px wide, 16 px apart. A header is 22 px plus 32 px a line, two lines at most; an
- * open card's body is the same. The texts are 23 px Medium: the header's from 57 px into the
+ * The Karoo's card list, measured on the Karoo 3 at 1:1 px: its cards 17 px in from the dark
+ * panel's edge, 16 px apart. The Karoo's panel is 380 px wide; Doppio's page draws it 12 px from
+ * the screen's edges, 456 px, so the cards are 422 (owner, 2026-12-10: less room at the sides).
+ * A header is 22 px plus 32 px a line, two lines at most; an open card's body is the same. The texts are 23 px Medium: the header's from 57 px into the
  * card to the action word, 8 px before it; the action word ends 17 px before the card's right
  * edge; the body's 23 px from each side.
  */
 object NoticeGeometry {
-    const val PANEL_W = 380.0
+    const val PANEL_W = 456.0
     const val INSET = 17.0
     const val GAP = 16.0
     const val HEADER_PAD = 22.0
     const val LINE = 32.0
-    const val CARD_W = 346.0
+    const val CARD_W = PANEL_W - 2 * INSET
     const val TEXT_X = 57.0
     const val ACTION_END = 17.0
     const val ACTION_GAP = 8.0

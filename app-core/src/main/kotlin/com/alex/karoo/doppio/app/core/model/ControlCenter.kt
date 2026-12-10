@@ -22,7 +22,8 @@ data class CardText(val page: CardPage, val header: String, val help: String)
  *
  * - The header begins with what the card opens, then the app: "Fields · Doppio". A closed card
  *   shows its header alone, so it names the page.
- * - The line under it, which the Karoo shows on the open card, says what Open does.
+ * - The line under it, which the Karoo shows on the open card, says what a tap does, until a
+ *   card has opened the app once ([AppState.cardHelpSeen]); then it is empty.
  * - The language is the field names': English while Field names in English is on, as the
  *   Control Center is the Karoo's own, like a ride page; else the app language.
  */
@@ -36,10 +37,10 @@ object ControlCenterCards {
     /** The language of the cards. */
     fun lang(app: AppSettings, system: String): Lang = LangRule.field(app, system)
 
-    /** The texts of [page]'s card from the table [t]. */
-    fun text(t: Strings, page: CardPage): CardText = CardText(
+    /** The texts of [page]'s card from the table [t]; [helpSeen]: no line under the header. */
+    fun text(t: Strings, page: CardPage, helpSeen: Boolean): CardText = CardText(
         page = page,
         header = t.format(StringIds.JOIN_DOT, t[page.title], t[StringIds.DOPPIO]),
-        help = t[page.help],
+        help = if (helpSeen) "" else t[page.help],
     )
 }

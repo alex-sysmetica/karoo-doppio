@@ -70,7 +70,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theRowsAreSevenAndTheBandsThreeInTheDesignsOrder() {
+    fun theRowsAreEightAndTheBandsThreeInTheDesignsOrder() {
         // Owner, 2026-12-07: the Accessibility switches on a page of their own, opened by a row;
         // Show introduction in a band Developer above About. Owner, 2026-12-08: What's new under
         // Update notices, above Accessibility. Owner, 2026-12-10 (KE-113): a band Control Center
@@ -104,7 +104,8 @@ class SettingsScreenTest {
         assertEquals(listOf("Card colour"), row.title)
         assertEquals(listOf("Blue"), row.sub)
         val stop = frame.stops.single { it.id.id == "rCards" }
-        assertEquals(Route(ScreenId.CARD_COLOUR), stop.press(SettingsAndTextPages.ctx(ScreenId.SETTINGS))?.go)
+        val opened = stop.press(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
+        assertEquals(Route(ScreenId.CARD_COLOUR), opened?.go)
     }
 
     /**

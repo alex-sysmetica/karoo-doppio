@@ -146,6 +146,7 @@ key doppio/field.9.style # reserved: a per-field style
 key doppio/field.9.tap
 key doppio/schema
 key doppio/state
+key doppio/state.cardHelpSeen
 key doppio/state.introDone
 key doppio/state.kitSeen
 key doppio/state.seenOnRide

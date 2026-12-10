@@ -205,6 +205,7 @@ internal val stateShape = RecordShape(
         JsonKey("seenOnRide", boolean, AppState::seenOnRide) { copy(seenOnRide = it) },
         JsonKey("whatsNewSeen", string, AppState::whatsNewSeen) { copy(whatsNewSeen = it) },
         JsonKey("kitSeen", boolean, AppState::kitSeen) { copy(kitSeen = it) },
+        JsonKey("cardHelpSeen", boolean, AppState::cardHelpSeen) { copy(cardHelpSeen = it) },
     ),
 )
 

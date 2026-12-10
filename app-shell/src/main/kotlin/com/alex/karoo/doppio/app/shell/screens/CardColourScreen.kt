@@ -29,7 +29,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * The screen `cardColour`, opened by Settings › Control Center › Card colour (owner, 2026-12-10,
  * KE-113): the choice is the cards themselves. Each colour shows Doppio's Fields card as the
  * Karoo draws it, open, under the colour's name; ● picks one, which takes the tick, and the
- * focus stays. ● on the colour already picked does nothing.
+ * focus stays. ● on the colour already picked does nothing. A line at the bottom says where the
+ * cards are.
  */
 object CardColourScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -42,14 +43,14 @@ object CardColourScreen : Screen<BuildCtx> {
             y += TOP_GAP
             colours.forEachIndexed { k, colour ->
                 val name = ctx.t[colourName(colour)]
-                val lines = Lines.split(name, TextStyle.TITLE, NoticeGeometry.PANEL_W, ctx.measure)
+                val lines = Lines.split(name, TextStyle.TITLE, NAME_W, ctx.measure)
                 add(
                     Text(
                         id = ElementId("l-$k"),
                         rect = Column.rect(
                             Heights.text(TextStyle.TITLE, lines.size),
-                            x = PANEL_X,
-                            w = NoticeGeometry.PANEL_W,
+                            x = PANEL_X + NAME_IN,
+                            w = NAME_W,
                         ),
                         style = TextStyle.TITLE,
                         lines = lines,
@@ -86,12 +87,23 @@ object CardColourScreen : Screen<BuildCtx> {
                     ),
                 )
             }
+            val help = ctx.t[StringIds.CARD_COLOUR_HELP]
+            val helpLines = Lines.split(help, TextStyle.BODY, Dims.COL_W.toDouble(), ctx.measure)
+            add(
+                Text(
+                    id = ElementId("help"),
+                    rect = Column.rect(Heights.text(TextStyle.BODY, helpLines.size)),
+                    style = TextStyle.BODY,
+                    lines = helpLines,
+                ),
+            )
             start = StopId("colour-${colours.indexOf(current)}")
         }
     }
 
     /**
-     * The Fields card, open, as the Karoo shows it: the texts the extension posts
+     * The Fields card, open, as the Karoo shows it (with no line under the header once a card
+     * has opened the app): the texts the extension posts
      * ([ControlCenterCards]) in the cards' language, the field names' table
      * [BuildCtx.valueNames]. Each text is split as the Karoo splits it, greedily at its room,
      * the header in two lines at most (the view ends a line that still does not fit with "…").
@@ -103,22 +115,24 @@ object CardColourScreen : Screen<BuildCtx> {
         val headerRoom = NoticeGeometry.CARD_W - NoticeGeometry.ACTION_END - actionW -
             NoticeGeometry.ACTION_GAP - NoticeGeometry.TEXT_X
         val bodyRoom = NoticeGeometry.CARD_W - 2 * NoticeGeometry.BODY_X
-        val text = ControlCenterCards.text(t, page)
-        val header = Lines.split(
-            ctx.texts.upper(text.header),
-            TextStyle.SMALL,
-            headerRoom,
-            ctx.measure,
-        )
-        val max = NoticeGeometry.MAX_HEADER_LINES
+        val seen = ctx.ui.state.cardHelpSeen
+        val text = ControlCenterCards.text(t, page, seen)
+        val upper = ctx.texts.upper(text.header)
+        val split = Lines.split(upper, TextStyle.SMALL, headerRoom, ctx.measure)
+        // Two lines at most: the second holds the rest of the text as it is, cut by the view.
+        val header = if (split.size <= NoticeGeometry.MAX_HEADER_LINES) {
+            split
+        } else {
+            listOf(split[0], upper.removePrefix(split[0]).trimStart())
+        }
         return NoticeLines(
-            header = if (header.size <= max) {
-                header
-            } else {
-                header.take(max - 1) + header.drop(max - 1).joinToString(" ")
-            },
+            header = header,
             action = action,
-            body = Lines.split(text.help, TextStyle.SMALL, bodyRoom, ctx.measure),
+            body = if (seen) {
+                emptyList()
+            } else {
+                Lines.split(text.help, TextStyle.SMALL, bodyRoom, ctx.measure)
+            },
         )
     }
 
@@ -131,8 +145,12 @@ object CardColourScreen : Screen<BuildCtx> {
     /** The cards stand where the Karoo's panel stands, centred. */
     private const val PANEL_X = (Dims.SCREEN_W - NoticeGeometry.PANEL_W) / 2
 
-    /** Under the title bar; between a name and its card; between one card and the next name. */
-    private const val TOP_GAP = 16
-    private const val NAME_GAP = 8
-    private const val OPTION_GAP = 20
+    /** A name 12 px in from its card's panel, as the strips' names. */
+    private const val NAME_IN = 12.0
+    private const val NAME_W = NoticeGeometry.PANEL_W - 2 * NAME_IN
+
+    /** Under the title bar; between a name and its card; after each card. */
+    private const val TOP_GAP = 8
+    private const val NAME_GAP = 6
+    private const val OPTION_GAP = 16
 }

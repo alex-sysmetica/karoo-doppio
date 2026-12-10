@@ -12,6 +12,8 @@ import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TextMeasure
+import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -95,6 +97,29 @@ class CardColourScreenTest {
         )
         val card = CardColourScreen.card(ctx)
         assertEquals("FIELDS · DOPPIO", card.header.joinToString(" "))
+    }
+
+    /** Once a card has opened the app, the drawn cards have no line under the header either. */
+    @Test
+    fun theCardsDropTheirLineOnceUsed() {
+        val fresh = SettingsAndTextPages.ui()
+        val ui = fresh.copy(state = fresh.state.copy(cardHelpSeen = true))
+        val ctx = SettingsAndTextPages.ctx(ScreenId.CARD_COLOUR, editor = FakeEditor(ui))
+        val card = CardColourScreen.card(ctx)
+        assertTrue(card.body.isEmpty())
+    }
+
+    /** A header wider than two lines keeps two: the rest joins the second, which the view cuts. */
+    @Test
+    fun aLongHeaderKeepsTwoLines() {
+        val wide = object : TextMeasure {
+            override fun width(text: String, style: TextStyle): Double = text.length * 40.0
+        }
+        val ctx = SettingsAndTextPages.ctx(ScreenId.CARD_COLOUR, measure = wide)
+        val header = CardColourScreen.card(ctx).header
+        assertEquals(NoticeGeometry.MAX_HEADER_LINES, header.size)
+        // The first line as split, the second the rest of the text, words kept whole.
+        assertEquals("FIELDS · DOPPIO".removePrefix(header[0]).trimStart(), header[1])
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
 import android.content.Context
+import com.alex.karoo.doppio.app.core.field.BoldLook
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
@@ -17,6 +18,10 @@ import timber.log.Timber
 /**
  * The field app's selections in a prefs file of its own, so a recreated activity keeps them.
  * Never the app's own store: a debug build shares its data with the real app.
+ *
+ * Bold main value and Bold second value are written by step name (`OFF` … `PLUS_3`) under
+ * `mainBold` and `secondBold`, the names the style's own keys take, so they read the same once
+ * the style holds them. The bold look's lab keys start with `bold`.
  */
 class StateCodec(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -71,6 +76,14 @@ class StateCodec(context: Context) {
             put("zoneMeter", st.zoneMeter)
             put("markPlace", st.markPlace.name)
             put("lapAvgBar", st.lapAvgBar)
+            put("mainBold", s.mainBold.name)
+            put("secondBold", s.secondBold.name)
+            val look = s.boldLook
+            put("boldMarks", look.heavyMarks)
+            put("boldGapKeepsInk", look.gapKeepsInk)
+            put("boldCapPx", look.capPx ?: JSONObject.NULL)
+            put("boldHeaderPlace", look.headerPlace.name)
+            put("boldMainAtInk", look.baselineMainAtInk)
             put("language", s.app.language?.value ?: JSONObject.NULL)
             put("fieldNamesEnglish", s.app.fieldNamesEnglish)
             put("clock24h", s.clock24h)
@@ -152,6 +165,25 @@ class StateCodec(context: Context) {
                 page = enum(o, "page", d.page),
                 fill = o.text("fill")?.let(::ValueId),
                 secondIcon = enum(o, "secondIcon", d.secondIcon),
+                mainBold = enum(o, "mainBold", d.mainBold),
+                secondBold = enum(o, "secondBold", d.secondBold),
+                boldLook = look(o, d.boldLook),
+            )
+        }
+
+        /** The bold look; a cap the panel does not offer reads as the [default]'s. */
+        private fun look(o: JSONObject, default: BoldLook): BoldLook {
+            val cap = when {
+                !o.has("boldCapPx") -> default.capPx
+                o.isNull("boldCapPx") -> null
+                else -> o.optDouble("boldCapPx").takeIf { it in Panel.BOLD_CAPS } ?: default.capPx
+            }
+            return BoldLook(
+                heavyMarks = o.optBoolean("boldMarks", default.heavyMarks),
+                gapKeepsInk = o.optBoolean("boldGapKeepsInk", default.gapKeepsInk),
+                capPx = cap,
+                headerPlace = enum(o, "boldHeaderPlace", default.headerPlace),
+                baselineMainAtInk = o.optBoolean("boldMainAtInk", default.baselineMainAtInk),
             )
         }
 

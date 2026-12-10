@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
+import com.alex.karoo.doppio.app.core.field.BoldLook
+import com.alex.karoo.doppio.app.core.field.HeaderPlace
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
@@ -62,6 +64,13 @@ object Panel {
 
     /** Secondary size's steps −3 … 3, as the design names them. */
     val SIZE_NAMES = listOf("−3", "−2", "−1", "Default", "+1", "+2", "+3")
+
+    /** Bold main value's and Bold second value's steps, as the design names them. */
+    val BOLD_NAMES = listOf("Off", "+1", "+2", "+3")
+
+    /** The widest outlines in px the lab tries, `null` for none, and their names. */
+    val BOLD_CAPS: List<Double?> = listOf(null, 2.0, 3.0, 4.0)
+    val BOLD_CAP_NAMES = listOf("None", "2 px", "3 px", "4 px")
 
     /** Every cell key of the table, for the Cell row; first the three rows' own choice. */
     val CELL_KEYS: List<String> = CellTableGen.all.map { it.key }
@@ -245,6 +254,54 @@ object Panel {
             shown = ::header,
             greyed = ::wrap,
         ),
+        PanelRow(
+            "Font", "Bold main value", BOLD_NAMES,
+            { it.mainBold.ordinal },
+            { s, i -> s.copy(mainBold = BoldStep.entries[i]) },
+        ),
+        PanelRow(
+            "Font", "Bold second value", BOLD_NAMES,
+            { it.secondBold.ordinal },
+            { s, i -> s.copy(secondBold = BoldStep.entries[i]) },
+            note = "a zone chip, a name and words stay as they are",
+        ),
+        // The ways of laying bold out still on trial: lab only, they change nothing at Off.
+        PanelRow(
+            "Font", "Bold marks (probe)", listOf("Thin", "Heavier"),
+            { if (it.boldLook.heavyMarks) 1 else 0 },
+            { s, i -> s.withLook { copy(heavyMarks = i == 1) } },
+            note = "lab only: Heavier, '.', ':' and the compact slash grow with the digits' " +
+                "outline",
+        ),
+        PanelRow(
+            "Font", "Bold gap (probe)", listOf("Advance boxes", "Clear ink"),
+            { if (it.boldLook.gapKeepsInk) 1 else 0 },
+            { s, i -> s.withLook { copy(gapKeepsInk = i == 1) } },
+            shown = ::baseline,
+            note = "lab only: Clear ink, the room between the values grows by half of each " +
+                "outline",
+        ),
+        PanelRow(
+            "Font", "Bold main edge (probe)", listOf("Advance box", "Plain ink"),
+            { if (it.boldLook.baselineMainAtInk) 1 else 0 },
+            { s, i -> s.withLook { copy(baselineMainAtInk = i == 1) } },
+            shown = ::baseline,
+            note = "lab only: Plain ink, the main's outlined ink ends where it ends without bold",
+        ),
+        PanelRow(
+            "Font", "Bold cap (probe)", BOLD_CAP_NAMES,
+            { BOLD_CAPS.indexOf(it.boldLook.capPx).coerceAtLeast(0) },
+            { s, i -> s.withLook { copy(capPx = BOLD_CAPS[i]) } },
+            note = "lab only: the widest outline; judge it on the Karoo's own font",
+        ),
+        PanelRow(
+            "Font", "Bold place (probe)", listOf("Preview", "Balance", "Ink edge"),
+            { it.boldLook.headerPlace.ordinal },
+            { s, i -> s.withLook { copy(headerPlace = HeaderPlace.entries[i]) } },
+            shown = ::header,
+            note = "lab only: Preview, placed as without bold; Balance, even gaps on the " +
+                "outlined ink; Ink edge, the main's outlined ink on the edge too",
+        ),
         // Colours
         PanelRow(
             "Colours", "Colour", COLOURS.map { title(it.value) },
@@ -315,7 +372,10 @@ object Panel {
         ),
     )
 
-    /** Reset: the contract's style and app settings and the View defaults; the board stays. */
+    /**
+     * Reset: the contract's style and app settings, bold Off with the rider's look, and the View
+     * defaults; the board stays.
+     */
     fun reset(s: FieldAppState): FieldAppState {
         val fresh = FieldAppState()
         return s.copy(
@@ -323,6 +383,9 @@ object Panel {
             style = StyleSettings(),
             app = fresh.app,
             clock24h = fresh.clock24h,
+            mainBold = fresh.mainBold,
+            secondBold = fresh.secondBold,
+            boldLook = fresh.boldLook,
         )
     }
 
@@ -333,6 +396,10 @@ object Panel {
     private fun title(id: String): String =
         id.split('_').joinToString(" ") { w -> w.replaceFirstChar { it.uppercaseChar() } }
 }
+
+/** The state with its bold look changed by [change]. */
+private fun FieldAppState.withLook(change: BoldLook.() -> BoldLook): FieldAppState =
+    copy(boldLook = boldLook.change())
 
 /** The state with the focused slot changed by [change]. */
 fun FieldAppState.withFocused(change: (SlotPick) -> SlotPick): FieldAppState {

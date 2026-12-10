@@ -168,7 +168,7 @@ class FixtureReadersTest {
         assertEquals("238x126L", case.case.cellKey)
         assertEquals(
             FieldStyle(
-                Layout.HEADER, IconOrder.SECONDARY_FIRST, 4, Side.RIGHT, Line.ABOVE,
+                Layout.HEADER, IconOrder.SECONDARY_FIRST, 4, Line.ABOVE,
                 LongNames.WRAP, MainSize.SAME, zoneMeter = false, dataIcons = true,
                 markPlace = MarkPlace.BOTTOM, lapAvgBar = true, secondaryFit = SecondaryFit.BOTH,
                 secondaryRules = RecordedRules,

@@ -11,7 +11,6 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -100,7 +99,6 @@ class PairFramesTest {
             layout = Layout.BASELINE,
             iconOrder = IconOrder.MAIN_FIRST,
             secondarySize = 0,
-            side = Side.LEFT,
             line = Line.BELOW,
             longNames = LongNames.SHORTEN,
             mainSize = MainSize.PER_FIELD,

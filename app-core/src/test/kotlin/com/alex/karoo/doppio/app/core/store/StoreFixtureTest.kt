@@ -10,7 +10,6 @@ import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
@@ -68,7 +67,6 @@ class StoreFixtureTest {
                 // Size 2 of schema 1, at the step whose look is nearest.
                 secondarySize = SecondarySize.PLUS_1,
                 secondaryFont = SecondaryFont.VALUE,
-                secondarySide = Side.RIGHT,
                 secondaryLine = Line.ABOVE,
                 longNames = LongNames.WRAP,
                 mainSize = MainSize.PER_FIELD,
@@ -123,7 +121,6 @@ class StoreFixtureTest {
                 layout = Layout.HEADER,
                 secondarySize = SecondarySize.PLUS_2,
                 secondaryFont = SecondaryFont.NARROW,
-                secondarySide = Side.RIGHT,
                 // The record holds Same for all and Default, no longer the defaults (KE-105).
                 mainSize = MainSize.SAME,
                 mainTone = MainTone.DEFAULT,

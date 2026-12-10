@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.field.layout.BaselineLayout
+import com.alex.karoo.doppio.app.core.field.layout.inkRight
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -159,16 +160,28 @@ class SecondarySizeTest {
         }
     }
 
-    /** Its ink starts the label's icon gap after its icon box. */
+    /**
+     * Header's second value stands on the right under every Long names setting: its ink ends by
+     * the cell's right ink edge, and a short value starts well past the place just after its
+     * icon, where the mock set it under Wrap (owner, 2026-12-10, KE-114: Header has no left).
+     */
     @Test
-    fun headerStartsTheSecondValueAfterItsIconAsTheNameAfterTheIcons() {
+    fun headerSetsTheSecondValueRightUnderEveryLongNames() {
         for (cell in listOf("478x200", "238x148")) {
-            val plan = engine.plan(spec(text("21.5"), cell, header.copy(side = Side.LEFT)))
-            val first = plan.ops.filterIsInstance<DrawOp.Glyph>()
-                .first { it.role == ColourRole.Secondary }
-            val icon = plan.ops.filterIsInstance<DrawOp.Icon>().last()
-            val gap = le.tokens.type.label.iconGap
-            assertEquals(cell, icon.x + icon.box + gap, first.x, 1e-9)
+            for (names in LongNames.entries) {
+                val spec = spec(text("21.5"), cell, header.copy(longNames = names))
+                val plan = engine.plan(spec)
+                val glyphs = plan.ops.filterIsInstance<DrawOp.Glyph>()
+                    .filter { it.role == ColourRole.Secondary }
+                val right = glyphs.maxOf {
+                    it.x + FakeMetrics.text(it.face, it.size, "${it.ch}").inkRight
+                }
+                val icon = plan.ops.filterIsInstance<DrawOp.Icon>().last()
+                val afterIcon = icon.x + icon.box + le.tokens.type.label.iconGap
+                val at = "$cell $names"
+                assertTrue(at, right <= spec.cell.inkRight + 1e-9)
+                assertTrue(at, glyphs.first().x > afterIcon + MIN_SHIFT)
+            }
         }
     }
 
@@ -221,5 +234,10 @@ class SecondarySizeTest {
         val mains = steps.map { engine.sameMainSize(cell, same.copy(secondarySize = it), env) }
         assertEquals(mains.sortedDescending(), mains)
         assertTrue("$mains", mains.first() > mains.last())
+    }
+
+    private companion object {
+        /** The px a short value on the right starts past the spot just after its icon, at least. */
+        const val MIN_SHIFT = 20.0
     }
 }

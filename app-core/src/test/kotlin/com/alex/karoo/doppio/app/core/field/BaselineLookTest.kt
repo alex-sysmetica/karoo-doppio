@@ -74,7 +74,7 @@ class BaselineLookTest {
                 add(
                     FieldStyle(
                         layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST,
-                        secondarySize = step, side = Side.LEFT, line = Line.BELOW,
+                        secondarySize = step, line = Line.BELOW,
                         longNames = LongNames.SHORTEN, mainSize = main, zoneMeter = true,
                         dataIcons = true, markPlace = MarkPlace.PER_CATEGORY, lapAvgBar = false,
                         secondaryFont = font,

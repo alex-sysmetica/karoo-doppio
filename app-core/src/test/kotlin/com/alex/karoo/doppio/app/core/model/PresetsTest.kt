@@ -9,7 +9,6 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.gen.PresetIds
@@ -29,7 +28,6 @@ class PresetsTest {
         iconOrder = IconOrder.SECONDARY_FIRST,
         secondarySize = SecondarySize.PLUS_1,
         secondaryFont = SecondaryFont.NARROW,
-        secondarySide = Side.RIGHT,
         secondaryLine = Line.ABOVE,
         longNames = LongNames.WRAP,
         mainSize = MainSize.PER_FIELD,
@@ -55,7 +53,6 @@ class PresetsTest {
                 rider.copy(
                     layout = p.layout,
                     highlight = p.highlight,
-                    secondarySide = p.side,
                     secondaryLine = p.line,
                 )
             } else {
@@ -115,7 +112,7 @@ class PresetsTest {
             val changed = listOfNotNull(
                 applied.copy(highlight = Highlight.entries.first { it != p.highlight }),
                 if (p.layout == Layout.HEADER) {
-                    applied.copy(secondarySide = Side.entries.first { it != p.side })
+                    applied.copy(secondaryLine = Line.entries.first { it != p.line })
                 } else {
                     applied.copy(iconOrder = IconOrder.entries.first { it != p.iconOrder })
                 },
@@ -139,21 +136,18 @@ class PresetsTest {
         Layout.entries.forEach { layout ->
             Highlight.entries.forEach { highlight ->
                 IconOrder.entries.forEach { order ->
-                    Side.entries.forEach { side ->
-                        Line.entries.forEach { line ->
-                            SecondaryFont.entries.forEach { font ->
-                                val s = StyleSettings(
-                                    layout = layout, highlight = highlight, iconOrder = order,
-                                    secondarySide = side, secondaryLine = line,
-                                    secondaryFont = font,
-                                )
-                                val matching = presets.filter {
-                                    Presets.apply(s, it.id).copy(secondaryFont = font) == s
-                                }
-                                val ids = matching.map { it.id.value }
-                                assertTrue("$s matches $ids", matching.size <= 1)
-                                assertEquals(matching.singleOrNull()?.id, Presets.match(s))
+                    Line.entries.forEach { line ->
+                        SecondaryFont.entries.forEach { font ->
+                            val s = StyleSettings(
+                                layout = layout, highlight = highlight, iconOrder = order,
+                                secondaryLine = line, secondaryFont = font,
+                            )
+                            val matching = presets.filter {
+                                Presets.apply(s, it.id).copy(secondaryFont = font) == s
                             }
+                            val ids = matching.map { it.id.value }
+                            assertTrue("$s matches $ids", matching.size <= 1)
+                            assertEquals(matching.singleOrNull()?.id, Presets.match(s))
                         }
                     }
                 }

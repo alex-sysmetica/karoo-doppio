@@ -270,7 +270,7 @@ internal fun shotOf(f: ExampleField?, ctx: BuildCtx): FieldShot {
         return FieldShot(
             content = null,
             style = FieldStyle(
-                style.layout, style.iconOrder, style.secondarySize.step, style.secondarySide,
+                style.layout, style.iconOrder, style.secondarySize.step,
                 style.secondaryLine, style.longNames, style.mainSize, style.zoneMeter,
                 dataIcons = true, style.markPlace, style.lapAvgBar,
                 secondaryFont = style.secondaryFont,

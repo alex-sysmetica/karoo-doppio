@@ -101,7 +101,7 @@ class BoldLookTest {
 
         private val base = FieldStyle(
             layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST, secondarySize = 0,
-            side = Side.LEFT, line = Line.BELOW, longNames = LongNames.SHORTEN,
+            line = Line.BELOW, longNames = LongNames.SHORTEN,
             mainSize = MainSize.PER_FIELD, zoneMeter = true, dataIcons = true,
             markPlace = MarkPlace.PER_CATEGORY, lapAvgBar = false,
         )
@@ -114,7 +114,7 @@ class BoldLookTest {
 
         val headerLooks = LongNames.entries.flatMap { names ->
             Line.entries.map {
-                base.copy(layout = Layout.HEADER, side = Side.RIGHT, line = it, longNames = names)
+                base.copy(layout = Layout.HEADER, line = it, longNames = names)
             }
         }
 
@@ -407,28 +407,29 @@ class BoldLookTest {
 
         /**
          * The hashes by cell, pinned on the look the owner picked. They change only with a change
-         * to that look or to the cases here.
+         * to that look or to the cases here. Re-pinned by KE-114: Header under Long names Wrap
+         * sets its second value on the right; every other style is as before.
          */
         val PINNED: Map<String, String> = mapOf(
-            "478x200" to "775f6d98b441a3b6",
-            "478x190" to "eec5967a32fd70d7",
-            "478x148" to "da3eb7899eb221b9",
-            "238x148" to "2972d7ef1ed0b458",
-            "238x126" to "6072e5aeba0a38ea",
-            "238x126L" to "9cf2961e6185c281",
-            "236x125" to "877f1832b5a28b7b",
-            "474x167" to "ee84dc009c11f7da",
-            "474x125" to "decc1e1b7413091a",
-            "478x228" to "01561687e09ef20e",
-            "478x216" to "8e2679d5e0b3ec85",
-            "478x168" to "cc0202957ca6e186",
-            "478x142" to "019829abafb0f28a",
-            "238x168" to "b63a26cf8e8a9e17",
-            "238x142" to "1419273b8eb9cb05",
-            "238x142L" to "a98f60039f80b453",
-            "236x141" to "f5cc81f26454308a",
-            "474x188" to "bd05c1084768e330",
-            "474x141" to "10511dc1609e0491",
+            "478x200" to "f12f6302f81a2535",
+            "478x190" to "536a255183e3d076",
+            "478x148" to "14b0e0b425e1e706",
+            "238x148" to "6589815ba6dc4225",
+            "238x126" to "d7a34eee69622555",
+            "238x126L" to "52117a0cfab2ccec",
+            "236x125" to "ca7bf63ed71c53fc",
+            "474x167" to "bd5e1acb7e139614",
+            "474x125" to "698d76beddee2603",
+            "478x228" to "0af3b5ee900f32f1",
+            "478x216" to "28bec7dcff05a58c",
+            "478x168" to "25b2e4c7b2fb57a3",
+            "478x142" to "2542654b2cdcf98b",
+            "238x168" to "e2cdd939e688b535",
+            "238x142" to "a5a4ed54166b794b",
+            "238x142L" to "d0178e30bfbd8f58",
+            "236x141" to "c8de5a8814aac167",
+            "474x188" to "b86b458c1fe3ebd0",
+            "474x141" to "af1c298772309f9a",
         )
     }
 }

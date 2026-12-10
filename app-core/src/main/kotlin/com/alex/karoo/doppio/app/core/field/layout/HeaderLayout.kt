@@ -21,7 +21,6 @@ import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondIconPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.ABOVE_BOTTOM_REF
 import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.FULL_FLOOR
 import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.FULL_PITCH
@@ -40,8 +39,9 @@ import kotlin.math.min
 /**
  * A second value at its place on its header line: [text] as it was fitted, whole or without its
  * decimals ([step] 1 or 2; a plan draws the live text of the same shape), [size] in px, its
- * icon's top-left corner ([iconX], [iconY]), the room from [left] to [right], the side it is set
- * against, its [baseline] and the [font] it is drawn in. [valueSize] is the size of the value
+ * icon's top-left corner ([iconX], [iconY]), the room from [left] to [right], set against
+ * [right] (Header's second value always stands on the right, KE-99, KE-114), its [baseline] and
+ * the [font] it is drawn in. [valueSize] is the size of the value
  * face whose digits are as tall: the rules count in it.
  */
 internal data class HeaderSecond(
@@ -52,7 +52,6 @@ internal data class HeaderSecond(
     val iconY: Double,
     val left: Int,
     val right: Double,
-    val alignRight: Boolean,
     val baseline: Int,
     val font: SecondaryFont,
     val valueSize: Int = size,
@@ -265,8 +264,8 @@ internal object HeaderLayout : FieldLayout {
             val box = cell.m.iconBox.toDouble()
             DrawOp.Icon(it, placed.iconX.toDouble(), placed.iconY, box, role)
         }
-        val anchor = if (placed.alignRight) Anchor.INK_RIGHT else Anchor.INK_LEFT
-        val x = if (placed.alignRight) placed.right else placed.left.toDouble()
+        val anchor = Anchor.INK_RIGHT
+        val x = placed.right
         val baseline = placed.baseline.toDouble()
         val zone = field.zone
         val value = if (zone != null && text != NO_NUMBER) {
@@ -460,7 +459,6 @@ internal object HeaderLayout : FieldLayout {
         private val dh = le.tokens.type.number.digitHeight
         private val rules = style.secondaryRules
         private val above = style.line == Line.ABOVE && style.longNames != LongNames.WRAP
-        private val alignRight = style.longNames != LongNames.WRAP && style.side == Side.RIGHT
         private val mode = NameMode.of(style.longNames)
         private val half = row.labelLines >= 2
 
@@ -704,9 +702,8 @@ internal object HeaderLayout : FieldLayout {
                 if (apart > 0) lt += JsMath.ceil(apart)
                 // The second value's text runs over the later main icons: 3 px clear there too.
                 val sw = (if (chip) chipEm(checkNotNull(f.zone)) else em(txt0, font)) * s
-                val rightA = style.side == Side.RIGHT
-                val sx0 = if (rightA) cell.inkRight - sw else left.toDouble()
-                val sx1 = if (rightA) cell.inkRight.toDouble() else left + sw
+                val sx0 = cell.inkRight - sw
+                val sx1 = cell.inkRight.toDouble()
                 mainShape.forEachIndexed { i, shape ->
                     val bx = row.iconLeft + i * (box + rules.iconPairGap) + iconDx(cell, style, le)
                     if (bx < sx1 && bx + box > sx0) {
@@ -721,17 +718,12 @@ internal object HeaderLayout : FieldLayout {
 
             if (above) {
                 var lt = checkNotNull(aboveTop)
-                val rightA = style.side == Side.RIGHT
                 if (!full) m = min(m, mainUnder((lt + row.caps + TOP_CLEAR).toDouble()))
                 // The name halfway between the second value's ink and the main's digits.
                 val nameAt = HeaderOptions(mode, rules.iconPairGap, capsTop = lt.toDouble())
                 val nameLine = NameLines.layout(cell, f.name, f.icons.size, nameAt, le).lines[0]
                 val nr = HeaderProbes.line(nameLine, le)
-                val sAt = if (rightA) {
-                    Place(Anchor.INK_RIGHT, cell.inkRight.toDouble())
-                } else {
-                    Place(Anchor.INK_LEFT, left.toDouble())
-                }
+                val sAt = Place(Anchor.INK_RIGHT, cell.inkRight.toDouble())
                 val sLast = if (chip) {
                     baseline - 1
                 } else {
@@ -787,11 +779,7 @@ internal object HeaderLayout : FieldLayout {
             if (room && !above) {
                 // The main just small enough that its gap to the second value is the name's gap
                 // to it; a glyph below the line over the main keeps SLASH_CLEAR rows above it.
-                val at = if (alignRight) {
-                    Place(Anchor.INK_RIGHT, cell.inkRight.toDouble())
-                } else {
-                    Place(Anchor.INK_LEFT, left.toDouble())
-                }
+                val at = Place(Anchor.INK_RIGHT, cell.inkRight.toDouble())
                 val nLast = HeaderProbes.line(hl.lines[0], le).last
                 val g = secTop(set0, at) - nLast - 1
                 val sLast = secLast(set0, at)
@@ -826,11 +814,7 @@ internal object HeaderLayout : FieldLayout {
                 if (above) return listOf(set0)
                 val nLast = HeaderProbes.line(hl.lines[0], le).last
                 val mainFirst = mainFirstRow(m, own)
-                val at = if (alignRight) {
-                    Place(Anchor.INK_RIGHT, rightOf())
-                } else {
-                    Place(Anchor.INK_LEFT, left.toDouble())
-                }
+                val at = Place(Anchor.INK_RIGHT, rightOf())
                 var even = evenSpot(set0) { b ->
                     (secTop(b, at) - nLast - 1) to (mainFirst - secLast(b, at) - 1)
                 }
@@ -863,7 +847,6 @@ internal object HeaderLayout : FieldLayout {
                                 iconY = iconY,
                                 left = left,
                                 right = right,
-                                alignRight = alignRight,
                                 baseline = baseline,
                                 font = font,
                                 valueSize = sv,

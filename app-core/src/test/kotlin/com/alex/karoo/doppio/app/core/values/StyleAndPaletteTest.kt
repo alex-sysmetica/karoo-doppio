@@ -14,7 +14,6 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFit
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -39,7 +38,6 @@ class StyleAndPaletteTest {
         iconOrder = IconOrder.SECONDARY_FIRST,
         secondarySize = SecondarySize.PLUS_3,
         secondaryFont = SecondaryFont.NARROW,
-        secondarySide = Side.RIGHT,
         secondaryLine = Line.ABOVE,
         longNames = LongNames.WRAP,
         mainSize = MainSize.PER_FIELD,
@@ -57,7 +55,6 @@ class StyleAndPaletteTest {
         layout = Layout.HEADER,
         iconOrder = IconOrder.SECONDARY_FIRST,
         secondarySize = 3,
-        side = Side.RIGHT,
         line = Line.ABOVE,
         longNames = LongNames.WRAP,
         mainSize = MainSize.PER_FIELD,
@@ -145,7 +142,6 @@ class StyleAndPaletteTest {
         iconOrder = style.iconOrder,
         secondarySize = style.secondarySize,
         secondaryFont = style.secondaryFont,
-        secondarySide = style.secondarySide,
         secondaryLine = style.secondaryLine,
         longNames = style.longNames,
         mainSize = style.mainSize,

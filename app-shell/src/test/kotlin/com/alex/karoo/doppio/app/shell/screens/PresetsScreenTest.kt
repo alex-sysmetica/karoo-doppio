@@ -2,7 +2,6 @@ package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Presets
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
@@ -52,7 +51,6 @@ class PresetsScreenTest {
         val line = ScreenFixtures.line(Lang("en"), "setup1__fresh")
         val style = line.ui.style.copy(
             layout = Layout.HEADER,
-            secondarySide = Side.RIGHT,
             secondaryLine = Line.ABOVE,
         )
         assertNull(Presets.match(style))

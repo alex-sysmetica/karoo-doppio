@@ -56,9 +56,10 @@ object Migrations {
     /**
      * Schema 2 to 3: Header's Left side is gone (owner, 2026-12-07 and 2026-12-08, KE-99), so a
      * stored Secondary side `left` becomes `right`, whatever the layout: Baseline never read it,
-     * and a rider who turns to Header later must not meet the old side. `left` stays readable and
-     * is never reused. Any other value stays as it is, `right` among them, so a file the step has
-     * already changed is left alone; a record that is no JSON object is the codec's to report.
+     * and a rider who turns to Header later must not meet the old side. `left` is never reused.
+     * Any other value stays as it is, `right` among them, so a file the step has already changed
+     * is left alone; a record that is no JSON object is the codec's to report. Since KE-114 no
+     * record reads the key: this step is its one reader, and it stays, as each schema's step does.
      */
     internal fun rightSideStep(kv: KeyValue) {
         val key = SettingsCodec.STYLE_KEY

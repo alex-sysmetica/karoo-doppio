@@ -143,7 +143,6 @@ class SafePlanTest {
         layout = Layout.BASELINE,
         iconOrder = IconOrder.SECONDARY_FIRST,
         secondarySize = 3,
-        side = Side.RIGHT,
         line = Line.ABOVE,
         longNames = LongNames.WRAP,
         mainSize = MainSize.SAME,

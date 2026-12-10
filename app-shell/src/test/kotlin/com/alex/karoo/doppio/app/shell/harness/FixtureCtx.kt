@@ -51,6 +51,7 @@ fun ScreenLine.ctx(
         env = Env(
             versionName = versionName,
             systemLang = lang,
+            karooEnglish = LangRule.karooEnglish(lang.value),
             notices = ScreenFixtures.notices(lang),
             animate = animate && !stored.app.reduceAnimation,
             clock24h = true,

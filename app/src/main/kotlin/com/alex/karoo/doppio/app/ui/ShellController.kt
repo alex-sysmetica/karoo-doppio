@@ -224,6 +224,7 @@ class ShellController(
             env = Env(
                 versionName = BuildConfig.VERSION_NAME,
                 systemLang = LangRule.karoo(now.tag, now.zone),
+                karooEnglish = LangRule.karooEnglish(now.tag),
                 notices = notices,
                 animate = !app.reduceAnimation && ValueAnimator.areAnimatorsEnabled(),
                 clock24h = graph.policies.clock24h.on(graph.locale),

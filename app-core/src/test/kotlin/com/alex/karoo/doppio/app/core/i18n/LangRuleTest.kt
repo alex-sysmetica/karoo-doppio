@@ -3,7 +3,9 @@ package com.alex.karoo.doppio.app.core.i18n
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.Lang
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -91,9 +93,12 @@ class LangRuleTest {
     @Test
     fun aKarooInEnglishInPolandOrUkraineGivesThatLanguage() {
         for (system in listOf("en", "en-US", "en-GB")) {
-            check(AppSettings(), system, pl, pl, zone = "Europe/Warsaw")
-            check(AppSettings(), system, uk, uk, zone = "Europe/Kyiv")
-            check(AppSettings(fieldNamesEnglish = true), system, pl, en, zone = "Europe/Warsaw")
+            // Field names stay the Karoo's English until the rider switches them off (KE-112).
+            check(AppSettings(), system, pl, en, zone = "Europe/Warsaw")
+            check(AppSettings(), system, uk, en, zone = "Europe/Kyiv")
+            val off = AppSettings(fieldNamesEnglish = false)
+            check(off, system, pl, pl, zone = "Europe/Warsaw")
+            check(off, system, uk, uk, zone = "Europe/Kyiv")
         }
     }
 
@@ -116,7 +121,38 @@ class LangRuleTest {
     @Test
     fun aPickedLanguageWinsOverTheZone() {
         check(AppSettings(language = en), "en", en, en, zone = "Europe/Warsaw")
-        check(AppSettings(language = de), "en", de, de, zone = "Europe/Kyiv")
+        check(AppSettings(language = de), "en", de, en, zone = "Europe/Kyiv")
+        check(AppSettings(language = de, fieldNamesEnglish = false), "en", de, de, "Europe/Kyiv")
+    }
+
+    /**
+     * Field names in English: the rider's switch when stored, else on while the Karoo is in
+     * English, whatever the app language (owner, 2026-12-10, KE-112).
+     */
+    @Test
+    fun fieldNamesInEnglishFollowAKarooInEnglishUntilSwitched() {
+        assertTrue(LangRule.fieldNamesEnglish(AppSettings(), karooEnglish = true))
+        assertFalse(LangRule.fieldNamesEnglish(AppSettings(), karooEnglish = false))
+        for (karooEnglish in listOf(false, true)) {
+            val on = AppSettings(fieldNamesEnglish = true)
+            val off = AppSettings(fieldNamesEnglish = false)
+            assertTrue(LangRule.fieldNamesEnglish(on, karooEnglish))
+            assertFalse(LangRule.fieldNamesEnglish(off, karooEnglish))
+        }
+        for (picked in listOf(pl, uk, de, ja)) {
+            check(AppSettings(language = picked), "en-US", picked, en)
+            check(AppSettings(language = picked), "pt-BR", picked, picked)
+        }
+        check(AppSettings(), "de", de, de, zone = "Europe/Warsaw")
+        check(AppSettings(), "ja-JP", ja, ja)
+    }
+
+    @Test
+    fun karooEnglishReadsTheLanguagePart() {
+        for (tag in listOf("en", "en-US", "EN_gb")) assertTrue(tag, LangRule.karooEnglish(tag))
+        for (tag in listOf("", "de", "pl-PL", "english", "es")) {
+            assertFalse(tag, LangRule.karooEnglish(tag))
+        }
     }
 
     @Test

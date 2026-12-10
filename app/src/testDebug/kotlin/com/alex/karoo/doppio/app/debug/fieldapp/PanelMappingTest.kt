@@ -91,7 +91,7 @@ class PanelMappingTest {
         assertTrue(set("Data boundaries", "Off").env().cardsOff)
         assertFalse(fresh.env().cardsOff)
         assertEquals(LangIds.DE, set("Language", "Deutsch").app.language)
-        assertTrue(set("Field names in English", "On").app.fieldNamesEnglish)
+        assertEquals(true, set("Field names in English", "On").app.fieldNamesEnglish)
         assertFalse(set("Clock", "12 h").clock24h)
         assertEquals(2, set("Zoom", "2×").view.zoom)
         assertEquals(4, set("Zoom", "4×").view.zoom)

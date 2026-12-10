@@ -202,7 +202,7 @@ object SettingsScreen : Screen<BuildCtx> {
     private fun language(ctx: BuildCtx): String {
         val lang = ctx.t.lang
         val name = LanguageTableGen.rows.first { it.id == lang }.nativeName
-        return if (ctx.ui.app.fieldNamesEnglish && lang != LangIds.EN) {
+        return if (ctx.fieldNamesEnglish && lang != LangIds.EN) {
             ctx.t.format(StringIds.SETTINGS_LANGUAGE_SUB_ENGLISH_NAMES, name)
         } else {
             name

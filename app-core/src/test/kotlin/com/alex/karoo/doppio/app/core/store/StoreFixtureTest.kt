@@ -130,7 +130,11 @@ class StoreFixtureTest {
             ),
             read.snapshot.style,
         )
-        assertEquals(AppSettings(language = Lang("en")), read.snapshot.app)
+        // The fixture stores the switch Off: a stored Off stays Off (KE-112).
+        assertEquals(
+            AppSettings(language = Lang("en"), fieldNamesEnglish = false),
+            read.snapshot.app,
+        )
         assertEquals(
             AppState(introDone = true, whatsNewSeen = "1.0.0", kitSeen = true),
             read.snapshot.state,

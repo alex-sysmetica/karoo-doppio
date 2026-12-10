@@ -37,6 +37,7 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.engine.ShellEngine
 import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -134,20 +135,71 @@ class LanguageScreenTest {
     }
 
     /**
-     * Next and Skip setup on `lang` keep the language in effect as the picked one while none is
-     * picked (owner, 2026-12-10, KE-112): a Polish Karoo's, or the one its time zone gave, then
-     * stays on a trip abroad. A stored language is never changed, even one this build lacks.
+     * Next and Skip setup on `lang` keep what is in effect as the rider's own while nothing is
+     * stored (owner, 2026-12-10, KE-112): the language, a Polish Karoo's or the one its time zone
+     * gave, and Field names in English, on for a Karoo in English. Then a trip abroad or a new
+     * Karoo language changes neither. What is stored is never changed, even a language this build
+     * lacks.
      */
     @Test
     fun nextAndSkipKeepTheLanguageInEffect() = listOf("next", "skip").forEach { way ->
         val polish = ScreenFixtures.line(Lang("pl"), "lang__fresh")
-        for ((stored, kept) in listOf(null to Lang("pl"), Lang("fr") to Lang("fr"))) {
-            val editor = FakeEditor(polish.withLanguage(stored))
-            // Widths by length: the fixtures measure only the texts their own lines show.
-            val ctx = HomeFieldChecks.measuredByLength(polish.ctx(editor))
+        val pl = Lang("pl")
+        val fr = Lang("fr")
+        // Stored language and switch, the Karoo in English, then what is stored after the press.
+        val cases = listOf(
+            Case(null, null, karooEnglish = true, keptLang = pl, keptEnglish = true),
+            Case(null, null, karooEnglish = false, keptLang = pl, keptEnglish = false),
+            Case(fr, false, karooEnglish = true, keptLang = fr, keptEnglish = false),
+            Case(pl, true, karooEnglish = false, keptLang = pl, keptEnglish = true),
+        )
+        for (case in cases) {
+            val editor = FakeEditor(polish.stored(case.language, case.english))
+            val ctx = polish.measured(editor, case.karooEnglish)
             LanguageScreen.build(ctx).stops.single { it.id == StopId(way) }.press(ctx)
-            assertEquals("$way, stored $stored", kept, editor.ui.app.language)
+            assertEquals("$way, $case", case.keptLang, editor.ui.app.language)
+            assertEquals("$way, $case", case.keptEnglish, editor.ui.app.fieldNamesEnglish)
         }
+    }
+
+    /**
+     * Field names in English follows a Karoo in English while the rider has not switched it
+     * (owner, 2026-12-10, KE-112): a Polish app on such a Karoo shows it On, on a Polish Karoo
+     * Off. One flip stores the other state, and from then on the stored choice holds.
+     */
+    @Test
+    fun theSwitchFollowsAKarooInEnglishUntilFlipped() =
+        listOf("lang__fresh", "langSet__fresh").forEach { id ->
+            val polish = ScreenFixtures.line(Lang("pl"), id)
+            val editor = FakeEditor(polish.stored(null, null))
+            fun on(karooEnglish: Boolean) =
+                (LanguageScreen.build(polish.measured(editor, karooEnglish)).element("sEn")
+                    as SwitchBox).on
+            assertFalse(id, on(karooEnglish = false))
+            assertTrue(id, on(karooEnglish = true))
+
+            val ctx = polish.measured(editor, karooEnglish = true)
+            LanguageScreen.build(ctx).stops.single { it.id == StopId("sEn") }.press(ctx)
+            assertEquals(id, false, editor.ui.app.fieldNamesEnglish)
+            assertFalse(id, on(karooEnglish = true))
+            assertFalse(id, on(karooEnglish = false))
+        }
+
+    private data class Case(
+        val language: Lang?,
+        val english: Boolean?,
+        val karooEnglish: Boolean,
+        val keptLang: Lang,
+        val keptEnglish: Boolean,
+    )
+
+    private fun ScreenLine.stored(language: Lang?, english: Boolean?) =
+        ui.copy(app = ui.app.copy(language = language, fieldNamesEnglish = english))
+
+    /** This line's context on [editor], widths by length: the fixtures measure only their texts. */
+    private fun ScreenLine.measured(editor: FakeEditor, karooEnglish: Boolean): BuildCtx {
+        val ctx = HomeFieldChecks.measuredByLength(ctx(editor))
+        return ctx.with(env = ctx.env.copy(karooEnglish = karooEnglish))
     }
 
     /**

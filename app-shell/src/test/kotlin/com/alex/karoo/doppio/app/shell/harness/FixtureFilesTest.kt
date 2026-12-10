@@ -131,6 +131,8 @@ class FixtureFilesTest {
             Env(
                 line.versionName, line.lang, ScreenFixtures.notices(line.lang),
                 animate = true, clock24h = true,
+                // The line's Karoo is in the line's language (KE-112).
+                karooEnglish = line.lang == en,
             ),
             ctx.env,
         )

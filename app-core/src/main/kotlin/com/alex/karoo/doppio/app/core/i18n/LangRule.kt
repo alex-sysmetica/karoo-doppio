@@ -16,9 +16,22 @@ object LangRule {
             ?: karoo(system, zone)
             ?: StringTables.english
 
-    /** English while Field names in English is on, else [app]. */
-    fun field(app: AppSettings, system: String, zone: String): Lang =
-        if (app.fieldNamesEnglish) StringTables.english else app(app, system, zone)
+    /** English while Field names in English is on ([fieldNamesEnglish]), else [app]. */
+    fun field(app: AppSettings, system: String, zone: String): Lang = when {
+        fieldNamesEnglish(app, karooEnglish(system)) -> StringTables.english
+        else -> app(app, system, zone)
+    }
+
+    /**
+     * Whether Field names in English is on: the rider's switch, else on while the Karoo is in
+     * English ([karooEnglish]), so a Polish or Ukrainian app on a Karoo in English keeps the
+     * Karoo's own English names on the ride (owner, 2026-12-10, KE-112).
+     */
+    fun fieldNamesEnglish(app: AppSettings, karooEnglish: Boolean): Boolean =
+        app.fieldNamesEnglish ?: karooEnglish
+
+    /** Whether the Karoo's language, [system], is English. */
+    fun karooEnglish(system: String): Boolean = of(system) == StringTables.english
 
     /**
      * The Karoo's language as one of the five, else `null`. The Karoo offers no Polish and no
@@ -29,7 +42,7 @@ object LangRule {
      */
     fun karoo(system: String, zone: String): Lang? {
         val lang = of(system)
-        if (lang != StringTables.english) return lang
+        if (!karooEnglish(system)) return lang
         return ofZone(zone) ?: lang
     }
 

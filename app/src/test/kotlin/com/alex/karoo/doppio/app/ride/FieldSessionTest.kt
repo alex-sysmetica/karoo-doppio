@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.i18n.StringTables
+import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -533,14 +534,20 @@ class FieldSessionTest {
     }
 
     /**
-     * A Karoo in English in Poland names the field in Polish while no language is picked, and a
-     * picked language stays wherever the Karoo is (owner, 2026-12-10, KE-112).
+     * A Karoo in English in Poland makes the app Polish while no language is picked, and keeps
+     * the field names in the Karoo's English until the rider switches them off; a picked language
+     * stays wherever the Karoo is (owner, 2026-12-10, KE-112).
      */
     @Test
-    fun aKarooInEnglishInPolandNamesTheFieldInPolishUntilALanguageIsPicked() = runTest {
-        for ((picked, name) in listOf(null to "GODZINA", Lang("en") to "TIME OF DAY")) {
+    fun aKarooInEnglishInPolandNamesTheFieldInEnglishUntilSwitchedOff() = runTest {
+        val cases = listOf(
+            AppSettings() to "TIME OF DAY",
+            AppSettings(fieldNamesEnglish = false) to "GODZINA",
+            AppSettings(language = Lang("en"), fieldNamesEnglish = false) to "TIME OF DAY",
+        )
+        for ((picked, name) in cases) {
             val rig = rig(FieldConfig(main = ValueIds.CLOCK_TIME))
-            rig.store.edit { app { it.copy(language = picked) } }
+            rig.store.edit { app { picked } }
             rig.locale.timeZone = ZoneId.of("Europe/Warsaw")
             rig.start()
             // 2026-12-07 04:29:30 UTC.

@@ -2,7 +2,6 @@ package com.alex.karoo.doppio.app.core.field.layout
 
 import com.alex.karoo.doppio.app.core.field.Anchor
 import com.alex.karoo.doppio.app.core.field.BoldLook
-import com.alex.karoo.doppio.app.core.field.BoldStroke
 import com.alex.karoo.doppio.app.core.field.CacheKey
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.CellMetrics
@@ -480,9 +479,9 @@ internal data class RunBold(val stroke: Double, val marks: Boolean = false) {
         /** No outline: the run as it is drawn without bold. */
         val OFF = RunBold(0.0)
 
-        /** Bold [step] ([BoldStroke]) for a value of [sizePx] px, as [look] draws it. */
+        /** Bold [step] for a value of [sizePx] px, as [look] draws it ([BoldLook.stroke]). */
         fun of(step: Int, sizePx: Int, look: BoldLook = BoldLook.DEFAULT): RunBold {
-            val stroke = BoldStroke.stroke(step, sizePx)
+            val stroke = look.stroke(step, sizePx)
             return RunBold(stroke, marks = look.heavyMarks && stroke > 0.0)
         }
 

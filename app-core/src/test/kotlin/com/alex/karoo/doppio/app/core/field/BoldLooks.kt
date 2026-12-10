@@ -16,8 +16,13 @@ internal object BoldLooks {
         }
     }
 
+    /** A cap in px that holds the outline of the larger values at +2 and +3. */
+    const val CAP = 2.0
+
     /** Each switch turned from [BoldLook.DEFAULT] alone, then all of them together. */
     val variants: List<BoldLook> = listOf(
         BoldLook.DEFAULT.copy(heavyMarks = false),
+        BoldLook.DEFAULT.copy(capPx = CAP),
+        BoldLook.DEFAULT.copy(heavyMarks = false, capPx = CAP),
     )
 }

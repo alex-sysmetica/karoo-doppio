@@ -19,12 +19,14 @@ object BoldStroke {
     val SHARE: List<Double> = listOf(0.0, 0.01, 0.02, 0.03)
 
     /**
-     * The width in px of the outline at [step], 0 to [MAX], for a value of [sizePx] px. It is
-     * exactly 0.0 at step 0, so a term added at Off changes nothing.
+     * The width in px of the outline at [step], 0 to [MAX], for a value of [sizePx] px, at most
+     * [capPx] where there is one. It is exactly 0.0 at step 0, so a term added at Off changes
+     * nothing.
      */
-    fun stroke(step: Int, sizePx: Int): Double {
+    fun stroke(step: Int, sizePx: Int, capPx: Double? = null): Double {
         require(step in 0..MAX) { "BoldStroke: step $step is not 0 to $MAX" }
-        return SHARE[step] * sizePx
+        val share = SHARE[step] * sizePx
+        return if (capPx == null || share <= capPx) share else capPx
     }
 }
 
@@ -35,14 +37,25 @@ object BoldStroke {
  *
  * - [heavyMarks]: the rectangles of '.' and ':' and the compact slash grow with the digits'
  *   outline. Off, they stay as they are drawn without bold.
+ * - [capPx]: the widest outline in px, so the largest values do not grow heavier than a
+ *   smaller one; `null` for none. Every outline the layouts draw or count is [stroke]'s.
  */
 data class BoldLook(
     val heavyMarks: Boolean,
+    val capPx: Double?,
 ) {
+    init {
+        require(capPx == null || capPx >= 0.0) { "BoldLook: the cap $capPx is below 0" }
+    }
+
+    /** The outline at [step] for a value of [sizePx] px, at most [capPx] ([BoldStroke]). */
+    fun stroke(step: Int, sizePx: Int): Double = BoldStroke.stroke(step, sizePx, capPx)
+
     companion object {
         /** The look the rider's rules use until one is chosen. */
         val DEFAULT = BoldLook(
             heavyMarks = true,
+            capPx = null,
         )
     }
 }

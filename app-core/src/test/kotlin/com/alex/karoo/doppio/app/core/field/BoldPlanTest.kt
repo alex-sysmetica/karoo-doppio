@@ -31,6 +31,25 @@ class BoldPlanTest {
         }
     }
 
+    /**
+     * Under a cap every value glyph's outline is the share of its size, but never more than the
+     * cap; and some outline is held.
+     */
+    @Test
+    fun aCapHoldsEveryValuesOutline() {
+        val look = BoldLook.DEFAULT.copy(capPx = BoldLooks.CAP)
+        val glyphs = plans(3, 2, BoldLooks.rules(look)).flatMap { it.ops }
+            .filterIsInstance<DrawOp.Glyph>()
+        var held = 0
+        for (glyph in glyphs) {
+            val step = if (glyph.role == ColourRole.Text) 3 else 2
+            val share = BoldStroke.stroke(step, glyph.size.toInt())
+            assertEquals("$glyph", minOf(share, BoldLooks.CAP), glyph.stroke, 0.0)
+            if (share > BoldLooks.CAP) held++
+        }
+        assertTrue("no outline reached the cap", held > 0)
+    }
+
     @Test
     fun namesWordsAndChipsKeepTheirOutlines() {
         fun outlines(plans: List<FieldPlan>) =
@@ -48,7 +67,11 @@ class BoldPlanTest {
         }
     }
 
-    private fun plans(mainBold: Int, secondBold: Int): List<FieldPlan> {
+    private fun plans(
+        mainBold: Int,
+        secondBold: Int,
+        rules: SecondaryRules = SecondaryRules.CURRENT,
+    ): List<FieldPlan> {
         val engine = FieldFixtures.engine(FakeMetrics)
         val header = baselineStyle.copy(layout = Layout.HEADER, side = Side.RIGHT)
         val styles = listOf(
@@ -56,7 +79,7 @@ class BoldPlanTest {
             baselineStyle.copy(mainSize = MainSize.SAME),
             header,
             header.copy(line = Line.ABOVE),
-        ).map { it.copy(mainBold = mainBold, secondBold = secondBold) }
+        ).map { it.copy(mainBold = mainBold, secondBold = secondBold, secondaryRules = rules) }
         return CellTableGen.all.flatMap { m ->
             val cell = engine.cell(m.key)
             styles.flatMap { style ->

@@ -1,7 +1,6 @@
 package com.alex.karoo.doppio.app.core.field.layout
 
 import com.alex.karoo.doppio.app.core.field.Anchor
-import com.alex.karoo.doppio.app.core.field.BoldStroke
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
@@ -293,7 +292,7 @@ internal object HeaderLayout : FieldLayout {
 
     /** The outline of Bold second value at the size [fit] draws the second value, or 0.0. */
     private fun secondStroke(style: FieldStyle, fit: HeaderFit): Double =
-        fit.second?.let { BoldStroke.stroke(style.secondBold, it.size) } ?: 0.0
+        fit.second?.let { style.secondaryRules.boldLook.stroke(style.secondBold, it.size) } ?: 0.0
 
     /**
      * Where the words of a main without a number sit beside a live second value: as all words do,
@@ -561,7 +560,7 @@ internal object HeaderLayout : FieldLayout {
             val s = if (narrow) JsMath.round(sv * dh / sdh) else sv
             // Bold second value's outline at the drawn size: its ink reaches half of it further
             // on every side. A chip is no glyph and has none.
-            val ws = if (chip) 0.0 else BoldStroke.stroke(style.secondBold, s)
+            val ws = if (chip) 0.0 else rules.boldLook.stroke(style.secondBold, s)
             val box = row.iconBox
             val k = box / ICON_UNITS
             // Whole ink, marks included, and the shapes' ink, where the icons are placed.
@@ -901,7 +900,7 @@ internal object HeaderLayout : FieldLayout {
         }
 
         /** The outline of Bold main value for a main of [m] px. */
-        private fun mainStroke(m: Int): Double = BoldStroke.stroke(style.mainBold, m)
+        private fun mainStroke(m: Int): Double = rules.boldLook.stroke(style.mainBold, m)
 
         /** The top of the main's digits at [m] px, half its outline above their height. */
         private fun mainInkTop(m: Int): Double = cell.baseline - m * dh - mainStroke(m) / 2

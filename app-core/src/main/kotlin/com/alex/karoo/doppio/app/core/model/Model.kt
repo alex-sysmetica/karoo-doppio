@@ -146,8 +146,8 @@ enum class CardColour { BLUE, PURPLE }
  * Flags the app keeps about itself, stored under `state`.
  *
  * [whatsNewSeen] holds a version name, not an id. [cardHelpSeen]: a Control Center card has
- * opened the app once, so the cards no longer carry the line saying what a tap does (owner,
- * 2026-12-10, KE-113).
+ * opened its page once, so from the next ride the cards no longer carry the line saying what a
+ * tap does (owner, 2026-12-10, KE-113).
  */
 data class AppState(
     val introDone: Boolean = false,

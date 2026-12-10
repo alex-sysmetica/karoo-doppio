@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.CardPage
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
 import io.hammerhead.karooext.models.SystemNotification
@@ -13,6 +14,8 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,7 +37,8 @@ class DrawerCardsTest {
 
         override fun zone(): ZoneId = ZoneOffset.UTC
     }
-    private val texts = DrawerCardTexts(config, locale, StringTables::strings, PKG)
+    private val rides = MutableStateFlow(RidePhase.IDLE)
+    private val texts = DrawerCardTexts(config, locale, StringTables::strings, PKG, rides)
 
     @Test
     fun twoCardsWithFieldsPostedLast() {
@@ -101,9 +105,28 @@ class DrawerCardsTest {
         assertEquals(Lang("pl"), texts.looks().first().lang)
     }
 
-    /** Once a card has opened the app, the cards drop the line saying what a tap does. */
+    /** A card used during a ride keeps its line until the next ride starts. */
     @Test
-    fun theLineGoesOnceACardHasOpenedTheApp() = runBlocking {
+    fun theLineStaysUntilTheNextRide() = runBlocking {
+        rides.value = RidePhase.RECORDING
+        val seen = mutableListOf<Boolean>()
+        val job = launch(Dispatchers.Unconfined) { texts.looks().collect { seen += it.helpSeen } }
+        assertEquals(listOf(false), seen)
+        config.edit { state { it.copy(cardHelpSeen = true) } } // a card used mid-ride
+        assertEquals(listOf(false), seen)
+        rides.value = RidePhase.PAUSED
+        rides.value = RidePhase.RECORDING // a resume is no new ride
+        assertEquals(listOf(false), seen)
+        rides.value = RidePhase.IDLE // the ride ends
+        assertEquals(listOf(false), seen)
+        rides.value = RidePhase.RECORDING // the next ride
+        assertEquals(listOf(false, true), seen)
+        job.cancel()
+    }
+
+    /** Once a card has opened its page, the next start of the service drops the line. */
+    @Test
+    fun theLineGoesAtTheNextStart() = runBlocking {
         assertEquals(false, texts.looks().first().helpSeen)
         config.edit { state { it.copy(cardHelpSeen = true) } }
         val look = texts.looks().first()

@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.ControlCenterCards
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.store.ConfigStore
 import io.hammerhead.karooext.KarooSystemService
 import io.hammerhead.karooext.models.SystemNotification
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 
 /**
@@ -94,7 +96,8 @@ data class DrawerCard(
 
 /**
  * What the cards are made from: their language, the rider's card colour, and whether a card has
- * opened the app once, after which the cards drop the line under their header.
+ * opened the app once (as of the service's start or the last new ride), after which the cards
+ * drop the line under their header.
  */
 data class CardLook(val lang: Lang, val colour: CardColour, val helpSeen: Boolean = false)
 
@@ -108,12 +111,29 @@ class DrawerCardTexts(
     private val locale: LocaleSource,
     private val strings: (Lang) -> Strings,
     private val packageName: String,
+    private val rides: Flow<RidePhase>,
 ) {
-    /** The cards' language, colour and line, now and at each change. */
+    /** The cards' language and colour, now and at each change, and their line ([helpSeen]). */
     fun looks(): Flow<CardLook> =
-        combine(config.app, config.state, locale.system) { app, state, system ->
-            CardLook(ControlCenterCards.lang(app, system), app.cardColour, state.cardHelpSeen)
+        combine(config.app, locale.system, helpSeen()) { app, system, seen ->
+            CardLook(ControlCenterCards.lang(app, system), app.cardColour, seen)
         }.distinctUntilChanged()
+
+    /**
+     * Whether the cards drop their line: `state.cardHelpSeen` as stored when the service starts,
+     * and read again at each new ride (idle to recording). A card used during a ride keeps its
+     * line until the next one (owner, 2026-12-10: "it can be empty on next ride").
+     */
+    private fun helpSeen(): Flow<Boolean> = flow {
+        emit(config.state.value.cardHelpSeen)
+        var before: RidePhase? = null
+        rides.collect { phase ->
+            if (before == RidePhase.IDLE && phase == RidePhase.RECORDING) {
+                emit(config.state.value.cardHelpSeen)
+            }
+            before = phase
+        }
+    }
 
     /** The cards of [look], in the order they are posted: Fields last, so it shows first. */
     fun cards(look: CardLook): List<DrawerCard> {

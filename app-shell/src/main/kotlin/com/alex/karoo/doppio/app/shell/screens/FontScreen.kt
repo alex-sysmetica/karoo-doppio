@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.asksBaselinePages
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
+import com.alex.karoo.doppio.app.shell.withBold
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
@@ -38,7 +39,7 @@ import com.alex.karoo.doppio.ui.kit.segWidths
 /**
  * The screen `setupFont`, the second value's page (owner, 2026-12-09, KE-105): the example pair in
  * the rider's own style, SPEED and DISTANCE, and under it Bold second value, Off or +1 to +3: how
- * much heavier the setup's previews paint the second value ([BoldTrial.second]). With the second
+ * much heavier the setup's previews draw the second value ([BoldTrial.second]). With the second
  * value in colour (Highlight Secondary) one more strip, Main name and icon, Muted or Default, as
  * Style offers it.
  *
@@ -46,10 +47,10 @@ import com.alex.karoo.doppio.ui.kit.segWidths
  * Main size page ([BASELINE_PAGES]): it comes from the cup, and the page, The values, holds Bold
  * main value ([BoldTrial.main]) above Bold second value.
  *
- * The example paints both bold picks. They are a trial until the fields draw them: nothing is
- * stored and no field on the ride reads them. Main name and icon is the stored setting, as in
- * Style. Next goes on to `setup2` for a Baseline style, else to `setupZones`. The page's own words
- * are English only until the page is settled.
+ * The example draws both bold picks, through its style. They are a trial: nothing is stored and
+ * no field on the ride reads them. Main name and icon is the stored setting, as in Style. Next
+ * goes on to `setup2` for a Baseline style, else to `setupZones`. The page's own words are
+ * English only until the page is settled.
  */
 object FontScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -69,14 +70,8 @@ object FontScreen : Screen<BuildCtx> {
             heading(if (withMain) Trial.BOTH_HEADING else Trial.HEADING)
             fixedText("desc", TextStyle.SMALL, if (withMain) Trial.BOTH_DESC else Trial.DESC, DESC)
             examplePair(
-                a = Samples.demo(ctx, DemoFieldsGen.of(SETUP_SPEED)).copy(
-                    mainWeight = bold.main,
-                    secondWeight = bold.second,
-                ),
-                b = Samples.demo(ctx, distance(ctx)).copy(
-                    mainWeight = bold.main,
-                    secondWeight = bold.second,
-                ),
+                a = Samples.demo(ctx, DemoFieldsGen.of(SETUP_SPEED)).withBold(bold),
+                b = Samples.demo(ctx, distance(ctx)).withBold(bold),
                 spoken = Trial.EXAMPLE,
             )
             y = STRIPS_Y

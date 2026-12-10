@@ -35,37 +35,20 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
     private val path = Path()
     private val rect = RectF()
 
-    /**
-     * Paints [plan], each colour role resolved through [palette]. [mainWeight], [secondWeight]:
-     * how much heavier the main and the second value are painted, 0 to 3, on the plan's places:
-     * a preview's trial, never a ride's. A glyph with its own stroke is painted with that.
-     */
-    fun draw(
-        canvas: Canvas,
-        plan: FieldPlan,
-        palette: FieldPalette,
-        mainWeight: Int = 0,
-        secondWeight: Int = 0,
-    ) =
-        drawOps(canvas, plan.ops, mainWeight, secondWeight) { role ->
+    /** Paints [plan], each colour role resolved through [palette]. */
+    fun draw(canvas: Canvas, plan: FieldPlan, palette: FieldPalette) =
+        drawOps(canvas, plan.ops) { role ->
             when (val fill = palette.fill(role)) {
                 is Fill.Solid -> fill.argb
             }
         }
 
     /** Paints [ops], each colour role resolved through [argb]: for a caller with no palette. */
-    fun drawOps(
-        canvas: Canvas,
-        ops: List<DrawOp>,
-        mainWeight: Int = 0,
-        secondWeight: Int = 0,
-        argb: (ColourRole) -> Int,
-    ) {
-        fun heavy(face: Face, role: ColourRole) = weight(mainWeight, secondWeight, face, role)
+    fun drawOps(canvas: Canvas, ops: List<DrawOp>, argb: (ColourRole) -> Int) {
         for (op in ops) {
             when (op) {
-                is DrawOp.Glyph -> glyph(canvas, op, argb(op.role), heavy(op.face, op.role))
-                is DrawOp.Line -> line(canvas, op, argb(op.role), heavy(op.face, op.role))
+                is DrawOp.Glyph -> glyph(canvas, op, argb(op.role))
+                is DrawOp.Line -> line(canvas, op, argb(op.role))
                 is DrawOp.Box -> box(canvas, op, argb(op.role))
                 is DrawOp.Poly -> poly(canvas, op, argb(op.role))
                 is DrawOp.Icon -> {
@@ -81,12 +64,10 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
     /**
      * One character of a value in its face, left-aligned at its own origin.
      * [DrawOp.Glyph.scaleY] squeezes it about that origin, its stroke too. A lifted glyph's
-     * origin is already in the op. Its [DrawOp.Glyph.stroke] makes it heavier; without one, a
-     * preview's [weight] does.
+     * origin is already in the op. Its [DrawOp.Glyph.stroke] makes it heavier.
      */
-    private fun glyph(canvas: Canvas, op: DrawOp.Glyph, argb: Int, weight: Int) {
-        val stroke = if (op.stroke > 0.0) op.stroke else HEAVIER[weight] * op.size
-        val paint = text(op.face, op.size, argb, stroke)
+    private fun glyph(canvas: Canvas, op: DrawOp.Glyph, argb: Int) {
+        val paint = text(op.face, op.size, argb, op.stroke)
         val ch = op.ch.toString()
         if (op.scaleY == 1.0) {
             canvas.drawText(ch, op.x.f, op.baseline.f, paint)
@@ -100,27 +81,14 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
     }
 
     /** A text in a label face. An outline strokes the same text again, with round joins. */
-    private fun line(canvas: Canvas, op: DrawOp.Line, argb: Int, weight: Int) {
-        val paint = text(op.face, op.size, argb, HEAVIER[weight] * op.size)
+    private fun line(canvas: Canvas, op: DrawOp.Line, argb: Int) {
+        val paint = text(op.face, op.size, argb, 0.0)
         canvas.drawText(op.text, op.x.f, op.baseline.f, paint)
         if (op.outline <= 0.0) return
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = op.outline.f
         paint.strokeJoin = Paint.Join.ROUND
         canvas.drawText(op.text, op.x.f, op.baseline.f, paint)
-    }
-
-    /**
-     * How much heavier a text is painted: [mainWeight] for the main (the value face in Text),
-     * [secondWeight] for the second value (its role, in either face).
-     */
-    private fun weight(mainWeight: Int, secondWeight: Int, face: Face, role: ColourRole): Int {
-        val weight = when {
-            face == Face.VALUE && role == ColourRole.Text -> mainWeight
-            role == ColourRole.Secondary -> secondWeight
-            else -> 0
-        }
-        return weight.coerceIn(0, HEAVIER.lastIndex)
     }
 
     /**
@@ -211,10 +179,3 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
         const val RGB = 0x00FFFFFF
     }
 }
-
-/**
- * A trial's main value a little heavier (KE-105): the outline drawn with the glyphs, this share of
- * the text's size wide, at weights 0 to 3. SemiBold's strokes are about 4 % wider than Regular's.
- * The setup previews' weights; a plan's own glyphs carry their stroke.
- */
-private val HEAVIER = listOf(0.0, 0.01, 0.02, 0.03)

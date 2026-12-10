@@ -60,6 +60,24 @@ class OffPlanLockTest {
         assertEquals(message, PINNED, got)
     }
 
+    /**
+     * Every [BoldLook] on trial plans each cell as the rider's look does without bold, to the
+     * bit: a look only says what an outline changes.
+     */
+    @Test
+    fun everyBoldLookPlansAsPinned() {
+        for (look in BoldLooks.variants) {
+            val rules = BoldLooks.rules(look)
+            val got = CellTableGen.all.associate { m ->
+                val out = StringBuilder()
+                plansOf(m.key, rules).forEach { out.plan(it) }
+                m.key to hash(out)
+            }
+            val changed = got.filter { (key, hash) -> PINNED[key] != hash }.keys
+            assertEquals("$look changed the plans in", emptySet<String>(), changed)
+        }
+    }
+
     /** At Off no glyph has a stroke, not even -0.0. */
     @Test
     fun noGlyphIsStrokedAtOff() {
@@ -102,13 +120,14 @@ class OffPlanLockTest {
 
     /**
      * Every plan of the cell [key], in one order, from an engine of its own: a cell's hash does
-     * not hang on what the engine planned before it.
+     * not hang on what the engine planned before it. [rules]: in place of each style's own.
      */
-    private fun plansOf(key: String): List<FieldPlan> {
+    private fun plansOf(key: String, rules: SecondaryRules? = null): List<FieldPlan> {
         val engine = FieldFixtures.engine(SlashMetrics)
         val cell = engine.cell(key)
         return buildList {
-            for (style in styles) for (env in envs) {
+            for (own in styles) for (env in envs) {
+                val style = if (rules == null) own else own.copy(secondaryRules = rules)
                 val specs = contents.map { FieldSpec(cell, it, style, env) } +
                     extras.map { (content, extra) ->
                         FieldSpec(cell, content, style, env.copy(extra = extra))

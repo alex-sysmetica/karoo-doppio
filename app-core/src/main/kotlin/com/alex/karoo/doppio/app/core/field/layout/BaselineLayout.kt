@@ -180,7 +180,7 @@ internal object BaselineLayout : FieldLayout {
             x = cell.valueRight,
             baseline = baseline,
             le = le,
-            bold = RunBold.of(style.mainBold, m),
+            bold = RunBold.main(style, m),
         )
         val mainLeft = cell.valueRight - ValueRun.em(mainText, le) * m
         val room = style.secondaryRules.baselineGap(m, le.tokens)
@@ -368,7 +368,7 @@ internal object BaselineLayout : FieldLayout {
             x = right,
             baseline = baseline,
             le = le,
-            bold = RunBold.of(style.secondBold, fit.second),
+            bold = RunBold.second(style, fit.second),
             compact = compact(style.secondaryFit),
             font = style.secondaryFont,
         )
@@ -519,7 +519,7 @@ internal object BaselineLayout : FieldLayout {
          * separates two fields: it keeps twice the gap.
          */
         private fun leftClear(main: Int, s: Int, text: String): Double {
-            val bold = RunBold.of(style.secondBold, s)
+            val bold = RunBold.second(style, s)
             val lead =
                 if (second.zone != null) 0.0 else ValueRun.lead(text, s, compact, le, bold, font)
             val inset = m.rightInset.toDouble()

@@ -27,3 +27,22 @@ object BoldStroke {
         return SHARE[step] * sizePx
     }
 }
+
+/**
+ * How a bold value is laid out where more than one way is still on trial. Every way lays out a
+ * value without bold exactly as before: each only says what an outline changes. The rider's
+ * rules give [DEFAULT]; the field app's lab tries the others ([SecondaryRules.boldLook]).
+ *
+ * - [heavyMarks]: the rectangles of '.' and ':' and the compact slash grow with the digits'
+ *   outline. Off, they stay as they are drawn without bold.
+ */
+data class BoldLook(
+    val heavyMarks: Boolean,
+) {
+    companion object {
+        /** The look the rider's rules use until one is chosen. */
+        val DEFAULT = BoldLook(
+            heavyMarks = true,
+        )
+    }
+}

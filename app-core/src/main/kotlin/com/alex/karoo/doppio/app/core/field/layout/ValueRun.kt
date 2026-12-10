@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.field.layout
 
 import com.alex.karoo.doppio.app.core.field.Anchor
+import com.alex.karoo.doppio.app.core.field.BoldLook
 import com.alex.karoo.doppio.app.core.field.BoldStroke
 import com.alex.karoo.doppio.app.core.field.CacheKey
 import com.alex.karoo.doppio.app.core.field.Cell
@@ -8,11 +9,13 @@ import com.alex.karoo.doppio.app.core.field.CellMetrics
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
+import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.FieldTokens
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.TextBox
 import com.alex.karoo.doppio.app.core.math.JsMath
 import kotlin.math.min
+import kotlin.math.sqrt
 
 /**
  * One value as a run of glyphs, placed glyph by glyph in the Karoo's own advances: all digits
@@ -27,7 +30,10 @@ import kotlin.math.min
  * - A bold run ([RunBold]) draws an outline round each glyph of the font: its ink grows by half
  *   the outline on every side, and a squeezed glyph's by that times its squeeze above and below.
  *   Its advances, and so its advance box, do not change. The rectangles and the compact slash
- *   get no outline.
+ *   get no outline: with heavy marks ([RunBold.marks]) they are drawn larger instead, a
+ *   rectangle by half the outline on every side and its corners as round as an outlined
+ *   corner, the slash thicker along a row by the outline across its slant, on the same line and
+ *   as tall.
  *
  * A second value in the narrow face ([SecondaryFont.NARROW]) is the name's face, set in its own
  * advances: its digits are as wide as each other too. It has none of the Karoo's rectangles and
@@ -169,7 +175,8 @@ internal object ValueRun {
     ): Double {
         val first = text.firstOrNull() ?: return 0.0
         val any = if (first in '0'..'9') null else first
-        return le.cache.of(LeadKey(le.metrics.id, any, size, compact, font, bold.stroke)) {
+        val key = LeadKey(le.metrics.id, any, size, compact, font, bold.stroke, bold.marks)
+        return le.cache.of(key) {
             val chars = any?.toString() ?: "0123456789"
             chars.maxOf { ch ->
                 -glyphs(ch.toString(), size, compact, 0.0, le, bold, font).inkLeft
@@ -202,7 +209,8 @@ internal object ValueRun {
 
     /**
      * The run from x 0: every glyph with its ink edges. [baseline] places only the dots. A glyph
-     * of the font grows by half of [bold]'s outline; the rectangles and the slash do not.
+     * of the font grows by half of [bold]'s outline; the rectangles and the slash only with heavy
+     * marks.
      */
     private fun glyphs(
         text: String,
@@ -225,6 +233,8 @@ internal object ValueRun {
         // The round digits' bottom edge, where the dots are counted from.
         val round = baseline + zero.descent
         val grow = bold.stroke / 2
+        // Without an outline no mark grows: not even by 0.0.
+        val marks = bold.marks && bold.stroke > 0.0
         var x = 0.0
         val parts = text.map { ch ->
             val a = advance(ch, le, compact, font) * size
@@ -236,14 +246,34 @@ internal object ValueRun {
                     val bottoms =
                         if (ch == '.') listOf(dot.bottom) else listOf(dot.colonBottom, dot.bottom)
                     val tops = bottoms.map { round - it * size - h }
-                    Part.Dots(ch, tops, w, h, left, left + w, baseline - tops[0])
+                    val radius = dot.r * size
+                    if (marks) {
+                        // As the rectangle with an outline: half of it larger on every side.
+                        val grown = tops.map { it - grow }
+                        Part.Dots(
+                            ch, grown, h + bold.stroke, left - grow, left + w + grow,
+                            up = baseline - grown[0], radius + grow, left, left + w,
+                        )
+                    } else {
+                        Part.Dots(ch, tops, h, left, left + w, baseline - tops[0], radius)
+                    }
                 }
                 karoo && compact && ch == '/' -> {
                     val s = slash(le)
                     val left = x + s.lsb * size
                     val h = s.h * size
                     val th = s.th * size
-                    Part.Slash(ch, th, s.slope * h, left, left + th + s.slope * h, h)
+                    if (marks) {
+                        // The outline across the slant, measured along a row, as its stem is.
+                        val more = bold.stroke * sqrt(1 + s.slope * s.slope)
+                        val l = left - more / 2
+                        Part.Slash(
+                            ch, th + more, s.slope * h, l, l + th + more + s.slope * h, h,
+                            plainL = left, plainR = left + th + s.slope * h,
+                        )
+                    } else {
+                        Part.Slash(ch, th, s.slope * h, left, left + th + s.slope * h, h)
+                    }
                 }
                 else -> {
                     val box = le.metrics.text(face, px, ch.toString())
@@ -277,7 +307,7 @@ internal object ValueRun {
         val face: Face,
     ) : CacheKey<Boolean>
 
-    /** [first] `null`: any digit. [stroke]: the outline in px, as [RunBold] has it. */
+    /** [first] `null`: any digit. [stroke] and [marks]: as [RunBold] has them. */
     private data class LeadKey(
         override val metricsId: String,
         val first: Char?,
@@ -285,6 +315,7 @@ internal object ValueRun {
         val compact: Boolean,
         val font: SecondaryFont,
         val stroke: Double,
+        val marks: Boolean,
     ) : CacheKey<Double>
 
     private data class SlashKey(override val metricsId: String) : CacheKey<SlashGeometry>
@@ -339,15 +370,20 @@ internal object ValueRun {
             private fun out(edge: Double, by: Double): Double = if (by == 0.0) edge else edge + by
         }
 
-        /** The rectangles of '.' and ':', with their [tops] as rows of the cell. */
+        /**
+         * The rectangles of '.' and ':', [h] tall with corners of [radius], with their [tops] as
+         * rows of the cell.
+         */
         class Dots(
             override val ch: Char,
             val tops: List<Double>,
-            val w: Double,
             val h: Double,
             override val l: Double,
             override val r: Double,
             override val up: Double,
+            val radius: Double,
+            override val plainL: Double = l,
+            override val plainR: Double = r,
         ) : Part
 
         /** The compact slash: [th] thick along a row, leaning right by [lean]. */
@@ -358,6 +394,8 @@ internal object ValueRun {
             override val l: Double,
             override val r: Double,
             override val up: Double,
+            override val plainL: Double = l,
+            override val plainR: Double = r,
         ) : Part
     }
 }
@@ -404,7 +442,7 @@ internal class PlacedRun(
                             t = top,
                             r = part.r + dx,
                             b = top + part.h,
-                            radius = le.tokens.type.number.dot.r * size,
+                            radius = part.radius,
                             role = role,
                         )
                     }
@@ -430,9 +468,10 @@ internal class PlacedRun(
 /**
  * How heavy a value run is drawn: the width in px of the outline round each glyph of the font
  * ([DrawOp.Glyph.stroke]), 0.0 for none. It is in px, not a step, so that a key that holds it
- * tells two outlines of one step apart.
+ * tells two outlines of one step apart. [marks]: the rectangles and the compact slash grow with
+ * it ([BoldLook.heavyMarks]); never without an outline.
  */
-internal data class RunBold(val stroke: Double) {
+internal data class RunBold(val stroke: Double, val marks: Boolean = false) {
     init {
         require(stroke >= 0.0) { "RunBold: the outline $stroke is below 0" }
     }
@@ -441,7 +480,18 @@ internal data class RunBold(val stroke: Double) {
         /** No outline: the run as it is drawn without bold. */
         val OFF = RunBold(0.0)
 
-        /** The outline of Bold [step] ([BoldStroke]) for a value of [sizePx] px. */
-        fun of(step: Int, sizePx: Int): RunBold = RunBold(BoldStroke.stroke(step, sizePx))
+        /** Bold [step] ([BoldStroke]) for a value of [sizePx] px, as [look] draws it. */
+        fun of(step: Int, sizePx: Int, look: BoldLook = BoldLook.DEFAULT): RunBold {
+            val stroke = BoldStroke.stroke(step, sizePx)
+            return RunBold(stroke, marks = look.heavyMarks && stroke > 0.0)
+        }
+
+        /** [style]'s Bold main value for a main of [sizePx] px. */
+        fun main(style: FieldStyle, sizePx: Int): RunBold =
+            of(style.mainBold, sizePx, style.secondaryRules.boldLook)
+
+        /** [style]'s Bold second value for a second value of [sizePx] px. */
+        fun second(style: FieldStyle, sizePx: Int): RunBold =
+            of(style.secondBold, sizePx, style.secondaryRules.boldLook)
     }
 }

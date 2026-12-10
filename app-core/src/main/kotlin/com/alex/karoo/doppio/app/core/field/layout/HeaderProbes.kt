@@ -32,7 +32,9 @@ internal object HeaderProbes {
     /**
      * The rows of value [text] at [size] px on [baseline], placed with [anchor] at [x]. [grey]:
      * in the second value's colour. [flat]: without the glyphs that reach below the baseline.
-     * [bold]: each glyph's outline, painted and in the key. [font]: the second value's face.
+     * [bold]: each glyph's outline, painted and in the key. Its rectangles and compact slash
+     * are painted as without heavy marks ([RunBold.marks]), which the key does not hold: no
+     * reference text has either. [font]: the second value's face.
      */
     fun value(
         text: String,
@@ -57,7 +59,8 @@ internal object HeaderProbes {
             val role = if (grey) ColourRole.Secondary else ColourRole.Text
             val y = row + baseFrac
             ValueRun.place(
-                text, size, anchor, at, y, role, le, bold, flat = flat, font = font,
+                text, size, anchor, at, y, role, le, bold.copy(marks = false), flat = flat,
+                font = font,
             )
         }
         return InkRows(span.first + whole, span.last + whole)

@@ -120,6 +120,12 @@ interface SecondaryRules {
      */
     val secondIconPlace: SecondIconPlace
 
+    /**
+     * How Bold main value and Bold second value lay out a value ([BoldLook]); without bold every
+     * look is the same. [BoldLook.DEFAULT] unless a trial says otherwise.
+     */
+    val boldLook: BoldLook get() = BoldLook.DEFAULT
+
     companion object {
         /** The rider's rules, −3 … 3 ([SecondarySize]). */
         val CURRENT: SecondaryRules = Current

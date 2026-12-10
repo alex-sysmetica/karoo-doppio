@@ -178,7 +178,7 @@ internal object HeaderLayout : FieldLayout {
                 baseline = cell.baseline.toDouble(),
                 role = ColourRole.Text,
                 le = le,
-                bold = RunBold.of(spec.style.mainBold, fit.main),
+                bold = RunBold.main(spec.style, fit.main),
             )
         }
         val placed = fit.second
@@ -275,7 +275,7 @@ internal object HeaderLayout : FieldLayout {
         } else {
             ValueRun.place(
                 text, placed.size, anchor, x, baseline, ColourRole.Secondary, le,
-                bold = RunBold.of(style.secondBold, placed.size), font = placed.font,
+                bold = RunBold.second(style, placed.size), font = placed.font,
             )
         }
         return listOfNotNull(icon) + value
@@ -972,7 +972,7 @@ internal object HeaderLayout : FieldLayout {
             flat: Boolean,
             font: SecondaryFont,
         ): InkRows {
-            val bold = RunBold.of(style.secondBold, s)
+            val bold = RunBold.second(style, s)
             return HeaderProbes.value(
                 text, s, b.toDouble(), at.anchor, at.x, grey = true, flat, le, bold, font,
             )
@@ -986,7 +986,7 @@ internal object HeaderLayout : FieldLayout {
             val ref = if (row.labelLines < 2 || own) MAIN_TOP_REF_ROOM else MAIN_TOP_REF
             val x = cell.valueRight
             val b = cell.baseline.toDouble()
-            val bold = RunBold.of(style.mainBold, m)
+            val bold = RunBold.main(style, m)
             return HeaderProbes.value(
                 ref.toString(), m, b, Anchor.RIGHT, x, grey = false, flat = false, le, bold,
             ).first

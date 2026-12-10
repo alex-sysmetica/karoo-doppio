@@ -5,8 +5,8 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.StylePatch
-import com.alex.karoo.doppio.app.shell.BoldTrial
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.Route
@@ -16,7 +16,6 @@ import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
-import com.alex.karoo.doppio.app.shell.withBold
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
@@ -41,13 +40,13 @@ import kotlin.math.floor
 /**
  * The screen `setupSize`, Main size, after Which cup is yours? (owner, 2026-12-09, KE-105): two
  * cards, Per field (the default) and Same for all, each with the same two example fields as its
- * pick draws them, a narrow main beside a wide one ([distance]), and under them a trial strip,
- * Bold main value: Off to +3.
+ * pick draws them, a narrow main beside a wide one ([distance]), and under them a strip, Bold
+ * main value: Off to +3.
  *
  * A pick applies Main size at once and moves the focus to Next, which goes on to the second
- * value's page (`setupFont`). The strip is a trial of the look ([BoldTrial.main]): the cards'
- * previews draw both bold picks in their style, the second value's from its own page, and no
- * field on the ride reads them. English only until the page is settled.
+ * value's page (`setupFont`). The strip applies Bold main value at once, as the ride fields draw
+ * it; the cards' previews read both bold settings from the rider's style. The page's words are
+ * English only until the page is settled.
  */
 object MainSizeScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -65,8 +64,6 @@ object MainSizeScreen : Screen<BuildCtx> {
     /** The two cards, one under the other, 12 px from the screen's edges. */
     private fun cards(col: Column<BuildCtx>, ctx: BuildCtx) {
         val current = ctx.ui.style.mainSize
-        // Both bold picks show in the cards' previews, through their style.
-        val bold = ctx.bold
         // Per field first, the default (owner, 2026-12-09, KE-105).
         val options = listOf(
             MainSize.PER_FIELD to StringIds.PER_FIELD,
@@ -87,7 +84,7 @@ object MainSizeScreen : Screen<BuildCtx> {
                     fields = listOf(
                         Samples.demo(ctx, DemoFieldsGen.of(DEMOS.getValue(value)), patch),
                         Samples.demo(ctx, distance(ctx), patch),
-                    ).map { it.withBold(bold) },
+                    ),
                     caption = words,
                     tickAt = TickAt.BY_NAME,
                     selected = selected,
@@ -134,12 +131,12 @@ object MainSizeScreen : Screen<BuildCtx> {
     }
 
     /**
-     * Bold main value, a trial: how much heavier the setup's previews draw their main values,
-     * Off or +1 to +3 ([BoldTrial.main]); no field on the ride reads it. Its name over a
-     * segmented strip as wide as the cards.
+     * Bold main value: how much heavier every field draws its main value, Off or +1 to +3
+     * ([Bold]), stored in the rider's style. Its name over a segmented strip as wide as the
+     * cards.
      */
     private fun boldWeight(col: Column<BuildCtx>, ctx: BuildCtx) {
-        val current = ctx.bold.main
+        val current = ctx.ui.style.mainBold.ordinal
         col.y += WEIGHT_ABOVE - CARD_GAP
         val name = Lines.split(Trial.BOLD, TextStyle.TITLE, CARD_W - 2 * NAME_IN, ctx.measure)
         col.add(
@@ -176,7 +173,7 @@ object MainSizeScreen : Screen<BuildCtx> {
                         ctx.texts.positionOptionIn(k + 1, WEIGHTS.size, Trial.BOLD),
                     ),
                     press = { c ->
-                        c.boldTrials.bold { it.copy(main = k) }
+                        c.editor.style { it.copy(mainBold = Bold.entries[k]) }
                         null
                     },
                 ),
@@ -198,7 +195,7 @@ object MainSizeScreen : Screen<BuildCtx> {
     private const val WIDE_MAIN = "128.4"
     private const val WIDE_SECOND = "45.6"
 
-    /** The trial strip's weights: Off, then each a little heavier. */
+    /** The strip's weights, one per [Bold]: Off, then each a little heavier. */
     private val WEIGHTS = listOf("Off", "+1", "+2", "+3")
 
     /** Cards 12 px from the edges, 8 px apart, their fields 8 px under the top, 80 % at most. */

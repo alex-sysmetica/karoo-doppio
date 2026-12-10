@@ -52,8 +52,8 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
  * 2026-12-08 and 2026-12-10, KE-99, KE-114). The stored key `secondarySide` is retired: no
  * record reads it, and the codec keeps it in the file through writes. Only the schema 3 step of
  * `Migrations` still rewrites an old `left` there.
- * [mainBold] and [secondBold] are Bold main value and Bold second value; no preset writes them.
- * Both start at Off, which draws the fields as they were before bold.
+ * [mainBold] and [secondBold] are Bold main value and Bold second value: the setup's strips set
+ * them, no preset writes them. Both start at Off, which draws the fields as they were before bold.
  */
 data class StyleSettings(
     val layout: Layout = Layout.BASELINE,

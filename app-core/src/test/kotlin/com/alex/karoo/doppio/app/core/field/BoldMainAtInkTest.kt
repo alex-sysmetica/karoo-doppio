@@ -8,11 +8,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Baseline's main with its outlined ink where its plain ink would end
- * ([BoldLook.baselineMainAtInk]), over [FakeMetrics], in every cell, Per field and Same for all:
- * a pair, a pair with a chip, a single and the safe plan. At the same sizes the main, and the
- * second value with it, move left by half the main's outline and nothing else moves; the fit
- * counts that room, so where it lacks, a size gives way.
+ * Baseline's main ends its advance box half the outline of Bold main value in from the cell's,
+ * so its outlined ink ends where its ink ends without bold, over [FakeMetrics], in every cell,
+ * Per field and Same for all: a pair, a pair with a chip, a single and the safe plan. Against
+ * the same field without Bold main value, at the same sizes, the main, and the second value
+ * with it, move left by half the main's outline; the main gains its outline and nothing else
+ * changes. The fit counts that room, so where it lacks, a size gives way.
  */
 class BoldMainAtInkTest {
     @Test
@@ -24,19 +25,15 @@ class BoldMainAtInkTest {
             val cell = engine.cell(m.key)
             for ((contentName, content) in CONTENTS) for ((main, second) in BOLDS) {
                 val at = "${m.key} $styleName $contentName $main/$second"
-                fun spec(look: BoldLook) = FieldSpec(
-                    cell, content,
-                    style.copy(
-                        mainBold = main, secondBold = second,
-                        secondaryRules = BoldLooks.rules(look),
-                    ),
+                fun spec(main: Int) = FieldSpec(
+                    cell, content, style.copy(mainBold = main, secondBold = second),
                     FieldEnv(false),
                 )
-                val box = spec(BoldLook.DEFAULT)
-                val ink = spec(AT_INK)
+                val plain = spec(0)
+                val bold = spec(main)
                 val pairs = listOf(
-                    engine.plan(box) to engine.plan(ink),
-                    engine.safePlan(box) to engine.safePlan(ink),
+                    engine.plan(plain) to engine.plan(bold),
+                    engine.safePlan(plain) to engine.safePlan(bold),
                 )
                 for ((a, b) in pairs) {
                     if (a.fit.main != b.fit.main || a.fit.second != b.fit.second) {
@@ -45,19 +42,18 @@ class BoldMainAtInkTest {
                         smaller++
                         continue
                     }
-                    val dx = -BoldStroke.stroke(main, a.fit.main) / 2
+                    val wm = BoldStroke.stroke(main, a.fit.main)
+                    val dx = -wm / 2
                     assertEquals(at, a.ops.size, b.ops.size)
                     for ((p, q) in a.ops.zip(b.ops)) {
-                        val want = if (value(p)) shifted(p, dx) else p
-                        if (dx == 0.0 || !value(p)) {
-                            assertEquals(at, want, q)
-                        } else {
-                            assertEquals(at, plain(want), plain(q))
-                            val near = nums(want).zip(nums(q)).all { (x, y) -> abs(x - y) < EXACT }
-                            assertTrue("$at: $q, not $want", near)
-                        }
+                        val want = if (value(p)) outlined(shifted(p, dx), wm) else p
+                        assertEquals(at, plain(want), plain(q))
+                        val near = nums(want).zip(nums(q)).all { (x, y) -> abs(x - y) < EXACT }
+                        assertTrue("$at: $q, not $want", near)
                     }
-                    if (dx != 0.0) moved++
+                    // The main's outlined ink ends where its ink ends without bold.
+                    assertEquals(at, mainInkRight(a), mainInkRight(b), EXACT)
+                    moved++
                 }
             }
         }
@@ -79,6 +75,24 @@ class BoldMainAtInkTest {
         return role == ColourRole.Text && op !is DrawOp.Line || role == ColourRole.Secondary ||
             role is ColourRole.ZoneFill || role is ColourRole.ZoneRim || role is ColourRole.ZoneInk
     }
+
+    /** The main's glyphs with Bold main value's outline [wm]: a main's rectangle grows by it. */
+    private fun outlined(op: DrawOp, wm: Double): DrawOp {
+        val g = wm / 2
+        return when {
+            op is DrawOp.Glyph && op.role == ColourRole.Text -> op.copy(stroke = wm)
+            op is DrawOp.Box && op.role == ColourRole.Text && wm > 0.0 -> op.copy(
+                l = op.l - g, t = op.t - g, r = op.r + g, b = op.b + g, radius = op.radius + g,
+            )
+            else -> op
+        }
+    }
+
+    /** Where the main's ink ends, its outline included, over [FakeMetrics]. */
+    private fun mainInkRight(plan: FieldPlan): Double =
+        plan.ops.filterIsInstance<DrawOp.Glyph>().filter { it.role == ColourRole.Text }.maxOf {
+            it.x + FakeMetrics.text(it.face, it.size, "${it.ch}").inkRight + it.stroke / 2
+        }
 
     private fun shifted(op: DrawOp, dx: Double): DrawOp = when (op) {
         is DrawOp.Glyph -> op.copy(x = op.x + dx)
@@ -109,9 +123,7 @@ class BoldMainAtInkTest {
     private companion object {
         const val EXACT = 1e-9
 
-        val AT_INK = BoldLook.DEFAULT.copy(baselineMainAtInk = true)
-
-        val BOLDS = listOf(0 to 0, 1 to 0, 0 to 3, 2 to 1, 3 to 0, 3 to 3)
+        val BOLDS = listOf(1 to 0, 2 to 1, 3 to 0, 3 to 3)
 
         val STYLES = listOf(
             "per field" to baselineStyle,

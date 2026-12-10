@@ -1,7 +1,7 @@
 package com.alex.karoo.doppio.app.core.field.layout
 
 import com.alex.karoo.doppio.app.core.field.Anchor
-import com.alex.karoo.doppio.app.core.field.BoldLook
+import com.alex.karoo.doppio.app.core.field.BoldStroke
 import com.alex.karoo.doppio.app.core.field.CacheKey
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.CellMetrics
@@ -29,10 +29,9 @@ import kotlin.math.sqrt
  * - A bold run ([RunBold]) draws an outline round each glyph of the font: its ink grows by half
  *   the outline on every side, and a squeezed glyph's by that times its squeeze above and below.
  *   Its advances, and so its advance box, do not change. The rectangles and the compact slash
- *   get no outline: with heavy marks ([RunBold.marks]) they are drawn larger instead, a
- *   rectangle by half the outline on every side and its corners as round as an outlined
- *   corner, the slash thicker along a row by the outline across its slant, on the same line and
- *   as tall.
+ *   get no outline: they are drawn larger instead, a rectangle by half the outline on every
+ *   side and its corners as round as an outlined corner, the slash thicker along a row by the
+ *   outline across its slant, on the same line and as tall.
  *
  * A second value in the narrow face ([SecondaryFont.NARROW]) is the name's face, set in its own
  * advances: its digits are as wide as each other too. It has none of the Karoo's rectangles and
@@ -54,8 +53,7 @@ internal object ValueRun {
      *
      * [bold]: how heavy the run is drawn; every caller says it. [compact]: see the class. [flat]
      * leaves out every glyph that reaches below the baseline ([descends]) and keeps the others
-     * where they are: for a row probe of the digits' bottom. [plainInk]: an ink anchor is the
-     * ink's edge without the outline.
+     * where they are: for a row probe of the digits' bottom.
      */
     fun place(
         text: String,
@@ -69,9 +67,7 @@ internal object ValueRun {
         compact: Boolean = false,
         flat: Boolean = false,
         font: SecondaryFont = SecondaryFont.VALUE,
-        plainInk: Boolean = false,
-    ): List<DrawOp> =
-        run(text, size, anchor, x, baseline, le, bold, compact, font, plainInk).ops(role, flat)
+    ): List<DrawOp> = run(text, size, anchor, x, baseline, le, bold, compact, font).ops(role, flat)
 
     /** The same run before it has a colour: its edges, and its ops for a role. */
     fun run(
@@ -84,12 +80,11 @@ internal object ValueRun {
         bold: RunBold,
         compact: Boolean = false,
         font: SecondaryFont = SecondaryFont.VALUE,
-        plainInk: Boolean = false,
     ): PlacedRun {
         val glyphs = glyphs(text, size, compact, baseline, le, bold, font)
         val dx = when (anchor) {
-            Anchor.INK_LEFT -> x - if (plainInk) glyphs.plainInkLeft else glyphs.inkLeft
-            Anchor.INK_RIGHT -> x - if (plainInk) glyphs.plainInkRight else glyphs.inkRight
+            Anchor.INK_LEFT -> x - glyphs.inkLeft
+            Anchor.INK_RIGHT -> x - glyphs.inkRight
             Anchor.RIGHT -> x - glyphs.advance
         }
         return PlacedRun(glyphs, dx, size, baseline, le, font)
@@ -178,8 +173,7 @@ internal object ValueRun {
     ): Double {
         val first = text.firstOrNull() ?: return 0.0
         val any = if (first in '0'..'9') null else first
-        val key = LeadKey(le.metrics.id, any, size, compact, font, bold.stroke, bold.marks)
-        return le.cache.of(key) {
+        return le.cache.of(LeadKey(le.metrics.id, any, size, compact, font, bold.stroke)) {
             val chars = any?.toString() ?: "0123456789"
             chars.maxOf { ch ->
                 -glyphs(ch.toString(), size, compact, 0.0, le, bold, font).inkLeft
@@ -212,8 +206,7 @@ internal object ValueRun {
 
     /**
      * The run from x 0: every glyph with its ink edges. [baseline] places only the dots. A glyph
-     * of the font grows by half of [bold]'s outline; the rectangles and the slash only with heavy
-     * marks.
+     * of the font grows by half of [bold]'s outline; the rectangles and the slash grow with it.
      */
     private fun glyphs(
         text: String,
@@ -237,7 +230,7 @@ internal object ValueRun {
         val round = baseline + zero.descent
         val grow = bold.stroke / 2
         // Without an outline no mark grows: not even by 0.0.
-        val marks = bold.marks && bold.stroke > 0.0
+        val heavy = bold.stroke > 0.0
         var x = 0.0
         val parts = text.map { ch ->
             val a = advance(ch, le, compact, font) * size
@@ -250,12 +243,12 @@ internal object ValueRun {
                         if (ch == '.') listOf(dot.bottom) else listOf(dot.colonBottom, dot.bottom)
                     val tops = bottoms.map { round - it * size - h }
                     val radius = dot.r * size
-                    if (marks) {
+                    if (heavy) {
                         // As the rectangle with an outline: half of it larger on every side.
                         val grown = tops.map { it - grow }
                         Part.Dots(
                             ch, grown, h + bold.stroke, left - grow, left + w + grow,
-                            up = baseline - grown[0], radius + grow, left, left + w,
+                            up = baseline - grown[0], radius + grow,
                         )
                     } else {
                         Part.Dots(ch, tops, h, left, left + w, baseline - tops[0], radius)
@@ -266,14 +259,11 @@ internal object ValueRun {
                     val left = x + s.lsb * size
                     val h = s.h * size
                     val th = s.th * size
-                    if (marks) {
+                    if (heavy) {
                         // The outline across the slant, measured along a row, as its stem is.
                         val more = bold.stroke * sqrt(1 + s.slope * s.slope)
                         val l = left - more / 2
-                        Part.Slash(
-                            ch, th + more, s.slope * h, l, l + th + more + s.slope * h, h,
-                            plainL = left, plainR = left + th + s.slope * h,
-                        )
+                        Part.Slash(ch, th + more, s.slope * h, l, l + th + more + s.slope * h, h)
                     } else {
                         Part.Slash(ch, th, s.slope * h, left, left + th + s.slope * h, h)
                     }
@@ -310,7 +300,7 @@ internal object ValueRun {
         val face: Face,
     ) : CacheKey<Boolean>
 
-    /** [first] `null`: any digit. [stroke] and [marks]: as [RunBold] has them. */
+    /** [first] `null`: any digit. [stroke]: the outline in px, as [RunBold] has it. */
     private data class LeadKey(
         override val metricsId: String,
         val first: Char?,
@@ -318,35 +308,26 @@ internal object ValueRun {
         val compact: Boolean,
         val font: SecondaryFont,
         val stroke: Double,
-        val marks: Boolean,
     ) : CacheKey<Double>
 
     private data class SlashKey(override val metricsId: String) : CacheKey<SlashGeometry>
 
     /**
      * A run from x 0, drawn with an outline [stroke] px wide round each glyph of the font. A run
-     * without a glyph has no ink: its edges are infinite. [plainInkLeft] and [plainInkRight] are
-     * the edges without the outline; without one they are the same as [inkLeft] and [inkRight].
+     * without a glyph has no ink: its edges are infinite.
      */
     internal class Glyphs(val parts: List<Part>, val advance: Double, val stroke: Double) {
         val inkLeft: Double = parts.minOfOrNull { it.l } ?: Double.POSITIVE_INFINITY
         val inkRight: Double = parts.maxOfOrNull { it.r } ?: Double.NEGATIVE_INFINITY
         val inkUp: Double = parts.maxOfOrNull { it.up } ?: Double.NEGATIVE_INFINITY
-        val plainInkLeft: Double = parts.minOfOrNull { it.plainL } ?: Double.POSITIVE_INFINITY
-        val plainInkRight: Double = parts.maxOfOrNull { it.plainR } ?: Double.NEGATIVE_INFINITY
     }
 
-    /**
-     * One glyph of a run: its ink from [l] to [r], and how far it reaches [up] the baseline.
-     * [plainL] and [plainR] are its ink without an outline.
-     */
+    /** One glyph of a run: its ink from [l] to [r], and how far it reaches [up] the baseline. */
     internal sealed interface Part {
         val ch: Char
         val l: Double
         val r: Double
         val up: Double
-        val plainL: Double get() = l
-        val plainR: Double get() = r
 
         /**
          * A glyph of the font at [x], squeezed to [k] of its height and lifted by [lift]. The
@@ -363,10 +344,8 @@ internal object ValueRun {
             up: Double,
             grow: Double,
         ) : Part {
-            override val plainL: Double = x - box.inkLeft
-            override val plainR: Double = x + box.inkRight
-            override val l: Double = out(plainL, -grow)
-            override val r: Double = out(plainR, grow)
+            override val l: Double = out(x - box.inkLeft, -grow)
+            override val r: Double = out(x + box.inkRight, grow)
             override val up: Double = out(up, k * grow)
 
             /** [edge] moved [by]; not at all without an outline, so that -0.0 stays -0.0. */
@@ -385,8 +364,6 @@ internal object ValueRun {
             override val r: Double,
             override val up: Double,
             val radius: Double,
-            override val plainL: Double = l,
-            override val plainR: Double = r,
         ) : Part
 
         /** The compact slash: [th] thick along a row, leaning right by [lean]. */
@@ -397,8 +374,6 @@ internal object ValueRun {
             override val l: Double,
             override val r: Double,
             override val up: Double,
-            override val plainL: Double = l,
-            override val plainR: Double = r,
         ) : Part
     }
 }
@@ -470,11 +445,10 @@ internal class PlacedRun(
 
 /**
  * How heavy a value run is drawn: the width in px of the outline round each glyph of the font
- * ([DrawOp.Glyph.stroke]), 0.0 for none. It is in px, not a step, so that a key that holds it
- * tells two outlines of one step apart. [marks]: the rectangles and the compact slash grow with
- * it ([BoldLook.heavyMarks]); never without an outline.
+ * ([DrawOp.Glyph.stroke]), 0.0 for none; the rectangles and the compact slash grow with it. It
+ * is in px, not a step, so that a key that holds it tells two outlines of one step apart.
  */
-internal data class RunBold(val stroke: Double, val marks: Boolean = false) {
+internal data class RunBold(val stroke: Double) {
     init {
         require(stroke >= 0.0) { "RunBold: the outline $stroke is below 0" }
     }
@@ -483,18 +457,13 @@ internal data class RunBold(val stroke: Double, val marks: Boolean = false) {
         /** No outline: the run as it is drawn without bold. */
         val OFF = RunBold(0.0)
 
-        /** Bold [step] for a value of [sizePx] px, as [look] draws it ([BoldLook.stroke]). */
-        fun of(step: Int, sizePx: Int, look: BoldLook = BoldLook.DEFAULT): RunBold {
-            val stroke = look.stroke(step, sizePx)
-            return RunBold(stroke, marks = look.heavyMarks && stroke > 0.0)
-        }
+        /** The outline of Bold [step] ([BoldStroke]) for a value of [sizePx] px. */
+        fun of(step: Int, sizePx: Int): RunBold = RunBold(BoldStroke.stroke(step, sizePx))
 
         /** [style]'s Bold main value for a main of [sizePx] px. */
-        fun main(style: FieldStyle, sizePx: Int): RunBold =
-            of(style.mainBold, sizePx, style.secondaryRules.boldLook)
+        fun main(style: FieldStyle, sizePx: Int): RunBold = of(style.mainBold, sizePx)
 
         /** [style]'s Bold second value for a second value of [sizePx] px. */
-        fun second(style: FieldStyle, sizePx: Int): RunBold =
-            of(style.secondBold, sizePx, style.secondaryRules.boldLook)
+        fun second(style: FieldStyle, sizePx: Int): RunBold = of(style.secondBold, sizePx)
     }
 }

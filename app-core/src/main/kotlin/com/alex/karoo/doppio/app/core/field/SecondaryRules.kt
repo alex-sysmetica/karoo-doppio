@@ -25,8 +25,8 @@ interface SecondaryRules {
 
     /**
      * Baseline: the room between a main of [main] px and its second value, from the main's box,
-     * whatever its first digit, so the second value never moves as the main ticks. Bold may add
-     * to it ([BoldLook.gapKeepsInk]).
+     * whatever its first digit, so the second value never moves as the main ticks. Bold adds
+     * nothing to it: the outlines take from the clear ink ([BoldStroke]).
      */
     fun baselineGap(main: Int, tokens: FieldTokens): Double
 
@@ -120,12 +120,6 @@ interface SecondaryRules {
      * name.
      */
     val secondIconPlace: SecondIconPlace
-
-    /**
-     * How Bold main value and Bold second value lay out a value ([BoldLook]); without bold every
-     * look is the same. [BoldLook.DEFAULT] unless a trial says otherwise.
-     */
-    val boldLook: BoldLook get() = BoldLook.DEFAULT
 
     companion object {
         /** The rider's rules, −3 … 3 ([SecondarySize]). */

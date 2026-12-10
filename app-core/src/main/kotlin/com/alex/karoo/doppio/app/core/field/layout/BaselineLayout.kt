@@ -80,7 +80,8 @@ internal data class BaselineFit(val main: Int, val second: Int, val step: Int, v
  * The Baseline pair: the second value left of the main, on its baseline. A second value without
  * a number is dropped with its icon, and the main takes its room.
  *
- * The main's right edge and the baseline are the cell's and never move. The second value is
+ * The main's right edge and the baseline are the cell's and never move; under Bold main value
+ * the main ends half its outline in from that edge ([baselineMainInset]). The second value is
  * placed from the main's advance box, not its ink, so it keeps still while the digits change.
  */
 internal object BaselineLayout : FieldLayout {
@@ -183,10 +184,8 @@ internal object BaselineLayout : FieldLayout {
             bold = RunBold.main(style, m),
         )
         val mainLeft = cell.baselineMainRight(style, m) - ValueRun.em(mainText, le) * m
-        val placed = second?.let {
-            val room = room(m, fit.second, chip = it.zone != null, style, le)
-            place(it, fit, mainLeft - room, baseline, style, le)
-        }
+        val room = style.secondaryRules.baselineGap(m, le.tokens)
+        val placed = second?.let { place(it, fit, mainLeft - room, baseline, style, le) }
 
         val ops = headerOps + mainRun.ops(ColourRole.Text) + placed?.ops.orEmpty()
         return PairRoom(
@@ -377,22 +376,6 @@ internal object BaselineLayout : FieldLayout {
         return PlacedSecond(run.ops(ColourRole.Secondary), run.left, run.inkLeft)
     }
 
-    /**
-     * The room between a main of [main] px and a second value of [s] px, from the main's advance
-     * box to the second value's ([SecondaryRules.baselineGap]). Where the gap keeps the ink
-     * ([BoldLook.gapKeepsInk]) it grows by half of each value's outline, a [chip]'s none. The
-     * fit and the place both read it, so a second value that fits is placed where it fits.
-     */
-    private fun room(main: Int, s: Int, chip: Boolean, style: FieldStyle, le: LayoutEnv): Double {
-        val rules = style.secondaryRules
-        val gap = rules.baselineGap(main, le.tokens)
-        val look = rules.boldLook
-        if (!look.gapKeepsInk) return gap
-        val ws = if (chip) 0.0 else look.stroke(style.secondBold, s)
-        val ink = (look.stroke(style.mainBold, main) + ws) / 2
-        return if (ink == 0.0) gap else gap + ink
-    }
-
     /** Whether nothing of the second value reaches below the baseline. */
     private fun compact(fit: SecondaryFit): Boolean = fit != SecondaryFit.SMALLER
 
@@ -521,13 +504,15 @@ internal object BaselineLayout : FieldLayout {
 
         /** A main moved in from the edge ([baselineMainInset]) needs that much more room. */
         private fun fits(main: Int, s: Int, text: String): Boolean {
-            val room = room(main, s, chip = second.zone != null, style, le)
-            val need = main * mainEm + s * em(text) + room
+            val need = main * mainEm + s * em(text) + gap(main)
             val inset = baselineMainInset(style, main)
             return (if (inset == 0.0) need else need + inset) <= right - leftClear(main, s, text)
         }
 
-        /** The rules' room beside a main of [main] px, without bold's ([SecondaryRules]). */
+        /**
+         * The room between a main of [main] px and its second value ([SecondaryRules]). Bold
+         * adds none: the outlines take from the clear ink.
+         */
         private fun gap(main: Int): Double = style.secondaryRules.baselineGap(main, le.tokens)
 
         /** A zone chip is wider than its text. */
@@ -539,7 +524,7 @@ internal object BaselineLayout : FieldLayout {
          * What stays clear on the left. The second value's ink never starts left of the line
          * where the first header icon's does, so it keeps room for how far its first character
          * can reach, its outline under Bold second value included. With the cards off nothing
-         * separates two fields: it keeps twice the rules' gap, whatever bold adds to it.
+         * separates two fields: it keeps twice the gap.
          */
         private fun leftClear(main: Int, s: Int, text: String): Double {
             val bold = RunBold.second(style, s)

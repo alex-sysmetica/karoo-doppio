@@ -1,6 +1,6 @@
 package com.alex.karoo.doppio.app.core.field.layout
 
-import com.alex.karoo.doppio.app.core.field.BoldLook
+import com.alex.karoo.doppio.app.core.field.BoldStroke
 import com.alex.karoo.doppio.app.core.field.CacheKey
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.CellMetrics
@@ -66,13 +66,11 @@ internal val Cell.inkRight: Int get() = m.w - m.rightInset
 
 /**
  * How far left of [Cell.valueRight] Baseline's main of [m] px ends its advance box, and the safe
- * plan's: half its outline where its outlined ink ends where its plain ink would
- * ([BoldLook.baselineMainAtInk]), else 0.0. Baseline's fit counts it as room the main takes.
+ * plan's: half the outline of Bold main value ([BoldStroke]), so its outlined ink ends where its
+ * ink ends without bold; 0.0 at Off. Baseline's fit counts it as room the main takes.
  */
-internal fun baselineMainInset(style: FieldStyle, m: Int): Double {
-    val look = style.secondaryRules.boldLook
-    return if (look.baselineMainAtInk) look.stroke(style.mainBold, m) / 2 else 0.0
-}
+internal fun baselineMainInset(style: FieldStyle, m: Int): Double =
+    BoldStroke.stroke(style.mainBold, m) / 2
 
 /** Where the advance box of Baseline's main of [m] px ends ([baselineMainInset]). */
 internal fun Cell.baselineMainRight(style: FieldStyle, m: Int): Double {

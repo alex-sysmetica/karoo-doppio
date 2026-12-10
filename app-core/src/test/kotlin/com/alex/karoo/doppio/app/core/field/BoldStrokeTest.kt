@@ -28,27 +28,6 @@ class BoldStrokeTest {
         }
     }
 
-    /** A cap holds the outline at its px; under the cap the share stays as it is, to the bit. */
-    @Test
-    fun aCapHoldsTheOutline() {
-        assertEquals(2.0, BoldStroke.stroke(3, 180, capPx = 2.0), 0.0)
-        assertEquals(1.8, BoldStroke.stroke(1, 180, capPx = 2.0), 1e-12)
-        for (step in 0..BoldStroke.MAX) for (size in listOf(29, 88, 180)) {
-            val share = BoldStroke.stroke(step, size)
-            for (cap in listOf(0.5, 2.0, 100.0)) {
-                val w = BoldStroke.stroke(step, size, cap)
-                if (share <= cap) assertEquals(share.toRawBits(), w.toRawBits())
-                else assertEquals(cap, w, 0.0)
-            }
-            // Off stays exactly no outline under any cap.
-            assertEquals(0.0.toRawBits(), BoldStroke.stroke(0, size, 2.0).toRawBits())
-        }
-        assertEquals(2.0, BoldLook.DEFAULT.copy(capPx = 2.0).stroke(3, 180), 0.0)
-        assertThrows(IllegalArgumentException::class.java) {
-            BoldLook.DEFAULT.copy(capPx = -1.0)
-        }
-    }
-
     @Test
     fun aStepOutsideZeroToThreeIsRefused() {
         for (step in listOf(-1, 4, Int.MAX_VALUE)) {

@@ -125,6 +125,43 @@ class HeaderBoldTest {
     }
 
     /**
+     * A second value's advances and its outline fit the room on its line, from its icon, or the
+     * icon column where it has none, to the cell's ink edge, and so does its outlined ink: at
+     * every Secondary size, below and above the name, under Wrap and in the narrow face. The long
+     * values fill that room: somewhere they lose their decimals or step down a size.
+     */
+    @Test
+    fun aSecondsOutlinedInkStaysInItsRoom() {
+        val le = FieldFixtures.layoutEnv(FakeMetrics)
+        var cases = 0
+        var full = 0
+        for (case in cases(all + "wrapNarrow", listOf("text", "big", "wide", "wideBare"), SIZES)) {
+            for ((main, second) in bolds) {
+                val plan = case.plan(main, second)
+                val ink = across(plan, ColourRole.Secondary).ifEmpty { null } ?: continue
+                val fit = plan.fit
+                val shown = checkNotNull(fit.secondText)
+                val icon = plan.ops.filterIsInstance<DrawOp.Icon>().singleOrNull { it.id == ICON }
+                val gap = header.secondaryRules.iconGap(FieldTokensGen)
+                val left = icon?.let { it.x + it.box + gap } ?: case.cell.m.iconLeft.toDouble()
+                val right = case.cell.inkRight.toDouble()
+                val at = "${case.name} $main/$second: $shown"
+                val start = ink.minOf { it.first }
+                val end = ink.maxOf { it.second }
+                assertTrue("$at: ink from $start, room from $left", start >= left - EPS)
+                assertTrue("$at: ink to $end, room to $right", end <= right + EPS)
+                val advances = ValueRun.em(shown, le, font = case.style.secondaryFont) * fit.second
+                val need = advances + BoldStroke.stroke(second, fit.second)
+                assertTrue("$at: $need px in ${right - left}", need <= right - left + EPS)
+                if (fit.step == 2 || fit.stepDown > 0) full++
+                cases++
+            }
+        }
+        assertTrue("$cases", cases > 0)
+        assertTrue("no second value filled its room", full > 0)
+    }
+
+    /**
      * Above the name, the name keeps the header's line gap from the second value's outlined ink,
      * and in a half-width cell the main's outlined top keeps 6 px from the name's capitals.
      */
@@ -283,18 +320,27 @@ class HeaderBoldTest {
         }
     }
 
-    /** Every cell in each of [styles] with each of [contents], named by their keys. */
-    private fun cases(styles: List<String>, contents: List<String>): List<Case> =
-        CellTableGen.all.flatMap { m ->
-            val engine = FieldFixtures.engine(BoxRowsMetrics())
-            val cell = engine.cell(m.key)
-            styles.flatMap { style ->
+    /**
+     * Every cell in each of [styles] with each of [contents], at each Secondary size of [sizes],
+     * named by their keys.
+     */
+    private fun cases(
+        styles: List<String>,
+        contents: List<String>,
+        sizes: List<Int> = listOf(0),
+    ): List<Case> = CellTableGen.all.flatMap { m ->
+        val engine = FieldFixtures.engine(BoxRowsMetrics())
+        val cell = engine.cell(m.key)
+        styles.flatMap { style ->
+            sizes.flatMap { size ->
                 contents.map {
                     val content = HeaderBoldTest.contents.getValue(it)
-                    Case("${m.key} $style $it", engine, cell, content, styleOf.getValue(style))
+                    val look = styleOf.getValue(style).copy(secondarySize = size)
+                    Case("${m.key} $style $size $it", engine, cell, content, look)
                 }
             }
         }
+    }
 
     // What the ops show, over FakeMetrics: a glyph's ink is its advance box.
 
@@ -308,6 +354,16 @@ class HeaderBoldTest {
     private fun right(op: DrawOp.Glyph): Double = op.x + box(op).inkRight + op.stroke / 2
 
     private fun bottom(op: DrawOp.Glyph): Double = op.baseline + box(op).descent + op.stroke / 2
+
+    /** Where the ink of each glyph and rectangle of [plan]'s value in [role] starts and ends. */
+    private fun across(plan: FieldPlan, role: ColourRole): List<Pair<Double, Double>> =
+        plan.ops.mapNotNull {
+            when {
+                it is DrawOp.Glyph && it.role == role -> left(it) to right(it)
+                it is DrawOp.Box && it.role == role -> it.l to it.r
+                else -> null
+            }
+        }
 
     /** The main's top as the fit counts it: its digits' height and half its outline. */
     private fun mainInkTop(cell: Cell, plan: FieldPlan, bold: Int): Double {
@@ -397,7 +453,12 @@ class HeaderBoldTest {
 
         val DH: Double = FieldTokensGen.type.number.digitHeight
 
+        const val EPS = 1e-6
+
         val bolds = listOf(0 to 0, 0 to 1, 1 to 0, 1 to 2, 2 to 2, 3 to 0, 0 to 3, 3 to 3)
+
+        /** Every Secondary size of the rider's. */
+        val SIZES = (-3..3).toList()
 
         val header = baselineStyle.copy(layout = Layout.HEADER, side = Side.RIGHT)
         val styleOf: Map<String, FieldStyle> = linkedMapOf(
@@ -406,8 +467,13 @@ class HeaderBoldTest {
             "wrap" to header.copy(longNames = LongNames.WRAP),
             "narrow" to header.copy(secondaryFont = SecondaryFont.NARROW),
             "left" to header.copy(side = Side.LEFT),
+            "wrapNarrow" to header.copy(
+                longNames = LongNames.WRAP,
+                secondaryFont = SecondaryFont.NARROW,
+            ),
         )
-        val all = styleOf.keys.toList()
+        /** The styles most tests run: all but Wrap in the narrow face. */
+        val all = listOf("below", "above", "wrap", "narrow", "left")
 
         val name = FieldName("LAP AVG SPEED", listOf("LAP SPEED"))
 
@@ -426,6 +492,8 @@ class HeaderBoldTest {
         val contents: Map<String, FieldContent> = mapOf(
             "text" to pair(live, second),
             "big" to pair(MainText.Text("128", live = true), Second.Text("188.8", null, true)),
+            "wide" to pair(live, Second.Text("1234.5", ICON, live = true)),
+            "wideBare" to pair(live, Second.Text("1234.5", null, live = true)),
             "held" to pair(live, Second.Held(second)),
             "zone" to pair(live, chip),
             "chipHeld" to pair(live, Second.Held(chip)),

@@ -1,7 +1,6 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
-import com.alex.karoo.doppio.app.core.field.BoldLook
 import com.alex.karoo.doppio.app.core.field.FieldEnv
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
@@ -79,8 +78,7 @@ data class ViewSettings(
  * [secondIcon], where the second icon stands or a mark alone in its place.
  *
  * [mainBold] and [secondBold] are Bold main value and Bold second value. They are the field
- * app's own until the style holds them. [boldLook] is the lab's choice of how bold is laid out
- * where more than one way is still on trial; it starts as the rider's rules lay it out.
+ * app's own until the style holds them.
  */
 data class FieldAppState(
     val view: ViewSettings = ViewSettings(),
@@ -94,7 +92,6 @@ data class FieldAppState(
     val secondIcon: SecondIconProbe = SecondIconProbe.FIXED,
     val mainBold: BoldStep = BoldStep.OFF,
     val secondBold: BoldStep = BoldStep.OFF,
-    val boldLook: BoldLook = SecondaryRules.CURRENT.boldLook,
 ) {
     val focused: SlotPick get() = slots[focus.coerceIn(0, slots.size - 1)]
 
@@ -102,13 +99,13 @@ data class FieldAppState(
     val boardCell: String get() = CellChoice.key(view)
 
     /**
-     * The field style the engine gets, with the bold steps and the probes' rules. Header's second
+     * The field style the engine gets, with the bold steps and the probe's rules. Header's second
      * value always stands on the right: the Left side is dropped (owner, 2026-12-07: "let's drop
      * left alignment of title, we won't support it").
      */
     fun fieldStyle(): FieldStyle = FieldAssembler.style(style, app).copy(
         side = Side.RIGHT,
-        secondaryRules = ProbeRules.of(secondIcon, boldLook),
+        secondaryRules = ProbeRules.of(secondIcon),
         mainBold = mainBold.step,
         secondBold = secondBold.step,
     )
@@ -149,34 +146,15 @@ object CellChoice {
 /**
  * The rider's rules with the field app's probe of Header's second icon: [SecondIconProbe.FIXED],
  * one place per cell (the rider's rules today); [SecondIconProbe.MODIFIER], on the value, for a
- * mark drawn alone. A [BoldLook] other than the rider's rules' own is laid over either.
- *
- * One rules object for each probe and look, kept once made, so the engine's caches keep
- * working: the fits and Baseline's Same for all are keyed on the rules object. With the rider's
- * look and the Fixed place, the rules are the rider's own.
+ * mark drawn alone. One rules object each, so the engine's caches keep working.
  */
 object ProbeRules {
     private val onValue: SecondaryRules = object : SecondaryRules by SecondaryRules.CURRENT {
         override val secondIconPlace: SecondIconPlace = SecondIconPlace.ON_VALUE
     }
 
-    private val looks = HashMap<Pair<SecondIconProbe, BoldLook>, SecondaryRules>()
-
-    fun of(
-        probe: SecondIconProbe,
-        look: BoldLook = SecondaryRules.CURRENT.boldLook,
-    ): SecondaryRules {
-        val icon = when (probe) {
-            SecondIconProbe.FIXED -> SecondaryRules.CURRENT
-            SecondIconProbe.MODIFIER -> onValue
-        }
-        if (look == icon.boldLook) return icon
-        return synchronized(looks) {
-            looks.getOrPut(probe to look) {
-                object : SecondaryRules by icon {
-                    override val boldLook: BoldLook = look
-                }
-            }
-        }
+    fun of(probe: SecondIconProbe): SecondaryRules = when (probe) {
+        SecondIconProbe.FIXED -> SecondaryRules.CURRENT
+        SecondIconProbe.MODIFIER -> onValue
     }
 }

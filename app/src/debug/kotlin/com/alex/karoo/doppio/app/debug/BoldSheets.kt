@@ -12,26 +12,14 @@ import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.field.FontBook
-import com.alex.karoo.doppio.app.field.Ink
 import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.field.view.FieldView
 import com.alex.karoo.doppio.app.field.view.PreviewFrame
 import java.io.File
 
-/**
- * One field of a bold sheet: its [caption], its [plan] in [palette], and the [marks] drawn over
- * it, in cell px.
- */
-internal class BoldTile(
-    val caption: String,
-    val plan: FieldPlan,
-    val palette: FieldPalette,
-    val marks: List<BoldMark> = emptyList(),
-)
-
-/** A box drawn over a field, 1 px wide, in [argb]; an upright line where its sides meet. */
-internal class BoldMark(val ink: Ink, val argb: Int)
+/** One field of a bold sheet: its [caption], and its [plan] in [palette]. */
+internal class BoldTile(val caption: String, val plan: FieldPlan, val palette: FieldPalette)
 
 /** A bold sheet: its [title] above, then [rows] of fields side by side, in [theme]. */
 internal class BoldSheet(val name: String, val title: String, val theme: Theme) {
@@ -53,10 +41,6 @@ internal class BoldSheets(context: Context, fonts: FontBook) {
     /** The captions, in the names' face. */
     private val words = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = fonts.typeface(Face.LABEL)
-    }
-    private val lines = Paint().apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 1f
     }
 
     /** [sheet] as a PNG in [dir]; its file name. */
@@ -94,7 +78,7 @@ internal class BoldSheets(context: Context, fonts: FontBook) {
         return bitmap
     }
 
-    /** One field at 1:1 on its card, clear outside it, with its marks over it. */
+    /** One field at 1:1 on its card, clear outside it. */
     private fun field(tile: BoldTile): Bitmap {
         val w = tile.plan.w
         val h = tile.plan.h
@@ -104,16 +88,6 @@ internal class BoldSheets(context: Context, fonts: FontBook) {
         val bitmap = createBitmap(w, h)
         val canvas = Canvas(bitmap)
         view.draw(canvas)
-        for (mark in tile.marks) {
-            lines.color = mark.argb
-            // On whole pixels: through the middle of the pixel each edge falls in.
-            val i = mark.ink
-            if (i.l == i.r) {
-                canvas.drawLine(px(i.l), px(i.t), px(i.l), px(i.b), lines)
-            } else {
-                canvas.drawRect(px(i.l), px(i.t), px(i.r), px(i.b), lines)
-            }
-        }
         return bitmap
     }
 
@@ -128,8 +102,6 @@ internal class BoldSheets(context: Context, fonts: FontBook) {
         }
         canvas.drawText(text, x, baseline, words)
     }
-
-    private fun px(edge: Double): Float = kotlin.math.floor(edge).toFloat() + HALF
 
     private fun exactly(px: Int) = View.MeasureSpec.makeMeasureSpec(px, View.MeasureSpec.EXACTLY)
 
@@ -149,7 +121,6 @@ internal class BoldSheets(context: Context, fonts: FontBook) {
         private const val TEXT_PX = 12f
         private const val MIN_TEXT_PX = 8f
         private const val TEXT_DROP = 3f
-        private const val HALF = 0.5f
         private const val PNG_QUALITY = 100
     }
 }

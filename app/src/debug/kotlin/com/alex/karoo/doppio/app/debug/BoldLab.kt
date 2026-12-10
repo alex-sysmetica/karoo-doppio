@@ -1,14 +1,12 @@
 package com.alex.karoo.doppio.app.debug
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.os.Looper
 import android.os.SystemClock
 import androidx.core.graphics.createBitmap
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
-import com.alex.karoo.doppio.app.core.field.BoldLook
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FieldContent
@@ -17,7 +15,6 @@ import com.alex.karoo.doppio.app.core.field.FieldEnv
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldSpec
 import com.alex.karoo.doppio.app.core.field.FieldStyle
-import com.alex.karoo.doppio.app.core.field.HeaderPlace
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
@@ -41,8 +38,6 @@ import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.debug.fieldapp.FieldAppContext
 import com.alex.karoo.doppio.app.debug.fieldapp.FieldAppState
 import com.alex.karoo.doppio.app.debug.fieldapp.GuideArt
-import com.alex.karoo.doppio.app.debug.fieldapp.ProbeRules
-import com.alex.karoo.doppio.app.debug.fieldapp.SecondIconProbe
 import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.Ink
@@ -55,22 +50,26 @@ import kotlin.math.min
 
 /**
  * DEBUG BUILDS ONLY: the bold lab. It plans fields with Bold main value and Bold second value
- * through its own engine, the device's fonts and the real painter, and writes into its folder:
+ * through its own engine, the device's fonts and the real painter, under the rider's rules, and
+ * writes into its folder:
  *
- * - `d2-light.png` to `d9.png`: the sheets that set each way bold may be laid out
- *   ([BoldLook]) beside the others, 480 px wide and at most 800 px tall, so each shows at 1:1
- *   on the Karoo. Each field has a caption: the way's letter, the cell, the values, the steps.
- * - `same.tsv`: Baseline's Same for all main size, Value font, for every cell, Secondary size,
- *   cards on and off and pair of steps, with Baseline's gap kept by advance boxes and by ink.
+ * - `look-baseline-<theme>.png`, `look-header-<theme>.png` and `look-wide-<theme>.png`, light
+ *   and dark: each field without bold beside it at +3/+3, in Baseline and Header, in 238x126,
+ *   478x168 and 478x228, 480 px wide and at most 800 px tall, so each shows at 1:1 on the
+ *   Karoo. A sheet per layout holds the half-width cell and the largest; the wide one holds
+ *   478x168 in both layouts. Each field has a caption: the layout, the cell, the values, the
+ *   steps.
+ * - `same.tsv`: Baseline's Same for all main size, Value font, for every cell, Secondary size
+ *   and cards on and off, a column for each pair of steps.
  * - `digits.tsv`: the smallest clear px between the painted inks of a main's neighbouring
  *   digits, and between a digit and a rectangle of '.' or ':', for every cell at its largest
- *   main, without bold, at +3 and at +3 under a cap, with the main's size and fit step. It is
- *   measured along the rows both parts ink, so a part above another, as the bar of '4' over a
- *   dot, counts once the outlines bring their rows together.
+ *   main, without bold and at +3, with the main's size and fit step. It is measured along the
+ *   rows both parts ink, so a part above another, as the bar of '4' over a dot, counts once the
+ *   outlines bring their rows together.
  * - `fits.tsv`: what bold changes, for every cell in Baseline (Same for all and Per field) and
- *   the three Header presets, at the steps (0, 0), (3, 0), (0, 3) and (3, 3) under the rider's
- *   look: the fit, the header band, the main's and the second value's ink, and which of them
- *   changed against (0, 0).
+ *   the three Header presets, at the steps (0, 0), (3, 0), (0, 3) and (3, 3): the fit, the
+ *   header band, the main's and the second value's ink, and which of them changed against
+ *   (0, 0).
  * - `DONE` with what it wrote and a summary, or `FAILED` with the error.
  *
  * The folder is emptied first. It runs on the caller's thread, which must not be the main one.
@@ -120,8 +119,7 @@ object BoldLab {
         private val written = mutableListOf<String>()
 
         fun run(): String {
-            val pictures = listOf(d2(Theme.LIGHT), d2(Theme.DARK), d3()) + d4() + d8() + d9()
-            pictures.forEach { written += sheets.save(it, dir) }
+            Theme.entries.flatMap(::look).forEach { written += sheets.save(it, dir) }
             val same = same()
             val digits = digits()
             val fits = fits()
@@ -144,7 +142,6 @@ object BoldLab {
 
         private fun style(
             preset: PresetId,
-            look: BoldLook,
             bold: Steps,
             size: SecondarySize = SecondarySize.DEFAULT,
             mainSize: MainSize = MainSize.PER_FIELD,
@@ -154,7 +151,6 @@ object BoldLab {
                 preset,
             )
             return FieldAssembler.style(settings, APP).copy(
-                secondaryRules = ProbeRules.of(SecondIconProbe.FIXED, look),
                 mainBold = bold.main,
                 secondBold = bold.second,
             )
@@ -173,222 +169,86 @@ object BoldLab {
         )
 
         private fun tile(
-            letter: String,
+            layout: String,
             key: String,
             v: Values,
             style: FieldStyle,
             theme: Theme,
-            extra: String = "",
         ): BoldTile {
             val bold = Steps(style.mainBold, style.secondBold)
-            val caption = "$letter · $key · ${v.label} · $bold$extra"
+            val caption = "$layout · $key · ${v.label} · $bold"
             return BoldTile(caption, plan(key, v, style), palette(theme))
         }
 
         // The sheets.
 
         /**
-         * Sheet d2: the rectangles of '.' and ':' and the compact slash thin (a) or heavier (b).
+         * The look sheets in [theme]: Baseline's and Header's 238x126 with Off beside +3/+3 and
+         * their 478x228 with Off above +3/+3, a sheet each, then both layouts' 478x168 on one.
+         * The half-width cell shows [SPEED]'s '.', the wide one [BATTERY]'s compact slash, the
+         * largest [TIME]'s ':'.
          */
-        private fun d2(theme: Theme): BoldSheet {
+        private fun look(theme: Theme): List<BoldSheet> {
             val name = theme.name.lowercase()
-            val sheet = BoldSheet(
-                "d2-$name",
-                "D2 marks · Baseline Per field, cards on, Default size · $SMALL · +3/+3 · " +
-                    name,
-                theme,
-            )
-            val thin = BoldLook.DEFAULT.copy(heavyMarks = false)
-            val heavy = BoldLook.DEFAULT.copy(heavyMarks = true)
-            val keys = listOf(SMALL, SMALL, SMALL) + listOfNotNull(slashed(heavy))
-            for ((key, v) in keys.zip(listOf(SPEED, TIME, BATTERY, BATTERY))) {
-                sheet.row(
-                    tile("(a) thin", key, v, style(PresetIds.BASELINE, thin, MAX), theme),
-                    tile("(b) heavier", key, v, style(PresetIds.BASELINE, heavy, MAX), theme),
-                )
+            fun sheet(part: String, what: String) =
+                BoldSheet("look-$part-$name", "Bold · $what · Off and +3/+3 · $name", theme)
+            fun pair(layout: LookPreset, key: String, v: Values): List<BoldTile> =
+                listOf(OFF, MAX).map { tile(layout.label, key, v, style(layout.preset, it), theme) }
+            val own = LookPreset.entries.map { layout ->
+                sheet(layout.label.lowercase(), "${layout.label}, Default size").apply {
+                    val (off, bold) = pair(layout, SMALL, SPEED)
+                    row(off, bold)
+                    pair(layout, LARGE, TIME).forEach { row(it) }
+                }
             }
-            return sheet
-        }
-
-        /**
-         * The first half-width cell where Baseline draws [BATTERY]'s second value with the
-         * compact slash at +3/+3 under [look], if [SMALL] does not: on some fonts it does not.
-         */
-        private fun slashed(look: BoldLook): String? {
-            val style = style(PresetIds.BASELINE, look, MAX)
-            if (hasSlash(plan(SMALL, BATTERY, style))) return null
-            val half = CellTableGen.all.filter { it.w < HALF_WIDTH }.map { it.key }
-            return half.firstOrNull { hasSlash(plan(it, BATTERY, style)) }
+            val wide = sheet("wide", "$WIDE, Default size").apply {
+                for (layout in LookPreset.entries) pair(layout, WIDE, BATTERY).forEach { row(it) }
+            }
+            return own + wide
         }
 
         /** Whether [plan] draws the compact slash. */
         private fun hasSlash(plan: FieldPlan): Boolean = plan.ops.any { it is DrawOp.Poly }
 
-        /** Sheet d3: Baseline's gap kept by advance boxes (a) or by the outlined ink (b). */
-        private fun d3(): BoldSheet {
-            val sheet = BoldSheet(
-                "d3",
-                "D3 gap · Baseline Per field · light · +3/+3 · " +
-                    "(a) keep places, (b) keep clear ink",
-                Theme.LIGHT,
-            )
-            val places = style(PresetIds.BASELINE, BoldLook.DEFAULT.copy(gapKeepsInk = false), MAX)
-            val clear = style(PresetIds.BASELINE, BoldLook.DEFAULT.copy(gapKeepsInk = true), MAX)
-            for (v in listOf(TIME, SPEED)) {
-                sheet.row(
-                    tile("(a)", SMALL, v, places, Theme.LIGHT),
-                    tile("(b)", SMALL, v, clear, Theme.LIGHT),
-                )
-            }
-            sheet.row(tile("(a) keep places", LARGE, TIME, places, Theme.LIGHT))
-            sheet.row(tile("(b) keep clear ink", LARGE, TIME, clear, Theme.LIGHT))
-            return sheet
-        }
-
-        /**
-         * Sheets d4: the outline a share of the size (a) or at most [CAP_PX] (b), in the
-         * largest cell, each with the smallest clear px between its main's digits and marks.
-         */
-        private fun d4(): List<BoldSheet> = Theme.entries.map { theme ->
-            val name = theme.name.lowercase()
-            val sheet = BoldSheet(
-                "d4-$name",
-                "D4 cap · Baseline Per field · ${EIGHTS.label} · +3/+3 · $name",
-                theme,
-            )
-            val share = style(PresetIds.BASELINE, BoldLook.DEFAULT.copy(capPx = null), MAX)
-            val capped = style(PresetIds.BASELINE, BoldLook.DEFAULT.copy(capPx = CAP_PX), MAX)
-            for ((letter, style) in listOf("(a) share" to share, "(b) cap $CAP_PX px" to capped)) {
-                val plan = plan(LARGE, EIGHTS, style)
-                val clear = clears(plan)
-                val note = " · ${"%.1f".format(Locale.ROOT, clear.stroke)} px" +
-                    " · clear digits ${px(clear.digits.any)}, marks ${px(clear.marks.any)} px"
-                sheet.row(tile(letter, LARGE, EIGHTS, style, theme, note))
-            }
-            sheet
-        }
-
-        /**
-         * Sheets d8: Header's places under bold, (a) as the previews, (b) balanced on the
-         * outlined ink, (c) the main's outlined ink on its edge; Off beside (c).
-         */
-        private fun d8(): List<BoldSheet> {
-            val title = "D8 Header place · Below, Shorten, Right, Default size, Value font · " +
-                "light"
-            val looks = listOf(
-                "(a) preview" to HeaderPlace.PREVIEW,
-                "(b) balance" to HeaderPlace.BALANCE,
-                "(c) ink edge" to HeaderPlace.INK_EDGE,
-            ).map { (letter, place) ->
-                letter to style(
-                    PresetIds.HEADER_RIGHT,
-                    BoldLook.DEFAULT.copy(headerPlace = place),
-                    MAX,
-                )
-            }
-            val off = style(PresetIds.HEADER_RIGHT, BoldLook.DEFAULT, OFF)
-            val small = BoldSheet("d8", title, Theme.LIGHT)
-            val tiles = looks.map { (letter, style) ->
-                tile(letter, SMALL, SPEED, style, Theme.LIGHT)
-            }
-            small.row(tiles[0], tiles[1])
-            small.row(tiles[2], tile("Off", SMALL, SPEED, off, Theme.LIGHT))
-            val wide = BoldSheet("d8-wide", title, Theme.LIGHT)
-            for ((letter, style) in looks) {
-                wide.row(tile(letter, HEADER_WIDE, SPEED, style, Theme.LIGHT))
-            }
-            return listOf(small, wide)
-        }
-
-        /**
-         * Sheet d9: Baseline's main at its advance box (a), or moved left by half its
-         * outline so the outlined ink ends where the plain ink ends (b). A box shows the main's
-         * outlined ink; a line, where its ink ends without bold.
-         */
-        private fun d9(): BoldSheet {
-            val sheet = BoldSheet(
-                "d9",
-                "Main edge · Baseline Per field · light · +3/+3 · " +
-                    "box: main ink, line: its Off edge",
-                Theme.LIGHT,
-            )
-            val advance = BoldLook.DEFAULT.copy(baselineMainAtInk = false)
-            val atInk = BoldLook.DEFAULT.copy(baselineMainAtInk = true)
-            fun guided(letter: String, key: String, look: BoldLook): BoldTile {
-                val style = style(PresetIds.BASELINE, look, MAX)
-                val plain = tile(letter, key, SPEED, style, Theme.LIGHT)
-                val bold = inkOf(plain.plan, ColourRole.Text)
-                val unbold = plan(key, SPEED, style(PresetIds.BASELINE, look, OFF))
-                val off = inkOf(unbold, ColourRole.Text)
-                val marks = listOfNotNull(
-                    bold?.let { BoldMark(it, BOX) },
-                    if (bold != null && off != null) {
-                        BoldMark(Ink(off.r, bold.t - REACH, off.r, bold.b + REACH), EDGE)
-                    } else {
-                        null
-                    },
-                )
-                return BoldTile(plain.caption, plain.plan, plain.palette, marks)
-            }
-            sheet.row(guided("(a) advance", SMALL, advance), guided("(b) ink", SMALL, atInk))
-            sheet.row(guided("(a) advance", LARGE, advance))
-            sheet.row(guided("(b) ink", LARGE, atInk))
-            return sheet
-        }
-
         // The tables.
 
-        /** Baseline's Same for all main size, by advance boxes and by ink; a summary. */
+        /** Baseline's Same for all main size, a column per pair of steps; a summary. */
         private fun same(): List<String> {
-            val looks = listOf(false, true).map { BoldLook.DEFAULT.copy(gapKeepsInk = it) }
             val rows = mutableListOf(
-                listOf(
-                    "cell", "secondarySize", "cards", "mainBold", "secondBold", "off",
-                    "keepPlaces", "keepClearInk", "dropPlaces", "dropClearInk",
-                ),
+                listOf("cell", "secondarySize", "cards") + PAIRS.map { "${it.main}/${it.second}" },
             )
-            val drops = IntArray(looks.size)
-            val worst = IntArray(looks.size)
+            var drops = 0
+            var worst = 0
             for (cell in CellTableGen.all) {
                 for (size in SecondarySize.entries) {
                     for (cardsOff in listOf(false, true)) {
                         val env = FieldEnv(cardsOff = cardsOff)
-                        fun same(look: BoldLook, bold: Steps): Int = engine.sameMainSize(
-                            engine.cell(cell.key),
-                            style(PresetIds.BASELINE, look, bold, size, MainSize.SAME),
-                            env,
-                        )
-                        val off = same(looks[0], OFF)
-                        check(same(looks[1], OFF) == off) { "${cell.key}: Off differs by look" }
-                        for (bold in PAIRS) {
-                            val sizes = looks.map { same(it, bold) }
-                            sizes.forEachIndexed { i, s ->
-                                if (s < off) drops[i]++
-                                worst[i] = max(worst[i], off - s)
-                            }
-                            rows += listOf(
-                                cell.key, size.step.toString(), if (cardsOff) "off" else "on",
-                                bold.main.toString(), bold.second.toString(), off.toString(),
-                            ) + sizes.map { it.toString() } + sizes.map { (off - it).toString() }
+                        val sizes = PAIRS.map { bold ->
+                            engine.sameMainSize(
+                                engine.cell(cell.key),
+                                style(PresetIds.BASELINE, bold, size, MainSize.SAME),
+                                env,
+                            )
                         }
+                        val off = sizes[PAIRS.indexOf(OFF)]
+                        drops += sizes.count { it < off }
+                        worst = max(worst, off - sizes.min())
+                        val cards = if (cardsOff) "off" else "on"
+                        rows += listOf(cell.key, size.step.toString(), cards) +
+                            sizes.map { it.toString() }
                     }
                 }
             }
             written += tsv("same.tsv", rows)
             return listOf(
-                "same.tsv: ${rows.size - 1} rows; the Same size drops in ${drops[0]} " +
-                    "(at most ${worst[0]} px) keeping places, in ${drops[1]} " +
-                    "(at most ${worst[1]} px) keeping clear ink",
+                "same.tsv: ${rows.size - 1} rows; the Same size drops below Off's in $drops of " +
+                    "${(rows.size - 1) * (PAIRS.size - 1)} bold pairs, by at most $worst px",
             )
         }
 
         /** The clear px between a main's painted digits and marks, alone in each cell. */
         private fun digits(): List<String> {
-            val variants = listOf(
-                Triple("off", BoldLook.DEFAULT, OFF),
-                Triple("share", BoldLook.DEFAULT.copy(capPx = null), MAX),
-                Triple("cap$CAP_PX", BoldLook.DEFAULT.copy(capPx = CAP_PX), MAX),
-            )
+            val variants = listOf("off" to OFF, "+3" to MAX)
             val rows = mutableListOf(
                 listOf(
                     "cell", "value", "variant", "mainPx", "step", "strokePx", "digitsAny",
@@ -398,8 +258,8 @@ object BoldLab {
             val worst = HashMap<String, Int>()
             for (cell in CellTableGen.all) {
                 for (v in SINGLES) {
-                    for ((name, look, bold) in variants) {
-                        val plan = plan(cell.key, v, style(PresetIds.BASELINE, look, bold))
+                    for ((name, bold) in variants) {
+                        val plan = plan(cell.key, v, style(PresetIds.BASELINE, bold))
                         val c = clears(plan)
                         rows += listOf(
                             cell.key, v.mainText, name, plan.fit.main.toString(),
@@ -437,7 +297,7 @@ object BoldLab {
                     for (v in listOf(SPEED, TIME, BATTERY)) {
                         var base: List<String>? = null
                         for (bold in FIT_PAIRS) {
-                            val style = style(preset, BoldLook.DEFAULT, bold, mainSize = mainSize)
+                            val style = style(preset, bold, mainSize = mainSize)
                             val got = fitRow(spec(cell.key, v, style))
                             val diff = base?.let { b ->
                                 FIT_COLUMNS.indices.filter { b[it] != got[it] }
@@ -605,7 +465,14 @@ object BoldLab {
 
     /** A pair of steps: Bold main value, Bold second value. */
     private data class Steps(val main: Int, val second: Int) {
-        override fun toString() = "+$main/+$second".replace("+0", "0")
+        override fun toString() =
+            if (main == 0 && second == 0) "Off" else "+$main/+$second".replace("+0", "0")
+    }
+
+    /** The layouts of the look sheets, by the preset that gives each. */
+    private enum class LookPreset(val label: String, val preset: PresetId) {
+        BASELINE("Baseline", PresetIds.BASELINE),
+        HEADER("Header", PresetIds.HEADER_RIGHT),
     }
 
     private val OFF = Steps(0, 0)
@@ -616,7 +483,6 @@ object BoldLab {
     private val SPEED = Values(ValueIds.SPEED, ValueIds.AVERAGE_SPEED, "27.8", "26.4")
     private val TIME = Values(ValueIds.ELAPSED_TIME, ValueIds.ELAPSED_TIME_LAP, "48:00", "6:20")
     private val BATTERY = Values(ValueIds.BATTERY_PERCENT, ValueIds.DOPPIO_DRAIN, "64%", "-9%/h")
-    private val EIGHTS = Values(ValueIds.ELAPSED_TIME, ValueIds.ELAPSED_TIME_LAP, "88:88", "1:23")
 
     /** The mains of `digits.tsv`, alone in their cell. */
     private val SINGLES = listOf(
@@ -632,29 +498,16 @@ object BoldLab {
         "secondL", "secondT", "secondR", "secondB", "mainL", "mainT", "mainR", "mainB",
     )
 
-    /** The half-width cell of the previews, the largest cell, and a wide Header cell. */
+    /** The half-width cell of the previews, the largest cell, and a wide one between. */
     private const val SMALL = "238x126"
     private const val LARGE = "478x228"
-    private const val HEADER_WIDE = "478x168"
-
-    /** A cell narrower than this is a half-width one. */
-    private const val HALF_WIDTH = 300
-
-    /** The cap tried in D4: +3 at the 129 px main of 478x168. */
-    private const val CAP_PX = 3.9
+    private const val WIDE = "478x168"
 
     private val APP = AppSettings(language = null)
     private const val LANG = "en"
     private const val EDGES = 4
     private const val HALF_ALPHA = 128
     private const val NONE = Int.MAX_VALUE
-
-    /** The outlined ink's box, and where the ink ends without bold. */
-    private const val BOX = 0xFFE0007A.toInt()
-    private const val EDGE = 0xFF0070FF.toInt()
-
-    /** How far the line of the plain ink's edge reaches past the box, up and down. */
-    private const val REACH = 8.0
 
     private const val MS = 1000.0
 }

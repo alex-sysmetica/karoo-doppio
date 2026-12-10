@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -23,17 +24,20 @@ import kotlinx.coroutines.launch
  * or a panel to the Control Center, only these notifications (`SystemNotification`).
  *
  * The cards are always there: posted each time the extension service starts, so a card the rider
- * dismissed comes back at the next start, and posted again in the new language when the app
- * language changes. Each card keeps its id, so posting it again replaces it. Until the Karoo is
- * connected a card waits and tries again. The Karoo orders the cards, not Doppio.
+ * dismissed comes back at the next start; posted again in the new language when the app language
+ * changes; and posted again when a card opened the app ([again]), as the Karoo removes the card
+ * whose Open the rider tapped. Each card keeps its id, so posting it again replaces it. Until the
+ * Karoo is connected a card waits and tries again. The Karoo shows the newest card first and four
+ * at most before "+n more".
  */
 class DrawerCards(
     private val service: KarooSystemService,
     private val texts: DrawerCardTexts,
+    private val again: StateFlow<Int>,
 ) {
-    /** Posts the cards in [scope], and again at each change of language, until [scope] ends. */
+    /** Posts the cards in [scope], again at each change of language or ask, until [scope] ends. */
     fun start(scope: CoroutineScope): Job = scope.launch {
-        texts.lang().collectLatest { lang ->
+        combine(texts.lang(), again) { lang, _ -> lang }.collectLatest { lang ->
             for (card in texts.cards(lang)) {
                 while (!service.dispatch(card.notification())) delay(RETRY_MS)
             }
@@ -65,9 +69,10 @@ data class DrawerCard(
 }
 
 /**
- * The cards' texts and actions, with no Android type. A card is headed by the app's name alone
- * ("just Doppio", the owner), names its page and says Open, in the app language: the picked one,
- * else the Karoo's.
+ * The cards' texts and actions, with no Android type. A collapsed card shows its header alone,
+ * so the header names the app and the page, "Doppio · Fields" (owner, 2026-12-10, on the Karoo);
+ * the line under it names the page, and the button says Open. All in the app language: the
+ * picked one, else the Karoo's.
  */
 class DrawerCardTexts(
     private val config: ConfigStore,
@@ -86,7 +91,7 @@ class DrawerCardTexts(
         return ORDER.map { link ->
             DrawerCard(
                 id = "$packageName.card.${link.name.lowercase()}",
-                header = table[StringIds.DOPPIO],
+                header = table.format(StringIds.JOIN_DOT, table[StringIds.DOPPIO], table[link.title]),
                 message = table[link.title],
                 action = table[StringIds.OPEN],
                 actionIntent = link.action(packageName),

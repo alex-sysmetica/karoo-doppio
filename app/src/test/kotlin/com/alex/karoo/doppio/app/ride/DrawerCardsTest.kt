@@ -17,8 +17,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
- * The Control Center cards (KE-113), with no Android type: three cards headed Doppio, Fields
- * posted last, each opening its page; the same ids in every language; the texts of the app
+ * The Control Center cards (KE-113), with no Android type: three cards headed "Doppio · <page>",
+ * Fields posted last, each opening its page; the same ids in every language; the texts of the app
  * language, the picked one, else the Karoo's.
  */
 class DrawerCardsTest {
@@ -41,10 +41,11 @@ class DrawerCardsTest {
             listOf("$PKG.OPEN_SETTINGS", "$PKG.OPEN_STYLE", "$PKG.OPEN_FIELDS"),
             cards.map { it.actionIntent },
         )
-        for (card in cards) {
-            assertEquals("Doppio", card.header)
-            assertEquals("Open", card.action)
-        }
+        assertEquals(
+            listOf("Doppio · Settings", "Doppio · Style", "Doppio · Fields"),
+            cards.map { it.header },
+        )
+        for (card in cards) assertEquals("Open", card.action)
     }
 
     @Test
@@ -73,7 +74,8 @@ class DrawerCardsTest {
                 cards.map { it.message },
             )
             for (card in cards) {
-                assertEquals(table[StringIds.DOPPIO], card.header)
+                val header = table.format(StringIds.JOIN_DOT, table[StringIds.DOPPIO], card.message)
+                assertEquals(header, card.header)
                 assertEquals(table[StringIds.OPEN], card.action)
             }
         }

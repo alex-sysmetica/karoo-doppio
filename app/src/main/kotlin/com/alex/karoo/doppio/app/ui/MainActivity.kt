@@ -62,7 +62,8 @@ import timber.log.Timber
  * - A [PageLink] action (a Control Center card's Open) opens its page alone: the stack becomes
  *   that one entry, so ◀ closes Doppio and the rider is back where they were (owner,
  *   2026-12-10, KE-113). Before the first run is done it opens nothing of its own: the app
- *   starts, or stays, as from its icon.
+ *   starts, or stays, as from its icon. Either way it asks for the cards again
+ *   (`AppGraph.cardsAgain`), as the Karoo removed the one that was tapped.
  * - In a debug build only, the extras [EXTRA_ROUTE] and [EXTRA_VIEW] open a screen directly: the
  *   stack becomes one entry for the route, with that picker view, focus on the frame's start
  *   stop, scroll 0, the ring hidden and `moved` false.
@@ -162,6 +163,8 @@ class MainActivity : Activity() {
         if (intent == null || (intent.flags and fromRecents) != 0) return null
         PageLink.of(intent.action, packageName)?.let { link ->
             val graph = (application as DoppioApp).graph
+            // The Karoo removed the card whose Open was tapped: post the cards again.
+            graph.cardsAgain.ask()
             return if (graph.config.state.value.introDone) linked(link) else null
         }
         if (BuildConfig.DEBUG) {

@@ -39,6 +39,9 @@ interface AppGraph {
     /** The one connection to the Karoo, ref-counted. */
     val link: KarooLink
 
+    /** Asks for the Control Center cards again: a card's Open removes that card. */
+    val cardsAgain: CardsAgain
+
     /** Readings by value id. */
     val values: ValueHub
     val catalogue: Catalogue

@@ -59,6 +59,7 @@ object Migrations {
      * and a rider who turns to Header later must not meet the old side. `left` stays readable and
      * is never reused. Any other value stays as it is, `right` among them, so a file the step has
      * already changed is left alone; a record that is no JSON object is the codec's to report.
+     * Since KE-114 no code reads the key at all: the step stays, as each schema's step does.
      */
     internal fun rightSideStep(kv: KeyValue) {
         val key = SettingsCodec.STYLE_KEY

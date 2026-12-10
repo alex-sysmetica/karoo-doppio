@@ -11,7 +11,6 @@ import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 
@@ -49,15 +48,15 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
  * [mainSize] starts at Per field: each field fills its own cell (owner, 2026-12-09, KE-105).
  * Header reads it not: `FieldAssembler.style` makes a Header field Per field, and the engine
  * plans it so too (`FieldEngine.placed`).
- * [secondarySide] is always [Side.RIGHT]: Header's Left side is gone (owner, 2026-12-07 and
- * 2026-12-08, KE-99). Schema 3 rewrites a stored `left`; the value stays readable, never offered.
+ * Header has no Secondary side: its second value always stands on the right (owner, 2026-12-07,
+ * 2026-12-08 and 2026-12-10, KE-99, KE-114). The stored key `secondarySide` is retired: nothing
+ * reads it, and an old value stays in the file untouched.
  */
 data class StyleSettings(
     val layout: Layout = Layout.BASELINE,
     val iconOrder: IconOrder = IconOrder.MAIN_FIRST,
     val secondarySize: SecondarySize = SecondarySize.DEFAULT,
     val secondaryFont: SecondaryFont = SecondaryFont.VALUE,
-    val secondarySide: Side = Side.RIGHT,
     val secondaryLine: Line = Line.BELOW,
     val longNames: LongNames = LongNames.SHORTEN,
     val mainSize: MainSize = MainSize.PER_FIELD,
@@ -80,7 +79,6 @@ data class StylePatch(
     val iconOrder: IconOrder? = null,
     val secondarySize: SecondarySize? = null,
     val secondaryFont: SecondaryFont? = null,
-    val secondarySide: Side? = null,
     val secondaryLine: Line? = null,
     val longNames: LongNames? = null,
     val mainSize: MainSize? = null,

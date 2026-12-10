@@ -136,7 +136,7 @@ class HeaderBoldTest {
         var beside = 0
         var outlined = 0
         var lowest = 0
-        val styles = listOf("below", "narrow", "left", "wrap", "wrapNarrow")
+        val styles = listOf("below", "narrow", "wrap", "wrapNarrow")
         for (case in cases(styles, listOf("text", "big", "wide", "wideBare"), SIZES)) {
             if (case.cell.m.labelLines < 2) continue
             for ((main, second) in bolds) {
@@ -465,7 +465,7 @@ class HeaderBoldTest {
     private fun fit(cell: Cell, secondBaseline: Int, labelTop: Int? = null): HeaderFit {
         val options = HeaderOptions(NameMode.SHORTEN, 0.0, topLine = true)
         val second = HeaderSecond(
-            "21.5", 40, 1, 8, 0.0, 46, 400.0, false, secondBaseline, SecondaryFont.VALUE,
+            "21.5", 40, 1, 8, 0.0, 46, 400.0, secondBaseline, SecondaryFont.VALUE,
         )
         return HeaderFit(
             main = 100,
@@ -500,20 +500,19 @@ class HeaderBoldTest {
         /** Every Secondary size of the rider's. */
         val SIZES = (-3..3).toList()
 
-        val header = baselineStyle.copy(layout = Layout.HEADER, side = Side.RIGHT)
+        val header = baselineStyle.copy(layout = Layout.HEADER)
         val styleOf: Map<String, FieldStyle> = linkedMapOf(
             "below" to header,
             "above" to header.copy(line = Line.ABOVE),
             "wrap" to header.copy(longNames = LongNames.WRAP),
             "narrow" to header.copy(secondaryFont = SecondaryFont.NARROW),
-            "left" to header.copy(side = Side.LEFT),
             "wrapNarrow" to header.copy(
                 longNames = LongNames.WRAP,
                 secondaryFont = SecondaryFont.NARROW,
             ),
         )
         /** The styles most tests run: all but Wrap in the narrow face. */
-        val all = listOf("below", "above", "wrap", "narrow", "left")
+        val all = listOf("below", "above", "wrap", "narrow")
 
         val name = FieldName("LAP AVG SPEED", listOf("LAP SPEED"))
 

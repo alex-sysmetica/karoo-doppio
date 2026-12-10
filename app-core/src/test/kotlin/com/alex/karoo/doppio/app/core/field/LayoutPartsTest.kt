@@ -99,7 +99,9 @@ class LayoutPartsTest {
             val second = values.second as? Second.Text ?: return@seconds null
             val ops = secondOps(plan.ops)
             if (spec.style.layout != Layout.HEADER || ops.isEmpty()) return@seconds null
-            val right = spec.style.side == Side.RIGHT && spec.style.longNames != LongNames.WRAP
+            // The mock's own drawing: it set Header's second value left on side Left and under
+            // Wrap. The engine has no left since KE-114; the run is still placed by its ink.
+            val right = plan.case.recordedSide == "right" && spec.style.longNames != LongNames.WRAP
             val anchor = if (right) Anchor.INK_RIGHT else Anchor.INK_LEFT
             sides.merge(anchor, 1, Int::plus)
             val m = spec.cell.m
@@ -478,7 +480,7 @@ class LayoutPartsTest {
                 "y".repeat(letters),
             )
             val style = FieldStyle(
-                Layout.BASELINE, IconOrder.MAIN_FIRST, 4, Side.LEFT, Line.BELOW,
+                Layout.BASELINE, IconOrder.MAIN_FIRST, 4, Line.BELOW,
                 LongNames.SHORTEN, MainSize.SAME, zoneMeter = true, dataIcons = true,
                 markPlace = MarkPlace.PER_CATEGORY, lapAvgBar = false,
             )

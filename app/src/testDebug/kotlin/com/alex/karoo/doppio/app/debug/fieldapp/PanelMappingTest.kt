@@ -10,7 +10,6 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFit
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.StyleSettings
@@ -62,8 +61,6 @@ class PanelMappingTest {
     @Test
     fun eachRowSetsItsKey() {
         assertEquals(Layout.HEADER, set("Secondary", "Header").fieldStyle().layout)
-        // Header's second value always stands on the right: the Left side is dropped.
-        assertEquals(Side.RIGHT, fresh.fieldStyle().side)
         assertEquals(Line.ABOVE, set("Secondary line", "Above name").fieldStyle().line)
         assertEquals(LongNames.WRAP, set("Long names", "Karoo (Wrap)").fieldStyle().longNames)
         assertEquals(MainSize.PER_FIELD, set("Main size", "Fit each field").fieldStyle().mainSize)

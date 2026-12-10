@@ -6,7 +6,6 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
@@ -135,17 +134,16 @@ object Intro1Screen : Screen<BuildCtx> {
     private const val ARROW_ROOM = 36.09375 + 10
 
     /**
-     * The design names a layout for both examples, and the side and the line for Header. Every
-     * other key draws at the design's default, pinned here so the rider's choice stays out: main
-     * icon first, right (the only side, KE-99), below, Secondary size 4 of the earlier sizes
-     * 1 … 6 (at its nearest step), Shorten, and for Baseline Same for all. Header reads no icon
-     * order and no Main size: it is always Per field (KE-105).
+     * The design names a layout for both examples, and the line for Header. Every other key
+     * draws at the design's default, pinned here so the rider's choice stays out: main icon
+     * first, below (Header's second value always stands right, KE-99), Secondary size 4 of the
+     * earlier sizes 1 … 6 (at its nearest step), Shorten, and for Baseline Same for all. Header
+     * reads no icon order and no Main size: it is always Per field (KE-105).
      */
     private val BASELINE = StylePatch(
         layout = Layout.BASELINE,
         iconOrder = IconOrder.MAIN_FIRST,
         secondarySize = SecondarySize.PLUS_2,
-        secondarySide = Side.RIGHT,
         secondaryLine = Line.BELOW,
         longNames = LongNames.SHORTEN,
         mainSize = MainSize.SAME,
@@ -153,7 +151,6 @@ object Intro1Screen : Screen<BuildCtx> {
     private val HEADER = StylePatch(
         layout = Layout.HEADER,
         secondarySize = SecondarySize.PLUS_2,
-        secondarySide = Side.RIGHT,
         secondaryLine = Line.BELOW,
         longNames = LongNames.SHORTEN,
     )

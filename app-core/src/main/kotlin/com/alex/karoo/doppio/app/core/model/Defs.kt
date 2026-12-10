@@ -4,7 +4,6 @@ import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
-import com.alex.karoo.doppio.app.core.field.Side
 
 // The row types and table interfaces of the app's own data. The rows are generated into
 // model/gen/. A colour is a "#RRGGBB" string.
@@ -28,9 +27,10 @@ interface ColourTable {
 }
 
 /**
- * One style preset. [kit] is its number in the field kit. [layout], [highlight], [iconOrder],
- * [side] and [line] are the preset's own keys: a Baseline preset's `layout`, `highlight`,
- * `iconOrder`; a Header preset's `layout`, `highlight`, `side`, `line`.
+ * One style preset. [kit] is its number in the field kit. [layout], [highlight], [iconOrder] and
+ * [line] are the preset's own keys: a Baseline preset's `layout`, `highlight`, `iconOrder`; a
+ * Header preset's `layout`, `highlight`, `line`. Header has no side: its second value always
+ * stands on the right (KE-99, KE-114).
  */
 data class PresetDef(
     val id: PresetId,
@@ -40,7 +40,6 @@ data class PresetDef(
     val layout: Layout,
     val highlight: Highlight,
     val iconOrder: IconOrder,
-    val side: Side,
     val line: Line,
 )
 

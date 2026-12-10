@@ -53,8 +53,8 @@ enum SecondarySize.minus_3
 enum SecondarySize.plus_1
 enum SecondarySize.plus_2
 enum SecondarySize.plus_3
-enum Side.left
-enum Side.right
+enum Side.left # reserved: retired by KE-114 (Header has no side), never reused
+enum Side.right # reserved: retired by KE-114 (Header has no side), never reused
 enum ZoneColours.karoo
 enum ZoneColours.one
 enum ZoneColours.shades
@@ -160,7 +160,7 @@ key doppio/style.secondaryColour # reserved: a style setting for later
 key doppio/style.secondaryFit # reserved: a style setting for later
 key doppio/style.secondaryFont
 key doppio/style.secondaryLine
-key doppio/style.secondarySide
+key doppio/style.secondarySide # reserved: retired by KE-114 (Header has no side), never reused
 key doppio/style.secondarySize
 key doppio/style.singleFields # reserved: a style setting for later
 key doppio/style.zoneColours

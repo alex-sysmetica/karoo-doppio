@@ -85,7 +85,7 @@ class HeaderBandBoldTest {
     @Test
     fun aHeaderGlyphsOutlineLowersTheBand() {
         var cases = 0
-        val header = baselineStyle.copy(layout = Layout.HEADER, side = Side.RIGHT)
+        val header = baselineStyle.copy(layout = Layout.HEADER)
         for ((spec, plan) in plans(styles = listOf(header), bold = 0 to 0)) {
             val band = plan.headerBandPx
             val second = plan.ops.filterIsInstance<DrawOp.Glyph>()
@@ -149,7 +149,6 @@ class HeaderBandBoldTest {
 
         val allStyles: List<FieldStyle> = baselineStyle.copy(
             layout = Layout.HEADER,
-            side = Side.RIGHT,
         ).let { header ->
             listOf(baselineStyle, header, header.copy(line = Line.ABOVE))
         }

@@ -10,7 +10,6 @@ import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
@@ -49,7 +48,6 @@ class SettingsCodecTest {
                 iconOrder = IconOrder.MAIN_FIRST,
                 secondarySize = SecondarySize.DEFAULT,
                 secondaryFont = SecondaryFont.VALUE,
-                secondarySide = Side.RIGHT,
                 secondaryLine = Line.BELOW,
                 longNames = LongNames.SHORTEN,
                 mainSize = MainSize.PER_FIELD,
@@ -160,7 +158,7 @@ class SettingsCodecTest {
     fun everyKeyIsReadAndWrittenUnderItsName() {
         val style = """{"layout":"header","iconOrder":"secondary_first",""" +
             """"secondarySize":"plus_3","secondaryFont":"narrow",""" +
-            """"secondarySide":"left","secondaryLine":"above","longNames":"wrap",""" +
+            """"secondaryLine":"above","longNames":"wrap",""" +
             """"mainSize":"same","colour":"mint","highlight":"secondary",""" +
             """"zoneColours":"one","zoneTint":"follow_highlight","zoneMeter":false,""" +
             """"markPlace":"bottom","lapAvgBar":true}"""
@@ -171,9 +169,6 @@ class SettingsCodecTest {
                 iconOrder = IconOrder.SECONDARY_FIRST,
                 secondarySize = SecondarySize.PLUS_3,
                 secondaryFont = SecondaryFont.NARROW,
-                // Left is offered no more (KE-99) but stays readable, and differs from the
-                // default, so the record still carries the key.
-                secondarySide = Side.LEFT,
                 secondaryLine = Line.ABOVE,
                 longNames = LongNames.WRAP,
                 mainSize = MainSize.SAME,
@@ -224,6 +219,25 @@ class SettingsCodecTest {
     }
 
     // What this build does not know.
+
+    /**
+     * Header has no side since KE-114: a stored Secondary side, `left` or `right`, is read by no
+     * key, changes no setting and stays in the file as it was through a write.
+     */
+    @Test
+    fun aRetiredSecondarySideIsReadByNothingAndSurvivesAWrite() {
+        for (side in listOf("left", "right")) {
+            val kv = MapKeyValue("style" to """{"layout":"header","secondarySide":"$side"}""")
+            val read = codec.read(kv)
+            assertEquals(StyleSettings(layout = Layout.HEADER), read.snapshot.style)
+            assertEquals(emptyList<String>(), read.corrupt)
+            edit(kv) { copy(style = style.copy(zoneMeter = false)) }
+            assertEquals(
+                """{"layout":"header","secondarySide":"$side","zoneMeter":false}""",
+                kv.map.getValue("style"),
+            )
+        }
+    }
 
     @Test
     fun anUnknownKeySurvivesAWrite() {
@@ -578,7 +592,6 @@ class SettingsCodecTest {
             "SecondarySize" to
                 listOf("minus_3", "minus_2", "minus_1", "default", "plus_1", "plus_2", "plus_3"),
             "SecondaryFont" to listOf("value", "narrow"),
-            "Side" to listOf("left", "right"),
             "Line" to listOf("below", "above"),
             "LongNames" to listOf("shorten", "wrap"),
             "MainSize" to listOf("same", "per_field"),

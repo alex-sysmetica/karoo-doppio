@@ -257,6 +257,7 @@ object FixtureLoader {
         style = style(o.getValue("style").jsonObject),
         env = env(o.getValue("env").jsonObject),
         palette = palette(o["palette"]?.jsonObject, theme),
+        recordedSide = o.getValue("style").jsonObject.text("side"),
     )
 
     private fun emptyField(chip: ChipCase) = FieldContent.Values(
@@ -316,7 +317,6 @@ object FixtureLoader {
         layout = o.enum<Layout>("layout"),
         iconOrder = o.enum<IconOrder>("iconOrder"),
         secondarySize = RecordedRules.step(o.int("secondarySize")),
-        side = o.enum<Side>("side"),
         line = o.enum<Line>("line"),
         longNames = o.enum<LongNames>("longNames"),
         mainSize = o.enum<MainSize>("mainSize"),

@@ -57,7 +57,7 @@ class BoldPlanTest {
 
     private fun plans(mainBold: Int, secondBold: Int): List<FieldPlan> {
         val engine = FieldFixtures.engine(FakeMetrics)
-        val header = baselineStyle.copy(layout = Layout.HEADER, side = Side.RIGHT)
+        val header = baselineStyle.copy(layout = Layout.HEADER)
         val styles = listOf(
             baselineStyle,
             baselineStyle.copy(mainSize = MainSize.SAME),

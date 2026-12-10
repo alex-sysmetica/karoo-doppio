@@ -149,7 +149,6 @@ private fun shortName(def: PresetDef): StringId = when (def.id) {
 private fun patchOf(def: PresetDef, wizard: Boolean) = StylePatch(
     layout = def.layout,
     iconOrder = def.iconOrder,
-    secondarySide = def.side,
     secondaryLine = def.line,
     highlight = def.highlight,
     mainSize = if (wizard) MainSize.PER_FIELD else null,

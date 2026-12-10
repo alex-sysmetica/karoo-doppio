@@ -10,7 +10,6 @@ import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.Side
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
@@ -143,9 +142,6 @@ internal fun styleShape(colours: ColourTable) = RecordShape(
         },
         JsonKey("secondaryFont", enumOf<SecondaryFont>(), StyleSettings::secondaryFont) {
             copy(secondaryFont = it)
-        },
-        JsonKey("secondarySide", enumOf<Side>(), StyleSettings::secondarySide) {
-            copy(secondarySide = it)
         },
         JsonKey("secondaryLine", enumOf<Line>(), StyleSettings::secondaryLine) {
             copy(secondaryLine = it)

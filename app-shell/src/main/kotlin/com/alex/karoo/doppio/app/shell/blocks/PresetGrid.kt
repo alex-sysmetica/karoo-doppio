@@ -16,7 +16,6 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
-import com.alex.karoo.doppio.app.shell.withBold
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.PillWord
@@ -46,10 +45,10 @@ import kotlin.math.max
  *
  * The selected card is the preset the style matches ([Presets.match]), and the page starts on it;
  * with no match no card is selected and the page starts on `p0`. Each card draws the same example
- * in the preset's own keys, with the rider's Long names, sizes and colour; in the setup it is the
- * setup's SPEED example ([SETUP_SPEED]), drawn with its bold trial ([withBold]), so Back to the
- * cups keeps the look the rider picked. A pick applies the preset's own keys; with [wizard] the
- * focus moves to `next`, else the page pops.
+ * in the preset's own keys, with the rider's Long names, sizes, bold and colour; in the setup it
+ * is the setup's SPEED example ([SETUP_SPEED]), so Back to the cups keeps the look the rider
+ * picked. A pick applies the preset's own keys; with [wizard] the focus moves to `next`, else the
+ * page pops.
  */
 fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
     val ctx = col.ctx
@@ -96,7 +95,7 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
                         ctx,
                         DemoFieldsGen.of(demoOf(ctx, id, wizard)),
                         patchOf(def, wizard),
-                    ).let { if (wizard) it.withBold(ctx.bold) else it },
+                    ),
                 ),
                 caption = captions[i],
                 tickAt = TickAt.BY_NAME,

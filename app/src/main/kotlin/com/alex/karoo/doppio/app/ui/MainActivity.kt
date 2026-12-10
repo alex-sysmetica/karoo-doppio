@@ -13,7 +13,6 @@ import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.shell.Arg
-import com.alex.karoo.doppio.app.shell.BoldTrial
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -54,8 +53,8 @@ import timber.log.Timber
  *   are consumed, and each key-down that is no auto-repeat is one `ShellEvent.Press`. Every other
  *   key goes to the system.
  * - The stack is saved in [onSaveInstanceState] as [SavedStack]'s JSON, each entry with its
- *   `moved`, and the setup's bold trial beside it ([BoldTrial]). The manifest's `configChanges`
- *   keep the activity through a configuration change, so that is only the safety net.
+ *   `moved`. The manifest's `configChanges` keep the activity through a configuration change, so
+ *   that is only the safety net.
  * - `adb shell dumpsys activity com.alex.karoo.doppio/.app.ui.MainActivity` prints one JSON line
  *   in the form of a walk step ([DumpLine]); with the argument `views` the lines of [ViewDump]
  *   follow.
@@ -84,11 +83,7 @@ class MainActivity : Activity() {
             graph.config.edit { state { it.copy(introDone = false, kitSeen = false) } }
             start = debugStart(BuildConfig.DEBUG_START, asksBaselinePages(graph.config.style.value))
         }
-        val bold = savedInstanceState?.getIntArray(BOLD)
-            ?.takeIf { it.size == 2 }
-            ?.let { BoldTrial(main = it[0], second = it[1]) }
-            ?: BoldTrial()
-        val controller = ShellController(this, graph, start, bold)
+        val controller = ShellController(this, graph, start)
         this.controller = controller
         setContentView(controller.host)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -123,10 +118,7 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        controller?.let {
-            outState.putString(SAVED, SavedStack.encode(it.state).toString())
-            outState.putIntArray(BOLD, intArrayOf(it.bold.main, it.bold.second))
-        }
+        controller?.let { outState.putString(SAVED, SavedStack.encode(it.state).toString()) }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -223,9 +215,6 @@ class MainActivity : Activity() {
 
         /** The key of the saved stack in the activity's saved state. */
         private const val SAVED = "doppio.stack"
-
-        /** The key of the setup's bold trial, main then second, in the saved state. */
-        private const val BOLD = "doppio.bold"
 
         /** The dump's argument that adds the views. */
         private const val VIEWS = "views"

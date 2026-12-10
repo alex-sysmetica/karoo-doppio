@@ -23,8 +23,6 @@ import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.PictureIds
 import com.alex.karoo.doppio.app.core.store.Editor
 import com.alex.karoo.doppio.app.shell.Arg
-import com.alex.karoo.doppio.app.shell.BoldTrial
-import com.alex.karoo.doppio.app.shell.BoldTrialKeeper
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.DebugHooks
 import com.alex.karoo.doppio.app.shell.Env
@@ -72,10 +70,6 @@ import timber.log.Timber
  * and a collector or the zone's receiver that sees others builds the frame again. The collectors
  * are dispatched, never run in place, so they run only after the `reduce` that wrote returned.
  *
- * The setup's bold trial ([BoldTrial]) lives here, in memory: each context carries it as it is,
- * and a press writes it like a store, ready for the next build. It starts at [bold], which the
- * activity saves with the stack, so a recreated activity keeps it.
- *
  * The page wears the colour of its top entry: Doppio's own on `welcome` and `intro1` … `intro4`
  * until the rider has reached Match your kit or finished the first run, else the rider's. When
  * that colour changes, the host gets a new [UiDeps] and binds its views again.
@@ -84,7 +78,6 @@ class ShellController(
     private val activity: Activity,
     private val graph: AppGraph,
     start: ShellState?,
-    bold: BoldTrial = BoldTrial(),
 ) : Editor {
     private val engine = ShellEngine(graph.screens)
     private val fonts = AppFonts(graph.fonts)
@@ -110,12 +103,6 @@ class ShellController(
     }
 
     private var zoneWatched = false
-
-    /** The setup's bold trial: in memory, written by a press, saved with the stack. */
-    private val boldKeeper = BoldTrialKeeper(bold)
-
-    /** The setup's bold trial as it is now, for the saved state. */
-    val bold: BoldTrial get() = boldKeeper.now
 
     /** The stores and the language as the last context read them. */
     private var lastRead: Read? = null
@@ -259,8 +246,6 @@ class ShellController(
             editor = this,
             texts = ShellTexts(t),
             debug = debug,
-            bold = boldKeeper.now,
-            boldTrials = boldKeeper,
         )
     }
 

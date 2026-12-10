@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.Blends
+import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourDef
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
@@ -115,6 +116,17 @@ class SettingsCodecTest {
     fun aStyleRecordOfABuildWithoutMainToneReadsMuted() =
         assertEquals(MainTone.MUTED, codec.style("""{"zoneMeter":false}""")?.mainTone)
 
+    /**
+     * An added key with its default: a record from before Bold main value and Bold second value
+     * reads Off for both, as no build had been released (KE-111). No schema step.
+     */
+    @Test
+    fun aStyleRecordOfABuildWithoutBoldReadsOff() {
+        val style = codec.style("""{"zoneMeter":false}""")!!
+        assertEquals(Bold.OFF, style.mainBold)
+        assertEquals(Bold.OFF, style.secondBold)
+    }
+
     @Test
     fun aStyleRecordOfABuildWithoutMarkPlaceReadsPerCategory() =
         assertEquals(MarkPlace.PER_CATEGORY, codec.style("""{"zoneMeter":false}""")?.markPlace)
@@ -161,7 +173,8 @@ class SettingsCodecTest {
             """"secondaryLine":"above","longNames":"wrap",""" +
             """"mainSize":"same","colour":"mint","highlight":"secondary",""" +
             """"zoneColours":"one","zoneTint":"follow_highlight","zoneMeter":false,""" +
-            """"markPlace":"bottom","lapAvgBar":true}"""
+            """"markPlace":"bottom","lapAvgBar":true,"mainBold":"plus_2",""" +
+            """"secondBold":"plus_3"}"""
         val expected = fresh.copy(
             fields = fresh.fields.replace(Slot(10), FieldConfig(SPEED, AVERAGE, TapId("swap"))),
             style = StyleSettings(
@@ -179,6 +192,8 @@ class SettingsCodecTest {
                 zoneMeter = false,
                 markPlace = MarkPlace.BOTTOM,
                 lapAvgBar = true,
+                mainBold = Bold.PLUS_2,
+                secondBold = Bold.PLUS_3,
             ),
             app = AppSettings(Lang("uk"), true, false, false, false, true, true),
             state = AppState(true, true, "1.2.0", true),
@@ -276,6 +291,17 @@ class SettingsCodecTest {
         assertEquals(emptyList<String>(), read.corrupt)
         edit(kv) { copy(style = style.copy(highlight = Highlight.MAIN)) }
         assertEquals("""{"layout":"crema","highlight":"main"}""", kv.map["style"])
+    }
+
+    /** A step this build lacks, such as a later +4, reads Off and keeps its text. */
+    @Test
+    fun anUnknownBoldStepReadsAsOffAndKeepsItsText() {
+        val kv = MapKeyValue("style" to """{"mainBold":"plus_4","secondBold":2}""")
+        val read = codec.read(kv)
+        assertEquals(StyleSettings(), read.snapshot.style)
+        assertEquals(emptyList<String>(), read.corrupt)
+        edit(kv) { copy(style = style.copy(secondBold = Bold.PLUS_1)) }
+        assertEquals("""{"mainBold":"plus_4","secondBold":"plus_1"}""", kv.map["style"])
     }
 
     @Test
@@ -600,6 +626,7 @@ class SettingsCodecTest {
             "ZoneTint" to listOf("follow_highlight", "always_colour"),
             "MarkPlace" to listOf("per_category", "top", "bottom"),
             "MainTone" to listOf("default", "muted"),
+            "Bold" to listOf("off", "plus_1", "plus_2", "plus_3"),
         ),
         codec.enumTexts,
     )

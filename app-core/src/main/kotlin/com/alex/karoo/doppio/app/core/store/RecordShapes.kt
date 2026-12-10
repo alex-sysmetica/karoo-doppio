@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -164,6 +165,10 @@ internal fun styleShape(colours: ColourTable) = RecordShape(
         },
         JsonKey("lapAvgBar", boolean, StyleSettings::lapAvgBar) { copy(lapAvgBar = it) },
         JsonKey("mainTone", enumOf<MainTone>(), StyleSettings::mainTone) { copy(mainTone = it) },
+        JsonKey("mainBold", enumOf<Bold>(), StyleSettings::mainBold) { copy(mainBold = it) },
+        JsonKey("secondBold", enumOf<Bold>(), StyleSettings::secondBold) {
+            copy(secondBold = it)
+        },
     ),
 )
 

@@ -18,6 +18,7 @@ import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
@@ -49,6 +50,8 @@ class StyleAndPaletteTest {
         markPlace = MarkPlace.TOP,
         lapAvgBar = true,
         mainTone = MainTone.MUTED,
+        mainBold = Bold.PLUS_2,
+        secondBold = Bold.PLUS_3,
     )
 
     private val otherStyle = FieldStyle(
@@ -64,6 +67,8 @@ class StyleAndPaletteTest {
         lapAvgBar = true,
         secondaryFit = SecondaryFit.COMPACT_SLASH,
         secondaryFont = SecondaryFont.NARROW,
+        mainBold = 2,
+        secondBold = 3,
     )
 
     @Test
@@ -98,6 +103,42 @@ class StyleAndPaletteTest {
         val perField = StylePatch(mainSize = MainSize.PER_FIELD)
         assertEquals(MainSize.PER_FIELD, FieldAssembler.style(same, app, perField).mainSize)
         assertEquals(MainSize.SAME, FieldAssembler.style(global, app, patchOf(same)).mainSize)
+    }
+
+    /**
+     * Bold main value and Bold second value pass as their steps, 0 (Off) to 3, under Baseline
+     * and under Header alike: no layout gates them, so a pick follows a change of layout.
+     */
+    @Test
+    fun boldPassesAsItsStepUnderBothLayouts() {
+        Layout.entries.forEach { layout ->
+            Bold.entries.forEach { main ->
+                Bold.entries.forEach { second ->
+                    val s = global.copy(layout = layout, mainBold = main, secondBold = second)
+                    val style = FieldAssembler.style(s, app)
+                    assertEquals("$layout $main", main.step, style.mainBold)
+                    assertEquals("$layout $second", second.step, style.secondBold)
+                }
+            }
+        }
+    }
+
+    /** At Off the style is the one of a field before bold: both steps 0. */
+    @Test
+    fun theDefaultStyleIsOff() {
+        val style = FieldAssembler.style(global, app)
+        assertEquals(0 to 0, style.mainBold to style.secondBold)
+    }
+
+    @Test
+    fun anOverrideOfBoldWinsAndALeftOutOneStaysGlobal() {
+        val bold = global.copy(mainBold = Bold.PLUS_1, secondBold = Bold.PLUS_2)
+        val main = FieldAssembler.style(bold, app, StylePatch(mainBold = Bold.PLUS_3))
+        assertEquals(3 to 2, main.mainBold to main.secondBold)
+        val second = FieldAssembler.style(bold, app, StylePatch(secondBold = Bold.OFF))
+        assertEquals(1 to 0, second.mainBold to second.secondBold)
+        val header = FieldAssembler.style(bold, app, StylePatch(layout = Layout.HEADER))
+        assertEquals(1 to 2, header.mainBold to header.secondBold)
     }
 
     /** A new rider's Main name and icon is Muted (owner, 2026-12-09, KE-105). */
@@ -148,6 +189,8 @@ class StyleAndPaletteTest {
         zoneMeter = style.zoneMeter,
         markPlace = style.markPlace,
         lapAvgBar = style.lapAvgBar,
+        mainBold = style.mainBold,
+        secondBold = style.secondBold,
     )
 
     @Test

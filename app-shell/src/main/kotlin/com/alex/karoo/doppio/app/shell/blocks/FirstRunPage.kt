@@ -7,7 +7,6 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.endSetup
-import com.alex.karoo.doppio.app.shell.startSetup
 import com.alex.karoo.doppio.ui.Destination
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.PillTone
@@ -78,10 +77,7 @@ private fun introSkip(ctx: BuildCtx, kind: SkipKind): IntroSkip<BuildCtx> = when
         word = ctx.t[StringIds.SKIP],
         pill = PillWord.SETUP,
         spoken = ctx.t[StringIds.SKIP_INTRO_LABEL],
-        press = { c ->
-            c.startSetup()
-            Outcome(drop = ::inIntroduction, go = Route(ScreenId.LANG))
-        },
+        press = { Outcome(drop = ::inIntroduction, go = Route(ScreenId.LANG)) },
     )
     SkipKind.SETUP -> IntroSkip(
         word = ctx.t[StringIds.SKIP_SETUP],

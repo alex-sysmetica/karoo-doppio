@@ -5,7 +5,8 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
-import com.alex.karoo.doppio.app.shell.BoldTrial
+import com.alex.karoo.doppio.app.core.model.Bold
+import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Samples
@@ -16,7 +17,6 @@ import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.asksBaselinePages
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
-import com.alex.karoo.doppio.app.shell.withBold
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
@@ -39,18 +39,16 @@ import com.alex.karoo.doppio.ui.kit.segWidths
 /**
  * The screen `setupFont`, the second value's page (owner, 2026-12-09, KE-105): the example pair in
  * the rider's own style, SPEED and DISTANCE, and under it Bold second value, Off or +1 to +3: how
- * much heavier the setup's previews draw the second value ([BoldTrial.second]). With the second
- * value in colour (Highlight Secondary) one more strip, Main name and icon, Muted or Default, as
- * Style offers it.
+ * much heavier every field draws its second value ([Bold]). With the second value in colour
+ * (Highlight Secondary) one more strip, Main name and icon, Muted or Default, as Style offers it.
  *
  * A Baseline style comes here from Main size, which holds Bold main value. A Header style has no
  * Main size page ([BASELINE_PAGES]): it comes from the cup, and the page, The values, holds Bold
- * main value ([BoldTrial.main]) above Bold second value.
+ * main value above Bold second value.
  *
- * The example draws both bold picks, through its style. They are a trial: nothing is stored and
- * no field on the ride reads them. Main name and icon is the stored setting, as in Style. Next
- * goes on to `setup2` for a Baseline style, else to `setupZones`. The page's own words are
- * English only until the page is settled.
+ * Every strip applies its stored setting at once, as Style's rows do, and the example draws the
+ * rider's style, both bold settings in it. Next goes on to `setup2` for a Baseline style, else to
+ * `setupZones`. The page's own words are English only until the page is settled.
  */
 object FontScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -58,40 +56,44 @@ object FontScreen : Screen<BuildCtx> {
             val baseline = asksBaselinePages(c.ui.style)
             Outcome(go = Route(if (baseline) ScreenId.SETUP2 else ScreenId.SETUP_ZONES))
         }
-        val bold = ctx.bold
+        val style = ctx.ui.style
         // Header has no Main size page: its main's bold is here too.
         val withMain = !asksBaselinePages(ctx.ui.style)
         val toned = ctx.ui.style.highlight == Highlight.SECONDARY
         // Three strips stand closer, so that the page still ends above the pills.
         val gap = if (withMain && toned) TIGHT_GAP else STRIP_GAP
         // The page starts on the first strip's pick, as every setup page starts on its own.
-        val start = if (withMain) "$MAIN-${bold.main}" else "$SECOND-${bold.second}"
+        val start = if (withMain) {
+            "$MAIN-${style.mainBold.ordinal}"
+        } else {
+            "$SECOND-${style.secondBold.ordinal}"
+        }
         return firstRunPage(ctx, SkipKind.SETUP, next, start = StopId(start)) {
             heading(if (withMain) Trial.BOTH_HEADING else Trial.HEADING)
             fixedText("desc", TextStyle.SMALL, if (withMain) Trial.BOTH_DESC else Trial.DESC, DESC)
             examplePair(
-                a = Samples.demo(ctx, DemoFieldsGen.of(SETUP_SPEED)).withBold(bold),
-                b = Samples.demo(ctx, distance(ctx)).withBold(bold),
+                a = Samples.demo(ctx, DemoFieldsGen.of(SETUP_SPEED)),
+                b = Samples.demo(ctx, distance(ctx)),
                 spoken = Trial.EXAMPLE,
             )
             y = STRIPS_Y
-            if (withMain) mainStrip(this, ctx, bold.main, gap)
-            secondStrip(this, ctx, bold.second, gap)
+            if (withMain) mainStrip(this, ctx, style.mainBold.ordinal, gap)
+            secondStrip(this, ctx, style.secondBold.ordinal, gap)
             if (toned) toneStrip(this, ctx, gap)
         }
     }
 
-    /** Bold main value, for Header: Off or +1 to +3, the setup's trial ([BoldTrial.main]). */
+    /** Bold main value, for Header: Off or +1 to +3, stored ([StyleSettings.mainBold]). */
     private fun mainStrip(col: Column<BuildCtx>, ctx: BuildCtx, current: Int, gap: Int) =
         strip(col, ctx, MAIN, Trial.MAIN, WEIGHTS, current, gap) { c, k ->
-            c.boldTrials.bold { it.copy(main = k) }
+            c.editor.style { it.copy(mainBold = Bold.entries[k]) }
             null
         }
 
-    /** Bold second value: Off or +1 to +3, the setup's trial ([BoldTrial.second]). */
+    /** Bold second value: Off or +1 to +3, stored ([StyleSettings.secondBold]). */
     private fun secondStrip(col: Column<BuildCtx>, ctx: BuildCtx, current: Int, gap: Int) =
         strip(col, ctx, SECOND, Trial.SECOND, WEIGHTS, current, gap) { c, k ->
-            c.boldTrials.bold { it.copy(second = k) }
+            c.editor.style { it.copy(secondBold = Bold.entries[k]) }
             null
         }
 
@@ -187,7 +189,7 @@ object FontScreen : Screen<BuildCtx> {
         const val SECOND = "Bold second value"
     }
 
-    /** The strips' keys, and the bold strips' weights. */
+    /** The strips' keys, and the bold strips' weights, one per [Bold]. */
     private const val MAIN = "weightMain"
     private const val SECOND = "weightSecond"
     private const val TONE = "mainTone"

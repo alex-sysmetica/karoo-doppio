@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
@@ -250,13 +251,13 @@ object Panel {
         ),
         PanelRow(
             "Font", "Bold main value", BOLD_NAMES,
-            { it.mainBold.ordinal },
-            { s, i -> s.copy(mainBold = BoldStep.entries[i]) },
+            { it.style.mainBold.ordinal },
+            { s, i -> s.copy(style = s.style.copy(mainBold = Bold.entries[i])) },
         ),
         PanelRow(
             "Font", "Bold second value", BOLD_NAMES,
-            { it.secondBold.ordinal },
-            { s, i -> s.copy(secondBold = BoldStep.entries[i]) },
+            { it.style.secondBold.ordinal },
+            { s, i -> s.copy(style = s.style.copy(secondBold = Bold.entries[i])) },
             note = "a zone chip, a name and words stay as they are",
         ),
         // Colours
@@ -340,8 +341,6 @@ object Panel {
             style = StyleSettings(),
             app = fresh.app,
             clock24h = fresh.clock24h,
-            mainBold = fresh.mainBold,
-            secondBold = fresh.secondBold,
         )
     }
 

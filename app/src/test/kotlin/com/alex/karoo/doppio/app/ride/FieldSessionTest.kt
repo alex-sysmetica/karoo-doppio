@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.Align
 import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.FieldMetrics
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
@@ -21,6 +22,7 @@ import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -363,6 +365,31 @@ class FieldSessionTest {
         assertEquals(listOf(0L, 500L, 1_000L, 1_500L, 2_000L), rig.sink.stamps)
         assertEquals(2, rig.log.count(Counter.TOO_SOON))
         assertEquals(5, rig.log.count(Counter.FRAME))
+    }
+
+    /** The stored Bold main value and Bold second value reach the ride field's plan. */
+    @Test
+    fun aRideFieldDrawsTheStoredBold() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.store.edit { style { it.copy(mainBold = Bold.PLUS_2, secondBold = Bold.PLUS_1) } }
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 150.0)
+        advance(30_000)
+        val strokes = rig.sink.last.plan.ops.filterIsInstance<DrawOp.Glyph>().map { it.stroke }
+        assertTrue(strokes.toString(), strokes.any { it > 0.0 })
+        rig.assertHappy()
+    }
+
+    /** At Off no glyph has an outline: the field is the one of before bold. */
+    @Test
+    fun aRideFieldAtOffHasNoOutline() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 150.0)
+        advance(30_000)
+        val strokes = rig.sink.last.plan.ops.filterIsInstance<DrawOp.Glyph>().map { it.stroke }
+        assertTrue(strokes.toString(), strokes.isNotEmpty() && strokes.all { it == 0.0 })
+        rig.assertHappy()
     }
 
     // The preview.

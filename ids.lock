@@ -27,6 +27,10 @@ colour noir
 colour pumpkin
 colour raspberry
 colour starlight
+enum Bold.off
+enum Bold.plus_1
+enum Bold.plus_2
+enum Bold.plus_3
 enum Highlight.main
 enum Highlight.secondary
 enum IconOrder.main_first
@@ -152,10 +156,12 @@ key doppio/style.iconOrder
 key doppio/style.lapAvgBar
 key doppio/style.layout
 key doppio/style.longNames
+key doppio/style.mainBold
 key doppio/style.mainSize
 key doppio/style.mainTone
 key doppio/style.markPlace
 key doppio/style.powerZoneColour # reserved: a style setting for later
+key doppio/style.secondBold
 key doppio/style.secondaryColour # reserved: a style setting for later
 key doppio/style.secondaryFit # reserved: a style setting for later
 key doppio/style.secondaryFont

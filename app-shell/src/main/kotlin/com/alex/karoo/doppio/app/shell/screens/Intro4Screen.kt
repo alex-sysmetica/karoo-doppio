@@ -13,7 +13,6 @@ import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.ref
-import com.alex.karoo.doppio.app.shell.startSetup
 import com.alex.karoo.doppio.ui.Destination
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
@@ -43,8 +42,7 @@ object Intro4Screen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = firstRunPage(
         ctx,
         skip = SkipKind.INTRO,
-        next = NextPill(ctx.t[StringIds.NEXT], MarkIds.NEXT) { c ->
-            c.startSetup()
+        next = NextPill(ctx.t[StringIds.NEXT], MarkIds.NEXT) {
             Outcome(drop = { inIntroduction(it) }, go = Route(ScreenId.LANG))
         },
         start = INTRO_NEXT,

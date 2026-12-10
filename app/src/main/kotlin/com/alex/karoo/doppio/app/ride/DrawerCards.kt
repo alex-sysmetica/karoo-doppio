@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * Doppio's cards in the Karoo's Control Center, its top drawer: Fields, Style and Settings, each
+ * Doppio's cards in the Karoo's Control Center, its top drawer: Fields and Style, each
  * with Open, which opens that page alone (owner, 2026-12-10, KE-113). The SDK cannot add a page
  * or a panel to the Control Center, only these notifications (`SystemNotification`).
  *

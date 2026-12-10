@@ -9,8 +9,8 @@ import com.alex.karoo.doppio.ui.Spoken
 /**
  * Doppio's Control Center cards as the Karoo draws them, for the Card colour page (owner,
  * 2026-12-10, KE-113): the Karoo's dark panel with [cards] in [colour], each with its icon, its
- * header lines and its action word, the first one open. The sizes are measured on the Karoo 3
- * ([NoticeGeometry]); the view draws them at the element's own size.
+ * header lines and its action word. The sizes are measured on the Karoo 3 ([NoticeGeometry]).
+ * [selected]: the rider's colour, which the view marks with a tick at the panel's top right.
  */
 data class NoticePreview(
     override val id: ElementId,
@@ -18,6 +18,7 @@ data class NoticePreview(
     override val fixed: Boolean = false,
     val colour: CardColour,
     val cards: List<NoticeLines>,
+    val selected: Boolean = false,
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)

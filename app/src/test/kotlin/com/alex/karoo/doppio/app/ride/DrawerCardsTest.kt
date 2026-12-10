@@ -20,9 +20,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The Control Center cards (KE-113), with no Android type: three blue cards headed "<page> ·
- * Doppio", the line under saying what Open does, Fields posted last, each opening its page; the same ids in every language; the texts of the app
- * language, the picked one, else the Karoo's.
+ * The Control Center cards (KE-113), with no Android type: two blue cards, Fields and Style,
+ * headed "<page> · Doppio", the line under saying what a tap does, Fields posted last, each
+ * opening its page; the same ids in every language; the field names' language.
  */
 class DrawerCardsTest {
     private val five = listOf("en", "de", "pl", "uk", "ja").map(::Lang)
@@ -37,22 +37,21 @@ class DrawerCardsTest {
     private val texts = DrawerCardTexts(config, locale, StringTables::strings, PKG)
 
     @Test
-    fun threeCardsWithFieldsPostedLast() {
+    fun twoCardsWithFieldsPostedLast() {
         val cards = texts.cards(blue("en"))
         assertEquals(
             listOf(
-                "Tap to quickly open Doppio’s settings",
                 "Tap to quickly open the style settings",
                 "Tap to quickly open the fields’ settings",
             ),
             cards.map { it.message },
         )
         assertEquals(
-            listOf("$PKG.OPEN_SETTINGS", "$PKG.OPEN_STYLE", "$PKG.OPEN_FIELDS"),
+            listOf("$PKG.OPEN_STYLE", "$PKG.OPEN_FIELDS"),
             cards.map { it.actionIntent },
         )
         assertEquals(
-            listOf("Settings · Doppio", "Style · Doppio", "Fields · Doppio"),
+            listOf("Style · Doppio", "Fields · Doppio"),
             cards.map { it.header },
         )
         for (card in cards) assertEquals("Open", card.action)
@@ -73,7 +72,7 @@ class DrawerCardsTest {
         val ids = five.map { lang -> texts.cards(CardLook(lang, CardColour.BLUE)).map { it.id } }
             .distinct()
         assertEquals(1, ids.size)
-        assertEquals(3, ids.single().toSet().size)
+        assertEquals(2, ids.single().toSet().size)
         assertFalse("$PKG.update" in ids.single())
     }
 
@@ -82,7 +81,7 @@ class DrawerCardsTest {
         for (lang in five) {
             val table = StringTables.strings(lang)
             val cards = texts.cards(CardLook(lang, CardColour.BLUE))
-            val pages = listOf(CardPage.SETTINGS, CardPage.STYLE, CardPage.FIELDS)
+            val pages = listOf(CardPage.STYLE, CardPage.FIELDS)
             assertEquals(pages.map { table[it.help] }, cards.map { it.message })
             assertEquals(
                 pages.map {

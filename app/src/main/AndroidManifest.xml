@@ -25,7 +25,6 @@
       <intent-filter>
         <action android:name="${applicationId}.OPEN_FIELDS" />
         <action android:name="${applicationId}.OPEN_STYLE" />
-        <action android:name="${applicationId}.OPEN_SETTINGS" />
         <category android:name="android.intent.category.DEFAULT" />
       </intent-filter>
     </activity>

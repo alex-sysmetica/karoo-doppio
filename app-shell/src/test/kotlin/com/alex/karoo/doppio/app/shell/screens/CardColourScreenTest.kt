@@ -10,62 +10,74 @@ import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Pill
-import com.alex.karoo.doppio.ui.Segmented
+import com.alex.karoo.doppio.ui.PillWord
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Settings › Card colour (KE-113): the three Control Center cards as the Karoo draws them, in
- * the rider's colour, Fields first and open; then Blue or Purple, which redraws them.
+ * Settings › Card colour (KE-113): the choice is the cards themselves, Blue then Purple, each
+ * the Fields card as the Karoo draws it, open, under its name; the picked one has the tick.
  */
 class CardColourScreenTest {
     private fun frame(editor: FakeEditor = FakeEditor(SettingsAndTextPages.ui())) =
         CardColourScreen.build(SettingsAndTextPages.ctx(ScreenId.CARD_COLOUR, editor = editor))
 
-    private fun preview(editor: FakeEditor = FakeEditor(SettingsAndTextPages.ui())) =
-        frame(editor).elements.filterIsInstance<NoticePreview>().single()
+    private fun previews(editor: FakeEditor = FakeEditor(SettingsAndTextPages.ui())) =
+        frame(editor).elements.filterIsInstance<NoticePreview>()
 
     @Test
-    fun theCardsAreFieldsStyleAndSettingsWithFieldsOpen() {
-        val cards = preview().cards
-        assertEquals(
-            listOf("FIELDS · DOPPIO", "STYLE · DOPPIO", "SETTINGS · DOPPIO"),
-            cards.map { it.header.joinToString(" ") },
-        )
-        assertEquals(listOf("OPEN"), cards.map { it.action }.distinct())
-        assertEquals("Tap to quickly open the fields’ settings", cards[0].body.joinToString(" "))
-        assertTrue(cards.drop(1).all { it.body.isEmpty() })
-        assertTrue(cards.all { it.header.size <= NoticeGeometry.MAX_HEADER_LINES })
+    fun theTwoChoicesAreTheFieldsCardInBlueAndInPurple() {
+        val frame = frame()
+        val cards = frame.elements.filterIsInstance<NoticePreview>()
+        assertEquals(listOf(CardColour.BLUE, CardColour.PURPLE), cards.map { it.colour })
+        assertEquals(listOf("colour-0", "colour-1"), cards.map { it.id.id })
+        val names = frame.elements.filterIsInstance<Text>().filter { it.id.id.startsWith("l-") }
+        assertEquals(listOf("Blue", "Purple"), names.map { it.lines.joinToString(" ") })
+        for (preview in cards) {
+            val card = preview.cards.single()
+            assertEquals("FIELDS · DOPPIO", card.header.joinToString(" "))
+            assertEquals("OPEN", card.action)
+            assertEquals("Tap to quickly open the fields’ settings", card.body.joinToString(" "))
+            assertTrue(card.header.size <= NoticeGeometry.MAX_HEADER_LINES)
+        }
     }
 
     @Test
-    fun thePreviewIsAsHighAsItsCardsAndCentred() {
-        val p = preview()
-        assertEquals(NoticeGeometry.height(p.cards), p.rect.h, 0.0)
-        assertEquals(NoticeGeometry.PANEL_W, p.rect.w, 0.0)
-        assertEquals(480.0, 2 * p.rect.x + p.rect.w, 0.0)
+    fun eachCardStandsUnderItsNameCentredAsTheKaroosPanel() {
+        val frame = frame()
+        val cards = frame.elements.filterIsInstance<NoticePreview>()
+        for ((k, preview) in cards.withIndex()) {
+            val name = frame.elements.single { it.id.id == "l-$k" }
+            assertTrue(name.rect.y + name.rect.h <= preview.rect.y)
+            assertEquals(NoticeGeometry.height(preview.cards), preview.rect.h, 0.0)
+            assertEquals(Dims.SCREEN_W.toDouble(), 2 * preview.rect.x + preview.rect.w, 0.0)
+        }
+        assertTrue(cards[0].rect.y + cards[0].rect.h < cards[1].rect.y)
+        assertTrue(cards[1].rect.y + cards[1].rect.h <= Dims.BOTTOM)
     }
 
     @Test
-    fun blueIsPickedOnAFreshInstallAndPurpleRedrawsTheCards() {
+    fun blueIsPickedOnAFreshInstallAndPurpleTakesTheTick() {
         val editor = FakeEditor(SettingsAndTextPages.ui())
-        assertEquals(CardColour.BLUE, preview(editor).colour)
-        val box = frame(editor).elements.filterIsInstance<Segmented>().single()
-        assertEquals(listOf("Blue", "Purple"), box.options)
-        assertEquals(0, box.selected)
-        val purple = frame(editor).stops.single { it.id.id == "cardColour-1" }
-        purple.press(SettingsAndTextPages.ctx(ScreenId.CARD_COLOUR, editor = editor))
+        assertEquals(listOf(true, false), previews(editor).map { it.selected })
+        val before = frame(editor)
+        assertEquals("colour-0", before.start?.id)
+        assertNull(before.stops.single { it.id.id == "colour-0" }.pill)
+        assertEquals(PillWord.SELECT, before.stops.single { it.id.id == "colour-1" }.pill)
+        before.stops.single { it.id.id == "colour-1" }
+            .press(SettingsAndTextPages.ctx(ScreenId.CARD_COLOUR, editor = editor))
         assertEquals(CardColour.PURPLE, editor.ui.app.cardColour)
-        assertEquals(CardColour.PURPLE, preview(editor).colour)
-        assertEquals(1, frame(editor).elements.filterIsInstance<Segmented>().single().selected)
+        assertEquals(listOf(false, true), previews(editor).map { it.selected })
     }
 
     @Test
     fun theColourAlreadyPickedDoesNothing() {
         val editor = FakeEditor(SettingsAndTextPages.ui())
-        val blue = frame(editor).stops.single { it.id.id == "cardColour-0" }
+        val blue = frame(editor).stops.single { it.id.id == "colour-0" }
         assertNull(blue.press(SettingsAndTextPages.ctx(ScreenId.CARD_COLOUR, editor = editor)))
         assertEquals(CardColour.BLUE, editor.ui.app.cardColour)
     }
@@ -81,8 +93,8 @@ class CardColourScreenTest {
             t = StringTables.strings(LangIds.UK),
             valueNames = StringTables.strings(LangIds.EN),
         )
-        val cards = CardColourScreen.build(ctx).elements.filterIsInstance<NoticePreview>().single()
-        assertEquals("FIELDS · DOPPIO", cards.cards[0].header.joinToString(" "))
+        val card = CardColourScreen.card(ctx)
+        assertEquals("FIELDS · DOPPIO", card.header.joinToString(" "))
     }
 
     @Test

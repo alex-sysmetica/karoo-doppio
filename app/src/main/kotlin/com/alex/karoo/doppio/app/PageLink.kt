@@ -14,7 +14,6 @@ import com.alex.karoo.doppio.app.core.model.CardPage
 enum class PageLink(val suffix: String, val page: CardPage) {
     FIELDS("OPEN_FIELDS", CardPage.FIELDS),
     STYLE("OPEN_STYLE", CardPage.STYLE),
-    SETTINGS("OPEN_SETTINGS", CardPage.SETTINGS),
     ;
 
     /** The intent action of this page for the app [packageName]. */

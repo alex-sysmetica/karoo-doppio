@@ -201,7 +201,6 @@ class MainActivity : Activity() {
         val screen = when (link) {
             PageLink.FIELDS -> ScreenId.FIELDS
             PageLink.STYLE -> ScreenId.STYLE
-            PageLink.SETTINGS -> ScreenId.SETTINGS
         }
         return ShellState(listOf(Entry(Route(screen))))
     }

@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.CardColour
+import com.alex.karoo.doppio.app.core.model.CardPage
 import com.alex.karoo.doppio.app.core.model.ControlCenterCards
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -9,88 +10,116 @@ import com.alex.karoo.doppio.app.shell.NoticeGeometry
 import com.alex.karoo.doppio.app.shell.NoticeLines
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.Stop
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * The screen `cardColour`, opened by Settings › Control Center › Card colour (owner, 2026-12-10,
- * KE-113): Doppio's three Control Center cards as the Karoo draws them, in the rider's colour,
- * then the choice Blue or Purple. A pick redraws the cards at once.
+ * KE-113): the choice is the cards themselves. Each colour shows Doppio's Fields card as the
+ * Karoo draws it, open, under the colour's name; ● picks one, which takes the tick, and the
+ * focus stays. ● on the colour already picked does nothing.
  */
 object CardColourScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
-        val name = ctx.t[StringIds.CARD_COLOUR]
-        val colour = ctx.ui.app.cardColour
-        return menuPage(ctx, ctx.texts.upper(name), top = Dims.TEXT_TOP, exit = ctx.root) {
-            y += PREVIEW_GAP
-            val cards = cards(ctx)
-            add(
-                NoticePreview(
-                    id = ElementId("cards"),
-                    rect = RectPx(
-                        (Dims.SCREEN_W - NoticeGeometry.PANEL_W) / 2,
-                        0.0,
-                        NoticeGeometry.PANEL_W,
-                        NoticeGeometry.height(cards),
+        val title = ctx.t[StringIds.CARD_COLOUR]
+        val current = ctx.ui.app.cardColour
+        val colours = CardColour.entries
+        val card = card(ctx)
+        val height = NoticeGeometry.height(listOf(card))
+        return menuPage(ctx, ctx.texts.upper(title), top = Dims.TEXT_TOP, exit = ctx.root) {
+            y += TOP_GAP
+            colours.forEachIndexed { k, colour ->
+                val name = ctx.t[colourName(colour)]
+                val lines = Lines.split(name, TextStyle.TITLE, NoticeGeometry.PANEL_W, ctx.measure)
+                add(
+                    Text(
+                        id = ElementId("l-$k"),
+                        rect = Column.rect(
+                            Heights.text(TextStyle.TITLE, lines.size),
+                            x = PANEL_X,
+                            w = NoticeGeometry.PANEL_W,
+                        ),
+                        style = TextStyle.TITLE,
+                        lines = lines,
                     ),
-                    colour = colour,
-                    cards = cards,
-                    spoken = Speak.image(ctx.texts.joinPeriod(name, ctx.t[colourName(colour)])),
-                ),
-                AFTER_PREVIEW,
-            )
-            val colours = CardColour.entries
-            segmentedChoice(
-                this,
-                key = "cardColour",
-                name = name,
-                words = colours.map { ctx.t[colourName(it)] },
-                current = colours.indexOf(colour),
-                again = null,
-            ) { c, k -> c.editor.app { it.copy(cardColour = colours[k]) } }
+                    NAME_GAP,
+                )
+                val selected = colour == current
+                val id = ElementId("colour-$k")
+                add(
+                    NoticePreview(
+                        id = id,
+                        rect = RectPx(PANEL_X, 0.0, NoticeGeometry.PANEL_W, height),
+                        colour = colour,
+                        cards = listOf(card),
+                        selected = selected,
+                    ),
+                    OPTION_GAP,
+                )
+                stop(
+                    Stop(
+                        id = StopId(id.id),
+                        element = id,
+                        pill = if (selected) null else PillWord.SELECT,
+                        spoken = Speak.option(
+                            ctx,
+                            name,
+                            selected,
+                            ctx.texts.positionOptionIn(k + 1, colours.size, title),
+                        ),
+                        press = { c ->
+                            if (!selected) c.editor.app { it.copy(cardColour = colour) }
+                            null
+                        },
+                    ),
+                )
+            }
+            start = StopId("colour-${colours.indexOf(current)}")
         }
     }
 
     /**
-     * The cards as the Karoo shows them, newest first, the first one open, with the texts the
-     * extension posts ([ControlCenterCards]) in the cards' language: the field names' table,
-     * [BuildCtx.valueNames]. Each text is
-     * split as the Karoo splits it, greedily at its room, the header in two lines at most (the
-     * view ends a line that still does not fit with "…").
+     * The Fields card, open, as the Karoo shows it: the texts the extension posts
+     * ([ControlCenterCards]) in the cards' language, the field names' table
+     * [BuildCtx.valueNames]. Each text is split as the Karoo splits it, greedily at its room,
+     * the header in two lines at most (the view ends a line that still does not fit with "…").
      */
-    internal fun cards(ctx: BuildCtx): List<NoticeLines> {
+    internal fun card(ctx: BuildCtx, page: CardPage = CardPage.FIELDS): NoticeLines {
         val t = ctx.valueNames
         val action = ctx.texts.upper(t[StringIds.OPEN])
         val actionW = ctx.measure.width(action, TextStyle.SMALL)
         val headerRoom = NoticeGeometry.CARD_W - NoticeGeometry.ACTION_END - actionW -
             NoticeGeometry.ACTION_GAP - NoticeGeometry.TEXT_X
         val bodyRoom = NoticeGeometry.CARD_W - 2 * NoticeGeometry.BODY_X
-        return ControlCenterCards.NEWEST_FIRST.mapIndexed { i, page ->
-            val text = ControlCenterCards.text(t, page)
-            val upper = ctx.texts.upper(text.header)
-            val header = Lines.split(upper, TextStyle.SMALL, headerRoom, ctx.measure)
-            val max = NoticeGeometry.MAX_HEADER_LINES
-            NoticeLines(
-                header = if (header.size <= max) {
-                    header
-                } else {
-                    header.take(max - 1) + header.drop(max - 1).joinToString(" ")
-                },
-                action = action,
-                body = if (i == 0) {
-                    Lines.split(text.help, TextStyle.SMALL, bodyRoom, ctx.measure)
-                } else {
-                    emptyList()
-                },
-            )
-        }
+        val text = ControlCenterCards.text(t, page)
+        val header = Lines.split(
+            ctx.texts.upper(text.header),
+            TextStyle.SMALL,
+            headerRoom,
+            ctx.measure,
+        )
+        val max = NoticeGeometry.MAX_HEADER_LINES
+        return NoticeLines(
+            header = if (header.size <= max) {
+                header
+            } else {
+                header.take(max - 1) + header.drop(max - 1).joinToString(" ")
+            },
+            action = action,
+            body = Lines.split(text.help, TextStyle.SMALL, bodyRoom, ctx.measure),
+        )
     }
 
     /** The word of [colour]: Blue, Purple. */
@@ -99,7 +128,11 @@ object CardColourScreen : Screen<BuildCtx> {
         CardColour.PURPLE -> StringIds.CARD_COLOUR_PURPLE
     }
 
-    /** Under the title bar, and between the cards and the choice's name. */
-    private const val PREVIEW_GAP = 16
-    private const val AFTER_PREVIEW = 20
+    /** The cards stand where the Karoo's panel stands, centred. */
+    private const val PANEL_X = (Dims.SCREEN_W - NoticeGeometry.PANEL_W) / 2
+
+    /** Under the title bar; between a name and its card; between one card and the next name. */
+    private const val TOP_GAP = 16
+    private const val NAME_GAP = 8
+    private const val OPTION_GAP = 20
 }

@@ -9,12 +9,13 @@ import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.shell.NoticeGeometry
 import com.alex.karoo.doppio.app.shell.NoticeLines
 import com.alex.karoo.doppio.app.shell.NoticePreview
-import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TextFamily
 import com.alex.karoo.doppio.ui.android.TextPen
 import com.alex.karoo.doppio.ui.android.elements.ElementView
+import com.alex.karoo.doppio.ui.android.elements.FocusLook
 import com.alex.karoo.doppio.ui.android.elements.UiDeps
 import com.alex.karoo.doppio.ui.android.elements.speakOrHide
+import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
  * The view of [NoticePreview]: the Karoo's dark card panel and Doppio's cards on it, in the
@@ -38,6 +39,7 @@ class NoticePreviewView(context: Context) : ElementView<NoticePreview>(context) 
     private val clip = Path()
     private val icon = Path()
     private var preview: NoticePreview? = null
+    private var accent = 0
 
     init {
         setWillNotDraw(false)
@@ -46,6 +48,7 @@ class NoticePreviewView(context: Context) : ElementView<NoticePreview>(context) 
     override fun bind(e: NoticePreview, deps: UiDeps) {
         speakOrHide(e.spoken)
         preview = e
+        accent = deps.palette.accent
         header.set(deps.fonts, TextFamily.SANS, WEIGHT, TEXT_PX, WHITE, TRACKING)
         action.set(deps.fonts, TextFamily.SANS, WEIGHT, TEXT_PX, ACTION, TRACKING)
         body.set(deps.fonts, TextFamily.SANS, WEIGHT, TEXT_PX, WHITE)
@@ -70,6 +73,24 @@ class NoticePreviewView(context: Context) : ElementView<NoticePreview>(context) 
         for (card in e.cards) {
             y += card(canvas, card, e.colour, x, y, w - 2 * x) + NoticeGeometry.GAP.toFloat()
         }
+        if (e.selected) tick(canvas, w - TICK_IN, TICK_IN)
+    }
+
+    override val focus: FocusLook =
+        FocusLook.Ring(outerRadius = PANEL_R.toInt() + Dims.RING_GAP + Dims.RING)
+
+    /** The picked colour's mark: the app's colour in a disc with a white tick, at ([cx], [cy]). */
+    private fun tick(canvas: Canvas, cx: Float, cy: Float) {
+        paint.style = Paint.Style.FILL
+        paint.color = WHITE
+        canvas.drawCircle(cx, cy, TICK_R + TICK_RIM, paint)
+        paint.color = accent
+        canvas.drawCircle(cx, cy, TICK_R, paint)
+        icon.reset()
+        icon.moveTo(cx - 7f, cy + 0.5f)
+        icon.lineTo(cx - 2f, cy + 5.5f)
+        icon.lineTo(cx + 7.5f, cy - 5f)
+        canvas.drawPath(icon, line)
     }
 
     /** Draws [card] at ([x], [y]), [w] wide; gives its height. */
@@ -187,5 +208,10 @@ class NoticePreviewView(context: Context) : ElementView<NoticePreview>(context) 
         const val WEIGHT = 500
         const val TRACKING = 0.02f
         const val ELLIPSIS = "…"
+
+        /** The tick: a disc of 15 px with a 3 px white rim, 6 px into the panel's corner. */
+        const val TICK_R = 15f
+        const val TICK_RIM = 3f
+        const val TICK_IN = 24f
     }
 }

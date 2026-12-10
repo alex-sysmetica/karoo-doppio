@@ -11,7 +11,6 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 enum class CardPage(val title: StringId, val help: StringId) {
     FIELDS(StringIds.FIELDS, StringIds.CARD_FIELDS_HELP),
     STYLE(StringIds.STYLE, StringIds.CARD_STYLE_HELP),
-    SETTINGS(StringIds.SETTINGS, StringIds.CARD_SETTINGS_HELP),
 }
 
 /** A card's texts as Doppio hands them to the Karoo: the Karoo draws the header in capitals. */
@@ -28,8 +27,11 @@ data class CardText(val page: CardPage, val header: String, val help: String)
  *   Control Center is the Karoo's own, like a ride page; else the app language.
  */
 object ControlCenterCards {
-    /** Fields, Style and Settings, as the Karoo lists them: the one posted last comes first. */
-    val NEWEST_FIRST: List<CardPage> = listOf(CardPage.FIELDS, CardPage.STYLE, CardPage.SETTINGS)
+    /**
+     * Fields and Style, as the Karoo lists them: the one posted last comes first. No Settings
+     * card: the owner kept the two a rider wants mid-ride (2026-12-10).
+     */
+    val NEWEST_FIRST: List<CardPage> = listOf(CardPage.FIELDS, CardPage.STYLE)
 
     /** The language of the cards. */
     fun lang(app: AppSettings, system: String): Lang = LangRule.field(app, system)

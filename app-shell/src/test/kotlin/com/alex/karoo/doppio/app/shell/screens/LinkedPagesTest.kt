@@ -11,12 +11,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The pages a Control Center card opens alone (KE-113): Fields, Style and Settings. At the bottom
+ * The pages a Control Center card opens alone (KE-113): Fields and Style. At the bottom
  * of the stack their back pill closes Doppio, so it draws the exit mark, as Home's does; opened
  * from another page it keeps the back arrow.
  */
 class LinkedPagesTest {
-    private val linked = listOf(ScreenId.FIELDS, ScreenId.STYLE, ScreenId.SETTINGS)
+    private val linked = listOf(ScreenId.FIELDS, ScreenId.STYLE)
 
     private fun backIcon(screen: ScreenId, root: Boolean): MarkId {
         val ctx = SettingsAndTextPages.ctx(screen, root = root).with(fieldProbe = AnyWidths)

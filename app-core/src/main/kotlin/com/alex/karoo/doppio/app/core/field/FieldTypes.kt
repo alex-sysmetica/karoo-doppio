@@ -45,8 +45,10 @@ data class CellMetrics(
 
 /**
  * A cell that is ready for layout: its metrics row, the main value's [baseline] and the right
- * edge of its advance box [valueRight]. Only a `FieldEngine` makes one. [exact] is false when
- * the cell approximates the real view.
+ * edge of its advance box [valueRight]. Header's main always ends its box there, Baseline's only
+ * without Bold main value: with it, Baseline's main ends its box half its outline further in
+ * (`baselineMainRight`). Only a `FieldEngine` makes one. [exact] is false when the cell
+ * approximates the real view.
  */
 class Cell internal constructor(
     val m: CellMetrics,

@@ -385,7 +385,10 @@ internal object BaselineLayout : FieldLayout {
         return PlacedSecond(run.ops(ColourRole.Secondary), run.left, run.inkLeft, run.stroke)
     }
 
-    /** Whether nothing of the second value reaches below the baseline. */
+    /**
+     * Whether nothing of the second value reaches below the baseline but a bold glyph's outline
+     * ([ValueRun]).
+     */
     private fun compact(fit: SecondaryFit): Boolean = fit != SecondaryFit.SMALLER
 
     /**

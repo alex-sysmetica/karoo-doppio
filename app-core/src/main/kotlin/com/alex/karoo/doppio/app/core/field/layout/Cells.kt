@@ -17,6 +17,8 @@ internal object Cells {
      * - A '0' at the native size ends on the row [CellMetrics.digitsBottom].
      * - A value is right-aligned by its advance box, as the Karoo does: the box ends where a '0'
      *   at the native size ends its ink [CellMetrics.zeroInset] before the cell's edge.
+     * - Under Bold main value, Baseline's main ends its box half its outline left of that edge
+     *   ([baselineMainRight]), so its outlined ink ends where its ink ends without bold.
      */
     fun of(m: CellMetrics, exact: Boolean, le: LayoutEnv): Cell =
         le.cache.of(Key(le.metrics.id, m, exact)) {

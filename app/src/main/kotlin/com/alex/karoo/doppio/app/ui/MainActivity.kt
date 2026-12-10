@@ -163,13 +163,14 @@ class MainActivity : Activity() {
         if (intent == null || (intent.flags and fromRecents) != 0) return null
         PageLink.of(intent.action, packageName)?.let { link ->
             val graph = (application as DoppioApp).graph
-            // A card has been used: from now on the cards drop the line saying what a tap does
-            // (owner, 2026-12-10). The Karoo removed the card whose Open was tapped: post again.
-            if (!graph.config.state.value.cardHelpSeen) {
-                graph.config.edit { state { it.copy(cardHelpSeen = true) } }
-            }
+            // The Karoo removed the card whose Open was tapped: post the cards again.
             graph.cardsAgain.ask()
-            return if (graph.config.state.value.introDone) linked(link) else null
+            val state = graph.config.state.value
+            if (!state.introDone) return null
+            // A card has opened its page: from now on the cards drop the line saying what a tap
+            // does (owner, 2026-12-10).
+            if (!state.cardHelpSeen) graph.config.edit { state { it.copy(cardHelpSeen = true) } }
+            return linked(link)
         }
         if (BuildConfig.DEBUG) {
             val route = intent.getStringExtra(EXTRA_ROUTE) ?: return null

@@ -123,7 +123,11 @@ object CardColourScreen : Screen<BuildCtx> {
         val header = if (split.size <= NoticeGeometry.MAX_HEADER_LINES) {
             split
         } else {
-            listOf(split[0], upper.removePrefix(split[0]).trimStart())
+            val rest = upper.removePrefix(split[0])
+            listOf(
+                split[0],
+                if (rest != upper) rest.trimStart() else split.drop(1).joinToString(" "),
+            )
         }
         return NoticeLines(
             header = header,

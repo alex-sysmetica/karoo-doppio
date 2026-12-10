@@ -35,8 +35,9 @@ object ControlCenterCards {
      */
     val NEWEST_FIRST: List<CardPage> = listOf(CardPage.FIELDS, CardPage.STYLE)
 
-    /** The language of the cards. */
-    fun lang(app: AppSettings, system: String): Lang = LangRule.field(app, system)
+    /** The language of the cards: the field names', from the Karoo's language and [zone]. */
+    fun lang(app: AppSettings, system: String, zone: String): Lang =
+        LangRule.field(app, system, zone)
 
     /** The texts of [page]'s card from the table [t]; [helpSeen]: no line under the header. */
     fun text(t: Strings, page: CardPage, helpSeen: Boolean): CardText = CardText(

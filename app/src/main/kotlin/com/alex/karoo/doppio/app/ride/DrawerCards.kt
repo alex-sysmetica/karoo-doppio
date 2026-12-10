@@ -125,7 +125,7 @@ class DrawerCardTexts(
     fun looks(): Flow<CardLook> =
         combine(config.app, locale.system, helpSeen()) { app, system, seen ->
             CardLook(
-                ControlCenterCards.lang(app, system),
+                ControlCenterCards.lang(app, system, locale.zone().id),
                 app.cardColour,
                 seen,
                 shown = app.controlCenterCards,

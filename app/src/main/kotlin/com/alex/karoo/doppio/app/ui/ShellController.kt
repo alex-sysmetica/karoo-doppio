@@ -3,7 +3,10 @@ package com.alex.karoo.doppio.app.ui
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import com.alex.karoo.doppio.app.AppGraph
 import com.alex.karoo.doppio.app.BuildConfig
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
@@ -64,8 +67,9 @@ import timber.log.Timber
  *
  * Each context ([ctx]) reads the stores at the moment the engine asks, so the frame after a press
  * holds what the press wrote. A change of the stores that no `reduce` made, or of the Karoo's
- * language, sends `Refresh` while [watch] runs: the stores and the language the last frame was
- * built from are kept, and a collector that sees others builds the frame again. The collectors
+ * language or time zone (the zone can give the app language, KE-112), sends `Refresh` while
+ * [watch] runs: the stores, the language and the zone the last frame was built from are kept,
+ * and a collector or the zone's receiver that sees others builds the frame again. The collectors
  * are dispatched, never run in place, so they run only after the `reduce` that wrote returned.
  *
  * The setup's bold trial ([BoldTrial]) lives here, in memory: each context carries it as it is,
@@ -94,6 +98,18 @@ class ShellController(
         if (BuildConfig.DEBUG) DebugFirstRun(activity.applicationContext) else null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var watching: Job? = null
+
+    /**
+     * The Karoo's time zone changed. Android sends no configuration change for it, and the zone
+     * can change the app language while the Karoo is in English (KE-112). Main thread.
+     */
+    private val zoneChanged = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (frame != null && read() != builtFrom) send(ShellEvent.Refresh)
+        }
+    }
+
+    private var zoneWatched = false
 
     /** The setup's bold trial: in memory, written by a press, saved with the stack. */
     private val boldKeeper = BoldTrialKeeper(bold)
@@ -164,12 +180,17 @@ class ShellController(
     }
 
     /**
-     * Builds the frame again on every change of the stores or the Karoo's language that the
-     * frame on screen does not hold, and readies the previews now and after every style change.
-     * From the activity's start to its stop.
+     * Builds the frame again on every change of the stores, the Karoo's language or its time
+     * zone that the frame on screen does not hold, and readies the previews now and after every
+     * style change. From the activity's start to its stop.
      */
     fun watch() {
         watching?.cancel()
+        if (!zoneWatched) {
+            // A protected system broadcast: no permission, and no app can send it.
+            activity.registerReceiver(zoneChanged, IntentFilter(Intent.ACTION_TIMEZONE_CHANGED))
+            zoneWatched = true
+        }
         watching = scope.launch {
             launch { graph.config.style.collect { previews.warm() } }
             val config = graph.config
@@ -181,6 +202,10 @@ class ShellController(
     fun unwatch() {
         watching?.cancel()
         watching = null
+        if (zoneWatched) {
+            activity.unregisterReceiver(zoneChanged)
+            zoneWatched = false
+        }
     }
 
     /** The activity is gone: nothing runs any more. */

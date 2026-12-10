@@ -289,15 +289,17 @@ class SettingsScreenTest {
 
     /**
      * Language names the language, or says that field names stay in English while that switch
-     * is on in another language than English.
+     * is on in another language than English: the stored switch, else on for a Karoo in English
+     * (KE-112).
      */
     @Test
     fun languageNamesTheFieldNamesInEnglishOnlyOutsideEnglish() {
-        fun sub(app: AppSettings): List<String> {
+        fun sub(app: AppSettings, karooEnglish: Boolean = false): List<String> {
             val ctx = SettingsAndTextPages.ctx(
                 ScreenId.SETTINGS,
                 FakeEditor(SettingsAndTextPages.ui().copy(app = app)),
                 t = StringTables.strings(app.language ?: LangIds.EN),
+                karooEnglish = karooEnglish,
             )
             return SettingsScreen.build(ctx).elements.filterIsInstance<Row>()
                 .single { it.id.id == "rLang" }.sub
@@ -305,10 +307,14 @@ class SettingsScreenTest {
         assertEquals(listOf("English"), sub(AppSettings(LangIds.EN, fieldNamesEnglish = true)))
         assertEquals(listOf("Deutsch"), sub(AppSettings(LangIds.DE)))
         val german = StringTables.strings(LangIds.DE)
-        assertEquals(
-            listOf(german.format(StringIds.SETTINGS_LANGUAGE_SUB_ENGLISH_NAMES, "Deutsch")),
-            sub(AppSettings(LangIds.DE, fieldNamesEnglish = true)),
+        val englishNames = listOf(
+            german.format(StringIds.SETTINGS_LANGUAGE_SUB_ENGLISH_NAMES, "Deutsch"),
         )
+        assertEquals(englishNames, sub(AppSettings(LangIds.DE, fieldNamesEnglish = true)))
+        // Nothing stored: on while the Karoo is in English; a stored Off wins.
+        assertEquals(englishNames, sub(AppSettings(LangIds.DE), karooEnglish = true))
+        val off = AppSettings(LangIds.DE, fieldNamesEnglish = false)
+        assertEquals(listOf("Deutsch"), sub(off, karooEnglish = true))
     }
 
     /**
@@ -415,6 +421,7 @@ internal object SettingsAndTextPages {
         t: Strings = StringTables.strings(LangIds.EN),
         debug: DebugHooks? = null,
         measure: TextMeasure = CharWidths,
+        karooEnglish: Boolean = false,
     ): BuildCtx = BuildCtx(
         ui = editor.ui,
         route = Route(screen),
@@ -431,6 +438,7 @@ internal object SettingsAndTextPages {
             notices = notices,
             animate = true,
             clock24h = true,
+            karooEnglish = karooEnglish,
         ),
         root = true,
         editor = editor,

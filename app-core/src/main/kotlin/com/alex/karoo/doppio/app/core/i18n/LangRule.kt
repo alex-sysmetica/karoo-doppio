@@ -61,8 +61,8 @@ object LangRule {
 
     /**
      * The zones of Poland and Ukraine, with the older names an Android of the Karoo's age may
-     * still report: `Europe/Kiev` became `Europe/Kyiv` in 2022, and `Europe/Uzhgorod` and
-     * `Europe/Zaporozhye` were folded into it in 2023.
+     * still report: in 2022 `Europe/Kiev` became `Europe/Kyiv`, and `Europe/Uzhgorod` and
+     * `Europe/Zaporozhye` were folded into it.
      */
     private val ZONE_LANGS = mapOf(
         "Europe/Warsaw" to "pl",

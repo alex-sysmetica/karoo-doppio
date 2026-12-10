@@ -17,8 +17,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
- * The Control Center cards (KE-113), with no Android type: three cards headed "Doppio · <page>",
- * Fields posted last, each opening its page; the same ids in every language; the texts of the app
+ * The Control Center cards (KE-113), with no Android type: three blue cards headed Doppio over
+ * the page, Fields posted last, each opening its page; the same ids in every language; the texts of the app
  * language, the picked one, else the Karoo's.
  */
 class DrawerCardsTest {
@@ -42,7 +42,7 @@ class DrawerCardsTest {
             cards.map { it.actionIntent },
         )
         assertEquals(
-            listOf("Doppio · Settings", "Doppio · Style", "Doppio · Fields"),
+            listOf("Doppio\nSettings", "Doppio\nStyle", "Doppio\nFields"),
             cards.map { it.header },
         )
         for (card in cards) assertEquals("Open", card.action)
@@ -74,8 +74,7 @@ class DrawerCardsTest {
                 cards.map { it.message },
             )
             for (card in cards) {
-                val header = table.format(StringIds.JOIN_DOT, table[StringIds.DOPPIO], card.message)
-                assertEquals(header, card.header)
+                assertEquals(table[StringIds.DOPPIO] + "\n" + card.message, card.header)
                 assertEquals(table[StringIds.OPEN], card.action)
             }
         }
@@ -99,7 +98,7 @@ class DrawerCardsTest {
         assertEquals(null, notification.subText)
         assertEquals(card.action, notification.action)
         assertEquals(card.actionIntent, notification.actionIntent)
-        assertEquals(SystemNotification.Style.EVENT, notification.style)
+        assertEquals(SystemNotification.Style.EDUCATION, notification.style)
     }
 
     private companion object {

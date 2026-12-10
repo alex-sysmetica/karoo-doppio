@@ -50,7 +50,11 @@ class DrawerCards(
     }
 }
 
-/** One card: [id] stays the same at every post, [actionIntent] is its page's action. */
+/**
+ * One card: [id] stays the same at every post, [actionIntent] is its page's action. Blue, the
+ * Karoo's "education" card with its light bulb (owner, 2026-12-10); the Karoo gives each kind of
+ * card its own colour and icon, and no other.
+ */
 data class DrawerCard(
     val id: String,
     val header: String,
@@ -62,7 +66,7 @@ data class DrawerCard(
         id = id,
         message = message,
         header = header,
-        style = SystemNotification.Style.EVENT,
+        style = SystemNotification.Style.EDUCATION,
         action = action,
         actionIntent = actionIntent,
     )
@@ -70,9 +74,9 @@ data class DrawerCard(
 
 /**
  * The cards' texts and actions, with no Android type. A collapsed card shows its header alone,
- * so the header names the app and the page, "Doppio · Fields" (owner, 2026-12-10, on the Karoo);
- * the line under it names the page, and the button says Open. All in the app language: the
- * picked one, else the Karoo's.
+ * so the header names the app on its first line and the page on its second (owner, 2026-12-10,
+ * on the Karoo, which shows two header lines); the line under it names the page, and the button
+ * says Open. All in the app language: the picked one, else the Karoo's.
  */
 class DrawerCardTexts(
     private val config: ConfigStore,
@@ -91,7 +95,7 @@ class DrawerCardTexts(
         return ORDER.map { link ->
             DrawerCard(
                 id = "$packageName.card.${link.name.lowercase()}",
-                header = table.format(StringIds.JOIN_DOT, table[StringIds.DOPPIO], table[link.title]),
+                header = "${table[StringIds.DOPPIO]}\n${table[link.title]}",
                 message = table[link.title],
                 action = table[StringIds.OPEN],
                 actionIntent = link.action(packageName),

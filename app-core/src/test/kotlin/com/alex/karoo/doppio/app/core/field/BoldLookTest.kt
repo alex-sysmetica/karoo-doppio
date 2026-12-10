@@ -36,7 +36,8 @@ import org.junit.Test
  *
  * - every House blend and the field app's lap pairs, as [HeaderLookTest] has them;
  * - a single, a "--" main, words beside a second value, a held second value and a held chip, a
- *   missing second value, a chip of 7 zones and a second value with the compact slash;
+ *   missing second value, a chip of 7 zones, a second value with the compact slash and a long
+ *   one without an icon, which fills its room;
  * - a wind dial and a gear ladder beside their pairs;
  *
  * in Baseline (Per field and Same for all, Shorten; Per field, Wrap) over [SlashMetrics], and in
@@ -336,6 +337,7 @@ class BoldLookTest {
             pair(live, Second.Missing(IconIds.AC_AVG_TIPS_SPEED)),
             pair(live, zone7),
             pair(MainText.Text("64", live = true), Second.Text("−9%/h", null, live = true)),
+            pair(live, Second.Text("1234.5", null, live = true)),
         )
 
         /** A wind dial and a gear ladder, each beside its own pair. */
@@ -405,28 +407,28 @@ class BoldLookTest {
 
         /**
          * The hashes by cell, pinned on the look the owner picked. They change only with a change
-         * to that look.
+         * to that look or to the cases here.
          */
         val PINNED: Map<String, String> = mapOf(
-            "478x200" to "bda132f8c0c8b2f5",
-            "478x190" to "61e6113f4af61de0",
-            "478x148" to "ead2b0bffea81ac7",
-            "238x148" to "6ce08a3b96680c56",
-            "238x126" to "78bbaca059400971",
-            "238x126L" to "eb6b3a1ea137ee4f",
-            "236x125" to "a422735a5594cd51",
-            "474x167" to "8edd4666867571e5",
-            "474x125" to "5559f35e509d3a77",
-            "478x228" to "6e342db442dd1e7b",
-            "478x216" to "2b0304ee5d534d97",
-            "478x168" to "e85cce69980cf5cd",
-            "478x142" to "c10017d86d58631b",
-            "238x168" to "f0d7482a10f20acb",
-            "238x142" to "4efff9d1379bc25a",
-            "238x142L" to "fb41b4a9c8ed892d",
-            "236x141" to "611dbe586d808139",
-            "474x188" to "befba56b7c0bb463",
-            "474x141" to "56aebbd472f5b5c1",
+            "478x200" to "775f6d98b441a3b6",
+            "478x190" to "eec5967a32fd70d7",
+            "478x148" to "da3eb7899eb221b9",
+            "238x148" to "2972d7ef1ed0b458",
+            "238x126" to "6072e5aeba0a38ea",
+            "238x126L" to "9cf2961e6185c281",
+            "236x125" to "877f1832b5a28b7b",
+            "474x167" to "ee84dc009c11f7da",
+            "474x125" to "decc1e1b7413091a",
+            "478x228" to "01561687e09ef20e",
+            "478x216" to "8e2679d5e0b3ec85",
+            "478x168" to "cc0202957ca6e186",
+            "478x142" to "019829abafb0f28a",
+            "238x168" to "b63a26cf8e8a9e17",
+            "238x142" to "1419273b8eb9cb05",
+            "238x142L" to "a98f60039f80b453",
+            "236x141" to "f5cc81f26454308a",
+            "474x188" to "bd05c1084768e330",
+            "474x141" to "10511dc1609e0491",
         )
     }
 }

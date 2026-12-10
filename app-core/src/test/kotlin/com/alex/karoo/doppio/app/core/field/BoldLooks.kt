@@ -22,7 +22,8 @@ internal object BoldLooks {
     /** Each switch turned from [BoldLook.DEFAULT] alone, then all of them together. */
     val variants: List<BoldLook> = listOf(
         BoldLook.DEFAULT.copy(heavyMarks = false),
+        BoldLook.DEFAULT.copy(gapKeepsInk = true),
         BoldLook.DEFAULT.copy(capPx = CAP),
-        BoldLook.DEFAULT.copy(heavyMarks = false, capPx = CAP),
+        BoldLook.DEFAULT.copy(heavyMarks = false, gapKeepsInk = true, capPx = CAP),
     )
 }

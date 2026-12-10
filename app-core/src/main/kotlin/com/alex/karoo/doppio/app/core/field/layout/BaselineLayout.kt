@@ -183,8 +183,10 @@ internal object BaselineLayout : FieldLayout {
             bold = RunBold.main(style, m),
         )
         val mainLeft = cell.valueRight - ValueRun.em(mainText, le) * m
-        val room = style.secondaryRules.baselineGap(m, le.tokens)
-        val placed = second?.let { place(it, fit, mainLeft - room, baseline, style, le) }
+        val placed = second?.let {
+            val room = room(m, fit.second, chip = it.zone != null, style, le)
+            place(it, fit, mainLeft - room, baseline, style, le)
+        }
 
         val ops = headerOps + mainRun.ops(ColourRole.Text) + placed?.ops.orEmpty()
         return PairRoom(
@@ -375,6 +377,22 @@ internal object BaselineLayout : FieldLayout {
         return PlacedSecond(run.ops(ColourRole.Secondary), run.left, run.inkLeft)
     }
 
+    /**
+     * The room between a main of [main] px and a second value of [s] px, from the main's advance
+     * box to the second value's ([SecondaryRules.baselineGap]). Where the gap keeps the ink
+     * ([BoldLook.gapKeepsInk]) it grows by half of each value's outline, a [chip]'s none. The
+     * fit and the place both read it, so a second value that fits is placed where it fits.
+     */
+    private fun room(main: Int, s: Int, chip: Boolean, style: FieldStyle, le: LayoutEnv): Double {
+        val rules = style.secondaryRules
+        val gap = rules.baselineGap(main, le.tokens)
+        val look = rules.boldLook
+        if (!look.gapKeepsInk) return gap
+        val ws = if (chip) 0.0 else look.stroke(style.secondBold, s)
+        val ink = (look.stroke(style.mainBold, main) + ws) / 2
+        return if (ink == 0.0) gap else gap + ink
+    }
+
     /** Whether nothing of the second value reaches below the baseline. */
     private fun compact(fit: SecondaryFit): Boolean = fit != SecondaryFit.SMALLER
 
@@ -501,10 +519,12 @@ internal object BaselineLayout : FieldLayout {
         private fun together(text: String): Int =
             (cap downTo 1).find { fits(it, part(it), text) } ?: 0
 
-        private fun fits(main: Int, s: Int, text: String): Boolean =
-            main * mainEm + s * em(text) + gap(main) <= right - leftClear(main, s, text)
+        private fun fits(main: Int, s: Int, text: String): Boolean {
+            val room = room(main, s, chip = second.zone != null, style, le)
+            return main * mainEm + s * em(text) + room <= right - leftClear(main, s, text)
+        }
 
-        /** The room between a main of [main] px and its second value ([SecondaryRules]). */
+        /** The rules' room beside a main of [main] px, without bold's ([SecondaryRules]). */
         private fun gap(main: Int): Double = style.secondaryRules.baselineGap(main, le.tokens)
 
         /** A zone chip is wider than its text. */
@@ -516,7 +536,7 @@ internal object BaselineLayout : FieldLayout {
          * What stays clear on the left. The second value's ink never starts left of the line
          * where the first header icon's does, so it keeps room for how far its first character
          * can reach, its outline under Bold second value included. With the cards off nothing
-         * separates two fields: it keeps twice the gap.
+         * separates two fields: it keeps twice the rules' gap, whatever bold adds to it.
          */
         private fun leftClear(main: Int, s: Int, text: String): Double {
             val bold = RunBold.second(style, s)

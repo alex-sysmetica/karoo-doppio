@@ -37,11 +37,15 @@ object BoldStroke {
  *
  * - [heavyMarks]: the rectangles of '.' and ':' and the compact slash grow with the digits'
  *   outline. Off, they stay as they are drawn without bold.
+ * - [gapKeepsInk]: Baseline's room between the main and its second value grows by half of
+ *   each value's outline, so the clear ink between them stays as without bold. Off, the room
+ *   between their advance boxes stays, and the outlines take from the clear ink.
  * - [capPx]: the widest outline in px, so the largest values do not grow heavier than a
  *   smaller one; `null` for none. Every outline the layouts draw or count is [stroke]'s.
  */
 data class BoldLook(
     val heavyMarks: Boolean,
+    val gapKeepsInk: Boolean,
     val capPx: Double?,
 ) {
     init {
@@ -55,6 +59,7 @@ data class BoldLook(
         /** The look the rider's rules use until one is chosen. */
         val DEFAULT = BoldLook(
             heavyMarks = true,
+            gapKeepsInk = false,
             capPx = null,
         )
     }

@@ -150,7 +150,8 @@ private val styleKeys: List<StateKey<StyleSettings>> = listOf(
 
 private val appKeys: List<StateKey<AppSettings>> = listOf(
     idOrNull("language", AppSettings::language, ::Lang, { it.value }) { copy(language = it) },
-    flag("fieldNamesEnglish", AppSettings::fieldNamesEnglish) { copy(fieldNamesEnglish = it) },
+    // The prototype always stores the switch; absent (follow the Karoo, KE-112) is the app's own.
+    flag("fieldNamesEnglish", { it.fieldNamesEnglish == true }) { copy(fieldNamesEnglish = it) },
     flag("updateNotices", AppSettings::updateNotices) { copy(updateNotices = it) },
     flag("dataIcons", AppSettings::dataIcons) { copy(dataIcons = it) },
     flag("animateExamples", AppSettings::animateExamples) { copy(animateExamples = it) },

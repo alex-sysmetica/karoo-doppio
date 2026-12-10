@@ -318,7 +318,7 @@ object Panel {
         ),
         PanelRow(
             "Text", "Field names in English", listOf("Off", "On"),
-            { if (it.app.fieldNamesEnglish) 1 else 0 },
+            { if (it.app.fieldNamesEnglish == true) 1 else 0 },
             { s, i -> s.copy(app = s.app.copy(fieldNamesEnglish = i == 1)) },
         ),
         PanelRow(

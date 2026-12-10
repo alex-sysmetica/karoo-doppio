@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
+import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.i18n.Strings
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
@@ -58,6 +59,12 @@ class BuildCtx(
 
     /** Settings › Accessibility › Text on buttons. */
     override val buttonText: Boolean get() = ui.app.buttonText
+
+    /**
+     * Field names in English as it is in effect: the rider's switch, else on while the Karoo is
+     * in English (`LangRule.fieldNamesEnglish`, KE-112).
+     */
+    val fieldNamesEnglish: Boolean get() = LangRule.fieldNamesEnglish(ui.app, env.karooEnglish)
 }
 
 /**
@@ -106,10 +113,32 @@ fun BuildCtx.startSetup() {
     boldTrials.bold { BoldTrial() }
 }
 
-/** The setup ends, done or skipped: the intro is done and the bold trial is Off again. */
+/**
+ * The setup ends, done or skipped: the language in effect is kept ([keepLanguage]), the intro is
+ * done and the bold trial is Off again.
+ */
 fun BuildCtx.endSetup() {
+    keepLanguage()
     editor.state { it.copy(introDone = true) }
     boldTrials.bold { BoldTrial() }
+}
+
+/**
+ * While no language is picked, the language in effect becomes the picked one, and so does Field
+ * names in English while the rider has not switched it: the first run's Language page is passed,
+ * or the setup ends. A language the Karoo's time zone gave then stays on a trip abroad, and the
+ * field names with it; a later change of the Karoo's language changes neither (owner,
+ * 2026-12-10, KE-112).
+ */
+fun BuildCtx.keepLanguage() {
+    val inEffect = t.lang
+    val english = fieldNamesEnglish
+    editor.app {
+        it.copy(
+            language = it.language ?: inEffect,
+            fieldNamesEnglish = it.fieldNamesEnglish ?: english,
+        )
+    }
 }
 
 /**
@@ -129,8 +158,11 @@ interface DebugHooks {
  * for anything else; a new need is a new value here.
  *
  * [versionName]: the app's version name as the screens show it. [systemLang]: the Karoo's
- * language when the app has it, else `null`. [notices]: the notices text. [animate]: Welcome's
- * props may float (Reduce animation off and the system's animator scale not 0). [animateHome]:
+ * language as `LangRule.karoo` gives it (its time zone's while it is in English), else `null`.
+ * [karooEnglish]: the Karoo's language is English, which turns Field names in English on while
+ * the rider has not switched it (KE-112).
+ * [notices]: the notices text. [animate]: Welcome's props may float (Reduce animation off and
+ * the system's animator scale not 0). [animateHome]:
  * Home's rider may ride (Static Home image off and the system's animator scale not 0; KE-94).
  * [clock24h]: clock samples in 24 h, else 12 h. The Karoo's Key Button Icons setting is not
  * here: the app reads none.
@@ -142,6 +174,7 @@ data class Env(
     val animate: Boolean,
     val clock24h: Boolean,
     val animateHome: Boolean = animate,
+    val karooEnglish: Boolean = false,
 )
 
 /** The four stored records as one value: the ten Blends (Blend 1 first), style, app, state. */

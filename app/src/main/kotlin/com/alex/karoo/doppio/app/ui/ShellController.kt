@@ -3,7 +3,10 @@ package com.alex.karoo.doppio.app.ui
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import com.alex.karoo.doppio.app.AppGraph
 import com.alex.karoo.doppio.app.BuildConfig
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
@@ -64,8 +67,9 @@ import timber.log.Timber
  *
  * Each context ([ctx]) reads the stores at the moment the engine asks, so the frame after a press
  * holds what the press wrote. A change of the stores that no `reduce` made, or of the Karoo's
- * language, sends `Refresh` while [watch] runs: the stores and the language the last frame was
- * built from are kept, and a collector that sees others builds the frame again. The collectors
+ * language or time zone (the zone can give the app language, KE-112), sends `Refresh` while
+ * [watch] runs: the stores, the language and the zone the last frame was built from are kept,
+ * and a collector or the zone's receiver that sees others builds the frame again. The collectors
  * are dispatched, never run in place, so they run only after the `reduce` that wrote returned.
  *
  * The setup's bold trial ([BoldTrial]) lives here, in memory: each context carries it as it is,
@@ -94,6 +98,18 @@ class ShellController(
         if (BuildConfig.DEBUG) DebugFirstRun(activity.applicationContext) else null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var watching: Job? = null
+
+    /**
+     * The Karoo's time zone changed. Android sends no configuration change for it, and the zone
+     * can change the app language while the Karoo is in English (KE-112). Main thread.
+     */
+    private val zoneChanged = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (frame != null && read() != builtFrom) send(ShellEvent.Refresh)
+        }
+    }
+
+    private var zoneWatched = false
 
     /** The setup's bold trial: in memory, written by a press, saved with the stack. */
     private val boldKeeper = BoldTrialKeeper(bold)
@@ -149,7 +165,7 @@ class ShellController(
         val built = builtFrom ?: read()
         host.reduceMotion = built.ui.app.reduceAnimation
         // A new app language changes every word at once: the page fades over (KE-105).
-        val lang = LangRule.app(built.ui.app, built.tag)
+        val lang = built.appLang
         if (shownLang != null && lang != shownLang) host.fadeNextFrame()
         shownLang = lang
         host.show(reduced.frame)
@@ -164,12 +180,17 @@ class ShellController(
     }
 
     /**
-     * Builds the frame again on every change of the stores or the Karoo's language that the
-     * frame on screen does not hold, and readies the previews now and after every style change.
-     * From the activity's start to its stop.
+     * Builds the frame again on every change of the stores, the Karoo's language or its time
+     * zone that the frame on screen does not hold, and readies the previews now and after every
+     * style change. From the activity's start to its stop.
      */
     fun watch() {
         watching?.cancel()
+        if (!zoneWatched) {
+            // A protected system broadcast: no permission, and no app can send it.
+            activity.registerReceiver(zoneChanged, IntentFilter(Intent.ACTION_TIMEZONE_CHANGED))
+            zoneWatched = true
+        }
         watching = scope.launch {
             launch { graph.config.style.collect { previews.warm() } }
             val config = graph.config
@@ -181,6 +202,10 @@ class ShellController(
     fun unwatch() {
         watching?.cancel()
         watching = null
+        if (zoneWatched) {
+            activity.unregisterReceiver(zoneChanged)
+            zoneWatched = false
+        }
     }
 
     /** The activity is gone: nothing runs any more. */
@@ -209,8 +234,8 @@ class ShellController(
         val route = entry.route as Route
         val app = now.ui.app
         val style = now.ui.style.copy(colour = shownColour(route.screen, now.ui))
-        val t = graph.strings(LangRule.app(app, now.tag))
-        val fieldLang = LangRule.field(app, now.tag)
+        val t = graph.strings(now.appLang)
+        val fieldLang = now.fieldLang
         return BuildCtx(
             ui = now.ui.copy(style = style),
             route = route,
@@ -223,7 +248,8 @@ class ShellController(
             catalogue = graph.catalogue,
             env = Env(
                 versionName = BuildConfig.VERSION_NAME,
-                systemLang = LangRule.of(now.tag),
+                systemLang = LangRule.karoo(now.tag, now.zone),
+                karooEnglish = LangRule.karooEnglish(now.tag),
                 notices = notices,
                 animate = !app.reduceAnimation && ValueAnimator.areAnimatorsEnabled(),
                 clock24h = graph.policies.clock24h.on(graph.locale),
@@ -246,7 +272,7 @@ class ShellController(
             app = config.app.value,
             state = config.state.value,
         )
-        return Read(ui, graph.locale.system.value)
+        return Read(ui, graph.locale.system.value, graph.locale.zone().id)
     }
 
     /** The host wears the colour of the top entry's page: a new one binds every view again. */
@@ -270,8 +296,8 @@ class ShellController(
     @Suppress("DEPRECATION")
     private fun announce(said: Said) {
         val now = builtFrom ?: read()
-        val t = graph.strings(LangRule.app(now.ui.app, now.tag))
-        val valueNames = graph.strings(LangRule.field(now.ui.app, now.tag))
+        val t = graph.strings(now.appLang)
+        val valueNames = graph.strings(now.fieldLang)
         host.announceForAccessibility(said.text(t, valueNames, graph.catalogue))
     }
 
@@ -289,8 +315,14 @@ class ShellController(
         ""
     }
 
-    /** What a context reads: the four records and the Karoo's language tag. */
-    private data class Read(val ui: UiState, val tag: String)
+    /**
+     * What a context reads: the four records, the Karoo's language tag and its time zone, and
+     * the two languages they give.
+     */
+    private data class Read(val ui: UiState, val tag: String, val zone: String) {
+        val appLang: Lang get() = LangRule.app(ui.app, tag, zone)
+        val fieldLang: Lang get() = LangRule.field(ui.app, tag, zone)
+    }
 
     companion object {
         private const val NOTICES = "notices.txt"

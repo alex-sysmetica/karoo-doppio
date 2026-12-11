@@ -223,13 +223,17 @@ object TimingLab {
 
         // Measuring.
 
-        /** What the warm-up saw first: the process's first plans, in fresh engines. */
+        /**
+         * What the warm-up saw first: the lab's first plans, in fresh engines. They are the
+         * process's first only when the lab started in a new process (`am start -S`); from
+         * Settings › Debug the app has already planned its previews.
+         */
         private class First(val offMs: Double, val maxMs: Double, val warmUpS: Double)
 
         /**
          * Plans and paints every case's first content once in two throwaway engines, so the code
          * is loaded and Skia has seen the glyphs, before anything is timed. The first plan of
-         * each variant, the process's first, is timed on its own.
+         * each variant, the lab's first, is timed on its own.
          */
         private fun warmUp(): First {
             val started = SystemClock.elapsedRealtime()
@@ -428,9 +432,10 @@ object TimingLab {
                 "cell is made first, not counted (median ${ms(rows.map { it.coldCell }.median())}" +
                 " ms). Stays warm: the shared FontBook typefaces, Skia's process-wide glyph and " +
                 "path caches, ART's loaded and JIT-compiled code (a warm-up pass ran first)."
-            out += "Process-first plans (${cells.first().key} baseline ${BLENDS.first().label}, " +
-                "before the warm-up, fresh engines): Off ${ms(first.offMs)} ms, then +3/+3 " +
-                "${ms(first.maxMs)} ms. Warm-up pass " +
+            out += "The lab's first plans (${cells.first().key} baseline " +
+                "${BLENDS.first().label}, before the warm-up, fresh engines; the process's first " +
+                "only after `am start -S`, not from Settings › Debug): Off ${ms(first.offMs)} " +
+                "ms, then +3/+3 ${ms(first.maxMs)} ms. Warm-up pass " +
                 "${"%.1f".format(Locale.ROOT, first.warmUpS)} s."
             out += "Runs: " + runTimes.mapIndexed { i, s ->
                 "run ${i + 1} ${"%.1f".format(Locale.ROOT, s)} s"
@@ -524,10 +529,10 @@ object TimingLab {
             val out = mutableListOf<String>()
             out += "Pass limit: ${if (pass) "PASS" else "FAIL"}. Per cell, layout and blend, the " +
                 "mean of the $RUNS runs' total p95 at +3/+3 over the same at Off, at most " +
-                "${x(LIMIT_RATIO)} x: worst ${x(worst.second)} x (${worst.first}); every +3/+3 " +
+                "${x3(LIMIT_RATIO)} x: worst ${x3(worst.second)} x (${worst.first}); every +3/+3 " +
                 "total p95 under ${ms(LIMIT_MS)} ms: slowest ${ms(slowest.totalP95)} ms " +
                 "(${slowest.cell} ${slowest.look} ${slowest.blend} run ${slowest.run})."
-            over.forEach { (case, ratio) -> out += "  Over the ratio: $case ${x(ratio)} x" }
+            over.forEach { (case, ratio) -> out += "  Over the ratio: $case ${x3(ratio)} x" }
             slow.forEach {
                 out += "  Over ${ms(LIMIT_MS)} ms: ${it.cell} ${it.look} ${it.blend} run " +
                     "${it.run} ${ms(it.totalP95)} ms"
@@ -582,6 +587,9 @@ object TimingLab {
     private fun ms(v: Double): String = "%.3f".format(Locale.ROOT, v)
 
     private fun x(v: Double): String = "%.2f".format(Locale.ROOT, v)
+
+    /** A ratio to three places: the verdict's, so a case just over the limit reads over it. */
+    private fun x3(v: Double): String = "%.3f".format(Locale.ROOT, v)
 
     /** [rows] as text columns, each as wide as its widest cell. */
     private fun aligned(rows: List<List<String>>): List<String> {

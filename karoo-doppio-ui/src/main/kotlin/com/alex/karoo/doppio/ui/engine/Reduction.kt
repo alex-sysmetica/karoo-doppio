@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.ui.Entry
 import com.alex.karoo.doppio.ui.Key
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Reduced
+import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.ScreenRegistry
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellFrame
@@ -25,11 +26,14 @@ import com.alex.karoo.doppio.ui.motion.PillBar
  * Every page is built through [ctx] with the entry it shows and whether that entry is the bottom
  * of the stack it is built in. A press runs with the context of the page it is on; every page
  * after it is built again, so an edit the press made through its context is in the next build.
+ *
+ * [shown] is the screen on display, for a page drag only (see [ShellEngine]).
  */
 internal class Reduction<C : UiCtx>(
     private val screens: ScreenRegistry<C>,
     private val ctx: (entry: Entry, root: Boolean) -> C,
     state: ShellState,
+    private val shown: ScreenFrame<C>?,
 ) {
     private val stack = state.stack.toMutableList()
     private var ring = state.ring
@@ -37,6 +41,9 @@ internal class Reduction<C : UiCtx>(
 
     /** Set by an outcome that leaves the app: the state before that outcome. */
     private var left: ShellState? = null
+
+    /** The page a page drag scrolled: the frame that follows shows it as it is. */
+    private var draggedPage: Page<C>? = null
 
     init {
         require(stack.isNotEmpty()) { "The stack holds no entry" }
@@ -79,6 +86,10 @@ internal class Reduction<C : UiCtx>(
             }
             return
         }
+        if (top.dragged) { // rule 27
+            if (!page.onScreen(focus, top.scroll)) return land(page, focus, key)
+            top = top.copy(dragged = false)
+        }
         if (key != Key.SELECT) top = top.copy(moved = true) // rule 20
         when {
             key == Key.SELECT && !ring && !focus.isNext -> { // rule 9
@@ -103,6 +114,47 @@ internal class Reduction<C : UiCtx>(
     }
 
     /**
+     * ▲, ▼ or ● after a finger drag, while the rider does not see all of [focus] (rule 27;
+     * owner, 2026-12-11, KE-115). The key lands the focus, with the ring, where the rider sees
+     * it, and presses nothing:
+     * - on the first stop in the focus order that scrolls and shows whole ([Page.onScreen]);
+     * - with none, on a stop that scrolls and is cut on the key's side ([Page.cutAt]): ▲ the
+     *   first, ▼ the last, ● the last cut on either side;
+     * - with none, ▲ ▼ scroll on by [EngineDims.STEP_STOPS] and `dragged` stays, and ● shows
+     *   the ring on the focus.
+     *
+     * The stop it lands on is kept whole: one that shows whole moves by the band's margin at
+     * most, 16 px at the top or 19 px over the pills. ▲ ▼ set `moved` (rule 20).
+     */
+    private fun land(page: Page<C>, focus: Stop<C>, key: Key) {
+        if (key != Key.SELECT) top = top.copy(moved = true)
+        val scrolling = page.order.filterNot { page.element(it).fixed }
+        val target = scrolling.firstOrNull { page.onScreen(it, top.scroll) }
+            ?: scrolling.filter { page.cutAt(it, top.scroll, key) }
+                .let { if (key == Key.UP) it.firstOrNull() else it.lastOrNull() }
+        when {
+            target != null -> {
+                ring = true
+                top = top.copy(focus = target.id)
+                keepWhole(page, target)
+            }
+            key == Key.SELECT -> {
+                ring = true
+                keepWhole(page, focus)
+            }
+            else -> scrollBy(page, key, EngineDims.STEP_STOPS)
+        }
+    }
+
+    /**
+     * Whether ▲ ▼ ● would land (rule 27): a finger dragged the page and the rider does not see
+     * all of [focus]. Then the contextual pill hides, as its tap would not press [focus], and
+     * the tabs stay ▲ ▼, as with the ring hidden.
+     */
+    private fun lands(page: Page<C>, focus: Stop<C>): Boolean =
+        top.dragged && !page.onScreen(focus, top.scroll)
+
+    /**
      * ● on [stop]: it presses it. The ring shows from then on, except after a pill's press (the
      * static Next, Skip): the Karoo never focuses its own pills, so the page a pill opens starts
      * without the ring until ▲ or ▼ (rule 26; owner, 2026-12-08, KE-107).
@@ -117,7 +169,7 @@ internal class Reduction<C : UiCtx>(
         val page = build()
         val stop = page.order.firstOrNull { it.id == id } ?: return
         hideRing()
-        top = top.copy(focus = stop.id)
+        top = top.copy(focus = stop.id, dragged = false)
         stop.press(page.ctx)?.let(::apply)
     }
 
@@ -143,10 +195,24 @@ internal class Reduction<C : UiCtx>(
         top = top.copy(view = top.view.copy(stripScroll = page.clampStrip(start - dx)))
     }
 
-    /** The page scrolls against the finger's movement, clamped. */
+    /**
+     * The page scrolls against the finger's movement, clamped; a drag that moves it sets
+     * `dragged` (rule 27). A drag changes the scroll and `dragged` alone, and no screen builds
+     * from them, so the page it scrolls is the screen on display when the app gives it, else
+     * one build; the frame that follows shows that same page.
+     */
     private fun pageDrag(dy: Int) {
-        val page = build()
-        top = top.copy(scroll = page.clampPage(top.scroll - dy))
+        val page = shownPage() ?: build()
+        val scroll = page.clampPage(top.scroll - dy)
+        if (scroll != top.scroll) top = top.copy(scroll = scroll, dragged = true) // rule 27
+        draggedPage = page
+    }
+
+    /** [shown] with a fresh context of the top entry, when it is that entry's screen. */
+    private fun shownPage(): Page<C>? {
+        val frame = shown ?: return null
+        val context = ctx(top, stack.size == 1)
+        return if (frame.id == context.screen) Page(context, frame) else null
     }
 
     /** ◀ at once: the frame's own back action, else pop one entry, else leave (rule 10). */
@@ -165,7 +231,7 @@ internal class Reduction<C : UiCtx>(
     private fun apply(outcome: Outcome) {
         val before = ShellState(stack.toList(), ring)
         outcome.focus?.let { top = top.copy(focus = it) }
-        outcome.scroll?.let { top = top.copy(scroll = it) }
+        outcome.scroll?.let { top = top.copy(scroll = it, dragged = false) }
         outcome.view?.let { top = top.copy(view = it) }
         val here = if (outcome.focus != null || outcome.scroll != null || outcome.view != null) {
             build()
@@ -218,7 +284,8 @@ internal class Reduction<C : UiCtx>(
 
     /**
      * Keep [stop] whole (rules 13, 14): a chip scrolls the strip, a fixed element nothing, any
-     * other stop the page, by its own rect (a segmented option's, not its box's).
+     * other stop the page, by its own rect (a segmented option's, not its box's). The focus is
+     * placed, so `dragged` is cleared (rule 27).
      */
     private fun keepWhole(page: Page<C>, stop: Stop<C>) {
         val element = page.element(stop)
@@ -229,6 +296,7 @@ internal class Reduction<C : UiCtx>(
             element.fixed -> Unit
             else -> top = top.copy(scroll = page.scrollFor(page.rectOf(stop), top.scroll))
         }
+        top = top.copy(dragged = false)
     }
 
     private fun scrollBy(page: Page<C>, key: Key, px: Int) {
@@ -256,19 +324,25 @@ internal class Reduction<C : UiCtx>(
             stack += it.stack
             ring = it.ring
         }
-        val page = build()
+        val page = draggedPage ?: build()
         val focus = resolve(page)
-        val shown = page.ctx
+        val context = page.ctx
         val ringShown = ring && page.frame.showsRing // rule 25
-        val pill = focus?.takeIf { ringShown && top.moved && !it.isNext }?.pill // rule 20
+        val lands = focus != null && lands(page, focus) // rule 27
+        // Rule 20; no pill while ● would land elsewhere (rule 27).
+        val pill = focus?.takeIf { ringShown && top.moved && !it.isNext && !lands }?.pill
         val frame = ShellFrame(
             screen = page.frame,
             focus = focus?.id,
             ring = ringShown,
             scroll = top.scroll,
             stripScroll = top.view.stripScroll,
-            tabs = if (shown.topButtonArrows) page.tabs(focus, ringShown, top.scroll) else null,
-            pill = pill?.let { pillOf(it, shown) }, // rule 21
+            tabs = if (context.topButtonArrows) {
+                page.tabs(focus, ringShown && !lands, top.scroll)
+            } else {
+                null
+            },
+            pill = pill?.let { pillOf(it, context) }, // rule 21
         )
         val effects = listOfNotNull(said?.let(Effect::Say), Effect.Leave.takeIf { left != null })
         return Reduced(ShellState(stack.toList(), ring), frame, effects)

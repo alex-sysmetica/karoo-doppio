@@ -252,16 +252,23 @@ class FrameBuilder(private val id: String, val ctx: TestCtx) {
 
 /**
  * An engine over hand-made screens, with its state between events. Every context the engine asks
- * for is noted in [built], with the root flag it was asked with.
+ * for is noted in [built], with the root flag it was asked with; every screen it builds, in
+ * [builds].
  */
 class Rig(private val screens: Map<String, FrameBuilder.() -> Unit>) {
     constructor(vararg screens: Pair<String, FrameBuilder.() -> Unit>) : this(screens.toMap())
 
     val store = Store()
     val built = mutableListOf<Pair<String, Boolean>>()
+
+    /** The screens the last event built, by name. */
+    val builds = mutableListOf<String>()
     private val engine = ShellEngine<TestCtx> { route ->
         val name = (route as Place).name
-        Screen { ctx -> FrameBuilder(name, ctx).apply(screens.getValue(name)).frame() }
+        Screen { ctx ->
+            builds += name
+            FrameBuilder(name, ctx).apply(screens.getValue(name)).frame()
+        }
     }
     var state = ShellState(emptyList())
     lateinit var last: Reduced<TestCtx>
@@ -276,9 +283,11 @@ class Rig(private val screens: Map<String, FrameBuilder.() -> Unit>) {
         state = state.copy(stack = state.stack.dropLast(1) + change(state.stack.last()))
     }
 
-    fun send(event: ShellEvent): Reduced<TestCtx> {
+    /** Runs [event]; [shown] is the screen on display, as the app gives it for a page drag. */
+    fun send(event: ShellEvent, shown: ScreenFrame<TestCtx>? = null): Reduced<TestCtx> {
         built.clear()
-        last = engine.reduce(state, event, ::ctx)
+        builds.clear()
+        last = engine.reduce(state, event, ::ctx, shown)
         state = last.state
         return last
     }

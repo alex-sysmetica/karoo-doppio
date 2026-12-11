@@ -132,7 +132,8 @@ class ShellHost(
         val plan = motion.prepare(old, frame, dragging || reduceMotion)
         if (fade) motion.prepareFade()
         this.frame = frame
-        presses = Presses(frame)
+        // A drag scrolls the same screen (KE-115): its presses are the same.
+        if (old?.screen !== frame.screen) presses = Presses(frame)
         if (!dragging && (!sameScreen || old.moved(frame))) finger.letGo()
         movePage(frame, eased = sameScreen && !dragging && !reduceMotion)
         // The first frame's pills are simply there, as its page is.

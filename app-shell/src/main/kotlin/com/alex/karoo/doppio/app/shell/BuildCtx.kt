@@ -92,15 +92,20 @@ fun BuildCtx.keepLanguage() {
 }
 
 /**
- * The switches of a debug build's Debug section in Settings; `null` in a release build. They
- * live outside the stored settings: no id, no schema, never in a release.
+ * The switches and tools of a debug build's Debug section in Settings; `null` in a release
+ * build. They live outside the stored settings: no id, no schema, never in a release.
  *
  * [rememberFirstRun]: off, every cold start of the app begins the first run again at Welcome.
+ * [startTimingLab]: opens the timing lab on its own screen, which times what Bold main value and
+ * Bold second value cost the ride host on this device and judges it against the pass limit
+ * (KE-116).
  */
 interface DebugHooks {
     val rememberFirstRun: Boolean
 
     fun setRememberFirstRun(on: Boolean)
+
+    fun startTimingLab()
 }
 
 /**

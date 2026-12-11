@@ -85,7 +85,7 @@ import kotlin.math.max
  */
 object StyleScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
-        menuPage(ctx, ctx.t[StringIds.BAR_STYLE], top = Dims.TEXT_TOP) {
+        menuPage(ctx, ctx.t[StringIds.BAR_STYLE], top = Dims.TEXT_TOP, exit = ctx.root) {
             val style = ctx.ui.style
             presets(this, ctx, style)
             heading(this, ctx, "col", StringIds.COLOURS)

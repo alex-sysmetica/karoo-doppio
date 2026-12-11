@@ -33,8 +33,9 @@ import org.junit.Test
  *   [FieldConfig] stores).
  * - From the repository read as text, as `:app-core` has no `BuildConfig` and no ride kit:
  *   `application` (`app/build.gradle.kts`), `extension` and `type` (`gradle.properties`),
- *   `action` and the `file` and `key` lines of `update_check` (the ride kit's `UpdateCheck.kt`),
- *   `asset` (`ReleaseManifest.kt` in `build-logic`).
+ *   `action` (the update card's, from the ride kit's `UpdateCheck.kt`, and each action the app's
+ *   manifest names under the application id), the `file` and `key` lines of `update_check`
+ *   (`UpdateCheck.kt`), `asset` (`ReleaseManifest.kt` in `build-logic`).
  *
  * Two kinds of line name no id the build holds today: a name taken for later work, marked with a
  * comment that starts with `reserved`, and a pattern, an id with `*`. Icons are never stored, so
@@ -149,7 +150,8 @@ class FrozenIdsTest {
             "application" to setOf(applicationId),
             "extension" to setOf(property("doppio.extensionId")),
             "type" to types.toSet(),
-            "action" to setOf(applicationId + constant(kit, "ACTION_SUFFIX", UPDATE_CHECK)),
+            "action" to setOf(applicationId + constant(kit, "ACTION_SUFFIX", UPDATE_CHECK)) +
+                manifestActions(applicationId),
             "asset" to assets,
             "file" to setOf(SettingsCodec.FILE, SettingsCodec.RUNTIME_FILE, updateFile),
             "key" to codec.keys.toSet() + updateKeys.map { "$updateFile/$it" },
@@ -166,6 +168,13 @@ class FrozenIdsTest {
         )
     }
 
+    /** The actions the app's manifest names under the application id, for [applicationId]. */
+    private fun manifestActions(applicationId: String): Set<String> =
+        Regex("""android:name="\$\{applicationId\}(\.\w+)"""")
+            .findAll(File(ROOT, APP_MANIFEST).readText())
+            .map { applicationId + it.groupValues[1] }
+            .toSet()
+
     private fun assertNoProblem(problems: List<String>, what: String = "ids.lock is not as asked") {
         if (problems.isNotEmpty()) fail("$what:\n" + problems.joinToString("\n") { "  $it" })
     }
@@ -173,6 +182,7 @@ class FrozenIdsTest {
     private companion object {
         const val HEADER = "# ids.lock: add-only. One entry per line: <family> <id>"
         const val APP_BUILD = "app/build.gradle.kts"
+        const val APP_MANIFEST = "app/src/main/AndroidManifest.xml"
         const val PROPERTIES = "gradle.properties"
         const val UPDATE_CHECK =
             "karoo-doppio-kit/src/main/kotlin/com/alex/karoo/doppio/kit/UpdateCheck.kt"

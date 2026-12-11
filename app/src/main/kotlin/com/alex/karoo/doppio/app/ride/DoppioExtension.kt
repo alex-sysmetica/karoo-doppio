@@ -6,12 +6,13 @@ import com.alex.karoo.doppio.app.DoppioApp
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.karoo.SdkKarooPort
 import io.hammerhead.karooext.extension.KarooExtension
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
  * The extension service the Karoo binds: ten Blends with frozen ids. It is thin: the stores, the
  * link, the readings and the engines belong to the process's graph. It holds its data types, the
- * running sessions and the update notices.
+ * running sessions, the update notices and the Control Center cards.
  *
  * The SDK cleans nothing up when the service stops, so [onDestroy] closes every session.
  */
@@ -27,6 +28,7 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
     }
 
     private var notices: UpdateNotices? = null
+    private var cards: Job? = null
 
     /** Warms nothing: a cell arrives with its view, and its first plan fills the caches. */
     override fun onCreate() {
@@ -36,6 +38,11 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
         graph.link.acquire()
         (graph.port as? SdkKarooPort)?.let { port ->
             notices = UpdateNotices(this, port.service, graph).apply { start(registry.scope) }
+            val texts = DrawerCardTexts(
+                graph.config, graph.locale, graph::strings, packageName, graph.link.ride,
+            )
+            cards = DrawerCards(port.service, texts, graph.cardsAgain.asks, graph.log)
+                .start(registry.scope)
         }
         registry.scope.launch(uncaught(graph.log)) {
             graph.config.fields.collect { fields ->
@@ -49,6 +56,8 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
         registry.closeAll()
         notices?.stop()
         notices = null
+        cards?.cancel()
+        cards = null
         graph.values.pin(emptySet())
         graph.link.release()
         super.onDestroy()

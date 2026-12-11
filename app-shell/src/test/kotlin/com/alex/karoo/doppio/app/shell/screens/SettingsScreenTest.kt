@@ -70,24 +70,56 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theRowsAreSevenAndTheBandsTwoInTheDesignsOrder() {
+    fun theRowsAreNineAndTheBandsThreeInTheDesignsOrder() {
         // Owner, 2026-12-07: the Accessibility switches on a page of their own, opened by a row;
         // Show introduction in a band Developer above About. Owner, 2026-12-08: What's new under
-        // Update notices, above Accessibility.
+        // Update notices, above Accessibility. Owner, 2026-12-10 (KE-113): a band Control Center
+        // with Show in Control Center and the row Card colour, above Developer.
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
         val rows = frame.elements.filterIsInstance<Row>()
         assertEquals(
             listOf(
-                "rLang", "sUpd", "rNew", "rAcc", "hDev", "rIntro", "hAbout", "rHelp", "rLic",
+                "rLang", "sUpd", "rNew", "rAcc", "hCards", "sCards", "rCards", "hDev", "rIntro",
+                "hAbout", "rHelp", "rLic",
             ),
             rows.map { it.id.id },
         )
         assertEquals(
-            listOf("rLang", "sUpd", "rNew", "rAcc", "rIntro", "rHelp", "rLic"),
+            listOf(
+                "rLang", "sUpd", "rNew", "rAcc", "sCards", "rCards", "rIntro", "rHelp", "rLic",
+            ),
             frame.stops.map { it.id.id },
         )
         assertEquals("rLang", frame.start?.id)
         rows.zipWithNext().forEach { (a, b) -> assertEquals(a.rect.y + a.rect.h, b.rect.y, 0.0) }
+    }
+
+    /** Show in Control Center is on for a new rider, and ● turns it off (KE-113). */
+    @Test
+    fun showInControlCenterIsOnAndTurnsOff() {
+        val editor = FakeEditor(SettingsAndTextPages.ui())
+        val ctx = SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor = editor)
+        val frame = SettingsScreen.build(ctx)
+        val row = frame.elements.filterIsInstance<Row>().single { it.id.id == "sCards" }
+        assertEquals(listOf("Show in Control Center"), row.title)
+        assertEquals(true, row.on)
+        frame.stops.single { it.id.id == "sCards" }
+            .press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor = editor))
+        assertEquals(false, editor.ui.app.controlCenterCards)
+    }
+
+    /** Card colour, under Control Center, names the colour picked and opens its page. */
+    @Test
+    fun cardColourNamesItsColourAndOpensItsPage() {
+        val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
+        val band = frame.elements.filterIsInstance<Row>().single { it.id.id == "hCards" }
+        assertEquals(listOf("CONTROL CENTER"), band.title)
+        val row = frame.elements.filterIsInstance<Row>().single { it.id.id == "rCards" }
+        assertEquals(listOf("Card colour"), row.title)
+        assertEquals(listOf("Blue"), row.sub)
+        val stop = frame.stops.single { it.id.id == "rCards" }
+        val opened = stop.press(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
+        assertEquals(Route(ScreenId.CARD_COLOUR), opened?.go)
     }
 
     /**
@@ -412,7 +444,9 @@ internal object SettingsAndTextPages {
      * The context of a one-entry stack on [screen] in the app's defaults, the app in English,
      * the build's version [VERSION_NAME], without the fixtures. Texts measure [CharWidths]; there
      * is no field to probe. [t] replaces the English texts, [editor] holds the records, [notices]
-     * is the notices text, [debug] a debug build's hooks and [measure] another measure.
+     * is the notices text, [debug] a debug build's hooks and [measure] another measure. [root]
+     * `false`: the entry stands on another, as when Home opened it. [valueNames]: the field
+     * names' table, [t] unless Field names in English says otherwise.
      */
     fun ctx(
         screen: ScreenId,
@@ -422,12 +456,14 @@ internal object SettingsAndTextPages {
         debug: DebugHooks? = null,
         measure: TextMeasure = CharWidths,
         karooEnglish: Boolean = false,
+        root: Boolean = true,
+        valueNames: Strings = t,
     ): BuildCtx = BuildCtx(
         ui = editor.ui,
         route = Route(screen),
         view = ViewState(),
         t = t,
-        valueNames = t,
+        valueNames = valueNames,
         names = StringTables.fieldNames(LangIds.EN),
         measure = measure,
         fieldProbe = NoProbe,
@@ -440,7 +476,7 @@ internal object SettingsAndTextPages {
             clock24h = true,
             karooEnglish = karooEnglish,
         ),
-        root = true,
+        root = root,
         editor = editor,
         texts = ShellTexts(t),
         debug = debug,

@@ -36,7 +36,7 @@ import com.alex.karoo.doppio.ui.kit.Speak
  */
 object FieldsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
-        menuPage(ctx, ctx.t[StringIds.BAR_FIELDS], top = TOP) {
+        menuPage(ctx, ctx.t[StringIds.BAR_FIELDS], top = TOP, exit = ctx.root) {
             val intro = ctx.t[StringIds.FIELDS_INTRO]
             add(
                 Text(

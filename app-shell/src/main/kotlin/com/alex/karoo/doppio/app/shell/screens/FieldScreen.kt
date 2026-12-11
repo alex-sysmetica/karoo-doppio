@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.model.IconSlot
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -24,6 +25,9 @@ import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Link
+import com.alex.karoo.doppio.ui.LinkButton
+import com.alex.karoo.doppio.ui.LinkLook
+import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.PillWord
@@ -35,7 +39,6 @@ import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.Spoken
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
-import com.alex.karoo.doppio.ui.Tape
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.blocks.menuPage
@@ -48,8 +51,9 @@ import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * The screen `field`: one Blend, the slot of its route. Its field at the Karoo's own size on the
- * drafting panel; the rows House blend, Main value and Second value, each opening its picker; the
- * greyed On tap row under the construction tape; and Clear while a main value is stored.
+ * drafting panel; the rows House blend, Main value, Second value and On tap, each opening its
+ * picker; and Clear while a main value is stored. Opened alone (a tap on the field set to Open
+ * this Blend), its back pill closes Doppio and draws the exit mark.
  *
  * A Blend without a main value, or with a value this build does not know, is an empty cup: the
  * panel shows the empty cup and both value rows say Empty. A second value without a main shows
@@ -62,7 +66,8 @@ object FieldScreen : Screen<BuildCtx> {
         val known = config.known(ctx.catalogue)
         val main = config.main?.takeIf { known }?.let(ctx.catalogue::byId)
         val second = config.second?.takeIf { known }?.let(ctx.catalogue::byId)
-        return menuPage(ctx, ctx.t.format(StringIds.BAR_BLEND_N, slot.n), top = TOP) {
+        val title = ctx.t.format(StringIds.BAR_BLEND_N, slot.n)
+        return menuPage(ctx, title, top = TOP, exit = ctx.root) {
             example(this, ctx, slot, main, second)
             rowList(
                 this,
@@ -70,10 +75,11 @@ object FieldScreen : Screen<BuildCtx> {
                     blendRow(ctx, slot, main, second),
                     mainRow(ctx, slot, main),
                     secondRow(ctx, slot, main, second),
+                    tapRow(ctx, slot, config.tap),
                 ),
                 gap = 0,
             )
-            onTap(this, ctx)
+            y += AFTER_TAP
             if (!config.isEmpty) clear(this, ctx, slot)
             start = StopId(if (main == null) "rBlend" else "rMain")
         }
@@ -188,33 +194,30 @@ object FieldScreen : Screen<BuildCtx> {
         ),
     )
 
-    /**
-     * On tap: greyed, no stop, with its own spoken text, and the construction tape across it. It
-     * ships in a later update.
-     */
-    private fun onTap(col: Column<BuildCtx>, ctx: BuildCtx) {
-        val row = col.add(
-            rowOf(
-                ctx, "rTap", RowKind.STATIC, RowSlots.ON_TAP, StringIds.ON_TAP,
-                ctx.t[StringIds.NOTHING], Speak.text(ctx.t[StringIds.FIELD_ON_TAP_LABEL]),
-            ),
-            AFTER_TAP,
-        )
-        col.put(
-            Tape(
-                id = ElementId("tape"),
-                rect = RectPx(TAPE_X, row.rect.y + tapeDown(row.rect.h), TAPE_W, TAPE_H),
-                text = ctx.texts.upper(ctx.t[StringIds.COMING_IN_A_LATER_UPDATE]),
-                angleDeg = TAPE_ANGLE,
-            ),
+    /** On tap: the choice stored, which opens the On tap picker (KE-38). */
+    private fun tapRow(ctx: BuildCtx, slot: Slot, tap: TapId): PickerItem<BuildCtx> {
+        val sub = ctx.t[OnTapScreen.nameOf(tap)]
+        return row(
+            ctx, "rTap", RowSlots.ON_TAP, StringIds.ON_TAP, sub,
+            ctx.texts.joinPeriod(ctx.t[StringIds.ON_TAP], sub),
+            Route(ScreenId.ON_TAP, slot = slot),
         )
     }
 
-    /** Clear: empties the Blend, stays, and says so. Gone after it, so the focus falls back. */
+    /**
+     * Clear: empties the Blend, stays, and says so. Gone after it, so the focus falls back. A
+     * centred, outlined pill with the bin and its word, both as a row's icon and second line
+     * (owner, 2026-12-11, picked on the Karoo).
+     */
     private fun clear(col: Column<BuildCtx>, ctx: BuildCtx, slot: Slot) {
         val id = ElementId("clear")
         val text = ctx.t[StringIds.CLEAR_THIS_FIELD]
-        col.add(Link(id, RectPx(Dims.COL_X.toDouble(), 0.0, CLEAR_W, CLEAR_H), text = text))
+        val w = LinkButton.width(ctx.measure.width(text, TextStyle.SUB))
+        val link = Link(
+            id, RectPx((Dims.SCREEN_W - w) / 2, 0.0, w, CLEAR_H), text = text,
+            look = LinkLook.BUTTON, mark = MarkIds.BIN,
+        )
+        col.add(link)
         col.stop(
             Stop(
                 id = StopId(id.id),
@@ -234,13 +237,17 @@ object FieldScreen : Screen<BuildCtx> {
         ctx: BuildCtx,
         id: String,
         kind: RowKind,
-        icon: IconSlot,
+        icon: IconSlot?,
         title: StringId,
         sub: String,
         spoken: Spoken?,
     ): Row {
         val titleLines = Lines.split(ctx.t[title], TextStyle.TITLE, ROW_SUB_W, ctx.measure)
-        val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
+        val subLines = if (sub.isEmpty()) {
+            emptyList()
+        } else {
+            Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
+        }
         return Row(
             id = ElementId(id),
             rect = RectPx(
@@ -250,7 +257,7 @@ object FieldScreen : Screen<BuildCtx> {
                 Heights.row(titleLines.size, subLines.size),
             ),
             kind = kind,
-            icon = icon.ref(),
+            icon = icon?.ref(),
             swatch = null,
             title = titleLines,
             sub = subLines,
@@ -307,24 +314,10 @@ private const val SCALE = 1.0
 /** A row's title and second line wrap at 339.828125 px: the design's chevron is 12.17 px wide. */
 private const val ROW_SUB_W = 339.828125
 
-/** 16 px under On tap. */
-private const val AFTER_TAP = 16
+/** Under On tap, over Clear: 24 px (owner, 2026-12-11, was 16). */
+private const val AFTER_TAP = 24
 
-/**
- * The tape: x 184, 31 px under the top of On tap while the row is a row's height, 262 × 34,
- * turned −4°.
- */
-private const val TAPE_X = 184.0
-private const val TAPE_DOWN = 31.0
-private const val TAPE_W = 262.0
-private const val TAPE_H = 34.0
-private const val TAPE_ANGLE = -4.0
-
-/** The tape's place under the top of On tap, [h] high: centred as on a row of [Dims.ROW_H]. */
-private fun tapeDown(h: Double): Double = TAPE_DOWN + Math.round((h - Dims.ROW_H) / 2)
-
-/** Clear: 260 × 60 at the column's x. */
-private const val CLEAR_W = 260.0
+/** Clear: 60 high, centred, as wide as its bin and word ([LinkButton]). */
 private const val CLEAR_H = 60.0
 
 /** How the design writes a zone sample: `Z3` for zone 3. */

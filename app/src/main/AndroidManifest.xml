@@ -9,7 +9,8 @@
     android:label="@string/host_app_name">
 
     <!-- The app: set up the ten Blends. In the Karoo's app list. The OPEN_* actions open one page
-         alone (PageLink): the Control Center cards ask for them. One task, one activity
+         alone (PageLink): the Control Center cards and a tap on a ride field ask for them. One
+         task, one activity
          (singleTask): a card's start reaches a running app in onNewIntent, so ◀ on the page it
          opened closes Doppio instead of uncovering a second copy. -->
     <activity
@@ -23,6 +24,7 @@
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
       <intent-filter>
+        <action android:name="${applicationId}.OPEN_BLEND" />
         <action android:name="${applicationId}.OPEN_FIELDS" />
         <action android:name="${applicationId}.OPEN_STYLE" />
         <category android:name="android.intent.category.DEFAULT" />

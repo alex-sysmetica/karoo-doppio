@@ -1,7 +1,11 @@
 package com.alex.karoo.doppio.app.ride
 
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
+import com.alex.karoo.doppio.app.PageLink
+import com.alex.karoo.doppio.app.TapTarget
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.IconPaths
@@ -50,9 +54,29 @@ class RideFieldHost(
                     "bytes=${field.allocationByteCount}",
             )
         }
-        val views = FieldSplit.views(context, field, frame.plan.headerBandPx, frame.description)
+        val click = frame.tap?.let(::intentOf)
+        val views = FieldSplit.views(
+            context, field, frame.plan.headerBandPx, frame.description, click,
+        )
         stamp()
         emitter.updateView(views)
+    }
+
+    /**
+     * A tap on the field opens [tap]'s page alone (KE-38): the app's own action, a new task, the
+     * Blend in its extra and the mark that a tap, not a card, sent it. One per slot and link
+     * (the request code), as extras do not tell pending intents apart. Immutable, as the
+     * Karoo's Android 12 asks.
+     */
+    private fun intentOf(tap: TapTarget): PendingIntent {
+        val intent = Intent(tap.link.action(context.packageName))
+            .setPackage(context.packageName)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(PageLink.EXTRA_SLOT, tap.slot.n)
+            .putExtra(PageLink.EXTRA_TAPPED, true)
+        val code = tap.slot.n * PageLink.entries.size + tap.link.ordinal
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        return PendingIntent.getActivity(context, code, intent, flags)
     }
 
     private companion object {

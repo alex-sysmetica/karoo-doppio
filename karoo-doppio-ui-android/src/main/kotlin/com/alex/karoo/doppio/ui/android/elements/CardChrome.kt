@@ -31,7 +31,7 @@ class CardChrome {
         canvas.drawRoundRect(box, RADIUS - half, RADIUS - half, paint)
     }
 
-    /** A hint card of [w] × [h]: filled, no border. */
+    /** A hint card, or a note option, of [w] × [h]: filled, no border. */
     fun drawHint(canvas: Canvas, w: Float, h: Float, palette: UiPalette) {
         box.set(0f, 0f, w, h)
         paint.style = Paint.Style.FILL

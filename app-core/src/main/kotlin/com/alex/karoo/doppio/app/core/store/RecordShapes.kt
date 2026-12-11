@@ -22,6 +22,7 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapId
+import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import kotlin.enums.enumEntries
@@ -108,9 +109,9 @@ private inline fun <reified E : Enum<E>> enumOf() =
 /** A value id is kept whether this build's catalogue knows it or not. */
 private val valueId = JsonType({ json -> json.text?.let(::ValueId) }, { JsonPrimitive(it.value) })
 
-/** No tap id has an action in this build, so it knows `none` only. Every other reads as it. */
+/** The On tap choices this build offers ([TapIds.OFFERED]). Every other reads as `none`. */
 private val tapId = JsonType(
-    { json -> json.text?.let(::TapId)?.takeIf { it == FieldConfig().tap } },
+    { json -> json.text?.let(::TapId)?.takeIf { it in TapIds.OFFERED } },
     { JsonPrimitive(it.value) },
 )
 

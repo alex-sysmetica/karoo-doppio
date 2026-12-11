@@ -25,6 +25,7 @@ import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapId
+import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import org.junit.Assert.assertEquals
@@ -338,6 +339,17 @@ class SettingsCodecTest {
         val text = """{"colour":"mint"}"""
         assertEquals(MINT, codec.style(text)!!.colour)
         assertEquals(ColourId("karoo"), SettingsCodec(KarooOnly).style(text)!!.colour)
+    }
+
+    /** Every On tap choice is stored by its id and read back (KE-38). */
+    @Test
+    fun everyOfferedTapIsReadAndWrittenAsItsId() {
+        for (tap in TapIds.OFFERED) {
+            val kv = MapKeyValue()
+            edit(kv) { copy(fields = fields.replace(Slot(3), FieldConfig(tap = tap))) }
+            assertEquals(tap, codec.read(kv).snapshot.fields[2].tap)
+            if (tap != TapIds.NONE) assertEquals("""{"tap":"${tap.value}"}""", kv.map["field.3"])
+        }
     }
 
     @Test

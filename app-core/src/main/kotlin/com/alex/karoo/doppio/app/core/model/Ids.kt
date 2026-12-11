@@ -37,8 +37,21 @@ object Blends { const val COUNT = 10 }
 /** One of the style presets. Not stored: the picked preset is derived. */
 @JvmInline value class PresetId(val value: String)
 
-/** What a tap on a field does. Only `none` is stored in 1.0.0. */
+/** What a tap on a field does: one of [TapIds.OFFERED]. */
 @JvmInline value class TapId(val value: String)
+
+/**
+ * The On tap choices of 1.0.0 (owner, 2026-12-10, KE-38), in the picker's order: [NONE] leaves
+ * the field untouchable, the others open a Doppio page alone. The ids are frozen in `ids.lock`.
+ */
+object TapIds {
+    val NONE = TapId("none")
+    val OPEN_BLEND = TapId("open_blend")
+    val OPEN_FIELDS = TapId("open_fields")
+    val OPEN_STYLE = TapId("open_style")
+
+    val OFFERED: List<TapId> = listOf(NONE, OPEN_BLEND, OPEN_FIELDS, OPEN_STYLE)
+}
 
 /** A language of the app. */
 @JvmInline value class Lang(val value: String)

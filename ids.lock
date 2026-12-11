@@ -211,7 +211,10 @@ preset header_right
 preset header_second_colour
 tap cycle_second # reserved: a tap action for later
 tap none
+tap open_blend
+tap open_fields
 tap open_settings # reserved: a tap action for later
+tap open_style
 tap page_next # reserved: a tap action for later
 tap page_prev # reserved: a tap action for later
 tap show_map # reserved: a tap action for later

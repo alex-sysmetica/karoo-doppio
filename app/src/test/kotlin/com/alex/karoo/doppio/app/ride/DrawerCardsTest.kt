@@ -65,7 +65,7 @@ class DrawerCardsTest {
     fun eachCardOpensThePageItNames() {
         val en = StringTables.strings(Lang("en"))
         for (card in texts.cards(blue("en"))) {
-            val page = PageLink.of(card.actionIntent, PKG)!!.page
+            val page = checkNotNull(PageLink.of(card.actionIntent, PKG)?.page)
             assertTrue(card.header, card.header.startsWith(en[page.title] + " · "))
             assertEquals(en[page.help], card.message)
         }

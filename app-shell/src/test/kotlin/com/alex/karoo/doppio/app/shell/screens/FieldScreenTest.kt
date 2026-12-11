@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
@@ -19,7 +20,11 @@ import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.Link
+import com.alex.karoo.doppio.ui.LinkButton
+import com.alex.karoo.doppio.ui.LinkLook
+import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Panel
+import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Row
@@ -28,6 +33,7 @@ import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.SpokenRole
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Tape
+import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.engine.EngineDims
 import org.junit.Assert.assertEquals
@@ -68,18 +74,6 @@ class FieldScreenTest {
             panel.rect.x + (panel.rect.w - w) / 2, panel.rect.y + (panel.rect.h - h) / 2, w, h,
         )
         assertEquals(centred, field.rect)
-    }
-
-    @Test
-    fun onTapIsGreyedUnderTheTapeTurnedFourDegrees() {
-        val frame = build("field-1__filled")
-        val tap = frame.at("rTap") as Row
-        assertEquals(RowKind.STATIC, tap.kind)
-        assertEquals(SpokenRole.TEXT, tap.spoken?.role)
-        assertTrue(frame.stops.none { it.element.id == "rTap" })
-        val tape = frame.at("tape") as Tape
-        assertEquals(-4.0, tape.angleDeg, 0.0)
-        assertEquals("COMING IN A LATER UPDATE", tape.text)
     }
 
     @Test
@@ -178,20 +172,65 @@ class FieldScreenTest {
         assertEquals(5, HomeFieldChecks.replay("past_the_end"))
     }
 
-    /**
-     * The tape stays centred on On tap when the row grows: 31 px under its top on a row of 103,
-     * half of what the row grows more. At 60 px a character On tap takes two title lines and two
-     * second lines: 169 high, the tape 64 px under its top.
-     */
+    /** On tap is a live row: the choice stored as its line, and ● opens the picker (KE-38). */
     @Test
-    fun theTapeStaysCentredOnATallerOnTapRow() {
+    fun onTapIsALiveRowThatOpensItsPicker() {
         val line = ScreenFixtures.line(en, "field-1__fresh")
-        val downs = listOf(10.0, 60.0).map { px ->
-            val frame = FieldScreen.build(HomeFieldChecks.measuredByLength(line.ctx(), px))
-            val row = frame.at("rTap")
-            row.rect.h to frame.at("tape").rect.y - row.rect.y
+        val editor = FakeEditor(line.ui)
+        editor.field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) }
+        val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor))
+        val frame = FieldScreen.build(ctx)
+        assertTrue(frame.elements.none { it.id.id == "rMore" || it.id.id == "tape" })
+        val tap = frame.at("rTap") as Row
+        assertEquals(RowKind.NAV, tap.kind)
+        assertEquals(listOf("On tap"), tap.title)
+        assertEquals(listOf("Open style settings"), tap.sub)
+        assertEquals(RowSlots.ON_TAP.ref(), tap.icon)
+        val stop = frame.stops.single { it.id == StopId("rTap") }
+        assertEquals(Route(ScreenId.ON_TAP, slot = Slot(1)), stop.press(ctx)?.go)
+    }
+
+    /** Clear empties the Blend, its On tap too: a cleared field takes no tap. */
+    @Test
+    fun clearAlsoResetsOnTap() {
+        val line = ScreenFixtures.line(en, "field-1__fresh")
+        val editor = FakeEditor(line.ui)
+        editor.field(Slot(1)) {
+            it.copy(main = ValueId("SPEED"), tap = TapIds.OPEN_BLEND)
         }
-        assertEquals(listOf(103.0 to 31.0, 169.0 to 64.0), downs)
+        val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor))
+        val clear = FieldScreen.build(ctx).stops.single { it.id == StopId("clear") }
+        clear.press(ctx)
+        assertEquals(FieldConfig(), editor.ui.fields.first())
+    }
+
+    /** Clear: a centred, outlined pill with the bin, as wide as its bin and word (owner). */
+    @Test
+    fun clearIsACentredPillWithTheBin() {
+        val line = ScreenFixtures.line(en, "field-1__fresh")
+        val editor = FakeEditor(line.ui)
+        editor.field(Slot(1)) { it.copy(main = ValueId("SPEED")) }
+        val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor))
+        val clear = FieldScreen.build(ctx).at("clear") as Link
+        assertEquals(LinkLook.BUTTON, clear.look)
+        assertEquals(MarkIds.BIN, clear.mark)
+        assertTrue(clear.outline)
+        assertEquals("Clear this field", clear.text)
+        val textW = ctx.measure.width(clear.text, TextStyle.SUB)
+        assertEquals(LinkButton.width(textW), clear.rect.w, 0.0)
+        assertEquals(480.0, 2 * clear.rect.x + clear.rect.w, 0.0)
+    }
+
+    /** Opened alone by a tap (Open this field), the back pill closes Doppio: the exit mark. */
+    @Test
+    fun aBlendOpenedAloneDrawsTheExitMark() {
+        val line = ScreenFixtures.line(en, "field-1__fresh")
+        fun back(root: Boolean): Pill {
+            val ctx = HomeFieldChecks.measuredByLength(line.ctx(root = root))
+            return FieldScreen.build(ctx).at("back") as Pill
+        }
+        assertEquals(MarkIds.EXIT, back(root = true).icon)
+        assertEquals(MarkIds.BACK, back(root = false).icon)
     }
 
     private fun build(id: String): ScreenFrame<BuildCtx> =
@@ -202,12 +241,14 @@ class FieldScreenTest {
     private companion object {
         /** 5 × 5 for Blend 1, 4 for `fields_en`, 4 × 5 for the `filled` Blends 1 to 4. */
         const val FIELD_LINES = 49
+
     }
 }
 
 /**
- * The page's content height: the lowest element's bottom, 780 filled and 704 empty, and the tail
- * under it ([EngineDims.TAIL]).
+ * The page's content height: the lowest element's bottom, and the tail under it
+ * ([EngineDims.TAIL]). Empty, 704: the panel to 276, 16 px and four rows of 103 (House blend,
+ * Main value, Second value, On tap). Filled, 788: 24 px and Clear's 60 more.
  */
-private const val FILLED_H = 780 + EngineDims.TAIL
+private const val FILLED_H = 788 + EngineDims.TAIL
 private const val EMPTY_H = 704 + EngineDims.TAIL

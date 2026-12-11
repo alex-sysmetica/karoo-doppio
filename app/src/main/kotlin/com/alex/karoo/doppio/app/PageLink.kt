@@ -1,30 +1,62 @@
 package com.alex.karoo.doppio.app
 
 import com.alex.karoo.doppio.app.core.model.CardPage
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.TapId
+import com.alex.karoo.doppio.app.core.model.TapIds
 
 /**
  * A page of the app that opens straight from outside it, by the intent action
- * `<package name>.<suffix>`: the Control Center cards ask for them (`ride.DrawerCards`).
+ * `<package name>.<suffix>`: the Control Center cards ask for them (`ride.DrawerCards`), and so
+ * does a tap on a ride field ([TapTargets], KE-38). [BLEND] carries the Blend in [EXTRA_SLOT].
  * `MainActivity` opens the page alone, the bottom of its stack, so ◀ closes Doppio and the rider
- * is back where they were (owner, 2026-12-10, KE-113). [page] gives its card's texts.
+ * is back where they were (owner, 2026-12-10, KE-113). [page] gives a card's texts; [BLEND] has
+ * no card.
  *
  * The actions are declared on `MainActivity` in the manifest and frozen in `ids.lock` (family
  * `action`): a suffix never changes.
  */
-enum class PageLink(val suffix: String, val page: CardPage) {
+enum class PageLink(val suffix: String, val page: CardPage?) {
     FIELDS("OPEN_FIELDS", CardPage.FIELDS),
     STYLE("OPEN_STYLE", CardPage.STYLE),
+    BLEND("OPEN_BLEND", null),
     ;
 
     /** The intent action of this page for the app [packageName]. */
     fun action(packageName: String): String = "$packageName.$suffix"
 
     companion object {
+        /** The Blend [BLEND] opens, 1 to 10, as an int extra. */
+        const val EXTRA_SLOT = "doppio.slot"
+
+        /** `true` on a start from a tap on a ride field: no card was used. */
+        const val EXTRA_TAPPED = "doppio.tapped"
+
         /** The link of [page]. */
         fun of(page: CardPage): PageLink = entries.single { it.page == page }
 
         /** The page [action] asks for, or `null` when it is none of them. */
         fun of(action: String?, packageName: String): PageLink? =
             entries.firstOrNull { it.action(packageName) == action }
+    }
+}
+
+/** What a tap on a ride field opens: [link], and the Blend [slot] for [PageLink.BLEND]. */
+data class TapTarget(val link: PageLink, val slot: Slot)
+
+/**
+ * The tap of a ride field (owner, 2026-12-10, KE-38). None, and the profile editor's preview,
+ * have no target: such a field takes no tap, so the Karoo's own long-press stays.
+ */
+object TapTargets {
+    fun of(tap: TapId, slot: Slot, preview: Boolean): TapTarget? {
+        if (preview) return null
+        val link = when (tap) {
+            TapIds.OPEN_BLEND -> PageLink.BLEND
+            TapIds.OPEN_FIELDS -> PageLink.FIELDS
+            TapIds.OPEN_STYLE -> PageLink.STYLE
+            else -> return null
+        }
+        return TapTarget(link, slot)
     }
 }

@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.ride
 
+import com.alex.karoo.doppio.app.TapTarget
+import com.alex.karoo.doppio.app.TapTargets
 import com.alex.karoo.doppio.app.core.catalogue.UnitFamily
 import com.alex.karoo.doppio.app.core.field.Align
 import com.alex.karoo.doppio.app.core.field.Cell
@@ -229,14 +231,16 @@ class FieldSession(
     )
 
     /**
-     * Cell and env are the session's own, so the frame key is these three, and whether the
-     * assembly failed: then the safe plan draws the same content otherwise.
+     * Cell and env are the session's own, so the frame key is these three, whether the assembly
+     * failed (then the safe plan draws the same content otherwise), and the tap: a changed On
+     * tap sends the field again with its new tap (KE-38).
      */
     private data class Key(
         val content: FieldContent,
         val style: FieldStyle,
         val palette: PaletteSpec,
         val failed: Boolean = false,
+        val tap: TapTarget? = null,
     )
 
     private class Assembled(
@@ -265,6 +269,7 @@ class FieldSession(
         val style = FieldAssembler.style(a.style, a.app, inputs.cfg.style)
         val palette = FieldAssembler.palette(a.style, theme)
         val facts = Facts(inputs.cfg, a.style, a.app, a.profile, theme, a.system, lang)
+        val tap = TapTargets.of(inputs.cfg.tap, slot, view.preview)
         return try {
             val main = beforeProfile(inputs.cfg.main, inputs.main, a.profile)
             val second = beforeProfile(inputs.cfg.second, inputs.second, a.profile)
@@ -284,7 +289,7 @@ class FieldSession(
                 FieldAssembler.content(slot, inputs.cfg, main, second, ctx)
             }
             lastGood = content
-            val key = Key(content, style, palette)
+            val key = Key(content, style, palette, tap = tap)
             Assembled(key, facts, kind(main), kind(second), inputs.visible, error = null)
         } catch (c: CancellationException) {
             throw c
@@ -295,7 +300,7 @@ class FieldSession(
                 main = MainText.Dashes,
                 second = null,
             )
-            val key = Key(content, style, palette, failed = true)
+            val key = Key(content, style, palette, failed = true, tap = tap)
             Assembled(key, facts, FAILED, FAILED, inputs.visible, t)
         }
     }
@@ -443,6 +448,7 @@ class FieldSession(
                 plan = planned.plan,
                 palette = FieldPalette.of(a.palette, ColourTableGen, FieldTokensGen),
                 description = spoken(planned.plan, a.content),
+                tap = a.key.tap,
             )
         } catch (c: CancellationException) {
             throw c

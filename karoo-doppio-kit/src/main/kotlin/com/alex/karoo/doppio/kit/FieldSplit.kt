@@ -6,6 +6,7 @@
  */
 package com.alex.karoo.doppio.kit
 
+import android.app.PendingIntent
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Build
@@ -27,10 +28,23 @@ object FieldSplit {
      * `height - 2`, so the body keeps two rows. [headerPx] `<= 0` does not split: the whole
      * bitmap is the body, with `fitEnd`. [description] becomes the content description.
      *
+     * [click]: what a tap on the whole cell sends. With one, the views come from
+     * `kit_field_split_end_tap`; without, from the plain layout, which holds no click target. A
+     * change between the two is a change of layout, so the host inflates the view again rather
+     * than reapply it over an old click.
+     *
      * Every image is a copy, so the caller may draw into [field] again once this returns.
      */
-    fun views(context: Context, field: Bitmap, headerPx: Int, description: String?): RemoteViews =
-        RemoteViews(context.packageName, R.layout.kit_field_split_end).apply {
+    fun views(
+        context: Context,
+        field: Bitmap,
+        headerPx: Int,
+        description: String?,
+        click: PendingIntent? = null,
+    ): RemoteViews {
+        val layout =
+            if (click == null) R.layout.kit_field_split_end else R.layout.kit_field_split_end_tap
+        return RemoteViews(context.packageName, layout).apply {
             if (headerPx <= 0) {
                 setViewVisibility(R.id.kit_field_header, View.GONE)
                 // A bitmap in a format without a public config is copied as ARGB_8888.
@@ -59,5 +73,7 @@ object FieldSplit {
                 }
             }
             if (description != null) setContentDescription(R.id.kit_field_body, description)
+            if (click != null) setOnClickPendingIntent(R.id.kit_field_tap, click)
         }
+    }
 }

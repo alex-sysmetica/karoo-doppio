@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adapted from karoo-common 1.9.1 (KarooField.kt and kit_field_split_end.xml),
+  from karoo-mountaineer at commit c94ae56.
+  Copyright (c) 2026 Dubadai. MIT License, see karoo-doppio-kit/LICENSE.
+  What changed in this fork: see karoo-doppio-kit/FORK.md.
+-->
+<!-- kit_field_split_end with a click target: the whole cell, kit_field_tap. FieldSplit takes
+     this layout only when the field has a click, so a field without one is inflated from the
+     plain layout and never holds a click listener (a reapplied view would keep one).
+     No background: the Karoo draws the cell behind the field. Only LinearLayout and ImageView. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/kit_field_tap"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:orientation="vertical">
+
+  <ImageView
+    android:id="@+id/kit_field_header"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:importantForAccessibility="no"
+    android:scaleType="fitXY" />
+
+  <!-- FieldSplit sets the content description at run time. -->
+  <ImageView
+    android:id="@+id/kit_field_body"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:scaleType="fitEnd"
+    tools:ignore="ContentDescription" />
+</LinearLayout>

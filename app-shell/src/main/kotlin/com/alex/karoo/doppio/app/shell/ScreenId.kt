@@ -35,6 +35,7 @@ enum class ScreenId(val id: String) {
     WHATS_NEW("whatsnew"),
     CARD_COLOUR("cardColour"),
     CONTRIB("contrib"),
+    ON_TAP("onTap"),
     LICENCES("licences"),
     HOWTO("howto"),
 }

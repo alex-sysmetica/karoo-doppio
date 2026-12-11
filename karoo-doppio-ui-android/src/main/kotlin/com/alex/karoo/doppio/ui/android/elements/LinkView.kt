@@ -2,16 +2,29 @@ package com.alex.karoo.doppio.ui.android.elements
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import com.alex.karoo.doppio.ui.Link
+import com.alex.karoo.doppio.ui.LinkButton
+import com.alex.karoo.doppio.ui.LinkLook
 import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TextFamily
+import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.android.TextPen
 import com.alex.karoo.doppio.ui.kit.Dims
 
-/** The view of [Link]: its text in the middle, no ground. */
+/**
+ * The view of [Link], by its look: [LinkLook.PLAIN], its word in the middle and no ground;
+ * [LinkLook.BUTTON], a pill, outlined unless [Link.outline] is off, holding its mark and its
+ * word as a row's icon and second line ([TextStyle.SUB], the row's grey), at the places of
+ * [LinkButton]. The focus rings the pill and changes no colour.
+ */
 class LinkView(context: Context) : ElementView<Link>(context) {
     private val pen = TextPen()
-    private var text = ""
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val box = RectF()
+    private var link: Link? = null
+    private var deps: UiDeps? = null
 
     init {
         setWillNotDraw(false)
@@ -23,19 +36,51 @@ class LinkView(context: Context) : ElementView<Link>(context) {
 
     override fun bind(e: Link, deps: UiDeps) {
         speakOrHide(e.spoken)
-        text = e.text
-        pen.set(deps.fonts, TextFamily.SANS, TEXT_WEIGHT, TEXT_SIZE, deps.palette.link)
+        link = e
+        this.deps = deps
         invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
-        val top = (height - TEXT_SIZE) / 2
-        pen.draw(canvas, text, 0f, top, width.toFloat(), TEXT_SIZE, TextAlign.CENTER)
+        val e = link ?: return
+        val deps = deps ?: return
+        val palette = deps.palette
+        val w = width.toFloat()
+        val h = height.toFloat()
+        when (e.look) {
+            LinkLook.PLAIN -> {
+                pen.set(deps.fonts, TextFamily.SANS, TEXT_WEIGHT, TEXT_SIZE, palette.link)
+                pen.draw(canvas, e.text, 0f, (h - TEXT_SIZE) / 2, w, TEXT_SIZE, TextAlign.CENTER)
+            }
+            LinkLook.BUTTON -> {
+                if (e.outline) {
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = OUTLINE
+                    paint.color = palette.line
+                    box.set(OUTLINE / 2, OUTLINE / 2, w - OUTLINE / 2, h - OUTLINE / 2)
+                    canvas.drawRoundRect(box, h / 2, h / 2, paint)
+                }
+                val middle = ((height + 1) / 2).toFloat()
+                e.mark?.let {
+                    val cx = LinkButton.MARK_X.toFloat()
+                    Marks.draw(canvas, deps.icons, it, MarkSlot.PILL, cx, middle, palette.rowIcon)
+                }
+                pen.set(deps.fonts, TextStyle.SUB, palette.muted)
+                val left = LinkButton.TEXT_X.toFloat()
+                pen.draw(canvas, e.text, left, (h - SUB_LINE) / 2, w - left, SUB_LINE)
+            }
+        }
     }
 
     private companion object {
         /** A dialog button's word on the Karoo: 12 sp, SemiBold. */
         const val TEXT_SIZE = 23f
         const val TEXT_WEIGHT = 600
+
+        /** The outline of [LinkLook.BUTTON]. */
+        const val OUTLINE = 2f
+
+        /** A row's second line: its size is its line box. */
+        val SUB_LINE = TextStyle.SUB.sizePx.toFloat()
     }
 }

@@ -29,6 +29,16 @@ object RowSlots {
     val LICENCES = IconSlot("row_licences")
 }
 
+/**
+ * The icons of the On tap picker that are not a row's (KE-38, owner 2026-12-11): None, the sign
+ * "not"; Open this field, the Fields grid with one cell filled; More actions, an update arrow.
+ */
+object TapIcons {
+    val NONE = IconSlot("tap_none")
+    val OPEN_FIELD = IconSlot("tap_open_field")
+    val MORE = IconSlot("tap_more")
+}
+
 // The kit never sees an app-core id: these turn one into the kit's name, the id's string as is.
 
 /** The slot as the kit's icon name. */

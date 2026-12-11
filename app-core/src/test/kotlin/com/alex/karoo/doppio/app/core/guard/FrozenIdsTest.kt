@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.core.guard
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
@@ -29,8 +30,8 @@ import org.junit.Test
  * Where each family comes from:
  * - From the symbols of `:app-core`: `value`, `colour`, `preset`, `lang`, `picture` (the
  *   generated constants), `group` and `category` (the generated group table), the `file`, `key`
- *   and `enum` lines of `doppio` and `doppio_runtime` ([SettingsCodec]), `tap` (the tap a
- *   [FieldConfig] stores).
+ *   and `enum` lines of `doppio` and `doppio_runtime` ([SettingsCodec]), `tap` (the On tap
+ *   choices a [FieldConfig] stores, [TapIds.OFFERED]).
  * - From the repository read as text, as `:app-core` has no `BuildConfig` and no ride kit:
  *   `application` (`app/build.gradle.kts`), `extension` and `type` (`gradle.properties`),
  *   `action` (the update card's, from the ride kit's `UpdateCheck.kt`, and each action the app's
@@ -164,7 +165,7 @@ class FrozenIdsTest {
             "preset" to constantsOf(PresetIds),
             "lang" to constantsOf(LangIds),
             "picture" to constantsOf(PictureIds),
-            "tap" to setOf(FieldConfig().tap.value),
+            "tap" to TapIds.OFFERED.map { it.value }.toSet(),
         )
     }
 

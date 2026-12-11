@@ -19,16 +19,17 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
 // and the stored text of an enum constant is name.lowercase() (MAIN_FIRST -> main_first).
 
 /**
- * One Blend, stored under `field.<n>`: its pair, its reserved tap action and its reserved
- * per-field style override.
+ * One Blend, stored under `field.<n>`: its pair, its On tap choice and its reserved per-field
+ * style override.
  *
- * [main] absent: an empty cup. [second] absent with a main: a Single shot. [tap] is `none` in
- * 1.0.0. [style] is never written in 1.0.0 and never decoded.
+ * [main] absent: an empty cup. [second] absent with a main: a Single shot. [tap]: what a tap on
+ * the field on a ride page does, one of [TapIds.OFFERED]. [style] is never written in 1.0.0 and
+ * never decoded.
  */
 data class FieldConfig(
     val main: ValueId? = null,
     val second: ValueId? = null,
-    val tap: TapId = TapId("none"),
+    val tap: TapId = TapIds.NONE,
     val style: StylePatch? = null,
 )
 

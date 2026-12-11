@@ -300,7 +300,7 @@ class SavedStackTest {
             "said",
         )
 
-        val WITH_SLOT = setOf(ScreenId.FIELD, ScreenId.BLENDS, ScreenId.PICK_VALUE)
+        val WITH_SLOT = setOf(ScreenId.FIELD, ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP)
 
         /** The repository root: the test runs in the module's folder. */
         val root: File = checkNotNull(File("").absoluteFile.parentFile).also { root ->

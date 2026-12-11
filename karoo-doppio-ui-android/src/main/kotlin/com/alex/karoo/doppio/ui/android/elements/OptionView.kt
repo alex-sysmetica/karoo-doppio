@@ -15,8 +15,10 @@ import com.alex.karoo.doppio.ui.android.toPx
 /**
  * The view of [Option]: a card with its flag or its inner element in front, the title and the sub
  * lines, the sample at the right, and the tick. A language option has its one sub on the title's
- * line, at the right before the tick. An unavailable one is faded, its inner element
- * once more. The factory makes it; no layout file inflates it.
+ * line, at the right before the tick. An unavailable one is faded, its inner element once more.
+ * A note ([OptionVariant.NOTE]) is filled grey with its words grey, and has no border and no
+ * tick. An option's icon is drawn as a row's, in the row icon colour (grey on a note). The
+ * factory makes it; no layout file inflates it.
  */
 @SuppressLint("ViewConstructor")
 class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Option>(context) {
@@ -26,6 +28,7 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
     private val samplePen = TextPen()
     private val asidePen = TextPen()
     private val flagBox = RectF()
+    private val iconBox = RectF()
     private val tick = RectF()
     private var option: Option? = null
     private var deps: UiDeps? = null
@@ -46,6 +49,7 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
 
         val inner = e.lead
         textLeft = when {
+            e.icon != null -> ICON_X + ICON + ICON_GAP
             inner != null -> (inner.rect.toPx().right - e.rect.toPx().left) + GAP
             e.flag != null -> LEFT + FLAG_W + GAP
             else -> LEFT
@@ -60,7 +64,8 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
         )
         val grey = if (e.enabled) chrome.subColour(palette, e.selected) else palette.unavailableSub
         val language = e.variant == OptionVariant.LANGUAGE
-        texts.bind(e.title, if (language) emptyList() else e.sub, deps.fonts, palette.text, grey)
+        val ink = if (note(e)) palette.muted else palette.text
+        texts.bind(e.title, if (language) emptyList() else e.sub, deps.fonts, ink, grey)
         asidePen.set(deps.fonts, TextStyle.SMALL, grey)
         invalidate()
     }
@@ -71,7 +76,18 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
         val palette = deps.palette
         val w = width.toFloat()
         val h = height.toFloat()
-        chrome.drawCard(canvas, w, h, palette, option.selected)
+        val note = note(option)
+        if (note) chrome.drawHint(canvas, w, h, palette)
+        else chrome.drawCard(canvas, w, h, palette, option.selected)
+        option.icon?.let {
+            iconBox.set(ICON_X, (h - ICON) / 2, ICON_X + ICON, (h + ICON) / 2)
+            val ink = if (note) palette.muted else palette.rowIcon
+            deps.icons.draw(canvas, it, iconBox, 0f, ink, standIn = palette.fill2)
+        }
+        if (note) {
+            texts.draw(canvas, textLeft, h)
+            return
+        }
         option.flag?.let { flag ->
             flagBox.set(LEFT, (h - FLAG_H) / 2, LEFT + FLAG_W, (h + FLAG_H) / 2)
             // A flag is a bitmap in its own colours: the ink is never used.
@@ -95,6 +111,8 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
         chrome.drawTick(canvas, tick, palette, deps.icons, option.selected)
     }
 
+    private fun note(e: Option): Boolean = e.variant == OptionVariant.NOTE
+
     private companion object {
         /** The border and the padding in front of the content. */
         const val LEFT = CardChrome.BORDER + 18f
@@ -102,6 +120,11 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
         /** The border and the padding behind it: the tick's place. */
         const val RIGHT = CardChrome.BORDER + 54f
         const val GAP = 16f
+
+        /** A row's icon: 44 px, its ink starting about where the words would. */
+        const val ICON = 44f
+        const val ICON_X = 12f
+        const val ICON_GAP = 14f
 
         const val FLAG_W = 52f
         const val FLAG_H = 36f

@@ -248,7 +248,7 @@ class FieldScreenTest {
 /**
  * The page's content height: the lowest element's bottom, and the tail under it
  * ([EngineDims.TAIL]). Empty, 704: the panel to 276, 16 px and four rows of 103 (House blend,
- * Main value, Second value, On tap). Filled, 780: 16 px and Clear's 60 more.
+ * Main value, Second value, On tap). Filled, 788: 24 px and Clear's 60 more.
  */
-private const val FILLED_H = 780 + EngineDims.TAIL
+private const val FILLED_H = 788 + EngineDims.TAIL
 private const val EMPTY_H = 704 + EngineDims.TAIL

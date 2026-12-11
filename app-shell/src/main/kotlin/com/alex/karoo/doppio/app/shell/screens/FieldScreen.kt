@@ -314,8 +314,8 @@ private const val SCALE = 1.0
 /** A row's title and second line wrap at 339.828125 px: the design's chevron is 12.17 px wide. */
 private const val ROW_SUB_W = 339.828125
 
-/** 16 px under On tap. */
-private const val AFTER_TAP = 16
+/** Under On tap, over Clear: 24 px (owner, 2026-12-11, was 16). */
+private const val AFTER_TAP = 24
 
 /** Clear: 60 high, centred, as wide as its bin and word ([LinkButton]). */
 private const val CLEAR_H = 60.0

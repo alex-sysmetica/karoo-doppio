@@ -122,7 +122,7 @@ object SettingsScreen : Screen<BuildCtx> {
     private fun debugRow(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         ctx.debug ?: return emptyList()
         val name = "Debug"
-        val sub = "Switches for testing this build."
+        val sub = "Switches and tools for testing this build."
         val element = ElementId("rDebug")
         val titleLines = Lines.split(name, TextStyle.TITLE, ROW_SUB_W, ctx.measure)
         val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)

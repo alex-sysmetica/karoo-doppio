@@ -277,7 +277,7 @@ internal class Reduction<C : UiCtx>(
         }
         val page = dragged ?: build()
         val focus = resolve(page)
-        val shown = page.ctx
+        val context = page.ctx
         val ringShown = ring && page.frame.showsRing // rule 25
         val pill = focus?.takeIf { ringShown && top.moved && !it.isNext }?.pill // rule 20
         val frame = ShellFrame(
@@ -286,8 +286,8 @@ internal class Reduction<C : UiCtx>(
             ring = ringShown,
             scroll = top.scroll,
             stripScroll = top.view.stripScroll,
-            tabs = if (shown.topButtonArrows) page.tabs(focus, ringShown, top.scroll) else null,
-            pill = pill?.let { pillOf(it, shown) }, // rule 21
+            tabs = if (context.topButtonArrows) page.tabs(focus, ringShown, top.scroll) else null,
+            pill = pill?.let { pillOf(it, context) }, // rule 21
         )
         val effects = listOfNotNull(said?.let(Effect::Say), Effect.Leave.takeIf { left != null })
         return Reduced(ShellState(stack.toList(), ring), frame, effects)

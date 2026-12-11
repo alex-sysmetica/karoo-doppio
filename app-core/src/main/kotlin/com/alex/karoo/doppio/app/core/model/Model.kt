@@ -119,6 +119,10 @@ enum class Bold(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
  * [animateExamples] is shown inverted as Settings › Accessibility › Static Home image (owner,
  * 2026-12-07, KE-94: the stored key stays): `false` keeps Home's rider still. [reduceAnimation]
  * is Settings › Accessibility › Reduce animation: page motion and Welcome's float stand still.
+ *
+ * [controlCenterCards] is Settings › Control Center › Show in Control Center: Doppio posts its
+ * cards there while it is on (the default). [cardColour] is Settings › Control Center › Card
+ * colour: their colour, blue unless the rider picks purple (owner, 2026-12-10, KE-113).
  */
 data class AppSettings(
     val language: Lang? = null,
@@ -129,18 +133,30 @@ data class AppSettings(
     val topButtonArrows: Boolean = false,
     val buttonText: Boolean = false,
     val reduceAnimation: Boolean = false,
+    val controlCenterCards: Boolean = true,
+    val cardColour: CardColour = CardColour.BLUE,
 )
+
+/**
+ * The colour of Doppio's Control Center cards. The Karoo gives each kind of card a colour and an
+ * icon of its own; the owner kept the two whose icon is no warning (2026-12-10, KE-113): blue
+ * with a light bulb, purple with the device.
+ */
+enum class CardColour { BLUE, PURPLE }
 
 /**
  * Flags the app keeps about itself, stored under `state`.
  *
- * [whatsNewSeen] holds a version name, not an id.
+ * [whatsNewSeen] holds a version name, not an id. [cardHelpSeen]: a Control Center card has
+ * opened its page once, so from the next ride the cards no longer carry the line saying what a
+ * tap does (owner, 2026-12-10, KE-113).
  */
 data class AppState(
     val introDone: Boolean = false,
     val seenOnRide: Boolean = false,
     val whatsNewSeen: String? = null,
     val kitSeen: Boolean = false,
+    val cardHelpSeen: Boolean = false,
 )
 
 /** Which value of a field a picker fills. */

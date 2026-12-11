@@ -39,6 +39,7 @@ object Screens : ScreenRegistry<BuildCtx> {
         ScreenId.SETTINGS -> SettingsScreen
         ScreenId.LANG_SET -> LanguageScreen
         ScreenId.ACCESSIBILITY -> AccessibilityScreen
+        ScreenId.CARD_COLOUR -> CardColourScreen
         ScreenId.DEBUG -> DebugScreen
         ScreenId.WHATS_NEW -> WhatsNewScreen
         ScreenId.CONTRIB -> ContribScreen

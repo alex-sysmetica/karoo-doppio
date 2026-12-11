@@ -34,7 +34,7 @@ import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
- * The screen `settings`: one list of rows and two plain bands from the top, then the footer.
+ * The screen `settings`: one list of rows and three plain bands from the top, then the footer.
  *
  * Language, the switch Update notices, What's new (owner, 2026-12-08: under Update notices),
  * the row Accessibility (its switches on a page of their own: owner, 2026-12-07), the band
@@ -45,7 +45,7 @@ import com.alex.karoo.doppio.ui.kit.Speak
 object SettingsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
         // The list starts where a text page's body starts, under the title bar.
-        menuPage(ctx, ctx.t[StringIds.BAR_SETTINGS], top = Dims.TEXT_TOP) {
+        menuPage(ctx, ctx.t[StringIds.BAR_SETTINGS], top = Dims.TEXT_TOP, exit = ctx.root) {
             rowList(this, rows(ctx), gap = 0)
             y += FOOT_GAP
             val foot = ctx.t.format(
@@ -91,6 +91,7 @@ object SettingsScreen : Screen<BuildCtx> {
                 ctx, "rAcc", RowSlots.ACCESSIBILITY, StringIds.ACCESSIBILITY,
                 ctx.t[StringIds.SETTINGS_ACCESSIBILITY_SUB], ctx.t[StringIds.ACCESSIBILITY],
             ) { Outcome(go = Route(ScreenId.ACCESSIBILITY)) },
+        ) + cards(ctx) + listOf(
             // Owner, 2026-12-07: Show introduction and Debug in a band of their own, above About.
             band(ctx, "hDev", StringIds.DEVELOPER),
             nav(
@@ -294,6 +295,46 @@ object SettingsScreen : Screen<BuildCtx> {
         )
     }
 
+    /**
+     * Control Center: its band; the switch Show in Control Center, on by default; then the row
+     * Card colour with the colour picked, which opens its page with the cards' preview (owner,
+     * 2026-12-10, KE-113). Above Developer.
+     */
+    private fun cards(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
+        val title = ctx.t[StringIds.CARD_COLOUR]
+        val sub = ctx.t[CardColourScreen.colourName(ctx.ui.app.cardColour)]
+        val titleLines = Lines.split(title, TextStyle.TITLE, ROW_SUB_W, ctx.measure)
+        val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
+        val element = ElementId("rCards")
+        val row = PickerItem(
+            Row(
+                id = element,
+                rect = fullWidth(Heights.row(titleLines.size, subLines.size)),
+                kind = RowKind.NAV,
+                icon = null,
+                swatch = null,
+                title = titleLines,
+                sub = subLines,
+                on = null,
+                toggleWord = null,
+                count = null,
+                open = null,
+            ),
+            Stop<BuildCtx>(
+                id = StopId("rCards"),
+                element = element,
+                pill = PillWord.OPEN,
+                spoken = Speak.button(ctx.texts.joinPeriod(title, sub)),
+                press = { Outcome(go = Route(ScreenId.CARD_COLOUR)) },
+            ),
+        )
+        val shown = switch(
+            ctx, "sCards", StringIds.SHOW_IN_CONTROL_CENTER, StringIds.SETTINGS_CARDS_HELP,
+            ctx.ui.app.controlCenterCards,
+        ) { it.copy(controlCenterCards = !it.controlCenterCards) }
+        return listOf(band(ctx, "hCards", StringIds.CONTROL_CENTER), shown, row)
+    }
+
     /** A plain band: the name in capitals, no icon, no count, no fold mark, no stop. */
     private fun band(ctx: BuildCtx, id: String, name: StringId): PickerItem<BuildCtx> {
         val text = ctx.t[name]
@@ -333,5 +374,6 @@ object SettingsScreen : Screen<BuildCtx> {
 
     /** The footer: 18 px under the last row, two lines high. */
     private const val FOOT_GAP = 18
+
     private const val FOOT_H = 60.0
 }

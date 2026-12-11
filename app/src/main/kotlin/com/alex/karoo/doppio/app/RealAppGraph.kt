@@ -82,6 +82,8 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
         newestRelease = ReleasesGen.all.first().version,
     )
 
+    override val cardsAgain = CardsAgain()
+
     override val runtime: RuntimeStore = RuntimeStore(
         PrefsKeyValue(app.getSharedPreferences(SettingsCodec.RUNTIME_FILE, Context.MODE_PRIVATE)),
     )

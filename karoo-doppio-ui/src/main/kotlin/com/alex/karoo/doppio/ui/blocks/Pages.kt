@@ -27,8 +27,9 @@ import com.alex.karoo.doppio.ui.kit.bar
 
 /**
  * The title-bar page: a title bar, a body from [top] down, and the back pill unless [back] is
- * `false`. [onBack]: the page's own ◀ action. The body may set [Column.start]; else the first
- * stop has the focus on a fresh entry.
+ * `false`. [onBack]: the page's own ◀ action. [exit]: the back pill closes the app (the page is
+ * the bottom of the stack, opened alone from outside), so it draws the exit mark. The body may
+ * set [Column.start]; else the first stop has the focus on a fresh entry.
  */
 fun <C> menuPage(
     ui: UiCtx,
@@ -36,12 +37,13 @@ fun <C> menuPage(
     top: Int,
     back: Boolean = true,
     onBack: ((C) -> Outcome)? = null,
+    exit: Boolean = false,
     body: Column<C>.() -> Unit,
 ): ScreenFrame<C> {
     val col = Column<C>(ui, top)
     col.put(bar(title, ui.texts.titleSpoken(title)))
     col.body()
-    if (back) col.put(backPill(ui))
+    if (back) col.put(backPill(ui).let { if (exit) it.copy(icon = MarkIds.EXIT) else it })
     return col.frame(onBack = onBack)
 }
 

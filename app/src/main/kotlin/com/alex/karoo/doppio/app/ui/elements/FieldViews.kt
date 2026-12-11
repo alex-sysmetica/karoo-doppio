@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.IconGrid
 import com.alex.karoo.doppio.app.shell.IconLeads
+import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.ui.FieldPreviews
 import com.alex.karoo.doppio.ui.android.elements.ElementViewFactory
@@ -18,7 +19,10 @@ import com.alex.karoo.doppio.ui.android.elements.ElementViewFactory
  */
 class FieldDeps(val previews: FieldPreviews, val book: FontBook, val paths: IconPaths)
 
-/** Registers the views of the app's seven field elements on the kit's view registry. */
+/**
+ * Registers the views of the app's seven field elements on the kit's view registry, and the
+ * Card colour page's preview of the Control Center cards.
+ */
 object FieldViews {
     /** Each view is made with [deps]. A registry takes each element type once. */
     fun register(factory: ElementViewFactory, deps: FieldDeps) {
@@ -28,6 +32,7 @@ object FieldViews {
         factory.register(FieldCard::class.java) { c, _ -> FieldCardView(c, deps) }
         factory.register(ZoneRows::class.java) { c, _ -> ZoneRowsView(c, deps) }
         factory.register(IconLeads::class.java) { c, _ -> IconLeadsView(c, deps) }
+        factory.register(NoticePreview::class.java) { c, _ -> NoticePreviewView(c) }
         factory.register(IconGrid::class.java) { c, _ -> IconGridView(c, deps) }
     }
 }

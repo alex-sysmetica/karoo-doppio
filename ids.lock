@@ -1,4 +1,6 @@
 # ids.lock: add-only. One entry per line: <family> <id>
+action com.alex.karoo.doppio.OPEN_FIELDS
+action com.alex.karoo.doppio.OPEN_STYLE
 action com.alex.karoo.doppio.UPDATE
 application com.alex.karoo.doppio
 asset doppio-icon.png
@@ -31,6 +33,8 @@ enum Bold.off
 enum Bold.plus_1
 enum Bold.plus_2
 enum Bold.plus_3
+enum CardColour.blue
+enum CardColour.purple
 enum Highlight.main
 enum Highlight.secondary
 enum IconOrder.main_first
@@ -83,6 +87,8 @@ key doppio/*.bad # the copy of a corrupt record, one per key
 key doppio/app
 key doppio/app.animateExamples
 key doppio/app.buttonText
+key doppio/app.cardColour
+key doppio/app.controlCenterCards
 key doppio/app.dataIcons
 key doppio/app.fieldNamesEnglish
 key doppio/app.language
@@ -141,6 +147,7 @@ key doppio/field.9.style # reserved: a per-field style
 key doppio/field.9.tap
 key doppio/schema
 key doppio/state
+key doppio/state.cardHelpSeen
 key doppio/state.introDone
 key doppio/state.kitSeen
 key doppio/state.seenOnRide

@@ -9,6 +9,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.alex.karoo.doppio.app.BuildConfig
 import com.alex.karoo.doppio.app.DoppioApp
+import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -58,14 +59,19 @@ import timber.log.Timber
  * - `adb shell dumpsys activity com.alex.karoo.doppio/.app.ui.MainActivity` prints one JSON line
  *   in the form of a walk step ([DumpLine]); with the argument `views` the lines of [ViewDump]
  *   follow.
+ * - A [PageLink] action (a Control Center card's Open) opens its page alone: the stack becomes
+ *   that one entry, so ◀ closes Doppio and the rider is back where they were (owner,
+ *   2026-12-10, KE-113). Before the first run is done it opens nothing of its own: the app
+ *   starts, or stays, as from its icon. Either way it asks for the cards again
+ *   (`AppGraph.cardsAgain`), as the Karoo removed the one that was tapped.
  * - In a debug build only, the extras [EXTRA_ROUTE] and [EXTRA_VIEW] open a screen directly: the
  *   stack becomes one entry for the route, with that picker view, focus on the frame's start
- *   stop, scroll 0, the ring hidden and `moved` false. A new activity reads them in [onCreate],
- *   unless it is made again from a saved state or relaunched from Recents (whose intent still
- *   holds the extras of the first start). The launch mode is the standard one, so a running
- *   activity gets them in [onNewIntent] only from a start with `FLAG_ACTIVITY_SINGLE_TOP` while
- *   it is on top; there the stack on screen is replaced. A form it cannot read is logged, and
- *   the app opens, or stays, as it would without the extras.
+ *   stop, scroll 0, the ring hidden and `moved` false.
+ * - A new activity reads both in [onCreate], unless it is made again from a saved state or
+ *   relaunched from Recents (whose intent still holds the first start's). The launch mode is
+ *   `singleTask`, so a running activity gets a later start in [onNewIntent]; there the stack on
+ *   screen is replaced. A debug form it cannot read is logged, and the app opens, or stays, as
+ *   it would without the extras.
  */
 class MainActivity : Activity() {
     private var controller: ShellController? = null
@@ -148,13 +154,25 @@ class MainActivity : Activity() {
     }
 
     /**
-     * The stack the debug extras of [intent] ask for; `null` in a release build, or none. A start
-     * from Recents carries the first start's extras again: it opens the launch screen instead.
+     * The stack [intent] asks for: a [PageLink]'s page alone once the first run is done, or, in a
+     * debug build, the debug extras' screen; `null` for none. A start from Recents carries the
+     * first start's action and extras again: it opens the launch screen instead.
      */
     private fun asked(intent: Intent?): ShellState? {
+        val fromRecents = Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
+        if (intent == null || (intent.flags and fromRecents) != 0) return null
+        PageLink.of(intent.action, packageName)?.let { link ->
+            val graph = (application as DoppioApp).graph
+            // The Karoo removed the card whose Open was tapped: post the cards again.
+            graph.cardsAgain.ask()
+            val state = graph.config.state.value
+            if (!state.introDone) return null
+            // A card has opened its page: from now on the cards drop the line saying what a tap
+            // does (owner, 2026-12-10).
+            if (!state.cardHelpSeen) graph.config.edit { state { it.copy(cardHelpSeen = true) } }
+            return linked(link)
+        }
         if (BuildConfig.DEBUG) {
-            val fromRecents = Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
-            if (intent == null || (intent.flags and fromRecents) != 0) return null
             val route = intent.getStringExtra(EXTRA_ROUTE) ?: return null
             val view = intent.getStringExtra(EXTRA_VIEW)
             return readOrNull("debug extras", "$route $view") { SavedStack.opened(route, view) }
@@ -181,6 +199,15 @@ class MainActivity : Activity() {
             listOf(screen)
         }
         return ShellState(stack.map { Entry(Route(it)) })
+    }
+
+    /** [link]'s page alone: ◀ there closes Doppio. */
+    private fun linked(link: PageLink): ShellState {
+        val screen = when (link) {
+            PageLink.FIELDS -> ScreenId.FIELDS
+            PageLink.STYLE -> ScreenId.STYLE
+        }
+        return ShellState(listOf(Entry(Route(screen))))
     }
 
     private fun <T> readOrNull(what: String, text: String, read: () -> T): T? = try {

@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.Bold
+import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -191,6 +192,12 @@ internal val appShape = RecordShape(
         JsonKey("reduceAnimation", boolean, AppSettings::reduceAnimation) {
             copy(reduceAnimation = it)
         },
+        JsonKey("controlCenterCards", boolean, AppSettings::controlCenterCards) {
+            copy(controlCenterCards = it)
+        },
+        JsonKey("cardColour", enumOf<CardColour>(), AppSettings::cardColour) {
+            copy(cardColour = it)
+        },
     ),
 )
 
@@ -201,6 +208,7 @@ internal val stateShape = RecordShape(
         JsonKey("seenOnRide", boolean, AppState::seenOnRide) { copy(seenOnRide = it) },
         JsonKey("whatsNewSeen", string, AppState::whatsNewSeen) { copy(whatsNewSeen = it) },
         JsonKey("kitSeen", boolean, AppState::kitSeen) { copy(kitSeen = it) },
+        JsonKey("cardHelpSeen", boolean, AppState::cardHelpSeen) { copy(cardHelpSeen = it) },
     ),
 )
 

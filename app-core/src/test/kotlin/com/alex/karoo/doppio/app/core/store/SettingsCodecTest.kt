@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.Bold
+import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.ColourDef
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
@@ -222,7 +223,7 @@ class SettingsCodecTest {
 
     @Test
     fun everyEnumConstantIsReadAndWrittenAsItsStoredText() {
-        assertEquals(codec.enumTexts.keys, enumKeys.values.toSet())
+        assertEquals(codec.enumTexts.keys, enumKeys.values.toSet() + "CardColour")
         for ((key, name) in enumKeys) {
             val texts = codec.enumTexts.getValue(name)
             for (from in texts) for (to in texts - from) {
@@ -232,6 +233,20 @@ class SettingsCodecTest {
             }
         }
     }
+
+    /** The app record's one enum, the card colour (KE-113): blue, purple and back. */
+    @Test
+    fun theCardColourIsReadAndWrittenAsItsStoredText() {
+        val kv = MapKeyValue("app" to """{"cardColour":"blue"}""")
+        assertEquals(CardColour.BLUE, codec.read(kv).snapshot.app.cardColour)
+        edit(kv) { copy(app = app.copy(cardColour = CardColour.PURPLE)) }
+        assertEquals("""{"cardColour":"purple"}""", kv.map["app"])
+        assertEquals(CardColour.PURPLE, codec.read(kv).snapshot.app.cardColour)
+    }
+
+    @Test
+    fun anAppRecordWithoutACardColourReadsBlue() =
+        assertEquals(CardColour.BLUE, codec.app("{}")?.cardColour)
 
     // What this build does not know.
 
@@ -627,6 +642,7 @@ class SettingsCodecTest {
             "MarkPlace" to listOf("per_category", "top", "bottom"),
             "MainTone" to listOf("default", "muted"),
             "Bold" to listOf("off", "plus_1", "plus_2", "plus_3"),
+            "CardColour" to listOf("blue", "purple"),
         ),
         codec.enumTexts,
     )

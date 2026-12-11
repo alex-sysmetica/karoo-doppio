@@ -170,9 +170,9 @@ class FieldScreenTest {
     }
 
     /**
-     * The tape stays centred on On tap when the row grows: 31 px under its top on a row of 103,
-     * half of what the row grows more. At 60 px a character On tap takes two title lines and two
-     * second lines: 169 high, the tape 64 px under its top.
+     * The tape stays centred on More actions when the row grows: 31 px under its top on a row of
+     * 103, half of what the row grows more. At 60 px a character More actions takes two title
+     * lines and no second line: 143 high, the tape 51 px under its top.
      */
     @Test
     fun theTapeStaysCentredOnATallerMoreActionsRow() {
@@ -221,6 +221,20 @@ class FieldScreenTest {
         assertTrue(tape.rect.y > more.rect.y && tape.rect.y < more.rect.y + more.rect.h)
     }
 
+    /** Clear empties the Blend, its On tap too: a cleared field takes no tap. */
+    @Test
+    fun clearAlsoResetsOnTap() {
+        val line = ScreenFixtures.line(en, "field-1__fresh")
+        val editor = FakeEditor(line.ui)
+        editor.field(Slot(1)) {
+            it.copy(main = ValueId("SPEED"), tap = TapIds.OPEN_BLEND)
+        }
+        val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor))
+        val clear = FieldScreen.build(ctx).stops.single { it.id == StopId("clear") }
+        clear.press(ctx)
+        assertEquals(FieldConfig(), editor.ui.fields.first())
+    }
+
     /** Opened alone by a tap (Open this Blend), the back pill closes Doppio: the exit mark. */
     @Test
     fun aBlendOpenedAloneDrawsTheExitMark() {
@@ -248,8 +262,9 @@ class FieldScreenTest {
 }
 
 /**
- * The page's content height: the lowest element's bottom, 780 filled and 704 empty, and the tail
- * under it ([EngineDims.TAIL]).
+ * The page's content height: the lowest element's bottom, and the tail under it
+ * ([EngineDims.TAIL]). Empty, 807: the panel to 276, 16 px, four rows of 103 (House blend, Main
+ * value, Second value, On tap) and More actions. Filled, 883: 16 px and Clear's 60 more.
  */
-private const val FILLED_H = 780 + EngineDims.TAIL
-private const val EMPTY_H = 704 + EngineDims.TAIL
+private const val FILLED_H = 883 + EngineDims.TAIL
+private const val EMPTY_H = 807 + EngineDims.TAIL

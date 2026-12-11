@@ -62,6 +62,16 @@ class OnTapScreenTest {
         }
     }
 
+    /** Back to None: a field that opened a page takes no tap again. */
+    @Test
+    fun noneCanBePickedAgain() {
+        val editor = FakeEditor(line.ui)
+        editor.field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) }
+        val none = OnTapScreen.build(ctx(editor)).stops.single { it.id.id == "tap-none" }
+        assertEquals(Outcome(pop = 1), none.press(ctx(editor)))
+        assertEquals(TapIds.NONE, editor.ui.fields[0].tap)
+    }
+
     @Test
     fun anUnknownTapIsShownAsNone() {
         val editor = FakeEditor(line.ui)
@@ -75,7 +85,8 @@ class OnTapScreenTest {
         val frame = OnTapScreen.build(ctx())
         val help = frame.elements.filterIsInstance<Text>().single { it.id.id == "help" }
         assertTrue(help.lines.joinToString(" ").startsWith("A tap on this field on a ride page"))
-        assertTrue(options(frame).all { it.rect.y + it.rect.h <= help.rect.y })
+        val last = options(frame).last()
+        assertEquals(16.0, help.rect.y - (last.rect.y + last.rect.h), 0.0)
     }
 
     @Test

@@ -46,7 +46,8 @@ object OnTapScreen : Screen<BuildCtx> {
                 item(ctx, slot, tap, tap == current, k, title)
             }
             optionList(this, items, gap = OPTION_GAP)
-            y += HELP_GAP
+            // The list leaves its gap after the last option too.
+            y += HELP_GAP - OPTION_GAP
             val help = ctx.t[StringIds.ON_TAP_HELP]
             val lines = Lines.split(help, TextStyle.BODY, Dims.COL_W.toDouble(), ctx.measure)
             add(

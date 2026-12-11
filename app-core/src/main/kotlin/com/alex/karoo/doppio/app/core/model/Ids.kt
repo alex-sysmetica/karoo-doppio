@@ -41,8 +41,9 @@ object Blends { const val COUNT = 10 }
 @JvmInline value class TapId(val value: String)
 
 /**
- * The On tap choices of 1.0.0 (owner, 2026-12-10, KE-38), in the picker's order: [NONE] leaves
- * the field untouchable, the others open a Doppio page alone. The ids are frozen in `ids.lock`.
+ * The On tap choices of 1.0.0 (owner, 2026-12-10, KE-38), in the picker's order: with [NONE]
+ * Doppio attaches no tap to the field, so the Karoo's own long-press stays; the others open a
+ * Doppio page alone. The ids are frozen in `ids.lock`.
  */
 object TapIds {
     val NONE = TapId("none")

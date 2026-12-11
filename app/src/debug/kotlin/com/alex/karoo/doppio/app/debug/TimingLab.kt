@@ -398,7 +398,7 @@ object TimingLab {
         private fun summary(rows: List<Row>, first: First, runTimes: List<Double>): String {
             val off = boldLabel(Bold.OFF)
             val max = boldLabel(Bold.PLUS_3)
-            val verdict = Verdict.of(rows)
+            val verdict = Verdict.of(rows, safePlans)
             val out = mutableListOf<String>()
             out += "Timing lab: Bold Off (0,0) against +3/+3 (3,3), what the ride host pays."
             out += "Pass limit: ${if (verdict.pass) "PASS" else "FAIL"} (details at the end)."
@@ -514,15 +514,18 @@ object TimingLab {
     /**
      * The pass limit on [rows]: per cell, layout and blend, [ratios] holds the mean of the runs'
      * +3/+3 total p95 over the mean of their Off total p95; [slow] the +3/+3 rows whose total
-     * p95 is [LIMIT_MS] ms or more.
+     * p95 is [LIMIT_MS] ms or more. A ratio that is not a number (a case without one of its two
+     * variants) counts as over. [safePlans]: plans that fell back to the safe plan; any fails the
+     * run, as it timed a cheaper plan than the one asked for.
      */
     private class Verdict(
         val ratios: List<Pair<String, Double>>,
         val slow: List<Row>,
         val slowest: Row,
+        val safePlans: Int,
     ) {
-        val over = ratios.filter { it.second > LIMIT_RATIO }
-        val pass = over.isEmpty() && slow.isEmpty()
+        val over = ratios.filter { !it.second.isFinite() || it.second > LIMIT_RATIO }
+        val pass = over.isEmpty() && slow.isEmpty() && safePlans == 0
 
         fun lines(): List<String> {
             val worst = ratios.maxBy { it.second }
@@ -537,11 +540,14 @@ object TimingLab {
                 out += "  Over ${ms(LIMIT_MS)} ms: ${it.cell} ${it.look} ${it.blend} run " +
                     "${it.run} ${ms(it.totalP95)} ms"
             }
+            if (safePlans > 0) {
+                out += "  Safe plans taken: $safePlans, so some ticks timed the safe plan."
+            }
             return out
         }
 
         companion object {
-            fun of(rows: List<Row>): Verdict {
+            fun of(rows: List<Row>, safePlans: Int): Verdict {
                 val off = boldLabel(Bold.OFF)
                 val max = boldLabel(Bold.PLUS_3)
                 val ratios = rows.groupBy { "${it.cell} ${it.look} ${it.blend}" }
@@ -555,6 +561,7 @@ object TimingLab {
                     ratios = ratios,
                     slow = bold.filter { it.totalP95 >= LIMIT_MS },
                     slowest = bold.maxBy { it.totalP95 },
+                    safePlans = safePlans,
                 )
             }
         }

@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
@@ -19,7 +20,9 @@ import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.Link
+import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Panel
+import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Row
@@ -68,18 +71,6 @@ class FieldScreenTest {
             panel.rect.x + (panel.rect.w - w) / 2, panel.rect.y + (panel.rect.h - h) / 2, w, h,
         )
         assertEquals(centred, field.rect)
-    }
-
-    @Test
-    fun onTapIsGreyedUnderTheTapeTurnedFourDegrees() {
-        val frame = build("field-1__filled")
-        val tap = frame.at("rTap") as Row
-        assertEquals(RowKind.STATIC, tap.kind)
-        assertEquals(SpokenRole.TEXT, tap.spoken?.role)
-        assertTrue(frame.stops.none { it.element.id == "rTap" })
-        val tape = frame.at("tape") as Tape
-        assertEquals(-4.0, tape.angleDeg, 0.0)
-        assertEquals("COMING IN A LATER UPDATE", tape.text)
     }
 
     @Test
@@ -184,14 +175,62 @@ class FieldScreenTest {
      * second lines: 169 high, the tape 64 px under its top.
      */
     @Test
-    fun theTapeStaysCentredOnATallerOnTapRow() {
+    fun theTapeStaysCentredOnATallerMoreActionsRow() {
         val line = ScreenFixtures.line(en, "field-1__fresh")
         val downs = listOf(10.0, 60.0).map { px ->
             val frame = FieldScreen.build(HomeFieldChecks.measuredByLength(line.ctx(), px))
-            val row = frame.at("rTap")
+            val row = frame.at("rMore")
             row.rect.h to frame.at("tape").rect.y - row.rect.y
         }
-        assertEquals(listOf(103.0 to 31.0, 169.0 to 64.0), downs)
+        assertEquals(TAPE_DOWNS, downs)
+    }
+
+    /** On tap is a live row: the choice stored as its line, and ● opens the picker (KE-38). */
+    @Test
+    fun onTapIsALiveRowThatOpensItsPicker() {
+        val line = ScreenFixtures.line(en, "field-1__fresh")
+        val editor = FakeEditor(line.ui)
+        editor.field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) }
+        val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor))
+        val frame = FieldScreen.build(ctx)
+        val tap = frame.at("rTap") as Row
+        assertEquals(RowKind.NAV, tap.kind)
+        assertEquals(listOf("On tap"), tap.title)
+        assertEquals(listOf("Open Style"), tap.sub)
+        assertEquals(RowSlots.ON_TAP.ref(), tap.icon)
+        val stop = frame.stops.single { it.id == StopId("rTap") }
+        assertEquals(Route(ScreenId.ON_TAP, slot = Slot(1)), stop.press(ctx)?.go)
+    }
+
+    /** More actions: greyed, no stop, under the tape that On tap carried until KE-38. */
+    @Test
+    fun moreActionsIsGreyedUnderTheTape() {
+        val line = ScreenFixtures.line(en, "field-1__fresh")
+        val frame = FieldScreen.build(HomeFieldChecks.measuredByLength(line.ctx()))
+        val more = frame.at("rMore") as Row
+        assertEquals(RowKind.STATIC, more.kind)
+        assertEquals(listOf("More actions"), more.title)
+        assertTrue(more.sub.isEmpty())
+        assertEquals(SpokenRole.TEXT, more.spoken?.role)
+        assertTrue(frame.stops.none { it.element.id == "rMore" })
+        val tap = frame.at("rTap")
+        assertTrue(tap.rect.y + tap.rect.h <= more.rect.y)
+        val tape = frame.at("tape") as Tape
+        assertEquals(-4.0, tape.angleDeg, 0.0)
+        assertEquals("COMING IN A LATER UPDATE", tape.text)
+        assertTrue(tape.rect.y > more.rect.y && tape.rect.y < more.rect.y + more.rect.h)
+    }
+
+    /** Opened alone by a tap (Open this Blend), the back pill closes Doppio: the exit mark. */
+    @Test
+    fun aBlendOpenedAloneDrawsTheExitMark() {
+        val line = ScreenFixtures.line(en, "field-1__fresh")
+        fun back(root: Boolean): Pill {
+            val ctx = HomeFieldChecks.measuredByLength(line.ctx(root = root))
+            return FieldScreen.build(ctx).at("back") as Pill
+        }
+        assertEquals(MarkIds.EXIT, back(root = true).icon)
+        assertEquals(MarkIds.BACK, back(root = false).icon)
     }
 
     private fun build(id: String): ScreenFrame<BuildCtx> =
@@ -202,6 +241,9 @@ class FieldScreenTest {
     private companion object {
         /** 5 × 5 for Blend 1, 4 for `fields_en`, 4 × 5 for the `filled` Blends 1 to 4. */
         const val FIELD_LINES = 49
+
+        /** More actions' height and the tape's place under its top, at 10 and 60 px a character. */
+        val TAPE_DOWNS = listOf(103.0 to 31.0, 143.0 to 51.0)
     }
 }
 

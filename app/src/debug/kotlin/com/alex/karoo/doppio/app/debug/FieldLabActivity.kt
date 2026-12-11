@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
 import android.util.TypedValue
+import android.view.WindowManager
 import android.widget.ScrollView
 import android.widget.TextView
 import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
@@ -23,6 +24,10 @@ import kotlin.concurrent.thread
  * - `plans`: runs [PlanPaintLab], which writes `DONE` or `FAILED`.
  * - `bold`: runs [BoldLab] into `files/lab/bold/`, which writes `DONE` or `FAILED`. It needs
  *   no ride.
+ * - `timing`: runs [TimingLab] into `files/lab/timing/`, which writes `timing.tsv` and `DONE`
+ *   or `FAILED`; `DONE` opens with the pass limit's verdict. Extras `ticks` and `warmup` (ints)
+ *   change its counts. The screen stays on while it runs. Settings › Debug › Timing lab starts
+ *   it too (KE-116).
  *
  * Start it with `am start -S`: without it, a second start can show the first one's result.
  */
@@ -40,13 +45,18 @@ class FieldLabActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(result) })
         val mode = intent.getStringExtra(EXTRA_MODE)
         result.text = mode
+        val keepOn = mode == MODE_TIMING
+        if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         thread(name = "field-lab") {
             val text = try {
                 run(mode)
             } catch (e: Exception) {
                 e.stackTraceToString()
             }
-            runOnUiThread { result.text = text }
+            runOnUiThread {
+                result.text = text
+                if (keepOn) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
         }
     }
 
@@ -55,7 +65,9 @@ class FieldLabActivity : Activity() {
         MODE_METRICS -> metrics()
         MODE_PLANS -> plans()
         MODE_BOLD -> bold()
-        else -> "No such mode: $mode.\nModes: $MODE_FONTS, $MODE_METRICS, $MODE_PLANS, $MODE_BOLD"
+        MODE_TIMING -> timing()
+        else -> "No such mode: $mode.\nModes: $MODE_FONTS, $MODE_METRICS, $MODE_PLANS, " +
+            "$MODE_BOLD, $MODE_TIMING"
     }
 
     /** The report, a face per paragraph, then the line as the ride log gets it. */
@@ -81,12 +93,28 @@ class FieldLabActivity : Activity() {
             .joinToString("\n") { "${it.name}: ${it.readText()}" }
     }
 
+    private fun timing(): String {
+        val dir = File(lab, TimingLab.DIR)
+        val ran = TimingLab.run(
+            this,
+            dir,
+            ticks = intent.getIntExtra(EXTRA_TICKS, TimingLab.TICKS),
+            warmup = intent.getIntExtra(EXTRA_WARMUP, TimingLab.WARMUP),
+        )
+        if (!ran) return "The timing lab is already running. Its DONE lands in ${dir.path}."
+        return listOf("FAILED", "DONE").map { File(dir, it) }.filter { it.isFile }
+            .joinToString("\n") { "${it.name}: ${it.readText()}" }
+    }
+
     private companion object {
         const val EXTRA_MODE = "mode"
         const val MODE_FONTS = "fonts"
         const val MODE_METRICS = "metrics"
         const val MODE_PLANS = "plans"
         const val MODE_BOLD = "bold"
+        const val MODE_TIMING = "timing"
+        const val EXTRA_TICKS = "ticks"
+        const val EXTRA_WARMUP = "warmup"
         const val TEXT_PX = 20f
         const val PADDING_PX = 16
     }

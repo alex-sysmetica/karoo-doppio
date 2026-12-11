@@ -96,6 +96,20 @@ class OnTapScreenTest {
         assertEquals(16.0, help.rect.y - (last.rect.y + last.rect.h), 0.0)
     }
 
+    /** Under the help line, 12 px down, a line says a tap costs the long-press; None keeps it. */
+    @Test
+    fun aSecondLineSaysATapCostsTheLongPress() {
+        val frame = OnTapScreen.build(ctx())
+        val texts = frame.elements.filterIsInstance<Text>()
+        val help = texts.single { it.id.id == "help" }
+        val hold = texts.single { it.id.id == "helpHold" }
+        val words = hold.lines.joinToString(" ")
+        assertTrue(words.startsWith("With a tap action set, you can't long-press this field"))
+        assertTrue(words.endsWith("None keeps the long-press."))
+        assertEquals(12.0, hold.rect.y - (help.rect.y + help.rect.h), 0.0)
+        assertTrue(frame.stops.none { it.element.id == "helpHold" })
+    }
+
     /** More actions comes later: a grey note with its icon, no tick, no stop, no tape. */
     @Test
     fun moreActionsIsAGreyNoteThatComesLater() {

@@ -35,7 +35,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * KE-38): the four choices of [TapIds.OFFERED], None first, the one stored with the tick. ●
  * stores a choice and goes back to the Blend, as a value picker does. Under them a greyed More
  * actions card, no stop, under the construction tape: more come later (owner, 2026-12-11, POI
- * and more). A line at the bottom says what a tap on the field does.
+ * and more). Two lines at the bottom say what a tap on the field does and that it costs the
+ * field the Karoo's long-press during a ride, which None keeps.
  *
  * A tap text this build does not know reads as None ([TapIds.OFFERED]), so one of the four is
  * always ticked.
@@ -54,16 +55,8 @@ object OnTapScreen : Screen<BuildCtx> {
             moreActions(this, ctx)
             // The More actions card leaves an option's gap after it too.
             y += HELP_GAP - OPTION_GAP
-            val help = ctx.t[StringIds.ON_TAP_HELP]
-            val lines = Lines.split(help, TextStyle.BODY, Dims.COL_W.toDouble(), ctx.measure)
-            add(
-                Text(
-                    id = ElementId("help"),
-                    rect = Column.rect(Heights.text(TextStyle.BODY, lines.size)),
-                    style = TextStyle.BODY,
-                    lines = lines,
-                ),
-            )
+            help(this, ctx, "help", StringIds.ON_TAP_HELP, gapAfter = HOLD_GAP)
+            help(this, ctx, "helpHold", StringIds.ON_TAP_LONG_PRESS)
             start = StopId(idOf(current))
         }
     }
@@ -93,6 +86,26 @@ object OnTapScreen : Screen<BuildCtx> {
                 icon = TapIcons.MORE.ref(),
             ),
             OPTION_GAP,
+        )
+    }
+
+    /** A line of help in [TextStyle.BODY], with [gapAfter] px under it. */
+    private fun help(
+        col: Column<BuildCtx>,
+        ctx: BuildCtx,
+        id: String,
+        text: StringId,
+        gapAfter: Int = 0,
+    ) {
+        val lines = Lines.split(ctx.t[text], TextStyle.BODY, Dims.COL_W.toDouble(), ctx.measure)
+        col.add(
+            Text(
+                id = ElementId(id),
+                rect = Column.rect(Heights.text(TextStyle.BODY, lines.size)),
+                style = TextStyle.BODY,
+                lines = lines,
+            ),
+            gapAfter,
         )
     }
 
@@ -169,4 +182,10 @@ object OnTapScreen : Screen<BuildCtx> {
 
     /** Between More actions and the line under it. */
     private const val HELP_GAP = 16
+
+    /**
+     * Between the line on what a tap does and the one on the long-press it costs (owner,
+     * 2026-12-11: a field with a tap loses the Karoo's long-press; None keeps it).
+     */
+    private const val HOLD_GAP = 12
 }

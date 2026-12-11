@@ -86,7 +86,7 @@ class MainActivity : Activity() {
         // each cold start, at Welcome or at the build's debug start; a screen opened by the debug
         // extras keeps the stored state.
         if (BuildConfig.DEBUG && savedInstanceState == null && start == null &&
-            !DebugFirstRun(applicationContext).rememberFirstRun
+            !DebugTools(applicationContext).rememberFirstRun
         ) {
             graph.config.edit { state { it.copy(introDone = false, kitSeen = false) } }
             start = debugStart(BuildConfig.DEBUG_START, asksBaselinePages(graph.config.style.value))

@@ -88,7 +88,7 @@ class ShellController(
     private val previews = FieldPreviews(graph.engine, graph.fieldLane)
     private val notices: String by lazy { readNotices() }
     private val debug: DebugHooks? =
-        if (BuildConfig.DEBUG) DebugFirstRun(activity.applicationContext) else null
+        if (BuildConfig.DEBUG) DebugTools(activity) else null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var watching: Job? = null
 

@@ -110,6 +110,12 @@ class ShellController(
     /** The stores and the language the frame on screen was built from. */
     private var builtFrom: Read? = null
 
+    /** The settings of the device as the last context read them. */
+    private var lastEnv: Env? = null
+
+    /** The settings of the device the frame on screen was built from. */
+    private var builtEnv: Env? = null
+
     /** The navigator state: the stack and the ring. */
     var state: ShellState = start ?: launch(read().ui.state)
         private set
@@ -138,13 +144,23 @@ class ShellController(
      * Runs [event]: the engine reduces it, the frame that follows is shown and the effects run,
      * all before this returns, as the host needs for a drag. Nothing runs once the activity is
      * finishing.
+     *
+     * A page drag comes once per animation frame. While nothing the screen on display was built
+     * from has changed, the engine scrolls that screen as it is instead of building it again
+     * (KE-115): a long page then follows the finger as smoothly as it glides after ▲ ▼.
      */
     fun send(event: ShellEvent) {
         if (activity.isFinishing) return
-        val reduced = engine.reduce(state, event, ::ctx)
+        val shown = frame?.screen?.takeIf { event is ShellEvent.PageDrag && unchanged() }
+        val reduced = engine.reduce(state, event, ::ctx, shown)
         state = reduced.state
         frame = reduced.frame
-        builtFrom = lastRead
+        // A screen scrolled as it was is still built from what it was built from: a change that
+        // came from another thread since is then still to show, and its Refresh still comes.
+        if (reduced.frame.screen !== shown) {
+            builtFrom = lastRead
+            builtEnv = lastEnv
+        }
         if (event != ShellEvent.Refresh) {
             said = reduced.effects.filterIsInstance<Effect.Say>().lastOrNull()?.said as Said?
         }
@@ -218,8 +234,9 @@ class ShellController(
     private fun ctx(entry: Entry, root: Boolean): BuildCtx {
         val now = read()
         lastRead = now
+        val env = env(now)
+        lastEnv = env
         val route = entry.route as Route
-        val app = now.ui.app
         val style = now.ui.style.copy(colour = shownColour(route.screen, now.ui))
         val t = graph.strings(now.appLang)
         val fieldLang = now.fieldLang
@@ -233,20 +250,36 @@ class ShellController(
             measure = measure,
             fieldProbe = probe,
             catalogue = graph.catalogue,
-            env = Env(
-                versionName = BuildConfig.VERSION_NAME,
-                systemLang = LangRule.karoo(now.tag, now.zone),
-                karooEnglish = LangRule.karooEnglish(now.tag),
-                notices = notices,
-                animate = !app.reduceAnimation && ValueAnimator.areAnimatorsEnabled(),
-                clock24h = graph.policies.clock24h.on(graph.locale),
-                animateHome = app.animateExamples && ValueAnimator.areAnimatorsEnabled(),
-            ),
+            env = env,
             root = root,
             editor = this,
             texts = ShellTexts(t),
             debug = debug,
         )
+    }
+
+    /** What a context reads of the device besides [read]: the 12/24 h clock, the animator. */
+    private fun env(now: Read): Env {
+        val app = now.ui.app
+        return Env(
+            versionName = BuildConfig.VERSION_NAME,
+            systemLang = LangRule.karoo(now.tag, now.zone),
+            karooEnglish = LangRule.karooEnglish(now.tag),
+            notices = notices,
+            animate = !app.reduceAnimation && ValueAnimator.areAnimatorsEnabled(),
+            clock24h = graph.policies.clock24h.on(graph.locale),
+            animateHome = app.animateExamples && ValueAnimator.areAnimatorsEnabled(),
+        )
+    }
+
+    /**
+     * Whether a context made now reads what the frame on screen was built from: the stores, the
+     * languages, the zone and the device's settings. The route, the view and the root are the
+     * state's, which only an event changes.
+     */
+    private fun unchanged(): Boolean {
+        val now = read()
+        return now == builtFrom && env(now) == builtEnv
     }
 
     private fun read(): Read {

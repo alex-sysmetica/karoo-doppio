@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.ui.Entry
 import com.alex.karoo.doppio.ui.Key
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Reduced
+import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.ScreenRegistry
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellFrame
@@ -25,11 +26,14 @@ import com.alex.karoo.doppio.ui.motion.PillBar
  * Every page is built through [ctx] with the entry it shows and whether that entry is the bottom
  * of the stack it is built in. A press runs with the context of the page it is on; every page
  * after it is built again, so an edit the press made through its context is in the next build.
+ *
+ * [shown] is the screen on display, for a page drag only (see [ShellEngine]).
  */
 internal class Reduction<C : UiCtx>(
     private val screens: ScreenRegistry<C>,
     private val ctx: (entry: Entry, root: Boolean) -> C,
     state: ShellState,
+    private val shown: ScreenFrame<C>?,
 ) {
     private val stack = state.stack.toMutableList()
     private var ring = state.ring
@@ -37,6 +41,9 @@ internal class Reduction<C : UiCtx>(
 
     /** Set by an outcome that leaves the app: the state before that outcome. */
     private var left: ShellState? = null
+
+    /** The page a page drag scrolled: the frame that follows shows it as it is. */
+    private var dragged: Page<C>? = null
 
     init {
         require(stack.isNotEmpty()) { "The stack holds no entry" }
@@ -143,10 +150,22 @@ internal class Reduction<C : UiCtx>(
         top = top.copy(view = top.view.copy(stripScroll = page.clampStrip(start - dx)))
     }
 
-    /** The page scrolls against the finger's movement, clamped. */
+    /**
+     * The page scrolls against the finger's movement, clamped. A drag changes the scroll alone,
+     * and no screen builds from the scroll, so the page it scrolls is the screen on display when
+     * the app gives it, else one build; the frame that follows shows that same page.
+     */
     private fun pageDrag(dy: Int) {
-        val page = build()
+        val page = shownPage() ?: build()
         top = top.copy(scroll = page.clampPage(top.scroll - dy))
+        dragged = page
+    }
+
+    /** [shown] with a fresh context of the top entry, when it is that entry's screen. */
+    private fun shownPage(): Page<C>? {
+        val frame = shown ?: return null
+        val context = ctx(top, stack.size == 1)
+        return if (frame.id == context.screen) Page(context, frame) else null
     }
 
     /** ◀ at once: the frame's own back action, else pop one entry, else leave (rule 10). */
@@ -256,7 +275,7 @@ internal class Reduction<C : UiCtx>(
             stack += it.stack
             ring = it.ring
         }
-        val page = build()
+        val page = dragged ?: build()
         val focus = resolve(page)
         val shown = page.ctx
         val ringShown = ring && page.frame.showsRing // rule 25

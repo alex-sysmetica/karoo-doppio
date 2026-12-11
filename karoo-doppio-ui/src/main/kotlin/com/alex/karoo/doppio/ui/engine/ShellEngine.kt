@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.ui.engine
 
 import com.alex.karoo.doppio.ui.Entry
 import com.alex.karoo.doppio.ui.Reduced
+import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.ScreenRegistry
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellState
@@ -32,6 +33,13 @@ import com.alex.karoo.doppio.ui.UiCtx
  * the context of the page it is on; the frame returned is built with a context made after it, so
  * an edit the press made shows in the same step. The context is read only as [UiCtx]: the pill's
  * text, the Top button arrows switch for the tabs, the Text on buttons switch for the pill's word.
+ * A context depends on its entry's route, view and `root`, never on the entry's scroll, focus or
+ * `moved`: so a page drag, which changes the scroll alone, never changes what a screen builds.
+ *
+ * `shown` is the screen of the frame on display, which the last `reduce` returned for this same
+ * `state`, given only while nothing a context is made from has changed since. A page drag scrolls
+ * it as it is instead of building the screen again: one drag event per animation frame then costs
+ * no build (KE-115). Every other event ignores it and builds.
  *
  * Throws when a stop of a frame sits on an element the frame does not hold.
  */
@@ -40,5 +48,6 @@ class ShellEngine<C : UiCtx>(private val screens: ScreenRegistry<C>) {
         state: ShellState,
         event: ShellEvent,
         ctx: (entry: Entry, root: Boolean) -> C,
-    ): Reduced<C> = Reduction(screens, ctx, state).reduce(event)
+        shown: ScreenFrame<C>? = null,
+    ): Reduced<C> = Reduction(screens, ctx, state, shown).reduce(event)
 }

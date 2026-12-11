@@ -12,7 +12,7 @@ import com.alex.karoo.doppio.ui.UiCtx
  * The one owner of focus, ring, scroll, tabs, the action pill and navigation. Pure: the same
  * input gives the same output. It keeps nothing between calls.
  *
- * [reduce] applies the 26 key and focus rules to one event:
+ * [reduce] applies the 27 key and focus rules to one event:
  * - ▲ ▼ move the focus along the frame's stops, an explicit link first, the static Next stop
  *   last, without wrap-around. Past the ends, and on a frame without stops, they scroll.
  * - ● presses the focused stop. With the ring hidden, ● and ▲ ▼ first only show the ring, except
@@ -27,14 +27,18 @@ import com.alex.karoo.doppio.ui.UiCtx
  *   leave, say. A `centreStart` frame opens centred on a go.
  * - A frame that `showsRing` false never shows the ring nor the contextual pill: ▲ ▼ scroll it,
  *   ● presses its focus, the start stop (owner, 2026-12-08, KE-107: as the Karoo's own pages).
+ * - After a page drag, while the rider does not see all of the focus, ▲ ▼ and ● land it with the
+ *   ring on the first stop that scrolls and shows whole, else on one cut on the key's side,
+ *   else ▲ ▼ scroll on; they press nothing, and the contextual pill hides (rule 27).
  *
  * `ctx` makes the context of an entry; `root` is true when that entry is the bottom of the stack
  * the engine builds it in. The engine may call it more than once in one step. A press receives
  * the context of the page it is on; the frame returned is built with a context made after it, so
  * an edit the press made shows in the same step. The context is read only as [UiCtx]: the pill's
  * text, the Top button arrows switch for the tabs, the Text on buttons switch for the pill's word.
- * A context depends on its entry's route, view and `root`, never on the entry's scroll, focus or
- * `moved`: so a page drag, which changes the scroll alone, never changes what a screen builds.
+ * A context depends on its entry's route, view and `root`, never on the entry's scroll, focus,
+ * `moved` or `dragged`: so a page drag, which changes the scroll and `dragged` alone, never
+ * changes what a screen builds.
  *
  * `shown` is the screen of the frame on display, which the last `reduce` returned for this same
  * `state`, given only while nothing a context is made from has changed since. A page drag scrolls

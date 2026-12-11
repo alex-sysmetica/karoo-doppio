@@ -29,7 +29,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The 26 key and focus rules, one test each, on hand-made frames over a test context. Rules 1,
+ * The 27 key and focus rules, one test each, on hand-made frames over a test context. Rules 1,
  * 22 and 23 have an Android half (the key table, the easing, the drag slop): these tests prove
  * what the engine sees of them.
  */
@@ -896,6 +896,27 @@ class ShellRulesTest {
         rig.open("rows", ring = true).press(SELECT)
         assertEquals("then", rig.screen)
         assertTrue("any other stop keeps it", rig.state.ring)
+    }
+
+    @Test
+    fun rule27AfterAFingerDragTheKeysLandOnWhatTheRiderSees() {
+        val rig = Rig("list" to { list(20) })
+        // At scroll 1010, a9 (y 1000) is cut by the screen's top; a10 shows whole at 90.
+        rig.open("list").send(ShellEvent.PageDrag(-1010))
+        assertTrue(rig.top.dragged)
+        assertEquals("▼ lands, the page stays", "a10", rig.press(DOWN).frame.focus?.id)
+        assertEquals(1010, rig.last.frame.scroll)
+        assertTrue(rig.last.frame.ring)
+        assertFalse(rig.top.dragged)
+        assertEquals("then goes on", "a11", rig.press(DOWN).frame.focus?.id)
+
+        rig.open("list", ring = true).send(ShellEvent.PageDrag(-1010))
+        assertEquals("▲ lands there too", "a10", rig.press(UP).frame.focus?.id)
+
+        rig.open("list", ring = true).send(ShellEvent.PageDrag(-1010))
+        assertEquals("● lands there", "a10", rig.press(SELECT).frame.focus?.id)
+        assertEquals("and presses nothing", emptyList<String>(), rig.store.pressed)
+        assertEquals(1010, rig.last.frame.scroll)
     }
 }
 

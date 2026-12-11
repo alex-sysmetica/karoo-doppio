@@ -54,8 +54,8 @@ import timber.log.Timber
  *   are consumed, and each key-down that is no auto-repeat is one `ShellEvent.Press`. Every other
  *   key goes to the system.
  * - The stack is saved in [onSaveInstanceState] as [SavedStack]'s JSON, each entry with its
- *   `moved`. The manifest's `configChanges` keep the activity through a configuration change, so
- *   that is only the safety net.
+ *   `moved` and `dragged`. The manifest's `configChanges` keep the activity through a
+ *   configuration change, so that is only the safety net.
  * - `adb shell dumpsys activity com.alex.karoo.doppio/.app.ui.MainActivity` prints one JSON line
  *   in the form of a walk step ([DumpLine]); with the argument `views` the lines of [ViewDump]
  *   follow.
@@ -255,7 +255,8 @@ class MainActivity : Activity() {
  * ```
  * {"ring": false, "stack": [{"route": {"screen": "field", "slot": 1, "role": null},
  *   "focus": "rMain", "scroll": 0,
- *   "view": {"filter": null, "folded": [], "stripScroll": 0}, "moved": true}]}
+ *   "view": {"filter": null, "folded": [], "stripScroll": 0}, "moved": true,
+ *   "dragged": false}]}
  * ```
  *
  * `screen` is a `ScreenId`'s id, `slot` 1 to 10 or `null`, `role` `main`, `second` or `null`,
@@ -275,6 +276,7 @@ object SavedStack {
                         put("scroll", entry.scroll)
                         put("view", json(entry.view))
                         put("moved", entry.moved)
+                        put("dragged", entry.dragged)
                     },
                 )
             }
@@ -291,6 +293,7 @@ object SavedStack {
                 scroll = entry.number("scroll") ?: 0,
                 view = entry["view"]?.let(::viewOf) ?: ViewState(),
                 moved = entry.flag("moved"),
+                dragged = entry.flag("dragged"),
             )
         }
         require(stack.isNotEmpty()) { "The saved stack holds no entry" }

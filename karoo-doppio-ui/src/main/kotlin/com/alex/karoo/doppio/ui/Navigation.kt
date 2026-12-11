@@ -30,6 +30,11 @@ data class ViewState(
  * [moved]: ▲ or ▼ was pressed on this entry since it was opened and since the last tap on any
  * entry. The contextual action pill shows only while it is true. Written by the engine only; the
  * entry underneath keeps it, so a pop lands with the pill as the rider left it.
+ *
+ * [dragged]: a finger drag moved the page, and since then no ▲ ▼ ● has come (but a ▲ ▼ that
+ * only scrolls on), no tap on a stop, and no outcome that sets the focus or the scroll. While it
+ * is true and the rider does not see all of the focus, ▲, ▼ and ● land on a stop the rider sees
+ * instead of scrolling back to the focus (rule 27). Written by the engine only.
  */
 data class Entry(
     val route: Destination,
@@ -37,6 +42,7 @@ data class Entry(
     val scroll: Int = 0,
     val view: ViewState = ViewState(),
     val moved: Boolean = false,
+    val dragged: Boolean = false,
 )
 
 /** The whole navigator state. [ring] is one flag for the app and carries over between screens. */

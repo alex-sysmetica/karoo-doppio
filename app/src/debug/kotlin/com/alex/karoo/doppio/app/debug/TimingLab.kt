@@ -84,6 +84,9 @@ object TimingLab {
     /** A run is going: a second start, from the Debug page or `am start`, must not empty it. */
     private val running = AtomicBoolean(false)
 
+    /** A run is going, in this process. */
+    val isRunning: Boolean get() = running.get()
+
     /** Runs the lab; `false` if one was already running, which this start leaves alone. */
     fun run(context: Context, outDir: File, ticks: Int = TICKS, warmup: Int = WARMUP): Boolean {
         if (!running.compareAndSet(false, true)) return false

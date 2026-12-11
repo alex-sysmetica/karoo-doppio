@@ -27,7 +27,7 @@ import kotlin.concurrent.thread
  * - `timing`: runs [TimingLab] into `files/lab/timing/`, which writes `timing.tsv` and `DONE`
  *   or `FAILED`; `DONE` opens with the pass limit's verdict. Extras `ticks` and `warmup` (ints)
  *   change its counts. The screen stays on while it runs. Settings › Debug › Timing lab starts
- *   it too (KE-116).
+ *   it too (KE-116); a start while a run is going waits for that run and shows its result.
  *
  * Start it with `am start -S`: without it, a second start can show the first one's result.
  */
@@ -47,9 +47,10 @@ class FieldLabActivity : Activity() {
         result.text = mode
         val keepOn = mode == MODE_TIMING
         if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val fresh = savedInstanceState == null
         thread(name = "field-lab") {
             val text = try {
-                run(mode)
+                run(mode, fresh)
             } catch (e: Exception) {
                 e.stackTraceToString()
             }
@@ -60,12 +61,12 @@ class FieldLabActivity : Activity() {
         }
     }
 
-    private fun run(mode: String?): String = when (mode) {
+    private fun run(mode: String?, fresh: Boolean): String = when (mode) {
         MODE_FONTS -> fonts()
         MODE_METRICS -> metrics()
         MODE_PLANS -> plans()
         MODE_BOLD -> bold()
-        MODE_TIMING -> timing()
+        MODE_TIMING -> timing(fresh)
         else -> "No such mode: $mode.\nModes: $MODE_FONTS, $MODE_METRICS, $MODE_PLANS, " +
             "$MODE_BOLD, $MODE_TIMING"
     }
@@ -93,16 +94,24 @@ class FieldLabActivity : Activity() {
             .joinToString("\n") { "${it.name}: ${it.readText()}" }
     }
 
-    private fun timing(): String {
+    /**
+     * Runs the timing lab, or, when a run is already going (a second press of Settings › Debug ›
+     * Timing lab, a second `am start`), waits for it with the screen kept on and shows its
+     * result. A [fresh] `false` start (the activity made again) starts no run: it waits for one
+     * that is going, else shows the last result, so DONE is never emptied by a recreation.
+     */
+    private fun timing(fresh: Boolean): String {
         val dir = File(lab, TimingLab.DIR)
-        val ran = TimingLab.run(
+        val ran = fresh && TimingLab.run(
             this,
             dir,
             ticks = intent.getIntExtra(EXTRA_TICKS, TimingLab.TICKS),
             warmup = intent.getIntExtra(EXTRA_WARMUP, TimingLab.WARMUP),
         )
-        if (!ran) return "The timing lab is already running. Its DONE lands in ${dir.path}."
-        return listOf("FAILED", "DONE").map { File(dir, it) }.filter { it.isFile }
+        val waited = !ran && TimingLab.isRunning
+        while (TimingLab.isRunning) Thread.sleep(WAIT_MS)
+        val note = if (waited) "Waited for the run that was already going.\n" else ""
+        return note + listOf("FAILED", "DONE").map { File(dir, it) }.filter { it.isFile }
             .joinToString("\n") { "${it.name}: ${it.readText()}" }
     }
 
@@ -115,6 +124,7 @@ class FieldLabActivity : Activity() {
         const val MODE_TIMING = "timing"
         const val EXTRA_TICKS = "ticks"
         const val EXTRA_WARMUP = "warmup"
+        const val WAIT_MS = 500L
         const val TEXT_PX = 20f
         const val PADDING_PX = 16
     }

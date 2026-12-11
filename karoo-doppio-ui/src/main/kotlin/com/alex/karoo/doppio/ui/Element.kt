@@ -519,13 +519,41 @@ data class Qr(
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
 
-/** A text link that is a stop. */
+/**
+ * A text link that is a stop, drawn as [look]. [mark]: for [LinkLook.BUTTON], the mark before
+ * the word. [outline]: for [LinkLook.BUTTON], the pill's outline at all times.
+ */
 data class Link(
     override val id: ElementId,
     override val rect: RectPx,
     override val fixed: Boolean = false,
     val text: String,
     override val spoken: Spoken? = null,
+    val look: LinkLook = LinkLook.PLAIN,
+    val mark: MarkId? = null,
+    val outline: Boolean = true,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * How a [Link] looks. [PLAIN]: its word in the middle, in the link colour, no ground; the ring
+ * shows it is a button only while it has the focus. [BUTTON]: a pill holding [Link.mark] and the
+ * word, drawn as a row's icon and second line, in colours the focus never changes; the focus
+ * rings the pill ([LinkButton]).
+ */
+enum class LinkLook { PLAIN, BUTTON }
+
+/**
+ * The inside of a [LinkLook.BUTTON] link, in px from its left edge: the mark's middle at [MARK_X]
+ * (its ink 22 px in), the word from [TEXT_X], 12 px after the mark's ink, and [END] after the
+ * word.
+ */
+object LinkButton {
+    const val MARK_X = 35.0
+    const val TEXT_X = 60.0
+    const val END = 24.0
+
+    /** The width of a button whose word is [textW] wide. */
+    fun width(textW: Double): Double = TEXT_X + textW + END
 }

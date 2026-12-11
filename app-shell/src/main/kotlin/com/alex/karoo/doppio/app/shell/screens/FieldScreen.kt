@@ -25,6 +25,9 @@ import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Link
+import com.alex.karoo.doppio.ui.LinkButton
+import com.alex.karoo.doppio.ui.LinkLook
+import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.PillWord
@@ -227,11 +230,20 @@ object FieldScreen : Screen<BuildCtx> {
         )
     }
 
-    /** Clear: empties the Blend, stays, and says so. Gone after it, so the focus falls back. */
+    /**
+     * Clear: empties the Blend, stays, and says so. Gone after it, so the focus falls back. A
+     * centred, outlined pill with the bin and its word, both as a row's icon and second line
+     * (owner, 2026-12-11, picked on the Karoo).
+     */
     private fun clear(col: Column<BuildCtx>, ctx: BuildCtx, slot: Slot) {
         val id = ElementId("clear")
         val text = ctx.t[StringIds.CLEAR_THIS_FIELD]
-        col.add(Link(id, RectPx(Dims.COL_X.toDouble(), 0.0, CLEAR_W, CLEAR_H), text = text))
+        val w = LinkButton.width(ctx.measure.width(text, TextStyle.SUB))
+        val link = Link(
+            id, RectPx((Dims.SCREEN_W - w) / 2, 0.0, w, CLEAR_H), text = text,
+            look = LinkLook.BUTTON, mark = MarkIds.BIN,
+        )
+        col.add(link)
         col.stop(
             Stop(
                 id = StopId(id.id),
@@ -344,8 +356,7 @@ private const val TAPE_ANGLE = -4.0
 /** The tape's place under the top of More actions, [h] high: centred as on a [Dims.ROW_H] row. */
 private fun tapeDown(h: Double): Double = TAPE_DOWN + Math.round((h - Dims.ROW_H) / 2)
 
-/** Clear: 260 × 60 at the column's x. */
-private const val CLEAR_W = 260.0
+/** Clear: 60 high, centred, as wide as its bin and word ([LinkButton]). */
 private const val CLEAR_H = 60.0
 
 /** How the design writes a zone sample: `Z3` for zone 3. */

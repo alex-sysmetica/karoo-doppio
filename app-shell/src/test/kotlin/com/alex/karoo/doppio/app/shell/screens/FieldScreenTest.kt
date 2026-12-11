@@ -20,6 +20,8 @@ import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.Link
+import com.alex.karoo.doppio.ui.LinkButton
+import com.alex.karoo.doppio.ui.LinkLook
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.Pill
@@ -31,6 +33,7 @@ import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.SpokenRole
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Tape
+import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.engine.EngineDims
 import org.junit.Assert.assertEquals
@@ -233,6 +236,23 @@ class FieldScreenTest {
         val clear = FieldScreen.build(ctx).stops.single { it.id == StopId("clear") }
         clear.press(ctx)
         assertEquals(FieldConfig(), editor.ui.fields.first())
+    }
+
+    /** Clear: a centred, outlined pill with the bin, as wide as its bin and word (owner). */
+    @Test
+    fun clearIsACentredPillWithTheBin() {
+        val line = ScreenFixtures.line(en, "field-1__fresh")
+        val editor = FakeEditor(line.ui)
+        editor.field(Slot(1)) { it.copy(main = ValueId("SPEED")) }
+        val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor))
+        val clear = FieldScreen.build(ctx).at("clear") as Link
+        assertEquals(LinkLook.BUTTON, clear.look)
+        assertEquals(MarkIds.BIN, clear.mark)
+        assertTrue(clear.outline)
+        assertEquals("Clear this field", clear.text)
+        val textW = ctx.measure.width(clear.text, TextStyle.SUB)
+        assertEquals(LinkButton.width(textW), clear.rect.w, 0.0)
+        assertEquals(480.0, 2 * clear.rect.x + clear.rect.w, 0.0)
     }
 
     /** Opened alone by a tap (Open this Blend), the back pill closes Doppio: the exit mark. */

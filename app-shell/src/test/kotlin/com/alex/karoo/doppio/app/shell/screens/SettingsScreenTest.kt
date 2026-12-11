@@ -156,9 +156,9 @@ class SettingsScreenTest {
     /**
      * The rows of the two pages under Settings follow the one row rule, as Settings' own do:
      * Accessibility's four switches and, in a debug build, Settings' row Debug and the Debug
-     * page's switch. Each title is split at its column (a switch's 298, a nav row's 339.83), and
-     * each row is as high as its lines need. At 20 px a character the names wrap and the rows
-     * grow; the rows of a page follow each other without a gap.
+     * page's switch and row Timing lab. Each title is split at its column (a switch's 298, a nav
+     * row's 339.83), and each row is as high as its lines need. At 20 px a character the names
+     * wrap and the rows grow; the rows of a page follow each other without a gap.
      */
     @Test
     fun theAccessibilityAndDebugRowsFollowTheOneRowRule() {
@@ -169,6 +169,8 @@ class SettingsScreenTest {
             override fun setRememberFirstRun(on: Boolean) {
                 remember = on
             }
+
+            override fun startTimingLab() = Unit
         }
         val pages = mapOf(
             ScreenId.SETTINGS to SettingsScreen,
@@ -199,7 +201,7 @@ class SettingsScreenTest {
                     .elements.filterIsInstance<Row>().map { it.id.id }
             }
             assertTrue(ids.getValue(ScreenId.SETTINGS).containsAll(listOf("rIntro", "rDebug")))
-            assertEquals(listOf("sDebugFirstRun"), ids.getValue(ScreenId.DEBUG))
+            assertEquals(listOf("sDebugFirstRun", "rTimingLab"), ids.getValue(ScreenId.DEBUG))
             if (px == 8.0) {
                 assertEquals(0, wrapped.getValue(ScreenId.ACCESSIBILITY))
             } else {
@@ -207,6 +209,37 @@ class SettingsScreenTest {
                 assertEquals(1, wrapped.getValue(ScreenId.DEBUG))
             }
         }
+    }
+
+    /**
+     * The Debug page's row Timing lab (KE-116): a nav row without an icon under the switch. ●
+     * starts the lab once through the debug hooks and the page stays. Without the hooks, as in a
+     * release build, the row is not there.
+     */
+    @Test
+    fun theDebugPagesTimingLabRowStartsTheLabAndStays() {
+        var started = 0
+        val hooks = object : DebugHooks {
+            override val rememberFirstRun: Boolean = false
+
+            override fun setRememberFirstRun(on: Boolean) = Unit
+
+            override fun startTimingLab() {
+                started++
+            }
+        }
+        val ctx = SettingsAndTextPages.ctx(ScreenId.DEBUG, debug = hooks)
+        val frame = DebugScreen.build(ctx)
+        val row = frame.elements.filterIsInstance<Row>().single { it.id.id == "rTimingLab" }
+        assertEquals(RowKind.NAV, row.kind)
+        assertNull(row.icon)
+        assertEquals(listOf("Timing lab"), row.title)
+        val stop = frame.stops.single { it.id.id == "rTimingLab" }
+        assertEquals(PillWord.OPEN, stop.pill)
+        assertNull(stop.press(ctx))
+        assertEquals(1, started)
+        val release = DebugScreen.build(SettingsAndTextPages.ctx(ScreenId.DEBUG))
+        assertTrue(release.stops.none { it.id.id == "rTimingLab" })
     }
 
     /** The row icons are slots no fixture line holds; a switch row has none. */

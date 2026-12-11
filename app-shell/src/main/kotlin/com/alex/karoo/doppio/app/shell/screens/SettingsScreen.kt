@@ -197,6 +197,48 @@ object SettingsScreen : Screen<BuildCtx> {
     }
 
     /**
+     * The Debug page's row Timing lab, under the switch (owner, 2026-12-11, KE-116): ● opens the
+     * timing lab on its own screen, which times what Bold costs the ride host for about a minute
+     * and says whether it passes the pass limit; back returns here, and the page stays as it was.
+     * English only, as the page shows only in a debug build; an empty list without the debug
+     * hooks. No icon, as the page's switch has none. Sized and split as every nav row is.
+     */
+    internal fun debugTimingLab(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
+        ctx.debug ?: return emptyList()
+        val name = "Timing lab"
+        val sub = "Times Bold Off against +3/+3 on this device, for about a minute."
+        val titleLines = Lines.split(name, TextStyle.TITLE, ROW_SUB_W, ctx.measure)
+        val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
+        val element = ElementId("rTimingLab")
+        val row = PickerItem<BuildCtx>(
+            Row(
+                id = element,
+                rect = fullWidth(Heights.row(titleLines.size, subLines.size)),
+                kind = RowKind.NAV,
+                icon = null,
+                swatch = null,
+                title = titleLines,
+                sub = subLines,
+                on = null,
+                toggleWord = null,
+                count = null,
+                open = null,
+            ),
+            Stop<BuildCtx>(
+                id = StopId("rTimingLab"),
+                element = element,
+                pill = PillWord.OPEN,
+                spoken = Speak.button(ctx.texts.joinPeriod(name, sub)),
+                press = { c: BuildCtx ->
+                    c.debug?.startTimingLab()
+                    null
+                },
+            ),
+        )
+        return listOf(row)
+    }
+
+    /**
      * The second line of Language: the app language's own name, and while Field names in English
      * is on in another language than English, the template that says so.
      */

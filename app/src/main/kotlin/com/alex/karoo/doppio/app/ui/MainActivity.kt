@@ -59,11 +59,13 @@ import timber.log.Timber
  * - `adb shell dumpsys activity com.alex.karoo.doppio/.app.ui.MainActivity` prints one JSON line
  *   in the form of a walk step ([DumpLine]); with the argument `views` the lines of [ViewDump]
  *   follow.
- * - A [PageLink] action (a Control Center card's Open) opens its page alone: the stack becomes
- *   that one entry, so ◀ closes Doppio and the rider is back where they were (owner,
- *   2026-12-10, KE-113). Before the first run is done it opens nothing of its own: the app
- *   starts, or stays, as from its icon. Either way it asks for the cards again
- *   (`AppGraph.cardsAgain`), as the Karoo removed the one that was tapped.
+ * - A [PageLink] action opens its page alone: the stack becomes that one entry, so ◀ closes
+ *   Doppio and the rider is back where they were (owner, 2026-12-10, KE-113). It comes from a
+ *   Control Center card's Open, or from a tap on a ride field (KE-38), which carries
+ *   [PageLink.EXTRA_TAPPED], and for Open this Blend the Blend in [PageLink.EXTRA_SLOT]. Before
+ *   the first run is done it opens nothing of its own: the app starts, or stays, as from its
+ *   icon. A card's start asks for the cards again (`AppGraph.cardsAgain`), as the Karoo removed
+ *   the one that was tapped; a tap's leaves them as they are.
  * - In a debug build only, the extras [EXTRA_ROUTE] and [EXTRA_VIEW] open a screen directly: the
  *   stack becomes one entry for the route, with that picker view, focus on the frame's start
  *   stop, scroll 0, the ring hidden and `moved` false.
@@ -163,14 +165,18 @@ class MainActivity : Activity() {
         if (intent == null || (intent.flags and fromRecents) != 0) return null
         PageLink.of(intent.action, packageName)?.let { link ->
             val graph = (application as DoppioApp).graph
+            // A tap on a ride field (KE-38) used no card: the cards stay as they are.
+            val card = !intent.getBooleanExtra(PageLink.EXTRA_TAPPED, false)
             // The Karoo removed the card whose Open was tapped: post the cards again.
-            graph.cardsAgain.ask()
+            if (card) graph.cardsAgain.ask()
             val state = graph.config.state.value
             if (!state.introDone) return null
             // A card has opened its page: from now on the cards drop the line saying what a tap
             // does (owner, 2026-12-10).
-            if (!state.cardHelpSeen) graph.config.edit { state { it.copy(cardHelpSeen = true) } }
-            return linked(link)
+            if (card && !state.cardHelpSeen) {
+                graph.config.edit { state { it.copy(cardHelpSeen = true) } }
+            }
+            return linked(link, intent.getIntExtra(PageLink.EXTRA_SLOT, 0))
         }
         if (BuildConfig.DEBUG) {
             val route = intent.getStringExtra(EXTRA_ROUTE) ?: return null
@@ -201,13 +207,19 @@ class MainActivity : Activity() {
         return ShellState(stack.map { Entry(Route(it)) })
     }
 
-    /** [link]'s page alone: ◀ there closes Doppio. */
-    private fun linked(link: PageLink): ShellState {
-        val screen = when (link) {
-            PageLink.FIELDS -> ScreenId.FIELDS
-            PageLink.STYLE -> ScreenId.STYLE
+    /** [link]'s page alone, [slot]'s for a Blend: ◀ there closes Doppio. */
+    private fun linked(link: PageLink, slot: Int): ShellState? {
+        val route = when (link) {
+            PageLink.FIELDS -> Route(ScreenId.FIELDS)
+            PageLink.STYLE -> Route(ScreenId.STYLE)
+            // Open this Blend: its page, for the Blend the tap came from; none without one.
+            PageLink.BLEND -> if (slot in 1..Blends.COUNT) {
+                Route(ScreenId.FIELD, slot = Slot(slot))
+            } else {
+                return null
+            }
         }
-        return ShellState(listOf(Entry(Route(screen))))
+        return ShellState(listOf(Entry(route)))
     }
 
     private fun <T> readOrNull(what: String, text: String, read: () -> T): T? = try {
@@ -326,8 +338,8 @@ object SavedStack {
     }
 
     /**
-     * A route. `field`, `blends` and `pickValue` need a slot from 1 to 10, `pickValue` a role
-     * too: a route without them could not be built.
+     * A route. `field`, `blends`, `pickValue` and `onTap` need a slot from 1 to 10, `pickValue`
+     * a role too: a route without them could not be built.
      */
     fun routeOf(json: JsonElement): Route {
         val o = json.jsonObject
@@ -360,7 +372,8 @@ object SavedStack {
     }
 
     /** The screens that read a Blend. */
-    private val WITH_SLOT = setOf(ScreenId.FIELD, ScreenId.BLENDS, ScreenId.PICK_VALUE)
+    private val WITH_SLOT =
+        setOf(ScreenId.FIELD, ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP)
 
     private fun JsonObject.text(key: String): String? =
         get(key)?.takeUnless { it is JsonNull }?.jsonPrimitive?.also {

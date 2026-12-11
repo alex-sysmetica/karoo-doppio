@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.ride
 
+import com.alex.karoo.doppio.app.PageLink
+import com.alex.karoo.doppio.app.TapTarget
 import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.TableCatalogue
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
@@ -27,6 +29,7 @@ import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
 import com.alex.karoo.doppio.app.core.values.StreamSample
@@ -50,6 +53,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume
@@ -144,6 +148,35 @@ class FieldSessionTest {
     }
 
     // The idle resend and the page.
+
+    /** A changed On tap sends the field again with its new tap, at once (KE-38). */
+    @Test
+    fun aChangedOnTapSendsTheFieldAgainWithItsTap() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(1_000)
+        assertNull(rig.sink.last.tap)
+        val sent = rig.sink.frames.size
+        rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) } }
+        advance(1_000)
+        assertEquals(sent + 1, rig.sink.frames.size)
+        assertEquals(TapTarget(PageLink.STYLE, Slot(1)), rig.sink.last.tap)
+        rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.NONE) } }
+        advance(1_000)
+        assertNull(rig.sink.last.tap)
+        rig.assertHappy()
+    }
+
+    /** The profile editor's preview never takes a tap, whatever the Blend's On tap. */
+    @Test
+    fun thePreviewTakesNoTap() = runTest {
+        val rig = rig(HR_PAIR.copy(tap = TapIds.OPEN_BLEND), view = VIEW.copy(preview = true))
+        rig.start()
+        advance(2_000)
+        assertTrue(rig.sink.frames.isNotEmpty())
+        rig.sink.frames.forEach { assertNull(it.frame.tap) }
+    }
 
     @Test
     fun theLastFrameGoesOutAgainEveryIdleMarkWithNoNewPlan() = runTest {

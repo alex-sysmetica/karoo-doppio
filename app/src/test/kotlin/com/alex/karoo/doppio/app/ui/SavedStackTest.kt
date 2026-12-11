@@ -44,11 +44,11 @@ import org.junit.Test
 class SavedStackTest {
 
     @Test
-    fun theSavedStackDecodesToTheSameStackFocusScrollAndMoved() {
+    fun theSavedStackDecodesToTheSameStackFocusScrollMovedAndDragged() {
         val state = ShellState(
             listOf(
                 Entry(Route(ScreenId.HOME), focus = StopId("rFields"), moved = true),
-                Entry(Route(ScreenId.FIELDS), focus = StopId("f3"), scroll = 212),
+                Entry(Route(ScreenId.FIELDS), focus = StopId("f3"), scroll = 212, dragged = true),
                 Entry(Route(ScreenId.FIELD, Slot(4)), focus = StopId("rMain"), moved = true),
                 Entry(
                     Route(ScreenId.PICK_VALUE, Slot(4), PickRole.SECOND),

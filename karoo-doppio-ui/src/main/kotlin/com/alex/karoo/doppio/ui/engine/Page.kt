@@ -98,6 +98,36 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
     }
 
     /**
+     * Whether the rider sees all of [stop] at [scroll] (rule 27): a fixed element always, any
+     * other stop from the top limit, without its margin, down to the pills' top `Dims.PILL_Y`.
+     * Looser than the band of [scrollFor], which keeps a focus 16 px under the top limit and
+     * 19 px over the pills.
+     */
+    fun onScreen(stop: Stop<C>, scroll: Int): Boolean =
+        element(stop).fixed || rectOf(stop).let {
+            it.y - scroll >= topLimit() && it.y + it.h - scroll <= Dims.PILL_Y
+        }
+
+    /**
+     * Whether [stop], one that scrolls, shows in part at [scroll], cut on the side [towards]
+     * points to (rule 27): [Key.UP] by the top limit, [Key.DOWN] by `Dims.PILL_Y`, any other
+     * key by either.
+     */
+    fun cutAt(stop: Stop<C>, scroll: Int, towards: Key): Boolean {
+        val rect = rectOf(stop)
+        val top = rect.y - scroll
+        val bottom = rect.y + rect.h - scroll
+        if (bottom <= topLimit() || top >= Dims.PILL_Y) return false
+        val atTop = top < topLimit()
+        val atBottom = bottom > Dims.PILL_Y
+        return when (towards) {
+            Key.UP -> atTop
+            Key.DOWN -> atBottom
+            else -> atTop || atBottom
+        }
+    }
+
+    /**
      * The strip scroll that keeps [chip] whole between [EngineDims.STRIP_LEFT] and
      * [EngineDims.STRIP_RIGHT] (rule 14), then clamped.
      */

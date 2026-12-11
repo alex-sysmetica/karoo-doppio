@@ -172,22 +172,6 @@ class FieldScreenTest {
         assertEquals(5, HomeFieldChecks.replay("past_the_end"))
     }
 
-    /**
-     * The tape stays centred on More actions when the row grows: 31 px under its top on a row of
-     * 103, half of what the row grows more. At 60 px a character More actions takes two title
-     * lines and no second line: 143 high, the tape 51 px under its top.
-     */
-    @Test
-    fun theTapeStaysCentredOnATallerMoreActionsRow() {
-        val line = ScreenFixtures.line(en, "field-1__fresh")
-        val downs = listOf(10.0, 60.0).map { px ->
-            val frame = FieldScreen.build(HomeFieldChecks.measuredByLength(line.ctx(), px))
-            val row = frame.at("rMore")
-            row.rect.h to frame.at("tape").rect.y - row.rect.y
-        }
-        assertEquals(TAPE_DOWNS, downs)
-    }
-
     /** On tap is a live row: the choice stored as its line, and ● opens the picker (KE-38). */
     @Test
     fun onTapIsALiveRowThatOpensItsPicker() {
@@ -196,32 +180,14 @@ class FieldScreenTest {
         editor.field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) }
         val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor))
         val frame = FieldScreen.build(ctx)
+        assertTrue(frame.elements.none { it.id.id == "rMore" || it.id.id == "tape" })
         val tap = frame.at("rTap") as Row
         assertEquals(RowKind.NAV, tap.kind)
         assertEquals(listOf("On tap"), tap.title)
-        assertEquals(listOf("Open Style"), tap.sub)
+        assertEquals(listOf("Open style settings"), tap.sub)
         assertEquals(RowSlots.ON_TAP.ref(), tap.icon)
         val stop = frame.stops.single { it.id == StopId("rTap") }
         assertEquals(Route(ScreenId.ON_TAP, slot = Slot(1)), stop.press(ctx)?.go)
-    }
-
-    /** More actions: greyed, no stop, under the tape that On tap carried until KE-38. */
-    @Test
-    fun moreActionsIsGreyedUnderTheTape() {
-        val line = ScreenFixtures.line(en, "field-1__fresh")
-        val frame = FieldScreen.build(HomeFieldChecks.measuredByLength(line.ctx()))
-        val more = frame.at("rMore") as Row
-        assertEquals(RowKind.STATIC, more.kind)
-        assertEquals(listOf("More actions"), more.title)
-        assertTrue(more.sub.isEmpty())
-        assertEquals(SpokenRole.TEXT, more.spoken?.role)
-        assertTrue(frame.stops.none { it.element.id == "rMore" })
-        val tap = frame.at("rTap")
-        assertTrue(tap.rect.y + tap.rect.h <= more.rect.y)
-        val tape = frame.at("tape") as Tape
-        assertEquals(-4.0, tape.angleDeg, 0.0)
-        assertEquals("COMING IN A LATER UPDATE", tape.text)
-        assertTrue(tape.rect.y > more.rect.y && tape.rect.y < more.rect.y + more.rect.h)
     }
 
     /** Clear empties the Blend, its On tap too: a cleared field takes no tap. */
@@ -255,7 +221,7 @@ class FieldScreenTest {
         assertEquals(480.0, 2 * clear.rect.x + clear.rect.w, 0.0)
     }
 
-    /** Opened alone by a tap (Open this Blend), the back pill closes Doppio: the exit mark. */
+    /** Opened alone by a tap (Open this field), the back pill closes Doppio: the exit mark. */
     @Test
     fun aBlendOpenedAloneDrawsTheExitMark() {
         val line = ScreenFixtures.line(en, "field-1__fresh")
@@ -276,15 +242,13 @@ class FieldScreenTest {
         /** 5 × 5 for Blend 1, 4 for `fields_en`, 4 × 5 for the `filled` Blends 1 to 4. */
         const val FIELD_LINES = 49
 
-        /** More actions' height and the tape's place under its top, at 10 and 60 px a character. */
-        val TAPE_DOWNS = listOf(103.0 to 31.0, 143.0 to 51.0)
     }
 }
 
 /**
  * The page's content height: the lowest element's bottom, and the tail under it
- * ([EngineDims.TAIL]). Empty, 807: the panel to 276, 16 px, four rows of 103 (House blend, Main
- * value, Second value, On tap) and More actions. Filled, 883: 16 px and Clear's 60 more.
+ * ([EngineDims.TAIL]). Empty, 704: the panel to 276, 16 px and four rows of 103 (House blend,
+ * Main value, Second value, On tap). Filled, 780: 16 px and Clear's 60 more.
  */
-private const val FILLED_H = 883 + EngineDims.TAIL
-private const val EMPTY_H = 807 + EngineDims.TAIL
+private const val FILLED_H = 780 + EngineDims.TAIL
+private const val EMPTY_H = 704 + EngineDims.TAIL

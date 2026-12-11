@@ -10,14 +10,19 @@ import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.ui.IconRef
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.SpokenRole
+import com.alex.karoo.doppio.ui.Tape
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TitleBar
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -39,9 +44,9 @@ class OnTapScreenTest {
     fun theFourChoicesInTheirOrderWithNoneTicked() {
         val frame = OnTapScreen.build(ctx())
         assertEquals("ON TAP", frame.elements.filterIsInstance<TitleBar>().single().text)
-        val options = options(frame)
+        val options = options(frame).filter { it.id.id != "more" }
         assertEquals(
-            listOf("None", "Open this Blend", "Open all fields", "Open Style"),
+            listOf("None", "Open this field", "Open all fields", "Open style settings"),
             options.map { it.title.joinToString(" ") },
         )
         assertEquals(listOf(true, false, false, false), options.map { it.selected })
@@ -56,7 +61,7 @@ class OnTapScreenTest {
             val stop = frame.stops.single { it.id.id == OnTapScreen.idOf(tap) }
             assertEquals(tap.value, Outcome(pop = 1), stop.press(ctx(editor)))
             assertEquals(tap, editor.ui.fields[0].tap)
-            val again = options(OnTapScreen.build(ctx(editor)))
+            val again = options(OnTapScreen.build(ctx(editor))).filter { it.id.id != "more" }
             assertEquals(tap.value, 1, again.count { it.selected })
             assertTrue(again.single { it.id.id == OnTapScreen.idOf(tap) }.selected)
         }
@@ -78,6 +83,7 @@ class OnTapScreenTest {
         editor.field(Slot(1)) { it.copy(tap = TapId("swap")) }
         val options = options(OnTapScreen.build(ctx(editor)))
         assertTrue(options.first().selected)
+        assertEquals(1, options.count { it.selected })
     }
 
     @Test
@@ -86,7 +92,35 @@ class OnTapScreenTest {
         val help = frame.elements.filterIsInstance<Text>().single { it.id.id == "help" }
         assertTrue(help.lines.joinToString(" ").startsWith("A tap on this field on a ride page"))
         val last = options(frame).last()
+        assertEquals("more", last.id.id)
         assertEquals(16.0, help.rect.y - (last.rect.y + last.rect.h), 0.0)
+    }
+
+    /** More actions comes later: a grey note with its icon, no tick, no stop, no tape. */
+    @Test
+    fun moreActionsIsAGreyNoteThatComesLater() {
+        val frame = OnTapScreen.build(ctx())
+        val more = options(frame).single { it.id.id == "more" }
+        assertEquals(OptionVariant.NOTE, more.variant)
+        assertEquals(listOf("More actions"), more.title)
+        assertEquals(listOf("Coming in a later update"), more.sub)
+        assertEquals(IconRef("tap_more"), more.icon)
+        assertFalse(more.selected)
+        assertEquals(SpokenRole.TEXT, more.spoken?.role)
+        assertTrue(frame.stops.none { it.element.id == "more" })
+        assertTrue(frame.elements.none { it is Tape })
+        val choices = options(frame).filter { it.id.id != "more" }
+        assertTrue(choices.all { it.rect.y + it.rect.h < more.rect.y })
+    }
+
+    /** Each choice has its icon; the two that open a page have that page's home icon. */
+    @Test
+    fun eachChoiceHasItsIcon() {
+        val icons = options(OnTapScreen.build(ctx())).filter { it.id.id != "more" }.map { it.icon }
+        assertEquals(
+            listOf("tap_none", "tap_open_field", "row_fields", "row_style").map(::IconRef),
+            icons,
+        )
     }
 
     @Test

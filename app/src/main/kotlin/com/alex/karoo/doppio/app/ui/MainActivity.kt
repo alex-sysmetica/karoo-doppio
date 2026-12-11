@@ -62,7 +62,7 @@ import timber.log.Timber
  * - A [PageLink] action opens its page alone: the stack becomes that one entry, so ◀ closes
  *   Doppio and the rider is back where they were (owner, 2026-12-10, KE-113). It comes from a
  *   Control Center card's Open, or from a tap on a ride field (KE-38), which carries
- *   [PageLink.EXTRA_TAPPED], and for Open this Blend the Blend in [PageLink.EXTRA_SLOT]. Before
+ *   [PageLink.EXTRA_TAPPED], and for Open this field the Blend in [PageLink.EXTRA_SLOT]. Before
  *   the first run is done it opens nothing of its own: the app starts, or stays, as from its
  *   icon. A card's start asks for the cards again (`AppGraph.cardsAgain`), as the Karoo removed
  *   the one that was tapped; a tap's leaves them as they are.
@@ -212,7 +212,7 @@ class MainActivity : Activity() {
         val route = when (link) {
             PageLink.FIELDS -> Route(ScreenId.FIELDS)
             PageLink.STYLE -> Route(ScreenId.STYLE)
-            // Open this Blend: its page, for the Blend the tap came from; none without one.
+            // Open this field: its page, for the Blend the tap came from; none without one.
             PageLink.BLEND -> if (slot in 1..Blends.COUNT) {
                 Route(ScreenId.FIELD, slot = Slot(slot))
             } else {

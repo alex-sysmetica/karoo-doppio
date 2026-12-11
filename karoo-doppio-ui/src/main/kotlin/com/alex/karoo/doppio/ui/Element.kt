@@ -298,7 +298,8 @@ data class SwitchBox(
  * one text, in small text on the title's line at the right, before the tick. [lead]: an inner element in front of
  * the title, drawn by its registered view; its id is `<id>.lead`. [flag]: the language's flag, for
  * [OptionVariant.LANGUAGE] only. [sample]: lines of sample text, for [OptionVariant.SAMPLE] only.
- * [enabled] `false`: an unavailable choice that stays a stop.
+ * [enabled] `false`: an unavailable choice that stays a stop. [icon]: a row's icon in front of
+ * the title, in a row icon's place, size and colour, which the focus does not change.
  */
 data class Option(
     override val id: ElementId,
@@ -313,12 +314,17 @@ data class Option(
     val selected: Boolean,
     val enabled: Boolean,
     override val spoken: Spoken? = null,
+    val icon: IconRef? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
 
-/** [LANGUAGE]: a language list. [SAMPLE]: an option with a sample. [VALUE]: a picker's value. */
-enum class OptionVariant { LANGUAGE, SAMPLE, VALUE }
+/**
+ * [LANGUAGE]: a language list. [SAMPLE]: an option with a sample. [VALUE]: a picker's value.
+ * [NOTE]: a note in a list, not a choice and not a stop: filled grey, no border, no tick, its
+ * words grey.
+ */
+enum class OptionVariant { LANGUAGE, SAMPLE, VALUE, NOTE }
 
 /**
  * A segmented control: two to four choices side by side in one box, one of them picked.

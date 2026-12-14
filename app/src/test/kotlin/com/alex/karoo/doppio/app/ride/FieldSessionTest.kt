@@ -168,6 +168,37 @@ class FieldSessionTest {
         rig.assertHappy()
     }
 
+    /**
+     * A placeholder opens its Blend until a value is picked, whatever its On tap (KE-119): an
+     * empty cup, and a value this build does not know. Then the stored On tap counts, None by
+     * default; a cleared Blend opens itself again.
+     */
+    @Test
+    fun aPlaceholderOpensItsBlendUntilAValueIsPicked() = runTest {
+        val blend = TapTarget(PageLink.BLEND, Slot(1))
+        val rig = rig(FieldConfig())
+        rig.start()
+        advance(1_000)
+        assertEquals(blend, rig.sink.last.tap)
+        val said = rig.sink.last.description
+        assertTrue(said, said.endsWith("Tap to set it up") || said.endsWith("Tap to set up"))
+        rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) } }
+        advance(1_000)
+        assertEquals(blend, rig.sink.last.tap)
+        rig.store.edit { field(Slot(1)) { it.copy(main = ValueIds.HEART_RATE) } }
+        advance(1_000)
+        assertEquals(TapTarget(PageLink.STYLE, Slot(1)), rig.sink.last.tap)
+        rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.NONE) } }
+        advance(1_000)
+        assertNull(rig.sink.last.tap)
+        rig.store.edit { field(Slot(1)) { it.copy(main = ValueId("NOT_IN_THIS_BUILD")) } }
+        advance(1_000)
+        assertEquals(blend, rig.sink.last.tap)
+        rig.store.edit { field(Slot(1)) { FieldConfig() } }
+        advance(1_000)
+        assertEquals(blend, rig.sink.last.tap)
+    }
+
     /** The profile editor's preview never takes a tap, whatever the Blend's On tap. */
     @Test
     fun thePreviewTakesNoTap() = runTest {

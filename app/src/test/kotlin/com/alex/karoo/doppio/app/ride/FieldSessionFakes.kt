@@ -101,7 +101,10 @@ class RecordingLog : RideLog {
     @Synchronized fun count(c: Counter, slot: Slot? = Slot(1)): Int = counts[slot to c] ?: 0
 }
 
-/** The recorded measurements, or a failure on demand: then every plan fails. */
+/**
+ * The recorded measurements, or a failure on demand: then every plan fails. The placeholder's tap
+ * hint is younger than the recording, so its words are half their size a letter.
+ */
 class FailingMetrics(private val inner: FieldMetrics) : FieldMetrics {
     var fail = false
 
@@ -109,7 +112,10 @@ class FailingMetrics(private val inner: FieldMetrics) : FieldMetrics {
     override val standIn: Boolean get() = inner.standIn
 
     override fun text(face: Face, sizePx: Double, text: String): TextBox =
-        check().run { inner.text(face, sizePx, text) }
+        check().run {
+            val hint = text.length > 1 && TAP_HINTS.any { text in it }
+            if (hint) half(text, sizePx) else inner.text(face, sizePx, text)
+        }
 
     override fun rows(probe: RowProbe): RowSpan = check().run { inner.rows(probe) }
 
@@ -118,6 +124,15 @@ class FailingMetrics(private val inner: FieldMetrics) : FieldMetrics {
 
     private fun check() {
         if (fail) throw IllegalStateException("metrics down")
+    }
+
+    private fun half(text: String, sizePx: Double): TextBox {
+        val w = text.length * sizePx / 2
+        return TextBox(w, inkLeft = 0.0, inkRight = w, ascent = sizePx * 0.7, descent = 0.0)
+    }
+
+    private companion object {
+        val TAP_HINTS = listOf("Tap to set it up", "Tap to set up")
     }
 }
 

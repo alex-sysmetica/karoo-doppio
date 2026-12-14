@@ -46,11 +46,14 @@ data class TapTarget(val link: PageLink, val slot: Slot)
 
 /**
  * The tap of a ride field (owner, 2026-12-10, KE-38). None, and the profile editor's preview,
- * have no target: such a field takes no tap, so the Karoo's own long-press stays.
+ * have no target: such a field takes no tap, so the Karoo's own long-press stays. An [unset]
+ * field, the placeholder of an empty Blend, always opens its Blend, whatever [tap] says, until a
+ * value is picked (owner, 2026-12-14, KE-119).
  */
 object TapTargets {
-    fun of(tap: TapId, slot: Slot, preview: Boolean): TapTarget? {
+    fun of(tap: TapId, slot: Slot, preview: Boolean, unset: Boolean): TapTarget? {
         if (preview) return null
+        if (unset) return TapTarget(PageLink.BLEND, slot)
         val link = when (tap) {
             TapIds.OPEN_BLEND -> PageLink.BLEND
             TapIds.OPEN_FIELDS -> PageLink.FIELDS

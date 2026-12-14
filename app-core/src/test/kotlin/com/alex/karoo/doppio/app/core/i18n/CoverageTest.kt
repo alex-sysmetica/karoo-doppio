@@ -40,7 +40,7 @@ class CoverageTest {
 
     /**
      * Exactly what the field can draw: names and short steps, Blend 1 to 10 (the template's text
-     * and 0 to 9), the zone word, the hint pair and the five no-data words. No other text.
+     * and 0 to 9), the zone word, the two hint pairs and the five no-data words. No other text.
      */
     @Test
     fun fieldNameCharsHoldExactlyWhatTheFieldDraws() {
@@ -71,9 +71,10 @@ class CoverageTest {
         codePoints.map { String(Character.toChars(it)) }.toSet()
 
     private companion object {
-        /** The field's own words: the hint pair and the five no-data words. */
+        /** The field's own words: the two hint pairs and the five no-data words. */
         val FIELD_WORDS = listOf(
-            StringIds.FIELD_HINT, StringIds.FIELD_HINT_SHORT, StringIds.FIELD_SEARCHING,
+            StringIds.FIELD_HINT, StringIds.FIELD_HINT_SHORT, StringIds.FIELD_HINT_TAP,
+            StringIds.FIELD_HINT_TAP_SHORT, StringIds.FIELD_SEARCHING,
             StringIds.FIELD_NO_ROUTE, StringIds.FIELD_NO_GPS_SIGNAL, StringIds.FIELD_NO_LAPS_YET,
             StringIds.FIELD_NO_SENSOR,
         )

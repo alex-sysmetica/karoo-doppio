@@ -266,7 +266,7 @@ class FieldSessionTest {
         // The next change paints again, at once: the failed paint used no window.
         rig.send(ValueIds.HEART_RATE, 141.0)
         assertEquals(listOf(0L, 920L, 2_000L), rig.sink.times)
-        assertEquals("HR, 141", rig.sink.last.description)
+        assertEquals("HR, 141, --", rig.sink.last.description)
         rig.assertHappy()
     }
 
@@ -298,12 +298,13 @@ class FieldSessionTest {
         rig.start()
         rig.send(ValueIds.HEART_RATE, 142.0)
         advance(1_000)
-        assertEquals("HR, 142", rig.sink.last.description)
+        assertEquals("HR, 142, --", rig.sink.last.description)
 
         rig.catalogue.fail = true
         rig.send(ValueIds.HEART_RATE, 143.0)
         advance(1_000)
         assertEquals(3, rig.sink.frames.size)
+        // The safe plan draws the main alone.
         assertEquals("HR, 142", rig.sink.last.description)
         assertEquals(1, rig.log.count(Counter.SAFE_PLAN))
         assertEquals(
@@ -346,7 +347,7 @@ class FieldSessionTest {
         rig.metrics.fail = false
         rig.send(ValueIds.HEART_RATE, 143.0)
         advance(1_000)
-        assertEquals("HR, 143", rig.sink.last.description)
+        assertEquals("HR, 143, --", rig.sink.last.description)
     }
 
     // Before the first profile.
@@ -359,17 +360,17 @@ class FieldSessionTest {
         speed.send(ValueIds.SPEED, 28.4 / 3.6)
         speed.send(ValueIds.AVERAGE_SPEED, 21.5 / 3.6)
         advance(1_000)
-        assertEquals("SPEED, --", speed.sink.last.description)
+        assertEquals("SPEED, --, --", speed.sink.last.description)
         speed.assertHappy()
 
-        // HR has no unit: it shows. Without zones the zone is missing, and Baseline drops it.
+        // HR has no unit: it shows. Without zones the zone is missing: "--" in its place.
         val zone = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.HR_ZONE))
         zone.link.profile.value = null
         zone.start()
         zone.send(ValueIds.HEART_RATE, 142.0)
         zone.send(ValueIds.HR_ZONE, zoneRaw(3))
         advance(1_000)
-        assertEquals("HR, 142", zone.sink.last.description)
+        assertEquals("HR, 142, --", zone.sink.last.description)
 
         // The profile arrives: a hard change.
         zone.link.profile.value = PROFILE

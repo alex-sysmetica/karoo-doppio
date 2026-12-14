@@ -18,8 +18,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The field without a number: the words for the cause where the main value ends, with no second
- * value, and the unset tile with its glyph and its hint.
+ * The field without a number: the words for the cause where the main value ends, with the second
+ * value of a Baseline pair beside them, and the unset tile with its glyph and its hint.
  *
  * The header stays where the field with its numbers has it, so nothing jumps as data comes and
  * goes. The icons keep their colour.
@@ -69,8 +69,12 @@ internal object EmptyLayout : FieldLayout {
     private fun words(spec: FieldSpec, values: FieldContent.Values, le: LayoutEnv): FieldPlan {
         val main = values.main
         require(main is MainText.Words) { "EmptyLayout plans words, not $main" }
+        val words = wordsOp(main.text, spec.cell, le)
+        if (spec.style.layout == Layout.BASELINE && values.second != null) {
+            return BaselineLayout.planWords(spec, values, words, le)
+        }
         val header = header(spec, values, le)
-        return plan(spec, header.ops + wordsOp(main.text, spec.cell, le), header.name, header.size)
+        return plan(spec, header.ops + words, header.name, header.size)
     }
 
     /** The icons and the name lines of a field with words, and what `FitInfo` says of them. */

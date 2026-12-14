@@ -79,7 +79,8 @@ internal data class BaselineFit(val main: Int, val second: Int, val step: Int, v
 
 /**
  * The Baseline pair: the second value left of the main, on its baseline. A second value without
- * a number is dropped with its icon, and the main takes its room.
+ * a number is drawn as "--" with its icon, as in Header, in the room its number will have: the
+ * main keeps its size when the number comes (owner, 2026-12-14, KE-120).
  *
  * The main's right edge and the baseline are the cell's and never move; under Bold main value
  * the main ends half its outline in from that edge ([baselineMainInset]). The second value is
@@ -99,6 +100,9 @@ internal object BaselineLayout : FieldLayout {
         } else {
             ValueRun.iconInkLeft(m, le.tokens)
         }
+
+    /** The smallest second value beside words, in px. */
+    private const val WORDS_FLOOR = 28
 
     /** The clear px between an extra and the values' ink. */
     private const val EXTRA_CLEAR = 8
@@ -139,6 +143,52 @@ internal object BaselineLayout : FieldLayout {
         return planValues(this, spec, values, ColourRole.MainIcon, le, mainPx)
     }
 
+    /**
+     * A pair whose main shows [words] in place of its number (owner, 2026-12-14, KE-122): both
+     * icons and the name as the pair has them with its numbers, and the second value left of the
+     * words, on their baseline, at the pair's size or as much smaller as it needs, down to
+     * [WORDS_FLOOR], as the words have one size in every cell. Where long words leave it no room
+     * it is left out; its icon stays.
+     */
+    fun planWords(
+        spec: FieldSpec,
+        values: FieldContent.Values,
+        words: DrawOp.Line,
+        le: LayoutEnv,
+    ): FieldPlan {
+        val number = MainText.Text(values.nameProbe?.main ?: NO_NUMBER, live = true)
+        val numbers = values.copy(main = number)
+        val pair = planValues(
+            this, spec.copy(content = numbers), numbers, ColourRole.MainIcon, le,
+        ).plan
+        val fit = pair.fit
+        val dashes = values.second is Second.Missing || values.second is Second.Held
+        val second = SecondNumber.of(fitSecond(values))?.takeIf { fit.second > 0 }
+        val right = words.x - spec.style.secondaryRules.baselineGap(fit.main, le.tokens)
+        val least = inkLine(spec.cell.m, spec.style, le)
+        val sizes = fit.second downTo min(fit.second, WORDS_FLOOR)
+        var size = 0
+        val placed = second?.let { value ->
+            sizes.firstNotNullOfOrNull { px ->
+                val at = BaselineFit(fit.main, px, fit.step, fit.sameSize)
+                place(value, dashes, at, right, words.baseline, spec.style, le)
+                    .takeIf { it.inkLeft >= least }?.also { size = px }
+            }
+        }
+        val shown = if (placed == null) null else if (dashes) NO_NUMBER else fit.secondText
+        return pair.copy(
+            ops = EmptyLayout.headerOps(pair.ops) + words + placed?.ops.orEmpty(),
+            fit = fit.copy(
+                main = 0,
+                second = size,
+                secondText = shown,
+                step = 0,
+                sameSize = null,
+                secondBaseline = placed?.let { words.baseline },
+            ),
+        )
+    }
+
     /** A pair's name, where its main icons are [ColourRole.MainIcon]; a single's is text. */
     private fun nameRole(iconRole: ColourRole): ColourRole =
         if (iconRole == ColourRole.MainIcon) ColourRole.Name else ColourRole.Text
@@ -146,7 +196,7 @@ internal object BaselineLayout : FieldLayout {
     /**
      * The field of [layout]: a pair, or a single, which is drawn the same way without a second
      * value. [iconRole] is the role of the main icons. They keep it also where the second value
-     * is dropped or the main has no number.
+     * has no room or either value has no number.
      */
     fun planValues(
         layout: FieldLayout,
@@ -161,7 +211,8 @@ internal object BaselineLayout : FieldLayout {
         val mainText = fitText(values)
         val fitted = fitted(layout, spec, values, mainText, le)
         val fit = fitted.fit
-        val second = SecondNumber.of(values.second)?.takeIf { fit.second > 0 }
+        val second = SecondNumber.of(fitSecond(values))?.takeIf { fit.second > 0 }
+        val dashes = values.second is Second.Missing || values.second is Second.Held
         val rules = style.secondaryRules
         val dx = NameLines.inkDx(cell, rules, le)
         val headerOps = icons(values, iconRole, second, style).mapIndexed { i, icon ->
@@ -186,7 +237,7 @@ internal object BaselineLayout : FieldLayout {
         )
         val mainLeft = cell.baselineMainRight(style, m) - ValueRun.em(mainText, le) * m
         val room = style.secondaryRules.baselineGap(m, le.tokens)
-        val placed = second?.let { place(it, fit, mainLeft - room, baseline, style, le) }
+        val placed = second?.let { place(it, dashes, fit, mainLeft - room, baseline, style, le) }
 
         val ops = headerOps + mainRun.ops(ColourRole.Text) + placed?.ops.orEmpty()
         return PairRoom(
@@ -197,7 +248,7 @@ internal object BaselineLayout : FieldLayout {
                 fit = FitInfo(
                     main = m,
                     second = fit.second,
-                    secondText = second?.let { fit.shown(it.text) },
+                    secondText = second?.let { if (dashes) NO_NUMBER else fit.shown(it.text) },
                     step = fit.step,
                     stepDown = 0,
                     name = fitted.name.text,
@@ -279,12 +330,13 @@ internal object BaselineLayout : FieldLayout {
         mainText: String,
         le: LayoutEnv,
     ): Fitted {
-        val second = SecondNumber.of(values.second)
+        val fitted = fitSecond(values)
+        val second = SecondNumber.of(fitted)
         val key = FitKey.of<Fitted>(
             le, layout, spec, values, mainText, second?.text, second?.icon, second?.zone,
         )
         return le.cache.of(key) {
-            val fit = fit(spec.cell, mainText, values.second, spec.style, spec.env, le)
+            val fit = fit(spec.cell, mainText, fitted, spec.style, spec.env, le)
             // The second value's icon shows with it: the name makes room.
             val secondIcons = if (fit.second > 0 && second?.icon != null) 1 else 0
             val rules = spec.style.secondaryRules
@@ -329,6 +381,21 @@ internal object BaselineLayout : FieldLayout {
         is MainText.Words -> throw IllegalArgumentException("words are EmptyLayout's: $main")
     }
 
+    /**
+     * The second value the pair is fitted with. A missing one counts as its sample, so nothing
+     * moves when its number comes, or as "--" where the sample has letters, as a zone's word; a
+     * held one as its last number.
+     */
+    private fun fitSecond(values: FieldContent.Values): Second? =
+        when (val second = values.second) {
+            is Second.Missing -> {
+                val sample = values.nameProbe?.second?.takeIf { it.none(Char::isLetter) }
+                Second.Text(sample ?: NO_NUMBER, second.icon, live = true)
+            }
+            is Second.Held -> second.last
+            is Second.Text, is Second.Zone, null -> second
+        }
+
     /** A second value that has a number. [text] is the chip's where [zone] is set. */
     private class SecondNumber(
         val text: String,
@@ -337,7 +404,7 @@ internal object BaselineLayout : FieldLayout {
         val zone: Second.Zone?,
     ) {
         companion object {
-            /** `null` for a value that Baseline drops: a missing one, and one held in a blip. */
+            /** `null` without a number: [fitSecond] gives a missing or held one its stand-in. */
             fun of(second: Second?): SecondNumber? = when (second) {
                 is Second.Text -> SecondNumber(second.text, second.live, second.icon, zone = null)
                 is Second.Zone ->
@@ -358,21 +425,23 @@ internal object BaselineLayout : FieldLayout {
         val stroke: Double,
     )
 
+    /** [second] at its place; with [dashes] a "--" there, also in place of a chip. */
     private fun place(
         second: SecondNumber,
+        dashes: Boolean,
         fit: BaselineFit,
         right: Double,
         baseline: Double,
         style: FieldStyle,
         le: LayoutEnv,
     ): PlacedSecond {
-        if (second.zone != null) {
+        if (second.zone != null && !dashes) {
             val chip = ChipGeometry.of(second.zone, fit.second, style.zoneMeter, le)
             val at = chip.at(Anchor.RIGHT, right, baseline)
             return PlacedSecond(ZoneChip.ops(second.zone, chip, at), at.left, at.left, 0.0)
         }
         val run = ValueRun.run(
-            text = fit.shown(second.text),
+            text = if (dashes) NO_NUMBER else fit.shown(second.text),
             size = fit.second,
             anchor = Anchor.RIGHT,
             x = right,

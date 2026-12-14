@@ -6,8 +6,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A blip of a live reading in Baseline: a held second value goes with its icon, as a missing one
- * does. The main takes its room, and the pair does not turn into a single. It needs no fixture.
+ * A second value without a number in Baseline, missing or held in a blip: "--" and its icon stand
+ * where the number and its icon do, and nothing else moves (owner, 2026-12-14, KE-120). It needs
+ * no fixture.
  */
 class HoldLookTest {
     private val engine = FieldFixtures.engine(FakeMetrics)
@@ -60,37 +61,58 @@ class HoldLookTest {
         }
     }
 
-    @Test
-    fun aHeldSecondIsDroppedWithItsIconAsAMissingOne() {
-        val missing = plans(Second.Missing(IconIds.HR_HEART))
-        assertEquals(missing, plans(Second.Held(text)))
-        assertEquals(missing, plans(Second.Held(zone)))
-        for (plan in missing) {
-            assertEquals(emptyList<DrawOp>(), plan.ops.filter(::ofSecond))
-            assertEquals(0, plan.fit.second)
-            assertEquals(null, plan.fit.secondText)
-            assertEquals(null, plan.fit.secondBaseline)
-            assertEquals(0, plan.fit.step)
+    /** The plan of the live pair, but for the second value's glyphs: "--" at their size. */
+    private fun assertDashes(live: List<FieldPlan>, without: List<FieldPlan>) {
+        assertEquals(live.size, without.size)
+        live.zip(without).forEach { (number, dashes) ->
+            fun rest(plan: FieldPlan) = plan.ops.filterNot { it !is DrawOp.Icon && ofSecond(it) }
+            assertEquals(rest(number), rest(dashes))
+            val drawn = dashes.ops.filter { it !is DrawOp.Icon && ofSecond(it) }
+            assertEquals("--", drawn.map { (it as DrawOp.Glyph).ch }.joinToString(""))
+            assertTrue(drawn.all { (it as DrawOp.Glyph).role == ColourRole.Secondary })
+            assertEquals(number.fit.copy(secondText = "--"), dashes.fit)
+            // "--" ends where the number does, left of the main.
+            val main = dashes.ops.filterIsInstance<DrawOp.Glyph>()
+                .filter { it.role == ColourRole.Text }.minOf { it.x }
+            assertTrue(drawn.all { (it as DrawOp.Glyph).x < main })
         }
     }
 
-    /** The main icon and the name keep the colours of a pair, where a single's have their own. */
+    /** Before the first number: fitted as the value's sample, so its number moves nothing. */
+    @Test
+    fun aMissingSecondIsDashesInTheRoomOfItsSample() =
+        assertDashes(plans(text), plans(Second.Missing(text.icon)))
+
+    /** A blip keeps the fit of the last number, a chip's too, where the "--" has no chip. */
+    @Test
+    fun aHeldSecondIsDashesInTheRoomOfItsLastNumber() {
+        assertDashes(plans(text), plans(Second.Held(text)))
+        assertDashes(plans(zone), plans(Second.Held(zone)))
+    }
+
+    /** A sample with letters, as a zone's word, is no number: the pair is fitted on "--". */
+    @Test
+    fun aMissingSecondWhoseSampleIsNoNumberIsFittedAsDashes() {
+        for (probe in listOf(NameProbe("27.8", "ZONE 3"), NameProbe("27.8", null), null)) {
+            for (spec in specs(Second.Missing(IconIds.HR_HEART))) {
+                val values = spec.content as FieldContent.Values
+                val plan = engine.plan(spec.copy(content = values.copy(nameProbe = probe)))
+                assertEquals("--", plan.fit.secondText)
+                assertEquals(2, icons(plan).size)
+            }
+        }
+    }
+
+    /** Both icons and the name keep the colours of a pair, where a single's have their own. */
     @Test
     fun thePairDoesNotTurnIntoASingle() {
-        val held = plans(Second.Held(text))
-        val single = plans(second = null)
-        held.zip(single).forEach { (pair, alone) ->
-            assertEquals(listOf(ColourRole.MainIcon), icons(pair).map { it.role })
-            assertEquals(listOf(ColourRole.SingleIcon), icons(alone).map { it.role })
-            val recoloured = alone.ops.map {
-                when {
-                    it is DrawOp.Icon -> it.copy(role = ColourRole.MainIcon)
-                    it is DrawOp.Line && it.face == Face.LABEL -> it.copy(role = ColourRole.Name)
-                    else -> it
-                }
-            }
-            assertEquals(recoloured, pair.ops)
-            assertEquals(alone.fit, pair.fit)
+        for (plan in plans(Second.Missing(text.icon)) + plans(Second.Held(text))) {
+            val roles = icons(plan).map { it.role }
+            assertEquals(setOf(ColourRole.MainIcon, ColourRole.Secondary), roles.toSet())
+            assertEquals(2, roles.size)
+        }
+        for (plan in plans(second = null)) {
+            assertEquals(listOf(ColourRole.SingleIcon), icons(plan).map { it.role })
         }
     }
 }

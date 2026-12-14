@@ -32,6 +32,12 @@ enum class PageLink(val suffix: String, val page: CardPage?) {
         /** `true` on a start from a tap on a ride field: no card was used. */
         const val EXTRA_TAPPED = "doppio.tapped"
 
+        /**
+         * Whether a start opens its page now. A tap on a ride field always does: no first run in
+         * the middle of a ride (owner, 2026-12-14, KE-119). A card waits until it is done.
+         */
+        fun opensNow(tapped: Boolean, introDone: Boolean): Boolean = tapped || introDone
+
         /** The link of [page]. */
         fun of(page: CardPage): PageLink = entries.single { it.page == page }
 

@@ -93,8 +93,8 @@ internal data class HeaderFit(
  * in clear pixel rows, measured on fixed digits ([HeaderRules]), so they do not move as the values
  * tick.
  *
- * A main without a number beside a live second value (Keep second) keeps the pair's header and
- * second value and draws the words where the main goes.
+ * A main without a number beside a second value (Keep second) keeps the pair's header and second
+ * value, "--" without a number too, and draws the words where the main goes.
  */
 internal object HeaderLayout : FieldLayout {
     private const val NO_NUMBER = "--"
@@ -295,7 +295,7 @@ internal object HeaderLayout : FieldLayout {
         fit.second?.let { BoldStroke.stroke(style.secondBold, it.size) } ?: 0.0
 
     /**
-     * Where the words of a main without a number sit beside a live second value: as all words do,
+     * Where the words of a main without a number sit beside a second value: as all words do,
      * but 4 px under the header where a tall second value reaches their ink. `null` where they
      * would then come closer than 2 px to the border: the field falls back to Native. A second
      * value below the name drawn with an outline [stroke] px wide reaches half of it lower.

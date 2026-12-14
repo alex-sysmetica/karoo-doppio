@@ -173,9 +173,8 @@ class MainActivity : Activity() {
             // The Karoo removed the card whose Open was tapped: post the cards again.
             if (card) graph.cardsAgain.ask()
             val state = graph.config.state.value
-            // A tap on a ride field always opens its page: no first run in the middle of a ride
-            // (owner, 2026-12-14, KE-119). The first run still comes at the next start.
-            if (!state.introDone && !tapped) return null
+            // After a tap the first run still comes at the next start from the launcher.
+            if (!PageLink.opensNow(tapped, state.introDone)) return null
             // A card has opened its page: from now on the cards drop the line saying what a tap
             // does (owner, 2026-12-10).
             if (card && !state.cardHelpSeen) {

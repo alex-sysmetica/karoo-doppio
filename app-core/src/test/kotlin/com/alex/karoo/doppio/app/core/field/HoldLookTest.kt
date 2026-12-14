@@ -90,7 +90,21 @@ class HoldLookTest {
         assertDashes(plans(zone), plans(Second.Held(zone)))
     }
 
-    /** A sample with letters, as a zone's word, is no number: the pair is fitted on "--". */
+    /** A number with a letter after it, as a rate has, is a number all the same. */
+    @Test
+    fun aMissingNumberWithALetterIsDashesInTheRoomOfItsSample() {
+        fun rates(second: Second) = specs(second).map { spec ->
+            val values = spec.content as FieldContent.Values
+            engine.plan(spec.copy(content = values.copy(nameProbe = NameProbe("64", "12:34h"))))
+        }
+        val live = rates(text.copy(text = "12:34h"))
+        assertDashes(live, rates(Second.Missing(text.icon)))
+        // The number is wide enough to make some main smaller than "--" would.
+        val narrow = rates(text.copy(text = "--"))
+        assertTrue(live.zip(narrow).any { (number, dashes) -> number.fit.main < dashes.fit.main })
+    }
+
+    /** A sample that starts with a letter, as a zone's word, is none: it is fitted on "--". */
     @Test
     fun aMissingSecondWhoseSampleIsNoNumberIsFittedAsDashes() {
         for (probe in listOf(NameProbe("27.8", "ZONE 3"), NameProbe("27.8", null), null)) {

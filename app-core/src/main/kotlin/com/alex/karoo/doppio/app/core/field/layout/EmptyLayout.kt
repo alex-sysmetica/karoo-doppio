@@ -92,11 +92,11 @@ internal object EmptyLayout : FieldLayout {
             val live = HeaderLayout.plan(spec.copy(content = withNumbers(values, second)), le)
             return WordsHeader(headerOps(live.ops), live.fit.name, live.fit.nameSize)
         }
-        val role = if (second == null) ColourRole.SingleIcon else ColourRole.MainIcon
+        // A single's: a Baseline pair is BaselineLayout's.
         val header = NameLines.header(
             cell = spec.cell,
             name = values.name,
-            icons = values.icons.map { HeaderIcon(it, role) },
+            icons = values.icons.map { HeaderIcon(it, ColourRole.SingleIcon) },
             options = HeaderOptions(
                 NameMode.of(spec.style.longNames),
                 spec.style.secondaryRules.iconPairGap,
@@ -105,7 +105,7 @@ internal object EmptyLayout : FieldLayout {
                 byShape = spec.style.secondaryRules.baselineIconsByShape,
             ),
             le = le,
-            nameRole = if (second == null) ColourRole.Text else ColourRole.Name,
+            nameRole = ColourRole.Text,
         )
         return WordsHeader(header.ops, header.name.text, header.name.size)
     }

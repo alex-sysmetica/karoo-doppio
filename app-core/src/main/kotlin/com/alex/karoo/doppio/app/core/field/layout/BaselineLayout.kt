@@ -383,13 +383,13 @@ internal object BaselineLayout : FieldLayout {
 
     /**
      * The second value the pair is fitted with. A missing one counts as its sample, so nothing
-     * moves when its number comes, or as "--" where the sample has letters, as a zone's word; a
-     * held one as its last number.
+     * moves when its number comes, or as "--" where the sample starts with a letter, as a zone's
+     * word does and no number, "-9%/h" neither; a held one as its last number.
      */
     private fun fitSecond(values: FieldContent.Values): Second? =
         when (val second = values.second) {
             is Second.Missing -> {
-                val sample = values.nameProbe?.second?.takeIf { it.none(Char::isLetter) }
+                val sample = values.nameProbe?.second?.takeUnless { it.first().isLetter() }
                 Second.Text(sample ?: NO_NUMBER, second.icon, live = true)
             }
             is Second.Held -> second.last

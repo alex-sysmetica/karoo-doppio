@@ -59,8 +59,8 @@ class BoldRoomTest {
     }
 
     /**
-     * Beside a second value and beside a main alone: a held second value keeps the field a pair,
-     * so the ladder is drawn, but Baseline places no number for it.
+     * Beside a second value, beside the "--" of a held one, and beside a main alone: a second
+     * value without room keeps the field a pair, so the ladder is drawn, but has no number.
      */
     @Test
     fun theLaddersRoomEndsItsClearBeforeTheOutlinedValue() {
@@ -176,6 +176,10 @@ class BoldRoomTest {
             values(
                 MainText.Text(MAIN_TEXT, live = true),
                 Second.Held(Second.Text("17", null, live = true)),
+            ),
+            values(
+                MainText.Text(MAIN_TEXT, live = true),
+                Second.Text("8".repeat(30), null, live = true),
             ),
         )
 

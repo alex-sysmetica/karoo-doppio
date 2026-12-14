@@ -167,8 +167,9 @@ class LayoutPartsTest {
 
     /**
      * The words in the main's place, also beside a live second value (no recorded one is so tall
-     * that it moves them down). And for a Header pair without one: the header is the one of the
-     * same pair with its numbers, wherever both are recorded.
+     * that it moves them down). And the mock's Header pair without one, whose look the engine
+     * falls back to where the words would leave the cell: the header is the one of the same pair
+     * with its numbers, wherever both are recorded.
      */
     @Test
     fun theWordsAndTheirHeaderAreWhereRecorded() = FieldFixtures.read(FieldFixtures.PLANS) { gz ->
@@ -186,7 +187,7 @@ class LayoutPartsTest {
             val drawn = plan.ops.filter { it is DrawOp.Line && it.text == text.text }
             val diff = Diff()
             diff.ops(drawn, listOf(EmptyLayout.wordsOp(text.text, spec.cell, le)))
-            if (Group.of(engine, spec) == Group.EMPTY_IN_HEADER) {
+            if (plan.case.style.layout == Layout.HEADER && plan.case.wordsKeepSecond) {
                 pairs[id.substringBefore(".nd-")]?.let { pair ->
                     diff.ops(plan.ops.dropLast(1), EmptyLayout.headerOps(pair))
                     headers++

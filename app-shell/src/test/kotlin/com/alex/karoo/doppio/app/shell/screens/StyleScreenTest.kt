@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
@@ -48,7 +49,9 @@ import com.alex.karoo.doppio.ui.SpokenRole
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.TextMeasure
 import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.WHOLE
 import com.alex.karoo.doppio.ui.engine.ShellEngine
+import com.alex.karoo.doppio.ui.partOf
 import kotlin.math.ceil
 import kotlin.math.floor
 import org.junit.Assert.assertEquals
@@ -61,7 +64,8 @@ import org.junit.Test
  * `style` against every fixture line of it and the walk that stays on it, and what no line holds:
  * the focus order of both layouts, Zone tint left out by each of its two reasons, the Presets row
  * without a match, a colour without a name, the Layout that starts the Secondary font, the two
- * strips of Secondary size and Secondary font with their example and its demo row, the patch of
+ * strips of Secondary size and Secondary font with their example and its demo row, the two bold
+ * strips with theirs, each strip one stop with its options inside, the patch of
  * every card, and the zone examples with the meter on and off.
  *
  * The fixtures predate Secondary size −3 … +3 and Secondary font, so a page built from a line
@@ -109,7 +113,7 @@ class StyleScreenTest {
         )
         listOf("l-sd", "l-sl", "sd-0", "sl-0").forEach { assertAbsent(frame, it) }
         // Baseline draws the second value in the main's font: no Secondary font to pick.
-        listOf("l-sf", "d-sf", "seg-sf", "sf-0", "sf-1").forEach { assertAbsent(frame, it) }
+        listOf("l-sf", "d-sf", "seg-sf").forEach { assertAbsent(frame, it) }
     }
 
     @Test
@@ -226,9 +230,11 @@ class StyleScreenTest {
             assertEquals(current, strip.selected)
             val stops = frame.stops.filter { it.id.id.startsWith("ss-") }
             assertEquals((0..6).map { "ss-$it" }, stops.map { it.id.id })
+            assertGoesInside(frame, "ss", current, "Secondary size. ${SIZE_WORDS[current]}")
             stops.forEachIndexed { k, stop ->
                 assertEquals(strip.id, stop.element)
-                assertEquals(if (k == current) null else PillWord.SELECT, stop.pill)
+                assertEquals(StopId("ss"), stop.within)
+                assertEquals(PillWord.SELECT, stop.pill)
                 assertEquals(SIZE_WORDS[k], stop.spoken.label)
                 assertEquals("option ${k + 1} of 7 in Secondary size", stop.spoken.position)
                 assertEquals(if (k == current) "selected" else null, stop.spoken.state)
@@ -246,6 +252,12 @@ class StyleScreenTest {
         listOf("l-ms", "ms-0", "ms-1").forEach { assertAbsent(build(header), it) }
         val ids = build(StyleSettings()).stops.map { it.id.id }
         assertTrue(ids.toString(), ids.containsAll(listOf("ms-0", "ms-1")))
+        // Per field, the default, comes first (owner, 2026-12-14).
+        val cards = listOf("ms-0", "ms-1").map {
+            build(StyleSettings()).element(it) as FieldOptionCard
+        }
+        assertEquals(listOf("Per field", "Same for all"), cards.map { it.caption.single() })
+        assertEquals(listOf(true, false), cards.map { it.selected })
     }
 
     /** Main name and icon (KE-100): under Highlight, only while the second value leads. */
@@ -276,13 +288,56 @@ class StyleScreenTest {
         val strip = frame.element("seg-sf") as Segmented
         assertEquals(listOf("Value", "Header"), strip.options)
         assertEquals(1, strip.selected)
+        assertGoesInside(frame, "sf", 1, "Secondary font. Header")
         val pills = listOf("sf-0", "sf-1").map { frame.stop(it).pill }
-        assertEquals(listOf(PillWord.SELECT, null), pills)
+        assertEquals(listOf(PillWord.SELECT, PillWord.SELECT), pills)
         assertEquals("option 1 of 2 in Secondary font", frame.stop("sf-0").spoken.position)
         assertEquals(header, pressed(narrow, "sf-0"))
         assertEquals(narrow, pressed(header, "sf-1"))
         assertTrue(frame.element("l-sf").rect.y > frame.element("seg-ss").rect.y)
         assertTrue(frame.element("seg-sf").rect.y > frame.element("d-sf").rect.y)
+    }
+
+    /**
+     * Bold main value and Bold second value, in both layouts: the settings of the setup's strips,
+     * Off to +3, each its own, under one example in the rider's style.
+     */
+    @Test
+    fun theTwoBoldStripsStoreTheirOwnWeight() {
+        Layout.entries.forEach { layout ->
+            val style = StyleSettings(
+                layout = layout, mainBold = Bold.PLUS_1, secondBold = Bold.PLUS_3,
+            )
+            val frame = build(style)
+            listOf("bm" to 1, "bs" to 3).forEach { (key, current) ->
+                val strip = frame.element("seg-$key") as Segmented
+                assertEquals(BOLD_WORDS, strip.options)
+                assertEquals(current, strip.selected)
+            }
+            assertGoesInside(frame, "bm", 1, "Bold main value. +1")
+            assertGoesInside(frame, "bs", 3, "Bold second value. +3")
+            assertEquals("option 1 of 4 in Bold main value", frame.stop("bm-0").spoken.position)
+            Bold.entries.forEachIndexed { k, bold ->
+                assertEquals(style.copy(mainBold = bold), pressed(style, "bm-$k"))
+                assertEquals(style.copy(secondBold = bold), pressed(style, "bs-$k"))
+            }
+            val example = (frame.element("ex-bold") as Panel).inner as Field
+            assertEquals(1, example.shot.style.mainBold)
+            assertEquals(3, example.shot.style.secondBold)
+            assertEquals(layout, example.shot.style.layout)
+            assertInPageOrder(
+                frame, listOf("seg-ss", "l-bm", "d-bm", "ex-bold", "seg-bm", "l-bs", "seg-bs"),
+            )
+        }
+    }
+
+    /** ▼ passes each strip in one step, from Long names to the zones, in both layouts. */
+    @Test
+    fun theKeysPassEachStripInOneStep() {
+        val style = StyleSettings(layout = Layout.HEADER)
+        val stops = build(style).stops.filter { it.within == null }.map { it.id.id }
+        val from = stops.indexOf("ln-1")
+        assertEquals(listOf("ss", "sf", "bm", "bs", "zc-0"), stops.subList(from + 1, from + 6))
     }
 
     /** One example over both strips, in the rider's own style, centred on the paper at 95 %. */
@@ -333,7 +388,7 @@ class StyleScreenTest {
             "hl-1" to Highlight.SECONDARY,
             "io-1" to IconOrder.SECONDARY_FIRST,
             "ln-1" to LongNames.WRAP,
-            "ms-1" to MainSize.PER_FIELD,
+            "ms-1" to MainSize.SAME,
             "zc-2" to ZoneColours.KAROO,
             "zt-0" to ZoneTint.FOLLOW_HIGHLIGHT,
             "zm-0" to false,
@@ -364,7 +419,7 @@ class StyleScreenTest {
             "hl-1" to start.copy(highlight = Highlight.SECONDARY),
             "io-1" to start.copy(iconOrder = IconOrder.SECONDARY_FIRST),
             "ln-1" to start.copy(longNames = LongNames.WRAP),
-            "ms-1" to start.copy(mainSize = MainSize.PER_FIELD),
+            "ms-1" to start.copy(mainSize = MainSize.SAME),
             "zc-1" to start.copy(zoneColours = ZoneColours.ONE),
             "zt-0" to start.copy(zoneTint = ZoneTint.FOLLOW_HIGHLIGHT),
             "zm-0" to start.copy(zoneMeter = false),
@@ -519,6 +574,28 @@ class StyleScreenTest {
         frame.element("zx")
     }
 
+    /**
+     * The strip [key] is one stop as a whole, spoken as [label]: its pill is Change, and ● goes
+     * inside it, to the option [current], and writes nothing.
+     */
+    private fun assertGoesInside(
+        frame: ScreenFrame<BuildCtx>,
+        key: String,
+        current: Int,
+        label: String,
+    ) {
+        val whole = frame.stop(key)
+        assertEquals("seg-$key", whole.element.id)
+        assertEquals(WHOLE, frame.partOf(whole.id))
+        assertEquals(current, frame.partOf(StopId("$key-$current")))
+        assertEquals(PillWord.CHANGE, whole.pill)
+        assertEquals(label, whole.spoken.label)
+        val editor = FakeEditor(uiOf(StyleSettings()))
+        val outcome = whole.press(ctxOf(fresh(), StyleSettings(), editor))
+        assertEquals(StopId("$key-$current"), outcome?.focus)
+        assertEquals(StyleSettings(), editor.ui.style)
+    }
+
     private fun assertAbsent(frame: ScreenFrame<BuildCtx>, id: String) =
         assertTrue("$id is on the page", frame.elements.none { it.id.id == id })
 
@@ -596,14 +673,17 @@ class StyleScreenTest {
     private companion object {
         val SIZE_WORDS = listOf("−3", "−2", "−1", "Default", "+1", "+2", "+3")
 
-        val FONT = listOf("ln-0", "ln-1", "ms-0", "ms-1") + (0..6).map { "ss-$it" } +
-            listOf("sf-0", "sf-1")
+        val BOLD_WORDS = listOf("Off", "+1", "+2", "+3")
+
+        val FONT = listOf("ln-0", "ln-1", "ms-0", "ms-1", "ss") + (0..6).map { "ss-$it" } +
+            listOf("sf", "sf-0", "sf-1") +
+            listOf("bm", "bs").flatMap { key -> listOf(key) + (0..3).map { "$key-$it" } }
         val ZONES = listOf("zc-0", "zc-1", "zc-2", "zt-0", "zt-1", "zm-0", "zm-1")
         val ICONS = listOf("mp-0", "mp-1", "mp-2", "lb-0", "lb-1")
 
         val FONT_ELEMENTS = listOf(
             "h-font", "l-ln", "ln-0", "l-ms", "ms-0", "l-ss", "d-ss", "ex-sec", "seg-ss", "l-sf",
-            "d-sf", "seg-sf",
+            "d-sf", "seg-sf", "l-bm", "d-bm", "ex-bold", "seg-bm", "l-bs", "d-bs", "seg-bs",
         )
 
         /** Header's Font section: no Main size, as Header is always Per field (KE-105). */
@@ -611,7 +691,7 @@ class StyleScreenTest {
         val HEADER_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-ms", "ms-0")
 
         /** Baseline's Font section: Secondary size only, as Baseline has no font to pick. */
-        val BASELINE_FONT = FONT - setOf("sf-0", "sf-1")
+        val BASELINE_FONT = FONT - setOf("sf", "sf-0", "sf-1")
         val BASELINE_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-sf", "d-sf", "seg-sf")
         val ZONE_ELEMENTS = listOf("h-zones", "l-zc", "zc-0", "l-zt", "zt-0", "zx", "l-zm", "zm-0")
         val ICON_ELEMENTS = listOf("h-icons", "l-mp", "mp-0", "mp-1", "mp-2", "l-lb", "lb-0")

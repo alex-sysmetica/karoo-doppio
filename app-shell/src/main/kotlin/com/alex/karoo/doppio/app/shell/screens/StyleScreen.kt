@@ -18,6 +18,7 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.Presets
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
@@ -71,17 +72,19 @@ import kotlin.math.max
  * The Presets row, then the sections Colours (the Colour row, Highlight), Style (Layout, then
  * Secondary line for Header, or Icon order for Baseline; no Secondary side, KE-99), Font (Long
  * names, Main size, then Secondary size and Secondary font as two segmented strips under one
- * example field), Zones (Zone colours, Zone tint, the zone examples, Zone meter) and Icons (Icon
- * marks, Lap average bar). The focus follows the page.
+ * example field, and Bold main value and Bold second value under another), Zones (Zone colours,
+ * Zone tint, the zone examples, Zone meter) and Icons (Icon marks, Lap average bar). The focus
+ * follows the page.
  *
- * Every other setting is a row of option cards, each drawing the field with that one option and
- * the rider's other settings. ● on a card or on a strip's option writes it; the page and the
- * focus stay. A setting that does not apply is left out and is no stop: Zone tint changes the
+ * Every other setting is a row of option cards, each drawing the field with that one option and the
+ * rider's other settings. ● on a card writes it; the page and the focus stay. A strip is one stop
+ * for ▲ ▼: ● goes inside it, where ● on an option writes it and comes back out to the strip (owner,
+ * 2026-12-14). A setting that does not apply is left out and is no stop: Zone tint changes the
  * chips only with Shades or One colour and Highlight on the main value.
  *
- * A new Layout also starts the Secondary font, as a preset does: Header at the name's narrow
- * face, Baseline at the main's. The Layout already set keeps the rider's font, and each Layout
- * card draws the font its pick gives.
+ * A new Layout also starts the Secondary font, as a preset does: Header at the name's narrow face,
+ * Baseline at the main's. The Layout already set keeps the rider's font, and each Layout card draws
+ * the font its pick gives.
  */
 object StyleScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
@@ -150,13 +153,14 @@ object StyleScreen : Screen<BuildCtx> {
                 { StylePatch(longNames = it) },
             ) { s, v -> s.copy(longNames = v) }
             // Main size: Baseline only. Header's main is as large as its cell lets it be, so
-            // Same for all would barely change it (owner, 2026-12-09, KE-105).
+            // Same for all would barely change it (owner, 2026-12-09, KE-105). Per field, the
+            // default, comes first (owner, 2026-12-14).
             if (style.layout == Layout.BASELINE) {
                 choose(
                     this, ctx, "ms", StringIds.MAIN_SIZE, StringIds.STYLE_MAIN_SIZE_HELP,
                     listOf(
-                        MainSize.SAME to StringIds.SAME_FOR_ALL,
                         MainSize.PER_FIELD to StringIds.PER_FIELD,
+                        MainSize.SAME to StringIds.SAME_FOR_ALL,
                     ),
                     style.mainSize,
                     { StylePatch(mainSize = it) },
@@ -164,6 +168,7 @@ object StyleScreen : Screen<BuildCtx> {
                 ) { s, v -> s.copy(mainSize = v) }
             }
             secondary(this, ctx, style)
+            bold(this, ctx, style)
             heading(this, ctx, "zones", StringIds.ZONES)
             choose(
                 this, ctx, "zc", StringIds.ZONE_COLOURS, StringIds.STYLE_ZONE_COLOURS_HELP,
@@ -354,7 +359,7 @@ object StyleScreen : Screen<BuildCtx> {
         val fontWords = fonts.map(::fontWord)
         val sizeName = ctx.t[StringIds.SECONDARY_SIZE]
         nameAndHelp(col, ctx, "ss", sizeName, ctx.t[StringIds.STYLE_SECONDARY_SIZE_HELP])
-        example(col, ctx, Pending.example(sizeWords[size], fontWords[font]))
+        example(col, ctx, "ex-sec", Pending.example(sizeWords[size], fontWords[font]))
         strip(col, ctx, "ss", sizeName, sizeWords, size, if (header) AFTER_SIZE else AFTER_FONT) {
                 s, k ->
             s.copy(secondarySize = sizes[k])
@@ -363,6 +368,28 @@ object StyleScreen : Screen<BuildCtx> {
         nameAndHelp(col, ctx, "sf", Pending.SECONDARY_FONT, Pending.SECONDARY_FONT_HELP)
         strip(col, ctx, "sf", Pending.SECONDARY_FONT, fontWords, font, AFTER_FONT) { s, k ->
             s.copy(secondaryFont = fonts[k])
+        }
+    }
+
+    /**
+     * Bold main value and Bold second value, in both layouts: each its name, its help line and its
+     * strip, Off to +3, with one example field between the first help line and the first strip.
+     * The settings the setup's strips write ([Bold]); the example draws both at once.
+     */
+    private fun bold(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) {
+        val words = Bold.entries.map {
+            if (it.step == 0) ctx.t[StringIds.OFF] else "+${it.step}"
+        }
+        val main = style.mainBold.ordinal
+        val second = style.secondBold.ordinal
+        nameAndHelp(col, ctx, "bm", Pending.BOLD_MAIN, Pending.BOLD_MAIN_HELP)
+        example(col, ctx, "ex-bold", Pending.boldExample(words[main], words[second]))
+        strip(col, ctx, "bm", Pending.BOLD_MAIN, words, main, AFTER_SIZE) { s, k ->
+            s.copy(mainBold = Bold.entries[k])
+        }
+        nameAndHelp(col, ctx, "bs", Pending.BOLD_SECOND, Pending.BOLD_SECOND_HELP)
+        strip(col, ctx, "bs", Pending.BOLD_SECOND, words, second, AFTER_FONT) { s, k ->
+            s.copy(secondBold = Bold.entries[k])
         }
     }
 
@@ -408,27 +435,27 @@ object StyleScreen : Screen<BuildCtx> {
         )
     }
 
-    /** The example `ex-sec`, SPEED 27.8 with AVG SPEED 21.5 in the rider's style, at 95 %. */
-    private fun example(col: Column<BuildCtx>, ctx: BuildCtx, spoken: String) {
+    /** The example [id], SPEED 27.8 with AVG SPEED 21.5 in the rider's style, at 95 %. */
+    private fun example(col: Column<BuildCtx>, ctx: BuildCtx, id: String, spoken: String) {
         val panel = RectPx(Dims.COL_X.toDouble(), col.y, Dims.COL_W.toDouble(), EXAMPLE_H)
         val demo = DemoFieldsGen.all[EXAMPLE] ?: DemoFieldsGen.of(EXAMPLE_STAND_IN)
         col.put(
             Panel(
-                id = ElementId(EXAMPLE_ID),
+                id = ElementId(id),
                 rect = panel,
-                inner = centred(panel, Samples.demo(ctx, demo)),
+                inner = centred(id, panel, Samples.demo(ctx, demo)),
                 spoken = Speak.image(spoken),
             ),
         )
         col.y = panel.y + panel.h + EXAMPLE_GAP
     }
 
-    /** The field [shot] at [EXAMPLE_SCALE], centred in the [panel]: the panel's inner element. */
-    private fun centred(panel: RectPx, shot: FieldShot): Field {
+    /** The field [shot] at [EXAMPLE_SCALE], centred in the [panel] [id]: its inner element. */
+    private fun centred(id: String, panel: RectPx, shot: FieldShot): Field {
         val w = PreviewCell.W * EXAMPLE_SCALE
         val h = PreviewCell.H * EXAMPLE_SCALE
         return Field(
-            id = ElementId("$EXAMPLE_ID.inner"),
+            id = ElementId("$id.inner"),
             rect = RectPx(panel.x + (panel.w - w) / 2, panel.y + (panel.h - h) / 2, w, h),
             shot = shot,
             scale = EXAMPLE_SCALE,
@@ -437,8 +464,9 @@ object StyleScreen : Screen<BuildCtx> {
     }
 
     /**
-     * A segmented strip `seg-<key>` with one stop per option, `<key>-<k>`, on part k of it. ●
-     * writes the option through [pick]; the page and the focus stay, on the current option too.
+     * A segmented strip `seg-<key>`: one stop `<key>` on it as a whole, and inside it one per
+     * option, `<key>-<k>`, on part k. ● on the whole goes inside, to the current option; ● there
+     * writes the option through [pick] and comes back out, the current one too. The page stays.
      */
     private fun strip(
         col: Column<BuildCtx>,
@@ -462,17 +490,27 @@ object StyleScreen : Screen<BuildCtx> {
             ),
             gapAfter,
         )
+        val whole = StopId(key)
+        col.stop(
+            Stop(
+                id = whole,
+                element = box,
+                pill = PillWord.CHANGE,
+                spoken = Speak.button(ctx.texts.joinPeriod(name, words[current])),
+                press = { Outcome(focus = StopId("$key-$current")) },
+            ),
+        )
         words.forEachIndexed { k, word ->
-            val selected = k == current
             col.stop(
                 Stop(
                     id = StopId("$key-$k"),
                     element = box,
-                    pill = if (selected) null else PillWord.SELECT,
+                    within = whole,
+                    pill = PillWord.SELECT,
                     spoken = Speak.option(
                         ctx,
                         word,
-                        selected,
+                        k == current,
                         ctx.texts.positionOptionIn(k + 1, words.size, name),
                     ),
                     press = { c ->
@@ -538,8 +576,9 @@ object StyleScreen : Screen<BuildCtx> {
     }
 
     /**
-     * The texts of Secondary font and of the example over the two strips, in English in every
-     * language until the app's texts carry their keys; then each becomes `ctx.t` of its key.
+     * The texts of Secondary font, of the two bold settings and of the examples over the strips,
+     * in English in every language until the app's texts carry their keys; then each becomes
+     * `ctx.t` of its key.
      */
     private object Pending {
         const val SECONDARY_FONT = "Secondary font"
@@ -550,9 +589,18 @@ object StyleScreen : Screen<BuildCtx> {
         /** `SecondaryFont.NARROW`'s title: the second value in the header's narrow face. */
         const val HEADER = "Header"
 
+        const val BOLD_MAIN = "Bold main value"
+        const val BOLD_MAIN_HELP = "Give the big number some weight."
+        const val BOLD_SECOND = "Bold second value"
+        const val BOLD_SECOND_HELP = "Give the smaller number some weight."
+
         fun example(size: String, font: String): String =
             "Example field: speed 27.8, with average speed 21.5. " +
                 "Secondary size $size, Secondary font $font"
+
+        fun boldExample(main: String, second: String): String =
+            "Example field: speed 27.8, with average speed 21.5. " +
+                "Bold main value $main, Bold second value $second"
     }
 
     /** The demo rows of a card: one field, or two (`_a`, `_b`). */
@@ -592,12 +640,11 @@ object StyleScreen : Screen<BuildCtx> {
 
     /** Main name and icon's cards draw Highlight's Secondary card: SPEED 27.8 over 21.5. */
     private const val HIGHLIGHT_SECONDARY_DEMO = "style_hl-1"
-    private const val EXAMPLE_ID = "ex-sec"
     private const val EXAMPLE_H = 150.0
     private const val EXAMPLE_GAP = 12
     private const val EXAMPLE_SCALE = 0.95
 
-    /** Under Secondary size's strip, under Secondary font's. */
+    /** Under a strip with another of its block to come, under the last one. */
     private const val AFTER_SIZE = 20
     private const val AFTER_FONT = 28
 

@@ -1,12 +1,11 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.IconSlot
-import com.alex.karoo.doppio.app.core.model.Presets
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.PictureIds
-import com.alex.karoo.doppio.app.core.model.gen.PresetTableGen
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
@@ -189,21 +188,20 @@ object HomeScreen : Screen<BuildCtx> {
     }
 
     /**
-     * A row that opens [to]: its title, its second line [sub] split, and both spoken. A row
-     * without a second line ([sub] `null`) speaks its title alone. It grows when its title or
-     * its line wraps.
+     * A row that opens [to]: its title, its second line [sub] split, and both spoken. Every
+     * second line is written to fit one line; a row still grows when its title or its line wraps.
      */
     private fun row(
         ctx: BuildCtx,
         id: String,
         icon: IconSlot,
         title: StringId,
-        sub: String?,
+        sub: String,
         to: ScreenId,
     ): PickerItem<BuildCtx> {
         val name = ctx.t[title]
         val titleLines = Lines.split(name, TextStyle.TITLE, ROW_SUB_W, ctx.measure)
-        val subLines = sub?.let { Lines.split(it, TextStyle.SUB, ROW_SUB_W, ctx.measure) }.orEmpty()
+        val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
         return PickerItem(
             Row(
                 id = ElementId(id),
@@ -227,7 +225,7 @@ object HomeScreen : Screen<BuildCtx> {
                 id = StopId(id),
                 element = ElementId(id),
                 pill = PillWord.OPEN,
-                spoken = Speak.button(sub?.let { ctx.texts.joinPeriod(name, it) } ?: name),
+                spoken = Speak.button(ctx.texts.joinPeriod(name, sub)),
                 press = { Outcome(go = Route(to)) },
             ),
         )
@@ -247,19 +245,20 @@ object HomeScreen : Screen<BuildCtx> {
     }
 
     /**
-     * The preset the style still matches and the colour's name; without a match the colour's name
-     * alone. A colour without a name (one only a later build offers) leaves its name out, so with
-     * neither the row has no second line.
+     * The style in short, on one line: its layout, Baseline or Header, and the colour's name. The
+     * preset it matches is the Style page's to name. A colour without a name (one only a later
+     * build offers) leaves its name out.
      */
-    private fun styleSub(ctx: BuildCtx): String? {
+    private fun styleSub(ctx: BuildCtx): String {
         val style = ctx.ui.style
-        val preset = Presets.match(style)?.let(PresetTableGen::byId)?.let { ctx.t[it.name] }
+        val layout = ctx.t[
+            when (style.layout) {
+                Layout.BASELINE -> StringIds.BASELINE
+                Layout.HEADER -> StringIds.HEADER
+            },
+        ]
         val colour = ColourTableGen.byId(style.colour)?.name?.let { ctx.t[it] }
-        return if (preset != null && colour != null) {
-            ctx.t.format(StringIds.JOIN_DOT, preset, colour)
-        } else {
-            preset ?: colour
-        }
+        return if (colour == null) layout else ctx.t.format(StringIds.JOIN_DOT, layout, colour)
     }
 }
 

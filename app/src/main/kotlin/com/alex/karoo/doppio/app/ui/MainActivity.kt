@@ -63,9 +63,10 @@ import timber.log.Timber
  *   Doppio and the rider is back where they were (owner, 2026-12-10, KE-113). It comes from a
  *   Control Center card's Open, or from a tap on a ride field (KE-38), which carries
  *   [PageLink.EXTRA_TAPPED], and for Open this field the Blend in [PageLink.EXTRA_SLOT]. Before
- *   the first run is done it opens nothing of its own: the app starts, or stays, as from its
- *   icon. A card's start asks for the cards again (`AppGraph.cardsAgain`), as the Karoo removed
- *   the one that was tapped; a tap's leaves them as they are.
+ *   the first run is done a card opens nothing of its own: the app starts, or stays, as from its
+ *   icon; a ride field's tap opens its page all the same (KE-119). A card's start asks for the
+ *   cards again (`AppGraph.cardsAgain`), as the Karoo removed the one that was tapped; a tap's
+ *   leaves them as they are.
  * - In a debug build only, the extras [EXTRA_ROUTE] and [EXTRA_VIEW] open a screen directly: the
  *   stack becomes one entry for the route, with that picker view, focus on the frame's start
  *   stop, scroll 0, the ring hidden and `moved` false.
@@ -156,9 +157,10 @@ class MainActivity : Activity() {
     }
 
     /**
-     * The stack [intent] asks for: a [PageLink]'s page alone once the first run is done, or, in a
-     * debug build, the debug extras' screen; `null` for none. A start from Recents carries the
-     * first start's action and extras again: it opens the launch screen instead.
+     * The stack [intent] asks for: a [PageLink]'s page alone, for a card only once the first run
+     * is done, or, in a debug build, the debug extras' screen; `null` for none. A start from
+     * Recents carries the first start's action and extras again: it opens the launch screen
+     * instead.
      */
     private fun asked(intent: Intent?): ShellState? {
         val fromRecents = Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
@@ -166,11 +168,13 @@ class MainActivity : Activity() {
         PageLink.of(intent.action, packageName)?.let { link ->
             val graph = (application as DoppioApp).graph
             // A tap on a ride field (KE-38) used no card: the cards stay as they are.
-            val card = !intent.getBooleanExtra(PageLink.EXTRA_TAPPED, false)
+            val tapped = intent.getBooleanExtra(PageLink.EXTRA_TAPPED, false)
+            val card = !tapped
             // The Karoo removed the card whose Open was tapped: post the cards again.
             if (card) graph.cardsAgain.ask()
             val state = graph.config.state.value
-            if (!state.introDone) return null
+            // After a tap the first run still comes at the next start from the launcher.
+            if (!PageLink.opensNow(tapped, state.introDone)) return null
             // A card has opened its page: from now on the cards drop the line saying what a tap
             // does (owner, 2026-12-10).
             if (card && !state.cardHelpSeen) {

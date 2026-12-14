@@ -48,7 +48,8 @@ import java.time.ZoneId
 object FieldAssembler {
     /**
      * The live field. [config] says which values it has; a configured value whose reading is
-     * `null` has not arrived yet.
+     * `null` has not arrived yet. An unset one says to tap it, as a tap on it opens its Blend
+     * (KE-119); in a [preview], which takes no tap, it says to open Doppio, as [sample] does.
      */
     fun content(
         slot: Slot,
@@ -56,8 +57,9 @@ object FieldAssembler {
         main: Reading?,
         second: Reading?,
         ctx: AssembleCtx,
+        preview: Boolean = false,
     ): FieldContent {
-        val pair = pairOf(config, ctx.catalogue) ?: return unset(slot, ctx)
+        val pair = pairOf(config, ctx.catalogue) ?: return unset(slot, ctx, taps = !preview)
         return values(
             pair,
             mainOf(pair.main, main ?: NOT_YET, ctx),
@@ -68,7 +70,7 @@ object FieldAssembler {
 
     /** The blend's samples for a house blend, else the catalogue samples. */
     fun sample(slot: Slot, config: FieldConfig, ctx: AssembleCtx): FieldContent {
-        val pair = pairOf(config, ctx.catalogue) ?: return unset(slot, ctx)
+        val pair = pairOf(config, ctx.catalogue) ?: return unset(slot, ctx, taps = false)
         val blend = ctx.catalogue.blendOf(config.main, config.second)
         return values(
             pair,
@@ -184,11 +186,14 @@ private fun pairOf(config: FieldConfig, catalogue: Catalogue): ValuePair? {
     return ValuePair(main, config.second?.let(catalogue::byId))
 }
 
-private fun unset(slot: Slot, ctx: AssembleCtx): FieldContent = FieldContent.Unset(
+/** The placeholder. [taps]: a tap on the field opens its Blend, and the hint says so. */
+private fun unset(slot: Slot, ctx: AssembleCtx, taps: Boolean): FieldContent = FieldContent.Unset(
     name = FieldName(ctx.names.blend(slot.n), shorts = emptyList()),
     glyph = IconIds.DP_GLYPH,
-    hint = ctx.fieldStrings[StringIds.FIELD_HINT],
-    hintShort = ctx.fieldStrings[StringIds.FIELD_HINT_SHORT],
+    hint = ctx.fieldStrings[if (taps) StringIds.FIELD_HINT_TAP else StringIds.FIELD_HINT],
+    hintShort = ctx.fieldStrings[
+        if (taps) StringIds.FIELD_HINT_TAP_SHORT else StringIds.FIELD_HINT_SHORT,
+    ],
 )
 
 /**

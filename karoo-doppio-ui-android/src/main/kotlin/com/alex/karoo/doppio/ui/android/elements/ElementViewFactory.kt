@@ -27,6 +27,7 @@ import com.alex.karoo.doppio.ui.Tape
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.VersionLabel
+import com.alex.karoo.doppio.ui.WHOLE
 import com.alex.karoo.doppio.ui.android.IconSlots
 import com.alex.karoo.doppio.ui.android.PictureSlots
 import com.alex.karoo.doppio.ui.android.UiFonts
@@ -147,7 +148,8 @@ abstract class ElementView<E : Element>(context: Context) : FrameLayout(context)
      * The view that holds part [part] of this element: the one the host rings with [focus] and
      * wires to the stop on that part (its click and its spoken text). The part of a stop is
      * `ScreenFrame.partOf`. An element with one stop has one part, 0: this view. A view of an
-     * element with several stops (a `Segmented`) holds one child per part and returns it.
+     * element with several stops (a `Segmented`) holds one child per part and returns it, and
+     * itself for the part [WHOLE].
      */
     open fun partView(part: Int): View = this
 }

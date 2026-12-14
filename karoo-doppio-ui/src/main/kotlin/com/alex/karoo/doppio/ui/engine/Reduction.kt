@@ -72,7 +72,10 @@ internal class Reduction<C : UiCtx>(
     /** One key, in the order of the checks of one key press. */
     private fun press(key: Key) {
         val page = build()
-        if (key == Key.BACK) return back(page) // rule 10
+        if (key == Key.BACK) { // rules 28, 10
+            if (!comesOut(page)) back(page)
+            return
+        }
         if (page.order.isEmpty()) { // rule 11
             if (key != Key.SELECT) scrollBy(page, key, EngineDims.STEP_PAGE)
             return
@@ -106,7 +109,7 @@ internal class Reduction<C : UiCtx>(
                 if (next != null) {
                     top = top.copy(focus = next.id)
                     keepWhole(page, next) // rules 13, 14
-                } else {
+                } else if (focus.within == null) { // rule 28: no scroll inside a switch
                     scrollBy(page, key, EngineDims.STEP_STOPS) // rule 12
                 }
             }
@@ -124,11 +127,12 @@ internal class Reduction<C : UiCtx>(
      *   the ring on the focus.
      *
      * The stop it lands on is kept whole: one that shows whole moves by the band's margin at
-     * most, 16 px at the top or 19 px over the pills. ▲ ▼ set `moved` (rule 20).
+     * most, 16 px at the top or 19 px over the pills. ▲ ▼ set `moved` (rule 20). It is never an
+     * option inside a switch, but the whole switch (rule 28).
      */
     private fun land(page: Page<C>, focus: Stop<C>, key: Key) {
         if (key != Key.SELECT) top = top.copy(moved = true)
-        val scrolling = page.order.filterNot { page.element(it).fixed }
+        val scrolling = page.order.filter { it.within == null && !page.element(it).fixed }
         val target = scrolling.firstOrNull { page.onScreen(it, top.scroll) }
             ?: scrolling.filter { page.cutAt(it, top.scroll, key) }
                 .let { if (key == Key.UP) it.firstOrNull() else it.lastOrNull() }
@@ -162,6 +166,25 @@ internal class Reduction<C : UiCtx>(
     private fun select(page: Page<C>, stop: Stop<C>) {
         ring = !(stop.isNext || PillBar.isPill(page.element(stop)))
         stop.press(page.ctx)?.let(::apply)
+        picked(stop)
+    }
+
+    /** The pick of an option inside a switch comes back out to the whole switch (rule 28). */
+    private fun picked(stop: Stop<C>) {
+        if (stop.within != null && top.focus == stop.id) top = top.copy(focus = stop.within)
+    }
+
+    /**
+     * ◀ inside a switch, while the ring shows there, only comes out to the whole switch: nothing
+     * is picked and the page stays (rule 28). Whether it did.
+     */
+    private fun comesOut(page: Page<C>): Boolean {
+        val option = page.order.firstOrNull { it.id == top.focus } ?: return false
+        val whole = page.order.firstOrNull { it.id == option.within } ?: return false
+        if (!ring || lands(page, option)) return false
+        top = top.copy(focus = whole.id)
+        keepWhole(page, whole)
+        return true
     }
 
     /** A tap on a stop: hide the ring, focus the stop, press it (rule 7). */
@@ -171,13 +194,15 @@ internal class Reduction<C : UiCtx>(
         hideRing()
         top = top.copy(focus = stop.id, dragged = false)
         stop.press(page.ctx)?.let(::apply)
+        picked(stop)
     }
 
-    /** A tap on the back pill: hide the ring, then ◀ (rules 7, 10). */
+    /** A tap on the back pill: hide the ring, then ◀ (rules 7, 10, 28). */
     private fun tapBack() {
         val page = build()
+        val out = comesOut(page)
         hideRing()
-        back(page)
+        if (!out) back(page)
     }
 
     /** A tap on a touch-only target: hide the ring, keep the focus, run its press (rule 7). */

@@ -210,6 +210,7 @@ class StateTableTest {
         assertEquals(secondText(ValueIds.SUNSET, "7:42"), other.second)
     }
 
+    /** On a ride page it says to tap it; in a preview, which takes no tap, to open Doppio. */
     @Test
     fun aBlendWithoutAMainOrWithAnUnknownValueIsUnset() {
         val unset = FieldContent.Unset(
@@ -217,6 +218,10 @@ class StateTableTest {
             glyph = IconIds.DP_GLYPH,
             hint = "Word Of field_hint",
             hintShort = "Word Of field_hint_short",
+        )
+        val tapped = unset.copy(
+            hint = "Word Of field_hint_tap",
+            hintShort = "Word Of field_hint_tap_short",
         )
         val unknown = ValueId("doppio:NOT_IN_THIS_BUILD")
         val configs = listOf(
@@ -229,7 +234,10 @@ class StateTableTest {
         val live = Reading.Live(7.0)
         for (config in configs) {
             val content = FieldAssembler.content(slot, config, live, live, assembleCtx())
-            assertEquals("$config", unset, content)
+            assertEquals("$config", tapped, content)
+            val preview =
+                FieldAssembler.content(slot, config, live, live, assembleCtx(), preview = true)
+            assertEquals("$config", unset, preview)
             assertEquals("$config", unset, FieldAssembler.sample(slot, config, assembleCtx()))
         }
     }
@@ -257,8 +265,8 @@ class StateTableTest {
             FieldContent.Unset(
                 FieldName("BLEND 3", emptyList()),
                 IconIds.DP_GLYPH,
-                "Open Doppio to configure it",
-                "Open Doppio",
+                "Tap to set it up",
+                "Tap to set up",
             ),
             FieldAssembler.content(slot, FieldConfig(), null, null, ctx),
         )

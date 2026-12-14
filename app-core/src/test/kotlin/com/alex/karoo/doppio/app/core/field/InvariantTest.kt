@@ -37,9 +37,6 @@ class InvariantTest {
     fun emptyLayout() = plans().check(Group.EMPTY)
 
     @Test
-    fun emptyLayoutInAHeaderPair() = plans().check(Group.EMPTY_IN_HEADER)
-
-    @Test
     fun baselineLayout() = plans().check(Group.BASELINE)
 
     @Test
@@ -62,10 +59,13 @@ class InvariantTest {
             var unmeasured = 0
             FixtureLoader.fits(gz).filterIsInstance<FitCase>().filter { !it.safe }.forEach {
                 val spec = it.case.spec(engine)
-                // Header the mock set on the left: the engine sets it right (KE-114), and a
-                // measure of that side may be missing from the recorded metrics. Those are left
-                // out and counted; every other of these cases holds the invariants as all do.
-                val early = if (it.case.leftInHeader) {
+                // Header the mock set on the left: the engine sets it right (KE-114). A second
+                // value the mock dropped: the engine keeps it (KE-120, KE-122). A measure
+                // of either may be missing from the recorded metrics. Those are left out and
+                // counted; every other of these cases holds the invariants as all do.
+                val early = if (it.case.leftInHeader || it.case.dashedInBaseline ||
+                    it.case.wordsKeepSecond
+                ) {
                     try {
                         engine.plan(spec)
                     } catch (miss: MetricsMiss) {
@@ -80,7 +80,7 @@ class InvariantTest {
                     violations(spec, plan.ops, plan.headerBandPx, le)
                 }
             }
-            println("InvariantTest: left out $unmeasured of Header on the left, not measured")
+            println("InvariantTest: left out $unmeasured cases the recording did not measure")
             parity
         }.also { run = it }
 

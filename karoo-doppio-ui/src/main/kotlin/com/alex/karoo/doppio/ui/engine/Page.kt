@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.ui.Segmented
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.TabMark
 import com.alex.karoo.doppio.ui.Tabs
+import com.alex.karoo.doppio.ui.WHOLE
 import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.partOf
 import kotlin.math.max
@@ -62,9 +63,10 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
      * The rect of [stop] itself: its element's, except for an option of a [Segmented], which
      * sits at its own [Segmented.optionRect], inside the box.
      */
-    fun rectOf(stop: Stop<C>): RectPx = when (val element = element(stop)) {
-        is Segmented -> element.optionRect(frame.partOf(stop.id))
-        else -> element.rect
+    fun rectOf(stop: Stop<C>): RectPx {
+        val element = element(stop)
+        val part = if (element is Segmented) frame.partOf(stop.id) else WHOLE
+        return if (element is Segmented && part != WHOLE) element.optionRect(part) else element.rect
     }
 
     /** [scroll] within 0 … [maxScroll]. */
@@ -76,13 +78,16 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
     /**
      * The next stop from [from] towards [key] (▲ or ▼): the stop its link names when that stop
      * exists, else its neighbour in the focus order, else none. No wrap-around (rules 2, 4, 16).
+     * The stops inside a switch are neighbours of each other only, and no stop outside it has
+     * one as its neighbour (rule 28).
      */
     fun next(from: Stop<C>, key: Key): Stop<C>? {
         val link = if (key == Key.UP) from.up else from.down
         link?.let { id -> order.firstOrNull { it.id == id } }?.let { return it }
-        val at = order.indexOfFirst { it === from }
+        val level = order.filter { it.within == from.within }
+        val at = level.indexOfFirst { it === from }
         if (at < 0) return null
-        return order.getOrNull(if (key == Key.UP) at - 1 else at + 1)
+        return level.getOrNull(if (key == Key.UP) at - 1 else at + 1)
     }
 
     /**
@@ -160,22 +165,26 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
      * What the two top buttons do now (rule 19). While the ring is hidden they stay ▲ ▼, except
      * on a frame without stops. Then, from [focus]: a sideways arrow while the next stop that way
      * is in the same strip, ▼ for ▲ on a chip whose next stop up is out of the strip, idle when
-     * there is no stop that way and nothing left to scroll.
+     * there is no stop that way and nothing left to scroll. Inside a switch a sideways arrow
+     * each, idle at its ends: there the buttons never scroll (rule 28).
      */
     fun tabs(focus: Stop<C>?, ring: Boolean, scroll: Int): Tabs {
         if (!ring && order.isNotEmpty()) return Tabs(TabMark.UP, TabMark.DOWN)
         fun towards(key: Key) = focus?.let { next(it, key) }
-        fun can(key: Key) =
-            towards(key) != null || if (key == Key.UP) scroll > 0 else scroll < maxScroll
+        val inside = focus?.within != null
+        fun can(key: Key) = towards(key) != null ||
+            !inside && if (key == Key.UP) scroll > 0 else scroll < maxScroll
         val inStrip = focus?.inStrip == true
         val up = when {
             !can(Key.UP) -> TabMark.IDLE
+            inside -> TabMark.LEFT
             inStrip && towards(Key.UP)?.inStrip == true -> TabMark.LEFT
             inStrip && towards(Key.UP) != null -> TabMark.DOWN
             else -> TabMark.UP
         }
         val down = when {
             !can(Key.DOWN) -> TabMark.IDLE
+            inside -> TabMark.RIGHT
             inStrip && towards(Key.DOWN)?.inStrip == true -> TabMark.RIGHT
             else -> TabMark.DOWN
         }

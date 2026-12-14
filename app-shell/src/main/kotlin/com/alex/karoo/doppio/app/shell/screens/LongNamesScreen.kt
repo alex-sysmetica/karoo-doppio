@@ -76,7 +76,7 @@ object LongNamesScreen : Screen<BuildCtx> {
             fixedText("desc", TextStyle.SMALL, ctx.t[StringIds.SETUP2_DESC], DESC)
             examplePair(
                 a = Samples.demo(ctx, a, BASELINE),
-                b = Samples.demo(ctx, etaBeforeSunset(ctx), BASELINE),
+                b = Samples.demo(ctx, sunsetAndArrival(ctx), BASELINE),
                 spoken = ctx.t.format(
                     StringIds.SETUP2_EXAMPLE_LABEL,
                     samples.getValue(current).joinToString(" "),
@@ -135,28 +135,30 @@ object LongNamesScreen : Screen<BuildCtx> {
     }
 
     /**
-     * The second example: the ETA at the next stop with sunset beside it, the stop reached well
-     * before dark (owner, 2026-12-08, KE-105), in the catalogue's own name and icons.
+     * The second example: the time to sunset with the time to the destination beside it, home well
+     * before dark, in the catalogue's own name and icons. Its name differs between the two options
+     * in every language: SUNSET IN, or TIME TO SUNSET on two lines (owner, 2026-12-14, KE-121).
+     * ETA AT POI, before it, fits one line and looked the same in both.
      */
-    private fun etaBeforeSunset(ctx: BuildCtx): DemoField {
-        val eta = requireNotNull(ctx.catalogue.byId(ValueIds.DOPPIO_ETA_AT_POI))
-        val sunset = requireNotNull(ctx.catalogue.byId(ValueIds.SUNSET))
+    private fun sunsetAndArrival(ctx: BuildCtx): DemoField {
+        val sunset = requireNotNull(ctx.catalogue.byId(ValueIds.TIME_TO_SUNSET))
+        val arrival = requireNotNull(ctx.catalogue.byId(ValueIds.TIME_TO_DESTINATION))
         return DemoField(
-            label = eta.fieldName,
-            main = eta.id,
-            second = sunset.id,
-            icons = eta.icons,
-            secondIcon = sunset.secondIcon ?: sunset.icons.firstOrNull(),
-            mainText = ETA_TEXT,
-            secondText = SUNSET_TEXT,
+            label = sunset.fieldName,
+            main = sunset.id,
+            second = arrival.id,
+            icons = sunset.icons,
+            secondIcon = arrival.secondIcon ?: arrival.icons.firstOrNull(),
+            mainText = SUNSET_TEXT,
+            secondText = ARRIVAL_TEXT,
             zone = null,
             extra = null,
         )
     }
 
-    /** The example's times: the stop at 18:20, sunset at 19:42. */
-    private const val ETA_TEXT = "18:20"
-    private const val SUNSET_TEXT = "19:42"
+    /** The example's times: 2 h 51 min to sunset, 48 min to the destination. */
+    private const val SUNSET_TEXT = "2:51"
+    private const val ARRIVAL_TEXT = "48:00"
 
     /** An option's stop and element id: `n` and the stored value. */
     private fun idOf(value: LongNames): String = "n" + when (value) {

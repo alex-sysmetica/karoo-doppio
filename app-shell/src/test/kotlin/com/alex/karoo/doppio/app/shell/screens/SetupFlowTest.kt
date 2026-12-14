@@ -8,6 +8,8 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.i18n.StringTables
+import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameIds
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Presets
@@ -79,6 +81,25 @@ class SetupFlowTest {
         assertEquals(listOf(5) + nine, dots(ScreenId.SETUP2, BASELINE))
         assertEquals(listOf(6) + nine, dots(ScreenId.SETUP_ZONES, BASELINE))
         assertEquals(listOf(4) + seven, dots(ScreenId.SETUP_ZONES, HEADER))
+    }
+
+    /**
+     * Long names: the second example's name is one the two options draw differently. It has a short
+     * step in every language, so Shorten has one to take (owner, 2026-12-14, KE-121).
+     */
+    @Test
+    fun theSecondLongNameHasAShortOneInEveryLanguage() {
+        val (frame, _) = frame(ScreenId.SETUP2, BASELINE)
+        val pair = frame.elements.single { it.id.id == "pv" } as FieldPair
+        val shown = pair.b.content as FieldContent.Values
+        assertEquals("TIME TO SUNSET", shown.name.full)
+        assertEquals("SUNSET IN", shown.name.shorts.first())
+        assertEquals(MainText.Text("2:51", live = true), shown.main)
+        assertEquals("48:00", (shown.second as Second.Text).text)
+        for (lang in listOf("en", "de", "pl", "uk", "ja")) {
+            val name = StringTables.fieldNames(Lang(lang)).name(FieldNameIds.TIME_TO_SUNSET)
+            assertTrue(lang, name.shorts.isNotEmpty())
+        }
     }
 
     @Test

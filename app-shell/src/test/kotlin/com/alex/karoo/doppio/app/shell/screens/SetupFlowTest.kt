@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.model.Bold
@@ -165,8 +166,8 @@ class SetupFlowTest {
 
     /**
      * Main size: Per field and Same for all, each with two fields, 12 px from the edges; the page
-     * fits one screen; a pick moves the focus to Next; the bold strip stores Bold main value and
-     * leaves the focus where it is.
+     * fits one screen and starts on the current choice; each card stores its own size and moves
+     * the focus to Next; the bold strip stores Bold main value and leaves the focus where it is.
      */
     @Test
     fun mainSizeOffersBothSizesAndABoldStrip() {
@@ -176,9 +177,13 @@ class SetupFlowTest {
         assertTrue(cards.all { it.fields.size == 2 && it.rect.x == 12.0 && it.rect.w == 456.0 })
         // A new rider starts at Per field, which comes first.
         assertEquals(listOf(true, false), cards.map { it.selected })
+        assertEquals(StopId("ms-0"), frame.start)
         val bottom = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
         assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
-        assertEquals(NEXT, frame.stops.single { it.id == StopId("ms-1") }.press(ctx)?.focus)
+        listOf("ms-0" to MainSize.PER_FIELD, "ms-1" to MainSize.SAME).forEach { (id, size) ->
+            assertEquals(NEXT, frame.stops.single { it.id == StopId(id) }.press(ctx)?.focus)
+            assertEquals(size, ctx.stored().mainSize)
+        }
         assertEquals(null, frame.stops.single { it.id == StopId("bold-2") }.press(ctx))
         assertEquals(Bold.PLUS_2 to Bold.OFF, ctx.stored().bold())
     }

@@ -19,6 +19,7 @@ class PillWordTest {
             PillWord.CLEAR to MarkIds.BIN,
             PillWord.SETUP to MarkIds.SETUP,
             PillWord.HOME to MarkIds.HOME,
+            PillWord.CHANGE to MarkIds.CHANGE,
         ),
         PillWord.entries.associateWith { it.mark },
     )

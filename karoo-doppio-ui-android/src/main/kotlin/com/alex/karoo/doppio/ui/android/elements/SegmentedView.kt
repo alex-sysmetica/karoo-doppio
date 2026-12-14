@@ -8,13 +8,14 @@ import androidx.core.view.children
 import com.alex.karoo.doppio.ui.Segmented
 import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TextFamily
+import com.alex.karoo.doppio.ui.WHOLE
 import com.alex.karoo.doppio.ui.android.TextPen
 import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
  * The view of [Segmented]: a round box with its options side by side, the picked one filled and
  * bold. It draws them all; one empty child per option, at the option's place, holds the option's
- * stop. The box itself says nothing.
+ * stop. The box itself says nothing, unless it holds a stop as a whole.
  */
 class SegmentedView(context: Context) : ElementView<Segmented>(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -28,13 +29,16 @@ class SegmentedView(context: Context) : ElementView<Segmented>(context) {
         clipChildren = false
     }
 
-    /** A pill round an option of 66 px. */
-    /** Round ends, as its ground's. */
+    /** Round ends, as its ground's: round the whole box or round one option. */
     override val focus: FocusLook
         get() = FocusLook.Ring(height / 2 + Dims.RING_GAP + Dims.RING)
 
-    override fun partView(part: Int): View = requireNotNull(getChildAt(part)) {
-        "The segmented control ${segmented?.id?.id} has no option $part"
+    override fun partView(part: Int): View = if (part == WHOLE) {
+        this
+    } else {
+        requireNotNull(getChildAt(part)) {
+            "The segmented control ${segmented?.id?.id} has no option $part"
+        }
     }
 
     override fun bind(e: Segmented, deps: UiDeps) {

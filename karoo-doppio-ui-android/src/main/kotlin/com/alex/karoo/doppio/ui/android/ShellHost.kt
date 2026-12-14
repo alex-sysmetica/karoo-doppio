@@ -27,6 +27,7 @@ import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellFrame
 import com.alex.karoo.doppio.ui.Spoken
 import com.alex.karoo.doppio.ui.Stop
+import com.alex.karoo.doppio.ui.WHOLE
 import com.alex.karoo.doppio.ui.android.elements.ElementView
 import com.alex.karoo.doppio.ui.android.elements.ElementViewFactory
 import com.alex.karoo.doppio.ui.android.elements.UiDeps
@@ -37,6 +38,7 @@ import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.motion.PageTurn
 import com.alex.karoo.doppio.ui.motion.PillBar
 import com.alex.karoo.doppio.ui.partOf
+import com.alex.karoo.doppio.ui.partsOf
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -455,24 +457,32 @@ class ShellHost(
     }
 }
 
-/** One press on a part of an element: the event it sends, and the stop's spoken text. */
-internal data class PartPress(val event: ShellEvent, val spoken: Spoken? = null)
+/** One press on [part] of an element: the event it sends, and the stop's spoken text. */
+internal data class PartPress(
+    val event: ShellEvent,
+    val spoken: Spoken? = null,
+    val part: Int = 0,
+)
 
 /** What a finger or a screen reader can press in one frame. A view never knows its stop. */
 internal class Presses private constructor(
-    private val stops: Map<ElementId, List<Stop<*>>>,
+    private val stops: Map<ElementId, List<PartPress>>,
     private val targets: Set<ElementId>,
 ) {
     constructor(frame: ShellFrame<*>) : this(
-        frame.screen.stops.groupBy { it.element },
+        frame.screen.stops.groupBy { it.element }.mapValues { (_, stops) ->
+            stops.zip(partsOf(stops)) { stop, part ->
+                PartPress(ShellEvent.Tap(stop.id), stop.spoken, part)
+            }
+        },
         frame.screen.touch.mapTo(HashSet()) { it.element },
     )
 
-    /** The presses of [e], one per part, in the order of `ScreenFrame.partOf`. */
+    /** The presses of [e], one per stop on it, each with its `ScreenFrame.partOf`. */
     fun of(e: Element): List<PartPress> = when {
         e.id == PillBar.CONTEXTUAL -> listOf(PartPress(ShellEvent.TapPill))
         e is Pill && e.side == PillSide.BACK -> listOf(PartPress(ShellEvent.TapBack))
-        e.id in stops -> stops.getValue(e.id).map { PartPress(ShellEvent.Tap(it.id), it.spoken) }
+        e.id in stops -> stops.getValue(e.id)
         e.id in targets -> listOf(PartPress(ShellEvent.TapTarget(e.id)))
         else -> emptyList()
     }
@@ -499,8 +509,8 @@ internal class Shown(val view: ElementView<*>, private val send: (ShellEvent) ->
 
     fun bind(e: Element, deps: UiDeps, presses: List<PartPress>) {
         if (deps === this.deps && e == element && presses == this.presses) return
-        this.presses.indices.forEach { part ->
-            val target = view.partView(part)
+        this.presses.forEach {
+            val target = view.partView(it.part)
             target.isClickable = false
             ViewCompat.removeAccessibilityAction(target, CLICK.id)
         }
@@ -509,8 +519,8 @@ internal class Shown(val view: ElementView<*>, private val send: (ShellEvent) ->
         this.presses = presses
         view.bindAny(e, deps)
         binds++
-        presses.forEachIndexed { part, press ->
-            val target = view.partView(part)
+        presses.forEach { press ->
+            val target = view.partView(press.part)
             // After the bind, so the stop's text wins over what the view set. The click comes
             // last: it keeps the role the text brings.
             press.spoken?.let(target::speak)
@@ -604,13 +614,14 @@ internal open class ElementLayer(
 
     /**
      * What a tap at ([x], [y]) means, in this layer's coordinates: the topmost stop or pill
-     * there, else the topmost touch-only target.
+     * there, else the topmost touch-only target. A finger picks an option of a switch, never the
+     * switch as a whole.
      */
     fun pressAt(x: Int, y: Int, reach: Boolean = false): ShellEvent? {
         var target: ShellEvent? = null
         for (shown in byId.values.toList().asReversed()) {
-            shown.presses.forEachIndexed { part, press ->
-                if (shown.isAt(x, y, shown.view.partView(part), reach)) {
+            shown.presses.filter { it.part != WHOLE }.forEach { press ->
+                if (shown.isAt(x, y, shown.view.partView(press.part), reach)) {
                     if (press.event !is ShellEvent.TapTarget) return press.event
                     target = target ?: press.event
                 }

@@ -67,17 +67,28 @@ data class ScreenFrame<C>(
     val showsRing: Boolean = true,
 )
 
+/** The part of a stop that sits on its element as a whole, with other stops inside it. */
+const val WHOLE = -1
+
 /**
- * Which part of its element the stop [stop] sits on: its index among this frame's stops on the
- * same element, in focus order. An element with one stop has one part, 0. A [Segmented]'s
- * option `k` is part `k`, so its stops come in option order. Throws when the frame has no such
- * stop.
+ * Which part of its element the stop [stop] sits on: [WHOLE] when other stops are inside it
+ * ([Stop.within]), else its index among this frame's other stops on the same element, in focus
+ * order. An element with one stop has one part, 0. A [Segmented]'s option `k` is part `k`, so its
+ * option stops come in option order. Throws when the frame has no such stop.
  */
 fun <C> ScreenFrame<C>.partOf(stop: StopId): Int {
     val element = requireNotNull(stops.firstOrNull { it.id == stop }) {
         "Frame $id has no stop ${stop.id}"
     }.element
-    return stops.filter { it.element == element }.indexOfFirst { it.id == stop }
+    val here = stops.filter { it.element == element }
+    return partsOf(here)[here.indexOfFirst { it.id == stop }]
+}
+
+/** The part of each of [stops], the stops of one element in focus order ([partOf]). */
+fun partsOf(stops: List<Stop<*>>): List<Int> {
+    val wholes = stops.mapNotNullTo(HashSet()) { it.within }
+    var part = 0
+    return stops.map { if (it.id in wholes) WHOLE else part++ }
 }
 
 /**
@@ -91,7 +102,10 @@ data class TouchTarget<C>(val element: ElementId, val press: (C) -> Outcome?)
  * does.
  *
  * An explicit [up] or [down] link wins over the list order. [inStrip]: the stop is a chip of the
- * strip. [isNext]: the static Next pill. [pill] `null` hides the action pill. [spoken] speaks for
+ * strip. [isNext]: the static Next pill. [within]: the stop this one is inside, on the same
+ * element: an option of a switch that is one stop as a whole (rule 28). ▲ ▼ reach it only after ●
+ * on that stop, whose [press] answers with the option to start on ([Outcome.focus]); a finger
+ * reaches it always. [pill] `null` hides the action pill. [spoken] speaks for
  * the stop's element, whose own [Element.spoken] stays `null`. [press] runs on ● and on a tap,
  * with the context of the entry; it returns `null` to stay. It is a lambda, so two equal stops
  * are not `==`.
@@ -103,6 +117,7 @@ data class Stop<C>(
     val down: StopId? = null,
     val inStrip: Boolean = false,
     val isNext: Boolean = false,
+    val within: StopId? = null,
     val pill: PillWord?,
     val spoken: Spoken,
     val press: (C) -> Outcome?,
@@ -123,8 +138,8 @@ data class Spoken(
 enum class SpokenRole { BUTTON, SWITCH, OPTION, HEADING, IMAGE, TEXT }
 
 /**
- * The eleven things ● can do on a focused stop, each with its mark. ✓ only confirms a choice;
- * a chip filters, a switch draws itself as it will be.
+ * The twelve things ● can do on a focused stop, each with its mark. ✓ only confirms a choice;
+ * a chip filters, a switch draws itself as it will be, Change goes inside a row of options.
  */
 enum class PillWord(val mark: MarkId) {
     OPEN(MarkIds.CHEVRON),
@@ -138,6 +153,7 @@ enum class PillWord(val mark: MarkId) {
     CLEAR(MarkIds.BIN),
     SETUP(MarkIds.SETUP),
     HOME(MarkIds.HOME),
+    CHANGE(MarkIds.CHANGE),
 }
 
 /**

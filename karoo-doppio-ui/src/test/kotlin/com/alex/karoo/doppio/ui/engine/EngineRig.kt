@@ -54,6 +54,7 @@ object FixedTexts : KitTexts {
         PillWord.CLEAR -> "Clear"
         PillWord.SETUP -> "Setup"
         PillWord.HOME -> "Home"
+        PillWord.CHANGE -> "Change"
     }
 
     override val back: String = "Back"
@@ -200,18 +201,27 @@ class FrameBuilder(private val id: String, val ctx: TestCtx) {
 
     /**
      * A segmented control: a box 76 px high whose [n] options are stops `<id>-<k>` on the box,
-     * option `k` as part `k`. Each option sits [Dims.SEG_INSET] inside the box.
+     * option `k` as part `k`. Each option sits [Dims.SEG_INSET] inside the box. With [start] the
+     * box is a stop as a whole too, [id], its options inside it: ● on it goes to option [start].
      */
-    fun segmented(id: String, y: Double, n: Int) {
+    fun segmented(id: String, y: Double, n: Int, start: Int? = null) {
         val room = 432.0 - 2 * Dims.SEG_INSET - Dims.SEG_GAP * (n - 1)
         elements += Segmented(
             ElementId(id), RectPx(24.0, y, 432.0, 76.0), options = List(n) { "o$it" },
             selected = 0, widths = List(n) { room / n },
         )
+        if (start != null) {
+            stops += Stop(
+                StopId(id), ElementId(id), pill = PillWord.CHANGE,
+                spoken = Spoken(id, null, SpokenRole.BUTTON),
+                press = { Outcome(focus = StopId("$id-$start")) },
+            )
+        }
         repeat(n) { k ->
             val stop = "$id-$k"
             stops += Stop(
-                StopId(stop), ElementId(id), pill = PillWord.SELECT,
+                StopId(stop), ElementId(id), within = start?.let { StopId(id) },
+                pill = PillWord.SELECT,
                 spoken = Spoken(stop, null, SpokenRole.OPTION),
                 press = { it.store.pressed += stop; null },
             )

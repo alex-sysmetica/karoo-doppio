@@ -340,7 +340,9 @@ enum class OptionVariant { LANGUAGE, SAMPLE, VALUE, NOTE }
  *
  * The element is the box. Each option is a key stop whose [Stop.element] is this element's id;
  * option `k` is part `k` ([ScreenFrame.partOf]), so the screen lists the option stops in option
- * order. Option `k` sits at [optionRect] `k`.
+ * order. Option `k` sits at [optionRect] `k`. A screen may also put one stop on the box as a
+ * whole, before the options, with every option inside it ([Stop.within]): then ▲ ▼ pass the
+ * control in one step, and ● goes inside it.
  */
 data class Segmented(
     override val id: ElementId,

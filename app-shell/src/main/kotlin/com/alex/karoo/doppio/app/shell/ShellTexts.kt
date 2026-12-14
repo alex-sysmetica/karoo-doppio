@@ -77,5 +77,6 @@ object PillWords {
         PillWord.CLEAR -> StringIds.CLEAR
         PillWord.SETUP -> StringIds.PILL_SETUP
         PillWord.HOME -> StringIds.HOME
+        PillWord.CHANGE -> StringIds.CHANGE
     }
 }

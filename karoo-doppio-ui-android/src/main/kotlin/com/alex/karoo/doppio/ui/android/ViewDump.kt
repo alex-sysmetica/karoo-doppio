@@ -62,7 +62,8 @@ object ViewDump {
     private fun ring(layer: ElementLayer): JSONObject? {
         val view = layer.ring.view ?: return null
         val shown = layer.shown.first { it.view === view }
-        val part = shown.presses.indices.firstOrNull { view.partView(it) === layer.ring.part }
+        val part = shown.presses.map { it.part }
+            .firstOrNull { view.partView(it) === layer.ring.part }
         return JSONObject()
             .put("id", shown.element.id.id)
             .put("part", part)

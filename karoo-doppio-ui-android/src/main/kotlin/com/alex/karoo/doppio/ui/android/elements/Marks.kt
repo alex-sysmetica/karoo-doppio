@@ -213,6 +213,12 @@ object Marks {
             ring(18.1f, 19f, 3.1f),
             share = 1.38f,
         ),
+        MarkIds.CHANGE to lines(
+            listOf(7f to 5f, 0f to 12f, 7f to 19f),
+            ring(12f, 12f, 0.7f),
+            listOf(17f to 5f, 24f to 12f, 17f to 19f),
+            share = 1.16f,
+        ),
         MarkIds.EXIT to lines(
             listOf(12f to 3f, 21f to 3f, 21f to 21f, 12f to 21f),
             listOf(17f to 12f, 2f to 12f),

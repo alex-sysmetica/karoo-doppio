@@ -11,13 +11,9 @@ import kotlin.math.abs
 import org.junit.Assert.fail
 import org.junit.Assume
 
-/**
- * Whose cases they are: one group per layout object. [EMPTY_IN_HEADER] are the words of a Header
- * pair: `EmptyLayout` draws them, with the header of the pair, which `HeaderLayout` fits.
- */
+/** Whose cases they are: one group per layout object. */
 internal enum class Group {
     EMPTY,
-    EMPTY_IN_HEADER,
     BASELINE,
     SINGLE,
     HEADER,
@@ -28,11 +24,9 @@ internal enum class Group {
 
     companion object {
         /** The group of [spec], by the layout object the engine routes it to. */
-        fun of(engine: FieldEngine, spec: FieldSpec): Group {
-            val pair = (spec.content as? FieldContent.Values)?.second != null
-            return when (val layout: FieldLayout = engine.layoutFor(spec)) {
-                EmptyLayout ->
-                    if (pair && spec.style.layout == Layout.HEADER) EMPTY_IN_HEADER else EMPTY
+        fun of(engine: FieldEngine, spec: FieldSpec): Group =
+            when (val layout: FieldLayout = engine.layoutFor(spec)) {
+                EmptyLayout -> EMPTY
                 BaselineLayout -> BASELINE
                 SingleLayout -> SINGLE
                 HeaderLayout -> HEADER
@@ -40,7 +34,6 @@ internal enum class Group {
                 GearLadder -> GEAR_LADDER
                 else -> error("no group for $layout")
             }
-        }
     }
 }
 
@@ -72,13 +65,38 @@ internal val FixtureCase.sameInHeader: Boolean
  * second value on the right in every style, so where `HeaderLayout` draws it the recorded output
  * is not its plan, and a measure of the right side may be missing from the recorded metrics. The
  * tests that compare the recorded output leave out such cases of [Group.HEADER], after
- * [sameInHeader], and count them. A pair's words ([Group.EMPTY_IN_HEADER]) draw no second value,
- * so those cases still run.
+ * [sameInHeader], and count them.
  */
 internal val FixtureCase.leftInHeader: Boolean
     get() = style.layout == Layout.HEADER &&
         (content as? FieldContent.Values)?.second != null &&
         (recordedSide == "left" || style.longNames == LongNames.WRAP)
+
+/**
+ * A Baseline pair whose second value has no number. The mock dropped it and gave the main its
+ * room; the engine draws "--" and its icon there (KE-120), so the recorded output is not its
+ * plan, and a measure may be missing from the recorded metrics. The tests that compare the
+ * recorded output leave these cases of [Group.BASELINE] out and count them; [HoldLookTest] has
+ * the look.
+ */
+internal val FixtureCase.dashedInBaseline: Boolean
+    get() = style.layout == Layout.BASELINE &&
+        (content as? FieldContent.Values)?.second.let { it is Second.Missing || it is Second.Held }
+
+/**
+ * A pair whose main shows words, where the mock dropped the second value with its icon: in
+ * Baseline always, in Header without a number. The engine keeps both (KE-122), so the recorded
+ * output is not its plan, and a measure may be missing from the recorded metrics. The tests that
+ * compare the recorded output leave these cases out after [sameInHeader] and count them;
+ * [WordsPairTest] has the look.
+ */
+internal val FixtureCase.wordsKeepSecond: Boolean
+    get() {
+        val values = content as? FieldContent.Values ?: return false
+        val second = values.second ?: return false
+        val dropped = second is Second.Missing || second is Second.Held
+        return values.main is MainText.Words && (style.layout == Layout.BASELINE || dropped)
+    }
 
 /** What a test counts beside its groups' cases. */
 internal enum class Counted {
@@ -88,8 +106,11 @@ internal enum class Counted {
     /** Left out: Header recorded with its second value on the left ([leftInHeader]). */
     LEFT_IN_HEADER,
 
-    /** Left out: a pair's words whose recorded header the second value's new side moved. */
-    MOVED_BY_SIDE,
+    /** Left out: a pair whose words keep the second value the mock dropped ([wordsKeepSecond]). */
+    WORDS_KEEP_SECOND,
+
+    /** Left out: a Baseline pair whose second value has no number ([dashedInBaseline]). */
+    DASHED_IN_BASELINE,
 
     /** Run, under a Header style. */
     HEADER_RUN,

@@ -21,7 +21,7 @@ class ShellTextsTest {
             PillWord.TURN_ON to "Turn on", PillWord.TURN_OFF to "Turn off",
             PillWord.SHOW_ALL to "Show all",
             PillWord.COLLAPSE to "Collapse", PillWord.EXPAND to "Expand", PillWord.CLEAR to "Clear",
-            PillWord.SETUP to "Setup", PillWord.HOME to "Home",
+            PillWord.SETUP to "Setup", PillWord.HOME to "Home", PillWord.CHANGE to "Change",
         )
         assertEquals(PillWord.entries.toSet(), keys.keys)
         keys.forEach { (word, text) -> assertEquals(text, en.pill(word)) }

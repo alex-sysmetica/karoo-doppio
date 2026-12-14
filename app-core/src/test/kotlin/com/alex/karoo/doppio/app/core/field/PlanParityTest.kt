@@ -16,15 +16,16 @@ import org.junit.Test
  * - Header under Main size Same for all ([sameInHeader]). The engine plans it at Per field.
  * - Header recorded with its second value on the left ([leftInHeader]): the engine sets it on the
  *   right (KE-114).
+ * - A Baseline pair whose second value has no number ([dashedInBaseline]): the engine draws "--"
+ *   there (KE-120).
+ * - A pair whose main shows words, where the mock dropped the second value ([wordsKeepSecond]):
+ *   the engine keeps it (KE-122).
  *
  * A layout object that is still a stub has its test skipped. See [Parity].
  */
 class PlanParityTest {
     @Test
     fun emptyLayout() = parity().check(Group.EMPTY)
-
-    @Test
-    fun emptyLayoutInAHeaderPair() = parity().check(Group.EMPTY_IN_HEADER)
 
     @Test
     fun baselineLayout() = parity().check(Group.BASELINE)
@@ -53,25 +54,22 @@ class PlanParityTest {
      */
     @Test
     fun headerUnderSameForAllAndOnTheLeftIsLeftOut() {
-        assertEquals(MOVED_BY_SIDE.size, parity().counted(Counted.MOVED_BY_SIDE))
         assertEquals(2_128, parity().counted(Counted.SAME_IN_HEADER))
         assertEquals(1_500, parity().counted(Counted.LEFT_IN_HEADER))
-        assertEquals(967, parity().counted(Counted.HEADER_RUN))
+        assertEquals(874, parity().counted(Counted.HEADER_RUN))
     }
+
+    /** The Baseline lines left out for a second value without a number, of the same fixtures. */
+    @Test
+    fun wordsThatKeepTheirSecondAreLeftOut() =
+        assertEquals(361, parity().counted(Counted.WORDS_KEEP_SECOND))
+
+    @Test
+    fun baselineWithoutASecondNumberIsLeftOut() =
+        assertEquals(114, parity().counted(Counted.DASHED_IN_BASELINE))
 
     private companion object {
         private var run: Parity? = null
-
-        /**
-         * A pair's words under Secondary line Above, recorded with the second value on the
-         * left: the second value it no longer meets over the later main icons lets the header
-         * end a row higher (KE-114). The words draw no second value, so every other such line
-         * still runs.
-         */
-        val MOVED_BY_SIDE = setOf(
-            "238x126l.h6al-fit.power.nd-start",
-            "238x142l.h6al-fit.power.nd-start",
-        )
 
         /** One pass over the file for all tests of the class. The theme changes no plan. */
         fun parity(): Parity = run ?: FieldFixtures.read(FieldFixtures.PLANS) { gz ->
@@ -84,14 +82,16 @@ class PlanParityTest {
                     leftOut++
                 } else if (it.case.sameInHeader) {
                     parity.count(Counted.SAME_IN_HEADER)
+                } else if (it.case.wordsKeepSecond) {
+                    parity.count(Counted.WORDS_KEEP_SECOND)
                 } else if (chip == null && it.case.leftInHeader &&
                     Group.of(engine, it.case.spec(engine)) == Group.HEADER
                 ) {
                     parity.count(Counted.LEFT_IN_HEADER)
-                } else if (it.case.id in MOVED_BY_SIDE) {
-                    // Counted only while it still differs, so the list cannot go stale.
-                    val plan = engine.plan(it.case.spec(engine))
-                    if (diffs(it, plan).isNotEmpty()) parity.count(Counted.MOVED_BY_SIDE)
+                } else if (chip == null && it.case.dashedInBaseline &&
+                    Group.of(engine, it.case.spec(engine)) == Group.BASELINE
+                ) {
+                    parity.count(Counted.DASHED_IN_BASELINE)
                 } else if (chip == null) {
                     parity.ran(it.case.style)
                     val spec = it.case.spec(engine)

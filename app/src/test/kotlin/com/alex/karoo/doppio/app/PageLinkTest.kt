@@ -43,4 +43,14 @@ class PageLinkTest {
     private companion object {
         const val PKG = "com.alex.karoo.doppio"
     }
+
+    /** Before the first run is done a ride field's tap opens its page, and a card does not. */
+    @Test
+    fun aTapOpensItsPageBeforeTheFirstRunAndACardWaits() {
+        assertEquals(true, PageLink.opensNow(tapped = true, introDone = false))
+        assertEquals(false, PageLink.opensNow(tapped = false, introDone = false))
+        for (tapped in listOf(true, false)) {
+            assertEquals(true, PageLink.opensNow(tapped, introDone = true))
+        }
+    }
 }

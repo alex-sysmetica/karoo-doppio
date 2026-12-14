@@ -24,8 +24,8 @@ class FixtureScreen(val line: ScreenLine) : Screen<BuildCtx> {
         elements = line.toElements(ctx),
         stops = line.stops.map { stop ->
             Stop(
-                stop.id, stop.element, stop.up, stop.down, stop.inStrip, stop.isNext, stop.pill,
-                stop.spoken,
+                stop.id, stop.element, stop.up, stop.down, stop.inStrip, stop.isNext,
+                pill = stop.pill, spoken = stop.spoken,
             ) { press(stop.outcome, it) }
         },
         start = line.start,

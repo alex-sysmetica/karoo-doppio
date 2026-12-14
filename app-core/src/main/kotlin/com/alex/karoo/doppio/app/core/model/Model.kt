@@ -23,8 +23,9 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
  * style override.
  *
  * [main] absent: an empty cup. [second] absent with a main: a Single shot. [tap]: what a tap on
- * the field on a ride page does, one of [TapIds.OFFERED]. [style] is never written in 1.0.0 and
- * never decoded.
+ * the field on a ride page does, one of [TapIds.OFFERED]; while the field shows its placeholder,
+ * a tap opens the Blend's page instead (KE-119). [style] is never written in 1.0.0 and never
+ * decoded.
  */
 data class FieldConfig(
     val main: ValueId? = null,

@@ -269,7 +269,10 @@ class FieldSession(
         val style = FieldAssembler.style(a.style, a.app, inputs.cfg.style)
         val palette = FieldAssembler.palette(a.style, theme)
         val facts = Facts(inputs.cfg, a.style, a.app, a.profile, theme, a.system, lang)
-        val tap = TapTargets.of(inputs.cfg.tap, slot, view.preview)
+        // By what is drawn: the placeholder opens its Blend (KE-119).
+        fun tapOn(content: FieldContent): TapTarget? = TapTargets.of(
+            inputs.cfg.tap, slot, view.preview, unset = content is FieldContent.Unset,
+        )
         return try {
             val main = beforeProfile(inputs.cfg.main, inputs.main, a.profile)
             val second = beforeProfile(inputs.cfg.second, inputs.second, a.profile)
@@ -286,10 +289,10 @@ class FieldSession(
             val content = if (sample) {
                 FieldAssembler.sample(slot, inputs.cfg, ctx)
             } else {
-                FieldAssembler.content(slot, inputs.cfg, main, second, ctx)
+                FieldAssembler.content(slot, inputs.cfg, main, second, ctx, view.preview)
             }
             lastGood = content
-            val key = Key(content, style, palette, tap = tap)
+            val key = Key(content, style, palette, tap = tapOn(content))
             Assembled(key, facts, kind(main), kind(second), inputs.visible, error = null)
         } catch (c: CancellationException) {
             throw c
@@ -300,7 +303,7 @@ class FieldSession(
                 main = MainText.Dashes,
                 second = null,
             )
-            val key = Key(content, style, palette, failed = true, tap = tap)
+            val key = Key(content, style, palette, failed = true, tap = tapOn(content))
             Assembled(key, facts, FAILED, FAILED, inputs.visible, t)
         }
     }

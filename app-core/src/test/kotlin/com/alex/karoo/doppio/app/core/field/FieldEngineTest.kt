@@ -127,19 +127,19 @@ class FieldEngineTest {
         }
     }
 
+    /** A pair's words keep its second value, also one without a number (KE-122). */
     @Test
-    fun wordsKeepALiveSecondInHeaderOnly() {
+    fun wordsOfAHeaderPairAreHeadersAndAllOthersAreEmptyLayouts() {
         val words = MainText.Words("Searching...")
-        for (second in listOf(text, zone)) {
+        for (second in listOf(text, zone, Second.Missing(null), Second.Held(text))) {
             assertSame(HeaderLayout, route(values(words, second), Layout.HEADER))
             assertSame(EmptyLayout, route(values(words, second), Layout.BASELINE))
         }
-        for (second in listOf(null, Second.Missing(null), Second.Held(text))) {
-            for (layout in Layout.entries) {
-                assertSame(EmptyLayout, route(values(words, second), layout, MainSize.SAME))
-            }
+        for (layout in Layout.entries) {
+            val single = values(words, second = null)
+            assertSame(EmptyLayout, route(single, layout, MainSize.SAME))
+            assertSame(EmptyLayout, route(unset, layout))
         }
-        for (layout in Layout.entries) assertSame(EmptyLayout, route(unset, layout))
     }
 
     @Test
@@ -153,7 +153,7 @@ class FieldEngineTest {
             }
             assertSame(SingleLayout, route(values(second = null), layout, extra = dial))
             assertSame(EmptyLayout, route(unset, layout, extra = dial))
-            val words = values(MainText.Words("No Route"), Second.Missing(null))
+            val words = values(MainText.Words("No Route"), second = null)
             assertSame(EmptyLayout, route(words, layout, extra = ladder))
         }
         // The layout object of such a field does not even see the extra.

@@ -71,6 +71,9 @@ object MarkIds {
      */
     val EXIT = MarkId("exit")
 
+    /** ‹•› Change: go inside a row of options, where ▲ ▼ move sideways. */
+    val CHANGE = MarkId("change")
+
     /** › Open, the row and card chevron. */
     val CHEVRON = MarkId("chevron")
 

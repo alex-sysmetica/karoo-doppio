@@ -186,7 +186,16 @@ class BaselineLayoutTest {
         assertEquals(rim.l, chip.valuesLeft, 0.0)
         assertEquals(rim.l - 8, chip.freeRight, 0.0)
 
-        val alone = room(spec(second = Second.Missing(null)))
+        // Without a number the "--" is the leftmost value.
+        val missing = room(spec(second = Second.Missing(null)))
+        val dashes = missing.plan.fit
+        val dashesLeft = mainLeft(pair, "28.4", dashes.main) - gap(dashes.main) -
+            ValueRun.em("--", le()) * dashes.second
+        assertEquals(dashesLeft, missing.valuesLeft, Diff.PX)
+
+        // A second value that has no room leaves the main alone.
+        val alone = room(spec(second = Second.Text("8".repeat(30), icon = null, live = true)))
+        assertEquals(0, alone.plan.fit.second)
         val m = alone.main
         assertEquals(mainLeft(pair, "28.4", m), alone.valuesLeft, Diff.PX)
         assertEquals(alone.valuesLeft - 0.04 * m - 8, alone.freeRight, Diff.PX)

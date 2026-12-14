@@ -20,6 +20,8 @@ import com.alex.karoo.doppio.ui.TabMark.RIGHT
 import com.alex.karoo.doppio.ui.TabMark.UP as TAB_UP
 import com.alex.karoo.doppio.ui.Tabs
 import com.alex.karoo.doppio.ui.ViewState
+import com.alex.karoo.doppio.ui.WHOLE
+import com.alex.karoo.doppio.ui.partOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -917,6 +919,91 @@ class ShellRulesTest {
         assertEquals("● lands there", "a10", rig.press(SELECT).frame.focus?.id)
         assertEquals("and presses nothing", emptyList<String>(), rig.store.pressed)
         assertEquals(1010, rig.last.frame.scroll)
+    }
+
+    /** A row above and one under a switch of four options that is one stop as a whole. */
+    private fun switches() = Rig(
+        "style" to {
+            stop("over", 100.0)
+            segmented("size", 200.0, n = 4, start = 1)
+            stop("under", 300.0)
+        },
+    ).also { it.store.arrows = true }
+
+    @Test
+    fun rule28TheKeysPassASwitchInOneStep() {
+        val rig = switches().open("style", ring = true)
+        assertEquals("size", rig.press(DOWN).frame.focus?.id)
+        assertEquals(PillWord.CHANGE, rig.pill)
+        assertEquals(Tabs(TAB_UP, TAB_DOWN), rig.last.frame.tabs)
+        assertEquals(WHOLE, rig.last.frame.screen.partOf(StopId("size")))
+        assertEquals(0, rig.last.frame.screen.partOf(StopId("size-0")))
+        assertEquals("under", rig.press(DOWN).frame.focus?.id)
+        assertEquals("size", rig.press(UP).frame.focus?.id)
+        assertEquals("over", rig.press(UP).frame.focus?.id)
+    }
+
+    @Test
+    fun rule28SelectGoesInsideAndTheKeysStayThere() {
+        val rig = switches().open("style", ring = true)
+        assertEquals("on the option it has", "size-1", rig.press(DOWN, SELECT).frame.focus?.id)
+        assertEquals(PillWord.SELECT, rig.pill)
+        assertEquals(Tabs(LEFT, RIGHT), rig.last.frame.tabs)
+        assertEquals("size-0", rig.press(UP).frame.focus?.id)
+        assertEquals(Tabs(IDLE, RIGHT), rig.last.frame.tabs)
+        assertEquals("▲ ends at the first", "size-0", rig.press(UP).frame.focus?.id)
+        assertEquals("size-3", rig.press(DOWN, DOWN, DOWN).frame.focus?.id)
+        assertEquals(Tabs(LEFT, IDLE), rig.last.frame.tabs)
+        assertEquals("▼ ends at the last", "size-3", rig.press(DOWN).frame.focus?.id)
+        assertEquals("nothing is picked", emptyList<String>(), rig.store.pressed)
+        assertEquals("the pill goes inside as ● does", "size-1", switches().run {
+            open("style", ring = true).press(DOWN)
+            send(ShellEvent.TapPill).frame.focus?.id
+        })
+    }
+
+    @Test
+    fun rule28SelectPicksAndComesOutAndBackOnlyComesOut() {
+        val rig = switches().open("style", ring = true)
+        assertEquals("size", rig.press(DOWN, SELECT, DOWN, SELECT).frame.focus?.id)
+        assertEquals(listOf("size-2"), rig.store.pressed)
+        assertTrue(rig.last.frame.ring)
+        assertEquals(PillWord.CHANGE, rig.pill)
+        assertEquals("under", rig.press(DOWN).frame.focus?.id)
+
+        val out = switches().open("home", "style", ring = true)
+        assertEquals("size", out.press(DOWN, SELECT, DOWN, BACK).frame.focus?.id)
+        assertEquals("style", out.screen)
+        assertEquals(emptyList<String>(), out.store.pressed)
+        out.press(SELECT)
+        assertEquals("the back pill too", "size", out.send(ShellEvent.TapBack).frame.focus?.id)
+        assertEquals("style", out.screen)
+    }
+
+    @Test
+    fun rule28AFingerPicksAnOptionAtOnce() {
+        val rig = switches().open("style", ring = true)
+        assertEquals("size", rig.send(ShellEvent.Tap(StopId("size-3"))).frame.focus?.id)
+        assertEquals(listOf("size-3"), rig.store.pressed)
+        assertFalse(rig.last.frame.ring)
+        assertEquals("▼ shows the whole switch", "size", rig.press(DOWN).frame.focus?.id)
+        assertTrue(rig.last.frame.ring)
+    }
+
+    @Test
+    fun rule28AfterADragTheKeysLandOnTheWholeSwitch() {
+        val rig = Rig(
+            "style" to {
+                list(8)
+                segmented("size", 900.0, n = 4, start = 0)
+                repeat(8) { stop("b$it", 1000.0 + 100 * it) }
+            },
+        )
+        rig.open("style", ring = true).send(ShellEvent.PageDrag(-850))
+        assertEquals("size", rig.press(DOWN).frame.focus?.id)
+        assertEquals("size-0", rig.press(SELECT).frame.focus?.id)
+        rig.send(ShellEvent.PageDrag(850))
+        assertEquals("dragged away: it leaves the inside", "a0", rig.press(UP).frame.focus?.id)
     }
 }
 

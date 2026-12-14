@@ -16,15 +16,16 @@ import org.junit.Test
  * - Header under Main size Same for all ([sameInHeader]). The engine plans it at Per field.
  * - Header recorded with its second value on the left ([leftInHeader]): the engine sets it on the
  *   right (KE-114).
+ * - A Baseline pair whose second value has no number ([dashedInBaseline]): the engine draws "--"
+ *   there (KE-120).
+ * - A pair whose main shows words, where the mock dropped the second value ([wordsKeepSecond]):
+ *   the engine keeps it (KE-122).
  *
  * A layout object that is still a stub has its test skipped. See [Parity].
  */
 class FitParityTest {
     @Test
     fun emptyLayout() = parity().check(Group.EMPTY)
-
-    @Test
-    fun emptyLayoutInAHeaderPair() = parity().check(Group.EMPTY_IN_HEADER)
 
     @Test
     fun baselineLayout() = parity().check(Group.BASELINE)
@@ -54,8 +55,17 @@ class FitParityTest {
     fun headerUnderSameForAllAndOnTheLeftIsLeftOut() {
         assertEquals(31_407, parity().counted(Counted.SAME_IN_HEADER))
         assertEquals(23_731, parity().counted(Counted.LEFT_IN_HEADER))
-        assertEquals(17_955, parity().counted(Counted.HEADER_RUN))
+        assertEquals(17_385, parity().counted(Counted.HEADER_RUN))
     }
+
+    /** The Baseline cases left out for a second value without a number, of the same fixtures. */
+    @Test
+    fun wordsThatKeepTheirSecondAreLeftOut() =
+        assertEquals(1_634, parity().counted(Counted.WORDS_KEEP_SECOND))
+
+    @Test
+    fun baselineWithoutASecondNumberIsLeftOut() =
+        assertEquals(2_280, parity().counted(Counted.DASHED_IN_BASELINE))
 
     private companion object {
         private var run: Parity? = null
@@ -70,10 +80,16 @@ class FitParityTest {
                     leftOut++
                 } else if (it.case.sameInHeader) {
                     parity.count(Counted.SAME_IN_HEADER)
+                } else if (it.case.wordsKeepSecond) {
+                    parity.count(Counted.WORDS_KEEP_SECOND)
                 } else if (it.case.leftInHeader &&
                     Group.of(engine, it.case.spec(engine)) == Group.HEADER
                 ) {
                     parity.count(Counted.LEFT_IN_HEADER)
+                } else if (it.case.dashedInBaseline &&
+                    Group.of(engine, it.case.spec(engine)) == Group.BASELINE
+                ) {
+                    parity.count(Counted.DASHED_IN_BASELINE)
                 } else {
                     parity.ran(it.case.style)
                     val spec = it.case.spec(engine)

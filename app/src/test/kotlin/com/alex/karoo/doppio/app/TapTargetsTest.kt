@@ -9,7 +9,8 @@ import org.junit.Test
 
 /**
  * What a tap on a ride field opens (KE-38): each On tap choice its page, None and the profile
- * editor's preview nothing, so the Karoo's own long-press stays on such a field.
+ * editor's preview nothing, so the Karoo's own long-press stays on such a field. The placeholder
+ * of an empty Blend opens that Blend (KE-119).
  */
 class TapTargetsTest {
     private val slot = Slot(4)
@@ -22,19 +23,30 @@ class TapTargetsTest {
             TapIds.OPEN_STYLE to PageLink.STYLE,
         )
         for ((tap, link) in links) {
-            assertEquals(tap.value, TapTarget(link, slot), TapTargets.of(tap, slot, false))
+            assertEquals(tap.value, TapTarget(link, slot), TapTargets.of(tap, slot, false, false))
         }
     }
 
     @Test
     fun noneAndAnUnknownTapOpenNothing() {
-        assertNull(TapTargets.of(TapIds.NONE, slot, false))
-        assertNull(TapTargets.of(TapId("swap"), slot, false))
+        assertNull(TapTargets.of(TapIds.NONE, slot, false, false))
+        assertNull(TapTargets.of(TapId("swap"), slot, false, false))
+    }
+
+    @Test
+    fun aPlaceholderOpensItsBlendWhateverItsTap() {
+        for (tap in TapIds.OFFERED + TapId("swap")) {
+            val blend = TapTarget(PageLink.BLEND, slot)
+            assertEquals(tap.value, blend, TapTargets.of(tap, slot, false, unset = true))
+        }
     }
 
     @Test
     fun thePreviewTakesNoTap() {
-        for (tap in TapIds.OFFERED) assertNull(tap.value, TapTargets.of(tap, slot, true))
+        for (tap in TapIds.OFFERED) {
+            assertNull(tap.value, TapTargets.of(tap, slot, true, unset = false))
+            assertNull(tap.value, TapTargets.of(tap, slot, true, unset = true))
+        }
     }
 
     @Test

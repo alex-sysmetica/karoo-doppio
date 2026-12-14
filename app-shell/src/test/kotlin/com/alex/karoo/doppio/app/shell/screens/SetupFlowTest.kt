@@ -5,8 +5,11 @@ import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.i18n.StringTables
+import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameIds
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Presets
@@ -78,6 +81,25 @@ class SetupFlowTest {
         assertEquals(listOf(5) + nine, dots(ScreenId.SETUP2, BASELINE))
         assertEquals(listOf(6) + nine, dots(ScreenId.SETUP_ZONES, BASELINE))
         assertEquals(listOf(4) + seven, dots(ScreenId.SETUP_ZONES, HEADER))
+    }
+
+    /**
+     * Long names: the second example's name is one the two options draw differently. It has a short
+     * step in every language, so Shorten has one to take (owner, 2026-12-14, KE-121).
+     */
+    @Test
+    fun theSecondLongNameHasAShortOneInEveryLanguage() {
+        val (frame, _) = frame(ScreenId.SETUP2, BASELINE)
+        val pair = frame.elements.single { it.id.id == "pv" } as FieldPair
+        val shown = pair.b.content as FieldContent.Values
+        assertEquals("TIME TO SUNSET", shown.name.full)
+        assertEquals("SUNSET IN", shown.name.shorts.first())
+        assertEquals(MainText.Text("2:51", live = true), shown.main)
+        assertEquals("48:00", (shown.second as Second.Text).text)
+        for (lang in listOf("en", "de", "pl", "uk", "ja")) {
+            val name = StringTables.fieldNames(Lang(lang)).name(FieldNameIds.TIME_TO_SUNSET)
+            assertTrue(lang, name.shorts.isNotEmpty())
+        }
     }
 
     @Test
@@ -165,8 +187,8 @@ class SetupFlowTest {
 
     /**
      * Main size: Per field and Same for all, each with two fields, 12 px from the edges; the page
-     * fits one screen; a pick moves the focus to Next; the bold strip stores Bold main value and
-     * leaves the focus where it is.
+     * fits one screen and starts on the current choice; each card stores its own size and moves
+     * the focus to Next; the bold strip stores Bold main value and leaves the focus where it is.
      */
     @Test
     fun mainSizeOffersBothSizesAndABoldStrip() {
@@ -176,9 +198,13 @@ class SetupFlowTest {
         assertTrue(cards.all { it.fields.size == 2 && it.rect.x == 12.0 && it.rect.w == 456.0 })
         // A new rider starts at Per field, which comes first.
         assertEquals(listOf(true, false), cards.map { it.selected })
+        assertEquals(StopId("ms-0"), frame.start)
         val bottom = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
         assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
-        assertEquals(NEXT, frame.stops.single { it.id == StopId("ms-1") }.press(ctx)?.focus)
+        listOf("ms-0" to MainSize.PER_FIELD, "ms-1" to MainSize.SAME).forEach { (id, size) ->
+            assertEquals(NEXT, frame.stops.single { it.id == StopId(id) }.press(ctx)?.focus)
+            assertEquals(size, ctx.stored().mainSize)
+        }
         assertEquals(null, frame.stops.single { it.id == StopId("bold-2") }.press(ctx))
         assertEquals(Bold.PLUS_2 to Bold.OFF, ctx.stored().bold())
     }

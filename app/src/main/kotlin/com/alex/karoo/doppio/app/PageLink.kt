@@ -32,6 +32,12 @@ enum class PageLink(val suffix: String, val page: CardPage?) {
         /** `true` on a start from a tap on a ride field: no card was used. */
         const val EXTRA_TAPPED = "doppio.tapped"
 
+        /**
+         * Whether a start opens its page now. A tap on a ride field always does: no first run in
+         * the middle of a ride (owner, 2026-12-14, KE-119). A card waits until it is done.
+         */
+        fun opensNow(tapped: Boolean, introDone: Boolean): Boolean = tapped || introDone
+
         /** The link of [page]. */
         fun of(page: CardPage): PageLink = entries.single { it.page == page }
 
@@ -46,11 +52,14 @@ data class TapTarget(val link: PageLink, val slot: Slot)
 
 /**
  * The tap of a ride field (owner, 2026-12-10, KE-38). None, and the profile editor's preview,
- * have no target: such a field takes no tap, so the Karoo's own long-press stays.
+ * have no target: such a field takes no tap, so the Karoo's own long-press stays. An [unset]
+ * field, the placeholder of an empty Blend, always opens its Blend, whatever [tap] says, until a
+ * value is picked (owner, 2026-12-14, KE-119).
  */
 object TapTargets {
-    fun of(tap: TapId, slot: Slot, preview: Boolean): TapTarget? {
+    fun of(tap: TapId, slot: Slot, preview: Boolean, unset: Boolean): TapTarget? {
         if (preview) return null
+        if (unset) return TapTarget(PageLink.BLEND, slot)
         val link = when (tap) {
             TapIds.OPEN_BLEND -> PageLink.BLEND
             TapIds.OPEN_FIELDS -> PageLink.FIELDS

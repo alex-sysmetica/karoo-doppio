@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -49,7 +50,7 @@ import org.junit.Test
 /**
  * `home` against the fixture in every exported state and five languages, its walk over the real
  * screens, and what no fixture line holds: the row icons, the news card's parts, ◀, the Style
- * row without a match or a colour name, and a Blend whose value this build does not know.
+ * row's layout and colour, and a Blend whose value this build does not know.
  */
 class HomeScreenTest {
     private val en = Lang("en")
@@ -78,13 +79,14 @@ class HomeScreenTest {
     }
 
     /**
-     * One row component (rule 2b): at 10 px a character the second line of Settings, "Updates,
-     * the intro, the small print", takes two lines in 339.8 px, as it does at the Karoo's own
-     * size. Its row is 133 high, and the hint card, the heading and the news move down 30.
+     * One row component (rule 2b): the second lines are written to fit one line, but a row still
+     * grows with a text that does not. At 13.5 px a character the second line of Settings,
+     * "Language, updates and more", takes two lines in 339.8 px. Its row is 133 high, and the hint
+     * card, the heading and the news move down 30.
      */
     @Test
     fun aRowWhoseSecondLineWrapsMovesTheCardsDown() {
-        val fresh = HomeScreen.build(byLength("home__fresh"))
+        val fresh = HomeScreen.build(byLength("home__fresh", WIDE))
         val settings = fresh.at("rSettings") as Row
         assertEquals(listOf("Settings"), settings.title)
         assertEquals(2, settings.sub.size)
@@ -92,7 +94,7 @@ class HomeScreenTest {
         assertEquals(690.0, fresh.at("hint").rect.y, 0.0)
         assertEquals(1194, fresh.contentHeight)
         assertTheCardsFollowTheRows(fresh)
-        val filled = HomeScreen.build(byLength("home__filled"))
+        val filled = HomeScreen.build(byLength("home__filled", WIDE))
         assertEquals(1070, filled.contentHeight)
         assertTheCardsFollowTheRows(filled)
     }
@@ -174,28 +176,30 @@ class HomeScreenTest {
         assertNull((HomeScreen.build(line.ctx(editor)).at("news") as Card).badge)
     }
 
-    /** No preset matches the style any more, so the row names the colour alone. */
+    /**
+     * The Style row says the layout and the colour, whatever preset the style matches: a preset
+     * of the same layout, another layout, and a style changed by hand that matches none.
+     */
     @Test
-    fun theStyleRowWithoutAMatchNamesTheColourAlone() {
-        val row = styleRow {
+    fun theStyleRowNamesTheLayoutAndTheColour() {
+        assertEquals(listOf("Baseline · Karoo"), styleRow { it }.sub)
+        val second = styleRow { it.copy(highlight = Highlight.SECONDARY) }
+        assertEquals(listOf("Baseline · Karoo"), second.sub)
+        val header = styleRow { it.copy(layout = Layout.HEADER, colour = ColourIds.COBALT) }
+        assertEquals(listOf("Header · Cobalt"), header.sub)
+        val byHand = styleRow {
             it.copy(highlight = Highlight.MAIN, iconOrder = IconOrder.SECONDARY_FIRST)
         }
-        assertEquals(listOf("Karoo"), row.sub)
+        assertEquals(listOf("Baseline · Karoo"), byHand.sub)
     }
 
-    /** A colour without a name leaves its name out, with a match and without. */
+    /** A colour without a name leaves its name out: the layout stands alone, spoken too. */
     @Test
     fun theStyleRowLeavesOutAColourWithoutAName() {
-        val matched = styleRow { it.copy(colour = ColourIds.MOKA_POT) }
-        assertEquals(listOf("Baseline"), matched.sub)
-        val ctx = ScreenFixtures.line(en, "home__fresh").ctx()
-        val neither = HomeScreen.build(
-            ctxWith(ctx) {
-                it.copy(colour = ColourIds.STARLIGHT, iconOrder = IconOrder.SECONDARY_FIRST)
-            },
-        )
-        assertEquals(emptyList<String>(), (neither.at("rStyle") as Row).sub)
-        assertEquals("Style", neither.stops.single { it.id == StopId("rStyle") }.spoken.label)
+        val frame = styled { it.copy(colour = ColourIds.MOKA_POT) }
+        assertEquals(listOf("Baseline"), (frame.at("rStyle") as Row).sub)
+        val spoken = frame.stops.single { it.id == StopId("rStyle") }.spoken.label
+        assertEquals("Style. Baseline", spoken)
     }
 
     /** A Blend whose value this build does not know is an empty cup: Home does not count it. */
@@ -217,19 +221,21 @@ class HomeScreenTest {
         assertEquals(5, HomeFieldChecks.replay("pill"))
     }
 
-    private fun styleRow(change: (StyleSettings) -> StyleSettings): Row {
-        val ctx = ScreenFixtures.line(en, "home__fresh").ctx()
-        return HomeScreen.build(ctxWith(ctx, change = change)).at("rStyle") as Row
-    }
+    private fun styleRow(change: (StyleSettings) -> StyleSettings): Row =
+        styled(change).at("rStyle") as Row
+
+    /** Home with the style changed: no fixture line holds its texts, so each is 10 px a letter. */
+    private fun styled(change: (StyleSettings) -> StyleSettings): ScreenFrame<BuildCtx> =
+        HomeScreen.build(ctxWith(byLength("home__fresh"), change = change))
 
     private fun build(id: String): ScreenFrame<BuildCtx> {
         val line = ScreenFixtures.line(en, id)
         return HomeScreen.build(line.ctx())
     }
 
-    /** The context of the line [id], its texts 10 px a character. */
-    private fun byLength(id: String): BuildCtx =
-        HomeFieldChecks.measuredByLength(ScreenFixtures.line(en, id).ctx())
+    /** The context of the line [id], its texts [px] a character. */
+    private fun byLength(id: String, px: Double = 10.0): BuildCtx =
+        HomeFieldChecks.measuredByLength(ScreenFixtures.line(en, id).ctx(), px)
 
     /** How much more than 103 the rows and than 104 the hint card are high, together. */
     private fun ScreenFrame<BuildCtx>.grown(): Double {
@@ -264,6 +270,9 @@ class HomeScreenTest {
     private companion object {
         /** `fresh`, `arrows_on`, `text_on`, `filled` and `news`, each in five languages. */
         const val HOME_LINES = 25
+
+        /** A character's width at which Settings' second line wraps, and no other text does. */
+        const val WIDE = 13.5
 
         /** Fields, Style and Settings. */
         val ROWS = listOf("rFields", "rStyle", "rSettings")

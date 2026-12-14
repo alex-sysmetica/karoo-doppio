@@ -122,8 +122,8 @@ class FieldEngine(
     /**
      * The layout object of [spec]:
      *
-     * - The unset tile, and words without a live second value on Header's second line:
-     *   [EmptyLayout]. Baseline hides the second value beside words.
+     * - The unset tile, and words but for a Header pair's: [EmptyLayout]. A pair with words keeps
+     *   its second value, also one without a number, in both styles (owner, 2026-12-14, KE-122).
      * - A single: [SingleLayout] in both styles.
      * - A pair with an extra: the extra's object, which plans the pair too.
      * - Any other pair: the style's layout.
@@ -136,8 +136,7 @@ class FieldEngine(
         val header = spec.style.layout == Layout.HEADER
         val second = values.second
         if (values.main is MainText.Words) {
-            val live = second is Second.Text || second is Second.Zone
-            return if (header && live) HeaderLayout else EmptyLayout
+            return if (header && second != null) HeaderLayout else EmptyLayout
         }
         if (second == null) return SingleLayout
         return when (spec.env.extra) {

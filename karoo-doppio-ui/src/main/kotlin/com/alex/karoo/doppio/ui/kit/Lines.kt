@@ -24,9 +24,8 @@ import com.alex.karoo.doppio.ui.TextStyle
  *   is left of the word starts the next line, and the words after it may join that line.
  *
  * It measures a line with the next word or character added, and a line of one word alone, to
- * find a word wider than the line. It asks exactly the widths the design's own line breaker must
- * ask: the design's breaker must balance and break a long word by the same steps (the App Flow
- * still balances body text until it catches up; this breaker wins).
+ * find a word wider than the line. A recording of the screens holds exactly these widths: no
+ * other breaker decides how the app's text breaks.
  */
 object Lines {
     /**

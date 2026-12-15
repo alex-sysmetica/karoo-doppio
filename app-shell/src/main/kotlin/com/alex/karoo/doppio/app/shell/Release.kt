@@ -4,7 +4,7 @@ import com.alex.karoo.doppio.app.core.catalogue.DemoField
 import com.alex.karoo.doppio.app.core.model.PictureId
 import com.alex.karoo.doppio.app.core.model.StringId
 
-// The table types of the shell. Their rows are generated into the gen package.
+// The table types of the shell. Their rows are in the gen package.
 
 /**
  * One release note: the version name, the ids of its texts, its picture. [tagline]: the heading

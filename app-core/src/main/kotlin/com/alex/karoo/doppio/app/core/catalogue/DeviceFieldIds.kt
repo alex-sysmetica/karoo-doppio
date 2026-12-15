@@ -9,11 +9,12 @@ package com.alex.karoo.doppio.app.core.catalogue
  * `FIELD_TIME_TO_SUNSET_ID`. A Karoo sends none of these: its points carry the keys below. A row
  * that read the SDK's key would never show a number.
  *
- * The generator's part `catalogue` reads this file beside the vendored `DataType.kt`: a field
- * name of the catalogue that `DataType.Field` lacks is looked up here. The `Types:` line of each
- * constant lists the `DataType.Type` constants whose points carry the key; keep it on one line.
- * For a type listed here, these keys replace the ones the SDK's KDoc gives. A key that the SDK
- * names stops the generator: then the SDK's name is used and the constant goes.
+ * A value of `ValueTable` whose key `DataType.Field` lacks reads one of these, and
+ * `CatalogueSdkTest` checks every key the catalogue reads against the SDK and this file. The
+ * `Types:` line of each constant lists the `DataType.Type` constants whose points carry the key.
+ * For a type listed here, these keys replace the ones the SDK's KDoc gives. Once the SDK names a
+ * key, the catalogue reads the SDK's constant and this one goes: `CatalogueSdkTest` fails while
+ * both are there.
  */
 object DeviceFieldIds {
     /**

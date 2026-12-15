@@ -13,7 +13,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringsUk
 import com.alex.karoo.doppio.app.core.model.Lang
 
 /**
- * The one way to the generated string tables. A [Lang] that is none of the five gets English;
+ * The one way to the string tables. A [Lang] that is none of the five gets English;
  * [LangRule] never returns one.
  */
 object StringTables {

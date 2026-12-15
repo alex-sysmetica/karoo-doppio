@@ -10,7 +10,7 @@ import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.UiCtx
 
 /**
- * The one owner of focus, ring, scroll, tabs, the action pill and navigation. Pure: the same
+ * The one keeper of focus, ring, scroll, tabs, the action pill and navigation. Pure: the same
  * input gives the same output. It keeps nothing between calls.
  *
  * [reduce] applies the 28 key and focus rules to one event:

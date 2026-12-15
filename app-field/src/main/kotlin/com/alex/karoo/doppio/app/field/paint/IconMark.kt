@@ -21,7 +21,7 @@ import com.alex.karoo.doppio.app.field.IconPaths
  *   draws nothing for such an id.
  * - A drawing may reach past its box (an average bar 2 units above it): it is never clipped.
  *
- * It keeps each drawing once parsed, so it is not thread-safe: one per owner, as its painter.
+ * It keeps each drawing once parsed, so it is not thread-safe: one per holder, as its painter.
  */
 class IconMark(private val icons: IconPaths) {
     private val drawings = HashMap<IconId, List<Part>>()

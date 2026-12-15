@@ -5,7 +5,7 @@ import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.ValueId
 
 /**
- * The one read API over the generated value, group and blend tables. [values], [inGroup],
+ * The one read API over the value, group and blend tables. [values], [inGroup],
  * [tagged] and [blends] hold offered rows only, in table order; [byId] finds every row, offered
  * or not, and returns `null` for an id this build does not know.
  */

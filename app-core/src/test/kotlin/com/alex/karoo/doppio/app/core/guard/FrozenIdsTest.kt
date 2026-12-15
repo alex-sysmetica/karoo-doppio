@@ -29,7 +29,7 @@ import org.junit.Test
  * Every id the build holds must have its line, and every line must name an id the build holds.
  * Where each family comes from:
  * - From the symbols of `:app-core`: `value`, `colour`, `preset`, `lang`, `picture` (the
- *   generated constants), `group` and `category` (the generated group table), the `file`, `key`
+ *   constants of the tables), `group` and `category` (the group table), the `file`, `key`
  *   and `enum` lines of `doppio` and `doppio_runtime` ([SettingsCodec]), `tap` (the On tap
  *   choices a [FieldConfig] stores, [TapIds.OFFERED]).
  * - From the repository read as text, as `:app-core` has no `BuildConfig` and no ride kit:
@@ -205,7 +205,7 @@ class FrozenIdsTest {
         val LOCK = File(ROOT, "ids.lock")
 
         /**
-         * The ids of a generated constants object. Each id is a value class over a `String`, so
+         * The ids of a constants object of the tables. Each id is a value class over a `String`, so
          * its backing field is a static `String` field of the object.
          */
         fun constantsOf(holder: Any): Set<String> = holder.javaClass.declaredFields

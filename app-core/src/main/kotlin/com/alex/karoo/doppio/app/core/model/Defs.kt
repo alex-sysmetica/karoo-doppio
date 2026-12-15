@@ -5,8 +5,8 @@ import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 
-// The row types and table interfaces of the app's own data. The rows are generated into
-// model/gen/. A colour is a "#RRGGBB" string.
+// The row types and table interfaces of the app's own data. The rows are in model/gen/. A
+// colour is a "#RRGGBB" string.
 
 /**
  * One colour of the Style colour list. [name] is `null` for a colour no list offers.

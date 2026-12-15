@@ -14,7 +14,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The queries over the generated tables, and over small tables with rows those do not have. */
+/** The queries over the catalogue's tables, and over small tables with rows those do not have. */
 class TableCatalogueTest {
     private val shipped = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen)
 

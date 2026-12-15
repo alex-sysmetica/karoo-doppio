@@ -10,7 +10,7 @@ import com.alex.karoo.doppio.app.core.model.IconSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.ValueId
 
-// The catalogue's row types and table interfaces. The rows are generated into catalogue/gen/.
+// The catalogue's row types and table interfaces. The rows are in catalogue/gen/.
 
 /**
  * One value of the catalogue.

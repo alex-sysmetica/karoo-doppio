@@ -20,7 +20,7 @@ import org.junit.Test
 /**
  * The two example fields of the introduction: the wind dial and the gear ladder beside a Baseline
  * pair, over [FakeMetrics]. The recorded wind dials are in [PlanParityTest]; [FitParityTest]
- * holds the fit of their pairs. The gear ladder has no recorded line: the prototype's drawing is
+ * holds the fit of their pairs. The gear ladder has no recorded line: its approved design is
  * its oracle, worked out here on its own, never by the code under test.
  */
 class FieldExtraTest {
@@ -69,7 +69,7 @@ class FieldExtraTest {
 
     // The gear ladder.
 
-    /** One bar as the prototype draws it: a rectangle with round corners and its colour. */
+    /** One bar as the design draws it: a rectangle with round corners and its colour. */
     private data class Bar(
         val x: Double,
         val y: Double,
@@ -80,11 +80,11 @@ class FieldExtraTest {
     )
 
     /**
-     * The prototype's ladder: the room from 14 px to 8 px before the values, at most 9 px a cog,
+     * The design's ladder: the room from 14 px to 8 px before the values, at most 9 px a cog,
      * none under 40 px. Bars 72 % of their step wide, the biggest 95 % of the digits tall, the
      * smallest 20 % of that, their bottoms on [baseline] (120 in its fixed box).
      */
-    private fun prototype(
+    private fun designed(
         cogs: Int,
         cur: Int,
         m: Int,
@@ -113,7 +113,7 @@ class FieldExtraTest {
         Bar(box.l, box.t, box.r - box.l, box.b - box.t, box.radius, inUse)
     }
 
-    /** The prototype prints one decimal: 0.05 px. */
+    /** The design's numbers have one decimal: 0.05 px. */
     private fun assertBars(expected: List<Bar>, actual: List<Bar>) {
         assertEquals(expected.size, actual.size)
         expected.zip(actual).forEachIndexed { i, (e, a) ->
@@ -125,12 +125,12 @@ class FieldExtraTest {
 
     /** At most 9 px a cog, less where the values leave less, none under 40 px. */
     @Test
-    fun theLadderIsThePrototypes() {
+    fun theLadderIsTheDesigns() {
         assertEquals(0.723, FieldTokensGen.type.number.digitHeight, 0.0)
         // 9 px a cog; between 40 and 108 px of room; exactly 40; under 40.
         val drawn = mapOf(150.0 to 12, 100.0 to 12, 62.0 to 12, 61.9 to 0, 60.0 to 0)
         for ((valuesLeft, count) in drawn) {
-            val expected = prototype(cogs = 12, cur = 6, m = 60, freeR = valuesLeft)
+            val expected = designed(cogs = 12, cur = 6, m = 60, freeR = valuesLeft)
             val actual = GearLadder.bars(
                 cogs = 12,
                 current = 6,
@@ -157,7 +157,7 @@ class FieldExtraTest {
         assertEquals(room.plan.fit, plan.fit)
         assertEquals(room.plan.ops, plan.ops.take(room.extraAt))
         val baseline = spec.cell.baseline.toDouble()
-        val expected = prototype(cogs = 12, cur = 6, m = 60, room.valuesLeft, baseline)
+        val expected = designed(cogs = 12, cur = 6, m = 60, room.valuesLeft, baseline)
         assertEquals(12, expected.size)
         assertBars(expected, bars(plan.ops.drop(room.extraAt)))
     }
@@ -317,7 +317,7 @@ class FieldExtraTest {
     }
 
     private companion object {
-        /** How close a bar comes to the prototype's, in px. */
+        /** How close a bar comes to the design's, in px. */
         const val BAR_PX = 0.05
     }
 }

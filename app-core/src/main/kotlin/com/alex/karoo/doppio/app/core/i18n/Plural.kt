@@ -18,7 +18,7 @@ import kotlin.math.abs
  * | `ja` | other |
  *
  * A language outside the five follows English, as `StringTables` answers it. The languages
- * are the generated tables' own [Lang] values, so no language tag is typed here.
+ * are the string tables' own [Lang] values, so no language tag is typed here.
  */
 object Plural {
     const val ONE = "one"

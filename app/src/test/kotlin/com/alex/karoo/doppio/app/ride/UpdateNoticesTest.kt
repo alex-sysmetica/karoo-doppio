@@ -32,7 +32,7 @@ class UpdateNoticesTest {
     /** Texts that name their language and id, so a test sees which table answered. */
     private val tagged = UpdateNoticeTexts(config, locale, ::TaggedStrings, "Doppio")
 
-    /** Texts from the generated tables, as the app has them. */
+    /** Texts from the string tables, as the app has them. */
     private val real = UpdateNoticeTexts(config, locale, StringTables::strings, "Doppio")
 
     @Test

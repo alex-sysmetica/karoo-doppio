@@ -628,7 +628,7 @@ class FieldSessionTest {
     /**
      * A Karoo in English in Poland makes the app Polish while no language is picked, and keeps
      * the field names in the Karoo's English until the rider switches them off; a picked language
-     * stays wherever the Karoo is (owner, 2026-12-10, KE-112).
+     * stays wherever the Karoo is (KE-112).
      */
     @Test
     fun aKarooInEnglishInPolandNamesTheFieldInEnglishUntilSwitchedOff() = runTest {

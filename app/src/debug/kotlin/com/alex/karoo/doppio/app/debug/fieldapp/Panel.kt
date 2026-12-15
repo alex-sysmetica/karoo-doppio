@@ -238,7 +238,7 @@ object Panel {
             "Font", "Secondary font", listOf("Value", "Header"),
             { it.style.secondaryFont.ordinal },
             { s, i -> s.copy(style = s.style.copy(secondaryFont = SecondaryFont.entries[i])) },
-            // Header only (owner, 2026-12-08): Baseline always draws the Value font.
+            // Header only: Baseline always draws the Value font.
             shown = ::header,
             note = "Value is a stand-in on the tablet: the Karoo's own font shows on the Karoo",
         ),

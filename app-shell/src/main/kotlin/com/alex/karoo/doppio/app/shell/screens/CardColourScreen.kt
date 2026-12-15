@@ -26,11 +26,10 @@ import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
- * The screen `cardColour`, opened by Settings › Control Center › Card colour (owner, 2026-12-10,
- * KE-113): the choice is the cards themselves. Each colour shows Doppio's Fields card as the
- * Karoo draws it, open, under the colour's name; ● picks one, which takes the tick, and the
- * focus stays. ● on the colour already picked does nothing. A line at the bottom says where the
- * cards are.
+ * The screen `cardColour`, opened by Settings › Control Center › Card colour (KE-113): the
+ * choice is the cards themselves. Each colour shows Doppio's Fields card as the Karoo draws it,
+ * open, under the colour's name; ● picks one, which takes the tick, and the focus stays. ● on the
+ * colour already picked does nothing. A line at the bottom says where the cards are.
  */
 object CardColourScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {

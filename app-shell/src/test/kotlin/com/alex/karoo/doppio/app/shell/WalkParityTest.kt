@@ -74,11 +74,10 @@ class WalkParityTest {
     }
 
     /**
-     * Rule 26 came after the walks were recorded (owner, 2026-12-08, KE-107): ● on a pill, the
-     * static Next or Skip, now leaves the ring off on the page it opens, where the walks still
-     * show it. Such a step counts when the ring is all that differs, and the replay goes on from
-     * the recorded ring, so every later step is still compared. Goes once G5 exports the walks
-     * again.
+     * Rule 26 came after the walks were recorded (KE-107): ● on a pill, the static Next or Skip,
+     * now leaves the ring off on the page it opens, where the walks still show it. Such a step
+     * counts when the ring is all that differs, and the replay goes on from the recorded ring, so
+     * every later step is still compared. Goes once G5 exports the walks again.
      */
     private fun pillLeftTheRingOff(
         engine: ShellEngine<BuildCtx>,

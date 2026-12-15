@@ -50,7 +50,7 @@ class Intro2ScreenTest {
 
     /**
      * The house blend is Ascent remaining with To top, drawn as its card on Blends draws it and
-     * said with its names and line (owner, 2026-12-08, KE-104).
+     * said with its names and line (KE-104).
      */
     @Test
     fun theHouseBlendIsTheClimbBlendAsBlendsShowsIt() {

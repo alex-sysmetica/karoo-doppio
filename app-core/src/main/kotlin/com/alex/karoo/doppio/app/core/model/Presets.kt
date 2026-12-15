@@ -11,7 +11,7 @@ import com.alex.karoo.doppio.app.core.model.gen.PresetTableGen
  * No preset is stored: the one in effect is the one whose own keys all match.
  *
  * A preset changes no font setting and no Main size: the Secondary font and Main size stay the
- * rider's (owner, 2026-12-09, KE-105; a preset used to start the font by its layout).
+ * rider's (KE-105; a preset used to start the font by its layout).
  */
 object Presets {
     /** Writes only the own keys of the preset [id]. Throws on an id the table does not have. */

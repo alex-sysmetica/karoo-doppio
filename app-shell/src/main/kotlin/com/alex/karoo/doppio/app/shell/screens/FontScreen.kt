@@ -37,10 +37,10 @@ import com.alex.karoo.doppio.ui.kit.Speak
 import com.alex.karoo.doppio.ui.kit.segWidths
 
 /**
- * The screen `setupFont`, the second value's page (owner, 2026-12-09, KE-105): the example pair in
- * the rider's own style, SPEED and DISTANCE, and under it Bold second value, Off or +1 to +3: how
- * much heavier every field draws its second value ([Bold]). With the second value in colour
- * (Highlight Secondary) one more strip, Main name and icon, Muted or Default, as Style offers it.
+ * The screen `setupFont`, the second value's page (KE-105): the example pair in the rider's own
+ * style, SPEED and DISTANCE, and under it Bold second value, Off or +1 to +3: how much heavier
+ * every field draws its second value ([Bold]). With the second value in colour (Highlight
+ * Secondary) one more strip, Main name and icon, Muted or Default, as Style offers it.
  *
  * A Baseline style comes here from Main size, which holds Bold main value. A Header style has no
  * Main size page ([BASELINE_PAGES]): it comes from the cup, and the page, The values, holds Bold

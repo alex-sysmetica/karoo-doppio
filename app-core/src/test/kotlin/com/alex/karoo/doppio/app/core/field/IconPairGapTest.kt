@@ -6,11 +6,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Two icons side by side keep [SecondaryRules.iconPairGap] between their boxes (owner,
- * 2026-12-07, on Baseline's two icons: "+2 px for all"): Baseline's main and second icon, and a
- * value's two icons in either layout. Every recorded plan of `plans.jsonl.gz` is planned under
- * the rider's rules and under [RecordedRules], whose boxes touch as the mock's do, over
- * [FakeMetrics].
+ * Two icons side by side keep [SecondaryRules.iconPairGap] between their boxes, 2 px for all:
+ * Baseline's main and second icon, and a value's two icons in either layout. Every recorded plan
+ * of `plans.jsonl.gz` is planned under the rider's rules and under [RecordedRules], whose boxes
+ * touch as the mock's do, over [FakeMetrics].
  */
 class IconPairGapTest {
     @Test

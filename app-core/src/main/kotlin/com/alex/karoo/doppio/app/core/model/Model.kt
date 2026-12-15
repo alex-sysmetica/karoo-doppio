@@ -45,15 +45,14 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
  * One style for all Blends, stored under `style`. No preset is stored: it is derived.
  * [markPlace] and [lapAvgBar] are the two settings of Style › Icons; no preset writes them.
  * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either. It
- * starts at Muted (owner, 2026-12-09, KE-105).
+ * starts at Muted (KE-105).
  * No preset writes [secondaryFont] or [mainSize] (`Presets`).
- * [mainSize] starts at Per field: each field fills its own cell (owner, 2026-12-09, KE-105).
+ * [mainSize] starts at Per field: each field fills its own cell (KE-105).
  * Header reads it not: `FieldAssembler.style` makes a Header field Per field, and the engine
  * plans it so too (`FieldEngine.placed`).
- * Header has no Secondary side: its second value always stands on the right (owner, 2026-12-07,
- * 2026-12-08 and 2026-12-10, KE-99, KE-114). The stored key `secondarySide` is retired: no
- * record reads it, and the codec keeps it in the file through writes. Only the schema 3 step of
- * `Migrations` still rewrites an old `left` there.
+ * Header has no Secondary side: its second value always stands on the right (KE-99, KE-114). The
+ * stored key `secondarySide` is retired: no record reads it, and the codec keeps it in the file
+ * through writes. Only the schema 3 step of `Migrations` still rewrites an old `left` there.
  * [mainBold] and [secondBold] are Bold main value and Bold second value: the setup's strips set
  * them, no preset writes them. Both start at Off, which draws the fields as they were before bold.
  */
@@ -118,13 +117,13 @@ enum class Bold(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
  * tabs by the top buttons, and the words under the pills' marks. They are the app's own choice,
  * not a Karoo setting, and only the app's screens read them; no field does.
  *
- * [animateExamples] is shown inverted as Settings › Accessibility › Static Home image (owner,
- * 2026-12-07, KE-94: the stored key stays): `false` keeps Home's rider still. [reduceAnimation]
- * is Settings › Accessibility › Reduce animation: page motion and Welcome's float stand still.
+ * [animateExamples] is shown inverted as Settings › Accessibility › Static Home image (KE-94: the
+ * stored key stays): `false` keeps Home's rider still. [reduceAnimation] is
+ * Settings › Accessibility › Reduce animation: page motion and Welcome's float stand still.
  *
  * [controlCenterCards] is Settings › Control Center › Show in Control Center: Doppio posts its
  * cards there while it is on (the default). [cardColour] is Settings › Control Center › Card
- * colour: their colour, blue unless the rider picks purple (owner, 2026-12-10, KE-113).
+ * colour: their colour, blue unless the rider picks purple (KE-113).
  */
 data class AppSettings(
     val language: Lang? = null,
@@ -141,8 +140,8 @@ data class AppSettings(
 
 /**
  * The colour of Doppio's Control Center cards. The Karoo gives each kind of card a colour and an
- * icon of its own; the owner kept the two whose icon is no warning (2026-12-10, KE-113): blue
- * with a light bulb, purple with the device.
+ * icon of its own; Doppio offers the two whose icon is no warning (KE-113): blue with a light
+ * bulb, purple with the device.
  */
 enum class CardColour { BLUE, PURPLE }
 
@@ -151,7 +150,7 @@ enum class CardColour { BLUE, PURPLE }
  *
  * [whatsNewSeen] holds a version name, not an id. [cardHelpSeen]: a Control Center card has
  * opened its page once, so from the next ride the cards no longer carry the line saying what a
- * tap does (owner, 2026-12-10, KE-113).
+ * tap does (KE-113).
  */
 data class AppState(
     val introDone: Boolean = false,

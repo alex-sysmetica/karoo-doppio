@@ -15,8 +15,8 @@ import kotlin.math.max
 /**
  * The toggle with its On / Off word: the track, the knob and the word right of them, or none.
  * Drawn by a switch row and a switch box. One per view. When a bound toggle turns on or off, its
- * knob slides and its track's colour blends over [SLIDE_MS] (owner, 2026-12-08, KE-105); at once
- * with Reduce animation, the animator scale 0 or on its first bind.
+ * knob slides and its track's colour blends over [SLIDE_MS] (KE-105); at once with Reduce
+ * animation, the animator scale 0 or on its first bind.
  */
 class ToggleMark {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -40,10 +40,10 @@ class ToggleMark {
     private var onColour = 0
 
     /**
-     * Takes the state and its [word]. [onGrey]: the toggle is on a focused row's fill. [owner]:
+     * Takes the state and its [word]. [onGrey]: the toggle is on a focused row's fill. [host]:
      * the view that draws it, redrawn while the knob slides.
      */
-    fun bind(on: Boolean, word: String, deps: UiDeps, owner: View, onGrey: Boolean = false) {
+    fun bind(on: Boolean, word: String, deps: UiDeps, host: View, onGrey: Boolean = false) {
         val palette = deps.palette
         val turned = bound && on != this.on
         this.on = on
@@ -53,14 +53,14 @@ class ToggleMark {
         offColour = palette.toggleOff
         onColour = palette.toggleOn
         val target = if (on) 1f else 0f
-        if (turned && owner.mayMove()) {
+        if (turned && host.mayMove()) {
             slide?.cancel()
             slide = ValueAnimator.ofFloat(shown, target).apply {
                 duration = SLIDE_MS
                 interpolator = SLIDE_EASE
                 addUpdateListener {
                     shown = it.animatedValue as Float
-                    owner.invalidate()
+                    host.invalidate()
                 }
                 start()
             }

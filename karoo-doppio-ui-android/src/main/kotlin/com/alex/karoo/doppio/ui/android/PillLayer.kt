@@ -24,8 +24,7 @@ import kotlin.math.roundToInt
 /**
  * The layer of the pills ([PillBar]): the back pill, the static Next pill or the contextual pill
  * in its place, and Skip. It lies over everything else the host draws, the picture of a page
- * that leaves included, so a page's motion never carries, hides or scales a pill (owner,
- * 2026-12-08, KE-102).
+ * that leaves included, so a page's motion never carries, hides or scales a pill (KE-102).
  *
  * Its pills move as [PillMotion] plans them, slot by slot: a new one comes in from its edge, one
  * that stays moves and cross-fades to its new look at its own size, one that goes goes out the

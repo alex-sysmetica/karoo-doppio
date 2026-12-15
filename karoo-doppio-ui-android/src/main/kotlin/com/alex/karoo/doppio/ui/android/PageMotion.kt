@@ -18,14 +18,14 @@ import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.motion.PageTurn
 
 /**
- * How [ShellHost] moves from one page to another (owner, 2026-12-07, KE-93):
+ * How [ShellHost] moves from one page to another (KE-93):
  *
  * - Two first-run pages of one group, both with page dots: the page slides sideways like a pager,
  *   forward to the left, back to the right. The dots stay where they are and their pill stretches
  *   to the next dot ([DotsView][com.alex.karoo.doppio.ui.android.elements.DotsView]), a dot
  *   that the group adds or takes away dropping in or rising out as it goes.
  * - Two other first-run pages (Welcome and the first page of a group, say): the same slide,
- *   the new page's dots coming in with it (owner, 2026-12-07: the zoom looked bad there).
+ *   the new page's dots coming in with it. A zoom looks bad there.
  * - Any other new page: it zooms in from the centre and fades in over the old one. Back to the
  *   page shown before: the page that leaves zooms out and fades over the one it uncovers.
  * - The pills are not part of it: they are on the host's [PillLayer], over the page that leaves

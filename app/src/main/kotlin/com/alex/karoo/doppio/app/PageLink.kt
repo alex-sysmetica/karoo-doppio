@@ -10,8 +10,7 @@ import com.alex.karoo.doppio.app.core.model.TapIds
  * `<package name>.<suffix>`: the Control Center cards ask for them (`ride.DrawerCards`), and so
  * does a tap on a ride field ([TapTargets], KE-38). [BLEND] carries the Blend in [EXTRA_SLOT].
  * `MainActivity` opens the page alone, the bottom of its stack, so ◀ closes Doppio and the rider
- * is back where they were (owner, 2026-12-10, KE-113). [page] gives a card's texts; [BLEND] has
- * no card.
+ * is back where they were (KE-113). [page] gives a card's texts; [BLEND] has no card.
  *
  * The actions are declared on `MainActivity` in the manifest and frozen in `ids.lock` (family
  * `action`): a suffix never changes.
@@ -34,7 +33,7 @@ enum class PageLink(val suffix: String, val page: CardPage?) {
 
         /**
          * Whether a start opens its page now. A tap on a ride field always does: no first run in
-         * the middle of a ride (owner, 2026-12-14, KE-119). A card waits until it is done.
+         * the middle of a ride (KE-119). A card waits until it is done.
          */
         fun opensNow(tapped: Boolean, introDone: Boolean): Boolean = tapped || introDone
 
@@ -51,10 +50,9 @@ enum class PageLink(val suffix: String, val page: CardPage?) {
 data class TapTarget(val link: PageLink, val slot: Slot)
 
 /**
- * The tap of a ride field (owner, 2026-12-10, KE-38). None, and the profile editor's preview,
- * have no target: such a field takes no tap, so the Karoo's own long-press stays. An [unset]
- * field, the placeholder of an empty Blend, always opens its Blend, whatever [tap] says, until a
- * value is picked (owner, 2026-12-14, KE-119).
+ * The tap of a ride field (KE-38). None, and the profile editor's preview, have no target: such a
+ * field takes no tap, so the Karoo's own long-press stays. An [unset] field, the placeholder of
+ * an empty Blend, always opens its Blend, whatever [tap] says, until a value is picked (KE-119).
  */
 object TapTargets {
     fun of(tap: TapId, slot: Slot, preview: Boolean, unset: Boolean): TapTarget? {

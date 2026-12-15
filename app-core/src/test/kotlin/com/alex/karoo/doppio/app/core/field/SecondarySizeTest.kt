@@ -163,7 +163,7 @@ class SecondarySizeTest {
     /**
      * Header's second value stands on the right under every Long names setting: its ink ends by
      * the cell's right ink edge, and a short value starts well past the place just after its
-     * icon, where the mock set it under Wrap (owner, 2026-12-10, KE-114: Header has no left).
+     * icon, where the mock set it under Wrap (KE-114: Header has no left).
      */
     @Test
     fun headerSetsTheSecondValueRightUnderEveryLongNames() {

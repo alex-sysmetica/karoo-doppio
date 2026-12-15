@@ -80,7 +80,7 @@ internal data class BaselineFit(val main: Int, val second: Int, val step: Int, v
 /**
  * The Baseline pair: the second value left of the main, on its baseline. A second value without
  * a number is drawn as "--" with its icon, as in Header, in the room its number will have: the
- * main keeps its size when the number comes (owner, 2026-12-14, KE-120).
+ * main keeps its size when the number comes (KE-120).
  *
  * The main's right edge and the baseline are the cell's and never move; under Bold main value
  * the main ends half its outline in from that edge ([baselineMainInset]). The second value is
@@ -144,11 +144,11 @@ internal object BaselineLayout : FieldLayout {
     }
 
     /**
-     * A pair whose main shows [words] in place of its number (owner, 2026-12-14, KE-122): both
-     * icons and the name as the pair has them with its numbers, and the second value left of the
-     * words, on their baseline, at the pair's size or as much smaller as it needs, down to
-     * [WORDS_FLOOR], as the words have one size in every cell. Where long words leave it no room
-     * it is left out; its icon stays.
+     * A pair whose main shows [words] in place of its number (KE-122): both icons and the name as
+     * the pair has them with its numbers, and the second value left of the words, on their
+     * baseline, at the pair's size or as much smaller as it needs, down to [WORDS_FLOOR], as the
+     * words have one size in every cell. Where long words leave it no room it is left out; its
+     * icon stays.
      */
     fun planWords(
         spec: FieldSpec,

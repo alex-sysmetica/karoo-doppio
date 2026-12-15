@@ -4,8 +4,8 @@ import com.alex.karoo.doppio.app.core.field.Layout
 
 /**
  * The skeleton a field's card shows while its preview is still being planned: stand-in C of
- * KE-101, the owner's pick of 2026-12-08. Static grey shapes in the preview cell (238 × 126 px)
- * where the field of its layout draws its parts, read off the Karoo's own previews:
+ * KE-101. Static grey shapes in the preview cell (238 × 126 px) where the field of its layout
+ * draws its parts, read off the Karoo's own previews:
  *
  * - [Layout.BASELINE]: the two icons side by side at the top left, the name at the top right,
  *   and at the bottom the second value beside the main value, on one line.

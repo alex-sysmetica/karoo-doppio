@@ -47,8 +47,7 @@ class ZonesScreenTest {
         assertEquals((1..7).map { "zone $it of 7" }, loop.b.map(::zoneOf))
         assertEquals(12, (moving.element("pv") as FieldPair).pad)
 
-        // The loop is how the step explains zones: neither switch stills it (owner, 2026-12-07,
-        // KE-94).
+        // The loop is how the step explains zones: neither switch stills it (KE-94).
         val still = line.ui.copy(
             app = line.ui.app.copy(animateExamples = false, reduceAnimation = true),
         )

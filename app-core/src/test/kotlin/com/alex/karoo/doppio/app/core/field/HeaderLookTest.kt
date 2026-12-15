@@ -27,16 +27,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Header's look as the owner approved it on the tablet (2026-12-08: "I'm pretty much happy where
- * we are right now. Let's record these final decisions"): the second icon in its one place per
- * cell, the main icons' shapes centred on the name, the icons' ink at the right inset, the
+ * Header's look as approved on the tablet and recorded as final: the second icon in its one place
+ * per cell, the main icons' shapes centred on the name, the icons' ink at the right inset, the
  * second value on the right.
  *
  * Every House blend and the field app's lap pairs, in every cell of the table, at Secondary size
  * −3, Default and +3, in both fonts and both Secondary lines, is planned under the rider's rules
  * over [FakeMetrics]. Main size is Per field only: Header has no Same for all. Each cell's plans,
  * every op and the fit, hash to one value in [APPROVED]. A change to Header fails here and names
- * the cells it changed; after a change the owner approved, copy the new hashes from the failure.
+ * the cells it changed; after an approved change, copy the new hashes from the failure.
  * [BaselineLookTest] locks Baseline the same way.
  */
 class HeaderLookTest {
@@ -125,10 +124,10 @@ class HeaderLookTest {
         }
 
         /**
-         * The approved hashes, by cell. Re-pinned with KE-105 (owner, 2026-12-09): one value looks
-         * alike in the three Header presets, and the Baseline room is a tenth of the main.
-         * Re-pinned with KE-109 on the same engine: Per field only, so Header has no Same for
-         * all here. No plan changed, only the set of styles.
+         * The approved hashes, by cell. Re-pinned with KE-105: one value looks alike in the three
+         * Header presets, and the Baseline room is a tenth of the main. Re-pinned with KE-109 on
+         * the same engine: Per field only, so Header has no Same for all here. No plan changed,
+         * only the set of styles.
          */
         val APPROVED: Map<String, String> = mapOf(
             "478x200" to "f6c2b85e6c555c0e",

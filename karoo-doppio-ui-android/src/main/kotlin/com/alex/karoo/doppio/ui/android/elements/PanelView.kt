@@ -89,7 +89,7 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
     private companion object {
         const val RADIUS = 16f
 
-        /** A panel's border: 2 px inside its edge (owner, 2026-12-09, KE-105). */
+        /** A panel's border: 2 px inside its edge (KE-105). */
         const val BORDER_W = 2f
 
         const val GRID_START = -1f
@@ -108,26 +108,26 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
 }
 
 /**
- * The one inner element of a container view ([owner]): its view, made by the [factory], as the
- * owner's child. The container never knows the element's type.
+ * The one inner element of a container view ([container]): its view, made by the [factory], as
+ * the container's child. The container never knows the element's type.
  */
 internal class InnerElement(
-    private val owner: ViewGroup,
+    private val container: ViewGroup,
     private val factory: ElementViewFactory,
 ) {
     private var type: Class<out Element>? = null
     private var view: ElementView<*>? = null
 
     /**
-     * Shows [e] at its place in the owner, whose own place is [on], and returns its view; `null`
-     * shows none. A view is kept while the type stays.
+     * Shows [e] at its place in the container, whose own place is [on], and returns its view;
+     * `null` shows none. A view is kept while the type stays.
      */
     fun show(e: Element?, on: RectPx, deps: UiDeps): ElementView<*>? {
         if (e?.javaClass != type) {
             // Made first: an element that nobody registered a view for leaves the old one.
-            val made = e?.let { factory.create(it, owner.context) }
-            owner.removeAllViews()
-            made?.let(owner::addView)
+            val made = e?.let { factory.create(it, container.context) }
+            container.removeAllViews()
+            made?.let(container::addView)
             view = made
             type = e?.javaClass
         }
@@ -144,10 +144,10 @@ internal class InnerElement(
  * as the host rounds, each edge by itself.
  */
 internal fun placeIn(on: RectPx, at: RectPx): FrameLayout.LayoutParams {
-    val owner = on.toPx()
+    val outer = on.toPx()
     val child = at.toPx()
     return FrameLayout.LayoutParams(child.width(), child.height()).apply {
-        leftMargin = child.left - owner.left
-        topMargin = child.top - owner.top
+        leftMargin = child.left - outer.left
+        topMargin = child.top - outer.top
     }
 }

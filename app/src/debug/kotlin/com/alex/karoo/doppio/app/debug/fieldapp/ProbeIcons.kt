@@ -16,9 +16,9 @@ import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 enum class SecondIconProbe { FIXED, MODIFIER }
 
 /**
- * DEBUG ONLY, a probe (owner, 2026-12-07: "another toggle that shows some modifier as second icon
- * then we can align with secondary value"): the second value's icon drawn as its mark alone, the
- * marks of the set at their size, centred on the 38-unit box; two marks side by side, 3 apart.
+ * DEBUG ONLY, a probe: a toggle that draws the second value's icon as its mark alone, so the mark
+ * can be aligned with the second value. The marks of the set at their size, centred on the
+ * 38-unit box; two marks side by side, 3 apart.
  */
 enum class ProbeMark(val label: String, val d: String, val ink: InkBox) {
         BAR(
@@ -139,9 +139,8 @@ enum class ProbeMark(val label: String, val d: String, val ink: InkBox) {
 /**
  * DEBUG ONLY, a probe: the generated icon and ink tables with the marks drawn alone
  * ([ProbeMark]) added, and [marksOnly], a second value's icon as its mark alone. The standalone
- * last-lap icon tried on 2026-12-07 is dropped (owner: "for the toggle lap, last lap icon probe,
- * let's remove all the settings and the icon. We tested. We don't need it for the first
- * version").
+ * last-lap icon tried on 2026-12-07 is dropped, with its toggle and all its settings: it was
+ * tested, and the first version does not need it.
  */
 object ProbeIcons {
     /** The generated icon table with the marks drawn alone. */

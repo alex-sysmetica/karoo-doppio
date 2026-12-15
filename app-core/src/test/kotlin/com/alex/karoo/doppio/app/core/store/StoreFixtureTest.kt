@@ -99,8 +99,8 @@ class StoreFixtureTest {
     }
 
     /**
-     * Schema 2 as the owner's Karoo stored it before KE-99: a Header style on the Left side,
-     * which reads as Right after the step from 2 to 3. Every other key keeps its stored value.
+     * Schema 2 as a Karoo stored it before KE-99: a Header style on the Left side, which reads as
+     * Right after the step from 2 to 3. Every other key keeps its stored value.
      */
     @Test
     fun schemaTwoDecodesWithItsLeftSideOnTheRight() {

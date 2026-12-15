@@ -15,13 +15,11 @@ import kotlin.math.abs
  *
  * While the page slides to the next one, [leaving] is the place of the page it comes from in the
  * full row ([Dots.place]) and [move] runs from 0 to 1: the long dot stretches to the next one,
- * its leading end first, then its trailing end follows (owner, 2026-12-07, KE-93). At rest
- * [leaving] is `-1`.
+ * its leading end first, then its trailing end follows (KE-93). At rest [leaving] is `-1`.
  *
  * Pages the group adds or takes away between two frames ([Dots.gone]): their gaps open and their
  * dots drop in from above with a small bounce, or they rise straight out and the gaps close, all
- * at once (owner, 2026-12-09, KE-105). Not with Reduce animation or the animator scale 0: the row
- * is simply there.
+ * at once (KE-105). Not with Reduce animation or the animator scale 0: the row is simply there.
  */
 class DotsView(context: Context) : ElementView<Dots>(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)

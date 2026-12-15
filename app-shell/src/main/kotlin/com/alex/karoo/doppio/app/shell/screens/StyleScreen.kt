@@ -78,8 +78,8 @@ import kotlin.math.max
  *
  * Every other setting is a row of option cards, each drawing the field with that one option and the
  * rider's other settings. ● on a card writes it; the page and the focus stay. A strip is one stop
- * for ▲ ▼: ● goes inside it, where ● on an option writes it and comes back out to the strip (owner,
- * 2026-12-14). A setting that does not apply is left out and is no stop: Zone tint changes the
+ * for ▲ ▼ (rule 28, KE-118): ● goes inside it, where ● on an option writes it and comes back out
+ * to the strip. A setting that does not apply is left out and is no stop: Zone tint changes the
  * chips only with Shades or One colour and Highlight on the main value.
  *
  * A new Layout also starts the Secondary font, as a preset does: Header at the name's narrow face,
@@ -107,7 +107,7 @@ object StyleScreen : Screen<BuildCtx> {
                 choose(
                     this, ctx, "mt", StringIds.MAIN_TONE, StringIds.STYLE_MAIN_TONE_HELP,
                     listOf(
-                        // Muted first: the default (owner, 2026-12-09, KE-105).
+                        // Muted first: the default (KE-105).
                         MainTone.MUTED to StringIds.TONE_MUTED,
                         MainTone.DEFAULT to StringIds.TONE_DEFAULT,
                     ),
@@ -153,8 +153,8 @@ object StyleScreen : Screen<BuildCtx> {
                 { StylePatch(longNames = it) },
             ) { s, v -> s.copy(longNames = v) }
             // Main size: Baseline only. Header's main is as large as its cell lets it be, so
-            // Same for all would barely change it (owner, 2026-12-09, KE-105). Per field, the
-            // default, comes first (owner, 2026-12-14).
+            // Same for all would barely change it (KE-105). Per field, the default, comes first
+            // (KE-118).
             if (style.layout == Layout.BASELINE) {
                 choose(
                     this, ctx, "ms", StringIds.MAIN_SIZE, StringIds.STYLE_MAIN_SIZE_HELP,

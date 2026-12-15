@@ -24,8 +24,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Doppio's cards in the Karoo's Control Center, its top drawer: Fields and Style, each
- * with Open, which opens that page alone (owner, 2026-12-10, KE-113). The SDK cannot add a page
- * or a panel to the Control Center, only these notifications (`SystemNotification`).
+ * with Open, which opens that page alone (KE-113). The SDK cannot add a page or a panel to the
+ * Control Center, only these notifications (`SystemNotification`).
  *
  * The cards are always there: posted each time the extension service starts, so a card the rider
  * dismissed comes back at the next start; posted again when the app language or the card colour
@@ -74,7 +74,7 @@ class DrawerCards(
 /**
  * One card: [id] stays the same at every post, [actionIntent] is its page's action. The Karoo
  * gives each kind of card its own colour and icon, and no other: blue is its "education" card
- * with a light bulb, purple its "update" card with the device (owner, 2026-12-10).
+ * with a light bulb, purple its "update" card with the device.
  */
 data class DrawerCard(
     val id: String,
@@ -135,7 +135,7 @@ class DrawerCardTexts(
     /**
      * Whether the cards drop their line: `state.cardHelpSeen` as stored when the service starts,
      * and read again at each new ride (idle to recording). A card used during a ride keeps its
-     * line until the next one (owner, 2026-12-10: "it can be empty on next ride").
+     * line until the next one; from the next ride on, the line may be gone.
      */
     private fun helpSeen(): Flow<Boolean> = flow {
         emit(config.state.value.cardHelpSeen)

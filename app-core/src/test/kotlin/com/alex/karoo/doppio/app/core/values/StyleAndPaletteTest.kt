@@ -88,7 +88,7 @@ class StyleAndPaletteTest {
 
     /**
      * Main size is Baseline's only: a Header field is Per field whatever the record or a patch
-     * holds, and the stored setting stays for Baseline (owner, 2026-12-09, KE-105).
+     * holds, and the stored setting stays for Baseline (KE-105).
      */
     @Test
     fun headerIsAlwaysPerField() {
@@ -141,7 +141,7 @@ class StyleAndPaletteTest {
         assertEquals(1 to 2, header.mainBold to header.secondBold)
     }
 
-    /** A new rider's Main name and icon is Muted (owner, 2026-12-09, KE-105). */
+    /** A new rider's Main name and icon is Muted (KE-105). */
     @Test
     fun aNewRiderStartsMuted() {
         assertEquals(MainTone.MUTED, StyleSettings().mainTone)

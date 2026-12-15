@@ -42,12 +42,12 @@ class WelcomeScreenTest {
     /** No line holds a `welcome` below the root: the design opens it there only from Settings. */
     @Test
     fun welcomeHasThePillBackAtTheRootAndBelowIt() {
-        // Owner, 2026-12-07 (KE-95): the pill also at the root, where it and ◀ close Doppio.
+        // The pill shows at the root too, where it and ◀ close Doppio (KE-95).
         welcomeLines().forEach { line ->
             val atRoot = WelcomeScreen.build(line.ctx(root = true))
             assertEquals(line.where, 1, atRoot.elements.count { it.id.id == "back" })
             assertNull(line.where, atRoot.onBack)
-            // Owner, 2026-12-08: at the root the pill closes Doppio: the exit mark, else Back.
+            // At the root the pill closes Doppio: the exit mark, else Back.
             val rootPill = atRoot.elements.single { it.id.id == "back" } as Pill
             assertEquals(line.where, MarkIds.EXIT, rootPill.icon)
 
@@ -67,7 +67,7 @@ class WelcomeScreenTest {
 
     /**
      * The props float while page motion may move, and stand still once the rider turns Reduce
-     * animation on; Static Home image is Home's alone (owner, 2026-12-07, KE-94).
+     * animation on; Static Home image is Home's alone (KE-94).
      */
     @Test
     fun thePropsStandStillWithReduceAnimationOn() {
@@ -85,7 +85,7 @@ class WelcomeScreenTest {
 
     /**
      * No focus ring on Welcome, as on the Karoo's own pages whose only stops are pills: ● still
-     * rolls, ◀ still closes (owner, 2026-12-08, KE-107).
+     * rolls, ◀ still closes (KE-107).
      */
     @Test
     fun welcomeNeverShowsTheRing() {

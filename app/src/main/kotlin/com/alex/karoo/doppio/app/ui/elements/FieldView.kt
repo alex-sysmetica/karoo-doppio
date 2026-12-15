@@ -158,7 +158,7 @@ internal class PreviewSlot(
  * The blur is made once, on the CPU, into a bitmap the size of the scaled card and its margin,
  * then only that bitmap is drawn. Blurring the card on every draw cost each frame of a page's
  * zoom some 4 ms and its first frames 10 to 25 ms more on the Karoo, as the zoom's scale changes
- * from frame to frame (owner, 2026-12-08: More on the menu opened sluggishly the first time).
+ * from frame to frame, so More on the menu opened sluggishly the first time (KE-108).
  */
 internal class CardShadow {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)

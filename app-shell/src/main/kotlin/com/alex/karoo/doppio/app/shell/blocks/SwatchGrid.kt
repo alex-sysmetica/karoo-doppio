@@ -143,7 +143,7 @@ private const val PANEL_BELOW = 168
 /**
  * Four tiles to a row, 12 px from either edge as the pair, 8 px apart across and down, so a ring
  * leaves the same 3 px to the picked tile beside it or under it, and the setup's three rows end
- * above the pills' line (owner, 2026-12-08, KE-105).
+ * above the pills' line (KE-105).
  */
 private const val PER_ROW = 4
 private const val GRID_X = 12

@@ -25,7 +25,7 @@ object LangRule {
     /**
      * Whether Field names in English is on: the rider's switch, else on while the Karoo is in
      * English ([karooEnglish]), so a Polish or Ukrainian app on a Karoo in English keeps the
-     * Karoo's own English names on the ride (owner, 2026-12-10, KE-112).
+     * Karoo's own English names on the ride (KE-112).
      */
     fun fieldNamesEnglish(app: AppSettings, karooEnglish: Boolean): Boolean =
         app.fieldNamesEnglish ?: karooEnglish
@@ -36,9 +36,9 @@ object LangRule {
     /**
      * The Karoo's language as one of the five, else `null`. The Karoo offers no Polish and no
      * Ukrainian, so a rider of either runs it in English: while it is in English, a time zone of
-     * Poland or Ukraine gives that country's language (owner, 2026-12-10, KE-112). The zone is
-     * the Karoo's own, set automatically: no permission and no network. A Karoo in German or
-     * Japanese keeps its language, wherever it is.
+     * Poland or Ukraine gives that country's language (KE-112). The zone is the Karoo's own, set
+     * automatically: no permission and no network. A Karoo in German or Japanese keeps its
+     * language, wherever it is.
      */
     fun karoo(system: String, zone: String): Lang? {
         val lang = of(system)

@@ -7,8 +7,7 @@ import org.junit.Test
 
 /**
  * A second value without a number in Baseline, missing or held in a blip: "--" and its icon stand
- * where the number and its icon do, and nothing else moves (owner, 2026-12-14, KE-120). It needs
- * no fixture.
+ * where the number and its icon do, and nothing else moves (KE-120). It needs no fixture.
  */
 class HoldLookTest {
     private val engine = FieldFixtures.engine(FakeMetrics)

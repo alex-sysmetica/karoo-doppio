@@ -25,7 +25,7 @@ class HeightsTest {
         assertEquals(143.0, Heights.row(3, 0), 0.0)
     }
 
-    /** The rule as the owner wrote it: max(103, ceil(35 + 36t + (s > 0 ? 2 + 30s : 0))). */
+    /** The rule itself: max(103, ceil(35 + 36t + (s > 0 ? 2 + 30s : 0))). */
     @Test
     fun theRowRuleForEveryCount() {
         for (t in 1..4) {

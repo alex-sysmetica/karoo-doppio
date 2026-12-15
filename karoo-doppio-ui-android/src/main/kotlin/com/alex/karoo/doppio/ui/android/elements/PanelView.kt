@@ -89,7 +89,7 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
     private companion object {
         const val RADIUS = 16f
 
-        /** A panel's border: 2 px inside its edge (owner, 2026-12-09, KE-105). */
+        /** A panel's border: 2 px inside its edge (KE-105). */
         const val BORDER_W = 2f
 
         const val GRID_START = -1f

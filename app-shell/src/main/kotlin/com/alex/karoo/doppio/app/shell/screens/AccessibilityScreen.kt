@@ -9,11 +9,11 @@ import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
- * The screen `accessibility`, opened from Settings › Accessibility (owner, 2026-12-07: the
- * switches one level deeper). Four switches, each flipping its setting while the page stays:
- * Reduce animation, Static Home image (the stored `animateExamples` shown inverted), Top button
- * arrows and Text on buttons. The title is the row's own name in capitals, so it reads in every
- * language the row does.
+ * The screen `accessibility`, opened from Settings › Accessibility, which puts the switches one
+ * level deeper. Four switches, each flipping its setting while the page stays: Reduce animation,
+ * Static Home image (the stored `animateExamples` shown inverted), Top button arrows and Text on
+ * buttons. The title is the row's own name in capitals, so it reads in every language the row
+ * does.
  */
 object AccessibilityScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {

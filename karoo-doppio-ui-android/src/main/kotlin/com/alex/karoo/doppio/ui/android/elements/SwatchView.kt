@@ -66,7 +66,7 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
     private companion object {
         const val RADIUS = 16f
 
-        /** The radius of the colour's circle: 28, a little under the design's 30 (owner, KE-105). */
+        /** The radius of the colour's circle: 28, a little under the design's 30 (KE-105). */
         const val DOT_R = 28f
 
         /** Round the circle: the gap and the ring of a selected one together. */
@@ -86,7 +86,7 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
 
         /**
          * The name: 20 px Medium in the text colour, between the design's 16 and the page intro's
-         * 23, which read too big in black (owner, 2026-12-08, KE-105). Its line box is its size.
+         * 23, which read too big in black (KE-105). Its line box is its size.
          */
         const val NAME_LINE = 20f
         const val NAME_WEIGHT = 500

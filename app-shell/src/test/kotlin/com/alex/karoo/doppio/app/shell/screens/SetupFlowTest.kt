@@ -85,7 +85,7 @@ class SetupFlowTest {
 
     /**
      * Long names: the second example's name is one the two options draw differently. It has a short
-     * step in every language, so Shorten has one to take (owner, 2026-12-14, KE-121).
+     * step in every language, so Shorten has one to take (KE-121).
      */
     @Test
     fun theSecondLongNameHasAShortOneInEveryLanguage() {
@@ -229,7 +229,7 @@ class SetupFlowTest {
         val (toned, _) = frame(ScreenId.SETUP_FONT, coloured)
         val both = toned.elements.filterIsInstance<Segmented>()
         assertEquals(listOf("weightSecond", "mainTone"), both.map { it.id.id })
-        // Muted first, and a new rider's (owner, 2026-12-09, KE-105).
+        // Muted first, and a new rider's (KE-105).
         assertEquals(listOf("Muted", "Default"), both[1].options)
         assertEquals(0, both[1].selected)
         val bottom = toned.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
@@ -343,9 +343,9 @@ class SetupFlowTest {
         ((content as FieldContent.Values).main as MainText.Text).text
 
     /**
-     * Zones and Icons build their strip as the bold strips (owner, 2026-12-09, KE-105): the box
-     * 12 px from the screen's edges, its name 12 px in from the box; their switches show no
-     * On / Off word; and the page ends above the pills.
+     * Zones and Icons build their strip as the bold strips (KE-105): the box 12 px from the
+     * screen's edges, its name 12 px in from the box; their switches show no On / Off word; and
+     * the page ends above the pills.
      */
     @Test
     fun zonesAndIconsStripsStand12PxFromTheEdgesAndTheirSwitchesHaveNoWord() {
@@ -366,7 +366,7 @@ class SetupFlowTest {
             val bottom = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
             assertTrue("$screen ends at $bottom", bottom <= Dims.BOTTOM)
         }
-        // Icons says what moves in two lines of one line each (owner, 2026-12-09, KE-105).
+        // Icons says what moves in two lines of one line each (KE-105).
         val (icons, _) = frame(ScreenId.SETUP_ICONS, BASELINE)
         val lines = listOf("desc", "desc2").map { id ->
             icons.elements.filterIsInstance<Text>().single { it.id == ElementId(id) }.lines

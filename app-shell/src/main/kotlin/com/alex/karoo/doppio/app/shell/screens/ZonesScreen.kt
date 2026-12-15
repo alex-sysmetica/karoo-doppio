@@ -66,7 +66,7 @@ object ZonesScreen : Screen<BuildCtx> {
                 a = Samples.demo(ctx, DemoFieldsGen.of("${EXAMPLE}_a")),
                 b = Samples.demo(ctx, DemoFieldsGen.of("${EXAMPLE}_b")),
                 spoken = ctx.t[StringIds.SETUP_ZONES_EXAMPLE_LABEL],
-                // Part of how the step explains zones: never stilled (owner, 2026-12-07, KE-94).
+                // Part of how the step explains zones: never stilled (KE-94).
                 loop = loop(ctx),
             )
             y = CONTROLS_Y
@@ -169,8 +169,8 @@ object ZonesScreen : Screen<BuildCtx> {
  * A choice as a segmented control: its name `l-<key>` and the box `seg-<key>` with one stop per
  * option, `<key>-<k>`, on part k of the box. A new option is written through [pick] and the
  * focus stays; the option already picked moves the focus to Next. Built as the setup's bold
- * strips (owner, 2026-12-09, KE-105): the box 12 px from the screen's edges, its name 12 px in
- * from the box, 6 px over it.
+ * strips (KE-105): the box 12 px from the screen's edges, its name 12 px in from the box, 6 px
+ * over it.
  */
 internal fun segmentedChoice(
     col: Column<BuildCtx>,
@@ -238,7 +238,7 @@ internal fun segmentedChoice(
  * through [press], and the focus stays. With [unavailable] it is greyed and no stop, and that
  * word is its spoken state. The row is a row's height, or as high as its lines need
  * ([Heights.row]). The kit's [rowList] gives the stop its pill; the toggle has no On / Off word
- * (owner, 2026-12-09, KE-105), so the texts run to 16 px before it.
+ * (KE-105), so the texts run to 16 px before it.
  */
 internal fun switchRow(
     col: Column<BuildCtx>,

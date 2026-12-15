@@ -15,8 +15,8 @@ import kotlin.math.max
 /**
  * The toggle with its On / Off word: the track, the knob and the word right of them, or none.
  * Drawn by a switch row and a switch box. One per view. When a bound toggle turns on or off, its
- * knob slides and its track's colour blends over [SLIDE_MS] (owner, 2026-12-08, KE-105); at once
- * with Reduce animation, the animator scale 0 or on its first bind.
+ * knob slides and its track's colour blends over [SLIDE_MS] (KE-105); at once with Reduce
+ * animation, the animator scale 0 or on its first bind.
  */
 class ToggleMark {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)

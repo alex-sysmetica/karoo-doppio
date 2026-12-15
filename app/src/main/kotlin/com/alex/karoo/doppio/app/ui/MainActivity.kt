@@ -60,13 +60,12 @@ import timber.log.Timber
  *   in the form of a walk step ([DumpLine]); with the argument `views` the lines of [ViewDump]
  *   follow.
  * - A [PageLink] action opens its page alone: the stack becomes that one entry, so ◀ closes
- *   Doppio and the rider is back where they were (owner, 2026-12-10, KE-113). It comes from a
- *   Control Center card's Open, or from a tap on a ride field (KE-38), which carries
- *   [PageLink.EXTRA_TAPPED], and for Open this field the Blend in [PageLink.EXTRA_SLOT]. Before
- *   the first run is done a card opens nothing of its own: the app starts, or stays, as from its
- *   icon; a ride field's tap opens its page all the same (KE-119). A card's start asks for the
- *   cards again (`AppGraph.cardsAgain`), as the Karoo removed the one that was tapped; a tap's
- *   leaves them as they are.
+ *   Doppio and the rider is back where they were (KE-113). It comes from a Control Center card's
+ *   Open, or from a tap on a ride field (KE-38), which carries [PageLink.EXTRA_TAPPED], and for
+ *   Open this field the Blend in [PageLink.EXTRA_SLOT]. Before the first run is done a card opens
+ *   nothing of its own: the app starts, or stays, as from its icon; a ride field's tap opens its
+ *   page all the same (KE-119). A card's start asks for the cards again (`AppGraph.cardsAgain`),
+ *   as the Karoo removed the one that was tapped; a tap's leaves them as they are.
  * - In a debug build only, the extras [EXTRA_ROUTE] and [EXTRA_VIEW] open a screen directly: the
  *   stack becomes one entry for the route, with that picker view, focus on the frame's start
  *   stop, scroll 0, the ring hidden and `moved` false.
@@ -175,8 +174,7 @@ class MainActivity : Activity() {
             val state = graph.config.state.value
             // After a tap the first run still comes at the next start from the launcher.
             if (!PageLink.opensNow(tapped, state.introDone)) return null
-            // A card has opened its page: from now on the cards drop the line saying what a tap
-            // does (owner, 2026-12-10).
+            // A card opened its page: from now on the cards drop the line saying what a tap does.
             if (card && !state.cardHelpSeen) {
                 graph.config.edit { state { it.copy(cardHelpSeen = true) } }
             }

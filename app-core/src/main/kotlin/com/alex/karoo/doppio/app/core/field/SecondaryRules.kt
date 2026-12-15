@@ -181,8 +181,8 @@ interface SecondaryRules {
         override fun iconGap(tokens: FieldTokens): Int = tokens.type.label.iconGap
 
         /**
-         * Owner, 2026-12-09 (KE-105): the mock's room (a fifth of the main, 12 px at least) read
-         * too wide beside LAP TIME and SPEED: a tenth of the main, 8 px at least.
+         * A tenth of the main, 8 px at least (KE-105): the mock's room, a fifth of the main and
+         * 12 px at least, read too wide beside LAP TIME and SPEED.
          */
         override fun baselineGap(main: Int, tokens: FieldTokens): Double =
             maxOf(GAP_MIN, GAP_RATIO * main)
@@ -190,66 +190,57 @@ interface SecondaryRules {
         private const val GAP_MIN = 8.0
         private const val GAP_RATIO = 0.1
 
-        /** Owner, 2026-12-07, on Baseline's two icons: "+2 px for all". */
+        /** 2 px for every pair of icons, not only Baseline's two; the mock's boxes touch. */
         override val iconPairGap: Double = 2.0
 
         /**
-         * Owner, 2026-12-07: "let's first finalize baseline as still are some red - re-align
-         * all to center".
+         * Baseline: every icon re-aligned to the centre, as the field app's guides still showed
+         * some off it in red.
          */
         override val baselineIconsByShape: Boolean = true
 
         /**
-         * Owner, 2026-12-07: "left padding for the edge for the first icon … seems to be a bit
-         * bigger than field name to right edge … let's fix to be same as title to right".
+         * The first icon's padding from the left edge read a bit larger than the name's from the
+         * right edge; the two are now the same.
          */
         override val baselineInkAtInset: Boolean = true
 
         /**
-         * Owner, 2026-12-07: "let's have same logic for equal spacing from edges for icon left
-         * and title right - for beginning let's just try same value as baseline"; approved with
-         * Header's look on 2026-12-08.
+         * Header takes Baseline's logic, the icons as far from the left edge as the name from the
+         * right, starting with Baseline's value; part of Header's approved look.
          */
         override val headerInkAtInset: Boolean = true
 
         override val marksKeepClears: Boolean = false
 
-        /**
-         * Owner, 2026-12-07: "three points as the default minimum", as "a global rule" for
-         * every cell.
-         */
+        /** 3 px as the default minimum: one global rule, the same in every cell. */
         override val secondIconDrop: Double = 3.0
 
-        /** Owner, 2026-12-07: the main icon is always centred on the name. */
+        /** The main icon is always centred on the name. */
         override val mainIconsStay: Boolean = true
 
-        /**
-         * Owner, 2026-12-07, a trial: LAP AVG SPEED / AVG SPEED's second icon where SPEED / AVG
-         * SPEED has it.
-         */
+        /** A trial: LAP AVG SPEED / AVG SPEED's second icon where SPEED / AVG SPEED has it. */
         override val marksMoveRows: Boolean = false
 
-        /** Owner, 2026-12-07: HR ZONE's icon sat above the other second icons. */
+        /** Off, HR ZONE's icon sat above the other second icons. */
         override val chipIconOnRow: Boolean = true
 
         /**
-         * Owner, 2026-12-09 (KE-105): Header and Header, second in colour drew a larger main
-         * than Header, above the name; one size for all three, more room under the second value.
+         * KE-105: Header and Header, second in colour drew a larger main than Header, above the
+         * name. One size for all three, and more room under the second value.
          */
         override val oneMainSize: Boolean = true
 
         /**
-         * Owner, 2026-12-09 (KE-105): above or below the name changes neither the main's size nor
-         * the second value's; only Secondary size does. Below the name the gap as above it.
+         * KE-105: above or below the name changes neither the main's size nor the second value's;
+         * only Secondary size does. Below the name the gap is as above it.
          */
         override val linesAlike: Boolean = true
 
         /**
-         * Owner, 2026-12-07: "let's just generate one global icon size to be same as baseline
-         * and secondary value icon is not trying to align with secondary value itself, let's
-         * just determine some kind of secondary position that fits all with decent padding";
-         * place C on the card, "one place clear of every mark"; approved on 2026-12-08: "I'm
-         * pretty much happy where we are right now".
+         * One global icon size, Baseline's. The second value's icon does not try to line up with
+         * the second value: one place fits every pair with decent padding, clear of every mark.
+         * Part of Header's approved look.
          */
         override val secondIconPlace: SecondIconPlace = SecondIconPlace.FIXED
     }
@@ -261,10 +252,9 @@ interface SecondaryRules {
  *
  * - [RULES]: the field mock's place, kept by `RecordedRules` for parity: by the rules' drop
  *   ([SecondaryRules.secondIconDrop]) and the rows' clear.
- * - [FIXED], the rider's (owner, 2026-12-07: "one place clear of every mark"): one place per
- *   cell, whatever the value, clear of every pair: its shape's centre as far below the main
- *   icons' as the tallest shapes need for 3 px between them, and the marks that reach furthest
- *   (a badge below, a bar above) for 1 px.
+ * - [FIXED], the rider's: one place per cell, whatever the value, clear of every pair and every
+ *   mark: its shape's centre as far below the main icons' as the tallest shapes need for 3 px
+ *   between them, and the marks that reach furthest (a badge below, a bar above) for 1 px.
  * - [ON_VALUE], a field app probe: its shape centred on the second value's digits, lowered only
  *   as far as the rows need (3 px between the shapes, the marks off the other row); for a mark
  *   drawn alone as the second icon.

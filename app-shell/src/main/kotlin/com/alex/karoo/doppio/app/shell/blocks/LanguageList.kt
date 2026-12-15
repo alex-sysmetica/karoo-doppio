@@ -45,9 +45,9 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
             val id = ElementId("L$i")
             val selected = def.id == current
             val name = ctx.t[def.name]
-            // One line, never two (owner, 2026-12-08, KE-105): the native name, and on its line
-            // at the right, before the tick, its name in the app language in small text, left
-            // out where the two would not fit side by side.
+            // One line, never two (KE-105): the native name, and on its line at the right,
+            // before the tick, its name in the app language in small text, left out where the
+            // two would not fit side by side.
             val title = listOf(def.nativeName)
             val room = SUB_W - ctx.measure.width(def.nativeName, TextStyle.TITLE) - ASIDE_GAP
             val fits = ctx.measure.width(name, TextStyle.SMALL) <= room
@@ -103,7 +103,7 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
             title = switchTitle,
             on = on,
             enabled = !english,
-            // No On / Off word: the title keeps one line in every language (owner, KE-105).
+            // No On / Off word: the title keeps one line in every language (KE-105).
             toggleWord = "",
             spoken = if (english) {
                 Speak.switch(ctx, label, on, ctx.t[StringIds.STATE_UNAVAILABLE_ENGLISH])
@@ -135,8 +135,8 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
     val help = ctx.t[StringIds.FIELD_NAMES_IN_ENGLISH_HELP]
     if (wizard && !col.scrolls()) {
         // The setup's page fits one screen: the help runs on into the band of the pills, full
-        // width above the Next pill and short of it beside it (owner, 2026-12-08, KE-105). It
-        // stays put, so the page does not scroll for it.
+        // width above the Next pill and short of it beside it (KE-105). It stays put, so the
+        // page does not scroll for it.
         val lines = besideNext(help, col.y, ctx)
         col.put(
             Text(
@@ -180,7 +180,7 @@ private fun besideNext(text: String, top: Double, ctx: BuildCtx): List<String> {
 
 /**
  * The language options and the switch: 12 px from either edge of the screen, as the Skip pill's
- * right end (owner, 2026-12-08, KE-105).
+ * right end (KE-105).
  */
 private const val EDGE = 12.0
 private const val EDGE_W = Dims.SCREEN_W - 2 * EDGE

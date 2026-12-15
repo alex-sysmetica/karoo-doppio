@@ -9,18 +9,18 @@ import org.junit.Test
 import kotlin.math.abs
 
 /**
- * A mark never moves the main icons up in Header (owner, 2026-12-07): with the rider's rules, a
- * main icon sits where it sits beside the plain icon, or lower, whether the mark is on a main
- * icon or on the second value's. What the second row does is printed, not yet ruled. Every
- * recorded Header pair of `plans.jsonl.gz` is planned with the plain icon and with each of its
- * marked icons, in the main row and in the second row, over [FakeMetrics]. The recorded rules
- * ([RecordedRules]) still let the lap badge move its icon up, as the mock does.
+ * A mark never moves the main icons up in Header: with the rider's rules, a main icon sits where
+ * it sits beside the plain icon, or lower, whether the mark is on a main icon or on the second
+ * value's. What the second row does is printed, not yet ruled. Every recorded Header pair of
+ * `plans.jsonl.gz` is planned with the plain icon and with each of its marked icons, in the main
+ * row and in the second row, over [FakeMetrics]. The recorded rules ([RecordedRules]) still let
+ * the lap badge move its icon up, as the mock does.
  *
- * The owner's other Header icon rules of the same day, below the name, each against the rider's
- * rules with that one rule turned off: the main icons stay on the name whatever the second icon
+ * The other Header icon rules below the name, each against the rider's rules with that one rule
+ * turned off: the main icons stay on the name whatever the second icon
  * ([SecondaryRules.mainIconsStay]), the second icon below the name sits up to
- * [SecondaryRules.secondIconDrop] lower and never moves the main icons, and a zone chip's icon
- * is placed on its row ([SecondaryRules.chipIconOnRow]) without moving the main icons.
+ * [SecondaryRules.secondIconDrop] lower and never moves the main icons, and a zone chip's icon is
+ * placed on its row ([SecondaryRules.chipIconOnRow]) without moving the main icons.
  */
 class MarkPlacementTest {
     @Test

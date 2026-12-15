@@ -34,9 +34,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
 /**
  * The screen `setupIcons`, Icons, the last step before All set: ten bare value icons with their
  * short names on the drafting paper, then Icon marks as a segmented control and the switch Lap
- * average bar. Two short lines under the heading say what moves (owner, 2026-12-09, KE-105):
- * single marks can move, icons with two marks stay put. Each is one line in every language, so
- * the page fits one screen.
+ * average bar. Two short lines under the heading say what moves (KE-105): single marks can move,
+ * icons with two marks stay put. Each is one line in every language, so the page fits one screen.
  *
  * The icons take the rider's colour and follow every change at once: Icon marks moves the marks,
  * Lap average bar puts the bar on the lap average. A new choice applies and keeps the focus, the
@@ -152,13 +151,13 @@ object IconsScreen : Screen<BuildCtx> {
      * The panel, 12 px under the lines, and the controls 12 px under it. The panel is 196 high,
      * 22 px less than the design's, with 5 px over and under each row of icons: so the page fits
      * one screen in every language, with the two lines under the heading and Lap average bar's
-     * line on two lines at 24 px (owner, 2026-12-09, KE-105).
+     * line on two lines at 24 px (KE-105).
      */
     private const val PANEL_GAP = 12.0
 
     /**
      * The panel as wide as Icon marks under it: 12 px from the screen's edges, with a border
-     * (owner, 2026-12-09, KE-105).
+     * (KE-105).
      */
     private const val PANEL_X = 12.0
     private const val PANEL_W = Dims.SCREEN_W - 2 * PANEL_X
@@ -167,7 +166,7 @@ object IconsScreen : Screen<BuildCtx> {
 
     /**
      * The icons' boxes, and their captions: the short name that fits 80 px at 15 px, so a
-     * short form keeps its space ("МАКС. ШВ.", owner, 2026-12-09, KE-105).
+     * short form such as "МАКС. ШВ." keeps its space (KE-105).
      */
     private const val ICON_BOX = 58
     private const val CAPTION_PX = 15.0

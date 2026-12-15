@@ -8,10 +8,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * One value, one main size in every Header preset (owner, 2026-12-09, KE-105): a Header field
- * draws its main at the smaller of the sizes it gets with its second value below and above the
- * name, in the same cell ([SecondaryRules.oneMainSize]). The recorded rules keep the mock's
- * sizes. Header has no Same for all: under it, a Header field is planned at Per field.
+ * One value, one main size in every Header preset (KE-105): a Header field draws its main at the
+ * smaller of the sizes it gets with its second value below and above the name, in the same cell
+ * ([SecondaryRules.oneMainSize]). The recorded rules keep the mock's sizes. Header has no Same
+ * for all: under it, a Header field is planned at Per field.
  */
 class HeaderOneMainSizeTest {
     private val engine = FieldFixtures.engine(FakeMetrics)

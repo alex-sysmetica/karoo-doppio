@@ -127,7 +127,7 @@ class LangRuleTest {
 
     /**
      * Field names in English: the rider's switch when stored, else on while the Karoo is in
-     * English, whatever the app language (owner, 2026-12-10, KE-112).
+     * English, whatever the app language (KE-112).
      */
     @Test
     fun fieldNamesInEnglishFollowAKarooInEnglishUntilSwitched() {

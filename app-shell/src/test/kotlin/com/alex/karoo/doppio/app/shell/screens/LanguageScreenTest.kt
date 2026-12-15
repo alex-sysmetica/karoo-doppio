@@ -55,9 +55,9 @@ class LanguageScreenTest {
     }
 
     /**
-     * Each language is one line (owner, 2026-12-08, KE-105): the native name as the title, and
-     * for every language but the picked one its name in the app language as one sub, which stands
-     * on the title's line. A row is 72 px.
+     * Each language is one line (KE-105): the native name as the title, and for every language
+     * but the picked one its name in the app language as one sub, which stands on the title's
+     * line. A row is 72 px.
      */
     @Test
     fun eachLanguageIsOneLine() {
@@ -77,8 +77,8 @@ class LanguageScreenTest {
     }
 
     /**
-     * `lang` fits one screen (owner, 2026-12-08, KE-105): the switch has no On / Off word, and its
-     * help stays put, its lines beside the Next pill short of the pill's ring.
+     * `lang` fits one screen (KE-105): the switch has no On / Off word, and its help stays put,
+     * its lines beside the Next pill short of the pill's ring.
      */
     @Test
     fun langFitsOneScreenWithItsHelpClearOfNext() {
@@ -136,10 +136,9 @@ class LanguageScreenTest {
 
     /**
      * Next and Skip setup on `lang` keep what is in effect as the rider's own while nothing is
-     * stored (owner, 2026-12-10, KE-112): the language, a Polish Karoo's or the one its time zone
-     * gave, and Field names in English, on for a Karoo in English. Then a trip abroad or a new
-     * Karoo language changes neither. What is stored is never changed, even a language this build
-     * lacks.
+     * stored (KE-112): the language, a Polish Karoo's or the one its time zone gave, and Field
+     * names in English, on for a Karoo in English. Then a trip abroad or a new Karoo language
+     * changes neither. What is stored is never changed, even a language this build lacks.
      */
     @Test
     fun nextAndSkipKeepTheLanguageInEffect() = listOf("next", "skip").forEach { way ->
@@ -164,8 +163,8 @@ class LanguageScreenTest {
 
     /**
      * Field names in English follows a Karoo in English while the rider has not switched it
-     * (owner, 2026-12-10, KE-112): a Polish app on such a Karoo shows it On, on a Polish Karoo
-     * Off. One flip stores the other state, and from then on the stored choice holds.
+     * (KE-112): a Polish app on such a Karoo shows it On, on a Polish Karoo Off. One flip stores
+     * the other state, and from then on the stored choice holds.
      */
     @Test
     fun theSwitchFollowsAKarooInEnglishUntilFlipped() =

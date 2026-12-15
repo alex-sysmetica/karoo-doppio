@@ -71,10 +71,10 @@ class SettingsScreenTest {
 
     @Test
     fun theRowsAreNineAndTheBandsThreeInTheDesignsOrder() {
-        // Owner, 2026-12-07: the Accessibility switches on a page of their own, opened by a row;
-        // Show introduction in a band Developer above About. Owner, 2026-12-08: What's new under
-        // Update notices, above Accessibility. Owner, 2026-12-10 (KE-113): a band Control Center
-        // with Show in Control Center and the row Card colour, above Developer.
+        // The Accessibility switches are on a page of their own, opened by a row. Show
+        // introduction is in a band Developer above About. What's new is under Update notices,
+        // above Accessibility. A band Control Center (KE-113) holds Show in Control Center and
+        // the row Card colour, above Developer.
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
         val rows = frame.elements.filterIsInstance<Row>()
         assertEquals(
@@ -273,7 +273,7 @@ class SettingsScreenTest {
     @Test
     fun theBandsArePlainBandsWithoutAStop() {
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
-        // Accessibility is a row now, its switches on their own page (owner, 2026-12-07).
+        // Accessibility is a row now, its switches on their own page.
         mapOf("hDev" to "DEVELOPER", "hAbout" to "ABOUT").forEach { (id, title) ->
             val band = frame.elements.filterIsInstance<Row>().single { it.id.id == id }
             assertEquals(RowKind.SECTION, band.kind)

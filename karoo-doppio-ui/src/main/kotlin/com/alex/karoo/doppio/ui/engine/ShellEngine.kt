@@ -27,13 +27,13 @@ import com.alex.karoo.doppio.ui.UiCtx
  * - The outcome of a press is applied in its order: focus, scroll, view, drop, go, pop, reset,
  *   leave, say. A `centreStart` frame opens centred on a go.
  * - A frame that `showsRing` false never shows the ring nor the contextual pill: ▲ ▼ scroll it,
- *   ● presses its focus, the start stop (owner, 2026-12-08, KE-107: as the Karoo's own pages).
+ *   ● presses its focus, the start stop, as the Karoo's own pages do (KE-107).
  * - After a page drag, while the rider does not see all of the focus, ▲ ▼ and ● land it with the
  *   ring on the first stop that scrolls and shows whole, else on one cut on the key's side,
  *   else ▲ ▼ scroll on; they press nothing, and the contextual pill hides (rule 27).
  * - A switch may be one stop as a whole, its options inside it ([Stop.within]): ● goes inside,
  *   ▲ ▼ then move along its options only, ● picks one and comes back out, ◀ comes out without a
- *   pick. A tap on an option picks it at once (rule 28; owner, 2026-12-14).
+ *   pick. A tap on an option picks it at once (rule 28, KE-118).
  *
  * `ctx` makes the context of an entry; `root` is true when that entry is the bottom of the stack
  * the engine builds it in. The engine may call it more than once in one step. A press receives

@@ -20,13 +20,13 @@ object Dims {
 
     /**
      * The gap between an element and its focus ring: none, the ring lies on the element's edge
-     * (owner, 2026-12-08: the 2 px gap showed as a white strip between ring and border).
+     * (KE-105). A 2 px gap showed as a white strip between ring and border.
      */
     const val RING_GAP = 0
 
     /**
      * The gap between a bottom pill (Next, back) and its focus ring: on a dark pill a ring on its
-     * edge was hard to see (owner, 2026-12-08, KE-105). Skip's ring stays on its edge.
+     * edge was hard to see (KE-105). Skip's ring stays on its edge.
      */
     const val PILL_RING_GAP = 2
 
@@ -62,7 +62,7 @@ object Dims {
 
     /**
      * The lowest y a focused element may reach, and the content of a page that fits the screen:
-     * [CONTENT_GAP] over the bottom pills, 664 (owner, 2026-12-09, KE-105; it was 663).
+     * [CONTENT_GAP] over the bottom pills, 664 (KE-105; it was 663).
      */
     const val BOTTOM = PILL_Y - CONTENT_GAP
 
@@ -79,10 +79,10 @@ object Dims {
     const val SKIP_H = 52
 
     /**
-     * Where a finger presses the Skip pill: x, y, width, height. More than the pill, which was
-     * hard to hit (owner, 2026-12-08, KE-107), and its look stays: from the screen's top and
-     * right edges down to the page's heading ([INTRO_TOP]), and [SKIP_REACH_LEFT] px left of the
-     * pill, far from the dots. So it never reaches into a page's body.
+     * Where a finger presses the Skip pill: x, y, width, height. More than the pill, which was hard
+     * to hit (KE-107), and its look stays: from the screen's top and right edges down to the page's
+     * heading ([INTRO_TOP]), and [SKIP_REACH_LEFT] px left of the pill, far from the dots. So it
+     * never reaches into a page's body.
      */
     const val SKIP_REACH_LEFT = 40
     const val SKIP_TOUCH_X = SKIP_X - SKIP_REACH_LEFT
@@ -92,8 +92,8 @@ object Dims {
 
     /**
      * The room of the Skip pill, right-aligned with it: a long word (German, Polish) makes the
-     * pill wider to the left, up to this, so the word keeps [SKIP_PAD] to either end (owner,
-     * 2026-12-08, KE-105). It ends where the pill's tap area starts, so the tap area holds it.
+     * pill wider to the left, up to this, so the word keeps [SKIP_PAD] to either end (KE-105).
+     * It ends where the pill's tap area starts, so the tap area holds it.
      */
     const val SKIP_ROOM = SKIP_X + SKIP_W - SKIP_TOUCH_X
 
@@ -102,7 +102,7 @@ object Dims {
 
     /**
      * The page dots of a first-run page: x, y, width, height. Their row is centred on the Skip
-     * pill's (owner, 2026-12-07, KE-93).
+     * pill's (KE-93).
      */
     const val DOTS_X = 24
     const val DOTS_H = 30
@@ -159,7 +159,7 @@ object Dims {
 
     /**
      * A colour tile of a swatch grid: wide enough for its longest names (Raspberry, Lavender),
-     * as high as its circle and name with little room (owner, 2026-12-08, KE-105).
+     * as high as its circle and name with little room (KE-105).
      */
     const val SWATCH_W = 108
     const val SWATCH_H = 109

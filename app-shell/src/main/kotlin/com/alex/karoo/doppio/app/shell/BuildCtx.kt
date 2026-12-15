@@ -77,8 +77,7 @@ fun BuildCtx.endSetup() {
  * While no language is picked, the language in effect becomes the picked one, and so does Field
  * names in English while the rider has not switched it: the first run's Language page is passed,
  * or the setup ends. A language the Karoo's time zone gave then stays on a trip abroad, and the
- * field names with it; a later change of the Karoo's language changes neither (owner,
- * 2026-12-10, KE-112).
+ * field names with it; a later change of the Karoo's language changes neither (KE-112).
  */
 fun BuildCtx.keepLanguage() {
     val inEffect = t.lang

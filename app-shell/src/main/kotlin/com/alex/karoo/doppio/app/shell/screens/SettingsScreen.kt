@@ -36,11 +36,11 @@ import com.alex.karoo.doppio.ui.kit.Speak
 /**
  * The screen `settings`: one list of rows and three plain bands from the top, then the footer.
  *
- * Language, the switch Update notices, What's new (owner, 2026-12-08: under Update notices),
- * the row Accessibility (its switches on a page of their own: owner, 2026-12-07), the band
- * Developer with Show introduction and, in a debug build, Debug, then the band About with Help
- * build Doppio and Licences. A switch flips its setting and the page stays; a row opens its
- * screen. The footer names the version and the repository's short address.
+ * Language, the switch Update notices, What's new (under Update notices), the row Accessibility
+ * (its switches on a page of their own), the band Developer with Show introduction and, in a
+ * debug build, Debug, then the band About with Help build Doppio and Licences. A switch flips its
+ * setting and the page stays; a row opens its screen. The footer names the version and the
+ * repository's short address.
  */
 object SettingsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
@@ -76,7 +76,7 @@ object SettingsScreen : Screen<BuildCtx> {
                 ctx, "sUpd", StringIds.UPDATE_NOTICES, StringIds.SETTINGS_UPDATE_NOTICES_HELP,
                 app.updateNotices,
             ) { it.copy(updateNotices = !it.updateNotices) },
-            // Owner, 2026-12-08: What's new under Update notices, above Accessibility.
+            // What's new under Update notices, above Accessibility.
             nav(
                 ctx, "rNew", RowSlots.WHATS_NEW, StringIds.WHATS_NEW,
                 ctx.t.format(StringIds.VERSION_LINE, newest.version),
@@ -86,13 +86,13 @@ object SettingsScreen : Screen<BuildCtx> {
                 c.editor.state { it.copy(whatsNewSeen = newest.version) }
                 Outcome(go = Route(ScreenId.WHATS_NEW))
             },
-            // Owner, 2026-12-07: the Accessibility switches one level deeper, on their own page.
+            // The Accessibility switches one level deeper, on their own page.
             nav(
                 ctx, "rAcc", RowSlots.ACCESSIBILITY, StringIds.ACCESSIBILITY,
                 ctx.t[StringIds.SETTINGS_ACCESSIBILITY_SUB], ctx.t[StringIds.ACCESSIBILITY],
             ) { Outcome(go = Route(ScreenId.ACCESSIBILITY)) },
         ) + cards(ctx) + listOf(
-            // Owner, 2026-12-07: Show introduction and Debug in a band of their own, above About.
+            // Show introduction and Debug in a band of their own, above About.
             band(ctx, "hDev", StringIds.DEVELOPER),
             nav(
                 ctx, "rIntro", RowSlots.INTRO, StringIds.SHOW_INTRODUCTION,
@@ -115,9 +115,9 @@ object SettingsScreen : Screen<BuildCtx> {
     }
 
     /**
-     * A debug build's row Debug, under Show introduction, which opens the Debug page (owner,
-     * 2026-12-07: the debug switch one level deeper). English only: a release build never shows
-     * it, and has no way to the page. Sized and split as every nav row is.
+     * A debug build's row Debug, under Show introduction, which opens the Debug page: the debug
+     * switch one level deeper. English only: a release build never shows it, and has no way to
+     * the page. Sized and split as every nav row is.
      */
     private fun debugRow(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         ctx.debug ?: return emptyList()
@@ -155,9 +155,9 @@ object SettingsScreen : Screen<BuildCtx> {
     /**
      * The Debug page's switch, Always start at Welcome, on by default: while it is on, each cold
      * start begins the first run again. It shows the stored "remember the first run" inverted,
-     * as the owner reads the switch (2026-12-07: on means always the onboarding). English only,
-     * as the page shows only in a debug build; an empty list without the debug hooks. Its name
-     * and its help wrap at the switch column and the row grows with them, as every switch row.
+     * so that on means the onboarding every time. English only, as the page shows only in a
+     * debug build; an empty list without the debug hooks. Its name and its help wrap at the
+     * switch column and the row grows with them, as every switch row.
      */
     internal fun debugSwitch(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         val debug = ctx.debug ?: return emptyList()
@@ -197,11 +197,11 @@ object SettingsScreen : Screen<BuildCtx> {
     }
 
     /**
-     * The Debug page's row Timing lab, under the switch (owner, 2026-12-11, KE-116): ● opens the
-     * timing lab on its own screen, which times what Bold costs the ride host for about a minute
-     * and says whether it passes the pass limit; back returns here, and the page stays as it was.
-     * English only, as the page shows only in a debug build; an empty list without the debug
-     * hooks. No icon, as the page's switch has none. Sized and split as every nav row is.
+     * The Debug page's row Timing lab, under the switch (KE-116): ● opens the timing lab on its
+     * own screen, which times what Bold costs the ride host for about a minute and says whether
+     * it passes the pass limit; back returns here, and the page stays as it was. English only, as
+     * the page shows only in a debug build; an empty list without the debug hooks. No icon, as
+     * the page's switch has none. Sized and split as every nav row is.
      */
     internal fun debugTimingLab(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         ctx.debug ?: return emptyList()
@@ -339,8 +339,8 @@ object SettingsScreen : Screen<BuildCtx> {
 
     /**
      * Control Center: its band; the switch Show in Control Center, on by default; then the row
-     * Card colour with the colour picked, which opens its page with the cards' preview (owner,
-     * 2026-12-10, KE-113). Above Developer.
+     * Card colour with the colour picked, which opens its page with the cards' preview (KE-113).
+     * Above Developer.
      */
     private fun cards(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         val title = ctx.t[StringIds.CARD_COLOUR]

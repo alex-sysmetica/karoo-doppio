@@ -63,10 +63,10 @@ import kotlin.math.ceil
  * `FAILED` with the error. The folder is emptied first. It runs on the caller's thread, which
  * must not be the main one. While one run is going, a second start writes nothing and returns.
  *
- * `DONE` opens with the verdict on the pass limit (owner, 2026-12-11): for each cell, layout and
- * blend, the mean of the two runs' p95 of plan and paint at +3/+3 stays within [LIMIT_RATIO] ×
- * the same at Off, and every p95 at +3/+3 stays under [LIMIT_MS] ms. One run's p95 alone spreads
- * too far to judge on (0.91 to 1.12 × on 2026-12-10), hence the mean.
+ * `DONE` opens with the verdict on the pass limit: for each cell, layout and blend, the mean of
+ * the two runs' p95 of plan and paint at +3/+3 stays within [LIMIT_RATIO] × the same at Off, and
+ * every p95 at +3/+3 stays under [LIMIT_MS] ms. One run's p95 alone spreads too far to judge on
+ * (0.91 to 1.12 × on 2026-12-10), hence the mean.
  */
 object TimingLab {
     /** The lab's folder, below the field lab's. */

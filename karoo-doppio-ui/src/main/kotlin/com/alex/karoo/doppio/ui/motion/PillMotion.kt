@@ -137,8 +137,7 @@ data class PillTrack(
 }
 
 /**
- * The pills' motion from one frame to the next, slot by slot (owner, 2026-12-07 and 2026-12-08,
- * KE-93 and KE-102):
+ * The pills' motion from one frame to the next, slot by slot (KE-93 and KE-102):
  *
  * - A pill that was not on screen comes in from its slot's edge: the back pill from the left, the
  *   action pill from the right, Skip by a fade. On a zoom to a new page it starts a little into
@@ -147,8 +146,8 @@ data class PillTrack(
  *   mark or its colour changes, it moves and cross-fades to the new look in one motion, at its
  *   own size: no scale, no overshoot, no bounce. Where nothing changes it stands still.
  * - Skip, whose width follows its word, morphs where only its word changes (a new app language):
- *   one pill whose width slides to the new word's, the new word in it at once (owner,
- *   2026-12-08, KE-105), no picture of the old pill under it.
+ *   one pill whose width slides to the new word's, the new word in it at once (KE-105), no
+ *   picture of the old pill under it.
  * - A pill that goes goes out the way it came. The others do not notice.
  * - A new frame in the middle of a motion goes on from what is drawn then: a slot whose pill is
  *   the same keeps its motion, the others start from where and how they are drawn.

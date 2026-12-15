@@ -206,13 +206,12 @@ object Guides {
      * [GuideKind.IDEAL]. A main icon belongs on the centre of the name line nearest to it, moved
      * by the cell's icon offset; the second value's icon on the centre of its value's own ink,
      * its digits or its chip's word. [drawing] is the ink an icon is judged by, in 38 units: its
-     * shape, marks left out (owner, 2026-12-07: "by icon without modifiers"); `null` takes the
-     * box. An icon with nothing to measure against counts as aligned. [baseline]: Baseline's
-     * icons all stand in the name's row, where the rows' spacing is no question: each icon,
-     * the second value's too, is judged on the name's centre, and only its centre is drawn.
-     * [fixedSecond]: Header's second icon stands in one place per cell, so it is not judged; it
-     * is drawn in this kind ([GuideKind.ALIGNED], or [GuideKind.ICON_CLOSE] where the rows come
-     * within 3 px).
+     * shape, marks left out; `null` takes the box. An icon with nothing to measure against counts
+     * as aligned. [baseline]: Baseline's icons all stand in the name's row, where the rows'
+     * spacing is no question: each icon, the second value's too, is judged on the name's centre,
+     * and only its centre is drawn. [fixedSecond]: Header's second icon stands in one place per
+     * cell, so it is not judged; it is drawn in this kind ([GuideKind.ALIGNED], or
+     * [GuideKind.ICON_CLOSE] where the rows come within 3 px).
      */
     fun alignment(
         plan: FieldPlan,

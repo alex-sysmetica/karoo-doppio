@@ -39,7 +39,7 @@ object EngineDims {
 
     /**
      * The eased page scroll's base duration, in ms (rule 22): the Karoo's own lists, measured on a
-     * Karoo 3 (owner, 2026-12-07, KE-93). A scroll of a whole screen takes twice as long.
+     * Karoo 3 (KE-93). A scroll of a whole screen takes twice as long.
      */
     const val SCROLL_MS = 300
 }

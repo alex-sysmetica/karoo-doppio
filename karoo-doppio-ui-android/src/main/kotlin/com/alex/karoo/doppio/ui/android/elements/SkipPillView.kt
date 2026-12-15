@@ -20,7 +20,7 @@ import kotlin.math.roundToInt
  * `touch`, past the pill it draws ([reach]). The ring goes round the pill drawn: [pill] is the
  * pill's box, the ring's part. When only its word changes, the pill layer [morph]s it: the pill's
  * width slides from the old word's to the new one's, and the new word stands in it at once, kept
- * inside the pill while it grows (owner, 2026-12-08: the slide is good, a fading word was not).
+ * inside the pill while it grows. The slide looked good; a fading word did not.
  */
 class SkipPillView(context: Context) : ElementView<SkipPill>(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)

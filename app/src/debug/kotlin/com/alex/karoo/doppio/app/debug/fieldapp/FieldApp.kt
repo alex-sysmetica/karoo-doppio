@@ -59,8 +59,13 @@ import timber.log.Timber
  * thread, through `FieldView`, at 1:1 Karoo pixels, and shown at the zoom without filtering.
  * The screen takes the look of the design rounds' review pages, dark when the board is.
  *
- * Extras: `--es page fields|sizes|save` opens a page; `--ez save true` saves once the page is
- * drawn.
+ * The Icons page ([IconsPage]) takes the whole width instead: no settings beside it, no title,
+ * its own top bar in the header. It plans no field and is built once, in steps; it keeps its
+ * views from then on, takes a new look in place, and keeps its switches without drawing the
+ * screen again.
+ *
+ * Extras: `--es page fields|sizes|icons|save` opens a page; `--ez save true` saves once the page
+ * is drawn.
  */
 class FieldApp(
     private val activity: Activity,
@@ -95,9 +100,16 @@ class FieldApp(
     private var shownPage: Page? = null
     private var panX: List<Int> = emptyList()
 
+    /** What the Icons page keeps across its builds, made on its first showing. */
+    private val iconsKit by lazy(LazyThreadSafetyMode.NONE) { IconsKit(fonts) }
+
+    /** The Icons page, kept from its first showing; a new look colours it again in place. */
+    private var iconsPage: IconsPage? = null
+
     private lateinit var look: Look
     private lateinit var root: LinearLayout
     private val leftHost = FrameLayout(activity)
+    private lateinit var gutter: View
     private val header = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val pageHost = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val body = ScrollView(activity).apply { isVerticalScrollBarEnabled = false }
@@ -115,6 +127,7 @@ class FieldApp(
 
     fun close() {
         job?.cancel()
+        iconsPage?.close()
     }
 
     // The screen: the two settings columns, then the header and the page.
@@ -138,11 +151,14 @@ class FieldApp(
         }
         root = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
+            // The content takes the width left: measured once, as nothing aligns on a baseline.
+            isBaselineAligned = false
             val pad = look.dp(OUTER)
             setPadding(pad, pad, pad, 0)
             val left = LinearLayout.LayoutParams(leftWidth(), MATCH).apply { bottomMargin = pad }
             addView(leftHost, left)
-            addView(look.gap(GUTTER, 0))
+            gutter = look.gap(GUTTER, 0)
+            addView(gutter)
             addView(content, LinearLayout.LayoutParams(0, MATCH, 1f))
         }
         activity.setContentView(root)
@@ -155,15 +171,28 @@ class FieldApp(
         if (!first && look.dark == dark(s) && look.heading == riderColour(s)) return
         look = Look(activity, fonts, dark(s), riderColour(s))
         if (first) frame()
-        // The page was built in the old look: it comes back once the new one is planned.
-        keepPans()
-        pageHost.removeAllViews()
+        // The Icons page stays up, its scroll kept: it takes the new look in place, in icons().
+        // Any other page was built in the old look: it comes back once the new one is planned.
+        if (s.page != Page.ICONS || !iconsUp()) {
+            keepPans()
+            pageHost.removeAllViews()
+        }
         root.setBackgroundColor(look.c.bg)
         activity.window.decorView.setBackgroundColor(look.c.bg)
     }
 
     private fun leftWidth() =
         look.dp(PREVIEW_W) + look.dp(COLUMN_GAP) + look.dp(DOPPIO_W)
+
+    /** True while the Icons page's body is the page shown. */
+    private fun iconsUp(): Boolean = iconsPage?.body?.parent === pageHost
+
+    /** The Icons page takes the whole width: the left side and the gutter go while it shows. */
+    private fun fitFrame(page: Page) {
+        val shown = if (page == Page.ICONS) View.GONE else View.VISIBLE
+        leftHost.visibility = shown
+        gutter.visibility = shown
+    }
 
     @Suppress("DEPRECATION")
     private fun hideBars(root: View) {
@@ -187,8 +216,10 @@ class FieldApp(
     private fun refresh() {
         codec.save(state)
         restyle(state)
+        fitFrame(state.page)
         headerRow()
-        left()
+        // The Icons page hides the left side: it is built again when another page shows.
+        if (state.page != Page.ICONS) left()
         val now = state
         val gen = ++generation
         // The House blends stripes: worked out only while that picker shows them.
@@ -241,24 +272,24 @@ class FieldApp(
         return "Cell ${s.boardCell} · $layout · $theme · ${s.view.zoom}× · $ground"
     }
 
-    // The header: where we are, the page tabs and Reset.
+    // The header: where we are, the page tabs and Reset. On the Icons page, its own top bar.
 
     private fun headerRow() {
         header.removeAllViews()
+        if (state.page == Page.ICONS) {
+            // No title, no Reset and no status line: the bar carries the tabs.
+            status = null
+            header.addView(icons().header)
+            return
+        }
         val titles = look.column(
             look.text("Karoo Doppio · Field app", Type.EYEBROW),
             look.text(pageTitle(state.page), Type.H1).apply { setPadding(0, look.dp(6), 0, 0) },
         )
-        val tabs = look.seg(
-            Page.entries.map { pageTitle(it) },
-            state.page.ordinal,
-            enabled = true,
-            glyphs = listOf(Glyph.FIELDS, Glyph.SIZES, Glyph.SAVE),
-        ) { change(state.copy(page = Page.entries[it])) }
         val top = look.row().apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(titles, LinearLayout.LayoutParams(0, WRAP, 1f))
-            addView(tabs)
+            addView(tabs())
             addView(look.gap(10, 0))
             addView(look.button("Reset", Glyph.RESET) { change(Panel.reset(state)) })
         }
@@ -271,10 +302,70 @@ class FieldApp(
         header.addView(status)
     }
 
+    /**
+     * The page tabs, [selected] picked. Entering the Icons page closes the picker: its left side is
+     * gone there.
+     */
+    private fun tabs(selected: Page = state.page): View = look.seg(
+        Page.entries.map(::pageTitle),
+        selected.ordinal,
+        enabled = true,
+        glyphs = Page.entries.map(::pageGlyph),
+    ) {
+        val page = Page.entries[it]
+        if (page == Page.ICONS) pickerTab = null
+        change(state.copy(page = page))
+    }
+
     private fun pageTitle(page: Page) = when (page) {
         Page.FIELDS -> "Fields"
         Page.SIZES -> "Sizes"
+        Page.ICONS -> "Icons"
         Page.SAVE -> "Save"
+    }
+
+    private fun pageGlyph(page: Page) = when (page) {
+        Page.FIELDS -> Glyph.FIELDS
+        Page.SIZES -> Glyph.SIZES
+        Page.ICONS -> Glyph.ICONS
+        Page.SAVE -> Glyph.SAVE
+    }
+
+    /**
+     * The Icons page: the one kept, in the current look (a new look colours it again in place), or
+     * a new one. Its switches are kept in the state and the prefs here, without [change]: that
+     * would build the screen again.
+     */
+    private fun icons(): IconsPage {
+        iconsPage?.let { page ->
+            page.restyle(look) { tabs(Page.ICONS) }
+            return page
+        }
+        return IconsPage(
+            context = activity,
+            look = look,
+            kit = iconsKit,
+            start = state.icons,
+            tabs = tabs(Page.ICONS),
+            onChange = { next ->
+                state = state.copy(icons = next)
+                codec.save(state)
+            },
+            onDark = ::iconsDark,
+        ).also { iconsPage = it }
+    }
+
+    /**
+     * Light or Dark from the Icons page, whose left side is gone: Dark turns Dark screen on; Light
+     * turns it off and puts the board in Light, as a dark board would keep the page dark.
+     */
+    private fun iconsDark(dark: Boolean) {
+        val view = if (dark) {
+            state.view.copy(darkScreen = true)
+        } else {
+            state.view.copy(darkScreen = false, theme = Theme.LIGHT)
+        }
+        change(state.copy(view = view))
     }
 
     // The left side: the two settings columns, or the picker in their place.
@@ -430,9 +521,11 @@ class FieldApp(
 
     /**
      * Builds the page anew. When it is the page shown before, its sideways scrollers keep where
-     * they were panned to, in order; the page's own vertical scroll is never rebuilt.
+     * they were panned to, in order; the page's own vertical scroll is never rebuilt. The Icons
+     * page is not built anew: the one kept shows again, and while it is up it stays as it is.
      */
     private fun show(s: FieldAppState, shots: PageShots) {
+        if (s.page == Page.ICONS && iconsUp()) return
         keepPans()
         val kept = if (s.page == shownPage) panX else emptyList()
         shownPage = s.page
@@ -440,6 +533,7 @@ class FieldApp(
         when (s.page) {
             Page.FIELDS -> fieldsPage(s, shots)
             Page.SIZES -> sizesPage(s, shots)
+            Page.ICONS -> pageHost.addView(icons().body, LinearLayout.LayoutParams(MATCH, WRAP))
             Page.SAVE -> savePage()
         }
         pageHost.addView(look.gap(0, OUTER * 2))

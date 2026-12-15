@@ -84,10 +84,11 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
     fun palette(spec: PaletteSpec): FieldPalette =
         FieldPalette.of(spec, ColourTableGen, FieldTokensGen)
 
-    /** The shots of [state]'s page. */
+    /** The shots of [state]'s page; none for the Icons page, which plans no field. */
     fun page(state: FieldAppState): PageShots = when (state.page) {
         Page.FIELDS -> fields(state)
         Page.SIZES -> sizes(state)
+        Page.ICONS -> PageShots()
         Page.SAVE -> PageShots(board = board(state))
     }
 

@@ -8,16 +8,19 @@ import com.alex.karoo.doppio.app.core.field.SecondIconPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.Why
+import com.alex.karoo.doppio.app.field.ModifierPlace
+import com.alex.karoo.doppio.app.field.OverlapFamily
 
 /** The rows of a Karoo data page the board's cell comes from. */
 enum class PageRows { FOUR, FIVE }
 
-/** The field app's pages. */
-enum class Page { FIELDS, SIZES, SAVE }
+/** The field app's pages, in the order of their tabs. */
+enum class Page { FIELDS, SIZES, ICONS, SAVE }
 
 /** A state of a slot's main value. [CAUSE] takes one of the nine causes of no data. */
 enum class MainState { LIVE, DATA_STOPS, NEVER_HAD_ONE, CAUSE, UNSET }
@@ -68,11 +71,89 @@ data class ViewSettings(
 }
 
 /**
+ * The sizes of the Icons page: how many cards stand side by side ([columns], and [modifiers] in
+ * the modifier section), how many tablet px a Karoo px takes in the pixel views ([zoom]), and how
+ * wide All on one box is, in dp ([overlay]).
+ */
+enum class IconSize(
+    val label: String,
+    val columns: Int,
+    val modifiers: Int,
+    val zoom: Int,
+    val overlay: Int,
+) {
+    MEDIUM("Medium", columns = 5, modifiers = 5, zoom = 4, overlay = 240),
+    LARGE("Large", columns = 3, modifiers = 4, zoom = 8, overlay = 340),
+    HUGE("Huge", columns = 2, modifiers = 3, zoom = 12, overlay = 520),
+}
+
+/**
+ * What the Icons page shows, kept with the rest of the field app's selections.
+ *
+ * - [hidden]: the layers switched off; [layers] is the rest.
+ * - [closed]: the families folded; [modifiersClosed] folds the modifier section, [cornersClosed]
+ *   its top or bottom part.
+ * - [size], [seeThrough] (the icons faint under their guides) and [keyFolded] (the key out of
+ *   sight).
+ * - [overlaysClosed]: the families whose All on one box is closed; [overlayHidden]: the icons
+ *   left out of it.
+ */
+data class IconsView(
+    val hidden: Set<SheetLayer> = HIDDEN,
+    val closed: Set<IconFamily> = emptySet(),
+    val size: IconSize = IconSize.LARGE,
+    val seeThrough: Boolean = false,
+    val keyFolded: Boolean = false,
+    val overlaysClosed: Set<OverlapFamily> = emptySet(),
+    val overlayHidden: Set<IconId> = emptySet(),
+    val modifiersClosed: Boolean = false,
+    val cornersClosed: Set<ModifierPlace> = emptySet(),
+) {
+    /** The layers that are on. */
+    val layers: SheetLayers get() = SheetLayers.of(SheetLayer.entries.filterNot { it in hidden })
+
+    /** True while every family and the modifier section are folded: the page offers to open. */
+    val allClosed: Boolean
+        get() = modifiersClosed && IconFamily.entries.all { it in closed }
+
+    /** This view with [layers] on and every other layer off. */
+    fun withLayers(layers: SheetLayers): IconsView =
+        copy(hidden = SheetLayer.entries.filterNotTo(LinkedHashSet()) { it in layers })
+
+    /**
+     * This view with every family and the modifier section folded, or all of them open, the
+     * modifier section's top and bottom too.
+     */
+    fun withAll(closed: Boolean): IconsView = if (closed) {
+        copy(closed = IconFamily.entries.toSet(), modifiersClosed = true)
+    } else {
+        copy(closed = emptySet(), modifiersClosed = false, cornersClosed = emptySet())
+    }
+
+    companion object {
+        /** The layers off until switched on: the unit grid and the plain icon. */
+        val HIDDEN: Set<SheetLayer> = SheetLayer.entries.filterNotTo(LinkedHashSet()) { it.shown }
+
+        /**
+         * The entries of [all] that [saved] names, as a save holds a set of them; a name no entry
+         * has is left out. `null`, a set never saved, gives [default].
+         */
+        fun <E : Enum<E>> named(saved: List<String>?, all: List<E>, default: Set<E>): Set<E> =
+            saved?.let { names -> all.filterTo(LinkedHashSet()) { it.name in names } } ?: default
+
+        /** The icons that [saved] names and the page shows; any other name is left out. */
+        fun icons(saved: List<String>?): Set<IconId> =
+            saved.orEmpty().map(::IconId).filterTo(LinkedHashSet()) { IconFamilies.of(it) != null }
+    }
+}
+
+/**
  * Everything the field app shows, held in memory and in its own prefs file. The style is the
  * code's model with the contract's defaults ([StyleSettings]). [fill] is the value of the fill
  * "One value, every state", `null` for the focused slot's main. The lab-only probes of Header:
  * [secondIcon], where the second icon stands or a mark alone in its place. Bold main value and
  * Bold second value are the style's ([StyleSettings.mainBold], [StyleSettings.secondBold]).
+ * [icons]: what the Icons page shows.
  */
 data class FieldAppState(
     val view: ViewSettings = ViewSettings(),
@@ -85,6 +166,7 @@ data class FieldAppState(
     val page: Page = Page.FIELDS,
     val fill: ValueId? = null,
     val secondIcon: SecondIconProbe = SecondIconProbe.FIXED,
+    val icons: IconsView = IconsView(),
 ) {
     val focused: SlotPick get() = slots[focus.coerceIn(0, slots.size - 1)]
 

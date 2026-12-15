@@ -10,6 +10,8 @@ import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.Why
+import com.alex.karoo.doppio.app.field.ModifierPlace
+import com.alex.karoo.doppio.app.field.OverlapFamily
 import org.json.JSONArray
 import org.json.JSONObject
 import timber.log.Timber
@@ -21,6 +23,10 @@ import timber.log.Timber
  * Bold main value and Bold second value are style keys like the others, by step name (`OFF` …
  * `PLUS_3`) under `mainBold` and `secondBold`. A save from before the style held them used the
  * same keys and names, so it reads as it was.
+ *
+ * The Icons page's view is one object under `icons`, its sets as lists of names. A name it no
+ * longer knows is left out, and a key it lacks, a save from before the page among them, reads as
+ * the default.
  */
 class StateCodec(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -82,6 +88,7 @@ class StateCodec(context: Context) {
             put("focus", s.focus)
             put("page", s.page.name)
             put("fill", s.fill?.value ?: JSONObject.NULL)
+            put("icons", icons(s.icons))
             put(
                 "slots",
                 JSONArray(
@@ -158,8 +165,50 @@ class StateCodec(context: Context) {
                 page = enum(o, "page", d.page),
                 fill = o.text("fill")?.let(::ValueId),
                 secondIcon = enum(o, "secondIcon", d.secondIcon),
+                icons = o.optJSONObject("icons")?.let(::icons) ?: d.icons,
             )
         }
+
+        private fun icons(v: IconsView): JSONObject = JSONObject().apply {
+            put("hidden", names(v.hidden))
+            put("closed", names(v.closed))
+            put("size", v.size.name)
+            put("seeThrough", v.seeThrough)
+            put("keyFolded", v.keyFolded)
+            put("overlaysClosed", names(v.overlaysClosed))
+            put("overlayHidden", JSONArray(v.overlayHidden.map { it.value }))
+            put("modifiersClosed", v.modifiersClosed)
+            put("cornersClosed", names(v.cornersClosed))
+        }
+
+        private fun icons(o: JSONObject): IconsView {
+            val d = IconsView()
+            return IconsView(
+                hidden = IconsView.named(o.strings("hidden"), SheetLayer.entries, d.hidden),
+                closed = IconsView.named(o.strings("closed"), IconFamily.entries, d.closed),
+                size = enum(o, "size", d.size),
+                seeThrough = o.optBoolean("seeThrough", d.seeThrough),
+                keyFolded = o.optBoolean("keyFolded", d.keyFolded),
+                overlaysClosed = IconsView.named(
+                    o.strings("overlaysClosed"),
+                    OverlapFamily.entries,
+                    d.overlaysClosed,
+                ),
+                overlayHidden = IconsView.icons(o.strings("overlayHidden")),
+                modifiersClosed = o.optBoolean("modifiersClosed", d.modifiersClosed),
+                cornersClosed = IconsView.named(
+                    o.strings("cornersClosed"),
+                    ModifierPlace.entries,
+                    d.cornersClosed,
+                ),
+            )
+        }
+
+        private fun names(set: Set<Enum<*>>): JSONArray = JSONArray(set.map { it.name })
+
+        /** The strings of the list under [key]; `null` when there is none. */
+        private fun JSONObject.strings(key: String): List<String>? =
+            optJSONArray(key)?.let { a -> (0 until a.length()).map { a.optString(it) } }
 
         /** A size saved before the steps, a number 1 … 6, as it moves in its [layout]. */
         private fun size(o: JSONObject, layout: Layout, default: SecondarySize): SecondarySize =

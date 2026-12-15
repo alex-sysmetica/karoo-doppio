@@ -28,14 +28,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Baseline's look as the owner approved it on the tablet (2026-12-07: "all baseline pairs look
- * perfect right now, let's record this so we don't break it while working on header style").
+ * Baseline's look as approved on the tablet, with every pair right, recorded so that work on
+ * Header's style does not break it.
  *
  * Every House blend and the field app's lap pairs, in every cell of the table, at Secondary size
  * −3, Default and +3, in both fonts and both main sizes, is planned under the rider's rules over
  * [FakeMetrics]. Each cell's plans, every op and the fit, hash to one value in [APPROVED]. A
- * change to Baseline fails here and names the cells it changed; after a change the owner
- * approved, copy the new hashes from the failure.
+ * change to Baseline fails here and names the cells it changed; after an approved change, copy
+ * the new hashes from the failure.
  */
 class BaselineLookTest {
     @Test
@@ -138,8 +138,8 @@ class BaselineLookTest {
         }
 
         /**
-         * The approved hashes, by cell. Re-pinned with KE-105 (owner, 2026-12-09): the Baseline room
-         * a tenth of the main, 8 px at least, and Header alike in its three presets.
+         * The approved hashes, by cell. Re-pinned with KE-105: the Baseline room a tenth of the
+         * main, 8 px at least, and Header alike in its three presets.
          */
         val APPROVED: Map<String, String> = mapOf(
             "478x200" to "63e6e0aa94600654",

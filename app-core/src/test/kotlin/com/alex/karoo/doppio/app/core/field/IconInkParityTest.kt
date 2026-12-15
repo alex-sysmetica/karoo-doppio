@@ -45,9 +45,8 @@ class IconInkParityTest {
     private companion object {
         /**
          * Redrawn after the field mock froze, so the recording keeps their old ink: LAP MIN and
-         * MAX ELEVATION's triangle 2 units lower, LAST LAP ASCENT's check 3 right and 3 down
-         * (owner, 2026-12-08). W/KG moved sideways only, so its ink, top and bottom, is the
-         * recording's.
+         * MAX ELEVATION's triangle 2 units lower, LAST LAP ASCENT's check 3 right and 3 down.
+         * W/KG moved sideways only, so its ink, top and bottom, is the recording's.
          */
         val REDRAWN = setOf("ls_badge_max_elev", "ls_badge_min_elev", "ls_last_ascent")
     }

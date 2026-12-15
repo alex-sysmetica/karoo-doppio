@@ -26,10 +26,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Bold main value and Bold second value as the owner picked them on the Karoo (2026-12-10):
- * the dots, the colon and the compact slash grow with the digits, Baseline keeps its gap between
- * the advance boxes, the outline is a share of the size with no cap, Header balances on the
- * outlined ink, and Baseline's main ends its outlined ink at the inset.
+ * Bold main value and Bold second value as picked on the Karoo: the dots, the colon and the
+ * compact slash grow with the digits, Baseline keeps its gap between the advance boxes, the
+ * outline is a share of the size with no cap, Header balances on the outlined ink, and Baseline's
+ * main ends its outlined ink at the inset.
  *
  * Each cell of the table plans, with [FieldEngine.plan] and [FieldEngine.safePlan], at Bold main
  * value and Bold second value 0/3, 3/0 and 3/3:
@@ -48,8 +48,8 @@ import org.junit.Test
  *
  * The text that is hashed prints [FieldPlan], [FitInfo] and each [DrawOp] field by field, each
  * number as [Double.toString] gives it, a glyph's stroke always. A change to the bold look fails
- * here and names the cells it changed; after a change the owner approved, copy the new hashes
- * from the failure. [OffPlanLockTest] keeps the plans at Off.
+ * here and names the cells it changed; after an approved change, copy the new hashes from the
+ * failure. [OffPlanLockTest] keeps the plans at Off.
  */
 class BoldLookTest {
     @Test
@@ -406,9 +406,9 @@ class BoldLookTest {
         }
 
         /**
-         * The hashes by cell, pinned on the look the owner picked. They change only with a change
-         * to that look or to the cases here. Re-pinned by KE-114: Header under Long names Wrap
-         * sets its second value on the right; every other style is as before.
+         * The hashes by cell, pinned on the look picked on the Karoo. They change only with a
+         * change to that look or to the cases here. Re-pinned by KE-114: Header under Long names
+         * Wrap sets its second value on the right; every other style is as before.
          */
         val PINNED: Map<String, String> = mapOf(
             "478x200" to "9b459762455c912f",

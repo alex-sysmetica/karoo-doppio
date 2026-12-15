@@ -40,8 +40,8 @@ import kotlin.math.max
  *
  * The cards run 12 px from the screen's edges, 8 px apart both ways. Each carries a short name on
  * one line, what sets it apart in its column ([shortName]), and its tick at the bottom right
- * (owner, 2026-12-09, KE-105); its spoken label keeps the preset's full name. The fields are as
- * large as the page lets them be down to [Dims.BOTTOM], 80 % at most: the page never scrolls.
+ * (KE-105); its spoken label keeps the preset's full name. The fields are as large as the page
+ * lets them be down to [Dims.BOTTOM], 80 % at most: the page never scrolls.
  *
  * The selected card is the preset the style matches ([Presets.match]), and the page starts on it;
  * with no match no card is selected and the page starts on `p0`. Each card draws the same example
@@ -58,7 +58,7 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
         Lines.split(ctx.t[shortName(it)], TextStyle.CAPTION, CAPTION_W, ctx.measure)
     }
     // The layout's name over each column, from its first card: centred, in the rider's colour
-    // (owner, 2026-12-09, KE-105).
+    // (KE-105).
     rows.take(PER_ROW).forEachIndexed { k, def ->
         val name = if (def.layout == Layout.HEADER) StringIds.HEADER else StringIds.BASELINE
         col.put(
@@ -127,8 +127,8 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
 }
 
 /**
- * What sets a preset apart in its column, on one line (owner, 2026-12-09, KE-105): Classic for
- * the plain Baseline and Header, else what the preset adds.
+ * What sets a preset apart in its column, on one line (KE-105): Classic for the plain Baseline
+ * and Header, else what the preset adds.
  */
 private fun shortName(def: PresetDef): StringId = when (def.id) {
     PresetIds.BASELINE_SECOND_COLOUR, PresetIds.HEADER_SECOND_COLOUR ->
@@ -141,9 +141,9 @@ private fun shortName(def: PresetDef): StringId = when (def.id) {
 /**
  * What a preset card forces on the rider's style: the preset's own keys, and the zones as the
  * design draws them by default. A pick changes no font setting ([Presets.apply]), so a card looks
- * the same whichever preset the rider picked (owner, 2026-12-09, KE-105). In the setup ([wizard])
- * Main size is Per field: after a Baseline cup the setup asks it on the next page, and a Header
- * field is always Per field. Long names, the sizes, the fonts and the colour stay the rider's.
+ * the same whichever preset the rider picked (KE-105). In the setup ([wizard]) Main size is Per
+ * field: after a Baseline cup the setup asks it on the next page, and a Header field is always
+ * Per field. Long names, the sizes, the fonts and the colour stay the rider's.
  */
 private fun patchOf(def: PresetDef, wizard: Boolean) = StylePatch(
     layout = def.layout,
@@ -180,8 +180,8 @@ private const val HEAD_H = 26.0
 private const val HEAD_GAP = 4.0
 
 /**
- * The fields: 8 px under the card's top, 6 inside its border, so that they can be larger (owner,
- * 2026-12-09, KE-105); 80 % at most, half size at the least, where the page would rather scroll.
+ * The fields: 8 px under the card's top, 6 inside its border, so that they can be larger
+ * (KE-105); 80 % at most, half size at the least, where the page would rather scroll.
  */
 private const val FIELDS_TOP = 8.0
 private const val MAX_SCALE = 0.8

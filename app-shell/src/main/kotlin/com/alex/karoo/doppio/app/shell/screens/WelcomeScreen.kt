@@ -26,10 +26,9 @@ import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * The Welcome page: the picture with its floating props, the app's name, two texts and Let's
- * roll on the picture's ground. No Skip and no dots. It always has the back pill (owner,
- * 2026-12-07, KE-95): at the bottom of the stack the pill and ◀ close Doppio; opened from
- * Settings › Show introduction they go back to Settings. It sets no `onBack`: the engine pops,
- * or leaves on a one-entry stack.
+ * roll on the picture's ground. No Skip and no dots. It always has the back pill (KE-95): at the
+ * bottom of the stack the pill and ◀ close Doppio; opened from Settings › Show introduction they
+ * go back to Settings. It sets no `onBack`: the engine pops, or leaves on a one-entry stack.
  */
 object WelcomeScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = firstRunPage(
@@ -40,7 +39,7 @@ object WelcomeScreen : Screen<BuildCtx> {
         },
         start = INTRO_NEXT,
         back = true,
-        // At the bottom of the stack the pill closes Doppio: the exit mark (owner, 2026-12-08).
+        // At the bottom of the stack the pill closes Doppio: the exit mark.
         exit = ctx.root,
     ) {
         put(

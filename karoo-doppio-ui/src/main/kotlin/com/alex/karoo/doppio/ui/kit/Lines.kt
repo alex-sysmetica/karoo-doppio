@@ -9,12 +9,11 @@ import com.alex.karoo.doppio.ui.TextStyle
  *
  * - A `\n` is a forced break; each part is broken on its own.
  * - By word, words split at a space. Body text ([FILLED]: page intros and lines under headings,
- *   help, bodies) fills each line before it breaks, a last word alone included (owner,
- *   2026-12-08, KE-105: balanced, a line under a heading left half the screen free). Every other
- *   style is balanced: a part that takes two to [BALANCE_MAX] lines keeps that many lines at the
- *   narrowest width that still holds them, as CSS `text-wrap: balance` does, so no word sits
- *   alone on a last line. A part on more lines breaks greedily. See [byWord] for how the
- *   narrowest width is found.
+ *   help, bodies) fills each line before it breaks, a last word alone included, as a balanced
+ *   line under a heading left half the screen free (KE-105). Every other style is balanced: a
+ *   part that takes two to [BALANCE_MAX] lines keeps that many lines at the narrowest width that
+ *   still holds them, as CSS `text-wrap: balance` does, so no word sits alone on a last line. A
+ *   part on more lines breaks greedily. See [byWord] for how the narrowest width is found.
  * - A part with kana or CJK characters breaks by character, greedily, as Chrome breaks it with
  *   `line-break: strict`: no line starts with a mark of [NO_LINE_START] (the break moves back
  *   until the next line starts with none of them, the character before the mark going down with

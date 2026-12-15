@@ -16,7 +16,7 @@ import kotlin.math.max
  * How close the ink of a field's two icon rows comes: the main icons and the second value's
  * icon, each drawn as the painter draws it, and the fewest clear pixels between them in any
  * direction. A gap of 0 is touching. DEBUG BUILDS ONLY (src/debug), for the field app's guides:
- * it reads a plan's ops, which only this module does (module rule 7). One per owner, one thread.
+ * it reads a plan's ops, which only this module does (module rule 7). One per holder, one thread.
  */
 class IconClearance {
     private val marks = IconMark(IconPathsGen)

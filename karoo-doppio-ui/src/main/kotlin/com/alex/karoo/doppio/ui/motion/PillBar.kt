@@ -16,9 +16,8 @@ import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
  * Where a pill sits. The slot is what makes a pill the same pill from one frame to the next
- * (owner, 2026-12-08, KE-102): the bottom-right pill is one pill whether the static Next pill
- * draws it or the contextual pill that stands in its place. A pill comes and goes by its slot's
- * [edge].
+ * (KE-102): the bottom-right pill is one pill whether the static Next pill draws it or the
+ * contextual pill that stands in its place. A pill comes and goes by its slot's [edge].
  */
 enum class PillSlot(val edge: PillEdge) {
     /** By the bottom-left key: the back pill. */

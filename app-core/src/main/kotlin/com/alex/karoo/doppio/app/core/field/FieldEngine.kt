@@ -123,7 +123,7 @@ class FieldEngine(
      * The layout object of [spec]:
      *
      * - The unset tile, and words but for a Header pair's: [EmptyLayout]. A pair with words keeps
-     *   its second value, also one without a number, in both styles (owner, 2026-12-14, KE-122).
+     *   its second value, also one without a number, in both styles (KE-122).
      * - A single: [SingleLayout] in both styles.
      * - A pair with an extra: the extra's object, which plans the pair too.
      * - Any other pair: the style's layout.

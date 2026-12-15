@@ -175,8 +175,8 @@ data class FieldAppState(
 
     /**
      * The field style the engine gets, with the probe's rules. Header's second value always
-     * stands on the right: the engine has no other side (owner, 2026-12-07: "let's drop left
-     * alignment of title, we won't support it"; KE-114).
+     * stands on the right: the engine has no other side, as left alignment is dropped and will
+     * not be supported (KE-114).
      */
     fun fieldStyle(): FieldStyle = FieldAssembler.style(style, app).copy(
         secondaryRules = ProbeRules.of(secondIcon),

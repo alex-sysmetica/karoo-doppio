@@ -206,8 +206,8 @@ object FieldScreen : Screen<BuildCtx> {
 
     /**
      * Clear: empties the Blend, stays, and says so. Gone after it, so the focus falls back. A
-     * centred, outlined pill with the bin and its word, both as a row's icon and second line
-     * (owner, 2026-12-11, picked on the Karoo).
+     * centred, outlined pill with the bin and its word, both as a row's icon and second line, a
+     * look chosen on the Karoo itself.
      */
     private fun clear(col: Column<BuildCtx>, ctx: BuildCtx, slot: Slot) {
         val id = ElementId("clear")
@@ -314,7 +314,7 @@ private const val SCALE = 1.0
 /** A row's title and second line wrap at 339.828125 px: the design's chevron is 12.17 px wide. */
 private const val ROW_SUB_W = 339.828125
 
-/** Under On tap, over Clear: 24 px (owner, 2026-12-11, was 16). */
+/** Under On tap, over Clear: 24 px (was 16). */
 private const val AFTER_TAP = 24
 
 /** Clear: 60 high, centred, as wide as its bin and word ([LinkButton]). */

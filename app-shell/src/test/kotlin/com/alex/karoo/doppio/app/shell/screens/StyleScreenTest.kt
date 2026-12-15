@@ -203,7 +203,7 @@ class StyleScreenTest {
 
         // Each Header card draws the font its pick gives: the current layout the rider's font,
         // the other layout its start font. Where the two differ, a card that drops either fails.
-        // Baseline always draws the Value font, whatever is stored (decision 2026-12-08).
+        // Baseline always draws the Value font, whatever is stored (KE-88).
         val frame = build(baseline)
         assertEquals(SecondaryFont.VALUE, card(frame, "sty-0").style.secondaryFont)
         assertEquals(Layout.BASELINE, card(frame, "sty-0").style.layout)
@@ -245,14 +245,14 @@ class StyleScreenTest {
         }
     }
 
-    /** Main size: Baseline's only, as Header is always Per field (owner, 2026-12-09, KE-105). */
+    /** Main size: Baseline's only, as Header is always Per field (KE-105). */
     @Test
     fun mainSizeShowsOnlyForBaseline() {
         val header = StyleSettings(layout = Layout.HEADER)
         listOf("l-ms", "ms-0", "ms-1").forEach { assertAbsent(build(header), it) }
         val ids = build(StyleSettings()).stops.map { it.id.id }
         assertTrue(ids.toString(), ids.containsAll(listOf("ms-0", "ms-1")))
-        // Per field, the default, comes first (owner, 2026-12-14).
+        // Per field, the default, comes first (KE-118).
         val cards = listOf("ms-0", "ms-1").map {
             build(StyleSettings()).element(it) as FieldOptionCard
         }
@@ -273,7 +273,7 @@ class StyleScreenTest {
         assertEquals(listOf("hl-0", "hl-1", "mt-0", "mt-1"), picked)
         assertEquals(ids.indexOf("hl-1") + 1, ids.indexOf("mt-0"))
         assertInPageOrder(frame, listOf("l-hl", "hl-0", "l-mt", "mt-0"))
-        // Muted first, and the default (owner, 2026-12-09, KE-105).
+        // Muted first, and the default (KE-105).
         assertEquals(MainTone.MUTED, secondary.mainTone)
         val plain = secondary.copy(mainTone = MainTone.DEFAULT)
         assertEquals(plain, pressed(secondary, "mt-1"))

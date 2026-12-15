@@ -58,8 +58,8 @@ fun firstRunPage(
         start = start,
         back = back,
         exit = exit,
-        // As the Karoo's own pages whose only stops are pills: no ring (owner, 2026-12-08,
-        // KE-107). ● still rolls, ◀ still closes.
+        // As the Karoo's own pages whose only stops are pills: no ring (KE-107). ● still rolls,
+        // ◀ still closes.
         showsRing = screen != ScreenId.WELCOME,
         body = body,
     )
@@ -124,9 +124,8 @@ private val SETUP_PAGES = listOf(
 )
 
 /**
- * The pages only a Baseline style asks (owner, 2026-12-09, KE-105): Main size, which Header does
- * not read (`FieldAssembler.style`), and When a name runs long, which only Baseline wraps or
- * shortens.
+ * The pages only a Baseline style asks (KE-105): Main size, which Header does not read
+ * (`FieldAssembler.style`), and When a name runs long, which only Baseline wraps or shortens.
  */
 val BASELINE_PAGES = setOf(ScreenId.SETUP_SIZE, ScreenId.SETUP2)
 
@@ -135,9 +134,9 @@ private val BEFORE_THE_CUP = setOf(ScreenId.LANG, ScreenId.TINT)
 
 /**
  * The setup's dots on [screen]: seven, and two more for [BASELINE_PAGES] from Which cup is yours?
- * on while the style is Baseline (owner, 2026-12-09, KE-105). Until the cup the setup shows
- * seven; there, with Baseline ticked, the two drop in, and a Header pick takes them out. A
- * Baseline page itself always counts them.
+ * on while the style is Baseline (KE-105). Until the cup the setup shows seven; there, with
+ * Baseline ticked, the two drop in, and a Header pick takes them out. A Baseline page itself
+ * always counts them.
  */
 private fun setupDots(ctx: BuildCtx, screen: ScreenId): PageDots {
     val counted = screen in BASELINE_PAGES ||
@@ -153,7 +152,7 @@ private fun setupDots(ctx: BuildCtx, screen: ScreenId): PageDots {
 
 /**
  * The example field of the cup, Main size and the second value's page: Style's SPEED 27.8 over
- * its average 21.5, the same on all three (owner, 2026-12-09, KE-105).
+ * its average 21.5, the same on all three (KE-105).
  */
 internal const val SETUP_SPEED = "style_ms-1_a"
 

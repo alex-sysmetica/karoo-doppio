@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
 /**
  * Paints a plan: one loop over its ops, in list order, each op as the conventions of `DrawOp`
  * say. It draws no background and no card, and never measures or aligns. Not thread-safe: one
- * painter per owner. [FontBook] and [IconPaths] are shared.
+ * painter per holder. [FontBook] and [IconPaths] are shared.
  *
  * Every text is painted with the paint it was measured with (`textPaint`): anti-aliased,
  * sub-pixel, linear, no hinting. A [DrawOp.Line] is drawn whole, on its face's chain typeface,

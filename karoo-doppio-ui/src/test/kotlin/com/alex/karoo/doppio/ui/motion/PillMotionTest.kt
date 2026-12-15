@@ -18,10 +18,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The pills' motion, slot by slot (owner, 2026-12-08, KE-102): a pill that was not on screen
- * comes in from its edge, one that stays never comes in again and moves or cross-fades at its
- * own size, one that goes goes out the way it came, and a frame in the middle of a motion goes on
- * from what is drawn. Forward, back and inside a page, on the kit's own page scaffolds.
+ * The pills' motion, slot by slot (KE-102): a pill that was not on screen comes in from its
+ * edge, one that stays never comes in again and moves or cross-fades at its own size, one that
+ * goes goes out the way it came, and a frame in the middle of a motion goes on from what is
+ * drawn. Forward, back and inside a page, on the kit's own page scaffolds.
  */
 class PillMotionTest {
     private val ui = TestUi()
@@ -67,7 +67,7 @@ class PillMotionTest {
     @Test
     fun backToAPageWithItsOwnPillMovesOnlyThePillThatChanges() {
         // ◀ from a picker with Select on to the page with Open on: the back pill stays still, the
-        // action pill cross-fades in place. Neither comes in or goes out (owner, 2026-12-08).
+        // action pill cross-fades in place. Neither comes in or goes out.
         val motion = settled(PillBar.looks(menu(pill = spec(PillWord.SELECT))))
         val fresh = motion.go(PillBar.looks(menu(pill = spec(PillWord.OPEN))), NOW, PageTurn.ZOOM)
         val track = fresh.single()
@@ -163,7 +163,7 @@ class PillMotionTest {
     @Test
     fun aSelectThatLeavesNoActionPillTakesItOut() {
         // ● Select on a choice of a list that stays open: it is the current one, so the pill
-        // goes ("it hides when ● does nothing useful").
+        // goes. It hides when ● does nothing useful.
         val motion = settled(PillBar.looks(menu(pill = spec(PillWord.SELECT))))
         val track = motion.go(PillBar.looks(menu()), NOW, PageTurn.NONE).single()
         assertEquals(PillAct.LEAVE, track.act)
@@ -192,7 +192,7 @@ class PillMotionTest {
 
     /**
      * A new app language changes Skip's word alone: one pill morphs, its width and word going
-     * over in its own view, with no picture of the old pill under it (owner, 2026-12-08, KE-105).
+     * over in its own view, with no picture of the old pill under it (KE-105).
      */
     @Test
     fun skipMorphsToANewWordWithoutAPicture() {

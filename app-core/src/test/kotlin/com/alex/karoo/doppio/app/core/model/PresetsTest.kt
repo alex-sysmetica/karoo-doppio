@@ -101,8 +101,8 @@ class PresetsTest {
     }
 
     /**
-     * A preset changes no font setting and no Main size (owner, 2026-12-09, KE-105), and stays in
-     * effect whichever face the second value is in.
+     * A preset changes no font setting and no Main size (KE-105), and stays in effect whichever
+     * face the second value is in.
      */
     @Test
     fun aPresetKeepsTheFontAndMainSize() {

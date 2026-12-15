@@ -31,9 +31,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * rider's style and the empty cup of a field of one's own. The cards are no stops. Both are as
  * high as the taller one's lines need ([Heights.tile]), and what is under them moves down.
  *
- * The house blend is Ascent remaining with To top, the climb blend the owner picked (2026-12-08,
- * KE-104), drawn and said as its card on Blends: more house blends are about climbs than any
- * other ride.
+ * The house blend is Ascent remaining with To top, the climb blend chosen for the page (KE-104),
+ * drawn and said as its card on Blends: more house blends are about climbs than any other ride.
  */
 object Intro2Screen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {

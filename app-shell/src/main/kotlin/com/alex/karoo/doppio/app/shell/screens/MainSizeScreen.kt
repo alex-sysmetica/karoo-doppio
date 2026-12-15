@@ -38,10 +38,10 @@ import com.alex.karoo.doppio.ui.kit.segWidths
 import kotlin.math.floor
 
 /**
- * The screen `setupSize`, Main size, after Which cup is yours? (owner, 2026-12-09, KE-105): two
- * cards, Per field (the default) and Same for all, each with the same two example fields as its
- * pick draws them, a narrow main beside a wide one ([distance]), and under them a strip, Bold
- * main value: Off to +3.
+ * The screen `setupSize`, Main size, after Which cup is yours? (KE-105): two cards, Per field
+ * (the default) and Same for all, each with the same two example fields as its pick draws them,
+ * a narrow main beside a wide one ([distance]), and under them a strip, Bold main value:
+ * Off to +3.
  *
  * A pick applies Main size at once and moves the focus to Next, which goes on to the second
  * value's page (`setupFont`). The strip applies Bold main value at once, as the ride fields draw
@@ -64,7 +64,7 @@ object MainSizeScreen : Screen<BuildCtx> {
     /** The two cards, one under the other, 12 px from the screen's edges. */
     private fun cards(col: Column<BuildCtx>, ctx: BuildCtx) {
         val current = ctx.ui.style.mainSize
-        // Per field first, the default (owner, 2026-12-09, KE-105).
+        // Per field first, the default (KE-105).
         val options = listOf(
             MainSize.PER_FIELD to StringIds.PER_FIELD,
             MainSize.SAME to StringIds.SAME_FOR_ALL,
@@ -116,9 +116,9 @@ object MainSizeScreen : Screen<BuildCtx> {
 
     /**
      * The second example: a main wider than the first's, which still leaves room for its second
-     * value, so that Per field draws the two mains at two sizes and Same for all at one (owner,
-     * 2026-12-09, KE-105): DISTANCE 128.4 over 45.6 to the destination, in the catalogue's own
-     * names and icons.
+     * value, so that Per field draws the two mains at two sizes and Same for all at one
+     * (KE-105): DISTANCE 128.4 over 45.6 to the destination, in the catalogue's own names and
+     * icons.
      */
     private fun distance(ctx: BuildCtx): DemoField {
         val main = requireNotNull(ctx.catalogue.byId(ValueIds.DISTANCE))

@@ -40,7 +40,7 @@ import com.alex.karoo.doppio.ui.kit.back
 
 /**
  * The screen `home`, where the app opens after the first run. No title bar and no Close pill; the
- * back pill and ◀ leave Doppio (owner, 2026-12-07, KE-95: the page felt odd without the pill).
+ * back pill and ◀ leave Doppio (KE-95: the page feels odd without the pill).
  *
  * Under the picture of the rider in the rider's colour, the app's name and its version; the rows
  * Fields, Style and Settings; the hint card while Doppio has not been on a ride page yet; then
@@ -115,7 +115,7 @@ object HomeScreen : Screen<BuildCtx> {
             AFTER_HEADING,
         )
         news(col, ctx)
-        // The pill closes Doppio, so it draws the exit mark (owner, 2026-12-08).
+        // The pill closes Doppio, so it draws the exit mark.
         col.put(back(ctx).copy(icon = MarkIds.EXIT))
         return col.frame(onBack = { Outcome(leave = true) })
     }

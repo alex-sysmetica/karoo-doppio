@@ -204,7 +204,7 @@ class FieldScreenTest {
         assertEquals(FieldConfig(), editor.ui.fields.first())
     }
 
-    /** Clear: a centred, outlined pill with the bin, as wide as its bin and word (owner). */
+    /** Clear: a centred, outlined pill with the bin, as wide as its bin and word. */
     @Test
     fun clearIsACentredPillWithTheBin() {
         val line = ScreenFixtures.line(en, "field-1__fresh")

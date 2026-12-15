@@ -30,8 +30,8 @@ object RowSlots {
 }
 
 /**
- * The icons of the On tap picker that are not a row's (KE-38, owner 2026-12-11): None, the sign
- * "not"; Open this field, the Fields grid with one cell filled; More actions, an update arrow.
+ * The icons of the On tap picker that are not a row's (KE-38): None, the sign "not"; Open this
+ * field, the Fields grid with one cell filled; More actions, an update arrow.
  */
 object TapIcons {
     val NONE = IconSlot("tap_none")

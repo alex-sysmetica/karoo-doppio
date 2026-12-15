@@ -71,7 +71,7 @@ class ShellHost(
     private val motion = PageMotion(context, this)
 
     /**
-     * Page motion stands still (the owner's Reduce animation switch, KE-94): the next page
+     * Page motion stands still (the app's Reduce animation switch, KE-94): the next page
      * appears at once, the dots jump, the page scroll is not eased and the pills neither slide
      * nor fade.
      */
@@ -116,8 +116,8 @@ class ShellHost(
 
     /**
      * The next frame, when it is of the same page, fades in over a picture of this one, as the
-     * app's words change all at once: the app calls it before a change of its language (owner,
-     * 2026-12-08, KE-105). Not with Reduce animation, the animator scale 0, or during a drag.
+     * app's words change all at once: the app calls it before a change of its language (KE-105).
+     * Not with Reduce animation, the animator scale 0, or during a drag.
      */
     fun fadeNextFrame() {
         fadeNext = true
@@ -171,7 +171,7 @@ class ShellHost(
         }
         page.scrollTo(0, from)
         val move = ValueAnimator.ofInt(from, goal)
-        // As the Karoo's own lists: longer for a longer way (owner, 2026-12-07, KE-93).
+        // As the Karoo's own lists: longer for a longer way (KE-93).
         val screens = abs(goal - from).toFloat() / Dims.SCREEN_H
         move.duration = ((screens + 1) * EngineDims.SCROLL_MS).toLong()
         move.interpolator = GLIDE

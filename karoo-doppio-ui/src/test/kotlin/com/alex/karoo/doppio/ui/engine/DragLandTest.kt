@@ -17,9 +17,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Rule 27 (owner, 2026-12-11, KE-115): after a finger drag, while the rider does not see all of
- * the focus, ▲, ▼ and ● land the focus on what the rider sees, so the page goes on from where the
- * finger left it instead of scrolling back to the focus.
+ * Rule 27 (KE-115): after a finger drag, while the rider does not see all of the focus, ▲, ▼
+ * and ● land the focus on what the rider sees, so the page goes on from where the finger left it
+ * instead of scrolling back to the focus.
  *
  * Unless a test sets a top inset, the rider sees y 0 to 683 (`Dims.PILL_Y`) of the screen, and
  * a focus is kept whole in the band y 16 to 664.

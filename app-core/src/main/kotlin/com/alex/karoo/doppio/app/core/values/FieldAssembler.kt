@@ -107,12 +107,12 @@ object FieldAssembler {
      * is not offered, so [AppSettings.dataIcons] is not read. Secondary font is Header's alone:
      * Baseline always draws the second value in the Value font, whatever is stored.
      *
-     * Main size is Baseline's only: a Header field is always Per field, whatever the rider's
-     * Main size (owner, 2026-12-09, KE-105). Header's main is as large as the cell's height lets
-     * it be for nearly every value, so Same for all took a few px off at most. The stored
-     * setting stays, for a switch back to Baseline. The engine plans a Header field at Per field
-     * too (`FieldEngine.placed`), so this stays as a second guard. It also gives Per field to the
-     * pair beside a wind dial or a gear ladder, which the engine plans at the style's Main size.
+     * Main size is Baseline's only: a Header field is always Per field, whatever the rider's Main
+     * size (KE-105). Header's main is as large as the cell's height lets it be for nearly every
+     * value, so Same for all took a few px off at most. The stored setting stays, for a switch
+     * back to Baseline. The engine plans a Header field at Per field too (`FieldEngine.placed`),
+     * so this stays as a second guard. It also gives Per field to the pair beside a wind dial or
+     * a gear ladder, which the engine plans at the style's Main size.
      *
      * Bold main value and Bold second value pass as their steps under both layouts: one stored
      * pick serves Baseline and Header, so it follows a change of layout.

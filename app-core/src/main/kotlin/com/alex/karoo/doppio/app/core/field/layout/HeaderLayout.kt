@@ -118,10 +118,9 @@ internal object HeaderLayout : FieldLayout {
      * How far, in [ICON_UNITS], an icon's ink reaches below its shape's centre at most (LAP
      * DESCENT's badge) and above it (LAP AVG ELEVATION's bar): the second icon's one place per
      * cell ([SecondIconPlace.FIXED]) keeps the two apart. Measured over the drawings a field can
-     * show with Icon marks at the bottom and the lap average bar on, the last-lap drawings left
-     * out, as their check is to stand apart (owner, 2026-12-07: "re-measure with setting
-     * icon-marks bottom and ignore last lap indicator"; "lap average bar don't move it, leave it
-     * as on"). `SecondIconPlaceTest` reads them from the tables.
+     * show with Icon marks at the bottom and the lap average bar left on, the last-lap drawings
+     * left out, as their check is to stand apart. `SecondIconPlaceTest` reads them from the
+     * tables.
      */
     internal const val INK_BELOW_SHAPE = 21.5
     internal const val INK_ABOVE_SHAPE = 22.54

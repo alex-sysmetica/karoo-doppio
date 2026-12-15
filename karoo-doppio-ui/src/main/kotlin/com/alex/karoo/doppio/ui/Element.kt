@@ -141,7 +141,7 @@ data class KeyTabs(
  * [rect]: the pill's room; the pill is drawn at its right, `Dims.SKIP_W` wide or as wide as its
  * word and `Dims.SKIP_PAD` to either end need, and its ring goes round the pill drawn.
  * [touch]: where a finger presses it, when that is more than [rect]; the pill keeps its look
- * (owner, 2026-12-08, KE-107). `null`: its rect.
+ * (KE-107). `null`: its rect.
  */
 data class SkipPill(
     override val id: ElementId,
@@ -165,7 +165,7 @@ data class SkipPill(
  * [count] dots, the page [current] (from 0) among them. [gone]: where the dots of the pages the
  * group may still add would go, in rising order, among the [full] row of `count + gone.size`;
  * empty when every page counts. Dots that come or go between two frames drop in from above or
- * rise out (owner, 2026-12-09, KE-105).
+ * rise out (KE-105).
  */
 data class Dots(
     override val id: ElementId,

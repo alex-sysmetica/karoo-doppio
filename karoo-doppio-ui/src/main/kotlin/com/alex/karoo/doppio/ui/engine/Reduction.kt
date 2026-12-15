@@ -117,9 +117,8 @@ internal class Reduction<C : UiCtx>(
     }
 
     /**
-     * ▲, ▼ or ● after a finger drag, while the rider does not see all of [focus] (rule 27;
-     * owner, 2026-12-11, KE-115). The key lands the focus, with the ring, where the rider sees
-     * it, and presses nothing:
+     * ▲, ▼ or ● after a finger drag, while the rider does not see all of [focus] (rule 27, KE-115).
+     * The key lands the focus, with the ring, where the rider sees it, and presses nothing:
      * - on the first stop in the focus order that scrolls and shows whole ([Page.onScreen]);
      * - with none, on a stop that scrolls and is cut on the key's side ([Page.cutAt]): ▲ the
      *   first, ▼ the last, ● the last cut on either side;
@@ -161,7 +160,7 @@ internal class Reduction<C : UiCtx>(
     /**
      * ● on [stop]: it presses it. The ring shows from then on, except after a pill's press (the
      * static Next, Skip): the Karoo never focuses its own pills, so the page a pill opens starts
-     * without the ring until ▲ or ▼ (rule 26; owner, 2026-12-08, KE-107).
+     * without the ring until ▲ or ▼ (rule 26, KE-107).
      */
     private fun select(page: Page<C>, stop: Stop<C>) {
         ring = !(stop.isNext || PillBar.isPill(page.element(stop)))

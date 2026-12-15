@@ -49,7 +49,7 @@ import kotlin.math.ceil
  * places. Each option's sample is the field's own answer for the example's name, asked of
  * [BuildCtx.fieldProbe]: the page shows what the field does, and joins or breaks nothing itself.
  * A pick applies at once and moves the focus to Next, which goes on to `setupZones`. The setup
- * shows the page after Which cup is yours? only for a Baseline style (owner, 2026-12-09, KE-105).
+ * shows the page after Which cup is yours? only for a Baseline style (KE-105).
  */
 object LongNamesScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -137,7 +137,7 @@ object LongNamesScreen : Screen<BuildCtx> {
     /**
      * The second example: the time to sunset with the time to the destination beside it, home well
      * before dark, in the catalogue's own name and icons. Its name differs between the two options
-     * in every language: SUNSET IN, or TIME TO SUNSET on two lines (owner, 2026-12-14, KE-121).
+     * in every language: SUNSET IN, or TIME TO SUNSET on two lines (KE-121).
      * ETA AT POI, before it, fits one line and looked the same in both.
      */
     private fun sunsetAndArrival(ctx: BuildCtx): DemoField {
@@ -175,7 +175,7 @@ object LongNamesScreen : Screen<BuildCtx> {
         LongNamesOption(LongNames.WRAP, StringIds.KAROO_WRAP, StringIds.KAROO_WRAP_DESC),
     )
 
-    /** The example's two fields, both Baseline with the main icon first (owner, 2026-12-08). */
+    /** The example's two fields, both Baseline with the main icon first. */
     private val BASELINE = StylePatch(layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST)
 
     /** The example's rows in the demo fields: `_a` and `_b` after it. */
@@ -184,8 +184,8 @@ object LongNamesScreen : Screen<BuildCtx> {
     /**
      * The options from y 288, 14 px under the example as the example is under the line below
      * the heading: 108 high, or both as high as the taller one's lines need ([Heights.option]),
-     * 8 px apart. They stand 12 px from either edge, as the example's fields (owner, 2026-12-08,
-     * KE-105: so the page fits in every language).
+     * 8 px apart. They stand 12 px from either edge, as the example's fields, so the page fits in
+     * every language (KE-105).
      */
     private const val OPTION_Y = 288.0
     private const val OPTION_X = 12.0
@@ -197,7 +197,7 @@ object LongNamesScreen : Screen<BuildCtx> {
      * Their title and line split at the room the sample leaves: the card less the room in front
      * of the text (20), the tick's place (56) and the sample's room, its widest name on two lines
      * (about 100) and a gap: 270. At 220 a short title such as "Karoo (перенос)" broke onto two
-     * lines beside empty space (owner, 2026-12-08, KE-105).
+     * lines beside empty space (KE-105).
      */
     private const val SAMPLE_ROOM = 110.0
     private const val SUB_W = OPTION_W - 20 - 56 - SAMPLE_ROOM

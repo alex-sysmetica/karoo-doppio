@@ -9,7 +9,7 @@ import org.junit.Test
 /**
  * A pair whose main has no number and shows the Karoo's word for the cause, such as HR before the
  * strap is on: it keeps its second icon, and its second value, "--" without a number, where there
- * is room (owner, 2026-12-14, KE-122). It needs no fixture.
+ * is room (KE-122). It needs no fixture.
  */
 class WordsPairTest {
     private val engine = FieldFixtures.engine(FakeMetrics)

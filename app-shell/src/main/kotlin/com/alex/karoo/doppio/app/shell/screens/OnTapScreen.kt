@@ -31,12 +31,12 @@ import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
- * The screen `onTap`, a Blend's On tap, opened by the On tap row of its page (owner, 2026-12-10,
- * KE-38): the four choices of [TapIds.OFFERED], None first, the one stored with the tick. ●
- * stores a choice and goes back to the Blend, as a value picker does. Under them a greyed More
- * actions card, no stop, under the construction tape: more come later (owner, 2026-12-11, POI
- * and more). Two lines at the bottom say what a tap on the field does and that it costs the
- * field the Karoo's long-press during a ride, which None keeps.
+ * The screen `onTap`, a Blend's On tap, opened by the On tap row of its page (KE-38): the four
+ * choices of [TapIds.OFFERED], None first, the one stored with the tick. ● stores a choice and
+ * goes back to the Blend, as a value picker does. Under them a greyed More actions card, no
+ * stop, under the construction tape: more come later (POI and more). Two lines at the bottom say
+ * what a tap on the field does and that it costs the field the Karoo's long-press during a
+ * ride, which None keeps.
  *
  * A tap text this build does not know reads as None ([TapIds.OFFERED]), so one of the four is
  * always ticked.
@@ -63,7 +63,7 @@ object OnTapScreen : Screen<BuildCtx> {
 
     /**
      * More actions: a grey note, no stop and no tick, with the update icon and "Coming in a later
-     * update" as its second line (owner, 2026-12-11).
+     * update" as its second line.
      */
     private fun moreActions(col: Column<BuildCtx>, ctx: BuildCtx) {
         val name = ctx.t[StringIds.MORE_ACTIONS]
@@ -184,8 +184,8 @@ object OnTapScreen : Screen<BuildCtx> {
     private const val HELP_GAP = 16
 
     /**
-     * Between the line on what a tap does and the one on the long-press it costs (owner,
-     * 2026-12-11: a field with a tap loses the Karoo's long-press; None keeps it).
+     * Between the line on what a tap does and the one on the long-press it costs: a field with a
+     * tap loses the Karoo's long-press; None keeps it.
      */
     private const val HOLD_GAP = 12
 }

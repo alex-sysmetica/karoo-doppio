@@ -18,10 +18,7 @@ class LinesTest {
     private fun body(text: String, width: Double) =
         Lines.split(text, TextStyle.BODY, width, TenPx())
 
-    /**
-     * Body text fills each line, a last word alone included, where a title balances (owner,
-     * 2026-12-08, KE-105).
-     */
+    /** Body text fills each line, a last word alone included, where a title balances (KE-105). */
     @Test
     fun bodyTextFillsItsLines() {
         assertEquals(listOf("one two three four", "five"), body("one two three four five", 190.0))

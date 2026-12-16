@@ -211,7 +211,7 @@ internal object HeaderLayout : FieldLayout {
      * cell's right inset ([SecondaryRules.headerInkAtInset]), as Baseline's does; 0 without the
      * rule.
      */
-    private fun iconDx(cell: Cell, style: FieldStyle, le: LayoutEnv): Int {
+    internal fun iconDx(cell: Cell, style: FieldStyle, le: LayoutEnv): Int {
         if (!style.secondaryRules.headerInkAtInset) return 0
         val ink = cell.m.iconLeft + le.tokens.proposal.iconInkLeft * cell.m.iconBox / ICON_UNITS
         return JsMath.round(cell.m.rightInset - ink)

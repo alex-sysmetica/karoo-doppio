@@ -8,9 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Secondary size −3 … 3 and Secondary font on the rider's rules ([SecondaryRules.CURRENT]). The
- * recorded cases do not show them: they run on the rules they were recorded with
- * ([RecordedRules]). The sizes are literals, so a rule that changes is noticed.
+ * Secondary size −3 … 3 and Secondary font on the rider's rules ([SecondaryRules.CURRENT]), by
+ * hand: the sizes are literals, so a rule that changes is noticed.
  */
 class SecondarySizeTest {
     private val engine = FieldFixtures.engine(FakeMetrics)
@@ -83,10 +82,8 @@ class SecondarySizeTest {
 
     /** The second value starts after its icon as the name does after the icons. */
     @Test
-    fun theIconGapIsTheNamesAndTheRecordingsWasTwo() {
+    fun theIconGapIsTheNames() =
         assertEquals(le.tokens.type.label.iconGap, SecondaryRules.CURRENT.iconGap(le.tokens))
-        assertEquals(2, RecordedRules.iconGap(le.tokens))
-    }
 
     @Test
     fun aStoredSizeIsItsStep() {

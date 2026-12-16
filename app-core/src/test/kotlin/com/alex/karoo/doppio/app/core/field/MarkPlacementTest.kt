@@ -13,8 +13,7 @@ import kotlin.math.abs
  * it sits beside the plain icon, or lower, whether the mark is on a main icon or on the second
  * value's. What the second row does is printed, not yet ruled. Every recorded Header pair of
  * `plans.jsonl.gz` is planned with the plain icon and with each of its marked icons, in the main
- * row and in the second row, over [FakeMetrics]. The recorded rules ([RecordedRules]) still let
- * the lap badge move its icon up, as the mock does.
+ * row and in the second row, over [FakeMetrics].
  *
  * The other Header icon rules below the name, each against the rider's rules with that one rule
  * turned off: the main icons stay on the name whatever the second icon
@@ -28,19 +27,6 @@ class MarkPlacementTest {
 
     @Test
     fun aMarkOnTheSecondIconNeverMovesTheMainIconsUp() = check(Row.SECOND)
-
-    @Test
-    fun theRecordedRulesStillLetAMarkMoveItsIcon() {
-        val moved = FieldFixtures.read(FieldFixtures.PLANS) { gz ->
-            val engine = FieldFixtures.engine()
-            pairs(gz).count { case ->
-                val plain = engine.plan(case.with(Row.MAIN, IconIds.SPEED).spec(engine))
-                val marked = engine.plan(case.with(Row.MAIN, LS_BADGE_SPEED).spec(engine))
-                mainY(plain) != mainY(marked)
-            }
-        }
-        assertTrue("the lap badge moved no recorded main icon", moved > 0)
-    }
 
     @Test
     fun theMainIconsStayOnTheNameWhateverTheSecondIcon() {
@@ -116,6 +102,47 @@ class MarkPlacementTest {
         assertEquals("main icons a chip's icon moved", emptyList<String>(), moved.take(PRINTED))
     }
 
+    /**
+     * Marks that keep the clears as their shapes do ([SecondaryRules.marksKeepClears]) and icon
+     * rows that move apart as far as their marks need ([SecondaryRules.marksMoveRows], where the
+     * rules place the second icon): both off for the rider, each turned on still moves some
+     * marked icon of a recorded Header pair, so neither branch goes untried.
+     */
+    @Test
+    fun eachMarkRuleOffForTheRiderStillMovesAnIcon() {
+        val keepClears = object : SecondaryRules by SecondaryRules.CURRENT {
+            override val marksKeepClears: Boolean = true
+        }
+        val moveRows = object : SecondaryRules by BY_RULES {
+            override val marksMoveRows: Boolean = true
+        }
+        val rules = listOf(
+            Triple("marksKeepClears", SecondaryRules.CURRENT, keepClears),
+            Triple("marksMoveRows", BY_RULES, moveRows),
+        )
+        val moved = rules.associate { it.first to 0 }.toMutableMap()
+        val engine = FieldFixtures.engine(FakeMetrics)
+        val numbers = FieldFixtures.read(FieldFixtures.PLANS) { pairs(it) }
+            .map { it to Row.entries }
+        val chips = FieldFixtures.read(FieldFixtures.PLANS) { pairs(it, zone = true) }
+            .map { it to listOf(Row.MAIN) }
+        (numbers + chips).forEach { (recorded, rows) ->
+            val case = recorded.copy(style = recorded.style.rider())
+            for (row in rows) {
+                for (markedId in MARKED.values.flatten()) {
+                    val marked = case.with(row, markedId)
+                    for ((name, off, on) in rules) {
+                        val a = icons(engine.plan(marked.withRules(off).spec(engine)))
+                        val b = icons(engine.plan(marked.withRules(on).spec(engine)))
+                        if (a != b) moved.merge(name, 1, Int::plus)
+                    }
+                }
+            }
+        }
+        println("MarkPlacementTest: icons moved by each mark rule turned on: $moved")
+        moved.forEach { (name, n) -> assertTrue("$name turned on moved no icon", n > 0) }
+    }
+
     private enum class Row { MAIN, SECOND }
 
     private fun check(row: Row) {
@@ -163,7 +190,6 @@ class MarkPlacementTest {
 
         const val PRINTED = 20
         const val EPS = 1e-6
-        val LS_BADGE_SPEED = IconId("ls_badge_speed")
 
         /** Each plain shape with the drawings that mark it. */
         val MARKED: Map<IconId, List<IconId>> = mapOf(
@@ -226,14 +252,17 @@ class MarkPlacementTest {
 
         fun FixtureCase.with(row: Row, id: IconId): FixtureCase {
             val c = content as FieldContent.Values
-            val second = c.second as Second.Text
             return copy(
                 content = when (row) {
                     Row.MAIN -> c.copy(icons = listOf(id))
-                    Row.SECOND -> c.copy(second = second.copy(icon = id))
+                    Row.SECOND -> c.copy(second = (c.second as Second.Text).copy(icon = id))
                 },
             )
         }
+
+        /** Where each icon of [plan] stands. */
+        fun icons(plan: FieldPlan): List<Pair<Double, Double>> =
+            plan.ops.filterIsInstance<DrawOp.Icon>().map { it.x to it.y }
 
         /** The main icon's top: the first icon of a pair whose second value has an icon. */
         fun mainY(plan: FieldPlan): Double = plan.ops.filterIsInstance<DrawOp.Icon>().first().y

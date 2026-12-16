@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Records the screen fixtures from the code on a running emulator or device, and pulls them.
+# Records the screen or the field fixtures from the code on a running emulator or device, and
+# pulls them.
 #
-#   scripts/record-fixtures.sh <out-folder>
+#   scripts/record-fixtures.sh <out-folder> [screens|field]
 #
 #   1. Builds the debug app (./gradlew :app:assembleDebug) and installs it with adb on the one
 #      device: adb refuses when it sees several and ANDROID_SERIAL names none.
-#   2. Starts the field lab's mode `screens` (RecordLab), which builds every screen of the record
-#      plan in five languages with the device's own text measure and field probe, and waits for
-#      its DONE or FAILED.
-#   3. Pulls files/lab/record/screens/ into <out-folder>, which it empties of fixture files first,
-#      and prints DONE.
+#   2. Starts the field lab's mode `screens` (RecordLab: every screen of the record plan in five
+#      languages, with the device's own text measure and field probe; the default) or `field`
+#      (FieldRecordLab: the field case table through the field engine on the device's metrics),
+#      and waits for its DONE or FAILED.
+#   3. Pulls files/lab/record/<mode>/ into <out-folder>, which it empties of fixture files
+#      first, and prints DONE.
 #
 # The fixtures are not part of this repository: <out-folder> is never one of its own folders.
 # Compare a recording with the one in use (./gradlew fixtureDiff -Pold=<folder> -Pnew=<folder>),
@@ -25,10 +27,15 @@ usage() {
     sed -n '2,/^$/p' "$0" | sed -e 's/^#//' -e 's/^ //'
 }
 
-[ $# -eq 1 ] || { usage >&2; exit 64; }
+[ $# -ge 1 ] && [ $# -le 2 ] || { usage >&2; exit 64; }
 out=$1
+mode=${2:-screens}
 case "$out" in
     -h|--help) usage; exit 0 ;;
+esac
+case "$mode" in
+    screens|field) ;;
+    *) usage >&2; exit 64 ;;
 esac
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -49,7 +56,7 @@ if [ -z "$adb" ] && [ -n "${ANDROID_HOME:-}" ]; then adb="$ANDROID_HOME/platform
 
 app=com.alex.karoo.doppio
 lab="$app/com.alex.karoo.doppio.app.debug.FieldLabActivity"
-dir=files/lab/record/screens
+dir=files/lab/record/$mode
 
 if [ -z "${ANDROID_SERIAL:-}" ]; then
     count=$("$adb" devices | awk 'NR > 1 && $2 == "device"' | wc -l | tr -d ' ')
@@ -66,9 +73,9 @@ apk=$(ls -t "$root"/app/build*/outputs/apk/debug/*-debug.apk 2>/dev/null | head 
 "$adb" install -r -t "$apk" >/dev/null
 
 "$adb" shell run-as "$app" rm -rf "$dir"
-"$adb" shell am start -S -W -n "$lab" --es mode screens >/dev/null
+"$adb" shell am start -S -W -n "$lab" --es mode "$mode" >/dev/null
 
-echo "record-fixtures: recording on $("$adb" shell getprop ro.product.model | tr -d '\r')"
+echo "record-fixtures: recording $mode on $("$adb" shell getprop ro.product.model | tr -d '\r')"
 for _ in $(seq 1 600); do
     if "$adb" shell run-as "$app" test -f "$dir/DONE"; then break; fi
     if "$adb" shell run-as "$app" test -f "$dir/FAILED"; then
@@ -82,7 +89,7 @@ done
     exit 1
 }
 
-find "$abs_out" -maxdepth 1 \( -name '*.gz' -o -name 'states.json' \) -delete
+find "$abs_out" -maxdepth 1 \( -name '*.gz' -o -name 'states.json' -o -name '*.jsonl' \) -delete
 for file in $("$adb" shell run-as "$app" ls "$dir" | tr -d '\r'); do
     "$adb" exec-out run-as "$app" cat "$dir/$file" > "$abs_out/$file"
 done

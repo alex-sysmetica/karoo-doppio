@@ -1,12 +1,5 @@
-package com.alex.karoo.doppio.app.field
+package com.alex.karoo.doppio.app.core.field
 
-import com.alex.karoo.doppio.app.core.field.Face
-import com.alex.karoo.doppio.app.core.field.FieldMetrics
-import com.alex.karoo.doppio.app.core.field.RowInk
-import com.alex.karoo.doppio.app.core.field.RowKey
-import com.alex.karoo.doppio.app.core.field.RowProbe
-import com.alex.karoo.doppio.app.core.field.RowSpan
-import com.alex.karoo.doppio.app.core.field.TextBox
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -14,9 +7,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * DEBUG BUILDS ONLY (src/debug): a [FieldMetrics] that hands every query to [inner] and keeps
- * it with its answer, each query once, in the order asked. [toJson] is the report of a device.
- * A query that throws is not kept. Not thread-safe, like the metrics it wraps.
+ * A [FieldMetrics] that hands every query to [inner] and keeps it with its answer, each query
+ * once, in the order asked. [toJson] is what a device answered: the field recording's
+ * measurements (KE-123), and `MetricsDump`'s report. A query that throws is not kept. Not
+ * thread-safe, like the metrics it wraps. Test fixtures: debug builds and JVM tests use it.
  */
 class RecordingMetrics(private val inner: FieldMetrics) : FieldMetrics {
     private val texts = LinkedHashMap<TextAsked, TextBox>()
@@ -95,9 +89,9 @@ class RecordingMetrics(private val inner: FieldMetrics) : FieldMetrics {
             put("xFrac", key.xFrac)
             put("grey", key.grey)
             put("flat", key.flat)
-            // The mock records the value face only: a second value's narrow face is written.
+            // The value face is the default: only a second value's narrow face is written.
             if (key.face != Face.VALUE) put("face", key.face.name.lowercase())
-            // The mock draws no outline: a bold probe's outline is written.
+            // No outline is the default: only a bold probe's outline is written.
             if (key.stroke > 0.0) put("stroke", key.stroke) else Unit
         }
         is RowKey.Label -> {

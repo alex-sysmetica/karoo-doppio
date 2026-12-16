@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.field.Anchor
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldMetrics
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
+import com.alex.karoo.doppio.app.core.field.RecordingMetrics
 import com.alex.karoo.doppio.app.core.field.RowInk
 import com.alex.karoo.doppio.app.core.field.RowKey
 import com.alex.karoo.doppio.app.core.field.RowProbe

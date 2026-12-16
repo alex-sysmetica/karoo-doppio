@@ -7,13 +7,16 @@ import com.alex.karoo.doppio.app.core.field.layout.Cells
 import com.alex.karoo.doppio.app.core.field.layout.ChipGeometry
 import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
 import com.alex.karoo.doppio.app.core.field.layout.HeaderIcon
+import com.alex.karoo.doppio.app.core.field.layout.HeaderLayout
 import com.alex.karoo.doppio.app.core.field.layout.HeaderOptions
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
 import com.alex.karoo.doppio.app.core.field.layout.NameLines
 import com.alex.karoo.doppio.app.core.field.layout.NameMode
 import com.alex.karoo.doppio.app.core.field.layout.RunBold
+import com.alex.karoo.doppio.app.core.field.layout.SafePlan
 import com.alex.karoo.doppio.app.core.field.layout.SlashRule
 import com.alex.karoo.doppio.app.core.field.layout.ValueRun
+import com.alex.karoo.doppio.app.core.field.layout.baselineMainRight
 import com.alex.karoo.doppio.app.core.field.layout.inkRight
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
@@ -47,8 +50,9 @@ class LayoutPartsTest {
 
     /** The text that [ops] are the run of: the second value with or without its decimals. */
     private fun shown(text: String, ops: List<DrawOp>): String {
-        val glyphs = ops.filterIsInstance<DrawOp.Glyph>().size
-        return if (text.count { it != '.' && it != ':' && it != '/' } == glyphs) text
+        // The narrow face draws its points as glyphs; the value face as boxes.
+        val glyphs = ops.filterIsInstance<DrawOp.Glyph>().count { it.ch !in PUNCTUATION }
+        return if (text.count { it !in PUNCTUATION } == glyphs) text
         else ValueRun.shorten(text)
     }
 
@@ -58,7 +62,10 @@ class LayoutPartsTest {
             it is DrawOp.Poly
     }
 
-    /** Left of the main's advance box, on its baseline, with the compact slash. */
+    /**
+     * Left of the main's advance box, on its baseline, with the compact slash. A Bold main stands
+     * by its ink (`baselineMainRight`), and its box with it.
+     */
     @Test
     fun aBaselineSecondIsACompactRun() {
         var slashes = 0
@@ -69,9 +76,9 @@ class LayoutPartsTest {
             val main = (values.main as MainText.Text).text
             val m = plan.ops.first { it is DrawOp.Glyph && it.role == ColourRole.Text }
                 .let { (it as DrawOp.Glyph).size }
-            val proposal = le.tokens.proposal
-            val gap = maxOf(proposal.gapMin.toDouble(), proposal.gapRatio * m)
-            val x = spec.cell.valueRight - ValueRun.em(main, le) * m - gap
+            val gap = spec.style.secondaryRules.baselineGap(m.toInt(), le.tokens)
+            val x = spec.cell.baselineMainRight(spec.style, m.toInt()) - ValueRun.em(main, le) * m -
+                gap
             val size = ops.filterIsInstance<DrawOp.Glyph>().first().size.toInt()
             slashes += ops.count { it is DrawOp.Poly }
             val run = ValueRun.place(
@@ -82,8 +89,9 @@ class LayoutPartsTest {
                 baseline = spec.cell.baseline.toDouble(),
                 role = ColourRole.Secondary,
                 le = le,
-                bold = RunBold.OFF,
+                bold = RunBold.second(spec.style, size),
                 compact = true,
+                font = spec.style.secondaryFont,
             )
             Diff().apply { ops(run, ops) }
         }
@@ -98,14 +106,14 @@ class LayoutPartsTest {
         val passed = seconds { plan, spec, values, le ->
             val second = values.second as? Second.Text ?: return@seconds null
             val ops = secondOps(plan.ops)
-            if (spec.style.layout != Layout.HEADER || ops.isEmpty()) return@seconds null
-            // The mock's own drawing: it set Header's second value left on side Left and under
-            // Wrap. The engine has no left since KE-114; the run is still placed by its ink.
-            val right = plan.case.recordedSide == "right" && spec.style.longNames != LongNames.WRAP
-            val anchor = if (right) Anchor.INK_RIGHT else Anchor.INK_LEFT
+            // An example field with an extra stays a Baseline pair in every style.
+            if (spec.style.layout != Layout.HEADER || spec.env.extra != null || ops.isEmpty()) {
+                return@seconds null
+            }
+            // Header sets its second value on the right in every style (KE-114).
+            val anchor = Anchor.INK_RIGHT
             sides.merge(anchor, 1, Int::plus)
-            val m = spec.cell.m
-            val x = if (right) spec.cell.inkRight else m.iconLeft + m.iconBox + 2
+            val x = spec.cell.inkRight
             val first = ops.filterIsInstance<DrawOp.Glyph>().first()
             val run = ValueRun.place(
                 text = shown(second.text, ops),
@@ -115,12 +123,13 @@ class LayoutPartsTest {
                 baseline = first.baseline,
                 role = ColourRole.Secondary,
                 le = le,
-                bold = RunBold.OFF,
+                bold = RunBold.second(spec.style, first.size.toInt()),
+                font = spec.style.secondaryFont,
             )
             Diff().apply { ops(run, ops) }
         }
         println("LayoutPartsTest: $passed Header seconds, $sides")
-        assertEquals(setOf(Anchor.INK_LEFT, Anchor.INK_RIGHT), sides.keys)
+        assertEquals(setOf(Anchor.INK_RIGHT), sides.keys)
     }
 
     /** The chip's rim, its fill, its word and its bars, in a field and alone. */
@@ -167,9 +176,8 @@ class LayoutPartsTest {
 
     /**
      * The words in the main's place, also beside a live second value (no recorded one is so tall
-     * that it moves them down). And the mock's Header pair without one, whose look the engine
-     * falls back to where the words would leave the cell: the header is the one of the same pair
-     * with its numbers, wherever both are recorded.
+     * that it moves them down). And a Header pair whose second value has no number: its header is
+     * the one of the same pair with its numbers, wherever both are recorded.
      */
     @Test
     fun theWordsAndTheirHeaderAreWhereRecorded() = FieldFixtures.read(FieldFixtures.PLANS) { gz ->
@@ -187,9 +195,17 @@ class LayoutPartsTest {
             val drawn = plan.ops.filter { it is DrawOp.Line && it.text == text.text }
             val diff = Diff()
             diff.ops(drawn, listOf(EmptyLayout.wordsOp(text.text, spec.cell, le)))
-            if (plan.case.style.layout == Layout.HEADER && plan.case.wordsKeepSecond) {
+            val second = (plan.case.content as FieldContent.Values).second
+            // Above the name, the name's place follows the second value's own rows, which "--"
+            // has fewer of: only below it is the header the pair's.
+            if (plan.case.style.layout == Layout.HEADER && plan.case.style.line == Line.BELOW &&
+                (second is Second.Missing || second is Second.Held)
+            ) {
+                // The pair's own header comes first; the second value's icon and "--" follow it,
+                // and the words come last (KE-122).
                 pairs[id.substringBefore(".nd-")]?.let { pair ->
-                    diff.ops(plan.ops.dropLast(1), EmptyLayout.headerOps(pair))
+                    val header = EmptyLayout.headerOps(pair)
+                    diff.ops(plan.ops.take(header.size), header)
                     headers++
                 }
             }
@@ -271,6 +287,7 @@ class LayoutPartsTest {
                     spec.style.secondaryRules.iconPairGap,
                     capsTop = top,
                     iconCapsTop = top,
+                    iconDx = HeaderLayout.iconDx(spec.cell, spec.style, le).toDouble(),
                 ),
                 le = le,
                 nameRole = ColourRole.Name,
@@ -315,9 +332,11 @@ class LayoutPartsTest {
         var passed = 0
         FixtureLoader.fits(gz).filterIsInstance<FitCase>().filter { it.safe }.forEach { case ->
             val values = case.case.content as FieldContent.Values
+            // Words stand alone, without a main value's size.
+            if (values.main is MainText.Words) return@forEach
             val cell = engine.cell(case.case.cellKey)
             val main = (values.main as? MainText.Text)?.text ?: "--"
-            val options = HeaderOptions(NameMode.BEST_FIT, 0.0, noOverflow = true)
+            val options = SafePlan.nameOptions(cell, case.case.style.secondaryRules, le)
             val name = NameLines.layout(cell, values.name, values.icons.size, options, le)
             assertEquals(case.id, case.out.m, ValueRun.aloneSize(cell, main, le))
             assertEquals(case.id, case.out.name, name.text)
@@ -533,3 +552,6 @@ class LayoutPartsTest {
         assertEquals("474x125", key("map3", full = true, on = true))
     }
 }
+
+/** The characters of a value that are no digit. */
+private val PUNCTUATION = setOf('.', ':', '/')

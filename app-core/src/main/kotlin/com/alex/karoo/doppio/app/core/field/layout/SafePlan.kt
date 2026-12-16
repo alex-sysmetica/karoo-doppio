@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.field.layout
 
 import com.alex.karoo.doppio.app.core.field.Anchor
+import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FieldContent
@@ -9,6 +10,7 @@ import com.alex.karoo.doppio.app.core.field.FieldSpec
 import com.alex.karoo.doppio.app.core.field.FitInfo
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainText
+import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import kotlin.math.max
 
 /**
@@ -41,13 +43,7 @@ internal object SafePlan : FieldLayout {
             cell = cell,
             name = values.name,
             icons = values.icons.map { HeaderIcon(it, role) },
-            options = HeaderOptions(
-                NameMode.BEST_FIT,
-                spec.style.secondaryRules.iconPairGap,
-                noOverflow = true,
-                iconDx = NameLines.inkDx(cell, spec.style.secondaryRules, le),
-                byShape = spec.style.secondaryRules.baselineIconsByShape,
-            ),
+            options = nameOptions(cell, spec.style.secondaryRules, le),
             le = le,
             nameRole = if (values.second == null) ColourRole.Text else ColourRole.Name,
         )
@@ -77,6 +73,16 @@ internal object SafePlan : FieldLayout {
     private const val DASHES = "--"
 
     /** As in the field's own plan: a pair without its second value does not turn into a single. */
+    /** How the fallback plan lays its name out: best fit, never past the cell. */
+    internal fun nameOptions(cell: Cell, rules: SecondaryRules, le: LayoutEnv): HeaderOptions =
+        HeaderOptions(
+            NameMode.BEST_FIT,
+            rules.iconPairGap,
+            noOverflow = true,
+            iconDx = NameLines.inkDx(cell, rules, le),
+            byShape = rules.baselineIconsByShape,
+        )
+
     private fun iconRole(values: FieldContent.Values): ColourRole {
         val main = values.main
         return when {

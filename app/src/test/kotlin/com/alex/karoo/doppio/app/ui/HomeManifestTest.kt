@@ -154,6 +154,7 @@ class HomeManifestTest {
          * The far and middle rows too: their railway lines come in some loops only (KE-127).
          */
         const val LOOPS = 5
-        val TURNS = setOf("hills", "cityrows-mid", "cityrows-front", "cityedge", "far", "mid", "near")
+        val TURNS =
+            setOf("hills", "cityrows-mid", "cityrows-front", "cityedge", "far", "mid", "near")
     }
 }

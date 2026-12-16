@@ -10,7 +10,9 @@ import com.alex.karoo.doppio.ui.ColourRef
 import com.alex.karoo.doppio.ui.android.MotionStage
 import com.alex.karoo.doppio.ui.android.PictureMotion
 import com.alex.karoo.doppio.ui.android.PictureParts
+import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -148,8 +150,15 @@ internal class RideSprite(
     val anim: RideAnim? = null,
     val spin: RideSpin? = null,
 ) {
-    /** How far a turning rotor can reach past its box: its longer side. */
-    val reach: Int = if (spin != null) maxOf(w, h) else 0
+    /**
+     * How far a turning rotor can reach past its box sideways: it stays inside the circle round its
+     * pivot through its farthest corner.
+     */
+    val reach: Int = spin?.let {
+        val dx = maxOf(it.pivotX, w - it.pivotX).toDouble()
+        val dy = maxOf(it.pivotY, h - it.pivotY).toDouble()
+        maxOf(0, ceil(hypot(dx, dy) - minOf(it.pivotX, w - it.pivotX)).toInt())
+    } ?: 0
 }
 
 /**
@@ -196,9 +205,11 @@ internal class RideLayer(
      * The sprite to cut out of the atlas: the layer's only one, when it is as long as the loop. It
      * leaves no gap at the loop's seam, so its two ends meet in view, mostly between two pixels.
      * Drawn out of the atlas, the filter would mix the atlas beside it into its last column. At the
-     * edge of a bitmap of its own there is nothing to mix in.
+     * edge of a bitmap of its own there is nothing to mix in. Never one that turns or animates:
+     * those draw from atlas coordinates.
      */
-    val cut: RideSprite? = sprites.singleOrNull()?.takeIf { it.w >= length }
+    val cut: RideSprite? = sprites.singleOrNull()
+        ?.takeIf { it.w >= length && it.anim == null && it.spin == null }
 
     /**
      * Every sprite in a view of [width] px once [road] px have gone by, with its x: twice for one

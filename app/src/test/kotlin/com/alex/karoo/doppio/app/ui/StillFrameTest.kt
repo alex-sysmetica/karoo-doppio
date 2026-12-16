@@ -158,7 +158,7 @@ class StillFrameTest {
         assertEquals(listOf(6, 5, 60, 90), listOf(spin.pivotX, spin.pivotY, spin.rate, spin.phase))
         assertEquals("its phase at the start", 90f, spin.angle(0.0), 1e-4f)
         assertEquals("a quarter turn in a second and a half", 180f, spin.angle(1.5), 1e-4f)
-        assertEquals("it can reach past its box", 12, rotor.reach)
+        assertEquals("it can reach past its box", 2, rotor.reach)
         assertNull("a still sprite", scene.layers[0].sprites[0].spin)
     }
 

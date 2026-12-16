@@ -93,7 +93,8 @@ class PictureSlots(context: Context) {
     fun open(picture: PictureRef, ready: (MotionStage?) -> Unit) {
         val motion = motions[picture.name] ?: return ready(null)
         opened?.takeIf { it.picture == picture }?.let { return ready(it.stage) }
-        // Let the last stage go first, so two are not held while this one decodes.
+        // Let the cached stage go first: it is not kept beside this one while it decodes (a view
+        // still drawing it keeps it until ready hands over the new one).
         opened = null
         loader.execute {
             val stage = try {

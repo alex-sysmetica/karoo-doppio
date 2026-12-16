@@ -151,8 +151,10 @@ class HomeManifestTest {
         /**
          * Five loops: the cities take turns (two a loop), and so do the near row's buildings and
          * the cities' near pieces; the mountains, the cities' rows and their edge loop with them.
+         * The far and middle rows too: their railway lines come in some loops only (KE-127).
          */
         const val LOOPS = 5
-        val TURNS = setOf("hills", "cityrows-mid", "cityrows-front", "cityedge", "near")
+        val TURNS =
+            setOf("hills", "cityrows-mid", "cityrows-front", "cityedge", "far", "mid", "near")
     }
 }

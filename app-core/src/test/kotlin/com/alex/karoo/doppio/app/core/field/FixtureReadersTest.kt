@@ -129,12 +129,13 @@ class FixtureReadersTest {
 
     // The line files.
 
-    private val sources = """{"sources": [{"name": "a.json", "sha256": "00"}]}"""
+    private val head = """{"format":2,"device":"test"}"""
 
     private fun style(markPlace: String = ""","markPlace":"bottom"""") =
-        """{"layout":"header","iconOrder":"secondary_first","secondarySize":5,"side":"right",
+        """{"layout":"header","iconOrder":"secondary_first","secondarySize":-2,
             "line":"above","longNames":"wrap","mainSize":"same","zoneMeter":false,
-            "dataIcons":true$markPlace,"lapAvgBar":true,"secondaryFit":"both"}"""
+            "dataIcons":true$markPlace,"lapAvgBar":true,"secondaryFit":"both",
+            "secondaryFont":"narrow","mainBold":3,"secondBold":1}"""
             .replace("\n", "")
 
     private val env = """{"cardsOff":true,"align":"left","extra":{"type":"WindDial","deg":200}}"""
@@ -158,7 +159,7 @@ class FixtureReadersTest {
         .replace("\n", "")
 
     private fun lines(vararg lines: String) =
-        gz((listOf(sources) + lines).joinToString("\n") + "\n")
+        gz((listOf(head) + lines).joinToString("\n") + "\n")
 
     /** No value of the style or the surroundings is the one a constant would have. */
     @Test
@@ -168,10 +169,11 @@ class FixtureReadersTest {
         assertEquals("238x126L", case.case.cellKey)
         assertEquals(
             FieldStyle(
-                Layout.HEADER, IconOrder.SECONDARY_FIRST, 4, Line.ABOVE,
+                Layout.HEADER, IconOrder.SECONDARY_FIRST, -2, Line.ABOVE,
                 LongNames.WRAP, MainSize.SAME, zoneMeter = false, dataIcons = true,
                 markPlace = MarkPlace.BOTTOM, lapAvgBar = true, secondaryFit = SecondaryFit.BOTH,
-                secondaryRules = RecordedRules,
+                secondaryFont = SecondaryFont.NARROW, secondaryRules = SecondaryRules.CURRENT,
+                mainBold = 3, secondBold = 1,
             ),
             case.case.style,
         )
@@ -221,8 +223,28 @@ class FixtureReadersTest {
         }
     }
 
+    /** A recording of another format says so, the retired one (no format) as format 1. */
+    @Test
+    fun aFileOfAnotherFormatFails() {
+        val old = """{"sources": [{"name": "a.json", "sha256": "00"}]}"""
+        val stale = gz(listOf(old, fit()).joinToString("\n") + "\n")
+        val error = assertThrows(IllegalStateException::class.java) {
+            FixtureLoader.fits(stale).toList()
+        }
+        assertTrue(error.message, error.message!!.startsWith("field fixtures of format 1;"))
+    }
+
+    /** A Secondary size is a step of the rider's −3 … 3. */
+    @Test
+    fun aSizeOutOfTheStepsFails() {
+        val style = style().replace("\"secondarySize\":-2", "\"secondarySize\":5")
+        assertThrows(IllegalArgumentException::class.java) {
+            FixtureLoader.fits(lines(fit(style = style))).toList()
+        }
+    }
+
     private val palette = """{"colour":"forest","highlight":"secondary","zoneColours":"karoo",
-        "zoneTint":"follow_highlight"}""".replace("\n", "")
+        "zoneTint":"follow_highlight","mainTone":"default"}""".replace("\n", "")
 
     private fun plan(id: String, cell: String, field: String) =
         """{"id":"$id","cell":$cell,"style":${style()},"field":$field,"env":$env,

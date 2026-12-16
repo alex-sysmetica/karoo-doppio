@@ -31,6 +31,8 @@ import kotlin.concurrent.thread
  * - `screens`: runs [RecordLab] into `files/lab/record/screens/`, which records the screen
  *   fixtures from the code and writes `DONE` or `FAILED` (KE-123). The screen stays on while it
  *   runs.
+ * - `field`: runs [FieldRecordLab] into `files/lab/record/field/`, which records the field
+ *   fixtures from the code and writes `DONE` or `FAILED` (KE-123). The screen stays on.
  *
  * Start it with `am start -S`: without it, a second start can show the first one's result.
  */
@@ -48,7 +50,7 @@ class FieldLabActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(result) })
         val mode = intent.getStringExtra(EXTRA_MODE)
         result.text = mode
-        val keepOn = mode == MODE_TIMING || mode == MODE_SCREENS
+        val keepOn = mode == MODE_TIMING || mode == MODE_SCREENS || mode == MODE_FIELD
         if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val fresh = savedInstanceState == null
         thread(name = "field-lab") {
@@ -71,8 +73,9 @@ class FieldLabActivity : Activity() {
         MODE_BOLD -> bold()
         MODE_TIMING -> timing(fresh)
         MODE_SCREENS -> RecordLab.run(this, File(lab, RecordLab.DIR))
+        MODE_FIELD -> FieldRecordLab.run(this, File(lab, FieldRecordLab.DIR))
         else -> "No such mode: $mode.\nModes: $MODE_FONTS, $MODE_METRICS, $MODE_PLANS, " +
-            "$MODE_BOLD, $MODE_TIMING, $MODE_SCREENS"
+            "$MODE_BOLD, $MODE_TIMING, $MODE_SCREENS, $MODE_FIELD"
     }
 
     /** The report, a face per paragraph, then the line as the ride log gets it. */
@@ -127,6 +130,7 @@ class FieldLabActivity : Activity() {
         const val MODE_BOLD = "bold"
         const val MODE_TIMING = "timing"
         const val MODE_SCREENS = "screens"
+        const val MODE_FIELD = "field"
         const val EXTRA_TICKS = "ticks"
         const val EXTRA_WARMUP = "warmup"
         const val WAIT_MS = 500L

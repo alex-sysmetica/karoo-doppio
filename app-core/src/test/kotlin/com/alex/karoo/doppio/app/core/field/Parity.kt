@@ -37,81 +37,8 @@ internal enum class Group {
     }
 }
 
-/**
- * A recorded example field with an extra under a Header style. The example fields with an extra
- * stay a Baseline pair in every style, so the recorded Header drawing has no plan: the parity
- * tests of the plans and the fits leave these cases out. The invariants hold for them all the
- * same.
- */
-internal val FixtureCase.extraInHeader: Boolean
-    get() = env.extra != null && style.layout == Layout.HEADER
-
-/**
- * Header under Main size Same for all. Header has no Same for all: the engine plans such a field
- * at Per field, so the recorded output, made at the Same size, is not its plan. The tests that
- * compare the recorded output leave these cases out before they look for a group, and count
- * them. The invariants hold for them all the same.
- */
-internal val FieldStyle.sameInHeader: Boolean
-    get() = layout == Layout.HEADER && mainSize == MainSize.SAME
-
-/** A recorded case of Header under Main size Same for all: see [FieldStyle.sameInHeader]. */
-internal val FixtureCase.sameInHeader: Boolean
-    get() = style.sameInHeader
-
-/**
- * Header recorded with a second value on the left: Secondary side Left, or Long names Wrap,
- * where the mock set it beside its icon. Header has no left since KE-114: the engine sets the
- * second value on the right in every style, so where `HeaderLayout` draws it the recorded output
- * is not its plan, and a measure of the right side may be missing from the recorded metrics. The
- * tests that compare the recorded output leave out such cases of [Group.HEADER], after
- * [sameInHeader], and count them.
- */
-internal val FixtureCase.leftInHeader: Boolean
-    get() = style.layout == Layout.HEADER &&
-        (content as? FieldContent.Values)?.second != null &&
-        (recordedSide == "left" || style.longNames == LongNames.WRAP)
-
-/**
- * A Baseline pair whose second value has no number. The mock dropped it and gave the main its
- * room; the engine draws "--" and its icon there (KE-120), so the recorded output is not its
- * plan, and a measure may be missing from the recorded metrics. The tests that compare the
- * recorded output leave these cases of [Group.BASELINE] out and count them; [HoldLookTest] has
- * the look.
- */
-internal val FixtureCase.dashedInBaseline: Boolean
-    get() = style.layout == Layout.BASELINE &&
-        (content as? FieldContent.Values)?.second.let { it is Second.Missing || it is Second.Held }
-
-/**
- * A pair whose main shows words, where the mock dropped the second value with its icon: in
- * Baseline always, in Header without a number. The engine keeps both (KE-122), so the recorded
- * output is not its plan, and a measure may be missing from the recorded metrics. The tests that
- * compare the recorded output leave these cases out after [sameInHeader] and count them;
- * [WordsPairTest] has the look.
- */
-internal val FixtureCase.wordsKeepSecond: Boolean
-    get() {
-        val values = content as? FieldContent.Values ?: return false
-        val second = values.second ?: return false
-        val dropped = second is Second.Missing || second is Second.Held
-        return values.main is MainText.Words && (style.layout == Layout.BASELINE || dropped)
-    }
-
 /** What a test counts beside its groups' cases. */
 internal enum class Counted {
-    /** Left out: Header under Main size Same for all ([sameInHeader]). */
-    SAME_IN_HEADER,
-
-    /** Left out: Header recorded with its second value on the left ([leftInHeader]). */
-    LEFT_IN_HEADER,
-
-    /** Left out: a pair whose words keep the second value the mock dropped ([wordsKeepSecond]). */
-    WORDS_KEEP_SECOND,
-
-    /** Left out: a Baseline pair whose second value has no number ([dashedInBaseline]). */
-    DASHED_IN_BASELINE,
-
     /** Run, under a Header style. */
     HEADER_RUN,
 

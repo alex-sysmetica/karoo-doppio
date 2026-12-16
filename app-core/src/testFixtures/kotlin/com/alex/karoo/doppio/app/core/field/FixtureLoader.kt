@@ -7,8 +7,10 @@ import java.util.zip.GZIPInputStream
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Reads the field's fixture files, for the JVM tests and for the debug tools. Every function
@@ -68,12 +70,23 @@ object FixtureLoader {
         return Json.parseToJsonElement(text).jsonObject
     }
 
-    /** The lines of a file. The first one names the files the recording read, and has no id. */
+    /**
+     * The lines of a file. The first one is the recording's head, `{format, device}`, without an
+     * id: a file of another format stops there, so stale fixtures say so instead of missing a key.
+     */
     private fun lines(gz: InputStream): Sequence<JsonObject> =
         GZIPInputStream(gz, BUFFER).bufferedReader().lineSequence()
             .filter { it.isNotEmpty() }
             .map { Json.parseToJsonElement(it).jsonObject }
-            .filter { "id" in it }
+            .filter { o ->
+                if ("id" in o) return@filter true
+                val format = o["format"]?.jsonPrimitive?.intOrNull ?: 1
+                check(format == FieldFormat.FORMAT) {
+                    "field fixtures of format $format; this code reads ${FieldFormat.FORMAT}: " +
+                        "record them again, or use the recording made with this code"
+                }
+                false
+            }
 
     private const val BUFFER = 1 shl 16
 
@@ -257,7 +270,6 @@ object FixtureLoader {
         style = style(o.getValue("style").jsonObject),
         env = env(o.getValue("env").jsonObject),
         palette = palette(o["palette"]?.jsonObject, theme),
-        recordedSide = o.getValue("style").jsonObject.text("side"),
     )
 
     private fun emptyField(chip: ChipCase) = FieldContent.Values(
@@ -312,11 +324,13 @@ object FixtureLoader {
 
     private fun icon(o: JsonObject): IconId? = o.textOrNull("icon")?.let(::IconId)
 
-    /** A recorded size 1 … 6 is a step of [RecordedRules], which the case runs on. */
+    /** A recorded style: its Secondary size is a step of the rider's rules, −3 … 3. */
     private fun style(o: JsonObject) = FieldStyle(
         layout = o.enum<Layout>("layout"),
         iconOrder = o.enum<IconOrder>("iconOrder"),
-        secondarySize = RecordedRules.step(o.int("secondarySize")),
+        secondarySize = o.int("secondarySize").also { step ->
+            require(SecondarySize.entries.any { it.step == step }) { "no Secondary size $step" }
+        },
         line = o.enum<Line>("line"),
         longNames = o.enum<LongNames>("longNames"),
         mainSize = o.enum<MainSize>("mainSize"),
@@ -325,7 +339,10 @@ object FixtureLoader {
         markPlace = o.enum<MarkPlace>("markPlace"),
         lapAvgBar = o.bool("lapAvgBar"),
         secondaryFit = o.enum<SecondaryFit>("secondaryFit"),
-        secondaryRules = RecordedRules,
+        secondaryFont = o.enum<SecondaryFont>("secondaryFont"),
+        secondaryRules = SecondaryRules.CURRENT,
+        mainBold = o.int("mainBold"),
+        secondBold = o.int("secondBold"),
     )
 
     private fun env(o: JsonObject) = FieldEnv(
@@ -347,7 +364,6 @@ object FixtureLoader {
         highlight = o?.enum<Highlight>("highlight") ?: Highlight.MAIN,
         zoneColours = o?.enum<ZoneColours>("zoneColours") ?: ZoneColours.SHADES,
         zoneTint = o?.enum<ZoneTint>("zoneTint") ?: ZoneTint.FOLLOW_HIGHLIGHT,
-        // The recordings predate Main name and icon: its default.
-        mainTone = o?.takeIf { "mainTone" in it }?.enum<MainTone>("mainTone") ?: MainTone.DEFAULT,
+        mainTone = o?.enum<MainTone>("mainTone") ?: MainTone.MUTED,
     )
 }

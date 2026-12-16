@@ -3,11 +3,7 @@ package com.alex.karoo.doppio.app.core.field
 /** One `text` entry of `metrics.json.gz`: the question and the recorded answer. */
 data class TextQuery(val face: Face, val sizePx: Double, val text: String, val box: TextBox)
 
-/**
- * One case of the fixture matrix, as specs. [recordedSide] is the mock's Secondary side, `left`
- * or `right`: [FieldStyle] has no side since KE-114, so the tests that compare the recorded
- * output read it here.
- */
+/** One case of the recorded table, as specs. */
 data class FixtureCase(
     val id: String,
     val cellKey: String,
@@ -15,7 +11,6 @@ data class FixtureCase(
     val style: FieldStyle,
     val env: FieldEnv,
     val palette: PaletteSpec,
-    val recordedSide: String = "right",
 )
 
 /**

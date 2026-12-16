@@ -97,7 +97,7 @@ class NameParityTest {
         /** The header options a line of `names.jsonl.gz` was recorded with. */
         fun NameCase.options() = HeaderOptions(
             mode = MODES.getValue(mode),
-            pairGap = RecordedRules.iconPairGap,
+            pairGap = SecondaryRules.CURRENT.iconPairGap,
             topLine = topLine,
             noOverflow = noOverflow,
         )

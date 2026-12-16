@@ -56,31 +56,13 @@ class InvariantTest {
             val engine = FieldFixtures.engine()
             val le = FieldFixtures.layoutEnv()
             val parity = Parity("InvariantTest")
-            var unmeasured = 0
             FixtureLoader.fits(gz).filterIsInstance<FitCase>().filter { !it.safe }.forEach {
                 val spec = it.case.spec(engine)
-                // Header the mock set on the left: the engine sets it right (KE-114). A second
-                // value the mock dropped: the engine keeps it (KE-120, KE-122). A measure
-                // of either may be missing from the recorded metrics. Those are left out and
-                // counted; every other of these cases holds the invariants as all do.
-                val early = if (it.case.leftInHeader || it.case.dashedInBaseline ||
-                    it.case.wordsKeepSecond
-                ) {
-                    try {
-                        engine.plan(spec)
-                    } catch (miss: MetricsMiss) {
-                        unmeasured++
-                        return@forEach
-                    }
-                } else {
-                    null
-                }
                 parity.case(Group.of(engine, spec), it.id) {
-                    val plan = early ?: engine.plan(spec)
+                    val plan = engine.plan(spec)
                     violations(spec, plan.ops, plan.headerBandPx, le)
                 }
             }
-            println("InvariantTest: left out $unmeasured cases the recording did not measure")
             parity
         }.also { run = it }
 
@@ -102,7 +84,10 @@ class InvariantTest {
             }
         }
 
-        /** The main value is the run of its text at some size, in the cell's one place for it. */
+        /**
+         * The main value is the run of its text at some size, in the cell's one place for it. A
+         * Bold main stands by its ink, not its advance: the `Bold…` tests place it.
+         */
         private fun main(spec: FieldSpec, ops: List<DrawOp>, le: LayoutEnv): List<String> {
             val text = when (val main = (spec.content as? FieldContent.Values)?.main) {
                 is MainText.Text -> main.text
@@ -115,6 +100,7 @@ class InvariantTest {
             }
             val size = drawn.filterIsInstance<DrawOp.Glyph>().firstOrNull()?.size
                 ?: return listOf("no main value")
+            if (spec.style.mainBold > 0) return emptyList()
             val cell = spec.cell
             val run = ValueRun.place(
                 text = text,
@@ -166,11 +152,13 @@ class InvariantTest {
         private data class Ink(val l: Double, val t: Double, val r: Double, val b: Double)
 
         private fun ink(op: DrawOp, le: LayoutEnv): Ink = when (op) {
+            // In its own face (a Narrow second value's), its outline half outside the ink.
             is DrawOp.Glyph -> {
-                val box = le.metrics.text(Face.VALUE, op.size, op.ch.toString())
+                val box = le.metrics.text(op.face, op.size, op.ch.toString())
+                val out = op.stroke / 2
                 Ink(
-                    op.x - box.inkLeft, op.baseline - box.ascent * op.scaleY,
-                    op.x + box.inkRight, op.baseline + box.descent * op.scaleY,
+                    op.x - box.inkLeft - out, op.baseline - box.ascent * op.scaleY - out,
+                    op.x + box.inkRight + out, op.baseline + box.descent * op.scaleY + out,
                 )
             }
             is DrawOp.Line -> {

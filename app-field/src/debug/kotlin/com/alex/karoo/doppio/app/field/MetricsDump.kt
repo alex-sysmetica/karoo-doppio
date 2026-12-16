@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.field
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldMetrics
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
+import com.alex.karoo.doppio.app.core.field.RecordingMetrics
 import com.alex.karoo.doppio.app.core.field.TextBox
 import com.alex.karoo.doppio.app.core.field.TextQuery
 import java.io.File

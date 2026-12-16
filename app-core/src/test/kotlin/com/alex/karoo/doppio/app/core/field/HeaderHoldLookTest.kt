@@ -31,9 +31,6 @@ import org.junit.Test
  *   or falls back, so these are checked by hand.
  * - The fit's steps that no recorded value reaches: 2 (the second value without its decimals) and
  *   4 (dropped with its icon), checked by hand.
- *
- * The recorded held lines of Header under Main size Same for all are left out, and counted
- * ([sameInHeader]): the engine plans them at Per field.
  */
 class HeaderHoldLookTest {
     // The recorded held seconds.
@@ -41,14 +38,10 @@ class HeaderHoldLookTest {
     @Test
     fun aHeldSecondKeepsTheFitOfItsLastValue() = held().check(Group.HEADER)
 
-    /**
-     * The held lines of Header under Same for all that are left out, and the ones that run.
-     * The numbers are the recorded fixtures': a new export of them re-pins these, not the engine.
-     */
+    /** Every held line of the table runs, and all are Header's ([FieldCases.heldFits]). */
     @Test
-    fun headerUnderSameForAllIsLeftOut() {
-        assertEquals(1_387, held().counted(Counted.SAME_IN_HEADER))
-        assertEquals(1_539, held().counted(Counted.HEADER_RUN))
+    fun theHeldLinesAreHeaders() {
+        assertEquals(FieldCases.heldFits(), held().counted(Counted.HEADER_RUN))
         assertEquals(0, held().counted(Counted.BASELINE_RUN))
     }
 
@@ -73,8 +66,6 @@ class HeaderHoldLookTest {
                 val base = it.held
                 if (base == null) {
                     if (it.stab == null) recent[it.id] = spec
-                } else if (it.case.sameInHeader) {
-                    parity.count(Counted.SAME_IN_HEADER)
                 } else {
                     parity.ran(it.case.style)
                     parity.case(Group.of(engine, spec), it.id) {
@@ -90,8 +81,7 @@ class HeaderHoldLookTest {
             }
             println(
                 "HeaderHoldLookTest: the recorded '--' fit is the kept fit in $agree held " +
-                    "lines and differs in $differ; the kept fit is checked in all. Left out: " +
-                    "${parity.counted(Counted.SAME_IN_HEADER)} of Header under Same for all",
+                    "lines and differs in $differ; the kept fit is checked in all",
             )
             parity
         }.also { run = it }
@@ -160,16 +150,19 @@ class HeaderHoldLookTest {
             else -> false
         }
 
-        /** The left and right edge of the ink of glyphs and boxes. */
+        /**
+         * The left and right edge of the ink of glyphs and boxes: a glyph in its own face (a Narrow
+         * second value's), its outline half outside the ink.
+         */
         fun inkOf(ops: List<DrawOp>, le: LayoutEnv): Pair<Double, Double> {
             var l = Double.POSITIVE_INFINITY
             var r = Double.NEGATIVE_INFINITY
             for (op in ops) {
                 when (op) {
                     is DrawOp.Glyph -> {
-                        val box = le.metrics.text(Face.VALUE, op.size, op.ch.toString())
-                        l = minOf(l, op.x - box.inkLeft)
-                        r = maxOf(r, op.x + box.inkRight)
+                        val box = le.metrics.text(op.face, op.size, op.ch.toString())
+                        l = minOf(l, op.x - box.inkLeft - op.stroke / 2)
+                        r = maxOf(r, op.x + box.inkRight + op.stroke / 2)
                     }
                     is DrawOp.Box -> {
                         l = minOf(l, op.l)

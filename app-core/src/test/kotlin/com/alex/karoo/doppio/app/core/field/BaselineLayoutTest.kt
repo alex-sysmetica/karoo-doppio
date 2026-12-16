@@ -212,7 +212,9 @@ class BaselineLayoutTest {
         val le = FieldFixtures.layoutEnv()
         var dials = 0
         FixtureLoader.plans(gz)
-            .filter { it.case.palette.theme == Theme.LIGHT && it.case.env.extra != null }
+            .filter {
+                it.case.palette.theme == Theme.LIGHT && it.case.env.extra is FieldExtra.WindDial
+            }
             .filter { it.case.style.layout == Layout.BASELINE }
             .forEach {
                 val placed = engine.placed(it.case.spec(engine), BaselineLayout)

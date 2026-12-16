@@ -67,11 +67,12 @@ object RecordLab {
         }
     }
 
-    private fun device(): String =
+    /** The device the measurements come from: model, Android release, API level. */
+    internal fun device(): String =
         "${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
 
     /** The SHA-256 of each font file the measurements were made in, by its file name. */
-    private fun fontHashes(context: Context): Map<String, String> = FONTS.associate { name ->
+    internal fun fontHashes(context: Context): Map<String, String> = FONTS.associate { name ->
         val id = context.resources.getIdentifier(name, "font", context.packageName)
         check(id != 0) { "no font $name" }
         val digest = MessageDigest.getInstance("SHA-256")

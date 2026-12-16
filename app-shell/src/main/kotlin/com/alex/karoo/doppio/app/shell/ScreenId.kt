@@ -1,7 +1,7 @@
 package com.alex.karoo.doppio.app.shell
 
 /**
- * The 26 screens of the app. Each constant carries [id], the design's own screen id, which
+ * Every screen of the app, one constant each. Each constant carries [id], the screen's id, which
  * `ScreenFrame.id` and `UiCtx.screen` carry and the screen fixtures compare. A constant is that
  * id in UPPER_SNAKE.
  */

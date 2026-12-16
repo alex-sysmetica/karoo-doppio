@@ -93,12 +93,6 @@ object ScreenFixtures {
         heads.getValue(screenFile(lang))
     }.getValue("notices").asText("${screenFile(lang)}.notices")
 
-    /** The head of the walks file, read with the walks. */
-    val walkHead: JsonObject by lazy {
-        walks
-        heads.getValue(WALK_FILE)
-    }
-
     fun textFile(lang: Lang): String = FixtureFormat.textFile(lang)
 
     fun screenFile(lang: Lang): String = FixtureFormat.screenFile(lang)
@@ -113,8 +107,10 @@ object ScreenFixtures {
     internal fun <T> records(name: String, read: (JsonElement, String) -> T): List<T> {
         val lines = read(name).lineSequence().filter { it.isNotEmpty() }.iterator()
         val head = lines.asSequence().firstOrNull()?.let(Json::parseToJsonElement) as? JsonObject
-        check(head?.keys == HEAD_KEYS) { "$name does not start with its head" }
-        if (head.getValue("format").asInt("$name.format") != FixtureFormat.FORMAT) {
+        checkNotNull(head) { "$name does not start with its head" }
+        if (head.keys != HEAD_KEYS ||
+            head.getValue("format").asInt("$name.format") != FixtureFormat.FORMAT
+        ) {
             throw FixtureMiss("$name is of another format: record it again")
         }
         heads[name] = head

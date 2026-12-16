@@ -95,7 +95,7 @@ class FixtureFilesTest {
     }
 
     @Test
-    fun aStateWithAnUnknownOrAMissingKeyThrows() {
+    fun aStateWithAnUnknownKeyValueOrRecordThrows() {
         val state = ScreenFixtures.records(ScreenFixtures.screenFile(en)) { json, _ ->
             statesIn(json).first()
         }.first()

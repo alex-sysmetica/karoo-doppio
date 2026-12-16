@@ -32,11 +32,16 @@ case "$out" in
 esac
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-abs_out=$(mkdir -p "$out" && cd "$out" && pwd)
+parent=$(cd "$(dirname "$out")" 2>/dev/null && pwd) || {
+    echo "record-fixtures: no folder $(dirname "$out")" >&2
+    exit 64
+}
+abs_out="$parent/$(basename "$out")"
 case "$abs_out/" in
     "$root"/*) echo "record-fixtures: $out is inside this repository; the fixtures stay out" >&2
                exit 64 ;;
 esac
+mkdir -p "$abs_out"
 
 adb=$(command -v adb || true)
 if [ -z "$adb" ] && [ -n "${ANDROID_HOME:-}" ]; then adb="$ANDROID_HOME/platform-tools/adb"; fi
@@ -46,10 +51,17 @@ app=com.alex.karoo.doppio
 lab="$app/com.alex.karoo.doppio.app.debug.FieldLabActivity"
 dir=files/lab/record/screens
 
+if [ -z "${ANDROID_SERIAL:-}" ]; then
+    count=$("$adb" devices | awk 'NR > 1 && $2 == "device"' | wc -l | tr -d ' ')
+    [ "$count" -le 1 ] || {
+        echo "record-fixtures: $count devices; name one with ANDROID_SERIAL" >&2
+        exit 64
+    }
+fi
 "$adb" get-state >/dev/null || { echo "record-fixtures: no device" >&2; exit 69; }
 
 (cd "$root" && ./gradlew -q :app:assembleDebug)
-apk=$(ls "$root"/app/build*/outputs/apk/debug/*-debug.apk 2>/dev/null | head -1)
+apk=$(ls -t "$root"/app/build*/outputs/apk/debug/*-debug.apk 2>/dev/null | head -1)
 [ -f "$apk" ] || { echo "record-fixtures: no debug APK after the build" >&2; exit 70; }
 "$adb" install -r -t "$apk" >/dev/null
 

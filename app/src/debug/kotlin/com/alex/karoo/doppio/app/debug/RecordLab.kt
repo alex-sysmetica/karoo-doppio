@@ -59,7 +59,8 @@ object RecordLab {
             } + "\n${device()}\nin $seconds s"
             File(dir, DONE).writeText(text + "\n")
             "$DONE\n$text"
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // An Error too (out of memory on a busy emulator): the script waits for FAILED.
             val text = e.stackTraceToString()
             File(dir, FAILED).writeText(text)
             "$FAILED\n$text"

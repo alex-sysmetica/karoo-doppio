@@ -21,8 +21,16 @@ import kotlinx.serialization.json.jsonObject
 object FixtureDiff {
     @JvmStatic
     fun main(args: Array<String>) {
-        require(args.size == 2) { "fixtureDiff: <old folder> <new folder>" }
-        println(report(File(args[0]), File(args[1])))
+        require(args.size == 2 && args.all { it.isNotBlank() }) {
+            "fixtureDiff: -Pold=<folder> -Pnew=<folder>"
+        }
+        val folders = args.map(::File)
+        folders.forEach { folder ->
+            val missing = RecordPlan.LANGS.map(FixtureFormat::screenFile)
+                .filterNot { File(folder, it).isFile }
+            require(missing.isEmpty()) { "fixtureDiff: $folder holds no $missing" }
+        }
+        println(report(folders[0], folders[1]))
     }
 
     fun report(old: File, new: File): String = buildString {

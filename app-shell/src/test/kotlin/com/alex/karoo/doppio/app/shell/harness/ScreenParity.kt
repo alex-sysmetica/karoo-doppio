@@ -76,7 +76,7 @@ object ScreenParity {
             found.add("frame", "build", "a frame", thrown.shown())
             return found.list
         }
-        elements(line, line.elements, frame.elements, ctx, found)
+        elements(line, line.elements, frame.elements, found)
         page(line, frame, found)
         stops(line, line.stops, frame, found)
         found.same("frame", "start", line.start?.id, frame.start?.id)
@@ -90,7 +90,7 @@ object ScreenParity {
      */
     fun compareElements(line: ScreenLine, ids: Set<String>, got: List<Element>): List<Mismatch> {
         val found = Differences(line.where)
-        elements(line, ids.map(line::element), got, line.ctx(), found)
+        elements(line, ids.map(line::element), got, found)
         return found.list
     }
 
@@ -126,7 +126,6 @@ object ScreenParity {
         line: ScreenLine,
         expected: List<ElementLine>,
         got: List<Element>,
-        ctx: BuildCtx,
         found: Differences,
     ) {
         val byId = got.groupBy { it.id }
@@ -139,7 +138,7 @@ object ScreenParity {
             if (element == null) {
                 found.add(e.id.id, "type", e.type, "no element")
             } else {
-                element(line, e, element, ctx, found)
+                element(line, e, element, found)
             }
         }
         (byId.keys - own.map { it.id }.toSet()).forEach {
@@ -151,7 +150,6 @@ object ScreenParity {
         line: ScreenLine,
         e: ElementLine,
         got: Element,
-        ctx: BuildCtx,
         found: Differences,
     ) {
         val id = e.id.id

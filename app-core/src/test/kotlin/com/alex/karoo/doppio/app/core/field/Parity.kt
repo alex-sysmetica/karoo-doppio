@@ -37,14 +37,6 @@ internal enum class Group {
     }
 }
 
-/**
- * A style with Bold main value, Bold second value or Secondary font Narrow. The invariants of the
- * plain fonts do not hold for it as written: the strokes and the narrow face have tests of their
- * own (the `Bold…` tests, [SecondarySizeTest]).
- */
-internal val FieldStyle.boldOrNarrow: Boolean
-    get() = mainBold > 0 || secondBold > 0 || secondaryFont == SecondaryFont.NARROW
-
 /** What a test counts beside its groups' cases. */
 internal enum class Counted {
     /** Run, under a Header style. */

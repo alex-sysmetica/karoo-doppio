@@ -219,6 +219,38 @@ object FieldCases {
     /** The looks whose plans of [PLAN_FIELDS] get their digit variants. */
     val STAB_LOOKS: Set<String> = setOf("b-fit", "hb0")
 
+    /** The digits of those variants: every digit of a value set to one of them. */
+    val DIGITS: IntRange = 0..9
+
+    /** Whether [field]'s plans are recorded too, not only its fits. */
+    fun planned(field: Field): Boolean =
+        field.id in PLAN_FIELDS || field.id.contains(".nd-") || field.extra != null
+
+    /*
+     * What a whole recording holds, as the parity tests count it: a recorder that drops cases
+     * fails them, and so does a table changed without recording again.
+     */
+
+    private fun looksOf(layout: Layout) = looks.filter { it.style.layout == layout }
+
+    /** The fits of [layout] that are plans: every field, and the digit variants. */
+    fun planFits(layout: Layout): Int = cells.size * looksOf(layout).sumOf { look ->
+        fields.size + if (look.tag in STAB_LOOKS) PLAN_FIELDS.size * DIGITS.count() else 0
+    }
+
+    /** The plans of [layout], in one theme. */
+    fun plans(layout: Layout): Int = cells.size * looksOf(layout).size * fields.count(::planned)
+
+    /** The held seconds: Header's, of [PLAN_FIELDS] with a second value. */
+    fun heldFits(): Int = cells.size * looksOf(Layout.HEADER).size * PLAN_FIELDS.count { id ->
+        (blends.first { it.id == id }.content as FieldContent.Values).second != null
+    }
+
+    /** Baseline's main sizes under Same for all: one per cell and look. */
+    fun sameSizes(): Int = cells.size * looksOf(Layout.BASELINE).count {
+        it.style.mainSize == MainSize.SAME
+    }
+
     /**
      * The palettes of the plans, one after the other: every offered colour, both highlights,
      * every way of zone colours, both main tones.

@@ -2,7 +2,6 @@ package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.field.FieldFixtures.spec
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -37,11 +36,11 @@ class PlanParityTest {
     @Test
     fun everyCaseHasATest() = assertEquals(Group.entries.toSet(), parity().groups)
 
-    /** The recording holds Header and Baseline plans, and every one of them runs. */
+    /** Every plan of the table under Header and under Baseline runs ([FieldCases.plans]). */
     @Test
     fun headerAndBaselinePlansRun() {
-        assertTrue(parity().counted(Counted.HEADER_RUN) > 0)
-        assertTrue(parity().counted(Counted.BASELINE_RUN) > 0)
+        assertEquals(FieldCases.plans(Layout.HEADER), parity().counted(Counted.HEADER_RUN))
+        assertEquals(FieldCases.plans(Layout.BASELINE), parity().counted(Counted.BASELINE_RUN))
     }
 
     private companion object {

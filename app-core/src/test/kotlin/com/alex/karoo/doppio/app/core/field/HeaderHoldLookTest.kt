@@ -38,10 +38,10 @@ class HeaderHoldLookTest {
     @Test
     fun aHeldSecondKeepsTheFitOfItsLastValue() = held().check(Group.HEADER)
 
-    /** The recording holds held lines of Header, and of Header only. */
+    /** Every held line of the table runs, and all are Header's ([FieldCases.heldFits]). */
     @Test
     fun theHeldLinesAreHeaders() {
-        assertTrue(held().counted(Counted.HEADER_RUN) > 0)
+        assertEquals(FieldCases.heldFits(), held().counted(Counted.HEADER_RUN))
         assertEquals(0, held().counted(Counted.BASELINE_RUN))
     }
 
@@ -61,8 +61,7 @@ class HeaderHoldLookTest {
             }
             var agree = 0
             var differ = 0
-            FixtureLoader.fits(gz).filterIsInstance<FitCase>()
-                .filter { !it.safe && !it.case.style.boldOrNarrow }.forEach {
+            FixtureLoader.fits(gz).filterIsInstance<FitCase>().filter { !it.safe }.forEach {
                 val spec = it.case.spec(engine)
                 val base = it.held
                 if (base == null) {
@@ -151,16 +150,19 @@ class HeaderHoldLookTest {
             else -> false
         }
 
-        /** The left and right edge of the ink of glyphs and boxes. */
+        /**
+         * The left and right edge of the ink of glyphs and boxes: a glyph in its own face (a Narrow
+         * second value's), its outline half outside the ink.
+         */
         fun inkOf(ops: List<DrawOp>, le: LayoutEnv): Pair<Double, Double> {
             var l = Double.POSITIVE_INFINITY
             var r = Double.NEGATIVE_INFINITY
             for (op in ops) {
                 when (op) {
                     is DrawOp.Glyph -> {
-                        val box = le.metrics.text(Face.VALUE, op.size, op.ch.toString())
-                        l = minOf(l, op.x - box.inkLeft)
-                        r = maxOf(r, op.x + box.inkRight)
+                        val box = le.metrics.text(op.face, op.size, op.ch.toString())
+                        l = minOf(l, op.x - box.inkLeft - op.stroke / 2)
+                        r = maxOf(r, op.x + box.inkRight + op.stroke / 2)
                     }
                     is DrawOp.Box -> {
                         l = minOf(l, op.l)

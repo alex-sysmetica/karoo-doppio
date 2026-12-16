@@ -105,13 +105,11 @@ class FieldRecorder(private val metrics: FieldMetrics) {
                     if (style.mainSize == MainSize.SAME && style.layout == Layout.BASELINE) {
                         same(key, look, cell, sames)
                     }
-                    val planned = field.id in FieldCases.PLAN_FIELDS ||
-                        field.id.contains(".nd-") || field.extra != null
-                    if (!planned) return@forEach
+                    if (!FieldCases.planned(field)) return@forEach
                     sink.plan(planLine(id, key, spec, plan, palette++))
                     if (field.id !in FieldCases.PLAN_FIELDS) return@forEach
                     if (look.tag in FieldCases.STAB_LOOKS) {
-                        (0..9).forEach { d ->
+                        FieldCases.DIGITS.forEach { d ->
                             val variant = spec.copy(content = digits(field.content, d))
                             val vid = "$id.stab$d"
                             safe(vid, key, variant, safes)?.let(sink::fit)

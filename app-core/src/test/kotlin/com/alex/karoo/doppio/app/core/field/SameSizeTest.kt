@@ -1,7 +1,6 @@
 package com.alex.karoo.doppio.app.core.field
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -13,10 +12,10 @@ class SameSizeTest {
     @Test
     fun baselineLayout() = run().check(Group.BASELINE)
 
-    /** The recording holds Baseline's main sizes of Same for all, and only those. */
+    /** Every Baseline main size of Same for all runs, and only those ([FieldCases.sameSizes]). */
     @Test
     fun baselineSizesRun() {
-        assertTrue(run().counted(Counted.BASELINE_RUN) > 0)
+        assertEquals(FieldCases.sameSizes(), run().counted(Counted.BASELINE_RUN))
         assertEquals(0, run().counted(Counted.HEADER_RUN))
     }
 

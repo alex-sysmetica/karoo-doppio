@@ -7,15 +7,17 @@ import com.alex.karoo.doppio.app.core.field.layout.Cells
 import com.alex.karoo.doppio.app.core.field.layout.ChipGeometry
 import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
 import com.alex.karoo.doppio.app.core.field.layout.HeaderIcon
+import com.alex.karoo.doppio.app.core.field.layout.HeaderLayout
 import com.alex.karoo.doppio.app.core.field.layout.HeaderOptions
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
 import com.alex.karoo.doppio.app.core.field.layout.NameLines
 import com.alex.karoo.doppio.app.core.field.layout.NameMode
 import com.alex.karoo.doppio.app.core.field.layout.RunBold
+import com.alex.karoo.doppio.app.core.field.layout.SafePlan
 import com.alex.karoo.doppio.app.core.field.layout.SlashRule
 import com.alex.karoo.doppio.app.core.field.layout.ValueRun
+import com.alex.karoo.doppio.app.core.field.layout.baselineMainRight
 import com.alex.karoo.doppio.app.core.field.layout.inkRight
-import com.alex.karoo.doppio.app.core.math.JsMath
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,9 +40,6 @@ class LayoutPartsTest {
             FixtureLoader.plans(gz).filter { it.case.palette.theme == Theme.LIGHT }.forEach {
                 val values = it.case.content as? FieldContent.Values ?: return@forEach
                 if (it.chip != null || values.main !is MainText.Text) return@forEach
-                // The runs here are the plain fonts'; the strokes and the narrow face have their
-                // own tests.
-                if (it.case.style.boldOrNarrow) return@forEach
                 val diff = check(it, it.case.spec(engine), values, le) ?: return@forEach
                 if (diff.lines.isEmpty()) passed++
                 else failed += "${it.case.id}\n    ${diff.lines.joinToString("\n    ")}"
@@ -51,8 +50,9 @@ class LayoutPartsTest {
 
     /** The text that [ops] are the run of: the second value with or without its decimals. */
     private fun shown(text: String, ops: List<DrawOp>): String {
-        val glyphs = ops.filterIsInstance<DrawOp.Glyph>().size
-        return if (text.count { it != '.' && it != ':' && it != '/' } == glyphs) text
+        // The narrow face draws its points as glyphs; the value face as boxes.
+        val glyphs = ops.filterIsInstance<DrawOp.Glyph>().count { it.ch !in PUNCTUATION }
+        return if (text.count { it !in PUNCTUATION } == glyphs) text
         else ValueRun.shorten(text)
     }
 
@@ -62,7 +62,10 @@ class LayoutPartsTest {
             it is DrawOp.Poly
     }
 
-    /** Left of the main's advance box, on its baseline, with the compact slash. */
+    /**
+     * Left of the main's advance box, on its baseline, with the compact slash. A Bold main stands
+     * by its ink (`baselineMainRight`), and its box with it.
+     */
     @Test
     fun aBaselineSecondIsACompactRun() {
         var slashes = 0
@@ -74,7 +77,8 @@ class LayoutPartsTest {
             val m = plan.ops.first { it is DrawOp.Glyph && it.role == ColourRole.Text }
                 .let { (it as DrawOp.Glyph).size }
             val gap = spec.style.secondaryRules.baselineGap(m.toInt(), le.tokens)
-            val x = spec.cell.valueRight - ValueRun.em(main, le) * m - gap
+            val x = spec.cell.baselineMainRight(spec.style, m.toInt()) - ValueRun.em(main, le) * m -
+                gap
             val size = ops.filterIsInstance<DrawOp.Glyph>().first().size.toInt()
             slashes += ops.count { it is DrawOp.Poly }
             val run = ValueRun.place(
@@ -85,8 +89,9 @@ class LayoutPartsTest {
                 baseline = spec.cell.baseline.toDouble(),
                 role = ColourRole.Secondary,
                 le = le,
-                bold = RunBold.OFF,
+                bold = RunBold.second(spec.style, size),
                 compact = true,
+                font = spec.style.secondaryFont,
             )
             Diff().apply { ops(run, ops) }
         }
@@ -118,7 +123,8 @@ class LayoutPartsTest {
                 baseline = first.baseline,
                 role = ColourRole.Secondary,
                 le = le,
-                bold = RunBold.OFF,
+                bold = RunBold.second(spec.style, first.size.toInt()),
+                font = spec.style.secondaryFont,
             )
             Diff().apply { ops(run, ops) }
         }
@@ -281,13 +287,7 @@ class LayoutPartsTest {
                     spec.style.secondaryRules.iconPairGap,
                     capsTop = top,
                     iconCapsTop = top,
-                    // As `HeaderLayout` moves its icon column: the ink at the right inset.
-                    iconDx = if (spec.style.secondaryRules.headerInkAtInset) {
-                        val m = spec.cell.m
-                        JsMath.round(m.rightInset - ValueRun.iconInkLeft(m, le.tokens)).toDouble()
-                    } else {
-                        0.0
-                    },
+                    iconDx = HeaderLayout.iconDx(spec.cell, spec.style, le).toDouble(),
                 ),
                 le = le,
                 nameRole = ColourRole.Name,
@@ -336,15 +336,7 @@ class LayoutPartsTest {
             if (values.main is MainText.Words) return@forEach
             val cell = engine.cell(case.case.cellKey)
             val main = (values.main as? MainText.Text)?.text ?: "--"
-            val rules = case.case.style.secondaryRules
-            // As the fallback plan lays its name out (`SafePlan`).
-            val options = HeaderOptions(
-                NameMode.BEST_FIT,
-                rules.iconPairGap,
-                noOverflow = true,
-                iconDx = NameLines.inkDx(cell, rules, le),
-                byShape = rules.baselineIconsByShape,
-            )
+            val options = SafePlan.nameOptions(cell, case.case.style.secondaryRules, le)
             val name = NameLines.layout(cell, values.name, values.icons.size, options, le)
             assertEquals(case.id, case.out.m, ValueRun.aloneSize(cell, main, le))
             assertEquals(case.id, case.out.name, name.text)
@@ -560,3 +552,6 @@ class LayoutPartsTest {
         assertEquals("474x125", key("map3", full = true, on = true))
     }
 }
+
+/** The characters of a value that are no digit. */
+private val PUNCTUATION = setOf('.', ':', '/')

@@ -3,7 +3,8 @@
 #
 #   scripts/record-fixtures.sh <out-folder>
 #
-#   1. Builds and installs the debug app (./gradlew :app:installDebug).
+#   1. Builds the debug app (./gradlew :app:assembleDebug) and installs it with adb on the one
+#      device: adb refuses when it sees several and ANDROID_SERIAL names none.
 #   2. Starts the field lab's mode `screens` (RecordLab), which builds every screen of the record
 #      plan in five languages with the device's own text measure and field probe, and waits for
 #      its DONE or FAILED.
@@ -47,7 +48,10 @@ dir=files/lab/record/screens
 
 "$adb" get-state >/dev/null || { echo "record-fixtures: no device" >&2; exit 69; }
 
-(cd "$root" && ./gradlew -q :app:installDebug)
+(cd "$root" && ./gradlew -q :app:assembleDebug)
+apk=$(ls "$root"/app/build*/outputs/apk/debug/*-debug.apk 2>/dev/null | head -1)
+[ -f "$apk" ] || { echo "record-fixtures: no debug APK after the build" >&2; exit 70; }
+"$adb" install -r -t "$apk" >/dev/null
 
 "$adb" shell run-as "$app" rm -rf "$dir"
 "$adb" shell am start -S -W -n "$lab" --es mode screens >/dev/null

@@ -35,7 +35,7 @@ data class Mismatch(
 /**
  * Compares screens with every fixture line of theirs: each recorded state in five languages. The
  * lines were recorded from the code, so a difference is a change since that recording: intended
- * (record again, after the owner has judged it on the Karoo) or not (fix the code).
+ * (record again, once the change is judged on the Karoo) or not (fix the code).
  *
  * Per line: the elements by id (type, rect within 0.001 px, `fixed`, text, the spoken text of an
  * element that is no stop's, what it shows as picked, on, open, greyed, its picture and its

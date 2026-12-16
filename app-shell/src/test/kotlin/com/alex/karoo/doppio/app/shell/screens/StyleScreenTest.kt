@@ -500,25 +500,6 @@ class StyleScreenTest {
         assertEquals(drawn.spoken, zx.spoken)
     }
 
-    /**
-     * The example over the two strips reads its own demo row. Until the design's export draws
-     * `ex-sec`, the page draws the Colour page's example, the same field; once a line draws it,
-     * the row it names must be the one the page reads and must be there, so the stand-in can go.
-     */
-    @Test
-    fun theExampleReadsTheDemoRowTheDesignNames() {
-        val named = ScreenFixtures.lines()
-            .filter { it.screen == ScreenId.STYLE }
-            .flatMap { line -> line.elements.filter { it.id.id == "ex-sec" } }
-            .flatMap { it.f }
-            .mapNotNull { it?.demo }
-            .toSet()
-        named.forEach { assertEquals("the demo row of ex-sec", "style_ex-sec", it) }
-        if (named.isNotEmpty()) {
-            assertTrue("no demo row style_ex-sec", "style_ex-sec" in DemoFieldsGen.all)
-        }
-    }
-
     /** The headings of the five sections carry their own spoken text; none is a stop. */
     @Test
     fun theFiveHeadingsAreSpokenAsHeadings() {
@@ -555,7 +536,9 @@ class StyleScreenTest {
             assertEquals((1..row.of).toList(), row.chips.map { it.zone.n })
             assertTrue(row.chips.all { it.zone.of == row.of && it.zone.kind == row.kind })
             assertTrue(row.chips.all { it.sizePx == 25 && it.zone.word == "ZONE" })
-            val w = line.probe.chipWidth.single { it.of == row.of && it.meter == meter }.width
+            val w = ScreenFixtures.probe(line.lang).chipWidth.single {
+                it.word == "ZONE" && it.sizePx == 25 && it.of == row.of && it.meter == meter
+            }.width
             assertEquals(maxOf(1, floor(440 / (w + 8)).toInt()), row.perLine)
         }
         val chipH = 25 * FieldTokensGen.type.number.digitHeight
@@ -654,7 +637,7 @@ class StyleScreenTest {
 
     /** The line's chip widths with the meter on, asked with it off too. */
     private class AnyMeter(line: ScreenLine) : FieldProbe {
-        private val probe = FixtureFieldProbe(line, line.ctx().names)
+        private val probe = FixtureFieldProbe(line.lang)
 
         override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
             probe.chipWidth(word, of, sizePx, meter = true)

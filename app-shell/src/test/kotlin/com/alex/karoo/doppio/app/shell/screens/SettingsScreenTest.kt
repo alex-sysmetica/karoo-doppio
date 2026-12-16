@@ -548,7 +548,7 @@ internal object SettingsAndTextPages {
     private fun replay(walk: Walk): String? {
         val fixture = FixtureWalk(walk)
         val engine = ShellEngine(
-            ScreenRegistry { route -> screens[(route as Route).screen] ?: fixture.screen(route) },
+            ScreenRegistry { route -> screens[(route as Route).screen] ?: Screens.screen(route) },
         )
         var state = fixture.start
         walk.steps.forEachIndexed { i, step ->

@@ -109,8 +109,9 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.timber)
-    // The debug tools read the field fixtures on the emulator.
+    // The debug tools read the field fixtures on the emulator, and record the screen fixtures.
     debugImplementation(testFixtures(project(":app-core")))
+    debugImplementation(testFixtures(project(":app-shell")))
     testImplementation(testFixtures(project(":app-core")))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

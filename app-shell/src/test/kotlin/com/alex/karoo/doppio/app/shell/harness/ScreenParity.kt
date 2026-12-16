@@ -33,13 +33,15 @@ data class Mismatch(
 }
 
 /**
- * Compares screens with every fixture line of theirs: each exported state in five languages.
+ * Compares screens with every fixture line of theirs: each recorded state in five languages. The
+ * lines were recorded from the code, so a difference is a change since that recording: intended
+ * (record again, once the change is judged on the Karoo) or not (fix the code).
  *
  * Per line: the elements by id (type, rect within 0.001 px, `fixed`, text, the spoken text of an
  * element that is no stop's, what it shows as picked, on, open, greyed, its picture and its
- * example fields), the page's own numbers, the stops in order with their element, links, pill word
- * and spoken parts, what ● does on each with the records after it, what a tap on each touch-only
- * target does, and the screen's own ◀.
+ * example fields), the page's own numbers, the stops in order with their element, links, the
+ * switch they are an option of, pill word and spoken parts, what ● does on each with the records
+ * after it, what a tap on each touch-only target does, and the screen's own ◀.
  *
  * Not compared: the order of the elements, what no line holds (the icon of a row, a section or a
  * chip, the mark of a static Next pill and which of its two other tones it has, the side of a
@@ -74,7 +76,7 @@ object ScreenParity {
             found.add("frame", "build", "a frame", thrown.shown())
             return found.list
         }
-        elements(line, line.elements, frame.elements, ctx, found)
+        elements(line, line.elements, frame.elements, found)
         page(line, frame, found)
         stops(line, line.stops, frame, found)
         found.same("frame", "start", line.start?.id, frame.start?.id)
@@ -88,7 +90,7 @@ object ScreenParity {
      */
     fun compareElements(line: ScreenLine, ids: Set<String>, got: List<Element>): List<Mismatch> {
         val found = Differences(line.where)
-        elements(line, ids.map(line::element), got, line.ctx(), found)
+        elements(line, ids.map(line::element), got, found)
         return found.list
     }
 
@@ -108,15 +110,15 @@ object ScreenParity {
         return found.list
     }
 
-    /** One example field of a line against a shot of the app. `null` is the empty cup. */
+    /** One example field of a line against a shot of the app. */
     fun compareExample(
         line: ScreenLine,
         id: String,
-        expected: ExampleField?,
+        expected: FieldShot,
         got: FieldShot,
     ): List<Mismatch> {
         val found = Differences(line.where)
-        facts(id, exampleFacts(expected, line.ctx()), shotFacts(got), found)
+        facts(id, shotFacts(expected), shotFacts(got), found)
         return found.list
     }
 
@@ -124,7 +126,6 @@ object ScreenParity {
         line: ScreenLine,
         expected: List<ElementLine>,
         got: List<Element>,
-        ctx: BuildCtx,
         found: Differences,
     ) {
         val byId = got.groupBy { it.id }
@@ -137,7 +138,7 @@ object ScreenParity {
             if (element == null) {
                 found.add(e.id.id, "type", e.type, "no element")
             } else {
-                element(line, e, element, ctx, found)
+                element(line, e, element, found)
             }
         }
         (byId.keys - own.map { it.id }.toSet()).forEach {
@@ -149,7 +150,6 @@ object ScreenParity {
         line: ScreenLine,
         e: ElementLine,
         got: Element,
-        ctx: BuildCtx,
         found: Differences,
     ) {
         val id = e.id.id
@@ -161,7 +161,7 @@ object ScreenParity {
         val shots = got.shots()
         found.same(id, "f", e.f.size, shots.size)
         e.f.zip(shots).forEachIndexed { i, (example, shot) ->
-            facts("$id.f[$i]", exampleFacts(example, ctx), shotFacts(shot), found)
+            facts("$id.f[$i]", shotFacts(example), shotFacts(shot), found)
         }
     }
 
@@ -183,6 +183,7 @@ object ScreenParity {
         found.same("frame", "topInset", line.topInset, frame.topInset)
         found.same("frame", "hasBar", line.hasBar, frame.hasBar)
         found.same("frame", "centreStart", line.centreStart, frame.centreStart)
+        found.same("frame", "showsRing", line.showsRing, frame.showsRing)
         val back = line.onBack
         val onBack = frame.onBack
         when {
@@ -210,6 +211,7 @@ object ScreenParity {
             found.same(id, "stop.down", expected.down?.id, got.down?.id)
             found.same(id, "stop.inStrip", expected.inStrip, got.inStrip)
             found.same(id, "stop.isNext", expected.isNext, got.isNext)
+            found.same(id, "stop.within", expected.within?.id, got.within?.id)
             found.same(id, "stop.pill", expected.pill, got.pill)
             spoken("$id (stop)", expected.spoken, got.spoken, found)
             outcome(id, "press", line, expected.outcome, found, got.press)
@@ -258,6 +260,7 @@ object ScreenParity {
         records(id, "$what.ui", expected.ui ?: line.ui, editor.ui, found)
     }
 
+    /** Every stored key the two records differ in; a key not written is a new rider's value. */
     private fun records(
         id: String,
         what: String,
@@ -265,9 +268,10 @@ object ScreenParity {
         got: UiState,
         found: Differences,
     ) {
-        val after = StateJson.keys(got)
-        StateJson.keys(expected).forEach { (key, value) ->
-            found.same(id, "$what.$key", value, after[key])
+        val want = StateJson.keys(expected)
+        val have = StateJson.keys(got)
+        StateJson.differing(expected, got).forEach { key ->
+            found.same(id, "$what.$key", want[key] ?: "new", have[key] ?: "new")
         }
     }
 

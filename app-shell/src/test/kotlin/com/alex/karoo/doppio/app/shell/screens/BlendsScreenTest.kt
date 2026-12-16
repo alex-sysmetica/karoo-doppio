@@ -174,7 +174,7 @@ internal fun replayOn(walk: Walk, real: Map<ScreenId, Screen<BuildCtx>>): String
     val fixture = FixtureWalk(walk)
     val engine = ShellEngine(
         ScreenRegistry<BuildCtx> { route ->
-            real[(route as Route).screen] ?: fixture.screen(route)
+            real[(route as Route).screen] ?: Screens.screen(route)
         },
     )
     var state = fixture.start

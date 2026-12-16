@@ -28,7 +28,6 @@ import com.alex.karoo.doppio.app.core.model.gen.PresetTableGen
 import com.alex.karoo.doppio.app.shell.blocks.compareAll
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.harness.ElementLine
-import com.alex.karoo.doppio.app.shell.harness.ExampleField
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenLine
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
@@ -38,31 +37,19 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * `Samples` against the fixture: for every element of every line that carries an example field,
- * the `Samples` call the screen makes gives that field. The patch of each example is the one the
- * screens table names.
+ * `Samples`: the empty cup, the clock samples in 12 hours, the zone chips. The recorded example
+ * fields are `Samples`' own since the fixtures are recorded from the code: the screen tests
+ * compare them.
  */
 class SamplesTest {
-    @Test
-    fun everyExampleFieldIsWhatSamplesGives() {
-        compareAll("Samples", ScreenFixtures.lines()) { line ->
-            val ctx = line.ctx()
-            line.elements.filter { it.f.isNotEmpty() }.flatMap { e ->
-                e.f.flatMapIndexed { i, f ->
-                    val got = sampleOf(line, ctx, e, f)
-                    ScreenParity.compareExample(line, "${e.id.id}.f[$i]", f, got)
-                }
-            }
-        }
-    }
-
     @Test
     fun theEmptyCupOfIntro2IsC2() {
         val line = ScreenFixtures.line(Lang("en"), "intro2__fresh")
         val ctx = line.ctx()
         val shot = Samples.emptyCup(ctx)
-        assertNull(line.element("c2").f.single())
-        assertEquals(emptyList<Any>(), ScreenParity.compareExample(line, "c2", null, shot))
+        val recorded = line.element("c2").f.single()
+        assertNull(recorded.content)
+        assertEquals(emptyList<Any>(), ScreenParity.compareExample(line, "c2", recorded, shot))
         assertEquals(ctx.t[StringIds.EMPTY_CUP], shot.emptyWords)
         assertEquals(Theme.LIGHT, shot.palette.theme)
     }
@@ -114,73 +101,5 @@ class SamplesTest {
         assertEquals(ctx.ui.style.zoneMeter, chip.meter)
         assertEquals(25, chip.sizePx)
         assertEquals(Theme.LIGHT, chip.palette.theme)
-    }
-
-    private fun sampleOf(line: ScreenLine, ctx: BuildCtx, e: ElementLine, f: ExampleField?) = when {
-        f?.demo != null -> Samples.demo(ctx, DemoFieldsGen.of(f.demo), patchOf(f.demo))
-        line.screen == ScreenId.INTRO2 -> Samples.emptyCup(ctx)
-        line.screen == ScreenId.FIELDS ->
-            Samples.ofSlot(ctx, Slot(e.id.id.removePrefix("f").toInt() + 1))
-        line.screen == ScreenId.FIELD -> Samples.ofSlot(ctx, requireNotNull(line.route.slot))
-        line.screen == ScreenId.BLENDS ->
-            Samples.ofBlend(ctx, ctx.catalogue.blends[e.id.id.removePrefix("b").toInt()])
-        else -> error("${line.where}: no Samples call for ${e.id.id}")
-    }
-
-    /** The patch of an example, as the screens table names it. */
-    private fun patchOf(key: String): StylePatch? {
-        val (screen, element) = key.substringBefore('_') to key.substringAfter('_')
-        return when {
-            key == "intro1_fa" -> StylePatch(
-                layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST,
-                secondaryLine = Line.BELOW,
-                secondarySize = SecondarySize.PLUS_2, longNames = LongNames.SHORTEN,
-                mainSize = MainSize.SAME,
-            )
-            key == "intro1_fb" -> StylePatch(
-                layout = Layout.HEADER, secondaryLine = Line.BELOW,
-                secondarySize = SecondarySize.PLUS_2, longNames = LongNames.SHORTEN,
-                mainSize = MainSize.SAME,
-            )
-            screen in setOf("tint", "setup2") && element == "pv_a" ->
-                StylePatch(layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST)
-            screen in setOf("tint", "setup2") && element == "pv_b" -> StylePatch(
-                layout = Layout.HEADER, secondaryLine = Line.BELOW,
-            )
-            screen in setOf("setup1", "presets") -> {
-                val p = PresetTableGen.rows[element.removePrefix("p").toInt()]
-                StylePatch(
-                    layout = p.layout, iconOrder = p.iconOrder,
-                    secondaryLine = p.line, highlight = p.highlight,
-                    zoneColours = ZoneColours.SHADES, zoneTint = ZoneTint.ALWAYS_COLOUR,
-                    zoneMeter = true,
-                )
-            }
-            screen == "style" -> {
-                val card = element.substringBefore('_')
-                styleOption(card.substringBeforeLast('-'), card.substringAfterLast('-').toInt())
-            }
-            else -> null
-        }
-    }
-
-    /** The one setting a card of `style` stands for, at its option [k]. */
-    private fun styleOption(setting: String, k: Int): StylePatch = when (setting) {
-        "hl" -> StylePatch(highlight = Highlight.entries[k])
-        "sty" -> StylePatch(layout = Layout.entries[k])
-        "io" -> StylePatch(iconOrder = IconOrder.entries[k])
-        // The mock's six sizes, each at the step of its nearest look.
-        "ss" -> StylePatch(secondarySize = SecondarySize.nearest(k + 1))
-        // Secondary side: Header has no side since KE-114, so either option draws on the right.
-        "sd" -> StylePatch()
-        "sl" -> StylePatch(secondaryLine = Line.entries[k])
-        "ln" -> StylePatch(longNames = LongNames.entries[k])
-        "ms" -> StylePatch(mainSize = MainSize.entries[k])
-        "zc" -> StylePatch(zoneColours = ZoneColours.entries[k])
-        "zt" -> StylePatch(zoneTint = ZoneTint.entries[k])
-        "zm" -> StylePatch(zoneMeter = k == 1)
-        "mp" -> StylePatch(markPlace = MarkPlace.entries[k])
-        "lb" -> StylePatch(lapAvgBar = k == 1)
-        else -> error("no setting $setting on style")
     }
 }

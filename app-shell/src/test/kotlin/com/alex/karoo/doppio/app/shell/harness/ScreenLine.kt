@@ -1,17 +1,11 @@
 package com.alex.karoo.doppio.app.shell.harness
 
-import com.alex.karoo.doppio.app.core.field.FieldExtra
-import com.alex.karoo.doppio.app.core.field.FieldStyle
-import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.LongNames
-import com.alex.karoo.doppio.app.core.field.MainSize
-import com.alex.karoo.doppio.app.core.field.MainTone
-import com.alex.karoo.doppio.app.core.field.PaletteSpec
-import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.ColourId
-import com.alex.karoo.doppio.app.core.model.FieldNameId
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PictureId
@@ -19,10 +13,13 @@ import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.shell.Arg
+import com.alex.karoo.doppio.app.shell.NoticeLines
+import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.UiState
+import com.alex.karoo.doppio.app.shell.record.ShotJson
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.RectPx
@@ -33,15 +30,17 @@ import com.alex.karoo.doppio.ui.Tabs
 import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.ViewState
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 
 /**
- * One line of `screens-<lang>.jsonl.gz`: one screen in one state, just opened, as the design draws
- * it. [id] is `<screen>[-<slot>[-<role>]]__<state>`, unique in its language. [lang] is the language
- * of the run; the state `english` of a German run shows English.
+ * One line of `screens-<lang>.jsonl.gz`: one screen in one state, just opened, as the code drew it
+ * when the fixtures were recorded. [id] is `<screen>[-<slot>[-<role>]]__<state>`, unique in its
+ * language. [lang] is the language of the run; the state `english` of a German run shows English.
  *
- * [ui]: the stored records. [shownColour]: the colour the page wears, which is not always the
- * stored one. [tabs]: the marks by the top buttons while the ring is on the start stop. [onBack]:
- * what the screen's own ◀ does, `null` where it has none.
+ * [ui]: the stored records. [env]: the values from the Android side the recording pinned.
+ * [shownColour]: the colour the page wears, which is not always the stored one. [tabs]: the marks
+ * by the top buttons while the ring is on the start stop. [onBack]: what the screen's own ◀ does,
+ * `null` where it has none.
  */
 class ScreenLine(
     val id: String,
@@ -51,21 +50,25 @@ class ScreenLine(
     val route: Route,
     val view: ViewState,
     val ui: UiState,
-    val versionName: String,
-    val animate: Boolean,
+    val env: LineEnv,
     val shownColour: ColourId,
     val contentHeight: Int,
     val start: StopId?,
     val topInset: Int?,
     val hasBar: Boolean,
     val centreStart: Boolean,
+    val showsRing: Boolean,
     val tabs: Tabs?,
     val onBack: OutcomeLine?,
     val elements: List<ElementLine>,
     val stops: List<StopLine>,
     val touch: List<TouchLine>,
-    val probe: ProbeLine,
 ) {
+    val versionName: String get() = env.versionName
+
+    /** Welcome's props may float: Reduce animation was off. */
+    val animate: Boolean get() = env.animate
+
     /** How a message names this line: `pickValue-1-main · filled · de`. */
     val where: String = "${id.substringBefore("__")} · $state · ${lang.value}"
 
@@ -87,13 +90,26 @@ class ScreenLine(
 }
 
 /**
- * One element as the design draws it. [type]: the design's own type and its classes, `p.small`.
- * [text]: the strings it draws, in draw order. [wrapAt]: the width its wrapping text was split at.
- * [spoken]: only on an element that is no stop's element.
+ * The values from the Android side a recording pinned: the version name, the Karoo's language,
+ * whether it is in English, whether Welcome's props and Home's rider may move, the 24 h clock.
+ */
+data class LineEnv(
+    val versionName: String,
+    val systemLang: Lang?,
+    val karooEnglish: Boolean,
+    val animate: Boolean,
+    val animateHome: Boolean,
+    val clock24h: Boolean,
+)
+
+/**
+ * One element in the fixture's words. [type]: the word of its kind and look, `p.small`. [text]:
+ * the strings it draws, in draw order. [spoken]: what it says, where it says anything.
  *
  * The rest is there for the types that have it, else `null` or the default: [scale] and [f] on a
  * field, [drawnIcons] (the value icons as drawn, so already placed) on a picker's option and the
- * icon grid, [rows] on the zone examples. In [f], `null` is the empty cup.
+ * icon grid, [rows] on the zone examples, [tabs] on the key tabs, [notice] on a card preview. [f]
+ * holds the shots as the code made them; a shot without content is the empty cup.
  */
 class ElementLine(
     val id: ElementId,
@@ -101,7 +117,6 @@ class ElementLine(
     val rect: RectPx,
     val fixed: Boolean,
     val text: List<String>,
-    val wrapAt: Double?,
     val spoken: Spoken?,
     val selected: Boolean?,
     val enabled: Boolean,
@@ -117,7 +132,26 @@ class ElementLine(
     val swatch: ColourId?,
     val rows: List<ZoneRowLine>,
     val drawnIcons: List<IconId>?,
-    val f: List<ExampleField?>,
+    val f: List<FieldShot>,
+    val tabs: Tabs?,
+    val notice: NoticePreview?,
+    val parts: Parts?,
+)
+
+/**
+ * The parts of an element whose [ElementLine.text] holds several: a row's title, second line,
+ * switch word and count; an option's sample; a card's title, lines, version, badge and more.
+ */
+class Parts(
+    val title: List<String>,
+    val sub: List<String>,
+    val toggleWord: String?,
+    val count: String?,
+    val sample: List<String>,
+    val lines: List<List<String>>,
+    val version: String?,
+    val badge: String?,
+    val more: String?,
 )
 
 /** A picture place: its id, its tint and whether it may move. */
@@ -127,30 +161,9 @@ data class PictureLine(val id: PictureId, val tint: ColourId?, val animated: Boo
 data class ZoneRowLine(val kind: ZoneKind, val of: Int, val perLine: Int, val sizePx: Int)
 
 /**
- * An example field: what `Samples` must give for its element. [demo]: the key of its `DemoFields`
- * row, `null` for a Blend and a house blend. [icons] and [secondIcon] are catalogue ids: a choice
- * id is not placed yet. [secondText] is `null` with a [zone].
+ * One key stop. [part]: which part of [element] it sits on. [within]: the one-stop switch it is an
+ * option of (rule 28). [outcome]: what ● does.
  */
-class ExampleField(
-    val demo: String?,
-    val label: FieldNameId,
-    val name: String,
-    val main: ValueId?,
-    val second: ValueId?,
-    val icons: List<IconId>,
-    val secondIcon: IconId?,
-    val mainText: String,
-    val secondText: String?,
-    val zone: ZoneLine?,
-    val extra: FieldExtra?,
-    val style: FieldStyle,
-    val palette: PaletteSpec,
-)
-
-/** Zone [n] of [of]. */
-data class ZoneLine(val n: Int, val of: Int)
-
-/** One key stop. [part]: which part of [element] it sits on. [outcome]: what ● does. */
 class StopLine(
     val id: StopId,
     val element: ElementId,
@@ -159,6 +172,7 @@ class StopLine(
     val down: StopId?,
     val inStrip: Boolean,
     val isNext: Boolean,
+    val within: StopId?,
     val pill: PillWord?,
     val spoken: Spoken,
     val outcome: OutcomeLine,
@@ -170,12 +184,10 @@ class TouchLine(val element: ElementId, val outcome: OutcomeLine)
 /**
  * What a press does, as data. [view]: the picker's view state after, when the press changed it.
  * [drop]: the screens it drops from the stack, `null` without a drop. [ui]: the records after,
- * `null` when the press changed none. [openScroll]: the page scroll a page that opens centred
- * starts at after [go]; the engine's answer, not a part of the press.
+ * `null` when the press changed none.
  */
 data class OutcomeLine(
     val go: Route?,
-    val openScroll: Int?,
     val pop: Int,
     val reset: Route?,
     val leave: Boolean,
@@ -187,7 +199,7 @@ data class OutcomeLine(
     val ui: UiState?,
 )
 
-/** Every answer of the field a page asked for. */
+/** Every answer of the field the pages of one language run asked for. */
 class ProbeLine(
     val chipWidth: List<ChipWidth>,
     val shownName: List<ShownName>,
@@ -202,14 +214,14 @@ class ProbeLine(
     )
 
     class ShownName(
-        val name: FieldNameId,
+        val name: FieldName,
         val icons: Int,
         val longNames: LongNames,
         val cellKey: String,
         val lines: List<String>,
     )
 
-    class ShortOf(val name: FieldNameId, val sizePx: Double, val maxW: Double, val text: String)
+    class ShortOf(val name: FieldName, val sizePx: Double, val maxW: Double, val text: String)
 
     companion object {
         val NONE = ProbeLine(emptyList(), emptyList(), emptyList())
@@ -220,8 +232,15 @@ internal fun readScreenLine(json: JsonElement, where: String): ScreenLine = json
     text("i18nHash")                                       // I18nHashTest compares it
     val id = text("id")
     val at = "$where, $id"
-    val (versionName, animate) = value("env").fields("$at.env") {
-        text("versionName") to flag("animate")
+    val env = value("env").fields("$at.env") {
+        LineEnv(
+            versionName = text("versionName"),
+            systemLang = textOrNull("systemLang")?.let(::Lang),
+            karooEnglish = flag("karooEnglish"),
+            animate = flag("animate"),
+            animateHome = flag("animateHome"),
+            clock24h = flag("clock24h"),
+        )
     }
     ScreenLine(
         id = id,
@@ -231,14 +250,14 @@ internal fun readScreenLine(json: JsonElement, where: String): ScreenLine = json
         route = readRoute(value("route"), "$at.route"),
         view = readView(value("view"), "$at.view"),
         ui = StateJson.read(value("ui"), "$at.ui"),
-        versionName = versionName,
-        animate = animate,
+        env = env,
         shownColour = ColourId(text("shownColour")),
         contentHeight = int("contentHeight"),
         start = textOrNull("start")?.let(::StopId),
         topInset = intOrNull("topInset"),
         hasBar = flag("hasBar"),
         centreStart = flag("centreStart"),
+        showsRing = flag("showsRing"),
         tabs = orNull("tabs")?.let { readTabs(it, "$at.tabs") },
         onBack = orNull("onBack")?.let { readOutcome(it, "$at.onBack") },
         elements = list("elements").map { readElement(it, at) },
@@ -251,7 +270,6 @@ internal fun readScreenLine(json: JsonElement, where: String): ScreenLine = json
                 )
             }
         },
-        probe = orNull("probe")?.let { readProbe(it, "$at.probe") } ?: ProbeLine.NONE,
     )
 }
 
@@ -264,7 +282,6 @@ private fun readElement(json: JsonElement, line: String): ElementLine = json.fie
         rect = RectPx(double("x"), double("y"), double("w"), double("h")),
         fixed = flag("fixed"),
         text = texts("text"),
-        wrapAt = optional("wrapAt")?.asDouble("$at.wrapAt"),
         spoken = optional("spoken")?.let { readSpoken(it, "$at.spoken") },
         selected = optional("selected")?.asFlag("$at.selected"),
         enabled = optional("enabled")?.asFlag("$at.enabled") ?: true,
@@ -291,69 +308,47 @@ private fun readElement(json: JsonElement, line: String): ElementLine = json.fie
         },
         drawnIcons = optional("drawnIcons")?.asList("$at.drawnIcons")
             ?.map { IconId(it.asText("$at.drawnIcons")) },
-        f = optional("f")?.asList("$at.f").orEmpty().map { readExample(it, "$at.f") },
-    )
-}
-
-private fun readExample(json: JsonElement, at: String): ExampleField? = json.fields(at) {
-    if (has("empty")) {
-        check(flag("empty")) { "$at has empty: false" }
-        return@fields null
-    }
-    ExampleField(
-        demo = textOrNull("demo"),
-        label = FieldNameId(text("label")),
-        name = text("name"),
-        main = textOrNull("main")?.let(::ValueId),
-        second = textOrNull("second")?.let(::ValueId),
-        icons = texts("icons").map(::IconId),
-        secondIcon = textOrNull("secondIcon")?.let(::IconId),
-        mainText = text("mainText"),
-        secondText = textOrNull("secondText"),
-        zone = orNull("zone")?.fields("$at.zone") { ZoneLine(int("n"), int("of")) },
-        extra = orNull("extra")?.let { readExtra(it, "$at.extra") },
-        style = value("style").fields("$at.style") {
-            // The export still writes a Secondary side: Header has none since KE-114.
-            optional("side")
-            FieldStyle(
-                layout = enum("layout"),
-                iconOrder = enum("iconOrder"),
-                // A recorded size 1 … 6, at the step of its nearest look.
-                secondarySize = requireNotNull(SecondarySize.nearest(int("secondarySize"))).step,
-                line = enum("line"),
-                longNames = enum("longNames"),
-                // The design's state may hold Same for all for Header: Header is always Per field
-                // (`FieldAssembler.style`, KE-105).
-                mainSize = enum<MainSize>("mainSize").takeIf {
-                    enum<Layout>("layout") == Layout.BASELINE
-                } ?: MainSize.PER_FIELD,
-                zoneMeter = flag("zoneMeter"),
-                dataIcons = true,
-                markPlace = enum("markPlace"),
-                lapAvgBar = flag("lapAvgBar"),
-            )
-        },
-        palette = value("palette").fields("$at.palette") {
-            PaletteSpec(
-                theme = Theme.LIGHT,
-                colour = ColourId(text("colour")),
-                highlight = enum("highlight"),
-                zoneColours = enum("zoneColours"),
-                zoneTint = enum("zoneTint"),
-                // The App Flow has no Main name and icon yet: its default.
-                mainTone = MainTone.DEFAULT,
+        f = optional("f")?.asList("$at.f").orEmpty().map(ShotJson::read),
+        tabs = optional("tabs")?.let { readTabs(it, "$at.tabs") },
+        notice = optional("notice")?.let { readNotice(id, it, "$at.notice") },
+        parts = optional("parts")?.fields("$at.parts") {
+            Parts(
+                title = optional("title")?.asList("$at.parts").orEmpty()
+                    .map { it.asText("$at.parts.title") },
+                sub = optional("sub")?.asList("$at.parts").orEmpty()
+                    .map { it.asText("$at.parts.sub") },
+                toggleWord = optional("toggleWord")?.takeUnless { it is JsonNull }
+                    ?.asText("$at.parts.toggleWord"),
+                count = optional("count")?.takeUnless { it is JsonNull }?.asText("$at.parts.count"),
+                sample = optional("sample")?.asList("$at.parts").orEmpty()
+                    .map { it.asText("$at.parts.sample") },
+                lines = optional("lines")?.asList("$at.parts").orEmpty().map { line ->
+                    line.asList("$at.parts.lines").map { it.asText("$at.parts.lines") }
+                },
+                version = optional("version")?.takeUnless { it is JsonNull }
+                    ?.asText("$at.parts.version"),
+                badge = optional("badge")?.takeUnless { it is JsonNull }?.asText("$at.parts.badge"),
+                more = optional("more")?.takeUnless { it is JsonNull }?.asText("$at.parts.more"),
             )
         },
     )
 }
 
-private fun readExtra(json: JsonElement, at: String): FieldExtra = json.fields(at) {
-    when (val type = text("type")) {
-        "WindDial" -> FieldExtra.WindDial(double("deg"))
-        "GearLadder" -> FieldExtra.GearLadder(int("cogs"), int("current"), int("mainPx"))
-        else -> error("$at is an unknown extra: $type")
+/** The card preview of `cardColour`: its colour, whether it is picked, its cards. */
+private fun readNotice(id: String, json: JsonElement, at: String): NoticePreview =
+    json.fields(at) {
+        NoticePreview(
+            id = ElementId(id),
+            rect = RectPx(0.0, 0.0, 0.0, 0.0),
+            colour = enum<CardColour>("colour"),
+            selected = flag("selected"),
+            cards = list("cards").map { card ->
+                card.fields("$at.cards") {
+                    NoticeLines(texts("header"), text("action"), texts("body"))
+                }
+            },
+        )
     }
-}
 
 private fun readStop(json: JsonElement, line: String): StopLine = json.fields(line) {
     val id = text("id")
@@ -366,6 +361,7 @@ private fun readStop(json: JsonElement, line: String): StopLine = json.fields(li
         down = textOrNull("down")?.let(::StopId),
         inStrip = flag("inStrip"),
         isNext = flag("isNext"),
+        within = textOrNull("within")?.let(::StopId),
         pill = enumOrNull<PillWord>("pill"),
         spoken = readSpoken(value("spoken"), "$at.spoken"),
         outcome = readOutcome(value("outcome"), "$at.outcome"),
@@ -379,7 +375,6 @@ private fun readSpoken(json: JsonElement, at: String): Spoken = json.fields(at) 
 private fun readOutcome(json: JsonElement, at: String): OutcomeLine = json.fields(at) {
     OutcomeLine(
         go = orNull("go")?.let { readRoute(it, "$at.go") },
-        openScroll = intOrNull("openScroll"),
         pop = int("pop"),
         reset = orNull("reset")?.let { readRoute(it, "$at.reset") },
         leave = flag("leave"),
@@ -393,7 +388,7 @@ private fun readOutcome(json: JsonElement, at: String): OutcomeLine = json.field
     )
 }
 
-private fun readProbe(json: JsonElement, at: String): ProbeLine = json.fields(at) {
+internal fun readProbe(json: JsonElement, at: String): ProbeLine = json.fields(at) {
     fun <T> answers(key: String, read: JsonFields.() -> T): List<T> =
         optional(key)?.asList("$at.$key").orEmpty().map { it.fields("$at.$key", read) }
     ProbeLine(
@@ -408,7 +403,7 @@ private fun readProbe(json: JsonElement, at: String): ProbeLine = json.fields(at
         },
         shownName = answers("shownName") {
             ProbeLine.ShownName(
-                FieldNameId(text("name")),
+                readName(value("name"), "$at.shownName.name"),
                 int("icons"),
                 enum("longNames"),
                 text("cellKey"),
@@ -417,13 +412,17 @@ private fun readProbe(json: JsonElement, at: String): ProbeLine = json.fields(at
         },
         shortOf = answers("shortOf") {
             ProbeLine.ShortOf(
-                FieldNameId(text("name")),
+                readName(value("name"), "$at.shortOf.name"),
                 double("sizePx"),
                 double("maxW"),
                 text("text"),
             )
         },
     )
+}
+
+private fun readName(json: JsonElement, at: String): FieldName = json.fields(at) {
+    FieldName(text("full"), texts("shorts"))
 }
 
 internal fun readScreenId(id: String, at: String): ScreenId =

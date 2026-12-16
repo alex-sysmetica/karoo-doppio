@@ -124,6 +124,56 @@ class StillFrameTest {
         assertNull("a sprite that leaves a gap at the seam", alone.cut)
     }
 
+    @Test
+    fun version2NamesEachLayersAtlasAndAnimatesItsBirds() {
+        assertEquals(listOf("trees", "sky", "sky"), SCENE_2.layers.map { it.atlas })
+        assertEquals("version 1 takes the layer's name", "hills", SCENE.layers[1].atlas)
+        val bird = SCENE_2.layers[1].sprites.single()
+        assertEquals(listOf(40, 5, 6, 4), listOf(bird.x, bird.y, bird.w, bird.h))
+        val anim = bird.anim!!
+        assertEquals(
+            "a wingbeat at 8 frames a second",
+            listOf(0, 10, 20, 10, 0),
+            (0..4).map { anim.cell(it / 8.0 + 0.01).atlasX },
+        )
+        assertNull("a still sprite", SCENE_2.layers[0].sprites[0].anim)
+    }
+
+    @Test
+    fun aLayerWithANegativeSpeedEntersFromTheLeft() {
+        val flight = SCENE_2.layers[2]
+        assertEquals("out of view at the start", emptyList<String>(), seen(flight, 0.0))
+        assertEquals(listOf("114 at -2.0"), seen(flight, 40.0))
+        assertEquals(listOf("114 at 6.0"), seen(flight, 120.0))
+    }
+
+    @Test
+    fun version3RotorsTurnRoundTheirPivot() {
+        val scene = RideScene.parse(
+            MANIFEST_2.replace("\"version\":2", "\"version\":3")
+                .replace("[[10,3,30,20,0,0]]", "[[10,3,30,20,0,0],[20,4,12,10,40,0,6,5,60,90]]"),
+        )
+        val rotor = scene.layers[0].sprites[1]
+        val spin = rotor.spin!!
+        assertEquals(listOf(6, 5, 60, 90), listOf(spin.pivotX, spin.pivotY, spin.rate, spin.phase))
+        assertEquals("its phase at the start", 90f, spin.angle(0.0), 1e-4f)
+        assertEquals("a quarter turn in a second and a half", 180f, spin.angle(1.5), 1e-4f)
+        assertEquals("it can reach past its box", 12, rotor.reach)
+        assertNull("a still sprite", scene.layers[0].sprites[0].spin)
+    }
+
+    @Test
+    fun anUnknownVersionIsRefused() {
+        val refused = runCatching { RideScene.parse("""{"version":4}""") }.exceptionOrNull()
+        assertTrue("$refused", refused is IllegalArgumentException)
+        val file = runCatching {
+            RideScene.parse(
+                MANIFEST_2.replace("\"atlas\":\"trees\"", "\"atlas\":\"trees.png\""),
+            )
+        }.exceptionOrNull()
+        assertTrue("a file name is no atlas name: $file", file is IllegalArgumentException)
+    }
+
     // The driver: when a motion goes on.
 
     @Test
@@ -234,5 +284,21 @@ class StillFrameTest {
              "rider":{"x":5,"y":6,"w":20,"h":30,"cols":2}}
             """.trimIndent(),
         )
+
+        /**
+         * Version 2: a layer of trees, two flights sharing the atlas `sky`, the second drifting the
+         * rider's way at a tenth of the road's speed.
+         */
+        val MANIFEST_2 = """
+            {"version":2,"W":100,"H":50,"frames":4,"period":6.0,"road":200,"rpm":80,
+             "anims":[{"cells":[[0,0,6,4],[10,0,6,4],[20,0,6,4]],"seq":[0,1,2,1],"fps":8}],
+             "layers":[{"name":"trees","atlas":"trees","T":120,"speed":0.5,
+               "sprites":[[10,3,30,20,0,0]]},
+               {"name":"bird1","atlas":"sky","T":120,"speed":-0.05,"sprites":[[40,5,0]]},
+               {"name":"bird2","atlas":"sky","T":120,"speed":-0.1,"sprites":[[114,5,0]]}],
+             "rider":{"x":5,"y":6,"w":20,"h":30,"cols":2}}
+        """.trimIndent()
+
+        val SCENE_2 = RideScene.parse(MANIFEST_2)
     }
 }

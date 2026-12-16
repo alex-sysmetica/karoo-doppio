@@ -93,12 +93,18 @@ class PictureSlots(context: Context) {
     fun open(picture: PictureRef, ready: (MotionStage?) -> Unit) {
         val motion = motions[picture.name] ?: return ready(null)
         opened?.takeIf { it.picture == picture }?.let { return ready(it.stage) }
+        // Let the last stage go first, so two are not held while this one decodes.
+        opened = null
         loader.execute {
             val stage = try {
                 motion.open(parts, picture.tint)
             } catch (e: RuntimeException) {
                 // A broken part leaves the picture still: it never breaks the screen.
                 Log.w(TAG, "The motion of the picture ${picture.name} did not open", e)
+                null
+            } catch (e: OutOfMemoryError) {
+                // So does a picture too large for the memory left.
+                Log.w(TAG, "The motion of the picture ${picture.name} did not fit in memory", e)
                 null
             }
             main.post {
@@ -120,7 +126,11 @@ class PictureSlots(context: Context) {
             val options = BitmapFactory.Options().apply { inScaled = false }
             // No density: a canvas then draws it pixel for pixel, whatever its own density.
             return BitmapFactory.decodeResource(resources.resources, id, options)
-                ?.apply { density = Bitmap.DENSITY_NONE }
+                ?.apply {
+                    density = Bitmap.DENSITY_NONE
+                    // Its upload starts here, off the main thread, not on its first frame.
+                    prepareToDraw()
+                }
         }
 
         override fun text(name: String): String? {

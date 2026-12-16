@@ -12,8 +12,9 @@
 #      commit-msg hook on each message, and the pre-commit hook on each commit's author e-mail,
 #      files and added lines. A commit made without the hooks, or with --no-verify, is caught
 #      here. The hooks' own scripts run, so their patterns have one home: .githooks/.
-#   4. parityCheck, when both fixture folders are present. The fixtures are not part of this
-#      repository: without them this step says so and is skipped.
+#   4. parityCheck, when both fixture folders are present: the code still makes the fixtures
+#      recorded from it. The fixtures are not part of this repository: without them this step
+#      says so and is skipped.
 #
 # It runs no generator and never releaseManifest, so the strict switches stay off: a stub passes
 # here and blocks only a release. Every step runs, also after a failure. The exit status is 0
@@ -289,7 +290,7 @@ parity() {
     done
     if [ -n "$missing" ]; then
         echo "Skipped: these fixture folders are not here:$missing"
-        echo "The fixtures are not part of this repository, so this clone proves no parity."
+        echo "The fixtures are not part of this repository, so this clone checks none."
         record "$1" skipped "no fixture folder:$missing"
         return
     fi

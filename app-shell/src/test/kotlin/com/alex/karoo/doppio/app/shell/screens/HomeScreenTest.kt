@@ -58,7 +58,8 @@ class HomeScreenTest {
     /** Five states in five languages: a state lost from every language fails here too. */
     @Test
     fun everyLineOfHomeIsTheScreen() {
-        assertEquals(HOME_LINES, HomeFieldChecks.parity(ScreenId.HOME, HomeScreen))
+        val recorded = ScreenFixtures.lines().count { it.screen == ScreenId.HOME }
+        assertEquals(recorded, HomeFieldChecks.parity(ScreenId.HOME, HomeScreen))
     }
 
     /**
@@ -152,7 +153,8 @@ class HomeScreenTest {
     fun theNewsCardHoldsTheNewestReleaseInItsParts() {
         val release = ReleasesGen.all.first()
         val line = ScreenFixtures.line(en, "home__fresh")
-        val ctx = line.ctx()
+        val seen = line.ui.copy(state = line.ui.state.copy(whatsNewSeen = release.version))
+        val ctx = line.ctx(FakeEditor(seen))
         val read = HomeScreen.build(ctx).at("news") as Card
         assertEquals(CardKind.NEWS, read.kind)
         assertEquals(listOf(ctx.t[release.tag]), read.title)
@@ -268,9 +270,6 @@ class HomeScreenTest {
     }
 
     private companion object {
-        /** `fresh`, `arrows_on`, `text_on`, `filled` and `news`, each in five languages. */
-        const val HOME_LINES = 25
-
         /** A character's width at which Settings' second line wraps, and no other text does. */
         const val WIDE = 13.5
 

@@ -45,12 +45,14 @@ The summary of `scripts/local-check.sh`, run on the last commit of this branch:
 
 ### ⏭️ Tests skipped
 
-<!-- Each skipped test or check, and why. A test skipped as "fixtures absent" proves no parity. -->
+<!-- Each skipped test or check, and why. A test skipped as "fixtures absent" checks nothing. -->
 
 ### 🎯 Parity counts
 
 <!-- The table that ./gradlew parityCheck prints: run, passed and skipped per test class.
-Or: "not run: the fixtures are not on this machine". -->
+Or: "not run: the fixtures are not on this machine". A change that the recorded fixtures do not
+hold: record them again (scripts/record-fixtures.sh) and paste the counts of
+./gradlew fixtureDiff here, by screen. -->
 
 ### 📱 Emulator and device checks
 

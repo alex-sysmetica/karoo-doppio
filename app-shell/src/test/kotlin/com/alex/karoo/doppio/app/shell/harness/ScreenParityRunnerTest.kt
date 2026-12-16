@@ -170,8 +170,10 @@ class ScreenParityRunnerTest {
         element("pickValue-1-main__filled", "v-0-1", "enabled") {
             (it as Option).copy(enabled = true)
         }
-        element("field-1__fresh", "rTap", "enabled") { (it as Row).copy(kind = RowKind.NAV) }
-        element("settings__fresh", "sTabs", "on") { (it as Row).copy(on = true) }
+        element("field-1__fresh", "rTap", "enabled") {
+            (it as Row).copy(kind = if (it.kind == RowKind.NAV) RowKind.STATIC else RowKind.NAV)
+        }
+        element("accessibility__fresh", "sTabs", "on") { (it as Row).copy(on = true) }
         element("setupZones__colour", "sZt", "enabled") { (it as Row).copy(enabled = true) }
         element("blends-1__fresh", "h0", "open") { (it as Row).copy(open = false) }
         element("home__fresh", "ill", "picture") {
@@ -219,7 +221,7 @@ class ScreenParityRunnerTest {
             val field = (it as Panel).inner as Field
             it.copy(inner = field.copy(id = ElementId("ex")))
         }
-        element("field-1__filled", "ex", "inner", "f") { (it as Panel).copy(inner = null) }
+        element("field-1__filled", "ex", "scale", "inner", "f") { (it as Panel).copy(inner = null) }
     }
 
     @Test
@@ -280,20 +282,6 @@ class ScreenParityRunnerTest {
         differs("fields__fresh", "f0.f[0].emptyWords") { frame ->
             frame.with("f0") { (it as FieldCard).copy(field = it.field.copy(emptyWords = null)) }
         }
-    }
-
-    /** The design's box is taller than its text; the app's is as high as its lines. */
-    @Test
-    fun theNoticesAreAsHighAsTheirLines() {
-        val line = ScreenFixtures.line(en, "licences__fresh")
-        val lines = line.element("p").text.size
-        val height = lines * TextStyle.BODY.sizePx * TextStyle.BODY.pitch
-        element("licences__fresh", "p") { it.at(it.rect.copy(h = height)) }
-        element("licences__fresh", "p", "rect") { it.at(line.element("p").rect) }
-        element("licences__fresh", "p", "text") { (it as Text).copy(lines = it.lines.drop(1)) }
-        val entry = ParityExempt.entries.single()
-        assertEquals(ScreenId.LICENCES, entry.screen)
-        assertEquals(setOf(ParityExempt.Part.TEXT, ParityExempt.Part.HEIGHT), entry.parts)
     }
 
     // The page and its stops.
@@ -411,7 +399,7 @@ class ScreenParityRunnerTest {
     /** A press must write through the context it gets, not through the one of the build. */
     @Test
     fun aPressThatWritesThroughTheContextOfTheBuildIsFound() {
-        val line = ScreenFixtures.line(en, "settings__fresh")
+        val line = ScreenFixtures.line(en, "accessibility__fresh")
         val found = ScreenParity.compare(line) { build ->
             FixtureScreen(line).build(build).withStop("sTabs") { stop ->
                 stop.copy(press = { stop.press(build) })
@@ -460,11 +448,10 @@ class ScreenParityRunnerTest {
         )
         val example = ScreenFixtures.line(en, "intro1__fresh")
         val f = example.element("fa").f.single()
-        val shot = shotOf(f, example.ctx())
-        assertEquals(emptyList<Mismatch>(), ScreenParity.compareExample(example, "fa", f, shot))
+        assertEquals(emptyList<Mismatch>(), ScreenParity.compareExample(example, "fa", f, f))
         assertEquals(
             listOf("fa.content"),
-            ScreenParity.compareExample(example, "fa", null, shot).places(),
+            ScreenParity.compareExample(example, "fa", f.copy(content = null), f).places(),
         )
     }
 

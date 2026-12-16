@@ -3,7 +3,6 @@ package com.alex.karoo.doppio.app.shell.blocks
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
-import com.alex.karoo.doppio.app.shell.harness.FixtureMiss
 import com.alex.karoo.doppio.app.shell.harness.FixtureScreen
 import com.alex.karoo.doppio.app.shell.harness.Mismatch
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
@@ -14,7 +13,6 @@ import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.TouchTarget
-import com.alex.karoo.doppio.ui.kit.Lines
 import org.junit.Assert.assertTrue
 
 // What the block tests share: the fixture lines of the screens a block serves, a line's own parts
@@ -36,21 +34,7 @@ internal fun compareAll(
     lines: List<ScreenLine>,
     check: (ScreenLine) -> List<Mismatch>,
 ): Int {
-    var awaiting = 0
-    val found = lines.map { line ->
-        val old = line.oldJapaneseBreaks()
-        val got = try {
-            check(line)
-        } catch (miss: FixtureMiss) {
-            // The rule asks a width the old export never measured: only for a text it breaks.
-            val text = miss.message.orEmpty().substringAfter('"').substringBeforeLast('"')
-            if (old.values.none { text.isNotEmpty() && it.contains(text) }) throw miss
-            null
-        }
-        val kept = got?.filterNot { it.id in old && it.field == "text" }
-        if (kept == null || kept.size < got.size) awaiting++
-        kept.orEmpty()
-    }
+    val found = lines.map(check)
     val all = found.flatten()
     if (all.isNotEmpty()) {
         throw AssertionError(
@@ -58,10 +42,6 @@ internal fun compareAll(
                 "${all.size} differences\n" + all.take(SHOWN).joinToString("\n"),
         )
     }
-    println(
-        "$block: ${lines.size} fixture lines, $awaiting of them in `ja` with lines the export " +
-            "breaks against the Japanese rule",
-    )
     return lines.size
 }
 
@@ -109,34 +89,5 @@ internal fun ScreenLine.compareTouch(got: List<TouchTarget<BuildCtx>>): List<Mis
     }
     return out
 }
-
-/**
- * In `ja`, the elements whose fixture lines break against the Japanese rule of [Lines]: a line
- * opens with a closing mark, or a run of Latin letters is cut. Their export predates the rule
- * (the design's line breaker gets it in a follow-up of the fixture export), so their lines are not
- * compared. By id, each with its lines joined.
- */
-internal fun ScreenLine.oldJapaneseBreaks(): Map<String, String> =
-    if (lang.value != "ja") {
-        emptyMap()
-    } else {
-        elements
-            .filter { e ->
-                e.wrapAt != null && e.text.zipWithNext().any { (a, b) -> breaksTheRule(a, b) }
-            }
-            .associate { it.id.id to it.text.joinToString("") }
-    }
-
-private fun breaksTheRule(a: String, b: String): Boolean {
-    if (a.isEmpty() || b.isEmpty() || !CJK.containsMatchIn(a + b)) return false
-    val opens = b.codePointAt(0) in Lines.NO_LINE_START
-    val cut = a.codePointBefore(a.length).isLatin() && b.codePointAt(0).isLatin()
-    return opens || cut
-}
-
-private fun Int.isLatin(): Boolean =
-    Character.isLetter(this) && Character.UnicodeScript.of(this) == Character.UnicodeScript.LATIN
-
-private val CJK = Regex("[\u3040-\u30ff\u3400-\u9fff]")
 
 private const val SHOWN = 40

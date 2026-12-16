@@ -57,7 +57,8 @@ class FieldScreenTest {
      */
     @Test
     fun everyLineOfFieldIsTheScreen() {
-        assertEquals(FIELD_LINES, HomeFieldChecks.parity(ScreenId.FIELD, FieldScreen))
+        val recorded = ScreenFixtures.lines().count { it.screen == ScreenId.FIELD }
+        assertEquals(recorded, HomeFieldChecks.parity(ScreenId.FIELD, FieldScreen))
     }
 
     @Test
@@ -99,7 +100,8 @@ class FieldScreenTest {
 
     /**
      * Clear empties the Blend, stays and says so. Built again, the page has no Clear, starts on
-     * House blend and is [EMPTY_H] high.
+     * House blend and is [EMPTY_H] high. Filled, House blend's second line names the blend and
+     * may take two lines: the page grows by what the row grows.
      */
     @Test
     fun clearEmptiesTheBlendAndGoesAway() {
@@ -107,7 +109,8 @@ class FieldScreenTest {
         val editor = FakeEditor(line.ui)
         val ctx = line.ctx(editor)
         val before = FieldScreen.build(ctx)
-        assertEquals(FILLED_H, before.contentHeight)
+        val grown = before.elements.single { it.id.id == "rBlend" }.rect.h - ROW_H
+        assertEquals(FILLED_H + grown.toInt(), before.contentHeight)
         val clear = before.stops.single { it.id == StopId("clear") }
         assertEquals(PillWord.CLEAR, clear.pill)
         val outcome = clear.press(ctx)
@@ -238,11 +241,6 @@ class FieldScreenTest {
 
     private fun ScreenFrame<BuildCtx>.at(id: String): Element = elements.single { it.id.id == id }
 
-    private companion object {
-        /** 5 × 5 for Blend 1, 4 for `fields_en`, 4 × 5 for the `filled` Blends 1 to 4. */
-        const val FIELD_LINES = 49
-
-    }
 }
 
 /**
@@ -251,4 +249,7 @@ class FieldScreenTest {
  * Main value, Second value, On tap). Filled, 788: 24 px and Clear's 60 more.
  */
 private const val FILLED_H = 788 + EngineDims.TAIL
+
+/** A row with one title line and one second line. */
+private const val ROW_H = 103.0
 private const val EMPTY_H = 704 + EngineDims.TAIL

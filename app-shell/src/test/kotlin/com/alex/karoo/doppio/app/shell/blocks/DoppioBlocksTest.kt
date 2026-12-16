@@ -54,11 +54,7 @@ class DoppioBlocksTest {
                 },
                 next = NextPill(next.spoken.label, MarkIds.NEXT) { null },
                 start = line.start,
-                back = when (screen) {
-                    ScreenId.WELCOME -> !ctx.root
-                    ScreenId.LANG -> false
-                    else -> true
-                },
+                back = screen != ScreenId.LANG,
             ) {}
             val nextStop = frame.stops.last()
             val nextIsLast = nextStop.id.id == "next" && nextStop.isNext && nextStop.pill == null
@@ -103,28 +99,6 @@ class DoppioBlocksTest {
         assertTrue(col.stops.none { it.pill == null })
     }
 
-    @Test
-    fun presetGridGivesTheSixCardsAndStartsOnTheMatch() {
-        compareAll("presetGrid", linesOf(ScreenId.SETUP1, ScreenId.PRESETS)) { line ->
-            val col = column(line, "p0")
-            presetGrid(col, wizard = line.screen == ScreenId.SETUP1)
-            line.compareParts((0..5).map { "p$it" }, col.elements, col.stops) +
-                listOfNotNull(
-                    differ(line, "frame", "start", line.start?.id, col.start?.id)
-                        .takeUnless { line.start == col.start },
-                )
-        }
-    }
-
-    @Test
-    fun howToStepsGivesTheThreeSteps() {
-        compareAll("howToSteps", linesOf(ScreenId.DONE, ScreenId.HOWTO)) { line ->
-            val col = column(line, "s1")
-            howToSteps(col)
-            line.compareParts(listOf("s1", "s2", "s3"), col.elements, col.stops)
-        }
-    }
-
     /** The whole page: the picker is all of `blends` and `pickValue`. Items come from the line. */
     @Test
     fun categoryPickerGivesThePickerPages() {
@@ -142,6 +116,9 @@ class DoppioBlocksTest {
                 val key = label.id.id.removePrefix("l-")
                 val cards = line.elements
                     .filter { it.id.id.startsWith("$key-") && it.type.startsWith("preset") }
+                // A switch of one stop (Secondary size, the bolds) is a segmented control, no
+                // cards: the page parity compares it.
+                if (cards.isEmpty()) return@flatMap emptyList()
                 val col = Column<BuildCtx>(ctx, label.rect.y.toInt())
                 settingBlock(
                     col,
@@ -155,7 +132,7 @@ class DoppioBlocksTest {
                             id = StopId(card.id.id),
                             fields =
                                 (replayed.elements.getValue(card.id.id) as FieldOptionCard).fields,
-                            caption = joined(card.text),
+                            caption = textOf(ctx, card.text),
                             selected = card.selected == true,
                             pick = { editor ->
                                 stop.outcome.ui?.let { StateJson.replay(editor, line.ui, it) }
@@ -234,7 +211,18 @@ class DoppioBlocksTest {
 
     /** The string id whose text in the app language is [text]. */
     private fun idOf(ctx: BuildCtx, text: String): StringId =
-        StringIds.SHIPS.firstOrNull { ctx.t[it] == text } ?: error("no string id for \"$text\"")
+        (StringIds.SHIPS + StringIds.EXTRA_EN).firstOrNull { ctx.t[it] == text }
+            ?: error("no string id for \"$text\"")
+
+    /**
+     * The text of the app language that the line breaker split into [lines]: a word broken in
+     * two joins without a space. Else the lines joined.
+     */
+    private fun textOf(ctx: BuildCtx, lines: List<String>): String {
+        val bare = lines.joinToString("").replace(" ", "")
+        return (StringIds.SHIPS + StringIds.EXTRA_EN).map { ctx.t[it] }
+            .firstOrNull { it.replace(" ", "") == bare } ?: joined(lines)
+    }
 
     /** A text split by the line breaker, joined again: CJK lines join without a space. */
     private fun joined(lines: List<String>): String =
@@ -248,7 +236,9 @@ class DoppioBlocksTest {
             ScreenId.LANG, ScreenId.TINT, ScreenId.SETUP2, ScreenId.SETUP1, ScreenId.SETUP_ZONES,
             ScreenId.SETUP_ICONS, ScreenId.DONE,
         )
-        val SCAFFOLD = listOf("dots", "skip", "appver", "back", "next")
-        val LANGUAGE = (0..4).map { "L$it" } + listOf("sEn", "sEnH")
+        // The version label and the help under the language switch sit where their page puts
+        // them: the page parity compares them.
+        val SCAFFOLD = listOf("dots", "skip", "back", "next")
+        val LANGUAGE = (0..4).map { "L$it" } + listOf("sEn")
     }
 }

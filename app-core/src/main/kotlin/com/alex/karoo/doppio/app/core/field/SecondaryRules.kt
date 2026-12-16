@@ -250,8 +250,8 @@ interface SecondaryRules {
  * Header below the name: where the second value's icon stands, the icons at the cell's own box,
  * as Baseline's.
  *
- * - [RULES]: the field mock's place, kept by `RecordedRules` for parity: by the rules' drop
- *   ([SecondaryRules.secondIconDrop]) and the rows' clear.
+ * - [RULES]: the field mock's place: by the rules' drop ([SecondaryRules.secondIconDrop]) and
+ *   the rows' clear.
  * - [FIXED], the rider's: one place per cell, whatever the value, clear of every pair and every
  *   mark: its shape's centre as far below the main icons' as the tallest shapes need for 3 px
  *   between them, and the marks that reach furthest (a badge below, a bar above) for 1 px.

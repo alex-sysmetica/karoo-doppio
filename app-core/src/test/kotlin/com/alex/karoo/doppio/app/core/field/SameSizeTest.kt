@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.field
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -12,14 +13,11 @@ class SameSizeTest {
     @Test
     fun baselineLayout() = run().check(Group.BASELINE)
 
-    /**
-     * The recorded Header sizes that are left out, and the Baseline ones that run.
-     * The numbers are the recorded fixtures': a new export of them re-pins these, not the engine.
-     */
+    /** The recording holds Baseline's main sizes of Same for all, and only those. */
     @Test
-    fun headerIsLeftOut() {
-        assertEquals(532, run().counted(Counted.SAME_IN_HEADER))
-        assertEquals(57, run().counted(Counted.BASELINE_RUN))
+    fun baselineSizesRun() {
+        assertTrue(run().counted(Counted.BASELINE_RUN) > 0)
+        assertEquals(0, run().counted(Counted.HEADER_RUN))
     }
 
     private companion object {
@@ -30,16 +28,9 @@ class SameSizeTest {
             val engine = FieldFixtures.engine()
             val parity = Parity("SameSizeTest")
             FixtureLoader.fits(gz).filterIsInstance<SameCase>().forEach {
-                if (it.style.layout == Layout.HEADER) {
-                    parity.count(Counted.SAME_IN_HEADER)
-                } else {
-                    parity.ran(it.style)
-                    parity.case(Group.BASELINE, it.id) { diffs(engine, it) }
-                }
+                parity.ran(it.style)
+                parity.case(Group.BASELINE, it.id) { diffs(engine, it) }
             }
-            println(
-                "SameSizeTest: left out ${parity.counted(Counted.SAME_IN_HEADER)} Header sizes",
-            )
             parity
         }.also { run = it }
 

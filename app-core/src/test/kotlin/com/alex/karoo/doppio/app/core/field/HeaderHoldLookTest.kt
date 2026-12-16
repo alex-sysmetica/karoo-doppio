@@ -31,9 +31,6 @@ import org.junit.Test
  *   or falls back, so these are checked by hand.
  * - The fit's steps that no recorded value reaches: 2 (the second value without its decimals) and
  *   4 (dropped with its icon), checked by hand.
- *
- * The recorded held lines of Header under Main size Same for all are left out, and counted
- * ([sameInHeader]): the engine plans them at Per field.
  */
 class HeaderHoldLookTest {
     // The recorded held seconds.
@@ -41,14 +38,10 @@ class HeaderHoldLookTest {
     @Test
     fun aHeldSecondKeepsTheFitOfItsLastValue() = held().check(Group.HEADER)
 
-    /**
-     * The held lines of Header under Same for all that are left out, and the ones that run.
-     * The numbers are the recorded fixtures': a new export of them re-pins these, not the engine.
-     */
+    /** The recording holds held lines of Header, and of Header only. */
     @Test
-    fun headerUnderSameForAllIsLeftOut() {
-        assertEquals(1_387, held().counted(Counted.SAME_IN_HEADER))
-        assertEquals(1_539, held().counted(Counted.HEADER_RUN))
+    fun theHeldLinesAreHeaders() {
+        assertTrue(held().counted(Counted.HEADER_RUN) > 0)
         assertEquals(0, held().counted(Counted.BASELINE_RUN))
     }
 
@@ -68,13 +61,12 @@ class HeaderHoldLookTest {
             }
             var agree = 0
             var differ = 0
-            FixtureLoader.fits(gz).filterIsInstance<FitCase>().filter { !it.safe }.forEach {
+            FixtureLoader.fits(gz).filterIsInstance<FitCase>()
+                .filter { !it.safe && !it.case.style.boldOrNarrow }.forEach {
                 val spec = it.case.spec(engine)
                 val base = it.held
                 if (base == null) {
                     if (it.stab == null) recent[it.id] = spec
-                } else if (it.case.sameInHeader) {
-                    parity.count(Counted.SAME_IN_HEADER)
                 } else {
                     parity.ran(it.case.style)
                     parity.case(Group.of(engine, spec), it.id) {
@@ -90,8 +82,7 @@ class HeaderHoldLookTest {
             }
             println(
                 "HeaderHoldLookTest: the recorded '--' fit is the kept fit in $agree held " +
-                    "lines and differs in $differ; the kept fit is checked in all. Left out: " +
-                    "${parity.counted(Counted.SAME_IN_HEADER)} of Header under Same for all",
+                    "lines and differs in $differ; the kept fit is checked in all",
             )
             parity
         }.also { run = it }

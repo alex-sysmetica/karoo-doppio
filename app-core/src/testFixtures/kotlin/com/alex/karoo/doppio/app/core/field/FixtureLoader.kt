@@ -257,7 +257,6 @@ object FixtureLoader {
         style = style(o.getValue("style").jsonObject),
         env = env(o.getValue("env").jsonObject),
         palette = palette(o["palette"]?.jsonObject, theme),
-        recordedSide = o.getValue("style").jsonObject.text("side"),
     )
 
     private fun emptyField(chip: ChipCase) = FieldContent.Values(
@@ -312,11 +311,11 @@ object FixtureLoader {
 
     private fun icon(o: JsonObject): IconId? = o.textOrNull("icon")?.let(::IconId)
 
-    /** A recorded size 1 … 6 is a step of [RecordedRules], which the case runs on. */
+    /** A recorded style: its Secondary size is a step of the rider's rules, −3 … 3. */
     private fun style(o: JsonObject) = FieldStyle(
         layout = o.enum<Layout>("layout"),
         iconOrder = o.enum<IconOrder>("iconOrder"),
-        secondarySize = RecordedRules.step(o.int("secondarySize")),
+        secondarySize = o.int("secondarySize"),
         line = o.enum<Line>("line"),
         longNames = o.enum<LongNames>("longNames"),
         mainSize = o.enum<MainSize>("mainSize"),
@@ -325,7 +324,10 @@ object FixtureLoader {
         markPlace = o.enum<MarkPlace>("markPlace"),
         lapAvgBar = o.bool("lapAvgBar"),
         secondaryFit = o.enum<SecondaryFit>("secondaryFit"),
-        secondaryRules = RecordedRules,
+        secondaryFont = o.enum<SecondaryFont>("secondaryFont"),
+        secondaryRules = SecondaryRules.CURRENT,
+        mainBold = o.int("mainBold"),
+        secondBold = o.int("secondBold"),
     )
 
     private fun env(o: JsonObject) = FieldEnv(
@@ -347,7 +349,6 @@ object FixtureLoader {
         highlight = o?.enum<Highlight>("highlight") ?: Highlight.MAIN,
         zoneColours = o?.enum<ZoneColours>("zoneColours") ?: ZoneColours.SHADES,
         zoneTint = o?.enum<ZoneTint>("zoneTint") ?: ZoneTint.FOLLOW_HIGHLIGHT,
-        // The recordings predate Main name and icon: its default.
-        mainTone = o?.takeIf { "mainTone" in it }?.enum<MainTone>("mainTone") ?: MainTone.DEFAULT,
+        mainTone = o?.enum<MainTone>("mainTone") ?: MainTone.MUTED,
     )
 }

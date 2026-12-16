@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.core.field
 import com.alex.karoo.doppio.app.core.field.FieldFixtures.spec
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.math.JsMath
 import com.alex.karoo.doppio.app.core.field.layout.Cells
 import com.alex.karoo.doppio.app.core.field.layout.ChipGeometry
 import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
@@ -37,6 +38,9 @@ class LayoutPartsTest {
             FixtureLoader.plans(gz).filter { it.case.palette.theme == Theme.LIGHT }.forEach {
                 val values = it.case.content as? FieldContent.Values ?: return@forEach
                 if (it.chip != null || values.main !is MainText.Text) return@forEach
+                // The runs here are the plain fonts'; the strokes and the narrow face have their
+                // own tests.
+                if (it.case.style.boldOrNarrow) return@forEach
                 val diff = check(it, it.case.spec(engine), values, le) ?: return@forEach
                 if (diff.lines.isEmpty()) passed++
                 else failed += "${it.case.id}\n    ${diff.lines.joinToString("\n    ")}"
@@ -69,8 +73,7 @@ class LayoutPartsTest {
             val main = (values.main as MainText.Text).text
             val m = plan.ops.first { it is DrawOp.Glyph && it.role == ColourRole.Text }
                 .let { (it as DrawOp.Glyph).size }
-            val proposal = le.tokens.proposal
-            val gap = maxOf(proposal.gapMin.toDouble(), proposal.gapRatio * m)
+            val gap = spec.style.secondaryRules.baselineGap(m.toInt(), le.tokens)
             val x = spec.cell.valueRight - ValueRun.em(main, le) * m - gap
             val size = ops.filterIsInstance<DrawOp.Glyph>().first().size.toInt()
             slashes += ops.count { it is DrawOp.Poly }
@@ -98,14 +101,14 @@ class LayoutPartsTest {
         val passed = seconds { plan, spec, values, le ->
             val second = values.second as? Second.Text ?: return@seconds null
             val ops = secondOps(plan.ops)
-            if (spec.style.layout != Layout.HEADER || ops.isEmpty()) return@seconds null
-            // The mock's own drawing: it set Header's second value left on side Left and under
-            // Wrap. The engine has no left since KE-114; the run is still placed by its ink.
-            val right = plan.case.recordedSide == "right" && spec.style.longNames != LongNames.WRAP
-            val anchor = if (right) Anchor.INK_RIGHT else Anchor.INK_LEFT
+            // An example field with an extra stays a Baseline pair in every style.
+            if (spec.style.layout != Layout.HEADER || spec.env.extra != null || ops.isEmpty()) {
+                return@seconds null
+            }
+            // Header sets its second value on the right in every style (KE-114).
+            val anchor = Anchor.INK_RIGHT
             sides.merge(anchor, 1, Int::plus)
-            val m = spec.cell.m
-            val x = if (right) spec.cell.inkRight else m.iconLeft + m.iconBox + 2
+            val x = spec.cell.inkRight
             val first = ops.filterIsInstance<DrawOp.Glyph>().first()
             val run = ValueRun.place(
                 text = shown(second.text, ops),
@@ -120,7 +123,7 @@ class LayoutPartsTest {
             Diff().apply { ops(run, ops) }
         }
         println("LayoutPartsTest: $passed Header seconds, $sides")
-        assertEquals(setOf(Anchor.INK_LEFT, Anchor.INK_RIGHT), sides.keys)
+        assertEquals(setOf(Anchor.INK_RIGHT), sides.keys)
     }
 
     /** The chip's rim, its fill, its word and its bars, in a field and alone. */
@@ -167,9 +170,8 @@ class LayoutPartsTest {
 
     /**
      * The words in the main's place, also beside a live second value (no recorded one is so tall
-     * that it moves them down). And the mock's Header pair without one, whose look the engine
-     * falls back to where the words would leave the cell: the header is the one of the same pair
-     * with its numbers, wherever both are recorded.
+     * that it moves them down). And a Header pair whose second value has no number: its header is
+     * the one of the same pair with its numbers, wherever both are recorded.
      */
     @Test
     fun theWordsAndTheirHeaderAreWhereRecorded() = FieldFixtures.read(FieldFixtures.PLANS) { gz ->
@@ -187,9 +189,17 @@ class LayoutPartsTest {
             val drawn = plan.ops.filter { it is DrawOp.Line && it.text == text.text }
             val diff = Diff()
             diff.ops(drawn, listOf(EmptyLayout.wordsOp(text.text, spec.cell, le)))
-            if (plan.case.style.layout == Layout.HEADER && plan.case.wordsKeepSecond) {
+            val second = (plan.case.content as FieldContent.Values).second
+            // Above the name, the name's place follows the second value's own rows, which "--"
+            // has fewer of: only below it is the header the pair's.
+            if (plan.case.style.layout == Layout.HEADER && plan.case.style.line == Line.BELOW &&
+                (second is Second.Missing || second is Second.Held)
+            ) {
+                // The pair's own header comes first; the second value's icon and "--" follow it,
+                // and the words come last (KE-122).
                 pairs[id.substringBefore(".nd-")]?.let { pair ->
-                    diff.ops(plan.ops.dropLast(1), EmptyLayout.headerOps(pair))
+                    val header = EmptyLayout.headerOps(pair)
+                    diff.ops(plan.ops.take(header.size), header)
                     headers++
                 }
             }
@@ -271,6 +281,13 @@ class LayoutPartsTest {
                     spec.style.secondaryRules.iconPairGap,
                     capsTop = top,
                     iconCapsTop = top,
+                    // As `HeaderLayout` moves its icon column: the ink at the right inset.
+                    iconDx = if (spec.style.secondaryRules.headerInkAtInset) {
+                        val m = spec.cell.m
+                        JsMath.round(m.rightInset - ValueRun.iconInkLeft(m, le.tokens)).toDouble()
+                    } else {
+                        0.0
+                    },
                 ),
                 le = le,
                 nameRole = ColourRole.Name,
@@ -315,9 +332,19 @@ class LayoutPartsTest {
         var passed = 0
         FixtureLoader.fits(gz).filterIsInstance<FitCase>().filter { it.safe }.forEach { case ->
             val values = case.case.content as FieldContent.Values
+            // Words stand alone, without a main value's size.
+            if (values.main is MainText.Words) return@forEach
             val cell = engine.cell(case.case.cellKey)
             val main = (values.main as? MainText.Text)?.text ?: "--"
-            val options = HeaderOptions(NameMode.BEST_FIT, 0.0, noOverflow = true)
+            val rules = case.case.style.secondaryRules
+            // As the fallback plan lays its name out (`SafePlan`).
+            val options = HeaderOptions(
+                NameMode.BEST_FIT,
+                rules.iconPairGap,
+                noOverflow = true,
+                iconDx = NameLines.inkDx(cell, rules, le),
+                byShape = rules.baselineIconsByShape,
+            )
             val name = NameLines.layout(cell, values.name, values.icons.size, options, le)
             assertEquals(case.id, case.out.m, ValueRun.aloneSize(cell, main, le))
             assertEquals(case.id, case.out.name, name.text)

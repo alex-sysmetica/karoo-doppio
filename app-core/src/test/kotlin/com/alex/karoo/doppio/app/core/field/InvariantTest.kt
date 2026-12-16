@@ -24,6 +24,7 @@ class InvariantTest {
         val parity = Parity("InvariantTest, recorded")
         FixtureLoader.plans(gz)
             .filter { it.case.palette.theme == Theme.LIGHT && it.chip == null }
+            .filterNot { it.case.style.boldOrNarrow }
             .forEach {
                 val spec = it.case.spec(engine)
                 parity.case(Group.of(engine, spec), it.case.id) {
@@ -56,31 +57,14 @@ class InvariantTest {
             val engine = FieldFixtures.engine()
             val le = FieldFixtures.layoutEnv()
             val parity = Parity("InvariantTest")
-            var unmeasured = 0
-            FixtureLoader.fits(gz).filterIsInstance<FitCase>().filter { !it.safe }.forEach {
+            FixtureLoader.fits(gz).filterIsInstance<FitCase>()
+                .filter { !it.safe && !it.case.style.boldOrNarrow }.forEach {
                 val spec = it.case.spec(engine)
-                // Header the mock set on the left: the engine sets it right (KE-114). A second
-                // value the mock dropped: the engine keeps it (KE-120, KE-122). A measure
-                // of either may be missing from the recorded metrics. Those are left out and
-                // counted; every other of these cases holds the invariants as all do.
-                val early = if (it.case.leftInHeader || it.case.dashedInBaseline ||
-                    it.case.wordsKeepSecond
-                ) {
-                    try {
-                        engine.plan(spec)
-                    } catch (miss: MetricsMiss) {
-                        unmeasured++
-                        return@forEach
-                    }
-                } else {
-                    null
-                }
                 parity.case(Group.of(engine, spec), it.id) {
-                    val plan = early ?: engine.plan(spec)
+                    val plan = engine.plan(spec)
                     violations(spec, plan.ops, plan.headerBandPx, le)
                 }
             }
-            println("InvariantTest: left out $unmeasured cases the recording did not measure")
             parity
         }.also { run = it }
 

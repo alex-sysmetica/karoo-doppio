@@ -13,8 +13,7 @@ import kotlin.math.abs
  * it sits beside the plain icon, or lower, whether the mark is on a main icon or on the second
  * value's. What the second row does is printed, not yet ruled. Every recorded Header pair of
  * `plans.jsonl.gz` is planned with the plain icon and with each of its marked icons, in the main
- * row and in the second row, over [FakeMetrics]. The recorded rules ([RecordedRules]) still let
- * the lap badge move its icon up, as the mock does.
+ * row and in the second row, over [FakeMetrics].
  *
  * The other Header icon rules below the name, each against the rider's rules with that one rule
  * turned off: the main icons stay on the name whatever the second icon
@@ -28,19 +27,6 @@ class MarkPlacementTest {
 
     @Test
     fun aMarkOnTheSecondIconNeverMovesTheMainIconsUp() = check(Row.SECOND)
-
-    @Test
-    fun theRecordedRulesStillLetAMarkMoveItsIcon() {
-        val moved = FieldFixtures.read(FieldFixtures.PLANS) { gz ->
-            val engine = FieldFixtures.engine()
-            pairs(gz).count { case ->
-                val plain = engine.plan(case.with(Row.MAIN, IconIds.SPEED).spec(engine))
-                val marked = engine.plan(case.with(Row.MAIN, LS_BADGE_SPEED).spec(engine))
-                mainY(plain) != mainY(marked)
-            }
-        }
-        assertTrue("the lap badge moved no recorded main icon", moved > 0)
-    }
 
     @Test
     fun theMainIconsStayOnTheNameWhateverTheSecondIcon() {

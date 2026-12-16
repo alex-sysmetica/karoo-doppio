@@ -1,0 +1,262 @@
+package com.alex.karoo.doppio.app.core.field
+
+import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.catalogue.TableCatalogue
+import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
+import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
+import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.i18n.StringTables
+import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameIds
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.Bold
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.PickRole
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
+import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
+import com.alex.karoo.doppio.app.core.values.AssembleCtx
+import com.alex.karoo.doppio.app.core.values.FieldAssembler
+import com.alex.karoo.doppio.app.core.values.Reading
+import com.alex.karoo.doppio.app.core.values.UnitPrefs
+import com.alex.karoo.doppio.app.core.values.UnitSystem
+import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import java.time.ZoneOffset
+
+/**
+ * What the field recording holds (KE-123): the app's own fields on today's settings, in every
+ * cell of the Karoo. Test data of the recorder, read by no app code.
+ *
+ * - [fields]: every house blend, one single per group, the field without data in its states on
+ *   three pairs and a single, the unset tile, and the two example fields with an extra.
+ * - [looks]: Baseline and Header under the settings that change the geometry: Main size, cards,
+ *   Long names, Secondary first, the meter, the mark places, the lap bar, Secondary size −3 …
+ *   +3, Secondary font, the bolds.
+ * - [PLAN_FIELDS]: the fields whose plans (ops and colours) are recorded too, with their digits
+ *   replaced 0 … 9 under two looks, and, under Header, a held second value.
+ * - [names]: every field name in five languages, in a cell of each label size.
+ */
+object FieldCases {
+    val catalogue: Catalogue = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen)
+
+    /** Every cell of the Karoo's table. */
+    val cells: List<String> = CellTableGen.all.map { it.key }
+
+    /** One field of the table. [extra]: an example field's extra, which goes into the env. */
+    data class Field(val id: String, val content: FieldContent, val extra: FieldExtra? = null)
+
+    /** One look: a style and the cards. [tag] names it in a case id. */
+    data class Look(val tag: String, val style: FieldStyle, val env: FieldEnv)
+
+    private val ctx = AssembleCtx(
+        units = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC),
+        zones = ZoneCounts(hr = 5, power = 7),
+        names = StringTables.fieldNames(Lang("en")),
+        fieldStrings = StringTables.strings(Lang("en")),
+        catalogue = catalogue,
+        app = AppSettings(),
+        clock24h = true,
+        zone = ZoneOffset.UTC,
+    )
+
+    private val HEART_RATE = ValueId("HEART_RATE")
+
+    private fun slug(text: String) = text.lowercase().replace('_', '-')
+
+    private fun sample(main: com.alex.karoo.doppio.app.core.model.ValueId, second:
+    com.alex.karoo.doppio.app.core.model.ValueId?) =
+        FieldAssembler.sample(Slot(1), FieldConfig(main = main, second = second), ctx)
+            as FieldContent.Values
+
+    /** The house blends, each as the app shows its sample. */
+    val blends: List<Field> = catalogue.blends.map { b ->
+        Field("${slug(b.main.value)}.${slug(b.second.value)}", sample(b.main, b.second))
+    }.distinctBy { it.id }
+
+    /** The first value of each group, alone. */
+    val singles: List<Field> = catalogue.groups.mapNotNull { g ->
+        catalogue.inGroup(g.id, PickRole.MAIN).firstOrNull()
+    }.distinctBy { it.id }.map { v -> Field("${slug(v.id.value)}-only", sample(v.id, null)) }
+
+    /**
+     * A plain pair, a pair with a zone, a pair with the longest second value and a rate with its
+     * slash (drawn compact in Baseline): their plans too.
+     */
+    val PLAN_FIELDS: List<String> = listOf(
+        blends.first { secondText(it)?.isNotEmpty() == true }.id,
+        blends.first { (it.content as FieldContent.Values).second is Second.Zone }.id,
+        blends.maxBy { secondText(it)?.length ?: 0 }.id,
+        blends.first { secondText(it)?.contains("%/") == true }.id,
+    ).distinct()
+
+    private fun secondText(f: Field): String? =
+        ((f.content as FieldContent.Values).second as? Second.Text)?.text
+
+    /**
+     * The field without data, on the plan pairs and a single: the main in words (no sensor), the
+     * main as "--" (no number yet), the second value missing, the second value held, both as
+     * "--", words beside a missing or a held second value. The words are the app's own.
+     */
+    val noData: List<Field> = buildList {
+        val pairs = PLAN_FIELDS.map { id -> blends.first { it.id == id } }
+        val single = singles.first()
+        // A sensor's value without its sensor: the Karoo's own words.
+        val words = FieldAssembler.content(
+            Slot(1), FieldConfig(main = HEART_RATE), Reading.NoSensor, null, ctx,
+        ).let { (it as FieldContent.Values).main }
+        check(words is MainText.Words) { "no words for a heart rate without its sensor: $words" }
+        (pairs + single).forEach { f ->
+            val v = f.content as FieldContent.Values
+            val probe = NameProbe(mainText(v), secondText(v))
+            add(Field("${f.id}.nd-words", v.copy(main = words, nameProbe = probe)))
+            add(Field("${f.id}.nd-dashes", v.copy(main = MainText.Dashes, nameProbe = probe)))
+            val second = v.second ?: return@forEach
+            add(Field("${f.id}.nd-missing", v.copy(second = Second.Missing(iconOf(second)))))
+            add(Field("${f.id}.nd-held", v.copy(second = Second.Held(second))))
+            // Words beside a second value without a number: Header falls back to the pair's own
+            // header where the words would leave the cell.
+            add(
+                Field(
+                    "${f.id}.nd-words-missing",
+                    v.copy(
+                        main = words,
+                        second = Second.Missing(iconOf(second)),
+                        nameProbe = probe,
+                    ),
+                ),
+            )
+            add(
+                Field(
+                    "${f.id}.nd-words-held",
+                    v.copy(main = words, second = Second.Held(second), nameProbe = probe),
+                ),
+            )
+            add(
+                Field(
+                    "${f.id}.nd-both",
+                    v.copy(main = MainText.Dashes, second = Second.Missing(iconOf(second)),
+                        nameProbe = probe),
+                ),
+            )
+        }
+    }
+
+    /** The tile of an unset Blend, as a ride page shows it. */
+    val unset: List<Field> = listOf(
+        Field("blend-1.nd-unset", FieldAssembler.content(Slot(1), FieldConfig(), null, null, ctx)),
+    )
+
+    /** The example fields with a dial and a ladder, as the app's examples draw them. */
+    val extras: List<Field> = listOf(
+        Field(
+            "wind",
+            FieldContent.Values(
+                name = ctx.names.name(com.alex.karoo.doppio.app.core.i18n.gen.FieldNameIds.WIND),
+                icons = listOf(com.alex.karoo.doppio.app.core.model.gen.IconIds.WIND),
+                main = MainText.Text("18", live = true),
+                second = Second.Text("-2", IconIds.WIND, true),
+            ),
+            FieldExtra.WindDial(deg = 200.0),
+        ),
+        Field(
+            "gear",
+            FieldContent.Values(
+                name = ctx.names.name(FieldNameIds.GEAR_RATIO),
+                icons = emptyList(),
+                main = MainText.Text("2.94", live = true),
+                second = Second.Text("17", null, true),
+            ),
+            FieldExtra.GearLadder(cogs = 12, current = 6, mainPx = 60),
+        ),
+    )
+
+    val fields: List<Field> = blends + singles + noData + unset + extras
+
+    private fun look(tag: String, style: StyleSettings, cardsOff: Boolean = false) =
+        Look(tag, FieldAssembler.style(style, AppSettings()), FieldEnv(cardsOff = cardsOff))
+
+    private val B = StyleSettings(layout = Layout.BASELINE, mainSize = MainSize.PER_FIELD)
+    private val H = StyleSettings(layout = Layout.HEADER)
+
+    /** The looks of the table. Header's sizes are the rider's −3 … +3. */
+    val looks: List<Look> = buildList {
+        add(look("b-fit", B))
+        add(look("b-same", B.copy(mainSize = MainSize.SAME)))
+        add(look("b-fit-off", B, cardsOff = true))
+        add(look("b-same-off", B.copy(mainSize = MainSize.SAME), cardsOff = true))
+        add(look("b-fit-wrap", B.copy(longNames = LongNames.WRAP)))
+        add(look("b-fit-sec1st", B.copy(iconOrder = IconOrder.SECONDARY_FIRST)))
+        add(look("b-fit-nometer", B.copy(zoneMeter = false)))
+        add(look("b-fit-mtop", B.copy(markPlace = MarkPlace.TOP)))
+        add(look("b-fit-mbottom", B.copy(markPlace = MarkPlace.BOTTOM)))
+        add(look("b-fit-lapbar", B.copy(lapAvgBar = true)))
+        add(look("b-fit-s-3", B.copy(secondarySize = SecondarySize.MINUS_3)))
+        add(look("b-fit-s+3", B.copy(secondarySize = SecondarySize.PLUS_3)))
+        add(look("b-fit-bold", B.copy(mainBold = Bold.PLUS_3, secondBold = Bold.PLUS_3)))
+        Line.entries.forEach { line ->
+            SecondarySize.entries.forEach { size ->
+                val l = if (line == Line.BELOW) "b" else "a"
+                add(look("h$l${size.step}", H.copy(secondaryLine = line, secondarySize = size)))
+            }
+        }
+        add(look("hb0-wrap", H.copy(longNames = LongNames.WRAP)))
+        add(look("hb0-narrow", H.copy(secondaryFont = SecondaryFont.NARROW)))
+        add(look("hb0-bold", H.copy(mainBold = Bold.PLUS_3, secondBold = Bold.PLUS_3)))
+        add(look("hb0-nometer", H.copy(zoneMeter = false)))
+        add(look("hb0-mbottom", H.copy(markPlace = MarkPlace.BOTTOM)))
+        add(look("hb0-off", H, cardsOff = true))
+    }
+
+    /** The looks whose plans of [PLAN_FIELDS] get their digit variants. */
+    val STAB_LOOKS: Set<String> = setOf("b-fit", "hb0")
+
+    /**
+     * The palettes of the plans, one after the other: every offered colour, both highlights,
+     * every way of zone colours, both main tones.
+     */
+    fun palette(i: Int, theme: Theme): PaletteSpec {
+        val colours = ColourTableGen.rows.filter { it.offered }.map { it.id }
+        return PaletteSpec(
+            theme = theme,
+            colour = colours[i % colours.size],
+            highlight = Highlight.entries[i % Highlight.entries.size],
+            zoneColours = ZoneColours.entries[i % ZoneColours.entries.size],
+            zoneTint = ZoneTint.entries[i / 2 % ZoneTint.entries.size],
+            mainTone = MainTone.entries[i / 3 % MainTone.entries.size],
+        )
+    }
+
+    /** The cells of each label size, the first of each. */
+    val nameCells: List<String> = CellTableGen.all.groupBy { it.labelSize }.values
+        .map { it.first().key }
+
+    /** Every field name in [lang], each once. */
+    fun names(lang: Lang): List<Pair<String, FieldName>> {
+        val table = StringTables.fieldNames(lang)
+        return ValueTableGen.rows.map { it.fieldName }.distinct()
+            .map { slug(it.value) to table.name(it) }
+            .distinctBy { it.second }
+    }
+
+    val langs: List<Lang> = LanguageTableGen.rows.map { it.id }
+
+    private fun mainText(v: FieldContent.Values): String =
+        (v.main as? MainText.Text)?.text ?: "--"
+
+    private fun secondText(v: FieldContent.Values): String? = when (val s = v.second) {
+        is Second.Text -> s.text
+        is Second.Zone -> "${s.word} ${s.n}"
+        else -> null
+    }
+
+    private fun iconOf(s: Second): com.alex.karoo.doppio.app.core.model.IconId? = when (s) {
+        is Second.Text -> s.icon
+        is Second.Zone -> s.icon
+        is Second.Missing -> s.icon
+        is Second.Held -> iconOf(s.last)
+    }
+}

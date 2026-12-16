@@ -146,10 +146,7 @@ class WelcomeScreenTest {
     /** The first step of [walk] that differs, `null` when every step is the recorded one. */
     private fun replay(walk: Walk): String? {
         val fixture = FixtureWalk(walk)
-        val registry = ScreenRegistry<BuildCtx> { route ->
-            if ((route as Route).screen in PACKAGE) Screens.screen(route) else fixture.screen(route)
-        }
-        val engine = ShellEngine(registry)
+        val engine = ShellEngine(Screens)
         var state = fixture.start
         walk.steps.forEachIndexed { i, step ->
             fixture.step = i

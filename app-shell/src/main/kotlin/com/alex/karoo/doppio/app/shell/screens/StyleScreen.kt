@@ -632,8 +632,8 @@ object StyleScreen : Screen<BuildCtx> {
     private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
 
     /**
-     * The example over the strips: its demo row, and until the design's export names that row,
-     * the Colour page's example, the same field. Its panel: 150 high, 12 px over the first strip.
+     * The example over the strips: its own demo row once `DemoFields` holds one, else the Colour
+     * page's example, the same field. Its panel: 150 high, 12 px over the first strip.
      */
     private const val EXAMPLE = "style_ex-sec"
     private const val EXAMPLE_STAND_IN = "colour_pv"

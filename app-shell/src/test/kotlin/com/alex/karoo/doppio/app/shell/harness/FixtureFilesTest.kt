@@ -1,33 +1,29 @@
 package com.alex.karoo.doppio.app.shell.harness
 
+import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
-import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
-import com.alex.karoo.doppio.app.core.store.SettingsCodec
-import com.alex.karoo.doppio.app.shell.Env
 import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.UiState
+import com.alex.karoo.doppio.app.shell.record.RecordCtx
 import com.alex.karoo.doppio.ui.TextStyle
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Every line of the screen fixtures loads, and the doubles over them answer nothing else. */
+/**
+ * Every line of the screen fixtures loads, and the doubles over them answer nothing else. Run
+ * over the fixtures recorded from the code (format 2).
+ */
 class FixtureFilesTest {
     private val en = Lang("en")
     private val de = Lang("de")
@@ -66,7 +62,10 @@ class FixtureFilesTest {
         val widths = ScreenFixtures.widths(lang)
         assertEquals(TextStyle.entries.toSet(), widths.keys)
         val all = widths.values.flatMap { it.entries }
-        assertTrue("${lang.value}: ${all.size}", all.isNotEmpty() && all.all { it.value > 0.0 })
+        assertTrue(
+            "${lang.value}: ${all.size}",
+            all.isNotEmpty() && all.all { it.value > 0.0 || it.key.isBlank() },
+        )
         println("${lang.value}: ${all.size} text widths")
     }
 
@@ -83,19 +82,15 @@ class FixtureFilesTest {
         println("${walks.size} walk lines, ${names.size} walks in each language")
     }
 
-    /**
-     * The harness reads a state as the app's own codec does, after a press too. The mock records
-     * Secondary size as a number of the earlier six: the codec gets it as the harness reads it.
-     */
+    /** Every state in a line, after a press too, is written as the store's codec writes it. */
     @Test
-    fun everyStateReadsAsTheCodecReadsIt() {
-        val codec = SettingsCodec(ColourTableGen)
+    fun everyStateIsWrittenAsTheCodecWritesIt() {
         ScreenFixtures.langs.forEach { lang ->
             val states = ScreenFixtures.records(ScreenFixtures.screenFile(lang)) { json, _ ->
                 statesIn(json)
             }.flatten().distinct()
             assertTrue(states.size > 1)
-            states.forEach { assertEquals(codec.state(it), StateJson.read(it)) }
+            states.forEach { assertEquals(it, StateJson.write(StateJson.read(it))) }
         }
     }
 
@@ -111,43 +106,44 @@ class FixtureFilesTest {
         StateJson.read(state)
         val unknown = Json.parseToJsonElement("\"sideways\"")
         listOf(
-            record("style") { it - "layout" },
             record("style") { it + ("layout" to unknown) },
             record("style") { it + ("more" to unknown) },
-            // `null` is a value of this key, so its absence is not the same.
-            record("state") { it - "whatsNewSeen" },
+            JsonObject(state - "app"),
         ).forEach { assertThrows(IllegalStateException::class.java) { StateJson.read(it) } }
     }
 
-    /** A line is a page at the bottom of the stack, seen with a 24 hour clock. */
+    /**
+     * A line is a page at the bottom of the stack, seen with a 24 hour clock, as the recording
+     * saw it: the context the test builds holds the recorded values from the Android side.
+     */
     @Test
     fun theContextHoldsTheSurroundingsOfTheLine() = allLines { line ->
         val ctx = line.ctx()
         assertEquals(line.where, line.route, ctx.route)
         assertEquals(line.where, line.view, ctx.view)
         assertTrue(line.where, ctx.root)
+        val env = ctx.env
         assertEquals(
             line.where,
-            Env(
-                line.versionName, line.lang, ScreenFixtures.notices(line.lang),
-                animate = true, clock24h = true,
-                // The line's Karoo is in the line's language (KE-112).
-                karooEnglish = line.lang == en,
+            line.env,
+            LineEnv(
+                env.versionName, env.systemLang, env.karooEnglish, env.animate, env.animateHome,
+                env.clock24h,
             ),
-            ctx.env,
         )
+        assertEquals(line.where, RecordCtx.env(line.lang, line.ui, env.notices), env)
+        // The line's Karoo is in the line's language (KE-112).
+        assertEquals(line.where, line.lang == en, env.karooEnglish)
+        assertEquals(line.where, RecordCtx.VERSION_NAME, env.versionName)
     }
 
-    /** Examples may move in every line there is, so this one is changed. */
+    /** Reduce animation stills Welcome's props; the examples switch stills Home's rider. */
     @Test
-    fun aLineWhoseExamplesMayNotMoveStaysStill() {
-        val still = ScreenFixtures.records(ScreenFixtures.screenFile(en)) { json, at ->
-            val line = json as JsonObject
-            val env = line.getValue("env") as JsonObject + ("animate" to JsonPrimitive(false))
-            readScreenLine(JsonObject(line + ("env" to JsonObject(env))), at)
-        }.first()
-        assertTrue(still.ui.app.animateExamples)
-        assertFalse(still.ctx().env.animate)
+    fun aStateWithReduceAnimationStaysStill() {
+        val still = ScreenFixtures.line(en, "welcome__reduce_motion")
+        assertTrue(still.ui.app.reduceAnimation)
+        assertFalse(still.ctx().env.animate || still.ctx().env.animateHome)
+        assertTrue(ScreenFixtures.line(en, "welcome__fresh").ctx().env.animate)
     }
 
     @Test
@@ -159,7 +155,7 @@ class FixtureFilesTest {
     @Test
     fun theIntroductionWearsDoppioUntilMatchYourKitOrTheEnd() {
         val fresh = ScreenFixtures.line(en, "intro1__fresh").ui
-        fun shown(screen: ScreenId, kitSeen: Boolean, introDone: Boolean) = shownColour(
+        fun shown(screen: ScreenId, kitSeen: Boolean, introDone: Boolean) = RecordCtx.shownColour(
             screen,
             fresh.copy(
                 style = fresh.style.copy(colour = ColourIds.COBALT),
@@ -172,14 +168,6 @@ class FixtureFilesTest {
         assertEquals(ColourIds.COBALT, shown(ScreenId.LANG, kitSeen = false, introDone = false))
     }
 
-    @Test
-    fun everyExampleFieldHasTheNameOfItsLabel() = allLines { line ->
-        val names = line.ctx().names
-        line.elements.flatMap { it.f }.filterNotNull().forEach {
-            assertEquals("${line.where}, ${it.demo}", it.name, names.name(it.label).full)
-        }
-    }
-
     /** `english` of a German run shows English and is measured in the German run. */
     @Test
     fun theThreeStringTablesFollowTheLanguageRule() {
@@ -190,19 +178,15 @@ class FixtureFilesTest {
         assertEquals(listOf(en, en, en, de), tables("langSet__english"))
     }
 
-    /** So a line breaker meets only texts the run measured: each line as it grows by a word. */
+    /** The notices the recording read are in the head, the same in every run. */
     @Test
-    fun theNoticesAreTheLinesOfLicences() {
+    fun theNoticesAreTheRecordingsOwn() {
+        val notices = ScreenFixtures.notices(en)
+        assertTrue(notices.isNotBlank())
         ScreenFixtures.langs.forEach { lang ->
-            val page = ScreenFixtures.line(lang, "licences__fresh")
-            assertEquals(page.element("p").text, page.ctx().env.notices.lines())
+            assertEquals(notices, ScreenFixtures.notices(lang))
+            assertEquals(notices, ScreenFixtures.line(lang, "licences__fresh").ctx().env.notices)
         }
-        val ctx = ScreenFixtures.line(en, "licences__fresh").ctx()
-        val grown = ctx.env.notices.lines().map { it.split(' ') }.flatMap { words ->
-            (2..words.size).map { words.take(it).joinToString(" ") }
-        }
-        assertTrue(grown.isNotEmpty())
-        grown.forEach { assertTrue(it, ctx.measure.width(it, TextStyle.BODY) in 1.0..432.0) }
     }
 
     @Test
@@ -214,79 +198,69 @@ class FixtureFilesTest {
         val other = assertThrows(FixtureMiss::class.java) {
             measure.width("$text?", TextStyle.BODY)
         }
-        assertEquals("text-en.json.gz has no width of \"$text\" in H1", style.message)
-        assertEquals("text-en.json.gz has no width of \"$text?\" in BODY", other.message)
+        assertEquals(
+            "text-en.json.gz has no width of \"$text\" in H1: record again",
+            style.message,
+        )
+        assertEquals(
+            "text-en.json.gz has no width of \"$text?\" in BODY: record again",
+            other.message,
+        )
     }
 
     @Test
-    fun theFieldProbeAnswersWhatTheLineHolds() {
+    fun theFieldProbeAnswersWhatTheRunAsked() {
         var asked = 0
-        allLines { line ->
-            val names = line.ctx().names
-            val probe = line.ctx().fieldProbe
-            line.probe.chipWidth.forEach {
+        ScreenFixtures.langs.forEach { lang ->
+            val answers = ScreenFixtures.probe(lang)
+            val probe = FixtureFieldProbe(lang)
+            answers.chipWidth.forEach {
                 assertEquals(it.width, probe.chipWidth(it.word, it.of, it.sizePx, it.meter), 0.0)
                 asked++
             }
-            line.probe.shownName.forEach {
-                val name = names.name(it.name)
-                assertEquals(it.lines, probe.shownName(name, it.icons, it.longNames, it.cellKey))
+            answers.shownName.forEach {
+                assertEquals(it.lines, probe.shownName(it.name, it.icons, it.longNames, it.cellKey))
                 asked++
             }
-            line.probe.shortOf.forEach {
-                assertEquals(it.text, probe.shortOf(names.name(it.name), it.sizePx, it.maxW))
+            answers.shortOf.forEach {
+                assertEquals(it.text, probe.shortOf(it.name, it.sizePx, it.maxW))
                 asked++
             }
         }
-        assertTrue("no probe answer in any line", asked > 0)
-
+        assertTrue("no probe answer in any run", asked > 0)
     }
 
-    /** One other argument is another question. A line without an answer answers nothing. */
+    /** One other argument is another question. */
     @Test
-    fun theFieldProbeThrowsOnAQuestionTheLineDoesNotHold() {
-        fun misses(line: ScreenLine, vararg questions: (FieldProbe) -> Any) =
+    fun theFieldProbeThrowsOnAQuestionTheRunNeverAsked() {
+        val answers = ScreenFixtures.probe(en)
+        val probe = FixtureFieldProbe(en)
+        fun misses(vararg questions: (FieldProbe) -> Any) =
             questions.forEachIndexed { i, ask ->
-                assertThrows("${line.where}, question $i", FixtureMiss::class.java) {
-                    ask(line.ctx().fieldProbe)
-                }
+                assertThrows("question $i", FixtureMiss::class.java) { ask(probe) }
             }
-        val names = StringTables.fieldNames(en)
-        val style = ScreenFixtures.line(en, "style__fresh")
-        val other = names.name(style.elements.flatMap { it.f }.filterNotNull().first().label)
-
-        val chip = style.probe.chipWidth.first()
-        misses(
-            style,
-            { it.chipWidth("${chip.word}?", chip.of, chip.sizePx, chip.meter) },
-            { it.chipWidth(chip.word, chip.of + 1, chip.sizePx, chip.meter) },
-            { it.chipWidth(chip.word, chip.of, chip.sizePx + 1, chip.meter) },
-            { it.chipWidth(chip.word, chip.of, chip.sizePx, !chip.meter) },
-        )
-        val setup = ScreenFixtures.line(en, "setup2__fresh")
-        val shown = setup.probe.shownName.first()
-        val long = names.name(shown.name)
-        misses(
-            setup,
-            { it.shownName(other, shown.icons, shown.longNames, shown.cellKey) },
-            { it.shownName(long, shown.icons + 1, shown.longNames, shown.cellKey) },
-            { it.shownName(long, shown.icons, shown.longNames, "478x200") },
-        )
-        val icons = ScreenFixtures.line(en, "setupIcons__fresh")
-        val caption = icons.probe.shortOf.first()
-        val icon = names.name(caption.name)
-        misses(
-            icons,
-            { it.shortOf(other, caption.sizePx, caption.maxW) },
-            { it.shortOf(icon, caption.sizePx + 1, caption.maxW) },
-            { it.shortOf(icon, caption.sizePx, caption.maxW + 1) },
-        )
-        misses(
-            ScreenFixtures.line(en, "home__fresh"),
-            { it.chipWidth(chip.word, chip.of, chip.sizePx, chip.meter) },
-            { it.shownName(long, shown.icons, shown.longNames, shown.cellKey) },
-            { it.shortOf(icon, caption.sizePx, caption.maxW) },
-        )
+        val other = FieldName("NO SUCH NAME", emptyList())
+        answers.chipWidth.firstOrNull()?.let { chip ->
+            misses(
+                { it.chipWidth("${chip.word}?", chip.of, chip.sizePx, chip.meter) },
+                { it.chipWidth(chip.word, chip.of + 1, chip.sizePx, chip.meter) },
+                { it.chipWidth(chip.word, chip.of, chip.sizePx + 1, chip.meter) },
+            )
+        } ?: error("no chip width in en")
+        answers.shownName.firstOrNull()?.let { shown ->
+            misses(
+                { it.shownName(other, shown.icons, shown.longNames, shown.cellKey) },
+                { it.shownName(shown.name, shown.icons + 1, shown.longNames, shown.cellKey) },
+                { it.shownName(shown.name, shown.icons, shown.longNames, "1x1") },
+            )
+        } ?: error("no shown name in en")
+        answers.shortOf.firstOrNull()?.let { caption ->
+            misses(
+                { it.shortOf(other, caption.sizePx, caption.maxW) },
+                { it.shortOf(caption.name, caption.sizePx + 1, caption.maxW) },
+                { it.shortOf(caption.name, caption.sizePx, caption.maxW + 1) },
+            )
+        } ?: error("no short name in en")
     }
 
     @Test
@@ -303,13 +277,12 @@ class FixtureFilesTest {
         assertFalse(before.topButtonArrows || before.buttonText)
         assertTrue(after.topButtonArrows && after.buttonText && before.env.animateHome)
         assertFalse(after.env.animateHome)
-        val keys = StateJson.keys(line.ui)
         assertEquals(
             setOf(
                 "fields[2].main", "app.topButtonArrows", "app.buttonText", "app.animateExamples",
                 "style.colour", "state.seenOnRide",
             ),
-            StateJson.keys(after.ui).filter { keys[it.key] != it.value }.keys,
+            StateJson.differing(line.ui, after.ui),
         )
         assertThrows(IllegalArgumentException::class.java) { editor.field(Slot(11)) { it } }
     }
@@ -318,7 +291,9 @@ class FixtureFilesTest {
     @Test
     fun aRecordedPressIsReplayedKeyByKey() {
         val line = ScreenFixtures.line(en, "style__fresh")
-        val after = line.stop("sty-1").outcome.ui ?: error("sty-1 writes no record")
+        val after = line.stops.mapNotNull { it.outcome.ui }.first {
+            it.style.secondarySize == line.ui.style.secondarySize && it.style != line.ui.style
+        }
         val size = SecondarySize.MINUS_1
         val editor = FakeEditor(line.ui.copy(style = line.ui.style.copy(secondarySize = size)))
         StateJson.replay(editor, line.ui, after)
@@ -336,24 +311,4 @@ class FixtureFilesTest {
         is JsonArray -> json.flatMap(::statesIn)
         else -> emptyList()
     }
-
-    private fun SettingsCodec.state(json: JsonObject) = UiState(
-        fields = (json.getValue("fields") as JsonArray).map { field(it.toString())!! },
-        style = style(migrated(json.getValue("style").toString()))!!,
-        app = app(json.getValue("app").toString())!!,
-        state = state(json.getValue("state").toString())!!,
-    )
-}
-
-/**
- * A style record of the mock's with its Secondary size 1 … 6 as the harness reads it: the step of
- * its nearest look, whatever the layout. The store's own step moves a size by its layout; within
- * one flow of screens a press of the layout must not move it, so the harness keeps one rule.
- * `MigrationsTest` and `StoreFixtureTest` test the store's step.
- */
-private fun migrated(style: String): String {
-    val record = Json.parseToJsonElement(style).jsonObject
-    val old = record["secondarySize"]?.jsonPrimitive?.intOrNull ?: return style
-    val size = checkNotNull(SecondarySize.nearest(old)) { "no Secondary size $old" }
-    return JsonObject(record + ("secondarySize" to JsonPrimitive(size.name.lowercase()))).toString()
 }

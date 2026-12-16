@@ -28,14 +28,13 @@ import com.alex.karoo.doppio.ui.ViewState
  * }
  * ```
  *
- * A test of real screens passes its own registry to the engine and keeps [ctx].
+ * A test of real screens passes their registry (`Screens`) to the engine and keeps [ctx].
  *
  * How the line of an entry is found ([lineOf]): during step [step] only two pages can show, the
  * one before the event and the one after it. Each is the line the walk names for it, and the one
  * with the entry's route and picker view is taken. Where both have them (a switch was flipped),
  * the records decide: the line that holds what the editor holds in every key the two differ in.
- * Where the walk names no line, it is the line of the walk's start state for that route; so
- * `welcome` opened from Settings is `welcome` without its back pill.
+ * A step that names no line has no page here: its records are in no recorded state.
  */
 class FixtureWalk(val walk: Walk) : ScreenRegistry<BuildCtx> {
     private val startLine = ScreenFixtures.line(walk.lang, walk.route, walk.state)
@@ -49,11 +48,12 @@ class FixtureWalk(val walk: Walk) : ScreenRegistry<BuildCtx> {
     /** The step being replayed, from 0. Set it before each event. */
     var step: Int = 0
 
-    /** The context of [entry] now, as the engine asks for it. */
-    fun ctx(entry: Entry, root: Boolean): BuildCtx {
-        val route = entry.route as Route
-        return lineOf(route, entry.view).ctx(editor, route, entry.view, root)
-    }
+    /**
+     * The context of [entry] now, as the engine asks for it: the records of [editor], the entry's
+     * route and view. The measurements are the run's, the same for every line of it.
+     */
+    fun ctx(entry: Entry, root: Boolean): BuildCtx =
+        startLine.ctx(editor, entry.route as Route, entry.view, root)
 
     override fun screen(route: Destination): Screen<BuildCtx> =
         Screen { ctx -> FixtureScreen(lineOf(ctx.route, ctx.view)).build(ctx) }
@@ -93,25 +93,22 @@ class FixtureWalk(val walk: Walk) : ScreenRegistry<BuildCtx> {
         )
     }
 
-    /** The page after step [i]; step -1 is the start. `null`: the step left the app. */
+    /**
+     * The page after step [i]; step -1 is the start. `null`: the step left the app, or no
+     * recorded line holds its page (a press changed a setting that no state sets alone).
+     */
     private fun lineAfter(i: Int): ScreenLine? {
         if (i < 0) return startLine
         val step = walk.steps[i]
-        val frame = step.frame ?: return null
+        step.frame ?: return null
         return step.line?.let { ScreenFixtures.line(walk.lang, it) }
-            ?: ScreenFixtures.line(
-                walk.lang,
-                Route(frame.screen, frame.slot, frame.role),
-                walk.state,
-            )
     }
 
     /** Whether the records hold what [line] holds in every key where [other] holds another. */
     private fun agrees(line: ScreenLine, other: ScreenLine): Boolean {
         val mine = StateJson.keys(line.ui)
-        val theirs = StateJson.keys(other.ui)
         val now = StateJson.keys(editor.ui)
-        val differ = mine.keys.filter { mine[it] != theirs[it] }
+        val differ = StateJson.differing(line.ui, other.ui)
         return differ.isNotEmpty() && differ.all { now[it] == mine[it] }
     }
 

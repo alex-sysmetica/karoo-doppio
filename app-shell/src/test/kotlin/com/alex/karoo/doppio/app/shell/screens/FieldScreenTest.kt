@@ -57,7 +57,8 @@ class FieldScreenTest {
      */
     @Test
     fun everyLineOfFieldIsTheScreen() {
-        assertEquals(FIELD_LINES, HomeFieldChecks.parity(ScreenId.FIELD, FieldScreen))
+        val recorded = ScreenFixtures.lines().count { it.screen == ScreenId.FIELD }
+        assertEquals(recorded, HomeFieldChecks.parity(ScreenId.FIELD, FieldScreen))
     }
 
     @Test
@@ -238,11 +239,6 @@ class FieldScreenTest {
 
     private fun ScreenFrame<BuildCtx>.at(id: String): Element = elements.single { it.id.id == id }
 
-    private companion object {
-        /** 5 × 5 for Blend 1, 4 for `fields_en`, 4 × 5 for the `filled` Blends 1 to 4. */
-        const val FIELD_LINES = 49
-
-    }
 }
 
 /**

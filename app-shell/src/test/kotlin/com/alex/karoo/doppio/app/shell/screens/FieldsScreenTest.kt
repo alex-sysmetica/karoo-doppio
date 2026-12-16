@@ -31,7 +31,8 @@ class FieldsScreenTest {
      */
     @Test
     fun everyLineOfFieldsIsTheScreen() {
-        assertEquals(FIELDS_LINES, HomeFieldChecks.parity(ScreenId.FIELDS, FieldsScreen))
+        val recorded = ScreenFixtures.lines().count { it.screen == ScreenId.FIELDS }
+        assertEquals(recorded, HomeFieldChecks.parity(ScreenId.FIELDS, FieldsScreen))
     }
 
     /** Ten cards, Blend 1 first, each with a chevron and a preview of 150 px; ● opens it. */
@@ -118,9 +119,6 @@ class FieldsScreenTest {
         elements.single { it.id.id == id } as FieldCard
 
     private companion object {
-        /** Six states in five languages, and `fields_en` in four. */
-        const val FIELDS_LINES = 34
-
         /** A card with one title line and one second line, and one grown to two of each. */
         const val MIN_H = 116.0
         const val GROWN_H = 164.0

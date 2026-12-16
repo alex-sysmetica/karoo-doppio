@@ -1,0 +1,418 @@
+package com.alex.karoo.doppio.app.shell.record
+
+import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
+import com.alex.karoo.doppio.app.core.field.MarkPlace
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
+import com.alex.karoo.doppio.app.core.field.SecondarySize
+import com.alex.karoo.doppio.app.core.field.ZoneTint
+import com.alex.karoo.doppio.app.core.model.Bold
+import com.alex.karoo.doppio.app.core.model.CardColour
+import com.alex.karoo.doppio.app.core.model.ColourId
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.PickRole
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Line
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.UiState
+import com.alex.karoo.doppio.app.shell.harness.StateJson
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.Key
+import com.alex.karoo.doppio.ui.ShellEvent
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.ViewState
+
+/**
+ * What a recording holds: the stored states, the screens each one is recorded on and with which
+ * routes, and the walks. Test data of the recorder, read by no app code.
+ *
+ * A line's id is `<screen>[-<slot>[-<role>]]__<state>` ([lineId]). Every state is recorded in
+ * every language of [LANGS] unless it names its own.
+ */
+object RecordPlan {
+    /** The languages of a recording, English first. */
+    val LANGS: List<Lang> = LanguageTableGen.rows.map { it.id }
+
+    /** The screens of a state. */
+    sealed interface Screens {
+        /** Every screen. */
+        data object All : Screens
+
+        /** The screens whose `fresh` page in the same language draws an example field. */
+        data object WithFields : Screens
+
+        data class Only(val ids: List<ScreenId>) : Screens
+    }
+
+    /**
+     * One stored state. [view]: the picker view its pages open with. [langs]: the languages it
+     * is recorded in, `null` for all.
+     */
+    data class State(
+        val id: String,
+        val ui: UiState,
+        val screens: Screens,
+        val view: ViewState = ViewState(),
+        val langs: Set<Lang>? = null,
+    )
+
+    /** The state `news`: lower than every release, never `null`. */
+    const val NEWS_SEEN = "0.9.0"
+
+    private val fresh = StateJson.FRESH
+
+    /** The four Blends of `filled`: a house blend, a single, a pair with a zone, a second alone. */
+    private val filledFields: List<FieldConfig> = listOf(
+        FieldConfig(main = ValueId("SPEED"), second = ValueId("AVERAGE_SPEED")),
+        FieldConfig(main = ValueId("HEART_RATE")),
+        FieldConfig(main = ValueId("POWER"), second = ValueId("POWER_ZONE")),
+        FieldConfig(second = ValueId("CADENCE")),
+    ).let { it + fresh.fields.drop(it.size) }
+
+    private val filled: UiState = fresh.copy(
+        fields = filledFields,
+        state = fresh.state.copy(introDone = true, seenOnRide = true),
+    )
+
+    private fun only(vararg ids: ScreenId) = Screens.Only(ids.toList())
+
+    private fun style(f: (com.alex.karoo.doppio.app.core.model.StyleSettings) ->
+    com.alex.karoo.doppio.app.core.model.StyleSettings): UiState =
+        fresh.copy(style = f(fresh.style))
+
+    private val FIELD_SCREENS = listOf(ScreenId.FIELD, ScreenId.FIELDS)
+
+    val STATES: List<State> = listOf(
+        State("fresh", fresh, Screens.All),
+        State("arrows_on", fresh.copy(app = fresh.app.copy(topButtonArrows = true)), Screens.All),
+        State("text_on", fresh.copy(app = fresh.app.copy(buttonText = true)), Screens.All),
+        State("header", style { it.copy(layout = Layout.HEADER) }, Screens.WithFields),
+        State(
+            "header_above",
+            style { it.copy(layout = Layout.HEADER, secondaryLine = Line.ABOVE) },
+            only(ScreenId.STYLE, ScreenId.PRESETS),
+        ),
+        State(
+            "wrap",
+            style { it.copy(longNames = LongNames.WRAP) },
+            only(ScreenId.SETUP2, ScreenId.STYLE, ScreenId.FIELDS, ScreenId.FIELD, ScreenId.BLENDS),
+        ),
+        State(
+            "fields_en",
+            fresh.copy(app = fresh.app.copy(fieldNamesEnglish = true)),
+            only(
+                ScreenId.LANG, ScreenId.LANG_SET, ScreenId.SETTINGS, ScreenId.FIELDS,
+                ScreenId.FIELD, ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.STYLE,
+            ),
+            langs = LANGS.drop(1).toSet(),
+        ),
+        State(
+            "english",
+            fresh.copy(app = fresh.app.copy(language = LANGS.first())),
+            only(ScreenId.LANG, ScreenId.LANG_SET),
+        ),
+        State(
+            "filled",
+            filled,
+            only(
+                ScreenId.HOME, ScreenId.FIELDS, ScreenId.FIELD, ScreenId.BLENDS,
+                ScreenId.PICK_VALUE, ScreenId.ON_TAP,
+            ),
+        ),
+        State(
+            "filter",
+            filled,
+            only(ScreenId.BLENDS, ScreenId.PICK_VALUE),
+            view = ViewState(filter = "power"),
+        ),
+        State(
+            "folded",
+            filled,
+            only(ScreenId.BLENDS, ScreenId.PICK_VALUE),
+            view = ViewState(folded = setOf("speed")),
+        ),
+        State(
+            "news",
+            filled.copy(state = filled.state.copy(whatsNewSeen = NEWS_SEEN)),
+            only(ScreenId.HOME, ScreenId.SETTINGS),
+        ),
+        State(
+            "colour",
+            style {
+                it.copy(
+                    colour = ColourId("cobalt"),
+                    highlight = Highlight.SECONDARY,
+                    zoneColours = ZoneColours.KAROO,
+                    zoneMeter = false,
+                )
+            },
+            only(
+                ScreenId.TINT, ScreenId.COLOUR, ScreenId.STYLE, ScreenId.PRESETS,
+                ScreenId.PICK_VALUE, ScreenId.SETUP_ZONES,
+            ),
+        ),
+        State(
+            "pins",
+            style {
+                it.copy(
+                    mainSize = MainSize.SAME,
+                    secondarySize = SecondarySize.PLUS_2,
+                    secondaryFont = SecondaryFont.NARROW,
+                    mainBold = Bold.PLUS_2,
+                    longNames = LongNames.WRAP,
+                )
+            },
+            only(
+                ScreenId.INTRO1, ScreenId.INTRO2, ScreenId.INTRO3, ScreenId.INTRO4,
+                ScreenId.SETUP1, ScreenId.PRESETS, ScreenId.SETUP_SIZE, ScreenId.SETUP_FONT,
+            ),
+        ),
+        State(
+            "zone_follow",
+            style { it.copy(zoneTint = ZoneTint.FOLLOW_HIGHLIGHT) },
+            only(ScreenId.STYLE, ScreenId.SETUP_ZONES),
+        ),
+        State(
+            "marks_bottom",
+            style { it.copy(markPlace = MarkPlace.BOTTOM) },
+            only(ScreenId.STYLE, ScreenId.SETUP_ICONS, ScreenId.BLENDS, ScreenId.PICK_VALUE),
+        ),
+        State(
+            "lap_bar_on",
+            style { it.copy(lapAvgBar = true) },
+            only(
+                ScreenId.STYLE, ScreenId.SETUP_ICONS, ScreenId.PICK_VALUE, ScreenId.INTRO2,
+                ScreenId.BLENDS,
+            ),
+        ),
+        State(
+            "intro_again",
+            fresh.copy(
+                style = fresh.style.copy(colour = ColourId("raspberry")),
+                state = fresh.state.copy(introDone = true),
+            ),
+            only(
+                ScreenId.WELCOME, ScreenId.INTRO1, ScreenId.INTRO2, ScreenId.INTRO3,
+                ScreenId.INTRO4,
+            ),
+        ),
+        State(
+            "bold",
+            style { it.copy(mainBold = Bold.PLUS_2, secondBold = Bold.PLUS_1) },
+            Screens.Only(
+                listOf(ScreenId.STYLE, ScreenId.SETUP_FONT, ScreenId.SETUP_SIZE) + FIELD_SCREENS,
+            ),
+        ),
+        State(
+            "narrow",
+            style { it.copy(secondaryFont = SecondaryFont.NARROW) },
+            Screens.Only(listOf(ScreenId.STYLE) + FIELD_SCREENS),
+        ),
+        State(
+            "size_minus3",
+            style { it.copy(secondarySize = SecondarySize.MINUS_3) },
+            Screens.Only(listOf(ScreenId.STYLE) + FIELD_SCREENS),
+        ),
+        State(
+            "size_plus3",
+            style { it.copy(secondarySize = SecondarySize.PLUS_3) },
+            Screens.Only(listOf(ScreenId.STYLE) + FIELD_SCREENS),
+        ),
+        State(
+            "tone_default",
+            style { it.copy(mainTone = MainTone.DEFAULT) },
+            Screens.Only(listOf(ScreenId.STYLE, ScreenId.SETUP_FONT) + FIELD_SCREENS),
+        ),
+        State(
+            "reduce_motion",
+            fresh.copy(app = fresh.app.copy(reduceAnimation = true, animateExamples = false)),
+            only(ScreenId.WELCOME, ScreenId.HOME, ScreenId.ACCESSIBILITY),
+        ),
+        State(
+            "cards",
+            fresh.copy(
+                app = fresh.app.copy(controlCenterCards = false, cardColour = CardColour.PURPLE),
+            ),
+            only(ScreenId.SETTINGS, ScreenId.CARD_COLOUR),
+        ),
+        State(
+            "tap_set",
+            filled.copy(
+                fields = filled.fields.mapIndexed { i, f ->
+                    if (i == 0) f.copy(tap = TapIds.OPEN_BLEND) else f
+                },
+            ),
+            only(ScreenId.FIELD, ScreenId.ON_TAP),
+        ),
+    )
+
+    fun state(id: String): State = STATES.firstOrNull { it.id == id } ?: error("no state $id")
+
+    /**
+     * The routes a state opens a screen with: Blend 1 and its main value, but every kind of
+     * Blend and both roles in `filled`, and both roles with the field names in English.
+     */
+    fun routes(state: String, screen: ScreenId): List<Route> {
+        val slots = if (state == "filled") (1..4).map(::Slot) else listOf(Slot(1))
+        return when (screen) {
+            ScreenId.FIELD, ScreenId.ON_TAP -> slots.map { Route(screen, it) }
+            ScreenId.BLENDS -> slots.map { Route(screen, it) }
+            ScreenId.PICK_VALUE ->
+                (if (state in BOTH_ROLES) PickRole.entries else listOf(PickRole.MAIN))
+                    .map { Route(screen, Slot(1), it) }
+            else -> listOf(Route(screen))
+        }
+    }
+
+    private val BOTH_ROLES = setOf("filled", "fields_en")
+
+    /** `home__fresh`, `field-2__filled`, `pickValue-1-second__filled`. */
+    fun lineId(state: String, route: Route): String =
+        listOfNotNull(route.screen.id, route.slot?.n, route.role?.written).joinToString("-") +
+            "__$state"
+
+    /**
+     * One walk: from a one-entry stack at [route] in the records of [state], the ring hidden,
+     * the [events] one by one. [keys]: key presses only, so it can be replayed with
+     * `input keyevent`. [endsOn]: the screen it must end on, `null` when its last event leaves
+     * Doppio. A walk that ends elsewhere stops the recording: its events have gone stale.
+     */
+    data class Walk(
+        val id: String,
+        val keys: Boolean,
+        val state: String,
+        val route: Route,
+        val events: List<ShellEvent>,
+        val endsOn: ScreenId?,
+    )
+
+    private val up = ShellEvent.Press(Key.UP)
+    private val down = ShellEvent.Press(Key.DOWN)
+    private val select = ShellEvent.Press(Key.SELECT)
+    private val back = ShellEvent.Press(Key.BACK)
+
+    private fun times(n: Int, vararg e: ShellEvent): List<ShellEvent> =
+        List(n) { e.toList() }.flatten()
+
+    private fun tap(stop: String) = ShellEvent.Tap(StopId(stop))
+
+    private fun target(element: String) = ShellEvent.TapTarget(ElementId(element))
+
+    private fun strip(start: Int, dx: Int) = ShellEvent.StripDrag(start, dx)
+
+    val WALKS: List<Walk> = listOf(
+        // Let's roll, Next × 4; on each setup page ● shows the ring, ● picks the choice and
+        // moves to Next, ● goes on; Font takes ▼ to its Next; All set goes home. Baseline's path
+        Walk(
+            "first_run", true, "fresh", Route(ScreenId.WELCOME),
+            times(5, select) + times(4, select, select, select) + times(5, down) + select +
+                times(3, select, select, select) + select,
+            ScreenId.HOME,
+        ),
+        // Skip drops the introduction: Language is the whole stack, so ◀ closes Doppio
+        Walk(
+            "first_run_back", true, "fresh", Route(ScreenId.WELCOME),
+            listOf(select, up, up, select, back), null,
+        ),
+        // Settings › Show introduction, Let's roll, then Skip
+        Walk(
+            "show_introduction", true, "fresh", Route(ScreenId.SETTINGS),
+            times(7, down) + listOf(select, select, up, up, select, back), ScreenId.SETTINGS,
+        ),
+        Walk(
+            "pill", false, "filled", Route(ScreenId.HOME),
+            listOf(
+                select, down, up, select, down, tap("f1"), back, select, back, down, up, select,
+                down, back,
+            ),
+            ScreenId.HOME,
+        ),
+        Walk(
+            "tabs", true, "arrows_on", Route(ScreenId.BLENDS, Slot(1)),
+            listOf(down, up, up) + times(8, down) + listOf(down, up, up, down), ScreenId.BLENDS,
+        ),
+        // ● on Top button arrows shows the tabs in the same step, ● again takes them away; the
+        // same for Text on buttons
+        Walk(
+            "switches", true, "fresh", Route(ScreenId.ACCESSIBILITY),
+            times(3, down) + listOf(select, select, down, select, select),
+            ScreenId.ACCESSIBILITY,
+        ),
+        // House blends from an empty Blend 1: folds, filters, shows all, then a tap pours
+        Walk(
+            "blends", false, "fresh", Route(ScreenId.FIELD, Slot(1)),
+            listOf(
+                select, select, up, select, select, up, down, select, up, select, select, up, up,
+                up, select, tap("b0"),
+            ),
+            ScreenId.FIELD,
+        ),
+        // The value picker, both roles; Blend 1 was opened alone, so ◀ leaves
+        Walk(
+            "values", true, "filled", Route(ScreenId.FIELD, Slot(1)),
+            listOf(down, select, down, select, down, up, up, select, down, select, up, back, back),
+            null,
+        ),
+        Walk(
+            "strip_drag", false, "fresh", Route(ScreenId.PICK_VALUE, Slot(1), PickRole.MAIN),
+            listOf(strip(240, -200), strip(240, -900), strip(240, 150), down, ShellEvent.TapBack),
+            null,
+        ),
+        Walk(
+            "page_without_stops", true, "fresh", Route(ScreenId.CONTRIB),
+            listOf(down, up, select, back), null,
+        ),
+        // Past the last stop ▼ scrolls on, past the first ▲ scrolls back
+        Walk(
+            "past_the_end", true, "fresh", Route(ScreenId.FIELD, Slot(1)),
+            times(6, down) + times(5, up), ScreenId.FIELD,
+        ),
+        // A long page follows the focus: rule 13
+        Walk(
+            "long_page", true, "fresh", Route(ScreenId.STYLE),
+            times(14, down) + times(6, up), ScreenId.STYLE,
+        ),
+        Walk(
+            "greyed_language_switch", false, "english", Route(ScreenId.LANG_SET),
+            listOf(down, target("sEn"), select, ShellEvent.TapBack), null,
+        ),
+        Walk(
+            "greyed_zone_tint", false, "colour", Route(ScreenId.SETUP_ZONES),
+            listOf(select, target("sZt"), down), ScreenId.SETUP_ZONES,
+        ),
+        Walk(
+            "tap_pill", false, "filled", Route(ScreenId.HOME),
+            listOf(down, down, ShellEvent.TapPill, down, ShellEvent.TapPill, back), ScreenId.STYLE,
+        ),
+        // The Header path of the setup from Presets on: no Main size page
+        Walk(
+            "first_run_header", true, "header", Route(ScreenId.SETUP1),
+            times(3, select) + times(9, down) + select + times(2, select, select, select) + select,
+            ScreenId.HOME,
+        ),
+        // Rule 28: ● into Secondary size, ▼ along its options, ● picks and comes out; ● in again,
+        // ◀ out without a pick
+        Walk(
+            "style_switch", true, "fresh", Route(ScreenId.STYLE),
+            times(13, down) + listOf(select, down, select, select, back), ScreenId.STYLE,
+        ),
+        // Blend 1's On tap row opens its picker; a pick goes back to the Blend
+        Walk(
+            "on_tap", true, "filled", Route(ScreenId.FIELD, Slot(1)),
+            times(3, down) + listOf(select, down, down, select, back), null,
+        ),
+        Walk(
+            "card_colour", true, "fresh", Route(ScreenId.SETTINGS),
+            times(6, down) + listOf(select, down, select, back), ScreenId.SETTINGS,
+        ),
+    )
+}

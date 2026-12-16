@@ -3,9 +3,9 @@ package com.alex.karoo.doppio.app.shell.harness
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.shell.Route
-import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.app.shell.record.FixtureFormat
 import com.alex.karoo.doppio.ui.TextStyle
+import java.io.File
 import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPInputStream
@@ -16,8 +16,9 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.Assume.assumeTrue
 
 /**
- * The screen fixture files, read once per test run. They are not part of this repository: without
- * them every test that reads one skips. Where only some of them are there, the test fails.
+ * The screen fixture files, read once per test run: recorded from the code on the emulator
+ * (format 2, `record.FixtureFormat`). They are not part of this repository: without them every
+ * test that reads one skips. Where only some of them are there, the test fails.
  */
 object ScreenFixtures {
     /** The languages of the fixtures, English first. */
@@ -49,68 +50,100 @@ object ScreenFixtures {
             ?: throw FixtureMiss("${screenFile(lang)} has no line of $route in $state")
 
     /** The text widths of one run, by style and text. */
-    fun widths(lang: Lang): Map<TextStyle, Map<String, Double>> = texts.getOrPut(lang) {
+    fun widths(lang: Lang): Map<TextStyle, Map<String, Double>> = text(lang).widths
+
+    /** Every answer of the field one run asked for. */
+    fun probe(lang: Lang): ProbeLine = text(lang).probe
+
+    /**
+     * The text table of one run. A table measured in other text styles than the code's throws:
+     * its widths are of other fonts or sizes, and the fixtures must be recorded again.
+     */
+    private fun text(lang: Lang): TextTable = texts.getOrPut(lang) {
         val name = textFile(lang)
         Json.parseToJsonElement(read(name)).fields(name) {
             text("i18nHash")                               // I18nHashTest compares it
-            value("sources")
+            value("head")
             check(text("lang") == lang.value) { "$name is of another language" }
-            value("widths").fields("$name.widths") {
-                TextStyle.entries.associateWith { style ->
-                    value(style.name).jsonObject.mapValues { (text, width) ->
-                        width.asDouble("$name.${style.name}.$text")
-                    }
-                }
+            val styles = value("styles")
+            if (styles != FixtureFormat.styles()) {
+                throw FixtureMiss("$name was measured in other text styles: record it again")
             }
+            TextTable(
+                widths = value("widths").fields("$name.widths") {
+                    TextStyle.entries.associateWith { style ->
+                        value(style.name).jsonObject.mapValues { (text, width) ->
+                            width.asDouble("$name.${style.name}.$text")
+                        }
+                    }
+                },
+                probe = readProbe(value("probe"), "$name.probe"),
+            )
         }
     }
+
+    private class TextTable(val widths: Map<TextStyle, Map<String, Double>>, val probe: ProbeLine)
 
     /** Every walk, each once per language. */
     val walks: List<Walk> by lazy { records(WALK_FILE, ::readWalk) }
 
-    /**
-     * The notices text of one run: the lines the design draws on `licences`. So a text breaker
-     * meets only texts the run measured.
-     */
-    fun notices(lang: Lang): String {
-        val pages = lines(lang).filter { it.screen == ScreenId.LICENCES }
-            .map { it.element(NOTICES.id).text }.distinct()
-        return pages.singleOrNull()?.joinToString("\n")
-            ?: throw FixtureMiss("${screenFile(lang)} has ${pages.size} texts of `licences`")
+    /** The notices text the recording read, as its head holds it. */
+    fun notices(lang: Lang): String = heads.getOrPut(screenFile(lang)) {
+        lines(lang)
+        heads.getValue(screenFile(lang))
+    }.getValue("notices").asText("${screenFile(lang)}.notices")
+
+    /** The head of the walks file, read with the walks. */
+    val walkHead: JsonObject by lazy {
+        walks
+        heads.getValue(WALK_FILE)
     }
 
-    /** The element of `licences` that shows the notices. */
-    internal val NOTICES = ElementId("p")
+    fun textFile(lang: Lang): String = FixtureFormat.textFile(lang)
 
-    fun textFile(lang: Lang): String = "text-${lang.value}.json.gz"
+    fun screenFile(lang: Lang): String = FixtureFormat.screenFile(lang)
 
-    fun screenFile(lang: Lang): String = "screens-${lang.value}.jsonl.gz"
-
-    const val WALK_FILE = "walks.jsonl.gz"
+    const val WALK_FILE = FixtureFormat.WALK_FILE
 
     /**
      * The records of a `.jsonl` file through [read], which also gets a record's place for its
-     * messages. The first line is the file's head: it names the sources and is no record.
+     * messages. The first line is the file's head: the format, the copy, the device, the fonts and
+     * the notices of the recording. It is no record.
      */
     internal fun <T> records(name: String, read: (JsonElement, String) -> T): List<T> {
         val lines = read(name).lineSequence().filter { it.isNotEmpty() }.iterator()
         val head = lines.asSequence().firstOrNull()?.let(Json::parseToJsonElement) as? JsonObject
-        check(head?.keys == setOf("sources", "i18nHash")) { "$name does not start with its head" }
+        check(head?.keys == HEAD_KEYS) { "$name does not start with its head" }
+        if (head.getValue("format").asInt("$name.format") != FixtureFormat.FORMAT) {
+            throw FixtureMiss("$name is of another format: record it again")
+        }
+        heads[name] = head
         check(lines.hasNext()) { "$name holds no record" }
         return lines.asSequence().mapIndexed { i, line ->
             read(Json.parseToJsonElement(line), "$name, line ${i + 2}")
         }.toList()
     }
 
-    private fun read(name: String): String {
+    /** One fixture file as text, unpacked. Skips the test without the fixtures. */
+    fun read(name: String): String {
         assumeTrue("fixtures absent (Q30)", files.any { open(it)?.use { true } == true })
         val stream = open(name) ?: throw FixtureMiss("the fixtures are there, but not $name")
         return GZIPInputStream(stream).use { it.readBytes().decodeToString() }
     }
 
-    private fun open(name: String): InputStream? =
-        ScreenFixtures::class.java.getResourceAsStream("/fixtures/screens/$name")
+    /**
+     * A fixture file: from the test resources, or from the folder the system property
+     * `doppio.fixtures.screens` names (`-Pdoppio.fixturesFrom=<folder>`), to try a recording
+     * before it is synced.
+     */
+    private fun open(name: String): InputStream? {
+        val folder = System.getProperty("doppio.fixtures.screens")?.takeIf { it.isNotBlank() }
+        if (folder != null) return File(folder, name).takeIf { it.isFile }?.inputStream()
+        return ScreenFixtures::class.java.getResourceAsStream("/fixtures/screens/$name")
+    }
 
+    private val HEAD_KEYS = setOf("format", "i18nHash", "device", "fonts", "notices")
+    private val heads = ConcurrentHashMap<String, JsonObject>()
     private val screens = ConcurrentHashMap<Lang, List<ScreenLine>>()
-    private val texts = ConcurrentHashMap<Lang, Map<TextStyle, Map<String, Double>>>()
+    private val texts = ConcurrentHashMap<Lang, TextTable>()
 }

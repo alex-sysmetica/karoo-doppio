@@ -47,9 +47,14 @@ object ModuleTable {
         ":app" to app,
     )
 
-    /** The one module whose test fixtures others may use, and who may use them. */
-    const val FIXTURE_MODULE = ":app-core"
-    val fixtureUsers = setOf(":app-field", ":app")
+    /**
+     * The modules whose test fixtures others may use, and who may use them: the field fixtures'
+     * readers of `:app-core`, and the screen recorder of `:app-shell`, which the debug app runs.
+     */
+    val fixtureUsers: Map<String, Set<String>> = mapOf(
+        ":app-core" to setOf(":app-field", ":app"),
+        ":app-shell" to setOf(":app"),
+    )
 
     /**
      * A test fixtures edge is allowed in a test configuration and in `debugImplementation`.
@@ -70,7 +75,7 @@ object ModuleTable {
     private fun isAllowed(edge: ModuleEdge): Boolean = when {
         // A module's own wiring, for example its test fixtures in its own tests.
         edge.from == edge.to -> true
-        edge.testFixtures -> edge.to == FIXTURE_MODULE && edge.from in fixtureUsers &&
+        edge.testFixtures -> edge.from in fixtureUsers[edge.to].orEmpty() &&
             fixtureConfiguration(edge.configuration)
         else -> edge.to in allowed[edge.from].orEmpty()
     }

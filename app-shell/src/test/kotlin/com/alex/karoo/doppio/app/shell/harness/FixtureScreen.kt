@@ -25,7 +25,7 @@ class FixtureScreen(val line: ScreenLine) : Screen<BuildCtx> {
         stops = line.stops.map { stop ->
             Stop(
                 stop.id, stop.element, stop.up, stop.down, stop.inStrip, stop.isNext,
-                pill = stop.pill, spoken = stop.spoken,
+                within = stop.within, pill = stop.pill, spoken = stop.spoken,
             ) { press(stop.outcome, it) }
         },
         start = line.start,
@@ -39,6 +39,7 @@ class FixtureScreen(val line: ScreenLine) : Screen<BuildCtx> {
             TouchTarget(target.element) { press(target.outcome, it) }
         },
         centreStart = line.centreStart,
+        showsRing = line.showsRing,
     )
 
     /** `null`, as a press that only writes a record returns it, when nothing else is recorded. */
@@ -81,6 +82,6 @@ class FixtureScreen(val line: ScreenLine) : Screen<BuildCtx> {
  */
 internal val OutcomeLine.isRule10: Boolean
     get() = this == OutcomeLine(
-        go = null, openScroll = null, pop = 0, reset = null, leave = true, focus = null,
+        go = null, pop = 0, reset = null, leave = true, focus = null,
         scroll = null, view = null, drop = null, say = null, ui = null,
     )

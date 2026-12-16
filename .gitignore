@@ -53,7 +53,7 @@ manifest.json
 *.gpx
 screencaps/
 
-# Test fixtures: generated privately, never committed
+# Test fixtures: recorded from the code, kept outside this repository, never committed
 app-core/src/testFixtures/resources/fixtures/
 app-shell/src/test/resources/fixtures/
 app/src/debug/assets/states.json

@@ -13,12 +13,13 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.testing.Test
 import org.w3c.dom.Element
 
-/** The test tasks that read the parity fixtures. `parityCheck` reads their results. */
+/** The test tasks that read the recorded fixtures. `parityCheck` reads their results. */
 val PARITY_TEST_TASKS = listOf(
     ":app-core:test",
     ":app-shell:test",
     ":app-field:testDebugUnitTest",
     ":app:testDebugUnitTest",
+    ":app:testProbeUnitTest",
 )
 
 /** The two fixture folders, relative to the repository root. Both are git-ignored. */
@@ -31,13 +32,17 @@ val FIXTURE_FOLDERS = listOf(
 const val FIXTURES_ABSENT = "fixtures absent"
 
 /**
- * `parityCheck`: the JVM tests that read the parity fixtures, with the fixtures present. A local
- * task: the fixtures are not part of this repository.
+ * `parityCheck`: the JVM tests that read the fixtures recorded from the code, with the fixtures
+ * present. It proves that the code still makes what was recorded: a difference is a change since
+ * the recording, meant (record again) or not (fix the code). A local task: the fixtures are not
+ * part of this repository.
  *
  * It fails when a fixture folder is missing or holds no file, when a test case was skipped with
  * a message that starts with `fixtures absent`, and when a test case failed. It prints one table
- * of the four tasks' results, a row per test class: run (every case, skipped ones included),
- * passed and skipped. The table is Markdown, ready for a pull request.
+ * of the test tasks' results, a row per test class: run (every case, skipped ones included),
+ * passed and skipped, also when cases failed: with `parityCheck` asked for, the test tasks go on
+ * past a failure and this task fails after the table. The table is Markdown, ready for a pull
+ * request.
  */
 abstract class ParityCheck : DefaultTask() {
     @get:Internal
@@ -81,7 +86,8 @@ abstract class ParityCheck : DefaultTask() {
         logger.lifecycle(table(rows))
         if (problems.isNotEmpty()) {
             throw GradleException(
-                "parityCheck proves no parity. ${problems.size} problem(s):\n" +
+                "parityCheck: the code does not make the recorded fixtures, or they are not " +
+                    "all here. ${problems.size} problem(s):\n" +
                     problems.joinToString("\n") { "  - $it" } +
                     "\nThe fixtures are not part of this repository: this check runs only " +
                     "where they are present, with no test skipped as '$FIXTURES_ABSENT'.",
@@ -182,10 +188,13 @@ abstract class ParityCheck : DefaultTask() {
 
 /**
  * Registers the root task `parityCheck`. It depends on [PARITY_TEST_TASKS] and reads the JUnit
- * XML folder of each, wired once every project is evaluated.
+ * XML folder of each, wired once every project is evaluated. When the build was asked for
+ * `parityCheck`, those test tasks ignore failures, so every one of them runs and the table
+ * prints; `parityCheck` itself then fails.
  */
 fun registerParityCheck(root: Project) {
-    val task = root.tasks.register("parityCheck", ParityCheck::class.java) {
+    val asked = root.gradle.startParameter.taskNames.any { it.substringAfterLast(':') == NAME }
+    val task = root.tasks.register(NAME, ParityCheck::class.java) {
         group = "verification"
         description = "Runs the parity tests with the fixtures present and prints their counts."
         dependsOn(PARITY_TEST_TASKS)
@@ -196,8 +205,11 @@ fun registerParityCheck(root: Project) {
             PARITY_TEST_TASKS.forEach { path ->
                 val test = root.project(path.substringBeforeLast(':')).tasks
                     .named(path.substringAfterLast(':'), Test::class.java)
+                if (asked) test.configure { ignoreFailures = true }
                 results.put(path, test.flatMap { it.reports.junitXml.outputLocation })
             }
         }
     }
 }
+
+private const val NAME = "parityCheck"

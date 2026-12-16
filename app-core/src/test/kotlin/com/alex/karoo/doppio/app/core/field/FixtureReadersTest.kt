@@ -129,7 +129,7 @@ class FixtureReadersTest {
 
     // The line files.
 
-    private val sources = """{"sources": [{"name": "a.json", "sha256": "00"}]}"""
+    private val head = """{"format":2,"device":"test"}"""
 
     private fun style(markPlace: String = ""","markPlace":"bottom"""") =
         """{"layout":"header","iconOrder":"secondary_first","secondarySize":-2,
@@ -159,7 +159,7 @@ class FixtureReadersTest {
         .replace("\n", "")
 
     private fun lines(vararg lines: String) =
-        gz((listOf(sources) + lines).joinToString("\n") + "\n")
+        gz((listOf(head) + lines).joinToString("\n") + "\n")
 
     /** No value of the style or the surroundings is the one a constant would have. */
     @Test
@@ -220,6 +220,26 @@ class FixtureReadersTest {
     fun aMissingKeyFails() {
         assertThrows(NoSuchElementException::class.java) {
             FixtureLoader.fits(lines(fit(style = style(markPlace = "")))).toList()
+        }
+    }
+
+    /** A recording of another format says so, the retired one (no format) as format 1. */
+    @Test
+    fun aFileOfAnotherFormatFails() {
+        val old = """{"sources": [{"name": "a.json", "sha256": "00"}]}"""
+        val stale = gz(listOf(old, fit()).joinToString("\n") + "\n")
+        val error = assertThrows(IllegalStateException::class.java) {
+            FixtureLoader.fits(stale).toList()
+        }
+        assertTrue(error.message, error.message!!.startsWith("field fixtures of format 1;"))
+    }
+
+    /** A Secondary size is a step of the rider's −3 … 3. */
+    @Test
+    fun aSizeOutOfTheStepsFails() {
+        val style = style().replace("\"secondarySize\":-2", "\"secondarySize\":5")
+        assertThrows(IllegalArgumentException::class.java) {
+            FixtureLoader.fits(lines(fit(style = style))).toList()
         }
     }
 

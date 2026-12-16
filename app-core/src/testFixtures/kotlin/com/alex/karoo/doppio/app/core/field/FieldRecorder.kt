@@ -22,8 +22,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 /**
@@ -451,9 +453,16 @@ object FieldFormat {
         init {
             dir.mkdirs()
             listOf(FITS, PLANS, NAMES, METRICS).forEach { File(dir, it).delete() }
-            fits = open(File(dir, FITS), head)
-            plans = open(File(dir, PLANS), head)
-            names = open(File(dir, NAMES), head)
+            val opened = mutableListOf<java.io.Writer>()
+            try {
+                listOf(FITS, PLANS, NAMES).forEach { opened += open(File(dir, it), head) }
+            } catch (e: Throwable) {
+                opened.forEach { w -> runCatching { w.close() } }
+                throw e
+            }
+            fits = opened[0]
+            plans = opened[1]
+            names = opened[2]
         }
 
         override fun fit(line: JsonObject) = fits.write("$line\n")
@@ -464,7 +473,14 @@ object FieldFormat {
 
         fun metrics(metrics: JsonObject) = gz(metricsFile, metrics.toString() + "\n")
 
-        override fun close() = listOf(fits, plans, names).forEach { it.close() }
+        /** Closes all three, each whatever the others do; throws the first failure. */
+        override fun close() {
+            val failures = listOf(fits, plans, names)
+                .mapNotNull { w -> runCatching { w.close() }.exceptionOrNull() }
+            val first = failures.firstOrNull() ?: return
+            failures.drop(1).forEach(first::addSuppressed)
+            throw first
+        }
 
         private fun open(file: File, head: JsonObject): java.io.Writer =
             GZIPOutputStream(file.outputStream().buffered()).bufferedWriter(Charsets.UTF_8)
@@ -498,27 +514,33 @@ object FieldFormat {
     )
 
     /**
-     * Asks [metrics] every text and glyph query of the previous recording [previous] again, so a
-     * test that measures outside the table keeps its answers, now the device's. Returns the
-     * previous icon ink.
+     * The icon ink of the previous recording [previous], which a new one carries. Read it before
+     * recording: a previous recording without one stops the run at once, not after it.
      */
-    fun askAgain(previous: ByteArray, metrics: FieldMetrics): JsonElement {
+    fun iconInk(previous: ByteArray): JsonElement =
+        checkNotNull(parse(previous)["iconInk"]) { "the previous field recording has no iconInk" }
+
+    /**
+     * Asks [metrics] every text and glyph query of the previous recording [previous] again, so a
+     * test that measures outside the table keeps its answers, now the device's.
+     */
+    fun askAgain(previous: ByteArray, metrics: FieldMetrics) {
         FixtureLoader.textQueries(previous.inputStream()).forEach {
             metrics.text(it.face, it.sizePx, it.text)
         }
-        val o = Json.parseToJsonElement(
-            java.util.zip.GZIPInputStream(previous.inputStream()).bufferedReader().readText(),
-        ).jsonObject
-        o["glyphRows"]?.jsonArray?.forEach { g ->
+        parse(previous)["glyphRows"]?.jsonArray?.forEach { g ->
             val glyph = g.jsonObject
             metrics.glyphRows(
-                Face.valueOf(glyph.getValue("face").toString().trim('"').uppercase()),
-                glyph.getValue("size").toString().toInt(),
-                glyph.getValue("ch").toString().trim('"').single(),
+                Face.valueOf(glyph.getValue("face").jsonPrimitive.content.uppercase()),
+                glyph.getValue("size").jsonPrimitive.int,
+                glyph.getValue("ch").jsonPrimitive.content.single(),
             )
         }
-        return o.getValue("iconInk")
     }
+
+    private fun parse(gz: ByteArray): JsonObject = Json.parseToJsonElement(
+        java.util.zip.GZIPInputStream(gz.inputStream()).bufferedReader().readText(),
+    ).jsonObject
 
     const val METRICS = "metrics.json.gz"
     const val FITS = "fits.jsonl.gz"

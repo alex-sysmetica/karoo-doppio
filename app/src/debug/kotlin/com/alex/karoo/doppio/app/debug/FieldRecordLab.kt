@@ -29,12 +29,14 @@ object FieldRecordLab {
         listOf(DONE, FAILED).forEach { File(dir, it).delete() }
         return try {
             val started = SystemClock.elapsedRealtime()
+            // The previous recording first: a build without one stops here, not after the run.
+            val previous = LabFixtures.open(LabFixtures.METRICS).use { it.readBytes() }
+            val iconInk = FieldFormat.iconInk(previous)
             val recording = RecordingMetrics(AndroidFieldMetrics(FontBook(context), IconPathsGen))
             val device = RecordLab.device()
             FieldFormat.Writer(dir, FieldFormat.head(device)).use { writer ->
                 FieldRecorder(recording).record(writer)
-                val previous = LabFixtures.open(LabFixtures.METRICS).use { it.readBytes() }
-                val iconInk = FieldFormat.askAgain(previous, recording)
+                FieldFormat.askAgain(previous, recording)
                 writer.metrics(
                     FieldFormat.metrics(recording, device, RecordLab.fontHashes(context), iconInk),
                 )

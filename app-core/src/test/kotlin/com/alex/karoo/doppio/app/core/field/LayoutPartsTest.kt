@@ -3,7 +3,6 @@ package com.alex.karoo.doppio.app.core.field
 import com.alex.karoo.doppio.app.core.field.FieldFixtures.spec
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
-import com.alex.karoo.doppio.app.core.math.JsMath
 import com.alex.karoo.doppio.app.core.field.layout.Cells
 import com.alex.karoo.doppio.app.core.field.layout.ChipGeometry
 import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
@@ -16,6 +15,7 @@ import com.alex.karoo.doppio.app.core.field.layout.RunBold
 import com.alex.karoo.doppio.app.core.field.layout.SlashRule
 import com.alex.karoo.doppio.app.core.field.layout.ValueRun
 import com.alex.karoo.doppio.app.core.field.layout.inkRight
+import com.alex.karoo.doppio.app.core.math.JsMath
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

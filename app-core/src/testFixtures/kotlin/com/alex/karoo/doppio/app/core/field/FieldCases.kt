@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameIds
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -32,7 +33,7 @@ import java.time.ZoneOffset
  * cell of the Karoo. Test data of the recorder, read by no app code.
  *
  * - [fields]: every house blend, one single per group, the field without data in its states on
- *   three pairs and a single, the unset tile, and the two example fields with an extra.
+ *   the plan pairs and a single, the unset tile, and the two example fields with an extra.
  * - [looks]: Baseline and Header under the settings that change the geometry: Main size, cards,
  *   Long names, Secondary first, the meter, the mark places, the lap bar, Secondary size −3 …
  *   +3, Secondary font, the bolds.
@@ -67,8 +68,7 @@ object FieldCases {
 
     private fun slug(text: String) = text.lowercase().replace('_', '-')
 
-    private fun sample(main: com.alex.karoo.doppio.app.core.model.ValueId, second:
-    com.alex.karoo.doppio.app.core.model.ValueId?) =
+    private fun sample(main: ValueId, second: ValueId?) =
         FieldAssembler.sample(Slot(1), FieldConfig(main = main, second = second), ctx)
             as FieldContent.Values
 
@@ -90,7 +90,9 @@ object FieldCases {
         blends.first { secondText(it)?.isNotEmpty() == true }.id,
         blends.first { (it.content as FieldContent.Values).second is Second.Zone }.id,
         blends.maxBy { secondText(it)?.length ?: 0 }.id,
-        blends.first { secondText(it)?.contains("%/") == true }.id,
+        checkNotNull(blends.firstOrNull { secondText(it)?.contains("%/") == true }) {
+            "no house blend with a rate and its slash in its sample"
+        }.id,
     ).distinct()
 
     private fun secondText(f: Field): String? =
@@ -138,8 +140,11 @@ object FieldCases {
             add(
                 Field(
                     "${f.id}.nd-both",
-                    v.copy(main = MainText.Dashes, second = Second.Missing(iconOf(second)),
-                        nameProbe = probe),
+                    v.copy(
+                        main = MainText.Dashes,
+                        second = Second.Missing(iconOf(second)),
+                        nameProbe = probe,
+                    ),
                 ),
             )
         }
@@ -155,8 +160,8 @@ object FieldCases {
         Field(
             "wind",
             FieldContent.Values(
-                name = ctx.names.name(com.alex.karoo.doppio.app.core.i18n.gen.FieldNameIds.WIND),
-                icons = listOf(com.alex.karoo.doppio.app.core.model.gen.IconIds.WIND),
+                name = ctx.names.name(FieldNameIds.WIND),
+                icons = listOf(IconIds.WIND),
                 main = MainText.Text("18", live = true),
                 second = Second.Text("-2", IconIds.WIND, true),
             ),
@@ -253,7 +258,7 @@ object FieldCases {
         else -> null
     }
 
-    private fun iconOf(s: Second): com.alex.karoo.doppio.app.core.model.IconId? = when (s) {
+    private fun iconOf(s: Second): IconId? = when (s) {
         is Second.Text -> s.icon
         is Second.Zone -> s.icon
         is Second.Missing -> s.icon

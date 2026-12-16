@@ -8,16 +8,11 @@ import android.os.Looper
 import android.view.View
 import com.alex.karoo.doppio.app.core.field.ChipCase
 import com.alex.karoo.doppio.app.core.field.ColourRole
-import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.FieldSpec
-import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.Fill
 import com.alex.karoo.doppio.app.core.field.FixtureCase
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
-import com.alex.karoo.doppio.app.core.field.Layout
-import com.alex.karoo.doppio.app.core.field.LongNames
-import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.PlanJson
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Theme

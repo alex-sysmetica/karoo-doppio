@@ -149,7 +149,6 @@ class MarkPlacementTest {
 
         const val PRINTED = 20
         const val EPS = 1e-6
-        val LS_BADGE_SPEED = IconId("ls_badge_speed")
 
         /** Each plain shape with the drawings that mark it. */
         val MARKED: Map<IconId, List<IconId>> = mapOf(

@@ -13,6 +13,8 @@ import org.junit.Test
  * test compares leaves its lines unread.
  *
  * Reads the screen tests' sources, comments left out, so it needs no fixtures and never skips.
+ * It reads text, not what runs: a call in an ignored test or a helper nothing calls counts too,
+ * and a `//` or `/*` inside a string reads as a comment. Gradle runs it in the module's folder.
  */
 class ScreenParityCoverageTest {
     @Test
@@ -23,7 +25,7 @@ class ScreenParityCoverageTest {
         val missing = ScreenId.entries.filter { it.name !in covered }
         assertTrue(
             "no parity test compares ${missing.map { it.id }}: call ScreenParity.check with " +
-                "its ScreenId in the screen's test",
+                "its ScreenId in the screen's test, in the package screens",
             missing.isEmpty(),
         )
         println("${covered.size} screens compared in ${files.size} screen test files")

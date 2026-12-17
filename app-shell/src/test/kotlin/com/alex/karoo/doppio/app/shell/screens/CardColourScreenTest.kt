@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.shell.NoticeGeometry
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
+import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillWord
@@ -21,8 +22,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Settings › Card colour (KE-113): the choice is the cards themselves, Blue then Purple, each
- * the Fields card as the Karoo draws it, open, under its name; the picked one has the tick.
+ * Settings › Card colour (KE-113): the page against every fixture line of it. The tests below
+ * build it in English with widths of their own: the choice is the cards themselves, Blue then
+ * Purple, each the Fields card as the Karoo draws it, open, under its name; the picked one has
+ * the tick.
  */
 class CardColourScreenTest {
     private fun frame(editor: FakeEditor = FakeEditor(SettingsAndTextPages.ui())) =
@@ -30,6 +33,12 @@ class CardColourScreenTest {
 
     private fun previews(editor: FakeEditor = FakeEditor(SettingsAndTextPages.ui())) =
         frame(editor).elements.filterIsInstance<NoticePreview>()
+
+    @Test
+    fun thePageEqualsItsFixtureLines() {
+        val lines = ScreenParity.check(ScreenId.CARD_COLOUR)
+        println("cardColour: $lines fixture lines equal")
+    }
 
     @Test
     fun theTwoChoicesAreTheFieldsCardInBlueAndInPurple() {

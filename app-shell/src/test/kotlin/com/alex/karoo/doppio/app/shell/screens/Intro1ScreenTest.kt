@@ -84,12 +84,13 @@ class Intro1ScreenTest {
     }
 
     /**
-     * Each callout's sub breaks in the room `CalloutView` draws it in, [Callout.textRoom]: the
-     * callout's width less the arrow's advance and the gap (KE-37), at the recorded widths and at
-     * 8 and 20 px a character. The view's room is the split's only while x and width are whole px.
+     * The screen splits each callout's sub in [Callout.textRoom], the shared room `CalloutView`
+     * draws it in: the callout's width less the arrow's advance and the gap (KE-37), at the
+     * recorded widths and at 8 and 20 px a character. The callouts sit on whole px, so the view,
+     * the rect rounded edge by edge, has the same room.
      */
     @Test
-    fun eachCalloutsSubBreaksInTheRoomTheViewDrawsItIn() {
+    fun eachCalloutsSubBreaksInTheSharedRoomOnWholePx() {
         val lines = ScreenFixtures.lines().filter { it.screen == ScreenId.INTRO1 }
         assertTrue("no line of intro1", lines.isNotEmpty())
         lines.forEach { line ->
@@ -107,8 +108,8 @@ class Intro1ScreenTest {
                     val where = "${line.where} at $measured · $id"
                     val callout = elements.getValue(id) as Callout
                     val rect = callout.rect
-                    assertEquals("$where: whole x", rect.x, Math.rint(rect.x), 0.0)
-                    assertEquals("$where: whole width", rect.w, Math.rint(rect.w), 0.0)
+                    assertEquals("$where: whole x", Math.rint(rect.x), rect.x, 0.0)
+                    assertEquals("$where: whole width", Math.rint(rect.w), rect.w, 0.0)
                     val room = Callout.textRoom(rect.w)
                     val split = Lines.split(ctx.t[sub], TextStyle.SMALL, room, ctx.measure)
                     assertEquals(where, split, callout.sub)

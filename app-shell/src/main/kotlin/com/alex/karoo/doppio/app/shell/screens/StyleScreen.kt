@@ -438,7 +438,7 @@ object StyleScreen : Screen<BuildCtx> {
     /** The example [id], SPEED 27.8 with AVG SPEED 21.5 in the rider's style, at 95 %. */
     private fun example(col: Column<BuildCtx>, ctx: BuildCtx, id: String, spoken: String) {
         val panel = RectPx(Dims.COL_X.toDouble(), col.y, Dims.COL_W.toDouble(), EXAMPLE_H)
-        val demo = DemoFieldsGen.all[EXAMPLE] ?: DemoFieldsGen.of(EXAMPLE_STAND_IN)
+        val demo = DemoFieldsGen.of(EXAMPLE)
         col.put(
             Panel(
                 id = ElementId(id),
@@ -632,11 +632,11 @@ object StyleScreen : Screen<BuildCtx> {
     private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
 
     /**
-     * The example over the strips: its own demo row once `DemoFields` holds one, else the Colour
-     * page's example, the same field. Its panel: 150 high, 12 px over the first strip.
+     * The example over the strips, and the Bold one below them: Style's own demo row (KE-136),
+     * SPEED 27.8 with AVG SPEED 21.5, the pair the Colour page shows too. Its panel: 150 high,
+     * 12 px over the first strip.
      */
     private const val EXAMPLE = "style_ex-sec"
-    private const val EXAMPLE_STAND_IN = "colour_pv"
 
     /** Main name and icon's cards draw Highlight's Secondary card: SPEED 27.8 over 21.5. */
     private const val HIGHLIGHT_SECONDARY_DEMO = "style_hl-1"

@@ -243,15 +243,14 @@ private class ChainLoader(resources: Resources) {
         orNull { Font.Builder(resources, file.res).setWeight(file.weight).build() }
     }
 
-    /** One family per link, shared by every chain that has the link: built once. */
+    /** One family per link, shared by every chain that has the link. */
     private val families = HashMap<ChainLink, FontFamily?>()
 
     fun load(chain: PlexChain): NamedFace {
         val found = chain.links.mapNotNull { link -> family(link)?.let { link to it } }
         if (found.isEmpty()) return defaultFace(chain)
-        val families = found.map { (_, family) -> family }
-        val builder = Typeface.CustomFallbackBuilder(families.first())
-        families.drop(1).forEach { builder.addCustomFallback(it) }
+        val builder = Typeface.CustomFallbackBuilder(found.first().second)
+        found.drop(1).forEach { (_, next) -> builder.addCustomFallback(next) }
         // The style is the weight the chain asks. Android matches each file it draws against it
         // and fakes the bold of a file too light for it (PlexChain.fakesBold); the system's own
         // fallback, behind the chain, takes its weight from it too.

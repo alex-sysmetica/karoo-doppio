@@ -30,7 +30,7 @@ class FixtureReadersTest {
     // metrics.json.gz
 
     private val metricsFile = """
-        {"id": "plex-standin/skia", "standIn": true,
+        {"format": 2, "id": "plex-standin/skia", "standIn": true,
          "tokenHash": "ab12", "iconInk": {"speed": {"top": 7.33, "bottom": 30.67},
            "bolt": {"top": -2, "bottom": 39}},
          "glyphRows": [{"face": "value", "size": 200, "ch": "/", "rows": [
@@ -131,7 +131,8 @@ class FixtureReadersTest {
     @Test
     fun aRowWithAStrokeReadsWithIt() {
         val file = """
-            {"id": "plex-standin/skia", "standIn": true, "tokenHash": "", "iconInk": {},
+            {"format": 2, "id": "plex-standin/skia", "standIn": true, "tokenHash": "",
+             "iconInk": {},
              "glyphRows": [], "text": [], "rows": [
               {"kind": "value", "text": "8", "size": 44, "baseFrac": 0, "anchor": "ink_left",
                "xFrac": 0.25, "grey": true, "flat": false, "stroke": 0.88, "first": -32,
@@ -256,6 +257,10 @@ class FixtureReadersTest {
             FixtureLoader.fits(stale).toList()
         }
         assertTrue(error.message, error.message!!.startsWith("field fixtures of format 1;"))
+        val oldMetrics = assertThrows(IllegalStateException::class.java) {
+            FixtureLoader.metrics(gz(metricsFile.replace("\"format\": 2, ", "")))
+        }
+        assertTrue(oldMetrics.message!!.startsWith("field fixtures of format 1;"))
     }
 
     /** A Secondary size is a step of the rider's −3 … 3. */

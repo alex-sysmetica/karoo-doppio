@@ -86,7 +86,7 @@ class RecordingMetricsTest {
         assertEquals(Json.parseToJsonElement(expected), metrics.toJson())
     }
 
-    /** The recording's own reader, over a report with the token hash and icon ink added to it. */
+    /** The recording's own reader, over a report with the format, token hash and icon ink added. */
     @Test
     fun theReportReadsAsARecording() {
         metrics.text(Face.CHIP, 15.25, "ZONE 4")
@@ -94,7 +94,11 @@ class RecordingMetricsTest {
         metrics.rows(probe(label))
         metrics.glyphRows(Face.VALUE, 200, '1')
         val noInk = JsonObject(emptyMap())
-        val report = metrics.toJson() + mapOf("tokenHash" to JsonPrimitive(""), "iconInk" to noInk)
+        val report = metrics.toJson() + mapOf(
+            "format" to JsonPrimitive(2),
+            "tokenHash" to JsonPrimitive(""),
+            "iconInk" to noInk,
+        )
         val gz = ByteArrayOutputStream()
         GZIPOutputStream(gz).use { it.write(JsonObject(report).toString().toByteArray()) }
         val replayed = FixtureLoader.metrics(gz.toByteArray().inputStream())
@@ -115,7 +119,11 @@ class RecordingMetricsTest {
         assertEquals(1, Regex(""""stroke":""").findAll(rows).count())
         assertEquals(true, """"flat":false,"stroke":2.7,""" in rows)
         val noInk = JsonObject(emptyMap())
-        val report = metrics.toJson() + mapOf("tokenHash" to JsonPrimitive(""), "iconInk" to noInk)
+        val report = metrics.toJson() + mapOf(
+            "format" to JsonPrimitive(2),
+            "tokenHash" to JsonPrimitive(""),
+            "iconInk" to noInk,
+        )
         val gz = ByteArrayOutputStream()
         GZIPOutputStream(gz).use { it.write(JsonObject(report).toString().toByteArray()) }
         val replayed = FixtureLoader.metrics(gz.toByteArray().inputStream())

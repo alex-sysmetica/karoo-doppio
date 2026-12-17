@@ -22,10 +22,12 @@ import kotlinx.serialization.json.jsonPrimitive
 object FixtureLoader {
     /**
      * `metrics.json.gz`, ready to replay, with the `id` and `standIn` of the metrics that
-     * recorded it. A file without either fails: every recording of format 2 has both.
+     * recorded it. A file of another format stops at once, as the line files do; a file without
+     * `id` or `standIn` fails: every recording of format 2 has both.
      */
     fun metrics(gz: InputStream): FixtureMetrics {
         val o = document(gz)
+        checkFormat(o["format"]?.jsonPrimitive?.intOrNull ?: 1)
         return FixtureMetrics(
             id = o.text("id"),
             standIn = o.bool("standIn"),
@@ -76,6 +78,11 @@ object FixtureLoader {
         return Json.parseToJsonElement(text).jsonObject
     }
 
+    private fun checkFormat(format: Int) = check(format == FieldFormat.FORMAT) {
+        "field fixtures of format $format; this code reads ${FieldFormat.FORMAT}: " +
+            "record them again, or use the recording made with this code"
+    }
+
     /**
      * The lines of a file. The first one is the recording's head, `{format, device}`, without an
      * id: a file of another format stops there, so stale fixtures say so instead of missing a key.
@@ -86,11 +93,7 @@ object FixtureLoader {
             .map { Json.parseToJsonElement(it).jsonObject }
             .filter { o ->
                 if ("id" in o) return@filter true
-                val format = o["format"]?.jsonPrimitive?.intOrNull ?: 1
-                check(format == FieldFormat.FORMAT) {
-                    "field fixtures of format $format; this code reads ${FieldFormat.FORMAT}: " +
-                        "record them again, or use the recording made with this code"
-                }
+                checkFormat(o["format"]?.jsonPrimitive?.intOrNull ?: 1)
                 false
             }
 

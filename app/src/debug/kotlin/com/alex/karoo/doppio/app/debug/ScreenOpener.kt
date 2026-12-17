@@ -17,11 +17,12 @@ import timber.log.Timber
 /**
  * DEBUG BUILDS ONLY: opens one screen of the screen fixtures with the records its fixture state
  * holds, and runs the per-screen check (point 4) and the key walks against the fixtures on the
- * emulator (KE-37). The extra `mode` picks what it does: `open` (the default), `check`, `walk`.
+ * emulator (KE-37). The extra `mode` picks what it does: `open` (the default), `check`, `walk`,
+ * `textfit` ([TextFitAudit]).
  *
- * It replaces every stored record (the ten Blends, style, app settings, state) without asking,
- * and turns the Debug page's switch to remember the first run. It is a tool for the emulator,
- * never for a rider's Karoo.
+ * Every mode but `textfit` replaces every stored record (the ten Blends, style, app settings,
+ * state) without asking, and turns the Debug page's switch to remember the first run: those are
+ * tools for the emulator, never for a rider's Karoo.
  *
  * It reads the debug assets of the screen fixtures, git-ignored and absent from a clone without
  * them: `states.json` at the root of the assets, `fixtures/screens/screens-<lang>.jsonl` and
@@ -147,6 +148,7 @@ class ScreenOpener : Activity() {
             MODE_OPEN -> return open()
             MODE_CHECK -> check()
             MODE_WALK -> walk()
+            MODE_TEXTFIT -> textfit()
             else -> ScreenCheck.refuse(application, "mode $mode")
         }
         finish()
@@ -194,6 +196,13 @@ class ScreenOpener : Activity() {
         ScreenCheck.check(application, langs, screen, state, shots)
     }
 
+    /** [TextFitAudit]: it writes no record, so it may run on a rider's Karoo. */
+    private fun textfit() {
+        val langs = ScreenTargets.langs(intent.getStringExtra(EXTRA_LANG))
+            ?: return ScreenCheck.refuse(application, "lang ${intent.getStringExtra(EXTRA_LANG)}")
+        ScreenCheck.textfit(application, langs)
+    }
+
     /** Whether `states.json` names [state]; `false` too without the asset. */
     private fun knownState(state: String): Boolean =
         readText(this, ScreenTargets.STATES)?.let { ScreenTargets.stateIds(it) }?.contains(state)
@@ -219,6 +228,7 @@ class ScreenOpener : Activity() {
         const val MODE_OPEN = "open"
         const val MODE_CHECK = "check"
         const val MODE_WALK = "walk"
+        const val MODE_TEXTFIT = "textfit"
         private const val THREAD = "screen-opener"
 
         /** The screen a request names: by `line`, else by `screen` and `state`, in `lang`. */

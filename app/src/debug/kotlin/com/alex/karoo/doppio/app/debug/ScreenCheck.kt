@@ -73,6 +73,10 @@ internal object ScreenCheck {
         shots: Boolean,
     ): Boolean = start(app) { dir -> Run(app, dir).check(langs, screen, state, shots) }
 
+    /** Measures every recorded width of [langs] again ([TextFitAudit]). Main thread. */
+    fun textfit(app: Application, langs: List<Lang>): Boolean =
+        start(app) { dir -> TextFitAudit(app, dir).run(langs) }
+
     /** Replays the key walks of `walks.jsonl` in [langs], or only [walk]. Main thread. */
     fun walk(app: Application, langs: List<Lang>, walk: String?): Boolean =
         start(app) { dir -> Run(app, dir).walks(langs, walk) }

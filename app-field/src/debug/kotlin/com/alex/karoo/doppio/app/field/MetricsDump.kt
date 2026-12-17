@@ -64,14 +64,17 @@ object MetricsDump {
  * How far one answer is from the recorded one, whatever the sign. [advanceEm]: the advance, in em.
  * [inkPx]: the edge of the ink box that is farthest off, in px at 100 px.
  *
- * [kerned]: the answer is off as kerning would make it, and in no other way. The recording comes
- * from a browser, which takes the full stop after a Cyrillic letter from another font file and does
- * not kern the pair, and which sets every katakana letter 1 em wide. Android kerns both, as the
- * fonts ask for, and the field keeps that. So a label with a full stop right after a Cyrillic
- * letter may be up to [KERNED_NARROWER_EM] narrower or [KERNED_WIDER_EM] wider than recorded, and
- * one with katakana up to [KERNED_NARROWER_EM] narrower. Its ink has to end as much earlier or
- * later as its advance, within [KERNED_RIGHT_PX], and the other three edges have to be as recorded.
- * An advance error in the middle of such a name that stays within these limits passes too.
+ * [kerned]: the answer is off as kerning would make it, and in no other way. A label with a full
+ * stop right after a Cyrillic letter may be up to [KERNED_NARROWER_EM] narrower or
+ * [KERNED_WIDER_EM] wider than recorded, and one with katakana up to [KERNED_NARROWER_EM]
+ * narrower. Its ink has to end as much earlier or later as its advance, within [KERNED_RIGHT_PX],
+ * and the other three edges have to be as recorded. An advance error in the middle of such a name
+ * that stays within these limits passes too.
+ *
+ * The limits date from the browser recording that KE-123 retired: the browser took the full stop
+ * after a Cyrillic letter from another font file and did not kern the pair, and set every katakana
+ * letter 1 em wide, where Android kerns both, as the fonts ask for, and the field keeps that. Since
+ * KE-123 the recording holds Android's own answers, kerned the same way.
  */
 data class TextDelta(
     val query: TextQuery,

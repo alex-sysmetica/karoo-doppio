@@ -54,7 +54,7 @@ class PresetsScreenTest {
             secondaryLine = Line.ABOVE,
         )
         assertNull(Presets.match(style))
-        // Widths by length: the fixtures' widths predate the cards' short names.
+        // Widths by length: setup1 in a style no preset matches is no fixture line's page.
         val ctx = line.ctx(FakeEditor(line.ui.copy(style = style)))
         val frame = PresetsScreen.build(HomeFieldChecks.measuredByLength(ctx))
         assertTrue(frame.elements.filterIsInstance<FieldOptionCard>().none { it.selected })

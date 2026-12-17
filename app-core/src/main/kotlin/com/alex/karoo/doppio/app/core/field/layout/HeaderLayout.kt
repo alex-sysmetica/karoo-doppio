@@ -601,7 +601,7 @@ internal object HeaderLayout : FieldLayout {
                 }
                 shiftUp = apart - base
                 // The main icons' shapes, marks left out, centred on the name, as far as the
-                // card's top allows; the recorded rules keep the mock's place.
+                // card's top allows; SecondIconPlace.RULES keeps the retired mock's place.
                 if (rules.secondIconPlace != SecondIconPlace.RULES) {
                     val want = ((mTop + mBottom) / 2 - ICON_UNITS / 2) * k
                     val room = min(y1 + mTop * k - TOP_CLEAR, y1 + mTopInk * k - MARK_CLEAR)

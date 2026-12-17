@@ -60,7 +60,8 @@ data class FitCase(
 
 /**
  * One main size of Same for all: [main] is the size of cell [cellKey] in [style] and [env].
- * [probes] says with which pairs and icon sets it was worked out, as JSON text.
+ * [probes] says with which pairs and icon sets it was worked out, as JSON text: since KE-123
+ * always the engine's own (`FieldEngine.sameMainSize`).
  */
 data class SameCase(
     override val id: String,
@@ -95,8 +96,8 @@ data class FitOut(
  *
  * - [mode]: `shorten`, `wrap` or `best_fit`. [topLine], [noOverflow]: the header's options.
  * - [how]: `native`, `wrapped`, `short`, `smaller` or `short, smaller`.
- * - [cjkWrap]: the rule for a Japanese name applies, which the recording does not have. [halves]
- *   are the two lines it gives.
+ * - [cjkWrap]: a Japanese name without a space that the rule breaks in the middle, as
+ *   `CjkWrapTest` checks it; [halves] are its two lines.
  */
 data class NameCase(
     val id: String,

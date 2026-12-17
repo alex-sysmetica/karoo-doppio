@@ -8,8 +8,8 @@ import org.junit.Test
 class TokenHashTest {
     @Test
     fun theRecordingWasMadeWithTheseTokens() = assertEquals(
-        "The recorded field fixtures and FieldTokens.kt are not of one state. Generate the " +
-            "older one again.",
+        "The recorded field fixtures and FieldTokens.kt are not of one state. Record the " +
+            "field fixtures again: scripts/record-fixtures.sh <folder> field",
         FieldTokensGen.tokenHash,
         FieldFixtures.metrics().tokenHash,
     )

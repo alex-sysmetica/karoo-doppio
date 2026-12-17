@@ -31,6 +31,7 @@ class FieldRecorderTest {
             FieldFormat.write(dir, FieldFormat.head("stand-in"), lines, metrics)
 
             val replay = file(dir, FieldFormat.METRICS) { FixtureLoader.metrics(it) }
+            assertEquals(FakeMetrics.id to FakeMetrics.standIn, replay.id to replay.standIn)
             assertEquals(DRAWINGS, replay.iconInk.size)
             replay.iconInk.forEach { (id, ink) -> assertEquals(id, IconInkGen.of(IconId(id)), ink) }
             val engine =

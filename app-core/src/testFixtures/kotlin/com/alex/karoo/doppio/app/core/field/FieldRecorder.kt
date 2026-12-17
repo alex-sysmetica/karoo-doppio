@@ -10,13 +10,15 @@ import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
 import com.alex.karoo.doppio.app.core.field.layout.NameLayout
 import com.alex.karoo.doppio.app.core.field.layout.NameLines
 import com.alex.karoo.doppio.app.core.field.layout.NameMode
+import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.lang.reflect.Modifier
 import java.util.zip.GZIPOutputStream
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -487,13 +489,12 @@ object FieldFormat {
 
     /**
      * `metrics.json.gz`: every measurement [recorded] asked, with the device, the token hash,
-     * the fonts' SHA-256 by file name and the icon ink, which the icons part measured.
+     * the fonts' SHA-256 by file name and the code's icon ink ([iconInk]).
      */
     fun metrics(
         recorded: RecordingMetrics,
         device: String,
         fonts: Map<String, String>,
-        iconInk: JsonElement,
     ): JsonObject = JsonObject(
         recorded.toJson() + mapOf(
             "format" to JsonPrimitive(FORMAT),
@@ -507,16 +508,42 @@ object FieldFormat {
                     }
                 },
             ),
-            "iconInk" to iconInk,
+            "iconInk" to iconInk(),
         ),
     )
 
     /**
-     * The icon ink of the previous recording [previous], which a new one carries. Read it before
-     * recording: a previous recording without one stops the run at once, not after it.
+     * The code's icon ink, which a recording stamps as it stamps the token hash (KE-131): the top
+     * and bottom of every drawing of [IconInkGen], by id in sorted order. A choice id has no
+     * drawing, so it has no entry. A whole number is written without a fraction (`-2`, `39`), as
+     * the recordings have always written it, so a recording changes only the ink that moved.
      */
-    fun iconInk(previous: ByteArray): JsonElement =
-        checkNotNull(parse(previous)["iconInk"]) { "the previous field recording has no iconInk" }
+    fun iconInk(): JsonObject = JsonObject(
+        iconIds().sortedBy { it.value }.mapNotNull { id ->
+            IconInkGen.of(id)?.let { ink ->
+                id.value to buildJsonObject {
+                    put("top", number(ink.top))
+                    put("bottom", number(ink.bottom))
+                }
+            }
+        }.toMap(),
+    )
+
+    /** Every constant of IconIds. A value class constant is a static String field. */
+    private fun iconIds(): List<IconId> = IconIds::class.java.declaredFields
+        .filter { Modifier.isStatic(it.modifiers) && it.type == String::class.java }
+        .map { field ->
+            field.isAccessible = true
+            IconId(field.get(null) as String)
+        }
+
+    private fun number(value: Double): JsonPrimitive =
+        if (value % 1.0 == 0.0) JsonPrimitive(value.toLong()) else JsonPrimitive(value)
+
+    /** Reads [previous] once, so a broken previous recording stops a run before it starts. */
+    fun checkPrevious(previous: ByteArray) {
+        parse(previous)
+    }
 
     /**
      * Asks [metrics] every text and glyph query of the previous recording [previous] again, so a

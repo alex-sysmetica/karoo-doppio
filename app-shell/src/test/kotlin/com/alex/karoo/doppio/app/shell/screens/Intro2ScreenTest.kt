@@ -20,9 +20,9 @@ import org.junit.Test
 /** `intro2` against its fixture lines, the state `lap_bar_on` among them. */
 class Intro2ScreenTest {
     @Test
-    fun everyLineOfIntro2IsTheDesignsPage() {
+    fun everyLineOfIntro2EqualsThePage() {
         val lines = ScreenParity.check(ScreenId.INTRO2)
-        assertExportedStates(
+        assertRecordedStates(
             ScreenId.INTRO2,
             "fresh", "arrows_on", "text_on", "header", "lap_bar_on", "intro_again",
         )

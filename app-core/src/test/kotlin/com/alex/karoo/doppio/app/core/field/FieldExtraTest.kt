@@ -19,9 +19,9 @@ import org.junit.Test
 
 /**
  * The two example fields of the introduction: the wind dial and the gear ladder beside a Baseline
- * pair, over [FakeMetrics]. The recorded wind dials are in [PlanParityTest]; [FitParityTest]
- * holds the fit of their pairs. The gear ladder has no recorded line: its approved design is
- * its oracle, worked out here on its own, never by the code under test.
+ * pair, over [FakeMetrics]. The recorded wind dials and gear ladders are in [PlanParityTest];
+ * [FitParityTest] holds the fit of their pairs. Here the ladder has its approved design as an
+ * oracle too, worked out on its own, never by the code under test.
  */
 class FieldExtraTest {
     private val engine = FieldFixtures.engine(FakeMetrics)

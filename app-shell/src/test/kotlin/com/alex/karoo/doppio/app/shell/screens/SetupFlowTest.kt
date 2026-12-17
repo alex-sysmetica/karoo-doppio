@@ -449,7 +449,7 @@ class SetupFlowTest {
     /**
      * [inner], but a name's short form by length, [PX] a character: the first of the full name
      * and its short forms that fits, else the last. The fixtures' probe answers hold only the
-     * widths the design asked, not the icons page's own (KE-105).
+     * widths the recorded states asked, not those of a style no line holds (KE-105).
      */
     private class ShortByLength(private val inner: FieldProbe) : FieldProbe by inner {
         override fun shortOf(name: FieldName, sizePx: Double, maxW: Double): String {

@@ -51,7 +51,7 @@ class IconMark(private val icons: IconPaths) {
 
         /**
          * The parts of [icon], parsed; none without an icon. Where the parts of a union cannot be
-         * united, each is filled on its own, as the mock fills them.
+         * united, each is filled on its own, as the retired field mock filled them.
          */
         fun parts(icon: IconPath?): List<Part> {
             if (icon == null) return emptyList()

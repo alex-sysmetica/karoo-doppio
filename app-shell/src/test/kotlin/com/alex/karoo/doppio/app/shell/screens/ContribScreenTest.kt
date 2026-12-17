@@ -15,12 +15,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `contrib`: the page equals the design in every exported state and five languages, the walk of a
- * page without stops passes over the real page, and what no fixture line holds: the QR matrix.
+ * `contrib`: the page equals its fixture lines in every recorded state and five languages, the
+ * walk of a page without stops passes over the real page, and what no fixture line holds: the QR
+ * matrix.
  */
 class ContribScreenTest {
     @Test
-    fun equalsTheDesignInEveryStateAndLanguage() {
+    fun thePageEqualsItsFixtureLines() {
         val lines = ScreenParity.check(ScreenId.CONTRIB)
         println("contrib: $lines fixture lines equal")
     }

@@ -135,7 +135,7 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
 
     /**
      * [rect] set to a card of [w] × [h] inset by half the border, so the border lands on whole
-     * pixels, as the mock's card does.
+     * pixels, as the retired field mock's card did.
      */
     private fun cardRect(w: Int, h: Int) {
         val half = FieldTokensGen.page.borderWidth / 2f

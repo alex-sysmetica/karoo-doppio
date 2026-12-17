@@ -17,12 +17,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `whatsnew`: the page equals the design in every exported state and five languages, and each
- * release is a block in the design's order, its bullets split at their line breaks.
+ * `whatsnew`: the page equals its fixture lines in every recorded state and five languages, and
+ * each release is a block, newest first, its bullets split at their line breaks.
  */
 class WhatsNewScreenTest {
     @Test
-    fun equalsTheDesignInEveryStateAndLanguage() {
+    fun thePageEqualsItsFixtureLines() {
         val lines = ScreenParity.check(ScreenId.WHATS_NEW)
         println("whatsnew: $lines fixture lines equal")
     }

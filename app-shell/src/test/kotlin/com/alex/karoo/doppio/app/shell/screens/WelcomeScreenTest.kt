@@ -33,13 +33,13 @@ import org.junit.Test
  */
 class WelcomeScreenTest {
     @Test
-    fun everyLineOfWelcomeIsTheDesignsPage() {
+    fun everyLineOfWelcomeEqualsThePage() {
         val lines = ScreenParity.check(ScreenId.WELCOME)
-        assertExportedStates(ScreenId.WELCOME, "fresh", "arrows_on", "text_on", "intro_again")
+        assertRecordedStates(ScreenId.WELCOME, "fresh", "arrows_on", "text_on", "intro_again")
         println("welcome: $lines fixture lines equal")
     }
 
-    /** No line holds a `welcome` below the root: the design opens it there only from Settings. */
+    /** Every line is at the root: none holds a `welcome` below it, where Settings opens it. */
     @Test
     fun welcomeHasThePillBackAtTheRootAndBelowIt() {
         // The pill shows at the root too, where it and ◀ close Doppio (KE-95).
@@ -172,9 +172,9 @@ class WelcomeScreenTest {
 
 /**
  * Fails unless each language holds a line of [screen] in every one of [states]: a state a test
- * relies on as proof stays among the lines it compares, whatever a new export holds.
+ * relies on as proof stays among the lines it compares, whatever a new recording holds.
  */
-internal fun assertExportedStates(screen: ScreenId, vararg states: String) {
+internal fun assertRecordedStates(screen: ScreenId, vararg states: String) {
     ScreenFixtures.langs.forEach { lang ->
         val held = ScreenFixtures.lines(lang).filter { it.screen == screen }.map { it.state }
         val missing = states.filterNot { it in held }

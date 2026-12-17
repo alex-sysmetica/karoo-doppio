@@ -191,7 +191,9 @@ interface SecondaryRules {
         private const val GAP_MIN = 8.0
         private const val GAP_RATIO = 0.1
 
-        /** 2 px for every pair of icons, not only Baseline's two; the mock's boxes touch. */
+        /**
+         * 2 px for every pair of icons, not only Baseline's two; the retired mock's boxes touched.
+         */
         override val iconPairGap: Double = 2.0
 
         /**

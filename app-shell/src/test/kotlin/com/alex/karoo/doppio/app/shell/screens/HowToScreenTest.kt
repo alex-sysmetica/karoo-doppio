@@ -24,16 +24,16 @@ import org.junit.Test
 /** `done` and `howto`, the two pages of one file, against their fixture lines. */
 class HowToScreenTest {
     @Test
-    fun everyLineOfDoneIsTheDesignsPage() {
+    fun everyLineOfDoneEqualsThePage() {
         val lines = ScreenParity.check(ScreenId.DONE)
-        assertExportedStates(ScreenId.DONE, "fresh", "arrows_on", "text_on")
+        assertRecordedStates(ScreenId.DONE, "fresh", "arrows_on", "text_on")
         println("done: $lines fixture lines equal")
     }
 
     @Test
-    fun everyLineOfHowtoIsTheDesignsPage() {
+    fun everyLineOfHowtoEqualsThePage() {
         val lines = ScreenParity.check(ScreenId.HOWTO)
-        assertExportedStates(ScreenId.HOWTO, "fresh", "arrows_on", "text_on")
+        assertRecordedStates(ScreenId.HOWTO, "fresh", "arrows_on", "text_on")
         println("howto: $lines fixture lines equal")
     }
 

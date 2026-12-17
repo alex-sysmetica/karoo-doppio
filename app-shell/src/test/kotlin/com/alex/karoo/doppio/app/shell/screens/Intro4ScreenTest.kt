@@ -23,9 +23,9 @@ import org.junit.Test
  */
 class Intro4ScreenTest {
     @Test
-    fun everyLineOfIntro4IsTheDesignsPage() {
+    fun everyLineOfIntro4EqualsThePage() {
         val lines = ScreenParity.check(ScreenId.INTRO4)
-        assertExportedStates(
+        assertRecordedStates(
             ScreenId.INTRO4, "fresh", "arrows_on", "text_on", "header", "intro_again",
         )
         println("intro4: $lines fixture lines equal")

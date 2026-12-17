@@ -79,8 +79,8 @@ class ScreenLine(
         stops.firstOrNull { it.id.id == id } ?: throw FixtureMiss("$where has no stop $id")
 
     /**
-     * The options of the segmented control [box], in order. The design draws the box and each
-     * option as elements of their own; the kit has one `Segmented`.
+     * The options of the segmented control [box], in order. A line holds the box and each option
+     * as elements of their own; the kit has one `Segmented`.
      */
     fun options(box: ElementLine): List<ElementLine> {
         val key = box.id.id.removePrefix("seg-")

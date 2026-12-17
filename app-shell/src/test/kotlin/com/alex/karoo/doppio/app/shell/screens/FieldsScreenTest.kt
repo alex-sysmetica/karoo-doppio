@@ -19,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `fields` against the fixture in every exported state and five languages, and what no fixture
+ * `fields` against the fixture in every recorded state and five languages, and what no fixture
  * line holds: the cards' chevron, and a Blend whose value this build does not know.
  */
 class FieldsScreenTest {

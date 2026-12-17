@@ -167,7 +167,7 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
     }
 
     private companion object {
-        /** The miter limit of the web canvas the mock draws on; Android's own is 4. */
+        /** The miter limit of the web canvas the retired field mock drew on; Android's own is 4. */
         const val CANVAS_MITER_LIMIT = 10f
 
         val Double.f: Float get() = toFloat()

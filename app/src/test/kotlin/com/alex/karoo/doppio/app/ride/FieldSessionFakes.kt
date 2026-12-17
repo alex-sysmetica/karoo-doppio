@@ -102,8 +102,10 @@ class RecordingLog : RideLog {
 }
 
 /**
- * The recorded measurements, or a failure on demand: then every plan fails. The placeholder's tap
- * hint is younger than the recording, so its words are half their size a letter.
+ * The recorded measurements, or a failure on demand: then every plan fails. The unset tile's tap
+ * hints, whole or in part, measure half their size a letter: a stand-in from KE-119, when the
+ * hint was younger than the recording. Since KE-123 the recording holds it: one line at the
+ * words' size in every cell of the Karoo.
  */
 class FailingMetrics(private val inner: FieldMetrics) : FieldMetrics {
     var fail = false

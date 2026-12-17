@@ -133,8 +133,8 @@ object ZonesScreen : Screen<BuildCtx> {
     private fun wordOf(z: ZoneColours) = when (z) {
         ZoneColours.SHADES -> StringIds.SHADES
         ZoneColours.ONE -> StringIds.ONE_COLOUR
-        // The Karoo's own colours. A stand-in: the design has no key for this word yet, so it
-        // says the colour's name, which reads Karoo in every language, until the key arrives.
+        // The Karoo's own colours. A stand-in: no key names this word yet, so it says the
+        // colour's name, which reads Karoo in every language, until one does.
         ZoneColours.KAROO -> StringIds.COLOUR_KAROO
     }
 
@@ -157,8 +157,8 @@ object ZonesScreen : Screen<BuildCtx> {
     private const val CONTROLS_Y = 282.0
 
     /**
-     * The spoken state of the greyed Zone tint. The design has no key for it yet: it says the
-     * word in English in every language, and so does this page until the key arrives.
+     * The spoken state of the greyed Zone tint. No key names it yet: the page says the word in
+     * English in every language until one does.
      */
     private const val UNAVAILABLE = "unavailable"
 }

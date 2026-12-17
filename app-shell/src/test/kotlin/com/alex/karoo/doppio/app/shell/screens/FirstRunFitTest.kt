@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The first-run pages on the design's widths, in English: each fits one screen, its content above
+ * The first-run pages on the recorded widths, in English: each fits one screen, its content above
  * the bottom pills. The faint version stays between the
  * pills on a page that fits, and follows the content on a page that scrolls.
  */

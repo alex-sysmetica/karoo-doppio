@@ -30,7 +30,8 @@ class FixtureReadersTest {
     // metrics.json.gz
 
     private val metricsFile = """
-        {"tokenHash": "ab12", "iconInk": {"speed": {"top": 7.33, "bottom": 30.67}},
+        {"tokenHash": "ab12", "iconInk": {"speed": {"top": 7.33, "bottom": 30.67},
+           "bolt": {"top": -2, "bottom": 39}},
          "glyphRows": [{"face": "value", "size": 200, "ch": "/", "rows": [
            {"y": 0, "sum": 0, "cx": 0}, {"y": 1, "sum": 1.5, "cx": 99.25}]}],
          "rows": [
@@ -57,7 +58,10 @@ class FixtureReadersTest {
         assertEquals("ab12", metrics.tokenHash)
         assertEquals("plex-standin/chrome", metrics.id)
         assertTrue(metrics.standIn)
-        assertEquals(mapOf("speed" to InkBox(7.33, 30.67)), metrics.iconInk)
+        assertEquals(
+            mapOf("speed" to InkBox(7.33, 30.67), "bolt" to InkBox(-2.0, 39.0)),
+            metrics.iconInk,
+        )
         assertEquals(
             TextBox(18.5, -0.5, 17.0, 19.0, 8.25),
             metrics.text(Face.LABEL, 25 / 0.698, "g"),

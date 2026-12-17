@@ -23,6 +23,9 @@ import kotlin.math.abs
  *   name, [standIn] is true and the bundled stand-in draws the values.
  * - Every other face is bundled: one fallback chain per family and weight ([PlexChains]). Glyphs
  *   fall back one by one, so Latin, Cyrillic and Japanese mix inside one text.
+ * - A chain asks one weight of its files ([PlexChain.asks]). Android fakes the bold of each file
+ *   it draws that is too light for it ([PlexChain.fakesBold]), file by file: from API 29 nothing
+ *   here fakes a bold over a whole chain.
  * - Chains and axis settings need API 29. Below it a face is its chain's first file alone.
  * - A file that does not load is left out of its chains, and an empty chain is the system's
  *   default face. Nothing here throws for a font; the names ([nameOf]) say what was found.
@@ -104,7 +107,11 @@ internal enum class PlexFile(@param:FontRes val res: Int, val fileName: String, 
     JP_SEMIBOLD(R.font.plex_sans_jp_semibold, "plex_sans_jp_semibold", 600),
 }
 
-/** One file of a chain at [weight]. [width] is set for the variable file only: its axis value. */
+/**
+ * One file of a chain at [weight]: the weight Android takes the file to have, which is also the
+ * value of its weight axis for the variable file. [width] is set for the variable file only: its
+ * axis value.
+ */
 internal data class ChainLink(val file: PlexFile, val weight: Int, val width: Int? = null) {
     val name: String get() = if (width == null) file.fileName else "${file.fileName} $axes"
 
@@ -112,16 +119,41 @@ internal data class ChainLink(val file: PlexFile, val weight: Int, val width: In
     val axes: String get() = "'wdth' $width, 'wght' $weight"
 }
 
-/** The files a typeface falls through, in order. [fakeBold]: the system fakes its bold. */
-internal data class PlexChain(val links: List<ChainLink>, val fakeBold: Boolean = false)
+/**
+ * The files a typeface falls through, in order, and the weight the typeface [asks] of them: its
+ * style. Android matches each file it draws against that weight, and fakes the bold of a file
+ * that is too light for it ([fakesBold]).
+ */
+internal data class PlexChain(val links: List<ChainLink>, val asks: Int) {
+    /**
+     * Android's rule, file by file: from an asked [FAKE_BOLD_FROM] up, a file [FAKE_BOLD_GAP] or
+     * more below the asked weight is drawn with a fake bold.
+     */
+    fun fakesBold(link: ChainLink): Boolean =
+        asks >= FAKE_BOLD_FROM && asks - link.weight >= FAKE_BOLD_GAP
+
+    /** [link]'s name in a report, marked where Android fakes its bold. */
+    fun nameOf(link: ChainLink): String =
+        if (fakesBold(link)) "${link.name} fake bold" else link.name
+
+    companion object {
+        const val FAKE_BOLD_FROM = 600
+        const val FAKE_BOLD_GAP = 200
+    }
+}
 
 /**
  * The chain of every family and weight.
  *
  * - Plex Sans Condensed has no Cyrillic, so its chain goes on with Plex Sans at 75 % width, the
  *   same design.
+ * - Every chain ends in Plex Sans JP, Plex Mono's too: Plex Mono has no Japanese (KE-32).
  * - Japanese has no weight above 600, so a heavier chain takes 600.
- * - Plex Mono is bundled at 500 only. From 600 up it is that file with the system's fake bold.
+ * - A Condensed or Sans chain asks its own weight: no file of it is so light that Android fakes
+ *   its bold.
+ * - Plex Mono is bundled at 500 only. From 600 up a Mono chain asks [MONO_BOLD_ASKS], 200 above
+ *   the Mono file: Android fakes that file's bold, and draws Plex Sans JP 600, 100 below, as it
+ *   is. A bold put over the whole chain would ask 800 and fake the Japanese file's bold too.
  */
 internal object PlexChains {
     /** The weights a typeface is built for. */
@@ -130,6 +162,9 @@ internal object PlexChains {
     private const val CONDENSED_WIDTH = 75
     private const val NORMAL_WIDTH = 100
     private const val MONO_BOLD_FROM = 600
+
+    /** What a Mono chain asks from [MONO_BOLD_FROM] up. */
+    private val MONO_BOLD_ASKS = PlexFile.MONO.weight + PlexChain.FAKE_BOLD_GAP
 
     private val condensed = listOf(
         PlexFile.CONDENSED_REGULAR,
@@ -151,11 +186,15 @@ internal object PlexChains {
         return when (family) {
             PlexFamily.CONDENSED -> PlexChain(
                 listOf(fixed(condensed, weight), sans(weight, CONDENSED_WIDTH), japanese(weight)),
+                asks = weight,
             )
-            PlexFamily.SANS -> PlexChain(listOf(sans(weight, NORMAL_WIDTH), japanese(weight)))
+            PlexFamily.SANS -> PlexChain(
+                listOf(sans(weight, NORMAL_WIDTH), japanese(weight)),
+                asks = weight,
+            )
             PlexFamily.MONO -> PlexChain(
-                listOf(ChainLink(PlexFile.MONO, PlexFile.MONO.weight)),
-                fakeBold = weight >= MONO_BOLD_FROM,
+                listOf(ChainLink(PlexFile.MONO, PlexFile.MONO.weight), japanese(weight)),
+                asks = if (weight >= MONO_BOLD_FROM) MONO_BOLD_ASKS else weight,
             )
         }
     }
@@ -176,21 +215,22 @@ internal object PlexChains {
 /** A typeface with the name it goes by in a report. */
 private class NamedFace(val typeface: Typeface, val name: String)
 
-/** [typeface] as [chain] asks for it: its fake bold, or as it is. */
-private fun finished(typeface: Typeface, name: String, chain: PlexChain): NamedFace = when {
-    chain.fakeBold -> NamedFace(Typeface.create(typeface, Typeface.BOLD), "$name, bold")
-    else -> NamedFace(typeface, name)
-}
-
 private fun defaultFace(chain: PlexChain): NamedFace =
     NamedFace(Typeface.DEFAULT, "the default face, without ${chain.links.first().name}")
 
-/** Below API 29: the chain's first file alone, as it is. */
+/**
+ * Below API 29: the chain's first file alone, as it is, or with the system's bold where the chain
+ * fakes that file's bold. That face falls back to the system's fonts, whose bold is then faked
+ * too: there, Japanese in the mono face is the system's font.
+ */
 private fun loadFirst(resources: Resources, chain: PlexChain): NamedFace {
-    val file = chain.links.first().file
+    val first = chain.links.first()
     return try {
-        val alone = "${file.fileName} alone (API ${Build.VERSION.SDK_INT})"
-        finished(resources.getFont(file.res), alone, chain)
+        val font = resources.getFont(first.file.res)
+        val faked = chain.fakesBold(first)
+        val face = if (faked) Typeface.create(font, Typeface.BOLD) else font
+        val bold = if (faked) " fake bold" else ""
+        NamedFace(face, "${first.file.fileName}$bold alone (API ${Build.VERSION.SDK_INT})")
     } catch (_: Resources.NotFoundException) {
         defaultFace(chain)
     }
@@ -203,17 +243,25 @@ private class ChainLoader(resources: Resources) {
         orNull { Font.Builder(resources, file.res).setWeight(file.weight).build() }
     }
 
+    /** One family per link, shared by every chain that has the link: built once. */
+    private val families = HashMap<ChainLink, FontFamily?>()
+
     fun load(chain: PlexChain): NamedFace {
-        val found = chain.links.mapNotNull { link -> font(link)?.let { link to it } }
+        val found = chain.links.mapNotNull { link -> family(link)?.let { link to it } }
         if (found.isEmpty()) return defaultFace(chain)
-        val families = found.map { (_, font) -> FontFamily.Builder(font).build() }
+        val families = found.map { (_, family) -> family }
         val builder = Typeface.CustomFallbackBuilder(families.first())
         families.drop(1).forEach { builder.addCustomFallback(it) }
-        // The style picks the weight of the system's own fallback, behind the chain. No file of a
-        // chain is 200 lighter, so the system fakes no bold by itself.
-        val style = FontStyle(chain.links.first().weight, FontStyle.FONT_SLANT_UPRIGHT)
-        val name = found.joinToString(" > ") { (link, _) -> link.name }
-        return finished(builder.setStyle(style).build(), name, chain)
+        // The style is the weight the chain asks. Android matches each file it draws against it
+        // and fakes the bold of a file too light for it (PlexChain.fakesBold); the system's own
+        // fallback, behind the chain, takes its weight from it too.
+        val style = FontStyle(chain.asks, FontStyle.FONT_SLANT_UPRIGHT)
+        val name = found.joinToString(" > ") { (link, _) -> chain.nameOf(link) }
+        return NamedFace(builder.setStyle(style).build(), name)
+    }
+
+    private fun family(link: ChainLink): FontFamily? = families.getOrPut(link) {
+        font(link)?.let { FontFamily.Builder(it).build() }
     }
 
     /** The link's font: the file as loaded, or the same bytes with the link's axis values. */

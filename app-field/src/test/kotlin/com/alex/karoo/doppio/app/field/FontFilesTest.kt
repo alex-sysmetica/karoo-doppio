@@ -3,11 +3,14 @@ package com.alex.karoo.doppio.app.field
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameChars
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import java.io.File
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+import java.util.Locale
 import java.util.zip.GZIPInputStream
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -67,6 +70,44 @@ class FontFilesTest {
     fun condensedHasNoCyrillicAndSansHas() {
         assertFalse(ttf(PlexFile.CONDENSED_MEDIUM).covers('Ж'))
         assertTrue(ttf(PlexFile.SANS).covers('Ж'))
+    }
+
+    /** The reason for the second link of a mono chain (KE-32). */
+    @Test
+    fun monoHasNoJapaneseAndSansJpHas() {
+        assertFalse(ttf(PlexFile.MONO).covers('オ'))
+        PlexChains.WEIGHTS.forEach {
+            val japanese = PlexChains.of(PlexFamily.MONO, it).links.last().file
+            assertTrue("$it", ttf(japanese).covers('オ'))
+        }
+    }
+
+    /**
+     * The words the app draws in the mono face, as they are and in capitals, in every language of
+     * the table: the eyebrow on `done`, the On / Off word, the NEW badge, the tape's words and the
+     * empty cup (KE-32). Else the device draws them in the system's fallback font.
+     */
+    @Test
+    fun theMonoChainsCoverEveryMonoWord() {
+        val ids = listOf(
+            StringIds.DONE_EYEBROW,
+            StringIds.ON,
+            StringIds.OFF,
+            StringIds.BADGE_NEW,
+            StringIds.COMING_IN_A_LATER_UPDATE,
+            StringIds.EMPTY_CUP,
+        )
+        PlexChains.WEIGHTS.forEach { weight ->
+            val chain = PlexChains.of(PlexFamily.MONO, weight).links.map { ttf(it.file) }
+            LanguageTableGen.rows.map { it.id }.forEach { lang ->
+                ids.forEach { id ->
+                    val text = StringTables.strings(lang)[id]
+                    val missing = (text + text.uppercase(Locale.ROOT))
+                        .filter { ch -> chain.none { it.covers(ch) } }
+                    assertEquals("${lang.value} ${id.value} at $weight", "", missing)
+                }
+            }
+        }
     }
 
     /** In every language of the table, so a new one is checked as it is added. */

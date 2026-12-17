@@ -14,7 +14,8 @@ import org.junit.Test
  *
  * Reads the screen tests' sources, comments left out, so it needs no fixtures and never skips.
  * It reads text, not what runs: a call in an ignored test or a helper nothing calls counts too,
- * and a `//` or `/*` inside a string reads as a comment. Gradle runs it in the module's folder.
+ * and a comment marker inside a string reads as a comment. Gradle runs it in the module's
+ * folder.
  */
 class ScreenParityCoverageTest {
     @Test

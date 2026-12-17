@@ -7,8 +7,9 @@ import com.alex.karoo.doppio.app.core.math.JsMath
  * A cell gives two sizes to count from: `s0`, where the second value's digits are as tall as the
  * name's capitals, and `sMax`, half the native main. Both are in px of the value face.
  *
- * The engine reads [FieldStyle.secondaryRules]: [CURRENT] is the rider's. A test may give
- * others, such as the rules the recorded fixtures were made with.
+ * The engine reads [FieldStyle.secondaryRules]: [CURRENT] is the rider's, and the field fixtures
+ * are recorded on it (KE-123). A test or the tablet field app may give others: [CURRENT] with
+ * some rules changed.
  */
 interface SecondaryRules {
     /** Header: the second value's size in px at [step]. */
@@ -250,8 +251,8 @@ interface SecondaryRules {
  * Header below the name: where the second value's icon stands, the icons at the cell's own box,
  * as Baseline's.
  *
- * - [RULES]: the field mock's place: by the rules' drop ([SecondaryRules.secondIconDrop]) and
- *   the rows' clear.
+ * - [RULES]: by the rules' drop ([SecondaryRules.secondIconDrop]) and the rows' clear, where the
+ *   retired field mock placed it.
  * - [FIXED], the rider's: one place per cell, whatever the value, clear of every pair and every
  *   mark: its shape's centre as far below the main icons' as the tallest shapes need for 3 px
  *   between them, and the marks that reach furthest (a badge below, a bar above) for 1 px.

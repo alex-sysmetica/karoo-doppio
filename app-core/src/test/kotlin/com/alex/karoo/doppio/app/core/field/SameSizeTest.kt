@@ -6,7 +6,7 @@ import org.junit.Test
 /**
  * The one main size of a cell under Main size Same for all, against every size the recording
  * worked out: each line of `fits.jsonl.gz` tagged `same`. Only Baseline has one: Header has no
- * Same for all, so the recorded Header sizes are left out, and counted.
+ * Same for all, so the recording holds no Header size, and none runs.
  */
 class SameSizeTest {
     @Test

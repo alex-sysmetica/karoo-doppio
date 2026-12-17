@@ -34,9 +34,8 @@ class RecordingMetrics(private val inner: FieldMetrics) : FieldMetrics {
     /**
      * Everything asked so far: the metrics' `id` and `standIn`, then one list per kind of query,
      * `text`, `rows` and `glyphRows`. Each entry holds the query and its answer in one object, as
-     * `metrics.json.gz` writes them, so one reader takes both. A row entry also has its `w`, and a
-     * label's its `face`, which the recording leaves out. A value row with an outline has its
-     * `stroke`, which no recording has.
+     * `metrics.json.gz` writes them, so one reader takes both. A row entry also has its `w`, a
+     * label's its `face`, and a value row with an outline (a bold probe's) its `stroke`.
      */
     fun toJson(): JsonObject = buildJsonObject {
         put("id", id)

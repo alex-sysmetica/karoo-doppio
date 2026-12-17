@@ -68,9 +68,9 @@ import org.junit.Test
  * strips with theirs, each strip one stop with its options inside, the patch of
  * every card, and the zone examples with the meter on and off.
  *
- * The fixtures predate Secondary size −3 … +3 and Secondary font, so a page built from a line
- * cannot measure their texts there. The tests of what no line holds build it with widths of their
- * own ([AnyText]) and check what does not depend on them.
+ * A page built in a style that no line holds may lay out texts the run never measured, so the
+ * tests of what no line holds build it with widths of their own ([AnyText]) and check what does
+ * not depend on them.
  */
 class StyleScreenTest {
     @Test

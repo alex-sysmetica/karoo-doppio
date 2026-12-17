@@ -63,9 +63,9 @@ object PlanJson {
                 put("baseline", op.baseline)
                 put("size", op.size)
                 put("scaleY", op.scaleY)
-                // The mock draws every glyph in the value face: only the narrow one is written.
+                // The value face is the default: only another face is written.
                 if (op.face != Face.VALUE) put("face", JsonPrimitive(op.face.name.lowercase()))
-                // The mock draws no bold: only a glyph with a stroke has one.
+                // No outline is the default: only a glyph with a stroke has one.
                 if (op.stroke > 0.0) put("stroke", op.stroke)
                 put("role", encode(op.role))
             }

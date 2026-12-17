@@ -447,7 +447,7 @@ data class Tape(
 
 /**
  * An arrow with a title and a text, beside an example. [title]: one line, at [TITLE_PX]. [sub]:
- * split in [TextStyle.SMALL], as it is drawn.
+ * split in [TextStyle.SMALL] in the room beside the arrow, `rect.w - ARROW_ROOM`, as it is drawn.
  */
 data class Callout(
     override val id: ElementId,
@@ -467,6 +467,29 @@ data class Callout(
 
         /** The height of the title's line. */
         const val TITLE_LINE = TITLE_PX * 1.2
+
+        /**
+         * The advance of the design's arrow sign at 44 px. The view's arrow, on the middle of its
+         * 44 px mark box at the edge, inks inside it.
+         */
+        const val ARROW_ADVANCE = 36.09375
+
+        /** Between the arrow and the texts. */
+        const val ARROW_GAP = 10.0
+
+        /**
+         * What the arrow takes of a callout's width: [ARROW_ADVANCE], then [ARROW_GAP]. The title
+         * and the sub have the rest, `rect.w - ARROW_ROOM`: the screen splits the sub in it and
+         * the view draws both in it, from `ARROW_ROOM` on with the arrow on the left, up to
+         * `rect.w - ARROW_ROOM` with the arrow on the right (KE-37).
+         */
+        const val ARROW_ROOM = ARROW_ADVANCE + ARROW_GAP
+
+        /** The texts' room in a callout [width] wide: what the arrow leaves of it. */
+        fun textRoom(width: Double): Double = width - ARROW_ROOM
+
+        /** Where the texts' room starts: after the arrow on the left, else at the left edge. */
+        fun textLeft(arrow: ArrowDir): Double = if (arrow == ArrowDir.LEFT) ARROW_ROOM else 0.0
     }
 }
 

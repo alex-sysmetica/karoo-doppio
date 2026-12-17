@@ -89,8 +89,9 @@ object Intro1Screen : Screen<BuildCtx> {
 
     /**
      * A callout: the [arrow] towards its example, the layout's name [title] and the [sub] split
-     * in the room beside the arrow. It is as high as its lines need ([Heights.callout]), on the
-     * middle of the design's [rect], which is the middle of its example.
+     * in the room beside the arrow, [Callout.textRoom], the room `CalloutView` draws them in. It
+     * is as high as its lines need ([Heights.callout]), on the middle of the design's [rect],
+     * which is the middle of its example.
      */
     private fun Column<BuildCtx>.callout(
         ctx: BuildCtx,
@@ -101,7 +102,8 @@ object Intro1Screen : Screen<BuildCtx> {
         sub: StringId,
         spoken: StringId,
     ) {
-        val lines = Lines.split(ctx.t[sub], TextStyle.SMALL, rect.w - ARROW_ROOM, ctx.measure)
+        val room = Callout.textRoom(rect.w)
+        val lines = Lines.split(ctx.t[sub], TextStyle.SMALL, room, ctx.measure)
         val h = Heights.callout(lines.size)
         put(
             Callout(
@@ -126,12 +128,6 @@ object Intro1Screen : Screen<BuildCtx> {
     private val CA = RectPx(254.0, 220.0, 202.0, 80.0)
     private val FB = RectPx(242.0, 336.0, 226.0, 120.0)
     private val CB = introRect(356.0, 80.0, w = 206.0)
-
-    /**
-     * What a callout's arrow takes of its width: the design's arrow sign, 36.09375 px wide, and
-     * the 10 px between it and the texts. The sub breaks in the rest.
-     */
-    private const val ARROW_ROOM = 36.09375 + 10
 
     /**
      * The design names a layout for both examples, and the line for Header. Every other key

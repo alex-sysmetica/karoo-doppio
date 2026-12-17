@@ -41,11 +41,14 @@ import timber.log.Timber
  * ## `open`
  *
  * ```
- * adb shell am start -n com.alex.karoo.doppio/.app.debug.ScreenOpener \
+ * adb shell am start --activity-clear-task -n com.alex.karoo.doppio/.app.debug.ScreenOpener \
  *   --es screen settings --es lang uk --es state fresh
- * adb shell am start -n com.alex.karoo.doppio/.app.debug.ScreenOpener \
+ * adb shell am start --activity-clear-task -n com.alex.karoo.doppio/.app.debug.ScreenOpener \
  *   --es line pickValue-1-second__filled --es lang de
  * ```
+ *
+ * `--activity-clear-task`: while Doppio's task is in front, a plain start may only bring that
+ * task forward and never create the opener (seen on the Karoo emulator, API 32).
  *
  * - `screen` and `state`: the route and the picker view of that screen in that state of
  *   `states.json`, and the state's records. `states.json` keeps one route per screen and state

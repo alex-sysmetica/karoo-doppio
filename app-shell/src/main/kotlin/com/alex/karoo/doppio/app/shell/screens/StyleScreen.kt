@@ -633,8 +633,8 @@ object StyleScreen : Screen<BuildCtx> {
 
     /**
      * The example over the strips, and the Bold one below them: Style's own demo row (KE-136),
-     * SPEED 27.8 with AVG SPEED 21.5, the pair the Colour page shows too. Its panel: 150 high,
-     * 12 px over the first strip.
+     * SPEED 27.8 with AVG SPEED 21.5, picked from drawn options. Its panel: 150 high, 12 px over
+     * the first strip.
      */
     private const val EXAMPLE = "style_ex-sec"
 

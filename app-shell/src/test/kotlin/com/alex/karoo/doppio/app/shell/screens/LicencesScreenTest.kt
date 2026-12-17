@@ -14,12 +14,12 @@ import org.junit.Test
 import kotlin.math.ceil
 
 /**
- * `licences`: the page equals the design in every exported state and five languages, with the
- * design's lines as its notices; and a notices file of many lines, as the app ships one.
+ * `licences`: the page equals its fixture lines in every recorded state and five languages, with
+ * the notices the recording read; and a notices file of many lines, as the app ships one.
  */
 class LicencesScreenTest {
     @Test
-    fun equalsTheDesignInEveryStateAndLanguage() {
+    fun thePageEqualsItsFixtureLines() {
         val lines = ScreenParity.check(ScreenId.LICENCES)
         println("licences: $lines fixture lines equal")
     }

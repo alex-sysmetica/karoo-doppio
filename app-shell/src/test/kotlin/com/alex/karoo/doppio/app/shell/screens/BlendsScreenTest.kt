@@ -39,7 +39,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `blends` against its fixture lines in every exported state and five languages, the walks that
+ * `blends` against its fixture lines in every recorded state and five languages, the walks that
  * show it, and what no line holds. Skips without the fixtures.
  */
 class BlendsScreenTest {

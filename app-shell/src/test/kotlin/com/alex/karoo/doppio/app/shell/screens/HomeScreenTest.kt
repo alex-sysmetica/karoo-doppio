@@ -48,7 +48,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `home` against the fixture in every exported state and five languages, its walk over the real
+ * `home` against the fixture in every recorded state and five languages, its walk over the real
  * screens, and what no fixture line holds: the row icons, the news card's parts, ◀, the Style
  * row's layout and colour, and a Blend whose value this build does not know.
  */

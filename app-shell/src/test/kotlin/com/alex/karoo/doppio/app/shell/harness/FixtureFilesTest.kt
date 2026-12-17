@@ -190,7 +190,7 @@ class FixtureFilesTest {
     }
 
     @Test
-    fun aTextTheDesignNeverMeasuredThrows() {
+    fun aTextTheRecordingNeverMeasuredThrows() {
         val measure = FixtureTextMeasure(en)
         val (text, width) = ScreenFixtures.widths(en).getValue(TextStyle.BODY).entries.first()
         assertEquals(width, measure.width(text, TextStyle.BODY), 0.0)

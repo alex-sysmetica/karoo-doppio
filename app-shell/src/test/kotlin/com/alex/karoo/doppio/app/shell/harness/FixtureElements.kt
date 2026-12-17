@@ -71,7 +71,7 @@ private val TEXT_STYLES: Map<String, TextStyle> =
 /** The fixture's type of a [Text] in this style. */
 internal fun textType(style: TextStyle): String = LineWriter.TEXT_TYPES.getValue(style)
 
-/** Whether a [Text] draws an element of the design's [type]. */
+/** Whether a [Text] draws an element of the fixture's [type]. */
 internal fun isPlainText(type: String): Boolean = type in TEXT_STYLES
 
 private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {

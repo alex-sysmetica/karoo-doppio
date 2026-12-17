@@ -52,13 +52,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `settings`: the page equals the design in every exported state and five languages, the
+ * `settings`: the page equals its fixture lines in every recorded state and five languages, the
  * switches walk passes over the real page, and what no fixture line holds: the row icons, the
  * bands, what each ● writes, the footer's template.
  */
 class SettingsScreenTest {
     @Test
-    fun equalsTheDesignInEveryStateAndLanguage() {
+    fun thePageEqualsItsFixtureLines() {
         val lines = ScreenParity.check(ScreenId.SETTINGS)
         println("settings: $lines fixture lines equal")
     }
@@ -70,7 +70,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theRowsAreNineAndTheBandsThreeInTheDesignsOrder() {
+    fun theRowsAreNineAndTheBandsThreeInOrder() {
         // The Accessibility switches are on a page of their own, opened by a row. Show
         // introduction is in a band Developer above About. What's new is under Update notices,
         // above Accessibility. A band Control Center (KE-113) holds Show in Control Center and

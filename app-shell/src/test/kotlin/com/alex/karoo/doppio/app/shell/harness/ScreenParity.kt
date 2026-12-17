@@ -165,7 +165,7 @@ object ScreenParity {
         }
     }
 
-    /** The design's option elements against the options of the one [Segmented]. */
+    /** The line's option elements against the options of the one [Segmented]. */
     private fun options(line: ScreenLine, e: ElementLine, got: Segmented, found: Differences) {
         val options = line.options(e)
         found.same(e.id.id, "options", options.size, got.options.size)

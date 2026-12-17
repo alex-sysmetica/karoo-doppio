@@ -43,7 +43,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `field` against the fixture in every exported state and five languages (the `filled` Blends 1
+ * `field` against the fixture in every recorded state and five languages (the `filled` Blends 1
  * to 4 among them), its walk over the real screen, and what no fixture line holds: the row icons,
  * the field's scale on the panel, the tape's angle, Clear and a Blend whose value this build does
  * not know.

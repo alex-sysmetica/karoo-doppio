@@ -151,7 +151,7 @@ class ScreenParityRunnerTest {
             (it as Text).copy(spoken = spoken.copy(position = "1 of 2"))
         }
         element(home, "ver", "align") { (it as Text).copy(align = TextAlign.START) }
-        // Only a `p` can be aligned in the design: a heading always starts at the left.
+        // A heading's alignment is compared too: the recording has `h` at the left.
         element(home, "h", "align") { (it as Text).copy(align = TextAlign.CENTER) }
     }
 

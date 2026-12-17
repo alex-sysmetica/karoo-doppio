@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
@@ -364,6 +365,24 @@ class StyleScreenTest {
         assertInPageOrder(frame, listOf("l-ss", "d-ss", "ex-sec", "seg-ss", "l-sf"))
     }
 
+    /**
+     * Both examples draw Style's own demo row (KE-136), and their spoken labels, which name the
+     * pair in words, say what the row draws: a changed row fails here until the words follow.
+     */
+    @Test
+    fun bothExamplesSayTheirRowsPair() {
+        val row = checkNotNull(DemoFieldsGen.all[EXAMPLE_ROW]) {
+            "DemoFields has no $EXAMPLE_ROW, Style's example row"
+        }
+        assertEquals(ValueIds.SPEED to ValueIds.AVERAGE_SPEED, row.main to row.second)
+        val frame = build(StyleSettings())
+        val said = "Example field: speed ${row.mainText}, with average speed ${row.secondText}. "
+        for (id in listOf("ex-sec", "ex-bold")) {
+            val panel = frame.element(id) as Panel
+            assertTrue(id, panel.spoken!!.label.startsWith(said))
+        }
+    }
+
     /** Every card draws its one option over the rider's other settings. */
     @Test
     fun everyCardPatchesItsOneOption() {
@@ -654,6 +673,9 @@ class StyleScreenTest {
     }
 
     private companion object {
+        /** Style's own demo row for both examples (StyleScreen.EXAMPLE). */
+        const val EXAMPLE_ROW = "style_ex-sec"
+
         val SIZE_WORDS = listOf("−3", "−2", "−1", "Default", "+1", "+2", "+3")
 
         val BOLD_WORDS = listOf("Off", "+1", "+2", "+3")

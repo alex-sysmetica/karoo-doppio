@@ -30,7 +30,7 @@ internal fun JsonObject.int(key: String): Int = value(key).int
 
 internal fun JsonObject.intOrNull(key: String): Int? = orNull(key)?.let { int(key) }
 
-/** A number as it is written, with the nearest [Double]: a file of JavaScript numbers is exact. */
+/** A number as it is written, with the nearest [Double]: a recorded file's numbers are exact. */
 internal fun JsonObject.num(key: String): Double = value(key).double
 
 internal fun JsonObject.numOrNull(key: String): Double? = orNull(key)?.let { num(key) }

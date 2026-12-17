@@ -20,10 +20,15 @@ import kotlinx.serialization.json.jsonPrimitive
  * stream is open, and do not collect a whole file into a list.
  */
 object FixtureLoader {
-    /** `metrics.json.gz`, ready to replay. */
+    /**
+     * `metrics.json.gz`, ready to replay, with the `id` and `standIn` of the metrics that
+     * recorded it. A file without either fails: every recording of format 2 has both.
+     */
     fun metrics(gz: InputStream): FixtureMetrics {
         val o = document(gz)
         return FixtureMetrics(
+            id = o.text("id"),
+            standIn = o.bool("standIn"),
             tokenHash = o.text("tokenHash"),
             iconInk = o.getValue("iconInk").jsonObject.mapValues { (_, ink) ->
                 InkBox(ink.jsonObject.num("top"), ink.jsonObject.num("bottom"))
@@ -46,7 +51,8 @@ object FixtureLoader {
     /**
      * The cases of `fits.jsonl.gz` or of `plans.jsonl.gz`, as specs, one per line. Lines without
      * a field are left out: the main sizes of Same for all and the lone zone chips. A fit has no
-     * colours, so its case takes the light theme and the colours the design draws with.
+     * colours, so its case takes the light theme and the palette of a line without one: Karoo's
+     * colour, Highlight Main, Zone colours Shades, Zone tint Follow highlight, Main tone Muted.
      */
     fun cases(gz: InputStream): Sequence<FixtureCase> =
         lines(gz).filter { isCase(it) }.map { case(it, Theme.LIGHT) }
@@ -195,37 +201,13 @@ object FixtureLoader {
             w = o.int("w"),
             h = o.int("h"),
             headerBandPx = o.int("headerBandPx"),
-            ops = named(ops, case.content),
+            ops = ops,
             hex = o.objects("ops").map {
                 it.getValue("hex").jsonObject.text(theme.name.lowercase())
             },
             chip = chip,
         )
     }
-
-    /**
-     * [ops] with a pair's name in [ColourRole.Name], which the field mock did not know: it drew
-     * every name as text. The name's lines are the label lines of the header, the icons and the
-     * name, that every plan starts with; words in the main's place follow them and stay text.
-     */
-    private fun named(ops: List<DrawOp>, content: FieldContent): List<DrawOp> {
-        if (content !is FieldContent.Values || content.second == null) return ops
-        val header = ops.takeWhile { it is DrawOp.Icon || it.isNameLine() }
-        val names = header.count { it is DrawOp.Line }
-        val words = if (content.main is MainText.Words) 1 else 0
-        var left = names - words
-        return ops.map { op ->
-            if (left > 0 && op is DrawOp.Line && op.isNameLine()) {
-                left--
-                op.copy(role = ColourRole.Name)
-            } else {
-                op
-            }
-        }
-    }
-
-    private fun DrawOp.isNameLine() =
-        this is DrawOp.Line && face == Face.LABEL && role == ColourRole.Text
 
     /** The `type` of a lone zone chip's field, which is no [FieldContent]. */
     private const val CHIP = "ZoneChip"

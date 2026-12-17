@@ -23,8 +23,8 @@ import org.junit.Test
  *
  * - A held second value (a live reading's blip) keeps the fit and the place of its last value and
  *   draws "--" there, its icon in the second value's colour, never idle. The recording's `held`
- *   lines are the mock's fit with the text "--"; where that fit is the kept one, the plan equals
- *   the recorded fit too.
+ *   lines are the code's fit with the text "--" (KE-123); where that fit is the kept one, the
+ *   plan equals the recorded fit too.
  * - A missing second value is a plain "--", never a chip.
  * - Keep second: words in the main's place stay on the words' baseline, go 4 px under a tall second
  *   value, and fall back to Native where they would then reach the border. No recorded case moves
@@ -86,7 +86,7 @@ class HeaderHoldLookTest {
             parity
         }.also { run = it }
 
-        /** Whether the mock's fit with "--" is the fit of the last value. */
+        /** Whether the recorded fit with "--" is the fit of the last value. */
         fun recordedIsKept(out: FitOut, kept: FitInfo): Boolean =
             out.m == kept.main && out.s == kept.second && out.step == kept.step &&
                 out.stepDown == kept.stepDown && out.secondBaseline == kept.secondBaseline &&

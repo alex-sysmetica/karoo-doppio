@@ -419,8 +419,9 @@ class FieldRecorder(private val metrics: FieldMetrics) {
 
 /**
  * The field files of a recording (format 2): each line file starts with a head without an id,
- * `{format: 2, device}`; `metrics.json.gz` holds the device, the token hash, the fonts' SHA-256,
- * the icon ink and every measurement asked. Gzip without a time or a name.
+ * `{format: 2, device}`; `metrics.json.gz` holds the format, the device, the metrics' `id` and
+ * `standIn`, the token hash, the fonts' SHA-256, the icon ink and every measurement asked. Gzip
+ * without a time or a name.
  */
 object FieldFormat {
     const val FORMAT = 2

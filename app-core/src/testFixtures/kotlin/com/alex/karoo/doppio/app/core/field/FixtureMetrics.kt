@@ -2,15 +2,18 @@ package com.alex.karoo.doppio.app.core.field
 
 /**
  * A [FieldMetrics] that replays recorded measurements. A question that was not recorded throws
- * [MetricsMiss]: a test that passes has asked only what the design's own code asked.
+ * [MetricsMiss]: a test that passes has asked only what the recording asked.
  *
  * Made by [FixtureLoader.metrics]. The numbers of a question are compared as they are, so a size
  * has to be worked out the same way to the last bit.
  *
- * [tokenHash] is the hash of the tokens the recording was made with, [iconInk] the ink of each
- * drawing as the code had it then (`FieldFormat.iconInk`, KE-131).
+ * [id] and [standIn] are those of the metrics that answered the recording, as `metrics.json.gz`
+ * names them. [tokenHash] is the hash of the tokens the recording was made with, [iconInk] the
+ * ink of each drawing as the code had it then (`FieldFormat.iconInk`, KE-131).
  */
 class FixtureMetrics internal constructor(
+    override val id: String,
+    override val standIn: Boolean,
     val tokenHash: String,
     val iconInk: Map<String, InkBox>,
     private val texts: Map<TextKey, TextBox>,
@@ -23,9 +26,6 @@ class FixtureMetrics internal constructor(
 
     /** A recorded row probe: its answer, and the bitmap it was painted on. */
     internal class RecordedRows(val span: RowSpan, val baselineRow: Int, val h: Int)
-
-    override val id: String = "plex-standin/chrome"
-    override val standIn: Boolean = true
 
     override fun text(face: Face, sizePx: Double, text: String): TextBox =
         texts[TextKey(face, sizePx, text)] ?: throw MetricsMiss("text($face, $sizePx, \"$text\")")
@@ -46,7 +46,10 @@ class FixtureMetrics internal constructor(
         glyphs[GlyphKey(face, sizePx, ch)] ?: throw MetricsMiss("glyphRows($face, $sizePx, '$ch')")
 
     internal companion object {
-        /** A recorded label row has no face: the key's face is left out of the comparison. */
+        /**
+         * A label row's face is left out of the comparison: the engine probes labels in
+         * [Face.LABEL] only, and the readers take every recorded label row in it.
+         */
         fun replayKey(key: RowKey): RowKey = when (key) {
             is RowKey.Value -> key
             is RowKey.Label -> key.copy(face = Face.LABEL)

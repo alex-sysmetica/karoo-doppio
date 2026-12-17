@@ -86,7 +86,7 @@ class RecordingMetricsTest {
         assertEquals(Json.parseToJsonElement(expected), metrics.toJson())
     }
 
-    /** The recording's own reader, over a report with the two parts that no device writes. */
+    /** The recording's own reader, over a report with the token hash and icon ink added to it. */
     @Test
     fun theReportReadsAsARecording() {
         metrics.text(Face.CHIP, 15.25, "ZONE 4")
@@ -98,6 +98,7 @@ class RecordingMetricsTest {
         val gz = ByteArrayOutputStream()
         GZIPOutputStream(gz).use { it.write(JsonObject(report).toString().toByteArray()) }
         val replayed = FixtureLoader.metrics(gz.toByteArray().inputStream())
+        assertEquals(Inner.id, replayed.id)
         assertEquals(Inner.box, replayed.text(Face.CHIP, 15.25, "ZONE 4"))
         assertEquals(Inner.span, replayed.rows(probe(value)))
         assertEquals(Inner.span, replayed.rows(probe(label)))

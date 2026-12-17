@@ -110,12 +110,9 @@ class GalleryActivity : Activity() {
     }
 
     /**
-     * The matrix: every line of `plans.jsonl.gz` once, by its id (the cases the design drew, so
-     * each PNG has the design's picture beside it), and one empty-cup case. Left out: the lines
-     * with an extra beside the pair, those of Header under Main size Same for all, which the
-     * engine plans at Per field, and those of Header the design drew with the second value on the
-     * left, which the engine sets on the right (KE-114), so they would not match their picture.
-     * Every plan runs on the caller's lane, which is the only one.
+     * The matrix: every line of `plans.jsonl.gz` once, by its id (the cases the code recorded,
+     * KE-123), and one empty-cup case. Left out: the lines with an extra beside the pair. Every
+     * plan runs on the caller's lane, which is the only one.
      */
     private class Matrix(private val fonts: FontBook, private val cup: Bitmap) {
         private val engine = FieldEngine(

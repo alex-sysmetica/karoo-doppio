@@ -70,7 +70,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theRowsAreNineAndTheBandsThreeInOrder() {
+    fun theRowsAreNineAndTheBandsThreeInTheOrderBelow() {
         // The Accessibility switches are on a page of their own, opened by a row. Show
         // introduction is in a band Developer above About. What's new is under Update notices,
         // above Accessibility. A band Control Center (KE-113) holds Show in Control Center and

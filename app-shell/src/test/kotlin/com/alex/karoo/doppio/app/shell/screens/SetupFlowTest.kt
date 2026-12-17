@@ -24,6 +24,7 @@ import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
+import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.ElementId
@@ -45,11 +46,24 @@ import org.junit.Test
 /**
  * The setup's two branches since 2026-12-09 (KE-105): after Which cup is yours? a Baseline style
  * asks Main size, the second value's page and When a name runs long; a Header style only the
- * second value's page, which then holds both bold strips. The dots that count the Baseline pages
- * from the cup on; the cup's cards, 12 px from the edges, that never make the page scroll; and
- * the bold strips, which store their picks in the rider's style.
+ * second value's page, which then holds both bold strips. Main size and the second value's page
+ * against every fixture line of theirs. The dots that count the Baseline pages from the cup on;
+ * the cup's cards, 12 px from the edges, that never make the page scroll; and the bold strips,
+ * which store their picks in the rider's style.
  */
 class SetupFlowTest {
+    @Test
+    fun mainSizeEqualsItsFixtureLines() {
+        val lines = ScreenParity.check(ScreenId.SETUP_SIZE)
+        println("setupSize: $lines fixture lines equal")
+    }
+
+    @Test
+    fun theSecondValuesPageEqualsItsFixtureLines() {
+        val lines = ScreenParity.check(ScreenId.SETUP_FONT)
+        println("setupFont: $lines fixture lines equal")
+    }
+
     @Test
     fun theCupComesAfterTheKitAndMainSizeAndLongNamesOnlyAfterABaselineCup() {
         assertEquals(Route(ScreenId.SETUP1), next(ScreenId.TINT, BASELINE))
@@ -407,10 +421,9 @@ class SetupFlowTest {
         screen: ScreenId,
         style: StyleSettings,
     ): Pair<ScreenFrame<BuildCtx>, BuildCtx> {
-        // Widths by length: the fixtures' widths predate the pages' newer words. Main size and
-        // Font have no fixture line yet: they borrow the cup's.
-        val fixture = if (screen in NEW_PAGES) ScreenId.SETUP1 else screen
-        val line = ScreenFixtures.line(Lang("en"), "${fixture.id}__fresh")
+        // Widths by length: some pages are built here in styles no fixture line holds, whose
+        // texts no run measured.
+        val line = ScreenFixtures.line(Lang("en"), "${screen.id}__fresh")
         val stored = FakeEditor(line.ui.copy(style = style))
         val ctx = HomeFieldChecks.measuredByLength(line.ctx(stored, route = Route(screen)))
             .shortByLength()
@@ -460,7 +473,6 @@ class SetupFlowTest {
     }
 
     private companion object {
-        val NEW_PAGES = setOf(ScreenId.SETUP_SIZE, ScreenId.SETUP_FONT)
         val BASELINE = StyleSettings()
         val HEADER = Presets.apply(StyleSettings(), PresetIds.HEADER_RIGHT)
         val dotsId = ElementId("dots")

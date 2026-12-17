@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
+import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.IconRef
 import com.alex.karoo.doppio.ui.MarkIds
@@ -27,8 +28,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A Blend's On tap (KE-38): the four choices, None first and ticked on a fresh Blend; ● stores
- * one and goes back to the Blend; a line under them says what a tap does.
+ * A Blend's On tap (KE-38): the page against every fixture line of it, each Blend of `filled`
+ * and a Blend with a tap set included. The tests below build it with widths by length: the four
+ * choices, None first and ticked on a fresh Blend; ● stores one and goes back to the Blend; a
+ * line under them says what a tap does.
  */
 class OnTapScreenTest {
     private val line = ScreenFixtures.line(Lang("en"), "field-1__fresh")
@@ -39,6 +42,12 @@ class OnTapScreenTest {
         )
 
     private fun options(frame: ScreenFrame<BuildCtx>) = frame.elements.filterIsInstance<Option>()
+
+    @Test
+    fun thePageEqualsItsFixtureLines() {
+        val lines = ScreenParity.check(ScreenId.ON_TAP)
+        println("onTap: $lines fixture lines equal")
+    }
 
     @Test
     fun theFourChoicesInTheirOrderWithNoneTicked() {

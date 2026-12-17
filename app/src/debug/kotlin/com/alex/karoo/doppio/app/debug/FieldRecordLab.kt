@@ -16,8 +16,10 @@ import java.io.File
  * `FieldRecorder` runs the field case table through the field engine on the rider's rules, with
  * the device's metrics (`AndroidFieldMetrics`) kept as they are asked, and asks the previous
  * recording's text queries again so the tests that measure outside the table keep their answers.
- * The files go into [DIR] under the app's `files/lab/`, with `DONE` (time) or `FAILED` (the stack
- * trace). `scripts/record-fixtures.sh <folder> field` starts it and pulls the files.
+ * Only those queries come from the previous recording: the token hash, the fonts' SHA-256 and
+ * the icon ink (KE-131) are the build's own. The files go into [DIR] under the app's
+ * `files/lab/`, with `DONE` (time) or `FAILED` (the stack trace).
+ * `scripts/record-fixtures.sh <folder> field` starts it and pulls the files.
  */
 object FieldRecordLab {
     /** The folder under `files/lab/`. */
@@ -29,17 +31,16 @@ object FieldRecordLab {
         listOf(DONE, FAILED).forEach { File(dir, it).delete() }
         return try {
             val started = SystemClock.elapsedRealtime()
-            // The previous recording first: a build without one stops here, not after the run.
+            // The previous recording first, for its queries: a build without one stops here, not
+            // after the run.
             val previous = LabFixtures.open(LabFixtures.METRICS).use { it.readBytes() }
-            val iconInk = FieldFormat.iconInk(previous)
             val recording = RecordingMetrics(AndroidFieldMetrics(FontBook(context), IconPathsGen))
             val device = RecordLab.device()
             FieldFormat.Writer(dir, FieldFormat.head(device)).use { writer ->
                 FieldRecorder(recording).record(writer)
                 FieldFormat.askAgain(previous, recording)
-                writer.metrics(
-                    FieldFormat.metrics(recording, device, RecordLab.fontHashes(context), iconInk),
-                )
+                val fonts = RecordLab.fontHashes(context)
+                writer.metrics(FieldFormat.metrics(recording, device, fonts))
             }
             val seconds = (SystemClock.elapsedRealtime() - started) / MS_PER_S
             val text = "$device\nin $seconds s"

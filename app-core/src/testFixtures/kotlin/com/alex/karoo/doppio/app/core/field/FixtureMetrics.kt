@@ -8,7 +8,7 @@ package com.alex.karoo.doppio.app.core.field
  * has to be worked out the same way to the last bit.
  *
  * [tokenHash] is the hash of the tokens the recording was made with, [iconInk] the ink of each
- * drawing in it.
+ * drawing as the code had it then (`FieldFormat.iconInk`, KE-131).
  */
 class FixtureMetrics internal constructor(
     val tokenHash: String,

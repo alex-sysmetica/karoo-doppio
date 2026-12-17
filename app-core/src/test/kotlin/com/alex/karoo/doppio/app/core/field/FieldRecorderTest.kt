@@ -4,10 +4,12 @@ import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
+import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import java.io.File
 import java.nio.file.Files
-import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,11 +27,12 @@ class FieldRecorderTest {
             val recording = RecordingMetrics(FakeMetrics)
             val lines = FieldRecorder.Lines()
             FieldRecorder(recording).record(lines, listOf(CELL))
-            val noInk = JsonObject(emptyMap())
-            val metrics = FieldFormat.metrics(recording, "stand-in", emptyMap(), noInk)
+            val metrics = FieldFormat.metrics(recording, "stand-in", emptyMap())
             FieldFormat.write(dir, FieldFormat.head("stand-in"), lines, metrics)
 
             val replay = file(dir, FieldFormat.METRICS) { FixtureLoader.metrics(it) }
+            assertEquals(DRAWINGS, replay.iconInk.size)
+            replay.iconInk.forEach { (id, ink) -> assertEquals(id, IconInkGen.of(IconId(id)), ink) }
             val engine =
                 FieldEngine(FieldTokensGen, CellTableGen, IconInkGen, IconChoicesGen, replay)
             var fits = 0
@@ -67,10 +70,28 @@ class FieldRecorderTest {
         }
     }
 
+    /**
+     * The code's icon ink is written as the recordings have always written it, so a recording
+     * changes only the ink that moved: one entry for every drawing, by id in sorted order, top
+     * before bottom, a whole number without `.0`, and no entry for a choice id.
+     */
+    @Test
+    fun theIconInkKeepsTheRecordingsShape() {
+        val ink = FieldFormat.iconInk()
+        assertEquals(DRAWINGS, ink.size)
+        assertEquals(ink.keys.sorted(), ink.keys.toList())
+        assertEquals("""{"top":7.25,"bottom":30.25}""", "${ink[IconIds.DP_GLYPH.value]}")
+        assertEquals("""{"top":-2,"bottom":39}""", "${ink[IconIds.LS_BADGE_AVG_SPEED.value]}")
+        assertNull(ink[IconIds.MAX_SPEED.value])
+    }
+
     private fun <T> file(dir: File, name: String, read: (java.io.InputStream) -> T): T =
         File(dir, name).inputStream().use(read)
 
     private companion object {
         const val CELL = "238x126"
+
+        /** The drawings of IconIds.kt: every id but the 16 choice ids, as IconInkGenTest counts. */
+        const val DRAWINGS = 98
     }
 }

@@ -34,6 +34,7 @@ object FieldRecordLab {
             // The previous recording first, for its queries: a build without one stops here, not
             // after the run.
             val previous = LabFixtures.open(LabFixtures.METRICS).use { it.readBytes() }
+            FieldFormat.checkPrevious(previous)
             val recording = RecordingMetrics(AndroidFieldMetrics(FontBook(context), IconPathsGen))
             val device = RecordLab.device()
             FieldFormat.Writer(dir, FieldFormat.head(device)).use { writer ->

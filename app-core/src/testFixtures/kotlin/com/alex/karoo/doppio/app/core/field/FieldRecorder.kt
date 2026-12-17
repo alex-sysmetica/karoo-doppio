@@ -540,6 +540,11 @@ object FieldFormat {
     private fun number(value: Double): JsonPrimitive =
         if (value % 1.0 == 0.0) JsonPrimitive(value.toLong()) else JsonPrimitive(value)
 
+    /** Reads [previous] once, so a broken previous recording stops a run before it starts. */
+    fun checkPrevious(previous: ByteArray) {
+        parse(previous)
+    }
+
     /**
      * Asks [metrics] every text and glyph query of the previous recording [previous] again, so a
      * test that measures outside the table keeps its answers, now the device's.

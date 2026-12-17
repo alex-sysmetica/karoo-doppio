@@ -24,6 +24,8 @@ class IconInkParityTest {
     fun everyDrawingHasTheRecordedInk() {
         val recorded = FieldFixtures.metrics().iconInk
         val drawings = ids.filter { IconChoicesGen.of(it) == null }
+        val noInk = drawings.filter { IconInkGen.of(it) == null }.map { it.value }
+        assertEquals(NO_INK, listOf<String>(), noInk)
         assertEquals(STALE, drawings.map { it.value }.toSet(), recorded.keys)
         assertEquals(STALE, drawings.associate { it.value to IconInkGen.of(it) }, recorded)
     }
@@ -36,6 +38,7 @@ class IconInkParityTest {
     }
 
     private companion object {
+        const val NO_INK = "IconInk.kt has no ink for these drawings: run the icons part"
         const val STALE = "The recorded field fixtures and IconInk.kt are not of one state. " +
             "Record the field fixtures again."
     }

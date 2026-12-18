@@ -41,7 +41,7 @@ class PictureView(context: Context) : ElementView<Picture>(context) {
         ticking = false
         look()
         if (driver.frame(nanos)) {
-            invalidate()
+            if (driver.drawn) invalidate()
             keepTicking()
         }
     }

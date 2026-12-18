@@ -324,6 +324,10 @@ class HomeSpec private constructor(root: JsonObject) {
         .mapValues { (_, v) -> skyKind(v.jsonObject) }
     val clouds: SkyKind = skyKind(sky.obj("clouds"))
     val cloudKeys: List<String> = sky.obj("clouds").strings("keys")
+
+    /** A cloud's own band for its top, where the common one would take it too low. */
+    val cloudOwnY2: Map<String, IntArray> =
+        sky.obj("clouds")["ownY2"]?.jsonObject?.mapValues { (_, v) -> v.ints() } ?: emptyMap()
     val cloudFirst: IntArray = sky.obj("clouds").getValue("first").ints()
     val cloudEvery: IntArray = sky.obj("clouds").getValue("every").ints()
     val waitTries: Int = sky.obj("wait").int("tries")
@@ -627,7 +631,11 @@ class HomeSpec private constructor(root: JsonObject) {
         val y2: IntArray,
         val z: Int,
         val places: List<String>?,
-    )
+    ) {
+        /** The same kind with its top in [band]. */
+        fun withY2(band: IntArray) = SkyKind(dir, faces, n, band, z, places)
+    }
+
     class OpenHill(val key: String, val x: Int, val sub: Int, val idx: Int)
     class OpenTree(val key: String, val x: Int, val y2: Int, val row: String)
     class Shape(

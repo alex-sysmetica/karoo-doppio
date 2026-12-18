@@ -1103,6 +1103,21 @@ class HomeWorld(
             val u = spec.units.getValue(unit)
             placeUnit(openingSlots, u, u.tags, 2 * x - piece(key).ox2, "open")
         }
+        // KE-139: the still's near pieces, each a near pass of one part where the still has it
+        // (the row spec read here: the near row's own field is set later in this class).
+        val near = spec.rows.getValue("near")
+        for (t in spec.openNear) {
+            val z = sized(near.z, t.key)
+            val p = piece(t.key)
+            val w = 2L * p.w2 * z
+            val pl = mk(
+                "near", t.key, x0q = t.x.toLong() * Q - 2L * p.ox2 * z, z = near.z, y2 = t.y2,
+                geo = Geo(0, w, 0, w, w / 2), flags = "open",
+            )
+            pl.parts = listOf(NearPart(t.key, z, 2L * p.ox2 * z))
+            pl.cls = null
+            insert(pl)
+        }
         for ((key, x) in spec.openPosts) {
             insert(mk("posts", key, x0q = x.toLong() * Q, y2 = piece(key).base2, flags = "open"))
             postsAt.add(x - spec.cx)

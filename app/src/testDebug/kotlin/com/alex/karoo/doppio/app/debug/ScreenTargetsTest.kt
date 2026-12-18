@@ -116,9 +116,9 @@ class ScreenTargetsTest {
         assertEquals(json(FIELD_1), found.route)
         assertEquals(json(VIEW), found.view)
         assertEquals(ScreenTargets.pin(filled, LangIds.EN), found.ui)
-        // A route the state does not open that screen with takes no view of it.
+        // On another route the walk keeps its state's view, as the recording starts it.
         val other = walk.copy(route = json("""{"screen":"field","slot":3,"role":null}"""))
-        assertNull(target(ScreenTargets.fromWalk(states(), other, LangIds.EN)).view)
+        assertEquals(json(VIEW), target(ScreenTargets.fromWalk(states(), other, LangIds.EN)).view)
     }
 
     @Test

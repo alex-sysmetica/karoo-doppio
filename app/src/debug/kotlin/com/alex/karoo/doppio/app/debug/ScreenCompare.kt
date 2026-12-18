@@ -105,7 +105,7 @@ internal data class Walk(
 )
 
 /**
- * The per-screen check's comparison (point 4) and the key walks', with no Android class, so the
+ * The per-screen check's comparison and the key walks', with no Android class, so the
  * JVM tests prove it. `ScreenCheck` feeds it what the device dumped.
  *
  * - A fixture element and an element view are matched by id. The expected rect is the fixture's

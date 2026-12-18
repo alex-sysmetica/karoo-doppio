@@ -20,6 +20,7 @@ import java.io.StringWriter
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -57,6 +58,9 @@ internal object ScreenCheck {
     private const val THREAD = "screen-check"
 
     private val running = AtomicBoolean(false)
+
+    /** Starts in this process: each start's number, its [EXTRA_NONCE], never used twice. */
+    private val starts = AtomicLong()
 
     /** Whether a run is going. */
     val isRunning: Boolean get() = running.get()
@@ -96,6 +100,7 @@ internal object ScreenCheck {
         listOf(DONE, FAILED).forEach { File(dir, it).delete() }
         Tracker.watch(app)
         Tracker.keepOn(true)
+        Crashes.watch(File(dir, FAILED))
         thread(name = THREAD) {
             try {
                 File(dir, DONE).writeText(run(dir) + "\n")
@@ -114,8 +119,41 @@ internal object ScreenCheck {
         return true
     }
 
+    /** What the run is on: a line or a walk, for a crash's `FAILED`. */
+    @Volatile
+    private var current: String = ""
+
+    /**
+     * A crash of the app while a run goes (a screen that throws as it is built, a key that
+     * throws) ends the process and the run with it: `FAILED` says so before the system's own
+     * handler, so a script that waits for a marker never waits for ever.
+     */
+    private object Crashes {
+        private val installed = AtomicBoolean(false)
+
+        @Volatile
+        private var failed: File? = null
+
+        fun watch(file: File) {
+            failed = file
+            if (!installed.compareAndSet(false, true)) return
+            val system = Thread.getDefaultUncaughtExceptionHandler()
+            Thread.setDefaultUncaughtExceptionHandler { t, e ->
+                val file = failed
+                if (running.get() && file != null) {
+                    val why = "the app crashed on ${t.name} at $current"
+                    runCatching { file.writeText("$why\n${e.stackTraceToString()}") }
+                }
+                system?.uncaughtException(t, e)
+            }
+        }
+    }
+
     /** A request found unservable once the run has read the assets. */
     private class Refused(val what: String) : Exception(what)
+
+    /** The main thread did not answer in time: a poll that saw nothing. */
+    private class MainTimeout : IllegalStateException("the main thread did not answer")
 
     /** What stops a whole run: the device stopped showing the screens. */
     private class StoppedRun(why: String) : IllegalStateException(why)
@@ -125,9 +163,6 @@ internal object ScreenCheck {
         private val main = Handler(Looper.getMainLooper())
         private val keys = Instrumentation()
         private val started = SystemClock.elapsedRealtime()
-
-        /** Starts so far: each start's number, its [EXTRA_NONCE]. */
-        private var starts = 0L
 
         /** Opens in a row that showed no `MainActivity` of their own. */
         private var missed = 0
@@ -188,6 +223,7 @@ internal object ScreenCheck {
                     if (state != null && line.word("state") != state) return@forEach
                     lines++
                     val id = line.word("id") ?: "?"
+                    current = "$id ${lang.value}"
                     val compared = guarded { checkLine(line, lang, shots) }
                     counts[compared.result] = (counts[compared.result] ?: 0) + 1
                     notCompared += compared.notCompared
@@ -333,16 +369,30 @@ internal object ScreenCheck {
             }
             var activity = start.polled.activity
             walk.steps.forEachIndexed { i, step ->
-                val key = step.key ?: return failAt(i, JsonNull, "no key: ${step.event}")
-                if (activity == null || !awaitFocus(activity)) return failAt(i, JsonNull, FOCUS)
-                press(key)?.let { note -> return failAt(i, JsonNull, note) }
-                val now = settle(views = false, KEY_MS) { true }
-                val device = now.polled.dump.line.takeIf { now.polled.activity != null }
-                if (!now.stable) return failAt(i, device ?: JsonNull, NOT_STABLE)
-                if (!ScreenCompare.sameFrame(step.frame, device)) {
-                    return failAt(i, device ?: JsonNull, null)
+                current = "${walk.id} ${lang.value} step ${i + 1}"
+                try {
+                    val key = step.key ?: return failAt(i, JsonNull, "no key: ${step.event}")
+                    val before = activity
+                    if (before == null || !awaitFocus(before)) return failAt(i, JsonNull, FOCUS)
+                    press(key)?.let { note -> return failAt(i, JsonNull, note) }
+                    val now = settle(views = false, KEY_MS) { true }
+                    val device = now.polled.dump.line.takeIf { now.polled.activity != null }
+                    if (!now.stable) return failAt(i, device ?: JsonNull, NOT_STABLE)
+                    if (!ScreenCompare.sameFrame(step.frame, device)) {
+                        return failAt(i, device ?: JsonNull, null)
+                    }
+                    // A step that leaves Doppio: the activity finished, not only paused.
+                    val gone = onMain { before.isFinishing || before.isDestroyed }
+                    if (step.frame is JsonNull && !gone) {
+                        return failAt(i, JsonNull, "paused, not finished")
+                    }
+                    activity = now.polled.activity
+                } catch (e: StoppedRun) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.tag(ScreenOpener.TAG).w(e, "screenwalk error in %s", walk.id)
+                    return failAt(i, JsonNull, "error: ${e.javaClass.simpleName}: ${e.message}")
                 }
-                activity = now.polled.activity
             }
             return Replayed(n, 0, 0, null)
         }
@@ -352,7 +402,7 @@ internal object ScreenCheck {
          * waits for a new activity that shows its route, stable, with the window focus.
          */
         private fun open(target: OpenTarget, views: Boolean): Settled {
-            val nonce = ++starts
+            val nonce = starts.incrementAndGet()
             ScreenOpener.write(app, target.ui)
             ScreenOpener.start(app, target) { it.putExtra(EXTRA_NONCE, nonce) }
             val settled = settle(views, OPEN_MS) {
@@ -397,8 +447,17 @@ internal object ScreenCheck {
             }
         }
 
-        /** The dump of the `MainActivity` on screen; no activity when none shows or it leaves. */
-        private fun poll(views: Boolean): Polled = onMain {
+        /**
+         * The dump of the `MainActivity` on screen; no activity when none shows or it leaves, or
+         * while the main thread does not answer, so [settle] waits to its own end.
+         */
+        private fun poll(views: Boolean): Polled = try {
+            dump(views)
+        } catch (_: MainTimeout) {
+            Polled(null, null, false, NO_NONCE)
+        }
+
+        private fun dump(views: Boolean): Polled = onMain {
             val activity = Tracker.shown?.takeUnless { it.isFinishing || it.isDestroyed }
             if (activity == null) {
                 Polled(null, null, false, NO_NONCE)
@@ -416,7 +475,12 @@ internal object ScreenCheck {
         private fun awaitFocus(activity: Activity): Boolean {
             val end = SystemClock.uptimeMillis() + FOCUS_MS
             while (SystemClock.uptimeMillis() < end) {
-                if (onMain { !activity.isFinishing && activity.hasWindowFocus() }) return true
+                val focused = try {
+                    onMain { !activity.isFinishing && activity.hasWindowFocus() }
+                } catch (_: MainTimeout) {
+                    false
+                }
+                if (focused) return true
                 Thread.sleep(POLL_MS)
             }
             return false
@@ -476,9 +540,7 @@ internal object ScreenCheck {
                 result = runCatching(block)
                 latch.countDown()
             }
-            check(latch.await(MAIN_MS, TimeUnit.MILLISECONDS)) {
-                "the main thread did not answer within $MAIN_MS ms"
-            }
+            if (!latch.await(MAIN_MS, TimeUnit.MILLISECONDS)) throw MainTimeout()
             return checkNotNull(result).getOrThrow()
         }
 

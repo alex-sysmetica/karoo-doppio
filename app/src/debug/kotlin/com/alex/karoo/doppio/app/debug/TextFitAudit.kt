@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.debug
 import android.content.Context
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.field.FontBook
+import com.alex.karoo.doppio.app.shell.record.LineWriter
 import com.alex.karoo.doppio.app.ui.AppFonts
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.android.AndroidTextMeasure
@@ -21,9 +22,9 @@ import timber.log.Timber
 /**
  * DEBUG BUILDS ONLY: every width the screen recording measured, measured again on this device
  * (KE-37). The app breaks every text from widths alone (`Lines.split` is pure over its
- * measure), so where every width is equal every text breaks as recorded; a width that differs
- * names the elements whose text holds it, and those are excused from the per-screen check's
- * rects.
+ * measure), so where every width is equal every text breaks as recorded. A width that differs
+ * names the elements whose lines hold it: a difference the per-screen check finds there comes
+ * from the fonts, not the layout. The check itself does not read this list.
  *
  * It measures with the app's own `AndroidTextMeasure` over its bundled fonts, as the recording
  * did, and writes no record: it may run on a rider's Karoo, unlike the rest of [ScreenOpener].
@@ -38,8 +39,9 @@ import timber.log.Timber
  * `{lang, device, fonts, fontsAsRecorded, widths, differ}` (`fonts`: the SHA-256 of each font
  * file, `fontsAsRecorded`: whether they are the recording's), then one line per width that
  * differs: `{style, text, recorded, device, delta, elements: [{line, id}]}`, at most
- * [ELEMENTS_SHOWN] elements. One log line per language, `textfit lang=ja widths=… differ=…`,
- * then `DONE` or `FAILED`, as the check writes them.
+ * [ELEMENTS_SHOWN] elements; `device` and `delta` are `null` for a style the app no longer
+ * has. A table without widths fails the run. One log line per language,
+ * `textfit lang=ja widths=… differ=…`, then `DONE` or `FAILED`, as the check writes them.
  *
  * Not measured again: the recording's probe answers (chip widths, shown names, short names),
  * which the field engine gives, not the text measure; the field fixtures check those.
@@ -54,13 +56,17 @@ internal class TextFitAudit(private val context: Context, private val dir: File)
             val table = ScreenOpener.readText(context, tableAsset(lang))
                 ?.let { Json.parseToJsonElement(it) as? JsonObject }
                 ?: throw IllegalStateException("no asset ${tableAsset(lang)}")
+            check(table["widths"] is JsonObject) { "no widths in ${tableAsset(lang)}" }
             val found = TextFit.differences(table) { style, text -> measure.width(text, style) }
-            val shown = found.map { diff ->
-                val asset = ScreenTargets.linesAsset(lang)
-                val where = ScreenOpener.readLines(context, asset) { rows ->
-                    TextFit.elementsWith(rows.orEmpty().drop(1), diff.text, ELEMENTS_SHOWN)
+            val rows = if (found.isEmpty()) {
+                emptyList()
+            } else {
+                ScreenOpener.readLines(context, ScreenTargets.linesAsset(lang)) {
+                    it.orEmpty().drop(1).toList()
                 }
-                TextFit.line(diff, where)
+            }
+            val shown = found.map { diff ->
+                TextFit.line(diff, TextFit.elementsWith(rows.asSequence(), diff, ELEMENTS_SHOWN))
             }
             val recorded = (table["head"] as? JsonObject)?.get("fonts") as? JsonObject
             val asRecorded = recorded == TextFit.fonts(fonts)
@@ -125,40 +131,49 @@ internal object TextFit {
         (table["widths"] as? JsonObject)?.values?.sumOf { (it as? JsonObject)?.size ?: 0 } ?: 0
 
     /**
-     * The first [max] elements of the screen lines [rows] (one JSON line each) with a word that
-     * holds [text], as `{line, id}`.
+     * The first [max] elements of the screen lines [rows] (one JSON line each) whose lines hold
+     * [diff]'s text, as `{line, id}`. An element's lines are joined again (with a space, and as
+     * Japanese breaks, without one), so a width the breaking measured for a line and the word
+     * after it names the element too. A plain text element of another style is left out.
      */
-    fun elementsWith(rows: Sequence<String>, text: String, max: Int): JsonArray = buildJsonArray {
-        var n = 0
-        for (row in rows) {
-            if (n >= max) break
-            if (row.isBlank() || !row.contains(quotedPart(text))) continue
-            val line = Json.parseToJsonElement(row) as? JsonObject ?: continue
-            val id = (line["id"] as? JsonPrimitive)?.content ?: continue
-            val elements = line["elements"] as? JsonArray ?: continue
-            for (e in elements) {
+    fun elementsWith(rows: Sequence<String>, diff: Difference, max: Int): JsonArray =
+        buildJsonArray {
+            var n = 0
+            val text = diff.text
+            val type =
+                LineWriter.TEXT_TYPES.entries.firstOrNull { it.key.name == diff.style }?.value
+            val plain = LineWriter.TEXT_TYPES.values.toSet()
+            for (row in rows) {
                 if (n >= max) break
-                val element = e as? JsonObject ?: continue
-                if (words(element).any { it.contains(text) }) {
-                    add(
-                        buildJsonObject {
-                            put("line", id)
-                            put("id", (element["id"] as? JsonPrimitive)?.content)
-                        },
-                    )
-                    n++
+                if (row.isBlank()) continue
+                val line = Json.parseToJsonElement(row) as? JsonObject ?: continue
+                val id = (line["id"] as? JsonPrimitive)?.content ?: continue
+                val elements = line["elements"] as? JsonArray ?: continue
+                for (e in elements) {
+                    if (n >= max) break
+                    val element = e as? JsonObject ?: continue
+                    val kind = (element["type"] as? JsonPrimitive)?.content
+                    if (kind in plain && kind != type) continue
+                    if (lines(element).any { it.contains(text) }) {
+                        add(
+                            buildJsonObject {
+                                put("line", id)
+                                put("id", (element["id"] as? JsonPrimitive)?.content)
+                            },
+                        )
+                        n++
+                    }
                 }
             }
         }
-    }
 
     /** The report line of [diff], with the elements that hold its text. */
     fun line(diff: Difference, elements: JsonArray): JsonObject = buildJsonObject {
         put("style", diff.style)
         put("text", diff.text)
         put("recorded", diff.recorded)
-        put("device", diff.device)
-        put("delta", diff.device - diff.recorded)
+        put("device", diff.device.takeUnless { it.isNaN() })
+        put("delta", (diff.device - diff.recorded).takeUnless { it.isNaN() })
         put("elements", elements)
     }
 
@@ -167,14 +182,20 @@ internal object TextFit {
         hashes.toSortedMap().forEach { (name, sha) -> put(name, sha) }
     }
 
-    /** Every string in [e], however deep. */
-    private fun words(e: JsonElement): List<String> = when (e) {
-        is JsonPrimitive -> if (e.isString) listOf(e.content) else emptyList()
-        is JsonArray -> e.flatMap(::words)
-        is JsonObject -> e.values.flatMap(::words)
+    /**
+     * The element's lines as the app broke them, each run of them joined again: its `text`, and
+     * each part of its `parts` (a row's title, sub; an option's lines).
+     */
+    private fun lines(element: JsonObject): List<String> {
+        val runs = mutableListOf<List<String>>()
+        strings(element["text"])?.let(runs::add)
+        (element["parts"] as? JsonObject)?.values?.forEach { part -> strings(part)?.let(runs::add) }
+        return runs.flatMap { run -> listOf(run.joinToString(" "), run.joinToString("")) }
     }
 
-    /** [text] as it can appear inside a JSON string, for a cheap first filter of a line. */
-    private fun quotedPart(text: String): String =
-        JsonPrimitive(text).toString().removeSurrounding("\"")
+    private fun strings(e: JsonElement?): List<String>? = when (e) {
+        is JsonArray -> e.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+        is JsonPrimitive -> if (e.isString) listOf(e.content) else null
+        else -> null
+    }
 }

@@ -1,8 +1,8 @@
 package com.alex.karoo.doppio.app.debug
 
+import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
-import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.core.store.Editor
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -56,6 +56,11 @@ internal object ScreenTargets {
     /** The debug asset of the key walks, unpacked by the build, so read as plain text. */
     const val WALKS = "fixtures/screens/walks.jsonl"
 
+    /** The screens [state] records in `states.json`, whose text is [states]. */
+    fun screensOf(states: String, state: String): Set<String> =
+        (((parse(states) as? JsonObject)?.get(state) as? JsonObject)?.get("routes") as? JsonObject)
+            ?.keys.orEmpty()
+
     /** The states `states.json` names, whose text is [states]; none when it does not parse. */
     fun stateIds(states: String): Set<String> = (parse(states) as? JsonObject)?.keys.orEmpty()
 
@@ -77,9 +82,10 @@ internal object ScreenTargets {
 
     /**
      * The fixture's language pinned in the stored records, as the app's `keepLanguage` pins the
-     * language in effect: `language = stored ?: lang` and
-     * `fieldNamesEnglish = stored ?: (lang == en)`. The recording passes the run language as the
-     * Karoo's own language and leaves both unset (`RecordCtx`); the emulator's own language is
+     * language in effect: `language = stored ?: lang`, and `fieldNamesEnglish` as `LangRule`
+     * gives it for a Karoo in the run language (stored, else whether that is English). The
+     * recording passes the run language as the Karoo's own language and leaves both unset
+     * (`RecordCtx`); the emulator's own language is
      * not the run's, so without the pin a Karoo in English would turn Field names in English on
      * for `de`, `pl`, `uk` and `ja`. With both stored, the screens read the same languages as the
      * recording, whatever the device's language and time zone. The state `english` keeps its
@@ -88,7 +94,8 @@ internal object ScreenTargets {
     fun pin(ui: UiState, lang: Lang): UiState = ui.copy(
         app = ui.app.copy(
             language = ui.app.language ?: lang,
-            fieldNamesEnglish = ui.app.fieldNamesEnglish ?: (lang == LangIds.EN),
+            fieldNamesEnglish =
+                LangRule.fieldNamesEnglish(ui.app, LangRule.karooEnglish(lang.value)),
         ),
     )
 
@@ -146,9 +153,12 @@ internal object ScreenTargets {
         val all = states?.let(::parse) as? JsonObject ?: return Found.Unknown("asset $STATES")
         val entry = all[walk.state] as? JsonObject
             ?: return Found.Unknown("state ${walk.state} of walk ${walk.id}")
-        val screen = walk.route.text("screen")
-        val at = screen?.let { (entry["routes"] as? JsonObject)?.get(it) } as? JsonObject
-        val view = at?.takeIf { it["route"] == walk.route }?.get("view") as? JsonObject
+        // The recording starts a walk on its state's view whatever its route; every route of a
+        // state holds that view.
+        val routes = entry["routes"] as? JsonObject
+        val at = walk.route.text("screen")?.let { routes?.get(it) }
+            ?: routes?.values?.firstOrNull()
+        val view = (at as? JsonObject)?.get("view") as? JsonObject
         return target(lineId(walk.route, walk.state), lang, walk.route, view, entry["ui"])
     }
 

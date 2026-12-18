@@ -16,7 +16,7 @@ import timber.log.Timber
 
 /**
  * DEBUG BUILDS ONLY: opens one screen of the screen fixtures with the records its fixture state
- * holds, and runs the per-screen check (point 4) and the key walks against the fixtures on the
+ * holds, and runs the per-screen check and the key walks against the fixtures on the
  * emulator (KE-37). The extra `mode` picks what it does: `open` (the default), `check`, `walk`,
  * `textfit` ([TextFitAudit]).
  *
@@ -80,7 +80,7 @@ import timber.log.Timber
  * adb exec-out run-as com.alex.karoo.doppio cat files/lab/screencheck/check-ja.jsonl
  * ```
  *
- * The per-screen check, point 4, in this process on a thread of its own ([ScreenCheck]). For each
+ * The per-screen check, in this process on a thread of its own ([ScreenCheck]). For each
  * line of `screens-<lang>.jsonl` (all five languages without `lang`; `screen` and `state` filter
  * the lines) it opens the line as `open` does, waits for a stable dump of `MainActivity` that
  * shows the line's route, and compares its `ViewDump` with the line ([ScreenCompare]):
@@ -195,6 +195,9 @@ class ScreenOpener : Activity() {
         if (state != null && !knownState(state)) {
             return ScreenCheck.refuse(application, "state $state")
         }
+        if (screen != null && state != null && !knownPair(screen, state)) {
+            return ScreenCheck.refuse(application, "pair $screen in state $state")
+        }
         val shots = intent.getBooleanExtra(EXTRA_SHOTS, false)
         ScreenCheck.check(application, langs, screen, state, shots)
     }
@@ -205,6 +208,11 @@ class ScreenOpener : Activity() {
             ?: return ScreenCheck.refuse(application, "lang ${intent.getStringExtra(EXTRA_LANG)}")
         ScreenCheck.textfit(application, langs)
     }
+
+    /** Whether [state] of `states.json` records [screen]; `false` too without the asset. */
+    private fun knownPair(screen: String, state: String): Boolean =
+        readText(this, ScreenTargets.STATES)?.let { ScreenTargets.screensOf(it, state) }
+            ?.contains(screen) ?: false
 
     /** Whether `states.json` names [state]; `false` too without the asset. */
     private fun knownState(state: String): Boolean =

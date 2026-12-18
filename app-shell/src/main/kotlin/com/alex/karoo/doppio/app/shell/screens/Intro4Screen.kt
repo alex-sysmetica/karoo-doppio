@@ -6,17 +6,15 @@ import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.gen.PictureIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
-import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Samples
-import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
+import com.alex.karoo.doppio.app.shell.blocks.fixedText
+import com.alex.karoo.doppio.app.shell.blocks.leaveIntroduction
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.ref
-import com.alex.karoo.doppio.ui.Destination
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
-import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.Picture
 import com.alex.karoo.doppio.ui.RectPx
@@ -26,6 +24,7 @@ import com.alex.karoo.doppio.ui.Tape
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.NextPill
 import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
@@ -35,20 +34,18 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * ladder from the demo rows' extras, and keeps both fields in Baseline; this page passes the
  * rows as they are. The construction tape runs across the panel's bottom edge.
  *
- * Next, like Skip, leaves the introduction: it drops the introduction from the stack, then goes
- * to the language, so ◀ never returns into it.
+ * Next, like Skip, leaves the introduction ([leaveIntroduction]): it drops the introduction from
+ * the stack, then goes to the language, so ◀ never returns into it.
  */
 object Intro4Screen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = firstRunPage(
         ctx,
         skip = SkipKind.INTRO,
-        next = NextPill(ctx.t[StringIds.NEXT], MarkIds.NEXT) {
-            Outcome(drop = { inIntroduction(it) }, go = Route(ScreenId.LANG))
-        },
+        next = NextPill(ctx.t[StringIds.NEXT], MarkIds.NEXT) { leaveIntroduction() },
         start = INTRO_NEXT,
     ) {
-        introHeading("h", INTRO_HEADING, TextStyle.H2, ctx.t[StringIds.INTRO4_HEADING])
-        introText("p", BODY, TextStyle.BODY, ctx.t[StringIds.INTRO4_BODY])
+        introHeading(ctx.t[StringIds.INTRO4_HEADING])
+        fixedText("p", BODY, TextStyle.BODY, ctx.t[StringIds.INTRO4_BODY])
         put(Panel(id = ElementId("panel"), rect = PANEL, inner = null))
         picture(ctx, "illA", ILL_A, PictureIds.MENU_A)
         card(ctx, "wind", WIND, WIND_SCALE, WIND_TURN, StringIds.INTRO4_EXAMPLE_WIND_LABEL)
@@ -62,7 +59,7 @@ object Intro4Screen : Screen<BuildCtx> {
                 angleDeg = TAPE_TURN,
             ),
         )
-        introText("foot", FOOT, TextStyle.BODY, ctx.t[StringIds.INTRO4_FOOTER])
+        fixedText("foot", FOOT, TextStyle.BODY, ctx.t[StringIds.INTRO4_FOOTER])
     }
 
     /** A picture of the panel, in the page's colour, with round corners. */
@@ -72,7 +69,7 @@ object Intro4Screen : Screen<BuildCtx> {
                 id = ElementId(id),
                 rect = rect,
                 picture = pic.ref(ctx.ui.style.colour),
-                radius = INTRO_PICTURE_RADIUS,
+                radius = Dims.PICTURE_RADIUS,
                 animated = false,
             ),
         )
@@ -102,19 +99,6 @@ object Intro4Screen : Screen<BuildCtx> {
             ),
         )
     }
-
-    /** An entry of the introduction: leaving it drops these. */
-    private fun inIntroduction(route: Destination): Boolean =
-        (route as? Route)?.screen in INTRODUCTION
-
-    /** The introduction: `welcome` and its four pages. */
-    private val INTRODUCTION = setOf(
-        ScreenId.WELCOME,
-        ScreenId.INTRO1,
-        ScreenId.INTRO2,
-        ScreenId.INTRO3,
-        ScreenId.INTRO4,
-    )
 
     private val BODY = introRect(120.0, 92.0)
     private val FOOT = introRect(556.0, 64.0)

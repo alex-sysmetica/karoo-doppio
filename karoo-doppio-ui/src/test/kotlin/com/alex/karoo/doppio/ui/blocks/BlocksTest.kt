@@ -519,6 +519,32 @@ class BlocksTest {
         assertEquals(StopId("cx"), frame.start)
     }
 
+    /**
+     * Under a filter the sections keep their order: a section with tagged items before the
+     * filter's own shows its band and items first, and the filter's own items follow without a
+     * header.
+     */
+    @Test
+    fun chipPickerWithAFilterKeepsTheSectionsInTheirOrder() {
+        val frame = chipPicker(
+            ui, "MAIN VALUE", ViewState(filter = "hr"), sections, lead = null, leadGap = 16,
+            items = { s -> (0..1).map { item("v-${sections.indexOf(s)}-$it") } }, itemGap = 8,
+            tagged = { filter, other ->
+                PickerBand("1 item", listOf(item("v-0-0")))
+                    .takeIf { other.id == "speed" && filter.id == "hr" }
+            },
+            closing = null, start = emptyList(), announce = { null },
+        )
+        val list = frame.elements.filter { it.id.id.matches(Regex("h\\d|v-.*")) }
+        assertEquals(listOf("h0", "v-0-0", "v-2-0", "v-2-1"), list.map { it.id.id })
+        val ys = list.take(3).map { it.rect.y }
+        // The band, 12 px, its item, 8 px and the section's tail, 4 px, then the own items.
+        assertEquals(listOf(166.0, 166.0 + 64 + 12, 166.0 + 64 + 12 + 84 + 8 + 4), ys)
+        assertNull((list[0] as Row).open)
+        val stops = frame.stops.filterNot { it.inStrip }.map { it.id.id }
+        assertEquals(listOf("v-0-0", "v-2-0", "v-2-1"), stops)
+    }
+
     /** The strip scroll is clamped to the strip; a chip's press moves the strip to keep it in. */
     @Test
     fun theStripScrollIsClampedAndFollowsThePickedChip() {

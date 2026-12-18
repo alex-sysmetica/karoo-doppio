@@ -12,17 +12,21 @@ import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.ZoneLoop
+import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_PAIR_H
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
+import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.ctx
+import com.alex.karoo.doppio.app.shell.blocks.examplePair
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
+import com.alex.karoo.doppio.app.shell.blocks.fixedText
+import com.alex.karoo.doppio.app.shell.blocks.setupHeading
+import com.alex.karoo.doppio.app.shell.blocks.switchRow
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.PillWord
-import com.alex.karoo.doppio.ui.Row
-import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.Segmented
@@ -32,8 +36,6 @@ import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TouchTarget
 import com.alex.karoo.doppio.ui.blocks.NextPill
-import com.alex.karoo.doppio.ui.blocks.PickerItem
-import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Heights
@@ -60,8 +62,8 @@ object ZonesScreen : Screen<BuildCtx> {
         }
         val start = StopId("$KEY-${ZONE_COLOURS.indexOf(style.zoneColours)}")
         return firstRunPage(ctx, SkipKind.SETUP, next, start) {
-            heading(ctx.t[StringIds.SETUP_ZONES_HEADING])
-            fixedText("desc", TextStyle.SMALL, ctx.t[StringIds.SETUP_ZONES_DESC], DESC)
+            setupHeading(ctx.t[StringIds.SETUP_ZONES_HEADING])
+            fixedText("desc", SETUP_DESC, TextStyle.SMALL, ctx.t[StringIds.SETUP_ZONES_DESC])
             examplePair(
                 a = Samples.demo(ctx, DemoFieldsGen.of("${EXAMPLE}_a")),
                 b = Samples.demo(ctx, DemoFieldsGen.of("${EXAMPLE}_b")),
@@ -154,7 +156,7 @@ object ZonesScreen : Screen<BuildCtx> {
      * The controls 8 px under the example, where the design has 16: so the page fits one screen
      * with the setting's name at 34 px and the line under the heading at 23.
      */
-    private const val CONTROLS_Y = 282.0
+    private const val CONTROLS_Y = (Dims.SETUP_CONTENT_Y + EXAMPLE_PAIR_H + 8).toDouble()
 
     /**
      * The spoken state of the greyed Zone tint. No key names it yet: the page says the word in
@@ -163,7 +165,7 @@ object ZonesScreen : Screen<BuildCtx> {
     private const val UNAVAILABLE = "unavailable"
 }
 
-// The controls the setup's Zones and Icons pages share.
+// The control the setup's Zones and Icons pages share.
 
 /**
  * A choice as a segmented control: its name `l-<key>` and the box `seg-<key>` with one stop per
@@ -233,56 +235,6 @@ internal fun segmentedChoice(
     }
 }
 
-/**
- * A switch row across the screen: [title], the line [help] under it, the toggle. ● flips it
- * through [press], and the focus stays. With [unavailable] it is greyed and no stop, and that
- * word is its spoken state. The row is a row's height, or as high as its lines need
- * ([Heights.row]). The kit's [rowList] gives the stop its pill; the toggle has no On / Off word
- * (KE-105), so the texts run to 16 px before it.
- */
-internal fun switchRow(
-    col: Column<BuildCtx>,
-    id: String,
-    title: String,
-    help: String,
-    on: Boolean,
-    unavailable: String? = null,
-    press: (BuildCtx) -> Unit,
-) {
-    val ctx = col.ctx
-    val titleLines = Lines.split(title, TextStyle.TITLE, SUB_W, ctx.measure)
-    val sub = Lines.split(help, TextStyle.SUB, SUB_W, ctx.measure)
-    val label = ctx.texts.joinPeriod(title, help)
-    val h = Heights.row(titleLines.size, sub.size)
-    val element = ElementId(id)
-    val row = Row(
-        id = element,
-        rect = Column.rect(h, x = 0.0, w = Dims.SCREEN_W.toDouble()),
-        kind = RowKind.SWITCH,
-        icon = null,
-        swatch = null,
-        title = titleLines,
-        sub = sub,
-        on = on,
-        toggleWord = null,
-        count = null,
-        open = null,
-        enabled = unavailable == null,
-        spoken = unavailable?.let { Speak.switch(ctx, label, on, it) },
-    )
-    val stop = Stop<BuildCtx>(
-        id = StopId(id),
-        element = element,
-        pill = null,
-        spoken = Speak.switch(ctx, label, on),
-        press = { c ->
-            press(c)
-            null
-        },
-    )
-    rowList(col, listOf(PickerItem(row, stop)), gap = 0, toggleWords = false)
-}
-
 /** A control's name: as high as its lines, 6 px over its box, as the bold strips' names. */
 private const val LABEL_GAP = 6
 
@@ -293,9 +245,3 @@ private const val NAME_IN = 12.0
 
 /** Under the segmented box. */
 private const val SEG_GAP_AFTER = 12
-
-/**
- * A switch row's title and line: split at 350 px, the row's text column with the toggle alone
- * (66 px) 16 px right of it and no word.
- */
-private const val SUB_W = 350.0

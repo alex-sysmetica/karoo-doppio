@@ -53,8 +53,8 @@ class Intro4ScreenTest {
     }
 
     /**
-     * Next holds its own copy of the outcome Skip takes from the first-run block: both go to the
-     * language and drop the same entries, whichever screen an entry shows.
+     * Next takes the outcome Skip takes from the first-run block (`leaveIntroduction`): both go to
+     * the language and drop the same entries, whichever screen an entry shows.
      */
     @Test
     fun nextLeavesTheIntroductionAsSkipDoes() {

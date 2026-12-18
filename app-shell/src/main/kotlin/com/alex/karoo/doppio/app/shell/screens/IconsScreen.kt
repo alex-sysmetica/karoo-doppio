@@ -12,8 +12,11 @@ import com.alex.karoo.doppio.app.shell.IconGrid
 import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
+import com.alex.karoo.doppio.app.shell.blocks.setupHeading
+import com.alex.karoo.doppio.app.shell.blocks.switchRow
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
@@ -49,8 +52,8 @@ object IconsScreen : Screen<BuildCtx> {
         }
         val marks = MARK_PLACES.indexOf(style.markPlace)
         return firstRunPage(ctx, SkipKind.SETUP, next, StopId("$KEY-$marks")) {
-            heading(ctx.t[StringIds.SETUP_ICONS_HEADING])
-            var top = DESC_Y
+            setupHeading(ctx.t[StringIds.SETUP_ICONS_HEADING])
+            var top = SETUP_DESC.y
             listOf(
                 "desc" to StringIds.SETUP_ICONS_DESC,
                 "desc2" to StringIds.SETUP_ICONS_TWO_MARKS,
@@ -141,10 +144,9 @@ object IconsScreen : Screen<BuildCtx> {
     private val COL_W = Dims.COL_W.toDouble()
 
     /**
-     * The two lines under the heading, from y 114, each as high as its lines of small text,
-     * and one px under them.
+     * The two lines under the heading, from where a setup page's line starts ([SETUP_DESC]), each
+     * as high as its lines of small text, and one px under them.
      */
-    private const val DESC_Y = 114.0
     private const val DESC_TAIL = 1.0
 
     /**

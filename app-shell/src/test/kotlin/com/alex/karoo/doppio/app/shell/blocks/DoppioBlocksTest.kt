@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
+import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
@@ -20,6 +21,7 @@ import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.RectPx
+import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.Spoken
 import com.alex.karoo.doppio.ui.SpokenRole
@@ -29,7 +31,10 @@ import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.NextPill
 import com.alex.karoo.doppio.ui.blocks.PickerItem
+import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -97,6 +102,128 @@ class DoppioBlocksTest {
         val label = col.elements.first { it.id.id == "pv" }.spoken?.label.orEmpty()
         assertTrue(label, reserved.value in label)
         assertTrue(col.stops.none { it.pill == null })
+    }
+
+    /** The page starts on the swatch of the stored colour: the block sets it, not the screen. */
+    @Test
+    fun swatchGridStartsOnTheStoredColour() {
+        compareAll("swatchGrid start", linesOf(ScreenId.TINT, ScreenId.COLOUR)) { line ->
+            val col = column(line, "pv")
+            swatchGrid(col, wizard = line.screen == ScreenId.TINT)
+            listOfNotNull(
+                differ(line, "frame", "start", line.start?.id, col.start?.id)
+                    .takeUnless { line.start == col.start },
+            )
+        }
+    }
+
+    /** A reserved colour has no swatch: the page starts on the first one. */
+    @Test
+    fun aReservedColourStartsOnTheFirstSwatch() {
+        val line = ScreenFixtures.line(Lang("en"), "colour__fresh")
+        val reserved = ColourTableGen.rows.first { !it.offered }.id
+        val editor = FakeEditor(line.ui.copy(style = line.ui.style.copy(colour = reserved)))
+        val col = Column<BuildCtx>(line.ctx(editor), line.element("pv").rect.y.toInt())
+        swatchGrid(col, wizard = false)
+        assertEquals(StopId("c0"), col.start)
+    }
+
+    /**
+     * Every example pair: `pv` of the setup's `tint`, Long names, Zones and the second value's
+     * page, and the two rows of `intro3`. A setup page's pair sits where the block puts it by
+     * default, moved down by the line under the heading as the frame grows it; the fields and the
+     * spoken text come from the line.
+     */
+    @Test
+    fun examplePairGivesThePairsOfTheSetupAndIntro3() {
+        val screens = arrayOf(
+            ScreenId.TINT, ScreenId.SETUP2, ScreenId.SETUP_ZONES, ScreenId.SETUP_FONT,
+            ScreenId.INTRO3,
+        )
+        compareAll("examplePair", linesOf(*screens)) { line ->
+            val ctx = line.ctx()
+            val replayed = Replayed(line, ctx)
+            val col = Column<BuildCtx>(ctx, 0)
+            val ids = line.elements.filter { it.type == "cells" }.map { it.id.id }
+            ids.forEach { id ->
+                val pair = replayed.elements.getValue(id) as FieldPair
+                val spoken = pair.spoken?.label.orEmpty()
+                if (id == "pv") {
+                    val desc = textOf(ctx, line.element("desc").text)
+                    col.fixedText("desc", SETUP_DESC, TextStyle.SMALL, desc)
+                    col.examplePair(pair.a, pair.b, spoken)
+                } else {
+                    col.examplePair(pair.a, pair.b, spoken, id = id, y = pair.rect.y)
+                }
+            }
+            col.growBody()
+            line.compareParts(ids, col.elements, col.stops) + listOfNotNull(
+                differ(line, "pv", "type", "cells", "none").takeIf { ids.isEmpty() },
+            )
+        }
+    }
+
+    /**
+     * The heading of every setup page, and the line under it on the pages that draw it in the
+     * design's box: `lang`, `tint`, Zones, Long names and the second value's page. Presets, the
+     * main size's page and Icons give their line its height themselves: the heading alone. The
+     * texts come from the line.
+     */
+    @Test
+    fun setupHeadingAndItsLineGiveTheSetupPagesTexts() {
+        val withLine = setOf(
+            ScreenId.LANG, ScreenId.TINT, ScreenId.SETUP_ZONES, ScreenId.SETUP2,
+            ScreenId.SETUP_FONT,
+        )
+        val screens = withLine + setOf(ScreenId.SETUP1, ScreenId.SETUP_SIZE, ScreenId.SETUP_ICONS)
+        compareAll("setupHeading", linesOf(*screens.toTypedArray())) { line ->
+            val ctx = line.ctx()
+            val col = Column<BuildCtx>(ctx, Dims.INTRO_TOP)
+            val h = line.element("h")
+            val text = textOf(ctx, h.text)
+            col.setupHeading(text, h.spoken?.label ?: text)
+            val ids = if (line.screen in withLine) {
+                val desc = textOf(ctx, line.element("desc").text)
+                col.fixedText("desc", SETUP_DESC, TextStyle.SMALL, desc)
+                listOf("h", "desc")
+            } else {
+                listOf("h")
+            }
+            // The line takes the room of its lines as the frame is made.
+            col.growBody()
+            line.compareParts(ids, col.elements, col.stops)
+        }
+    }
+
+    /**
+     * Every switch row: with the toggle's word on Settings, Accessibility and Debug, without it on
+     * the setup's Zones and Icons (KE-105), greyed where the line greys it. The title and the line
+     * come from the line's row, ● from the line's stop.
+     */
+    @Test
+    fun switchItemGivesTheSwitchRows() {
+        val withWord = setOf(ScreenId.SETTINGS, ScreenId.ACCESSIBILITY, ScreenId.DEBUG)
+        val screens = withWord + setOf(ScreenId.SETUP_ZONES, ScreenId.SETUP_ICONS)
+        compareAll("switchItem", linesOf(*screens.toTypedArray())) { line ->
+            val ctx = line.ctx()
+            val replayed = Replayed(line, ctx)
+            val word = line.screen in withWord
+            val rows = line.elements.filter { it.type == "switch.srow" }
+            val found = rows.flatMap { e ->
+                val id = e.id.id
+                val row = replayed.elements.getValue(id) as Row
+                val col = Column<BuildCtx>(ctx, e.rect.y.toInt())
+                val item = switchItem(
+                    ctx, id, textOf(ctx, row.title), textOf(ctx, row.sub), on = row.on == true,
+                    word = word, unavailable = row.spoken?.state.takeUnless { row.enabled },
+                ) { c -> replayed.stops[id]?.press?.invoke(c) }
+                rowList(col, listOf(item), gap = 0, toggleWords = word)
+                line.compareParts(listOf(id), col.elements, col.stops)
+            }
+            found + listOfNotNull(
+                differ(line, "rows", "type", "switch.srow", "none").takeIf { rows.isEmpty() },
+            )
+        }
     }
 
     /** The whole page: the picker is all of `blends` and `pickValue`. Items come from the line. */

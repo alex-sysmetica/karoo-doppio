@@ -6,6 +6,8 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
+import com.alex.karoo.doppio.app.shell.blocks.fixedHeading
+import com.alex.karoo.doppio.app.shell.blocks.fixedText
 import com.alex.karoo.doppio.app.shell.blocks.howToSteps
 import com.alex.karoo.doppio.app.shell.endSetup
 import com.alex.karoo.doppio.app.shell.ref
@@ -54,24 +56,24 @@ object HowToScreen : Screen<BuildCtx> {
                 id = ElementId("ill"),
                 rect = DONE_PICTURE,
                 picture = PictureIds.ALL_SET.ref(ctx.ui.style.colour),
-                radius = INTRO_PICTURE_RADIUS,
+                radius = Dims.PICTURE_RADIUS,
                 animated = false,
             ),
         )
         val eyebrow = ctx.t[StringIds.DONE_EYEBROW]
-        introText("step", DONE_EYEBROW, TextStyle.EYEBROW, eyebrow, Speak.text(eyebrow))
-        introHeading("h", DONE_HEADING, TextStyle.H2, ctx.t[StringIds.DONE_HEADING])
+        fixedText("step", DONE_EYEBROW, TextStyle.EYEBROW, eyebrow, Speak.text(eyebrow))
+        fixedHeading("h", DONE_HEADING, TextStyle.H2, ctx.t[StringIds.DONE_HEADING])
         y = DONE_STEPS_Y
         howToSteps(this)
-        introText("p", DONE_FOOT.copy(y = y), TextStyle.SMALL, ctx.t[StringIds.DONE_FOOTER])
+        fixedText("p", DONE_FOOT.copy(y = y), TextStyle.SMALL, ctx.t[StringIds.DONE_FOOTER])
     }
 
     private fun howTo(ctx: BuildCtx): ScreenFrame<BuildCtx> =
         menuPage<BuildCtx>(ctx, ctx.t[StringIds.BAR_ADD_TO_RIDE], top = HOWTO_HEADING.y.toInt()) {
-            introHeading("h", HOWTO_HEADING, TextStyle.H2, ctx.t[StringIds.ADD_DOPPIO_TO_RIDE])
+            fixedHeading("h", HOWTO_HEADING, TextStyle.H2, ctx.t[StringIds.ADD_DOPPIO_TO_RIDE])
             y = HOWTO_STEPS_Y
             howToSteps(this)
-            introText("p", HOWTO_FOOT, TextStyle.SMALL, ctx.t[StringIds.HOWTO_FOOTER])
+            fixedText("p", HOWTO_FOOT, TextStyle.SMALL, ctx.t[StringIds.HOWTO_FOOTER])
             val word = ctx.t[StringIds.GOT_IT]
             put(
                 Pill(

@@ -265,8 +265,9 @@ object StyleScreen : Screen<BuildCtx> {
         gap: Int,
     ) {
         val element = ElementId(id)
-        val titleLines = Lines.split(ctx.t[title], TextStyle.TITLE, ROW_SUB_W, ctx.measure)
-        val subLines = sub?.let { Lines.split(it, TextStyle.SUB, ROW_SUB_W, ctx.measure) }.orEmpty()
+        val titleLines = Lines.split(ctx.t[title], TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
+        val subLines =
+            sub?.let { Lines.split(it, TextStyle.SUB, Dims.ROW_SUB_W, ctx.measure) }.orEmpty()
         val h = Heights.row(titleLines.size, subLines.size)
         val row = Row(
             id = element,
@@ -450,15 +451,15 @@ object StyleScreen : Screen<BuildCtx> {
         col.y = panel.y + panel.h + EXAMPLE_GAP
     }
 
-    /** The field [shot] at [EXAMPLE_SCALE], centred in the [panel] [id]: its inner element. */
+    /** The field [shot] at [Dims.EXAMPLE_SCALE], centred in the [panel] [id]: its inner element. */
     private fun centred(id: String, panel: RectPx, shot: FieldShot): Field {
-        val w = PreviewCell.W * EXAMPLE_SCALE
-        val h = PreviewCell.H * EXAMPLE_SCALE
+        val w = PreviewCell.W * Dims.EXAMPLE_SCALE
+        val h = PreviewCell.H * Dims.EXAMPLE_SCALE
         return Field(
             id = ElementId("$id.inner"),
             rect = RectPx(panel.x + (panel.w - w) / 2, panel.y + (panel.h - h) / 2, w, h),
             shot = shot,
-            scale = EXAMPLE_SCALE,
+            scale = Dims.EXAMPLE_SCALE,
             rotationDeg = 0.0,
         )
     }
@@ -610,12 +611,6 @@ object StyleScreen : Screen<BuildCtx> {
     /** The minus sign of a negative step. */
     private const val MINUS = "−"
 
-    /**
-     * A row's second line wraps at 339.828125 px: the row less its padding, the icon, the chevron
-     * and the gaps between them.
-     */
-    private const val ROW_SUB_W = 339.828125
-
     /** After the Presets row, after the Colour row. */
     private const val AFTER_PRESETS = 24
     private const val AFTER_COLOUR = 20
@@ -642,7 +637,6 @@ object StyleScreen : Screen<BuildCtx> {
     private const val HIGHLIGHT_SECONDARY_DEMO = "style_hl-1"
     private const val EXAMPLE_H = 150.0
     private const val EXAMPLE_GAP = 12
-    private const val EXAMPLE_SCALE = 0.95
 
     /** Under a strip with another of its block to come, under the last one. */
     private const val AFTER_SIZE = 20

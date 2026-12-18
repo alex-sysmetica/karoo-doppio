@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.util.Log
+import com.alex.karoo.doppio.app.BuildConfig
 import com.alex.karoo.doppio.app.core.home.HomeFrame
 import com.alex.karoo.doppio.app.core.home.HomeSpec
 import com.alex.karoo.doppio.app.core.home.HomeWorld
@@ -42,21 +43,13 @@ class HomeRide(val seed: Int = Random.nextInt()) : PictureMotion {
     @Volatile
     private var world: HomeWorld? = null
 
-    /** The time [advance] held back while [Debug.fps] is under 60: it moves a step a 1/fps s. */
-    private var held = 0.0
+    /** 60, a trial build's `doppio.homeFps`, or a debug launch's `home_fps`. */
+    override val framesPerSecond: Int get() = Debug.fps
 
     override fun advance(seconds: Double) {
-        var step = seconds
-        if (Debug.fps in 1 until 60) {
-            held += seconds
-            val tick = 1.0 / Debug.fps
-            if (held < tick) return
-            step = Math.floor(held / tick) * tick
-            held -= step
-        }
         if (broken) return
-        road += step * ROAD_PX_PER_SECOND
-        turn = (turn + step * CRANK_RPM / 60) % 1
+        road += seconds * ROAD_PX_PER_SECOND
+        turn = (turn + seconds * CRANK_RPM / 60) % 1
         val w = world ?: return
         try {
             w.advance(road)
@@ -203,15 +196,15 @@ class HomeRide(val seed: Int = Random.nextInt()) : PictureMotion {
 
     /**
      * Switches a debug build may set from its launch (MainActivity): a seed to rebuild a world
-     * someone saw, the frame rate the picture moves at (60 or 30), whole-pixel drawing. Release
-     * builds never set them.
+     * someone saw, the frames a second it draws (1 to 60), whole-pixel drawing. Release builds
+     * keep the build's own rate (60, or a trial build's `doppio.homeFps`).
      */
     object Debug {
         @Volatile
         var seed: Int? = null
 
         @Volatile
-        var fps: Int = 60
+        var fps: Int = BuildConfig.HOME_FPS
 
         @Volatile
         var snap: Boolean = false

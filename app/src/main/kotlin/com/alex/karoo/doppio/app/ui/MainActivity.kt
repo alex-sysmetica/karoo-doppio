@@ -199,8 +199,8 @@ class MainActivity : Activity() {
      */
     /**
      * The Home ride's debug switches from the launch extras: `home_seed` (an Int: the world to
-     * build, read when the ride first opens), `home_fps` (30 or 60), `home_snap` (pieces on whole
-     * pixels). For example
+     * build, read when the ride first opens), `home_fps` (frames a second, 1 to 60),
+     * `home_snap` (pieces on whole pixels). For example
      * `am start -n <app>/.ui.MainActivity --ei home_fps 30 --ez home_snap true`.
      */
     private fun homeRideSwitches(intent: Intent) {

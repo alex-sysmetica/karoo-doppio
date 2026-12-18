@@ -43,6 +43,11 @@ android {
         buildConfigField("String", "BUILD_STAMP", "\"$buildStamp\"")
         // A release build always opens Welcome or Home; only debug builds read this (below).
         buildConfigField("String", "DEBUG_START", "\"\"")
+        // Frames a second the Home ride draws: 60, unless a trial build asks for fewer, e.g.
+        // -Pdoppio.homeFps=30 to judge the look and the battery on the Karoo.
+        val homeFps = ((findProperty("doppio.homeFps") as String?) ?: "60").toInt()
+        require(homeFps in 1..60) { "doppio.homeFps: $homeFps" }
+        buildConfigField("int", "HOME_FPS", "$homeFps")
         // Where the Karoo and the update check find the latest version. To test the update card,
         // build with -PmanifestUrl=http://localhost:8791/manifest.json. Never publish such a build.
         manifestPlaceholders["manifestUrl"] = (findProperty("manifestUrl") as String?)

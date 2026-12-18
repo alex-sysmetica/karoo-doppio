@@ -210,6 +210,30 @@ class StillFrameTest {
         assertEquals(200 * MotionDriver.LONGEST_STEP, ride.road, 1e-9)
     }
 
+    @Test
+    fun aMotionDrawsAtItsOwnRate() {
+        for ((fps, want) in listOf(60 to 60, 40 to 40, 30 to 30, 20 to 20)) {
+            val motion = object : PictureMotion {
+                var moved = 0.0
+                override val framesPerSecond = fps
+                override fun advance(seconds: Double) {
+                    moved += seconds
+                }
+                override fun open(parts: PictureParts, tint: ColourRef?) = null
+            }
+            val driver = driver(motion)
+            var drawn = 0
+            // A second of display frames at 60 Hz, after the first.
+            driver.frame(0)
+            for (f in 1..60) {
+                driver.frame(f * SECOND / 60)
+                if (driver.drawn) drawn++
+            }
+            assertEquals("$fps a second", want, drawn)
+            assertTrue("time moves on whole: ${motion.moved}", motion.moved in 0.95..1.000001)
+        }
+    }
+
     private fun driver(motion: PictureMotion) = MotionDriver().apply {
         this.motion = motion
         animated = true

@@ -356,9 +356,9 @@ class HomeSpec private constructor(root: JsonObject) {
      * The still's near pieces (KE-139): each a near pass of one part, drawn with its origin at x on
      * ground line y2.
      */
-    val openNear: List<OpenTree> = (op["near"]?.jsonArray ?: emptyList()).map {
+    val openNear: List<OpenNear> = (op["near"]?.jsonArray ?: emptyList()).map {
         val o = it.jsonObject
-        OpenTree(o.str("key"), o.int("x"), o.int("y2"), "near")
+        OpenNear(o.str("key"), o.int("x"), o.int("y2"))
     }
     val shapes: List<Shape> = op.arr("SHAPES").map {
         val o = it.jsonObject
@@ -651,6 +651,7 @@ class HomeSpec private constructor(root: JsonObject) {
 
     class OpenHill(val key: String, val x: Int, val sub: Int, val idx: Int)
     class OpenTree(val key: String, val x: Int, val y2: Int, val row: String)
+    class OpenNear(val key: String, val x: Int, val y2: Int)
     class Shape(
         val key: String,
         val sub: Int,

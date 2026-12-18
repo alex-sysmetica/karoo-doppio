@@ -1115,7 +1115,6 @@ class HomeWorld(
                 geo = Geo(0, w, 0, w, w / 2), flags = "open",
             )
             pl.parts = listOf(NearPart(t.key, z, 2L * p.ox2 * z))
-            pl.cls = null
             insert(pl)
         }
         for ((key, x) in spec.openPosts) {

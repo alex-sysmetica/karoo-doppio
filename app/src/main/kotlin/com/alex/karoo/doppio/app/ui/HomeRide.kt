@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import android.util.Log
 import com.alex.karoo.doppio.app.core.home.HomeFrame
 import com.alex.karoo.doppio.app.core.home.HomeSpec
 import com.alex.karoo.doppio.app.core.home.HomeWorld
@@ -53,9 +54,28 @@ class HomeRide(val seed: Int = Random.nextInt()) : PictureMotion {
             step = Math.floor(held / tick) * tick
             held -= step
         }
+        if (broken) return
         road += step * ROAD_PX_PER_SECOND
         turn = (turn + step * CRANK_RPM / 60) % 1
-        world?.advance(road)
+        val w = world ?: return
+        try {
+            w.advance(road)
+        } catch (e: RuntimeException) {
+            stop(e)
+        }
+    }
+
+    /**
+     * Set when the world failed to plan or to draw: the picture then stands where it was, as a
+     * part that does not open leaves it still; it never breaks the screen.
+     */
+    @Volatile
+    private var broken = false
+
+    private fun stop(e: RuntimeException) {
+        if (broken) return
+        broken = true
+        Log.w(TAG, "The Home ride stopped", e)
     }
 
     override fun open(parts: PictureParts, tint: ColourRef?): MotionStage? {
@@ -70,7 +90,8 @@ class HomeRide(val seed: Int = Random.nextInt()) : PictureMotion {
     /** The world, made and planned to its opening on the first call (a loader thread's). */
     private fun worldMade(): HomeWorld = world ?: synchronized(this) {
         world ?: HomeWorld(HomeSpec.shipped, Debug.seed ?: seed).also {
-            it.advance(road)
+            // Its opening only: the main thread's next advance() plans on to the road.
+            it.advance(0.0)
             world = it
             Debug.log("home ride: seed ${it.seed}")
         }
@@ -95,7 +116,14 @@ class HomeRide(val seed: Int = Random.nextInt()) : PictureMotion {
         override fun draw(canvas: Canvas) {
             // A rotor's angle from the road mod 36 s, a common period of every rotor and swing.
             val seconds = (road / ROAD_PX_PER_SECOND) % ROTOR_PERIOD
-            val items = frame.visible(road)
+            val items = try {
+                frame.visible(road)
+            } catch (e: RuntimeException) {
+                stop(e)
+                canvas.drawBitmap(ground, 0f, 0f, paint)
+                drawRider(canvas, art.rider.x.toFloat(), (art.rider.y + art.rider.h).toFloat())
+                return
+            }
             for (i in items.indices) {
                 val it = items[i]
                 when (it.layer) {
@@ -195,6 +223,7 @@ class HomeRide(val seed: Int = Random.nextInt()) : PictureMotion {
 
     private companion object {
         val NAME = PictureIds.HOME.value
+        const val TAG = "HomeRide"
         const val ROAD_PX_PER_SECOND = 200.0
         const val CRANK_RPM = 80.0
         const val ROTOR_PERIOD = 36.0

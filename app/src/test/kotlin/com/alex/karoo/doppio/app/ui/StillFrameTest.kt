@@ -85,7 +85,7 @@ class StillFrameTest {
 
     @Test
     fun eachProcessRidesItsOwnWorld() {
-        assertNotEquals(HomeRide().seed, HomeRide().seed)
+        assertTrue("a seed of its own", List(4) { HomeRide().seed }.toSet().size > 1)
         assertEquals(42, HomeRide(42).seed)
     }
 

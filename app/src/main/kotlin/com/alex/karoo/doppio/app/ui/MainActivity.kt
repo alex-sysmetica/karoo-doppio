@@ -91,6 +91,7 @@ class MainActivity : Activity() {
             graph.config.edit { state { it.copy(introDone = false, kitSeen = false) } }
             start = debugStart(BuildConfig.DEBUG_START, asksBaselinePages(graph.config.style.value))
         }
+        if (BuildConfig.DEBUG) homeRideSwitches(intent)
         val controller = ShellController(this, graph, start)
         this.controller = controller
         setContentView(controller.host)
@@ -196,6 +197,23 @@ class MainActivity : Activity() {
      * stands alone. `null` with no such property, or an id no screen has, which opens Welcome as
      * before.
      */
+    /**
+     * The Home ride's debug switches from the launch extras: `home_seed` (an Int: the world to
+     * build, read when the ride first opens), `home_fps` (30 or 60), `home_snap` (pieces on whole
+     * pixels). For example
+     * `am start -n <app>/.ui.MainActivity --ei home_fps 30 --ez home_snap true`.
+     */
+    private fun homeRideSwitches(intent: Intent) {
+        HomeRide.Debug.log = { Timber.i(it) }
+        if (intent.hasExtra(HOME_SEED)) HomeRide.Debug.seed = intent.getIntExtra(HOME_SEED, 0)
+        if (intent.hasExtra(HOME_FPS)) {
+            HomeRide.Debug.fps = intent.getIntExtra(HOME_FPS, 60).coerceIn(1, 60)
+        }
+        if (intent.hasExtra(HOME_SNAP)) {
+            HomeRide.Debug.snap = intent.getBooleanExtra(HOME_SNAP, false)
+        }
+    }
+
     private fun debugStart(id: String, baseline: Boolean): ShellState? {
         if (id.isEmpty()) return null
         val screen = ScreenId.entries.firstOrNull { it.id == id }
@@ -256,6 +274,11 @@ class MainActivity : Activity() {
 
         /** The key of the saved stack in the activity's saved state. */
         private const val SAVED = "doppio.stack"
+
+        /** The Home ride's debug launch extras ([homeRideSwitches]). */
+        private const val HOME_SEED = "home_seed"
+        private const val HOME_FPS = "home_fps"
+        private const val HOME_SNAP = "home_snap"
 
         /** The dump's argument that adds the views. */
         private const val VIEWS = "views"

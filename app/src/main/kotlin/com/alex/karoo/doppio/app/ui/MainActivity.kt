@@ -190,14 +190,6 @@ class MainActivity : Activity() {
     }
 
     /**
-     * The stack a debug build's cold start opens on when it was built with
-     * `-Pdoppio.debugStart=<screen id>`, for the setup work: a setup page has the setup's pages
-     * before it under it, as a rider who came through them has, Main size and Long names only
-     * where the style asks them ([baseline]), so ◀ goes back page by page; any other screen
-     * stands alone. `null` with no such property, or an id no screen has, which opens Welcome as
-     * before.
-     */
-    /**
      * The Home ride's debug switches from the launch extras: `home_seed` (an Int: the world to
      * build, read when the ride first opens), `home_fps` (frames a second, 1 to 60),
      * `home_snap` (pieces on whole pixels). For example
@@ -214,6 +206,14 @@ class MainActivity : Activity() {
         }
     }
 
+    /**
+     * The stack a debug build's cold start opens on when it was built with
+     * `-Pdoppio.debugStart=<screen id>`, for the setup work: a setup page has the setup's pages
+     * before it under it, as a rider who came through them has, Main size and Long names only
+     * where the style asks them ([baseline]), so ◀ goes back page by page; any other screen
+     * stands alone. `null` with no such property, or an id no screen has, which opens Welcome as
+     * before.
+     */
     private fun debugStart(id: String, baseline: Boolean): ShellState? {
         if (id.isEmpty()) return null
         val screen = ScreenId.entries.firstOrNull { it.id == id }

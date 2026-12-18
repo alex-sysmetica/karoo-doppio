@@ -45,8 +45,9 @@ android {
         buildConfigField("String", "DEBUG_START", "\"\"")
         // Frames a second the Home ride draws: 60, unless a trial build asks for fewer, e.g.
         // -Pdoppio.homeFps=30 to judge the look and the battery on the Karoo.
-        val homeFps = ((findProperty("doppio.homeFps") as String?) ?: "60").toInt()
-        require(homeFps in 1..60) { "doppio.homeFps: $homeFps" }
+        val homeFpsText = (findProperty("doppio.homeFps") as String?) ?: "60"
+        val homeFps = homeFpsText.toIntOrNull() ?: 0
+        require(homeFps in 1..60) { "doppio.homeFps: $homeFpsText (1 to 60)" }
         buildConfigField("int", "HOME_FPS", "$homeFps")
         // Where the Karoo and the update check find the latest version. To test the update card,
         // build with -PmanifestUrl=http://localhost:8791/manifest.json. Never publish such a build.

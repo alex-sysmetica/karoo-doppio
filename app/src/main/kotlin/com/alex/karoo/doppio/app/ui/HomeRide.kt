@@ -43,8 +43,11 @@ class HomeRide(val seed: Int = Random.nextInt()) : PictureMotion {
     @Volatile
     private var world: HomeWorld? = null
 
-    /** 60, a trial build's `doppio.homeFps`, or a debug launch's `home_fps`. */
-    override val framesPerSecond: Int get() = Debug.fps
+    /**
+     * 60, a trial build's `doppio.homeFps`, or a debug launch's `home_fps`; 1 once the ride has
+     * stopped ([broken]), as nothing moves then.
+     */
+    override val framesPerSecond: Int get() = if (broken) 1 else Debug.fps
 
     override fun advance(seconds: Double) {
         if (broken) return

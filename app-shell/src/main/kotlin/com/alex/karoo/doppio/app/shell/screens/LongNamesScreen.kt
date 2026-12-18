@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_BASELINE
+import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_PAIR_H
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
@@ -183,7 +184,7 @@ object LongNamesScreen : Screen<BuildCtx> {
      * 8 px apart. They stand 12 px from either edge, as the example's fields, so the page fits in
      * every language (KE-105).
      */
-    private const val OPTION_Y = 288.0
+    private const val OPTION_Y = (Dims.SETUP_CONTENT_Y + EXAMPLE_PAIR_H + 14).toDouble()
     private const val OPTION_X = 12.0
     private const val OPTION_W = Dims.SCREEN_W - 2 * OPTION_X
     private const val OPTION_GAP = 8

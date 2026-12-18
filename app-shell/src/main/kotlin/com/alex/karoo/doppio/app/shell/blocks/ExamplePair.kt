@@ -51,7 +51,8 @@ internal val EXAMPLE_BASELINE =
 
 /**
  * The height of an example pair. What a page lays out under a pair at a fixed y counts from it:
- * the swatches of [swatchGrid], the second row of `intro3`.
+ * the swatches of [swatchGrid], the second row of `intro3`, and what the Zones, Long names and
+ * Font pages put under theirs.
  */
 internal const val EXAMPLE_PAIR_H = 120
 

@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.ZoneLoop
+import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_PAIR_H
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
@@ -155,7 +156,7 @@ object ZonesScreen : Screen<BuildCtx> {
      * The controls 8 px under the example, where the design has 16: so the page fits one screen
      * with the setting's name at 34 px and the line under the heading at 23.
      */
-    private const val CONTROLS_Y = 282.0
+    private const val CONTROLS_Y = (Dims.SETUP_CONTENT_Y + EXAMPLE_PAIR_H + 8).toDouble()
 
     /**
      * The spoken state of the greyed Zone tint. No key names it yet: the page says the word in

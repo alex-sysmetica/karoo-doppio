@@ -1,9 +1,7 @@
 package com.alex.karoo.doppio.ui.kit
 
 import com.alex.karoo.doppio.ui.Element
-import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.Outcome
-import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.Step
@@ -48,7 +46,8 @@ class Column<C>(val ui: UiCtx, y: Int) {
 
     /**
      * Adds [e] at the column's y, with its own x, width and height, and moves the column down by
-     * its height and [gapAfter]. Returns the element as placed.
+     * its height and [gapAfter]. Returns the element as placed. Its lead or inner element moves
+     * with it ([Element.at]): a maker places that in the element's rect as made (KE-69).
      */
     fun add(e: Element, gapAfter: Int = 0): Element {
         val at = e.at(e.rect.copy(y = y))
@@ -173,12 +172,5 @@ private fun Element.textHeight(): Double? = when {
     else -> null
 }
 
-/** The element [dy] px lower, with the inner element it carries. */
-private fun Element.shifted(dy: Double): Element {
-    val moved = at(rect.copy(y = rect.y + dy))
-    return when (moved) {
-        is Panel -> moved.copy(inner = moved.inner?.shifted(dy))
-        is Option -> moved.copy(lead = moved.lead?.shifted(dy))
-        else -> moved
-    }
-}
+/** The element [dy] px lower, with the inner element it carries ([Element.at], KE-69). */
+private fun Element.shifted(dy: Double): Element = at(rect.copy(y = rect.y + dy))

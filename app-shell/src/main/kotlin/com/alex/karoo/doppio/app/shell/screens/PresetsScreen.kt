@@ -4,10 +4,13 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.asksBaselinePages
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
+import com.alex.karoo.doppio.app.shell.blocks.grownText
 import com.alex.karoo.doppio.app.shell.blocks.presetGrid
+import com.alex.karoo.doppio.app.shell.blocks.setupHeading
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.RectPx
@@ -30,7 +33,7 @@ import com.alex.karoo.doppio.ui.kit.Dims
 object PresetsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = when (ctx.route.screen) {
         ScreenId.SETUP1 -> firstRunPage(ctx, SkipKind.SETUP, next(ctx), start = null) {
-            heading(ctx.t[StringIds.SETUP1_HEADING])
+            setupHeading(ctx.t[StringIds.SETUP1_HEADING])
             y = grownText("desc", ctx.t[StringIds.SETUP1_DESC], SETUP1_DESC) + SETUP1_GRID_GAP
             presetGrid(this, wizard = true)
         }
@@ -50,7 +53,7 @@ object PresetsScreen : Screen<BuildCtx> {
      * setup pages start theirs; the column names over the cards ([presetGrid]) start 6 px under
      * its lines.
      */
-    private val SETUP1_DESC = DESC.copy(h = 50.0)
+    private val SETUP1_DESC = SETUP_DESC.copy(h = 50.0)
     private const val SETUP1_GRID_GAP = 6.0
 
     /**

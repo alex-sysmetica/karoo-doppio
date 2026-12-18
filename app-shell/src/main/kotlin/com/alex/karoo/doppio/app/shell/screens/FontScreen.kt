@@ -12,10 +12,15 @@ import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.BASELINE_PAGES
+import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_PAIR_H
+import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_SPEED
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.asksBaselinePages
+import com.alex.karoo.doppio.app.shell.blocks.examplePair
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
+import com.alex.karoo.doppio.app.shell.blocks.fixedText
+import com.alex.karoo.doppio.app.shell.blocks.setupHeading
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
@@ -69,8 +74,13 @@ object FontScreen : Screen<BuildCtx> {
             "$SECOND-${style.secondBold.ordinal}"
         }
         return firstRunPage(ctx, SkipKind.SETUP, next, start = StopId(start)) {
-            heading(if (withMain) Trial.BOTH_HEADING else Trial.HEADING)
-            fixedText("desc", TextStyle.SMALL, if (withMain) Trial.BOTH_DESC else Trial.DESC, DESC)
+            setupHeading(if (withMain) Trial.BOTH_HEADING else Trial.HEADING)
+            fixedText(
+                "desc",
+                SETUP_DESC,
+                TextStyle.SMALL,
+                if (withMain) Trial.BOTH_DESC else Trial.DESC,
+            )
             examplePair(
                 a = Samples.demo(ctx, DemoFieldsGen.of(SETUP_SPEED)),
                 b = Samples.demo(ctx, distance(ctx)),
@@ -196,7 +206,7 @@ object FontScreen : Screen<BuildCtx> {
     private val WEIGHTS = listOf("Off", "+1", "+2", "+3")
 
     /** The strips: under the example, 12 px from the screen's edges, their names 12 px in. */
-    private const val STRIPS_Y = 292.0
+    private const val STRIPS_Y = (Dims.SETUP_CONTENT_Y + EXAMPLE_PAIR_H + 18).toDouble()
     private const val EDGE = 12.0
     private const val STRIP_W = Dims.SCREEN_W - 2 * EDGE
     private const val NAME_IN = 12.0

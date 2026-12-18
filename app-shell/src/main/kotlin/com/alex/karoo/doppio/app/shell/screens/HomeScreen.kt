@@ -200,8 +200,8 @@ object HomeScreen : Screen<BuildCtx> {
         to: ScreenId,
     ): PickerItem<BuildCtx> {
         val name = ctx.t[title]
-        val titleLines = Lines.split(name, TextStyle.TITLE, ROW_SUB_W, ctx.measure)
-        val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
+        val titleLines = Lines.split(name, TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
+        val subLines = Lines.split(sub, TextStyle.SUB, Dims.ROW_SUB_W, ctx.measure)
         return PickerItem(
             Row(
                 id = ElementId(id),
@@ -282,9 +282,6 @@ private const val VER_SIZE = 18.0
 
 /** The three rows from y 340, one under the other. */
 private const val ROWS_Y = 340
-
-/** A row's title and second line wrap at 339.828125 px: the design's chevron is 12.17 px wide. */
-private const val ROW_SUB_W = 339.828125
 
 /** The cards 11 px under the rows: from y 660 while the three rows are 103 high. */
 private const val CARDS_GAP = 11

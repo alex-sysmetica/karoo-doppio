@@ -2,7 +2,6 @@ package com.alex.karoo.doppio.app.shell.blocks
 
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Layout
-import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
@@ -10,7 +9,6 @@ import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
-import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.ref
@@ -27,14 +25,18 @@ import com.alex.karoo.doppio.ui.blocks.swatchTiles
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Speak
+import kotlin.math.max
 
 /**
  * The colour page's grid, for `tint` and `colour`: the preview `pv`, then the offered colours
  * `c0` … through the kit's [swatchTiles], four to a row, with their stops.
  *
- * With [wizard] the preview is a Baseline and a Header field side by side and a pick moves the
- * focus to `next`; else it is one field in the rider's style on the drafting-paper panel and the
- * focus stays.
+ * With [wizard] the preview is a Baseline and a Header field side by side ([examplePair]) and a
+ * pick moves the focus to `next`; else it is one field in the rider's style on the
+ * drafting-paper panel and the focus stays.
+ *
+ * The page starts on the swatch of the stored colour ([Column.start]). A colour this build draws
+ * but does not offer has no swatch: the page starts on the first one.
  */
 fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
     val ctx = col.ctx
@@ -45,16 +47,12 @@ fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
     val top = col.y
     val key = ctx.route.screen.id
     if (wizard) {
-        col.put(
-            FieldPair(
-                id = PREVIEW,
-                rect = RectPx(0.0, top, Dims.SCREEN_W.toDouble(), PAIR_H),
-                a = Samples.demo(ctx, DemoFieldsGen.of("${key}_pv_a"), BASELINE),
-                b = Samples.demo(ctx, DemoFieldsGen.of("${key}_pv_b"), HEADER),
-                scale = SCALE,
-                pad = PAIR_PAD,
-                spoken = Speak.image(ctx.t.format(StringIds.TINT_EXAMPLE_LABEL, colourName)),
-            ),
+        col.examplePair(
+            a = Samples.demo(ctx, DemoFieldsGen.of("${key}_pv_a"), EXAMPLE_BASELINE),
+            b = Samples.demo(ctx, DemoFieldsGen.of("${key}_pv_b"), HEADER),
+            spoken = ctx.t.format(StringIds.TINT_EXAMPLE_LABEL, colourName),
+            id = PREVIEW.id,
+            y = top,
         )
     } else {
         val panel = RectPx(Dims.COL_X.toDouble(), top, Dims.COL_W.toDouble(), PANEL_H)
@@ -104,37 +102,32 @@ fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
         PITCH_Y,
         x = GRID_X,
     )
+    col.start = StopId("c${max(0, offered.indexOfFirst { it.id == shown })}")
 }
 
-/** The field [shot] at [SCALE], centred in the [panel]: the panel's inner element. */
+/** The field [shot] at [Dims.EXAMPLE_SCALE], centred in the [panel]: its inner element. */
 private fun centred(panel: RectPx, shot: FieldShot): Field {
-    val w = PreviewCell.W * SCALE
-    val h = PreviewCell.H * SCALE
+    val w = PreviewCell.W * Dims.EXAMPLE_SCALE
+    val h = PreviewCell.H * Dims.EXAMPLE_SCALE
     return Field(
         id = ElementId("${PREVIEW.id}.inner"),
         rect = RectPx(panel.x + (panel.w - w) / 2, panel.y + (panel.h - h) / 2, w, h),
         shot = shot,
-        scale = SCALE,
+        scale = Dims.EXAMPLE_SCALE,
         rotationDeg = 0.0,
     )
 }
 
 private val PREVIEW = ElementId("pv")
 
-/** The two examples of the wizard: a Baseline field with the main icon first, a Header field. */
-private val BASELINE = StylePatch(layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST)
+/**
+ * The wizard's second example, a Header field with the line below; its first is Baseline with
+ * the main icon first ([EXAMPLE_BASELINE]).
+ */
 private val HEADER = StylePatch(layout = Layout.HEADER, secondaryLine = Line.BELOW)
 
-/** The examples are laid out at the preview cell and drawn at 95 %. */
-private const val SCALE = 0.95
-
-/**
- * The pair across the screen, 12 px from each edge; the swatches start 128 px under its top,
- * 8 px under it as each row under the one before.
- */
-private const val PAIR_H = 120.0
-private const val PAIR_PAD = 12
-private const val PAIR_BELOW = 128
+/** The swatches start 8 px under the pair ([EXAMPLE_PAIR_H]), as each row under the last. */
+private const val PAIR_BELOW = EXAMPLE_PAIR_H + 8
 
 /** The panel; the swatches start 168 px under its top. */
 private const val PANEL_H = 150.0

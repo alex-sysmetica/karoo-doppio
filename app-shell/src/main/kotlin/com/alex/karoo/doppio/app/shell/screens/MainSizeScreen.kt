@@ -13,8 +13,11 @@ import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
+import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
+import com.alex.karoo.doppio.app.shell.blocks.grownText
+import com.alex.karoo.doppio.app.shell.blocks.setupHeading
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
@@ -54,8 +57,8 @@ object MainSizeScreen : Screen<BuildCtx> {
             Outcome(go = Route(ScreenId.SETUP_FONT))
         }
         return firstRunPage(ctx, SkipKind.SETUP, next, start = null) {
-            heading(Trial.HEADING)
-            y = grownText("desc", Trial.DESC, DESC) + GRID_GAP
+            setupHeading(Trial.HEADING)
+            y = grownText("desc", Trial.DESC, SETUP_DESC) + GRID_GAP
             cards(this, ctx)
             boldWeight(this, ctx)
         }

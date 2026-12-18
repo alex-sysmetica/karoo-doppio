@@ -2,22 +2,22 @@ package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.catalogue.DemoField
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
-import com.alex.karoo.doppio.app.core.field.FieldShot
-import com.alex.karoo.doppio.app.core.field.IconOrder
-import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.StringId
-import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.shell.BuildCtx
-import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.ZoneLoop
+import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_BASELINE
+import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_PAIR_H
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
+import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
+import com.alex.karoo.doppio.app.shell.blocks.examplePair
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
+import com.alex.karoo.doppio.app.shell.blocks.fixedText
+import com.alex.karoo.doppio.app.shell.blocks.setupHeading
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
@@ -72,11 +72,11 @@ object LongNamesScreen : Screen<BuildCtx> {
             Heights.option(titles[it].size, descs[it].size, OPTION_H)
         }
         return firstRunPage(ctx, SkipKind.SETUP, next, StopId(idOf(current))) {
-            heading(ctx.t[StringIds.SETUP2_HEADING])
-            fixedText("desc", TextStyle.SMALL, ctx.t[StringIds.SETUP2_DESC], DESC)
+            setupHeading(ctx.t[StringIds.SETUP2_HEADING])
+            fixedText("desc", SETUP_DESC, TextStyle.SMALL, ctx.t[StringIds.SETUP2_DESC])
             examplePair(
-                a = Samples.demo(ctx, a, BASELINE),
-                b = Samples.demo(ctx, sunsetAndArrival(ctx), BASELINE),
+                a = Samples.demo(ctx, a, EXAMPLE_BASELINE),
+                b = Samples.demo(ctx, sunsetAndArrival(ctx), EXAMPLE_BASELINE),
                 spoken = ctx.t.format(
                     StringIds.SETUP2_EXAMPLE_LABEL,
                     samples.getValue(current).joinToString(" "),
@@ -130,7 +130,7 @@ object LongNamesScreen : Screen<BuildCtx> {
                 y = y - OPTION_GAP + FOOT_GAP,
                 h = ceil(footLines * TextStyle.BODY.pitchPx),
             )
-            fixedText("foot", TextStyle.BODY, footer, foot)
+            fixedText("foot", foot, TextStyle.BODY, footer)
         }
     }
 
@@ -175,9 +175,6 @@ object LongNamesScreen : Screen<BuildCtx> {
         LongNamesOption(LongNames.WRAP, StringIds.KAROO_WRAP, StringIds.KAROO_WRAP_DESC),
     )
 
-    /** The example's two fields, both Baseline with the main icon first. */
-    private val BASELINE = StylePatch(layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST)
-
     /** The example's rows in the demo fields: `_a` and `_b` after it. */
     private const val KEY = "setup2_pv"
 
@@ -187,7 +184,7 @@ object LongNamesScreen : Screen<BuildCtx> {
      * 8 px apart. They stand 12 px from either edge, as the example's fields, so the page fits in
      * every language (KE-105).
      */
-    private const val OPTION_Y = 288.0
+    private const val OPTION_Y = (Dims.SETUP_CONTENT_Y + EXAMPLE_PAIR_H + 14).toDouble()
     private const val OPTION_X = 12.0
     private const val OPTION_W = Dims.SCREEN_W - 2 * OPTION_X
     private const val OPTION_GAP = 8
@@ -209,33 +206,3 @@ object LongNamesScreen : Screen<BuildCtx> {
     private val FOOT = RectPx(Dims.COL_X.toDouble(), 0.0, Dims.COL_W.toDouble(), 92.0)
     private const val FOOT_GAP = 12
 }
-
-/**
- * The example pair `pv` of a setup page, where `tint` has its own: two fields across the screen
- * under the heading's line, at 95 %, 12 px from each edge, with one spoken text. [loop]: the
- * looping zone examples, `null` for the still frame alone.
- */
-internal fun Column<BuildCtx>.examplePair(
-    a: FieldShot,
-    b: FieldShot,
-    spoken: String,
-    loop: ZoneLoop? = null,
-) {
-    put(
-        FieldPair(
-            id = ElementId("pv"),
-            rect = RectPx(0.0, PAIR_Y, Dims.SCREEN_W.toDouble(), PAIR_H),
-            a = a,
-            b = b,
-            scale = PAIR_SCALE,
-            pad = PAIR_PAD,
-            loop = loop,
-            spoken = Speak.image(spoken),
-        ),
-    )
-}
-
-private const val PAIR_Y = 154.0
-private const val PAIR_H = 120.0
-private const val PAIR_SCALE = 0.95
-private const val PAIR_PAD = 12

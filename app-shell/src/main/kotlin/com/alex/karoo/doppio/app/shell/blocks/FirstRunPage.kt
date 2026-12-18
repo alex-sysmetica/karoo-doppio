@@ -77,7 +77,7 @@ private fun introSkip(ctx: BuildCtx, kind: SkipKind): IntroSkip<BuildCtx> = when
         word = ctx.t[StringIds.SKIP],
         pill = PillWord.SETUP,
         spoken = ctx.t[StringIds.SKIP_INTRO_LABEL],
-        press = { Outcome(drop = ::inIntroduction, go = Route(ScreenId.LANG)) },
+        press = { leaveIntroduction() },
     )
     SkipKind.SETUP -> IntroSkip(
         word = ctx.t[StringIds.SKIP_SETUP],
@@ -89,6 +89,12 @@ private fun introSkip(ctx: BuildCtx, kind: SkipKind): IntroSkip<BuildCtx> = when
         },
     )
 }
+
+/**
+ * Leaves the introduction: drops its entries from the stack, so ◀ never returns into it, and goes
+ * to `lang`. Skip on the introduction's pages takes it, and so does Next on `intro4`.
+ */
+fun leaveIntroduction(): Outcome = Outcome(drop = ::inIntroduction, go = Route(ScreenId.LANG))
 
 /** An entry of the introduction: leaving it drops these, so ◀ never returns into it. */
 private fun inIntroduction(route: Destination): Boolean =

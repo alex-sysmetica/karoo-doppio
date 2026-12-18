@@ -64,7 +64,7 @@ object WhatsNewScreen : Screen<BuildCtx> {
                 // Untinted, as the design draws it: whether it takes the page's colour is
                 // decided with the picture, and the lookup serves either.
                 picture = release.picture.ref(),
-                radius = PICTURE_RADIUS,
+                radius = Dims.PICTURE_RADIUS,
                 animated = false,
             ),
             PICTURE_GAP,
@@ -95,7 +95,6 @@ object WhatsNewScreen : Screen<BuildCtx> {
     private const val TAGLINE_H = 30.0
     private const val TAGLINE_GAP = 12
     private const val PICTURE_H = 180.0
-    private const val PICTURE_RADIUS = 16
     private const val PICTURE_GAP = 14
     private const val BULLETS_H = 130.0
     private const val BLOCK_GAP = 16

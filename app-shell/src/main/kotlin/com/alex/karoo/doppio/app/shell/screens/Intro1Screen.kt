@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
+import com.alex.karoo.doppio.app.shell.blocks.fixedText
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.ui.ArrowDir
 import com.alex.karoo.doppio.ui.Callout
@@ -28,6 +29,7 @@ import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.NextPill
 import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
@@ -52,8 +54,8 @@ object Intro1Screen : Screen<BuildCtx> {
         },
         start = INTRO_NEXT,
     ) {
-        introHeading("h", INTRO_HEADING, TextStyle.H2, ctx.t[StringIds.INTRO1_HEADING])
-        introText("p", BODY, TextStyle.BODY, ctx.t[StringIds.INTRO1_BODY])
+        introHeading(ctx.t[StringIds.INTRO1_HEADING])
+        fixedText("p", BODY, TextStyle.BODY, ctx.t[StringIds.INTRO1_BODY])
         example(ctx, "fa", FA, BASELINE, StringIds.INTRO1_EXAMPLE_BASELINE_LABEL)
         callout(
             ctx, "ca", CA, ArrowDir.LEFT,
@@ -64,7 +66,7 @@ object Intro1Screen : Screen<BuildCtx> {
             ctx, "cb", CB, ArrowDir.RIGHT,
             StringIds.HEADER, StringIds.INTRO1_HEADER_SUB, StringIds.INTRO1_HEADER_LABEL,
         )
-        introText("foot", FOOT, TextStyle.BODY, ctx.t[StringIds.INTRO1_FOOTER])
+        fixedText("foot", FOOT, TextStyle.BODY, ctx.t[StringIds.INTRO1_FOOTER])
     }
 
     /** One example field of the demo row `intro1_<id>`, its [patch] on the rider's style. */
@@ -80,7 +82,7 @@ object Intro1Screen : Screen<BuildCtx> {
                 id = ElementId(id),
                 rect = rect,
                 shot = Samples.demo(ctx, DemoFieldsGen.of("intro1_$id"), patch),
-                scale = INTRO_EXAMPLE_SCALE,
+                scale = Dims.EXAMPLE_SCALE,
                 rotationDeg = 0.0,
                 spoken = Speak.image(ctx.t[spoken]),
             ),

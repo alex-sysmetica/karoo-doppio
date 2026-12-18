@@ -43,8 +43,9 @@ data class PickerBand<C>(val count: String, val items: List<PickerItem<C>>)
  *
  * - Without a filter: [lead] with [leadGap] after it, then per section a header row that folds it
  *   and, while open, its [items] [itemGap] apart, then [closing].
- * - With a filter: that section's items alone, then for each other section with items in
- *   [tagged] a plain band (no stop, no fold mark) and those items.
+ * - With a filter: no [lead] and no [closing], and the sections keep their order. The filter's
+ *   own section shows its [items] without a header; each other section with items in [tagged]
+ *   shows a plain band (no stop, no fold mark) and those items; any other section is left out.
  * - ● on a chip filters to its section, ● on the picked chip or on ✕ shows all; either moves
  *   the strip so the chip stays whole and says [announce] (`null` for all). ● on a header folds
  *   or opens it and says [announceFold] with the section's state after the press.

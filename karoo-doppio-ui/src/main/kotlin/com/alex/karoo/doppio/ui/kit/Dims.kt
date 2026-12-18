@@ -1,9 +1,9 @@
 package com.alex.karoo.doppio.ui.kit
 
 /**
- * The sizes that two or more screens or blocks share, in px. A view takes its outer size from its
- * rect; a size only one screen uses stays in that screen's file, a size only a view needs in that
- * view's file.
+ * The sizes that two or more screens or blocks share, in px, and the scale an example field is
+ * drawn at. A view takes its outer size from its rect; a size only one screen uses stays in that
+ * screen's file, a size only a view needs in that view's file.
  */
 object Dims {
     /** The x of the content column. */
@@ -14,6 +14,12 @@ object Dims {
 
     /** The height of a row. */
     const val ROW_H = 103
+
+    /**
+     * The width a row's title and second line wrap at: the row less its padding, the icon, the
+     * chevron and the gaps between them (`480 − 2 × 24 − 44 − 12.171875 − 2 × 18`).
+     */
+    const val ROW_SUB_W = 339.828125
 
     /** The width of the focus ring. */
     const val RING = 5
@@ -71,6 +77,15 @@ object Dims {
 
     /** The top of a first-run page's body, under the Skip pill: where its heading sits. */
     const val INTRO_TOP = 72
+
+    /** Where a first-run page's content starts under a heading at [INTRO_TOP] and its line. */
+    const val SETUP_CONTENT_Y = 154
+
+    /** The scale an example field is drawn at, laid out at its cell's size: a factor, not px. */
+    const val EXAMPLE_SCALE = 0.95
+
+    /** The corner radius of a picture in a page's body. */
+    const val PICTURE_RADIUS = 16
 
     /** The Skip pill of a first-run page: x, y, width, height, at its least width. */
     const val SKIP_X = 318

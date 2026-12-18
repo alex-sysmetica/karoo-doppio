@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
+import com.alex.karoo.doppio.app.shell.blocks.fixedText
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
@@ -54,15 +55,15 @@ object Intro2Screen : Screen<BuildCtx> {
             },
             start = INTRO_NEXT,
         ) {
-            introHeading("h", INTRO_HEADING, TextStyle.H2, ctx.t[StringIds.INTRO2_HEADING])
-            introText("p", BODY, TextStyle.BODY, ctx.t[StringIds.INTRO2_BODY])
+            introHeading(ctx.t[StringIds.INTRO2_HEADING])
+            fixedText("p", BODY, TextStyle.BODY, ctx.t[StringIds.INTRO2_BODY])
             val blend = houseBlend(ctx)
             card("c1", c1, Samples.ofBlend(ctx, blend), texts[0], said(ctx, blend))
             card(
                 "c2", c2, Samples.emptyCup(ctx), texts[1],
                 ctx.t[StringIds.INTRO2_EXAMPLE_YOUR_OWN_LABEL],
             )
-            introText(
+            fixedText(
                 "foot",
                 introRect(c2.y + tileH + FOOT_GAP, FOOT_H),
                 TextStyle.BODY,

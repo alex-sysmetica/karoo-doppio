@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.switchItem
 import com.alex.karoo.doppio.app.shell.gen.ReleasesGen
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.ElementId
@@ -124,8 +125,8 @@ object SettingsScreen : Screen<BuildCtx> {
         val name = "Debug"
         val sub = "Switches and tools for testing this build."
         val element = ElementId("rDebug")
-        val titleLines = Lines.split(name, TextStyle.TITLE, ROW_SUB_W, ctx.measure)
-        val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
+        val titleLines = Lines.split(name, TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
+        val subLines = Lines.split(sub, TextStyle.SUB, Dims.ROW_SUB_W, ctx.measure)
         return listOf(
             PickerItem(
                 Row(
@@ -164,35 +165,10 @@ object SettingsScreen : Screen<BuildCtx> {
         val on = !debug.rememberFirstRun
         val name = "Always start at Welcome"
         val helpText = "On: every start opens at Welcome, the first run as new."
-        val titleLines = Lines.split(name, TextStyle.TITLE, SWITCH_HELP_W, ctx.measure)
-        val lines = Lines.split(helpText, TextStyle.SUB, SWITCH_HELP_W, ctx.measure)
-        val element = ElementId("sDebugFirstRun")
-        val row = PickerItem<BuildCtx>(
-            Row(
-                id = element,
-                rect = fullWidth(Heights.row(titleLines.size, lines.size)),
-                kind = RowKind.SWITCH,
-                icon = null,
-                swatch = null,
-                title = titleLines,
-                sub = lines,
-                on = on,
-                toggleWord = null,
-                count = null,
-                open = null,
-            ),
-            Stop<BuildCtx>(
-                id = StopId("sDebugFirstRun"),
-                element = element,
-                pill = null,
-                spoken = Speak.switch(ctx, ctx.texts.joinPeriod(name, helpText), on),
-                press = { c: BuildCtx ->
-                    // On now: remember from here on; off now: start at Welcome again.
-                    c.debug?.setRememberFirstRun(on)
-                    null
-                },
-            ),
-        )
+        val row = switchItem(ctx, "sDebugFirstRun", name, helpText, on) { c ->
+            // On now: remember from here on; off now: start at Welcome again.
+            c.debug?.setRememberFirstRun(on)
+        }
         return listOf(row)
     }
 
@@ -207,8 +183,8 @@ object SettingsScreen : Screen<BuildCtx> {
         ctx.debug ?: return emptyList()
         val name = "Timing lab"
         val sub = "Times Bold Off against +3/+3 on this device, for about a minute."
-        val titleLines = Lines.split(name, TextStyle.TITLE, ROW_SUB_W, ctx.measure)
-        val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
+        val titleLines = Lines.split(name, TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
+        val subLines = Lines.split(sub, TextStyle.SUB, Dims.ROW_SUB_W, ctx.measure)
         val element = ElementId("rTimingLab")
         val row = PickerItem<BuildCtx>(
             Row(
@@ -266,8 +242,8 @@ object SettingsScreen : Screen<BuildCtx> {
         press: (BuildCtx) -> Outcome,
     ): PickerItem<BuildCtx> {
         val element = ElementId(id)
-        val titleLines = Lines.split(ctx.t[title], TextStyle.TITLE, ROW_SUB_W, ctx.measure)
-        val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
+        val titleLines = Lines.split(ctx.t[title], TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
+        val subLines = Lines.split(sub, TextStyle.SUB, Dims.ROW_SUB_W, ctx.measure)
         return PickerItem(
             Row(
                 id = element,
@@ -293,9 +269,9 @@ object SettingsScreen : Screen<BuildCtx> {
     }
 
     /**
-     * A switch row without an icon: its name, its [help] line and the state [on]. ● flips the
-     * setting through [flip] and the page stays. [rowList] gives the toggle's word and the pill.
-     * The row grows when its name or its help wraps.
+     * A switch row without an icon ([switchItem]): its name, its [help] line and the state [on].
+     * ● flips the setting through [flip] and the page stays. [rowList] gives the toggle's word and
+     * the pill. The row grows when its name or its help wraps.
      */
     internal fun switch(
         ctx: BuildCtx,
@@ -304,37 +280,8 @@ object SettingsScreen : Screen<BuildCtx> {
         help: StringId,
         on: Boolean,
         flip: (AppSettings) -> AppSettings,
-    ): PickerItem<BuildCtx> {
-        val element = ElementId(id)
-        val name = ctx.t[title]
-        val helpText = ctx.t[help]
-        val titleLines = Lines.split(name, TextStyle.TITLE, SWITCH_HELP_W, ctx.measure)
-        val lines = Lines.split(helpText, TextStyle.SUB, SWITCH_HELP_W, ctx.measure)
-        return PickerItem(
-            Row(
-                id = element,
-                rect = fullWidth(Heights.row(titleLines.size, lines.size)),
-                kind = RowKind.SWITCH,
-                icon = null,
-                swatch = null,
-                title = titleLines,
-                sub = lines,
-                on = on,
-                toggleWord = null,
-                count = null,
-                open = null,
-            ),
-            Stop(
-                id = StopId(id),
-                element = element,
-                pill = null,
-                spoken = Speak.switch(ctx, ctx.texts.joinPeriod(name, helpText), on),
-                press = { c ->
-                    c.editor.app(flip)
-                    null
-                },
-            ),
-        )
+    ): PickerItem<BuildCtx> = switchItem(ctx, id, ctx.t[title], ctx.t[help], on) { c ->
+        c.editor.app(flip)
     }
 
     /**
@@ -345,8 +292,8 @@ object SettingsScreen : Screen<BuildCtx> {
     private fun cards(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         val title = ctx.t[StringIds.CARD_COLOUR]
         val sub = ctx.t[CardColourScreen.colourName(ctx.ui.app.cardColour)]
-        val titleLines = Lines.split(title, TextStyle.TITLE, ROW_SUB_W, ctx.measure)
-        val subLines = Lines.split(sub, TextStyle.SUB, ROW_SUB_W, ctx.measure)
+        val titleLines = Lines.split(title, TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
+        val subLines = Lines.split(sub, TextStyle.SUB, Dims.ROW_SUB_W, ctx.measure)
         val element = ElementId("rCards")
         val row = PickerItem(
             Row(
@@ -401,18 +348,6 @@ object SettingsScreen : Screen<BuildCtx> {
 
     private fun fullWidth(h: Double) =
         Column.rect(h, x = 0.0, w = Dims.SCREEN_W.toDouble())
-
-    /**
-     * The width a row's title and second line wrap at: the row less its padding, the icon, the
-     * chevron and the gaps between them (`480 − 2 × 24 − 44 − 12.171875 − 2 × 18`).
-     */
-    private const val ROW_SUB_W = 339.828125
-
-    /**
-     * A switch's title and help column: `480 − 2 × 24` less the toggle (66), its word (36) and
-     * two gaps.
-     */
-    private const val SWITCH_HELP_W = 298.0
 
     /** The footer: 18 px under the last row, two lines high. */
     private const val FOOT_GAP = 18

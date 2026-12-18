@@ -20,7 +20,6 @@ import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.blocks.categoryPicker
-import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionVariant
@@ -81,7 +80,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
         }
         val current = shown.firstOrNull { (it.element as Option).selected }?.stop?.id
         val home = groups.indexOfFirst { it.id == page.currentDef?.group }
-        val frame = categoryPicker(
+        return categoryPicker(
             ctx = ctx,
             bar = if (page.role == PickRole.MAIN) {
                 StringIds.BAR_MAIN_VALUE
@@ -103,7 +102,6 @@ object ValuePickerScreen : Screen<BuildCtx> {
                 StopId("v-0-0"),
             ),
         )
-        return frame.copy(elements = frame.elements.map(::leadInPlace))
     }
 
     /** What every option of one build shares: the Blend, the role, the values it holds. */
@@ -265,16 +263,9 @@ object ValuePickerScreen : Screen<BuildCtx> {
     )
 
     /**
-     * An option with its icon lead where the picker placed it: the lead is a page position, and
-     * the block moves only the option.
+     * The icon's box in front of the title of an option at [option], half way down it. The block
+     * moves the lead with its option ([Option.at], KE-69).
      */
-    private fun leadInPlace(e: Element): Element {
-        val option = e as? Option ?: return e
-        val lead = option.lead ?: return e
-        return option.copy(lead = lead.at(leadRect(option.rect)))
-    }
-
-    /** The icon's box in front of the title of an option at [option], half way down it. */
     private fun leadRect(option: RectPx) = RectPx(
         option.x + LEAD_X,
         option.y + (option.h - LEAD) / 2,

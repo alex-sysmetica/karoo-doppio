@@ -3,9 +3,10 @@ package com.alex.karoo.doppio.ui
 import com.alex.karoo.doppio.ui.kit.Dims
 
 // The elements of the UI kit. Every element is a data class that starts (id, rect, fixed = false),
-// ends with spoken: Spoken? = null, and implements at(rect) as copy(rect = rect). An element
-// carries data only: ids, finished texts (wrapping text already split into lines), flags. Never a
-// colour value, a drawable or a font.
+// ends with spoken: Spoken? = null, and implements at(rect) as copy(rect = rect); one that holds a
+// place besides its rect (a lead, an inner element, a tap area) moves that place with it. An
+// element carries data only: ids, finished texts (wrapping text already split into lines), flags.
+// Never a colour value, a drawable or a font.
 //
 // Element is open: an app adds its own types and registers their views. A `when` over elements
 // needs an `else`.
@@ -20,9 +21,32 @@ interface Element {
     val fixed: Boolean
     val spoken: Spoken?
 
-    /** The same element at another place. */
+    /**
+     * The same element at another place. A place it holds besides its rect, an inner element or a
+     * tap area, moves by as much as the rect's x and y; a new size leaves it where it is (KE-69).
+     * That step is the new x and y less the old: in doubles it can differ in the last bit from a
+     * step a caller added to the old rect.
+     */
     fun at(rect: RectPx): Element
 }
+
+/**
+ * This place, held by an element besides its rect, moved as the element moves [from] one rect [to]
+ * another: by the same x and y. Unmoved, it stays as it is.
+ */
+private fun RectPx.movedWith(from: RectPx, to: RectPx): RectPx =
+    if (from.x == to.x && from.y == to.y) {
+        this
+    } else {
+        copy(x = x + (to.x - from.x), y = y + (to.y - from.y))
+    }
+
+/**
+ * This inner element moved with its container, [from] one rect [to] another, through its own
+ * [Element.at], so that what it holds moves too. Unmoved, it stays as it is.
+ */
+private fun Element.movedWith(from: RectPx, to: RectPx): Element =
+    if (from.x == to.x && from.y == to.y) this else at(rect.movedWith(from, to))
 
 /** The font family of a [TextStyle]. The app maps it to a typeface. */
 enum class TextFamily { SANS, CONDENSED, MONO }
@@ -152,11 +176,8 @@ data class SkipPill(
     val touch: RectPx? = null,
 ) : Element {
     /** Moves the pill and its tap area together. */
-    override fun at(rect: RectPx): Element {
-        val dx = rect.x - this.rect.x
-        val dy = rect.y - this.rect.y
-        return copy(rect = rect, touch = touch?.let { it.copy(x = it.x + dx, y = it.y + dy) })
-    }
+    override fun at(rect: RectPx): Element =
+        copy(rect = rect, touch = touch?.movedWith(this.rect, rect))
 }
 
 /**
@@ -295,8 +316,9 @@ data class SwitchBox(
 /**
  * One choice in a list. [title] and [sub]: the title's lines and the second lines, already split
  * at the option's text column; in [OptionVariant.LANGUAGE] [title] is one line and [sub] at most
- * one text, in small text on the title's line at the right, before the tick. [lead]: an inner element in front of
- * the title, drawn by its registered view; its id is `<id>.lead`. [flag]: the language's flag, for
+ * one text, in small text on the title's line at the right, before the tick. [lead]: an inner
+ * element in front of the title, drawn by its registered view; its id is `<id>.lead`, and its rect
+ * a place in the frame, as the option's is. [flag]: the language's flag, for
  * [OptionVariant.LANGUAGE] only. [sample]: lines of sample text, for [OptionVariant.SAMPLE] only.
  * [enabled] `false`: an unavailable choice that stays a stop. [icon]: a row's icon in front of
  * the title, in a row icon's place, size and colour, which the focus does not change.
@@ -316,7 +338,9 @@ data class Option(
     override val spoken: Spoken? = null,
     val icon: IconRef? = null,
 ) : Element {
-    override fun at(rect: RectPx): Element = copy(rect = rect)
+    /** Moves the option and its lead together (KE-69). */
+    override fun at(rect: RectPx): Element =
+        copy(rect = rect, lead = lead?.movedWith(this.rect, rect))
 }
 
 /**
@@ -419,8 +443,8 @@ data class Swatch(
 
 /**
  * The grey drafting-paper panel with an optional inner element centred in it. The inner element
- * is never in the frame's elements and never a stop; its id is `<id>.inner`. [border]: a line
- * round the paper's edge.
+ * is never in the frame's elements and never a stop; its id is `<id>.inner`, and its rect a place
+ * in the frame, as the panel's is. [border]: a line round the paper's edge.
  */
 data class Panel(
     override val id: ElementId,
@@ -430,7 +454,9 @@ data class Panel(
     override val spoken: Spoken? = null,
     val border: Boolean = false,
 ) : Element {
-    override fun at(rect: RectPx): Element = copy(rect = rect)
+    /** Moves the panel and its inner element together (KE-69). */
+    override fun at(rect: RectPx): Element =
+        copy(rect = rect, inner = inner?.movedWith(this.rect, rect))
 }
 
 /** The construction tape over something that ships later, turned by [angleDeg]. */

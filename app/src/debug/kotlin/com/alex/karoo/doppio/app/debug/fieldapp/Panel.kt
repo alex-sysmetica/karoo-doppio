@@ -209,6 +209,15 @@ object Panel {
             note = "lab only: Fixed, every second icon in one place per cell; Mark, its mark " +
                 "alone on the value, the icon's box in grey",
         ),
+        PanelRow(
+            "Style", "Modifiers (POC)", listOf("In the icon", "Legend A", "Legend B"),
+            { it.avgBar.ordinal },
+            { s, i -> s.copy(avgBar = AvgBarProbe.entries[i]) },
+            shown = ::header,
+            note = "proof of concept: every modifier on one line at the icon's right, A from " +
+                "the top line, B centred on the shape (Sun: on its bottom line); the engine " +
+                "still gives a square",
+        ),
         // Font
         PanelRow(
             "Font", "Long names", listOf("Shorten", "Karoo (Wrap)"),

@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
+import com.alex.karoo.doppio.app.core.model.IconId
 import android.content.Context
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.SecondarySize
@@ -62,6 +63,7 @@ class StateCodec(context: Context) {
             put("iconGuides", s.view.iconGuides)
             put("guidesOnBoard", s.view.guidesOnBoard)
             put("secondIcon", s.secondIcon.name)
+            put("avgBar", s.avgBar.name)
             put("darkScreen", s.view.darkScreen)
             put("blendStatus", s.view.blendStatus)
             val st = s.style
@@ -165,6 +167,7 @@ class StateCodec(context: Context) {
                 page = enum(o, "page", d.page),
                 fill = o.text("fill")?.let(::ValueId),
                 secondIcon = enum(o, "secondIcon", d.secondIcon),
+                avgBar = enum(o, "avgBar", d.avgBar),
                 icons = o.optJSONObject("icons")?.let(::icons) ?: d.icons,
             )
         }
@@ -179,6 +182,11 @@ class StateCodec(context: Context) {
             put("overlayHidden", JSONArray(v.overlayHidden.map { it.value }))
             put("modifiersClosed", v.modifiersClosed)
             put("cornersClosed", names(v.cornersClosed))
+            v.decided?.let { set -> put("decided", JSONArray(set.map { it.value })) }
+            put("greyDecided", v.greyDecided)
+            put("legendClosed", names(v.legendClosed))
+            put("previewClosed", JSONArray(v.previewClosed.toList()))
+            put("soloClosed", JSONArray(v.soloClosed.toList()))
         }
 
         private fun icons(o: JSONObject): IconsView {
@@ -201,6 +209,15 @@ class StateCodec(context: Context) {
                     ModifierPlace.entries,
                     d.cornersClosed,
                 ),
+                decided = o.strings("decided")?.map(::IconId)?.toSet(),
+                greyDecided = o.optBoolean("greyDecided", d.greyDecided),
+                legendClosed = IconsView.named(
+                    o.strings("legendClosed"),
+                    IconFamily.entries,
+                    d.legendClosed,
+                ),
+                previewClosed = o.strings("previewClosed")?.toSet() ?: d.previewClosed,
+                soloClosed = o.strings("soloClosed")?.toSet() ?: d.soloClosed,
             )
         }
 

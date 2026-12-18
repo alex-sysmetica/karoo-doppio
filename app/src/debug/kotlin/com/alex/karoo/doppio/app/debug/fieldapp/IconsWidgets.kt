@@ -93,6 +93,8 @@ enum class KeyItem(val text: String) {
     GAP("Smallest gap between two parts"),
     WIDTH("How wide a bottom mark is"),
     PLAIN("Our plain icon behind, when switched on"),
+    FAMILY("Family line: the family's arrows and bars stand on it"),
+    EDGES("Nearest and farthest edge of a lap group, across families"),
 }
 
 /**
@@ -114,6 +116,7 @@ class KeySwatch(context: Context, private val item: KeyItem) : View(context) {
             KeyItem.ROOM -> DashPathEffect(floatArrayOf(3f, 2.4f), 0f)
             KeyItem.SHAPE -> DashPathEffect(floatArrayOf(2f, 2f), 0f)
             KeyItem.ALIGNED, KeyItem.OWN, KeyItem.OFF -> DashPathEffect(floatArrayOf(3f, 2f), 0f)
+            KeyItem.FAMILY -> DashPathEffect(floatArrayOf(1.5f, 2.5f), 0f)
             else -> null
         }
     }
@@ -149,6 +152,15 @@ class KeySwatch(context: Context, private val item: KeyItem) : View(context) {
             KeyItem.PLAIN -> {
                 pen(colours.plain, THICK)
                 canvas.drawCircle(MID, MID, RING, paint)
+            }
+            KeyItem.FAMILY -> {
+                pen(colours.ok, THICK)
+                canvas.drawLine(MID, 1f, MID, SIDE - 1f, paint)
+            }
+            KeyItem.EDGES -> {
+                pen(colours.muted, THIN)
+                canvas.drawLine(7f, 1f, 7f, SIDE - 1f, paint)
+                canvas.drawLine(15f, 1f, 15f, SIDE - 1f, paint)
             }
         }
         canvas.restoreToCount(save)

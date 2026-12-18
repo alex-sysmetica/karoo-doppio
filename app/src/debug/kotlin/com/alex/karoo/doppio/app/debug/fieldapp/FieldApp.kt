@@ -348,8 +348,11 @@ class FieldApp(
             start = state.icons,
             tabs = tabs(Page.ICONS),
             onChange = { next ->
+                // A Decided mark changes which house blends the legend preview shows.
+                val replan = next.decided != state.icons.decided
                 state = state.copy(icons = next)
                 codec.save(state)
+                if (replan) refresh()
             },
             onDark = ::iconsDark,
         ).also { iconsPage = it }
@@ -525,6 +528,13 @@ class FieldApp(
      * page is not built anew: the one kept shows again, and while it is up it stays as it is.
      */
     private fun show(s: FieldAppState, shots: PageShots) {
+        if (s.page == Page.ICONS) {
+            val rows = shots.preview.map { blend ->
+                val cells = blend.shots.map { it.title to cell(s, it) }
+                PreviewRow(blend.title, cells, blend.icons, blend.group)
+            }
+            icons().preview(LegendPreview.cell(s.view.keyIcons), rows)
+        }
         if (s.page == Page.ICONS && iconsUp()) return
         keepPans()
         val kept = if (s.page == shownPage) panX else emptyList()

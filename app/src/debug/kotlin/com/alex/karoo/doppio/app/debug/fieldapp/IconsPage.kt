@@ -1,7 +1,11 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.SpannableStringBuilder
@@ -15,6 +19,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.MATCH
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.WRAP
 import com.alex.karoo.doppio.app.field.FontBook
@@ -38,6 +43,9 @@ import java.util.EnumMap
  */
 class IconsKit(val fonts: FontBook) {
     val marks = IconMark(IconPathsGen)
+
+    /** The marks with the average bar's legend icons ([HeaderLegend]), a proof of concept. */
+    val legendMarks = IconMark(ProbeIcons.paths)
     val outline = IconOutline(IconPathsGen)
     val art = SheetArt(fonts)
     val rasters = IconRasters(marks)
@@ -57,8 +65,9 @@ class IconsKit(val fonts: FontBook) {
  * - The top bar: Collapse all, the layers ([SheetLayer]) with Hide all guides, See-through,
  *   Size, Light or Dark, Key, and the tabs.
  * - How all modifier icons align: each modifier once on its example icon, against the corner it
- *   shares with the others of its place, the top ones then the bottom ones: a table, the corner
- *   close up ([OverlayView]) and a card each.
+ *   shares with the others of its place, the top ones then the bottom ones: a table and the
+ *   corner close up ([OverlayView]), then a card each in the families' grid, so a modifier's
+ *   card is as wide as an icon's at every size.
  * - The families ([IconFamily]): a card per icon with its running number, the values that draw
  *   it ([IconUses]), its sheet ([IconSheetView]), its small copies and its pixels at the Karoo's
  *   sizes, and the gaps between its parts. A family whose icons share their parts also has All
@@ -97,12 +106,28 @@ class IconsPage(
 
     // What a switch reaches, kept as it is built.
     private val sheets = mutableListOf<IconSheetView>()
+    private val legendViews = HashMap<IconId, LegendPocView>()
+    private val soloViews = HashMap<IconId, MutableList<SoloIconView>>()
+
+    /** Each solo row's fold and Collapse chip, and its views, Decided chip and icons. */
+    private val soloFolds = HashMap<String, kotlin.Pair<Fold, TextView>>()
+    private val soloRowViews = mutableListOf<PreviewViews>()
+
+    /** Each legend card and its Decided chip; each preview row's views, chip and icons. */
+    private val legendCards = HashMap<IconId, kotlin.Pair<View, TextView>>()
+    private val previewViews = mutableListOf<PreviewViews>()
+
+    /** Each family's fold in the legend section, and its Collapse chip. */
+    private val legendFolds =
+        EnumMap<IconFamily, kotlin.Pair<Fold, TextView>>(IconFamily::class.java)
+
+    /** The icons settled before any is toggled by hand ([IconsView.decided]). */
+    private val startDecided: Set<IconId> = HeaderLegend.startDecided()
     private val modifierSheets = mutableListOf<IconSheetView>()
     private val overlays = mutableListOf<OverlayView>()
     private val smalls = mutableListOf<SmallCopiesView>()
     private val pixels = mutableListOf<PixelView>()
     private val grids = mutableListOf<ColumnGrid>()
-    private val modifierGrids = mutableListOf<ColumnGrid>()
     private val panels = mutableListOf<OverlapPanel>()
     private val families = EnumMap<IconFamily, Fold>(IconFamily::class.java)
     private val corners = EnumMap<ModifierPlace, Fold>(ModifierPlace::class.java)
@@ -115,6 +140,7 @@ class IconsPage(
     private lateinit var guides: TextView
     private lateinit var see: TextView
     private lateinit var keyChip: TextView
+    private lateinit var greyChip: TextView
     private lateinit var key: View
 
     /** What a new look colours again: a step for each view built so far, in building order. */
@@ -138,6 +164,18 @@ class IconsPage(
         next()?.build()
         schedule()
     }
+
+    /**
+     * Whether the legend section is open: the page's own, not kept. Set before [body] is built,
+     * which reads it.
+     */
+    private var legendOpen = true
+
+    /** The legend preview's pairs, 1:1, and their cell: shown at the Size's scale. */
+    private lateinit var previewBody: LinearLayout
+    private val legendGrids = mutableListOf<ColumnGrid>()
+    private var previewCell = ""
+    private var previewRows: List<PreviewRow> = emptyList()
 
     /** The top bar and the key, fixed above the page. */
     val header: View = top(tabs)
@@ -199,6 +237,25 @@ class IconsPage(
             key.visibility = if (now.keyFolded) View.GONE else View.VISIBLE
             press(keyChip, !now.keyFolded)
         }
+        if (before != null && before.previewClosed != now.previewClosed) drawPreview()
+        if (before?.soloClosed != now.soloClosed) {
+            soloFolds.forEach { (name, fold) ->
+                val open = name !in now.soloClosed
+                fold.first.open(open)
+                fold.second.text = if (open) COLLAPSE else EXPAND
+            }
+        }
+        if (before?.legendClosed != now.legendClosed) {
+            legendFolds.forEach { (family, fold) ->
+                val open = family !in now.legendClosed
+                fold.first.open(open)
+                fold.second.text = if (open) COLLAPSE else EXPAND
+            }
+        }
+        if (before?.decided != now.decided || before?.greyDecided != now.greyDecided) {
+            press(greyChip, now.greyDecided)
+            showDecided()
+        }
         families.forEach { (family, fold) -> fold.open(family !in now.closed) }
         modifiers.open(!now.modifiersClosed)
         corners.forEach { (place, fold) -> fold.open(place !in now.cornersClosed) }
@@ -221,13 +278,17 @@ class IconsPage(
         smalls.forEach { it.visibility = small }
         val pixel = shownIf(SheetLayer.PIXELS, layers)
         pixels.forEach { it.visibility = pixel }
+        soloViews.values.forEach { views -> views.forEach { it.layers = layers } }
         layerChips.forEach { (layer, chip) -> press(chip, layer in layers) }
         guides.text = if (layers.anyGuide) HIDE_GUIDES else SHOW_GUIDES
     }
 
     private fun size(size: IconSize) {
         grids.forEach { it.columns = size.columns }
-        modifierGrids.forEach { it.columns = size.modifiers }
+        legendGrids.forEach { it.columns = legendColumns(size) }
+        legendViews.values.forEach { it.scale = size.poc }
+        soloViews.values.flatten().forEach { it.scale = size.poc }
+        drawPreview()
         pixels.forEach { it.zoom = size.zoom }
         panels.forEach { it.size(size) }
         sizeHolder.removeAllViews()
@@ -309,6 +370,7 @@ class IconsPage(
         }
         see = action("See-through") { update(shows.copy(seeThrough = !shows.seeThrough)) }
         keyChip = action("Key") { update(shows.copy(keyFolded = !shows.keyFolded)) }
+        greyChip = action(GREY_DECIDED) { update(shows.copy(greyDecided = !shows.greyDecided)) }
         themeHolder.addView(theme())
         tabsHolder.addView(tabs)
         // One flow, so the buttons wrap one by one; a gap sets the groups apart.
@@ -330,6 +392,8 @@ class IconsPage(
             addView(sizeHolder)
             addView(themeHolder)
             addView(keyChip)
+            addView(look.gap(GROUP_GAP, 0))
+            addView(greyChip)
         }
         val bar = row().apply {
             addView(tools, LinearLayout.LayoutParams(0, WRAP, 1f))
@@ -512,8 +576,349 @@ class IconsPage(
     // The sections.
 
     private fun sections(): View = look.column().apply {
-        addView(modifierSection(), LinearLayout.LayoutParams(MATCH, WRAP))
+        // The solo rows are settled: hidden, the examples show each icon in a field instead.
+        if (SHOW_SOLO) addView(soloSection(), LinearLayout.LayoutParams(MATCH, WRAP))
+        addView(previewSection(), spaced(SECTION_GAP))
+        addView(legendSection(), spaced(SECTION_GAP))
+        addView(modifierSection(), spaced(SECTION_GAP))
         IconFamily.entries.forEach { addView(familySection(it), spaced(SECTION_GAP)) }
+    }
+
+    /**
+     * The lap icons alone, side by side across the families, in their legend look: a row of lap
+     * max and min, one of lap average (the badge alone, then with the bar), one of last lap.
+     */
+    private fun soloSection(): View {
+        val title = inkText(SOLO_TITLE, Type.H2) { look.c.ink }
+        val column = look.column().apply {
+            addView(title)
+            addView(rule())
+        }
+        SOLO_ROWS.forEach { (name, lines) ->
+            val shownLines = lines.map { line -> line.filter { it.id in HeaderLegend.IDS } }
+                .filter { it.isNotEmpty() }
+            val shown = shownLines.flatten()
+            if (shown.isEmpty()) return@forEach
+            // The row's heading: its chevron and name fold it, as its Collapse chip does; its
+            // Decided chip marks all its icons.
+            val icons = shown.map { it.id }.distinct()
+            val decided = decidedChip(icons)
+            val toggle = { update(shows.copy(soloClosed = shows.soloClosed.toggle(name))) }
+            val fold = pill(COLLAPSE, { look.c.ink }, { look.c.line }).apply {
+                isClickable = true
+                setOnClickListener { toggle() }
+            }
+            val chips = row(decided, look.gap(STATUS_GAP, 0), fold)
+            val (head, chevron) = heading(name, Type.H3, chips, null) { toggle() }
+            column.addView(head, spaced(SECTION_GAP))
+            // Each line of the row on lines of its own, room between them.
+            val flows = shownLines.mapIndexed { i, line ->
+                val flow = Flow(context, look.dp(CARD_GAP), look.dp(CARD_ROW))
+                line.forEach { entry ->
+                    val id = entry.id
+                    val value = kit.uses.of(id).firstOrNull()?.name ?: id.value
+                    // The lap average with the bar shares its value's name: say which it is.
+                    val bar = if (id.value.startsWith("ls_badge_avg_")) " · bar" else ""
+                    val view = SoloIconView(context, kit.legendMarks).painted {
+                        colours = this@IconsPage.colours
+                        dark = look.dark
+                    }.apply {
+                        scale = shows.size.poc
+                        layers = shows.layers
+                        bind(id, value + bar + entry.suffix, entry.variant)
+                    }
+                    soloViews.getOrPut(id) { mutableListOf() } += view
+                    flow.addView(view)
+                }
+                // A row of more than one line names each: top position, bottom position.
+                val caption = SOLO_LINES.getOrNull(i)?.takeIf { shownLines.size > 1 }
+                val block = if (caption == null) {
+                    flow
+                } else {
+                    look.column(inkText(caption, Type.MONO) { look.c.muted }, flow)
+                }
+                column.addView(block, spaced(if (i == 0) KEY_TOP else SECTION_GAP))
+                block
+            }
+            soloFolds[name] = Fold(chevron, null, flows) to fold
+            soloRowViews += PreviewViews(listOf(head) + flows, decided, icons)
+        }
+        return column
+    }
+
+    /**
+     * The legend preview ([LegendPreview]): pairs in Header in a small cell, planned by the field
+     * app ([preview]) and shown at the Size's scale.
+     */
+    private fun previewSection(): View {
+        val title = inkText(PREVIEW_TITLE, Type.H2) { look.c.ink }
+        val lede = inkText(PREVIEW_LEDE, Type.LEDE) { look.c.muted }.apply {
+            maxWidth = look.dp(LEDE_W)
+            setPadding(0, look.dp(KEY_TOP), 0, 0)
+        }
+        previewBody = look.column()
+        drawPreview()
+        return look.column().apply {
+            addView(title)
+            addView(rule())
+            addView(lede)
+            addView(previewBody, LinearLayout.LayoutParams(MATCH, WRAP))
+        }
+    }
+
+    /** The legend preview's pairs, each column 1:1, planned in [cell]. Main thread. */
+    fun preview(cell: String, rows: List<PreviewRow>) {
+        previewCell = cell
+        previewRows = rows
+        drawPreview()
+    }
+
+    /** The preview anew: per pair, its title, then each column at 1:1 and zoomed. */
+    private fun drawPreview() {
+        if (!::previewBody.isInitialized) return
+        previewBody.removeAllViews()
+        previewViews.clear()
+        if (previewRows.isEmpty()) {
+            previewBody.addView(look.text("Planning…", Type.LEDE), spaced(KEY_TOP))
+            return
+        }
+        val zoom = shows.size.poc + 1
+        previewBody.addView(
+            look.text("Cell $previewCell · 1:1 and $zoom×", Type.MONO),
+            spaced(KEY_TOP),
+        )
+        var group: String? = null
+        var open = true
+        previewRows.forEach { row ->
+            // Each section opens with its heading, a chevron and a Collapse chip that fold it.
+            if (row.group != group) {
+                group = row.group
+                val name = row.group
+                open = name !in shows.previewClosed
+                val toggle = {
+                    update(shows.copy(previewClosed = shows.previewClosed.toggle(name)))
+                }
+                val chip = pill(if (open) COLLAPSE else EXPAND, { look.c.ink }, { look.c.line })
+                    .apply {
+                        isClickable = true
+                        setOnClickListener { toggle() }
+                    }
+                val (head, chevron) = heading(name, Type.H2, chip, null) { toggle() }
+                chevron.rotation = if (open) 0f else CLOSED_TURN
+                previewBody.addView(head, spaced(SECTION_GAP))
+            }
+            if (!open) return@forEach
+            val title = look.text(row.title, Type.H3)
+            val chip = decidedChip(row.icons)
+            val head = row(title, look.gap(STATUS_GAP, 0), chip)
+            previewBody.addView(head, spaced(SECTION_GAP))
+            val views = mutableListOf<View>(head)
+            // 1:1 on a line of its own, then the zoomed copies, wrapped if they do not fit.
+            listOf(1, zoom).forEach { z ->
+                val flow = Flow(context, look.dp(CARD_GAP), look.dp(CARD_ROW))
+                row.cells.forEach { (label, bitmap) ->
+                    // 1:1 is said once above; a 1:1 cell is too narrow for more.
+                    val name = if (z == 1) label else "$label · $z×"
+                    val words = look.text(name, Type.MONO)
+                    val gap = look.gap(0, PREVIEW_LABEL_GAP)
+                    flow.addView(look.column(words, gap, shown(bitmap, z)))
+                }
+                previewBody.addView(flow, spaced(KEY_TOP))
+                views += flow
+            }
+            previewViews += PreviewViews(views, chip, row.icons)
+        }
+        showDecided()
+    }
+
+    /** [bitmap] [zoom] times bigger, its pixels kept sharp, at its own px. */
+    private fun shown(bitmap: Bitmap, zoom: Int): ImageView {
+        val out = if (zoom == 1) {
+            bitmap
+        } else {
+            val config = bitmap.config ?: Bitmap.Config.ARGB_8888
+            val big = Bitmap.createBitmap(bitmap.width * zoom, bitmap.height * zoom, config)
+            val matrix = Matrix().apply { setScale(zoom.toFloat(), zoom.toFloat()) }
+            Canvas(big).drawBitmap(bitmap, matrix, Paint().apply { isFilterBitmap = false })
+            big
+        }
+        out.density = Bitmap.DENSITY_NONE
+        return ImageView(context).apply {
+            setImageBitmap(out)
+            scaleType = ImageView.ScaleType.CENTER
+            layoutParams = LinearLayout.LayoutParams(out.width, out.height)
+        }
+    }
+
+    /** A preview row's views, its Decided chip and its icons with a mark. */
+    private class PreviewViews(val views: List<View>, val chip: TextView, val icons: List<IconId>)
+
+    /** Whether [id] is marked as settled, by hand or by the POC's start. */
+    private fun isDecided(id: IconId): Boolean = id in (shows.decided ?: startDecided)
+
+    /** Whether every one of [icons] is settled; none is never. */
+    private fun allDecided(icons: List<IconId>): Boolean =
+        icons.isNotEmpty() && icons.all(::isDecided)
+
+    /** [icons] marked settled, or open again where all of them were. */
+    private fun toggleDecided(icons: List<IconId>) {
+        if (icons.isEmpty()) return
+        val now = shows.decided ?: startDecided
+        val next = if (icons.all { it in now }) now - icons.toSet() else now + icons
+        update(shows.copy(decided = next))
+    }
+
+    /** A chip that says whether [icons] are settled; a tap toggles them all. */
+    private fun decidedChip(icons: List<IconId>): TextView =
+        look.text("", Type.MONO).apply {
+            maxLines = 1
+            setPadding(look.dp(PILL_X), look.dp(PILL_Y), look.dp(PILL_X), look.dp(PILL_Y))
+            isClickable = icons.isNotEmpty()
+            setOnClickListener { toggleDecided(icons) }
+            paintDecided(this, allDecided(icons))
+        }
+
+    /** [chip] as Decided, green, or Open, muted. */
+    private fun paintDecided(chip: TextView, decided: Boolean) {
+        val ink = if (decided) colours.ok else look.c.muted
+        chip.text = if (decided) "✓ Decided" else "Open"
+        chip.setTextColor(ink)
+        chip.background = GradientDrawable().apply {
+            setColor(Color.TRANSPARENT)
+            cornerRadius = look.dp(PILL_RADIUS).toFloat()
+            setStroke(look.dp(1), ink)
+        }
+    }
+
+    /** Every Decided chip as the marks say, and the settled cards and rows dimmed if asked. */
+    private fun showDecided() {
+        val grey = shows.greyDecided
+        legendCards.forEach { (id, card) ->
+            val decided = isDecided(id)
+            paintDecided(card.second, decided)
+            card.first.alpha = if (grey && decided) GREYED else 1f
+        }
+        (previewViews + soloRowViews).forEach { row ->
+            val decided = allDecided(row.icons)
+            paintDecided(row.chip, decided)
+            row.views.forEach { it.alpha = if (grey && decided) GREYED else 1f }
+        }
+    }
+
+    /** This set with [item] taken out, or put in where it is not. */
+    private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item
+
+    /** How many legend cards stand side by side at [size]. */
+    private fun legendColumns(size: IconSize): Int = if (size.poc == 1) LEGEND_COLUMNS else 1
+
+    /**
+     * A proof of concept for Header ([HeaderLegend]): every icon with a mark, today and with its
+     * marks in a legend column, family by family. Its heading folds it.
+     */
+    private fun legendSection(): View {
+        val rule = rule()
+        val lede = inkText(LEGEND_LEDE, Type.LEDE) { look.c.muted }.apply {
+            maxWidth = look.dp(LEDE_W)
+            setPadding(0, look.dp(KEY_TOP), 0, 0)
+        }
+        val body = look.column()
+        val chip = pill("${HeaderLegend.IDS.size} icons", { look.c.muted }, { look.c.line })
+        lateinit var fold: Fold
+        val (head, chevron) = heading(LEGEND_TITLE, Type.H2, chip, null) {
+            legendOpen = !legendOpen
+            fold.open(legendOpen)
+        }
+        fold = Fold(chevron, rule, listOf(lede, body))
+        fold.open(legendOpen)
+        // Each card draws its legend icons once they are built, off the main thread.
+        val shown = HeaderLegend.IDS.toSet()
+        val families = LEGEND_FIRST + (IconFamily.entries - LEGEND_FIRST.toSet())
+        val order = families.flatMap { family -> family.ids.filter { it in shown } }
+        HeaderLegend.exportTo = java.io.File(context.filesDir, EXPORT_FILE)
+        HeaderLegend.warm(order) { id ->
+            body.post {
+                if (!closed) {
+                    legendViews[id]?.invalidate()
+                    soloViews[id]?.forEach { it.requestLayout() }
+                    // Every solo icon: a family line or the groups' edges may be new.
+                    soloViews.values.forEach { views -> views.forEach { it.invalidate() } }
+                }
+            }
+        }
+        families.forEach { family ->
+            val ids = family.ids.filter { it in shown }
+            if (ids.isEmpty()) return@forEach
+            // A Collapse chip after the family's name folds it, as its chevron does.
+            val toggle = { update(shows.copy(legendClosed = shows.legendClosed.toggle(family))) }
+            val chip = pill(COLLAPSE, { look.c.ink }, { look.c.line }).apply {
+                isClickable = true
+                setOnClickListener { toggle() }
+            }
+            val (head, chevron) = heading(family.title, Type.H3, chip, null) { toggle() }
+            val grid = ColumnGrid(context, look.dp(CARD_GAP), look.dp(CARD_GAP))
+            grid.columns = legendColumns(shows.size)
+            legendGrids.add(grid)
+            ids.forEach { grid.addView(legendCard(it)) }
+            // The POC's own heart-rate zone icon, which today's tables do not have.
+            if (family == IconFamily.HEART_RATE) grid.addView(zoneCard())
+            legendFolds[family] = Fold(chevron, null, listOf(grid)) to chip
+            body.addView(head, spaced(SECTION_GAP))
+            body.addView(grid, spaced(KEY_TOP))
+        }
+        return look.column().apply {
+            addView(head)
+            addView(rule)
+            addView(lede)
+            addView(body)
+        }
+    }
+
+    private fun legendCard(id: IconId): View {
+        val number = IconFamilies.number(id)
+        // Every value that draws the icon: one drawing can stand for more than one value.
+        val names = kit.uses.of(id).joinToString(" / ") { it.name }.ifEmpty { id.value }
+        val name = inkText("$number $names", Type.LABEL) { look.c.ink }.apply {
+            typeface = sansBold
+        }
+        val chip = decidedChip(listOf(id)).painted { paintDecided(this, isDecided(id)) }
+        val view = LegendPocView(context, kit.legendMarks).painted {
+            colours = this@IconsPage.colours
+            dark = look.dark
+        }.apply {
+            scale = shows.size.poc
+            bind(id)
+        }
+        legendViews[id] = view
+        return card().apply {
+            contentDescription = "$number $names: the modifiers as a legend column"
+            addView(row(name, look.gap(STATUS_GAP, 0), chip))
+            addView(view, spaced(CARD_ROW))
+            legendCards[id] = this to chip
+        }
+    }
+
+    /**
+     * The heart-rate zone's own icon ([ZoneProbe]): today's plain heart beside the heart with
+     * the zone bars, with its Decided chip.
+     */
+    private fun zoneCard(): View {
+        val name = inkText(ZONE_TITLE, Type.LABEL) { look.c.ink }.apply { typeface = sansBold }
+        val id = ZoneProbe.HEART
+        val chip = decidedChip(listOf(id)).painted { paintDecided(this, isDecided(id)) }
+        val view = LegendPocView(context, kit.legendMarks).painted {
+            colours = this@IconsPage.colours
+            dark = look.dark
+        }.apply {
+            scale = shows.size.poc
+            bindFixed(IconIds.HR_HEART, listOf(ZONE_LABEL to id))
+        }
+        legendViews[id] = view
+        return card().apply {
+            contentDescription = "$ZONE_TITLE: the heart with the zone bars"
+            addView(row(name, look.gap(STATUS_GAP, 0), chip))
+            addView(view, spaced(CARD_ROW))
+            legendCards[id] = this to chip
+        }
     }
 
     /** How all modifier icons align: the top corner, then the bottom one. */
@@ -562,6 +967,10 @@ class IconsPage(
         val row = row().apply {
             addView(left, LinearLayout.LayoutParams(look.dp(TABLE_W), WRAP))
         }
+        val section = look.column().apply {
+            addView(line { look.c.line }, hairlineParams().apply { topMargin = look.dp(KEY_TOP) })
+            addView(row, spaced(KEY_TOP))
+        }
         parts += object : Part() {
             override fun openIn(v: IconsView): Boolean =
                 !v.modifiersClosed && place !in v.cornersClosed
@@ -569,24 +978,20 @@ class IconsPage(
             override fun make() {
                 val table = modifierTable(place, lines)
                 val close = closeUp(place, lines)
-                val grid = ColumnGrid(context, look.dp(MODIFIER_GAP), look.dp(MODIFIER_GAP))
-                grid.columns = shows.size.modifiers
-                modifierGrids += grid
+                // The cards in the families' grid: as many columns, as wide, as far apart.
+                val grid = ColumnGrid(context, look.dp(CARD_GAP), look.dp(CARD_GAP))
+                grid.columns = shows.size.columns
+                grids += grid
                 lines.forEach { grid.addView(modifierCard(it)) }
                 fold.add(table, close, grid)
                 left.addView(table)
                 row.addView(close, LinearLayout.LayoutParams(look.dp(CORNER_W), WRAP).apply {
                     leftMargin = look.dp(COLUMN_GAP)
                 })
-                row.addView(grid, LinearLayout.LayoutParams(0, WRAP, 1f).apply {
-                    leftMargin = look.dp(COLUMN_GAP)
-                })
+                section.addView(grid, spaced(KEY_TOP))
             }
         }
-        return look.column().apply {
-            addView(line { look.c.line }, hairlineParams().apply { topMargin = look.dp(KEY_TOP) })
-            addView(row, spaced(KEY_TOP))
-        }
+        return section
     }
 
     /** Each modifier's width, right edge and outer edge, the edges in their verdict's colour. */
@@ -1074,6 +1479,127 @@ class IconsPage(
         const val SHOW_GUIDES = "Show all guides"
         const val OVERLAY = "All on one box"
         const val CORNER_NOTE = "the corner close up\ngreen: the shared edges"
+        const val LEGEND_TITLE = "Modifiers as a legend column · Header POC"
+        const val LEGEND_LEDE = "A proof of concept, nothing in the engine changed: every " +
+            "modifier stands on one line just past the box, in the order it stood from top to " +
+            "bottom: the average bar standing, 15 tall with a tip at both ends, max, min, " +
+            "sunrise and sunset as one arrow with one tip, 13 tall, the last lap's check, the " +
+            "target, the lap badge and the number. Where a mark comes " +
+            "within 2.5 units of the shape, one straight upright cut takes that side of the " +
+            "shape away. The icon takes a wider box, not a bigger square. A starts the column " +
+            "on the box's top line, B centres it on the shape. Speed's lap icons have B alone, " +
+            "the gauge whole: the column moves right until no mark cuts it; lap average speed " +
+            "(the badge alone) and last lap speed put the badge where lap max speed has it, the " +
+            "check keeping its own place. " +
+            "Some icons' column follows their own shape, 2.5 units clear of it, not the shared " +
+            "line: Sun, Speed and Power max and min, target power and lap power (A starts on " +
+            "the shape's top, B ends on its bottom; lap power keeps one line for both), the " +
+            "average bar alone in Speed, Power, Heart rate and Cadence (B, centred, whole), " +
+            "and Heart rate's max and min (on the shape's top or bottom, as the mark stands " +
+            "today). Cadence max and min: A on the crank's top, B on its bottom, on the shared " +
+            "line, the ring cut straight only beside the arrow. On the Fields page: Header, " +
+            "Style › Modifiers (POC)."
+        private const val LEGEND_COLUMNS = 2
+        /** Where the legend icons are written once built ([HeaderLegend.exportTo]). */
+        private const val EXPORT_FILE = "header-legend-icons.json"
+
+        /** The solo rows of each legend icon alone: settled, so hidden. */
+        private const val SHOW_SOLO = false
+        const val PREVIEW_TITLE = "Every legend icon in a field · Header (POC)"
+        const val PREVIEW_LEDE = "Every value that draws a legend icon, as the second value " +
+            "after Speed (Heart rate after a Speed value), under the name and above it; a lap " +
+            "average twice, the lap average bar off and on. Grouped as the icons were settled. " +
+            "The pair in " +
+            "today's Baseline first (today's Header leaves with the POC), then in Header in the " +
+            "smallest half-width cell, each legend variant that draws something of its own, as " +
+            "the engine places them. Tap a row's chip to mark its icons Decided; Grey decided " +
+            "dims what is settled. Each at 1:1 (Karoo pixels) and zoomed; Size zooms it."
+        private const val PREVIEW_LABEL_GAP = 4
+        private const val STATUS_GAP = 10
+        private const val GREY_DECIDED = "Grey decided"
+        private const val COLLAPSE = "Collapse"
+        const val SOLO_TITLE = "Lap icons alone · legend POC"
+
+        /** One icon of a solo row, in [variant] or its own, [suffix] after its value's name. */
+        private class SoloEntry(
+            val id: IconId,
+            val variant: HeaderLegend.Variant? = null,
+            val suffix: String = "",
+        )
+
+        private fun solo(ids: List<IconId>) = listOf(ids.map { SoloEntry(it) })
+
+        /** The names of a solo row's lines, where it has two. */
+        private val SOLO_LINES = listOf("Top position", "Bottom position")
+
+        /** Max and min and the time to sunrise and sunset: top position only, as in Header. */
+        private val MAX_MIN_TIME: List<List<SoloEntry>> = listOf(
+            listOf(
+                IconIds.SP_TR_MAX_SPEED, IconIds.SP_TR_MIN_SPEED, IconIds.SP_TR_MAX_HEART,
+                IconIds.SP_TR_MIN_HEART, IconIds.SP_TRC_MAX_BOLT, IconIds.SP_TRC_MIN_BOLT,
+                IconIds.SP_TRK_MAX_CADENCE, IconIds.SP_TRK_MIN_CADENCE, IconIds.NV_TSR_ARR_TR,
+                IconIds.NV_TSUN_ARR_TR,
+            ).map { SoloEntry(it, HeaderLegend.Variant.TOP) },
+        )
+
+        /**
+         * The solo rows, each by family: max and min and the time to sunrise and sunset, top
+         * position; lap max and min; lap average with the bar; the
+         * average bar alone; lap average without the bar; last lap; the other lap icons.
+         */
+        private val SOLO_ROWS: List<kotlin.Pair<String, List<List<SoloEntry>>>> = listOf(
+            "Max and min, time" to MAX_MIN_TIME,
+            "Lap max and min" to solo(
+                listOf(
+                    IconIds.LS_BADGE_MAX_SPEED, IconIds.LS_TOP_MAX_HEART,
+                    IconIds.LS_BADGE_MAX_BOLT, IconIds.LS_TOP_MAX_CADENCE,
+                    IconIds.LS_BADGE_MAX_ELEV, IconIds.LS_BADGE_MIN_ELEV,
+                ),
+            ),
+            "Lap average, with the bar" to solo(
+                listOf(
+                    IconIds.LS_BADGE_AVG_SPEED, IconIds.LS_BADGE_AVG_HEART,
+                    IconIds.LS_BADGE_AVG_BOLT, IconIds.LS_BADGE_AVG_CADENCE,
+                    IconIds.LS_BADGE_AVG_ELEV,
+                ),
+            ),
+            "Average" to solo(
+                listOf(
+                    IconIds.AC_AVG_TIPS_SPEED, IconIds.AC_AVG_TIPS_HEART, IconIds.AC_AVG_TIPS_BOLT,
+                    IconIds.AC_AVG_TIPS_CADENCE,
+                ),
+            ),
+            "Lap average, no bar" to solo(
+                listOf(
+                    IconIds.LS_BADGE_SPEED, IconIds.LS_BADGE_HEART, IconIds.LS_BADGE_BOLT,
+                    IconIds.LS_BADGE_CADENCE, IconIds.LS_BADGE_ELEV, IconIds.LS_BADGE_VAM,
+                ),
+            ),
+            "Last lap" to solo(
+                listOf(
+                    IconIds.LS_PAST_CHECK_SPEED, IconIds.LS_PAST_CHECK_HEART,
+                    IconIds.LS_PAST_CHECK_BOLT, IconIds.LS_LAST_CADENCE,
+                    IconIds.LS_PAST_CHECK_TIMER,
+                    IconIds.LS_LAST_ASCENT, IconIds.LS_LAST_DESCENT, IconIds.LS_LAST_DISTANCE,
+                    IconIds.LS_LAST_WKG_WEIGHT,
+                ),
+            ),
+            "Other lap icons" to solo(
+                listOf(
+                    IconIds.LS_NOTCH_TIMER, IconIds.LS_BADGE_DISTANCE, IconIds.LS_BADGE_ASCENT,
+                    IconIds.LS_BADGE_DESCENT, IconIds.LS_NO_HASH, IconIds.LS_WKG_WEIGHT,
+                ),
+            ),
+        )
+        private const val ZONE_TITLE = "HR ZONE · POC icon"
+        private const val ZONE_LABEL = "B · zone bars"
+        private const val EXPAND = "Expand"
+
+        /** How much of a settled card or row shows while Grey decided is on. */
+        private const val GREYED = 0.3f
+
+        /** The legend section's first families, the rest after them in their usual order. */
+        private val LEGEND_FIRST = listOf(IconFamily.SPEED, IconFamily.SUN, IconFamily.HEART_RATE)
 
         /** The layers a modifier's card draws: its squares, its mark's edges and numbers. */
         val MODIFIER_LAYERS: SheetLayers = SheetLayers.of(
@@ -1133,7 +1659,6 @@ class IconsPage(
         private const val LEGEND_GAP_Y = 3
         private const val TONE = 9
         private const val TONE_CHIP = 11
-        private const val MODIFIER_GAP = 14
         private const val CARD_GAP = 18
         private const val CARD_ROW = 10
         private const val CARD_X = 12

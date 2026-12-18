@@ -138,22 +138,25 @@ enum class ProbeMark(val label: String, val d: String, val ink: InkBox) {
 
 /**
  * DEBUG ONLY, a probe: the generated icon and ink tables with the marks drawn alone
- * ([ProbeMark]) added, and [marksOnly], a second value's icon as its mark alone. The standalone
+ * ([ProbeMark]) and the legend icons of the average bar ([HeaderLegend]) added, and [marksOnly],
+ * a second value's icon as its mark alone. The standalone
  * last-lap icon tried on 2026-12-07 is dropped, with its toggle and all its settings: it was
  * tested, and the first version does not need it.
  */
 object ProbeIcons {
     /** The generated icon table with the marks drawn alone. */
     val paths: IconPaths = object : IconPaths {
-        override fun of(id: IconId): IconPath? = ProbeMark.byId(id)?.path ?: IconPathsGen.of(id)
+        override fun of(id: IconId): IconPath? = ProbeMark.byId(id)?.path
+            ?: ZoneProbe.path(id) ?: HeaderLegend.path(id) ?: IconPathsGen.of(id)
     }
 
     /** The generated ink table with the marks drawn alone: a mark is its own shape. */
     val ink: IconInk = object : IconInk {
-        override fun of(id: IconId): InkBox? = ProbeMark.byId(id)?.ink ?: IconInkGen.of(id)
+        override fun of(id: IconId): InkBox? = ProbeMark.byId(id)?.ink
+            ?: ZoneProbe.ink(id) ?: HeaderLegend.ink(id) ?: IconInkGen.of(id)
 
-        override fun shapeOf(id: IconId): InkBox? =
-            ProbeMark.byId(id)?.ink ?: IconInkGen.shapeOf(id)
+        override fun shapeOf(id: IconId): InkBox? = ProbeMark.byId(id)?.ink
+            ?: ZoneProbe.shapeInk(id) ?: HeaderLegend.shapeInk(id) ?: IconInkGen.shapeOf(id)
     }
 
     /** [content] with the second value's icon drawn as its mark alone ([ProbeMark]), or none. */

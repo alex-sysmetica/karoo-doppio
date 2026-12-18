@@ -71,20 +71,23 @@ data class ViewSettings(
 }
 
 /**
- * The sizes of the Icons page: how many cards stand side by side ([columns], and [modifiers] in
- * the modifier section), how many tablet px a Karoo px takes in the pixel views ([zoom]), and how
- * wide All on one box is, in dp ([overlay]).
+ * The sizes of the Icons page: how many cards stand side by side ([columns], in the modifier
+ * section as in the families, so every card is as wide), how many tablet px a Karoo px takes in
+ * the pixel views ([zoom]), and how wide All on one box is, in dp ([overlay]). [poc]: the Header
+ * legend proof of concept's scale ([HeaderLegend]): its cards 2 to a row at 1, else 1; their
+ * large drawings up to 5 px a unit times it, their Karoo-size copies times it; the preview's
+ * cells at 1:1 and at it plus one.
  */
 enum class IconSize(
     val label: String,
     val columns: Int,
-    val modifiers: Int,
     val zoom: Int,
     val overlay: Int,
+    val poc: Int,
 ) {
-    MEDIUM("Medium", columns = 5, modifiers = 5, zoom = 4, overlay = 240),
-    LARGE("Large", columns = 3, modifiers = 4, zoom = 8, overlay = 340),
-    HUGE("Huge", columns = 2, modifiers = 3, zoom = 12, overlay = 520),
+    MEDIUM("Medium", columns = 5, zoom = 4, overlay = 240, poc = 1),
+    LARGE("Large", columns = 3, zoom = 8, overlay = 340, poc = 2),
+    HUGE("Huge", columns = 2, zoom = 12, overlay = 520, poc = 3),
 }
 
 /**
@@ -97,6 +100,12 @@ enum class IconSize(
  *   sight).
  * - [overlaysClosed]: the families whose All on one box is closed; [overlayHidden]: the icons
  *   left out of it.
+ *
+ * The Header legend proof of concept ([HeaderLegend]): [decided], the icons marked as settled
+ * by hand, `null` until one is toggled (then the POC's own start, [HeaderLegend.decided]);
+ * [greyDecided] dims the settled cards and preview rows; [legendClosed], the families folded in
+ * its section; [previewClosed], the preview's sections folded; [soloClosed], the solo rows
+ * folded.
  */
 data class IconsView(
     val hidden: Set<SheetLayer> = HIDDEN,
@@ -108,6 +117,11 @@ data class IconsView(
     val overlayHidden: Set<IconId> = emptySet(),
     val modifiersClosed: Boolean = false,
     val cornersClosed: Set<ModifierPlace> = emptySet(),
+    val decided: Set<IconId>? = null,
+    val greyDecided: Boolean = false,
+    val legendClosed: Set<IconFamily> = emptySet(),
+    val previewClosed: Set<String> = emptySet(),
+    val soloClosed: Set<String> = emptySet(),
 ) {
     /** The layers that are on. */
     val layers: SheetLayers get() = SheetLayers.of(SheetLayer.entries.filterNot { it in hidden })
@@ -151,8 +165,10 @@ data class IconsView(
  * Everything the field app shows, held in memory and in its own prefs file. The style is the
  * code's model with the contract's defaults ([StyleSettings]). [fill] is the value of the fill
  * "One value, every state", `null` for the focused slot's main. The lab-only probes of Header:
- * [secondIcon], where the second icon stands or a mark alone in its place. Bold main value and
- * Bold second value are the style's ([StyleSettings.mainBold], [StyleSettings.secondBold]).
+ * [secondIcon], where the second icon stands or a mark alone in its place; [avgBar], the average
+ * bar above the shape or standing at its right ([HeaderLegend], a proof of concept). Bold main
+ * value and Bold second value are the style's ([StyleSettings.mainBold],
+ * [StyleSettings.secondBold]).
  * [icons]: what the Icons page shows.
  */
 data class FieldAppState(
@@ -166,6 +182,7 @@ data class FieldAppState(
     val page: Page = Page.FIELDS,
     val fill: ValueId? = null,
     val secondIcon: SecondIconProbe = SecondIconProbe.FIXED,
+    val avgBar: AvgBarProbe = AvgBarProbe.ABOVE,
     val icons: IconsView = IconsView(),
 ) {
     val focused: SlotPick get() = slots[focus.coerceIn(0, slots.size - 1)]

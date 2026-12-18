@@ -78,9 +78,6 @@ class IconsViewTest {
         assertEquals(listOf(5, 3, 2), IconSize.entries.map { it.columns })
         assertEquals(listOf(4, 8, 12), IconSize.entries.map { it.zoom })
         assertEquals(listOf(240, 340, 520), IconSize.entries.map { it.overlay })
-        IconSize.entries.zipWithNext().forEach { (smaller, larger) ->
-            assertTrue(larger.modifiers < smaller.modifiers)
-        }
     }
 
     @Test

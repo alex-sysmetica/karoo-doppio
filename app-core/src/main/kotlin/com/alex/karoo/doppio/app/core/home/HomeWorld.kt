@@ -559,9 +559,9 @@ class HomeWorld(
                 }
                 // KE-139: the steel span, from a stream of its own after the viaduct's other rolls:
                 // one plain part of run a or c, as [run, index], or none.
-                val bs = rs("bridge")
                 val span = v.bridge
-                val bridge = if (span != null && has(span) && chance(bs, v.bridgeP)) {
+                val bs = if (span != null) rs("bridge") else null
+                val bridge = if (bs != null && has(span!!) && chance(bs, v.bridgeP)) {
                     if (int(bs, 2) != 0) "c" to int(bs, c) else "a" to int(bs, a)
                 } else {
                     null
@@ -1395,13 +1395,13 @@ class HomeWorld(
         val keys = ArrayList<String>()
         keys.add(f.start.second)
         // A run's plain parts; the viaduct's steel span stands in for one of them (KE-139).
-        fun run(n: Int, side: String) = repeat(n) { i ->
+        fun plainRun(count: Int, side: String) = repeat(count) { i ->
             val b = f.bridge
             keys.add(if (b != null && b.first == side && b.second == i) d.bridge!! else d.plain)
         }
-        run(f.a, "a")
+        plainRun(f.a, "a")
         if (f.train) keys.addAll(d.train)
-        run(f.c, "c")
+        plainRun(f.c, "c")
         keys.add(f.end.second)
         if (!keys.all { has(it) }) return
         val widths = keys.map { 2L * piece(it).dw2 * 1000 }

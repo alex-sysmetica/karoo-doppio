@@ -557,11 +557,21 @@ class HomeWorld(
                     if (shape == sh && trees[i] == null && has(key) &&
                         chance(f, v.spruceP)) trees[i] = key
                 }
-                s.viaduct = LinePlan(mid, sv, ev, a, c, train, trees)
+                // KE-139: the steel span, from a stream of its own after the viaduct's other rolls:
+                // one plain part of run a or c, as [run, index], or none.
+                val bs = rs("bridge")
+                val span = v.bridge
+                val bridge = if (span != null && has(span) && chance(bs, v.bridgeP)) {
+                    if (int(bs, 2) != 0) "c" to int(bs, c) else "a" to int(bs, a)
+                } else {
+                    null
+                }
+                s.viaduct = LinePlan(mid, sv, ev, a, c, train, trees, bridge)
                 s.beats.add("viaduct" to mid)
                 val tr = trees.joinToString("/") { it?.replaceFirst("far-viaduct-", "") ?: "-" }
                 val carries = if (train) "train" else "none"
-                s.features.add("viaduct" to "${sv.first}.$a.$carries.$c.${ev.first}.$tr")
+                val br = bridge?.let { "${it.first}${it.second}" } ?: "-"
+                s.features.add("viaduct" to "${sv.first}.$a.$carries.$c.${ev.first}.$tr.$br")
                 lineTimes.add("viaduct" to mid)
             }
         }
@@ -1384,9 +1394,14 @@ class HomeWorld(
         val n = spec.rows.getValue(row).n
         val keys = ArrayList<String>()
         keys.add(f.start.second)
-        repeat(f.a) { keys.add(d.plain) }
+        // A run's plain parts; the viaduct's steel span stands in for one of them (KE-139).
+        fun run(n: Int, side: String) = repeat(n) { i ->
+            val b = f.bridge
+            keys.add(if (b != null && b.first == side && b.second == i) d.bridge!! else d.plain)
+        }
+        run(f.a, "a")
         if (f.train) keys.addAll(d.train)
-        repeat(f.c) { keys.add(d.plain) }
+        run(f.c, "c")
         keys.add(f.end.second)
         if (!keys.all { has(it) }) return
         val widths = keys.map { 2L * piece(it).dw2 * 1000 }
@@ -2282,6 +2297,7 @@ class HomeWorld(
         val a: Int,
         val c: Int,
         val train: Boolean, val trees: Array<String?>,
+        val bridge: Pair<String, Int>? = null,
     )
 
     internal class Line(

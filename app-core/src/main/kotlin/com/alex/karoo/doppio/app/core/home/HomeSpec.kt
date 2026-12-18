@@ -428,6 +428,8 @@ class HomeSpec private constructor(root: JsonObject) {
             Triple(a[0].str(), a[1].str(), a[2].str())
         } ?: emptyList(),
         spruceP = o.intOrNull("spruceP") ?: 0,
+        bridge = o.strOrNull("bridge"),
+        bridgeP = o.intOrNull("bridgeP") ?: 0,
         endW2 = o.intOrNull("endW2") ?: 0,
         clear = o.int("clear"),
         farPad = o.intOrNull("farPad") ?: 0,
@@ -581,6 +583,8 @@ class HomeSpec private constructor(root: JsonObject) {
         String,
         String>>,
         val spruceP: Int,
+        val bridge: String?,
+        val bridgeP: Int,
         val endW2: Int,
         val clear: Int,
         val farPad: Int,

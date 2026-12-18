@@ -1,10 +1,11 @@
 package com.alex.karoo.doppio.ui.engine
 
-import com.alex.karoo.doppio.ui.Key.DOWN
+import com.alex.karoo.doppio.ui.Key.SELECT
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellFrame
 import com.alex.karoo.doppio.ui.Stop
+import com.alex.karoo.doppio.ui.StopId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
@@ -82,13 +83,20 @@ class PageDragTest {
         assertEquals(150, frame.scroll)
     }
 
+    /**
+     * ●, a tap and a Refresh ignore the screen on display. A strip drag and ▲ ▼ read it too:
+     * see [ArrowStripBuildsTest].
+     */
     @Test
-    fun everyOtherEventBuildsAsBefore() {
+    fun selectATapAndARefreshBuildAsBefore() {
         val rig = rig().open("long", ring = true)
         val shown = rig.send(ShellEvent.Refresh).frame.screen
-        val frame = rig.send(ShellEvent.Press(DOWN), shown).frame
-        assertTrue(rig.builds.isNotEmpty())
+        val frame = rig.send(ShellEvent.Press(SELECT), shown).frame
+        assertEquals("● presses: the page after it is built again", listOf("a"), rig.store.pressed)
+        assertEquals(listOf("long", "long"), rig.builds)
         assertNotSame(shown, frame.screen)
+        rig.send(ShellEvent.Tap(StopId("b")), shown)
+        assertEquals(listOf("long", "long"), rig.builds)
         rig.send(ShellEvent.Refresh, shown)
         assertEquals(listOf("long"), rig.builds)
     }

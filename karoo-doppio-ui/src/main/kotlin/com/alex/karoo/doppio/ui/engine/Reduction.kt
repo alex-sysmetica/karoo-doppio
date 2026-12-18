@@ -27,7 +27,7 @@ import com.alex.karoo.doppio.ui.motion.PillBar
  * of the stack it is built in. A press runs with the context of the page it is on; every page
  * after it is built again, so an edit the press made through its context is in the next build.
  *
- * [shown] is the screen on display, for a page drag only (see [ShellEngine]).
+ * [shown] is the screen on display, for a drag, ▲ and ▼ (see [ShellEngine.readsShown]).
  */
 internal class Reduction<C : UiCtx>(
     private val screens: ScreenRegistry<C>,
@@ -42,8 +42,11 @@ internal class Reduction<C : UiCtx>(
     /** Set by an outcome that leaves the app: the state before that outcome. */
     private var left: ShellState? = null
 
-    /** The page a page drag scrolled: the frame that follows shows it as it is. */
-    private var draggedPage: Page<C>? = null
+    /**
+     * The page the event read, when it changed nothing a screen builds from: the frame that
+     * follows shows it as it is (KE-115).
+     */
+    private var kept: Page<C>? = null
 
     init {
         require(stack.isNotEmpty()) { "The stack holds no entry" }
@@ -69,9 +72,22 @@ internal class Reduction<C : UiCtx>(
         return result()
     }
 
-    /** One key, in the order of the checks of one key press. */
+    /**
+     * One key. ▲ ▼ press no stop and run no outcome: they change the ring, the focus, the page
+     * scroll, the strip scroll, `moved` and `dragged`, and of these a screen builds from the strip
+     * scroll alone, at which its chips sit. So they read the screen on display when the app gives
+     * it, and the frame that follows shows that same page unless they moved the strip (KE-115).
+     */
     private fun press(key: Key) {
-        val page = build()
+        if (key != Key.UP && key != Key.DOWN) return press(build(), key)
+        val page = shownPage() ?: build()
+        val view = top.view
+        press(page, key)
+        if (top.view == view) kept = page
+    }
+
+    /** One key on [page], in the order of the checks of one key press. */
+    private fun press(page: Page<C>, key: Key) {
         if (key == Key.BACK) { // rules 28, 10
             if (!comesOut(page)) back(page)
             return
@@ -212,11 +228,19 @@ internal class Reduction<C : UiCtx>(
         target.press(page.ctx)?.let(::apply)
     }
 
-    /** The strip scrolls to [start] less the finger's movement, clamped (rule 23). */
+    /**
+     * The strip scrolls to [start] less the finger's movement, clamped (rule 23). The strip's
+     * length is read from the screen on display when the app gives it, else from one build. The
+     * chips sit at the strip scroll, so the frame that follows builds the page again only when
+     * the strip moved; else it shows the page read (KE-115).
+     */
     private fun stripDrag(start: Int, dx: Int) {
-        val page = build()
-        if (!page.hasStrip) return
-        top = top.copy(view = top.view.copy(stripScroll = page.clampStrip(start - dx)))
+        val page = shownPage() ?: build()
+        val view = top.view
+        if (page.hasStrip) {
+            top = top.copy(view = top.view.copy(stripScroll = page.clampStrip(start - dx)))
+        }
+        if (top.view == view) kept = page
     }
 
     /**
@@ -229,7 +253,7 @@ internal class Reduction<C : UiCtx>(
         val page = shownPage() ?: build()
         val scroll = page.clampPage(top.scroll - dy)
         if (scroll != top.scroll) top = top.copy(scroll = scroll, dragged = true) // rule 27
-        draggedPage = page
+        kept = page
     }
 
     /** [shown] with a fresh context of the top entry, when it is that entry's screen. */
@@ -339,8 +363,9 @@ internal class Reduction<C : UiCtx>(
     }
 
     /**
-     * The new state and its frame: the top entry built again, its focus resolved, the tabs and
-     * the pill read from the context of that build. After a leave, the state before it.
+     * The new state and its frame: the top entry built again, unless the event kept the page it
+     * read, its focus resolved, the tabs and the pill read from the context of that page. After a
+     * leave, the state before it.
      */
     private fun result(): Reduced<C> {
         left?.let {
@@ -348,7 +373,7 @@ internal class Reduction<C : UiCtx>(
             stack += it.stack
             ring = it.ring
         }
-        val page = draggedPage ?: build()
+        val page = kept ?: build()
         val focus = resolve(page)
         val context = page.ctx
         val ringShown = ring && page.frame.showsRing // rule 25

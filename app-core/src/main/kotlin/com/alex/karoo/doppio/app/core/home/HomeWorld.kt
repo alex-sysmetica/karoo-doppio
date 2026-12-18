@@ -557,11 +557,21 @@ class HomeWorld(
                     if (shape == sh && trees[i] == null && has(key) &&
                         chance(f, v.spruceP)) trees[i] = key
                 }
-                s.viaduct = LinePlan(mid, sv, ev, a, c, train, trees)
+                // KE-139: the steel span, from a stream of its own after the viaduct's other rolls:
+                // one plain part of run a or c, as [run, index], or none.
+                val span = v.bridge
+                val bs = if (span != null) rs("bridge") else null
+                val bridge = if (bs != null && has(span!!) && chance(bs, v.bridgeP)) {
+                    if (int(bs, 2) != 0) "c" to int(bs, c) else "a" to int(bs, a)
+                } else {
+                    null
+                }
+                s.viaduct = LinePlan(mid, sv, ev, a, c, train, trees, bridge)
                 s.beats.add("viaduct" to mid)
                 val tr = trees.joinToString("/") { it?.replaceFirst("far-viaduct-", "") ?: "-" }
                 val carries = if (train) "train" else "none"
-                s.features.add("viaduct" to "${sv.first}.$a.$carries.$c.${ev.first}.$tr")
+                val br = bridge?.let { "${it.first}${it.second}" } ?: "-"
+                s.features.add("viaduct" to "${sv.first}.$a.$carries.$c.${ev.first}.$tr.$br")
                 lineTimes.add("viaduct" to mid)
             }
         }
@@ -1093,6 +1103,20 @@ class HomeWorld(
             val u = spec.units.getValue(unit)
             placeUnit(openingSlots, u, u.tags, 2 * x - piece(key).ox2, "open")
         }
+        // KE-139: the still's near pieces, each a near pass of one part where the still has it
+        // (the row spec read here: the near row's own field is set later in this class).
+        val near = spec.rows.getValue("near")
+        for (t in spec.openNear) {
+            val z = sized(near.z, t.key)
+            val p = piece(t.key)
+            val w = 2L * p.w2 * z
+            val pl = mk(
+                "near", t.key, x0q = t.x.toLong() * Q - 2L * p.ox2 * z, z = near.z, y2 = t.y2,
+                geo = Geo(0, w, 0, w, w / 2), flags = "open",
+            )
+            pl.parts = listOf(NearPart(t.key, z, 2L * p.ox2 * z))
+            insert(pl)
+        }
         for ((key, x) in spec.openPosts) {
             insert(mk("posts", key, x0q = x.toLong() * Q, y2 = piece(key).base2, flags = "open"))
             postsAt.add(x - spec.cx)
@@ -1384,9 +1408,14 @@ class HomeWorld(
         val n = spec.rows.getValue(row).n
         val keys = ArrayList<String>()
         keys.add(f.start.second)
-        repeat(f.a) { keys.add(d.plain) }
+        // A run's plain parts; the viaduct's steel span stands in for one of them (KE-139).
+        fun plainRun(count: Int, side: String) = repeat(count) { i ->
+            val b = f.bridge
+            keys.add(if (b != null && b.first == side && b.second == i) d.bridge!! else d.plain)
+        }
+        plainRun(f.a, "a")
         if (f.train) keys.addAll(d.train)
-        repeat(f.c) { keys.add(d.plain) }
+        plainRun(f.c, "c")
         keys.add(f.end.second)
         if (!keys.all { has(it) }) return
         val widths = keys.map { 2L * piece(it).dw2 * 1000 }
@@ -2282,6 +2311,7 @@ class HomeWorld(
         val a: Int,
         val c: Int,
         val train: Boolean, val trees: Array<String?>,
+        val bridge: Pair<String, Int>? = null,
     )
 
     internal class Line(

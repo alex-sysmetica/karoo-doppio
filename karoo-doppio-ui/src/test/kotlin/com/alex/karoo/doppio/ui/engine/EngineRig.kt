@@ -293,7 +293,10 @@ class Rig(private val screens: Map<String, FrameBuilder.() -> Unit>) {
         state = state.copy(stack = state.stack.dropLast(1) + change(state.stack.last()))
     }
 
-    /** Runs [event]; [shown] is the screen on display, as the app gives it for a page drag. */
+    /**
+     * Runs [event]; [shown] is the screen on display, as the app gives it for the events of
+     * [ShellEngine.readsShown].
+     */
     fun send(event: ShellEvent, shown: ScreenFrame<TestCtx>? = null): Reduced<TestCtx> {
         built.clear()
         builds.clear()

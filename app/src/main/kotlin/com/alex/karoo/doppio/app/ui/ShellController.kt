@@ -104,17 +104,14 @@ class ShellController(
 
     private var zoneWatched = false
 
-    /** The stores and the language as the last context read them. */
-    private var lastRead: Read? = null
+    /**
+     * What the frame on screen was built from and what the last context read: the stores, the
+     * language and the device's settings (KE-115).
+     */
+    private val guard = ShownGuard<Built>()
 
     /** The stores and the language the frame on screen was built from. */
-    private var builtFrom: Read? = null
-
-    /** The settings of the device as the last context read them. */
-    private var lastEnv: Env? = null
-
-    /** The settings of the device the frame on screen was built from. */
-    private var builtEnv: Env? = null
+    private val builtFrom: Read? get() = guard.built?.read
 
     /** The navigator state: the stack and the ring. */
     var state: ShellState = start ?: launch(read().ui.state)
@@ -147,20 +144,17 @@ class ShellController(
      *
      * A page drag comes once per animation frame. While nothing the screen on display was built
      * from has changed, the engine scrolls that screen as it is instead of building it again
-     * (KE-115): a long page then follows the finger as smoothly as it glides after ▲ ▼.
+     * (KE-115): a long page then follows the finger as smoothly as it glides after ▲ ▼. A strip
+     * drag and ▲ ▼ read it the same way, and build once only when they move the chip strip.
      */
     fun send(event: ShellEvent) {
         if (activity.isFinishing) return
-        val shown = frame?.screen?.takeIf { event is ShellEvent.PageDrag && unchanged() }
+        // The route, the view and the root are the state's, which only an event changes.
+        val shown = guard.shownFor(event, frame?.screen) { read().let { Built(it, env(it)) } }
         val reduced = engine.reduce(state, event, ::ctx, shown)
         state = reduced.state
         frame = reduced.frame
-        // A screen scrolled as it was is still built from what it was built from: a change that
-        // came from another thread since is then still to show, and its Refresh still comes.
-        if (reduced.frame.screen !== shown) {
-            builtFrom = lastRead
-            builtEnv = lastEnv
-        }
+        guard.showing(reduced.frame.screen, shown)
         if (event != ShellEvent.Refresh) {
             said = reduced.effects.filterIsInstance<Effect.Say>().lastOrNull()?.said as Said?
         }
@@ -233,9 +227,8 @@ class ShellController(
      */
     private fun ctx(entry: Entry, root: Boolean): BuildCtx {
         val now = read()
-        lastRead = now
         val env = env(now)
-        lastEnv = env
+        guard.lastRead = Built(now, env)
         val route = entry.route as Route
         val style = now.ui.style.copy(colour = shownColour(route.screen, now.ui))
         val t = graph.strings(now.appLang)
@@ -270,16 +263,6 @@ class ShellController(
             clock24h = graph.policies.clock24h.on(graph.locale),
             animateHome = app.animateExamples && ValueAnimator.areAnimatorsEnabled(),
         )
-    }
-
-    /**
-     * Whether a context made now reads what the frame on screen was built from: the stores, the
-     * languages, the zone and the device's settings. The route, the view and the root are the
-     * state's, which only an event changes.
-     */
-    private fun unchanged(): Boolean {
-        val now = read()
-        return now == builtFrom && env(now) == builtEnv
     }
 
     private fun read(): Read {
@@ -337,6 +320,9 @@ class ShellController(
      * What a context reads: the four records, the Karoo's language tag and its time zone, and
      * the two languages they give.
      */
+    /** What a context reads: the stores and the language [read], the device's settings [env]. */
+    private data class Built(val read: Read, val env: Env)
+
     private data class Read(val ui: UiState, val tag: String, val zone: String) {
         val appLang: Lang get() = LangRule.app(ui.app, tag, zone)
         val fieldLang: Lang get() = LangRule.field(ui.app, tag, zone)

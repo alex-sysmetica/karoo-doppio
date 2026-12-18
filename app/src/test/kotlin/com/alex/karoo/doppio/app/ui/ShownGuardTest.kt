@@ -1,0 +1,93 @@
+package com.alex.karoo.doppio.app.ui
+
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.Key
+import com.alex.karoo.doppio.ui.ShellEvent
+import com.alex.karoo.doppio.ui.StopId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.fail
+import org.junit.Test
+
+/**
+ * The guard of the screen on display (KE-115): a drag, ▲ and ▼ read it only while nothing it
+ * was built from has changed; what it was built from follows a screen built again, never one
+ * shown as it was.
+ */
+class ShownGuardTest {
+    private val screen = Any()
+    private val reading = listOf(
+        ShellEvent.PageDrag(dy = 12),
+        ShellEvent.StripDrag(start = 0, dx = 40),
+        ShellEvent.Press(Key.UP),
+        ShellEvent.Press(Key.DOWN),
+    )
+
+    /** A guard whose frame on screen was built from [read]. */
+    private fun builtFrom(read: String) = ShownGuard<String>().apply {
+        lastRead = read
+        showing(screen, shown = null)
+    }
+
+    @Test
+    fun aDragOrAnArrowReadsTheScreenWhileNothingChanged() {
+        val guard = builtFrom("a")
+        reading.forEach { assertSame("$it", screen, guard.shownFor(it, screen) { "a" }) }
+    }
+
+    @Test
+    fun aChangeSinceTheBuildMakesThemBuild() {
+        val guard = builtFrom("a")
+        reading.forEach { assertNull("$it", guard.shownFor(it, screen) { "b" }) }
+    }
+
+    /** ●, ◀, taps and Refresh build; the stores are not even read for them. */
+    @Test
+    fun anyOtherEventBuildsWithoutReadingTheStores() {
+        val guard = builtFrom("a")
+        val others = listOf(
+            ShellEvent.Press(Key.SELECT),
+            ShellEvent.Press(Key.BACK),
+            ShellEvent.Tap(StopId("s")),
+            ShellEvent.TapPill,
+            ShellEvent.TapBack,
+            ShellEvent.TapTarget(ElementId("t")),
+            ShellEvent.Refresh,
+        )
+        others.forEach { event ->
+            assertNull("$event", guard.shownFor(event, screen) { fail("read for $event"); "a" })
+        }
+    }
+
+    @Test
+    fun beforeTheFirstFrameEverythingBuilds() {
+        val guard = ShownGuard<String>()
+        assertNull(guard.shownFor(ShellEvent.Press(Key.UP), screen) { "a" })
+        assertNull(builtFrom("a").shownFor<Any>(ShellEvent.Press(Key.UP), null) { "a" })
+    }
+
+    /**
+     * A context read something newer while the screen was shown as it was (another thread
+     * edited a store): the screen still counts as built from the old read, so the next arrow
+     * builds and the change shows.
+     */
+    @Test
+    fun aScreenShownAsItWasKeepsWhatItWasBuiltFrom() {
+        val guard = builtFrom("a")
+        guard.lastRead = "b"
+        guard.showing(screen, shown = screen)
+        assertEquals("a", guard.built)
+        assertNull(guard.shownFor(ShellEvent.Press(Key.DOWN), screen) { "b" })
+    }
+
+    @Test
+    fun aScreenBuiltAgainIsBuiltFromTheLastRead() {
+        val guard = builtFrom("a")
+        guard.lastRead = "b"
+        val rebuilt = Any()
+        guard.showing(rebuilt, shown = screen)
+        assertEquals("b", guard.built)
+        assertSame(rebuilt, guard.shownFor(ShellEvent.Press(Key.UP), rebuilt) { "b" })
+    }
+}

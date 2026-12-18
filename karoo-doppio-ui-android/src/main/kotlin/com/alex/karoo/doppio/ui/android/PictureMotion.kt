@@ -17,6 +17,12 @@ interface PictureMotion {
     fun advance(seconds: Double)
 
     /**
+     * How many frames a second the picture draws, at most the display's: the view skips the
+     * frames in between, so a lower rate also costs less. Read on every frame.
+     */
+    val framesPerSecond: Int get() = 60
+
+    /**
      * Opens what the motion draws with, in the colour [tint] of a tinted picture. `null` when a
      * part is missing: the picture then stands still. Runs off the main thread, so it reads
      * nothing that [advance] changes.
@@ -77,21 +83,43 @@ class MotionDriver {
     /** Whether the picture shows frame 0, its still, wherever the motion is. */
     val still: Boolean get() = motion == null || !animated
 
+    /** When the next frame is due at the motion's rate ([PictureMotion.framesPerSecond]). */
+    private var due = NONE
+
+    /** Whether the last [frame] moved the picture on: the view draws only then. */
+    var drawn = false
+        private set
+
     /**
-     * One display frame at [nanos]: moves the motion on by the time since the last frame, at most
-     * [LONGEST_STEP], so a dropped frame never makes a jump. The first frame after a pause moves
-     * nothing. Returns whether the picture is moving.
+     * One display frame at [nanos]. When a frame of the motion's rate is due, moves the motion on
+     * by the time since the frame drawn last, at most [LONGEST_STEP], so a dropped frame never
+     * makes a jump, and sets [drawn]; between due frames it leaves the picture where it is. The
+     * first frame after a pause moves nothing. Returns whether the picture is moving.
      */
     fun frame(nanos: Long): Boolean {
+        drawn = false
         if (!moving) return false
-        if (last != NONE) motion?.advance(((nanos - last) / 1e9).coerceIn(0.0, LONGEST_STEP))
+        val m = motion ?: return false
+        val interval = (1e9 / m.framesPerSecond.coerceIn(1, 60)).toLong()
+        if (last != NONE) {
+            // A display frame a little early still counts: vsync times jitter.
+            if (nanos < due - SLACK) return true
+            m.advance(((nanos - last) / 1e9).coerceIn(0.0, LONGEST_STEP))
+            due = maxOf(due + interval, nanos - interval / 2)
+        } else {
+            due = nanos + interval
+        }
         last = nanos
+        drawn = true
         return true
     }
 
     companion object {
         /** The longest step of one frame, in seconds. */
         const val LONGEST_STEP = 0.1
+
+        /** How early a display frame may come and still be the due one, in ns. */
+        private const val SLACK = 4_000_000L
 
         /** No frame yet since the last pause. */
         private const val NONE = Long.MIN_VALUE

@@ -634,6 +634,9 @@ class HomeWorld(
     private var blockRight = 0L
     private var apartBlocker: Placement? = null
 
+    /** The margin of the apart rule that met [apartBlocker] (0: a family's). */
+    private var apartMargin = 0
+
     private fun noBiomeOf(pl: Placement): List<String>? =
         if (pl.row == "near") (if (pl.cls == "cityNear") null else nearNoBiome[pl.key]) else spec
             .noBiome[pl.key]
@@ -706,6 +709,7 @@ class HomeWorld(
 
     private fun apartFails(pl: Placement, cls: List<String>): Boolean {
         apartBlocker = null
+        apartMargin = 0
         if (pl.row in familyRows && !pl.noFam) {
             val fam = famReg[familyOf(pl.key)]
             if (fam != null) {
@@ -723,6 +727,7 @@ class HomeWorld(
             for (e in list) {
                 if (e !== pl && overlap(pl, e, side.margin)) {
                     apartBlocker = e
+                    apartMargin = side.margin
                     return true
                 }
             }
@@ -1885,7 +1890,9 @@ class HomeWorld(
             val why = blockOf(pl, Opts(noGap = true)) ?: return insert(pl)
             val blocker = apartBlocker
             if (why != "apart" || blocker == null) return null
-            t = blocker.visOut + spec.waitAfter
+            // Until 3 s after the other has gone, or as long as the rule that met it keeps them
+            // apart (clouds: 10 s), so it does not meet the same one again on every try.
+            t = blocker.visOut + maxOf(spec.waitAfter, apartMargin)
         }
         return null
     }
@@ -1920,7 +1927,10 @@ class HomeWorld(
             val t0 = cloudNext!!
             cloudNext = t0 + range(r, spec.cloudEvery[0], spec.cloudEvery[1])
             val key = cloudBag.next()
-            if (key != null) launch(key, spec.clouds, t0, r)
+            if (key != null) {
+                val kind = spec.cloudOwnY2[key]?.let { spec.clouds.withY2(it) } ?: spec.clouds
+                launch(key, kind, t0, r)
+            }
             yield(Unit)
         }
     }

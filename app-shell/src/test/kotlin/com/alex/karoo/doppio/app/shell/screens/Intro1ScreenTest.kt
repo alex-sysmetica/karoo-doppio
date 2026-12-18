@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -18,7 +19,9 @@ import com.alex.karoo.doppio.ui.Callout
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillTone
+import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.kit.Heights
+import com.alex.karoo.doppio.ui.kit.Lines
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,6 +81,41 @@ class Intro1ScreenTest {
             }
         }
         assertTrue("no callout of three lines or more", tall > 0)
+    }
+
+    /**
+     * The screen splits each callout's sub in [Callout.textRoom], the shared room `CalloutView`
+     * draws it in: the callout's width less the arrow's advance and the gap (KE-37), at the
+     * recorded widths and at 8 and 20 px a character. The callouts sit on whole px, so the view,
+     * the rect rounded edge by edge, has the same room.
+     */
+    @Test
+    fun eachCalloutsSubBreaksInTheSharedRoomOnWholePx() {
+        val lines = ScreenFixtures.lines().filter { it.screen == ScreenId.INTRO1 }
+        assertTrue("no line of intro1", lines.isNotEmpty())
+        lines.forEach { line ->
+            val recorded = line.ctx()
+            listOf(
+                "recorded" to recorded,
+                "8 px a character" to HomeFieldChecks.measuredByLength(recorded, 8.0),
+                "20 px a character" to HomeFieldChecks.measuredByLength(recorded, 20.0),
+            ).forEach { (measured, ctx) ->
+                val elements = Intro1Screen.build(ctx).elements.associateBy { it.id.id }
+                listOf(
+                    "ca" to StringIds.INTRO1_BASELINE_SUB,
+                    "cb" to StringIds.INTRO1_HEADER_SUB,
+                ).forEach { (id, sub) ->
+                    val where = "${line.where} at $measured · $id"
+                    val callout = elements.getValue(id) as Callout
+                    val rect = callout.rect
+                    assertEquals("$where: whole x", Math.rint(rect.x), rect.x, 0.0)
+                    assertEquals("$where: whole width", Math.rint(rect.w), rect.w, 0.0)
+                    val room = Callout.textRoom(rect.w)
+                    val split = Lines.split(ctx.t[sub], TextStyle.SMALL, room, ctx.measure)
+                    assertEquals(where, split, callout.sub)
+                }
+            }
+        }
     }
 
     /**

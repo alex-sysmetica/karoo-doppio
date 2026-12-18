@@ -13,6 +13,14 @@ import com.alex.karoo.doppio.ui.android.TextPen
 /**
  * The view of [Callout]: an arrow with a title and its sub lines beside it, aligned to the side
  * the arrow is on and in the middle of the height. The sub lines are small text.
+ *
+ * The arrow is drawn on the middle of its mark box at the edge, its ink (26 px of the box's 44)
+ * inside the design's arrow advance. The texts have the design's room ([Callout.textRoom],
+ * [Callout.textLeft]), the room the screen split the sub in (KE-37): with the arrow on the left
+ * they start [Callout.ARROW_ROOM] from the left edge, with it on the right they end
+ * [Callout.ARROW_ROOM] before the right edge. That room is the split's while a callout's x and
+ * width are whole px, as the screens place them; the view is the rect rounded edge by edge. A
+ * line wider than the room runs out of it on the side away from the arrow.
  */
 class CalloutView(context: Context) : ElementView<Callout>(context) {
     private val title = TextPen()
@@ -45,8 +53,8 @@ class CalloutView(context: Context) : ElementView<Callout>(context) {
         val x = if (toLeft) arrow.box / 2 else w - arrow.box / 2
         Marks.draw(canvas, deps.icons, mark, arrow, x, h / 2, deps.palette.calloutArrow)
 
-        val room = w - arrow.box - GAP
-        val left = if (toLeft) arrow.box + GAP else 0f
+        val room = Callout.textRoom(w.toDouble()).toFloat()
+        val left = Callout.textLeft(callout.arrow).toFloat()
         val align = if (toLeft) TextAlign.START else TextAlign.END
         var top = (h - TITLE_PITCH - callout.sub.size * SUB_PITCH) / 2
         title.draw(canvas, callout.title, left, top, room, TITLE_PITCH, align)
@@ -58,8 +66,6 @@ class CalloutView(context: Context) : ElementView<Callout>(context) {
     }
 
     private companion object {
-        /** Between the arrow's place and the texts. */
-        const val GAP = 10f
         const val TITLE_PITCH = Callout.TITLE_LINE.toFloat()
         val SUB_PITCH = TextStyle.SMALL.pitchPx.toFloat()
     }

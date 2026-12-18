@@ -223,7 +223,8 @@ class BlocksTest {
      * A body text and a step take the room of their lines when the frame is made: 3 lines of
      * body text 100 (3 × 33.12), what starts below them moves down as much, an inner element with
      * its panel and an option's lead with its option. Other text, a fixed body text (whose lines
-     * need more than its box) and what is above stay.
+     * need more than its box) and what is above stay. The inner element and the lead are made in
+     * their container as made, at y 0, and the column moves them with it (KE-69).
      */
     @Test
     fun bodyTextGrowsWithItsLinesAndMovesWhatIsBelow() {
@@ -233,9 +234,10 @@ class BlocksTest {
             lines = listOf("a", "b", "c")))
         col.add(Text(ElementId("small"), Column.rect(20.0), style = TextStyle.LABEL,
             lines = listOf("a", "b", "c")))
-        val inner = text("inner", 10.0, TextStyle.LABEL).at(RectPx(30.0, 194.0, 10.0, 10.0))
-        col.add(Panel(ElementId("panel"), Column.rect(50.0), inner = inner))
-        val lead = text("lead", 29.0, TextStyle.LABEL).at(RectPx(44.0, 283.5, 29.0, 29.0))
+        val inner = text("inner", 10.0, TextStyle.LABEL).at(RectPx(30.0, 20.0, 10.0, 10.0))
+        val added = col.add(Panel(ElementId("panel"), Column.rect(50.0), inner = inner)) as Panel
+        assertEquals(RectPx(30.0, 224.0, 10.0, 10.0), added.inner!!.rect)
+        val lead = text("lead", 29.0, TextStyle.LABEL).at(RectPx(44.0, 29.5, 29.0, 29.0))
         col.add(option("option", 88.0).copy(lead = lead))
         col.put(Text(ElementId("pill"), RectPx(0.0, 683.0, 100.0, 20.0), fixed = true,
             style = TextStyle.BODY, lines = listOf("a", "b", "c")))
@@ -246,7 +248,7 @@ class BlocksTest {
         assertEquals(RectPx(24.0, 220.0, 432.0, 20.0), byId.getValue("small").rect)
         val panel = byId.getValue("panel") as Panel
         assertEquals(240.0, panel.rect.y, 0.0)
-        assertEquals(230.0, panel.inner!!.rect.y, 0.0)
+        assertEquals(RectPx(30.0, 260.0, 10.0, 10.0), panel.inner!!.rect)
         val option = byId.getValue("option") as Option
         assertEquals(RectPx(24.0, 290.0, 432.0, 88.0), option.rect)
         assertEquals(RectPx(44.0, 319.5, 29.0, 29.0), option.lead!!.rect)

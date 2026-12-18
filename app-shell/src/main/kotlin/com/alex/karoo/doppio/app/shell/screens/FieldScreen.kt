@@ -94,12 +94,13 @@ object FieldScreen : Screen<BuildCtx> {
         second: ValueDef?,
     ) {
         val shot = Samples.ofSlot(ctx, slot)
-        val top = col.y
+        val panel = Column.rect(PANEL_H)
+        // Centred in the panel as made: the column moves the panel to its place, the field with it.
         val inner = Field(
             id = ElementId("ex.inner"),
             rect = RectPx(
-                Dims.COL_X + (Dims.COL_W - PreviewCell.W * SCALE) / 2,
-                top + (PANEL_H - PreviewCell.H * SCALE) / 2,
+                panel.x + (panel.w - PreviewCell.W * SCALE) / 2,
+                panel.y + (panel.h - PreviewCell.H * SCALE) / 2,
                 PreviewCell.W * SCALE,
                 PreviewCell.H * SCALE,
             ),
@@ -110,7 +111,7 @@ object FieldScreen : Screen<BuildCtx> {
         col.add(
             Panel(
                 id = ElementId("ex"),
-                rect = Column.rect(PANEL_H),
+                rect = panel,
                 inner = inner,
                 spoken = Speak.image(exampleLabel(ctx, shot, main, second)),
             ),

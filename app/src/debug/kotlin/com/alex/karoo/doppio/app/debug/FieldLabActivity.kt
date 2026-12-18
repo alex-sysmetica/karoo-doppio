@@ -19,7 +19,7 @@ import kotlin.concurrent.thread
  * DEBUG BUILDS ONLY: the field lab. The extra `mode` says what it runs. The result is text on
  * the screen, and files in the app's `files/lab/` folder where the mode writes any.
  *
- * - `fonts`: shows the report of [FontSelfCheck].
+ * - `fonts`: shows the report of [FontSelfCheck], then the lines of [MonoFaceCheck].
  * - `metrics`: runs [MetricsDump] on [AndroidFieldMetrics] and shows a summary of its report.
  * - `plans`: runs [PlanPaintLab], which writes `DONE` or `FAILED`.
  * - `bold`: runs [BoldLab] into `files/lab/bold/`, which writes `DONE` or `FAILED`. It needs
@@ -78,11 +78,17 @@ class FieldLabActivity : Activity() {
             "$MODE_BOLD, $MODE_TIMING, $MODE_SCREENS, $MODE_FIELD"
     }
 
-    /** The report, a face per paragraph, then the line as the ride log gets it. */
+    /**
+     * The report, a face per paragraph, then the line as the ride log gets it, then the mono
+     * face's check.
+     */
     private fun fonts(): String {
-        val report = FontSelfCheck.run(FontBook(this))
+        val book = FontBook(this)
+        val report = FontSelfCheck.run(book)
         val faces = report.faces.map { (role, face) -> "$role\n$face" }
-        return (faces + report.line()).joinToString("\n\n")
+        val mono = runCatching { MonoFaceCheck.run(book).joinToString("\n") }
+            .getOrElse { "Mono face (KE-32): the check failed, $it" }
+        return (faces + report.line() + mono).joinToString("\n\n")
     }
 
     private fun metrics(): String =

@@ -194,7 +194,7 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
 
         /**
          * The empty cup of the app's design: white, a dashed grey edge ([CupEdge]), the words in
-         * grey Plex Mono 500 at 22 px.
+         * the grey mono face at 500 and 22 px: Plex Mono, Japanese in Plex Sans JP (KE-32).
          */
         val CUP_FILL = FieldTokensGen.colors.light.cell.toColorInt()
         val CUP_EDGE = "#A8A8A8".toColorInt()

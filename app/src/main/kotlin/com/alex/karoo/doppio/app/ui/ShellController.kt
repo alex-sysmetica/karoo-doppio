@@ -147,16 +147,18 @@ class ShellController(
      *
      * A page drag comes once per animation frame. While nothing the screen on display was built
      * from has changed, the engine scrolls that screen as it is instead of building it again
-     * (KE-115): a long page then follows the finger as smoothly as it glides after ▲ ▼.
+     * (KE-115): a long page then follows the finger as smoothly as it glides after ▲ ▼. A strip
+     * drag and ▲ ▼ read it the same way, and build once only when they move the chip strip.
      */
     fun send(event: ShellEvent) {
         if (activity.isFinishing) return
-        val shown = frame?.screen?.takeIf { event is ShellEvent.PageDrag && unchanged() }
+        val shown = frame?.screen?.takeIf { ShellEngine.readsShown(event) && unchanged() }
         val reduced = engine.reduce(state, event, ::ctx, shown)
         state = reduced.state
         frame = reduced.frame
-        // A screen scrolled as it was is still built from what it was built from: a change that
+        // A screen shown as it was is still built from what it was built from: a change that
         // came from another thread since is then still to show, and its Refresh still comes.
+        // Any other screen was built in the last context the engine made: from lastRead.
         if (reduced.frame.screen !== shown) {
             builtFrom = lastRead
             builtEnv = lastEnv

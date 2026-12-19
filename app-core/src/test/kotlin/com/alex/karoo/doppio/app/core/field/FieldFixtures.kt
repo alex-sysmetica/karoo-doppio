@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
@@ -48,6 +49,7 @@ internal object FieldFixtures {
         cells = CellTableGen,
         iconInk = IconInkGen,
         iconChoices = IconChoicesGen,
+        headerIcons = HeaderIconsGen,
         metrics = metrics,
     )
 
@@ -55,9 +57,10 @@ internal object FieldFixtures {
     fun layoutEnv(metrics: FieldMetrics = metrics()): LayoutEnv = LayoutEnv(
         tokens = FieldTokensGen,
         cells = CellTableGen,
-        iconInk = IconInkGen,
+        iconInk = HeaderInk(HeaderIconsGen, IconInkGen),
         metrics = metrics,
         cache = EngineCache(),
+        headerReach = HeaderIconsGen.reach(),
     )
 
     /** The spec of a recorded case, as the app would pass it. */

@@ -19,6 +19,7 @@ import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.model.AppSettings
@@ -35,8 +36,8 @@ import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.debug.fieldapp.FieldAppContext
 import com.alex.karoo.doppio.app.debug.fieldapp.FieldAppState
 import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
+import com.alex.karoo.doppio.app.field.FieldIconPaths
 import com.alex.karoo.doppio.app.field.FontBook
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.paint.FieldBitmaps
 import com.alex.karoo.doppio.app.field.paint.FieldPainter
 import java.io.File
@@ -173,7 +174,8 @@ object TimingLab {
             cells = CellTableGen,
             iconInk = IconInkGen,
             iconChoices = IconChoicesGen,
-            metrics = AndroidFieldMetrics(fonts, IconPathsGen),
+            headerIcons = HeaderIconsGen,
+            metrics = AndroidFieldMetrics(fonts, FieldIconPaths),
             callCheck = { check(Looper.myLooper() != Looper.getMainLooper()) },
         )
 
@@ -247,7 +249,7 @@ object TimingLab {
                 ridePlan(engine, spec)
                 (System.nanoTime() - t0) / NS_PER_MS
             }
-            val painter = FieldPainter(fonts, IconPathsGen)
+            val painter = FieldPainter(fonts, FieldIconPaths)
             var bitmap: Bitmap? = null
             for (bold in BOLDS) {
                 val engine = engine()
@@ -272,7 +274,7 @@ object TimingLab {
         private inner class Variant(val bold: Bold, val style: FieldStyle) {
             lateinit var engine: FieldEngine
             lateinit var specs: List<FieldSpec>
-            val painter = FieldPainter(fonts, IconPathsGen)
+            val painter = FieldPainter(fonts, FieldIconPaths)
             var bitmap: Bitmap? = null
             var coldCellNs = 0L
             var coldPlanNs = 0L

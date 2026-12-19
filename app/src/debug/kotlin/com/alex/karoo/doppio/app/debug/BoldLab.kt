@@ -23,6 +23,7 @@ import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.model.AppSettings
@@ -39,9 +40,9 @@ import com.alex.karoo.doppio.app.debug.fieldapp.FieldAppContext
 import com.alex.karoo.doppio.app.debug.fieldapp.FieldAppState
 import com.alex.karoo.doppio.app.debug.fieldapp.GuideArt
 import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
+import com.alex.karoo.doppio.app.field.FieldIconPaths
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.Ink
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.paint.FieldPainter
 import java.io.File
 import java.util.Locale
@@ -109,10 +110,11 @@ object BoldLab {
             cells = CellTableGen,
             iconInk = IconInkGen,
             iconChoices = IconChoicesGen,
-            metrics = AndroidFieldMetrics(fonts, IconPathsGen),
+            headerIcons = HeaderIconsGen,
+            metrics = AndroidFieldMetrics(fonts, FieldIconPaths),
             callCheck = { check(Looper.myLooper() != Looper.getMainLooper()) },
         )
-        private val painter = FieldPainter(fonts, IconPathsGen)
+        private val painter = FieldPainter(fonts, FieldIconPaths)
         private val guides = GuideArt(fonts)
         private val sheets = BoldSheets(context, fonts)
         private val assemble = FieldAppContext(LANG).assemble(FieldAppState())

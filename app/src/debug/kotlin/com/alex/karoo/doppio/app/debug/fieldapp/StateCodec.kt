@@ -80,6 +80,7 @@ class StateCodec(context: Context) {
             put("zoneMeter", st.zoneMeter)
             put("markPlace", st.markPlace.name)
             put("lapAvgBar", st.lapAvgBar)
+            put("headerLapAvgBar", st.headerLapAvgBar)
             put("mainBold", st.mainBold.name)
             put("secondBold", st.secondBold.name)
             put("language", s.app.language?.value ?: JSONObject.NULL)
@@ -152,6 +153,7 @@ class StateCodec(context: Context) {
                     zoneMeter = o.optBoolean("zoneMeter", ds.zoneMeter),
                     markPlace = enum(o, "markPlace", ds.markPlace),
                     lapAvgBar = o.optBoolean("lapAvgBar", ds.lapAvgBar),
+                    headerLapAvgBar = o.optBoolean("headerLapAvgBar", ds.headerLapAvgBar),
                     mainBold = enum(o, "mainBold", ds.mainBold),
                     secondBold = enum(o, "secondBold", ds.secondBold),
                 ),

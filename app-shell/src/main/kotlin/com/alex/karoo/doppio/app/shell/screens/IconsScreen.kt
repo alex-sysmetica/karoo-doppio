@@ -35,10 +35,12 @@ import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
- * The screen `setupIcons`, Icons, the last step before All set: ten bare value icons with their
- * short names on the drafting paper, then Icon marks as a segmented control and the switch Lap
- * average bar. Two short lines under the heading say what moves (KE-105): single marks can move,
- * icons with two marks stay put. Each is one line in every language, so the page fits one screen.
+ * The screen `setupIcons`, Icons, the last step before All set for a Baseline style only: Header
+ * has no Icon marks, and its own lap average bar is in Settings (KE-141). Ten bare value icons
+ * with their short names on the drafting paper, then Icon marks as a segmented control and the
+ * switch Lap average bar, Baseline's. Two short lines under the heading say what moves (KE-105):
+ * single marks can move, icons with two marks stay put. Each is one line in every language, so
+ * the page fits one screen.
  *
  * The icons take the rider's colour and follow every change at once: Icon marks moves the marks,
  * Lap average bar puts the bar on the lap average. A new choice applies and keeps the focus, the

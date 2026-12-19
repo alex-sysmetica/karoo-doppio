@@ -16,11 +16,16 @@ internal interface FieldLayout {
     fun plan(spec: FieldSpec, le: LayoutEnv): FieldPlan
 }
 
-/** What every layout object reads beside the spec. `FieldEngine` builds one. */
+/**
+ * What every layout object reads beside the spec. `FieldEngine` builds one. [headerReach]: how far
+ * Header's drawings reach above and below their shape's centre, in units (`HeaderIcons.reach`):
+ * Header's second icon keeps its one place per cell clear of every pair by it.
+ */
 internal class LayoutEnv(
     val tokens: FieldTokens,
     val cells: CellTable,
     val iconInk: IconInk,
     val metrics: FieldMetrics,
     val cache: EngineCache,
+    val headerReach: Double,
 )

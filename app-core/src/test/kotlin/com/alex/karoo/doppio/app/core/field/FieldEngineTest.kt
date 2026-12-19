@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.field.layout.BaselineLayout
@@ -215,7 +216,7 @@ class FieldEngineTest {
     // The call check.
 
     private fun checked(check: () -> Unit, metrics: FieldMetrics = FakeMetrics) = FieldEngine(
-        FieldTokensGen, CellTableGen, IconInkGen, IconChoicesGen, metrics, check,
+        FieldTokensGen, CellTableGen, IconInkGen, IconChoicesGen, HeaderIconsGen, metrics, check,
     )
 
     @Test

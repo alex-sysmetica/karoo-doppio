@@ -117,7 +117,7 @@ object FieldCases {
             add(Field("${f.id}.nd-words", v.copy(main = words, nameProbe = probe)))
             add(Field("${f.id}.nd-dashes", v.copy(main = MainText.Dashes, nameProbe = probe)))
             val second = v.second ?: return@forEach
-            add(Field("${f.id}.nd-missing", v.copy(second = Second.Missing(iconOf(second)))))
+            add(Field("${f.id}.nd-missing", v.copy(second = missing(second))))
             add(Field("${f.id}.nd-held", v.copy(second = Second.Held(second))))
             // Words beside a second value without a number: Header falls back to the pair's own
             // header where the words would leave the cell.
@@ -126,7 +126,7 @@ object FieldCases {
                     "${f.id}.nd-words-missing",
                     v.copy(
                         main = words,
-                        second = Second.Missing(iconOf(second)),
+                        second = missing(second),
                         nameProbe = probe,
                     ),
                 ),
@@ -142,7 +142,7 @@ object FieldCases {
                     "${f.id}.nd-both",
                     v.copy(
                         main = MainText.Dashes,
-                        second = Second.Missing(iconOf(second)),
+                        second = missing(second),
                         nameProbe = probe,
                     ),
                 ),
@@ -289,6 +289,9 @@ object FieldCases {
         is Second.Zone -> "${s.word} ${s.n}"
         else -> null
     }
+
+    /** [s] without a number, as the app makes it. */
+    private fun missing(s: Second) = Second.Missing(iconOf(s), zone = s is Second.Zone)
 
     private fun iconOf(s: Second): IconId? = when (s) {
         is Second.Text -> s.icon

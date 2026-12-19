@@ -109,6 +109,7 @@ object FieldJson {
             is Second.Missing -> {
                 put("type", "Missing")
                 put("icon", s.icon?.value)
+                if (s.zone) put("zone", true)
             }
             is Second.Held -> {
                 put("type", "Held")

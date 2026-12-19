@@ -120,8 +120,12 @@ sealed interface Second {
         val live: Boolean,
     ) : Second
 
-    /** Both layouts draw "--" with its icon in `Secondary` (Baseline since KE-120). */
-    data class Missing(val icon: IconId?) : Second
+    /**
+     * Both layouts draw "--" with its icon in `Secondary` (Baseline since KE-120). [zone]: the
+     * value is a zone, so Header draws the icon its [Zone] has (KE-141): it does not change when
+     * the data arrives.
+     */
+    data class Missing(val icon: IconId?, val zone: Boolean = false) : Second
 
     /**
      * A live reading's blip: both layouts keep the fit of [last] (a [Text] or a [Zone]) and draw

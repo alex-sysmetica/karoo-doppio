@@ -6,9 +6,9 @@ import com.alex.karoo.doppio.app.core.field.FieldFormat
 import com.alex.karoo.doppio.app.core.field.FieldRecorder
 import com.alex.karoo.doppio.app.core.field.RecordingMetrics
 import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
+import com.alex.karoo.doppio.app.field.FieldIconPaths
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.LabFixtures
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import java.io.File
 
 /**
@@ -35,7 +35,7 @@ object FieldRecordLab {
             // after the run.
             val previous = LabFixtures.open(LabFixtures.METRICS).use { it.readBytes() }
             FieldFormat.checkPrevious(previous)
-            val recording = RecordingMetrics(AndroidFieldMetrics(FontBook(context), IconPathsGen))
+            val recording = RecordingMetrics(AndroidFieldMetrics(FontBook(context), FieldIconPaths))
             val device = RecordLab.device()
             FieldFormat.Writer(dir, FieldFormat.head(device)).use { writer ->
                 FieldRecorder(recording).record(writer)

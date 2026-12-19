@@ -101,6 +101,12 @@ object RecordPlan {
             style { it.copy(layout = Layout.HEADER, secondaryLine = Line.ABOVE) },
             only(ScreenId.STYLE, ScreenId.PRESETS),
         ),
+        // Header's own lap average bar off (KE-141): its legend icons without the bar
+        State(
+            "header_bar_off",
+            style { it.copy(layout = Layout.HEADER, headerLapAvgBar = false) },
+            only(ScreenId.STYLE, ScreenId.PICK_VALUE, ScreenId.BLENDS),
+        ),
         State(
             "wrap",
             style { it.copy(longNames = LongNames.WRAP) },
@@ -259,7 +265,8 @@ object RecordPlan {
 
     /**
      * The routes a state opens a screen with: Blend 1 and its main value, but every kind of
-     * Blend and both roles in `filled`, and both roles with the field names in English.
+     * Blend and both roles in `filled`, and both roles with the field names in English and in
+     * Header, whose icons are its own.
      */
     fun routes(state: String, screen: ScreenId): List<Route> {
         val slots = if (state == "filled") (1..4).map(::Slot) else listOf(Slot(1))
@@ -273,7 +280,7 @@ object RecordPlan {
         }
     }
 
-    private val BOTH_ROLES = setOf("filled", "fields_en")
+    private val BOTH_ROLES = setOf("filled", "fields_en", "header_bar_off")
 
     /** `home__fresh`, `field-2__filled`, `pickValue-1-second__filled`. */
     fun lineId(state: String, route: Route): String =
@@ -393,10 +400,10 @@ object RecordPlan {
             "tap_pill", false, "filled", Route(ScreenId.HOME),
             listOf(down, down, ShellEvent.TapPill, down, ShellEvent.TapPill, back), ScreenId.STYLE,
         ),
-        // The Header path of the setup from Presets on: no Main size page
+        // The Header path of the setup from Presets on: no Main size page, no Icons page (KE-141)
         Walk(
             "first_run_header", true, "header", Route(ScreenId.SETUP1),
-            times(3, select) + times(9, down) + select + times(2, select, select, select) + select,
+            times(3, select) + times(9, down) + select + times(1, select, select, select) + select,
             ScreenId.HOME,
         ),
         // Rule 28: ● into Secondary size, ▼ along its options, ● picks and comes out; ● in again,

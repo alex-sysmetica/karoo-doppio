@@ -171,6 +171,9 @@ internal fun styleShape(colours: ColourTable) = RecordShape(
         JsonKey("secondBold", enumOf<Bold>(), StyleSettings::secondBold) {
             copy(secondBold = it)
         },
+        JsonKey("headerLapAvgBar", boolean, StyleSettings::headerLapAvgBar) {
+            copy(headerLapAvgBar = it)
+        },
     ),
 )
 

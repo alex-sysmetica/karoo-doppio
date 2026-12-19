@@ -302,7 +302,7 @@ object FixtureLoader {
             icon = icon(o),
             live = o.bool("live"),
         )
-        "Missing" -> Second.Missing(icon(o))
+        "Missing" -> Second.Missing(icon(o), zone = "zone" in o)
         "Held" -> Second.Held(second(o.getValue("last").jsonObject))
         else -> throw IllegalArgumentException("no second $type")
     }

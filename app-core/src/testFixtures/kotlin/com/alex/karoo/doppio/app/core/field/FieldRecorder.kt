@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.core.field
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.field.layout.HeaderOptions
@@ -52,14 +53,16 @@ class FieldRecorder(private val metrics: FieldMetrics) {
         cells = CellTableGen,
         iconInk = IconInkGen,
         iconChoices = IconChoicesGen,
+        headerIcons = HeaderIconsGen,
         metrics = metrics,
     )
     private val le = LayoutEnv(
         tokens = FieldTokensGen,
         cells = CellTableGen,
-        iconInk = IconInkGen,
+        iconInk = HeaderInk(HeaderIconsGen, IconInkGen),
         metrics = metrics,
         cache = EngineCache(),
+        headerReach = HeaderIconsGen.reach(),
     )
 
     /** Where the lines go, one by one, so a recording never holds a whole file. */

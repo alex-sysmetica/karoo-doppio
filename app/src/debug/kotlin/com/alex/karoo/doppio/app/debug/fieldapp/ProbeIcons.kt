@@ -6,11 +6,11 @@ import com.alex.karoo.doppio.app.core.field.InkBox
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.field.FieldIconPaths
 import com.alex.karoo.doppio.app.field.IconOrigin
 import com.alex.karoo.doppio.app.field.IconPaint
 import com.alex.karoo.doppio.app.field.IconPath
 import com.alex.karoo.doppio.app.field.IconPaths
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 
 /** The field app's probe of where Header's second icon stands, or a mark alone in its place. */
 enum class SecondIconProbe { FIXED, MODIFIER }
@@ -145,7 +145,7 @@ enum class ProbeMark(val label: String, val d: String, val ink: InkBox) {
 object ProbeIcons {
     /** The generated icon table with the marks drawn alone. */
     val paths: IconPaths = object : IconPaths {
-        override fun of(id: IconId): IconPath? = ProbeMark.byId(id)?.path ?: IconPathsGen.of(id)
+        override fun of(id: IconId): IconPath? = ProbeMark.byId(id)?.path ?: FieldIconPaths.of(id)
     }
 
     /** The generated ink table with the marks drawn alone: a mark is its own shape. */

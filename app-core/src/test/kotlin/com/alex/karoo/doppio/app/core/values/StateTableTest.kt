@@ -148,7 +148,7 @@ class StateTableTest {
     @Test
     fun aSecondWithoutANumberIsMissingWithItsIcon() {
         for (id in listOf(ValueIds.POWER, ValueIds.AVERAGE_POWER, ValueIds.POWER_ZONE)) {
-            val missing = Second.Missing(row(id).secondIcon)
+            val missing = Second.Missing(row(id).secondIcon, zone = id == ValueIds.POWER_ZONE)
             for (reading in withoutANumber) assertSecond(missing, id, reading)
         }
     }

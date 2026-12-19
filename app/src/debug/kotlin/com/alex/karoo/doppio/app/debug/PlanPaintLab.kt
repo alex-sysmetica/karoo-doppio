@@ -32,6 +32,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringsUk
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
+import com.alex.karoo.doppio.app.field.FieldIconPaths
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.IconOrigin
 import com.alex.karoo.doppio.app.field.IconPaint
@@ -98,7 +99,7 @@ object PlanPaintLab {
 
     private fun paint(context: Context, outDir: File): String {
         val fonts = FontBook(context)
-        val painter = FieldPainter(fonts, IconPathsGen)
+        val painter = FieldPainter(fonts, FieldIconPaths)
         val bitmaps = Bitmaps(painter)
         val pngs = HashMap<Size, Bitmap>()
         val previews = HashMap<Theme, PreviewFrame>()
@@ -244,7 +245,7 @@ object PlanPaintLab {
 
         /** A new [FieldView] of [w] × [h] px, given what to show, drawn into a bitmap. */
         private fun snap(w: Int, h: Int, give: FieldView.() -> Unit): Bitmap {
-            val view = FieldView(context, fonts, IconPathsGen)
+            val view = FieldView(context, fonts, FieldIconPaths)
             view.give()
             view.measure(exactly(w), exactly(h))
             view.layout(0, 0, w, h)

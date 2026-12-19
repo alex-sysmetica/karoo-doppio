@@ -6,11 +6,12 @@ import android.os.SystemClock
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
+import com.alex.karoo.doppio.app.field.FieldIconPaths
 import com.alex.karoo.doppio.app.field.FontBook
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.shell.record.FixtureFormat
 import com.alex.karoo.doppio.app.shell.record.ScreenRecorder
 import com.alex.karoo.doppio.app.ui.AndroidFieldProbe
@@ -46,7 +47,8 @@ object RecordLab {
                 cells = CellTableGen,
                 iconInk = IconInkGen,
                 iconChoices = IconChoicesGen,
-                metrics = AndroidFieldMetrics(fonts, IconPathsGen),
+                headerIcons = HeaderIconsGen,
+                metrics = AndroidFieldMetrics(fonts, FieldIconPaths),
             )
             val probe = AndroidFieldProbe(engine)
             val notices = context.assets.open(NOTICES).bufferedReader().use { it.readText() }

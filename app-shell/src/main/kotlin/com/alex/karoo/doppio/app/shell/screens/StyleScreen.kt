@@ -201,24 +201,35 @@ object StyleScreen : Screen<BuildCtx> {
                 { StylePatch(zoneMeter = it) },
             ) { s, v -> s.copy(zoneMeter = v) }
             heading(this, ctx, "icons", StringIds.ICONS)
-            choose(
-                this, ctx, "mp", StringIds.ICON_MARKS, StringIds.STYLE_ICON_MARKS_HELP,
-                listOf(
-                    MarkPlace.PER_CATEGORY to StringIds.PER_CATEGORY,
-                    MarkPlace.TOP to StringIds.TOP,
-                    MarkPlace.BOTTOM to StringIds.BOTTOM,
-                ),
-                style.markPlace,
-                { StylePatch(markPlace = it) },
-                demos = PAIR,
-                columns = 1,
-            ) { s, v -> s.copy(markPlace = v) }
-            choose(
-                this, ctx, "lb", StringIds.LAP_AVERAGE_BAR, StringIds.LAP_AVERAGE_BAR_HELP,
-                listOf(false to StringIds.OFF, true to StringIds.ON),
-                style.lapAvgBar,
-                { StylePatch(lapAvgBar = it) },
-            ) { s, v -> s.copy(lapAvgBar = v) }
+            // Header has its own legend (KE-141): no Icon marks, and a lap average bar of its own,
+            // on by default. Baseline keeps both of its settings.
+            if (style.layout == Layout.BASELINE) {
+                choose(
+                    this, ctx, "mp", StringIds.ICON_MARKS, StringIds.STYLE_ICON_MARKS_HELP,
+                    listOf(
+                        MarkPlace.PER_CATEGORY to StringIds.PER_CATEGORY,
+                        MarkPlace.TOP to StringIds.TOP,
+                        MarkPlace.BOTTOM to StringIds.BOTTOM,
+                    ),
+                    style.markPlace,
+                    { StylePatch(markPlace = it) },
+                    demos = PAIR,
+                    columns = 1,
+                ) { s, v -> s.copy(markPlace = v) }
+                choose(
+                    this, ctx, "lb", StringIds.LAP_AVERAGE_BAR, StringIds.LAP_AVERAGE_BAR_HELP,
+                    listOf(false to StringIds.OFF, true to StringIds.ON),
+                    style.lapAvgBar,
+                    { StylePatch(lapAvgBar = it) },
+                ) { s, v -> s.copy(lapAvgBar = v) }
+            } else {
+                choose(
+                    this, ctx, "lb", StringIds.LAP_AVERAGE_BAR, StringIds.LAP_AVERAGE_BAR_HELP,
+                    listOf(false to StringIds.OFF, true to StringIds.ON),
+                    style.headerLapAvgBar,
+                    { StylePatch(headerLapAvgBar = it) },
+                ) { s, v -> s.copy(headerLapAvgBar = v) }
+            }
         }
 
     /**

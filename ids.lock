@@ -157,6 +157,7 @@ key doppio/style
 key doppio/style.colour
 key doppio/style.colourMode # reserved: a style setting for later
 key doppio/style.gradientZones # reserved: a style setting for later
+key doppio/style.headerLapAvgBar
 key doppio/style.highlight
 key doppio/style.hrZoneColour # reserved: a style setting for later
 key doppio/style.iconColour # reserved: a style setting for later

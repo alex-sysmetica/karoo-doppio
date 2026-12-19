@@ -49,6 +49,8 @@ internal enum class NameMode {
  * - [iconDx]: how far the icon row moves right, left where negative ([NameLines.inkDx]); the
  *   name beside icons starts that much further right too. [byShape]: each icon's shape, marks
  *   left out, is centred where its box would be ([SecondaryRules.baselineIconsByShape]).
+ * - [legends]: how far, in px, the icons' legend columns reach past their square boxes (Header's
+ *   own drawings, KE-141); the name beside icons starts that much further right.
  */
 internal data class HeaderOptions(
     val mode: NameMode,
@@ -60,6 +62,7 @@ internal data class HeaderOptions(
     val iconShift: Double = 0.0,
     val iconDx: Double = 0.0,
     val byShape: Boolean = false,
+    val legends: Double = 0.0,
 )
 
 /**
@@ -127,18 +130,23 @@ internal object NameLines {
         le: LayoutEnv,
         nameRole: ColourRole = ColourRole.Text,
     ): Header {
-        val layout = layout(cell, name, icons.size, options, le)
+        // A Header drawing's legend column reaches past its square: the next icon and the name
+        // start that much further right (KE-141). Today's drawings are square.
+        val legends = icons.map { legendPx(it.id, cell.m.iconBox.toDouble(), le) }
+        val layout = layout(cell, name, icons.size, options.copy(legends = legends.sum()), le)
         val iconOps = icons.mapIndexed { i, icon ->
             val off = if (options.byShape) shapeOffset(cell, icon.id, le) else 0.0
             val shift = options.iconShift - off
             val box = iconBox(cell, i, options.iconCapsTop, shift, options.pairGap)
-            DrawOp.Icon(icon.id, box.x + options.iconDx, box.y, box.size, icon.role)
+            val x = box.x + options.iconDx + legends.take(i).sum()
+            DrawOp.Icon(icon.id, x, box.y, box.size, icon.role)
         }
         val dx = if (icons.isEmpty()) 0.0 else options.iconDx
         return Header(
             ops = iconOps + layout.lines.map { it.op(nameRole) },
             name = layout,
-            iconsEnd = cell.m.iconLeft + iconsWidth(cell, icons.size, options.pairGap) + dx,
+            iconsEnd = cell.m.iconLeft + iconsWidth(cell, icons.size, options.pairGap) + dx +
+                legends.sum(),
         )
     }
 
@@ -192,6 +200,16 @@ internal object NameLines {
             0.0
         }
 
+    /**
+     * How far, in px, the legend column of drawing [id] reaches past its square box of [box] px
+     * (`IconInk.widthOf`, Header's own drawings, KE-141): the text beside it starts that much
+     * further right. 0 for a square, every drawing of today's set among them, and for no icon.
+     */
+    fun legendPx(id: IconId?, box: Double, le: LayoutEnv): Double {
+        val width = id?.let(le.iconInk::widthOf) ?: return 0.0
+        return max(0.0, (width - ICON_UNITS) * box / ICON_UNITS)
+    }
+
     /** The width of [icons] icon boxes in a row, [gap] px clear between two. */
     fun iconsWidth(cell: Cell, icons: Int, gap: Double): Double =
         if (icons <= 0) 0.0 else icons * cell.m.iconBox + (icons - 1) * gap
@@ -219,7 +237,7 @@ internal object NameLines {
         private val m = cell.m
         private val full = m.labelSize.toDouble()
         private val left = m.iconLeft + NameLines.iconsWidth(cell, icons, options.pairGap) +
-            if (icons > 0) le.tokens.type.label.iconGap + options.iconDx else 0.0
+            if (icons > 0) le.tokens.type.label.iconGap + options.iconDx + options.legends else 0.0
         private val room = cell.inkRight - left
 
         /** A line before its baseline is known. */

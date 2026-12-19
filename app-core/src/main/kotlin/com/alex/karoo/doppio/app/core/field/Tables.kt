@@ -161,6 +161,13 @@ interface IconInk {
      * does. Without marks it is [of].
      */
     fun shapeOf(id: IconId): InkBox? = of(id)
+
+    /**
+     * How wide the drawing is, in the units of its 38-unit height, where it is wider than its
+     * square: a Header drawing with its legend column ([HeaderIcon.width]). `null` for the square,
+     * every drawing of today's set among them: a mark that reaches past the box is not counted.
+     */
+    fun widthOf(id: IconId): Double? = null
 }
 
 /**
@@ -176,6 +183,8 @@ internal class KeptIconInk(private val table: IconInk) : IconInk {
     override fun of(id: IconId): InkBox? = kept(inks, id) { table.of(id) }
 
     override fun shapeOf(id: IconId): InkBox? = kept(shapes, id) { table.shapeOf(id) }
+
+    override fun widthOf(id: IconId): Double? = table.widthOf(id)
 
     private inline fun kept(
         map: HashMap<IconId, Any>,
@@ -206,6 +215,80 @@ sealed interface IconChoice {
 /** The choice ids of the value icons. [of] is `null` for an id with one drawing. */
 interface IconChoices {
     fun of(id: IconId): IconChoice?
+}
+
+/**
+ * One drawing of Header's own icon set (KE-141): a value icon whose marks stand in a legend column
+ * right of its shape, on lines every icon shares, the shape drawn whole. [id] is its own id, never
+ * a drawing of today's set; [ink] and [shape] are its rows as [IconInk] gives them; [width] is the
+ * box's width in the units of its 38-unit height, the legend included ([IconInk.widthOf]);
+ * [check]: a last-lap drawing, whose check stands apart, so the second icon's one place per cell
+ * leaves it out ([reach]).
+ */
+data class HeaderIcon(
+    val id: IconId,
+    val ink: InkBox,
+    val shape: InkBox,
+    val width: Double,
+    val check: Boolean,
+)
+
+/**
+ * Header's icon set, generated from the design's Header legend: [of] is the Header twin of a
+ * drawing of today's set, `null` for a drawing without marks, which Header draws as it is; [zone]
+ * is the twin a heart-rate zone's second value draws (the heart with three rising bars), `null`
+ * for any other drawing. Baseline never reads it.
+ */
+interface HeaderIcons {
+    val all: List<HeaderIcon>
+    fun of(drawing: IconId): HeaderIcon?
+    fun zone(drawing: IconId): HeaderIcon?
+}
+
+/**
+ * The drawing Header shows for [id]: a mark's Top drawing (Header has no Per category and no
+ * Bottom), the lap average bar as [lapAvgBar] says, then its Header twin where it has one.
+ */
+fun HeaderIcons.place(choices: IconChoices, id: IconId, lapAvgBar: Boolean): IconId {
+    val drawing = choices.place(id, MarkPlace.TOP, lapAvgBar)
+    return of(drawing)?.id ?: drawing
+}
+
+/**
+ * [place] for the icon of a zone: the zone twin of its drawing where it has one (the heart with
+ * its bars), else the drawing Header shows for any other value.
+ */
+fun HeaderIcons.placeZone(choices: IconChoices, id: IconId, lapAvgBar: Boolean): IconId =
+    zone(choices.place(id, MarkPlace.TOP, lapAvgBar))?.id ?: place(choices, id, lapAvgBar)
+
+/**
+ * How far Header's drawings reach, in units: the most any ink reaches above its shape's centre
+ * plus the most any reaches below it, the last-lap drawings left out ([HeaderIcon.check]). A
+ * drawing without marks reaches no further than its shape, never past the tallest.
+ */
+fun HeaderIcons.reach(): Double {
+    var above = 0.0
+    var below = 0.0
+    all.filterNot { it.check }.forEach {
+        val centre = (it.shape.top + it.shape.bottom) / 2
+        above = maxOf(above, centre - it.ink.top)
+        below = maxOf(below, it.ink.bottom - centre)
+    }
+    return above + below
+}
+
+/**
+ * [table] with Header's drawings ([header]) answered first: their ink, shape and width. Today's
+ * drawings keep [table]'s rows.
+ */
+class HeaderInk(header: HeaderIcons, private val table: IconInk) : IconInk {
+    private val byId: Map<IconId, HeaderIcon> = header.all.associateBy { it.id }
+
+    override fun of(id: IconId): InkBox? = byId[id]?.ink ?: table.of(id)
+
+    override fun shapeOf(id: IconId): InkBox? = byId[id]?.shape ?: table.shapeOf(id)
+
+    override fun widthOf(id: IconId): Double? = byId[id]?.width ?: table.widthOf(id)
 }
 
 /**

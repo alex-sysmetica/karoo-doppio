@@ -77,6 +77,13 @@ class PanelMappingTest {
         assertEquals(SecondaryFont.VALUE, set("Secondary", "Baseline", header).style.secondaryFont)
         assertEquals(MarkPlace.TOP, set("Icon marks", "Top").fieldStyle().markPlace)
         assertTrue(set("Lap average bar", "On").fieldStyle().lapAvgBar)
+        // Header's own bar, on by default; Icon marks is Baseline's (KE-141).
+        assertTrue(header.fieldStyle().lapAvgBar)
+        val off = set("Lap average bar", "Off", header)
+        assertFalse(off.fieldStyle().lapAvgBar)
+        assertFalse(off.style.headerLapAvgBar)
+        assertFalse(off.style.lapAvgBar)
+        assertFalse(row("Icon marks").shown(header))
         assertFalse(set("Zone meter", "Off").fieldStyle().zoneMeter)
         val secondary = set("Highlight", "Secondary")
         val muted = set("Main name and icon", "Muted", secondary).palette().mainTone

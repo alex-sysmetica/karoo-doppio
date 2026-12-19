@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
@@ -19,10 +20,10 @@ import com.alex.karoo.doppio.app.core.i18n.Strings
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.store.SettingsCodec
 import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
+import com.alex.karoo.doppio.app.field.FieldIconPaths
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.FontSelfCheck
 import com.alex.karoo.doppio.app.field.IconPaths
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.karoo.KarooLink
 import com.alex.karoo.doppio.app.karoo.KarooPort
 import com.alex.karoo.doppio.app.karoo.LiveKarooLink
@@ -75,7 +76,7 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
             CoroutineExceptionHandler { _, t -> log.e("graph.uncaught", t) },
     )
 
-    override val icons: IconPaths = IconPathsGen
+    override val icons: IconPaths = FieldIconPaths
 
     override val config: ConfigStore = ConfigStore(
         PrefsKeyValue(app.getSharedPreferences(SettingsCodec.FILE, Context.MODE_PRIVATE)),
@@ -136,6 +137,7 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
         cells = CellTableGen,
         iconInk = IconInkGen,
         iconChoices = IconChoicesGen,
+        headerIcons = HeaderIconsGen,
         metrics = AndroidFieldMetrics(fonts, icons),
         callCheck = callCheck,
     )

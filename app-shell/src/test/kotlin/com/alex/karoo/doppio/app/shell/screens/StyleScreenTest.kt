@@ -122,7 +122,7 @@ class StyleScreenTest {
         val frame = build(fresh().ui.style.copy(layout = Layout.HEADER))
         assertEquals(
             listOf("rPre", "rCol", "hl-0", "hl-1", "sty-0", "sty-1") +
-                listOf("sl-0", "sl-1") + HEADER_FONT + ZONES + ICONS,
+                listOf("sl-0", "sl-1") + HEADER_FONT + ZONES + HEADER_ICONS,
             frame.stops.map { it.id.id },
         )
         assertInPageOrder(
@@ -131,6 +131,27 @@ class StyleScreenTest {
         )
         // No Secondary side: Header's second value always stands on the right (KE-99).
         listOf("l-io", "io-0", "l-sd", "sd-0", "sd-1").forEach { assertAbsent(frame, it) }
+        // No Icon marks: Header's marks stand in its legend, always at Top (KE-141).
+        listOf("l-mp", "mp-0", "mp-1", "mp-2").forEach { assertAbsent(frame, it) }
+    }
+
+    /**
+     * Header's Lap average bar is its own (KE-141): on by default, ● writes Header's key and
+     * leaves Baseline's as it is; its cards draw Header's bar.
+     */
+    @Test
+    fun headersLapAverageBarIsItsOwn() {
+        val header = StyleSettings(layout = Layout.HEADER)
+        assertEquals(header.copy(headerLapAvgBar = false), pressed(header, "lb-0"))
+        val off = header.copy(headerLapAvgBar = false)
+        assertEquals(header, pressed(off, "lb-1"))
+        val frame = build(header)
+        listOf("lb-0" to false, "lb-1" to true).forEach { (id, bar) ->
+            (frame.element(id) as FieldOptionCard).fields.forEach { shot ->
+                assertEquals(id, bar, shot.style.lapAvgBar)
+                assertEquals(id, MarkPlace.TOP, shot.style.markPlace)
+            }
+        }
     }
 
     @Test
@@ -685,6 +706,9 @@ class StyleScreenTest {
             listOf("bm", "bs").flatMap { key -> listOf(key) + (0..3).map { "$key-$it" } }
         val ZONES = listOf("zc-0", "zc-1", "zc-2", "zt-0", "zt-1", "zm-0", "zm-1")
         val ICONS = listOf("mp-0", "mp-1", "mp-2", "lb-0", "lb-1")
+
+        /** Header's Icons section: its own Lap average bar alone (KE-141). */
+        val HEADER_ICONS = listOf("lb-0", "lb-1")
 
         val FONT_ELEMENTS = listOf(
             "h-font", "l-ln", "ln-0", "l-ms", "ms-0", "l-ss", "d-ss", "ex-sec", "seg-ss", "l-sf",

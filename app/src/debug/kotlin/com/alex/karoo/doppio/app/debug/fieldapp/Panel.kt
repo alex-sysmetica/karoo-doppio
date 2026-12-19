@@ -299,16 +299,25 @@ object Panel {
             { if (it.style.zoneMeter) 0 else 1 },
             { s, i -> s.copy(style = s.style.copy(zoneMeter = i == 0)) },
         ),
-        // Icons
+        // Icons: Baseline's two settings; Header's own lap average bar, no Icon marks (KE-141).
         PanelRow(
             "Icons", "Icon marks", listOf("Per category", "Top", "Bottom"),
             { it.style.markPlace.ordinal },
             { s, i -> s.copy(style = s.style.copy(markPlace = MarkPlace.entries[i])) },
+            shown = ::baseline,
         ),
         PanelRow(
             "Icons", "Lap average bar", listOf("Off", "On"),
-            { if (it.style.lapAvgBar) 1 else 0 },
-            { s, i -> s.copy(style = s.style.copy(lapAvgBar = i == 1)) },
+            { if (if (header(it)) it.style.headerLapAvgBar else it.style.lapAvgBar) 1 else 0 },
+            { s, i ->
+                val on = i == 1
+                val style = if (header(s)) {
+                    s.style.copy(headerLapAvgBar = on)
+                } else {
+                    s.style.copy(lapAvgBar = on)
+                }
+                s.copy(style = style)
+            },
         ),
         // Text
         PanelRow(

@@ -8,10 +8,10 @@ import android.view.WindowManager
 import android.widget.ScrollView
 import android.widget.TextView
 import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
+import com.alex.karoo.doppio.app.field.FieldIconPaths
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.FontSelfCheck
 import com.alex.karoo.doppio.app.field.MetricsDump
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -92,7 +92,7 @@ class FieldLabActivity : Activity() {
     }
 
     private fun metrics(): String =
-        MetricsDump.run(AndroidFieldMetrics(FontBook(this), IconPathsGen), lab).summary()
+        MetricsDump.run(AndroidFieldMetrics(FontBook(this), FieldIconPaths), lab).summary()
 
     private fun plans(): String {
         PlanPaintLab.run(this, lab)

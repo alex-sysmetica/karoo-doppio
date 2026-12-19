@@ -153,6 +153,7 @@ object ShotJson {
             is Second.Missing -> {
                 put("type", "Missing")
                 put("icon", s.icon?.value)
+                if (s.zone) put("zone", true)
             }
             is Second.Held -> {
                 put("type", "Held")
@@ -172,7 +173,8 @@ object ShotJson {
                 icon = textOrNull("icon")?.let(::IconId),
                 live = flag("live"),
             )
-            "Missing" -> Second.Missing(textOrNull("icon")?.let(::IconId))
+            "Missing" ->
+                Second.Missing(textOrNull("icon")?.let(::IconId), zone = "zone" in this)
             "Held" -> Second.Held(second(getValue("last")))
             else -> error("unknown second $type")
         }

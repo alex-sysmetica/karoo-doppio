@@ -4,9 +4,12 @@ import com.alex.karoo.doppio.app.core.catalogue.GroupDef
 import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.place
+import com.alex.karoo.doppio.app.core.field.placeZone
 import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -152,7 +155,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
                     lead = IconLeads(
                         id = ElementId("${id.id}.lead"),
                         rect = leadRect(rect),
-                        icons = icons.map { IconLead(placed(it), ink) },
+                        icons = icons.map { IconLead(placed(it, value), ink) },
                         palette = palette,
                     ),
                     flag = null,
@@ -238,9 +241,20 @@ object ValuePickerScreen : Screen<BuildCtx> {
             )
         }
 
-        /** The drawing the field draws for [icon] under the rider's Icon marks and Lap bar. */
-        private fun placed(icon: IconId): IconId =
-            IconChoicesGen.place(icon, style.markPlace, style.lapAvgBar)
+        /**
+         * The drawing the field draws for [icon] of [value] in the rider's style. Baseline: as
+         * Icon marks and Lap average bar place it. Header: its own legend drawing, with Header's
+         * lap average bar, and a zone's own icon (KE-141).
+         */
+        private fun placed(icon: IconId, value: ValueDef): IconId {
+            val bar = style.headerLapAvgBar
+            return when {
+                style.layout == Layout.BASELINE ->
+                    IconChoicesGen.place(icon, style.markPlace, style.lapAvgBar)
+                value.sample is Sample.Zone -> HeaderIconsGen.placeZone(IconChoicesGen, icon, bar)
+                else -> HeaderIconsGen.place(IconChoicesGen, icon, bar)
+            }
+        }
 
         /** What the field shows of a value: a text as it is, a zone as the zone word and n. */
         private fun sampleOf(sample: Sample): String = when (sample) {
@@ -286,7 +300,10 @@ object ValuePickerScreen : Screen<BuildCtx> {
     /** The note's height. */
     private const val NOTE_H = 60.0
 
-    /** The icon's box and its x in the option: the option's border and padding. */
+    /**
+     * The icon's box and its x in the option: the option's border and padding. The title starts
+     * 16 px after the box; a Header drawing's legend reaches at most 10 px into them (KE-141).
+     */
     private const val LEAD = 29.0
     private const val LEAD_X = 20.0
 

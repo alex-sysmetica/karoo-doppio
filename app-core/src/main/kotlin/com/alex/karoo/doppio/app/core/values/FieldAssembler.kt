@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.NameProbe
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
@@ -116,6 +117,10 @@ object FieldAssembler {
      *
      * Bold main value and Bold second value pass as their steps under both layouts: one stored
      * pick serves Baseline and Header, so it follows a change of layout.
+     *
+     * Icons (KE-141): Header has its own lap average bar ([StyleSettings.headerLapAvgBar]) and
+     * no Icon marks: its marks stand at Top, which the engine also sees to (`FieldEngine.placed`).
+     * Baseline keeps its Icon marks and its own lap average bar.
      */
     fun style(style: StyleSettings, app: AppSettings, override: StylePatch? = null): FieldStyle {
         val layout = override?.layout ?: style.layout
@@ -132,8 +137,16 @@ object FieldAssembler {
             },
             zoneMeter = override?.zoneMeter ?: style.zoneMeter,
             dataIcons = true,
-            markPlace = override?.markPlace ?: style.markPlace,
-            lapAvgBar = override?.lapAvgBar ?: style.lapAvgBar,
+            markPlace = if (layout == Layout.HEADER) {
+                MarkPlace.TOP
+            } else {
+                override?.markPlace ?: style.markPlace
+            },
+            lapAvgBar = if (layout == Layout.HEADER) {
+                override?.headerLapAvgBar ?: style.headerLapAvgBar
+            } else {
+                override?.lapAvgBar ?: style.lapAvgBar
+            },
             secondaryFont = if (layout == Layout.BASELINE) {
                 SecondaryFont.VALUE
             } else {
@@ -279,7 +292,7 @@ private fun secondOf(def: ValueDef, reading: Reading, ctx: AssembleCtx): Second 
         if (def.keepsLast || last is Second.Missing) last else Second.Held(last)
     }
     is Reading.Stopped, Reading.Searching, Reading.NoSensor, is Reading.NoData ->
-        Second.Missing(def.secondIcon)
+        Second.Missing(def.secondIcon, zone = def.zoneKind != null)
 }
 
 private fun secondNumber(def: ValueDef, live: Reading.Live, ctx: AssembleCtx): Second =
@@ -318,7 +331,7 @@ private fun zone(
         ZoneKind.HR -> zones.hr
         ZoneKind.POWER -> zones.power
     }
-    if (count < 1) return Second.Missing(icon)
+    if (count < 1) return Second.Missing(icon, zone = true)
     return Second.Zone(n.coerceIn(1, count), count, kind, ctx.names.zoneWord, icon, live = true)
 }
 

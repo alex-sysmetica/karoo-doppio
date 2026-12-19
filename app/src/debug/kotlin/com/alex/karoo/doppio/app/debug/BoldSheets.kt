@@ -11,8 +11,8 @@ import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
+import com.alex.karoo.doppio.app.field.FieldIconPaths
 import com.alex.karoo.doppio.app.field.FontBook
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.field.view.FieldView
 import com.alex.karoo.doppio.app.field.view.PreviewFrame
@@ -37,7 +37,7 @@ internal class BoldSheet(val name: String, val title: String, val theme: Theme) 
  * caption above it. Runs on one thread.
  */
 internal class BoldSheets(context: Context, fonts: FontBook) {
-    private val view = FieldView(context, fonts, IconPathsGen)
+    private val view = FieldView(context, fonts, FieldIconPaths)
     /** The captions, in the names' face. */
     private val words = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = fonts.typeface(Face.LABEL)

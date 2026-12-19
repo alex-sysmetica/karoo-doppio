@@ -43,7 +43,10 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
 
 /**
  * One style for all Blends, stored under `style`. No preset is stored: it is derived.
- * [markPlace] and [lapAvgBar] are the two settings of Style › Icons; no preset writes them.
+ * [markPlace] and [lapAvgBar] are Baseline's two settings of Style › Icons; no preset writes them.
+ * Header has its own legend (KE-141): no Icon marks, as it always draws a mark's Top drawing, and
+ * its own lap average bar, [headerLapAvgBar], on by default; no preset writes it either. A stored
+ * [markPlace] and [lapAvgBar] stay Baseline's: no step moves them.
  * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either. It
  * starts at Muted (KE-105).
  * No preset writes [secondaryFont] or [mainSize] (`Presets`).
@@ -74,6 +77,7 @@ data class StyleSettings(
     val mainTone: MainTone = MainTone.MUTED,
     val mainBold: Bold = Bold.OFF,
     val secondBold: Bold = Bold.OFF,
+    val headerLapAvgBar: Boolean = true,
 )
 
 /**
@@ -98,6 +102,7 @@ data class StylePatch(
     val mainTone: MainTone? = null,
     val mainBold: Bold? = null,
     val secondBold: Bold? = null,
+    val headerLapAvgBar: Boolean? = null,
 )
 
 /**

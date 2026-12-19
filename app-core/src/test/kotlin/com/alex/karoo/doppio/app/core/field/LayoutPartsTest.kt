@@ -336,7 +336,13 @@ class LayoutPartsTest {
             if (values.main is MainText.Words) return@forEach
             val cell = engine.cell(case.case.cellKey)
             val main = (values.main as? MainText.Text)?.text ?: "--"
+            // The name starts past a Header drawing's legend (KE-141): place the icons first.
+            val spec = FieldSpec(cell, case.case.content, case.case.style, case.case.env)
+            val placed = engine.placed(spec, SafePlan).content as FieldContent.Values
+            val box = cell.m.iconBox.toDouble()
+            val legends = placed.icons.sumOf { NameLines.legendPx(it, box, le) }
             val options = SafePlan.nameOptions(cell, case.case.style.secondaryRules, le)
+                .copy(legends = legends)
             val name = NameLines.layout(cell, values.name, values.icons.size, options, le)
             assertEquals(case.id, case.out.m, ValueRun.aloneSize(cell, main, le))
             assertEquals(case.id, case.out.name, name.text)

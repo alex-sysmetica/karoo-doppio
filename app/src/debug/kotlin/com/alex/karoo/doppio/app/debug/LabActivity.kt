@@ -4,14 +4,15 @@ import android.os.Looper
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.debug.lab.LabEnv
 import com.alex.karoo.doppio.app.debug.lab.U3Frames
 import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
+import com.alex.karoo.doppio.app.field.FieldIconPaths
 import com.alex.karoo.doppio.app.field.FontBook
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.ui.AndroidFieldProbe
 import com.alex.karoo.doppio.app.ui.AppFonts
 import com.alex.karoo.doppio.app.ui.AppPalette
@@ -48,7 +49,7 @@ class LabActivity : LabScaffold() {
         val lane = Dispatchers.Default.limitedParallelism(1)
         val previews = FieldPreviews(engine { check(!onMainThread()) }, lane)
         return ElementViewFactory.withKitViews().also {
-            FieldViews.register(it, FieldDeps(previews, book, IconPathsGen))
+            FieldViews.register(it, FieldDeps(previews, book, FieldIconPaths))
         }
     }
 
@@ -64,7 +65,8 @@ class LabActivity : LabScaffold() {
         cells = CellTableGen,
         iconInk = IconInkGen,
         iconChoices = IconChoicesGen,
-        metrics = AndroidFieldMetrics(book, IconPathsGen),
+        headerIcons = HeaderIconsGen,
+        metrics = AndroidFieldMetrics(book, FieldIconPaths),
         callCheck = callCheck,
     )
 

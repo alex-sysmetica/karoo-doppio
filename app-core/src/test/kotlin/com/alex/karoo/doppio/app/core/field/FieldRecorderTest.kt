@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.model.IconId
@@ -35,7 +36,10 @@ class FieldRecorderTest {
             assertEquals(DRAWINGS, replay.iconInk.size)
             replay.iconInk.forEach { (id, ink) -> assertEquals(id, IconInkGen.of(IconId(id)), ink) }
             val engine =
-                FieldEngine(FieldTokensGen, CellTableGen, IconInkGen, IconChoicesGen, replay)
+                FieldEngine(
+                    FieldTokensGen, CellTableGen, IconInkGen, IconChoicesGen, HeaderIconsGen,
+                    replay,
+                )
             var fits = 0
             file(dir, FieldFormat.FITS) { gz ->
                 FixtureLoader.fits(gz).filterIsInstance<FitCase>().forEach { line ->

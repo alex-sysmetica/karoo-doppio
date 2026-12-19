@@ -42,10 +42,10 @@ class ZoneEdgeTest {
     @Test
     fun withoutZonesInTheProfileAZoneIsMissing() {
         val noHr = ZoneCounts(hr = 0, power = 7)
-        assertEquals(Second.Missing(IconIds.HR_HEART), second(ValueIds.HR_ZONE, 2, noHr))
+        assertEquals(Second.Missing(IconIds.HR_HEART, zone = true), second(ValueIds.HR_ZONE, 2, noHr))
         assertEquals(power(2, of = 7), second(ValueIds.POWER_ZONE, 2, noHr))
         val noPower = ZoneCounts(hr = 5, power = 0)
-        assertEquals(Second.Missing(IconIds.BOLT), second(ValueIds.POWER_ZONE, 2, noPower))
+        assertEquals(Second.Missing(IconIds.BOLT, zone = true), second(ValueIds.POWER_ZONE, 2, noPower))
         assertEquals(hr(2, of = 5), second(ValueIds.HR_ZONE, 2, noPower))
     }
 
@@ -56,7 +56,7 @@ class ZoneEdgeTest {
         val now = contentOf(pair, Reading.Live(142.0), held, assembleCtx(ZoneCounts(5, 7)))
         assertEquals(Second.Held(hr(5, of = 5)), now.second)
         val none = contentOf(pair, Reading.Live(142.0), held, assembleCtx(ZoneCounts(0, 7)))
-        assertEquals(Second.Missing(IconIds.HR_HEART), none.second)
+        assertEquals(Second.Missing(IconIds.HR_HEART, zone = true), none.second)
     }
 
     private fun second(id: ValueId, raw: Int, zones: ZoneCounts): Second? = contentOf(

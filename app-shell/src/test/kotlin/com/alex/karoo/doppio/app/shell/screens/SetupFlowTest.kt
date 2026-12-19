@@ -73,28 +73,33 @@ class SetupFlowTest {
         assertEquals(Route(ScreenId.SETUP2), next(ScreenId.SETUP_FONT, BASELINE))
         assertEquals(Route(ScreenId.SETUP_ZONES), next(ScreenId.SETUP_FONT, HEADER))
         assertEquals(Route(ScreenId.SETUP_ZONES), next(ScreenId.SETUP2, BASELINE))
+        // Icons is Baseline's: Header has no Icon marks, its bar is in Settings (KE-141).
+        assertEquals(Route(ScreenId.SETUP_ICONS), next(ScreenId.SETUP_ZONES, BASELINE))
+        assertEquals(Route(ScreenId.DONE), next(ScreenId.SETUP_ZONES, HEADER))
     }
 
     /**
-     * Seven dots until the cup; from the cup on, nine for a Baseline style and seven for a
-     * Header one. Where the Baseline pages are not counted, their places (the fourth and the
-     * sixth) are [Dots.gone].
+     * Six dots until the cup; from the cup on, nine for a Baseline style and six for a Header
+     * one. Where the Baseline pages are not counted, their places (the fourth, the sixth and the
+     * eighth: Icons since KE-141) are [Dots.gone].
      */
     @Test
     fun theDotsCountTheBaselinePagesFromTheCupOnForBaselineOnly() {
-        val seven = listOf(7, 3, 5)
+        val six = listOf(6, 3, 5, 7)
         val nine = listOf(9)
-        assertEquals(listOf(0) + seven, dots(ScreenId.LANG, BASELINE))
-        assertEquals(listOf(1) + seven, dots(ScreenId.TINT, BASELINE))
-        assertEquals(listOf(1) + seven, dots(ScreenId.TINT, HEADER))
+        assertEquals(listOf(0) + six, dots(ScreenId.LANG, BASELINE))
+        assertEquals(listOf(1) + six, dots(ScreenId.TINT, BASELINE))
+        assertEquals(listOf(1) + six, dots(ScreenId.TINT, HEADER))
         assertEquals(listOf(2) + nine, dots(ScreenId.SETUP1, BASELINE))
-        assertEquals(listOf(2) + seven, dots(ScreenId.SETUP1, HEADER))
+        assertEquals(listOf(2) + six, dots(ScreenId.SETUP1, HEADER))
         assertEquals(listOf(3) + nine, dots(ScreenId.SETUP_SIZE, BASELINE))
         assertEquals(listOf(4) + nine, dots(ScreenId.SETUP_FONT, BASELINE))
-        assertEquals(listOf(3) + seven, dots(ScreenId.SETUP_FONT, HEADER))
+        assertEquals(listOf(3) + six, dots(ScreenId.SETUP_FONT, HEADER))
         assertEquals(listOf(5) + nine, dots(ScreenId.SETUP2, BASELINE))
         assertEquals(listOf(6) + nine, dots(ScreenId.SETUP_ZONES, BASELINE))
-        assertEquals(listOf(4) + seven, dots(ScreenId.SETUP_ZONES, HEADER))
+        assertEquals(listOf(4) + six, dots(ScreenId.SETUP_ZONES, HEADER))
+        assertEquals(listOf(7) + nine, dots(ScreenId.SETUP_ICONS, BASELINE))
+        assertEquals(listOf(5) + six, dots(ScreenId.DONE, HEADER))
     }
 
     /**
@@ -123,6 +128,9 @@ class SetupFlowTest {
         assertEquals(listOf(0, 1, 2, 4, 6, 7, 8), (0 until 7).map(tint::place))
         val one = Dots(dotsId, rect, count = 6, current = 1, gone = listOf(3))
         assertEquals(listOf(0, 1, 2, 4, 5, 6), (0 until 6).map(one::place))
+        val header = Dots(dotsId, rect, count = 6, current = 1, gone = listOf(3, 5, 7))
+        assertEquals(9, header.full)
+        assertEquals(listOf(0, 1, 2, 4, 6, 8), (0 until 6).map(header::place))
         val cup = Dots(dotsId, rect, count = 9, current = 2)
         assertEquals(9, cup.full)
         assertEquals((0 until 9).toList(), (0 until 9).map(cup::place))

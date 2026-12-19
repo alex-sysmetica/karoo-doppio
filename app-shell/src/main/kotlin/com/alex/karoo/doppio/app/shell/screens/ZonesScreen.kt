@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_PAIR_H
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
+import com.alex.karoo.doppio.app.shell.blocks.asksBaselinePages
 import com.alex.karoo.doppio.app.shell.blocks.ctx
 import com.alex.karoo.doppio.app.shell.blocks.examplePair
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
@@ -57,8 +58,10 @@ import com.alex.karoo.doppio.ui.kit.segWidths
 object ZonesScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
         val style = ctx.ui.style
-        val next = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) {
-            Outcome(go = Route(ScreenId.SETUP_ICONS))
+        val next = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) { c ->
+            // Icons is Baseline's: Header has no Icon marks, and its bar is in Settings (KE-141).
+            val icons = asksBaselinePages(c.ui.style)
+            Outcome(go = Route(if (icons) ScreenId.SETUP_ICONS else ScreenId.DONE))
         }
         val start = StopId("$KEY-${ZONE_COLOURS.indexOf(style.zoneColours)}")
         return firstRunPage(ctx, SkipKind.SETUP, next, start) {

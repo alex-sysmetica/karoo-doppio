@@ -52,6 +52,7 @@ class StyleAndPaletteTest {
         mainTone = MainTone.MUTED,
         mainBold = Bold.PLUS_2,
         secondBold = Bold.PLUS_3,
+        headerLapAvgBar = false,
     )
 
     private val otherStyle = FieldStyle(
@@ -64,7 +65,8 @@ class StyleAndPaletteTest {
         zoneMeter = false,
         dataIcons = true,
         markPlace = MarkPlace.TOP,
-        lapAvgBar = true,
+        // Header reads its own bar (KE-141), off in [other].
+        lapAvgBar = false,
         secondaryFit = SecondaryFit.COMPACT_SLASH,
         secondaryFont = SecondaryFont.NARROW,
         mainBold = 2,
@@ -191,17 +193,44 @@ class StyleAndPaletteTest {
         lapAvgBar = style.lapAvgBar,
         mainBold = style.mainBold,
         secondBold = style.secondBold,
+        headerLapAvgBar = style.headerLapAvgBar,
     )
 
     @Test
     fun aKeyTheOverrideLeavesOutStaysGlobal() {
         assertEquals(otherStyle, FieldAssembler.style(other, app, StylePatch()))
-        val marks = FieldAssembler.style(other, app, StylePatch(markPlace = MarkPlace.BOTTOM))
-        assertEquals(otherStyle.copy(markPlace = MarkPlace.BOTTOM), marks)
+        val globalStyle = FieldAssembler.style(global, app)
+        val marks = FieldAssembler.style(global, app, StylePatch(markPlace = MarkPlace.BOTTOM))
+        assertEquals(globalStyle.copy(markPlace = MarkPlace.BOTTOM), marks)
         val bar = FieldAssembler.style(global, app, StylePatch(lapAvgBar = true))
-        assertEquals(FieldAssembler.style(global, app).copy(lapAvgBar = true), bar)
-        val off = FieldAssembler.style(other, app, StylePatch(lapAvgBar = false))
-        assertEquals(otherStyle.copy(lapAvgBar = false), off)
+        assertEquals(globalStyle.copy(lapAvgBar = true), bar)
+        val on = FieldAssembler.style(other, app, StylePatch(headerLapAvgBar = true))
+        assertEquals(otherStyle.copy(lapAvgBar = true), on)
+    }
+
+    /**
+     * Header has its own legend (KE-141): no Icon marks, its marks at Top whatever the record or
+     * a patch holds, and its own lap average bar, on by default. Baseline keeps both of its
+     * settings, and a stored Icon marks and bar stay Baseline's.
+     */
+    @Test
+    fun headerHasItsOwnBarAndNoIconMarks() {
+        val header = global.copy(layout = Layout.HEADER)
+        assertEquals(MarkPlace.TOP, FieldAssembler.style(header, app).markPlace)
+        assertEquals(true, FieldAssembler.style(header, app).lapAvgBar)
+        assertEquals(MarkPlace.PER_CATEGORY, FieldAssembler.style(global, app).markPlace)
+        assertEquals(false, FieldAssembler.style(global, app).lapAvgBar)
+        val stored = header.copy(markPlace = MarkPlace.BOTTOM, lapAvgBar = false)
+        assertEquals(MarkPlace.TOP, FieldAssembler.style(stored, app).markPlace)
+        assertEquals(true, FieldAssembler.style(stored, app).lapAvgBar)
+        val patch = StylePatch(markPlace = MarkPlace.BOTTOM, lapAvgBar = false)
+        assertEquals(MarkPlace.TOP, FieldAssembler.style(header, app, patch).markPlace)
+        assertEquals(true, FieldAssembler.style(header, app, patch).lapAvgBar)
+        val back = StylePatch(layout = Layout.BASELINE)
+        assertEquals(MarkPlace.BOTTOM, FieldAssembler.style(stored, app, back).markPlace)
+        assertEquals(false, FieldAssembler.style(stored, app, back).lapAvgBar)
+        val off = header.copy(headerLapAvgBar = false)
+        assertEquals(false, FieldAssembler.style(off, app).lapAvgBar)
     }
 
     @Test

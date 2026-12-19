@@ -215,12 +215,15 @@ internal object BaselineLayout : FieldLayout {
         val dashes = values.second is Second.Missing || values.second is Second.Held
         val rules = style.secondaryRules
         val dx = NameLines.inkDx(cell, rules, le)
-        val headerOps = icons(values, iconRole, second, style).mapIndexed { i, icon ->
+        val icons = icons(values, iconRole, second, style)
+        // A Header single's icon is wider than its square (KE-141); every Baseline icon is square.
+        val legends = icons.map { NameLines.legendPx(it.id, cell.m.iconBox.toDouble(), le) }
+        val headerOps = icons.mapIndexed { i, icon ->
             // With the rider's rules each icon's shape, not its box, is centred on the name.
             val off =
                 if (rules.baselineIconsByShape) NameLines.shapeOffset(cell, icon.id, le) else 0.0
             val box = NameLines.iconBox(cell, i, shift = -off, gap = rules.iconPairGap)
-            DrawOp.Icon(icon.id, box.x + dx, box.y, box.size, icon.role)
+            DrawOp.Icon(icon.id, box.x + dx + legends.take(i).sum(), box.y, box.size, icon.role)
         } + fitted.name.lines.map { it.op(nameRole(iconRole)) }
 
         val m = mainPx ?: fit.main
@@ -338,16 +341,18 @@ internal object BaselineLayout : FieldLayout {
         return le.cache.of(key) {
             val fit = fit(spec.cell, mainText, fitted, spec.style, spec.env, le)
             // The second value's icon shows with it: the name makes room.
-            val secondIcons = if (fit.second > 0 && second?.icon != null) 1 else 0
+            val secondIcon = second?.icon?.takeIf { fit.second > 0 }
+            val icons = values.icons + listOfNotNull(secondIcon)
+            val box = spec.cell.m.iconBox.toDouble()
             val rules = spec.style.secondaryRules
             val options = HeaderOptions(
                 NameMode.of(spec.style.longNames),
                 rules.iconPairGap,
                 noOverflow = true,
                 iconDx = NameLines.inkDx(spec.cell, rules, le),
+                legends = icons.sumOf { NameLines.legendPx(it, box, le) },
             )
-            val icons = values.icons.size + secondIcons
-            Fitted(fit, NameLines.layout(spec.cell, values.name, icons, options, le))
+            Fitted(fit, NameLines.layout(spec.cell, values.name, icons.size, options, le))
         }
     }
 

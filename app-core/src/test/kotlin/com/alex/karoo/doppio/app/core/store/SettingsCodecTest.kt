@@ -137,6 +137,18 @@ class SettingsCodecTest {
     fun aStyleRecordOfABuildWithoutLapAvgBarReadsOff() =
         assertEquals(false, codec.style("""{"zoneMeter":false}""")?.lapAvgBar)
 
+    /**
+     * Header's own lap average bar (KE-141) is a new key with a default: a record of an earlier
+     * build reads it On, whatever its Baseline bar holds, and no migration step moves either.
+     */
+    @Test
+    fun aStyleRecordOfABuildWithoutHeadersBarReadsOn() {
+        val style = codec.style("""{"layout":"header","markPlace":"bottom","lapAvgBar":false}""")!!
+        assertEquals(true, style.headerLapAvgBar)
+        assertEquals(false, style.lapAvgBar)
+        assertEquals(MarkPlace.BOTTOM, style.markPlace)
+    }
+
     @Test
     fun anAppRecordOfABuildWithoutTheAccessibilitySwitchesReadsOff() {
         val app = codec.app("""{"animateExamples":false}""")!!
@@ -176,7 +188,7 @@ class SettingsCodecTest {
             """"mainSize":"same","colour":"mint","highlight":"secondary",""" +
             """"zoneColours":"one","zoneTint":"follow_highlight","zoneMeter":false,""" +
             """"markPlace":"bottom","lapAvgBar":true,"mainBold":"plus_2",""" +
-            """"secondBold":"plus_3"}"""
+            """"secondBold":"plus_3","headerLapAvgBar":false}"""
         val expected = fresh.copy(
             fields = fresh.fields.replace(Slot(10), FieldConfig(SPEED, AVERAGE, TapId("swap"))),
             style = StyleSettings(
@@ -196,6 +208,7 @@ class SettingsCodecTest {
                 lapAvgBar = true,
                 mainBold = Bold.PLUS_2,
                 secondBold = Bold.PLUS_3,
+                headerLapAvgBar = false,
             ),
             app = AppSettings(Lang("uk"), true, false, false, false, true, true),
             state = AppState(true, true, "1.2.0", true),

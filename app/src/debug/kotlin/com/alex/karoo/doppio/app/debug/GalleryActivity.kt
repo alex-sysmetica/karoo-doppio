@@ -19,6 +19,7 @@ import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.i18n.StringTables
@@ -27,9 +28,9 @@ import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.debug.fieldapp.FieldApp
 import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
+import com.alex.karoo.doppio.app.field.FieldIconPaths
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.LabFixtures
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.paint.FieldPainter
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.field.view.FieldView
@@ -95,7 +96,7 @@ class GalleryActivity : Activity() {
 
     private fun emptyCup(fonts: FontBook): Bitmap {
         val words = StringTables.strings(LangIds.EN)[StringIds.EMPTY_CUP]
-        val view = FieldView(this, fonts, IconPathsGen)
+        val view = FieldView(this, fonts, FieldIconPaths)
         view.showEmptyCup(words, CardLook.CARD, 1f)
         val w = PreviewCell.W
         val h = PreviewCell.H
@@ -120,10 +121,11 @@ class GalleryActivity : Activity() {
             cells = CellTableGen,
             iconInk = IconInkGen,
             iconChoices = IconChoicesGen,
-            metrics = AndroidFieldMetrics(fonts, IconPathsGen),
+            headerIcons = HeaderIconsGen,
+            metrics = AndroidFieldMetrics(fonts, FieldIconPaths),
             callCheck = { check(Looper.myLooper() != Looper.getMainLooper()) },
         )
-        private val painter = FieldPainter(fonts, IconPathsGen)
+        private val painter = FieldPainter(fonts, FieldIconPaths)
 
         /** A case: a field of a cell, or a lone zone chip. */
         private class Case(val case: FixtureCase, val chip: ChipCase?)

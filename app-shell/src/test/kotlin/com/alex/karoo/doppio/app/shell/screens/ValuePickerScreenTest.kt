@@ -4,16 +4,22 @@ import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.place
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.gen.HeaderIconIds
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.IconLeads
@@ -153,6 +159,55 @@ class ValuePickerScreenTest {
             IconChoicesGen.place(icon, MarkPlace.BOTTOM, ctx.ui.style.lapAvgBar),
             ((maxSpeed as Option).lead as IconLeads).icons.single().id,
         )
+    }
+
+    /**
+     * In Header every option shows the drawing a Header field draws (KE-141): the legend icon of
+     * a value with marks, at Top whatever Icon marks holds, with Header's own lap average bar,
+     * and the zone heart for the heart-rate zone. Baseline keeps today's drawings.
+     */
+    @Test
+    fun inHeaderTheIconsAreTheLegendIconsOfAHeaderField() {
+        val stored = StyleSettings(markPlace = MarkPlace.BOTTOM, lapAvgBar = false)
+        val header = stored.copy(layout = Layout.HEADER)
+        for (id in listOf("pickValue-1-main__fresh", "pickValue-1-second__filled")) {
+            val on = leads(id, header)
+            assertEquals(HeaderIconIds.SP_TR_MAX_SPEED, on[ValueIds.MAX_SPEED])
+            assertEquals(HeaderIconIds.AC_AVG_TIPS_SPEED, on[ValueIds.AVERAGE_SPEED])
+            assertEquals(HeaderIconIds.LS_BADGE_AVG_SPEED, on[ValueIds.AVERAGE_SPEED_LAP])
+            assertEquals(IconIds.SPEED, on[ValueIds.SPEED])
+            assertEquals(IconIds.HR_HEART, on[ValueIds.HEART_RATE])
+            val off = leads(id, header.copy(headerLapAvgBar = false))
+            assertEquals(HeaderIconIds.LS_BADGE_SPEED, off[ValueIds.AVERAGE_SPEED_LAP])
+            val baseline = leads(id, stored)
+            assertEquals(IconIds.SP_BRC75_MAX_SPEED, baseline[ValueIds.MAX_SPEED])
+            assertEquals(IconIds.LS_BADGE_SPEED, baseline[ValueIds.AVERAGE_SPEED_LAP])
+            assertTrue(id, baseline.values.none { it.value.startsWith("header_") })
+        }
+        val second = leads("pickValue-1-second__filled", header)
+        assertEquals(HeaderIconIds.ZONE_HEART, second[ValueIds.HR_ZONE])
+        val zone = leads("pickValue-1-second__filled", stored)[ValueIds.HR_ZONE]
+        assertEquals(IconIds.HR_HEART, zone)
+    }
+
+    /** The widest legend ends before the title, 16 px after the 29 px box, with 6 px clear. */
+    @Test
+    fun aLegendEndsBeforeTheTitleOfItsOption() {
+        val widest = HeaderIconsGen.all.maxOf { it.width } * 29 / 38
+        assertTrue("$widest", widest <= 29 + 16 - 6)
+    }
+
+    /** The icon in front of each value of the page [id], under [style]. */
+    private fun leads(id: String, style: StyleSettings): Map<ValueId, IconId> {
+        val line = ScreenFixtures.line(en, id)
+        val ctx = line.ctx(FakeEditor(line.ui.copy(style = style)))
+        val names = ctx.catalogue.values.associate { ctx.valueNames[it.name] to it.id }
+        return ValuePickerScreen.build(ctx).elements.filterIsInstance<Option>()
+            .filter { it.lead is IconLeads }
+            .associate { option ->
+                names.getValue(option.title.joinToString(" ")) to
+                    (option.lead as IconLeads).icons.single().id
+            }
     }
 
     /**

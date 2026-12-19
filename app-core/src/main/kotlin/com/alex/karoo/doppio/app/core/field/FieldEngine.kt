@@ -31,19 +31,28 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Header has no Same for all: the engine plans a Header field at Main size Per field. Only the
  * pair beside a wind dial or a gear ladder keeps the style's Main size, as it is a Baseline pair
  * in every style.
+ *
+ * Header draws its own icon set ([headerIcons], KE-141): a mark's Top drawing, as Header has no
+ * Per category and no Bottom, then its Header twin, whose marks stand in a legend column right of
+ * the shape; a heart-rate zone's heart is the zone heart. Baseline, and the pair beside a wind
+ * dial or a gear ladder in either style, keep today's drawings as the style places them.
  */
 class FieldEngine(
     private val tokens: FieldTokens,
     private val cells: CellTable,
     iconInk: IconInk,
     private val iconChoices: IconChoices,
+    private val headerIcons: HeaderIcons,
     private val metrics: FieldMetrics,
     private val callCheck: (() -> Unit)? = null,
 ) {
     private val cache = EngineCache()
 
-    /** The ink table with its answers kept: a fit asks the same few drawings many times. */
-    private val iconInk: IconInk = KeptIconInk(iconInk)
+    /**
+     * The ink table, Header's drawings first, with its answers kept: a fit asks the same few
+     * drawings many times.
+     */
+    private val iconInk: IconInk = KeptIconInk(HeaderInk(headerIcons, iconInk))
 
     /**
      * What every layout object reads. One serves every style: the engine places the icon ids
@@ -55,6 +64,7 @@ class FieldEngine(
         iconInk = this.iconInk,
         metrics = metrics,
         cache = cache,
+        headerReach = headerIcons.reach(),
     )
     private val running = AtomicBoolean(false)
 
@@ -163,8 +173,12 @@ class FieldEngine(
         val extra = spec.env.extra
         val used = layout === WindDial || layout === GearLadder
         val perField = spec.style.layout == Layout.HEADER && !used
+        // Header has no Per category and no Bottom: its marks stand at Top, also beside a wind
+        // dial or a gear ladder, whose pair keeps today's drawings.
+        val headerStyle = spec.style.layout == Layout.HEADER
+        val icons = if (headerStyle) spec.style.copy(markPlace = MarkPlace.TOP) else spec.style
         return spec.copy(
-            content = placed(spec.content, spec.style),
+            content = placed(spec.content, icons, header = headerStyle && !used),
             style = if (perField) spec.style.copy(mainSize = MainSize.PER_FIELD) else spec.style,
             env = if (extra == null || used) spec.env else spec.env.copy(extra = null),
         )
@@ -180,25 +194,41 @@ class FieldEngine(
     /** The env a layout object gets under [style]: [le], the same for every style. */
     internal fun envFor(style: FieldStyle): LayoutEnv = le
 
-    // Icons: a choice id stands for one drawing under the two settings of the style.
+    // Icons: a choice id stands for one drawing under the two settings of the style; [header]:
+    // Header's own set, its marks always at Top.
 
-    private fun placed(content: FieldContent, style: FieldStyle): FieldContent = when (content) {
-        is FieldContent.Unset -> content.copy(glyph = place(content.glyph, style))
-        is FieldContent.Values -> content.copy(
-            icons = content.icons.map { place(it, style) },
-            second = content.second?.let { placed(it, style) },
+    private fun placed(content: FieldContent, style: FieldStyle, header: Boolean): FieldContent =
+        when (content) {
+            is FieldContent.Unset -> content.copy(glyph = place(content.glyph, style, header))
+            is FieldContent.Values -> content.copy(
+                icons = content.icons.map { place(it, style, header) },
+                second = content.second?.let { placed(it, style, header) },
+            )
+        }
+
+    private fun placed(second: Second, style: FieldStyle, header: Boolean): Second = when (second) {
+        is Second.Text -> second.copy(icon = second.icon?.let { place(it, style, header) })
+        is Second.Zone -> second.copy(icon = second.icon?.let { zone(it, style, header) })
+        is Second.Missing -> second.copy(
+            icon = second.icon?.let {
+                if (second.zone) zone(it, style, header) else place(it, style, header)
+            },
         )
+        is Second.Held -> second.copy(last = placed(second.last, style, header))
     }
 
-    private fun placed(second: Second, style: FieldStyle): Second = when (second) {
-        is Second.Text -> second.copy(icon = second.icon?.let { place(it, style) })
-        is Second.Zone -> second.copy(icon = second.icon?.let { place(it, style) })
-        is Second.Missing -> second.copy(icon = second.icon?.let { place(it, style) })
-        is Second.Held -> second.copy(last = placed(second.last, style))
-    }
-
-    private fun place(id: IconId, style: FieldStyle): IconId =
+    private fun place(id: IconId, style: FieldStyle, header: Boolean): IconId = if (header) {
+        headerIcons.place(iconChoices, id, style.lapAvgBar)
+    } else {
         iconChoices.place(id, style.markPlace, style.lapAvgBar)
+    }
+
+    /** A zone's icon: in Header the zone twin of its drawing where it has one. */
+    private fun zone(id: IconId, style: FieldStyle, header: Boolean): IconId = if (header) {
+        headerIcons.placeZone(iconChoices, id, style.lapAvgBar)
+    } else {
+        place(id, style, header = false)
+    }
 
     // The header band.
 

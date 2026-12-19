@@ -127,7 +127,8 @@ class HeaderLookTest {
          * The approved hashes, by cell. Re-pinned with KE-105: one value looks alike in the three
          * Header presets, and the Baseline room is a tenth of the main. Re-pinned with KE-109 on
          * the same engine: Per field only, so Header has no Same for all here. No plan changed,
-         * only the set of styles.
+         * only the set of styles. 478x142 re-pinned by KE-144: its icons 1 px lower, where the
+         * Karoo's own stand.
          */
         val APPROVED: Map<String, String> = mapOf(
             "478x200" to "493a7dbee5b5f628",
@@ -142,7 +143,7 @@ class HeaderLookTest {
             "478x228" to "39c720a658274209",
             "478x216" to "ef75d0e9f398c65f",
             "478x168" to "99356064dc57dd9b",
-            "478x142" to "19b67fca308fa66c",
+            "478x142" to "bddeae1ad29daa48",
             "238x168" to "33aa5f4a5b743cad",
             "238x142" to "4c83f841cb050974",
             "238x142L" to "36bfa1b284c82a4c",

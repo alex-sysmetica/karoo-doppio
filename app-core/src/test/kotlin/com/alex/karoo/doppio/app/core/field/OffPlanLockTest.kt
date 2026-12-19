@@ -317,7 +317,8 @@ class OffPlanLockTest {
          * The hashes by cell, and [CHIPS], pinned on the engine before Bold main value and Bold
          * second value. They change only with a change the look tests take too. Re-pinned by
          * KE-114: Header under Long names Wrap sets its second value on the right, as under
-         * Shorten; every other style's plans are as before (checked with Wrap left out).
+         * Shorten; every other style's plans are as before (checked with Wrap left out). 478x142
+         * re-pinned by KE-144: its icons 1 px lower, where the Karoo's own stand.
          */
         val PINNED: Map<String, String> = mapOf(
             "478x200" to "65e3f52d190a5eab",
@@ -332,7 +333,7 @@ class OffPlanLockTest {
             "478x228" to "5bc26020b0d1958f",
             "478x216" to "b85cd2d4114984ec",
             "478x168" to "f17f24721c8e59bf",
-            "478x142" to "888e9c181fde79f9",
+            "478x142" to "a8b58e5c235cf19e",
             "238x168" to "605c195160f7d9a9",
             "238x142" to "c70dfdc470658686",
             "238x142L" to "ef5a834ef294a044",

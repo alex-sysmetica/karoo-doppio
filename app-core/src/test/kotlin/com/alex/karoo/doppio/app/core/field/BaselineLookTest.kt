@@ -139,7 +139,8 @@ class BaselineLookTest {
 
         /**
          * The approved hashes, by cell. Re-pinned with KE-105: the Baseline room a tenth of the
-         * main, 8 px at least, and Header alike in its three presets.
+         * main, 8 px at least, and Header alike in its three presets. 478x142 re-pinned by KE-144:
+         * its icons 1 px lower, where the Karoo's own stand.
          */
         val APPROVED: Map<String, String> = mapOf(
             "478x200" to "63e6e0aa94600654",
@@ -154,7 +155,7 @@ class BaselineLookTest {
             "478x228" to "658f570e4d9fc25c",
             "478x216" to "8b497da06cfa80ff",
             "478x168" to "8d34858c0923af7d",
-            "478x142" to "5d99fc5ee3bfadb5",
+            "478x142" to "17e97b7a77acf179",
             "238x168" to "8d5b621780a80da0",
             "238x142" to "ed8caf31baa2307b",
             "238x142L" to "599b86109f9bde0d",

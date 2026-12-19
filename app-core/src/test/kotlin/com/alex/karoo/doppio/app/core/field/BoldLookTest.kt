@@ -408,7 +408,8 @@ class BoldLookTest {
         /**
          * The hashes by cell, pinned on the look picked on the Karoo. They change only with a
          * change to that look or to the cases here. Re-pinned by KE-114: Header under Long names
-         * Wrap sets its second value on the right; every other style is as before.
+         * Wrap sets its second value on the right; every other style is as before. 478x142
+         * re-pinned by KE-144: its icons 1 px lower, where the Karoo's own stand.
          */
         val PINNED: Map<String, String> = mapOf(
             "478x200" to "126eefcf8196f7e5",
@@ -423,7 +424,7 @@ class BoldLookTest {
             "478x228" to "38d4270f5d5e8b45",
             "478x216" to "494f5121a78c7d69",
             "478x168" to "74a670c8a4b6ac41",
-            "478x142" to "2584e651d664ee34",
+            "478x142" to "b62076f172828942",
             "238x168" to "6670c93b0b0dc2d9",
             "238x142" to "850bb8023cc831f7",
             "238x142L" to "b08a97fff18d4b10",

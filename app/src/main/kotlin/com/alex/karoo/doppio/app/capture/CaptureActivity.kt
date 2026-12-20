@@ -49,7 +49,8 @@ class CaptureActivity : Activity() {
             graph.grabber.allow(data)
             capture()
         } else {
-            graph.runtime.setCaptureDeclined(true)
+            // Two quick taps open two dialogs: a no in one does not undo the yes in the other.
+            graph.runtime.setCaptureDeclined(!graph.grabber.allowed)
             graph.log.i("capture.ask refused")
             finish()
         }

@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.PictureCard
+import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.ZoneRowSpec
 import com.alex.karoo.doppio.app.shell.ZoneRows
@@ -129,8 +130,13 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
             title = parts.title, lines = parts.lines, version = parts.version,
             badge = parts.badge, more = parts.more, spoken = spoken,
         )
-        "row" -> Row(
-            id, rect, e.fixed, if (e.enabled) RowKind.NAV else RowKind.STATIC,
+        "row", "row.action" -> Row(
+            id, rect, e.fixed,
+            when {
+                e.type == "row.action" -> RowKind.ACTION
+                e.enabled -> RowKind.NAV
+                else -> RowKind.STATIC
+            },
             icon = null, swatch = e.swatch?.ref(), title = parts.title, sub = parts.sub,
             on = null, toggleWord = null, count = null, open = null, spoken = spoken,
             tag = tag(e),
@@ -232,7 +238,16 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         "zones" -> ZoneRows(
             id, rect, e.fixed,
             rows = e.rows.mapIndexed { i, row ->
-                ZoneRowSpec(e.text[i], row.kind, row.of, row.perLine, chips = emptyList())
+                val bars = row.bar?.let { (w, h) ->
+                    row.bars.split(" ").map {
+                        Samples.bar(ctx, row.kind, it.toInt(), row.of, w, h)
+                    }
+                }
+                ZoneRowSpec(
+                    e.text[i], row.kind, row.of, row.perLine,
+                    chips = emptyList(),
+                    bars = bars.orEmpty(),
+                )
             },
             sizePx = e.rows.first().sizePx,
             spoken = spoken,
@@ -252,7 +267,7 @@ private fun PictureLine.ref() = PictureRef(id.value, tint?.ref(), version)
 private fun anyRole(icon: IconId) = IconLead(icon, ColourRole.SingleIcon)
 
 private fun palette(ctx: BuildCtx): PaletteSpec = with(ctx.ui.style) {
-    PaletteSpec(Theme.LIGHT, colour, highlight, zoneColours, zoneTint, mainTone)
+    PaletteSpec(Theme.LIGHT, colour, highlight, zoneColours, zoneTint, mainTone, lastZones = true)
 }
 
 private fun innerOf(e: ElementLine, shots: List<FieldShot>, ctx: BuildCtx): Element? {

@@ -25,7 +25,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * [sub] under it (`null`: none), with [icon] or the colour tile [swatch] in front, or neither.
  * [label] is what a screen reader says, and ● answers with [press]. The row is a row's height, or
  * as high as its title and its line need ([Heights.row]). [tag] stands after its title where it
- * fits, else under its lines.
+ * fits, else under its lines. With [action] it opens nothing: ● does what it says, and it has no
+ * chevron.
  */
 fun navItem(
     ctx: BuildCtx,
@@ -36,6 +37,7 @@ fun navItem(
     icon: IconRef? = null,
     swatch: ColourRef? = null,
     tag: FieldTag? = null,
+    action: Boolean = false,
     press: (BuildCtx) -> Outcome?,
 ): PickerItem<BuildCtx> {
     val titleLines = Lines.split(title, TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
@@ -51,7 +53,7 @@ fun navItem(
                 x = 0.0,
                 w = Dims.SCREEN_W.toDouble(),
             ),
-            kind = RowKind.NAV,
+            kind = if (action) RowKind.ACTION else RowKind.NAV,
             icon = icon,
             swatch = swatch,
             title = titleLines,
@@ -65,7 +67,7 @@ fun navItem(
         Stop(
             id = StopId(id),
             element = element,
-            pill = PillWord.OPEN,
+            pill = if (action) PillWord.SELECT else PillWord.OPEN,
             spoken = Speak.button(label),
             press = press,
         ),

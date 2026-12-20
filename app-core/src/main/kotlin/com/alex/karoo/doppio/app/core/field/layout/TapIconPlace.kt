@@ -10,6 +10,8 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.TapSign
+import com.alex.karoo.doppio.app.core.field.iconDrop
+import com.alex.karoo.doppio.app.core.field.isZone
 import com.alex.karoo.doppio.app.core.math.JsMath
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -21,10 +23,13 @@ import kotlin.math.min
  * box column of the first of them, so the two share one vertical middle.
  *
  * - Header: in the bottom left corner, its ink ending on the main digits' line.
- * - Baseline, whose second value has that corner: under the icons, over the second value.
+ * - Baseline, whose second value has that corner: under the icons, over the second value. Where
+ *   a bar of the rider's zones stands there ([BarPlace.underIcons]): third in the row of the
+ *   icons, its ink in the middle of the same line (KE-206). [BaselineLayout] lays the name out
+ *   beside it then, as beside any icon: a long one gets smaller.
  *
  * Its place follows from the cell and the style, never from the values, so it keeps still while
- * they tick. It takes room from nothing: where the values leave it none, it is left out.
+ * they tick. It takes room from no value: where they leave it none, it is left out.
  */
 internal object TapIconPlace {
     /** The least clear px between the icon's ink and any other. */
@@ -42,8 +47,9 @@ internal object TapIconPlace {
     /** [plan] with the tap icon of [spec], or as it is. A field without a value takes none. */
     fun add(plan: FieldPlan, spec: FieldSpec, le: LayoutEnv): FieldPlan {
         val mark = spec.tapIcon ?: return plan
-        if (spec.content !is FieldContent.Values || spec.env.extra != null) return plan
-        val icon = place(mark, plan, spec, le) ?: return plan
+        val values = spec.content as? FieldContent.Values ?: return plan
+        if (spec.env.extra != null) return plan
+        val icon = place(mark, plan, spec, values, le) ?: return plan
         return plan.copy(ops = plan.ops + drawn(mark, icon))
     }
 
@@ -58,21 +64,26 @@ internal object TapIconPlace {
         mark: TapIcon,
         plan: FieldPlan,
         spec: FieldSpec,
+        values: FieldContent.Values,
         le: LayoutEnv,
     ): DrawOp.Icon? {
-        val first = plan.ops.firstNotNullOfOrNull { it as? DrawOp.Icon } ?: return null
+        val icons = plan.ops.filterIsInstance<DrawOp.Icon>()
+        val first = icons.firstOrNull() ?: return null
         val cell = spec.cell
         val scale = first.box / ICON_UNITS
         val ink = TapMark.inkOf(mark.id)
-        val y = if (spec.style.layout == Layout.HEADER) {
-            JsMath.round(cell.baseline - ink.bottom * scale).toDouble()
-        } else {
-            underIcons(spec, first, ink, le)
-        }
+        val header = spec.style.layout == Layout.HEADER
+        val barUnder = !header && values.bar != null &&
+            plan.ops.any { it is DrawOp.Box && it.role.isZone }
+        val rules = spec.style.secondaryRules
         val icon = DrawOp.Icon(
             id = mark.id,
-            x = first.x,
-            y = y,
+            x = if (barUnder) icons.last().x + first.box + rules.iconPairGap else first.x,
+            y = when {
+                header -> JsMath.round(cell.baseline - ink.bottom * scale).toDouble()
+                barUnder -> NameLines.iconY(cell, shift = rules.iconDrop(cell.m, Layout.BASELINE))
+                else -> underIcons(spec, first, ink, le)
+            },
             box = first.box,
             role = ColourRole.TapIcon(mark.colour),
         )
@@ -163,8 +174,7 @@ internal object TapIconPlace {
         }
 
     private fun left(role: ColourRole, x: Double): Double {
-        val second = role == ColourRole.Secondary || role is ColourRole.ZoneFill ||
-            role is ColourRole.ZoneRim || role is ColourRole.ZoneInk
+        val second = role == ColourRole.Secondary || role.isZone
         return if (second) 0.0 else x
     }
 

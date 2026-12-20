@@ -209,8 +209,9 @@ object PoiCalcs {
         return start.second + (end.second - start.second) * part
     }
 
+    /** `null` under [ClimbCalcs.MIN_SPEED]. */
     private fun secondsFor(way: Way, i: DerivedInputs): Double? =
-        speed.read(i)?.takeIf { it > 0 }?.let { way.aheadM / it }
+        speed.read(i)?.takeIf { it >= ClimbCalcs.MIN_SPEED }?.let { way.aheadM / it }
 
     /**
      * The next POI is [aheadM] ahead. [routeFromM] and [poiM] are where the route counts from and

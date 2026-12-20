@@ -170,8 +170,18 @@ data class PictureLine(
     val version: String?,
 )
 
-/** One row of the zone examples. */
-data class ZoneRowLine(val kind: ZoneKind, val of: Int, val perLine: Int, val sizePx: Int)
+/**
+ * One row of the zone examples. [bar]: the width and the height of its bars, `null` for chips.
+ * [bars]: the zones they stand for, with a space between them.
+ */
+data class ZoneRowLine(
+    val kind: ZoneKind,
+    val of: Int,
+    val perLine: Int,
+    val sizePx: Int,
+    val bar: Pair<Int, Int>?,
+    val bars: String,
+)
 
 /**
  * One key stop. [part]: which part of [element] it sits on. [within]: the one-stop switch it is an
@@ -222,7 +232,6 @@ class ProbeLine(
         val word: String,
         val of: Int,
         val sizePx: Int,
-        val meter: Boolean,
         val width: Double,
     )
 
@@ -317,7 +326,11 @@ private fun readElement(json: JsonElement, line: String): ElementLine = json.fie
         swatch = optional("swatch")?.let { ColourId(it.asText("$at.swatch")) },
         rows = optional("rows")?.asList("$at.rows").orEmpty().map { row ->
             row.fields("$at.rows") {
-                ZoneRowLine(enum("kind"), int("of"), int("perLine"), int("sizePx"))
+                ZoneRowLine(
+                    enum("kind"), int("of"), int("perLine"), int("sizePx"),
+                    bar = optional("barW")?.let { it.asInt("$at.rows") to int("barH") },
+                    bars = optional("bars")?.asText("$at.rows").orEmpty(),
+                )
             }
         },
         drawnIcons = optional("drawnIcons")?.asList("$at.drawnIcons")
@@ -417,7 +430,6 @@ internal fun readProbe(json: JsonElement, at: String): ProbeLine = json.fields(a
                 text("word"),
                 int("of"),
                 int("sizePx"),
-                flag("meter"),
                 double("width"),
             )
         },

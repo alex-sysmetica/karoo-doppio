@@ -3,10 +3,10 @@ package com.alex.karoo.doppio.app.log
 import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.i18n.LangRule
-import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
 import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
@@ -55,23 +55,22 @@ class DebugWatch(
                 config.fields.value.mapIndexed { i, field ->
                     "set field=${i + 1} main=${field.main?.value ?: "-"} " +
                         "second=${field.second?.value ?: "-"} tap=${field.tap.value}" +
-                        zoneDetail(field).orEmpty() +
                         volume(field).orEmpty() +
                         capture(field).orEmpty() +
-                        TapMark.of(field)?.let { " ${iconName(it)}=${it.colour}" }.orEmpty() +
+                        TapMark.of(field)?.let { " ${it.word}=${it.colour}" }.orEmpty() +
                         ownStyle(field.style)
                 }
             },
             Part(config.specials) {
                 config.specials.value.mapIndexed { i, field ->
-                    val cards = field.cards.joinToString(" ") { card ->
-                        "${card.main?.value ?: "-"}+${card.second?.value ?: "-"}" +
-                            zoneDetail(card).orEmpty()
+                    val cards = field.shown.joinToString(" ") { card ->
+                        "${card.main?.value ?: "-"}+${card.second?.value ?: "-"}"
                     }
                     "set special=${i + 1} kind=${field.kind?.value ?: "-"} $cards " +
                         "names=${field.names} tap=${field.cards.first().tap.value}" +
                         volume(field.cards.first()).orEmpty() +
                         capture(field.cards.first()).orEmpty() +
+                        TapMark.of(field)?.let { " ${it.word}=${it.colour}" }.orEmpty() +
                         ownStyle(field.style)
                 }
             },
@@ -141,12 +140,6 @@ class DebugWatch(
     internal companion object {
         private const val MINUTE_MS = 60_000L
 
-        /** What stands beside the number of a zone (KE-202), `null` without a zone. */
-        private fun zoneDetail(field: FieldConfig): String? =
-            " detail=${field.zoneDetail.name.lowercase()}".takeIf { field.second in ZONES }
-
-        private val ZONES = setOf(ValueIds.HR_ZONE, ValueIds.POWER_ZONE)
-
         /** How loud a tap rings the bell, `null` under another On tap. */
         private fun volume(field: FieldConfig): String? =
             " volume=${field.bellVolume}".takeIf { field.tap == TapIds.RING_BELL }
@@ -157,8 +150,6 @@ class DebugWatch(
             val seconds = " seconds=${field.videoLength}".takeIf { field.tap == TapIds.RECORD_VIDEO }
             return seconds.orEmpty() + " beep=${field.captureBeep}"
         }
-
-        private fun iconName(icon: TapIcon) = if (icon.id == TapMark.BELL) "bell" else "camera"
 
         /** The style settings that are the field's [own] (KE-199), and nothing without one. */
         private fun ownStyle(own: StylePatch?): String {
@@ -195,3 +186,6 @@ class DebugWatch(
             grids.joinToString(",") { (w, h) -> "${w}x$h" }
     }
 }
+
+/** What the log calls a tap's icon: the bell, or the camera of a capture (KE-216). */
+internal val TapIcon.word: String get() = if (id == TapMark.BELL) "bell" else "camera"

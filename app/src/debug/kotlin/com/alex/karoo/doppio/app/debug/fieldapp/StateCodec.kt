@@ -16,7 +16,7 @@ import timber.log.Timber
 
 /**
  * The field app's selections in a prefs file of its own, so a recreated activity keeps them.
- * Never the app's own store: a debug build shares its data with the real app.
+ * Never the app's own store: the Blends of Doppio DEV stay as they are.
  *
  * Bold main value and Bold second value are style keys like the others, by step name (`OFF` …
  * `PLUS_3`) under `mainBold` and `secondBold`. A save from before the style held them used the
@@ -62,6 +62,7 @@ class StateCodec(context: Context) {
             put("guidesOnBoard", s.view.guidesOnBoard)
             put("darkScreen", s.view.darkScreen)
             put("blendStatus", s.view.blendStatus)
+            put("special", s.view.special)
             val st = s.style
             put("layout", st.layout.name)
             put("iconOrder", st.iconOrder.name)
@@ -75,7 +76,12 @@ class StateCodec(context: Context) {
             put("zoneColours", st.zoneColours.name)
             put("zoneTint", st.zoneTint.name)
             put("mainTone", st.mainTone.name)
-            put("zoneDetail", s.zoneDetail.name)
+            put("zoneLook", st.zoneLook.name)
+            put("zoneNumber", st.zoneNumber)
+            put("averageBar", st.averageBar)
+            put("over1000", st.over1000)
+            put("lastZones", st.lastZones)
+            st.barOneColour?.let { put("barOneColour", it) }
             put("lapAvgBar", st.lapAvgBar)
             put("headerLapAvgBar", st.headerLapAvgBar)
             put("mainBold", st.mainBold.name)
@@ -133,6 +139,7 @@ class StateCodec(context: Context) {
                     guidesOnBoard = o.optBoolean("guidesOnBoard", d.view.guidesOnBoard),
                     darkScreen = o.optBoolean("darkScreen", d.view.darkScreen),
                     blendStatus = o.optBoolean("blendStatus", d.view.blendStatus),
+                    special = o.optBoolean("special", d.view.special),
                 ),
                 style = StyleSettings(
                     layout = enum(o, "layout", ds.layout),
@@ -151,6 +158,12 @@ class StateCodec(context: Context) {
                     headerLapAvgBar = o.optBoolean("headerLapAvgBar", ds.headerLapAvgBar),
                     mainBold = enum(o, "mainBold", ds.mainBold),
                     secondBold = enum(o, "secondBold", ds.secondBold),
+                    zoneLook = enum(o, "zoneLook", ds.zoneLook),
+                    zoneNumber = o.optBoolean("zoneNumber", ds.zoneNumber),
+                    averageBar = o.optBoolean("averageBar", ds.averageBar),
+                    over1000 = o.optBoolean("over1000", ds.over1000),
+                    lastZones = o.optBoolean("lastZones", ds.lastZones),
+                    barOneColour = o.opt("barOneColour") as? Boolean,
                 ),
                 app = AppSettings(
                     language = o.text("language")?.let(::Lang),
@@ -161,7 +174,6 @@ class StateCodec(context: Context) {
                 focus = o.optInt("focus", 0).coerceIn(0, slots.size - 1),
                 page = enum(o, "page", d.page),
                 fill = o.text("fill")?.let(::ValueId),
-                zoneDetail = enum(o, "zoneDetail", d.zoneDetail),
                 icons = o.optJSONObject("icons")?.let(::icons) ?: d.icons,
             )
         }

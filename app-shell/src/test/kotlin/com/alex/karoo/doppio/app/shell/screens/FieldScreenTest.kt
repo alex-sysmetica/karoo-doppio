@@ -27,6 +27,7 @@ import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Entry
+import com.alex.karoo.doppio.ui.Key
 import com.alex.karoo.doppio.ui.Link
 import com.alex.karoo.doppio.ui.LinkButton
 import com.alex.karoo.doppio.ui.LinkLook
@@ -229,9 +230,9 @@ class FieldScreenTest {
         assertEquals(rows, shared.stops.map { it.id.id })
         val plain = shared.at("rStyle") as Row
         assertEquals(listOf("Style"), plain.title)
-        assertEquals("Same as all fields", plain.sub.joinToString(" "))
+        assertEquals("Default style", plain.sub.joinToString(" "))
         assertNull(plain.tag)
-        assertEquals("Style. Same as all fields", shared.said("rStyle"))
+        assertEquals("Style. Default style", shared.said("rStyle"))
 
         val own = StylePatch(layout = Layout.HEADER, colour = ColourId("cherry"))
         val custom = page { it.copy(style = own) }
@@ -288,6 +289,31 @@ class FieldScreenTest {
         assertFalse(after.elements.any { it is Link })
         assertEquals(StopId("rBlend"), after.start)
         assertEquals(EMPTY_H, after.contentHeight)
+    }
+
+    /**
+     * Clear is at the end of a page that scrolls, and the page without it hardly does: it starts
+     * at its top again, where the empty cup is, and House blend, with the focus, shows whole
+     * (KE-223).
+     */
+    @Test
+    fun afterClearThePageStartsAtItsTop() {
+        for (event in listOf(ShellEvent.Press(Key.SELECT), ShellEvent.Tap(StopId("clear")))) {
+            val line = ScreenFixtures.line(en, "field-1__filled")
+            val editor = FakeEditor(line.ui)
+            val engine = ShellEngine<BuildCtx> { FieldScreen }
+            val route = Route(ScreenId.FIELD, slot = Slot(1))
+            val entry = Entry(route, focus = StopId("clear"), scroll = 255, moved = true)
+            val after = engine.reduce(
+                ShellState(listOf(Entry(Route(ScreenId.FIELDS)), entry), ring = true), event,
+                { at, _ -> line.ctx(editor, at.route as Route) },
+            ).frame
+            assertEquals(FieldConfig(), editor.ui.fields.first())
+            assertEquals(0, after.scroll)
+            assertEquals(StopId("rBlend"), after.focus)
+            val row = after.screen.at("rBlend").rect
+            assertTrue("$row", row.y >= Dims.BAR_H && row.y + row.h <= Dims.BOTTOM)
+        }
     }
 
     /**

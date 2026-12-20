@@ -18,18 +18,21 @@ import kotlinx.serialization.json.intOrNull
  * A new key with a default needs no step and leaves [SCHEMA] alone.
  *
  * A Blend may hold any style setting of its own, under `style` inside its record `field.<n>`
- * (KE-199): a step that changes a style key must change it there too, as [zoneDetailStep] does. The
- * steps up to schema 5 need not: no build wrote one before.
+ * (KE-199), and a specialty field inside its `special.<n>` (KE-209): a step that changes a style
+ * key must change it there too, as [zoneLookStep] does. The steps up to schema 5 need not, as no
+ * build wrote one before, nor need [zoneDetailStep] look into a specialty field: `zoneMeter` was
+ * retired before there was one.
  */
 object Migrations {
     private const val FIRST = 1
 
     /**
      * `steps[0]` leads from schema 1 to 2, `steps[1]` from 2 to 3, `steps[2]` from 3 to 4,
-     * `steps[3]` from 4 to 5, `steps[4]` from 5 to 6.
+     * `steps[3]` from 4 to 5, `steps[4]` from 5 to 6, `steps[5]` from 6 to 7.
      */
     private val steps: List<(KeyValue) -> Unit> = listOf(
-        ::secondarySizeSteps, ::rightSideStep, ::markPlaceStep, ::autoSwitchStep, ::zoneDetailStep,
+        ::secondarySizeSteps, ::rightSideStep, ::markPlaceStep, ::autoSwitchStep,
+        ::zoneDetailStep, ::zoneLookStep,
     )
 
     /** The schema this build reads and writes. */
@@ -120,7 +123,7 @@ object Migrations {
 
     /**
      * Schema 5 to 6: Zone meter, one switch for every zone, is now a choice of each Blend
-     * (KE-202, `ZoneDetail`). A Blend with a zone goes on showing what it did: its bars, or with
+     * (KE-202, `zoneDetail`). A Blend with a zone goes on showing what it did: its bars, or with
      * the switch off none. The switch is the Blend's own where it has one, else that of all
      * Blends, else on, as it was from the start. Then the key goes, from both places, in the same
      * write. It is never reused. A Blend without a zone gets nothing: a zone it is given later
@@ -159,8 +162,78 @@ object Migrations {
         if (moved.isNotEmpty()) kv.write(moved)
     }
 
-    /** The two zones of schema 5. */
+    /**
+     * Schema 6 to 7: what stood beside a zone's number was a choice of each Blend and of each card
+     * of a specialty field, `zoneDetail`. It is now a setting of the style, Zone look (KE-206):
+     * none is Text, tenths stay Tenths, meter and both are the Zone bar. Both loses its tenths, in
+     * Baseline too, where there was no room for its bars. All Blends take the look most fields with
+     * a zone have, and every other field with one keeps its look as its own. With as many of each
+     * it is the bar, then Tenths ([LOOKS]). A specialty field counts as one, and has the look of
+     * its first card with a zone for all its cards. A rider without any zone gets Text, as a zone
+     * picked before the step started. The old keys go in the same write, and are never reused.
+     *
+     * An empty file is a new install: it stays empty, and Zone look starts at its default. In any
+     * other the style gets the look also where it is the default, as it says that the step has run:
+     * a file of an older schema goes through [zoneDetailStep] once more when the process died in
+     * between, and what that writes must not count again. A style that is no JSON object is the
+     * codec's to report, so only the old keys go then; any other record that is none stays too.
+     */
+    internal fun zoneLookStep(kv: KeyValue) {
+        if (kv.keys().isEmpty()) return
+        fun record(key: String): JsonObject? = kv.string(key)?.let { text ->
+            runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+        }
+
+        val style = record(SettingsCodec.STYLE_KEY)
+        val due = when {
+            style != null -> ZONE_LOOK !in style
+            else -> SettingsCodec.STYLE_KEY !in kv.keys()
+        }
+        val places = SettingsCodec.slots.map { SettingsCodec.fieldKey(it) } +
+            SettingsCodec.specialSlots.map { SettingsCodec.specialKey(it) }
+        val records = places.mapNotNull { key -> record(key)?.let { key to it } }
+        val looks = records.mapNotNull { (_, old) -> lookOf(old) }
+        val most = if (looks.isEmpty()) TEXT else LOOKS.maxBy { look -> looks.count { it == look } }
+
+        val moved = LinkedHashMap<String, String>()
+        for ((key, old) in records) {
+            val new = LinkedHashMap(old)
+            CARDS.forEach { new.remove(ZONE_DETAIL + it) }
+            val look = lookOf(old)
+            if (due && look != null && look != most) {
+                val own = old[STYLE] as? JsonObject ?: JsonObject(emptyMap())
+                if (ZONE_LOOK !in own) {
+                    new[STYLE] = JsonObject(own + (ZONE_LOOK to JsonPrimitive(look)))
+                }
+            }
+            if (new != old) moved[key] = JsonObject(new).toString()
+        }
+        if (due) {
+            val all = style.orEmpty() + (ZONE_LOOK to JsonPrimitive(most))
+            moved[SettingsCodec.STYLE_KEY] = JsonObject(all).toString()
+        }
+        if (moved.isNotEmpty()) kv.write(moved)
+    }
+
+    /**
+     * The look of the first card of [record] with a zone; a Blend is its own one card. `null`: it
+     * has no zone, whatever choice is stored beside its values.
+     */
+    private fun lookOf(record: JsonObject): String? {
+        fun text(key: String) = (record[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val card = CARDS.firstOrNull { text(SECOND + it) in ZONES } ?: return null
+        return when (text(ZONE_DETAIL + card)) {
+            TENTHS -> TENTHS
+            METER, BOTH -> BAR
+            else -> TEXT
+        }
+    }
+
+    /** The two zones of schemas 5 and 6. */
     private val ZONES = setOf("HR_ZONE", "POWER_ZONE")
+
+    /** What the keys of each card of a specialty field end in. A Blend's end in nothing. */
+    private val CARDS = listOf("", "2", "3")
 
     /** The six house blends of schema 4, main and second, and what each became. */
     private val AUTO_PAIRS: Map<Pair<String?, String?>, Pair<String, String>> = mapOf(
@@ -191,4 +264,12 @@ object Migrations {
     private const val ZONE_DETAIL = "zoneDetail"
     private const val METER = "meter"
     private const val NONE = "none"
+    private const val BOTH = "both"
+    private const val ZONE_LOOK = "zoneLook"
+    private const val BAR = "bar"
+    private const val TENTHS = "tenths"
+    private const val TEXT = "text"
+
+    /** The looks of a zone. With as many fields of each, the first of these is the riders'. */
+    private val LOOKS = listOf(BAR, TENTHS, TEXT)
 }

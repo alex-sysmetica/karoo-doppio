@@ -20,7 +20,7 @@ class CorruptRecordTest {
     val log = StoreLog()
 
     private val whole = mapOf(
-        "schema" to 6,
+        "schema" to 7,
         "field.1" to """{ "main" : "SPEED" }""",
         "style" to """{ "layout" : "header" }""",
         "app" to """{ "language" : "de" }""",
@@ -37,6 +37,18 @@ class CorruptRecordTest {
         assertEquals(FieldConfig(main = ValueId("SPEED")), store.field(Slot(1)).value)
         assertEquals(AppSettings(language = Lang("de")), store.app.value)
         assertEquals(AppState(introDone = true, whatsNewSeen = "1.0.0"), store.state.value)
+    }
+
+    /** The step to schema 7 writes a style; over a corrupt one it would cost the rider the copy. */
+    @Test
+    fun aCorruptStyleOfAnOlderSchemaIsCopiedAsItWas() {
+        val zone = """{"main":"SPEED","second":"HR_ZONE","zoneDetail":"tenths"}"""
+        val kv = file("schema" to 6, "field.1" to zone, "style" to BAD)
+        assertEquals(StyleSettings(), load(kv).style.value)
+        assertEquals(BAD, kv.values["style"])
+        assertEquals(BAD, kv.values["style.bad"])
+        assertEquals("""{"main":"SPEED","second":"HR_ZONE"}""", kv.values["field.1"])
+        assertEquals(listOf("W store.bad key=style"), log.lines)
     }
 
     @Test

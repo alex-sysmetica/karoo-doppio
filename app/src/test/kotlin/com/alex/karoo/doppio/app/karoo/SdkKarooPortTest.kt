@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import com.alex.karoo.doppio.app.core.values.ZoneLimits
 import com.alex.karoo.doppio.app.ride.RecordingLog
 import io.hammerhead.karooext.KarooSystemService
 import io.hammerhead.karooext.aidl.IKarooSystem
@@ -97,6 +98,10 @@ class SdkKarooPortTest {
             ProfileSnapshot(
                 UnitPrefs(distance = UnitSystem.IMPERIAL, elevation = UnitSystem.METRIC),
                 ZoneCounts(hr = 5, power = 7),
+                ZoneLimits(
+                    hr = listOf(0..9, 10..19, 20..29, 30..39, 40..49),
+                    power = List(7) { it * 50..it * 50 + 49 },
+                ),
             ),
             miles.toSnapshot(),
         )
@@ -105,6 +110,7 @@ class SdkKarooPortTest {
             ProfileSnapshot(
                 UnitPrefs(distance = UnitSystem.METRIC, elevation = UnitSystem.IMPERIAL),
                 ZoneCounts(hr = 0, power = 3),
+                ZoneLimits(hr = emptyList(), power = listOf(0..49, 50..99, 100..149)),
             ),
             feet.toSnapshot(),
         )

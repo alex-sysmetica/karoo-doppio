@@ -266,7 +266,6 @@ object U3Frames {
     private fun zoneRows(env: LabEnv): ZoneRows {
         val size = ZONE_SIZE
         val base = shot(HR_ZONE)
-        val meter = base.style.zoneMeter
         val word = names.zoneWord
         val chipH = size * FieldTokensGen.type.number.digitHeight
         val kinds = listOf(
@@ -274,11 +273,11 @@ object U3Frames {
             Triple("Power · 7 zones", ZoneKind.POWER, 7),
         )
         val rows = kinds.map { (label, kind, of) ->
-            val w = env.fieldProbe.chipWidth(word, of, size, meter)
+            val w = env.fieldProbe.chipWidth(word, of, size)
             val perLine = max(1, floor((432.0 + 8) / (w + 8)).toInt())
             val chips = (1..of).map { n ->
                 val zone = Second.Zone(n, of, kind, word, icon = null, live = true)
-                ChipShot(zone, size, meter, base.palette)
+                ChipShot(zone, size, base.palette)
             }
             ZoneRowSpec(label, kind, of, perLine, chips)
         }

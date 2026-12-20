@@ -4,7 +4,7 @@
 #
 #   scripts/record-fixtures.sh <out-folder> [screens|field]
 #
-#   1. Builds the debug app (./gradlew :app:assembleDebug) and installs it with adb on the one
+#   1. Builds the debug app, a Doppio DEV (./gradlew :app:assembleDebug), and installs it on the one
 #      device: adb refuses when it sees several and ANDROID_SERIAL names none.
 #   2. Starts the field lab's mode `screens` (RecordLab: every screen of the record plan in five
 #      languages, with the device's own text measure and field probe; the default) or `field`
@@ -54,7 +54,7 @@ adb=$(command -v adb || true)
 if [ -z "$adb" ] && [ -n "${ANDROID_HOME:-}" ]; then adb="$ANDROID_HOME/platform-tools/adb"; fi
 [ -x "$adb" ] || { echo "record-fixtures: no adb on PATH or in \$ANDROID_HOME" >&2; exit 69; }
 
-app=com.alex.karoo.doppio
+app=com.alex.karoo.doppio.dev
 lab="$app/com.alex.karoo.doppio.app.debug.FieldLabActivity"
 dir=files/lab/record/$mode
 

@@ -31,7 +31,7 @@ data class PlanCase(
 )
 
 /** What `FieldEngine.zoneChip` is asked for a lone zone chip. */
-data class ChipCase(val zone: Second.Zone, val sizePx: Int, val meter: Boolean)
+data class ChipCase(val zone: Second.Zone, val sizePx: Int)
 
 /** One line of `fits.jsonl.gz`. */
 sealed interface FitLine {

@@ -59,14 +59,21 @@ internal class RingOverlay(private val layer: ViewGroup) {
 
     /**
      * Puts the focus on part [index] of [view]; `null`: on none. A ring that goes fades out unless
-     * [still].
+     * [still], where the rider sees it: [followed] is how far the layer just scrolled after what
+     * its new content moved (`ShellFrame.anchored`).
      */
-    fun aim(view: ElementView<*>?, index: Int, palette: UiPalette, still: Boolean = true) {
+    fun aim(
+        view: ElementView<*>?,
+        index: Int,
+        palette: UiPalette,
+        still: Boolean = true,
+        followed: Int = 0,
+    ) {
         val part = view?.partView(index)
         if (part != null) fading = null
         if (part == null && this.part == null) return
         if (part !== this.part) {
-            if (part == null && !still) fadeOut()
+            if (part == null && !still) fadeOut(followed)
             this.part?.isActivated = false
             part?.isActivated = true
         }
@@ -127,7 +134,7 @@ internal class RingOverlay(private val layer: ViewGroup) {
      * Keeps the ring shown now as [fading], when its view stays on the layer: a pill that stays
      * from page to page. A view the new frame took away takes its ring with it at once.
      */
-    private fun fadeOut() {
+    private fun fadeOut(followed: Int) {
         val view = view ?: return
         val part = part ?: return
         val palette = palette ?: return
@@ -135,7 +142,8 @@ internal class RingOverlay(private val layer: ViewGroup) {
         if (view.parent !== layer || part.width == 0) return
         box.set(0, 0, part.width, part.height)
         layer.offsetDescendantRectToMyCoords(part, box)
-        box.offset(view.translationX.roundToInt(), view.translationY.roundToInt())
+        // The layout is still the one before, the scroll is not.
+        box.offset(view.translationX.roundToInt(), view.translationY.roundToInt() + followed)
         ringPath(look)
         fading = Fading(Path(path), palette.ring, AnimationUtils.currentAnimationTimeMillis())
         layer.postInvalidateOnAnimation()

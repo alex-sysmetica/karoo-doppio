@@ -109,7 +109,7 @@ object HouseBlendTableGen : HouseBlendTable {
             second = ValueIds.HR_ZONE,
             line = StringIds.DESC_HR_WITH_ZONE,
             mainSample = Sample.Text("142"),
-            secondSample = Sample.Zone(2),
+            secondSample = Sample.Zone(2, 6),
         ),
         HouseBlend(
             category = GroupIds.HEART_RATE,

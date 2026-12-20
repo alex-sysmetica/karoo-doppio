@@ -22,7 +22,7 @@ class CardRowTest {
         line = Line.BELOW,
         longNames = LongNames.SHORTEN,
         mainSize = MainSize.PER_FIELD,
-        zoneMeter = false,
+        zoneBar = false,
         dataIcons = true,
         lapAvgBar = false,
     )
@@ -187,9 +187,14 @@ class CardRowTest {
         val safe = engine.safePlan(highSpec(w, h))
         assertEquals(focused.cards.map { it.y }, safe.cards.map { it.y })
         val zone = zone(5, ZoneKind.HR)
-        val zones = FieldContent.Cards(listOf(zone, zone, zone), meters = setOf(1))
-        val rows = engine.plan(highSpec(w, h, zones)).cards
-        assertEquals(listOf(0, 5, 0), rows.map { bars(it.plan) })
+        val zones = highSpec(w, h, FieldContent.Cards(listOf(zone, zone, zone)))
+        for (layout in Layout.entries) {
+            val row = style.copy(layout = layout, zoneBar = true)
+            val rows = withRows.plan(zones.copy(style = style.copy(inRows = row))).cards
+            assertEquals(listOf(5, 5, 5), rows.map { parts(it.plan).size })
+        }
+        val chips = engine.plan(zones.copy(style = style.copy(zoneBar = true, inRows = style)))
+        assertEquals(listOf(0, 0, 0), chips.cards.map { parts(it.plan).size })
     }
 
     /**
@@ -307,8 +312,7 @@ class CardRowTest {
             Second.Zone(2, of, kind, word, IconIds.HR_HEART, live = true, tenth = tenth),
         )
 
-    private fun bars(plan: FieldPlan) = plan.ops.filterIsInstance<DrawOp.Box>()
-        .count { it.role is ColourRole.ZoneInk }
+    private fun parts(plan: FieldPlan) = ZoneBars.parts(plan)
 
     /** Header's fit reads pixel rows, which [FakeMetrics] has none of. */
     private val withRows = FieldFixtures.engine(BoxRowsMetrics())
@@ -319,12 +323,12 @@ class CardRowTest {
         values: FieldContent.Values,
         step: Int,
         line: Line,
-        meter: Boolean = false,
+        bar: Boolean = false,
         style: FieldStyle = this.style,
     ): FieldPlan {
-        val meters = if (meter) setOf(0, 1, 2) else emptySet()
-        val row = spec(key, FieldContent.Cards(listOf(values, values, values), meters))
-        val drawn = row.copy(style = style.copy(secondarySize = step, line = line))
+        val row = spec(key, FieldContent.Cards(listOf(values, values, values)))
+        val drawn =
+            row.copy(style = style.copy(secondarySize = step, line = line, zoneBar = bar))
         return withRows.plan(drawn).cards.first().plan
     }
 
@@ -343,9 +347,9 @@ class CardRowTest {
         }
         val times = listOf("1:24:07", "12:24:07").map { values("TIME", "142", it) }
         for (key in full) for (line in Line.entries) for (step in -3..3) {
-            for (content in zones + times) for (meter in listOf(false, true)) {
-                val fit = card(key, content, step, line, meter).fit
-                val at = "$key $line $step meter=$meter ${content.second}"
+            for (content in zones + times) for (bar in listOf(false, true)) {
+                val fit = card(key, content, step, line, bar).fit
+                val at = "$key $line $step bar=$bar ${content.second}"
                 assertTrue(at, fit.secondText != null)
                 assertTrue(at, step - fit.stepDown >= -3)
             }
@@ -386,8 +390,33 @@ class CardRowTest {
     }
 
     /**
+     * So is a zone bar (KE-223). It stands on the line it has under a main of one digit, the
+     * largest, which leaves the most room under the header: that line is the row's too.
+     */
+    @Test
+    fun aBarIsOnTheLineOfTheOtherSecondValues() {
+        val bars = listOf(zone(5, ZoneKind.HR), zone(7, ZoneKind.POWER, "STREFA"))
+        val styles = listOf(style, style.copy(mainBold = 3, secondBold = 3))
+        for (style in styles) for (key in full) for (line in Line.entries) for (step in -3..3) {
+            val lines = mixed.map { card(key, it, step, line, style = style).fit }
+                .groupBy({ it.second }, { it.secondBaseline })
+            for (bar in bars) {
+                val plan = card(key, bar, step, line, bar = true, style = style)
+                val at = "$key $line $step in $style"
+                assertEquals(at, lines[plan.fit.second]?.first(), plan.fit.secondBaseline)
+                val icon = plan.ops.filterIsInstance<DrawOp.Icon>().last()
+                val part = parts(plan).first()
+                // A large second value stands a little under the middle of its icon, digits or bar.
+                val least = if (step <= 0) 2.0 else 6.0
+                assertEquals(at, icon.y + icon.box / 2, (part.t + part.b) / 2, least)
+            }
+        }
+    }
+
+    /**
      * A "/" reaches under the line, so the name under it comes down, and the names of the other
-     * cards with it. While the value is held ("--") nothing moves.
+     * cards with it. While the value is held ("--") nothing moves, nor while it has no number yet:
+     * the row makes room for the one that will come (KE-223).
      */
     @Test
     fun aSlashBringsEveryNameOfItsRowDown() {
@@ -395,10 +424,14 @@ class CardRowTest {
             for (key in full) for (step in -3..3) for (text in listOf("4/8", "-9%/h")) {
                 val slash = power("245", text)
                 val held = slash.copy(second = Second.Held(slash.second!!))
+                val missing = slash.copy(
+                    second = Second.Missing(IconIds.AC_AVG_TIPS_BOLT),
+                    nameProbe = NameProbe("245", text),
+                )
                 for ((a, b) in mixed.zipWithNext()) {
-                    fun fits(card: FieldContent.Values) = withRows.plan(
+                    fun fits(card: FieldContent.Values, line: Line = Line.ABOVE) = withRows.plan(
                         spec(key, FieldContent.Cards(listOf(a, card, b)))
-                            .copy(style = style.copy(secondarySize = step, line = Line.ABOVE)),
+                            .copy(style = style.copy(secondarySize = step, line = line)),
                     ).cards.map { it.plan.fit }
                     val row = fits(slash)
                     val at = "$key $step ${a.name} $text ${b.name}"
@@ -411,6 +444,11 @@ class CardRowTest {
                         assertTrue("$at at $size", tops.single()!! > foot)
                     }
                     assertEquals(at, row.map { it.labelTop }, fits(held).map { it.labelTop })
+                    for (line in Line.entries) {
+                        fun places(card: FieldContent.Values) = fits(card, line)
+                            .map { listOf(it.main, it.second, it.secondBaseline, it.labelTop) }
+                        assertEquals("$at $line", places(slash), places(missing))
+                    }
                 }
             }
         }
@@ -434,46 +472,41 @@ class CardRowTest {
         }
     }
 
-    /** The bars were picked for this zone (KE-202): it gets smaller before they go. */
+    /**
+     * A zone bar takes the whole line of its card, from the icon to where the name ends, at the
+     * rider's own size: it has no word that could be too long (KE-206).
+     */
     @Test
-    fun aZoneGetsSmallerToKeepItsBars() {
+    fun aBarTakesTheWholeLineOfItsCardAtTheRidersSize() {
         for (key in full) for (line in Line.entries) for (step in -3..3) {
-            for (of in listOf(5, 7)) {
-                val content = zone(of, ZoneKind.POWER)
-                val plan = card(key, content, step, line, meter = true)
-                assertEquals("$key $line $step", of, bars(plan))
-                assertEquals("$key $line $step", 0, bars(card(key, content, step, line)))
+            for ((of, word) in listOf(5 to "ZONE", 7 to "STREFA")) {
+                val content = zone(of, ZoneKind.POWER, word)
+                val plan = card(key, content, step, line, bar = true)
+                val at = "$key $line $step $of"
+                val parts = parts(plan)
+                assertEquals(at, of, parts.size)
+                assertEquals(at, 0, plan.fit.stepDown)
+                assertEquals(at, "$word 2", plan.fit.secondText)
+                assertEquals(at, plan.w - 9.0, parts.last().r, 1e-9)
+                val icon = plan.ops.filterIsInstance<DrawOp.Icon>().last()
+                assertEquals(at, icon.x + icon.box + 8, parts.first().l, 10.0)
+                assertTrue(at, parts.first().l >= icon.x + icon.box + 8)
             }
         }
-        val own = card(SpecialCell.KEY, zone(7, ZoneKind.POWER), 0, Line.BELOW, meter = true)
-        assertTrue("it came down by ${own.fit.stepDown}", own.fit.stepDown > 0)
     }
 
-    /** Where the bars have no room at the smallest size either, the number is there without. */
+    /** One style is for every card, and for the first one alone in a cell without the row. */
     @Test
-    fun aZoneWithoutRoomForItsBarsKeepsItsNumber() {
-        val long = zone(7, ZoneKind.POWER, word = "A ZONE OF THE RIDER")
-        for (key in full) for (line in Line.entries) {
-            val plan = card(key, long, 0, line, meter = true)
-            assertEquals(key, 0, bars(plan))
-            assertEquals(key, card(key, long, 0, line), plan)
-        }
-    }
-
-    /** Each card has bars or none by its own choice, and the field's style has no say in it. */
-    @Test
-    fun eachCardHasItsOwnBars() {
+    fun everyCardHasTheLookOfTheField() {
         val zone = zone(5, ZoneKind.HR)
-        for (inStyle in listOf(false, true)) {
-            fun plan(key: String, meters: Set<Int>) = withRows.plan(
-                spec(key, FieldContent.Cards(listOf(zone, zone, zone), meters))
-                    .copy(style = style.copy(zoneMeter = inStyle)),
-            )
-            val row = plan(SpecialCell.KEY, setOf(1)).cards.map { bars(it.plan) }
-            assertEquals(listOf(0, 5, 0), row)
-            // The first card alone, in a cell without room for the row.
-            assertEquals(0, bars(plan(PreviewCell.KEY, setOf(1, 2))))
-            assertEquals(5, bars(plan(PreviewCell.KEY, setOf(0))))
+        val cards = FieldContent.Cards(listOf(zone, zone, zone))
+        for (bar in listOf(false, true)) {
+            fun plan(key: String) =
+                withRows.plan(spec(key, cards).copy(style = style.copy(zoneBar = bar)))
+            val want = if (bar) 5 else 0
+            val row = plan(SpecialCell.KEY).cards.map { parts(it.plan).size }
+            assertEquals(listOf(want, want, want), row)
+            assertEquals(want, parts(plan(PreviewCell.KEY)).size)
         }
     }
 }

@@ -34,6 +34,8 @@ import com.alex.karoo.doppio.app.core.field.TapSign
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.field.WaitingPlan
+import com.alex.karoo.doppio.app.core.field.ZoneBars
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
@@ -59,7 +61,7 @@ import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
+import com.alex.karoo.doppio.app.core.model.ZoneFields
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.NavKind
@@ -71,6 +73,8 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import com.alex.karoo.doppio.app.core.values.ZoneLimits
+import com.alex.karoo.doppio.app.core.values.ZoneRule
 import com.alex.karoo.doppio.app.karoo.FakeKarooLink
 import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
@@ -90,6 +94,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -147,7 +153,7 @@ class FieldSessionTest(private val measured: Measured) {
         val standIn = rig.sink.standIns.single()
         assertEquals(STAND_IN_MS, standIn.at)
         val (names, shapes) = standIn.frame.plan.ops.partition { it is DrawOp.Line }
-        assertEquals("BLEND 1", (names.single() as DrawOp.Line).text)
+        assertEquals(hostName(Slot(1)), (names.single() as DrawOp.Line).text)
         assertTrue(shapes.all { it is DrawOp.Box && it.role == ColourRole.Text })
         assertTrue(standIn.frame.plan.headerBandPx > 0)
         assertEquals("", standIn.frame.description)
@@ -223,7 +229,7 @@ class FieldSessionTest(private val measured: Measured) {
             val style = FieldAssembler.style(rig.store.style.value, rig.store.app.value)
             val cell = CellTableGen.byKey("238x126")!!
             val shapes = WaitingPlan.of(
-                cell, style, second != null, "BLEND 1", FakeMetrics, FieldTokensGen,
+                cell, style, second != null, hostName(Slot(1)), FakeMetrics, FieldTokensGen,
             )
             assertEquals(shapes, shown.plan)
             assertEquals(Fill.Solid(0xFFFFFFFF.toInt()), shown.palette.fill(ColourRole.Text))
@@ -256,10 +262,16 @@ class FieldSessionTest(private val measured: Measured) {
     /** The stand-in's name is the one the Karoo shows until then: its own string, in capitals. */
     @Test
     fun theStandInsNameIsTheOneTheKarooReads() {
-        val host = File("src/main/res/values/strings_host.xml").readText()
-        for (n in 1..Blends.COUNT) {
-            val name = Regex("<string name=\"host_blend_$n\">(.*)</string>").find(host)
-            assertEquals(name?.groupValues?.get(1)?.uppercase(), hostName(Slot(n)))
+        val files = mapOf(
+            false to "src/main/res/values/strings_host.xml",
+            true to "src/debug/res/values/strings_dev_host.xml",
+        )
+        for ((dev, file) in files) {
+            val host = File(file).readText()
+            for (n in 1..Blends.COUNT) {
+                val name = Regex("<string name=\"host_blend_$n\">(.*)</string>").find(host)
+                assertEquals(name?.groupValues?.get(1)?.uppercase(), hostName(Slot(n), dev))
+            }
         }
     }
 
@@ -925,6 +937,7 @@ class FieldSessionTest(private val measured: Measured) {
 
         // HR has no unit: it shows. Without zones the zone is missing: "--" in its place.
         val zone = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.HR_ZONE))
+        zone.store.edit { style { it.copy(zoneLook = ZoneLook.TEXT) } }
         zone.link.profile.value = null
         zone.start()
         zone.send(ValueIds.HEART_RATE, 142.0)
@@ -1488,6 +1501,24 @@ class FieldSessionTest(private val measured: Measured) {
         assertTrue(rig.said().last().contains(" tap=STYLE "))
     }
 
+    /** The colours are worked out for a look, not for a number: a tick keeps them (KE-224). */
+    @Test
+    fun aTickKeepsThePalette() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        val palette = rig.sink.last.palette
+        val frames = rig.sink.frames.size
+        for (hr in 143..147) {
+            rig.send(ValueIds.HEART_RATE, hr.toDouble())
+            advance(1_000)
+        }
+        assertTrue(rig.sink.frames.size >= frames + 5)
+        assertSame(palette, rig.sink.last.palette)
+        rig.theme.theme.value = Theme.DARK
+        advance(1_000)
+        assertNotSame(palette, rig.sink.last.palette)
+    }
+
     /** A Karoo that turns dark by itself does so at sunset: the moment says where the ride is. */
     @Test
     fun aKarooThatTurnsDarkLeavesNoLine() = runTest {
@@ -1650,22 +1681,84 @@ class FieldSessionTest(private val measured: Measured) {
      */
     @Test
     fun aPrivateValueIsNeitherWrittenNorSeenToChange() = runTest {
-        val rig = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.HR_ZONE))
-        rig.log.recording = 1
+        // The recorded measurements hold the tenths of the examples alone.
+        val looks = if (measured == Measured.FAKE) ZoneLook.entries else listOf(ZoneLook.TEXT)
+        for (look in looks) {
+            val rig = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.HR_ZONE))
+            rig.store.edit { style { it.copy(zoneLook = look) } }
+            rig.log.recording = 1
+            rig.start()
+            rig.send(ValueIds.HEART_RATE, 142.0)
+            rig.send(ValueIds.HR_ZONE, zoneRaw(3))
+            advance(3_000)
+            val lines = rig.log.details.size
+            val sent = rig.sink.last.description
+            rig.send(ValueIds.HR_ZONE, zoneRaw(3) + 0.5)
+            advance(3_000)
+            rig.send(ValueIds.HR_ZONE, zoneRaw(4))
+            advance(3_000)
+            assertNotEquals(sent, rig.sink.last.description)
+            assertEquals("$look", lines, rig.log.details.size)
+            val said = rig.said()
+            assertTrue("$said", "reading slot=1 second=HR_ZONE Live raw=private" in said)
+            val last = "why=content main=private second=private fit=private tap=-"
+            assertTrue("$said", said.last().contains(last))
+        }
+    }
+
+    /**
+     * Two riders with the same heart rate and other zones leave the same lines at the same times:
+     * a new zone makes a frame, and that holds the next number back (KE-206).
+     */
+    @Test
+    fun theTimesOfTheLinesSayNothingOfAZone() = runTest {
+        assumeTrue("no recorded tenths", measured == Measured.FAKE)
+        for (look in ZoneLook.entries) {
+            val logs = listOf(PROFILE, OTHER_ZONES).map { profile ->
+                val rig = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.HR_ZONE))
+                rig.link.profile.value = profile
+                rig.store.edit { style { it.copy(zoneLook = look) } }
+                rig.log.recording = 1
+                val from = testScheduler.currentTime
+                rig.log.clock = { testScheduler.currentTime - from }
+                rig.start()
+                for (beats in 120..170) {
+                    rig.send(ValueIds.HEART_RATE, beats.toDouble())
+                    advance(20)
+                    val spot = ZoneRule.spot(beats, profile.limits.hr)
+                    rig.send(ValueIds.HR_ZONE, zoneRaw(spot.n) + spot.tenth / 10.0)
+                    advance(980)
+                }
+                assertTrue("$look", rig.sink.frames.size > 30)
+                rig.said().zip(rig.log.detailTimes)
+            }
+            assertEquals("$look", logs[0], logs[1])
+            assertTrue("$look: ${logs[0]}", logs[0].isNotEmpty())
+        }
+    }
+
+    /**
+     * Beside words the zone has no room for its bar, nor its chip for a tenth: a tenth that shows
+     * nowhere sends no frame, which would only hold the next number back (KE-206).
+     */
+    @Test
+    fun aTenthThatShowsNowhereSendsNoFrame() = runTest {
+        assumeTrue("no recorded tenths", measured == Measured.FAKE)
+        val rig = rig(FieldConfig(main = ValueIds.POWER, second = ValueIds.HR_ZONE))
         rig.start()
-        rig.send(ValueIds.HEART_RATE, 142.0)
-        rig.send(ValueIds.HR_ZONE, zoneRaw(3))
-        advance(3_000)
-        val lines = rig.log.details.size
-        val sent = rig.sink.last.description
-        rig.send(ValueIds.HR_ZONE, zoneRaw(4))
-        advance(3_000)
-        assertNotEquals(sent, rig.sink.last.description)
-        assertEquals(lines, rig.log.details.size)
-        val said = rig.said()
-        assertTrue("$said", "reading slot=1 second=HR_ZONE Live raw=private" in said)
-        val last = "why=content main=\"142\" second=private fit=private tap=-"
-        assertTrue("$said", said.last().contains(last))
+        rig.link.send(typeOf(ValueIds.POWER), StreamSample.NotAvailable)
+        rig.send(ValueIds.HR_ZONE, zoneRaw(3) + 0.1)
+        advance(1_500)
+        val before = rig.sink.frames.size
+        for (tenth in 2..5) {
+            rig.send(ValueIds.HR_ZONE, zoneRaw(3) + tenth / 10.0)
+            advance(1_000)
+        }
+        assertTrue("the resend alone", rig.sink.frames.size - before <= 1)
+        val frames = rig.sink.frames.size
+        rig.send(ValueIds.POWER, 245.0)
+        assertEquals("the number goes out at once", frames + 1, rig.sink.frames.size)
+        rig.assertHappy()
     }
 
     /**
@@ -1906,31 +1999,58 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
-    /** What stands beside a zone is the card's own choice (KE-202), and a new one is sent. */
+    /** Zone look is that of the Trio (KE-206), on each card with a zone, and a new one is sent. */
     @Test
-    fun eachCardDrawsItsOwnZoneDetail() = runTest {
-        fun zone(detail: ZoneDetail) =
-            FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE, zoneDetail = detail)
-        val config = SpecialConfig(
-            SpecialIds.TRIO,
-            listOf(ZoneDetail.NONE, ZoneDetail.TENTHS, ZoneDetail.METER).map(::zone),
-        )
-        val rig = special(config)
-        // The smallest size: a tenth fits in the wide letters of the fake font.
-        rig.store.edit { style { it.copy(secondarySize = SecondarySize.MINUS_3) } }
+    fun everyCardHasTheZoneLookOfTheTrio() = runTest {
+        val zone = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        val cadence = FieldConfig(ValueIds.CADENCE)
+        val rig = special(SpecialConfig(SpecialIds.TRIO, listOf(zone, cadence, zone)))
+        fun look(all: ZoneLook, own: ZoneLook?) {
+            rig.store.edit {
+                // The smallest size: a tenth fits in the wide letters of the fake font.
+                style { it.copy(secondarySize = SecondarySize.MINUS_3, zoneLook = all) }
+                special(PLACE) { it.copy(style = own?.let { look -> StylePatch(zoneLook = look) }) }
+            }
+            advance(1_000)
+        }
+        look(ZoneLook.TEXT, own = null)
         rig.start()
         rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.CADENCE, 88.0)
         rig.send(ValueIds.HR_ZONE, zoneRaw(3) + 0.45)
         advance(1_000)
-        fun bars() = rig.sink.last.plan.cards.map { card ->
-            card.plan.ops.count { it is DrawOp.Box && it.role is ColourRole.ZoneInk }
-        }
-        assertEquals(listOf("HR, 142, ZONE 3", "HR, 142, ZONE 3.4", "HR, 142, ZONE 3"), rig.cards())
-        assertEquals(listOf(0, 0, 5), bars())
-        rig.store.edit { special(PLACE) { it.withCard(0) { zone(ZoneDetail.METER) } } }
-        advance(1_000)
-        assertEquals(listOf(5, 0, 5), bars())
+        assertEquals(listOf("HR, 142, ZONE 3", "CAD, 88", "HR, 142, ZONE 3"), rig.cards())
+        val text = rig.sink.last.plan.cards.map { it.plan }
+        look(ZoneLook.TEXT, own = ZoneLook.TENTHS)
+        assertEquals(listOf("HR, 142, ZONE 3.4", "CAD, 88", "HR, 142, ZONE 3.4"), rig.cards())
+        look(ZoneLook.BAR, own = null)
+        val bar = rig.sink.last.plan.cards.map { it.plan }
+        assertEquals(listOf(true, false, true), text.zip(bar) { was, now -> was.ops != now.ops })
         rig.assertHappy()
+    }
+
+    /**
+     * How far through the zone the rider is moves the tenth and the fill of the bar, and nothing
+     * under Text: there a beat inside the zone sends no frame (KE-206).
+     */
+    @Test
+    fun underTextAZoneSendsNoFrameUntilItsNumberChanges() = runTest {
+        // The recorded measurements hold the tenths of the examples alone.
+        val looks = if (measured == Measured.FAKE) ZoneLook.entries else listOf(ZoneLook.TEXT)
+        for (look in looks) {
+            val rig = rig(FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE))
+            rig.store.edit { style { it.copy(zoneLook = look) } }
+            rig.start()
+            rig.send(ValueIds.HEART_RATE, 142.0)
+            rig.send(ValueIds.HR_ZONE, zoneRaw(3) + 0.1)
+            advance(1_000)
+            val before = rig.sink.frames.size
+            rig.send(ValueIds.HR_ZONE, zoneRaw(3) + 0.6)
+            advance(1_000)
+            val sent = if (look == ZoneLook.TEXT) 0 else 1
+            assertEquals("$look", before + sent, rig.sink.frames.size)
+            rig.assertHappy()
+        }
     }
 
     /** The Karoo's own header stays over a late one: no shapes are drawn for a row of cards. */
@@ -2078,6 +2198,30 @@ class FieldSessionTest(private val measured: Measured) {
         advance(1_000)
         assertNull("a tap in another card is none", rig.sink.last.tap)
         rig.assertHappy()
+    }
+
+    /** A field of one value tells of a recording as a Blend does, a Trio has no room (KE-216). */
+    @Test
+    fun aRecordingShowsOnAFieldOfOneValueAndNotOnATrio() = runTest {
+        for ((config, shows) in listOf(HEART_RATE to true, TRIO to false)) {
+            val rig = special(
+                config.withCard(0) { it.copy(tap = TapIds.RECORD_VIDEO, tapIcon = true) },
+            )
+            rig.start()
+            advance(2_000)
+            val dot = CaptureState(true, CaptureSigns(video = TapSign.DOT))
+            for (state in listOf(CaptureState(true), dot)) {
+                rig.capture.value = state
+                advance(2_000)
+                val plan = rig.sink.last.plan
+                val icons = (plan.ops + plan.cards.flatMap { it.plan.ops })
+                    .filterIsInstance<DrawOp.Icon>().map { it.id }
+                assertEquals("${config.kind}", shows, TapMark.VIDEO in icons)
+                assertEquals("${config.kind}", shows && state == dot, TapMark.DOT in icons)
+                assertTrue("${config.kind}", (rig.sink.last.tap as CaptureTap).direct)
+            }
+            rig.assertHappy()
+        }
     }
 
     /**
@@ -2249,6 +2393,447 @@ class FieldSessionTest(private val measured: Measured) {
         assertEquals("HR, --, --", rig.cards()[2])
     }
 
+    // A field of one value and its zone bar (KE-206).
+
+    /** Heart rate and Power, with each value of its switch. */
+    private val ofOneValue = listOf(HEART_RATE) + ZoneFields.POWERS.map { POWER.withMain(it) }
+
+    private fun SpecialConfig.withMain(id: ValueId) = withCard(0) { it.copy(main = id) }
+
+    private val SpecialConfig.main: ValueId get() = checkNotNull(cards.first().main)
+    private val SpecialConfig.average: ValueId get() = checkNotNull(cards.first().second)
+
+    private fun Rig.bar(): List<Double>? = ZoneBars.box(sink.last.plan)
+
+    private fun typeOf(id: ValueId): String =
+        (CATALOGUE.byId(id)!!.source as SourceDef.Stream).typeId
+
+    /** Two streams, its value's and the average's: the Karoo's own zone stream is not needed. */
+    @Test
+    fun aFieldOfOneValueReadsItsTwoStreamsAlone() = runTest {
+        for (config in ofOneValue) for (view in listOf(VIEW, WIDE)) {
+            val rig = special(config, view)
+            rig.start()
+            assertEquals(setOf(typeOf(config.main), typeOf(config.average)), rig.link.open)
+            rig.session.close()
+            rig.assertHappy()
+        }
+    }
+
+    /** It is a whole field in every cell: no cards, and no stripe with a name in the half cell. */
+    @Test
+    fun aFieldOfOneValueIsOneFieldInAHalfCellToo() = runTest {
+        for (view in listOf(VIEW, WIDE)) for (layout in Layout.entries) {
+            val rig = special(HEART_RATE, view)
+            rig.store.edit { style { it.copy(layout = layout, averageBar = true) } }
+            rig.start()
+            rig.send(ValueIds.HEART_RATE, 142.4)
+            rig.send(ValueIds.AVERAGE_HR, 136.2)
+            advance(1_000)
+            assertEquals("HR, 142, 136", rig.sink.last.description)
+            val plan = rig.sink.last.plan
+            assertEquals(emptyList<Any>(), plan.cards)
+            assertEquals(emptyList<String>(), plan.signs())
+            assertEquals(5, ZoneBars.parts(plan).size)
+            assertEquals("142 is in the second zone", "2", ZoneBars.number(plan)?.text)
+            assertNotNull("up to the average", ZoneBars.average(plan))
+            rig.assertHappy()
+        }
+    }
+
+    /** The first number of the new value takes the place of the old one: no "--" between them. */
+    @Test
+    fun aTurnOfThePowerSwitchWaitsForTheNewNumber() = runTest {
+        val rig = special(POWER, policies = RidePolicies())
+        rig.start()
+        rig.send(POWER.main, 245.0)
+        rig.send(POWER.average, 198.0)
+        advance(3_000)
+        for ((i, id) in ZoneFields.POWERS.filter { it != POWER.main }.withIndex()) {
+            val before = rig.sink.last.description
+            val frames = rig.sink.frames.size
+            rig.store.edit { special(PLACE) { it.withMain(id) } }
+            advance(100)
+            assertEquals(frames, rig.sink.frames.size)
+            assertEquals(before, rig.sink.last.description)
+            rig.send(id, 230.0 + i)
+            assertEquals(frames + 1, rig.sink.frames.size)
+            assertTrue(rig.sink.last.description, ", ${230 + i}, 198" in rig.sink.last.description)
+            assertTrue(typeOf(id) in rig.link.open)
+            advance(3_000)
+        }
+        rig.assertHappy()
+    }
+
+    /**
+     * Numbers of every shape with an average, gaps, and a sensor that is gone and comes back: the
+     * bar is in one place, or in one of [places].
+     */
+    private fun TestScope.ride(
+        at: String,
+        rig: Rig,
+        config: SpecialConfig,
+        numbers: List<Double>,
+        places: Int = 1,
+    ) {
+        val (value, average) = config.main to config.average
+        val seen = LinkedHashSet<String>()
+        val boxes = LinkedHashMap<List<Double>?, String>()
+        fun look(what: String) {
+            advance(1_000)
+            seen += rig.sink.last.description
+            boxes.putIfAbsent(rig.bar(), what)
+        }
+        fun tell(id: ValueId, sample: StreamSample) {
+            rig.link.send(typeOf(id), sample)
+            runCurrent()
+        }
+        rig.start()
+        look("before the first number")
+        for (state in listOf(StreamSample.NotAvailable, StreamSample.Searching)) {
+            tell(value, state)
+            tell(average, state)
+            look("$state, never a number")
+        }
+        rig.send(value, numbers.last())
+        look("no average yet")
+        for (mean in listOf(0.0, 9.6, 71.2, 136.2, 208.0)) for (number in numbers) {
+            rig.send(value, number)
+            rig.send(average, mean)
+            look("$number beside $mean")
+        }
+        val gaps = listOf(
+            StreamSample.Idle, StreamSample.Searching, StreamSample.NotAvailable, StreamSample.Lost,
+        )
+        for (gap in gaps) for (number in listOf(numbers.first(), numbers.last())) {
+            rig.send(value, number)
+            look("back at $number")
+            tell(value, gap)
+            look("$gap after $number")
+            tell(average, gap)
+            look("$gap of both after $number")
+            advance(61_000)
+            look("$gap for a minute after $number")
+        }
+        rig.sendWithoutItsKey(value)
+        look("a point without its key")
+        assertEquals("$at: $boxes", places, boxes.size)
+        assertTrue("$at: no bar", null !in boxes)
+        assertTrue("$at: $seen", seen.size > numbers.size * 5)
+        rig.assertHappy()
+    }
+
+    /**
+     * The rule the bar was drawn by: its place and its size are the same for the whole ride,
+     * whatever the numbers do, in half cells and in full width, in each style. Not in the lowest
+     * full-width cells: Header has no room there for the high digits of the fake font. The small
+     * bar of Power has a second place, over 1000 watts ([theSmallBarOfPowerGivesWayOver1000Watts]).
+     * `ZoneBarPlaceTest` of `:app-core` holds the place in every cell.
+     */
+    @Test
+    fun aWholeRideNeverMovesTheBar() = runTest {
+        val rides = listOf(
+            HEART_RATE to listOf(0.0, 58.0, 142.0, 200.0),
+            POWER to listOf(0.0, 88.0, 245.0, 999.0, 1084.0),
+            POWER.withMain(ValueIds.POWER) to listOf(0.0, 88.0, 245.0, 999.0, 1084.0),
+        )
+        val views = listOf(
+            VIEW, VIEW.copy(h = 148, textSizeSp = 50, gridH = 17),
+            WIDE.copy(h = 190, textSizeSp = 90, gridH = 21),
+        )
+        val header = Line.entries.map { Layout.HEADER to it }
+        val styles = header + (Layout.BASELINE to Line.BELOW)
+        for ((config, numbers) in rides) for (view in views) for ((layout, line) in styles) {
+            val rig = special(config, view)
+            rig.store.edit { style { it.copy(layout = layout, secondaryLine = line) } }
+            val cell = "${view.w}x${view.h}"
+            val small = config != HEART_RATE && view.w < 240 && layout == Layout.BASELINE
+            val at = "${config.main.value} $cell $layout $line"
+            ride(at, rig, config, numbers, places = if (small) 2 else 1)
+            rig.session.close()
+        }
+    }
+
+    /**
+     * Over 1000 W: with Rarely the small bar of Power is longer, and as short as with Often from
+     * 1000 watts on, for as long as the number is there. With Often it has one place.
+     */
+    @Test
+    fun theSmallBarOfPowerGivesWayOver1000Watts() = runTest {
+        val watts = listOf(245.0, 999.0, 1000.0, 1084.0, 999.0, 88.0)
+        fun TestScope.bars(often: Boolean): List<List<Double>?> {
+            val rig = special(POWER, VIEW)
+            rig.store.edit { style { it.copy(layout = Layout.BASELINE, over1000 = often) } }
+            rig.start()
+            rig.send(POWER.average, 198.0)
+            val bars = watts.map {
+                rig.send(POWER.main, it)
+                advance(1_000)
+                rig.bar()
+            }
+            rig.assertHappy()
+            rig.session.close()
+            return bars
+        }
+        val short = bars(often = true).distinct().single()
+        val rarely = bars(often = false)
+        val long = rarely.first()
+        assertNotEquals(short, long)
+        assertEquals(listOf(long, long, short, short, long, long), rarely)
+    }
+
+    /** Nor does one move that comes before the rider's zones are known, whenever they come. */
+    @Test
+    fun aBarThatCannotWaitForTheProfileStaysWhereItIs() = runTest {
+        for (config in listOf(HEART_RATE, POWER)) for (view in listOf(VIEW, WIDE)) {
+            val rig = special(config, view, RidePolicies())
+            val start = testScheduler.currentTime
+            rig.link.profile.value = null
+            rig.start()
+            rig.send(config.main, 142.0)
+            rig.send(config.average, 136.0)
+            advance(249)
+            assertEquals("it waits a moment", emptyList<Long>(), rig.sink.times)
+            advance(1)
+            assertEquals(listOf(start + 250), rig.sink.times)
+            val empty = rig.sink.last.plan
+            assertNotNull(ZoneBars.box(empty))
+            assertNull("nobody knows the zone", ZoneBars.number(empty))
+            rig.link.profile.value = PROFILE
+            advance(1_000)
+            assertEquals(2, rig.sink.frames.size)
+            assertEquals(ZoneBars.box(empty), rig.bar())
+            assertNotEquals(empty.ops, rig.sink.last.plan.ops)
+            rig.assertHappy()
+        }
+    }
+
+    /**
+     * A zone of a Blend has its bar from the first frame on too, empty until the zone is known, and
+     * in one place while the numbers and the zone change, come and go.
+     */
+    @Test
+    fun theBarOfABlendStaysWhereItIsToo() = runTest {
+        assumeTrue("the bar has no recorded widths", measured == Measured.FAKE)
+        for (view in listOf(VIEW, WIDE)) {
+            val rig = rig(FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE), view)
+            rig.link.profile.value = null
+            rig.start()
+            val boxes = LinkedHashSet(listOf(rig.bar()))
+            fun look() {
+                advance(1_000)
+                boxes += rig.bar()
+            }
+            rig.send(ValueIds.HEART_RATE, 142.0)
+            rig.send(ValueIds.HR_ZONE, zoneRaw(2) + 0.7)
+            look()
+            assertNull("nobody knows the zones", ZoneBars.number(rig.sink.last.plan))
+            rig.link.profile.value = PROFILE
+            look()
+            assertEquals("2", ZoneBars.number(rig.sink.last.plan)?.text)
+            for ((i, rate) in listOf(0.0, 58.0, 142.0, 200.0).withIndex()) {
+                rig.send(ValueIds.HEART_RATE, rate)
+                rig.send(ValueIds.HR_ZONE, zoneRaw(i + 1) + 0.3 * i)
+                look()
+            }
+            for (gap in listOf(StreamSample.Searching, StreamSample.NotAvailable)) {
+                rig.link.send("TYPE_HR_ZONE_ID", gap)
+                look()
+                assertNull("$gap", ZoneBars.number(rig.sink.last.plan))
+                rig.send(ValueIds.HR_ZONE, zoneRaw(5))
+                look()
+            }
+            assertEquals("$boxes", 1, boxes.size)
+            assertNotNull(boxes.single())
+            rig.assertHappy()
+        }
+    }
+
+    /**
+     * The first frame of every field with a zone bar waits for the zones, as for its numbers. No
+     * other field does, nor a zone nobody sees in a narrow Trio.
+     */
+    @Test
+    fun theFirstFrameOfAZoneBarWaitsForTheProfile() = runTest {
+        val zone = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        val trio = TRIO.withCard(0) { FieldConfig(ValueIds.CADENCE) }.withCard(2) { zone }
+        val waits = listOf(
+            special(HEART_RATE, policies = RidePolicies()) to true,
+            special(POWER, view = VIEW, policies = RidePolicies()) to true,
+            special(trio, policies = RidePolicies()) to true,
+            special(trio, view = VIEW, policies = RidePolicies()) to false,
+            special(trio.copy(style = TEXT), policies = RidePolicies()) to false,
+            rig(zone, policies = RidePolicies()) to true,
+            rig(zone.copy(style = TEXT), policies = RidePolicies()) to false,
+            rig(HR_PAIR, policies = RidePolicies()) to false,
+        )
+        for ((i, case) in waits.withIndex()) {
+            val (rig, wait) = case
+            val at = testScheduler.currentTime
+            rig.link.profile.value = null
+            rig.start()
+            val numbers = listOf(
+                ValueIds.HEART_RATE to 142.0, ValueIds.AVERAGE_HR to 136.0,
+                ValueIds.HR_ZONE to zoneRaw(2), POWER.main to 245.0, POWER.average to 198.0,
+                ValueIds.CADENCE to 88.0,
+            )
+            for ((id, number) in numbers) rig.send(id, number)
+            advance(100)
+            assertEquals("$i", if (wait) emptyList() else listOf(at), rig.sink.times)
+            rig.link.profile.value = PROFILE
+            runCurrent()
+            if (wait) assertEquals("$i", listOf(at + 100), rig.sink.times)
+            rig.session.close()
+            rig.assertHappy()
+        }
+    }
+
+    /** The end of the average's line is the average's: it waits with it for the next number. */
+    @Test
+    fun anAverageAloneWaitsWithItsEndOfTheBar() = runTest {
+        val rig = special(HEART_RATE)
+        rig.store.edit { style { it.copy(averageBar = true) } }
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.AVERAGE_HR, 136.0)
+        advance(3_000)
+        val sent = rig.sink.frames.size
+        val end = ZoneBars.average(rig.sink.last.plan)
+        rig.send(ValueIds.AVERAGE_HR, 126.0)
+        advance(799)
+        assertEquals("not yet", sent, rig.sink.frames.size)
+        advance(1)
+        assertEquals(sent + 1, rig.sink.frames.size)
+        assertEquals("HR, 142, 126", rig.sink.last.description)
+        assertNotEquals(end, ZoneBars.average(rig.sink.last.plan))
+
+        // The Karoo sends the average with a fraction, new each second: nobody sees that one.
+        for (mean in listOf(126.1, 126.2, 126.3, 126.4)) {
+            advance(1_000)
+            rig.send(ValueIds.AVERAGE_HR, mean)
+        }
+        advance(900)
+        assertEquals(sent + 1, rig.sink.frames.size)
+
+        // A new number goes out at once and takes a new average along.
+        rig.send(ValueIds.AVERAGE_HR, 125.0)
+        advance(200)
+        rig.send(ValueIds.HEART_RATE, 143.0)
+        assertEquals(testScheduler.currentTime, rig.sink.times.last())
+        assertEquals("HR, 143, 125", rig.sink.last.description)
+        rig.assertHappy()
+    }
+
+    /** Zones the rider changes on the ride are drawn at once, in the same bar. */
+    @Test
+    fun newZonesInTheProfileAreDrawn() = runTest {
+        val rig = special(HEART_RATE)
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.AVERAGE_HR, 136.0)
+        advance(3_000)
+        val before = rig.bar()
+        assertEquals("2", ZoneBars.number(rig.sink.last.plan)?.text)
+        rig.link.profile.value = OTHER_ZONES
+        runCurrent()
+        assertEquals("4", ZoneBars.number(rig.sink.last.plan)?.text)
+        assertEquals(before, rig.bar())
+        // A profile without zones leaves the pair alone.
+        rig.link.profile.value = PROFILE.copy(zones = ZoneCounts(0, 0), limits = ZoneLimits.NONE)
+        advance(1_000)
+        assertNull(rig.bar())
+        assertEquals("HR, 142, 136", rig.sink.last.description)
+        rig.assertHappy()
+    }
+
+    /** A rider who rolls has 0 W, which is a number, and in the first zone. */
+    @Test
+    fun aRestingPowerIsInTheFirstZone() = runTest {
+        val rig = special(POWER, view = WIDE)
+        rig.start()
+        rig.sendIdle(POWER.main)
+        advance(1_000)
+        assertTrue(rig.sink.last.description, ", 0, --" in rig.sink.last.description)
+        assertEquals("1", ZoneBars.number(rig.sink.last.plan)?.text)
+        rig.assertHappy()
+    }
+
+    /** It has room for the bell of its tap, as a Blend has, in the page editor's preview too. */
+    @Test
+    fun aFieldOfOneValueShowsItsBell() = runTest {
+        for (view in listOf(VIEW, WIDE, WIDE.copy(preview = true))) {
+            val rig = special(
+                HEART_RATE.withCard(0) { it.copy(tap = TapIds.RING_BELL, bellVolume = 3) }, view,
+            )
+            fun bell() = rig.sink.last.plan.ops.any { it is DrawOp.Icon && it.id == TapMark.BELL }
+            rig.log.recording = 1
+            rig.start()
+            assertFalse(bell())
+            if (!view.preview) assertEquals(RingBell(3), rig.sink.last.tap)
+            rig.store.edit { special(PLACE) { it.withCard(0) { c -> c.copy(tapIcon = true) } } }
+            advance(1_000)
+            assertTrue(bell())
+            assertTrue(rig.said().last(), " bell=TEXT " in rig.said().last())
+            rig.assertHappy()
+        }
+    }
+
+    /** The page editor and the Karoo's list of fields show it with the zones of a sample. */
+    @Test
+    fun aPreviewOfAFieldOfOneValueHasItsBarToo() = runTest {
+        val list = VIEW.copy(w = 240, h = 128, gridH = 12)
+        for (view in listOf(WIDE, VIEW, list)) for (config in ofOneValue) {
+            val rig = special(config, view.copy(preview = true))
+            rig.store.edit { style { it.copy(averageBar = true) } }
+            rig.link.profile.value = null
+            rig.start()
+            val plan = rig.sink.last.plan
+            assertTrue(rig.sink.last.description, "--" !in rig.sink.last.description)
+            assertNotNull(rig.bar())
+            assertNotNull(ZoneBars.average(plan))
+            assertEquals(emptyList<String>(), plan.signs())
+            assertEquals(emptySet<String>(), rig.link.open)
+            assertNull(rig.sink.last.tap)
+            rig.assertHappy()
+        }
+    }
+
+    /**
+     * A zone beside its number marks the zone's limit. So the log says nothing of the bar: two
+     * riders with other zones leave the same lines, and new zones leave none.
+     */
+    @Test
+    fun theZoneOfANumberIsInNoLine() = runTest {
+        for ((config, number) in listOf(HEART_RATE to 142.0, POWER to 245.0)) {
+            val rigs = listOf(PROFILE, OTHER_ZONES).map { profile ->
+                val rig = special(config).apply { link.profile.value = profile }
+                rig.log.recording = 1
+                rig.start()
+                for (step in 0..40 step 10) {
+                    rig.send(config.main, number + step)
+                    rig.send(config.average, number - step)
+                    advance(2_000)
+                }
+                rig.send(config.main, number)
+                advance(2_000)
+                rig
+            }
+            val (mine, others) = rigs
+            assertNotEquals(mine.sink.last.plan.ops, others.sink.last.plan.ops)
+            val said = mine.said()
+            assertEquals(said, others.said())
+            assertTrue("$said", said.count { it.startsWith("frame ") } > 5)
+            assertTrue("$said", said.none { "zone" in it.lowercase() })
+
+            val lines = mine.log.details.size
+            val frames = mine.sink.frames.size
+            mine.link.profile.value = OTHER_ZONES
+            advance(2_000)
+            assertEquals(frames + 1, mine.sink.frames.size)
+            assertEquals("${mine.said()}", lines, mine.log.details.size)
+        }
+    }
+
     // The rig.
 
     private class Rig(
@@ -2403,6 +2988,15 @@ class FieldSessionTest(private val measured: Measured) {
 
         val HR_PAIR = FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.AVERAGE_HR)
 
+        val HEART_RATE = SpecialConfig(SpecialIds.HEART_RATE).withCard(0) { HR_PAIR }
+
+        val POWER = SpecialConfig(SpecialIds.POWER).withCard(0) {
+            FieldConfig(ValueIds.SMOOTHED_3S_AVERAGE_POWER, ValueIds.AVERAGE_POWER)
+        }
+
+        /** A style of its own that shows a zone as its number alone. */
+        val TEXT = StylePatch(zoneLook = ZoneLook.TEXT)
+
         /** After how long a field with no frame shows its stand-in. */
         val STAND_IN_MS = RidePolicies().standInAfterMs
 
@@ -2418,6 +3012,18 @@ class FieldSessionTest(private val measured: Measured) {
         val PROFILE = ProfileSnapshot(
             UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC),
             ZoneCounts(hr = 5, power = 7),
+            ZoneLimits(
+                hr = listOf(0..119, 120..149, 150..164, 165..179, 180..199),
+                power = List(7) { it * 50 + 100..it * 50 + 149 },
+            ),
+        )
+
+        /** The same rider with other zones, as many: made up too. */
+        val OTHER_ZONES = PROFILE.copy(
+            limits = ZoneLimits(
+                hr = listOf(0..99, 100..114, 115..129, 130..144, 145..171),
+                power = List(7) { it * 90..it * 90 + 89 },
+            ),
         )
 
         val CATALOGUE = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen)

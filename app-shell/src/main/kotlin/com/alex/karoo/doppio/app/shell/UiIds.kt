@@ -29,6 +29,9 @@ object RowSlots {
     val CARD_MIDDLE = IconSlot("row_card_middle")
     val CARD_RIGHT = IconSlot("row_card_right")
     val PRESETS = IconSlot("row_presets")
+
+    /** Save as default style: a disk. */
+    val SAVE = IconSlot("row_save")
     val NIGHT = IconSlot("row_night")
     val LANGUAGE = IconSlot("row_language")
     val RIDER = IconSlot("row_rider")

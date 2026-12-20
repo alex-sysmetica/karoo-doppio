@@ -6,7 +6,6 @@ import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.ValueId
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Cup
@@ -159,14 +158,7 @@ object BlendsScreen : Screen<BuildCtx> {
                 ),
                 press = { c ->
                     if (!selected) {
-                        cup.edit(c.editor) {
-                            // A new zone starts with its number alone (KE-202).
-                            it.copy(
-                                main = blend.main,
-                                second = blend.second,
-                                zoneDetail = ZoneDetail.NONE,
-                            )
-                        }
+                        cup.edit(c.editor) { it.copy(main = blend.main, second = blend.second) }
                     }
                     Outcome(pop = 1, say = said(cup, blend, kept = selected))
                 },

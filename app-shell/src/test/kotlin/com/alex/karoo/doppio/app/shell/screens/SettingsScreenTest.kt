@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.app.core.model.gen.AppInfoGen
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.DebugHooks
+import com.alex.karoo.doppio.app.shell.DevBuild
 import com.alex.karoo.doppio.app.shell.Env
 import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.Route
@@ -509,7 +510,8 @@ internal object SettingsAndTextPages {
      * is no field to probe. [t] replaces the English texts, [editor] holds the records, [notices]
      * is the notices text, [debug] a debug build's hooks and [measure] another measure. [root]
      * `false`: the entry stands on another, as when Home opened it. [valueNames]: the field
-     * names' table, [t] unless Field names in English says otherwise.
+     * names' table, [t] unless Field names in English says otherwise. [dev]: the build of a
+     * Doppio DEV.
      */
     fun ctx(
         screen: ScreenId,
@@ -521,6 +523,7 @@ internal object SettingsAndTextPages {
         karooEnglish: Boolean = false,
         root: Boolean = true,
         valueNames: Strings = t,
+        dev: DevBuild? = null,
     ): BuildCtx = BuildCtx(
         ui = editor.ui,
         route = Route(screen),
@@ -539,6 +542,7 @@ internal object SettingsAndTextPages {
             clock24h = true,
             karooEnglish = karooEnglish,
             night = NightNow(),
+            dev = dev,
         ),
         root = root,
         editor = editor,
@@ -618,7 +622,7 @@ internal object SettingsAndTextPages {
 
     /** The settings and text pages draw no field. */
     private object NoProbe : FieldProbe {
-        override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
+        override fun chipWidth(word: String, of: Int, sizePx: Int): Double =
             error("no field on this page")
 
         override fun shownName(

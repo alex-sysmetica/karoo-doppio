@@ -21,6 +21,7 @@ import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
+import com.alex.karoo.doppio.app.core.field.ZoneBar
 import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.ABOVE_BOTTOM_REF
 import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.FULL_FLOOR
 import com.alex.karoo.doppio.app.core.field.layout.HeaderRules.FULL_PITCH
@@ -99,8 +100,12 @@ internal data class HeaderFit(
 internal object HeaderLayout : FieldLayout {
     private const val NO_NUMBER = "--"
 
-    /** The [FitKey.part] of a fit both lines share ([SecondaryRules.linesAlike]). */
+    /**
+     * The [FitKey.part] of a fit both lines share ([SecondaryRules.linesAlike]), and what is added
+     * for a field with a bar of its own: its average is kept where a plain pair's is dropped.
+     */
     private const val ALIKE = 1
+    private const val OWN_BAR = 2
 
     /** `FitInfo.step` of a fit whose second value is dropped with its icon. */
     private const val DROPPED = 4
@@ -135,6 +140,9 @@ internal object HeaderLayout : FieldLayout {
     /** The clear rows the moved words keep from the card's border. */
     private const val BORDER_CLEAR = 2
 
+    /** The narrowest main, so the largest. */
+    private const val ONE_DIGIT = "0"
+
     override fun plan(spec: FieldSpec, le: LayoutEnv): FieldPlan {
         val values = spec.content
         val second = (values as? FieldContent.Values)?.second
@@ -143,12 +151,8 @@ internal object HeaderLayout : FieldLayout {
         }
         val main = values.main
         val fitText = if (main is MainText.Text) main.text else values.nameProbe?.main ?: NO_NUMBER
-        val field = Field.of(values, fitText)
+        val field = Field.of(values, fitText, spec.style)
         val fit = fitted(spec, values, field, le)
-        // A chip with a tenth and bars goes without its bars before it is dropped (KE-202).
-        if (fit.second == null && spec.style.zoneMeter && field.zone?.tenth != null) {
-            return plan(spec.copy(style = spec.style.copy(zoneMeter = false)), le)
-        }
         val cell = spec.cell
 
         val mainOps = when (main) {
@@ -170,11 +174,28 @@ internal object HeaderLayout : FieldLayout {
                 bold = RunBold.main(spec.style, fit.main),
             )
         }
-        val placed = fit.second?.let { inRidersFont(it, field, second, spec.style, le) }
+        // A main with more digits can be smaller, and the line under the name then stands lower. A
+        // zone bar, the second value's or the field's own, stands where it does under the largest
+        // main, one digit (KE-206).
+        val line = if (field.bar == null && values.bar == null || fit.second == null) {
+            fit.second
+        } else {
+            val rules = spec.style.secondaryRules.ofOneDigit
+            val one = spec.copy(style = spec.style.copy(secondaryRules = rules))
+            fitted(one, values, Field.of(values, ONE_DIGIT, one.style), le).second
+        }
+        val placed = line?.let { inRidersFont(it, field, second, spec.style, le) }
         val shown = placed?.let { shown(field, second, it) }
+        val bar = values.bar?.takeIf { placed != null }
+        val nameOver = fit.name.lines.first().takeUnless { fit.above }
         val ops = headerOps(cell, values, fit, spec.style, le) + mainOps +
-            placed?.let { secondOps(cell, spec.style, field, second, it, checkNotNull(shown), le) }
-                .orEmpty()
+            placed?.let {
+                secondOps(cell, spec.style, field, second, it, checkNotNull(shown), nameOver, le)
+            }.orEmpty() +
+            bar?.let {
+                val box = BarPlace.onLine(cell, checkNotNull(placed), spec.style, nameOver, le)
+                BarDrawing.ops(box, it, spec.style, le)
+            }.orEmpty()
         return FieldPlan(
             w = cell.m.w,
             h = cell.m.h,
@@ -245,8 +266,9 @@ internal object HeaderLayout : FieldLayout {
 
     /**
      * The second value's icon and value. A held one keeps the place of its last value and draws
-     * "--"; a missing one is "--", never a chip. Its icon is the second value's colour unless the
-     * value is not live.
+     * "--"; a missing one is "--", never a chip. A zone bar stays for both, every part empty
+     * ([BarPlace.ofZone]), clear of [nameOver], the name where that is over it. Its icon is the
+     * second value's colour unless the value is not live.
      */
     private fun secondOps(
         cell: Cell,
@@ -255,6 +277,7 @@ internal object HeaderLayout : FieldLayout {
         second: Second,
         placed: HeaderSecond,
         text: String,
+        nameOver: NameLine?,
         le: LayoutEnv,
     ): List<DrawOp> {
         val role = when (second) {
@@ -270,8 +293,10 @@ internal object HeaderLayout : FieldLayout {
         val x = placed.right
         val baseline = placed.baseline.toDouble()
         val zone = field.zone
-        val value = if (zone != null && text != NO_NUMBER) {
-            val chip = ChipGeometry.of(zone, placed.size, style.zoneMeter, le)
+        val value = if (field.bar != null) {
+            BarDrawing.ops(BarPlace.atEnd(placed, style, nameOver, le), field.bar, style, le)
+        } else if (zone != null && text != NO_NUMBER) {
+            val chip = ChipGeometry.of(zone, placed.size, le)
             ZoneChip.ops(zone, chip, chip.at(anchor, x, baseline))
         } else {
             ValueRun.place(
@@ -305,7 +330,7 @@ internal object HeaderLayout : FieldLayout {
         style: FieldStyle,
         le: LayoutEnv,
     ): HeaderSecond {
-        val chip = second is Second.Missing && field.zone != null
+        val chip = second is Second.Missing && field.zone != null && field.bar == null
         if (!chip || style.secondaryFont != SecondaryFont.NARROW) return placed
         val type = le.tokens.type
         val size = placed.valueSize * type.number.digitHeight / type.label.capsRatio
@@ -346,7 +371,9 @@ internal object HeaderLayout : FieldLayout {
 
     /**
      * What a fit reads of a field. [second] `null`: none, fitted as "--". [zone] is set where the
-     * second value is fitted as a chip.
+     * second value is fitted as a chip. [bar]: the zone is drawn as this bar, which takes the
+     * whole line whatever its word is; the text is then the chip's without its tenth. [ownBar]:
+     * the field has a bar of its own beside the second value ([FieldContent.Values.bar]).
      */
     private class Field(
         val name: FieldName,
@@ -355,15 +382,27 @@ internal object HeaderLayout : FieldLayout {
         val second: String?,
         val secondIcon: IconId?,
         val zone: Second.Zone?,
+        val bar: ZoneBar? = null,
+        val ownBar: Boolean = false,
     ) {
+        /** Its share of the [FitKey.part]. */
+        val part: Int get() = if (ownBar) OWN_BAR else 0
+
         companion object {
-            /** The field of [values] with its second value as [fitSecond] has it. */
-            fun of(values: FieldContent.Values, main: String): Field {
+            /** The field of [values] in [style], its second value as [fitSecond] has it. */
+            fun of(values: FieldContent.Values, main: String, style: FieldStyle): Field {
+                val bar = BarPlace.ofZone(values.second, style)
                 fun of(text: String?, icon: IconId?, zone: Second.Zone?) =
-                    Field(values.name, values.icons, main, text, icon, zone)
+                    Field(
+                        values.name, values.icons, main, text, icon, zone, bar,
+                        ownBar = values.bar != null,
+                    )
                 return when (val second = fitSecond(values)) {
                     is Second.Text -> of(second.text, second.icon, null)
-                    is Second.Zone -> of(ChipGeometry.text(second), second.icon, second)
+                    is Second.Zone -> {
+                        val zone = if (bar == null) second else second.copy(tenth = null)
+                        of(ChipGeometry.text(zone), zone.icon, zone)
+                    }
                     is Second.Missing, is Second.Held, null -> of(null, null, null)
                 }
             }
@@ -385,18 +424,23 @@ internal object HeaderLayout : FieldLayout {
         // Both lines are fitted on the second value's shape, every digit a 0, whose round bottom
         // reaches lowest: above the name the fit reads how far the text reaches below its line,
         // and the main, the name and the icons then hold their places while the value ticks. What
-        // is drawn is the live text, at the size and on the line the fit gave ([shown]).
+        // is drawn is the live text, at the size and on the line the fit gave ([shown]). An
+        // average beside a bar of its own counts as three digits, so the bar keeps its place.
         val second = field.second
         val shaped = if (second != null && field.zone == null) {
-            val shape = FitKey.shapeOf(second)
-            Field(field.name, field.icons, field.main, shape, field.secondIcon, zone = null)
+            val shape =
+                FitKey.shapeOf(if (values.bar != null) BarPlace.averageShape(second) else second)
+            Field(
+                field.name, field.icons, field.main, shape, field.secondIcon, zone = null,
+                ownBar = field.ownBar,
+            )
         } else {
             field
         }
         if (alike) {
             val key = FitKey.of<HeaderFit>(
                 le, this, spec, values, shaped.main, shaped.second ?: NO_NUMBER,
-                shaped.secondIcon, shaped.zone, part = ALIKE,
+                shaped.secondIcon, shaped.zone, part = ALIKE + shaped.part,
             )
             return le.cache.of(key) { alike(spec, values, shaped, le) }
         }
@@ -411,7 +455,8 @@ internal object HeaderLayout : FieldLayout {
      * second value the mains are shared alone.
      *
      * Where a line keeps a "/" only under the least step ([keptUnder]), each line keeps its own
-     * fit (KE-207): the other one has room for a larger second value.
+     * fit (KE-207): the other one has room for a larger second value. So it is with the average
+     * beside a bar of the field's own (KE-223).
      */
     private fun alike(
         spec: FieldSpec,
@@ -464,7 +509,7 @@ internal object HeaderLayout : FieldLayout {
     ): HeaderFit {
         val key = FitKey.of<HeaderFit>(
             le, this, spec, values, field.main, field.second ?: NO_NUMBER, field.secondIcon,
-            field.zone,
+            field.zone, part = field.part,
         )
         return le.cache.of(key) {
             Fitter(spec.cell, spec.style, le).fitC(field, spec.style.secondarySize)
@@ -523,7 +568,9 @@ internal object HeaderLayout : FieldLayout {
          * which first steps down a size at a time, never below [SecondaryRules.leastStep] or the
          * rider's own step under it, then loses its decimals, then drops with its icon. A text
          * that reaches under its line, one with a "/", takes room from the main that no other
-         * does: it comes down to the smallest size there is before it is dropped (KE-207).
+         * does: it comes down to the smallest size there is before it is dropped (KE-207). So
+         * does the average beside a bar of the field's own: a name with a tail, a Q or an Ę, takes
+         * such room too, and the bar would go with the average (KE-223).
          */
         fun fitC(f: Field, step: Int): HeaderFit {
             val plain = fitOne(f, step, step, own = false)
@@ -548,7 +595,7 @@ internal object HeaderLayout : FieldLayout {
                 downs.firstOrNull { ok(at(it)) && at(it).second?.text == txt }
                     ?: downs.firstOrNull { ok(at(it)) } ?: -1
             var i = first(0..last)
-            if (i < 0 && reachesUnder(f)) i = first(last + 1..smallest)
+            if (i < 0 && (f.ownBar || reachesUnder(f))) i = first(last + 1..smallest)
             if (i > 0) return at(i).copy(stepDown = i)
             if (i == 0) return r
             // Dropped: the name on the first line, the main as it would be without the second.
@@ -672,8 +719,12 @@ internal object HeaderLayout : FieldLayout {
             }
 
             /** The width of the second value drawn as [text], in px, without its outline. */
-            fun width(text: String = this.text): Double =
-                (if (chip != null) chipEm(chip) else ValueRun.em(text, le, font = font)) * size
+            fun width(text: String = this.text): Double = when {
+                f.bar != null ->
+                    min(rules.barMost, cell.inkRight - left - BarPlace.AFTER_ICON).toDouble()
+                chip != null -> ChipGeometry.em(chip, le) * size
+                else -> ValueRun.em(text, le, font = font) * size
+            }
 
             /** Whether the second value, ending at [right], stands over a main of [m] px. */
             fun overMain(m: Int, right: Double): Boolean {
@@ -1032,9 +1083,6 @@ internal object HeaderLayout : FieldLayout {
         /** The ink an icon is placed by: its shape's, marks left out. */
         private fun shape(id: IconId): InkBox =
             le.iconInk.shapeOf(id) ?: InkBox(0.0, ICON_UNITS)
-
-        private fun chipEm(zone: Second.Zone): Double =
-            ChipGeometry.em(zone, style.zoneMeter, le)
 
         /**
          * The main's first ink row at [m] px, on the cell's baseline and right edge, with the

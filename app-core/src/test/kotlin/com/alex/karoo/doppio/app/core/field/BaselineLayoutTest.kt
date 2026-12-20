@@ -75,7 +75,7 @@ class BaselineLayoutTest {
 
     // The one main size of a cell.
 
-    /** Every recorded Baseline size: each cell, with and without the cards and the meter. */
+    /** Every recorded Baseline size: each cell, with and without the cards. */
     @Test
     fun theOneMainSizeIsAsRecorded() = FieldFixtures.read(FieldFixtures.FITS) { gz ->
         val engine = FieldFixtures.engine()
@@ -92,8 +92,8 @@ class BaselineLayoutTest {
     }
 
     /**
-     * A Header field may ask the same fit: only the main size, the meter, the fit and the
-     * Secondary size and font count.
+     * A Header field may ask the same fit: only the main size, the fit and the Secondary size and
+     * font count.
      */
     @Test
     fun theFitDoesNotReadTheLayout() {
@@ -253,7 +253,7 @@ class BaselineLayoutTest {
                 assertTrue("${forced.plan.ops}", forced.plan.ops.containsAll(main))
                 // The gap is the drawn main's: 8 px here, the least.
                 val width = if (second is Second.Zone) {
-                    ChipGeometry.of(second, forced.plan.fit.second, meter = true, le()).w
+                    ChipGeometry.of(second, forced.plan.fit.second, le()).w
                 } else {
                     ValueRun.em("21.5", le()) * forced.plan.fit.second
                 }

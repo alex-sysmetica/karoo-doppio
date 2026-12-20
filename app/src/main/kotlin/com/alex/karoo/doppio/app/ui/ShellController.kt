@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import com.alex.karoo.doppio.app.AppGraph
 import com.alex.karoo.doppio.app.BuildConfig
+import com.alex.karoo.doppio.app.DevMark
 import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.i18n.LangRule
@@ -31,6 +32,7 @@ import com.alex.karoo.doppio.app.core.store.Editor
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.DebugHooks
+import com.alex.karoo.doppio.app.shell.DevBuild
 import com.alex.karoo.doppio.app.shell.Env
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
@@ -335,6 +337,7 @@ class ShellController(
         val app = now.ui.app
         return Env(
             versionName = BuildConfig.VERSION_NAME,
+            dev = DevMark.ofThisBuild?.let { DevBuild(home = it.short, settings = it.long) },
             systemLang = LangRule.karoo(now.tag, now.zone),
             karooEnglish = LangRule.karooEnglish(now.tag),
             night = now.night,
@@ -501,12 +504,14 @@ class ShellController(
         /**
          * What a start from the launcher's icon opens over the running [shown]: what [launch]
          * opens, when a card or a ride field's tap opened its stack ([PageLink]), as Home cannot
-         * be reached from there (KE-163). `null`, so the rider stays where they are, on every
-         * other stack: the setup's, or one that began on Home.
+         * be reached from there (KE-163). So does the list of the specialty fields alone at the
+         * bottom: there Clear took the place of a page that a tap opened (KE-206). `null`, so the
+         * rider stays where they are, on every other stack: the setup's, or one that began on Home.
          */
         internal fun fromIcon(shown: ShellState, state: AppState, voices: Voices?): ShellState? {
             val bottom = (shown.stack.first().route as Route).screen
-            if (PageLink.entries.none { it.screen == bottom }) return null
+            val linked = PageLink.entries.any { it.screen == bottom }
+            if (!linked && bottom != ScreenId.SPECIALS) return null
             return launch(state, voices)
         }
 

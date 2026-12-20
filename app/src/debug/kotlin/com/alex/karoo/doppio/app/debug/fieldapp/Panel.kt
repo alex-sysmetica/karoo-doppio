@@ -11,15 +11,17 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
+import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.core.values.Why
 
 /**
@@ -288,9 +290,48 @@ object Panel {
             },
         ),
         PanelRow(
-            "Zones", "Zone detail", listOf("None", "Tenths", "Meter", "Both"),
-            { it.zoneDetail.ordinal },
-            { s, i -> s.copy(zoneDetail = ZoneDetail.entries[i]) },
+            "Zones", "Zone look", listOf("Text", "Tenths", "Zone bar"),
+            { it.style.zoneLook.ordinal },
+            { s, i -> s.copy(style = s.style.copy(zoneLook = ZoneLook.entries[i])) },
+        ),
+        PanelRow(
+            "Zones", "Zone number", listOf("Off", "On"),
+            { if (it.style.zoneNumber) 1 else 0 },
+            { s, i -> s.copy(style = s.style.copy(zoneNumber = i == 1)) },
+            shown = { it.style.zoneLook == ZoneLook.BAR || it.view.special },
+        ),
+        PanelRow(
+            "Zones", "Heart rate, Power", listOf("Blend", "Specialty field"),
+            { if (it.view.special) 1 else 0 },
+            { s, i -> s.copy(view = s.view.copy(special = i == 1)) },
+            shown = { s -> s.view.special || s.slots.any { StatePlan.specialOf(it) != null } },
+            note = "Specialty field: heart rate or power with its average has the bar of its zones",
+        ),
+        PanelRow(
+            "Zones", "Average bar", listOf("Off", "On"),
+            { if (it.style.averageBar) 1 else 0 },
+            { s, i -> s.copy(style = s.style.copy(averageBar = i == 1)) },
+            shown = { it.view.special },
+        ),
+        PanelRow(
+            "Zones", "Over 1000 W", listOf("Rarely", "Often"),
+            { if (it.style.over1000) 1 else 0 },
+            { s, i -> s.copy(style = s.style.copy(over1000 = i == 1)) },
+            shown = { s ->
+                s.view.special && !header(s) &&
+                    s.slots.any { StatePlan.specialOf(it)?.zoneKind == ZoneKind.POWER }
+            },
+        ),
+        PanelRow(
+            "Zones", "Colour of numbers", listOf("Black and white", "Black"),
+            { if (it.style.lastZones) 0 else 1 },
+            { s, i -> s.copy(style = s.style.copy(lastZones = i == 0)) },
+        ),
+        PanelRow(
+            "Zones", "Bar colour", listOf("Each zone", "Your zone"),
+            { if (it.style.barInOneColour) 1 else 0 },
+            { s, i -> s.copy(style = s.style.copy(barOneColour = i == 1)) },
+            shown = { it.style.zoneLook == ZoneLook.BAR || it.view.special },
         ),
         // Icons: each style's own lap average bar (KE-141).
         PanelRow(

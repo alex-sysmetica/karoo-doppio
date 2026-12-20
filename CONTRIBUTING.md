@@ -106,6 +106,10 @@ We close these without review. You are welcome to open a new one once the gap is
 
 > 🚧 Under development. The JDK version and the build commands will be listed here. `scripts/local-check.sh` checks it all.
 
+- 🔨 `./gradlew :app:assembleDebug` builds **Doppio DEV**: the same app with an id, an icon, fields and settings of its own. It installs beside the Doppio you ride with and never changes it. Its fields are called `DEV Blend 1`, `DEV Blend 2` and so on.
+- 🏷️ On Home and at the end of Settings it says which branch and commit it was built from. For pictures of the app, `-Pdoppio.devMark=false` leaves that out.
+- 🚴 For a ride, `-Pdoppio.debuggable=false` makes it as fast as a release.
+
 After cloning, turn on the repository's git hooks once:
 
 ```bash

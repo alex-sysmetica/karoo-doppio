@@ -58,7 +58,7 @@ class PlanParityTest {
                     parity.case(Group.of(engine, spec), it.case.id) { diffs(it, engine.plan(spec)) }
                 } else {
                     parity.case(Group.ZONE_CHIP, it.case.id) {
-                        diffs(it, engine.zoneChip(chip.zone, chip.sizePx, chip.meter))
+                        diffs(it, engine.zoneChip(chip.zone, chip.sizePx))
                     }
                 }
             }

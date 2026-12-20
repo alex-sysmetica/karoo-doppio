@@ -16,7 +16,8 @@ import com.alex.karoo.doppio.app.core.model.IconId
  * - [env] is whole: cards off changes the fit, and an extra the room beside it.
  * - [icons] are placed ids, so a setting that changes a drawing's ink is another key.
  * - [part] tells a layout's fits of one field apart: Header's of one line from the one both
- *   lines share (`SecondaryRules.linesAlike`).
+ *   lines share (`SecondaryRules.linesAlike`) and those of a field with a bar of its own from a
+ *   plain pair's, Baseline's from the box of its zone bar.
  */
 internal data class FitKey<V : Any>(
     override val metricsId: String,
@@ -52,7 +53,7 @@ internal data class FitKey<V : Any>(
         }
     }
 
-    /** What sets the width of a zone chip beside the style's meter: never the zone's number. */
+    /** What sets the width of a zone chip: never the zone's number. */
     data class ChipShape(
         val word: String,
         val of: Int,

@@ -18,7 +18,6 @@ import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
@@ -36,9 +35,10 @@ import java.time.ZoneOffset
  *
  * - [fields]: every house blend, one single per group, the field without data in its states on
  *   the plan pairs and a single, the unset tile, and the two example fields with an extra.
+ * - [zoneBars]: a value with its average and the rider's zones (KE-206), live and without data.
  * - [looks]: Baseline and Header under the settings that change the geometry: Main size, cards,
- *   Long names, Secondary first, the meter, the lap bar, Secondary size −3 … +3, Secondary
- *   font, the bolds.
+ *   Long names, Secondary first, Zone look, Zone number, Average bar, the lap bar, Secondary size
+ *   −3 … +3, Secondary font, the bolds.
  * - [PLAN_FIELDS]: the fields whose plans (ops and colours) are recorded too, with their digits
  *   replaced 0 … 9 under two looks, and, under Header, a held second value.
  * - [names]: every field name in five languages, in a cell of each label size.
@@ -193,31 +193,74 @@ object FieldCases {
     )
 
     /**
-     * A zone with its tenth (KE-202): in the looks with bars, both together in Header and the
-     * tenth alone in Baseline. In English and in Polish, whose word for a zone is the longest.
+     * A zone with its tenth (KE-202): on the chip as Text draws it, as the fill of a bar. In
+     * English and in Polish, whose word for a zone is the longest.
      */
     val zoneTenths: List<Field> = listOf(
         Triple("en", "HEART_RATE", "HR_ZONE"), Triple("pl", "POWER", "POWER_ZONE"),
     ).map { (lang, main, zone) ->
-        val config = FieldConfig(ValueId(main), ValueId(zone), zoneDetail = ZoneDetail.BOTH)
+        val config = FieldConfig(ValueId(main), ValueId(zone))
         val words = ctx.copy(names = StringTables.fieldNames(Lang(lang)))
         val id = "${slug(main)}.${slug(zone)}.tenth.$lang"
-        Field(id, FieldAssembler.sample(Slot(1), config, words))
+        Field(id, FieldAssembler.sample(Slot(1), config, words, ZoneLook.TENTHS))
     }
 
-    val fields: List<Field> = blends + singles + noData + unset + extras + zoneTenths
+    /**
+     * A value with its average and the rider's zones (KE-206): with both numbers, without the
+     * main's, without the average, and with four digits over the last zone, beside an average of
+     * three digits and of two, which leaves the main the most room.
+     */
+    val zoneBars: List<Field> = buildList {
+        fun add(id: String, main: String, average: String, bar: ZoneBar, widest: String) {
+            val v = sample(ValueId(main), ValueId(average)).copy(widest = widest, bar = bar)
+            add(Field("$id.bar", v))
+            val words = (noData.first().content as FieldContent.Values).main
+            add(Field("$id.bar.nd-words", v.copy(main = words, bar = bar.copy(now = null))))
+            val without = v.copy(
+                second = missing(checkNotNull(v.second)), bar = bar.copy(average = null),
+            )
+            add(Field("$id.bar.nd-missing", without))
+        }
+        add(
+            "heart-rate", "HEART_RATE", "AVERAGE_HR",
+            ZoneBar(ZoneKind.HR, 5, ZoneSpot(3, 6), ZoneSpot(2, 4)), widest = "000",
+        )
+        val power = ZoneBar(ZoneKind.POWER, 7, ZoneSpot(3, 9), ZoneSpot(2, 8))
+        add("power", "SMOOTHED_3S_AVERAGE_POWER", "AVERAGE_POWER", power, widest = "0000")
+        val sprint = sample(ValueId("SMOOTHED_3S_AVERAGE_POWER"), ValueId("AVERAGE_POWER")).copy(
+            main = MainText.Text("1084", live = true),
+            widest = "0000",
+            bar = power.copy(now = ZoneSpot(7, 10)),
+        )
+        add(Field("power.bar.sprint", sprint))
+        val low = sprint.copy(
+            second = (sprint.second as Second.Text).copy(text = "71"),
+            bar = power.copy(now = ZoneSpot(7, 10), average = ZoneSpot(1, 4)),
+        )
+        add(Field("power.bar.sprint.low-average", low))
+    }
 
-    /** A look with a bar per zone, the widest chip, unless [detail] says otherwise. */
+    val fields: List<Field> =
+        blends + singles + noData + unset + extras + zoneTenths + zoneBars
+
+    /** A look whose zones are bars, unless [zones] says otherwise. */
     private fun look(
         tag: String,
         style: StyleSettings,
         cardsOff: Boolean = false,
-        detail: ZoneDetail = ZoneDetail.METER,
+        zones: ZoneLook = ZoneLook.BAR,
     ) = Look(
         tag,
-        FieldAssembler.style(style, AppSettings(), detail = detail),
+        FieldAssembler.style(style.copy(zoneLook = zones), AppSettings()),
         FieldEnv(cardsOff = cardsOff),
     )
+
+    /** [Look] with the settings of a bar both off. */
+    private fun Look.bare(tag: String) =
+        copy(tag = tag, style = style.copy(zoneNumber = false, averageBar = false))
+
+    /** [style] with the average's bar, and the colour of the rider's zone all over a bar. */
+    private fun marked(style: StyleSettings) = style.copy(averageBar = true, barOneColour = true)
 
     private val B = StyleSettings(layout = Layout.BASELINE, mainSize = MainSize.PER_FIELD)
     private val H = StyleSettings(layout = Layout.HEADER)
@@ -230,7 +273,10 @@ object FieldCases {
         add(look("b-same-off", B.copy(mainSize = MainSize.SAME), cardsOff = true))
         add(look("b-fit-wrap", B.copy(longNames = LongNames.WRAP)))
         add(look("b-fit-sec1st", B.copy(iconOrder = IconOrder.SECONDARY_FIRST)))
-        add(look("b-fit-nometer", B, detail = ZoneDetail.NONE))
+        add(look("b-fit-text", B, zones = ZoneLook.TEXT))
+        add(look("b-fit", B).bare("b-fit-bare"))
+        add(look("b-fit-often", B.copy(over1000 = true)))
+        add(look("b-fit-marked", marked(B)))
         add(look("b-fit-lapbar", B.copy(lapAvgBar = true)))
         add(look("b-fit-s-3", B.copy(secondarySize = SecondarySize.MINUS_3)))
         add(look("b-fit-s+3", B.copy(secondarySize = SecondarySize.PLUS_3)))
@@ -244,7 +290,9 @@ object FieldCases {
         add(look("hb0-wrap", H.copy(longNames = LongNames.WRAP)))
         add(look("hb0-narrow", H.copy(secondaryFont = SecondaryFont.NARROW)))
         add(look("hb0-bold", H.copy(mainBold = Bold.PLUS_3, secondBold = Bold.PLUS_3)))
-        add(look("hb0-nometer", H, detail = ZoneDetail.NONE))
+        add(look("hb0-text", H, zones = ZoneLook.TEXT))
+        add(look("hb0", H).bare("hb0-bare"))
+        add(look("hb0-marked", marked(H)))
         add(look("hb0-off", H, cardsOff = true))
     }
 
@@ -257,7 +305,7 @@ object FieldCases {
     /** Whether [field]'s plans are recorded too, not only its fits. */
     fun planned(field: Field): Boolean =
         field.id in PLAN_FIELDS || field.id.contains(".nd-") || field.extra != null ||
-            field in zoneTenths
+            field in zoneTenths || field in zoneBars
 
     /*
      * What a whole recording holds, as the parity tests count it: a recorder that drops cases
@@ -297,6 +345,7 @@ object FieldCases {
             zoneColours = ZoneColours.entries[i % ZoneColours.entries.size],
             zoneTint = ZoneTint.entries[i / 2 % ZoneTint.entries.size],
             mainTone = MainTone.entries[i / 3 % MainTone.entries.size],
+            lastZones = i % 5 != 0,
         )
     }
 

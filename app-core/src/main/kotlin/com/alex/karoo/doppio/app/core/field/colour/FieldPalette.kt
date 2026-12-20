@@ -20,8 +20,9 @@ import com.alex.karoo.doppio.app.core.model.ColourTable
  *   the text colour, or grey with Main name and icon Muted ([MainTone]).
  * - A single's icons have the rider's colour under both Highlights.
  * - The unset tile's glyph and hint are grey under both Highlights.
- * - A zone chip starts from the rider's colour, or from the second value's: see [ZoneTint]. Heart
- *   rate and power zones have the same colours.
+ * - A zone chip starts from the rider's colour, or from the second value's: see [ZoneTint]. So does
+ *   a zone bar (KE-206), whose average line is grey under every setting. Heart rate and power zones
+ *   have the same colours.
  */
 class FieldPalette private constructor(
     private val text: Fill,
@@ -63,6 +64,19 @@ class FieldPalette private constructor(
         is ColourRole.ZoneFill -> Fill.Solid(zones.fill(role.n, role.of))
         is ColourRole.ZoneRim -> Fill.Solid(zones.rim(role.n, role.of))
         is ColourRole.ZoneInk -> Fill.Solid(zones.ink(role.n, role.of))
+        is ColourRole.ZoneRest -> Fill.Solid(zones.rest(role.n, role.of))
+        ColourRole.ZoneOff -> Fill.Solid(zones.off)
+        // The grey as it is under both Highlights: the line must not pass for a zone.
+        ColourRole.ZoneAverage -> unsetInk
+        is ColourRole.Faded -> faded(fill(role.role), role.percent)
+    }
+
+    /** [fill] with [percent] of its alpha. */
+    private fun faded(fill: Fill, percent: Int): Fill = when (fill) {
+        is Fill.Solid -> {
+            val alpha = (fill.argb ushr ALPHA_SHIFT) * percent / 100
+            Fill.Solid(alpha shl ALPHA_SHIFT or (fill.argb and RGB))
+        }
     }
 
     companion object {
@@ -72,6 +86,8 @@ class FieldPalette private constructor(
         /** The red of a recording, 4.5:1 or more on its ground (KE-216). */
         private const val RECORD_ON_WHITE = 0xFFE0202B.toInt()
         private const val RECORD_ON_BLACK = 0xFFFF5A55.toInt()
+        private const val ALPHA_SHIFT = 24
+        private const val RGB = 0xFFFFFF
 
         /**
          * The palette of [spec]. A colour that [colours] does not know is drawn as the default,
@@ -110,6 +126,8 @@ class FieldPalette private constructor(
                         ZoneTint.FOLLOW_HIGHLIGHT -> secondary
                     },
                     page = if (light) WHITE else BLACK,
+                    grey = grey,
+                    lastZones = spec.lastZones,
                     tokens = tokens,
                 ),
             )

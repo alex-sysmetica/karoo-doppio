@@ -158,7 +158,9 @@ class FixtureReadersTest {
 
     private fun style(lapAvgBar: String = ""","lapAvgBar":true""") =
         """{"layout":"header","iconOrder":"secondary_first","secondarySize":-2,
-            "line":"above","longNames":"wrap","mainSize":"same","zoneMeter":false,
+            "line":"above","longNames":"wrap","mainSize":"same","zoneBar":true,
+            "zoneNumber":false,"averageBar":false,"over1000":true,
+            "barOneColour":false,
             "dataIcons":true$lapAvgBar,"secondaryFit":"compact_slash",
             "secondaryFont":"narrow","mainBold":3,"secondBold":1}"""
             .replace("\n", "")
@@ -198,10 +200,11 @@ class FixtureReadersTest {
         assertEquals(
             FieldStyle(
                 Layout.HEADER, IconOrder.SECONDARY_FIRST, -2, Line.ABOVE,
-                LongNames.WRAP, MainSize.SAME, zoneMeter = false, dataIcons = true,
+                LongNames.WRAP, MainSize.SAME, zoneBar = true, dataIcons = true,
                 lapAvgBar = true, secondaryFit = SecondaryFit.COMPACT_SLASH,
                 secondaryFont = SecondaryFont.NARROW, secondaryRules = SecondaryRules.CURRENT,
-                mainBold = 3, secondBold = 1,
+                mainBold = 3, secondBold = 1, zoneNumber = false, averageBar = false,
+                over1000 = true, barOneColour = false,
             ),
             case.case.style,
         )
@@ -276,7 +279,8 @@ class FixtureReadersTest {
     }
 
     private val palette = """{"colour":"forest","highlight":"secondary","zoneColours":"karoo",
-        "zoneTint":"follow_highlight","mainTone":"default"}""".replace("\n", "")
+        "zoneTint":"follow_highlight","mainTone":"default",
+        "lastZones":false}""".replace("\n", "")
 
     private fun plan(id: String, cell: String, field: String) =
         """{"id":"$id","cell":$cell,"style":${style()},"field":$field,"env":$env,
@@ -294,7 +298,7 @@ class FixtureReadersTest {
         assertEquals(
             PaletteSpec(
                 Theme.DARK, ColourId("forest"), Highlight.SECONDARY, ZoneColours.KAROO,
-                ZoneTint.FOLLOW_HIGHLIGHT, MainTone.DEFAULT,
+                ZoneTint.FOLLOW_HIGHLIGHT, MainTone.DEFAULT, lastZones = false,
             ),
             dark.case.palette,
         )
@@ -308,7 +312,7 @@ class FixtureReadersTest {
     fun aLoneChipIsAPlanWithoutACell() {
         val plan = FixtureLoader.plans(lines(plan("c", "null", chip))).first()
         val drawn = Second.Zone(3, 5, ZoneKind.HR, "ZONE", null, live = true)
-        assertEquals(ChipCase(drawn, 25, meter = false), plan.chip)
+        assertEquals(ChipCase(drawn, 25), plan.chip)
         assertEquals("", plan.case.cellKey)
     }
 
@@ -347,6 +351,10 @@ class FixtureReadersTest {
             ColourRole.ZoneInk(3, 5, ZoneKind.HR), outline = 1.05),
         DrawOp.Box(1.0, 2.0, 3.0, 4.0, 0.5, ColourRole.ZoneRim(1, 7, ZoneKind.POWER), 0.3),
         DrawOp.Box(1.0, 2.0, 3.0, 4.0, 0.0, ColourRole.ZoneFill(7, 7, ZoneKind.POWER)),
+        DrawOp.Box(1.0, 2.0, 9.5, 4.0, 3.0, ColourRole.ZoneFill(3, 7, ZoneKind.HR), upTo = 6.0),
+        DrawOp.Box(1.0, 2.0, 9.5, 4.0, 3.0, ColourRole.ZoneRest(3, 7, ZoneKind.HR)),
+        DrawOp.Box(1.0, 2.0, 9.5, 4.0, 3.0, ColourRole.ZoneOff),
+        DrawOp.Box(1.0, 5.0, 9.0, 9.0, 2.0, ColourRole.ZoneAverage),
         DrawOp.Poly(listOf(0.0, 1.5, -2.0, 3.0), ColourRole.Secondary),
         DrawOp.Icon(IconId("speed"), 8.0, 1.75, 29.0, ColourRole.SingleIcon),
         DrawOp.Arc(40.0, 60.0, 12.5, -98.648, 57.3, 4.0, ColourRole.DialTrack),
@@ -383,6 +391,45 @@ class FixtureReadersTest {
                 """"face":"label","stroke":0.8,"role":"Secondary"}""",
             o.getValue("ops").jsonArray.last().toString(),
         )
+    }
+
+    /** What a box has beside a filled rectangle is written only where it has it. */
+    @Test
+    fun aPlainBoxIsWrittenAsItWasBeforeTheZoneBar() {
+        val fit = FitInfo(70, 0, null, 0, 0, "HR", 28.5, null, true, null, null, null)
+        val plain = DrawOp.Box(1.0, 2.0, 3.0, 4.0, 0.0, ColourRole.Text)
+        fun keys(box: DrawOp.Box): Set<String> {
+            val json = PlanJson.encode(FieldPlan(238, 126, listOf(box), fit, 0))
+            return Json.parseToJsonElement(json).jsonObject.getValue("ops").jsonArray.single()
+                .jsonObject.keys
+        }
+        val old = setOf("op", "l", "t", "r", "b", "radius", "alpha", "role")
+        assertEquals(old, keys(plain))
+        assertEquals(old + "upTo", keys(plain.copy(upTo = 2.0)))
+    }
+
+    /** A field with a zone bar reads as it was written, and one without writes no key of it. */
+    @Test
+    fun aZoneBarGoesToJsonAndBack() {
+        val spot = ZoneSpot(3, 9)
+        val bars = listOf(
+            ZoneBar(ZoneKind.POWER, 7, spot, ZoneSpot(2, 0)), ZoneBar(ZoneKind.HR, 5, null, spot),
+            ZoneBar(ZoneKind.HR, 5, spot, null),
+        )
+        val plain = FieldContent.Values(
+            FieldName("HR", emptyList()), listOf(IconId("hr_heart")),
+            MainText.Text("142", live = true), Second.Missing(IconId("hr_heart"), zone = true),
+        )
+        fun back(content: FieldContent): FieldContent {
+            val field = FieldJson.content(content).toString()
+            return FixtureLoader.plans(lines(plan("p", "\"238x126\"", field))).first().case.content
+        }
+        val without = plain.copy(second = Second.Missing(null, zone = true, zones = false))
+        for (content in bars.map { plain.copy(widest = "0000", bar = it) } + plain + without) {
+            assertEquals(content, back(content))
+        }
+        val written = FieldJson.content(plain).toString()
+        for (key in listOf("widest", "bar", "zones")) assertFalse(key, "\"$key\"" in written)
     }
 
     /** A card's place is written, and what is not its default: a small row is told from a row. */

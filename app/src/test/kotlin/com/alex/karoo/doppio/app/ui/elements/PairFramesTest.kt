@@ -101,7 +101,7 @@ class PairFramesTest {
             line = Line.BELOW,
             longNames = LongNames.SHORTEN,
             mainSize = MainSize.PER_FIELD,
-            zoneMeter = true,
+            zoneBar = true,
             dataIcons = true,
             lapAvgBar = false,
         )
@@ -112,6 +112,7 @@ class PairFramesTest {
             ZoneColours.SHADES,
             ZoneTint.ALWAYS_COLOUR,
             MainTone.DEFAULT,
+            lastZones = true,
         )
     }
 }

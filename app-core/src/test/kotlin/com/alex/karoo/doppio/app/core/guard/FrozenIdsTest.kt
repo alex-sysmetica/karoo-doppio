@@ -108,6 +108,25 @@ class FrozenIdsTest {
         )
     }
 
+    /**
+     * Doppio DEV and Doppio Probe can be on a Karoo beside a rider's Doppio, so no two of the three
+     * have an id in common, and no prefix of type ids is the beginning of another.
+     */
+    @Test
+    fun theOtherAppsHaveIdsOfTheirOwn() {
+        val properties = Properties().apply { File(ROOT, PROPERTIES).reader().use(::load) }
+        for (name in listOf("extensionId", "typePrefix")) {
+            val ids = listOf("doppio.", "doppio.dev.", "doppio.probe.").map {
+                checkNotNull(properties.getProperty(it + name)) { "$PROPERTIES has no $it$name" }
+            }
+            for (id in ids) {
+                val alike = (ids - id).filter { name == "typePrefix" && it.startsWith(id) }
+                assertTrue("$name $id is there twice", ids.count { it == id } == 1)
+                assertTrue("$name $id begins $alike too", alike.isEmpty())
+            }
+        }
+    }
+
     /** One entry of `ids.lock`: its [family], its [id], and what its comment says. */
     private class Line(val number: Int, val family: String, val id: String, comment: String?) {
         val entry = "$family $id"

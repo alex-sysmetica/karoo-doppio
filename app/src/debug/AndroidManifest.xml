@@ -8,6 +8,12 @@
   </queries>
 
   <application>
+    <!-- Doppio DEV names no update manifest: it never offers an update, and the Karoo's page about
+         it is about it and not about Doppio's release. -->
+    <meta-data
+      android:name="io.hammerhead.karooext.MANIFEST_URL"
+      tools:node="remove" />
+
     <!-- Debug tools: exported, so adb can start them. Never in a release build. -->
     <activity
       android:name=".debug.GalleryActivity"

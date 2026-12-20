@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
@@ -34,7 +35,6 @@ import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.VideoLength
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.sun.LastPlace
 import com.alex.karoo.doppio.app.core.sun.Place
@@ -201,9 +201,6 @@ internal fun fieldShape(colours: ColourTable) = RecordShape(
         JsonKey("bellVolume", bellVolume, FieldConfig::bellVolume) { copy(bellVolume = it) },
         JsonKey("videoLength", videoLength, FieldConfig::videoLength) { copy(videoLength = it) },
         JsonKey("captureBeep", boolean, FieldConfig::captureBeep) { copy(captureBeep = it) },
-        JsonKey("zoneDetail", enumOf<ZoneDetail>(), FieldConfig::zoneDetail) {
-            copy(zoneDetail = it)
-        },
         ObjectKey("style", ownStyleShape(colours), FieldConfig::style) { copy(style = it) },
     ),
 )
@@ -214,7 +211,8 @@ private val specialId =
 
 /**
  * The left card's keys are named as a Blend's, the others' with the card's number. The field's On
- * tap and its settings are the left card's ([SpecialConfig]). `style` is as a Blend's.
+ * tap, the icon of its tap and the settings of the tap are the left card's ([SpecialConfig]).
+ * `style` is as a Blend's.
  */
 internal fun specialShape(colours: ColourTable) = RecordShape(
     SpecialConfig(),
@@ -232,18 +230,23 @@ internal fun specialShape(colours: ColourTable) = RecordShape(
                     withCard(i) { it.copy(second = id) }
                 },
             )
-            add(
-                JsonKey(
-                    "zoneDetail$n", enumOf<ZoneDetail>(),
-                    { r: SpecialConfig -> r.cards[i].zoneDetail },
-                ) { detail -> withCard(i) { it.copy(zoneDetail = detail) } },
-            )
         }
         add(JsonKey("names", enumOf<CardNames>(), SpecialConfig::names) { copy(names = it) })
         add(
             JsonKey("tap", tapId, { r: SpecialConfig -> r.cards[0].tap }) { tap ->
                 withCard(0) { it.copy(tap = tap) }
             },
+        )
+        add(
+            JsonKey("tapIcon", boolean, { r: SpecialConfig -> r.cards[0].tapIcon }) { shows ->
+                withCard(0) { it.copy(tapIcon = shows) }
+            },
+        )
+        add(
+            JsonKey(
+                "tapIconColour", enumOf<TapIconColour>(),
+                { r: SpecialConfig -> r.cards[0].tapIconColour },
+            ) { colour -> withCard(0) { it.copy(tapIconColour = colour) } },
         )
         add(
             JsonKey("bellVolume", bellVolume, { r: SpecialConfig -> r.cards[0].bellVolume }) { v ->
@@ -281,7 +284,7 @@ internal fun ownStyleShape(colours: ColourTable) =
 private class StyleKey<T : Any>(
     name: String,
     type: JsonType<T>,
-    get: (StyleSettings) -> T,
+    get: (StyleSettings) -> T?,
     set: StyleSettings.(T) -> StyleSettings,
     getOwn: (StylePatch) -> T?,
     setOwn: StylePatch.(T) -> StylePatch,
@@ -370,6 +373,36 @@ private fun styleKeys(colours: ColourTable): List<StyleKey<*>> = listOf(
         "headerLapAvgBar", boolean,
         StyleSettings::headerLapAvgBar, { copy(headerLapAvgBar = it) },
         StylePatch::headerLapAvgBar, { copy(headerLapAvgBar = it) },
+    ),
+    StyleKey(
+        "zoneLook", enumOf<ZoneLook>(),
+        StyleSettings::zoneLook, { copy(zoneLook = it) },
+        StylePatch::zoneLook, { copy(zoneLook = it) },
+    ),
+    StyleKey(
+        "zoneNumber", boolean,
+        StyleSettings::zoneNumber, { copy(zoneNumber = it) },
+        StylePatch::zoneNumber, { copy(zoneNumber = it) },
+    ),
+    StyleKey(
+        "averageBar", boolean,
+        StyleSettings::averageBar, { copy(averageBar = it) },
+        StylePatch::averageBar, { copy(averageBar = it) },
+    ),
+    StyleKey(
+        "over1000", boolean,
+        StyleSettings::over1000, { copy(over1000 = it) },
+        StylePatch::over1000, { copy(over1000 = it) },
+    ),
+    StyleKey(
+        "lastZones", boolean,
+        StyleSettings::lastZones, { copy(lastZones = it) },
+        StylePatch::lastZones, { copy(lastZones = it) },
+    ),
+    StyleKey(
+        "barOneColour", boolean,
+        StyleSettings::barOneColour, { copy(barOneColour = it) },
+        StylePatch::barOneColour, { copy(barOneColour = it) },
     ),
 )
 

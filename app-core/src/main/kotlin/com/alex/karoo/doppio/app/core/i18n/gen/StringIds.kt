@@ -18,6 +18,7 @@ object StringIds {
     val AUTO_SWITCH = StringId("auto_switch")
     val AUTO_TIME_TO_SUN = StringId("auto_time_to_sun")
     val AUTO_TO_POI_OR_DEST = StringId("auto_to_poi_or_dest")
+    val AVERAGE_BAR = StringId("average_bar")
     val AVG_CADENCE = StringId("avg_cadence")
     val AVG_HR = StringId("avg_hr")
     val AVG_POWER = StringId("avg_power")
@@ -308,13 +309,17 @@ object StringIds {
     val NIGHT_IDLE_SUNSET = StringId("night_idle_sunset")
     val NIGHT_LIGHT = StringId("night_light")
     val NIGHT_ROW = StringId("night_row")
+    val NUMBERS_BLACK = StringId("numbers_black")
+    val NUMBERS_BLACK_WHITE = StringId("numbers_black_white")
     val OFF = StringId("off")
+    val OFTEN = StringId("often")
     val ON = StringId("on")
     val ON_TAP = StringId("on_tap")
     val ON_TAP_HELP = StringId("on_tap_help")
     val ON_TAP_LONG_PRESS = StringId("on_tap_long_press")
     val ONE_COLOUR = StringId("one_colour")
     val OPEN = StringId("open")
+    val OVER_1000 = StringId("over_1000")
     val PAGE_DOTS_LABEL = StringId("page_dots_label")
     val PAIR_TITLE = StringId("pair_title")
     val PAUSED_TIME = StringId("paused_time")
@@ -350,6 +355,7 @@ object StringIds {
     val PRESET_SHORT_SECOND_IN_COLOUR = StringId("preset_short_second_in_colour")
     val PRESETS = StringId("presets")
     val PRESETS_INTRO = StringId("presets_intro")
+    val RARELY = StringId("rarely")
     val RECORD_DEBUG_LOGS = StringId("record_debug_logs")
     val REDUCE_ANIMATION = StringId("reduce_animation")
     val RELEASE_1_0_0_BULLETS = StringId("release_1_0_0_bullets")
@@ -370,12 +376,14 @@ object StringIds {
     val SAID_SHARED_STYLE = StringId("said_shared_style")
     val SAID_SHOWING_ALL = StringId("said_showing_all")
     val SAID_SHOWING_ONE = StringId("said_showing_one")
+    val SAID_STYLE_SAVED = StringId("said_style_saved")
     val SAID_TRIO_KEPT = StringId("said_trio_kept")
     val SAID_TRIO_POURED = StringId("said_trio_poured")
     val SAID_UNAVAILABLE_IN_FIELD = StringId("said_unavailable_in_field")
     val SAID_UNAVAILABLE_OTHER_VALUE = StringId("said_unavailable_other_value")
     val SAID_ZONE_TINT_UNAVAILABLE = StringId("said_zone_tint_unavailable")
     val SAME_FOR_ALL = StringId("same_for_all")
+    val SAVE_SHARED_STYLE = StringId("save_shared_style")
     val SECOND_VALUE = StringId("second_value")
     val SECONDARY = StringId("secondary")
     val SECONDARY_FIRST = StringId("secondary_first")
@@ -435,8 +443,15 @@ object StringIds {
     val SKIP_INTRO_LABEL = StringId("skip_intro_label")
     val SKIP_SETUP = StringId("skip_setup")
     val SKIP_SETUP_LABEL = StringId("skip_setup_label")
+    val SPECIAL_NAME_N = StringId("special_name_n")
     val SPECIAL_PICK_INTRO = StringId("special_pick_intro")
+    val SPECIAL_POWER_HELP = StringId("special_power_help")
+    val SPECIAL_POWER_NOW = StringId("special_power_now")
+    val SPECIAL_POWER_VALUES = StringId("special_power_values")
+    val SPECIAL_ZONE_SUB = StringId("special_zone_sub")
+    val SPECIAL_ZONE_VALUES = StringId("special_zone_values")
     val SPECIALS_INTRO = StringId("specials_intro")
+    val SPECIALTY_CUP = StringId("specialty_cup")
     val SPECIALTY_FIELDS = StringId("specialty_fields")
     val SPECIALTY_N = StringId("specialty_n")
     val SPEED = StringId("speed")
@@ -452,6 +467,7 @@ object StringIds {
     val STATE_UNAVAILABLE_OTHER_VALUE = StringId("state_unavailable_other_value")
     val STATIC_HOME_IMAGE = StringId("static_home_image")
     val STYLE = StringId("style")
+    val STYLE_AVERAGE_BAR_HELP = StringId("style_average_bar_help")
     val STYLE_BOLD_EXAMPLE_LABEL = StringId("style_bold_example_label")
     val STYLE_COLOUR_LABEL = StringId("style_colour_label")
     val STYLE_HIGHLIGHT_HELP = StringId("style_highlight_help")
@@ -460,13 +476,18 @@ object StringIds {
     val STYLE_LONG_NAMES_HELP = StringId("style_long_names_help")
     val STYLE_MAIN_SIZE_HELP = StringId("style_main_size_help")
     val STYLE_MAIN_TONE_HELP = StringId("style_main_tone_help")
+    val STYLE_OVER_1000_HELP = StringId("style_over_1000_help")
     val STYLE_PRESETS_LABEL = StringId("style_presets_label")
     val STYLE_SAME = StringId("style_same")
     val STYLE_SECONDARY_EXAMPLE_LABEL = StringId("style_secondary_example_label")
     val STYLE_SECONDARY_LINE_HELP = StringId("style_secondary_line_help")
     val STYLE_SECONDARY_SIZE_HELP = StringId("style_secondary_size_help")
+    val STYLE_ZONE_BAR_COLOUR_HELP = StringId("style_zone_bar_colour_help")
     val STYLE_ZONE_COLOURS_HELP = StringId("style_zone_colours_help")
     val STYLE_ZONE_EXAMPLES_LABEL = StringId("style_zone_examples_label")
+    val STYLE_ZONE_LOOK_HELP = StringId("style_zone_look_help")
+    val STYLE_ZONE_NUMBER_COLOUR_HELP = StringId("style_zone_number_colour_help")
+    val STYLE_ZONE_NUMBER_HELP = StringId("style_zone_number_help")
     val STYLE_ZONE_TINT_HELP = StringId("style_zone_tint_help")
     val SUNRISE = StringId("sunrise")
     val SUNSET = StringId("sunset")
@@ -526,7 +547,6 @@ object StringIds {
     val TRIO_LEFT_SHORT = StringId("trio_left_short")
     val TRIO_MIDDLE = StringId("trio_middle")
     val TRIO_MIDDLE_SHORT = StringId("trio_middle_short")
-    val TRIO_N = StringId("trio_n")
     val TRIO_NAMES_HELP = StringId("trio_names_help")
     val TRIO_NAMES_SHORT = StringId("trio_names_short")
     val TRIO_NAMES_SMALLER = StringId("trio_names_smaller")
@@ -560,13 +580,16 @@ object StringIds {
     val WELCOME_TOUR = StringId("welcome_tour")
     val WORKOUT = StringId("workout")
     val YOUR_OWN = StringId("your_own")
+    val ZONE_BAR_COLOUR = StringId("zone_bar_colour")
+    val ZONE_BAR_EACH = StringId("zone_bar_each")
+    val ZONE_BAR_YOURS = StringId("zone_bar_yours")
     val ZONE_COLOURS = StringId("zone_colours")
-    val ZONE_DETAIL = StringId("zone_detail")
-    val ZONE_DETAIL_BOTH = StringId("zone_detail_both")
-    val ZONE_DETAIL_HELP = StringId("zone_detail_help")
-    val ZONE_DETAIL_METER = StringId("zone_detail_meter")
-    val ZONE_DETAIL_NONE = StringId("zone_detail_none")
-    val ZONE_DETAIL_TENTHS = StringId("zone_detail_tenths")
+    val ZONE_LOOK = StringId("zone_look")
+    val ZONE_LOOK_BAR = StringId("zone_look_bar")
+    val ZONE_LOOK_TENTHS = StringId("zone_look_tenths")
+    val ZONE_LOOK_TEXT = StringId("zone_look_text")
+    val ZONE_NUMBER = StringId("zone_number")
+    val ZONE_NUMBER_COLOUR = StringId("zone_number_colour")
     val ZONE_TINT = StringId("zone_tint")
     val ZONES = StringId("zones")
 
@@ -586,6 +609,7 @@ object StringIds {
         AUTO_SWITCH,
         AUTO_TIME_TO_SUN,
         AUTO_TO_POI_OR_DEST,
+        AVERAGE_BAR,
         AVG_CADENCE,
         AVG_HR,
         AVG_POWER,
@@ -848,13 +872,17 @@ object StringIds {
         NIGHT_IDLE_SUNSET,
         NIGHT_LIGHT,
         NIGHT_ROW,
+        NUMBERS_BLACK,
+        NUMBERS_BLACK_WHITE,
         OFF,
+        OFTEN,
         ON,
         ON_TAP,
         ON_TAP_HELP,
         ON_TAP_LONG_PRESS,
         ONE_COLOUR,
         OPEN,
+        OVER_1000,
         PAIR_TITLE,
         PAUSED_TIME,
         PER_FIELD,
@@ -882,6 +910,7 @@ object StringIds {
         PRESET_SHORT_SECOND_IN_COLOUR,
         PRESETS,
         PRESETS_INTRO,
+        RARELY,
         RECORD_DEBUG_LOGS,
         REDUCE_ANIMATION,
         RELEASE_1_0_0_BULLETS,
@@ -891,9 +920,11 @@ object StringIds {
         RELEASE_1_0_0_TAGLINE,
         RIDE_TIME,
         ROW_HOUSE_BLEND,
+        SAID_STYLE_SAVED,
         SAID_TRIO_KEPT,
         SAID_TRIO_POURED,
         SAME_FOR_ALL,
+        SAVE_SHARED_STYLE,
         SECOND_VALUE,
         SECONDARY,
         SECONDARY_FIRST,
@@ -944,23 +975,36 @@ object StringIds {
         SIZE_DEFAULT,
         SKIP,
         SKIP_SETUP,
+        SPECIAL_NAME_N,
         SPECIAL_PICK_INTRO,
+        SPECIAL_POWER_HELP,
+        SPECIAL_POWER_NOW,
+        SPECIAL_POWER_VALUES,
+        SPECIAL_ZONE_SUB,
+        SPECIAL_ZONE_VALUES,
         SPECIALS_INTRO,
+        SPECIALTY_CUP,
         SPECIALTY_FIELDS,
         SPECIALTY_N,
         SPEED,
         STATIC_HOME_IMAGE,
         STYLE,
+        STYLE_AVERAGE_BAR_HELP,
         STYLE_HIGHLIGHT_HELP,
         STYLE_ICON_ORDER_HELP,
         STYLE_LAYOUT_HELP,
         STYLE_LONG_NAMES_HELP,
         STYLE_MAIN_SIZE_HELP,
         STYLE_MAIN_TONE_HELP,
+        STYLE_OVER_1000_HELP,
         STYLE_SAME,
         STYLE_SECONDARY_LINE_HELP,
         STYLE_SECONDARY_SIZE_HELP,
+        STYLE_ZONE_BAR_COLOUR_HELP,
         STYLE_ZONE_COLOURS_HELP,
+        STYLE_ZONE_LOOK_HELP,
+        STYLE_ZONE_NUMBER_COLOUR_HELP,
+        STYLE_ZONE_NUMBER_HELP,
         STYLE_ZONE_TINT_HELP,
         SUNRISE,
         SUNSET,
@@ -1018,7 +1062,6 @@ object StringIds {
         TRIO_LEFT_SHORT,
         TRIO_MIDDLE,
         TRIO_MIDDLE_SHORT,
-        TRIO_N,
         TRIO_NAMES_HELP,
         TRIO_NAMES_SHORT,
         TRIO_NAMES_SMALLER,
@@ -1052,13 +1095,16 @@ object StringIds {
         WELCOME_TOUR,
         WORKOUT,
         YOUR_OWN,
+        ZONE_BAR_COLOUR,
+        ZONE_BAR_EACH,
+        ZONE_BAR_YOURS,
         ZONE_COLOURS,
-        ZONE_DETAIL,
-        ZONE_DETAIL_BOTH,
-        ZONE_DETAIL_HELP,
-        ZONE_DETAIL_METER,
-        ZONE_DETAIL_NONE,
-        ZONE_DETAIL_TENTHS,
+        ZONE_LOOK,
+        ZONE_LOOK_BAR,
+        ZONE_LOOK_TENTHS,
+        ZONE_LOOK_TEXT,
+        ZONE_NUMBER,
+        ZONE_NUMBER_COLOUR,
         ZONE_TINT,
         ZONES,
     )

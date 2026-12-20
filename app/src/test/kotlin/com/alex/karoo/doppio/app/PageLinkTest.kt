@@ -6,6 +6,8 @@ import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialId
+import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
@@ -98,6 +100,29 @@ class PageLinkTest {
         for (n in listOf(-1, 0, Specials.COUNT + 1)) {
             assertEquals(Route(ScreenId.STYLE), PageLink.STYLE.route(0, fields, n, specials))
         }
+    }
+
+    /**
+     * Zones of its own are no style of its own, and the shared Style page would not change them: a
+     * tap opens the page of the field, which has their settings (KE-206).
+     */
+    @Test
+    fun aTapOnAFieldWithZonesOfItsOwnOpensItsPage() {
+        val zones = StylePatch(averageBar = true)
+        val red = zones.copy(highlight = Highlight.SECONDARY)
+        fun opens(kind: SpecialId, style: StylePatch?): Route? {
+            val specials = List(Specials.COUNT) { SpecialConfig(kind, style = style) }
+            val tap = TapTarget(PageLink.STYLE, SpecialSlot(2))
+            return tap.link.route(tap.number, emptyList(), tap.special, specials)
+        }
+        val own = Route(ScreenId.STYLE, special = SpecialSlot(2))
+        for (kind in listOf(SpecialIds.HEART_RATE, SpecialIds.POWER)) {
+            assertEquals(Route(ScreenId.SPECIAL, special = SpecialSlot(2)), opens(kind, zones))
+            assertEquals(own, opens(kind, red))
+            assertEquals(Route(ScreenId.STYLE), opens(kind, null))
+        }
+        // A Trio has the settings of its zones on its Style page.
+        assertEquals(own, opens(SpecialIds.TRIO, zones))
     }
 
     private companion object {

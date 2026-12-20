@@ -11,17 +11,13 @@ import com.alex.karoo.doppio.app.core.math.JsMath
 import kotlin.math.max
 
 /**
- * A zone chip as ops: the box in the zone's colour with a darker rim, the word with the zone's
- * number in heavy bold and, with the meter, a bar per zone, filled up to this one. [ChipGeometry]
- * says where each part sits.
+ * A zone chip as ops: the box in the zone's colour with a darker rim, and the word with the zone's
+ * number in heavy bold. [ChipGeometry] says where each part sits.
  */
 internal object ZoneChip {
-    /** A bar of the meter above the current zone. */
-    private const val DIM = 0.3
-
     /** The chip alone, as a plan of its own size: its top-left corner is the plan's. */
-    fun plan(zone: Second.Zone, sizePx: Int, meter: Boolean, le: LayoutEnv): FieldPlan {
-        val chip = ChipGeometry.of(zone, sizePx, meter, le)
+    fun plan(zone: Second.Zone, sizePx: Int, le: LayoutEnv): FieldPlan {
+        val chip = ChipGeometry.of(zone, sizePx, le)
         return FieldPlan(
             w = JsMath.ceil(chip.w),
             h = JsMath.ceil(chip.h),
@@ -44,10 +40,9 @@ internal object ZoneChip {
         )
     }
 
-    /** The ops of [zone]'s chip at its place in a cell: the rim, the fill, the word, the bars. */
-    fun ops(zone: Second.Zone, chip: ChipGeometry, at: ChipPlace): List<DrawOp> {
-        val ink = ColourRole.ZoneInk(zone.n, zone.of, zone.kind)
-        val box = listOf(
+    /** The ops of [zone]'s chip at its place in a cell: the rim, the fill, the word. */
+    fun ops(zone: Second.Zone, chip: ChipGeometry, at: ChipPlace): List<DrawOp> =
+        listOf(
             DrawOp.Box(
                 l = at.left,
                 t = at.top,
@@ -70,13 +65,8 @@ internal object ZoneChip {
                 baseline = at.textBaseline,
                 size = chip.textSize,
                 face = Face.CHIP,
-                role = ink,
+                role = ColourRole.ZoneInk(zone.n, zone.of, zone.kind),
                 outline = chip.outline,
             ),
         )
-        return box + at.bars.mapIndexed { i, bar ->
-            val alpha = if (i < zone.n) 1.0 else DIM
-            DrawOp.Box(bar.l, bar.t, bar.r, bar.b, radius = 0.0, role = ink, alpha = alpha)
-        }
-    }
 }

@@ -30,7 +30,8 @@ import org.gradle.api.tasks.TaskAction
  * - the application id, the extension id, the type ids and the app's own actions are the ones of
  *   the families `application`, `extension`, `type` and `action` of `ids.lock`;
  * - no `android:process`, no `kit_update_*` string resource;
- * - no permission but the app's own signature permission (see [permissionProblem]).
+ * - no permission but the app's own signature permission and the two a capture of the screen
+ *   needs (see [permissionProblem]).
  *
  * Debug APK: the exported components are exactly the three above and the six debug tools.
  *
@@ -141,7 +142,7 @@ abstract class VerifyApk : DefaultTask() {
             logger.lifecycle(
                 "verifyApk: $name passes: ${exported.size} exported components, " +
                     (if (lock.isEmpty) "ids not compared, " else "ids as in ids.lock, ") +
-                    "no process, no permission but the app's own, no kit_update_* string, " +
+                    "no process, no permission but those allowed, no kit_update_* string, " +
                     "no author mark, no animated icon of one frame.",
             )
         }
@@ -272,6 +273,16 @@ abstract class VerifyApk : DefaultTask() {
         /** The name of androidx.core's own permission, after the application id and a dot. */
         const val OWN_PERMISSION = "DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 
+        /**
+         * What Android asks of an app that reads the screen for a tap (KE-216): the service that
+         * runs meanwhile. Both are granted at the installation without a question; the rider is
+         * asked by Android's own dialog before a capture.
+         */
+        val CAPTURE_PERMISSIONS = setOf(
+            "android.permission.FOREGROUND_SERVICE",
+            "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+        )
+
         /** `android:protectionLevel="signature"`, as the compiled manifest carries it. */
         const val PROTECTION_SIGNATURE = 0x2
     }
@@ -280,7 +291,8 @@ abstract class VerifyApk : DefaultTask() {
 /**
  * Why one permission element of the release manifest is not allowed, or null when it is.
  *
- * The release holds one permission only, androidx.core's
+ * The release uses the two of [VerifyApk.CAPTURE_PERMISSIONS], by `<uses-permission>` alone. Beside
+ * them it holds one permission only, androidx.core's
  * `<application id>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. androidx.core 1.9 and later
  * declares it with the protection level `signature` and uses it, so a receiver registered as not
  * exported stays closed to other apps below Android 13; the Karoo runs 12L. It is the app's own:
@@ -293,7 +305,12 @@ internal fun permissionProblem(element: XmlElement, applicationId: String?): Str
     val name = element.attr(ANDROID_NAME, "name")
     val tag = "<${element.name} android:name=\"$name\">"
     val own = applicationId?.let { "$it.${VerifyApk.OWN_PERMISSION}" }
-    val allowed = own?.let { "only $it, the app's own signature permission" } ?: "no permission"
+    if (own != null && element.name == "uses-permission" && name in VerifyApk.CAPTURE_PERMISSIONS) {
+        return null
+    }
+    val allowed = own?.let {
+        "only $it, the app's own signature permission, and the two of a screen capture"
+    } ?: "no permission"
     if (own == null || name != own || element.name !in OWN_PERMISSION_ELEMENTS) {
         return "$tag. The release holds $allowed."
     }

@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * The rules of `verifyApk` that read one element: the release's permission rule (only the app's
- * own signature permission), `android:exported` and `android:process` given as a resource
+ * own signature permission and the two of a screen capture), `android:exported` and `android:process` given as a resource
  * reference, and the animated picture of an icon.
  */
 class VerifyApkTest {
@@ -49,9 +49,22 @@ class VerifyApkTest {
         )
         assertEquals(
             "<uses-permission android:name=\"android.permission.INTERNET\">. The release holds " +
-                "only $own, the app's own signature permission.",
+                "only $own, the app's own signature permission, and the two of a screen capture.",
             problem,
         )
+    }
+
+    /** KE-216: used, never declared, and none of their neighbours. */
+    @Test
+    fun allowsTheTwoPermissionsOfAScreenCaptureAndNoOtherForegroundService() {
+        for (name in VerifyApk.CAPTURE_PERMISSIONS) {
+            assertNull(name, permissionProblem(element("uses-permission", name), app))
+            assertNotNull(name, permissionProblem(element("permission", name, level = 0x2), app))
+            assertNotNull(name, permissionProblem(element("uses-permission-sdk-23", name), app))
+            assertNotNull(name, permissionProblem(element("uses-permission", name), null))
+        }
+        val location = "android.permission.FOREGROUND_SERVICE_LOCATION"
+        assertNotNull(permissionProblem(element("uses-permission", location), app))
     }
 
     @Test

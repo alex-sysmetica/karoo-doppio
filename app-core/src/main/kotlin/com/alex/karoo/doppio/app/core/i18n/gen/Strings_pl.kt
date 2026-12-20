@@ -344,8 +344,8 @@ object StringsPl : Strings {
             "often" to "Często",
             "on" to "Wł.",
             "on_tap" to "Po dotknięciu",
-            "on_tap_help" to "Dotknięcie tego pola na stronie jazdy otwiera wybraną stronę, " +
-                "dzwoni dzwonkiem lub przechwytuje ekran. ◀ wraca z otwartej strony do jazdy.",
+            "on_tap_help" to "Wybierz, co robi dotknięcie tego pola na stronie jazdy. Jeśli " +
+                "otwiera stronę, ◀ wraca do jazdy.",
             "on_tap_long_press" to "Gdy wybierzesz działanie, podczas jazdy nie zmienisz tego " +
                 "pola przytrzymaniem. Przy opcji Brak możesz.",
             "one_colour" to "Jeden kolor",

@@ -328,7 +328,7 @@ class OnTapScreenTest {
     fun aLineUnderTheChoicesSaysWhatATapDoes() {
         val frame = OnTapScreen.build(ctx())
         val help = frame.elements.filterIsInstance<Text>().single { it.id.id == "help" }
-        assertTrue(help.lines.joinToString(" ").startsWith("A tap on this field on a ride page"))
+        assertTrue(help.lines.joinToString(" ").startsWith("On a ride page, a tap on this field"))
         val last = options(frame).last()
         assertEquals("more", last.id.id)
         assertEquals(16.0, help.rect.y - (last.rect.y + last.rect.h), 0.0)

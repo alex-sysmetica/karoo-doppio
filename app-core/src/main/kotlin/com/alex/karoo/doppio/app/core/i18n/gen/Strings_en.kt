@@ -353,8 +353,8 @@ object StringsEn : Strings {
             "often" to "Often",
             "on" to "On",
             "on_tap" to "On tap",
-            "on_tap_help" to "A tap on this field on a ride page opens the page you pick, rings " +
-                "the bell or captures the screen. ◀ takes you back from the page to the ride.",
+            "on_tap_help" to "On a ride page, a tap on this field does what you pick here. If it " +
+                "opens a page, ◀ takes you back to the ride.",
             "on_tap_long_press" to "With a tap action set, you can't long-press this field to " +
                 "change it during a ride. None keeps the long-press.",
             "one_colour" to "One colour",

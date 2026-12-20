@@ -352,9 +352,8 @@ object StringsDeMechanic : Strings {
             "often" to "Oft",
             "on" to "An",
             "on_tap" to "Beim Antippen",
-            "on_tap_help" to "Tippst du dieses Feld auf der Datenseite an, öffnet es die " +
-                "gewählte Seite, klingelt oder nimmt den Bildschirm auf. ◀ führt von der Seite " +
-                "zurück zur Fahrt.",
+            "on_tap_help" to "Tippst du dieses Feld auf der Datenseite an, passiert, was du hier " +
+                "wählst. Öffnet sich eine Seite, führt dich ◀ zurück zur Fahrt.",
             "on_tap_long_press" to "Mit einer Aktion beim Antippen lässt sich dieses Feld " +
                 "während der Fahrt nicht durch langes Drücken ändern. Mit „Keine“ bleibt das " +
                 "lange Drücken erhalten.",

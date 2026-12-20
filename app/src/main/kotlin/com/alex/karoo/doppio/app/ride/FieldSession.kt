@@ -2,8 +2,10 @@ package com.alex.karoo.doppio.app.ride
 
 import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.TapTargets
+import com.alex.karoo.doppio.app.capture.CaptureState
 import com.alex.karoo.doppio.app.core.catalogue.UnitFamily
 import com.alex.karoo.doppio.app.core.field.Align
+import com.alex.karoo.doppio.app.core.field.CaptureSigns
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.CellResolver
 import com.alex.karoo.doppio.app.core.field.ColourRole
@@ -38,6 +40,7 @@ import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.isEmpty
@@ -323,6 +326,7 @@ class FieldSession(
         val ambient: Ambient,
         val readings: List<ShownReading?>,
         val visible: Boolean,
+        val capture: CaptureState = CaptureState(),
     ) {
         /** The cards with the side each auto-switch value is on: what is drawn as now. */
         val shown: List<FieldConfig> = record.cards.mapIndexed { i, card ->
@@ -353,8 +357,11 @@ class FieldSession(
             val alone = record is Record.OfSpecial && !deps.engine.hasRoomForRow(resolved)
             val read = if (alone) VALUES_PER_CARD else record.values.size
             val readings = record.values.mapIndexed { i, id -> reading(id.takeIf { i < read }) }
-            combine(ambient, combine(readings) { it.toList() }, visible) { a, r, v ->
-                Inputs(record, a, r, v)
+            // Only a field whose tap captures the screen is drawn again for a capture.
+            val taps = record.cards.first().tap in TapIds.CAPTURES
+            val capture = if (taps) deps.capture else flowOf(CaptureState())
+            combine(ambient, combine(readings) { it.toList() }, visible, capture) { a, r, v, c ->
+                Inputs(record, a, r, v, c)
             }
         }
     }
@@ -392,7 +399,8 @@ class FieldSession(
      * Cell and env are the session's own, so the frame key is these three, whether the assembly
      * failed (then the safe plan draws the same content otherwise), and the tap: a changed On
      * tap sends the field again with its new tap (KE-38). So does its icon ([tapIcon], KE-167),
-     * which the page editor's preview shows too, though it takes no tap.
+     * which the page editor's preview shows too, though it takes no tap, and the icon's sign: the
+     * dot of a recording blinks by frames of its own (KE-216).
      */
     private data class Key(
         val content: FieldContent,
@@ -448,7 +456,7 @@ class FieldSession(
         // By what is drawn: the placeholder opens its own page (KE-119).
         fun tapOn(content: FieldContent): FieldTap? = TapTargets.of(
             first, slot, view.preview, unset = content is FieldContent.Unset,
-            cell = resolved.metrics.key,
+            cell = resolved.metrics.key, direct = inputs.capture.direct,
         )
         return try {
             val readings = inputs.readings.map { beforeProfile(it, a.profile) }
@@ -464,7 +472,10 @@ class FieldSession(
             )
             val content = contentOf(inputs, readings, ctx, sample)
             lastGood = Good(record, content)
-            val key = Key(content, style, palette, tap = tapOn(content), tapIcon = tapIcon(record))
+            val key = Key(
+                content, style, palette, tap = tapOn(content),
+                tapIcon = tapIcon(record, inputs.capture.signs),
+            )
             val kinds = inputs.shown.flatMap { listOf(it.main, it.second) }
                 .zip(readings, ::kind)
             Assembled(
@@ -519,8 +530,8 @@ class FieldSession(
     }
 
     /** A card of a specialty field has no room for the icon of its tap. */
-    private fun tapIcon(record: Record): TapIcon? =
-        (record as? Record.OfBlend)?.let { TapMark.of(it.cfg) }
+    private fun tapIcon(record: Record, signs: CaptureSigns): TapIcon? =
+        (record as? Record.OfBlend)?.let { TapMark.of(it.cfg, signs) }
 
     /**
      * Before the Karoo has sent the profile, a value with a unit has no number yet: its units are
@@ -594,6 +605,8 @@ class FieldSession(
         if (seenHidden != hiddenAtSend) return Change.LOOK
         if (a.key == last.key) return Change.NOTHING
         if (a.facts != last.facts || a.kinds != last.kinds) return Change.LOOK
+        // A capture's sign and its next tap never wait for a value to go with (KE-216).
+        if (a.key.tapIcon != last.key.tapIcon || a.key.tap != last.key.tap) return Change.LOOK
         return if (mainPart(a.content) != mainPart(last.content)) {
             Change.MAIN_VALUE
         } else {

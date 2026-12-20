@@ -286,6 +286,7 @@ class BoldLookTest {
             ColourRole.SingleIcon -> s("SingleIcon")
             ColourRole.IdleIcon -> s("IdleIcon")
             is ColourRole.TapIcon -> s("TapIcon").s(role.colour.name)
+            ColourRole.RecordDot -> s("RecordDot")
             ColourRole.Secondary -> s("Secondary")
             ColourRole.Cell -> s("Cell")
             ColourRole.CardEdge -> s("CardEdge")

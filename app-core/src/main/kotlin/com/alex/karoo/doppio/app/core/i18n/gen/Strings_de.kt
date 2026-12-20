@@ -337,7 +337,8 @@ object StringsDe : Strings {
             "on" to "An",
             "on_tap" to "Beim Antippen",
             "on_tap_help" to "Tippst du dieses Feld auf der Datenseite an, öffnet es die " +
-                "gewählte Seite oder klingelt. ◀ führt von der Seite zurück zur Fahrt.",
+                "gewählte Seite, klingelt oder nimmt den Bildschirm auf. ◀ führt von der Seite " +
+                "zurück zur Fahrt.",
             "on_tap_long_press" to "Mit einer Aktion beim Antippen lässt sich dieses Feld " +
                 "während der Fahrt nicht durch langes Drücken ändern. Mit „Keine“ bleibt das " +
                 "lange Drücken erhalten.",
@@ -519,6 +520,9 @@ object StringsDe : Strings {
             "style_zone_tint_help" to "Trag deine Farbe, oder schwimm mit dem zweiten Wert mit.",
             "sunrise" to "Sonnenaufgang",
             "sunset" to "Sonnenuntergang",
+            "tap_beep" to "Signalton",
+            "tap_beep_shot_help" to "Ein kurzer Ton sagt dir, dass alles gespeichert ist.",
+            "tap_beep_video_help" to "Ein kurzer Ton beim Start und beim Speichern.",
             "tap_bell_black" to "Textfarbe",
             "tap_bell_colour" to "Klingelfarbe",
             "tap_bell_grey" to "Grau",
@@ -527,11 +531,23 @@ object StringsDe : Strings {
             "tap_bell_theme" to "Deine Farbe",
             "tap_bell_volume" to "Klingellautstärke",
             "tap_bell_volume_help" to "Eine lautere Klingel klingt höher und länger.",
+            "tap_camera_colour" to "Kamerafarbe",
+            "tap_camera_icon" to "Kamera anzeigen",
+            "tap_camera_icon_help" to "Eine kleine Kamera im Feld zeigt, wo du tippst.",
+            "tap_capture_consent" to "Beim ersten Tippen einer Fahrt fragt dich der Karoo, ob " +
+                "der Bildschirm aufgenommen werden darf.",
             "tap_none" to "Keine",
             "tap_open_blend" to "Dieses Feld öffnen",
             "tap_open_fields" to "Alle Felder öffnen",
             "tap_open_style" to "Stileinstellungen öffnen",
+            "tap_record_video" to "Video aufnehmen",
+            "tap_record_video_help" to "Deine Videos warten auf dem Karoo in Movies/Doppio. " +
+                "Tippst du noch einmal, endet die Aufnahme früher.",
             "tap_ring_bell" to "Klingeln",
+            "tap_screenshot" to "Screenshot machen",
+            "tap_screenshot_help" to "Deine Screenshots warten auf dem Karoo in Pictures/Doppio.",
+            "tap_video_length" to "Videolänge",
+            "tap_video_seconds" to "{0} s",
             "target_hr" to "Ziel-HF",
             "target_power" to "Zielleistung",
             "text_on_buttons" to "Text auf Buttons",

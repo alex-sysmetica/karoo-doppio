@@ -66,6 +66,7 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
         cards?.cancel()
         cards = null
         graph.values.pin(emptySet())
+        graph.grabber.rest()
         graph.link.release()
         super.onDestroy()
     }

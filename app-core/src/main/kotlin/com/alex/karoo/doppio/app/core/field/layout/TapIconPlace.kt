@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.field.ICON_UNITS
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.field.TapSign
 import com.alex.karoo.doppio.app.core.math.JsMath
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -43,7 +44,14 @@ internal object TapIconPlace {
         val mark = spec.tapIcon ?: return plan
         if (spec.content !is FieldContent.Values || spec.env.extra != null) return plan
         val icon = place(mark, plan, spec, le) ?: return plan
-        return plan.copy(ops = plan.ops + icon)
+        return plan.copy(ops = plan.ops + drawn(mark, icon))
+    }
+
+    /** [icon] with the sign of [mark] (KE-216), which never moves it. */
+    private fun drawn(mark: TapIcon, icon: DrawOp.Icon): List<DrawOp.Icon> = when (mark.sign) {
+        TapSign.NONE -> listOf(icon)
+        TapSign.DOT -> listOf(icon, icon.copy(id = TapMark.DOT, role = ColourRole.RecordDot))
+        TapSign.DONE -> listOf(icon.copy(id = TapMark.DONE))
     }
 
     private fun place(
@@ -55,11 +63,11 @@ internal object TapIconPlace {
         val first = plan.ops.firstNotNullOfOrNull { it as? DrawOp.Icon } ?: return null
         val cell = spec.cell
         val scale = first.box / ICON_UNITS
-        val ink = TapMark.ink
+        val ink = TapMark.inkOf(mark.id)
         val y = if (spec.style.layout == Layout.HEADER) {
             JsMath.round(cell.baseline - ink.bottom * scale).toDouble()
         } else {
-            underIcons(spec, first, le)
+            underIcons(spec, first, ink, le)
         }
         val icon = DrawOp.Icon(
             id = mark.id,
@@ -84,10 +92,14 @@ internal object TapIconPlace {
      * it keeps still when a value goes and comes back. A first icon whose marks reach further
      * down pushes it down. Each only as far as [CLEAR] asks.
      */
-    private fun underIcons(spec: FieldSpec, first: DrawOp.Icon, le: LayoutEnv): Double {
+    private fun underIcons(
+        spec: FieldSpec,
+        first: DrawOp.Icon,
+        ink: TapMark.Ink,
+        le: LayoutEnv,
+    ): Double {
         val cell = spec.cell
         val scale = first.box / ICON_UNITS
-        val ink = TapMark.ink
         val iconsEnd = first.y + NameLines.shapeOffset(cell, first.id, le) + ICONS_BOTTOM * scale
         val digits = le.tokens.type.number.digitHeight * SECOND_SHARE * cell.m.valueSize
         val free = cell.baseline - digits - iconsEnd - (ink.bottom - ink.top) * scale

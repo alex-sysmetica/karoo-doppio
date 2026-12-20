@@ -25,9 +25,11 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
  * [main] absent: an empty cup. [second] absent with a main: a Single shot. [tap]: what a tap on
  * the field on a ride page does, one of [TapIds.OFFERED]; while the field shows its placeholder,
  * a tap opens the Blend's page instead (KE-119). [tapIcon]: whether the field shows the icon of
- * its tap, which only Ring the bell has (`TapMark`); [tapIconColour]: that icon's colour.
- * [bellVolume]: how loud Ring the bell rings, a step of [BellVolume] (KE-196). The three stay
- * stored under another [tap]. [zoneDetail]: what a zone as the second value shows beside its
+ * its tap, which only the taps of [TapIds.WITH_ICON] have (`TapMark`); [tapIconColour]: that
+ * icon's colour. [bellVolume]: how loud Ring the bell rings, a step of [BellVolume] (KE-196).
+ * [videoLength]: how long Record a video records, in seconds, one of [VideoLength];
+ * [captureBeep]: whether the Karoo beeps for a capture (KE-216). The five stay stored under
+ * another [tap]. [zoneDetail]: what a zone as the second value shows beside its
  * number (KE-202); it stays stored under another [second], and a new pick of a zone puts it back
  * to None. [style]: the settings this Blend has its own value for, over the
  * style of all Blends (`withOwn`, KE-199); `null`, as in every record of 1.0.0, when it has none.
@@ -39,6 +41,8 @@ data class FieldConfig(
     val tapIcon: Boolean = false,
     val tapIconColour: TapIconColour = TapIconColour.TEXT,
     val bellVolume: Int = BellVolume.DEFAULT,
+    val videoLength: Int = VideoLength.DEFAULT,
+    val captureBeep: Boolean = true,
     val zoneDetail: ZoneDetail = ZoneDetail.NONE,
     val style: StylePatch? = null,
 )
@@ -50,6 +54,12 @@ data class FieldConfig(
 object BellVolume {
     val STEPS = 1..8
     const val DEFAULT = 6
+}
+
+/** The lengths a video of the screen may have, in seconds, in the order of the page (KE-216). */
+object VideoLength {
+    val SECONDS = listOf(5, 15, 30, 60)
+    const val DEFAULT = 15
 }
 
 /**
@@ -88,7 +98,7 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
  *
  * [kind] absent: an empty place. [cards]: what each card shows, [Specials.CARDS] of them, the left
  * one first. The left card stands alone where the field has no room for all, so the field's On tap
- * and Bell volume are kept in it; the others have none, and no card has an icon of its tap.
+ * and the settings of it are kept in it; the others have none, and no card has an icon of its tap.
  * [names]: what a name becomes that is too long for its card. [style]: the settings of the style
  * that are this field's own, for all its cards (KE-209).
  */

@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.VideoLength
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -49,19 +50,20 @@ import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
- * The screen `onTap`, a field's On tap, opened by the On tap row of its page (KE-38): the five
+ * The screen `onTap`, a field's On tap, opened by the On tap row of its page (KE-38): the
  * choices of [TapIds.OFFERED], None first, the one stored with the tick. ● stores a choice and
- * goes back to the Blend, as a value picker does; only a new pick of Ring the bell stays: it turns
- * the field's bell on and brings its example and its settings ([bell], KE-167). The page lies on
+ * goes back to the Blend, as a value picker does; only a new pick of a tap that acts on the spot
+ * ([TapIds.WITH_ICON]) stays: it turns the field's icon of it on and brings its example and its
+ * settings ([icon]; [volume] of the bell, KE-167; [capture], KE-216). The page lies on
  * grey, its cards as far apart as a value picker's (KE-146). Under them a greyed More actions
  * card, no stop, under the construction tape: more come later (POI and more). Two lines at the
  * bottom say what a tap on the field does and that it costs the field the Karoo's long-press
  * during a ride, which None keeps.
  *
- * A specialty field has the page too (KE-201): its first card keeps the choice. No card has a bell
- * icon, so of the bell's settings it has Bell volume alone.
+ * A specialty field has the page too (KE-201): its first card keeps the choice. No card has an icon
+ * of its tap, so it has the settings without the icon's.
  *
- * A tap text this build does not know reads as None ([TapIds.OFFERED]), so one of the five is
+ * A tap text this build does not know reads as None ([TapIds.OFFERED]), so one of the choices is
  * always ticked.
  */
 object OnTapScreen : Screen<BuildCtx> {
@@ -75,10 +77,9 @@ object OnTapScreen : Screen<BuildCtx> {
                 item(ctx, cup, tap, tap == current, k, title)
             }
             optionList(this, items, gap = OPTION_GAP)
-            if (current == TapIds.RING_BELL) {
-                if (cup is Cup.Blend) bell(this, ctx, cup)
-                volume(this, ctx, cup)
-            }
+            if (cup is Cup.Blend) Mark.of(current)?.let { icon(this, ctx, cup, it) }
+            if (current == TapIds.RING_BELL) volume(this, ctx, cup)
+            if (current in TapIds.CAPTURES) capture(this, ctx, cup, current)
             moreActions(this, ctx)
             // The More actions card leaves an option's gap after it too.
             y += HELP_GAP - OPTION_GAP
@@ -88,30 +89,55 @@ object OnTapScreen : Screen<BuildCtx> {
         }.copy(onGrey = true)
     }
 
+    /** The words and the element ids of a tap's icon: the bell, or the camera of a capture. */
+    private enum class Mark(
+        val id: String,
+        val show: StringId,
+        val help: StringId,
+        val colour: StringId,
+    ) {
+        BELL(
+            "bell", StringIds.TAP_BELL_ICON, StringIds.TAP_BELL_ICON_HELP,
+            StringIds.TAP_BELL_COLOUR,
+        ),
+        CAMERA(
+            "camera", StringIds.TAP_CAMERA_ICON, StringIds.TAP_CAMERA_ICON_HELP,
+            StringIds.TAP_CAMERA_COLOUR,
+        ),
+        ;
+
+        companion object {
+            fun of(tap: TapId): Mark? = when (tap) {
+                TapIds.RING_BELL -> BELL
+                in TapIds.CAPTURES -> CAMERA
+                else -> null
+            }
+        }
+    }
+
     /**
-     * The field's bell, under the options while Ring the bell is the choice: the example field
-     * ([example]), the switch Show the bell (`FieldConfig.tapIcon`), while it is on Bell colour
-     * with its strip (`FieldConfig.tapIconColour`). ● stores each, the page stays and the example
-     * follows. Bell volume ([volume]) comes after them.
+     * The field's icon of its tap, under the options while the choice has one: the example field
+     * ([example]), the switch Show the bell or Show the camera (`FieldConfig.tapIcon`), while it
+     * is on the icon's colour with its strip (`FieldConfig.tapIconColour`). ● stores each, the
+     * page stays and the example follows. The settings of the tap itself come after them.
      */
-    private fun bell(col: Column<BuildCtx>, ctx: BuildCtx, cup: Cup.Blend) {
+    private fun icon(col: Column<BuildCtx>, ctx: BuildCtx, cup: Cup.Blend, mark: Mark) {
         example(col, ctx, cup.slot)
         val config = cup.of(ctx.ui)
         val row = switchItem(
-            ctx, "bellIcon", ctx.t[StringIds.TAP_BELL_ICON], ctx.t[StringIds.TAP_BELL_ICON_HELP],
-            on = config.tapIcon,
+            ctx, "${mark.id}Icon", ctx.t[mark.show], ctx.t[mark.help], on = config.tapIcon,
         ) { c -> cup.edit(c.editor) { it.copy(tapIcon = !it.tapIcon) } }
         rowList(col, listOf(row), gap = OPTION_GAP, toggleWords = false)
-        if (config.tapIcon) colour(col, ctx, cup)
+        if (config.tapIcon) colour(col, ctx, cup, mark)
     }
 
-    /** Bell colour: its name over its strip. */
-    private fun colour(col: Column<BuildCtx>, ctx: BuildCtx, cup: Cup) {
-        val name = ctx.t[StringIds.TAP_BELL_COLOUR]
-        settingLabel(col, ctx, "l-bellColour", name, SETTING_LABEL_GAP)
+    /** Bell colour or Camera colour: its name over its strip. */
+    private fun colour(col: Column<BuildCtx>, ctx: BuildCtx, cup: Cup, mark: Mark) {
+        val name = ctx.t[mark.colour]
+        settingLabel(col, ctx, "l-${mark.id}Colour", name, SETTING_LABEL_GAP)
         val colours = TapIconColour.entries
         greyStrip(
-            col, ctx, "bellColour", name,
+            col, ctx, "${mark.id}Colour", name,
             words = colours.map { ctx.t[wordOf(it)] },
             current = colours.indexOf(cup.of(ctx.ui).tapIconColour),
             gapAfter = STRIP_GAP,
@@ -139,8 +165,41 @@ object OnTapScreen : Screen<BuildCtx> {
     }
 
     /**
-     * The Blend's own field on its band, with the bell as it is set now. An empty Blend, or one
-     * this build does not know, shows Style's example instead: an empty cup has no bell.
+     * The settings of a tap that captures the screen (KE-216): for a video its length
+     * (`FieldConfig.videoLength`), then the switch Beep (`FieldConfig.captureBeep`), then where
+     * the captures are kept and that the Karoo asks first.
+     */
+    private fun capture(col: Column<BuildCtx>, ctx: BuildCtx, cup: Cup, tap: TapId) {
+        val video = tap == TapIds.RECORD_VIDEO
+        val config = cup.of(ctx.ui)
+        if (video) length(col, ctx, cup)
+        val help = if (video) StringIds.TAP_BEEP_VIDEO_HELP else StringIds.TAP_BEEP_SHOT_HELP
+        val beep = switchItem(
+            ctx, "captureBeep", ctx.t[StringIds.TAP_BEEP], ctx.t[help], on = config.captureBeep,
+        ) { c -> cup.edit(c.editor) { it.copy(captureBeep = !it.captureBeep) } }
+        rowList(col, listOf(beep), gap = HELP_GAP, toggleWords = false)
+        val kept = if (video) StringIds.TAP_RECORD_VIDEO_HELP else StringIds.TAP_SCREENSHOT_HELP
+        settingHelp(col, ctx, "helpCapture", kept, gapAfter = HOLD_GAP)
+        settingHelp(
+            col, ctx, "helpConsent", StringIds.TAP_CAPTURE_CONSENT, gapAfter = STRIP_GAP,
+        )
+    }
+
+    /** Video length: its name over a strip of the lengths of [VideoLength]. */
+    private fun length(col: Column<BuildCtx>, ctx: BuildCtx, cup: Cup) {
+        val name = ctx.t[StringIds.TAP_VIDEO_LENGTH]
+        settingLabel(col, ctx, "l-videoLength", name, SETTING_LABEL_GAP)
+        greyStrip(
+            col, ctx, "videoLength", name,
+            words = VideoLength.SECONDS.map { ctx.t.format(StringIds.TAP_VIDEO_SECONDS, it) },
+            current = VideoLength.SECONDS.indexOf(cup.of(ctx.ui).videoLength),
+            gapAfter = STRIP_GAP,
+        ) { c, k -> cup.edit(c.editor) { it.copy(videoLength = VideoLength.SECONDS[k]) } }
+    }
+
+    /**
+     * The Blend's own field on its band, with the icon of its tap as it is set now. An empty Blend,
+     * or one this build does not know, shows Style's example instead: an empty cup has no icon.
      */
     private fun example(col: Column<BuildCtx>, ctx: BuildCtx, slot: Slot) {
         val config = ctx.ui.fields[slot.n - 1]
@@ -200,6 +259,8 @@ object OnTapScreen : Screen<BuildCtx> {
         TapIds.OPEN_FIELDS -> StringIds.TAP_OPEN_FIELDS
         TapIds.OPEN_STYLE -> StringIds.TAP_OPEN_STYLE
         TapIds.RING_BELL -> StringIds.TAP_RING_BELL
+        TapIds.SCREENSHOT -> StringIds.TAP_SCREENSHOT
+        TapIds.RECORD_VIDEO -> StringIds.TAP_RECORD_VIDEO
         else -> StringIds.TAP_NONE
     }
 
@@ -212,6 +273,8 @@ object OnTapScreen : Screen<BuildCtx> {
         TapIds.OPEN_FIELDS -> RowSlots.FIELDS
         TapIds.OPEN_STYLE -> RowSlots.STYLE
         TapIds.RING_BELL -> TapIcons.RING_BELL
+        TapIds.SCREENSHOT -> TapIcons.SCREENSHOT
+        TapIds.RECORD_VIDEO -> TapIcons.RECORD_VIDEO
         else -> TapIcons.NONE
     }
 
@@ -257,7 +320,7 @@ object OnTapScreen : Screen<BuildCtx> {
                 press = { c ->
                     if (!selected) cup.edit(c.editor) { it.picked(tap) }
                     when {
-                        tap == TapIds.RING_BELL && !selected -> null
+                        tap in TapIds.WITH_ICON && !selected -> null
                         c.root -> Outcome(leave = true)
                         else -> Outcome(pop = 1)
                     }
@@ -266,9 +329,9 @@ object OnTapScreen : Screen<BuildCtx> {
         )
     }
 
-    /** With the choice [tap]. A new pick of Ring the bell turns the field's bell on. */
+    /** With the choice [tap]. A new pick of a tap with an icon turns the field's icon on. */
     private fun FieldConfig.picked(tap: TapId): FieldConfig =
-        copy(tap = tap, tapIcon = tapIcon || tap == TapIds.RING_BELL)
+        copy(tap = tap, tapIcon = tapIcon || tap in TapIds.WITH_ICON)
 
     /** An option: 84 px at least, and as far from the next as a value picker's. */
     private const val OPTION_H = 84

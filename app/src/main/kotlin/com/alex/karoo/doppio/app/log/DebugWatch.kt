@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.log
 
+import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
@@ -56,7 +57,8 @@ class DebugWatch(
                         "second=${field.second?.value ?: "-"} tap=${field.tap.value}" +
                         zoneDetail(field).orEmpty() +
                         volume(field).orEmpty() +
-                        TapMark.of(field)?.let { " bell=${it.colour}" }.orEmpty() +
+                        capture(field).orEmpty() +
+                        TapMark.of(field)?.let { " ${iconName(it)}=${it.colour}" }.orEmpty() +
                         ownStyle(field.style)
                 }
             },
@@ -69,6 +71,7 @@ class DebugWatch(
                     "set special=${i + 1} kind=${field.kind?.value ?: "-"} $cards " +
                         "names=${field.names} tap=${field.cards.first().tap.value}" +
                         volume(field.cards.first()).orEmpty() +
+                        capture(field.cards.first()).orEmpty() +
                         ownStyle(field.style)
                 }
             },
@@ -147,6 +150,15 @@ class DebugWatch(
         /** How loud a tap rings the bell, `null` under another On tap. */
         private fun volume(field: FieldConfig): String? =
             " volume=${field.bellVolume}".takeIf { field.tap == TapIds.RING_BELL }
+
+        /** How a tap captures the screen (KE-216), `null` under another On tap. */
+        private fun capture(field: FieldConfig): String? {
+            if (field.tap !in TapIds.CAPTURES) return null
+            val seconds = " seconds=${field.videoLength}".takeIf { field.tap == TapIds.RECORD_VIDEO }
+            return seconds.orEmpty() + " beep=${field.captureBeep}"
+        }
+
+        private fun iconName(icon: TapIcon) = if (icon.id == TapMark.BELL) "bell" else "camera"
 
         /** The style settings that are the field's [own] (KE-199), and nothing without one. */
         private fun ownStyle(own: StylePatch?): String {

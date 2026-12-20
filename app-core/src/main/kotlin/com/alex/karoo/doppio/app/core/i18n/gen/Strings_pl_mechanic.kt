@@ -345,8 +345,8 @@ object StringsPlMechanic : Strings {
             "off" to "Wył.",
             "on" to "Wł.",
             "on_tap" to "Po dotknięciu",
-            "on_tap_help" to "Dotknięcie tego pola na stronie jazdy otwiera wybraną stronę lub " +
-                "dzwoni dzwonkiem. ◀ wraca z otwartej strony do jazdy.",
+            "on_tap_help" to "Dotknięcie tego pola na stronie jazdy otwiera wybraną stronę, " +
+                "dzwoni dzwonkiem lub przechwytuje ekran. ◀ wraca z otwartej strony do jazdy.",
             "on_tap_long_press" to "Gdy wybierzesz działanie, podczas jazdy nie zmienisz tego " +
                 "pola przytrzymaniem. Przy opcji Brak możesz.",
             "one_colour" to "Jeden kolor",
@@ -526,6 +526,9 @@ object StringsPlMechanic : Strings {
             "style_zone_tint_help" to "Strefy w twoim kolorze albo w kolorze drugiej wartości.",
             "sunrise" to "Wschód słońca",
             "sunset" to "Zachód słońca",
+            "tap_beep" to "Sygnał",
+            "tap_beep_shot_help" to "Krótki sygnał mówi, że wszystko jest zapisane.",
+            "tap_beep_video_help" to "Krótki sygnał na początku i po zapisaniu.",
             "tap_bell_black" to "Kolor tekstu",
             "tap_bell_colour" to "Kolor dzwonka",
             "tap_bell_grey" to "Szary",
@@ -534,11 +537,24 @@ object StringsPlMechanic : Strings {
             "tap_bell_theme" to "Twój kolor",
             "tap_bell_volume" to "Głośność dzwonka",
             "tap_bell_volume_help" to "Głośniejszy dzwonek dzwoni wyżej i dłużej.",
+            "tap_camera_colour" to "Kolor ikony",
+            "tap_camera_icon" to "Pokaż ikonę",
+            "tap_camera_icon_help" to "Mała ikona na polu pokazuje, gdzie dotknąć.",
+            "tap_capture_consent" to "Przy pierwszym dotknięciu podczas jazdy Karoo zapyta o " +
+                "zgodę na przechwytywanie ekranu.",
             "tap_none" to "Brak",
             "tap_open_blend" to "Otwórz to pole",
             "tap_open_fields" to "Otwórz wszystkie pola",
             "tap_open_style" to "Otwórz ustawienia stylu",
+            "tap_record_video" to "Nagraj wideo",
+            "tap_record_video_help" to "Nagrania zapisują się na Karoo w folderze Movies/Doppio. " +
+                "Drugie dotknięcie kończy nagranie wcześniej.",
             "tap_ring_bell" to "Zadzwoń dzwonkiem",
+            "tap_screenshot" to "Zrób zrzut ekranu",
+            "tap_screenshot_help" to "Zrzuty ekranu zapisują się na Karoo w folderze " +
+                "Pictures/Doppio.",
+            "tap_video_length" to "Długość wideo",
+            "tap_video_seconds" to "{0} s",
             "target_hr" to "Tętno docelowe",
             "target_power" to "Moc docelowa",
             "text_on_buttons" to "Tekst na przyciskach",

@@ -5,10 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.SystemClock
+import com.alex.karoo.doppio.app.CaptureTap
 import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.RingBell
 import com.alex.karoo.doppio.app.TapTarget
+import com.alex.karoo.doppio.app.capture.CaptureIntents
 import com.alex.karoo.doppio.app.core.model.FieldPlace
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.IconPaths
@@ -115,6 +117,7 @@ class RideFieldHost(
     private fun intentOf(tap: FieldTap): PendingIntent = when (tap) {
         is TapTarget -> pageOf(tap)
         is RingBell -> bell(tap)
+        is CaptureTap -> CaptureIntents.of(context, tap, FLAGS)
     }
 
     /**

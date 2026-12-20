@@ -1,8 +1,11 @@
 package com.alex.karoo.doppio.app.ride
 
+import com.alex.karoo.doppio.app.CaptureTap
 import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.RingBell
 import com.alex.karoo.doppio.app.TapTarget
+import com.alex.karoo.doppio.app.capture.CaptureRequest
+import com.alex.karoo.doppio.app.capture.CaptureState
 import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.TableCatalogue
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
@@ -10,6 +13,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.Align
+import com.alex.karoo.doppio.app.core.field.CaptureSigns
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FakeMetrics
@@ -26,6 +30,7 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.field.TapSign
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.field.WaitingPlan
@@ -76,6 +81,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -570,6 +576,64 @@ class FieldSessionTest(private val measured: Measured) {
             rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) } }
             advance(2_000)
             assertFalse(shown())
+        }
+    }
+
+    /**
+     * A capture shows on every field whose tap captures the same (KE-216): the red dot blinks by
+     * frames of its own though no value moves, and the tick takes the icon's place.
+     */
+    @Test
+    fun aRecordingBlinksOnTheFieldThoughNoValueMoves() = runTest {
+        val rig = rig(HR_PAIR.copy(tap = TapIds.RECORD_VIDEO, tapIcon = true))
+        fun icons() = rig.sink.last.plan.ops.filterIsInstance<DrawOp.Icon>().map { it.id }
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(2_000)
+        assertTrue(TapMark.VIDEO in icons())
+        assertFalse(TapMark.DOT in icons())
+        val sent = rig.sink.frames.size
+        for (second in 0 until 6) {
+            val sign = if (second % 2 == 0) TapSign.DOT else TapSign.NONE
+            rig.capture.value = CaptureState(true, CaptureSigns(video = sign))
+            advance(1_000)
+            assertEquals("second $second", sign == TapSign.DOT, TapMark.DOT in icons())
+        }
+        assertEquals("one frame a second", sent + 6, rig.sink.frames.size)
+        rig.capture.value = CaptureState(true, CaptureSigns(video = TapSign.DONE))
+        advance(1_000)
+        assertTrue(TapMark.DONE in icons())
+        assertFalse(TapMark.VIDEO in icons())
+        rig.assertHappy()
+    }
+
+    /** The tap asks the rider until a capture may start at once, and goes out by itself (KE-216). */
+    @Test
+    fun aCapturesTapFollowsTheRidersConsent() = runTest {
+        val rig = rig(HR_PAIR.copy(tap = TapIds.SCREENSHOT))
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(2_000)
+        val request = CaptureRequest.screenshot(beep = true)
+        assertEquals(CaptureTap(request, direct = false), rig.sink.last.tap)
+        rig.capture.value = CaptureState(direct = true)
+        advance(1_000)
+        assertEquals(CaptureTap(request, direct = true), rig.sink.last.tap)
+        rig.assertHappy()
+    }
+
+    /** A capture is nothing to a field whose tap does something else: no frame of its own. */
+    @Test
+    fun aCaptureSendsNoFrameToAnotherField() = runTest {
+        for (tap in TapIds.OFFERED - TapIds.CAPTURES) {
+            val rig = rig(HR_PAIR.copy(tap = tap, tapIcon = true))
+            rig.start()
+            rig.send(ValueIds.HEART_RATE, 142.0)
+            advance(1_000)
+            val sent = rig.sink.frames.size
+            rig.capture.value = CaptureState(true, CaptureSigns(TapSign.DONE, TapSign.DOT))
+            advance(1_000)
+            assertEquals(tap.value, sent, rig.sink.frames.size)
         }
     }
 
@@ -2203,6 +2267,7 @@ class FieldSessionTest(private val measured: Measured) {
         val lane = BusyLane(StandardTestDispatcher(scope.testScheduler))
         val locale = FakeLocale()
         val theme = FakeTheme()
+        val capture = MutableStateFlow(CaptureState())
         val metrics = FailingMetrics(measured.metrics())
         val catalogue = FailingCatalogue(CATALOGUE)
         val store = ConfigStore(MemoryKeyValue(), newestRelease = "1.0.0").apply {
@@ -2238,6 +2303,7 @@ class FieldSessionTest(private val measured: Measured) {
                 strings = StringTables::strings,
                 fieldNames = StringTables::fieldNames,
                 standInMetrics = { FakeMetrics },
+                capture = capture,
             ),
             now = { scope.testScheduler.currentTime },
             onClose = { closes++ },

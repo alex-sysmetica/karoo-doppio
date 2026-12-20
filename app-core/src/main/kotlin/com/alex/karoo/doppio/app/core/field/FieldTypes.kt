@@ -294,8 +294,24 @@ enum class MainTone { DEFAULT, MUTED }
  */
 enum class TapIconColour { TEXT, GREY, COLOUR }
 
-/** The icon [id] a field shows for its tap, in [colour] ([TapMark.of]). */
-data class TapIcon(val id: IconId, val colour: TapIconColour = TapIconColour.TEXT)
+/**
+ * The icon [id] a field shows for its tap, in [colour] ([TapMark.of]). [sign]: what the icon tells
+ * about a capture of the screen that runs or is done; it changes nothing about its place.
+ */
+data class TapIcon(
+    val id: IconId,
+    val colour: TapIconColour = TapIconColour.TEXT,
+    val sign: TapSign = TapSign.NONE,
+)
+
+/**
+ * What a tap icon tells (KE-216): nothing; the red dot beside it, which blinks while a video is
+ * recorded, so [NONE] and [DOT] take turns; or, in the icon's place, a tick: it is saved.
+ */
+enum class TapSign { NONE, DOT, DONE }
+
+/** The [TapSign] of each icon that has one: all fields with the same tap show the same. */
+data class CaptureSigns(val camera: TapSign = TapSign.NONE, val video: TapSign = TapSign.NONE)
 
 /** Heart-rate or power zones. */
 enum class ZoneKind { HR, POWER }

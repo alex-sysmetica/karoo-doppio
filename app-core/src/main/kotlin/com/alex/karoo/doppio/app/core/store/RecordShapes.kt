@@ -33,6 +33,7 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.VideoLength
 import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.sun.LastPlace
@@ -166,6 +167,12 @@ private val bellVolume = JsonType(
     { JsonPrimitive(it) },
 )
 
+/** A length of a video, in seconds. A number that is none reads as the default. */
+private val videoLength = JsonType(
+    { json -> json.bare?.toIntOrNull()?.takeIf { it in VideoLength.SECONDS } },
+    { JsonPrimitive(it) },
+)
+
 /** A language is kept as it is: `LangRule` picks the language for one this build lacks. */
 private val lang = JsonType({ json -> json.text?.let(::Lang) }, { JsonPrimitive(it.value) })
 
@@ -192,6 +199,8 @@ internal fun fieldShape(colours: ColourTable) = RecordShape(
             copy(tapIconColour = it)
         },
         JsonKey("bellVolume", bellVolume, FieldConfig::bellVolume) { copy(bellVolume = it) },
+        JsonKey("videoLength", videoLength, FieldConfig::videoLength) { copy(videoLength = it) },
+        JsonKey("captureBeep", boolean, FieldConfig::captureBeep) { copy(captureBeep = it) },
         JsonKey("zoneDetail", enumOf<ZoneDetail>(), FieldConfig::zoneDetail) {
             copy(zoneDetail = it)
         },
@@ -205,7 +214,7 @@ private val specialId =
 
 /**
  * The left card's keys are named as a Blend's, the others' with the card's number. The field's On
- * tap and Bell volume are the left card's ([SpecialConfig]). `style` is as a Blend's.
+ * tap and its settings are the left card's ([SpecialConfig]). `style` is as a Blend's.
  */
 internal fun specialShape(colours: ColourTable) = RecordShape(
     SpecialConfig(),
@@ -239,6 +248,16 @@ internal fun specialShape(colours: ColourTable) = RecordShape(
         add(
             JsonKey("bellVolume", bellVolume, { r: SpecialConfig -> r.cards[0].bellVolume }) { v ->
                 withCard(0) { it.copy(bellVolume = v) }
+            },
+        )
+        add(
+            JsonKey("videoLength", videoLength, { r: SpecialConfig -> r.cards[0].videoLength }) {
+                v -> withCard(0) { it.copy(videoLength = v) }
+            },
+        )
+        add(
+            JsonKey("captureBeep", boolean, { r: SpecialConfig -> r.cards[0].captureBeep }) { v ->
+                withCard(0) { it.copy(captureBeep = v) }
             },
         )
         add(

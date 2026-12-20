@@ -151,6 +151,24 @@ class DebugWatchTest {
         assertEquals(lines, log.details)
     }
 
+    /** KE-216: how a tap captures the screen, and the camera that shows it. */
+    @Test
+    fun aBlendsLineSaysHowItCapturesTheScreen() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val video = FieldConfig(main = ValueIds.SPEED, tap = TapIds.RECORD_VIDEO, videoLength = 30)
+        val shot = video.copy(tap = TapIds.SCREENSHOT, captureBeep = false, tapIcon = true)
+        for (field in listOf(video, shot)) {
+            store.edit { field(Slot(3)) { field } }
+            runCurrent()
+        }
+        val set = "set field=3 main=SPEED second=- tap="
+        val lines = listOf(
+            "${set}record_video seconds=30 beep=true", "${set}screenshot beep=false camera=TEXT",
+        )
+        assertEquals(lines, log.details)
+    }
+
     /** What stands beside the number of a zone (KE-202), and nothing without a zone. */
     @Test
     fun aBlendsLineSaysWhatStandsBesideItsZone() = runTest {

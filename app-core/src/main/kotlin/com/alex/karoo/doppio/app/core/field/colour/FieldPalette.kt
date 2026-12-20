@@ -35,6 +35,7 @@ class FieldPalette private constructor(
     private val sign: SignColours,
     private val dialTrack: Fill,
     private val unsetInk: Fill,
+    private val recordDot: Fill,
     private val zones: ZoneChipColours,
 ) {
     fun fill(role: ColourRole): Fill = when (role) {
@@ -49,6 +50,7 @@ class FieldPalette private constructor(
             TapIconColour.GREY -> unsetInk
             TapIconColour.COLOUR -> singleIcon
         }
+        ColourRole.RecordDot -> recordDot
         ColourRole.Secondary -> secondary
         ColourRole.Cell -> cell
         ColourRole.CardEdge -> cardEdge
@@ -66,6 +68,10 @@ class FieldPalette private constructor(
     companion object {
         /** The default of the style's colour. */
         private val KAROO = ColourId("karoo")
+
+        /** The red of a recording, 4.5:1 or more on its ground (KE-216). */
+        private const val RECORD_ON_WHITE = 0xFFE0202B.toInt()
+        private const val RECORD_ON_BLACK = 0xFFFF5A55.toInt()
 
         /**
          * The palette of [spec]. A colour that [colours] does not know is drawn as the default,
@@ -96,6 +102,7 @@ class FieldPalette private constructor(
                 sign = SignColours.of(rider, argb(theme.cell), tokens),
                 dialTrack = Fill.Solid(argb(theme.dialTrack)),
                 unsetInk = Fill.Solid(grey),
+                recordDot = Fill.Solid(if (light) RECORD_ON_WHITE else RECORD_ON_BLACK),
                 zones = ZoneChipColours(
                     mode = spec.zoneColours,
                     base = when (spec.zoneTint) {

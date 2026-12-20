@@ -470,6 +470,9 @@ object StringIds {
     val STYLE_ZONE_TINT_HELP = StringId("style_zone_tint_help")
     val SUNRISE = StringId("sunrise")
     val SUNSET = StringId("sunset")
+    val TAP_BEEP = StringId("tap_beep")
+    val TAP_BEEP_SHOT_HELP = StringId("tap_beep_shot_help")
+    val TAP_BEEP_VIDEO_HELP = StringId("tap_beep_video_help")
     val TAP_BELL_BLACK = StringId("tap_bell_black")
     val TAP_BELL_COLOUR = StringId("tap_bell_colour")
     val TAP_BELL_GREY = StringId("tap_bell_grey")
@@ -478,11 +481,21 @@ object StringIds {
     val TAP_BELL_THEME = StringId("tap_bell_theme")
     val TAP_BELL_VOLUME = StringId("tap_bell_volume")
     val TAP_BELL_VOLUME_HELP = StringId("tap_bell_volume_help")
+    val TAP_CAMERA_COLOUR = StringId("tap_camera_colour")
+    val TAP_CAMERA_ICON = StringId("tap_camera_icon")
+    val TAP_CAMERA_ICON_HELP = StringId("tap_camera_icon_help")
+    val TAP_CAPTURE_CONSENT = StringId("tap_capture_consent")
     val TAP_NONE = StringId("tap_none")
     val TAP_OPEN_BLEND = StringId("tap_open_blend")
     val TAP_OPEN_FIELDS = StringId("tap_open_fields")
     val TAP_OPEN_STYLE = StringId("tap_open_style")
+    val TAP_RECORD_VIDEO = StringId("tap_record_video")
+    val TAP_RECORD_VIDEO_HELP = StringId("tap_record_video_help")
     val TAP_RING_BELL = StringId("tap_ring_bell")
+    val TAP_SCREENSHOT = StringId("tap_screenshot")
+    val TAP_SCREENSHOT_HELP = StringId("tap_screenshot_help")
+    val TAP_VIDEO_LENGTH = StringId("tap_video_length")
+    val TAP_VIDEO_SECONDS = StringId("tap_video_seconds")
     val TARGET_HR = StringId("target_hr")
     val TARGET_POWER = StringId("target_power")
     val TEXT_ON_BUTTONS = StringId("text_on_buttons")
@@ -951,6 +964,9 @@ object StringIds {
         STYLE_ZONE_TINT_HELP,
         SUNRISE,
         SUNSET,
+        TAP_BEEP,
+        TAP_BEEP_SHOT_HELP,
+        TAP_BEEP_VIDEO_HELP,
         TAP_BELL_BLACK,
         TAP_BELL_COLOUR,
         TAP_BELL_GREY,
@@ -959,11 +975,21 @@ object StringIds {
         TAP_BELL_THEME,
         TAP_BELL_VOLUME,
         TAP_BELL_VOLUME_HELP,
+        TAP_CAMERA_COLOUR,
+        TAP_CAMERA_ICON,
+        TAP_CAMERA_ICON_HELP,
+        TAP_CAPTURE_CONSENT,
         TAP_NONE,
         TAP_OPEN_BLEND,
         TAP_OPEN_FIELDS,
         TAP_OPEN_STYLE,
+        TAP_RECORD_VIDEO,
+        TAP_RECORD_VIDEO_HELP,
         TAP_RING_BELL,
+        TAP_SCREENSHOT,
+        TAP_SCREENSHOT_HELP,
+        TAP_VIDEO_LENGTH,
+        TAP_VIDEO_SECONDS,
         TARGET_HR,
         TARGET_POWER,
         TEXT_ON_BUTTONS,

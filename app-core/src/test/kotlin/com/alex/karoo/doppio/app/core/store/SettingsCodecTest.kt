@@ -35,6 +35,7 @@ import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.VideoLength
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
@@ -42,7 +43,9 @@ import com.alex.karoo.doppio.app.core.sun.LastPlace
 import com.alex.karoo.doppio.app.core.sun.Place
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What the codec tolerates on read, what it keeps on write, and what it reports. */
@@ -970,6 +973,20 @@ class SettingsCodecTest {
         }
     }
 
+    /** A video is as long as the page offers, and Beep starts on (KE-216). */
+    @Test
+    fun aVideoLengthIsOneOfThePages() {
+        fun read(json: String) = codec.read(MapKeyValue("field.1" to json)).snapshot.fields[0]
+        for (seconds in VideoLength.SECONDS) {
+            assertEquals(seconds, read("{\"videoLength\":$seconds}").videoLength)
+        }
+        for (bad in listOf("0", "10", "61", "-5", "\"30\"", "null")) {
+            assertEquals(bad, VideoLength.DEFAULT, read("{\"videoLength\":$bad}").videoLength)
+        }
+        assertTrue(read("{}").captureBeep)
+        assertFalse(read("{\"captureBeep\":false}").captureBeep)
+    }
+
     /** The JSON keys are the property names, so a property without a key is never stored. */
     @Test
     fun everyPropertyOfARecordHasItsKey() {
@@ -1029,13 +1046,14 @@ class SettingsCodecTest {
 
     /** The stored keys of a Blend, in order. */
     private val fieldKeys = listOf(
-        "main", "second", "tap", "tapIcon", "tapIconColour", "bellVolume", "zoneDetail", "style",
+        "main", "second", "tap", "tapIcon", "tapIconColour", "bellVolume", "videoLength",
+        "captureBeep", "zoneDetail", "style",
     )
 
     /** The stored keys of a specialty field, in order (KE-201). */
     private val specialKeys = listOf(
         "kind", "main", "second", "zoneDetail", "main2", "second2", "zoneDetail2", "main3",
-        "second3", "zoneDetail3", "names", "tap", "bellVolume", "style",
+        "second3", "zoneDetail3", "names", "tap", "bellVolume", "videoLength", "captureBeep", "style",
     )
 
     private val recordProperties: Map<String, List<String>> = mapOf(

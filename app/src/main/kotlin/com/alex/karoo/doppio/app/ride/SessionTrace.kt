@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.ride
 
+import com.alex.karoo.doppio.app.CaptureTap
 import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.RingBell
 import com.alex.karoo.doppio.app.TapTarget
@@ -519,10 +520,11 @@ class SessionTrace(
             else -> " raw=${reading.value} of ${reading.extra}"
         }
 
-        /** What a tap on the field does, in one word: the page it opens, the bell, or nothing. */
+        /** What a tap on the field does, in one word: the page it opens, the bell, a capture, or nothing. */
         private fun word(tap: FieldTap?): String = when (tap) {
             is TapTarget -> tap.link.name
             is RingBell -> "BELL volume=${tap.volume}"
+            is CaptureTap -> tap.request.run { "$kind seconds=$seconds beep=$beep" }
             null -> "-"
         }
 

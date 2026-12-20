@@ -128,28 +128,28 @@ class HeaderLookTest {
          * Header presets, and the Baseline room is a tenth of the main. Re-pinned with KE-109 on
          * the same engine: Per field only, so Header has no Same for all here. No plan changed,
          * only the set of styles. 478x142 re-pinned by KE-144: its icons 1 px lower, where the
-         * Karoo's own stand.
+         * Karoo's own stand. Re-pinned by KE-145: cadence, W/KG and the legend marks are redrawn.
          */
         val APPROVED: Map<String, String> = mapOf(
-            "478x200" to "493a7dbee5b5f628",
-            "478x190" to "48e85d30bdf05e28",
-            "478x148" to "ac289a4a9bf4fa10",
-            "238x148" to "a234593e6801a649",
-            "238x126" to "59737c2e9195aa56",
-            "238x126L" to "358c1e2b29584d78",
-            "236x125" to "a28753587d565396",
-            "474x167" to "62aaee82fa6baa2d",
-            "474x125" to "d18da3fa87e1adc7",
-            "478x228" to "39c720a658274209",
-            "478x216" to "ef75d0e9f398c65f",
-            "478x168" to "99356064dc57dd9b",
-            "478x142" to "bddeae1ad29daa48",
-            "238x168" to "33aa5f4a5b743cad",
-            "238x142" to "4c83f841cb050974",
-            "238x142L" to "36bfa1b284c82a4c",
-            "236x141" to "a944d7163a9337dd",
-            "474x188" to "268953f79170b44c",
-            "474x141" to "59e2c342e9e3c72d",
+            "478x200" to "3be0a8aa3ea1c99d",
+            "478x190" to "1dcfb6521f39c4ad",
+            "478x148" to "fb0f58a601772cc5",
+            "238x148" to "6c6ccbc91ccac72e",
+            "238x126" to "6f3e1fbfba64e309",
+            "238x126L" to "558cfbf823427939",
+            "236x125" to "ca97ba2cd86d9dc1",
+            "474x167" to "93a1cda6a44a7cc1",
+            "474x125" to "a2f8f2d96376f713",
+            "478x228" to "1a85cae3f41e59ee",
+            "478x216" to "0ab39af91eed6e44",
+            "478x168" to "77a6429603cf4e84",
+            "478x142" to "75913976bcad4488",
+            "238x168" to "1e5e45d797779c38",
+            "238x142" to "6bbff05bbd3ebf85",
+            "238x142L" to "1c91df1a52454ca9",
+            "236x141" to "9aee413dcd6ba9f3",
+            "474x188" to "c2a0117652acd630",
+            "474x141" to "7750d053b4aeff2c",
         )
     }
 }

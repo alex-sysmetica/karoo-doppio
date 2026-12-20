@@ -35,8 +35,9 @@ import java.time.ZoneOffset
  * - [fields]: every house blend, one single per group, the field without data in its states on
  *   the plan pairs and a single, the unset tile, and the two example fields with an extra.
  * - [looks]: Baseline and Header under the settings that change the geometry: Main size, cards,
- *   Long names, Secondary first, the meter, the mark places, the lap bar, Secondary size −3 …
- *   +3, Secondary font, the bolds.
+ *   Long names, Secondary first, the meter, the lap bar, Secondary size −3 … +3, Secondary
+ *   font, the bolds. The looks with the marks at the top and the bottom hold that Icon marks
+ *   changes no field (KE-145).
  * - [PLAN_FIELDS]: the fields whose plans (ops and colours) are recorded too, with their digits
  *   replaced 0 … 9 under two looks, and, under Header, a held second value.
  * - [names]: every field name in five languages, in a cell of each label size.

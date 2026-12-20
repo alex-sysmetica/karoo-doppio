@@ -5,16 +5,18 @@ import com.alex.karoo.doppio.app.core.model.IconId
 /**
  * One value icon as data. [d] is SVG path data in the units of the 38-unit box: the generator
  * normalises every path, so a painter only scales it by `box ÷ 38`. A mark may reach past the
- * box, up to 2 units above it and 1 unit left, right and below, and is never clipped. [paint]
- * says how it is painted, [origin] whose shape it is.
+ * box, Baseline's up to 4.75 units above it, 3.12 right of it and 2 below it, Header's legend
+ * column further right, and is never clipped. [paint] says how it is painted, [origin] whose
+ * shape it is.
  */
 data class IconPath(val d: String, val paint: IconPaint, val origin: IconOrigin)
 
 /**
  * How an icon is painted. [Fill] is not the colour type `Fill` of `:app-core`, and [Stroke] is
- * not the draw op `DrawOp.Stroke`. The generated table paints every row as one non-zero [Fill]:
- * the generator bakes each drawing's strokes, transforms and clips into its path. [Stroke] and
- * [Union] are not used by it.
+ * not the draw op `DrawOp.Stroke`. The generated tables paint every row as one [Fill], non-zero
+ * in today's set and for Header's zone heart, even-odd in both legends: the generator bakes each
+ * drawing's strokes, transforms and clips into its path. [Stroke] and [Union] are not used by
+ * them.
  */
 sealed interface IconPaint {
     /** The whole path filled with one rule: even-odd, or non-zero. */

@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Two icons side by side keep [SecondaryRules.iconPairGap] between their boxes, 2 px for all:
+ * Two icons side by side keep [SecondaryRules.iconPairGap] between their boxes, 3 px for all:
  * Baseline's main and second icon, and a value's two icons in either layout. Every recorded plan
  * of `plans.jsonl.gz` is planned under the rider's rules, over [FakeMetrics].
  */
@@ -44,7 +44,7 @@ class IconPairGapTest {
     }
 
     @Test
-    fun theRiderHasTwoPx() = assertEquals(2.0, SecondaryRules.CURRENT.iconPairGap, 0.0)
+    fun theRiderHasThreePx() = assertEquals(3.0, SecondaryRules.CURRENT.iconPairGap, 0.0)
 
     private companion object {
         const val EPS = 1e-6

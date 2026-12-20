@@ -9,11 +9,10 @@ import com.alex.karoo.doppio.app.core.field.FixtureCase
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainText
-import com.alex.karoo.doppio.app.core.field.MarkPlace
-import com.alex.karoo.doppio.app.core.field.MarkPlace.PER_CATEGORY
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.place
@@ -76,9 +75,7 @@ object U3Frames {
         "u3-field-cards" to { _ -> frame("u3-field-cards", fieldCards()) },
         "u3-zone-rows" to { env -> frame("u3-zone-rows", listOf(zoneRows(env))) },
         "u3-value-options" to { _ -> frame("u3-value-options", valueOptions()) },
-        "u3-grid-per-category" to { env -> grids(env, "u3-grid-per-category", PER_CATEGORY) },
-        "u3-grid-top" to { env -> grids(env, "u3-grid-top", MarkPlace.TOP) },
-        "u3-grid-bottom" to { env -> grids(env, "u3-grid-bottom", MarkPlace.BOTTOM) },
+        "u3-grid" to { env -> grids(env) },
     )
 
     // The fields of the fixtures, read once: the lab asks for its frames again at each start.
@@ -304,8 +301,9 @@ object U3Frames {
     }
 
     /**
-     * Value options with their icons: a top mark, a lap average's bar, one unavailable. Each is
-     * as high as its lines need ([Heights.option]): 88 with its second line, 8 px apart.
+     * Value options with their icons: an arrow, a lap average's bar, an average's bar on one
+     * that is unavailable, whose fade must not cut the bar. Each is as high as its lines need
+     * ([Heights.option]): 88 with its second line, 8 px apart.
      */
     private fun valueOptions(): List<Element> {
         val palette = shot(SPEED).palette
@@ -327,26 +325,26 @@ object U3Frames {
             selected = false,
             enabled = true,
         )
-        val speed = iconOf(FieldNameIds.MAX_SPEED, MarkPlace.PER_CATEGORY, lapAvgBar = false)
-        val lap = iconOf(FieldNameIds.LAP_AVG_SPEED, MarkPlace.PER_CATEGORY, lapAvgBar = true)
-        val hr = iconOf(FieldNameIds.MAX_HR, MarkPlace.PER_CATEGORY, lapAvgBar = false)
+        val speed = iconOf(FieldNameIds.MAX_SPEED, lapAvgBar = false)
+        val lap = iconOf(FieldNameIds.LAP_AVG_SPEED, lapAvgBar = true)
+        val avg = iconOf(FieldNameIds.AVG_SPEED, lapAvgBar = false)
         return listOf(
             option("max", 80.0, "Max speed", "48.2", IconLead(speed, ColourRole.MainIcon)),
             option("lap", 176.0, "Lap avg speed", "27.8", IconLead(lap, ColourRole.Secondary))
                 .copy(selected = true),
-            option("hr", 272.0, "Max HR", "Needs a sensor", IconLead(hr, ColourRole.SingleIcon))
+            option("avg", 272.0, "Avg speed", "27.8", IconLead(avg, ColourRole.MainIcon))
                 .copy(enabled = false),
         )
     }
 
     /**
-     * The Icons step's grid on two panels, under [place], with the lap average bar off and on. A
-     * panel is 210 high, as the step's own is.
+     * The Icons step's grid on two panels, with the lap average bar off and on. A panel is 210
+     * high, as the step's own is.
      */
-    private fun grids(env: LabEnv, id: String, place: MarkPlace): ShellFrame<Unit> {
+    private fun grids(env: LabEnv): ShellFrame<Unit> {
         fun panel(key: String, y: Double, bar: Boolean): Panel {
             val rect = RectPx(24.0, y, 432.0, ICON_PANEL_H)
-            val icons = ICON_GRID.map { IconLead(iconOf(it, place, bar), ColourRole.SingleIcon) }
+            val icons = ICON_GRID.map { IconLead(iconOf(it, bar), ColourRole.SingleIcon) }
             val captions = ICON_GRID.map {
                 env.fieldProbe.shortOf(names.name(it), CAPTION_PX, CAPTION_ROOM)
             }
@@ -362,20 +360,20 @@ object U3Frames {
             return Panel(ElementId(key), rect, inner = grid, spoken = spoken)
         }
         val panels = listOf(panel("barOff", 70.0, bar = false), panel("barOn", 310.0, bar = true))
-        return frame(id, panels)
+        return frame("u3-grid", panels)
     }
 
     /**
-     * The icon of the value named [name], placed as the style says. MAX HR and MAX CADENCE are no
-     * values of the catalogue: their icons are the choices of the same names.
+     * The icon of the value named [name], as a Baseline field draws it. MAX HR and MAX CADENCE are
+     * no values of the catalogue: their icons are the choices of the same names.
      */
-    private fun iconOf(name: FieldNameId, place: MarkPlace, lapAvgBar: Boolean): IconId {
+    private fun iconOf(name: FieldNameId, lapAvgBar: Boolean): IconId {
         val icon = when (name) {
             FieldNameIds.MAX_HR -> IconIds.MAX_HR
             FieldNameIds.MAX_CADENCE -> IconIds.MAX_CADENCE
             else -> ValueTableGen.rows.first { it.fieldName == name }.icons.first()
         }
-        return IconChoicesGen.place(icon, place, lapAvgBar)
+        return BaselineIconsGen.place(IconChoicesGen, icon, lapAvgBar)
     }
 
     private fun field(
@@ -438,12 +436,12 @@ object U3Frames {
 
     private const val FITS = "fits.jsonl.gz"
     private const val CASE_PREFIX = "238x126.b-fit."
-    private const val SPEED = "speed"
-    private const val POWER = "power"
-    private const val ASC_REM = "asc-rem"
+    private const val SPEED = "speed.average-speed"
+    private const val POWER = "power.max-power"
+    private const val ASC_REM = "elevation-remaining.elevation-gain"
     private const val WIND = "wind"
-    private const val HR_ZONE = "hr-zone"
-    private const val POWER_ZONE = "power-zone"
+    private const val HR_ZONE = "heart-rate.hr-zone"
+    private const val POWER_ZONE = "smoothed-3s-average-power.power-zone"
     private val CASES = setOf(SPEED, POWER, ASC_REM, WIND, HR_ZONE, POWER_ZONE)
 
     /** The zone loop: a value per zone; the still frame HR 152 in zone 3, POWER 312 in zone 5. */

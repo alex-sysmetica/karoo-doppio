@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
@@ -75,6 +76,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         iconInk = ProbeIcons.ink,
         iconChoices = IconChoicesGen,
         headerIcons = HeaderIconsGen,
+        baselineIcons = BaselineIconsGen,
         metrics = AndroidFieldMetrics(fonts, ProbeIcons.paths),
         callCheck = { check(Looper.myLooper() != Looper.getMainLooper()) },
     )
@@ -199,6 +201,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
             ink,
             baseline,
             if (fixed) GuideKind.ALIGNED else null,
+            GuideArt.drop(key, baseline),
         )
         return when {
             set.lines.any { it.kind == GuideKind.NOT_ALIGNED } -> BlendCheck.OFF

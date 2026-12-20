@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
 import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.FieldEngine
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
@@ -138,6 +139,7 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
         iconInk = IconInkGen,
         iconChoices = IconChoicesGen,
         headerIcons = HeaderIconsGen,
+        baselineIcons = BaselineIconsGen,
         metrics = AndroidFieldMetrics(fonts, icons),
         callCheck = callCheck,
     )

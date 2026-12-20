@@ -12,6 +12,12 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
+import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
+import com.alex.karoo.doppio.app.core.field.place
+import com.alex.karoo.doppio.app.core.field.placeZone
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.MATCH
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.WRAP
@@ -170,12 +176,12 @@ class PickerPanel(
         val focused = state.focused
         fun name(def: ValueDef) = ctx.names.name(def.fieldName).full
         fun item(def: ValueDef, chosen: Boolean, pick: (FieldAppState) -> FieldAppState) =
-            Item(name(def), sample(def.sample), def.icons.firstOrNull(), chosen, pick = pick)
+            Item(name(def), sample(def.sample), drawing(def, state), chosen, pick = pick)
         return when (tab) {
             Tab.MAIN -> model.main.map { group ->
                 Group(
                     app[group.def.name],
-                    group.values.firstOrNull()?.icons?.firstOrNull(),
+                    drawing(group.values.firstOrNull(), state),
                     group.values.map { def ->
                         item(def, def.id == focused.main) { s ->
                             s.withFocused { slot ->
@@ -189,7 +195,7 @@ class PickerPanel(
             Tab.SECOND -> model.second(focused.main).map { group ->
                 Group(
                     app[group.def.name],
-                    group.values.firstOrNull()?.icons?.firstOrNull(),
+                    drawing(group.values.firstOrNull(), state),
                     group.values.map { def ->
                         item(def, def.id == focused.second) { s ->
                             s.withFocused { it.copy(second = def.id) }
@@ -206,14 +212,14 @@ class PickerPanel(
                 val firstMain = first?.let { context.catalogue.byId(it.main) }
                 Group(
                     app[category.def.name],
-                    firstMain?.icons?.firstOrNull(),
+                    drawing(firstMain, state),
                     category.blends.map { blend ->
                         val main = context.catalogue.byId(blend.main)
                         val second = context.catalogue.byId(blend.second)
                         val text = "${main?.let(::name) ?: blend.main.value} / " +
                             (second?.let(::name) ?: blend.second.value)
                         val chosen = focused.main == blend.main && focused.second == blend.second
-                        val icon = main?.icons?.firstOrNull()
+                        val icon = drawing(main, state)
                         val check = checks[SlotPick(blend.main, blend.second)]
                         val line = app[blend.line]
                         Item(text, line, icon, chosen, prose = true, check = check) { s ->
@@ -223,10 +229,10 @@ class PickerPanel(
                 )
             } + Group(
                 LAP_GROUP,
-                model.lapPairs.firstOrNull()?.first?.icons?.firstOrNull(),
+                drawing(model.lapPairs.firstOrNull()?.first, state),
                 model.lapPairs.map { (main, second) ->
                     val chosen = focused.main == main.id && focused.second == second.id
-                    val icon = main.icons.firstOrNull()
+                    val icon = drawing(main, state)
                     val text = "${name(main)} / ${name(second)}"
                     val check = checks[SlotPick(main.id, second.id)]
                     Item(text, LAP_LINE, icon, chosen, prose = true, check = check) { s ->
@@ -246,18 +252,40 @@ class PickerPanel(
         is Sample.Zone -> "zone ${sample.n}"
     }
 
+    /** The drawing a field of the state's style shows for [def]: its own legend's. */
+    private fun drawing(def: ValueDef?, state: FieldAppState): IconId? {
+        val icon = def?.icons?.firstOrNull() ?: return null
+        val style = state.style
+        return when {
+            style.layout == Layout.BASELINE ->
+                BaselineIconsGen.place(IconChoicesGen, icon, style.lapAvgBar)
+            def.sample is Sample.Zone ->
+                HeaderIconsGen.placeZone(IconChoicesGen, icon, style.headerLapAvgBar)
+            else -> HeaderIconsGen.place(IconChoicesGen, icon, style.headerLapAvgBar)
+        }
+    }
+
+    /** The icon [size] px wide, its marks drawn past it: they take no room, as in a field. */
     private fun icon(id: IconId, colour: Int, size: Int): ImageView {
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        marks.draw(Canvas(bitmap), id, RectF(0f, 0f, size.toFloat(), size.toFloat()), colour)
+        val room = size * MARK_ROOM / ICON_UNITS
+        val full = size + 2 * room
+        val bitmap = Bitmap.createBitmap(full, full, Bitmap.Config.ARGB_8888)
+        val from = room.toFloat()
+        marks.draw(Canvas(bitmap), id, RectF(from, from, from + size, from + size), colour)
         bitmap.density = Bitmap.DENSITY_NONE
         return ImageView(activity).apply {
             setImageBitmap(bitmap)
-            layoutParams = LinearLayout.LayoutParams(size, size)
+            layoutParams = LinearLayout.LayoutParams(full, full)
+                .apply { setMargins(-room, -room, -room, -room) }
             contentDescription = id.value
         }
     }
 
     private companion object {
+        /** The units round an icon's 38 that a mark may take: Header's legend needs 12. */
+        const val MARK_ROOM = 12
+        const val ICON_UNITS = 38
+
         /** The field app's own group of House blends, not one of the app's: every lap value. */
         const val LAP_GROUP = "Lap values · field app"
         const val LAP_LINE = "Lap marks in both rows"

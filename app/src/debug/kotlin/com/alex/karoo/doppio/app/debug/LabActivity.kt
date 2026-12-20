@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.debug
 
 import android.os.Looper
 import com.alex.karoo.doppio.app.core.field.FieldEngine
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
@@ -66,6 +67,7 @@ class LabActivity : LabScaffold() {
         iconInk = IconInkGen,
         iconChoices = IconChoicesGen,
         headerIcons = HeaderIconsGen,
+        baselineIcons = BaselineIconsGen,
         metrics = AndroidFieldMetrics(book, FieldIconPaths),
         callCheck = callCheck,
     )

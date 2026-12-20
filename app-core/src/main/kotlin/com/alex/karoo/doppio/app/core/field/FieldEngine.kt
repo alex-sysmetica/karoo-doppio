@@ -32,10 +32,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * pair beside a wind dial or a gear ladder keeps the style's Main size, as it is a Baseline pair
  * in every style.
  *
- * Header draws its own icon set ([headerIcons], KE-141): a mark's Top drawing, as Header has no
- * Per category and no Bottom, then its Header twin, whose marks stand in a legend column right of
- * the shape; a heart-rate zone's heart is the zone heart. Baseline, and the pair beside a wind
- * dial or a gear ladder in either style, keep today's drawings as the style places them.
+ * Each style draws its own icon set: a mark's Top drawing, as every mark has one place, then its
+ * twin in the set. Header's ([headerIcons], KE-141) has its marks in a legend column right of the
+ * shape, and a heart-rate zone's heart is the zone heart. Baseline's ([baselineIcons], KE-145) has
+ * them above and below the shape; the pair beside a wind dial or a gear ladder draws it in either
+ * style.
  */
 class FieldEngine(
     private val tokens: FieldTokens,
@@ -43,16 +44,17 @@ class FieldEngine(
     iconInk: IconInk,
     private val iconChoices: IconChoices,
     private val headerIcons: HeaderIcons,
+    private val baselineIcons: BaselineIcons,
     private val metrics: FieldMetrics,
     private val callCheck: (() -> Unit)? = null,
 ) {
     private val cache = EngineCache()
 
     /**
-     * The ink table, Header's drawings first, with its answers kept: a fit asks the same few
+     * The ink table, both legends' drawings first, with its answers kept: a fit asks the same few
      * drawings many times.
      */
-    private val iconInk: IconInk = KeptIconInk(HeaderInk(headerIcons, iconInk))
+    private val iconInk: IconInk = KeptIconInk(LegendInk(headerIcons, baselineIcons, iconInk))
 
     /**
      * What every layout object reads. One serves every style: the engine places the icon ids
@@ -172,14 +174,10 @@ class FieldEngine(
     internal fun placed(spec: FieldSpec, layout: FieldLayout): FieldSpec {
         val extra = spec.env.extra
         val used = layout === WindDial || layout === GearLadder
-        val perField = spec.style.layout == Layout.HEADER && !used
-        // Header has no Per category and no Bottom: its marks stand at Top, also beside a wind
-        // dial or a gear ladder, whose pair keeps today's drawings.
-        val headerStyle = spec.style.layout == Layout.HEADER
-        val icons = if (headerStyle) spec.style.copy(markPlace = MarkPlace.TOP) else spec.style
+        val header = spec.style.layout == Layout.HEADER && !used
         return spec.copy(
-            content = placed(spec.content, icons, header = headerStyle && !used),
-            style = if (perField) spec.style.copy(mainSize = MainSize.PER_FIELD) else spec.style,
+            content = placed(spec.content, spec.style, header),
+            style = if (header) spec.style.copy(mainSize = MainSize.PER_FIELD) else spec.style,
             env = if (extra == null || used) spec.env else spec.env.copy(extra = null),
         )
     }
@@ -194,8 +192,8 @@ class FieldEngine(
     /** The env a layout object gets under [style]: [le], the same for every style. */
     internal fun envFor(style: FieldStyle): LayoutEnv = le
 
-    // Icons: a choice id stands for one drawing under the two settings of the style; [header]:
-    // Header's own set, its marks always at Top.
+    // Icons: a choice id stands for one drawing under the style's lap average bar, then for its
+    // twin in Header's set ([header]) or Baseline's.
 
     private fun placed(content: FieldContent, style: FieldStyle, header: Boolean): FieldContent =
         when (content) {
@@ -220,7 +218,7 @@ class FieldEngine(
     private fun place(id: IconId, style: FieldStyle, header: Boolean): IconId = if (header) {
         headerIcons.place(iconChoices, id, style.lapAvgBar)
     } else {
-        iconChoices.place(id, style.markPlace, style.lapAvgBar)
+        baselineIcons.place(iconChoices, id, style.lapAvgBar)
     }
 
     /** A zone's icon: in Header the zone twin of its drawing where it has one. */

@@ -130,6 +130,23 @@ class GuidesTest {
         )
     }
 
+    /** Baseline's icons belong [drop][Guides.alignment] px under the name in a one-line cell. */
+    @Test
+    fun anIconIsAlignedWhereTheDropPutsIt() {
+        val cell = checkNotNull(CellTableGen.byKey("478x168"))
+        val name = DrawOp.Line("SPEED", 400.0, 38.0, 36.0, Face.LABEL, ColourRole.Name)
+        val centre = name.baseline - cell.caps / 2.0 + cell.iconDy
+        fun kinds(y: Double, drop: Double) = Guides.alignment(
+            plan(listOf(DrawOp.Icon(IconIds.SPEED, 5.0, y - 19, 38.0, ColourRole.MainIcon), name)),
+            cell, { null }, ink, baseline = true, drop = drop,
+        ).lines.map { it.kind }
+        assertEquals(listOf(GuideKind.ALIGNED), kinds(centre, drop = 0.0))
+        assertEquals(listOf(GuideKind.ALIGNED), kinds(centre + 2, drop = 2.0))
+        val off = listOf(GuideKind.NOT_ALIGNED, GuideKind.IDEAL)
+        assertEquals(off, kinds(centre + 2, drop = 0.0))
+        assertEquals(off, kinds(centre, drop = 2.0))
+    }
+
     @Test
     fun aStrokeGrowsTheInkByHalfItsWidthAndTheSqueeze() {
         val plain = Ink(10.0, 20.0, 40.0, 60.0)

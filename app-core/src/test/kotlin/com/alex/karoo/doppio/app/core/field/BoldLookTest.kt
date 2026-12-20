@@ -409,28 +409,31 @@ class BoldLookTest {
          * The hashes by cell, pinned on the look picked on the Karoo. They change only with a
          * change to that look or to the cases here. Re-pinned by KE-114: Header under Long names
          * Wrap sets its second value on the right; every other style is as before. 478x142
-         * re-pinned by KE-144: its icons 1 px lower, where the Karoo's own stand.
+         * re-pinned by KE-144: its icons 1 px lower, where the Karoo's own stand. Re-pinned by
+         * KE-145: two icons side by side stand 3 px apart, cadence, W/KG and Header's legend
+         * marks are redrawn, and Baseline draws its own legend icons, 2 px lower in the cells with
+         * one header line.
          */
         val PINNED: Map<String, String> = mapOf(
-            "478x200" to "126eefcf8196f7e5",
-            "478x190" to "eccd6a0434016264",
-            "478x148" to "b8acfc1b73177c2e",
-            "238x148" to "1552f24e12ef1c8b",
-            "238x126" to "c475b7e076ee9fc9",
-            "238x126L" to "b2985ac4aa9d52b0",
-            "236x125" to "b4b9c843f3342b96",
-            "474x167" to "4d00371b014c6adc",
-            "474x125" to "66b2788c6956115e",
-            "478x228" to "38d4270f5d5e8b45",
-            "478x216" to "494f5121a78c7d69",
-            "478x168" to "74a670c8a4b6ac41",
-            "478x142" to "b62076f172828942",
-            "238x168" to "6670c93b0b0dc2d9",
-            "238x142" to "850bb8023cc831f7",
-            "238x142L" to "b08a97fff18d4b10",
-            "236x141" to "57bfe8d0ae1ac06d",
-            "474x188" to "a15cb42e7b328e28",
-            "474x141" to "3a76258825bf253e",
+            "478x200" to "69381f91321724f2",
+            "478x190" to "e658542515560565",
+            "478x148" to "3057518d4d62199c",
+            "238x148" to "7c19c6925e9ea2e6",
+            "238x126" to "d0b0cf8a332ebc5a",
+            "238x126L" to "45c169c6888044ce",
+            "236x125" to "132584442add0995",
+            "474x167" to "a50e89bf86b6081d",
+            "474x125" to "a7463162aae1de1b",
+            "478x228" to "b6947f61b6c3d1ab",
+            "478x216" to "166890d7ce95c7a0",
+            "478x168" to "349074a4a6a004a3",
+            "478x142" to "af5c8e7f24118acb",
+            "238x168" to "6a0ab42c4ba32834",
+            "238x142" to "56693f2d58e8cd41",
+            "238x142L" to "59183ea96f8da6a3",
+            "236x141" to "c1168064018135af",
+            "474x188" to "0930670af69e4c96",
+            "474x141" to "9b0c3e6ed1b325d4",
         )
     }
 }

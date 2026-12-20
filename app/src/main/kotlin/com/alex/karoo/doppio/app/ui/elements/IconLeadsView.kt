@@ -20,10 +20,10 @@ import com.alex.karoo.doppio.ui.android.elements.speakOrHide
  * each in the colour of its role in the element's palette, the palette the previews use. Each
  * icon is a square as high as the view, 4 px apart, in the middle of the height.
  *
- * A drawing reaches up to 2 units past its 38-unit box (an average bar above it), and a Header
- * drawing's legend up to 13 past its right edge (KE-141): the view draws it whole, past its own
- * bounds, and its option does not clip it. The option's view makes this
- * view through the registry, with the field deps.
+ * A Baseline drawing reaches up to 4.75 units above its 38-unit box, 3.12 right of it and 2 below
+ * it (KE-145), and a Header drawing's legend up to 13 past its right edge (KE-141): the view
+ * draws it whole, past its own bounds, and its option does not clip it. The option's view makes
+ * this view through the registry, with the field deps.
  */
 @SuppressLint("ViewConstructor")
 class IconLeadsView(context: Context, fieldDeps: FieldDeps) : ElementView<IconLeads>(context) {

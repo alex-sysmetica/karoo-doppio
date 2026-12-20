@@ -7,7 +7,8 @@ import com.alex.karoo.doppio.app.core.field.FieldSpec
 
 /**
  * A single: a main value that has no second. It looks as the Karoo's own field does, in both
- * styles, with its icons in the rider's colour.
+ * styles, with its icons in the rider's colour. In Baseline they stand as low as a pair's do
+ * (`SecondaryRules.iconDrop`).
  */
 internal object SingleLayout : FieldLayout {
     override fun plan(spec: FieldSpec, le: LayoutEnv): FieldPlan {

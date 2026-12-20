@@ -7,17 +7,18 @@ import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldSpec
+import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.FitInfo
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainText
-import com.alex.karoo.doppio.app.core.field.SecondaryRules
+import com.alex.karoo.doppio.app.core.field.iconDrop
 import kotlin.math.max
 
 /**
  * The fallback plan, for a field whose own plan failed: the name on one line by Best fit, the
- * main alone at its alone size. No second value, no extra, and no setting of the style but Bold
- * main value, which a style always holds at a step that can be drawn, and where its outline
- * ends ([baselineMainRight]).
+ * main alone at its alone size. No second value, no extra, and no setting of the style but two:
+ * Bold main value, which a style always holds at a step that can be drawn, with where its outline
+ * ends ([baselineMainRight]), and the layout, which says how low the icons stand ([iconDrop]).
  *
  * It asks no layout object that fits a pair and keeps no fit, so a fault there does not reach it.
  * Words stay where the field without data has them. The unset tile is the same tile.
@@ -43,7 +44,7 @@ internal object SafePlan : FieldLayout {
             cell = cell,
             name = values.name,
             icons = values.icons.map { HeaderIcon(it, role) },
-            options = nameOptions(cell, spec.style.secondaryRules, le),
+            options = nameOptions(cell, spec.style, le),
             le = le,
             nameRole = if (values.second == null) ColourRole.Text else ColourRole.Name,
         )
@@ -74,14 +75,17 @@ internal object SafePlan : FieldLayout {
 
     /** As in the field's own plan: a pair without its second value does not turn into a single. */
     /** How the fallback plan lays its name out: best fit, never past the cell. */
-    internal fun nameOptions(cell: Cell, rules: SecondaryRules, le: LayoutEnv): HeaderOptions =
-        HeaderOptions(
+    internal fun nameOptions(cell: Cell, style: FieldStyle, le: LayoutEnv): HeaderOptions {
+        val rules = style.secondaryRules
+        return HeaderOptions(
             NameMode.BEST_FIT,
             rules.iconPairGap,
             noOverflow = true,
+            iconShift = rules.iconDrop(cell.m, style.layout),
             iconDx = NameLines.inkDx(cell, rules, le),
             byShape = rules.baselineIconsByShape,
         )
+    }
 
     private fun iconRole(values: FieldContent.Values): ColourRole {
         val main = values.main

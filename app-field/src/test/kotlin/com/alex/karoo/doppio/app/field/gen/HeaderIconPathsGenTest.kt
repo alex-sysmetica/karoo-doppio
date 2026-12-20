@@ -15,7 +15,7 @@ import org.junit.Test
 
 /**
  * The rows the part `icons` generates into HeaderIconPaths.kt (KE-141), and the table a field is
- * painted with: Header's drawings first, then today's.
+ * painted with: Header's drawings first, then Baseline's, then today's.
  */
 class HeaderIconPathsGenTest {
     /** One flat path: absolute moves, lines and cubics, every subpath closed. */
@@ -59,7 +59,7 @@ class HeaderIconPathsGenTest {
                 .map { sub -> Regex("[-0-9.]+,[-0-9.]+").findAll(sub).map { it.value.split(",") } }
                 .filter { points -> points.all { it[0].toDouble() > icon.width - 15 } }
                 .map { points -> points.minOf { it[1].toDouble() } }
-            assertEquals(icon.id.value, 4.112, tops.min(), 1e-9)
+            assertEquals(icon.id.value, 5.112, tops.min(), 1e-9)
         }
     }
 

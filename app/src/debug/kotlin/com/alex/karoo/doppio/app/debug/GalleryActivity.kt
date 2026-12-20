@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.app.core.field.PlanJson
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
@@ -122,6 +123,7 @@ class GalleryActivity : Activity() {
             iconInk = IconInkGen,
             iconChoices = IconChoicesGen,
             headerIcons = HeaderIconsGen,
+            baselineIcons = BaselineIconsGen,
             metrics = AndroidFieldMetrics(fonts, FieldIconPaths),
             callCheck = { check(Looper.myLooper() != Looper.getMainLooper()) },
         )

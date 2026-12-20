@@ -211,7 +211,8 @@ object Guides {
      * spacing is no question: each icon, the second value's too, is judged on the name's centre,
      * and only its centre is drawn. [fixedSecond]: Header's second icon stands in one place per
      * cell, so it is not judged; it is drawn in this kind ([GuideKind.ALIGNED], or
-     * [GuideKind.ICON_CLOSE] where the rows come within 3 px).
+     * [GuideKind.ICON_CLOSE] where the rows come within 3 px). [drop]: how many px under the
+     * name's centre the icons belong (`SecondaryRules.iconDrop`).
      */
     fun alignment(
         plan: FieldPlan,
@@ -220,6 +221,7 @@ object Guides {
         ink: InkMeasure,
         baseline: Boolean = false,
         fixedSecond: GuideKind? = null,
+        drop: Double = 0.0,
     ): GuideSet {
         val icons = plan.ops.filterIsInstance<DrawOp.Icon>()
         val second = if (baseline) -1 else secondIcon(icons)
@@ -232,7 +234,7 @@ object Guides {
                 val want = when {
                     fixed != null -> null
                     i == second -> value
-                    else -> cell?.let { nameCentre(plan, centre, it) }
+                    else -> cell?.let { nameCentre(plan, centre - drop, it) }?.plus(drop)
                 }
                 val aligned = want == null || abs(want - centre) <= CENTRED
                 val kind = fixed ?: if (aligned) GuideKind.ALIGNED else GuideKind.NOT_ALIGNED

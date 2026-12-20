@@ -341,7 +341,7 @@ class LayoutPartsTest {
             val placed = engine.placed(spec, SafePlan).content as FieldContent.Values
             val box = cell.m.iconBox.toDouble()
             val legends = placed.icons.sumOf { NameLines.legendPx(it, box, le) }
-            val options = SafePlan.nameOptions(cell, case.case.style.secondaryRules, le)
+            val options = SafePlan.nameOptions(cell, case.case.style, le)
                 .copy(legends = legends)
             val name = NameLines.layout(cell, values.name, values.icons.size, options, le)
             assertEquals(case.id, case.out.m, ValueRun.aloneSize(cell, main, le))

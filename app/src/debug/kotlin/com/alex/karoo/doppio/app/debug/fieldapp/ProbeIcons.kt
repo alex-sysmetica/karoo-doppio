@@ -3,7 +3,10 @@ package com.alex.karoo.doppio.app.debug.fieldapp
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.IconInk
 import com.alex.karoo.doppio.app.core.field.InkBox
+import com.alex.karoo.doppio.app.core.field.LegendInk
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.field.FieldIconPaths
@@ -148,12 +151,16 @@ object ProbeIcons {
         override fun of(id: IconId): IconPath? = ProbeMark.byId(id)?.path ?: FieldIconPaths.of(id)
     }
 
-    /** The generated ink table with the marks drawn alone: a mark is its own shape. */
-    val ink: IconInk = object : IconInk {
-        override fun of(id: IconId): InkBox? = ProbeMark.byId(id)?.ink ?: IconInkGen.of(id)
+    /** The ink of every drawing a field is painted with: both legends', then today's. */
+    private val drawn: IconInk = LegendInk(HeaderIconsGen, BaselineIconsGen, IconInkGen)
 
-        override fun shapeOf(id: IconId): InkBox? =
-            ProbeMark.byId(id)?.ink ?: IconInkGen.shapeOf(id)
+    /** [drawn] with the marks drawn alone: a mark is its own shape. */
+    val ink: IconInk = object : IconInk {
+        override fun of(id: IconId): InkBox? = ProbeMark.byId(id)?.ink ?: drawn.of(id)
+
+        override fun shapeOf(id: IconId): InkBox? = ProbeMark.byId(id)?.ink ?: drawn.shapeOf(id)
+
+        override fun widthOf(id: IconId): Double? = drawn.widthOf(id)
     }
 
     /** [content] with the second value's icon drawn as its mark alone ([ProbeMark]), or none. */

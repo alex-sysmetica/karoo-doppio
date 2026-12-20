@@ -140,28 +140,30 @@ class BaselineLookTest {
         /**
          * The approved hashes, by cell. Re-pinned with KE-105: the Baseline room a tenth of the
          * main, 8 px at least, and Header alike in its three presets. 478x142 re-pinned by KE-144:
-         * its icons 1 px lower, where the Karoo's own stand.
+         * its icons 1 px lower, where the Karoo's own stand. Re-pinned by KE-145: two icons side
+         * by side stand 3 px apart, W/KG is redrawn, and Baseline draws its own legend icons,
+         * 2 px lower in the cells with one header line.
          */
         val APPROVED: Map<String, String> = mapOf(
-            "478x200" to "63e6e0aa94600654",
-            "478x190" to "a3526956bf3eb26b",
-            "478x148" to "cc2000929fe0ca2e",
-            "238x148" to "ac04a0ab27e80f86",
-            "238x126" to "9696a6e5b96dd8a4",
-            "238x126L" to "4b4b0a155fbe433a",
-            "236x125" to "883e0d96783e416c",
-            "474x167" to "ff22c6cb89ae0039",
-            "474x125" to "7eef44a37fd77735",
-            "478x228" to "658f570e4d9fc25c",
-            "478x216" to "8b497da06cfa80ff",
-            "478x168" to "8d34858c0923af7d",
-            "478x142" to "17e97b7a77acf179",
-            "238x168" to "8d5b621780a80da0",
-            "238x142" to "ed8caf31baa2307b",
-            "238x142L" to "599b86109f9bde0d",
-            "236x141" to "94ec69643091831e",
-            "474x188" to "16db9e31681e5f87",
-            "474x141" to "18a3ef34bf59f108",
+            "478x200" to "c3877d3fc7da8813",
+            "478x190" to "a08d4fea247c38c0",
+            "478x148" to "5598625949d3d058",
+            "238x148" to "95893b0fa6bf3265",
+            "238x126" to "28c016a9d6c65d4a",
+            "238x126L" to "9f951c3c36f620ce",
+            "236x125" to "ba931f9262d2e8fa",
+            "474x167" to "3bbb3c19ed26e10d",
+            "474x125" to "e3740642850189d8",
+            "478x228" to "89211f2c2b353bb7",
+            "478x216" to "e364d092d6e83e05",
+            "478x168" to "2df202865dd7f6e7",
+            "478x142" to "64e27abcd998d89a",
+            "238x168" to "9bddb34d8d6bdbe5",
+            "238x142" to "c4ed7e2fb65290cf",
+            "238x142L" to "a1026cede319b6f3",
+            "236x141" to "5f16ad8c70eebea2",
+            "474x188" to "f28d1271edc62587",
+            "474x141" to "23515ccf466dfd84",
         )
     }
 }

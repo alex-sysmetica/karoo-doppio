@@ -49,10 +49,11 @@ class IconsKit(val fonts: FontBook) {
 }
 
 /**
- * The field app's Icons page: every value icon large with its guides, family by family, drawn as
- * the app draws it ([IconMark] over the app's own paths), after a section on how the modifiers
- * align. It takes the whole width and has no title: its [header] is the top bar, which carries
- * the page tabs ([tabs]), and the key; its [body] goes in the page's scroller.
+ * The field app's Icons page: every value icon of the base set large with its guides, family by
+ * family ([IconMark] over the generated paths), after a section on how the modifiers align. A
+ * field draws an icon with a mark from its style's own legend instead (KE-141, KE-145); the page
+ * moves to those with KE-142. It takes the whole width and has no title: its [header] is the top
+ * bar, which carries the page tabs ([tabs]), and the key; its [body] goes in the page's scroller.
  *
  * - The top bar: Collapse all, the layers ([SheetLayer]) with Hide all guides, See-through,
  *   Size, Light or Dark, Key, and the tabs.

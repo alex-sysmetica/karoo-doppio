@@ -1,19 +1,18 @@
 package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.field.layout.FieldLayout
-import com.alex.karoo.doppio.app.core.field.layout.GearLadder
 import com.alex.karoo.doppio.app.core.field.layout.HeaderIcon as Lead
 import com.alex.karoo.doppio.app.core.field.layout.HeaderLayout
 import com.alex.karoo.doppio.app.core.field.layout.HeaderOptions
 import com.alex.karoo.doppio.app.core.field.layout.NameLines
 import com.alex.karoo.doppio.app.core.field.layout.NameMode
 import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
-import com.alex.karoo.doppio.app.core.field.layout.WindDial
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.gen.HeaderIconIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
@@ -27,7 +26,7 @@ import org.junit.Test
  * Header's own icon set (KE-141): Header draws a mark's Top drawing, as it has no Per category
  * and no Bottom, then its Header twin, whose legend column stands right of the shape; the lap
  * average bar as the style says; a heart-rate zone's heart as the zone heart. Baseline, and the
- * pair beside a wind dial or a gear ladder in either style, keep today's drawings.
+ * pair beside a wind dial or a gear ladder in either style, draw none of it ([BaselineIconsTest]).
  */
 class HeaderIconsTest {
     private val engine = FieldFixtures.engine(FakeMetrics)
@@ -63,15 +62,6 @@ class HeaderIconsTest {
             val s = style.copy(markPlace = place)
             val got = placed(spec(values(IconIds.MAX_SPEED), s), SingleLayout).icons.single()
             assertEquals(place.name, HeaderIconIds.SP_TR_MAX_SPEED, got)
-        }
-    }
-
-    @Test
-    fun baselineKeepsTodaysDrawingAsIconMarksPlacesIt() {
-        for (place in MarkPlace.entries) {
-            val s = style.copy(layout = Layout.BASELINE, markPlace = place)
-            val got = placed(spec(values(IconIds.MAX_SPEED), s), SingleLayout).icons.single()
-            assertEquals(IconChoicesGen.place(IconIds.MAX_SPEED, place, true), got)
         }
     }
 
@@ -116,16 +106,6 @@ class HeaderIconsTest {
         assertEquals(text, second(style, text))
     }
 
-    @Test
-    fun theWindDialAndTheGearLadderKeepTodaysDrawingsAtTop() {
-        val text = Second.Text("31.5", IconIds.MAX_SPEED, live = true)
-        for (layout in listOf(WindDial, GearLadder)) {
-            val got = placed(spec(values(IconIds.MAX_SPEED, text)), layout)
-            assertEquals(IconIds.SP_TR_MAX_SPEED, got.icons.single())
-            assertEquals(IconIds.SP_TR_MAX_SPEED, (got.second as Second.Text).icon)
-        }
-    }
-
     /** Every drawing Header can show with marks has a twin; one without marks needs none. */
     @Test
     fun everyMarkedDrawingHeaderCanShowHasATwin() {
@@ -144,7 +124,7 @@ class HeaderIconsTest {
 
     @Test
     fun aTwinsWidthTakesItsLegendAndIsReadAsTheIconsWidth() {
-        val ink = HeaderInk(HeaderIconsGen, IconInkGen)
+        val ink = LegendInk(HeaderIconsGen, BaselineIconsGen, IconInkGen)
         for (icon in HeaderIconsGen.all) {
             assertEquals(icon.width, ink.widthOf(icon.id))
             assertEquals(icon.ink, ink.of(icon.id))
@@ -198,7 +178,7 @@ class HeaderIconsTest {
         val le = FieldFixtures.layoutEnv(FakeMetrics)
         val name = FieldName("LAP AVG SPEED", emptyList())
         val twin = checkNotNull(HeaderIconsGen.of(IconIds.LS_BADGE_AVG_SPEED))
-        val options = HeaderOptions(NameMode.SHORTEN, pairGap = 2.0)
+        val options = HeaderOptions(NameMode.SHORTEN, SecondaryRules.CURRENT.iconPairGap)
         for (row in CellTableGen.all) {
             val c = engine.cell(row.key)
             val box = c.m.iconBox.toDouble()

@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.core.field
 
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
@@ -15,6 +16,7 @@ import com.alex.karoo.doppio.app.core.field.layout.SafePlan
 import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.field.layout.WindDial
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.gen.BaselineIconIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -216,7 +218,8 @@ class FieldEngineTest {
     // The call check.
 
     private fun checked(check: () -> Unit, metrics: FieldMetrics = FakeMetrics) = FieldEngine(
-        FieldTokensGen, CellTableGen, IconInkGen, IconChoicesGen, HeaderIconsGen, metrics, check,
+        FieldTokensGen, CellTableGen, IconInkGen, IconChoicesGen, HeaderIconsGen, BaselineIconsGen,
+        metrics, check,
     )
 
     @Test
@@ -300,6 +303,7 @@ class FieldEngineTest {
 
     // The icons.
 
+    /** A mark has one place, whatever Icon marks holds (KE-145); the bar follows the style. */
     @Test
     fun everyIconIsPlacedByTheStyle() {
         val words = values(MainText.Words("No Sensor"), null, listOf(IconIds.MAX_SPEED))
@@ -309,13 +313,11 @@ class FieldEngineTest {
             return engine.plan(styled).ops.filterIsInstance<DrawOp.Icon>().single().id
         }
         for (place in MarkPlace.entries) {
-            val drawing = IconChoicesGen.place(IconIds.MAX_SPEED, place, false)
-            assertNotEquals(IconIds.MAX_SPEED, drawing)
-            assertEquals(drawing, icon(place, false, words))
+            assertEquals(place.name, BaselineIconIds.SP_TR_MAX_SPEED, icon(place, false, words))
         }
         val lap = words.copy(icons = listOf(IconIds.LAP_AVG_SPEED))
-        assertEquals(IconIds.LS_BADGE_SPEED, icon(MarkPlace.TOP, false, lap))
-        assertEquals(IconIds.LS_BADGE_AVG_SPEED, icon(MarkPlace.TOP, true, lap))
+        assertEquals(BaselineIconIds.LS_BADGE_SPEED, icon(MarkPlace.TOP, false, lap))
+        assertEquals(BaselineIconIds.LS_BADGE_AVG_SPEED, icon(MarkPlace.TOP, true, lap))
         assertEquals(IconIds.DP_GLYPH, icon(MarkPlace.TOP, true, unset))
     }
 
@@ -328,7 +330,7 @@ class FieldEngineTest {
             return (engine.placed(barOn, HeaderLayout).content as FieldContent.Values).second
         }
         val lap = IconIds.LAP_AVG_SPEED
-        val drawing = IconIds.LS_BADGE_AVG_SPEED
+        val drawing = BaselineIconIds.LS_BADGE_AVG_SPEED
         assertEquals(text.copy(icon = drawing), placed(text.copy(icon = lap)))
         assertEquals(zone.copy(icon = drawing), placed(zone.copy(icon = lap)))
         assertEquals(Second.Missing(drawing), placed(Second.Missing(lap)))

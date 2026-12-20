@@ -52,6 +52,12 @@ interface SecondaryRules {
     val baselineIconsByShape: Boolean
 
     /**
+     * Baseline, in a cell with one header line: how many px under the name's centre every icon
+     * stands ([iconDrop] says where). 0 stands them where the Karoo's own are.
+     */
+    val baselineIconDrop: Double
+
+    /**
      * Baseline, and a single or an extra in either style (Baseline's planner draws them): whether
      * the icons' ink, on their 38-unit grid, starts as far from the card's left edge as the name
      * ends from its right edge (the cell's right inset). The icon row moves left by the
@@ -192,15 +198,23 @@ interface SecondaryRules {
         private const val GAP_RATIO = 0.1
 
         /**
-         * 2 px for every pair of icons, not only Baseline's two; the retired mock's boxes touched.
+         * 3 px for every pair of icons, not only Baseline's two; the retired mock's boxes touched.
          */
-        override val iconPairGap: Double = 2.0
+        override val iconPairGap: Double = 3.0
 
         /**
          * Baseline: every icon re-aligned to the centre, as the field app's guides still showed
          * some off it in red.
          */
         override val baselineIconsByShape: Boolean = true
+
+        /**
+         * KE-145: the average bar lies above the shape, and the heart and the mountains sit low
+         * in their box, so on the name's centre their bars ended on the card's top edge. Every
+         * icon moves, not only an average's: so two icons of a field stay level, and the arrows
+         * on the line of the bar.
+         */
+        override val baselineIconDrop: Double = 2.0
 
         /**
          * The first icon's padding from the left edge read a bit larger than the name's from the
@@ -248,6 +262,14 @@ interface SecondaryRules {
         override val secondIconPlace: SecondIconPlace = SecondIconPlace.FIXED
     }
 }
+
+/**
+ * How many px under the name's centre the icons of a field in the style [layout] stand in the cell
+ * [m]: [SecondaryRules.baselineIconDrop] in Baseline where the header has one line, else 0. Two
+ * header lines leave room above the icons, and Header's marks stand beside the shape.
+ */
+fun SecondaryRules.iconDrop(m: CellMetrics, layout: Layout): Double =
+    if (layout == Layout.BASELINE && m.labelLines < 2) baselineIconDrop else 0.0
 
 /**
  * Header below the name: where the second value's icon stands, the icons at the cell's own box,

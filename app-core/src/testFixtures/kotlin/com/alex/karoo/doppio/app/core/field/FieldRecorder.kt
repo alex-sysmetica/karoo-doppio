@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
@@ -54,12 +55,13 @@ class FieldRecorder(private val metrics: FieldMetrics) {
         iconInk = IconInkGen,
         iconChoices = IconChoicesGen,
         headerIcons = HeaderIconsGen,
+        baselineIcons = BaselineIconsGen,
         metrics = metrics,
     )
     private val le = LayoutEnv(
         tokens = FieldTokensGen,
         cells = CellTableGen,
-        iconInk = HeaderInk(HeaderIconsGen, IconInkGen),
+        iconInk = LegendInk(HeaderIconsGen, BaselineIconsGen, IconInkGen),
         metrics = metrics,
         cache = EngineCache(),
         headerReach = HeaderIconsGen.reach(),

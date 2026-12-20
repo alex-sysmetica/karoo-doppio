@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.place
@@ -242,15 +243,15 @@ object ValuePickerScreen : Screen<BuildCtx> {
         }
 
         /**
-         * The drawing the field draws for [icon] of [value] in the rider's style. Baseline: as
-         * Icon marks and Lap average bar place it. Header: its own legend drawing, with Header's
-         * lap average bar, and a zone's own icon (KE-141).
+         * The drawing the field draws for [icon] of [value] in the rider's style, with the
+         * style's lap average bar. Baseline: its own drawing, its marks above and below the shape
+         * (KE-145). Header: its own legend drawing, and a zone's own icon (KE-141).
          */
         private fun placed(icon: IconId, value: ValueDef): IconId {
             val bar = style.headerLapAvgBar
             return when {
                 style.layout == Layout.BASELINE ->
-                    IconChoicesGen.place(icon, style.markPlace, style.lapAvgBar)
+                    BaselineIconsGen.place(IconChoicesGen, icon, style.lapAvgBar)
                 value.sample is Sample.Zone -> HeaderIconsGen.placeZone(IconChoicesGen, icon, bar)
                 else -> HeaderIconsGen.place(IconChoicesGen, icon, bar)
             }
@@ -302,7 +303,8 @@ object ValuePickerScreen : Screen<BuildCtx> {
 
     /**
      * The icon's box and its x in the option: the option's border and padding. The title starts
-     * 16 px after the box; a Header drawing's legend reaches at most 10 px into them (KE-141).
+     * 16 px after the box; a Header drawing's legend reaches at most 10 px into them (KE-141), a
+     * Baseline drawing's marks 3 px, and 4 px above the box (KE-145).
      */
     private const val LEAD = 29.0
     private const val LEAD_X = 20.0

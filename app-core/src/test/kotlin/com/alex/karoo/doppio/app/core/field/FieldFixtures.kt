@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.core.field
 
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
@@ -50,6 +51,7 @@ internal object FieldFixtures {
         iconInk = IconInkGen,
         iconChoices = IconChoicesGen,
         headerIcons = HeaderIconsGen,
+        baselineIcons = BaselineIconsGen,
         metrics = metrics,
     )
 
@@ -57,7 +59,7 @@ internal object FieldFixtures {
     fun layoutEnv(metrics: FieldMetrics = metrics()): LayoutEnv = LayoutEnv(
         tokens = FieldTokensGen,
         cells = CellTableGen,
-        iconInk = HeaderInk(HeaderIconsGen, IconInkGen),
+        iconInk = LegendInk(HeaderIconsGen, BaselineIconsGen, IconInkGen),
         metrics = metrics,
         cache = EngineCache(),
         headerReach = HeaderIconsGen.reach(),

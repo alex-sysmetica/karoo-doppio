@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
@@ -21,7 +22,7 @@ import kotlin.math.max
 class SecondIconPlaceTest {
     @Test
     fun thePlaceReadsTheIconsThatReachFurthest() {
-        val ink = HeaderInk(HeaderIconsGen, IconInkGen)
+        val ink = LegendInk(HeaderIconsGen, BaselineIconsGen, IconInkGen)
         val ids = ValueTableGen.rows.flatMap { it.icons + listOfNotNull(it.secondIcon) }
             .flatMap { id ->
                 listOf(false, true).map { HeaderIconsGen.place(IconChoicesGen, id, it) }

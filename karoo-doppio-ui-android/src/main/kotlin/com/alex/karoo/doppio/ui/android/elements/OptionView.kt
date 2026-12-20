@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.RectF
+import android.view.View
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.TextAlign
@@ -11,11 +12,13 @@ import com.alex.karoo.doppio.ui.TextFamily
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.android.TextPen
 import com.alex.karoo.doppio.ui.android.toPx
+import kotlin.math.roundToInt
 
 /**
  * The view of [Option]: a card with its flag or its inner element in front, the title and the sub
  * lines, the sample at the right, and the tick. A language option has its one sub on the title's
- * line, at the right before the tick. An unavailable one is faded, its inner element once more.
+ * line, at the right before the tick. An unavailable one is faded, its inner element once more
+ * ([drawChild]).
  * A note ([OptionVariant.NOTE]) is filled grey with its words grey, and has no border and no
  * tick. An option's icon is drawn as a row's, in the row icon colour (grey on a note). The
  * factory makes it; no layout file inflates it.
@@ -45,7 +48,7 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
         this.deps = deps
         val palette = deps.palette
         chrome.fade(this, e.enabled)
-        lead.show(e.lead, e.rect, deps)?.alpha = if (e.enabled) 1f else LEAD_UNAVAILABLE
+        lead.show(e.lead, e.rect, deps)
 
         val inner = e.lead
         textLeft = when {
@@ -111,6 +114,19 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
         chrome.drawTick(canvas, tick, palette, deps.icons, option.selected)
     }
 
+    /**
+     * The inner element of an unavailable option, faded in a layer as large as the option. A view's
+     * own alpha would cut it at its bounds, and an icon's marks are drawn past them.
+     */
+    override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+        if (option?.enabled != false) return super.drawChild(canvas, child, drawingTime)
+        val alpha = (LEAD_UNAVAILABLE * OPAQUE).roundToInt()
+        val save = canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), alpha)
+        val more = super.drawChild(canvas, child, drawingTime)
+        canvas.restoreToCount(save)
+        return more
+    }
+
     private fun note(e: Option): Boolean = e.variant == OptionVariant.NOTE
 
     private companion object {
@@ -142,5 +158,6 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
 
         /** The opacity of an unavailable option's inner element, on top of the option's own. */
         const val LEAD_UNAVAILABLE = 0.4f
+        const val OPAQUE = 255
     }
 }

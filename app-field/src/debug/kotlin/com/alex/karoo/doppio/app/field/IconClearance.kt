@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.RectF
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FieldPlan
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.paint.IconMark
 import java.nio.ByteBuffer
 import kotlin.math.abs
@@ -19,7 +18,7 @@ import kotlin.math.max
  * it reads a plan's ops, which only this module does (module rule 7). One per holder, one thread.
  */
 class IconClearance {
-    private val marks = IconMark(IconPathsGen)
+    private val marks = IconMark(FieldIconPaths)
 
     /** The clear px between the rows, [LIMIT] or more read as [LIMIT]; `null` with one row. */
     fun of(plan: FieldPlan): Int? {

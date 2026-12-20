@@ -19,7 +19,8 @@ import com.alex.karoo.doppio.app.field.IconPaths
  *   filled subpaths of a union, joined with `Path.op(…, UNION)`.
  * - An id without a path draws `dp_glyph`, the placeholder icon. A table without `dp_glyph`
  *   draws nothing for such an id.
- * - A drawing may reach past its box (an average bar 2 units above it): it is never clipped.
+ * - A drawing may reach past its box (Baseline's average bar 4.75 units above it): it is never
+ *   clipped.
  *
  * It keeps each drawing once parsed, so it is not thread-safe: one per holder, as its painter.
  */

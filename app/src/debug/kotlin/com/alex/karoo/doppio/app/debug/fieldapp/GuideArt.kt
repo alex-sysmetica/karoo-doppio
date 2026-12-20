@@ -8,7 +8,10 @@ import android.graphics.RectF
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldPlan
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.field.iconDrop
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.GuideKind
 import com.alex.karoo.doppio.app.field.GuideSet
@@ -75,6 +78,7 @@ class GuideArt(fonts: FontBook) : InkMeasure {
         fixedSecond: GuideKind? = null,
     ): GuideSet = Guides.alignment(
         plan, CellTableGen.byKey(cellKey), ProbeIcons.ink::shapeOf, this, baseline, fixedSecond,
+        drop(cellKey, baseline),
     )
 
     /**
@@ -130,6 +134,13 @@ class GuideArt(fonts: FontBook) : InkMeasure {
         }
 
     companion object {
+        /** How far under the name's centre the icons of the cell [key] belong; 0 in Header. */
+        fun drop(key: String, baseline: Boolean): Double {
+            val cell = CellTableGen.byKey(key) ?: return 0.0
+            val layout = if (baseline) Layout.BASELINE else Layout.HEADER
+            return SecondaryRules.CURRENT.iconDrop(cell, layout)
+        }
+
         /**
          * One colour per kind, chosen to read on white, black and the zone colours. A debug
          * overlay: no rider ever sees these.

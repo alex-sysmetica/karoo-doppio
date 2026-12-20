@@ -141,9 +141,9 @@ data class NameProbe(val main: String, val second: String?)
  * Every part of the rider's style that changes geometry. Colours are not here.
  * [secondarySize] is a step of [secondaryRules]: −3 … 3 for the rider's ([SecondarySize.step]).
  * [mainSize] is Baseline's: [MainSize] says how a Header style is planned under it.
- * [dataIcons] is reserved: no layout reads it. [markPlace] and [lapAvgBar] have no default:
- * every caller decides. Both pick the drawing of a value icon ([IconChoices.place]), and so its
- * ink: with the bar, a lap average's ink starts higher.
+ * [dataIcons] is reserved: no layout reads it. [lapAvgBar] has no default: every caller decides.
+ * It picks the drawing of a lap average ([IconChoices.place]), and so its ink: with the bar, it
+ * starts higher in Baseline. [markPlace] is read no more: every mark has one place (KE-145).
  * [mainBold] and [secondBold] are Bold main value and Bold second value, steps 0 (Off) to
  * [BoldStroke.MAX]: the outline round each glyph of the value ([BoldStroke]). A style with a step
  * outside them is not made, so a plan never fails on one.
@@ -214,13 +214,10 @@ enum class ZoneTint { FOLLOW_HIGHLIGHT, ALWAYS_COLOUR }
 enum class MainTone { DEFAULT, MUTED }
 
 /**
- * Where the corner marks of a value icon sit: the max and min triangle, the target's bull's-eye
- * and the sun arrow. [TOP]: at the shape's top right. [BOTTOM]: at its bottom right.
- * [PER_CATEGORY], the stored default: each value's own place, speed, power and target power at
- * the top, heart rate, cadence and the sun arrows at the bottom. The placement is data per value
- * ([IconChoices]). Two keep their place under every setting: a lap value its triangle at the top
- * right, target HR its bull's-eye at the bottom right. Part of [FieldStyle], never of
- * [PaletteSpec]: the placed icon's ink moves Header's row gaps.
+ * The stored value of the setting Icon marks, [PER_CATEGORY] by default. No field reads it since
+ * KE-145: every mark of a value icon has one place in each style's own set ([HeaderIcons],
+ * [BaselineIcons]), and the drawing named by [TOP] stands for it there ([IconChoices.place]). It
+ * goes with the setting.
  */
 enum class MarkPlace { PER_CATEGORY, TOP, BOTTOM }
 

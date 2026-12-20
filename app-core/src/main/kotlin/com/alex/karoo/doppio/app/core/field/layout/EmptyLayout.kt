@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.app.core.field.FitInfo
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.iconDrop
 import com.alex.karoo.doppio.app.core.math.JsMath
 import kotlin.math.max
 import kotlin.math.min
@@ -101,6 +102,7 @@ internal object EmptyLayout : FieldLayout {
                 NameMode.of(spec.style.longNames),
                 spec.style.secondaryRules.iconPairGap,
                 noOverflow = true,
+                iconShift = spec.style.secondaryRules.iconDrop(spec.cell.m, spec.style.layout),
                 iconDx = NameLines.inkDx(spec.cell, spec.style.secondaryRules, le),
                 byShape = spec.style.secondaryRules.baselineIconsByShape,
             ),
@@ -153,7 +155,8 @@ internal object EmptyLayout : FieldLayout {
         } else {
             0.0
         }
-        val box = NameLines.iconBox(cell, 0, shift = -off)
+        val drop = rules.iconDrop(cell.m, spec.style.layout)
+        val box = NameLines.iconBox(cell, 0, shift = drop - off)
         val glyphX = box.x + NameLines.inkDx(cell, rules, le)
         val ink = ColourRole.UnsetInk
         val nameBottom = header.name.lines

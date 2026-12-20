@@ -8,7 +8,6 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
-import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.place
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -18,6 +17,7 @@ import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.gen.BaselineIconIds
 import com.alex.karoo.doppio.app.core.model.gen.HeaderIconIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
@@ -151,12 +151,12 @@ class ValuePickerScreenTest {
                 assertEquals(palette, lead.palette)
             }
         }
+        // A mark has one place, whatever Icon marks holds (KE-145).
         val ctx = main.ctx()
         assertEquals(MarkPlace.BOTTOM, ctx.ui.style.markPlace)
         val maxSpeed = ValuePickerScreen.build(ctx).elements.single { it.id.id == "v-0-2" }
-        val icon = checkNotNull(ctx.catalogue.byId(ValueIds.MAX_SPEED)).icons.single()
         assertEquals(
-            IconChoicesGen.place(icon, MarkPlace.BOTTOM, ctx.ui.style.lapAvgBar),
+            BaselineIconIds.SP_TR_MAX_SPEED,
             ((maxSpeed as Option).lead as IconLeads).icons.single().id,
         )
     }
@@ -164,10 +164,11 @@ class ValuePickerScreenTest {
     /**
      * In Header every option shows the drawing a Header field draws (KE-141): the legend icon of
      * a value with marks, at Top whatever Icon marks holds, with Header's own lap average bar,
-     * and the zone heart for the heart-rate zone. Baseline keeps today's drawings.
+     * and the zone heart for the heart-rate zone. In Baseline it is Baseline's own drawing, with
+     * Baseline's bar (KE-145).
      */
     @Test
-    fun inHeaderTheIconsAreTheLegendIconsOfAHeaderField() {
+    fun theIconsAreTheLegendIconsOfTheStylesOwnField() {
         val stored = StyleSettings(markPlace = MarkPlace.BOTTOM, lapAvgBar = false)
         val header = stored.copy(layout = Layout.HEADER)
         for (id in listOf("pickValue-1-main__fresh", "pickValue-1-second__filled")) {
@@ -180,9 +181,13 @@ class ValuePickerScreenTest {
             val off = leads(id, header.copy(headerLapAvgBar = false))
             assertEquals(HeaderIconIds.LS_BADGE_SPEED, off[ValueIds.AVERAGE_SPEED_LAP])
             val baseline = leads(id, stored)
-            assertEquals(IconIds.SP_BRC75_MAX_SPEED, baseline[ValueIds.MAX_SPEED])
-            assertEquals(IconIds.LS_BADGE_SPEED, baseline[ValueIds.AVERAGE_SPEED_LAP])
+            assertEquals(BaselineIconIds.SP_TR_MAX_SPEED, baseline[ValueIds.MAX_SPEED])
+            assertEquals(BaselineIconIds.AC_AVG_TIPS_SPEED, baseline[ValueIds.AVERAGE_SPEED])
+            assertEquals(BaselineIconIds.LS_BADGE_SPEED, baseline[ValueIds.AVERAGE_SPEED_LAP])
+            assertEquals(IconIds.SPEED, baseline[ValueIds.SPEED])
             assertTrue(id, baseline.values.none { it.value.startsWith("header_") })
+            val barOn = leads(id, stored.copy(lapAvgBar = true))
+            assertEquals(BaselineIconIds.LS_BADGE_AVG_SPEED, barOn[ValueIds.AVERAGE_SPEED_LAP])
         }
         val second = leads("pickValue-1-second__filled", header)
         assertEquals(HeaderIconIds.ZONE_HEART, second[ValueIds.HR_ZONE])

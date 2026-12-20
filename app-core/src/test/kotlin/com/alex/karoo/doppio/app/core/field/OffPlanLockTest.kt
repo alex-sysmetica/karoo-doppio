@@ -318,28 +318,31 @@ class OffPlanLockTest {
          * second value. They change only with a change the look tests take too. Re-pinned by
          * KE-114: Header under Long names Wrap sets its second value on the right, as under
          * Shorten; every other style's plans are as before (checked with Wrap left out). 478x142
-         * re-pinned by KE-144: its icons 1 px lower, where the Karoo's own stand.
+         * re-pinned by KE-144: its icons 1 px lower, where the Karoo's own stand. Re-pinned by
+         * KE-145: two icons side by side stand 3 px apart, cadence, W/KG and Header's legend
+         * marks are redrawn, and Baseline draws its own legend icons, 2 px lower in the cells with
+         * one header line.
          */
         val PINNED: Map<String, String> = mapOf(
-            "478x200" to "65e3f52d190a5eab",
-            "478x190" to "728d1b95ecf3f352",
-            "478x148" to "9d380732498600ec",
-            "238x148" to "03e997c9f9fa70cd",
-            "238x126" to "504215a893a6bdeb",
-            "238x126L" to "dcb074f5962d3f7b",
-            "236x125" to "fec07f9c12aaaab8",
-            "474x167" to "0b787edd68c64320",
-            "474x125" to "fa46136d75beb590",
-            "478x228" to "5bc26020b0d1958f",
-            "478x216" to "b85cd2d4114984ec",
-            "478x168" to "f17f24721c8e59bf",
-            "478x142" to "a8b58e5c235cf19e",
-            "238x168" to "605c195160f7d9a9",
-            "238x142" to "c70dfdc470658686",
-            "238x142L" to "ef5a834ef294a044",
-            "236x141" to "1732e98456d761da",
-            "474x188" to "87f7719409653750",
-            "474x141" to "9c08f1d5bd8a5d6c",
+            "478x200" to "522325465dec11e0",
+            "478x190" to "52f9a2b30d938cd5",
+            "478x148" to "85492dec5f394d41",
+            "238x148" to "730a7c12a585c383",
+            "238x126" to "f21b54e633b2a884",
+            "238x126L" to "2440d01b98c19967",
+            "236x125" to "b5077a80c3c1c8be",
+            "474x167" to "769276a385f163ec",
+            "474x125" to "b785634ca575d3fa",
+            "478x228" to "ead6be47a0f1ad7f",
+            "478x216" to "40b22ad75fc4948c",
+            "478x168" to "2141e5deb9ecb869",
+            "478x142" to "6e7f8b543f25ef6d",
+            "238x168" to "04bb44462c2331d5",
+            "238x142" to "70aa5e967e884c5e",
+            "238x142L" to "61331cffc90d39d0",
+            "236x141" to "b07ba61eccef08f5",
+            "474x188" to "2f7c05a975f23847",
+            "474x141" to "1c9c0f663e8ec260",
             "chips" to "72fdd91710bf09fa",
         )
     }

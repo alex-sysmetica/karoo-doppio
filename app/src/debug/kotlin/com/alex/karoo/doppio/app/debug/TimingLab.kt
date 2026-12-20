@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
@@ -175,6 +176,7 @@ object TimingLab {
             iconInk = IconInkGen,
             iconChoices = IconChoicesGen,
             headerIcons = HeaderIconsGen,
+            baselineIcons = BaselineIconsGen,
             metrics = AndroidFieldMetrics(fonts, FieldIconPaths),
             callCheck = { check(Looper.myLooper() != Looper.getMainLooper()) },
         )

@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.shell.screens
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.place
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
@@ -42,9 +43,10 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * single marks can move, icons with two marks stay put. Each is one line in every language, so
  * the page fits one screen.
  *
- * The icons take the rider's colour and follow every change at once: Icon marks moves the marks,
- * Lap average bar puts the bar on the lap average. A new choice applies and keeps the focus, the
- * choice already picked moves it to Next, the switch always keeps it.
+ * The icons take the rider's colour and follow Lap average bar at once, which puts the bar on the
+ * lap average. Icon marks moves nothing any more: every mark has one place (KE-145). A new choice
+ * applies and keeps the focus, the choice already picked moves it to Next, the switch always
+ * keeps it.
  */
 object IconsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -115,7 +117,7 @@ object IconsScreen : Screen<BuildCtx> {
             id = ElementId("pv.inner"),
             rect = panel,
             icons = rows.map {
-                val id = IconChoicesGen.place(it.icons.first(), style.markPlace, style.lapAvgBar)
+                val id = BaselineIconsGen.place(IconChoicesGen, it.icons.first(), style.lapAvgBar)
                 IconLead(id, ColourRole.SingleIcon)
             },
             captions = rows.map {

@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.core.field
 
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
@@ -38,7 +39,7 @@ class FieldRecorderTest {
             val engine =
                 FieldEngine(
                     FieldTokensGen, CellTableGen, IconInkGen, IconChoicesGen, HeaderIconsGen,
-                    replay,
+                    BaselineIconsGen, replay,
                 )
             var fits = 0
             file(dir, FieldFormat.FITS) { gz ->

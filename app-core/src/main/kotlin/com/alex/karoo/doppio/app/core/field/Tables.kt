@@ -148,8 +148,9 @@ interface CellTable {
 
 /**
  * The top and bottom of a drawing's whole ink, marks included, in the units of its 38-unit box.
- * A mark may reach past the box: the ink runs from -2 to 39. [of] is `null` for an id without
- * a drawing, a choice id among them: the engine places a choice id first ([place]).
+ * A mark may reach past the box: the ink runs from -2 to 39 in today's set, from -4.75 to 40 in
+ * Baseline's own ([BaselineIcons]). [of] is `null` for an id without a drawing, a choice id among
+ * them: the engine places a choice id first ([place]).
  */
 interface IconInk {
     fun of(id: IconId): InkBox?
@@ -165,7 +166,8 @@ interface IconInk {
     /**
      * How wide the drawing is, in the units of its 38-unit height, where it is wider than its
      * square: a Header drawing with its legend column ([HeaderIcon.width]). `null` for the square,
-     * every drawing of today's set among them: a mark that reaches past the box is not counted.
+     * every drawing of today's set and of Baseline's among them: a mark that reaches past the box
+     * is not counted.
      */
     fun widthOf(id: IconId): Double? = null
 }
@@ -237,7 +239,7 @@ data class HeaderIcon(
  * Header's icon set, generated from the design's Header legend: [of] is the Header twin of a
  * drawing of today's set, `null` for a drawing without marks, which Header draws as it is; [zone]
  * is the twin a heart-rate zone's second value draws (the heart with three rising bars), `null`
- * for any other drawing. Baseline never reads it.
+ * for any other drawing. Baseline never reads it: it has its own set ([BaselineIcons]).
  */
 interface HeaderIcons {
     val all: List<HeaderIcon>
@@ -278,17 +280,53 @@ fun HeaderIcons.reach(): Double {
 }
 
 /**
- * [table] with Header's drawings ([header]) answered first: their ink, shape and width. Today's
- * drawings keep [table]'s rows.
+ * One drawing of Baseline's own icon set (KE-145): a value icon whose marks stand above and below
+ * its shape, each kind in one place, the shape giving way where they meet. [id] is its own id,
+ * never a drawing of today's set; [ink] and [shape] are its rows as [IconInk] gives them. The
+ * marks reach past the box, up to 4.75 units above it, 3.12 right of it and 2 below it; the box
+ * stays square, so no text and no other icon moves for them.
  */
-class HeaderInk(header: HeaderIcons, private val table: IconInk) : IconInk {
-    private val byId: Map<IconId, HeaderIcon> = header.all.associateBy { it.id }
+data class BaselineIcon(val id: IconId, val ink: InkBox, val shape: InkBox)
 
-    override fun of(id: IconId): InkBox? = byId[id]?.ink ?: table.of(id)
+/**
+ * Baseline's icon set, generated from the design's Baseline legend: [of] is the Baseline twin of a
+ * drawing of today's set, `null` for a drawing without marks, which Baseline draws as it is.
+ * Header reads it only beside a wind dial or a gear ladder, whose pair is a Baseline pair.
+ */
+interface BaselineIcons {
+    val all: List<BaselineIcon>
+    fun of(drawing: IconId): BaselineIcon?
+}
 
-    override fun shapeOf(id: IconId): InkBox? = byId[id]?.shape ?: table.shapeOf(id)
+/**
+ * The drawing Baseline shows for [id]: a mark's Top drawing, as every mark has one place, the lap
+ * average bar as [lapAvgBar] says, then its Baseline twin where it has one.
+ */
+fun BaselineIcons.place(choices: IconChoices, id: IconId, lapAvgBar: Boolean): IconId {
+    val drawing = choices.place(id, MarkPlace.TOP, lapAvgBar)
+    return of(drawing)?.id ?: drawing
+}
 
-    override fun widthOf(id: IconId): Double? = byId[id]?.width ?: table.widthOf(id)
+/**
+ * [table] with the drawings of both legends answered first: Header's ([header]) ink, shape and
+ * width, Baseline's ([baseline]) ink and shape. Today's drawings keep [table]'s rows.
+ */
+class LegendInk(
+    header: HeaderIcons,
+    baseline: BaselineIcons,
+    private val table: IconInk,
+) : IconInk {
+    private val inks: Map<IconId, InkBox> =
+        header.all.associate { it.id to it.ink } + baseline.all.associate { it.id to it.ink }
+    private val shapes: Map<IconId, InkBox> =
+        header.all.associate { it.id to it.shape } + baseline.all.associate { it.id to it.shape }
+    private val widths: Map<IconId, Double> = header.all.associate { it.id to it.width }
+
+    override fun of(id: IconId): InkBox? = inks[id] ?: table.of(id)
+
+    override fun shapeOf(id: IconId): InkBox? = shapes[id] ?: table.shapeOf(id)
+
+    override fun widthOf(id: IconId): Double? = widths[id] ?: table.widthOf(id)
 }
 
 /**

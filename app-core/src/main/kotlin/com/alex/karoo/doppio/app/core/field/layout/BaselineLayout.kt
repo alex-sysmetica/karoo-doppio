@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.FitInfo
 import com.alex.karoo.doppio.app.core.field.FitKey
 import com.alex.karoo.doppio.app.core.field.IconOrder
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
@@ -21,6 +22,7 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFit
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.iconDrop
 import com.alex.karoo.doppio.app.core.math.JsMath
 import com.alex.karoo.doppio.app.core.model.IconId
 import kotlin.math.max
@@ -218,11 +220,16 @@ internal object BaselineLayout : FieldLayout {
         val icons = icons(values, iconRole, second, style)
         // A Header single's icon is wider than its square (KE-141); every Baseline icon is square.
         val legends = icons.map { NameLines.legendPx(it.id, cell.m.iconBox.toDouble(), le) }
+        // A pair beside a dial or a ladder is a Baseline pair in either style; a single is its
+        // own style's.
+        val look = if (layout === SingleLayout) style.layout else Layout.BASELINE
+        val drop = rules.iconDrop(cell.m, look)
         val headerOps = icons.mapIndexed { i, icon ->
-            // With the rider's rules each icon's shape, not its box, is centred on the name.
+            // With the rider's rules each icon's shape, not its box, is centred on the name, or
+            // the drop under it.
             val off =
                 if (rules.baselineIconsByShape) NameLines.shapeOffset(cell, icon.id, le) else 0.0
-            val box = NameLines.iconBox(cell, i, shift = -off, gap = rules.iconPairGap)
+            val box = NameLines.iconBox(cell, i, shift = drop - off, gap = rules.iconPairGap)
             DrawOp.Icon(icon.id, box.x + dx + legends.take(i).sum(), box.y, box.size, icon.role)
         } + fitted.name.lines.map { it.op(nameRole(iconRole)) }
 

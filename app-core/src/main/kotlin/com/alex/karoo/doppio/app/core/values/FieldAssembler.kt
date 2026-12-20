@@ -119,8 +119,8 @@ object FieldAssembler {
      * pick serves Baseline and Header, so it follows a change of layout.
      *
      * Icons (KE-141): Header has its own lap average bar ([StyleSettings.headerLapAvgBar]) and
-     * no Icon marks: its marks stand at Top, which the engine also sees to (`FieldEngine.placed`).
-     * Baseline keeps its Icon marks and its own lap average bar.
+     * no Icon marks, and the engine reads none (KE-145): every mark stands at its one place.
+     * Baseline's stored Icon marks is passed on unread; it keeps its own lap average bar.
      */
     fun style(style: StyleSettings, app: AppSettings, override: StylePatch? = null): FieldStyle {
         val layout = override?.layout ?: style.layout

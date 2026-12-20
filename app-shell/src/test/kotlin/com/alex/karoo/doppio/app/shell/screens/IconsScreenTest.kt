@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.shell.screens
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.place
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -23,7 +24,7 @@ import org.junit.Test
 
 /**
  * `setupIcons` against every fixture line of it, its probe answers included, and what no line
- * holds: the icons' boxes, role and palette, Icon marks on Top, and the Done pill.
+ * holds: the icons' boxes, role and palette, the marks' one place, and the Done pill.
  */
 class IconsScreenTest {
     @Test
@@ -41,16 +42,16 @@ class IconsScreenTest {
         assertEquals(FieldAssembler.palette(line.ui.style, Theme.LIGHT), grid.palette)
     }
 
-    /** No fixture state has the marks on top: each icon is the drawing its choice gives there. */
+    /** Each icon is the drawing a Baseline field draws, its mark in its one place (KE-145). */
     @Test
-    fun theMarksMoveToTheTop() {
+    fun theIconsAreBaselinesOwn() {
         val line = ScreenFixtures.line(Lang("en"), "setupIcons__fresh")
         val style = line.ui.style.copy(markPlace = MarkPlace.TOP, colour = ColourIds.COBALT)
         val frame = IconsScreen.build(line.ctx(FakeEditor(line.ui.copy(style = style))))
         val grid = (frame.element("pv") as Panel).inner as IconGrid
         val expected = (0..9).map {
             val icon = DemoFieldsGen.of("setupIcons_pv_$it").icons.single()
-            IconChoicesGen.place(icon, MarkPlace.TOP, lapAvgBar = false)
+            BaselineIconsGen.place(IconChoicesGen, icon, lapAvgBar = false)
         }
         assertEquals(expected, grid.icons.map { it.id })
         assertEquals(ColourIds.COBALT, grid.palette.colour)

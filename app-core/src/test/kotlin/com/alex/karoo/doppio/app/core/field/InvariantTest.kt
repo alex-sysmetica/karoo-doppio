@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.field.FieldFixtures.spec
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
@@ -52,8 +53,13 @@ class InvariantTest {
     private companion object {
         private var run: Parity? = null
 
-        /** Today's ink with Header's drawings first (KE-141). */
-        private val ICON_INK: IconInk = HeaderInk(HeaderIconsGen, IconInkGen)
+        /** Today's ink with both legends' drawings first (KE-141, KE-145). */
+        private val ICON_INK: IconInk = LegendInk(HeaderIconsGen, BaselineIconsGen, IconInkGen)
+
+        private val BASELINE_IDS = BaselineIconsGen.all.map { it.id }.toSet()
+
+        /** The right edge of Baseline's marks, in units (`BaselineIconPathsGenTest`). */
+        private const val BASELINE_RIGHT = 41.121
 
         /** The plans of the engine's own layouts, made in one pass for all tests of the class. */
         fun plans(): Parity = run ?: FieldFixtures.read(FieldFixtures.FITS) { gz ->
@@ -176,8 +182,10 @@ class InvariantTest {
             is DrawOp.Icon -> {
                 val ink = checkNotNull(ICON_INK.of(op.id)) { "no drawing ${op.id}" }
                 val k = op.box / 38
-                // A Header drawing's legend makes it wider than its square (KE-141).
-                val wide = (ICON_INK.widthOf(op.id) ?: 38.0) * k
+                // A Header drawing's legend makes it wider than its square (KE-141); a Baseline
+                // drawing's marks end past it (KE-145).
+                val marks = if (BASELINE_IDS.contains(op.id)) BASELINE_RIGHT else 38.0
+                val wide = (ICON_INK.widthOf(op.id) ?: marks) * k
                 Ink(op.x, op.y + ink.top * k, op.x + wide, op.y + ink.bottom * k)
             }
             is DrawOp.Poly -> around(op.pts, 0.0)

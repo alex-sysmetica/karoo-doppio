@@ -10,7 +10,6 @@ import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
-import com.alex.karoo.doppio.app.shell.IconGrid
 import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.ZoneRowSpec
@@ -226,11 +225,5 @@ private fun palette(ctx: BuildCtx): PaletteSpec = with(ctx.ui.style) {
 
 private fun innerOf(e: ElementLine, shots: List<FieldShot>, ctx: BuildCtx): Element? {
     val id = ElementId("${e.id.id}.inner")
-    return when {
-        e.drawnIcons != null -> IconGrid(
-            id, e.rect, false, e.drawnIcons.map(::anyRole), e.text, palette(ctx), boxPx = 0,
-        )
-        shots.isNotEmpty() -> Field(id, e.rect, false, shots.single(), e.scale ?: 1.0, 0.0)
-        else -> null
-    }
+    return shots.singleOrNull()?.let { Field(id, e.rect, false, it, e.scale ?: 1.0, 0.0) }
 }

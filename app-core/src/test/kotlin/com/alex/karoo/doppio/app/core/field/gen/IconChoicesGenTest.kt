@@ -1,7 +1,6 @@
 package com.alex.karoo.doppio.app.core.field.gen
 
 import com.alex.karoo.doppio.app.core.field.IconChoice
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.place
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
@@ -46,26 +45,19 @@ class IconChoicesGenTest {
         }
     }
 
+    /** Every mark has one place (KE-145): MAX HR's drawing at the top, never the one below. */
     @Test
-    fun maxHrSitsBottomRightUnderPerCategoryAndTopRightUnderTop() {
-        val perCategory = IconChoicesGen.place(IconIds.MAX_HR, MarkPlace.PER_CATEGORY, false)
-        val top = IconChoicesGen.place(IconIds.MAX_HR, MarkPlace.TOP, false)
-        assertEquals(IconIds.SP_BR_MAX_HEART, perCategory)
-        assertEquals(IconIds.SP_TR_MAX_HEART, top)
+    fun maxHrIsItsTopDrawing() {
+        for (bar in listOf(false, true)) {
+            assertEquals(IconIds.SP_TR_MAX_HEART, IconChoicesGen.place(IconIds.MAX_HR, bar))
+        }
     }
 
     @Test
     fun lapAvgPowerTakesTheBarOnlyWhenItIsOn() {
-        for (place in MarkPlace.entries) {
-            assertEquals(
-                IconIds.LS_BADGE_AVG_BOLT,
-                IconChoicesGen.place(IconIds.LAP_AVG_POWER, place, lapAvgBar = true),
-            )
-            assertEquals(
-                IconIds.LS_BADGE_BOLT,
-                IconChoicesGen.place(IconIds.LAP_AVG_POWER, place, lapAvgBar = false),
-            )
-        }
+        val icon = IconIds.LAP_AVG_POWER
+        assertEquals(IconIds.LS_BADGE_AVG_BOLT, IconChoicesGen.place(icon, lapAvgBar = true))
+        assertEquals(IconIds.LS_BADGE_BOLT, IconChoicesGen.place(icon, lapAvgBar = false))
     }
 
     @Test

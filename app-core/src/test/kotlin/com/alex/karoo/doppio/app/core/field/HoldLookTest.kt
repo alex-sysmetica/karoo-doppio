@@ -143,6 +143,5 @@ internal val baselineStyle = FieldStyle(
     mainSize = MainSize.PER_FIELD,
     zoneMeter = true,
     dataIcons = true,
-    markPlace = MarkPlace.PER_CATEGORY,
     lapAvgBar = false,
 )

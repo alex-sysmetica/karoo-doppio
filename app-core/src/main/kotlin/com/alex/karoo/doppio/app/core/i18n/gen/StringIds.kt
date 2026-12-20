@@ -42,7 +42,6 @@ object StringIds {
     val BLEND_N_HOUSE_BLEND = StringId("blend_n_house_blend")
     val BLENDS_CARD_LABEL = StringId("blends_card_label")
     val BLENDS_INTRO = StringId("blends_intro")
-    val BOTTOM = StringId("bottom")
     val CADENCE = StringId("cadence")
     val CARD_COLOUR = StringId("card_colour")
     val CARD_COLOUR_BLUE = StringId("card_colour_blue")
@@ -120,7 +119,6 @@ object StringIds {
     val DESCENT_TO_POI = StringId("descent_to_poi")
     val DEVELOPER = StringId("developer")
     val DISTANCE = StringId("distance")
-    val DONE = StringId("done")
     val DONE_EYEBROW = StringId("done_eyebrow")
     val DONE_FOOTER = StringId("done_footer")
     val DONE_HEADING = StringId("done_heading")
@@ -187,7 +185,6 @@ object StringIds {
     val HOWTO_STEP_2 = StringId("howto_step_2")
     val HOWTO_STEP_3 = StringId("howto_step_3")
     val HR_ZONE = StringId("hr_zone")
-    val ICON_MARKS = StringId("icon_marks")
     val ICON_ORDER = StringId("icon_order")
     val ICONS = StringId("icons")
     val INTERVAL = StringId("interval")
@@ -289,7 +286,6 @@ object StringIds {
     val PAGE_DOTS_LABEL = StringId("page_dots_label")
     val PAIR_TITLE = StringId("pair_title")
     val PAUSED_TIME = StringId("paused_time")
-    val PER_CATEGORY = StringId("per_category")
     val PER_FIELD = StringId("per_field")
     val PICK_VALUE_ALREADY_MAIN = StringId("pick_value_already_main")
     val PICK_VALUE_ALREADY_SECOND = StringId("pick_value_already_second")
@@ -374,10 +370,6 @@ object StringIds {
     val SETUP2_EXAMPLE_LABEL = StringId("setup2_example_label")
     val SETUP2_FOOTER = StringId("setup2_footer")
     val SETUP2_HEADING = StringId("setup2_heading")
-    val SETUP_ICONS_DESC = StringId("setup_icons_desc")
-    val SETUP_ICONS_EXAMPLE_LABEL = StringId("setup_icons_example_label")
-    val SETUP_ICONS_HEADING = StringId("setup_icons_heading")
-    val SETUP_ICONS_TWO_MARKS = StringId("setup_icons_two_marks")
     val SETUP_ZONES_DESC = StringId("setup_zones_desc")
     val SETUP_ZONES_EXAMPLE_LABEL = StringId("setup_zones_example_label")
     val SETUP_ZONES_HEADING = StringId("setup_zones_heading")
@@ -406,7 +398,6 @@ object StringIds {
     val STYLE = StringId("style")
     val STYLE_COLOUR_LABEL = StringId("style_colour_label")
     val STYLE_HIGHLIGHT_HELP = StringId("style_highlight_help")
-    val STYLE_ICON_MARKS_HELP = StringId("style_icon_marks_help")
     val STYLE_ICON_ORDER_HELP = StringId("style_icon_order_help")
     val STYLE_LAYOUT_HELP = StringId("style_layout_help")
     val STYLE_LONG_NAMES_HELP = StringId("style_long_names_help")
@@ -447,7 +438,6 @@ object StringIds {
     val TO_TOP = StringId("to_top")
     val TONE_DEFAULT = StringId("tone_default")
     val TONE_MUTED = StringId("tone_muted")
-    val TOP = StringId("top")
     val TOP_BUTTON_ARROWS = StringId("top_button_arrows")
     val TOTAL_TIME = StringId("total_time")
     val TRIP = StringId("trip")
@@ -511,7 +501,6 @@ object StringIds {
         BLEND_N,
         BLEND_N_HOUSE_BLEND,
         BLENDS_INTRO,
-        BOTTOM,
         CADENCE,
         CARD_COLOUR,
         CARD_COLOUR_BLUE,
@@ -586,7 +575,6 @@ object StringIds {
         DESCENT_REMAINING,
         DESCENT_TO_POI,
         DISTANCE,
-        DONE,
         DONE_EYEBROW,
         DONE_FOOTER,
         DONE_HEADING,
@@ -632,7 +620,6 @@ object StringIds {
         HOWTO_STEP_2,
         HOWTO_STEP_3,
         HR_ZONE,
-        ICON_MARKS,
         ICON_ORDER,
         ICONS,
         INTERVAL,
@@ -718,7 +705,6 @@ object StringIds {
         OPEN,
         PAIR_TITLE,
         PAUSED_TIME,
-        PER_CATEGORY,
         PER_FIELD,
         PICK_VALUE_ALREADY_MAIN,
         PICK_VALUE_ALREADY_SECOND,
@@ -775,9 +761,6 @@ object StringIds {
         SETUP2_DESC,
         SETUP2_FOOTER,
         SETUP2_HEADING,
-        SETUP_ICONS_DESC,
-        SETUP_ICONS_HEADING,
-        SETUP_ICONS_TWO_MARKS,
         SETUP_ZONES_DESC,
         SETUP_ZONES_HEADING,
         SHADES,
@@ -792,7 +775,6 @@ object StringIds {
         SPEED,
         STYLE,
         STYLE_HIGHLIGHT_HELP,
-        STYLE_ICON_MARKS_HELP,
         STYLE_ICON_ORDER_HELP,
         STYLE_LAYOUT_HELP,
         STYLE_LONG_NAMES_HELP,
@@ -825,7 +807,6 @@ object StringIds {
         TO_DESTINATION,
         TO_POI,
         TO_TOP,
-        TOP,
         TOP_BUTTON_ARROWS,
         TOTAL_TIME,
         TRIP,
@@ -905,7 +886,6 @@ object StringIds {
         SETTINGS_WHATS_NEW_LABEL,
         SETUP,
         SETUP2_EXAMPLE_LABEL,
-        SETUP_ICONS_EXAMPLE_LABEL,
         SETUP_ZONES_EXAMPLE_LABEL,
         SHOW_ALL_CATEGORIES_LABEL,
         SKIP_INTRO_LABEL,

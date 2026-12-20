@@ -10,7 +10,6 @@ import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
-import com.alex.karoo.doppio.app.shell.IconGrid
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.ZoneRows
@@ -72,7 +71,7 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
     if (rows.isNotEmpty()) put("rows", rows)
     drawnIcons?.let { put("drawnIcons", it) }
     if (type.startsWith("pillok")) put("isStatic", true)
-    if (type == "bp") put("inner", "${id.id}.inner".takeIf { f.isNotEmpty() || drawnIcons != null })
+    if (type == "bp") put("inner", "${id.id}.inner".takeIf { f.isNotEmpty() })
     if (type == "opt") put("lead", "${id.id}.lead".takeIf { drawnIcons != null })
     if (type == "keytabs") put("tabs", tabs)
     if (type == "notice") put("notice", notice?.let { Triple(it.colour, it.selected, it.cards) })
@@ -132,9 +131,7 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
         "sw", listOf(name), "selected" to selected, "swatch" to ColourId(colour.name),
     )
     is Panel -> facts(
-        "bp", (inner as? IconGrid)?.captions.orEmpty(),
-        "inner" to inner?.id?.id, "scale" to (inner as? Field)?.scale,
-        "drawnIcons" to (inner as? IconGrid)?.icons?.map { it.id },
+        "bp", emptyList(), "inner" to inner?.id?.id, "scale" to (inner as? Field)?.scale,
     )
     is Field -> facts(
         "cell", emptyList(), "scale" to scale, "rotationDeg" to rotationDeg, "shadow" to shadow,

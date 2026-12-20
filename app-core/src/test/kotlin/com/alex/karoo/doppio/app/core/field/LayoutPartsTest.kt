@@ -508,7 +508,7 @@ class LayoutPartsTest {
             val style = FieldStyle(
                 Layout.BASELINE, IconOrder.MAIN_FIRST, 4, Line.BELOW,
                 LongNames.SHORTEN, MainSize.SAME, zoneMeter = true, dataIcons = true,
-                markPlace = MarkPlace.PER_CATEGORY, lapAvgBar = false,
+                lapAvgBar = false,
             )
             val spec = FieldSpec(cell, unset, style, FieldEnv(cardsOff = false))
             return EmptyLayout.plan(spec, le).ops.last() as DrawOp.Line

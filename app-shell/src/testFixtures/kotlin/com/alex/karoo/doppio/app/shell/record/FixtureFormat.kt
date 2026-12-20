@@ -102,21 +102,6 @@ object FixtureFormat {
                 }
             },
         )
-        put(
-            "shortOf",
-            buildJsonArray {
-                answers.filterIsInstance<ProbeAnswer.ShortOf>().forEach {
-                    add(
-                        buildJsonObject {
-                            put("name", name(it.name))
-                            put("sizePx", it.sizePx)
-                            put("maxW", it.maxW)
-                            put("text", it.text)
-                        },
-                    )
-                }
-            },
-        )
     }
 
     private fun name(n: FieldName) = buildJsonObject {

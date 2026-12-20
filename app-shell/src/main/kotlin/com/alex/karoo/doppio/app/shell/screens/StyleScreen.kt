@@ -8,7 +8,6 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
@@ -73,8 +72,8 @@ import kotlin.math.max
  * Secondary line for Header, or Icon order for Baseline; no Secondary side, KE-99), Font (Long
  * names, Main size, then Secondary size and Secondary font as two segmented strips under one
  * example field, and Bold main value and Bold second value under another), Zones (Zone colours,
- * Zone tint, the zone examples, Zone meter) and Icons (Icon marks, Lap average bar). The focus
- * follows the page.
+ * Zone tint, the zone examples, Zone meter) and Icons (Lap average bar). The focus follows the
+ * page.
  *
  * Every other setting is a row of option cards, each drawing the field with that one option and the
  * rider's other settings. ● on a card writes it; the page and the focus stay. A strip is one stop
@@ -201,35 +200,14 @@ object StyleScreen : Screen<BuildCtx> {
                 { StylePatch(zoneMeter = it) },
             ) { s, v -> s.copy(zoneMeter = v) }
             heading(this, ctx, "icons", StringIds.ICONS)
-            // Header has its own legend (KE-141): no Icon marks, and a lap average bar of its own,
-            // on by default. Baseline keeps both of its settings.
-            if (style.layout == Layout.BASELINE) {
-                choose(
-                    this, ctx, "mp", StringIds.ICON_MARKS, StringIds.STYLE_ICON_MARKS_HELP,
-                    listOf(
-                        MarkPlace.PER_CATEGORY to StringIds.PER_CATEGORY,
-                        MarkPlace.TOP to StringIds.TOP,
-                        MarkPlace.BOTTOM to StringIds.BOTTOM,
-                    ),
-                    style.markPlace,
-                    { StylePatch(markPlace = it) },
-                    demos = PAIR,
-                    columns = 1,
-                ) { s, v -> s.copy(markPlace = v) }
-                choose(
-                    this, ctx, "lb", StringIds.LAP_AVERAGE_BAR, StringIds.LAP_AVERAGE_BAR_HELP,
-                    listOf(false to StringIds.OFF, true to StringIds.ON),
-                    style.lapAvgBar,
-                    { StylePatch(lapAvgBar = it) },
-                ) { s, v -> s.copy(lapAvgBar = v) }
-            } else {
-                choose(
-                    this, ctx, "lb", StringIds.LAP_AVERAGE_BAR, StringIds.LAP_AVERAGE_BAR_HELP,
-                    listOf(false to StringIds.OFF, true to StringIds.ON),
-                    style.headerLapAvgBar,
-                    { StylePatch(headerLapAvgBar = it) },
-                ) { s, v -> s.copy(headerLapAvgBar = v) }
-            }
+            // Each style has a lap average bar of its own, Header's on by default (KE-141).
+            val header = style.layout == Layout.HEADER
+            choose(
+                this, ctx, "lb", StringIds.LAP_AVERAGE_BAR, StringIds.LAP_AVERAGE_BAR_HELP,
+                listOf(false to StringIds.OFF, true to StringIds.ON),
+                if (header) style.headerLapAvgBar else style.lapAvgBar,
+                { if (header) StylePatch(headerLapAvgBar = it) else StylePatch(lapAvgBar = it) },
+            ) { s, v -> if (header) s.copy(headerLapAvgBar = v) else s.copy(lapAvgBar = v) }
         }
 
     /**
@@ -322,8 +300,7 @@ object StyleScreen : Screen<BuildCtx> {
      * One setting as option cards ([settingBlock]): the [choices] with their captions, [current]
      * picked. A card draws the demo rows `style_<key>-<k>` followed by each of [demos], with the
      * [patch] of its choice; ● writes its choice through [write]. Two choices make two columns,
-     * more make three, unless [columns] says. [demoRow] names a choice's demo row when the
-     * setting has none of its own.
+     * more make three. [demoRow] names a choice's demo row when the setting has none of its own.
      */
     private fun <T> choose(
         col: Column<BuildCtx>,
@@ -335,7 +312,6 @@ object StyleScreen : Screen<BuildCtx> {
         current: T,
         patch: (T) -> StylePatch,
         demos: List<String> = ONE,
-        columns: Int = if (choices.size == 2) 2 else 3,
         demoRow: (Int) -> String = { k -> "style_$key-$k" },
         write: (StyleSettings, T) -> StyleSettings,
     ) {
@@ -351,7 +327,7 @@ object StyleScreen : Screen<BuildCtx> {
                 pick = { editor -> editor.style { write(it, value) } },
             )
         }
-        settingBlock(col, key, name, help, options, columns)
+        settingBlock(col, key, name, help, options, columns = if (choices.size == 2) 2 else 3)
     }
 
     /**

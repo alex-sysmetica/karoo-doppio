@@ -3,7 +3,6 @@ package com.alex.karoo.doppio.app.shell.record
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneTint
@@ -188,16 +187,10 @@ object RecordPlan {
             only(ScreenId.STYLE, ScreenId.SETUP_ZONES),
         ),
         State(
-            "marks_bottom",
-            style { it.copy(markPlace = MarkPlace.BOTTOM) },
-            only(ScreenId.STYLE, ScreenId.SETUP_ICONS, ScreenId.BLENDS, ScreenId.PICK_VALUE),
-        ),
-        State(
             "lap_bar_on",
             style { it.copy(lapAvgBar = true) },
             only(
-                ScreenId.STYLE, ScreenId.SETUP_ICONS, ScreenId.PICK_VALUE, ScreenId.INTRO2,
-                ScreenId.BLENDS,
+                ScreenId.STYLE, ScreenId.PICK_VALUE, ScreenId.INTRO2, ScreenId.BLENDS,
             ),
         ),
         State(
@@ -322,7 +315,7 @@ object RecordPlan {
         Walk(
             "first_run", true, "fresh", Route(ScreenId.WELCOME),
             times(5, select) + times(4, select, select, select) + times(5, down) + select +
-                times(3, select, select, select) + select,
+                times(2, select, select, select) + select,
             ScreenId.HOME,
         ),
         // Skip drops the introduction: Language is the whole stack, so ◀ closes Doppio
@@ -400,7 +393,7 @@ object RecordPlan {
             "tap_pill", false, "filled", Route(ScreenId.HOME),
             listOf(down, down, ShellEvent.TapPill, down, ShellEvent.TapPill, back), ScreenId.STYLE,
         ),
-        // The Header path of the setup from Presets on: no Main size page, no Icons page (KE-141)
+        // The Header path of the setup from Presets on: no Main size page, no Long names page
         Walk(
             "first_run_header", true, "header", Route(ScreenId.SETUP1),
             times(3, select) + times(9, down) + select + times(1, select, select, select) + select,

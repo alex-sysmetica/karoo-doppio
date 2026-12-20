@@ -205,9 +205,12 @@ internal class KeptIconInk(private val table: IconInk) : IconInk {
 /** One row of [IconInk]: the ink top and the ink bottom, in 38 units. */
 data class InkBox(val top: Double, val bottom: Double)
 
-/** A value icon with one drawing per setting of Style › Icons. */
+/** A value icon with more than one drawing in today's set. */
 sealed interface IconChoice {
-    /** Icon marks: the drawing under Per category, Top and Bottom. */
+    /**
+     * A mark's three drawings. Every mark has one place in a style's own set: a field takes [top],
+     * then its twin there (KE-145).
+     */
     data class Marks(val perCategory: IconId, val top: IconId, val bottom: IconId) : IconChoice
 
     /** Lap average bar: the drawing without and with the bar. */
@@ -248,11 +251,11 @@ interface HeaderIcons {
 }
 
 /**
- * The drawing Header shows for [id]: a mark's Top drawing (Header has no Per category and no
- * Bottom), the lap average bar as [lapAvgBar] says, then its Header twin where it has one.
+ * The drawing Header shows for [id]: a mark's Top drawing, the lap average bar as [lapAvgBar]
+ * says, then its Header twin where it has one.
  */
 fun HeaderIcons.place(choices: IconChoices, id: IconId, lapAvgBar: Boolean): IconId {
-    val drawing = choices.place(id, MarkPlace.TOP, lapAvgBar)
+    val drawing = choices.place(id, lapAvgBar)
     return of(drawing)?.id ?: drawing
 }
 
@@ -261,7 +264,7 @@ fun HeaderIcons.place(choices: IconChoices, id: IconId, lapAvgBar: Boolean): Ico
  * its bars), else the drawing Header shows for any other value.
  */
 fun HeaderIcons.placeZone(choices: IconChoices, id: IconId, lapAvgBar: Boolean): IconId =
-    zone(choices.place(id, MarkPlace.TOP, lapAvgBar))?.id ?: place(choices, id, lapAvgBar)
+    zone(choices.place(id, lapAvgBar))?.id ?: place(choices, id, lapAvgBar)
 
 /**
  * How far Header's drawings reach, in units: the most any ink reaches above its shape's centre
@@ -299,11 +302,11 @@ interface BaselineIcons {
 }
 
 /**
- * The drawing Baseline shows for [id]: a mark's Top drawing, as every mark has one place, the lap
- * average bar as [lapAvgBar] says, then its Baseline twin where it has one.
+ * The drawing Baseline shows for [id]: a mark's Top drawing, the lap average bar as [lapAvgBar]
+ * says, then its Baseline twin where it has one.
  */
 fun BaselineIcons.place(choices: IconChoices, id: IconId, lapAvgBar: Boolean): IconId {
-    val drawing = choices.place(id, MarkPlace.TOP, lapAvgBar)
+    val drawing = choices.place(id, lapAvgBar)
     return of(drawing)?.id ?: drawing
 }
 
@@ -330,16 +333,12 @@ class LegendInk(
 }
 
 /**
- * The drawing [id] stands for under [markPlace] and [lapAvgBar]. An id without a choice is
- * itself. Every reader of an icon's ink or path places the id first.
+ * The drawing of today's set [id] stands for: a mark's Top drawing, a lap average's with or without
+ * the bar, as [lapAvgBar] says. An id without a choice is itself. Every reader of an icon's ink or
+ * path places the id first.
  */
-fun IconChoices.place(id: IconId, markPlace: MarkPlace, lapAvgBar: Boolean): IconId =
-    when (val c = of(id)) {
-        null -> id
-        is IconChoice.Marks -> when (markPlace) {
-            MarkPlace.PER_CATEGORY -> c.perCategory
-            MarkPlace.TOP -> c.top
-            MarkPlace.BOTTOM -> c.bottom
-        }
-        is IconChoice.Bar -> if (lapAvgBar) c.on else c.off
-    }
+fun IconChoices.place(id: IconId, lapAvgBar: Boolean): IconId = when (val c = of(id)) {
+    null -> id
+    is IconChoice.Marks -> c.top
+    is IconChoice.Bar -> if (lapAvgBar) c.on else c.off
+}

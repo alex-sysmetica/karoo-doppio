@@ -222,10 +222,6 @@ class FixtureFilesTest {
                 assertEquals(it.lines, probe.shownName(it.name, it.icons, it.longNames, it.cellKey))
                 asked++
             }
-            answers.shortOf.forEach {
-                assertEquals(it.text, probe.shortOf(it.name, it.sizePx, it.maxW))
-                asked++
-            }
         }
         assertTrue("no probe answer in any run", asked > 0)
     }
@@ -254,13 +250,6 @@ class FixtureFilesTest {
                 { it.shownName(shown.name, shown.icons, shown.longNames, "1x1") },
             )
         } ?: error("no shown name in en")
-        answers.shortOf.firstOrNull()?.let { caption ->
-            misses(
-                { it.shortOf(other, caption.sizePx, caption.maxW) },
-                { it.shortOf(caption.name, caption.sizePx + 1, caption.maxW) },
-                { it.shortOf(caption.name, caption.sizePx, caption.maxW + 1) },
-            )
-        } ?: error("no short name in en")
     }
 
     @Test

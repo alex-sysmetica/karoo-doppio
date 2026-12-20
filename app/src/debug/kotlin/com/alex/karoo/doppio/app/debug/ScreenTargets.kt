@@ -50,7 +50,7 @@ internal object ScreenTargets {
     /** The languages of the fixtures, English first. */
     val LANGS: List<Lang> = LanguageTableGen.rows.map { it.id }
 
-    /** The debug asset of the 26 states, at the root of the assets. */
+    /** The debug asset of the recorded states, at the root of the assets. */
     const val STATES = "states.json"
 
     /** The debug asset of the key walks, unpacked by the build, so read as plain text. */

@@ -23,10 +23,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Header's own icon set (KE-141): Header draws a mark's Top drawing, as it has no Per category
- * and no Bottom, then its Header twin, whose legend column stands right of the shape; the lap
- * average bar as the style says; a heart-rate zone's heart as the zone heart. Baseline, and the
- * pair beside a wind dial or a gear ladder in either style, draw none of it ([BaselineIconsTest]).
+ * Header's own icon set (KE-141): Header draws a mark's Top drawing, as every mark has one place,
+ * then its Header twin, whose legend column stands right of the shape; the lap average bar as the
+ * style says; a heart-rate zone's heart as the zone heart. Baseline, and the pair beside a wind
+ * dial or a gear ladder in either style, draw none of it ([BaselineIconsTest]).
  */
 class HeaderIconsTest {
     private val engine = FieldFixtures.engine(FakeMetrics)
@@ -41,7 +41,6 @@ class HeaderIconsTest {
         mainSize = MainSize.PER_FIELD,
         zoneMeter = true,
         dataIcons = true,
-        markPlace = MarkPlace.BOTTOM,
         lapAvgBar = true,
     )
 
@@ -57,12 +56,9 @@ class HeaderIconsTest {
         engine.placed(spec, layout).content as FieldContent.Values
 
     @Test
-    fun headerDrawsTheTwinOfTheTopDrawingWhateverIconMarksSays() {
-        for (place in MarkPlace.entries) {
-            val s = style.copy(markPlace = place)
-            val got = placed(spec(values(IconIds.MAX_SPEED), s), SingleLayout).icons.single()
-            assertEquals(place.name, HeaderIconIds.SP_TR_MAX_SPEED, got)
-        }
+    fun headerDrawsTheTwinOfTheTopDrawing() {
+        val got = placed(spec(values(IconIds.MAX_SPEED)), SingleLayout).icons.single()
+        assertEquals(HeaderIconIds.SP_TR_MAX_SPEED, got)
     }
 
     @Test
@@ -111,7 +107,7 @@ class HeaderIconsTest {
     fun everyMarkedDrawingHeaderCanShowHasATwin() {
         val shown = ValueTableGen.rows.flatMap { it.icons + listOfNotNull(it.secondIcon) }
             .flatMap { id ->
-                listOf(false, true).map { IconChoicesGen.place(id, MarkPlace.TOP, it) }
+                listOf(false, true).map { IconChoicesGen.place(id, it) }
             }
             .toSet()
         val twins = shown.filter { HeaderIconsGen.of(it) != null }

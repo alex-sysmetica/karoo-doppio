@@ -45,7 +45,5 @@ class LinkedPagesTest {
             longNames: LongNames,
             cellKey: String,
         ): List<String> = listOf("NAME")
-
-        override fun shortOf(name: FieldName, sizePx: Double, maxW: Double): String = "NAME"
     }
 }

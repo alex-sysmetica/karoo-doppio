@@ -6,7 +6,6 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.IconChoice
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
@@ -27,19 +26,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Every offered value has a name and a field name in every language, one icon that has ink under
- * every setting of Style › Icons, a format and a sample, and the groups and the house blends fit
+ * Every offered value has a name and a field name in every language, one icon that has ink with
+ * and without the lap average bar, a format and a sample, and the groups and the house blends fit
  * the values.
  */
 class CatalogueCompletenessTest {
     private val offered = ValueTableGen.rows.filter { it.offered }
     private val groups = GroupTableGen.groups
     private val categories = GroupTableGen.blendCategories
-
-    /** The six settings that place a choice id: Icon marks × Lap average bar. */
-    private val settings = MarkPlace.entries.flatMap { place ->
-        listOf(place to false, place to true)
-    }
 
     @Test
     fun theCatalogueHoldsTheOfferedSet() {
@@ -70,7 +64,7 @@ class CatalogueCompletenessTest {
 
     /** One icon, as main and as second: a drawing, or a choice id that places to one. */
     @Test
-    fun everyValueHasOneIconWithInkUnderEverySetting() {
+    fun everyValueHasOneIconWithInkWithAndWithoutTheBar() {
         for (row in offered) {
             val where = row.id.value
             assertEquals("$where: one main icon", 1, row.icons.size)
@@ -80,22 +74,22 @@ class CatalogueCompletenessTest {
                 "$where: ${icon.value} is neither a drawing nor a choice id",
                 IconInkGen.of(icon) != null || IconChoicesGen.of(icon) != null,
             )
-            for ((place, bar) in settings) {
-                val drawing = IconChoicesGen.place(icon, place, bar)
-                val what = "$where under $place, bar $bar: ${drawing.value}"
+            for (bar in listOf(false, true)) {
+                val drawing = IconChoicesGen.place(icon, bar)
+                val what = "$where, bar $bar: ${drawing.value}"
                 assertNotNull(what, IconInkGen.of(drawing))
             }
         }
     }
 
-    /** A lap value keeps its triangle top right in every style; only lap averages take the bar. */
+    /** A lap value's arrow has one drawing; only lap averages take the bar. */
     @Test
-    fun iconMarksPlaceNoLapValueAndTheBarOnlyLapValues() {
+    fun noLapValueHasAMarksChoiceAndOnlyLapValuesTakeTheBar() {
         for (row in offered) {
             val choice = IconChoicesGen.of(row.icons.single())
             val lap = row.group == GroupIds.LAP
             val where = row.id.value
-            assertFalse("$where: a lap value with Icon marks", lap && choice is IconChoice.Marks)
+            assertFalse("$where: a lap value's marks", lap && choice is IconChoice.Marks)
             assertFalse("$where: the bar off a lap", !lap && choice is IconChoice.Bar)
         }
         val placed = offered.filter { IconChoicesGen.of(it.icons.single()) != null }.map { it.id }

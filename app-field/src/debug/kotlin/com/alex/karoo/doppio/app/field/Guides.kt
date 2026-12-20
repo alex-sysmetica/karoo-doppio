@@ -274,7 +274,8 @@ object Guides {
 
     /**
      * Where a main icon's centre belongs: the centre of the capitals of the name line nearest to
-     * [at], moved by the cell's icon offset, as the layouts place the icons.
+     * [at], moved by the cell's icon offset, as the layouts place the icons, but without
+     * Baseline's drop, which [alignment] adds.
      */
     private fun nameCentre(plan: FieldPlan, at: Double, cell: CellMetrics): Double? =
         plan.ops.filterIsInstance<DrawOp.Line>()

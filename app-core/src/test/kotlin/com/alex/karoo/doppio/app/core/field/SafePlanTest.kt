@@ -148,7 +148,6 @@ class SafePlanTest {
         mainSize = MainSize.SAME,
         zoneMeter = true,
         dataIcons = true,
-        markPlace = MarkPlace.PER_CATEGORY,
         lapAvgBar = false,
     )
 

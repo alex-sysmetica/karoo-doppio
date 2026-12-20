@@ -47,9 +47,9 @@ class Shot(
 
 /**
  * The icon guides' verdict on a field, as Guides › Icons judge each icon: the main icon on the
- * name's centre, the second on its value's centre. [OK]: every icon aligned. [CLOSE]: aligned,
- * but the rows' ink comes closer than 3 px, to fix in the icon (a mark to redraw). [OFF]: an
- * icon is not aligned.
+ * name's centre or [GuideArt.drop] under it, the second on its value's centre. [OK]: every icon
+ * aligned. [CLOSE]: aligned, but the rows' ink comes closer than 3 px, to fix in the icon (a mark
+ * to redraw). [OFF]: an icon is not aligned.
  */
 enum class BlendCheck { OK, CLOSE, OFF }
 
@@ -171,8 +171,8 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
 
     /**
      * Whether each of [picks] keeps its icons aligned in the board's cell and style, as the icon
-     * guides judge it: the main icon on the name's centre, the second on its value's centre. A
-     * pick that does not plan counts as off.
+     * guides judge it: the main icon on the name's centre or [GuideArt.drop] under it, the second
+     * on its value's centre. A pick that does not plan counts as off.
      */
     fun blendChecks(state: FieldAppState, picks: List<SlotPick>): Map<SlotPick, BlendCheck> {
         val key = state.boardCell
@@ -189,7 +189,8 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
 
     /**
      * The icon guides' verdict on [plan] in [key], in [state]'s style: in Baseline every icon on
-     * the name; in Header with the Fixed place probe, the second icon is not judged.
+     * the name or [GuideArt.drop] under it; in Header with the Fixed place probe, the second icon
+     * is not judged.
      */
     private fun check(plan: FieldPlan, key: String, state: FieldAppState): BlendCheck {
         val baseline = state.style.layout == Layout.BASELINE

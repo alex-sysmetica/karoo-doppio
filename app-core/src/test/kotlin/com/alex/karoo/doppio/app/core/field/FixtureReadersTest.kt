@@ -156,10 +156,10 @@ class FixtureReadersTest {
 
     private val head = """{"format":2,"device":"test"}"""
 
-    private fun style(markPlace: String = ""","markPlace":"bottom"""") =
+    private fun style(lapAvgBar: String = ""","lapAvgBar":true""") =
         """{"layout":"header","iconOrder":"secondary_first","secondarySize":-2,
             "line":"above","longNames":"wrap","mainSize":"same","zoneMeter":false,
-            "dataIcons":true$markPlace,"lapAvgBar":true,"secondaryFit":"both",
+            "dataIcons":true$lapAvgBar,"secondaryFit":"both",
             "secondaryFont":"narrow","mainBold":3,"secondBold":1}"""
             .replace("\n", "")
 
@@ -196,7 +196,7 @@ class FixtureReadersTest {
             FieldStyle(
                 Layout.HEADER, IconOrder.SECONDARY_FIRST, -2, Line.ABOVE,
                 LongNames.WRAP, MainSize.SAME, zoneMeter = false, dataIcons = true,
-                markPlace = MarkPlace.BOTTOM, lapAvgBar = true, secondaryFit = SecondaryFit.BOTH,
+                lapAvgBar = true, secondaryFit = SecondaryFit.BOTH,
                 secondaryFont = SecondaryFont.NARROW, secondaryRules = SecondaryRules.CURRENT,
                 mainBold = 3, secondBold = 1,
             ),
@@ -240,11 +240,11 @@ class FixtureReadersTest {
         assertEquals("""{"pairs":"SAME_PAIRS","icons":null}""", size.probes)
     }
 
-    /** The two settings of Style › Icons have no default anywhere. */
+    /** The setting of Style › Icons has no default anywhere. */
     @Test
     fun aMissingKeyFails() {
         assertThrows(NoSuchElementException::class.java) {
-            FixtureLoader.fits(lines(fit(style = style(markPlace = "")))).toList()
+            FixtureLoader.fits(lines(fit(style = style(lapAvgBar = "")))).toList()
         }
     }
 

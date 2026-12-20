@@ -61,10 +61,6 @@ class ScreenRecorderTest {
             longNames: LongNames,
             cellKey: String,
         ): List<String> = listOf(name.full)
-
-        override fun shortOf(name: FieldName, sizePx: Double, maxW: Double): String =
-            (listOf(name.full) + name.shorts).firstOrNull { it.length * sizePx * SHARE <= maxW }
-                ?: name.shorts.lastOrNull() ?: name.full
     }
 
     private companion object {

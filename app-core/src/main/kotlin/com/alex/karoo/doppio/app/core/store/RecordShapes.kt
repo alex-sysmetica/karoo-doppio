@@ -7,7 +7,6 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneColours
@@ -162,9 +161,6 @@ internal fun styleShape(colours: ColourTable) = RecordShape(
         },
         JsonKey("zoneTint", enumOf<ZoneTint>(), StyleSettings::zoneTint) { copy(zoneTint = it) },
         JsonKey("zoneMeter", boolean, StyleSettings::zoneMeter) { copy(zoneMeter = it) },
-        JsonKey("markPlace", enumOf<MarkPlace>(), StyleSettings::markPlace) {
-            copy(markPlace = it)
-        },
         JsonKey("lapAvgBar", boolean, StyleSettings::lapAvgBar) { copy(lapAvgBar = it) },
         JsonKey("mainTone", enumOf<MainTone>(), StyleSettings::mainTone) { copy(mainTone = it) },
         JsonKey("mainBold", enumOf<Bold>(), StyleSettings::mainBold) { copy(mainBold = it) },

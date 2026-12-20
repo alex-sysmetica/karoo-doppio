@@ -12,7 +12,6 @@ import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainSize
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.NameProbe
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
@@ -118,9 +117,9 @@ object FieldAssembler {
      * Bold main value and Bold second value pass as their steps under both layouts: one stored
      * pick serves Baseline and Header, so it follows a change of layout.
      *
-     * Icons (KE-141): Header has its own lap average bar ([StyleSettings.headerLapAvgBar]) and
-     * no Icon marks, and the engine reads none (KE-145): every mark stands at its one place.
-     * Baseline's stored Icon marks is passed on unread; it keeps its own lap average bar.
+     * Icons: each style has its own lap average bar (KE-141), Header's
+     * [StyleSettings.headerLapAvgBar] and Baseline's [StyleSettings.lapAvgBar]. Every mark of a
+     * value icon stands at its one place (KE-145), so no setting says where.
      */
     fun style(style: StyleSettings, app: AppSettings, override: StylePatch? = null): FieldStyle {
         val layout = override?.layout ?: style.layout
@@ -137,11 +136,6 @@ object FieldAssembler {
             },
             zoneMeter = override?.zoneMeter ?: style.zoneMeter,
             dataIcons = true,
-            markPlace = if (layout == Layout.HEADER) {
-                MarkPlace.TOP
-            } else {
-                override?.markPlace ?: style.markPlace
-            },
             lapAvgBar = if (layout == Layout.HEADER) {
                 override?.headerLapAvgBar ?: style.headerLapAvgBar
             } else {

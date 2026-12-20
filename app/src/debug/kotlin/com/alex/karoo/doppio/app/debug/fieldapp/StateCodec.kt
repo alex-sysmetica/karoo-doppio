@@ -78,7 +78,6 @@ class StateCodec(context: Context) {
             put("zoneTint", st.zoneTint.name)
             put("mainTone", st.mainTone.name)
             put("zoneMeter", st.zoneMeter)
-            put("markPlace", st.markPlace.name)
             put("lapAvgBar", st.lapAvgBar)
             put("headerLapAvgBar", st.headerLapAvgBar)
             put("mainBold", st.mainBold.name)
@@ -151,7 +150,6 @@ class StateCodec(context: Context) {
                     zoneTint = enum(o, "zoneTint", ds.zoneTint),
                     mainTone = enum(o, "mainTone", ds.mainTone),
                     zoneMeter = o.optBoolean("zoneMeter", ds.zoneMeter),
-                    markPlace = enum(o, "markPlace", ds.markPlace),
                     lapAvgBar = o.optBoolean("lapAvgBar", ds.lapAvgBar),
                     headerLapAvgBar = o.optBoolean("headerLapAvgBar", ds.headerLapAvgBar),
                     mainBold = enum(o, "mainBold", ds.mainBold),

@@ -321,7 +321,6 @@ object FixtureLoader {
         mainSize = o.enum<MainSize>("mainSize"),
         zoneMeter = o.bool("zoneMeter"),
         dataIcons = o.bool("dataIcons"),
-        markPlace = o.enum<MarkPlace>("markPlace"),
         lapAvgBar = o.bool("lapAvgBar"),
         secondaryFit = o.enum<SecondaryFit>("secondaryFit"),
         secondaryFont = o.enum<SecondaryFont>("secondaryFont"),

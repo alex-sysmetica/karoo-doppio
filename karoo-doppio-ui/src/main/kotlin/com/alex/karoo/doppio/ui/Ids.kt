@@ -38,7 +38,7 @@ object MarkIds {
     /** → Next and the pills that move on. */
     val NEXT = MarkId("next")
 
-    /** ✓ Select, Done, Got it, the selected tick: only what confirms a choice. */
+    /** ✓ Select, Got it, the selected tick: only what confirms a choice. */
     val TICK = MarkId("tick")
 
     /** ✕ the ✕ chip. On no pill. */

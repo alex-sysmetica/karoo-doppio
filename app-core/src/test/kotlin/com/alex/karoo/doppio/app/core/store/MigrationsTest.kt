@@ -9,11 +9,11 @@ import org.junit.Test
 /**
  * The order of the migration steps, with steps of the test's own, and each step of this build:
  * schema 1 to 2 turns Secondary size 1 … 6 into its step −3 … 3; schema 2 to 3 turns a stored
- * Secondary side `left` into `right`.
+ * Secondary side `left` into `right`; schema 3 to 4 deletes the stored choice of Icon marks.
  */
 class MigrationsTest {
     @Test
-    fun thisBuildReadsAndWritesSchemaThree() = assertEquals(3, Migrations.SCHEMA)
+    fun thisBuildReadsAndWritesSchemaFour() = assertEquals(4, Migrations.SCHEMA)
 
     @Test
     fun noStepTouchesAFileOfThisSchema() = Migrations.run(Migrations.SCHEMA, Untouchable)
@@ -150,7 +150,7 @@ class MigrationsTest {
         }
     }
 
-    /** A file of schema 1 runs both steps: the size moves, and so does the side. */
+    /** A file of schema 1 runs the side step too: the size moves, and so does the side. */
     @Test
     fun aFileOfSchemaOneRunsTheSideStepToo() {
         val kv = MapKeyValue(
@@ -189,6 +189,56 @@ class MigrationsTest {
         val none = MapKeyValue()
         Migrations.run(2, none)
         assertNull(none.map["style"])
+    }
+
+    // Schema 3 to 4: Icon marks.
+
+    /** The key goes whatever it holds, every other key of the record as it was, in its order. */
+    @Test
+    fun theStoredIconMarksOfSchemaThreeAreDeleted() {
+        val stored = listOf("per_category", "top", "bottom").map { "\"$it\"" }
+        for (value in stored + listOf("3", "null", "{}")) {
+            val kv = MapKeyValue(
+                "style" to
+                    """{"layout":"baseline","markPlace":$value,"x":{"a":1},"lapAvgBar":true}""",
+                "field.1" to """{"markPlace":$value}""",
+            )
+            val after = mapOf(
+                "style" to """{"layout":"baseline","x":{"a":1},"lapAvgBar":true}""",
+                "field.1" to """{"markPlace":$value}""",
+            )
+            Migrations.run(3, kv)
+            assertEquals(value, after, kv.map)
+            // The process died before the new number: the step meets its own result.
+            Migrations.run(3, kv)
+            assertEquals(value, after, kv.map)
+        }
+    }
+
+    /** No style, a style without the key, a record no JSON object: none is touched. */
+    @Test
+    fun theMarksStepLeavesEveryOtherStyleAsItIs() {
+        for (text in listOf("""{"layout":"header"}""", "{}", """["markPlace"]""", "not json")) {
+            val kv = MapKeyValue("style" to text)
+            Migrations.run(3, kv)
+            assertEquals(text, text, kv.map["style"])
+        }
+        val none = MapKeyValue()
+        Migrations.run(3, none)
+        assertNull(none.map["style"])
+    }
+
+    /** A file of schema 1 runs all three steps. */
+    @Test
+    fun aFileOfSchemaOneRunsTheMarksStepToo() {
+        val kv = MapKeyValue(
+            "style" to """{"secondarySize":4,"secondarySide":"left","markPlace":"top"}""",
+        )
+        Migrations.run(1, kv)
+        assertEquals(
+            """{"secondarySize":"default","secondarySide":"right"}""",
+            kv.map["style"],
+        )
     }
 
     private fun stepsFrom(schema: Int): List<String> {

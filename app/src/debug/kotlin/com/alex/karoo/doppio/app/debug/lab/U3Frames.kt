@@ -21,14 +21,12 @@ import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldNameId
 import com.alex.karoo.doppio.app.core.model.IconId
-import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.field.LabFixtures
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
-import com.alex.karoo.doppio.app.shell.IconGrid
 import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.ZoneLoop
@@ -75,7 +73,6 @@ object U3Frames {
         "u3-field-cards" to { _ -> frame("u3-field-cards", fieldCards()) },
         "u3-zone-rows" to { env -> frame("u3-zone-rows", listOf(zoneRows(env))) },
         "u3-value-options" to { _ -> frame("u3-value-options", valueOptions()) },
-        "u3-grid" to { env -> grids(env) },
     )
 
     // The fields of the fixtures, read once: the lab asks for its frames again at each start.
@@ -337,42 +334,9 @@ object U3Frames {
         )
     }
 
-    /**
-     * The Icons step's grid on two panels, with the lap average bar off and on. A panel is 210
-     * high, as the step's own is.
-     */
-    private fun grids(env: LabEnv): ShellFrame<Unit> {
-        fun panel(key: String, y: Double, bar: Boolean): Panel {
-            val rect = RectPx(24.0, y, 432.0, ICON_PANEL_H)
-            val icons = ICON_GRID.map { IconLead(iconOf(it, bar), ColourRole.SingleIcon) }
-            val captions = ICON_GRID.map {
-                env.fieldProbe.shortOf(names.name(it), CAPTION_PX, CAPTION_ROOM)
-            }
-            val grid = IconGrid(
-                ElementId("$key.inner"),
-                rect,
-                icons = icons,
-                captions = captions,
-                palette = shot(SPEED).palette,
-                boxPx = ICON_BOX,
-            )
-            val spoken = Spoken("Ten value icons", null, SpokenRole.IMAGE)
-            return Panel(ElementId(key), rect, inner = grid, spoken = spoken)
-        }
-        val panels = listOf(panel("barOff", 70.0, bar = false), panel("barOn", 310.0, bar = true))
-        return frame("u3-grid", panels)
-    }
-
-    /**
-     * The icon of the value named [name], as a Baseline field draws it. MAX HR and MAX CADENCE are
-     * no values of the catalogue: their icons are the choices of the same names.
-     */
+    /** The icon of the value named [name], as a Baseline field draws it. */
     private fun iconOf(name: FieldNameId, lapAvgBar: Boolean): IconId {
-        val icon = when (name) {
-            FieldNameIds.MAX_HR -> IconIds.MAX_HR
-            FieldNameIds.MAX_CADENCE -> IconIds.MAX_CADENCE
-            else -> ValueTableGen.rows.first { it.fieldName == name }.icons.first()
-        }
+        val icon = ValueTableGen.rows.first { it.fieldName == name }.icons.first()
         return BaselineIconsGen.place(IconChoicesGen, icon, lapAvgBar)
     }
 
@@ -456,24 +420,4 @@ object U3Frames {
 
     /** A value option's least height, as the value pickers' (88 with its second line). */
     private const val VALUE_OPTION_H = 84
-
-    /** The Icons step's example panel: 210 high, as the step has it so the page fits. */
-    private const val ICON_PANEL_H = 210.0
-
-    /** The Icons step's ten values and their captions: the short name at 15 px in 74 px. */
-    private val ICON_GRID = listOf(
-        FieldNameIds.MAX_SPEED,
-        FieldNameIds.MAX_POWER,
-        FieldNameIds.MAX_HR,
-        FieldNameIds.MAX_CADENCE,
-        FieldNameIds.TARGET_POWER,
-        FieldNameIds.TIME_TO_SUNSET,
-        FieldNameIds.TIME_TO_SUNRISE,
-        FieldNameIds.LAP_MAX_SPEED,
-        FieldNameIds.LAP_MIN_ELEVATION,
-        FieldNameIds.LAP_AVG_SPEED,
-    )
-    private const val ICON_BOX = 58
-    private const val CAPTION_PX = 15.0
-    private const val CAPTION_ROOM = 74.0
 }

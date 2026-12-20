@@ -191,7 +191,6 @@ object ShotJson {
             put("mainSize", s.mainSize.written)
             put("zoneMeter", s.zoneMeter)
             put("dataIcons", s.dataIcons)
-            put("markPlace", s.markPlace.written)
             put("lapAvgBar", s.lapAvgBar)
             put("secondaryFit", s.secondaryFit.written)
             put("secondaryFont", s.secondaryFont.written)
@@ -209,7 +208,6 @@ object ShotJson {
         mainSize = enumOf(o.text("mainSize")),
         zoneMeter = o.flag("zoneMeter"),
         dataIcons = o.flag("dataIcons"),
-        markPlace = enumOf(o.text("markPlace")),
         lapAvgBar = o.flag("lapAvgBar"),
         secondaryFit = enumOf(o.text("secondaryFit")),
         secondaryFont = enumOf(o.text("secondaryFont")),

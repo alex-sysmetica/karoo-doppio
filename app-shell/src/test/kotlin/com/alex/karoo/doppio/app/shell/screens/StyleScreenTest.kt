@@ -10,7 +10,6 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
@@ -122,7 +121,7 @@ class StyleScreenTest {
         val frame = build(fresh().ui.style.copy(layout = Layout.HEADER))
         assertEquals(
             listOf("rPre", "rCol", "hl-0", "hl-1", "sty-0", "sty-1") +
-                listOf("sl-0", "sl-1") + HEADER_FONT + ZONES + HEADER_ICONS,
+                listOf("sl-0", "sl-1") + HEADER_FONT + ZONES + ICONS,
             frame.stops.map { it.id.id },
         )
         assertInPageOrder(
@@ -131,8 +130,6 @@ class StyleScreenTest {
         )
         // No Secondary side: Header's second value always stands on the right (KE-99).
         listOf("l-io", "io-0", "l-sd", "sd-0", "sd-1").forEach { assertAbsent(frame, it) }
-        // No Icon marks: Header's marks stand in its legend, always at Top (KE-141).
-        listOf("l-mp", "mp-0", "mp-1", "mp-2").forEach { assertAbsent(frame, it) }
     }
 
     /**
@@ -149,7 +146,6 @@ class StyleScreenTest {
         listOf("lb-0" to false, "lb-1" to true).forEach { (id, bar) ->
             (frame.element(id) as FieldOptionCard).fields.forEach { shot ->
                 assertEquals(id, bar, shot.style.lapAvgBar)
-                assertEquals(id, MarkPlace.TOP, shot.style.markPlace)
             }
         }
     }
@@ -410,7 +406,6 @@ class StyleScreenTest {
         val style = StyleSettings(
             colour = ColourIds.COBALT,
             secondarySize = SecondarySize.PLUS_1,
-            markPlace = MarkPlace.TOP,
         )
         val frame = build(style)
         val checks = mapOf<String, (FieldShot) -> Any?>(
@@ -421,7 +416,6 @@ class StyleScreenTest {
             "zc-2" to { it.palette.zoneColours },
             "zt-0" to { it.palette.zoneTint },
             "zm-0" to { it.style.zoneMeter },
-            "mp-2" to { it.style.markPlace },
             "lb-1" to { it.style.lapAvgBar },
         )
         val expected = mapOf(
@@ -432,7 +426,6 @@ class StyleScreenTest {
             "zc-2" to ZoneColours.KAROO,
             "zt-0" to ZoneTint.FOLLOW_HIGHLIGHT,
             "zm-0" to false,
-            "mp-2" to MarkPlace.BOTTOM,
             "lb-1" to true,
         )
         checks.forEach { (id, of) ->
@@ -444,9 +437,6 @@ class StyleScreenTest {
             }
         }
         assertEquals(2, (frame.element("ms-0") as FieldOptionCard).fields.size)
-        assertEquals(2, (frame.element("mp-0") as FieldOptionCard).fields.size)
-        // Icon marks in one column, the others side by side.
-        assertEquals(432.0, frame.element("mp-1").rect.w, 0.0)
         assertEquals(frame.element("hl-0").rect.y, frame.element("hl-1").rect.y, 0.0)
         assertEquals(frame.element("zc-0").rect.y, frame.element("zc-2").rect.y, 0.0)
     }
@@ -463,7 +453,6 @@ class StyleScreenTest {
             "zc-1" to start.copy(zoneColours = ZoneColours.ONE),
             "zt-0" to start.copy(zoneTint = ZoneTint.FOLLOW_HIGHLIGHT),
             "zm-0" to start.copy(zoneMeter = false),
-            "mp-1" to start.copy(markPlace = MarkPlace.TOP),
             "lb-1" to start.copy(lapAvgBar = true),
             "hl-0" to start,
         )
@@ -688,9 +677,6 @@ class StyleScreenTest {
             longNames: LongNames,
             cellKey: String,
         ): List<String> = probe.shownName(name, icons, longNames, cellKey)
-
-        override fun shortOf(name: FieldName, sizePx: Double, maxW: Double): String =
-            probe.shortOf(name, sizePx, maxW)
     }
 
     private companion object {
@@ -705,10 +691,9 @@ class StyleScreenTest {
             listOf("sf", "sf-0", "sf-1") +
             listOf("bm", "bs").flatMap { key -> listOf(key) + (0..3).map { "$key-$it" } }
         val ZONES = listOf("zc-0", "zc-1", "zc-2", "zt-0", "zt-1", "zm-0", "zm-1")
-        val ICONS = listOf("mp-0", "mp-1", "mp-2", "lb-0", "lb-1")
 
-        /** Header's Icons section: its own Lap average bar alone (KE-141). */
-        val HEADER_ICONS = listOf("lb-0", "lb-1")
+        /** The Icons section of both styles: Lap average bar alone (KE-145). */
+        val ICONS = listOf("lb-0", "lb-1")
 
         val FONT_ELEMENTS = listOf(
             "h-font", "l-ln", "ln-0", "l-ms", "ms-0", "l-ss", "d-ss", "ex-sec", "seg-ss", "l-sf",
@@ -723,7 +708,7 @@ class StyleScreenTest {
         val BASELINE_FONT = FONT - setOf("sf", "sf-0", "sf-1")
         val BASELINE_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-sf", "d-sf", "seg-sf")
         val ZONE_ELEMENTS = listOf("h-zones", "l-zc", "zc-0", "l-zt", "zt-0", "zx", "l-zm", "zm-0")
-        val ICON_ELEMENTS = listOf("h-icons", "l-mp", "mp-0", "mp-1", "mp-2", "l-lb", "lb-0")
+        val ICON_ELEMENTS = listOf("h-icons", "l-lb", "lb-0")
 
         /** The real `style` and no other page: a walk that leaves it fails here. */
         val StyleOnly = ScreenRegistry<BuildCtx> { route ->

@@ -103,7 +103,7 @@ class BoldLookTest {
             layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST, secondarySize = 0,
             line = Line.BELOW, longNames = LongNames.SHORTEN,
             mainSize = MainSize.PER_FIELD, zoneMeter = true, dataIcons = true,
-            markPlace = MarkPlace.PER_CATEGORY, lapAvgBar = false,
+            lapAvgBar = false,
         )
 
         val baselineLooks = listOf(

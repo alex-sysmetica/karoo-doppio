@@ -23,7 +23,6 @@ object FieldJson {
             put("mainSize", s.mainSize.written)
             put("zoneMeter", s.zoneMeter)
             put("dataIcons", s.dataIcons)
-            put("markPlace", s.markPlace.written)
             put("lapAvgBar", s.lapAvgBar)
             put("secondaryFit", s.secondaryFit.written)
             put("secondaryFont", s.secondaryFont.written)

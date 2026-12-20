@@ -126,11 +126,6 @@ class FieldEngine(
             NameLines.layout(cell, name, icons, options, le).lines.map { it.text }
         }
 
-    /** The field label's advance of [text] at [sizePx], in px, as the field measures a name. */
-    fun labelWidth(text: String, sizePx: Double): Double = call {
-        metrics.text(Face.LABEL, sizePx, text).advance
-    }
-
     /**
      * The layout object of [spec]:
      *

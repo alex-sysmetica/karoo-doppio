@@ -1,7 +1,6 @@
 package com.alex.karoo.doppio.app.store
 
 import com.alex.karoo.doppio.app.core.field.Layout
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.Bold
@@ -124,7 +123,7 @@ class ConfigStoreTest {
     fun aColdReadGivesTheStoredRecords() {
         val kv = MemoryKeyValue(
             "field.7" to """{"main":"SPEED","second":"CADENCE"}""",
-            "style" to """{"layout":"header","markPlace":"top"}""",
+            "style" to """{"layout":"header","lapAvgBar":true}""",
             "app" to """{"language":"pl"}""",
             "state" to """{"introDone":true,"whatsNewSeen":"0.9.0"}""",
         )
@@ -134,7 +133,7 @@ class ConfigStoreTest {
         assertEquals(pair, store.fields.value[6])
         assertEquals(10, store.fields.value.size)
         assertEquals(FieldConfig(), store.field(Slot(10)).value)
-        assertEquals(StyleSettings(Layout.HEADER, markPlace = MarkPlace.TOP), store.style.value)
+        assertEquals(StyleSettings(Layout.HEADER, lapAvgBar = true), store.style.value)
         assertEquals(Lang("pl"), store.app.value.language)
         assertTrue(store.state.value.introDone)
     }

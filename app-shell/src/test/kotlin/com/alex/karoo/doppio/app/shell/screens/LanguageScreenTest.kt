@@ -292,7 +292,7 @@ internal fun BuildCtx.with(env: Env = this.env, fieldProbe: FieldProbe = this.fi
     )
 
 /**
- * The nine screens of this package and nothing else: a page outside them is no page of theirs,
+ * The eight screens of this package and nothing else: a page outside them is no page of theirs,
  * and a walk or a back step that reaches one fails here.
  */
 internal val SetupScreens = ScreenRegistry<BuildCtx> { route ->
@@ -302,7 +302,6 @@ internal val SetupScreens = ScreenRegistry<BuildCtx> { route ->
         ScreenId.SETUP2 -> LongNamesScreen
         ScreenId.SETUP1, ScreenId.PRESETS -> PresetsScreen
         ScreenId.SETUP_ZONES -> ZonesScreen
-        ScreenId.SETUP_ICONS -> IconsScreen
         else -> throw AssertionError("${screen.id} is not a screen of this package")
     }
 }

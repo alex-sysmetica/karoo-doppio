@@ -9,7 +9,6 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
@@ -104,7 +103,6 @@ class PairFramesTest {
             mainSize = MainSize.PER_FIELD,
             zoneMeter = true,
             dataIcons = true,
-            markPlace = MarkPlace.PER_CATEGORY,
             lapAvgBar = false,
         )
         val PALETTE = PaletteSpec(

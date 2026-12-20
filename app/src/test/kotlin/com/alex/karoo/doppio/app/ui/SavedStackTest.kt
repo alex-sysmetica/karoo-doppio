@@ -88,6 +88,28 @@ class SavedStackTest {
         }
     }
 
+    /** The first run's Icons page went with KE-145: a setup left there opens on Zones under it. */
+    @Test
+    fun aSetupSavedOnTheIconsPageOpensOnZones() {
+        fun saved(vararg screens: String) = SavedStack.decode(
+            Json.parseToJsonElement(
+                screens.joinToString(prefix = "{\"ring\": true, \"stack\": [", postfix = "]}") {
+                    """{"route": {"screen": "$it"}, "focus": "mp-1", "moved": true}"""
+                },
+            ),
+        )
+        fun screens(state: ShellState) = state.stack.map { (it.route as Route).screen }
+
+        val zones = saved("setup2", "setupZones", "setupIcons")
+        assertEquals(listOf(ScreenId.SETUP2, ScreenId.SETUP_ZONES), screens(zones))
+        assertTrue(zones.ring)
+        val done = saved("setupZones", "setupIcons", "done")
+        assertEquals(listOf(ScreenId.SETUP_ZONES, ScreenId.DONE), screens(done))
+        // Alone it names nothing this build can open: the activity starts as without it.
+        val alone = runCatching { saved("setupIcons") }.exceptionOrNull()
+        assertTrue("$alone", alone is IllegalArgumentException)
+    }
+
     @Test
     fun aKeyThatIsMissingTakesItsDefault() {
         val text = """{"stack": [{"route": {"screen": "home"}}]}"""

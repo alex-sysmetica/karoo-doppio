@@ -23,9 +23,9 @@ import org.junit.Test
 
 /**
  * Baseline's own icon set (KE-145): Baseline draws a mark's Top drawing, as every mark has one
- * place whatever Icon marks holds, then its Baseline twin, whose marks stand above and below the
- * shape; the lap average bar as the style says. So does the pair beside a wind dial or a gear
- * ladder in either style. A mark moves neither its icon nor the name, and stays in every cell.
+ * place, then its Baseline twin, whose marks stand above and below the shape; the lap average bar
+ * as the style says. So does the pair beside a wind dial or a gear ladder in either style. A mark
+ * moves neither its icon nor the name, and stays in every cell.
  */
 class BaselineIconsTest {
     private val engine = FieldFixtures.engine(FakeMetrics)
@@ -39,7 +39,6 @@ class BaselineIconsTest {
         mainSize = MainSize.PER_FIELD,
         zoneMeter = true,
         dataIcons = true,
-        markPlace = MarkPlace.PER_CATEGORY,
         lapAvgBar = true,
     )
 
@@ -59,15 +58,9 @@ class BaselineIconsTest {
         .icons.single()
 
     @Test
-    fun baselineDrawsTheTwinOfTheTopDrawingWhateverIconMarksHolds() {
-        for (place in MarkPlace.entries) {
-            val s = style.copy(markPlace = place)
-            assertEquals(place.name, BaselineIconIds.SP_TR_MAX_SPEED, placed(IconIds.MAX_SPEED, s))
-            // Per category had these at the bottom.
-            assertEquals(
-                place.name, BaselineIconIds.NV_TSUN_ARR_TR, placed(IconIds.TIME_TO_SUNSET, s),
-            )
-        }
+    fun baselineDrawsTheTwinOfTheTopDrawing() {
+        assertEquals(BaselineIconIds.SP_TR_MAX_SPEED, placed(IconIds.MAX_SPEED))
+        assertEquals(BaselineIconIds.NV_TSUN_ARR_TR, placed(IconIds.TIME_TO_SUNSET))
     }
 
     @Test
@@ -119,7 +112,7 @@ class BaselineIconsTest {
         }
         for (row in ValueTableGen.rows) for (id in row.icons + listOfNotNull(row.secondIcon)) {
             for (bar in listOf(false, true)) {
-                val drawing = IconChoicesGen.place(id, MarkPlace.TOP, bar)
+                val drawing = IconChoicesGen.place(id, bar)
                 val marked = IconInkGen.of(drawing) != IconInkGen.shapeOf(drawing)
                 if (marked) assertTrue(id.value, BaselineIconsGen.of(drawing) != null)
             }

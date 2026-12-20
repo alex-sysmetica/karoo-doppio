@@ -9,9 +9,10 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * The recording is current for the drawings: it holds the ink of every drawing and of nothing
- * else, and that ink is the generated one. The field recorder stamps the code's ink (KE-131), so
- * a redrawn or a new drawing fails here until the field fixtures are recorded again.
+ * The recording is current for the drawings of today's set: it holds the ink of each of them and
+ * of nothing else, and that ink is the generated one. The field recorder stamps the code's ink
+ * (KE-131), so a redrawn or a new drawing fails here until the field fixtures are recorded again.
+ * The inks of the two legends ([HeaderIcons], [BaselineIcons]) are not stamped.
  */
 class IconInkParityTest {
     /** Every icon id there is: the drawings and the choice ids. */

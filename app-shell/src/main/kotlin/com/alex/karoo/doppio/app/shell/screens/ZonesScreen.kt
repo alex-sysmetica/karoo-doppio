@@ -16,7 +16,6 @@ import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_PAIR_H
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
-import com.alex.karoo.doppio.app.shell.blocks.asksBaselinePages
 import com.alex.karoo.doppio.app.shell.blocks.ctx
 import com.alex.karoo.doppio.app.shell.blocks.examplePair
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
@@ -45,8 +44,9 @@ import com.alex.karoo.doppio.ui.kit.Speak
 import com.alex.karoo.doppio.ui.kit.segWidths
 
 /**
- * The screen `setupZones`, Zones: a heart-rate and a power example, then Zone colours as a
- * segmented control and the switches Zone tint and Zone meter. The page fits one screen.
+ * The screen `setupZones`, Zones, the last step before All set: a heart-rate and a power example,
+ * then Zone colours as a segmented control and the switches Zone tint and Zone meter. The page
+ * fits one screen.
  *
  * While examples may move, both examples climb from zone 1 to their top zone in one cycle;
  * else they hold the still frame. They follow every change at once: a new choice applies and
@@ -58,10 +58,8 @@ import com.alex.karoo.doppio.ui.kit.segWidths
 object ZonesScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
         val style = ctx.ui.style
-        val next = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) { c ->
-            // Icons is Baseline's: Header has no Icon marks, and its bar is in Settings (KE-141).
-            val icons = asksBaselinePages(c.ui.style)
-            Outcome(go = Route(if (icons) ScreenId.SETUP_ICONS else ScreenId.DONE))
+        val next = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) {
+            Outcome(go = Route(ScreenId.DONE))
         }
         val start = StopId("$KEY-${ZONE_COLOURS.indexOf(style.zoneColours)}")
         return firstRunPage(ctx, SkipKind.SETUP, next, start) {
@@ -168,7 +166,7 @@ object ZonesScreen : Screen<BuildCtx> {
     private const val UNAVAILABLE = "unavailable"
 }
 
-// The control the setup's Zones and Icons pages share.
+// The control of Zone colours.
 
 /**
  * A choice as a segmented control: its name `l-<key>` and the box `seg-<key>` with one stop per
@@ -177,7 +175,7 @@ object ZonesScreen : Screen<BuildCtx> {
  * strips (KE-105): the box 12 px from the screen's edges, its name 12 px in from the box, 6 px
  * over it.
  */
-internal fun segmentedChoice(
+private fun segmentedChoice(
     col: Column<BuildCtx>,
     key: String,
     name: String,

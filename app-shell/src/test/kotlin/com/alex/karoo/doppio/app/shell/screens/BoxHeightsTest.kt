@@ -157,7 +157,6 @@ class BoxHeightsTest {
             ScreenId.LANG_SET to 72,
             ScreenId.SETUP2 to 108,
             ScreenId.SETUP_ZONES to null,
-            ScreenId.SETUP_ICONS to null,
         )
     }
 }

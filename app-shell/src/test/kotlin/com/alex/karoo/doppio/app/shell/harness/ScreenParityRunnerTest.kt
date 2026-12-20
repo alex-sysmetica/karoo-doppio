@@ -13,7 +13,6 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
-import com.alex.karoo.doppio.app.shell.IconGrid
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
@@ -210,14 +209,6 @@ class ScreenParityRunnerTest {
     /** An inner element is known by its id, so the host can reuse its view. */
     @Test
     fun theElementInAPanelIsCompared() {
-        element("setupIcons__fresh", "pv", "text") {
-            val grid = (it as Panel).inner as IconGrid
-            it.copy(inner = grid.copy(captions = grid.captions.drop(1)))
-        }
-        element("setupIcons__fresh", "pv", "drawnIcons") {
-            val grid = (it as Panel).inner as IconGrid
-            it.copy(inner = grid.copy(icons = grid.icons.reversed()))
-        }
         element("field-1__filled", "ex", "inner") {
             val field = (it as Panel).inner as Field
             it.copy(inner = field.copy(id = ElementId("ex")))

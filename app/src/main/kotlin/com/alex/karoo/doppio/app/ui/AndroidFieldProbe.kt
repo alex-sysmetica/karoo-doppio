@@ -35,13 +35,6 @@ class AndroidFieldProbe(private val engine: FieldEngine) : FieldProbe {
         val lines = engine.nameLines(engine.cell(cellKey), name, icons, longNames)
         return NameSample.lines(name, lines)
     }
-
-    /**
-     * The longest form of [name], the full name first and then its short steps, whose label is at
-     * most [maxW] wide at [sizePx]; else the shortest form.
-     */
-    override fun shortOf(name: FieldName, sizePx: Double, maxW: Double): String =
-        NameSample.shortest(name) { engine.labelWidth(it, sizePx) <= maxW }
 }
 
 /** The rules of a name's sample on a page, apart from the engine. Plain Kotlin. */
@@ -53,10 +46,4 @@ internal object NameSample {
     fun lines(name: FieldName, lines: List<String>): List<String> =
         if (lines.size > 1 && name.full.none(Char::isWhitespace)) listOf(lines.joinToString(""))
         else lines
-
-    /** The first form of [name] that [fits], the full name first; else its last, shortest form. */
-    fun shortest(name: FieldName, fits: (String) -> Boolean): String {
-        val forms = listOf(name.full) + name.shorts
-        return forms.firstOrNull(fits) ?: forms.last()
-    }
 }

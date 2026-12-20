@@ -107,8 +107,8 @@ data class LineEnv(
  * the strings it draws, in draw order. [spoken]: what it says, where it says anything.
  *
  * The rest is there for the types that have it, else `null` or the default: [scale] and [f] on a
- * field, [drawnIcons] (the value icons as drawn, so already placed) on a picker's option and the
- * icon grid, [rows] on the zone examples, [tabs] on the key tabs, [notice] on a card preview. [f]
+ * field, [drawnIcons] (the value icons as drawn, so already placed) on a picker's option, [rows]
+ * on the zone examples, [tabs] on the key tabs, [notice] on a card preview. [f]
  * holds the shots as the code made them; a shot without content is the empty cup.
  */
 class ElementLine(
@@ -203,7 +203,6 @@ data class OutcomeLine(
 class ProbeLine(
     val chipWidth: List<ChipWidth>,
     val shownName: List<ShownName>,
-    val shortOf: List<ShortOf>,
 ) {
     class ChipWidth(
         val word: String,
@@ -221,10 +220,8 @@ class ProbeLine(
         val lines: List<String>,
     )
 
-    class ShortOf(val name: FieldName, val sizePx: Double, val maxW: Double, val text: String)
-
     companion object {
-        val NONE = ProbeLine(emptyList(), emptyList(), emptyList())
+        val NONE = ProbeLine(emptyList(), emptyList())
     }
 }
 
@@ -408,14 +405,6 @@ internal fun readProbe(json: JsonElement, at: String): ProbeLine = json.fields(a
                 enum("longNames"),
                 text("cellKey"),
                 texts("lines"),
-            )
-        },
-        shortOf = answers("shortOf") {
-            ProbeLine.ShortOf(
-                readName(value("name"), "$at.shortOf.name"),
-                double("sizePx"),
-                double("maxW"),
-                text("text"),
             )
         },
     )

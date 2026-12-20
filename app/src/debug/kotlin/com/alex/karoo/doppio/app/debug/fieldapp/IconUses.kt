@@ -13,9 +13,9 @@ import java.util.Locale
 
 /**
  * One line of an icon's caption on the Icons page: the [name] of a value that draws it, in
- * English, and [tag], the places of Style › Icons it was drawn in ("Per category and Top", "bar
- * off"), before each style had its own legend (KE-141, KE-145). The tag is empty when the value
- * draws it wherever its mark stands.
+ * English, and [tag], the mark's places it was drawn for ("Per category and Top") or "bar off",
+ * before each style had its own legend (KE-141, KE-145). The tag is empty when the value draws it
+ * wherever its mark stands.
  * [inCatalogue]: a value of the catalogue draws it. `false` for a choice no value uses yet, and
  * for the words of a drawing that no value draws.
  */
@@ -24,7 +24,7 @@ data class IconUse(val name: String, val tag: String, val inCatalogue: Boolean)
 /**
  * The captions of the Icons page: for each drawing, the values that draw it, in the order of
  * [values], and where. A value names its icon by a drawing id, drawn wherever its mark stands,
- * or by a choice id, whose drawings [choices] places by Style › Icons: Per category, Top and
+ * or by a choice id, whose drawings [choices] names by place: Per category, Top and
  * Bottom for a mark, bar off and bar on for the lap average bar. The choices that no value uses
  * yet follow, each named by the words of its id. Immutable once built: any thread.
  */

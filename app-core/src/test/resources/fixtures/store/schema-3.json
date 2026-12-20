@@ -1,0 +1,7 @@
+{
+  "schema": 3,
+  "field.1": "{\"main\":\"AVERAGE_HR\",\"second\":\"MAX_HR_LAP\"}",
+  "style": "{\"layout\":\"baseline\",\"iconOrder\":\"main_first\",\"secondarySize\":\"plus_1\",\"secondaryFont\":\"value\",\"secondarySide\":\"right\",\"secondaryLine\":\"below\",\"longNames\":\"shorten\",\"mainSize\":\"per_field\",\"colour\":\"forest\",\"highlight\":\"main\",\"zoneColours\":\"shades\",\"zoneTint\":\"always_colour\",\"zoneMeter\":true,\"markPlace\":\"bottom\",\"lapAvgBar\":true,\"mainTone\":\"muted\",\"mainBold\":\"plus_1\",\"secondBold\":\"off\",\"headerLapAvgBar\":false}",
+  "app": "{\"language\":\"uk\",\"updateNotices\":true,\"reduceAnimation\":true}",
+  "state": "{\"introDone\":true,\"seenOnRide\":true,\"kitSeen\":true,\"cardHelpSeen\":true}"
+}

@@ -17,7 +17,7 @@ class SchemaTest {
     fun anAbsentSchemaReadsAsOneAndIsWritten() {
         val kv = MemoryKeyValue("style" to """{"layout":"header"}""", STATE)
         assertEquals(Layout.HEADER, ConfigStore(kv, "1.0.0").style.value.layout)
-        assertEquals(3, kv.int("schema"))
+        assertEquals(4, kv.int("schema"))
         assertEquals(emptyList<String>(), log.lines)
     }
 
@@ -25,20 +25,20 @@ class SchemaTest {
     fun aLowerSchemaIsRaised() {
         val kv = MemoryKeyValue("schema" to 0, STATE)
         ConfigStore(kv, "1.0.0").style
-        assertEquals(3, kv.int("schema"))
+        assertEquals(4, kv.int("schema"))
     }
 
     @Test
     fun aSchemaStoredAsTextReadsAsAbsent() {
-        val kv = MemoryKeyValue("schema" to "3", STATE)
+        val kv = MemoryKeyValue("schema" to "4", STATE)
         ConfigStore(kv, "1.0.0").style
-        assertEquals(3, kv.int("schema"))
+        assertEquals(4, kv.int("schema"))
         assertEquals(emptyList<String>(), log.lines)
     }
 
     @Test
     fun thisBuildsSchemaIsNotWrittenAgain() {
-        val kv = MemoryKeyValue("schema" to 3, STATE)
+        val kv = MemoryKeyValue("schema" to 4, STATE)
         ConfigStore(kv, "1.0.0").style
         assertEquals(emptyList<Any>(), kv.writes)
     }
@@ -60,11 +60,11 @@ class SchemaTest {
 
     @Test
     fun aCorruptRecordOfANewerSchemaGetsItsLineAndNoCopy() {
-        val kv = MemoryKeyValue("schema" to 4, "style" to "{")
+        val kv = MemoryKeyValue("schema" to 5, "style" to "{")
         val store = ConfigStore(kv, "1.0.0")
         assertEquals(StyleSettings(), store.style.value)
         assertEquals(emptyList<Any>(), kv.writes)
-        assertEquals(listOf("W store.newer schema=4", "W store.bad key=style"), log.lines)
+        assertEquals(listOf("W store.newer schema=5", "W store.bad key=style"), log.lines)
     }
 
     private companion object {

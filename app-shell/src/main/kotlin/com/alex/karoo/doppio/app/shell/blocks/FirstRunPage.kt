@@ -20,13 +20,12 @@ import com.alex.karoo.doppio.ui.blocks.introPage
 import com.alex.karoo.doppio.ui.kit.Column
 
 /**
- * The scaffold of the fourteen first-run pages, over the kit's [introPage]: the page dots from
- * the screen (the introduction's four pages, the setup's six or nine ([setupDots]), none on
- * `welcome`), the Skip pill of
- * [skip], the version name, the back pill unless [back] is `false` (with the exit mark when
- * [exit]: it closes the app), and [next] in the tone of its page: `PICTURE` on `welcome`,
- * `ACCENT` on `done`, else `ACTION`. `welcome` never shows the focus ring. The page's title and
- * everything else are its own [body].
+ * The scaffold of the thirteen first-run pages, over the kit's [introPage]: the page dots from
+ * the screen (the introduction's four pages, the setup's six or eight ([setupDots]), none on
+ * `welcome`), the Skip pill of [skip], the version name, the back pill unless [back] is `false`
+ * (with the exit mark when [exit]: it closes the app), and [next] in the tone of its page:
+ * `PICTURE` on `welcome`, `ACCENT` on `done`, else `ACTION`. `welcome` never shows the focus
+ * ring. The page's title and everything else are its own [body].
  */
 fun firstRunPage(
     ctx: BuildCtx,
@@ -114,9 +113,8 @@ private val INTRO_PAGES = listOf(ScreenId.INTRO1, ScreenId.INTRO2, ScreenId.INTR
 
 /**
  * The setup's pages, from the language to All set. After Which cup is yours? a Baseline style
- * asks Main size, the second value's page, When a name runs long and Icons; a Header style only
- * the second value's page, which then also holds the main's bold, and goes from Zones to All set
- * ([BASELINE_PAGES]).
+ * asks Main size, the second value's page and When a name runs long; a Header style only the
+ * second value's page, which then also holds the main's bold ([BASELINE_PAGES]).
  */
 private val SETUP_PAGES = listOf(
     ScreenId.LANG,
@@ -126,25 +124,23 @@ private val SETUP_PAGES = listOf(
     ScreenId.SETUP_FONT,
     ScreenId.SETUP2,
     ScreenId.SETUP_ZONES,
-    ScreenId.SETUP_ICONS,
     ScreenId.DONE,
 )
 
 /**
  * The pages only a Baseline style asks (KE-105): Main size, which Header does not read
- * (`FieldAssembler.style`), When a name runs long, which only Baseline wraps or shortens, and
- * Icons (KE-141): Header has no Icon marks, and its own lap average bar is in Settings only.
+ * (`FieldAssembler.style`), and When a name runs long, which only Baseline wraps or shortens.
  */
-val BASELINE_PAGES = setOf(ScreenId.SETUP_SIZE, ScreenId.SETUP2, ScreenId.SETUP_ICONS)
+val BASELINE_PAGES = setOf(ScreenId.SETUP_SIZE, ScreenId.SETUP2)
 
 /** The pages before Which cup is yours?: their dots never count [BASELINE_PAGES]. */
 private val BEFORE_THE_CUP = setOf(ScreenId.LANG, ScreenId.TINT)
 
 /**
- * The setup's dots on [screen]: six, and three more for [BASELINE_PAGES] from Which cup is yours?
- * on while the style is Baseline (KE-105, KE-141). Until the cup the setup shows six; there, with
- * Baseline ticked, the three drop in, and a Header pick takes them out. A Baseline page itself
- * always counts them.
+ * The setup's dots on [screen]: six, and two more for [BASELINE_PAGES] from Which cup is yours?
+ * on while the style is Baseline (KE-105). Until the cup the setup shows six; there, with Baseline
+ * ticked, the two drop in, and a Header pick takes them out. A Baseline page itself always counts
+ * them.
  */
 private fun setupDots(ctx: BuildCtx, screen: ScreenId): PageDots {
     val counted = screen in BASELINE_PAGES ||

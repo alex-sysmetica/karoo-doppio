@@ -139,7 +139,7 @@ data class Pill(
 enum class PillSide { BACK, ACTION }
 
 /**
- * The fill of an action pill. [ACTION]: the routine action, also a Done before the last step.
+ * The fill of an action pill. [ACTION]: the routine action.
  * [ACCENT]: the one pill that finishes something, in the app's colour. [PICTURE]: a pill on a
  * picture's ground.
  */

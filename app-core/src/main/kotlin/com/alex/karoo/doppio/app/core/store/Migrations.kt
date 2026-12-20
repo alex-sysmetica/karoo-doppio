@@ -19,8 +19,9 @@ import kotlinx.serialization.json.intOrNull
 object Migrations {
     private const val FIRST = 1
 
-    /** `steps[0]` leads from schema 1 to 2, `steps[1]` from 2 to 3. */
-    private val steps: List<(KeyValue) -> Unit> = listOf(::secondarySizeSteps, ::rightSideStep)
+    /** `steps[0]` leads from schema 1 to 2, `steps[1]` from 2 to 3, `steps[2]` from 3 to 4. */
+    private val steps: List<(KeyValue) -> Unit> =
+        listOf(::secondarySizeSteps, ::rightSideStep, ::markPlaceStep)
 
     /** The schema this build reads and writes. */
     val SCHEMA: Int = FIRST + steps.size
@@ -72,10 +73,25 @@ object Migrations {
         kv.write(mapOf(key to moved.toString()))
     }
 
+    /**
+     * Schema 3 to 4: every mark of a value icon has one place (KE-145), so the stored choice of
+     * Icon marks goes, whatever it holds. The key is never reused. A style without it, as the step
+     * leaves one, stays as it is; a record that is no JSON object is the codec's to report.
+     */
+    internal fun markPlaceStep(kv: KeyValue) {
+        val key = SettingsCodec.STYLE_KEY
+        val text = kv.string(key) ?: return
+        val record = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+            ?: return
+        if (MARK_PLACE !in record) return
+        kv.write(mapOf(key to JsonObject(record - MARK_PLACE).toString()))
+    }
+
     private const val SIZE = "secondarySize"
     private const val SIDE = "secondarySide"
     private const val LEFT = "left"
     private const val RIGHT = "right"
+    private const val MARK_PLACE = "markPlace"
     private const val LAYOUT = "layout"
     private const val HEADER = "header"
 }

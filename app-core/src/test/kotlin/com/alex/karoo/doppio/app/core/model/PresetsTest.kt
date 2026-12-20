@@ -6,7 +6,6 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneColours
@@ -36,7 +35,6 @@ class PresetsTest {
         zoneColours = ZoneColours.KAROO,
         zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
         zoneMeter = false,
-        markPlace = MarkPlace.BOTTOM,
         lapAvgBar = true,
         mainBold = Bold.PLUS_2,
         secondBold = Bold.PLUS_3,
@@ -68,14 +66,14 @@ class PresetsTest {
         }
     }
 
-    /** Icon marks and Lap average bar are Style › Icons' own: no preset writes them. */
+    /** Lap average bar is Style › Icons' own: no preset writes either style's. */
     @Test
-    fun applyNeverWritesTheIconSettings() {
+    fun applyNeverWritesTheLapAverageBars() {
         presets.forEach { p ->
             starts.forEach { s ->
                 val after = Presets.apply(s, p.id)
-                assertEquals(s.markPlace, after.markPlace)
                 assertEquals(s.lapAvgBar, after.lapAvgBar)
+                assertEquals(s.headerLapAvgBar, after.headerLapAvgBar)
                 assertEquals(s.zoneTint, after.zoneTint)
                 assertEquals(s.secondarySize, after.secondarySize)
             }

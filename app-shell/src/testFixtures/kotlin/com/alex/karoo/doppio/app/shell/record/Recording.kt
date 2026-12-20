@@ -40,13 +40,6 @@ sealed interface ProbeAnswer {
         val cellKey: String,
         val lines: List<String>,
     ) : ProbeAnswer
-
-    data class ShortOf(
-        val name: FieldName,
-        val sizePx: Double,
-        val maxW: Double,
-        val text: String,
-    ) : ProbeAnswer
 }
 
 /**
@@ -72,10 +65,5 @@ class ProbeAnswers {
         ): List<String> = inner.shownName(name, icons, longNames, cellKey).also {
             kept += ProbeAnswer.ShownName(name, icons, longNames, cellKey, it)
         }
-
-        override fun shortOf(name: FieldName, sizePx: Double, maxW: Double): String =
-            inner.shortOf(name, sizePx, maxW).also {
-                kept += ProbeAnswer.ShortOf(name, sizePx, maxW, it)
-            }
     }
 }

@@ -45,7 +45,7 @@ import org.junit.Test
  */
 class DoppioBlocksTest {
     @Test
-    fun firstRunPageGivesTheScaffoldOfTheTwelveFirstRunPages() {
+    fun firstRunPageGivesTheScaffoldOfItsPages() {
         compareAll("firstRunPage", linesOf(*FIRST_RUN.toTypedArray())) { line ->
             val ctx = line.ctx()
             val screen = line.screen
@@ -165,9 +165,9 @@ class DoppioBlocksTest {
 
     /**
      * The heading of every setup page, and the line under it on the pages that draw it in the
-     * design's box: `lang`, `tint`, Zones, Long names and the second value's page. Presets, the
-     * main size's page and Icons give their line its height themselves: the heading alone. The
-     * texts come from the line.
+     * design's box: `lang`, `tint`, Zones, Long names and the second value's page. Presets and the
+     * main size's page give their line its height themselves: the heading alone. The texts come
+     * from the line.
      */
     @Test
     fun setupHeadingAndItsLineGiveTheSetupPagesTexts() {
@@ -175,7 +175,7 @@ class DoppioBlocksTest {
             ScreenId.LANG, ScreenId.TINT, ScreenId.SETUP_ZONES, ScreenId.SETUP2,
             ScreenId.SETUP_FONT,
         )
-        val screens = withLine + setOf(ScreenId.SETUP1, ScreenId.SETUP_SIZE, ScreenId.SETUP_ICONS)
+        val screens = withLine + setOf(ScreenId.SETUP1, ScreenId.SETUP_SIZE)
         compareAll("setupHeading", linesOf(*screens.toTypedArray())) { line ->
             val ctx = line.ctx()
             val col = Column<BuildCtx>(ctx, Dims.INTRO_TOP)
@@ -197,13 +197,13 @@ class DoppioBlocksTest {
 
     /**
      * Every switch row: with the toggle's word on Settings, Accessibility and Debug, without it on
-     * the setup's Zones and Icons (KE-105), greyed where the line greys it. The title and the line
-     * come from the line's row, ● from the line's stop.
+     * the setup's Zones (KE-105), greyed where the line greys it. The title and the line come from
+     * the line's row, ● from the line's stop.
      */
     @Test
     fun switchItemGivesTheSwitchRows() {
         val withWord = setOf(ScreenId.SETTINGS, ScreenId.ACCESSIBILITY, ScreenId.DEBUG)
-        val screens = withWord + setOf(ScreenId.SETUP_ZONES, ScreenId.SETUP_ICONS)
+        val screens = withWord + ScreenId.SETUP_ZONES
         compareAll("switchItem", linesOf(*screens.toTypedArray())) { line ->
             val ctx = line.ctx()
             val replayed = Replayed(line, ctx)
@@ -361,7 +361,7 @@ class DoppioBlocksTest {
         val FIRST_RUN = listOf(
             ScreenId.WELCOME, ScreenId.INTRO1, ScreenId.INTRO2, ScreenId.INTRO3, ScreenId.INTRO4,
             ScreenId.LANG, ScreenId.TINT, ScreenId.SETUP2, ScreenId.SETUP1, ScreenId.SETUP_ZONES,
-            ScreenId.SETUP_ICONS, ScreenId.DONE,
+            ScreenId.DONE,
         )
         // The version label and the help under the language switch sit where their page puts
         // them: the page parity compares them.

@@ -8,7 +8,6 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneColours
@@ -43,10 +42,10 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
 
 /**
  * One style for all Blends, stored under `style`. No preset is stored: it is derived.
- * [markPlace] and [lapAvgBar] are Baseline's two settings of Style › Icons; no preset writes them.
- * Header has its own legend (KE-141): no Icon marks, as it always draws a mark's Top drawing, and
- * its own lap average bar, [headerLapAvgBar], on by default; no preset writes it either. A stored
- * [markPlace] and [lapAvgBar] stay Baseline's: no step moves them.
+ * [lapAvgBar] is Baseline's setting of Style › Icons, off by default. Header has a lap average bar
+ * of its own, [headerLapAvgBar], on by default (KE-141): a stored [lapAvgBar] stays Baseline's. No
+ * preset writes either. The stored key `markPlace`, where a value icon's marks stood, is retired:
+ * every mark has one place (KE-145), and the schema 4 step of `Migrations` deletes it.
  * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either. It
  * starts at Muted (KE-105).
  * No preset writes [secondaryFont] or [mainSize] (`Presets`).
@@ -72,7 +71,6 @@ data class StyleSettings(
     val zoneColours: ZoneColours = ZoneColours.SHADES,
     val zoneTint: ZoneTint = ZoneTint.ALWAYS_COLOUR,
     val zoneMeter: Boolean = true,
-    val markPlace: MarkPlace = MarkPlace.PER_CATEGORY,
     val lapAvgBar: Boolean = false,
     val mainTone: MainTone = MainTone.MUTED,
     val mainBold: Bold = Bold.OFF,
@@ -97,7 +95,6 @@ data class StylePatch(
     val zoneColours: ZoneColours? = null,
     val zoneTint: ZoneTint? = null,
     val zoneMeter: Boolean? = null,
-    val markPlace: MarkPlace? = null,
     val lapAvgBar: Boolean? = null,
     val mainTone: MainTone? = null,
     val mainBold: Bold? = null,

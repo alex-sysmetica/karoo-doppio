@@ -5,7 +5,6 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.GroupIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.Layout
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.place
@@ -129,7 +128,7 @@ class ValuePickerScreenTest {
     /** The icon is the field's: placed by the style, in the colour of the role it would fill. */
     @Test
     fun theIconsAreTheFieldsInTheColourOfTheRole() {
-        val main = ScreenFixtures.line(en, "pickValue-1-main__marks_bottom")
+        val main = ScreenFixtures.line(en, "pickValue-1-main__fresh")
         val colour = ScreenFixtures.line(en, "pickValue-1-main__colour")
         val second = ScreenFixtures.line(en, "pickValue-1-second__filled")
         val inks = listOf(
@@ -151,10 +150,9 @@ class ValuePickerScreenTest {
                 assertEquals(palette, lead.palette)
             }
         }
-        // A mark has one place, whatever Icon marks holds (KE-145).
-        val ctx = main.ctx()
-        assertEquals(MarkPlace.BOTTOM, ctx.ui.style.markPlace)
-        val maxSpeed = ValuePickerScreen.build(ctx).elements.single { it.id.id == "v-0-2" }
+        // A mark has one place (KE-145).
+        val maxSpeed = ValuePickerScreen.build(main.ctx()).elements
+            .single { it.id.id == "v-0-2" }
         assertEquals(
             BaselineIconIds.SP_TR_MAX_SPEED,
             ((maxSpeed as Option).lead as IconLeads).icons.single().id,
@@ -163,13 +161,12 @@ class ValuePickerScreenTest {
 
     /**
      * In Header every option shows the drawing a Header field draws (KE-141): the legend icon of
-     * a value with marks, at Top whatever Icon marks holds, with Header's own lap average bar,
-     * and the zone heart for the heart-rate zone. In Baseline it is Baseline's own drawing, with
-     * Baseline's bar (KE-145).
+     * a value with marks, with Header's own lap average bar, and the zone heart for the heart-rate
+     * zone. In Baseline it is Baseline's own drawing, with Baseline's bar (KE-145).
      */
     @Test
     fun theIconsAreTheLegendIconsOfTheStylesOwnField() {
-        val stored = StyleSettings(markPlace = MarkPlace.BOTTOM, lapAvgBar = false)
+        val stored = StyleSettings(lapAvgBar = false)
         val header = stored.copy(layout = Layout.HEADER)
         for (id in listOf("pickValue-1-main__fresh", "pickValue-1-second__filled")) {
             val on = leads(id, header)

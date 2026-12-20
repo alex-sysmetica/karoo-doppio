@@ -43,7 +43,7 @@ import timber.log.Timber
  * has. A table without widths fails the run. One log line per language,
  * `textfit lang=ja widths=… differ=…`, then `DONE` or `FAILED`, as the check writes them.
  *
- * Not measured again: the recording's probe answers (chip widths, shown names, short names),
+ * Not measured again: the recording's probe answers (chip widths, shown names),
  * which the field engine gives, not the text measure; the field fixtures check those.
  */
 internal class TextFitAudit(private val context: Context, private val dir: File) {

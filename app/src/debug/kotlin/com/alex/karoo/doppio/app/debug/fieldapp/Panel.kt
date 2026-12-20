@@ -7,7 +7,6 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
@@ -148,8 +147,8 @@ object Panel {
             { if (it.view.iconGuides) 1 else 0 },
             { s, i -> s.copy(view = s.view.copy(iconGuides = i == 1)) },
             shown = { it.view.guides },
-            note = "Icons: each icon's centre and edges, green on the name's or its value's " +
-                "centre, red off, grey where it belongs",
+            note = "Icons: each icon's centre and edges, green in place (on the name, 2 px under " +
+                "it in Baseline's one-line cells, or on its value), red off, grey where it belongs",
         ),
         PanelRow(
             "Preview", "Guides on board", listOf("Off", "On"),
@@ -299,13 +298,7 @@ object Panel {
             { if (it.style.zoneMeter) 0 else 1 },
             { s, i -> s.copy(style = s.style.copy(zoneMeter = i == 0)) },
         ),
-        // Icons: Baseline's two settings; Header's own lap average bar, no Icon marks (KE-141).
-        PanelRow(
-            "Icons", "Icon marks", listOf("Per category", "Top", "Bottom"),
-            { it.style.markPlace.ordinal },
-            { s, i -> s.copy(style = s.style.copy(markPlace = MarkPlace.entries[i])) },
-            shown = ::baseline,
-        ),
+        // Icons: each style's own lap average bar (KE-141).
         PanelRow(
             "Icons", "Lap average bar", listOf("Off", "On"),
             { if (if (header(it)) it.style.headerLapAvgBar else it.style.lapAvgBar) 1 else 0 },

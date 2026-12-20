@@ -69,7 +69,7 @@ class GuideArt(fonts: FontBook) : InkMeasure {
 
     /**
      * The icon guides of [plan] in the cell [cellKey]: aligned, not, and where they belong; in
-     * [baseline], only each icon's centre on the name's.
+     * [baseline], only each icon's centre, on the name's or as far under it as [drop] says.
      */
     fun icons(
         plan: FieldPlan,

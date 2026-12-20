@@ -268,7 +268,6 @@ class MainActivity : Activity() {
             ScreenId.SETUP_FONT,
             ScreenId.SETUP2,
             ScreenId.SETUP_ZONES,
-            ScreenId.SETUP_ICONS,
             ScreenId.DONE,
         )
 
@@ -298,6 +297,8 @@ class MainActivity : Activity() {
  *
  * `screen` is a `ScreenId`'s id, `slot` 1 to 10 or `null`, `role` `main`, `second` or `null`,
  * `focus` a stop id or `null` (the frame's start stop). The stack's first entry is its bottom.
+ * A page an older build saved and this one no longer has ([RETIRED]) is left out of the stack, so
+ * the page under it opens.
  * Reading a route or a view, a key that is missing takes its default: `null`, an empty list, 0,
  * `false`. A form it cannot read throws `IllegalArgumentException` or `IllegalStateException`.
  */
@@ -322,7 +323,8 @@ object SavedStack {
 
     fun decode(json: JsonElement): ShellState {
         val o = json.jsonObject
-        val stack = requireNotNull(o["stack"]) { "No stack: $json" }.jsonArray.map { item ->
+        val saved = requireNotNull(o["stack"]) { "No stack: $json" }.jsonArray
+        val stack = saved.filterNot { retired(it.jsonObject) }.map { item ->
             val entry = item.jsonObject
             Entry(
                 route = routeOf(requireNotNull(entry["route"]) { "An entry needs a route: $item" }),
@@ -336,6 +338,11 @@ object SavedStack {
         require(stack.isNotEmpty()) { "The saved stack holds no entry" }
         return ShellState(stack, ring = o.flag("ring"))
     }
+
+    /** Whether the saved [entry] is of a page in [RETIRED]. */
+    private fun retired(entry: JsonObject): Boolean =
+        (entry["route"] as? JsonObject)?.get("screen")?.let { it as? JsonPrimitive }
+            ?.content in RETIRED
 
     /**
      * The one-entry stack the debug extras ask for: [route] and, when given, [view], both JSON
@@ -395,6 +402,12 @@ object SavedStack {
             stripScroll = o.number("stripScroll") ?: 0,
         )
     }
+
+    /**
+     * The pages a saved stack may still name: `setupIcons`, the first run's Icons page until
+     * KE-145. It stood on Zones, or under All set.
+     */
+    private val RETIRED = setOf("setupIcons")
 
     /** The screens that read a Blend. */
     private val WITH_SLOT =

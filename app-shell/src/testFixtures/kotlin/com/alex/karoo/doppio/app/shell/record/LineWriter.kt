@@ -7,7 +7,6 @@ import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
-import com.alex.karoo.doppio.app.shell.IconGrid
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.Route
@@ -228,7 +227,6 @@ object LineWriter {
         is SwitchBox -> e.title + e.toggleWord
         is Option -> e.title + e.sub + e.sample
         is Swatch -> listOf(e.name)
-        is Panel -> (e.inner as? IconGrid)?.captions.orEmpty()
         is FieldOptionCard -> e.caption
         is FieldCard -> e.title + e.sub
         is ZoneRows -> e.rows.map { it.label }
@@ -280,7 +278,6 @@ object LineWriter {
             is Panel -> {
                 when (val inner = e.inner) {
                     null -> Unit
-                    is IconGrid -> put("drawnIcons", icons(inner.icons.map { it.id.value }))
                     is Field -> put("scale", inner.scale)
                     else -> error("${e.id.id}: no word for its inner ${inner::class.simpleName}")
                 }

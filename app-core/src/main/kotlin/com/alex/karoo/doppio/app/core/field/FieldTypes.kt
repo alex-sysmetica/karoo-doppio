@@ -143,7 +143,7 @@ data class NameProbe(val main: String, val second: String?)
  * [mainSize] is Baseline's: [MainSize] says how a Header style is planned under it.
  * [dataIcons] is reserved: no layout reads it. [lapAvgBar] has no default: every caller decides.
  * It picks the drawing of a lap average ([IconChoices.place]), and so its ink: with the bar, it
- * starts higher in Baseline. [markPlace] is read no more: every mark has one place (KE-145).
+ * starts higher in Baseline.
  * [mainBold] and [secondBold] are Bold main value and Bold second value, steps 0 (Off) to
  * [BoldStroke.MAX]: the outline round each glyph of the value ([BoldStroke]). A style with a step
  * outside them is not made, so a plan never fails on one.
@@ -157,7 +157,6 @@ data class FieldStyle(
     val mainSize: MainSize,
     val zoneMeter: Boolean,
     val dataIcons: Boolean,
-    val markPlace: MarkPlace,
     val lapAvgBar: Boolean,
     val secondaryFit: SecondaryFit = SecondaryFit.COMPACT_SLASH,
     val secondaryFont: SecondaryFont = SecondaryFont.VALUE,
@@ -212,14 +211,6 @@ enum class ZoneTint { FOLLOW_HIGHLIGHT, ALWAYS_COLOUR }
  * Under [Highlight.MAIN] it changes nothing. Part of [PaletteSpec], never of [FieldStyle].
  */
 enum class MainTone { DEFAULT, MUTED }
-
-/**
- * The stored value of the setting Icon marks, [PER_CATEGORY] by default. No field reads it since
- * KE-145: every mark of a value icon has one place in each style's own set ([HeaderIcons],
- * [BaselineIcons]), and the drawing named by [TOP] stands for it there ([IconChoices.place]). It
- * goes with the setting.
- */
-enum class MarkPlace { PER_CATEGORY, TOP, BOTTOM }
 
 /** Heart-rate or power zones. */
 enum class ZoneKind { HR, POWER }

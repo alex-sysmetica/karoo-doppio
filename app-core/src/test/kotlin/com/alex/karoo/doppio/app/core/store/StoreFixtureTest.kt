@@ -7,13 +7,13 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourDef
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
@@ -26,6 +26,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
@@ -75,7 +76,6 @@ class StoreFixtureTest {
                 zoneColours = ZoneColours.KAROO,
                 zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
                 zoneMeter = false,
-                markPlace = MarkPlace.TOP,
                 lapAvgBar = true,
             ),
             read.snapshot.style,
@@ -134,6 +134,43 @@ class StoreFixtureTest {
         )
         assertEquals(
             AppState(introDone = true, whatsNewSeen = "1.0.0", kitSeen = true),
+            read.snapshot.state,
+        )
+    }
+
+    /**
+     * Schema 3 as a tablet stored it before KE-145: Icon marks at Bottom, which the step from 3 to
+     * 4 deletes. Every other key keeps its stored value.
+     */
+    @Test
+    fun schemaThreeDecodesWithoutItsIconMarks() {
+        val kv = Fixture(3)
+        assertEquals(3, kv.int("schema"))
+        Migrations.run(3, kv)
+        assertFalse("markPlace" in checkNotNull(kv.string("style")))
+        val read = SettingsCodec(Colours).read(kv)
+        assertEquals(emptyList<String>(), read.corrupt)
+        assertEquals(
+            listOf(FieldConfig(ValueId("AVERAGE_HR"), ValueId("MAX_HR_LAP"))) +
+                List(9) { FieldConfig() },
+            read.snapshot.fields,
+        )
+        assertEquals(
+            StyleSettings(
+                secondarySize = SecondarySize.PLUS_1,
+                colour = ColourId("forest"),
+                lapAvgBar = true,
+                mainBold = Bold.PLUS_1,
+                headerLapAvgBar = false,
+            ),
+            read.snapshot.style,
+        )
+        assertEquals(
+            AppSettings(language = Lang("uk"), reduceAnimation = true),
+            read.snapshot.app,
+        )
+        assertEquals(
+            AppState(introDone = true, seenOnRide = true, kitSeen = true, cardHelpSeen = true),
             read.snapshot.state,
         )
     }

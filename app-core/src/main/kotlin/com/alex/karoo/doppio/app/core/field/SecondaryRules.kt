@@ -44,10 +44,10 @@ interface SecondaryRules {
     val iconPairGap: Double
 
     /**
-     * Baseline, and a single or an extra in either style: whether each icon is placed with its
-     * shape's centre ([IconInk.shapeOf], marks left out) on the name's centre, rather than its
-     * box's. A drawing whose shape sits high or low in its box (the heart, elevation, descent,
-     * grade) then lines up with the others.
+     * Baseline, and a single or an extra in either style: whether each icon is placed by its
+     * shape's centre ([IconInk.shapeOf], marks left out) rather than its box's: on the name's
+     * centre, or [baselineIconDrop] under it. A drawing whose shape sits high or low in its box
+     * (the heart, elevation, descent, grade) then lines up with the others.
      */
     val baselineIconsByShape: Boolean
 
@@ -203,8 +203,8 @@ interface SecondaryRules {
         override val iconPairGap: Double = 3.0
 
         /**
-         * Baseline: every icon re-aligned to the centre, as the field app's guides still showed
-         * some off it in red.
+         * Baseline: every icon re-aligned by its shape, as the field app's guides still showed
+         * some off the centre in red.
          */
         override val baselineIconsByShape: Boolean = true
 

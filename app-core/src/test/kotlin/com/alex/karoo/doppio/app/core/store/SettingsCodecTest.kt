@@ -7,7 +7,6 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneColours
@@ -59,7 +58,6 @@ class SettingsCodecTest {
                 zoneColours = ZoneColours.SHADES,
                 zoneTint = ZoneTint.ALWAYS_COLOUR,
                 zoneMeter = true,
-                markPlace = MarkPlace.PER_CATEGORY,
                 lapAvgBar = false,
             ),
             fresh.style,
@@ -130,10 +128,6 @@ class SettingsCodecTest {
     }
 
     @Test
-    fun aStyleRecordOfABuildWithoutMarkPlaceReadsPerCategory() =
-        assertEquals(MarkPlace.PER_CATEGORY, codec.style("""{"zoneMeter":false}""")?.markPlace)
-
-    @Test
     fun aStyleRecordOfABuildWithoutLapAvgBarReadsOff() =
         assertEquals(false, codec.style("""{"zoneMeter":false}""")?.lapAvgBar)
 
@@ -143,10 +137,9 @@ class SettingsCodecTest {
      */
     @Test
     fun aStyleRecordOfABuildWithoutHeadersBarReadsOn() {
-        val style = codec.style("""{"layout":"header","markPlace":"bottom","lapAvgBar":false}""")!!
+        val style = codec.style("""{"layout":"header","lapAvgBar":false}""")!!
         assertEquals(true, style.headerLapAvgBar)
         assertEquals(false, style.lapAvgBar)
-        assertEquals(MarkPlace.BOTTOM, style.markPlace)
     }
 
     @Test
@@ -187,7 +180,7 @@ class SettingsCodecTest {
             """"secondaryLine":"above","longNames":"wrap",""" +
             """"mainSize":"same","colour":"mint","highlight":"secondary",""" +
             """"zoneColours":"one","zoneTint":"follow_highlight","zoneMeter":false,""" +
-            """"markPlace":"bottom","lapAvgBar":true,"mainBold":"plus_2",""" +
+            """"lapAvgBar":true,"mainBold":"plus_2",""" +
             """"secondBold":"plus_3","headerLapAvgBar":false}"""
         val expected = fresh.copy(
             fields = fresh.fields.replace(Slot(10), FieldConfig(SPEED, AVERAGE, TapId("swap"))),
@@ -204,7 +197,6 @@ class SettingsCodecTest {
                 zoneColours = ZoneColours.ONE,
                 zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
                 zoneMeter = false,
-                markPlace = MarkPlace.BOTTOM,
                 lapAvgBar = true,
                 mainBold = Bold.PLUS_2,
                 secondBold = Bold.PLUS_3,
@@ -664,7 +656,6 @@ class SettingsCodecTest {
             "Highlight" to listOf("main", "secondary"),
             "ZoneColours" to listOf("shades", "one", "karoo"),
             "ZoneTint" to listOf("follow_highlight", "always_colour"),
-            "MarkPlace" to listOf("per_category", "top", "bottom"),
             "MainTone" to listOf("default", "muted"),
             "Bold" to listOf("off", "plus_1", "plus_2", "plus_3"),
             "CardColour" to listOf("blue", "purple"),

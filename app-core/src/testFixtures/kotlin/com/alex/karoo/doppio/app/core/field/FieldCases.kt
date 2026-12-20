@@ -36,8 +36,7 @@ import java.time.ZoneOffset
  *   the plan pairs and a single, the unset tile, and the two example fields with an extra.
  * - [looks]: Baseline and Header under the settings that change the geometry: Main size, cards,
  *   Long names, Secondary first, the meter, the lap bar, Secondary size −3 … +3, Secondary
- *   font, the bolds. The looks with the marks at the top and the bottom hold that Icon marks
- *   changes no field (KE-145).
+ *   font, the bolds.
  * - [PLAN_FIELDS]: the fields whose plans (ops and colours) are recorded too, with their digits
  *   replaced 0 … 9 under two looks, and, under Header, a held second value.
  * - [names]: every field name in five languages, in a cell of each label size.
@@ -197,8 +196,6 @@ object FieldCases {
         add(look("b-fit-wrap", B.copy(longNames = LongNames.WRAP)))
         add(look("b-fit-sec1st", B.copy(iconOrder = IconOrder.SECONDARY_FIRST)))
         add(look("b-fit-nometer", B.copy(zoneMeter = false)))
-        add(look("b-fit-mtop", B.copy(markPlace = MarkPlace.TOP)))
-        add(look("b-fit-mbottom", B.copy(markPlace = MarkPlace.BOTTOM)))
         add(look("b-fit-lapbar", B.copy(lapAvgBar = true)))
         add(look("b-fit-s-3", B.copy(secondarySize = SecondarySize.MINUS_3)))
         add(look("b-fit-s+3", B.copy(secondarySize = SecondarySize.PLUS_3)))
@@ -213,7 +210,6 @@ object FieldCases {
         add(look("hb0-narrow", H.copy(secondaryFont = SecondaryFont.NARROW)))
         add(look("hb0-bold", H.copy(mainBold = Bold.PLUS_3, secondBold = Bold.PLUS_3)))
         add(look("hb0-nometer", H.copy(zoneMeter = false)))
-        add(look("hb0-mbottom", H.copy(markPlace = MarkPlace.BOTTOM)))
         add(look("hb0-off", H, cardsOff = true))
     }
 

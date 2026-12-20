@@ -50,9 +50,9 @@ enum MainSize.per_field
 enum MainSize.same
 enum MainTone.default
 enum MainTone.muted
-enum MarkPlace.bottom
-enum MarkPlace.per_category
-enum MarkPlace.top
+enum MarkPlace.bottom # reserved: retired by KE-145 (every mark has one place), never reused
+enum MarkPlace.per_category # reserved: retired by KE-145 (every mark has one place), never reused
+enum MarkPlace.top # reserved: retired by KE-145 (every mark has one place), never reused
 enum SecondaryFont.narrow
 enum SecondaryFont.value
 enum SecondarySize.default
@@ -168,7 +168,7 @@ key doppio/style.longNames
 key doppio/style.mainBold
 key doppio/style.mainSize
 key doppio/style.mainTone
-key doppio/style.markPlace
+key doppio/style.markPlace # reserved: retired by KE-145 (every mark has one place), never reused
 key doppio/style.powerZoneColour # reserved: a style setting for later
 key doppio/style.secondBold
 key doppio/style.secondaryColour # reserved: a style setting for later

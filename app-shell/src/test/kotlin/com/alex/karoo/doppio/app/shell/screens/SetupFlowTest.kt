@@ -1,7 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.field.FieldContent
-import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
@@ -17,7 +16,6 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.PresetIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
-import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -28,7 +26,6 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.ElementId
-import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
@@ -73,32 +70,31 @@ class SetupFlowTest {
         assertEquals(Route(ScreenId.SETUP2), next(ScreenId.SETUP_FONT, BASELINE))
         assertEquals(Route(ScreenId.SETUP_ZONES), next(ScreenId.SETUP_FONT, HEADER))
         assertEquals(Route(ScreenId.SETUP_ZONES), next(ScreenId.SETUP2, BASELINE))
-        // Icons is Baseline's: Header has no Icon marks, its bar is in Settings (KE-141).
-        assertEquals(Route(ScreenId.SETUP_ICONS), next(ScreenId.SETUP_ZONES, BASELINE))
+        assertEquals(Route(ScreenId.DONE), next(ScreenId.SETUP_ZONES, BASELINE))
         assertEquals(Route(ScreenId.DONE), next(ScreenId.SETUP_ZONES, HEADER))
     }
 
     /**
-     * Six dots until the cup; from the cup on, nine for a Baseline style and six for a Header
-     * one. Where the Baseline pages are not counted, their places (the fourth, the sixth and the
-     * eighth: Icons since KE-141) are [Dots.gone].
+     * Six dots until the cup; from the cup on, eight for a Baseline style and six for a Header
+     * one. Where the Baseline pages are not counted, their places (the fourth and the sixth) are
+     * [Dots.gone].
      */
     @Test
     fun theDotsCountTheBaselinePagesFromTheCupOnForBaselineOnly() {
-        val six = listOf(6, 3, 5, 7)
-        val nine = listOf(9)
+        val six = listOf(6, 3, 5)
+        val eight = listOf(8)
         assertEquals(listOf(0) + six, dots(ScreenId.LANG, BASELINE))
         assertEquals(listOf(1) + six, dots(ScreenId.TINT, BASELINE))
         assertEquals(listOf(1) + six, dots(ScreenId.TINT, HEADER))
-        assertEquals(listOf(2) + nine, dots(ScreenId.SETUP1, BASELINE))
+        assertEquals(listOf(2) + eight, dots(ScreenId.SETUP1, BASELINE))
         assertEquals(listOf(2) + six, dots(ScreenId.SETUP1, HEADER))
-        assertEquals(listOf(3) + nine, dots(ScreenId.SETUP_SIZE, BASELINE))
-        assertEquals(listOf(4) + nine, dots(ScreenId.SETUP_FONT, BASELINE))
+        assertEquals(listOf(3) + eight, dots(ScreenId.SETUP_SIZE, BASELINE))
+        assertEquals(listOf(4) + eight, dots(ScreenId.SETUP_FONT, BASELINE))
         assertEquals(listOf(3) + six, dots(ScreenId.SETUP_FONT, HEADER))
-        assertEquals(listOf(5) + nine, dots(ScreenId.SETUP2, BASELINE))
-        assertEquals(listOf(6) + nine, dots(ScreenId.SETUP_ZONES, BASELINE))
+        assertEquals(listOf(5) + eight, dots(ScreenId.SETUP2, BASELINE))
+        assertEquals(listOf(6) + eight, dots(ScreenId.SETUP_ZONES, BASELINE))
         assertEquals(listOf(4) + six, dots(ScreenId.SETUP_ZONES, HEADER))
-        assertEquals(listOf(7) + nine, dots(ScreenId.SETUP_ICONS, BASELINE))
+        assertEquals(listOf(7) + eight, dots(ScreenId.DONE, BASELINE))
         assertEquals(listOf(5) + six, dots(ScreenId.DONE, HEADER))
     }
 
@@ -365,42 +361,23 @@ class SetupFlowTest {
         ((content as FieldContent.Values).main as MainText.Text).text
 
     /**
-     * Zones and Icons build their strip as the bold strips (KE-105): the box 12 px from the
-     * screen's edges, its name 12 px in from the box; their switches show no On / Off word; and
-     * the page ends above the pills.
+     * Zones builds its strip as the bold strips (KE-105): the box 12 px from the screen's edges,
+     * its name 12 px in from the box; its switches show no On / Off word; and the page ends above
+     * the pills.
      */
     @Test
-    fun zonesAndIconsStripsStand12PxFromTheEdgesAndTheirSwitchesHaveNoWord() {
-        for ((screen, key) in listOf(ScreenId.SETUP_ZONES to "zc", ScreenId.SETUP_ICONS to "mp")) {
-            val (frame, _) = frame(screen, BASELINE)
-            val strip = frame.elements.single { it.id == ElementId("seg-$key") }
-            assertEquals("$screen", RectPx(12.0, strip.rect.y, 456.0, strip.rect.h), strip.rect)
-            val name = frame.elements.single { it.id == ElementId("l-$key") }
-            assertEquals("$screen", 24.0, name.rect.x, 0.0)
-            assertEquals("$screen", strip.rect.y - 6, name.rect.y + name.rect.h, 0.0)
-            val switches = frame.elements.filterIsInstance<Row>()
-                .filter { it.kind == RowKind.SWITCH }
-            assertTrue("$screen", switches.isNotEmpty())
-            assertTrue("$screen", switches.all { it.toggleWord.isNullOrEmpty() })
-        }
-        for (screen in listOf(ScreenId.SETUP_ZONES, ScreenId.SETUP_ICONS)) {
-            val (frame, _) = frame(screen, BASELINE)
-            val bottom = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
-            assertTrue("$screen ends at $bottom", bottom <= Dims.BOTTOM)
-        }
-        // Icons says what moves in two lines of one line each (KE-105).
-        val (icons, _) = frame(ScreenId.SETUP_ICONS, BASELINE)
-        val lines = listOf("desc", "desc2").map { id ->
-            icons.elements.filterIsInstance<Text>().single { it.id == ElementId(id) }.lines
-        }
-        assertEquals(
-            listOf(listOf("You can move single marks."), listOf("Icons with two marks stay put.")),
-            lines,
-        )
-        // The icons' panel as wide as Icon marks, 12 px from the edges, with a border.
-        val panel = icons.elements.filterIsInstance<Panel>().single { it.id == ElementId("pv") }
-        assertEquals(RectPx(12.0, panel.rect.y, 456.0, 196.0), panel.rect)
-        assertTrue(panel.border)
+    fun zonesStripStands12PxFromTheEdgesAndItsSwitchesHaveNoWord() {
+        val (frame, _) = frame(ScreenId.SETUP_ZONES, BASELINE)
+        val strip = frame.elements.single { it.id == ElementId("seg-zc") }
+        assertEquals(RectPx(12.0, strip.rect.y, 456.0, strip.rect.h), strip.rect)
+        val name = frame.elements.single { it.id == ElementId("l-zc") }
+        assertEquals(24.0, name.rect.x, 0.0)
+        assertEquals(strip.rect.y - 6, name.rect.y + name.rect.h, 0.0)
+        val switches = frame.elements.filterIsInstance<Row>().filter { it.kind == RowKind.SWITCH }
+        assertTrue(switches.isNotEmpty())
+        assertTrue(switches.all { it.toggleWord.isNullOrEmpty() })
+        val bottom = frame.elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
+        assertTrue("ends at $bottom", bottom <= Dims.BOTTOM)
     }
 
     /**
@@ -434,7 +411,6 @@ class SetupFlowTest {
         val line = ScreenFixtures.line(Lang("en"), "${screen.id}__fresh")
         val stored = FakeEditor(line.ui.copy(style = style))
         val ctx = HomeFieldChecks.measuredByLength(line.ctx(stored, route = Route(screen)))
-            .shortByLength()
         return Screens.screen(Route(screen)).build(ctx) to ctx
     }
 
@@ -446,29 +422,6 @@ class SetupFlowTest {
 
     /** Bold main value and Bold second value. */
     private fun StyleSettings.bold(): Pair<Bold, Bold> = mainBold to secondBold
-
-    /** [this] context with the names under the icons shortened by length ([ShortByLength]). */
-    private fun BuildCtx.shortByLength() = BuildCtx(
-        ui = ui, route = route, view = view, t = t, valueNames = valueNames, names = names,
-        measure = measure, fieldProbe = ShortByLength(fieldProbe), catalogue = catalogue,
-        env = env, root = root, editor = editor, texts = texts, debug = debug,
-    )
-
-    /**
-     * [inner], but a name's short form by length, [PX] a character: the first of the full name
-     * and its short forms that fits, else the last. The fixtures' probe answers hold only the
-     * widths the recorded states asked, not those of a style no line holds (KE-105).
-     */
-    private class ShortByLength(private val inner: FieldProbe) : FieldProbe by inner {
-        override fun shortOf(name: FieldName, sizePx: Double, maxW: Double): String {
-            val forms = listOf(name.full) + name.shorts
-            return forms.firstOrNull { it.length * PX <= maxW } ?: forms.last()
-        }
-
-        private companion object {
-            const val PX = 8.0
-        }
-    }
 
     private fun next(screen: ScreenId, style: StyleSettings): Route? {
         val (frame, ctx) = frame(screen, style)

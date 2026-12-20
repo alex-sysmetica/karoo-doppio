@@ -18,7 +18,6 @@ enum class ScreenId(val id: String) {
     SETUP_SIZE("setupSize"),
     SETUP_FONT("setupFont"),
     SETUP_ZONES("setupZones"),
-    SETUP_ICONS("setupIcons"),
     DONE("done"),
     HOME("home"),
     FIELDS("fields"),

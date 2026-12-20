@@ -40,7 +40,6 @@ class FieldEngineTest {
         mainSize = MainSize.PER_FIELD,
         zoneMeter = true,
         dataIcons = true,
-        markPlace = MarkPlace.PER_CATEGORY,
         lapAvgBar = false,
     )
 
@@ -235,7 +234,6 @@ class FieldEngineTest {
             { engine.warm(listOf(cell), style, FieldEnv(false)) },
             { engine.zoneChip(zone, 25, true) },
             { engine.nameLines(cell, FieldName("SPEED", emptyList()), 1, LongNames.WRAP) },
-            { engine.labelWidth("SPEED", 20.0) },
         )
         calls.forEachIndexed { i, call ->
             // A stub's call still checks, and leaves the engine free for the next one.
@@ -250,7 +248,7 @@ class FieldEngineTest {
     @Test
     fun aFailedCheckStopsTheCall() {
         val engine = checked({ throw IllegalStateException("wrong thread") })
-        val e = assertThrows(IllegalStateException::class.java) { engine.labelWidth("A", 20.0) }
+        val e = assertThrows(IllegalStateException::class.java) { engine.names("A") }
         assertEquals("wrong thread", e.message)
     }
 
@@ -262,18 +260,22 @@ class FieldEngineTest {
         val nested = object : FieldMetrics by FakeMetrics {
             override fun text(face: Face, sizePx: Double, text: String): TextBox {
                 if (inner == null) {
-                    inner = runCatching { engine.labelWidth("B", 10.0) }.exceptionOrNull()
+                    inner = runCatching { engine.names("B") }.exceptionOrNull()
                 }
                 return FakeMetrics.text(face, sizePx, text)
             }
         }
         engine = checked({}, nested)
-        engine.labelWidth("A", 20.0)
+        engine.names("A")
         assertTrue("$inner", inner is IllegalStateException)
         assertEquals("FieldEngine: overlapping calls", inner?.message)
         // The call that was stopped did not free the engine, and the outer one did.
-        assertEquals(10.0, engine.labelWidth("A", 20.0), 0.0)
+        assertEquals(listOf("A"), engine.names("A"))
     }
+
+    /** A call like any other: [text] as Baseline shows it beside one icon. */
+    private fun FieldEngine.names(text: String): List<String> =
+        nameLines(cell, FieldName(text, emptyList()), 1, LongNames.WRAP)
 
     @Test
     fun aCallThatThrowsFreesTheEngine() {
@@ -303,22 +305,20 @@ class FieldEngineTest {
 
     // The icons.
 
-    /** A mark has one place, whatever Icon marks holds (KE-145); the bar follows the style. */
+    /** A mark has one place (KE-145); the lap average bar follows the style. */
     @Test
     fun everyIconIsPlacedByTheStyle() {
         val words = values(MainText.Words("No Sensor"), null, listOf(IconIds.MAX_SPEED))
-        fun icon(place: MarkPlace, bar: Boolean, content: FieldContent): IconId {
-            val spec = spec(content)
-            val styled = spec.copy(style = style.copy(markPlace = place, lapAvgBar = bar))
+        fun icon(bar: Boolean, content: FieldContent): IconId {
+            val styled = spec(content).copy(style = style.copy(lapAvgBar = bar))
             return engine.plan(styled).ops.filterIsInstance<DrawOp.Icon>().single().id
         }
-        for (place in MarkPlace.entries) {
-            assertEquals(place.name, BaselineIconIds.SP_TR_MAX_SPEED, icon(place, false, words))
-        }
+        assertEquals(BaselineIconIds.SP_TR_MAX_SPEED, icon(false, words))
+        assertEquals(BaselineIconIds.SP_TR_MAX_SPEED, icon(true, words))
         val lap = words.copy(icons = listOf(IconIds.LAP_AVG_SPEED))
-        assertEquals(BaselineIconIds.LS_BADGE_SPEED, icon(MarkPlace.TOP, false, lap))
-        assertEquals(BaselineIconIds.LS_BADGE_AVG_SPEED, icon(MarkPlace.TOP, true, lap))
-        assertEquals(IconIds.DP_GLYPH, icon(MarkPlace.TOP, true, unset))
+        assertEquals(BaselineIconIds.LS_BADGE_SPEED, icon(false, lap))
+        assertEquals(BaselineIconIds.LS_BADGE_AVG_SPEED, icon(true, lap))
+        assertEquals(IconIds.DP_GLYPH, icon(true, unset))
     }
 
     /** The second value's icon too, whatever state the value is in. */
@@ -359,16 +359,6 @@ class FieldEngineTest {
     /** The unset tile is never split, whatever its ops are. */
     @Test
     fun theUnsetTileHasNoBand() = assertEquals(0, engine.plan(spec(unset)).headerBandPx)
-
-    // The label's width.
-
-    @Test
-    fun labelWidthIsTheLabelsAdvance() {
-        assertEquals(50.0, engine.labelWidth("SPEED", 20.0), 0.0)
-        val recorded = FieldFixtures.engine()
-        val box = FieldFixtures.metrics().text(Face.LABEL, 29.0, "SPEED")
-        assertEquals(box.advance, recorded.labelWidth("SPEED", 29.0), 0.0)
-    }
 
     // The fit key and the cache.
 

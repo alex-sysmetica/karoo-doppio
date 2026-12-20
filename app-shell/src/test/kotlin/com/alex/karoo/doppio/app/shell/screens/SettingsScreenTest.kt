@@ -596,9 +596,6 @@ internal object SettingsAndTextPages {
             longNames: LongNames,
             cellKey: String,
         ): List<String> = error("no field on this page")
-
-        override fun shortOf(name: FieldName, sizePx: Double, maxW: Double): String =
-            error("no field on this page")
     }
 
     /**

@@ -8,7 +8,6 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
-import com.alex.karoo.doppio.app.core.field.MarkPlace
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.SecondaryFit
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
@@ -47,7 +46,6 @@ class StyleAndPaletteTest {
         zoneColours = ZoneColours.KAROO,
         zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
         zoneMeter = false,
-        markPlace = MarkPlace.TOP,
         lapAvgBar = true,
         mainTone = MainTone.MUTED,
         mainBold = Bold.PLUS_2,
@@ -64,7 +62,6 @@ class StyleAndPaletteTest {
         mainSize = MainSize.PER_FIELD,
         zoneMeter = false,
         dataIcons = true,
-        markPlace = MarkPlace.TOP,
         // Header reads its own bar (KE-141), off in [other].
         lapAvgBar = false,
         secondaryFit = SecondaryFit.COMPACT_SLASH,
@@ -189,7 +186,6 @@ class StyleAndPaletteTest {
         longNames = style.longNames,
         mainSize = style.mainSize,
         zoneMeter = style.zoneMeter,
-        markPlace = style.markPlace,
         lapAvgBar = style.lapAvgBar,
         mainBold = style.mainBold,
         secondBold = style.secondBold,
@@ -200,8 +196,6 @@ class StyleAndPaletteTest {
     fun aKeyTheOverrideLeavesOutStaysGlobal() {
         assertEquals(otherStyle, FieldAssembler.style(other, app, StylePatch()))
         val globalStyle = FieldAssembler.style(global, app)
-        val marks = FieldAssembler.style(global, app, StylePatch(markPlace = MarkPlace.BOTTOM))
-        assertEquals(globalStyle.copy(markPlace = MarkPlace.BOTTOM), marks)
         val bar = FieldAssembler.style(global, app, StylePatch(lapAvgBar = true))
         assertEquals(globalStyle.copy(lapAvgBar = true), bar)
         val on = FieldAssembler.style(other, app, StylePatch(headerLapAvgBar = true))
@@ -209,25 +203,19 @@ class StyleAndPaletteTest {
     }
 
     /**
-     * Header has its own legend (KE-141): no Icon marks, its marks at Top whatever the record or
-     * a patch holds, and its own lap average bar, on by default. Baseline keeps both of its
-     * settings, and a stored Icon marks and bar stay Baseline's.
+     * Each style has a lap average bar of its own (KE-141): Header's on by default, Baseline's
+     * off. A stored bar or a patch of one never moves the other's.
      */
     @Test
-    fun headerHasItsOwnBarAndNoIconMarks() {
+    fun eachStyleHasItsOwnLapAverageBar() {
         val header = global.copy(layout = Layout.HEADER)
-        assertEquals(MarkPlace.TOP, FieldAssembler.style(header, app).markPlace)
         assertEquals(true, FieldAssembler.style(header, app).lapAvgBar)
-        assertEquals(MarkPlace.PER_CATEGORY, FieldAssembler.style(global, app).markPlace)
         assertEquals(false, FieldAssembler.style(global, app).lapAvgBar)
-        val stored = header.copy(markPlace = MarkPlace.BOTTOM, lapAvgBar = false)
-        assertEquals(MarkPlace.TOP, FieldAssembler.style(stored, app).markPlace)
+        val stored = header.copy(lapAvgBar = false)
         assertEquals(true, FieldAssembler.style(stored, app).lapAvgBar)
-        val patch = StylePatch(markPlace = MarkPlace.BOTTOM, lapAvgBar = false)
-        assertEquals(MarkPlace.TOP, FieldAssembler.style(header, app, patch).markPlace)
+        val patch = StylePatch(lapAvgBar = false)
         assertEquals(true, FieldAssembler.style(header, app, patch).lapAvgBar)
         val back = StylePatch(layout = Layout.BASELINE)
-        assertEquals(MarkPlace.BOTTOM, FieldAssembler.style(stored, app, back).markPlace)
         assertEquals(false, FieldAssembler.style(stored, app, back).lapAvgBar)
         val off = header.copy(headerLapAvgBar = false)
         assertEquals(false, FieldAssembler.style(off, app).lapAvgBar)

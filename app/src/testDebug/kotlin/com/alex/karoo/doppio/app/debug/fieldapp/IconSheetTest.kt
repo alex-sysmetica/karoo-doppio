@@ -7,28 +7,27 @@ import org.junit.Test
 
 class IconSheetTest {
     @Test
-    fun everyLayerIsOnByDefaultButTheUnitGridAndThePlainIcon() {
-        val off = SheetLayer.entries.filter { it !in SheetLayers.DEFAULT }
-        assertEquals(listOf(SheetLayer.GRID, SheetLayer.PLAIN), off)
-        assertTrue(SheetLayers.DEFAULT.anyGuide)
-    }
-
-    @Test
     fun hidingTheGuidesLeavesTheOtherLayersAsTheyAre() {
         val withGrid = SheetLayers.DEFAULT.with(SheetLayer.GRID, true)
+        assertTrue(withGrid.anyGuide)
         val bare = withGrid.withGuides(false)
         assertFalse(bare.anyGuide)
-        val left = listOf(SheetLayer.GRID, SheetLayer.SMALL, SheetLayer.PIXELS)
+        val left = listOf(
+            SheetLayer.GRID, SheetLayer.SMALL, SheetLayer.PIXELS, SheetLayer.FIELD,
+        )
         assertEquals(left.toSet(), bare.toSet())
-        assertEquals(withGrid, bare.withGuides(true))
+        assertEquals(
+            SheetLayer.entries.toSet() - SheetLayer.PLAIN,
+            bare.withGuides(true).toSet(),
+        )
     }
 
     @Test
     fun aLayerTogglesAndComesBack() {
         val layers = SheetLayers.DEFAULT
-        val off = layers.toggled(SheetLayer.GAPS)
-        assertFalse(SheetLayer.GAPS in off)
-        assertEquals(layers, off.toggled(SheetLayer.GAPS))
+        val off = layers.toggled(SheetLayer.LINES)
+        assertFalse(SheetLayer.LINES in off)
+        assertEquals(layers, off.toggled(SheetLayer.LINES))
         assertEquals(layers, SheetLayers.of(layers.toSet()))
     }
 }

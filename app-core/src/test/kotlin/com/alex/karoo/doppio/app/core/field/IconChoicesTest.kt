@@ -4,21 +4,17 @@ import com.alex.karoo.doppio.app.core.model.IconId
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** How a choice id stands for one drawing of today's set. */
+/** How a choice id stands for one icon. */
 class IconChoicesTest {
     private val maxSpeed = IconId("max_speed")
     private val lapAvgPower = IconId("lap_avg_power")
-    private val marks = IconChoice.Marks(
-        perCategory = IconId("per_category"),
-        top = IconId("top"),
-        bottom = IconId("bottom"),
-    )
+    private val mark = IconChoice.Mark(IconId("sp_tr_max_speed"))
     private val bar = IconChoice.Bar(off = IconId("off"), on = IconId("on"))
 
     /** Two choice ids, as the generated table holds them. */
     private val choices = object : IconChoices {
         override fun of(id: IconId): IconChoice? = when (id) {
-            maxSpeed -> marks
+            maxSpeed -> mark
             lapAvgPower -> bar
             else -> null
         }
@@ -30,14 +26,13 @@ class IconChoicesTest {
         for (on in listOf(false, true)) assertEquals(speed, choices.place(speed, on))
     }
 
-    /** Every mark has one place (KE-145). */
     @Test
-    fun aMarkIsItsTopDrawing() {
-        for (on in listOf(false, true)) assertEquals(marks.top, choices.place(maxSpeed, on))
+    fun aMarkIsItsOneIconWithAndWithoutTheBar() {
+        for (on in listOf(false, true)) assertEquals(mark.icon, choices.place(maxSpeed, on))
     }
 
     @Test
-    fun aBarPicksItsDrawingByTheFlag() {
+    fun aBarPicksItsIconByTheFlag() {
         assertEquals(bar.off, choices.place(lapAvgPower, lapAvgBar = false))
         assertEquals(bar.on, choices.place(lapAvgPower, lapAvgBar = true))
     }

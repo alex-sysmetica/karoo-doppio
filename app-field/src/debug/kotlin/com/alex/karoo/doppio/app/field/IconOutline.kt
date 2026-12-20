@@ -4,7 +4,6 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RectF
 import androidx.core.graphics.PathParser
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.field.paint.IconMark
@@ -12,14 +11,13 @@ import com.alex.karoo.doppio.app.field.paint.IconPart
 import com.alex.karoo.doppio.app.field.paint.IconParts
 
 /**
- * DEBUG BUILDS ONLY (src/debug): a value icon, or one mark of it, as the area its ink covers, for
- * the field app's Icons page, drawn as an outline or filled: to lay drawings over each other and
- * see where each one ends. A debug outline, not how an icon is drawn: [IconMark] draws every
- * icon and stays the one place that does. Only this module parses paths (module rule 7).
+ * DEBUG BUILDS ONLY (src/debug): a value icon as the area its ink covers, for the field app's
+ * Icons page, drawn as an outline: the plain icon behind a marked one. A debug outline, not how
+ * an icon is drawn: [IconMark] draws every icon and stays the one place that does. Only this
+ * module parses paths (module rule 7).
  *
  * - A drawing splits into the parts [IconMark] draws ([IconParts]): a fill with its rule, a
- *   stroke turned into the area it covers, or the subpaths of a union. A mark's shape is one
- *   fill with its rule.
+ *   stroke turned into the area it covers, or the subpaths of a union.
  * - The parts are united into the one area they cover, so an outline runs round the ink, not
  *   round each part or each overlapping subpath. Where they cannot be united, each part keeps
  *   its own outline, as [IconMark] fills each part on its own then.
@@ -31,8 +29,10 @@ import com.alex.karoo.doppio.app.field.paint.IconParts
  */
 class IconOutline(private val icons: IconPaths) {
     private val drawings = HashMap<IconId, Area?>()
-    private val shapes = HashMap<MarkShape, Area>()
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeJoin = Paint.Join.ROUND }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeJoin = Paint.Join.ROUND
+    }
 
     /** The area of [id]'s drawing; `null` for an id without one (a choice id). */
     fun of(id: IconId): Area? {
@@ -42,51 +42,12 @@ class IconOutline(private val icons: IconPaths) {
         return area
     }
 
-    /** The area of one shape of a mark. */
-    fun of(shape: MarkShape): Area = shapes.getOrPut(shape) { Area(united(listOf(parsed(shape)))) }
-
-    /**
-     * The areas of [mark]: its shapes, or, for a lap badge, whose shape is not in the table, the
-     * circle of its ring ([MarkBox.ring]).
-     */
-    fun of(mark: MarkBox): List<Area> {
-        val ring = mark.ring ?: return mark.shapes.map(::of)
-        val oval = Path().apply {
-            addOval(
-                RectF(ring.l.toFloat(), ring.t.toFloat(), ring.r.toFloat(), ring.b.toFloat()),
-                Path.Direction.CW,
-            )
-        }
-        return listOf(Area(listOf(oval)))
-    }
-
     /** One drawing's area: one path, or its parts where they could not be united. */
     inner class Area internal constructor(private val paths: List<Path>) {
-        /**
-         * Its outline in [argb], [width] units wide: centred on the ink's edge, or, when
-         * [inside], all of it inside the ink, so the line's outer side is where the ink ends.
-         */
-        fun outline(canvas: Canvas, argb: Int, width: Float, inside: Boolean = false) {
-            paint.style = Paint.Style.STROKE
+        /** Its outline in [argb], [width] units wide, centred on the ink's edge. */
+        fun outline(canvas: Canvas, argb: Int, width: Float) {
             paint.color = argb
-            // Inside: twice as wide, clipped to the area, so the half outside is cut away.
-            paint.strokeWidth = if (inside) width * 2 else width
-            for (path in paths) {
-                if (!inside) {
-                    canvas.drawPath(path, paint)
-                    continue
-                }
-                val save = canvas.save()
-                canvas.clipPath(path)
-                canvas.drawPath(path, paint)
-                canvas.restoreToCount(save)
-            }
-        }
-
-        /** The area filled in [argb]. */
-        fun fill(canvas: Canvas, argb: Int) {
-            paint.style = Paint.Style.FILL
-            paint.color = argb
+            paint.strokeWidth = width
             for (path in paths) canvas.drawPath(path, paint)
         }
     }
@@ -108,10 +69,6 @@ class IconOutline(private val icons: IconPaths) {
                 is IconPaint.Stroke -> stroked(path, paint)
                 IconPaint.Union -> path
             }
-        }
-
-        fun parsed(shape: MarkShape): Path = PathParser.createPathFromPathData(shape.d).apply {
-            if (shape.evenOdd) fillType = Path.FillType.EVEN_ODD
         }
 
         /** The area [stroke] covers along [path], as [IconMark] strokes it: round joins. */

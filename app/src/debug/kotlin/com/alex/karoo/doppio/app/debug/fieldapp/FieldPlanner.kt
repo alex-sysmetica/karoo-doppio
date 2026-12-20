@@ -13,12 +13,15 @@ import com.alex.karoo.doppio.app.core.field.Fill
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
@@ -28,6 +31,7 @@ import com.alex.karoo.doppio.app.field.GuideKind
 import com.alex.karoo.doppio.app.field.Guides
 import com.alex.karoo.doppio.app.field.IconClearance
 import com.alex.karoo.doppio.app.field.paint.FieldPainter
+import java.util.EnumMap
 
 /**
  * A field ready to show: its plan, its palette, a caption, the error a plan fell back on, and the
@@ -88,7 +92,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
     fun palette(spec: PaletteSpec): FieldPalette =
         FieldPalette.of(spec, ColourTableGen, FieldTokensGen)
 
-    /** The shots of [state]'s page; none for the Icons page, which plans no field. */
+    /** The shots of [state]'s page; none for the Icons page, which asks for its own ([icon]). */
     fun page(state: FieldAppState): PageShots = when (state.page) {
         Page.FIELDS -> fields(state)
         Page.SIZES -> sizes(state)
@@ -147,6 +151,27 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         }
         return PageShots(sizes = sizes, maps = maps)
     }
+
+    /**
+     * The field of the Icons page that shows [icon] in [set] ([IconUses.example]), or `null` where
+     * none does: in the smallest half-width cell ([ICON_CELL]), in the app's default style of that
+     * layout, the names in English as the captions, painted in [theme].
+     */
+    fun icon(set: IconSet, icon: IconId, theme: Theme): Bitmap? {
+        val uses = iconUses.getOrPut(set) { IconUses(set) }
+        val example = uses.example(icon) ?: return null
+        val state = FieldAppState(
+            view = ViewSettings(theme = theme),
+            style = example.style(set),
+            app = AppSettings(language = null, fieldNamesEnglish = true),
+        )
+        val content = StatePlan.content(Slot(1), example.pick, context.assemble(state))
+        val shot = shot(state, ICON_CELL, content, icon.value, "")
+        check(shot.error == null) { "${shot.error}" }
+        return plain(shot.plan, shot.palette)
+    }
+
+    private val iconUses = EnumMap<IconSet, IconUses>(IconSet::class.java)
 
     /** One field in [key], planned with the state's style; a plan that throws falls back. */
     fun shot(
@@ -236,9 +261,14 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         return bitmap
     }
 
-    private companion object {
+    companion object {
+        /** The cell of the Icons page's fields, the smallest half-width one, and its px. */
+        const val ICON_CELL = "236x125"
+        const val ICON_W = 236
+        const val ICON_H = 125
+
         /** The field of a map page where the board has no field left. */
-        val DASHES = FieldContent.Values(
+        private val DASHES = FieldContent.Values(
             name = FieldName("--", emptyList()),
             icons = emptyList(),
             main = MainText.Dashes,

@@ -1,7 +1,6 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
-import com.alex.karoo.doppio.app.field.gen.IconAnatomyGen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -52,12 +51,13 @@ class PlainTwinTest {
 
     @Test
     fun everyTwinIsAPlainDrawingWithoutMarks() {
-        val twins = IconFamilies.ids.mapNotNull { PlainTwin.of(it) }
-        assertEquals(63, twins.size)
+        val icons = IconFamilies.icons(IconSet.HEADER)
+        val twins = icons.mapNotNull { PlainTwin.of(it) }
+        assertEquals(53, twins.size)
         assertEquals(PlainTwin.PLAIN.toSet(), twins.toSet())
         PlainTwin.PLAIN.forEach { plain ->
-            assertTrue(plain.value, IconFamilies.ids.contains(plain))
-            assertTrue(plain.value, IconAnatomyGen.of(plain)!!.marks.isEmpty())
+            assertTrue(plain.value, plain in icons)
+            assertTrue(plain.value, LegendMarks.kinds(plain).isEmpty())
         }
     }
 }

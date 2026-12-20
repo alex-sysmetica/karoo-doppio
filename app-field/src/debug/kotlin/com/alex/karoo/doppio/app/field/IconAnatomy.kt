@@ -1,199 +1,208 @@
 package com.alex.karoo.doppio.app.field
 
-import com.alex.karoo.doppio.app.core.model.IconId
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * A box in the units of the 38-unit icon box, y down: its left, top, right and bottom edges. A
- * mark may reach past the box, up to 2 units above it and 1 unit left, right and below.
+ * mark may reach past the box ([IconPath]).
  */
 data class UnitBox(val l: Double, val t: Double, val r: Double, val b: Double) {
     val width: Double get() = r - l
     val height: Double get() = b - t
+
+    /** True when [other] lies inside this box, up to [slack] past each side. */
+    fun holds(other: UnitBox, slack: Double = 0.0): Boolean =
+        other.l >= l - slack && other.t >= t - slack && other.r <= r + slack && other.b <= b + slack
+
+    /** The smallest box round both. */
+    operator fun plus(other: UnitBox): UnitBox =
+        UnitBox(min(l, other.l), min(t, other.t), max(r, other.r), max(b, other.b))
 }
 
 /** A point in the units of the 38-unit icon box, y down. */
 data class UnitPoint(val x: Double, val y: Double)
 
-/** What a mark on a value icon is. */
+/** What a mark of a legend is. */
 enum class MarkKind {
-    /** The max or min triangle. */
-    TRIANGLE,
-
-    /** The average bar above the shape. */
+    /** The average bar, two-tipped: lying in Baseline, standing in Header. */
     BAR,
 
-    /** The lap badge. */
-    BADGE,
+    /** The arrow up: a maximum, the time to sunrise. */
+    UP,
+
+    /** The arrow down: a minimum, the time to sunset. */
+    DOWN,
 
     /** The last lap's check. */
     CHECK,
 
+    /** The lap badge. */
+    BADGE,
+
     /** The target's ring and dot. */
     TARGET,
-
-    /** The arrow of the time to sunset or sunrise. */
-    ARROW,
 
     /** The number sign of the lap number. */
     NUMBER,
 }
 
 /**
- * One shape of a mark, drawn alone: SVG path data in the units of the 38-unit box, filled with
- * the even-odd rule where [evenOdd], else non-zero.
+ * A mark of a drawing: what it is, its [box], and [d], its own part of the drawing's path, filled
+ * even-odd as the drawing is.
  */
-data class MarkShape(val d: String, val evenOdd: Boolean)
+data class MarkBox(val kind: MarkKind, val box: UnitBox, val d: String)
 
 /**
- * A mark on an icon: what it is, its [box] and its [shapes].
- *
- * - [box]: the mark's exact extent, from its path. Every mark of a kind shares one place, so the
- *   same edges, unless it is [own].
- * - [own]: the mark keeps a place of its own on purpose (the lap distance's badge, a triangle
- *   nearer its mountain), so it is not held to the place its kind shares.
- * - [shapes]: the mark alone, as it is drawn in the icon. Empty for a [MarkKind.BADGE]: the badge
- *   is the Karoo's lap arrow made small, and the Karoo's shapes ship only inside the icons' own
- *   paths ([IconPaths]). [ring] stands in for it.
+ * The smallest gap between the shape and one of its marks, ink to ink: its length in units, the
+ * nearest point [a] on the shape and [b] on the mark.
  */
-data class MarkBox(
-    val kind: MarkKind,
-    val box: UnitBox,
-    val own: Boolean,
-    val shapes: List<MarkShape>,
-) {
-    /**
-     * The circle of a [MarkKind.BADGE]'s ring, as the box it fills: as wide as [box], its bottom
-     * on [box]'s bottom (the arrow's tip is the box's top). `null` for every other kind.
-     */
-    val ring: UnitBox?
-        get() = if (kind == MarkKind.BADGE) {
-            UnitBox(box.l, box.b - box.width, box.r, box.b)
-        } else {
-            null
-        }
-}
+data class PartGap(val units: Double, val a: UnitPoint, val b: UnitPoint)
 
 /**
- * The smallest gap between two parts of an icon, ink to ink: between the shape and its mark of
- * [kind], or, with [kind] `null` ([inside]), between two pieces of the shape itself.
+ * DEBUG BUILDS ONLY (src/debug): how a value icon is built, for the field app's Icons page, read
+ * out of the very path a field is painted with ([of]), so it can never tell of another drawing.
  *
- * - [units]: the gap in the units of the 38-unit box, measured on a grid of 1/12 unit.
- * - [a], [b]: the nearest points; [a] on the shape, [b] on the mark or on the second piece.
- * - [px36], [px33], [px29]: the clear pixels between the shape and the mark when the 38-unit box
- *   is drawn 36, 33 or 29 px tall, as they were measured for the table, not by this app's
- *   painter. `null` for a gap [inside] the shape.
+ * - [ink]: the whole drawing, marks included. [shape]: the drawing without its marks, as it is
+ *   drawn, so cut where a mark makes it give way.
+ * - [marks]: from the top down. [gaps]: one per mark, in their order, worked out when first read.
  */
-data class PartGap(
-    val kind: MarkKind?,
-    val units: Double,
-    val a: UnitPoint,
-    val b: UnitPoint,
-    val px36: Double?,
-    val px33: Double?,
-    val px29: Double?,
+class IconAnatomy private constructor(
+    val ink: UnitBox,
+    val shape: UnitBox,
+    val marks: List<MarkBox>,
+    measure: () -> List<PartGap>,
 ) {
-    /** True for a gap between two pieces of the shape, not between the shape and a mark. */
-    val inside: Boolean get() = kind == null
+    val gaps: List<PartGap> by lazy(LazyThreadSafetyMode.NONE, measure)
 
-    /** The clear pixels at [size], one of [SIZES]. */
-    fun pxAt(size: Int): Double? = when (size) {
-        36 -> px36
-        33 -> px33
-        29 -> px29
-        else -> throw IllegalArgumentException("no gap measured at $size px, only at $SIZES")
+    /** One closed line of a path: its data as written, its corners, its box. */
+    private class Ring(val d: String, val points: List<UnitPoint>) {
+        val box = UnitBox(
+            points.minOf { it.x }, points.minOf { it.y },
+            points.maxOf { it.x }, points.maxOf { it.y },
+        )
     }
 
     companion object {
-        /** The pixel sizes the gaps are measured at: the Karoo's icon boxes, largest first. */
-        val SIZES: List<Int> = listOf(36, 33, 29)
+        /** The side of the icon's box. A plain shape never leaves it; every mark does. */
+        private const val BOX = 38.0
+
+        /** How far past the box a line must reach to be a mark's, over the paths' rounding. */
+        private const val PAST = 0.05
+
+        /** How many straight pieces stand in for one curve. */
+        private const val PIECES = 24
+
+        private const val CUBIC = 6
+        private val COMMANDS = Regex("([MLCZ])([^MLCZ]*)")
+        private val BREAKS = Regex("[ ,]+")
+
+        /**
+         * The anatomy of [path], whose marks are [kinds], from the top down; none for a drawing
+         * without marks, which is all shape. A mark's outline is a ring that leaves the 38-unit
+         * box; the rings inside its box, a target's inner ring and dot, belong to it. Fails when
+         * the path does not hold as many marks as [kinds] says. Only the absolute M, L, C and Z
+         * of the generated tables are read.
+         */
+        fun of(path: IconPath, kinds: List<MarkKind>): IconAnatomy {
+            val rings = rings(path.d)
+            val past = rings.filter { it.box.r > BOX + PAST || it.box.t < -PAST }
+            val outlines = if (kinds.isEmpty()) emptyList() else {
+                past.filter { ring -> past.none { it !== ring && it.box.holds(ring.box) } }
+                    .sortedBy { it.box.t }
+            }
+            require(outlines.size == kinds.size) {
+                "${outlines.size} marks in the path, not $kinds"
+            }
+            val parts = outlines.map { outline -> rings.filter { outline.box.holds(it.box) } }
+            val shape = rings.filter { ring -> parts.none { ring in it } }
+            val marks = parts.mapIndexed { i, part ->
+                MarkBox(kinds[i], outlines[i].box, part.joinToString("") { it.d })
+            }
+            return IconAnatomy(
+                ink = rings.map { it.box }.reduce(UnitBox::plus),
+                shape = shape.map { it.box }.reduce(UnitBox::plus),
+                marks = marks,
+            ) { outlines.map { gap(shape, it) } }
+        }
+
+        private fun rings(d: String): List<Ring> {
+            val rings = mutableListOf<Ring>()
+            var points = mutableListOf<UnitPoint>()
+            val data = StringBuilder()
+            for (match in COMMANDS.findAll(d)) {
+                val (command, numbers) = match.destructured
+                val n = numbers.trim().split(BREAKS).filter { it.isNotEmpty() }
+                    .map { it.toDouble() }
+                data.append(match.value)
+                when (command) {
+                    "M", "L" -> n.chunked(2) { points += UnitPoint(it[0], it[1]) }
+                    "C" -> n.chunked(CUBIC) { points += curve(points.last(), it) }
+                    else -> {
+                        rings += Ring(data.toString(), points)
+                        data.clear()
+                        points = mutableListOf()
+                    }
+                }
+            }
+            require(points.isEmpty()) { "a path with an open line" }
+            return rings
+        }
+
+        /** The points of the curve from [from] along the three points of [c], its end included. */
+        private fun curve(from: UnitPoint, c: List<Double>): List<UnitPoint> = (1..PIECES).map {
+            val t = it.toDouble() / PIECES
+            val u = 1 - t
+            fun at(p0: Double, p1: Double, p2: Double, p3: Double) =
+                u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3
+            UnitPoint(at(from.x, c[0], c[2], c[4]), at(from.y, c[1], c[3], c[5]))
+        }
+
+        /**
+         * The smallest gap between the rings of [shape] and [mark]: two outlines that do not
+         * cross are nearest at a corner of one of them.
+         */
+        private fun gap(shape: List<Ring>, mark: Ring): PartGap {
+            var best = PartGap(Double.MAX_VALUE, UnitPoint(0.0, 0.0), UnitPoint(0.0, 0.0))
+            for (ring in shape) {
+                for (p in ring.points) {
+                    val q = nearest(p, mark)
+                    val units = hypot(p.x - q.x, p.y - q.y)
+                    if (units < best.units) best = PartGap(units, p, q)
+                }
+                for (q in mark.points) {
+                    val p = nearest(q, ring)
+                    val units = hypot(p.x - q.x, p.y - q.y)
+                    if (units < best.units) best = PartGap(units, p, q)
+                }
+            }
+            return best
+        }
+
+        /** The point of [ring]'s line nearest to [p]. */
+        private fun nearest(p: UnitPoint, ring: Ring): UnitPoint {
+            var best = ring.points.first()
+            var least = Double.MAX_VALUE
+            for (i in ring.points.indices) {
+                val a = ring.points[i]
+                val b = ring.points[(i + 1) % ring.points.size]
+                val dx = b.x - a.x
+                val dy = b.y - a.y
+                val length = dx * dx + dy * dy
+                val t = if (length == 0.0) {
+                    0.0
+                } else {
+                    (((p.x - a.x) * dx + (p.y - a.y) * dy) / length).coerceIn(0.0, 1.0)
+                }
+                val q = UnitPoint(a.x + t * dx, a.y + t * dy)
+                val far = hypot(p.x - q.x, p.y - q.y)
+                if (far < least) {
+                    least = far
+                    best = q
+                }
+            }
+            return best
+        }
     }
-}
-
-/**
- * How one value icon is built, in the units of the 38-unit box.
- *
- * - [ink]: the whole drawing, marks included; [IconInk] has its top and bottom.
- * - [base]: the drawing without its marks; `null` when it has none.
- * - [marks]: in the order they are drawn.
- * - [gaps]: one per mark first, in the order of [marks], then the gaps inside the shape.
- */
-data class IconAnatomy(
-    val ink: UnitBox,
-    val base: UnitBox?,
-    val marks: List<MarkBox>,
-    val gaps: List<PartGap>,
-)
-
-/** A family of icons drawn over each other on one box, their parts' edges compared. */
-enum class OverlapFamily {
-    /** The distance and its places: one route from a start dot to what it ends in. */
-    DISTANCE,
-}
-
-/**
- * One icon of an [OverlapGroup], each part as its box: the start dot, the route, what the route
- * ends in, and a [mark] where the icon has one. [bend] is where the route's first run turns and
- * [runEnd] where its last run ends, both across the box.
- */
-data class OverlapIcon(
-    val id: IconId,
-    val start: UnitBox,
-    val route: UnitBox,
-    val end: UnitBox,
-    val mark: UnitBox?,
-    val bend: Double,
-    val runEnd: Double,
-)
-
-/** The icons of a [family], in the order they are compared. */
-data class OverlapGroup(val family: OverlapFamily, val icons: List<OverlapIcon>)
-
-/** The corner a modifier's mark shares with the other modifiers of its place. */
-enum class ModifierPlace { TOP, BOTTOM }
-
-/** A modifier a value icon can carry. The page writes the text of each. */
-enum class ModifierKind {
-    AVERAGE_BAR,
-    MAX,
-    MIN,
-    LAST_LAP,
-    TARGET,
-    TO_SUNSET,
-    TO_SUNRISE,
-    LAP,
-    LAP_DISTANCE,
-    NUMBER,
-}
-
-/**
- * One modifier against the corner it shares with the others of its [place]: its [mark] on the
- * icon [example], where it stands by default, and that mark's [box]. [own]: it keeps a place of
- * its own on purpose (the average bar above the shape, the lap distance's badge).
- */
-data class ModifierRow(
-    val place: ModifierPlace,
-    val kind: ModifierKind,
-    val example: IconId,
-    val mark: MarkKind,
-    val box: UnitBox,
-    val own: Boolean,
-)
-
-/**
- * DEBUG BUILDS ONLY (src/debug): how every value icon is built, for the field app's Icons page.
- * The parts of a drawing are measured before they are flattened into its one path, so the page
- * can show them over the drawing as [IconPaths] has it. Immutable and shared.
- */
-interface IconAnatomies {
-    /** The anatomy of a drawing; `null` for a choice id or an id without a drawing. */
-    fun of(id: IconId): IconAnatomy?
-
-    /** Every drawing, in the order of the table. */
-    val ids: List<IconId>
-
-    /** The families drawn over each other on one box. */
-    val overlaps: List<OverlapGroup>
-
-    /** Every modifier once: the top corner's first, then the bottom's. */
-    val modifiers: List<ModifierRow>
 }

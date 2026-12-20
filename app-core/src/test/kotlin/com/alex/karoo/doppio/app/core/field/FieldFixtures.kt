@@ -45,12 +45,15 @@ internal object FieldFixtures {
     private var recorded: FixtureMetrics? = null
 
     /** A new engine over the generated tables, with the recorded measurements. */
-    fun engine(metrics: FieldMetrics = metrics()): FieldEngine = FieldEngine(
+    fun engine(
+        metrics: FieldMetrics = metrics(),
+        headerIcons: HeaderIcons = HeaderIconsGen,
+    ): FieldEngine = FieldEngine(
         tokens = FieldTokensGen,
         cells = CellTableGen,
         iconInk = IconInkGen,
         iconChoices = IconChoicesGen,
-        headerIcons = HeaderIconsGen,
+        headerIcons = headerIcons,
         baselineIcons = BaselineIconsGen,
         metrics = metrics,
     )

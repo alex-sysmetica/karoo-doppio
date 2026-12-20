@@ -23,10 +23,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Header's own icon set (KE-141): Header draws a mark's Top drawing, as every mark has one place,
- * then its Header twin, whose legend column stands right of the shape; the lap average bar as the
- * style says; a heart-rate zone's heart as the zone heart. Baseline, and the pair beside a wind
- * dial or a gear ladder in either style, draw none of it ([BaselineIconsTest]).
+ * Header's own icon set (KE-141): Header draws a marked icon with its Header twin, whose legend
+ * column stands right of the shape, each mark in one place; the lap average bar as the style
+ * says; a heart-rate zone's heart as the zone heart. Baseline, and the pair beside a wind dial or
+ * a gear ladder in either style, draw none of it ([BaselineIconsTest]).
  */
 class HeaderIconsTest {
     private val engine = FieldFixtures.engine(FakeMetrics)
@@ -113,8 +113,8 @@ class HeaderIconsTest {
         val twins = shown.filter { HeaderIconsGen.of(it) != null }
         assertTrue("twins: ${twins.size}", twins.size >= 40)
         for (id in shown - twins.toSet()) {
-            // Without a twin: no mark reaches past the shape, so ink and shape agree.
-            assertEquals(id.value, IconInkGen.of(id), IconInkGen.shapeOf(id))
+            // Without a twin: a plain drawing, which both styles share.
+            assertNotNull(id.value, IconInkGen.of(id))
         }
     }
 
@@ -126,8 +126,9 @@ class HeaderIconsTest {
             assertEquals(icon.ink, ink.of(icon.id))
             assertEquals(icon.shape, ink.shapeOf(icon.id))
         }
-        assertNull(ink.widthOf(IconIds.SP_TR_MAX_SPEED))
-        assertEquals(IconInkGen.of(IconIds.SP_TR_MAX_SPEED), ink.of(IconIds.SP_TR_MAX_SPEED))
+        assertNull(ink.widthOf(IconIds.SPEED))
+        assertEquals(IconInkGen.of(IconIds.SPEED), ink.of(IconIds.SPEED))
+        assertNull("drawn by its twins alone", ink.of(IconIds.SP_TR_MAX_SPEED))
         assertNotNull(HeaderIconsGen.of(IconIds.SP_TR_MAX_SPEED))
     }
 

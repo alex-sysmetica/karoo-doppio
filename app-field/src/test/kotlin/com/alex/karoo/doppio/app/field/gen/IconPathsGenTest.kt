@@ -1,6 +1,6 @@
 package com.alex.karoo.doppio.app.field.gen
 
-import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
+import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.field.IconOrigin
@@ -26,10 +26,10 @@ class IconPathsGenTest {
     private val flat = Regex("""^M[-0-9.,]+(?:[MLC][-0-9.,]+|Z)*Z$""")
 
     @Test
-    fun everyDrawingHasAPathAndNoChoiceIdHasOne() {
-        assertEquals(98, ids.count { IconPathsGen.of(it) != null })
+    fun everyPlainDrawingHasAPathAndNoOtherIdHasOne() {
+        assertEquals(39, ids.count { IconPathsGen.of(it) != null })
         for (id in ids) {
-            assertEquals(id.value, IconChoicesGen.of(id) == null, IconPathsGen.of(id) != null)
+            assertEquals(id.value, IconInkGen.of(id) != null, IconPathsGen.of(id) != null)
         }
     }
 

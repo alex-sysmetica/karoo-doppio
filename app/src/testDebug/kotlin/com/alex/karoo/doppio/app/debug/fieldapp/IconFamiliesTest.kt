@@ -1,9 +1,11 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
+import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.gen.HeaderIconIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
-import com.alex.karoo.doppio.app.field.OverlapFamily
-import com.alex.karoo.doppio.app.field.gen.IconAnatomyGen
 import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import java.lang.reflect.Modifier
 import org.junit.Assert.assertEquals
@@ -20,16 +22,31 @@ class IconFamiliesTest {
             IconId(field.get(null) as String)
         }
 
-    /** The ids with a drawing. */
-    private val drawings: List<IconId> = ids.filter { IconPathsGen.of(it) != null }
-
     @Test
-    fun everyDrawingStandsInExactlyOneFamily() {
-        assertEquals(98, drawings.size)
-        assertEquals(98, IconFamilies.ids.size)
-        assertEquals(IconFamilies.ids.size, IconFamilies.ids.toSet().size)
-        assertEquals(drawings.toSet(), IconFamilies.ids.toSet())
-        assertEquals(IconAnatomyGen.ids.toSet(), IconFamilies.ids.toSet())
+    fun everyIconStandsInExactlyOneFamilyOfEachStyle() {
+        val icons = ids.filter { IconChoicesGen.of(it) == null }.toSet()
+        assertEquals(87, icons.size)
+        val baseline = IconFamilies.icons(IconSet.BASELINE)
+        assertEquals(87, baseline.size)
+        assertEquals(icons, baseline.toSet())
+        val header = IconFamilies.icons(IconSet.HEADER)
+        assertEquals(88, header.size)
+        assertEquals(icons + HeaderIconIds.ZONE_HEART, header.toSet())
+    }
+
+    /** Each sub-page shows its style's whole table and every plain drawing, and nothing else. */
+    @Test
+    fun theDrawingsAreTheStylesOwnAndThePlainOnes() {
+        val plain = ids.filter { IconPathsGen.of(it) != null }.toSet()
+        assertEquals(39, plain.size)
+        assertEquals(
+            plain + HeaderIconsGen.all.map { it.id },
+            IconFamilies.icons(IconSet.HEADER).map(IconSet.HEADER::drawing).toSet(),
+        )
+        assertEquals(
+            plain + BaselineIconsGen.all.map { it.id },
+            IconFamilies.icons(IconSet.BASELINE).map(IconSet.BASELINE::drawing).toSet(),
+        )
     }
 
     @Test
@@ -43,44 +60,37 @@ class IconFamiliesTest {
             IconFamily.entries.map { it.title },
         )
         assertEquals(
-            listOf(10, 15, 11, 10, 5, 15, 6, 12, 6, 3, 3, 2),
-            IconFamily.entries.map { it.ids.size },
+            listOf(8, 12, 10, 8, 5, 15, 6, 12, 4, 3, 3, 2),
+            IconFamily.entries.map { it.ids(IconSet.HEADER).size },
         )
+        assertEquals(9, IconFamily.HEART_RATE.ids(IconSet.BASELINE).size)
     }
 
     @Test
-    fun eachFamilyStartsWithItsPlainDrawing() {
-        val firsts = IconFamily.entries.map { it.ids.first() }
-        assertEquals(
-            listOf(
-                IconIds.SPEED, IconIds.BOLT, IconIds.HR_HEART, IconIds.CD_CRANK,
-                IconIds.SG_ELEV_SEA, IconIds.CL_GRADE, IconIds.NV_DISTANCE, IconIds.TIMER,
-                IconIds.NV_SUNRISE, IconIds.BT_BAT_LEVEL, IconIds.WK_IV_BARS, IconIds.DP_GLYPH,
-            ),
-            firsts,
-        )
+    fun eachFamilyStartsWithItsPlainIconAndEndsWithThoseNoValueUses() {
+        val uses = IconUses(IconSet.BASELINE)
+        for (family in IconFamily.entries - IconFamily.OTHER) {
+            val icons = family.ids(IconSet.BASELINE)
+            assertTrue(family.title, LegendMarks.kinds(icons.first()).isEmpty() ||
+                family == IconFamily.WORKOUT)
+            val used = icons.map { icon -> uses.of(icon).any { it.inCatalogue } }
+            assertEquals(family.title, used.sortedDescending(), used)
+        }
     }
 
+    /** One number for one icon in both styles; Baseline leaves out the zone heart's. */
     @Test
-    fun theNewestDrawingsSitBesideTheirSiblings() {
-        val climb = IconFamily.CLIMB.ids
-        assertEquals(climb.indexOf(IconIds.TT_ASCENT_REM) + 1, climb.indexOf(IconIds.TT_ASCENT_POI))
-        assertEquals(
-            climb.indexOf(IconIds.TT_DESCENT_REM) + 1,
-            climb.indexOf(IconIds.TT_DESCENT_POI),
-        )
-        val time = IconFamily.TIME.ids
-        assertEquals(time.indexOf(IconIds.NV_CLOCK) + 1, time.indexOf(IconIds.NV_MTN_CLOCK))
-        assertEquals(IconFamily.CLIMB, IconFamilies.of(IconIds.TT_DESCENT_REM))
-        assertEquals(IconFamily.TIME, IconFamilies.of(IconIds.NV_MTN_CLOCK))
-    }
-
-    @Test
-    fun theIconsAreNumberedOneToNinetyEightInPageOrder() {
-        assertEquals((1..98).toList(), IconFamilies.ids.map { IconFamilies.number(it) })
+    fun theIconsAreNumberedFromOneInPageOrder() {
+        val header = IconFamilies.icons(IconSet.HEADER)
+        assertEquals((1..88).toList(), header.map { IconFamilies.number(it) })
         assertEquals(1, IconFamilies.number(IconIds.SPEED))
-        assertEquals(11, IconFamilies.number(IconIds.BOLT))
-        assertEquals(98, IconFamilies.number(IconIds.WIND))
+        assertEquals(9, IconFamilies.number(IconIds.BOLT))
+        assertEquals(88, IconFamilies.number(IconIds.WIND))
+        val zone = IconFamilies.number(HeaderIconIds.ZONE_HEART)
+        assertEquals(
+            (1..88) - zone,
+            IconFamilies.icons(IconSet.BASELINE).map { IconFamilies.number(it) },
+        )
     }
 
     @Test
@@ -89,15 +99,5 @@ class IconFamiliesTest {
         assertNull(IconFamilies.of(IconId("")))
         val failed = runCatching { IconFamilies.number(IconIds.MAX_SPEED) }.exceptionOrNull()
         assertTrue(failed is IllegalArgumentException)
-    }
-
-    @Test
-    fun onlyTheDistanceFamilyIsDrawnOnOneBoxInTheTablesOrder() {
-        assertEquals(
-            listOf(IconFamily.DISTANCE),
-            IconFamily.entries.filter { it.overlap != null },
-        )
-        val group = IconAnatomyGen.overlaps.single { it.family == OverlapFamily.DISTANCE }
-        assertEquals(IconFamily.DISTANCE.ids, group.icons.map { it.id })
     }
 }

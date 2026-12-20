@@ -151,7 +151,7 @@ object ProbeIcons {
         override fun of(id: IconId): IconPath? = ProbeMark.byId(id)?.path ?: FieldIconPaths.of(id)
     }
 
-    /** The ink of every drawing a field is painted with: both legends', then today's. */
+    /** The ink of every drawing a field is painted with: both legends', then the plain icons'. */
     private val drawn: IconInk = LegendInk(HeaderIconsGen, BaselineIconsGen, IconInkGen)
 
     /** [drawn] with the marks drawn alone: a mark is its own shape. */

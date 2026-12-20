@@ -27,6 +27,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.PlanJson
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.MATCH
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.WRAP
@@ -60,12 +61,12 @@ import timber.log.Timber
  * The screen takes the look of the design rounds' review pages, dark when the board is.
  *
  * The Icons page ([IconsPage]) takes the whole width instead: no settings beside it, no title,
- * its own top bar in the header. It plans no field and is built once, in steps; it keeps its
- * views from then on, takes a new look in place, and keeps its switches without drawing the
- * screen again.
+ * its own top bar in the header. It is built once, in steps, and its fields are planned on the
+ * app's own lane; it keeps its views from then on, takes a new look in place, and keeps its
+ * switches without drawing the screen again.
  *
- * Extras: `--es page fields|sizes|icons|save` opens a page; `--ez save true` saves once the page
- * is drawn.
+ * Extras: `--es page fields|sizes|icons|save` opens a page, `--es icons header|baseline` picks the
+ * sub-page of the Icons page; `--ez save true` saves once the page is drawn.
  */
 class FieldApp(
     private val activity: Activity,
@@ -119,6 +120,10 @@ class FieldApp(
         extras?.getString(EXTRA_PAGE)?.let { name ->
             Page.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
                 ?.let { state = state.copy(page = it) }
+        }
+        extras?.getString(EXTRA_ICONS)?.let { name ->
+            IconSet.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+                ?.let { state = state.copy(icons = state.icons.copy(set = it)) }
         }
         saveWhenDrawn = fresh && extras?.getBoolean(EXTRA_SAVE, false) == true
         activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -224,8 +229,14 @@ class FieldApp(
         val gen = ++generation
         // The House blends stripes: worked out only while that picker shows them.
         val stripes = now.view.blendStatus && pickerTab == PickerPanel.Tab.BLENDS
-        setStatus("Planning…")
         job?.cancel()
+        if (now.page == Page.ICONS) {
+            // It plans its own fields, after it is up: nothing to wait for.
+            show(now, PageShots())
+            saveIfAsked(now)
+            return
+        }
+        setStatus("Planning…")
         job = scope.launch {
             val (shots, checks) = try {
                 withContext(lane) {
@@ -253,11 +264,15 @@ class FieldApp(
                 if (pickerTab == PickerPanel.Tab.BLENDS) left()
             }
             setStatus(statusLine(now))
-            if (saveWhenDrawn) {
-                saveWhenDrawn = false
-                save(now)
-            }
+            saveIfAsked(now)
         }
+    }
+
+    /** The save asked for with the start ([EXTRA_SAVE]), once the first page is drawn. */
+    private fun saveIfAsked(s: FieldAppState) {
+        if (!saveWhenDrawn) return
+        saveWhenDrawn = false
+        save(s)
     }
 
     private fun setStatus(text: String) {
@@ -347,12 +362,38 @@ class FieldApp(
             kit = iconsKit,
             start = state.icons,
             tabs = tabs(Page.ICONS),
+            fields = ::iconFields,
             onChange = { next ->
                 state = state.copy(icons = next)
                 codec.save(state)
             },
             onDark = ::iconsDark,
         ).also { iconsPage = it }
+    }
+
+    /**
+     * Plans and paints the fields of the Icons page's [icons] in [set], and gives each as it is
+     * ready: one at a time on the lane, so another page's plans come in between. One that fails is
+     * logged, and its frame stays empty.
+     */
+    private fun iconFields(
+        set: IconSet,
+        icons: List<IconId>,
+        dark: Boolean,
+        give: (IconId, Bitmap) -> Unit,
+    ) {
+        val theme = if (dark) Theme.DARK else Theme.LIGHT
+        scope.launch {
+            for (icon in icons) {
+                try {
+                    withContext(lane) { planner.icon(set, icon, theme) }?.let { give(icon, it) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "field app: no field for ${icon.value} in ${set.label}")
+                }
+            }
+        }
     }
 
     /**
@@ -915,6 +956,7 @@ class FieldApp(
 
     companion object {
         const val EXTRA_PAGE = "page"
+        const val EXTRA_ICONS = "icons"
         const val EXTRA_SAVE = "save"
 
         /** The folder of the saves, under the app's files. */

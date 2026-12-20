@@ -26,28 +26,28 @@ class IconChoicesGenTest {
     @Test
     fun sixteenChoiceIdsElevenOfThemMarksAndFiveBars() {
         assertEquals(16, choices.size)
-        assertEquals(11, choices.count { it.second is IconChoice.Marks })
+        assertEquals(11, choices.count { it.second is IconChoice.Mark })
         assertEquals(5, choices.count { it.second is IconChoice.Bar })
     }
 
     @Test
-    fun everyChoiceStandsForDrawingsWithInkAndHasNoInkItself() {
+    fun everyChoiceStandsForMarkedIconsBothStylesDraw() {
         for ((id, choice) in choices) {
-            val drawn = when (choice) {
-                is IconChoice.Marks -> listOf(choice.perCategory, choice.top, choice.bottom)
+            val icons = when (choice) {
+                is IconChoice.Mark -> listOf(choice.icon)
                 is IconChoice.Bar -> listOf(choice.off, choice.on)
             }
-            for (d in drawn) {
-                assertNotNull("${id.value}: ${d.value}", IconInkGen.of(d))
-                assertNull("${id.value}: ${d.value}", IconChoicesGen.of(d))
+            for (icon in icons) {
+                assertNotNull("${id.value}: ${icon.value}", HeaderIconsGen.of(icon))
+                assertNotNull("${id.value}: ${icon.value}", BaselineIconsGen.of(icon))
+                assertNull("${id.value}: ${icon.value}", IconChoicesGen.of(icon))
             }
-            assertNull(id.value, IconInkGen.of(id))
         }
     }
 
-    /** Every mark has one place (KE-145): MAX HR's drawing at the top, never the one below. */
+    /** Every mark has one place, so MAX HR has one icon (KE-145). */
     @Test
-    fun maxHrIsItsTopDrawing() {
+    fun maxHrIsOneIcon() {
         for (bar in listOf(false, true)) {
             assertEquals(IconIds.SP_TR_MAX_HEART, IconChoicesGen.place(IconIds.MAX_HR, bar))
         }

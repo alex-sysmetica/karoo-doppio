@@ -142,7 +142,7 @@ data class NameProbe(val main: String, val second: String?)
  * [secondarySize] is a step of [secondaryRules]: −3 … 3 for the rider's ([SecondarySize.step]).
  * [mainSize] is Baseline's: [MainSize] says how a Header style is planned under it.
  * [dataIcons] is reserved: no layout reads it. [lapAvgBar] has no default: every caller decides.
- * It picks the drawing of a lap average ([IconChoices.place]), and so its ink: with the bar, it
+ * It picks the icon of a lap average ([IconChoices.place]), and so its ink: with the bar, it
  * starts higher in Baseline.
  * [mainBold] and [secondBold] are Bold main value and Bold second value, steps 0 (Off) to
  * [BoldStroke.MAX]: the outline round each glyph of the value ([BoldStroke]). A style with a step

@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.field.gen
 
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.gen.BaselineIconIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
@@ -53,12 +54,12 @@ class BaselineIconPathsGenTest {
     }
 
     @Test
-    fun aBaselineDrawingKeepsTheOriginOfItsTwin() {
-        for (icon in BaselineIconsGen.all) {
-            val twin = IconId(icon.id.value.removePrefix("baseline_"))
-            assertEquals(
-                twin.value, IconPathsGen.of(twin)?.origin, BaselineIconPathsGen.of(icon.id)?.origin,
-            )
+    fun aBaselineDrawingHasTheOriginOfHeadersTwinOfTheSameIcon() {
+        for (drawing in BaselineIconsGen.all) {
+            val icon = IconId(drawing.id.value.removePrefix("baseline_"))
+            val header = checkNotNull(HeaderIconsGen.of(icon)) { icon.value }.id
+            val origin = checkNotNull(HeaderIconPathsGen.of(header)).origin
+            assertEquals(icon.value, origin, BaselineIconPathsGen.of(drawing.id)?.origin)
         }
     }
 

@@ -31,6 +31,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringsPl
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsUk
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.core.model.gen.BaselineIconIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.field.FieldIconPaths
 import com.alex.karoo.doppio.app.field.FontBook
@@ -39,7 +40,6 @@ import com.alex.karoo.doppio.app.field.IconPaint
 import com.alex.karoo.doppio.app.field.IconPath
 import com.alex.karoo.doppio.app.field.IconPaths
 import com.alex.karoo.doppio.app.field.LabFixtures
-import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 import com.alex.karoo.doppio.app.field.paint.FieldBitmaps
 import com.alex.karoo.doppio.app.field.paint.FieldPainter
 import com.alex.karoo.doppio.app.field.paint.IconMark
@@ -344,21 +344,21 @@ object PlanPaintLab {
         val found = mutableListOf<String>()
 
         // An id without a path draws dp_glyph.
-        val glyph = MarkSheet(IconMark(IconPathsGen))
+        val glyph = MarkSheet(IconMark(FieldIconPaths))
         glyph.draw(IconIds.DP_GLYPH)
-        val none = MarkSheet(IconMark(IconPathsGen))
+        val none = MarkSheet(IconMark(FieldIconPaths))
         none.draw(IconId(NO_PATH))
         check(none.ink() > 0 && none.same(glyph)) { "an id without a path is not dp_glyph" }
         none.save(File(dir, "no-path.png"))
         found += "an id without a path draws dp_glyph"
 
-        // An average bar reaches 2 units above the box: not clipped.
-        val bar = MarkSheet(IconMark(IconPathsGen))
-        bar.draw(IconIds.AC_AVG_TIPS_SPEED)
+        // Baseline's average bar reaches 4.75 units above the box: not clipped.
+        val bar = MarkSheet(IconMark(FieldIconPaths))
+        bar.draw(BaselineIconIds.AC_AVG_TIPS_SPEED)
         val above = bar.inkAbove()
-        check(above > 0) { "${IconIds.AC_AVG_TIPS_SPEED.value}: no ink above the box" }
-        bar.save(File(dir, "${IconIds.AC_AVG_TIPS_SPEED.value}.png"))
-        found += "${IconIds.AC_AVG_TIPS_SPEED.value} inks $above px above its box"
+        check(above > 0) { "${BaselineIconIds.AC_AVG_TIPS_SPEED.value}: no ink above the box" }
+        bar.save(File(dir, "${BaselineIconIds.AC_AVG_TIPS_SPEED.value}.png"))
+        found += "${BaselineIconIds.AC_AVG_TIPS_SPEED.value} inks $above px above its box"
 
         // A union of two squares that wind against each other: their overlap is filled.
         val union = MarkSheet(IconMark(HandMade(UNION_D, IconPaint.Union)))

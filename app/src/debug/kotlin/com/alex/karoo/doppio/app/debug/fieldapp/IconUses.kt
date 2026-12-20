@@ -1,123 +1,144 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
+import com.alex.karoo.doppio.app.core.catalogue.Role
+import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
-import com.alex.karoo.doppio.app.core.field.IconChoice
-import com.alex.karoo.doppio.app.core.field.IconChoices
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
+import com.alex.karoo.doppio.app.core.field.place
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNamesEn
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import java.util.Locale
 
 /**
  * One line of an icon's caption on the Icons page: the [name] of a value that draws it, in
- * English, and [tag], the mark's places it was drawn for ("Per category and Top") or "bar off",
- * before each style had its own legend (KE-141, KE-145). The tag is empty when the value draws it
- * wherever its mark stands.
- * [inCatalogue]: a value of the catalogue draws it. `false` for a choice no value uses yet, and
- * for the words of a drawing that no value draws.
+ * English, and [tag], "bar on" or "bar off" where the style's lap average bar decides it, else
+ * empty. [inCatalogue]: a value of the catalogue draws it. `false` for an icon no value uses yet
+ * and for the placeholder.
  */
 data class IconUse(val name: String, val tag: String, val inCatalogue: Boolean)
 
+/** The field that shows an icon: its values, and whether the style's lap average bar is on. */
+data class IconExample(val pick: SlotPick, val lapAvgBar: Boolean) {
+    /** The app's default style of [set]'s layout, with the lap average bar the icon needs. */
+    fun style(set: IconSet): StyleSettings = StyleSettings(
+        layout = set.layout,
+        secondaryFont = Panel.startFont(set.layout),
+        lapAvgBar = lapAvgBar,
+        headerLapAvgBar = lapAvgBar,
+    )
+}
+
 /**
- * The captions of the Icons page: for each drawing, the values that draw it, in the order of
- * [values], and where. A value names its icon by a drawing id, drawn wherever its mark stands,
- * or by a choice id, whose drawings [choices] names by place: Per category, Top and
- * Bottom for a mark, bar off and bar on for the lap average bar. The choices that no value uses
- * yet follow, each named by the words of its id. Immutable once built: any thread.
+ * The captions of one sub-page: for each icon of [set], the values that draw it, in the order of
+ * [values], and a field that does ([example]). Both come from the drawing the engine's own rule
+ * gives each value ([IconSet.place]). Immutable once built: any thread.
  */
 class IconUses(
+    private val set: IconSet,
     values: List<ValueDef> = ValueTableGen.rows,
-    choices: IconChoices = IconChoicesGen,
     names: FieldNames = FieldNamesEn,
 ) {
-    /** A value's name on one drawing, with the places it draws it in. */
-    private class Entry(val name: String, val inCatalogue: Boolean) {
-        var everywhere = false
-        val places = mutableListOf<String>()
-
-        fun use(): IconUse {
-            val tag = if (everywhere || places.isEmpty() || places.size == MARK_PLACES) {
-                ""
-            } else {
-                places.joinToString(" and ")
-            }
-            return IconUse(name, tag, inCatalogue)
-        }
-    }
-
     private val uses: Map<IconId, List<IconUse>>
+    private val examples: Map<IconId, IconExample>
 
     init {
-        val byDrawing = LinkedHashMap<IconId, LinkedHashMap<String, Entry>>()
-        fun add(icon: IconId, name: String, inCatalogue: Boolean) {
-            fun at(drawing: IconId): Entry = byDrawing.getOrPut(drawing) { LinkedHashMap() }
-                .getOrPut(name) { Entry(name, inCatalogue) }
-            when (val choice = choices.of(icon)) {
-                null -> at(icon).everywhere = true
-                is IconChoice.Marks -> {
-                    at(choice.perCategory).places += PER_CATEGORY
-                    at(choice.top).places += TOP
-                    at(choice.bottom).places += BOTTOM
-                }
-                is IconChoice.Bar -> {
-                    at(choice.off).places += BAR_OFF
-                    at(choice.on).places += BAR_ON
-                }
+        // For each drawing, the values that draw it and whether with the bar off, on or both.
+        val drawn = LinkedHashMap<IconId, LinkedHashMap<ValueDef, MutableSet<Boolean>>>()
+        for (value in values) for (bar in listOf(false, true)) {
+            for (drawing in drawings(value, bar)) {
+                drawn.getOrPut(drawing) { LinkedHashMap() }
+                    .getOrPut(value) { linkedSetOf() }.add(bar)
             }
         }
-        val drawn = LinkedHashSet<IconId>()
-        for (value in values) {
-            val icons = (value.icons + listOfNotNull(value.secondIcon)).distinct()
-            drawn += icons
-            icons.forEach { add(it, names.name(value.fieldName).full, inCatalogue = true) }
+        val icons = IconFamilies.icons(set)
+        uses = icons.associateWith { icon ->
+            drawn[set.drawing(icon)].orEmpty().map { (value, bars) ->
+                val tag = when (bars.singleOrNull()) {
+                    null -> ""
+                    true -> BAR_ON
+                    false -> BAR_OFF
+                }
+                IconUse(names.name(value.fieldName).full, tag, inCatalogue = true)
+            }
         }
-        CHOICES.filterNot { it in drawn }.forEach { add(it, words(it), inCatalogue = false) }
-        uses = byDrawing.mapValues { (_, byName) -> byName.values.map { it.use() } }
+        examples = icons.mapNotNull { icon ->
+            val (value, bars) = drawn[set.drawing(icon)]?.entries?.firstOrNull()
+                ?: return@mapNotNull null
+            val bar = bars.first()
+            icon to IconExample(pick(icon, value, bar), bar)
+        }.toMap() + (IconIds.DP_GLYPH to UNSET)
+    }
+
+    /** The drawings [value] shows in a field of the style, as a main and as a second value. */
+    private fun drawings(value: ValueDef, bar: Boolean): Set<IconId> {
+        val zone = value.sample is Sample.Zone
+        val main = value.icons.map { set.place(it, bar) }
+        val second = value.secondIcon?.let { set.place(it, bar, zone) }
+        return when (value.role) {
+            Role.MAIN_ONLY -> main
+            Role.SECOND_ONLY -> listOfNotNull(second)
+            Role.BOTH -> main + listOfNotNull(second)
+        }.toSet()
     }
 
     /**
-     * The caption of [id], one line per value. The placeholder drawing has its own words; a
-     * drawing no value draws is named by its id, "used by no value".
+     * The field that shows [icon] on [value]: as its main value, with the value's name, where the
+     * value's role and its main icon allow it, else as the second. Beside it stands SPEED, beside
+     * an icon of the speed family HR.
      */
-    fun of(id: IconId): List<IconUse> = when (id) {
-        IconIds.DP_GLYPH -> listOf(IconUse(PLACEHOLDER, PLACEHOLDER_TAG, inCatalogue = false))
-        else -> uses[id] ?: listOf(IconUse(id.value, NO_VALUE, inCatalogue = false))
+    private fun pick(icon: IconId, value: ValueDef, bar: Boolean): SlotPick {
+        val speed = IconFamilies.of(icon) == IconFamily.SPEED
+        val partner = if (speed) ValueIds.HEART_RATE else ValueIds.SPEED
+        val main = value.role != Role.SECOND_ONLY &&
+            value.icons.any { set.place(it, bar) == set.drawing(icon) }
+        return if (main) SlotPick(value.id, partner) else SlotPick(partner, value.id)
     }
 
-    /** The first name of [id]'s caption: the value an example icon stands for. */
-    fun name(id: IconId): String = of(id).first().name
+    /**
+     * The caption of [icon], one line per value. The placeholder has its own words; an icon no
+     * value uses yet is named by its choice id or its own id, "no value yet".
+     */
+    fun of(icon: IconId): List<IconUse> = when {
+        icon == IconIds.DP_GLYPH -> listOf(IconUse(PLACEHOLDER, PLACEHOLDER_TAG, false))
+        uses[icon].isNullOrEmpty() -> listOf(IconUse(words(icon), NO_VALUE, false))
+        else -> uses.getValue(icon)
+    }
 
-    /** [id]'s caption as one line of plain text, for a spoken description. */
-    fun text(id: IconId): String =
-        of(id).joinToString("; ") { if (it.tag.isEmpty()) it.name else "${it.name}, ${it.tag}" }
+    /** A field that draws [icon]; `null` where none does. */
+    fun example(icon: IconId): IconExample? = examples[icon]
+
+    /** [icon]'s caption as one line of plain text, for a spoken description. */
+    fun text(icon: IconId): String =
+        of(icon).joinToString("; ") { if (it.tag.isEmpty()) it.name else "${it.name}, ${it.tag}" }
 
     companion object {
-        /** Every choice id of the icon tables, in their order. */
+        /** The choice ids of the icons no value uses yet: they name them. */
         val CHOICES: List<IconId> = listOf(
-            IconIds.MAX_SPEED, IconIds.MAX_POWER, IconIds.TIME_TO_SUNRISE, IconIds.TIME_TO_SUNSET,
-            IconIds.TARGET_POWER, IconIds.LAP_AVG_SPEED, IconIds.LAP_AVG_POWER,
-            IconIds.LAP_AVG_HR, IconIds.LAP_AVG_CADENCE, IconIds.LAP_AVG_ELEVATION,
             IconIds.MIN_SPEED, IconIds.MIN_POWER, IconIds.MAX_HR, IconIds.MIN_HR,
             IconIds.MAX_CADENCE, IconIds.MIN_CADENCE,
         )
 
-        const val PER_CATEGORY = "Per category"
-        const val TOP = "Top"
-        const val BOTTOM = "Bottom"
         const val BAR_OFF = "bar off"
         const val BAR_ON = "bar on"
 
         const val PLACEHOLDER = "Doppio glyph"
         const val PLACEHOLDER_TAG = "a field with no value yet"
-        const val NO_VALUE = "used by no value"
+        const val NO_VALUE = "no value yet"
 
-        /** A mark has three places; a value that draws one drawing in all three needs no tag. */
-        private const val MARK_PLACES = 3
+        private val UNSET = IconExample(
+            SlotPick(ValueIds.SPEED, null, mainState = MainState.UNSET), lapAvgBar = false,
+        )
 
-        /** A choice id's words, as a field writes a name: max_hr is MAX HR. */
-        fun words(id: IconId): String = id.value.replace('_', ' ').uppercase(Locale.ROOT)
+        /** The words of an icon no value uses: its choice's, as a field writes a name. */
+        private fun words(icon: IconId): String {
+            val id = CHOICES.firstOrNull { IconChoicesGen.place(it, lapAvgBar = false) == icon }
+                ?: icon
+            return id.value.replace('_', ' ').uppercase(Locale.ROOT)
+        }
     }
 }

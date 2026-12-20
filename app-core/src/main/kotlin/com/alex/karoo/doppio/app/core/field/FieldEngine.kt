@@ -32,8 +32,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * pair beside a wind dial or a gear ladder keeps the style's Main size, as it is a Baseline pair
  * in every style.
  *
- * Each style draws its own icon set: a mark's Top drawing, as every mark has one place, then its
- * twin in the set. Header's ([headerIcons], KE-141) has its marks in a legend column right of the
+ * Each style draws a marked icon with its own twin, every mark in one place, and the two share the
+ * plain icons. Header's ([headerIcons], KE-141) has its marks in a legend column right of the
  * shape, and a heart-rate zone's heart is the zone heart. Baseline's ([baselineIcons], KE-145) has
  * them above and below the shape; the pair beside a wind dial or a gear ladder draws it in either
  * style.

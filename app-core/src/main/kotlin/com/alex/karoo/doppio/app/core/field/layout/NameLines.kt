@@ -203,7 +203,7 @@ internal object NameLines {
     /**
      * How far, in px, the legend column of drawing [id] reaches past its square box of [box] px
      * (`IconInk.widthOf`, Header's own drawings, KE-141): the text beside it starts that much
-     * further right. 0 for a square, every drawing of today's set among them, and for no icon.
+     * further right. 0 for a square, every plain drawing among them, and for no icon.
      */
     fun legendPx(id: IconId?, box: Double, le: LayoutEnv): Double {
         val width = id?.let(le.iconInk::widthOf) ?: return 0.0

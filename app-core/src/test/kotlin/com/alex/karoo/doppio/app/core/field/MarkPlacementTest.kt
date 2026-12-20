@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.field.FieldFixtures.spec
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
@@ -106,7 +107,8 @@ class MarkPlacementTest {
      * Marks that keep the clears as their shapes do ([SecondaryRules.marksKeepClears]) and icon
      * rows that move apart as far as their marks need ([SecondaryRules.marksMoveRows], where the
      * rules place the second icon): both off for the rider, each turned on still moves some
-     * marked icon of a recorded Header pair, so neither branch goes untried.
+     * marked icon of a recorded Header pair, so neither branch goes untried. No mark of Header's
+     * legend reaches far enough to move a row, so that rule is tried on [FAR] ones.
      */
     @Test
     fun eachMarkRuleOffForTheRiderStillMovesAnIcon() {
@@ -116,12 +118,21 @@ class MarkPlacementTest {
         val moveRows = object : SecondaryRules by BY_RULES {
             override val marksMoveRows: Boolean = true
         }
-        val rules = listOf(
-            Triple("marksKeepClears", SecondaryRules.CURRENT, keepClears),
-            Triple("marksMoveRows", BY_RULES, moveRows),
+        class Rule(
+            val name: String,
+            val off: SecondaryRules,
+            val on: SecondaryRules,
+            val engine: FieldEngine,
         )
-        val moved = rules.associate { it.first to 0 }.toMutableMap()
-        val engine = FieldFixtures.engine(FakeMetrics)
+
+        val rules = listOf(
+            Rule(
+                "marksKeepClears", SecondaryRules.CURRENT, keepClears,
+                FieldFixtures.engine(FakeMetrics),
+            ),
+            Rule("marksMoveRows", BY_RULES, moveRows, FieldFixtures.engine(FakeMetrics, FAR)),
+        )
+        val moved = rules.associate { it.name to 0 }.toMutableMap()
         val numbers = FieldFixtures.read(FieldFixtures.PLANS) { pairs(it) }
             .map { it to Row.entries }
         val chips = FieldFixtures.read(FieldFixtures.PLANS) { pairs(it, zone = true) }
@@ -131,10 +142,11 @@ class MarkPlacementTest {
             for (row in rows) {
                 for (markedId in MARKED.values.flatten()) {
                     val marked = case.with(row, markedId)
-                    for ((name, off, on) in rules) {
-                        val a = icons(engine.plan(marked.withRules(off).spec(engine)))
-                        val b = icons(engine.plan(marked.withRules(on).spec(engine)))
-                        if (a != b) moved.merge(name, 1, Int::plus)
+                    for (rule in rules) {
+                        val engine = rule.engine
+                        val a = icons(engine.plan(marked.withRules(rule.off).spec(engine)))
+                        val b = icons(engine.plan(marked.withRules(rule.on).spec(engine)))
+                        if (a != b) moved.merge(rule.name, 1, Int::plus)
                     }
                 }
             }
@@ -188,6 +200,15 @@ class MarkPlacementTest {
             override val secondIconPlace: SecondIconPlace = SecondIconPlace.RULES
         }
 
+        /** Header's legend with every mark reaching 2 units above the box and 1 below it. */
+        val FAR = object : HeaderIcons by HeaderIconsGen {
+            private val far = HeaderIconsGen.all.associate {
+                it.id to it.copy(ink = InkBox(top = -2.0, bottom = 39.0))
+            }
+            override val all: List<HeaderIcon> = far.values.toList()
+            override fun of(icon: IconId): HeaderIcon? = HeaderIconsGen.of(icon)?.let { far[it.id] }
+        }
+
         const val PRINTED = 20
         const val EPS = 1e-6
 
@@ -196,20 +217,20 @@ class MarkPlacementTest {
             IconIds.SPEED to ids(
                 "ac_avg_tips_speed", "ls_badge_speed", "ls_badge_avg_speed",
                 "ls_badge_max_speed", "ls_past_check_speed", "sp_tr_max_speed",
-                "sp_tr_min_speed", "sp_brc75_max_speed", "sp_brc75_min_speed",
+                "sp_tr_min_speed",
             ),
             IconIds.BOLT to ids(
                 "ac_avg_tips_bolt", "ls_badge_bolt", "ls_badge_avg_bolt", "ls_badge_max_bolt",
-                "ls_past_check_bolt", "sp_trc_max_bolt", "sp_brk_min_bolt",
-                "wk_tgt_mod_14_tr_bolt", "wk_tgt_mod_14_br_bolt",
+                "ls_past_check_bolt", "sp_trc_max_bolt", "sp_trc_min_bolt",
+                "wk_tgt_mod_14_tr_bolt",
             ),
             IconId("hr_heart") to ids(
                 "ac_avg_tips_heart", "ls_badge_heart", "ls_top_max_heart", "sp_tr_min_heart",
-                "sp_br_max_heart", "wk_tgt_mod_14_br_heart",
+                "sp_tr_max_heart", "wk_tgt_mod_14_br_heart",
             ),
             IconId("cd_crank") to ids(
                 "ac_avg_tips_cadence", "ls_badge_cadence", "ls_last_cadence",
-                "sp_trk_max_cadence", "sp_br_min_cadence",
+                "sp_trk_max_cadence", "sp_trk_min_cadence",
             ),
             IconId("nv_distance") to ids("ls_badge_distance", "ls_last_distance"),
         )
@@ -219,8 +240,8 @@ class MarkPlacementTest {
         /** Second icons of every height and mark, for the main icons to stay put beside. */
         val SECONDS: List<IconId> = listOf(IconIds.BOLT) + ids(
             "hr_heart", "cd_crank", "nv_distance", "ac_avg_tips_speed", "ls_badge_avg_bolt",
-            "ls_badge_distance", "ls_past_check_heart", "sp_br_max_heart", "sp_tr_min_speed",
-            "wk_tgt_mod_14_br_bolt", "ls_no_hash",
+            "ls_badge_distance", "ls_past_check_heart", "sp_tr_max_heart", "sp_tr_min_speed",
+            "wk_tgt_mod_14_tr_bolt", "ls_no_hash",
         )
 
         /**

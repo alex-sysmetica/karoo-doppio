@@ -10,8 +10,6 @@ import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.Why
-import com.alex.karoo.doppio.app.field.ModifierPlace
-import com.alex.karoo.doppio.app.field.OverlapFamily
 import org.json.JSONArray
 import org.json.JSONObject
 import timber.log.Timber
@@ -26,7 +24,8 @@ import timber.log.Timber
  *
  * The Icons page's view is one object under `icons`, its sets as lists of names. A name it no
  * longer knows is left out, and a key it lacks, a save from before the page among them, reads as
- * the default.
+ * the default. The layers are under `off`: a save from before each style had its own sub-page held
+ * them under `hidden`, and the layers were others.
  */
 class StateCodec(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -170,37 +169,25 @@ class StateCodec(context: Context) {
         }
 
         private fun icons(v: IconsView): JSONObject = JSONObject().apply {
-            put("hidden", names(v.hidden))
+            put("set", v.set.name)
+            put("off", names(v.hidden))
             put("closed", names(v.closed))
+            put("marksClosed", v.marksClosed)
             put("size", v.size.name)
             put("seeThrough", v.seeThrough)
             put("keyFolded", v.keyFolded)
-            put("overlaysClosed", names(v.overlaysClosed))
-            put("overlayHidden", JSONArray(v.overlayHidden.map { it.value }))
-            put("modifiersClosed", v.modifiersClosed)
-            put("cornersClosed", names(v.cornersClosed))
         }
 
         private fun icons(o: JSONObject): IconsView {
             val d = IconsView()
             return IconsView(
-                hidden = IconsView.named(o.strings("hidden"), SheetLayer.entries, d.hidden),
+                set = enum(o, "set", d.set),
+                hidden = IconsView.named(o.strings("off"), SheetLayer.entries, d.hidden),
                 closed = IconsView.named(o.strings("closed"), IconFamily.entries, d.closed),
+                marksClosed = o.optBoolean("marksClosed", d.marksClosed),
                 size = enum(o, "size", d.size),
                 seeThrough = o.optBoolean("seeThrough", d.seeThrough),
                 keyFolded = o.optBoolean("keyFolded", d.keyFolded),
-                overlaysClosed = IconsView.named(
-                    o.strings("overlaysClosed"),
-                    OverlapFamily.entries,
-                    d.overlaysClosed,
-                ),
-                overlayHidden = IconsView.icons(o.strings("overlayHidden")),
-                modifiersClosed = o.optBoolean("modifiersClosed", d.modifiersClosed),
-                cornersClosed = IconsView.named(
-                    o.strings("cornersClosed"),
-                    ModifierPlace.entries,
-                    d.cornersClosed,
-                ),
             )
         }
 

@@ -347,7 +347,7 @@ object Panel {
     }
 
     /** The font a preset of [layout] starts the second value in. */
-    private fun startFont(layout: Layout): SecondaryFont =
+    fun startFont(layout: Layout): SecondaryFont =
         if (layout == Layout.HEADER) SecondaryFont.NARROW else SecondaryFont.VALUE
 
     private fun title(id: String): String =

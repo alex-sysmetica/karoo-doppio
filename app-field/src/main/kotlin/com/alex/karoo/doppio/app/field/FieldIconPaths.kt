@@ -7,8 +7,8 @@ import com.alex.karoo.doppio.app.field.gen.IconPathsGen
 
 /**
  * The icon table a field is painted with: Header's own drawings (KE-141), then Baseline's
- * (KE-145), then today's set. No id is in two of them. A painter scales every path by
- * `box ÷ 38`, so a legend is drawn past its square's edges, never clipped.
+ * (KE-145), then the plain icons both styles share. No id is in two of them. A painter scales
+ * every path by `box ÷ 38`, so a legend is drawn past its square's edges, never clipped.
  */
 object FieldIconPaths : IconPaths {
     override fun of(id: IconId): IconPath? =

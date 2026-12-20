@@ -15,7 +15,7 @@ import org.junit.Test
 
 /**
  * The rows the part `icons` generates into HeaderIconPaths.kt (KE-141), and the table a field is
- * painted with: Header's drawings first, then Baseline's, then today's.
+ * painted with: Header's drawings first, then Baseline's, then the plain ones.
  */
 class HeaderIconPathsGenTest {
     /** One flat path: absolute moves, lines and cubics, every subpath closed. */
@@ -71,12 +71,11 @@ class HeaderIconPathsGenTest {
     }
 
     @Test
-    fun theFieldsTableAnswersHeadersDrawingsThenTodays() {
+    fun theFieldsTableAnswersHeadersDrawingsThenThePlainOnes() {
         val twin = checkNotNull(HeaderIconsGen.of(IconIds.LS_BADGE_AVG_SPEED))
         assertSame(HeaderIconPathsGen.of(twin.id), FieldIconPaths.of(twin.id))
-        assertSame(
-            IconPathsGen.of(IconIds.LS_BADGE_AVG_SPEED), FieldIconPaths.of(IconIds.LS_BADGE_AVG_SPEED),
-        )
+        assertSame(IconPathsGen.of(IconIds.SPEED), FieldIconPaths.of(IconIds.SPEED))
+        assertNull(FieldIconPaths.of(IconIds.LS_BADGE_AVG_SPEED))
         assertNull(FieldIconPaths.of(IconId("")))
     }
 }

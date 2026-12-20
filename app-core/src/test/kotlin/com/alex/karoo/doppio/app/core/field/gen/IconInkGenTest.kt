@@ -5,7 +5,6 @@ import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import java.lang.reflect.Modifier
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,14 +19,18 @@ class IconInkGenTest {
             IconId(field.get(null) as String)
         }
 
-    /** The ids with a drawing: every id but the choice ids. */
-    private val drawings: List<IconId> = ids.filter { IconChoicesGen.of(it) == null }
+    /** The ids with a drawing of their own: the plain icons. */
+    private val drawings: List<IconId> = ids.filter { IconInkGen.of(it) != null }
 
     @Test
-    fun iconIdsHoldNinetyEightDrawingsAndSixteenChoiceIds() {
-        assertEquals(114, ids.size)
-        assertEquals(114, ids.toSet().size)
-        assertEquals(98, drawings.size)
+    fun iconIdsHoldThePlainIconsTheMarkedOnesAndTheChoiceIds() {
+        assertEquals(103, ids.size)
+        assertEquals(103, ids.toSet().size)
+        assertEquals(39, drawings.size)
+        val marked = ids.filter { HeaderIconsGen.of(it) != null }
+        assertEquals(48, marked.size)
+        assertEquals(16, ids.count { IconChoicesGen.of(it) != null })
+        assertTrue(marked.none { it in drawings || IconChoicesGen.of(it) != null })
         assertTrue(IconIds.DP_GLYPH in drawings)
     }
 
@@ -37,17 +40,17 @@ class IconInkGenTest {
     }
 
     @Test
-    fun everyDrawingHasInkThatAMarkTakesUpToTwoAboveAndOneBelowTheBox() {
+    fun aPlainDrawingStaysInItsBoxAndIsAllShape() {
         for (id in drawings) {
-            val ink = IconInkGen.of(id)
-            assertNotNull(id.value, ink)
-            assertTrue(id.value, ink!!.top >= -2.0 && ink.top < ink.bottom && ink.bottom <= 39.0)
+            val ink = IconInkGen.of(id)!!
+            assertTrue(id.value, ink.top >= 0.0 && ink.top < ink.bottom && ink.bottom <= 38.0)
+            assertEquals(id.value, ink, IconInkGen.shapeOf(id))
         }
-        assertEquals(InkBox(-2.0, 39.0), IconInkGen.of(IconIds.LS_BADGE_AVG_SPEED))
     }
 
     @Test
-    fun aChoiceIdAndAnUnknownIdHaveNoInk() {
+    fun aMarkedIconAChoiceIdAndAnUnknownIdHaveNoInk() {
+        assertNull(IconInkGen.of(IconIds.LS_BADGE_AVG_SPEED))
         assertNull(IconInkGen.of(IconIds.MAX_SPEED))
         assertNull(IconInkGen.of(IconIds.LAP_AVG_POWER))
         assertNull(IconInkGen.of(IconId("")))

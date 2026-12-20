@@ -1,64 +1,57 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.gen.HeaderIconIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
-import com.alex.karoo.doppio.app.field.OverlapFamily
 
 /**
  * A family of value icons on the field app's Icons page, in the order of the value picker: a
- * plain drawing and the icons built on it or beside it, siblings side by side. Every drawing
- * stands in exactly one family; a new drawing is added here by hand.
+ * plain icon and the icons built on it or beside it, siblings side by side, those no value uses
+ * yet last. Every icon stands in exactly one family; a new one is added here by hand.
  *
  * - [title]: the family's heading.
- * - [ids]: its drawings, in page order.
- * - [overlap]: the family's icons can also be drawn over each other on one box.
+ * - [icons]: its icons, in page order, by the ids the values name. Each style draws a marked one
+ *   with its own twin ([IconSet.drawing]). The heart of a heart rate zone is Header's only
+ *   ([HeaderIconIds.ZONE_HEART]), so it stands here by Header's id.
  */
-enum class IconFamily(
-    val title: String,
-    val ids: List<IconId>,
-    val overlap: OverlapFamily? = null,
-) {
+enum class IconFamily(val title: String, private val icons: List<IconId>) {
     SPEED(
         "Speed",
         listOf(
-            IconIds.SPEED, IconIds.AC_AVG_TIPS_SPEED,
-            IconIds.SP_TR_MAX_SPEED, IconIds.SP_TR_MIN_SPEED,
-            IconIds.SP_BRC75_MAX_SPEED, IconIds.SP_BRC75_MIN_SPEED,
+            IconIds.SPEED, IconIds.AC_AVG_TIPS_SPEED, IconIds.SP_TR_MAX_SPEED,
             IconIds.LS_BADGE_SPEED, IconIds.LS_BADGE_AVG_SPEED, IconIds.LS_BADGE_MAX_SPEED,
             IconIds.LS_PAST_CHECK_SPEED,
+            IconIds.SP_TR_MIN_SPEED,
         ),
     ),
     POWER(
         "Power",
         listOf(
-            IconIds.BOLT, IconIds.AC_AVG_TIPS_BOLT,
-            IconIds.SP_TRC_MAX_BOLT, IconIds.SP_TRC_MIN_BOLT,
-            IconIds.SP_BRK_MAX_BOLT, IconIds.SP_BRK_MIN_BOLT,
-            IconIds.WK_TGT_MOD_14_TR_BOLT, IconIds.WK_TGT_MOD_14_BR_BOLT,
+            IconIds.BOLT, IconIds.AC_AVG_TIPS_BOLT, IconIds.SP_TRC_MAX_BOLT,
+            IconIds.WK_TGT_MOD_14_TR_BOLT,
             IconIds.LS_BADGE_BOLT, IconIds.LS_BADGE_AVG_BOLT, IconIds.LS_BADGE_MAX_BOLT,
             IconIds.LS_PAST_CHECK_BOLT,
             IconIds.SG_WKG, IconIds.LS_WKG_WEIGHT, IconIds.LS_LAST_WKG_WEIGHT,
+            IconIds.SP_TRC_MIN_BOLT,
         ),
     ),
     HEART_RATE(
         "Heart rate",
         listOf(
-            IconIds.HR_HEART, IconIds.AC_AVG_TIPS_HEART,
-            IconIds.SP_TR_MAX_HEART, IconIds.SP_TR_MIN_HEART,
-            IconIds.SP_BR_MAX_HEART, IconIds.SP_BR_MIN_HEART,
+            IconIds.HR_HEART, HeaderIconIds.ZONE_HEART, IconIds.AC_AVG_TIPS_HEART,
             IconIds.WK_TGT_MOD_14_BR_HEART,
             IconIds.LS_BADGE_HEART, IconIds.LS_BADGE_AVG_HEART, IconIds.LS_TOP_MAX_HEART,
             IconIds.LS_PAST_CHECK_HEART,
+            IconIds.SP_TR_MAX_HEART, IconIds.SP_TR_MIN_HEART,
         ),
     ),
     CADENCE(
         "Cadence",
         listOf(
             IconIds.CD_CRANK, IconIds.AC_AVG_TIPS_CADENCE,
-            IconIds.SP_TRK_MAX_CADENCE, IconIds.SP_TRK_MIN_CADENCE,
-            IconIds.SP_BR_MAX_CADENCE, IconIds.SP_BR_MIN_CADENCE,
             IconIds.LS_BADGE_CADENCE, IconIds.LS_BADGE_AVG_CADENCE, IconIds.LS_TOP_MAX_CADENCE,
             IconIds.LS_LAST_CADENCE,
+            IconIds.SP_TRK_MAX_CADENCE, IconIds.SP_TRK_MIN_CADENCE,
         ),
     ),
     ELEVATION(
@@ -87,7 +80,6 @@ enum class IconFamily(
             IconIds.NV_DISTANCE, IconIds.LS_BADGE_DISTANCE, IconIds.LS_LAST_DISTANCE,
             IconIds.NV_ROUTE_FLAG, IconIds.NV_ROUTE_PIN, IconIds.TT_ROUTE_SUMMIT,
         ),
-        OverlapFamily.DISTANCE,
     ),
     TIME(
         "Time",
@@ -102,9 +94,7 @@ enum class IconFamily(
     SUN(
         "Sun",
         listOf(
-            IconIds.NV_SUNRISE, IconIds.NV_SUNSET,
-            IconIds.NV_TSR_ARR_TR, IconIds.NV_TSUN_ARR_TR,
-            IconIds.NV_TSR_ARR_BR, IconIds.NV_TSUN_ARR_BR,
+            IconIds.NV_SUNRISE, IconIds.NV_SUNSET, IconIds.NV_TSR_ARR_TR, IconIds.NV_TSUN_ARR_TR,
         ),
     ),
     BATTERY(
@@ -119,20 +109,30 @@ enum class IconFamily(
         "Placeholder and wind",
         listOf(IconIds.DP_GLYPH, IconIds.WIND),
     ),
+    ;
+
+    /** The family's icons in [set], in page order. */
+    fun ids(set: IconSet): List<IconId> =
+        if (set == IconSet.HEADER) icons else icons - HeaderIconIds.ZONE_HEART
 }
 
-/** The Icons page's order: the families one after the other, the icons numbered from 1. */
+/**
+ * The Icons page's order: the families one after the other, the icons numbered from 1. An icon has
+ * one number in both styles, so Baseline leaves out the number of Header's zone heart.
+ */
 object IconFamilies {
-    /** Every drawing on the page, family by family. */
-    val ids: List<IconId> = IconFamily.entries.flatMap { it.ids }
+    private val all: List<IconId> = IconFamily.entries.flatMap { it.ids(IconSet.HEADER) }
 
     private val numbers: Map<IconId, Int> =
-        ids.withIndex().associate { (index, id) -> id to index + 1 }
+        all.withIndex().associate { (index, id) -> id to index + 1 }
 
-    private val families: Map<IconId, IconFamily> =
-        IconFamily.entries.flatMap { family -> family.ids.map { it to family } }.toMap()
+    private val families: Map<IconId, IconFamily> = IconFamily.entries
+        .flatMap { family -> family.ids(IconSet.HEADER).map { it to family } }.toMap()
 
-    /** The running number of [id] on the page, from 1. Fails for an id the page does not show. */
+    /** Every icon of [set]'s sub-page, family by family. */
+    fun icons(set: IconSet): List<IconId> = IconFamily.entries.flatMap { it.ids(set) }
+
+    /** The number of [id] on the page, from 1. Fails for an id the page does not show. */
     fun number(id: IconId): Int = requireNotNull(numbers[id]) { "${id.value} is in no family" }
 
     /** The family of [id]; `null` for an id the page does not show. */

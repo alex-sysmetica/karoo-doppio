@@ -8,13 +8,10 @@ import com.alex.karoo.doppio.app.core.field.SecondIconPlace
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.model.AppSettings
-import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.Why
-import com.alex.karoo.doppio.app.field.ModifierPlace
-import com.alex.karoo.doppio.app.field.OverlapFamily
 
 /** The rows of a Karoo data page the board's cell comes from. */
 enum class PageRows { FOUR, FIVE }
@@ -71,67 +68,51 @@ data class ViewSettings(
 }
 
 /**
- * The sizes of the Icons page: how many cards stand side by side ([columns], and [modifiers] in
- * the modifier section), how many tablet px a Karoo px takes in the pixel views ([zoom]), and how
- * wide All on one box is, in dp ([overlay]).
+ * The sizes of the Icons page: how many cards stand side by side ([columns]), and how many tablet
+ * px a Karoo px takes in the pixel views ([zoom]) and in the fields ([field]).
  */
-enum class IconSize(
-    val label: String,
-    val columns: Int,
-    val modifiers: Int,
-    val zoom: Int,
-    val overlay: Int,
-) {
-    MEDIUM("Medium", columns = 5, modifiers = 5, zoom = 4, overlay = 240),
-    LARGE("Large", columns = 3, modifiers = 4, zoom = 8, overlay = 340),
-    HUGE("Huge", columns = 2, modifiers = 3, zoom = 12, overlay = 520),
+enum class IconSize(val label: String, val columns: Int, val zoom: Int, val field: Int) {
+    MEDIUM("Medium", columns = 5, zoom = 4, field = 1),
+    LARGE("Large", columns = 3, zoom = 8, field = 2),
+    HUGE("Huge", columns = 2, zoom = 12, field = 3),
 }
 
 /**
  * What the Icons page shows, kept with the rest of the field app's selections.
  *
+ * - [set]: the style whose icons it shows, its sub-page. The rest holds for both.
  * - [hidden]: the layers switched off; [layers] is the rest.
- * - [closed]: the families folded; [modifiersClosed] folds the modifier section, [cornersClosed]
- *   its top or bottom part.
+ * - [closed]: the families folded; [marksClosed] folds the strip of the marks.
  * - [size], [seeThrough] (the icons faint under their guides) and [keyFolded] (the key out of
  *   sight).
- * - [overlaysClosed]: the families whose All on one box is closed; [overlayHidden]: the icons
- *   left out of it.
  */
 data class IconsView(
+    val set: IconSet = IconSet.HEADER,
     val hidden: Set<SheetLayer> = HIDDEN,
     val closed: Set<IconFamily> = emptySet(),
+    val marksClosed: Boolean = false,
     val size: IconSize = IconSize.LARGE,
     val seeThrough: Boolean = false,
     val keyFolded: Boolean = false,
-    val overlaysClosed: Set<OverlapFamily> = emptySet(),
-    val overlayHidden: Set<IconId> = emptySet(),
-    val modifiersClosed: Boolean = false,
-    val cornersClosed: Set<ModifierPlace> = emptySet(),
 ) {
     /** The layers that are on. */
     val layers: SheetLayers get() = SheetLayers.of(SheetLayer.entries.filterNot { it in hidden })
 
-    /** True while every family and the modifier section are folded: the page offers to open. */
-    val allClosed: Boolean
-        get() = modifiersClosed && IconFamily.entries.all { it in closed }
+    /** True while every family and the strip of the marks are folded: the page offers to open. */
+    val allClosed: Boolean get() = marksClosed && IconFamily.entries.all { it in closed }
 
     /** This view with [layers] on and every other layer off. */
     fun withLayers(layers: SheetLayers): IconsView =
         copy(hidden = SheetLayer.entries.filterNotTo(LinkedHashSet()) { it in layers })
 
-    /**
-     * This view with every family and the modifier section folded, or all of them open, the
-     * modifier section's top and bottom too.
-     */
-    fun withAll(closed: Boolean): IconsView = if (closed) {
-        copy(closed = IconFamily.entries.toSet(), modifiersClosed = true)
-    } else {
-        copy(closed = emptySet(), modifiersClosed = false, cornersClosed = emptySet())
-    }
+    /** This view with every family and the strip of the marks folded, or all of them open. */
+    fun withAll(closed: Boolean): IconsView = copy(
+        closed = if (closed) IconFamily.entries.toSet() else emptySet(),
+        marksClosed = closed,
+    )
 
     companion object {
-        /** The layers off until switched on: the unit grid and the plain icon. */
+        /** The layers off until switched on. */
         val HIDDEN: Set<SheetLayer> = SheetLayer.entries.filterNotTo(LinkedHashSet()) { it.shown }
 
         /**
@@ -140,10 +121,6 @@ data class IconsView(
          */
         fun <E : Enum<E>> named(saved: List<String>?, all: List<E>, default: Set<E>): Set<E> =
             saved?.let { names -> all.filterTo(LinkedHashSet()) { it.name in names } } ?: default
-
-        /** The icons that [saved] names and the page shows; any other name is left out. */
-        fun icons(saved: List<String>?): Set<IconId> =
-            saved.orEmpty().map(::IconId).filterTo(LinkedHashSet()) { IconFamilies.of(it) != null }
     }
 }
 

@@ -520,9 +520,10 @@ object FieldFormat {
 
     /**
      * The code's icon ink, which a recording stamps as it stamps the token hash (KE-131): the top
-     * and bottom of every drawing of [IconInkGen], by id in sorted order. A choice id has no
-     * drawing, so it has no entry. A whole number is written without a fraction (`-2`, `39`), as
-     * the recordings have always written it, so a recording changes only the ink that moved.
+     * and bottom of every drawing of [IconInkGen], by id in sorted order. A marked icon, which its
+     * twins draw, and a choice id have no drawing there, so no entry. A whole number is written
+     * without a fraction (`4`, `34`), as the recordings have always written it, so a recording
+     * changes only the ink that moved.
      */
     fun iconInk(): JsonObject = JsonObject(
         iconIds().sortedBy { it.value }.mapNotNull { id ->

@@ -17,7 +17,7 @@ import com.alex.karoo.doppio.app.core.model.ValueId
  *
  * - [tags]: the other picker groups whose filter chip also lists the value.
  * - [icons]: the value's one icon as a main value; [secondIcon]: the same id, as a second
- *   value. The id is a drawing id, or a choice id that `IconChoices` places by the style.
+ *   value. The id is an icon's, or a choice id that `IconChoices` turns into one by the style.
  * - [sample]: what previews show, a text the value's own formatter can produce.
  * - [keepsLast]: the value keeps its last number when its data stops, as main and as second,
  *   until the ride goes idle.

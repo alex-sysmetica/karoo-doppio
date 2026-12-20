@@ -22,9 +22,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Baseline's own icon set (KE-145): Baseline draws a mark's Top drawing, as every mark has one
- * place, then its Baseline twin, whose marks stand above and below the shape; the lap average bar
- * as the style says. So does the pair beside a wind dial or a gear ladder in either style. A mark
+ * Baseline's own icon set (KE-145): Baseline draws a marked icon with its Baseline twin, whose
+ * marks stand above and below the shape, each in one place; the lap average bar as the style says.
+ * So does the pair beside a wind dial or a gear ladder in either style. A mark
  * moves neither its icon nor the name, and stays in every cell.
  */
 class BaselineIconsTest {
@@ -58,7 +58,7 @@ class BaselineIconsTest {
         .icons.single()
 
     @Test
-    fun baselineDrawsTheTwinOfTheTopDrawing() {
+    fun baselineDrawsAMarkedIconWithItsTwin() {
         assertEquals(BaselineIconIds.SP_TR_MAX_SPEED, placed(IconIds.MAX_SPEED))
         assertEquals(BaselineIconIds.NV_TSUN_ARR_TR, placed(IconIds.TIME_TO_SUNSET))
     }
@@ -104,7 +104,7 @@ class BaselineIconsTest {
                 field.isAccessible = true
                 IconId(field.get(null) as String)
             }
-        assertTrue("${today.size}", today.size >= 98)
+        assertTrue("${today.size}", today.size >= 87)
         for (id in today) {
             val baseline = BaselineIconsGen.of(id)
             assertEquals(id.value, HeaderIconsGen.of(id) != null, baseline != null)
@@ -113,8 +113,8 @@ class BaselineIconsTest {
         for (row in ValueTableGen.rows) for (id in row.icons + listOfNotNull(row.secondIcon)) {
             for (bar in listOf(false, true)) {
                 val drawing = IconChoicesGen.place(id, bar)
-                val marked = IconInkGen.of(drawing) != IconInkGen.shapeOf(drawing)
-                if (marked) assertTrue(id.value, BaselineIconsGen.of(drawing) != null)
+                val plain = IconInkGen.of(drawing) != null
+                assertEquals(id.value, !plain, BaselineIconsGen.of(drawing) != null)
             }
         }
         val ids = BaselineIconsGen.all.map { it.id }
@@ -137,17 +137,17 @@ class BaselineIconsTest {
     }
 
     /**
-     * The ink table answers the twins, with the shape of the drawing each is the twin of, by which
+     * The ink table answers the twins, with the shape Header's twin of the same icon has, by which
      * an icon is placed, and gives them no width: the box stays square.
      */
     @Test
-    fun aTwinHasItsDrawingsShapeAndIsAsWideAsItsSquare() {
+    fun aTwinHasTheShapeOfHeadersTwinAndIsAsWideAsItsSquare() {
         val ink = LegendInk(HeaderIconsGen, BaselineIconsGen, IconInkGen)
         for (icon in BaselineIconsGen.all) {
             assertEquals(icon.ink, ink.of(icon.id))
             assertEquals(icon.shape, ink.shapeOf(icon.id))
             val drawing = IconId(icon.id.value.removePrefix("baseline_"))
-            assertEquals(drawing.value, IconInkGen.shapeOf(drawing), icon.shape)
+            assertEquals(drawing.value, HeaderIconsGen.of(drawing)?.shape, icon.shape)
             assertNull(icon.id.value, ink.widthOf(icon.id))
         }
         assertEquals(

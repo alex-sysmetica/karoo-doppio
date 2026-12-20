@@ -1,7 +1,5 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
-import com.alex.karoo.doppio.app.core.model.gen.IconIds
-import com.alex.karoo.doppio.app.field.ModifierPlace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -16,17 +14,22 @@ class IconsViewTest {
     }
 
     @Test
-    fun thePageStartsWithEveryLayerButTheUnitGridAndThePlainIcon() {
-        assertEquals(setOf(SheetLayer.GRID, SheetLayer.PLAIN), fresh.hidden)
+    fun thePageStartsOnHeadersIconsWithTheBoxTheSharedLinesAndThePictures() {
+        assertEquals(IconSet.HEADER, fresh.set)
+        assertEquals(listOf("Header icons", "Baseline icons"), IconSet.entries.map { it.label })
+        assertEquals(
+            setOf(
+                SheetLayer.BOX, SheetLayer.LINES, SheetLayer.NUMBERS, SheetLayer.SMALL,
+                SheetLayer.PIXELS, SheetLayer.FIELD,
+            ),
+            fresh.layers.toSet(),
+        )
         assertEquals(SheetLayers.DEFAULT, fresh.layers)
         assertEquals(IconSize.LARGE, fresh.size)
         assertFalse(fresh.seeThrough)
         assertFalse(fresh.keyFolded)
         assertTrue(fresh.closed.isEmpty())
-        assertFalse(fresh.modifiersClosed)
-        assertTrue(fresh.cornersClosed.isEmpty())
-        assertTrue(fresh.overlaysClosed.isEmpty())
-        assertTrue(fresh.overlayHidden.isEmpty())
+        assertFalse(fresh.marksClosed)
         assertFalse(fresh.allClosed)
         assertEquals(fresh, FieldAppState().icons)
     }
@@ -48,39 +51,21 @@ class IconsViewTest {
     }
 
     @Test
-    fun collapseAllFoldsEveryFamilyAndTheModifiers() {
-        val folded = fresh.copy(cornersClosed = setOf(ModifierPlace.BOTTOM)).withAll(closed = true)
+    fun collapseAllFoldsEveryFamilyAndTheMarksAndExpandAllOpensThem() {
+        val folded = fresh.withAll(closed = true)
         assertEquals(IconFamily.entries.toSet(), folded.closed)
-        assertTrue(folded.modifiersClosed)
+        assertTrue(folded.marksClosed)
         assertTrue(folded.allClosed)
-        // The modifiers' top and bottom keep what they were: they show again as they were.
-        assertEquals(setOf(ModifierPlace.BOTTOM), folded.cornersClosed)
-        // One family open: not all are closed.
         assertFalse(folded.copy(closed = folded.closed - IconFamily.SUN).allClosed)
+        assertEquals(fresh, folded.withAll(closed = false))
     }
 
     @Test
-    fun expandAllOpensEverythingTheModifiersTopAndBottomToo() {
-        val folded = fresh.copy(
-            closed = setOf(IconFamily.SPEED),
-            modifiersClosed = true,
-            cornersClosed = ModifierPlace.entries.toSet(),
-        )
-        val open = folded.withAll(closed = false)
-        assertTrue(open.closed.isEmpty())
-        assertFalse(open.modifiersClosed)
-        assertTrue(open.cornersClosed.isEmpty())
-    }
-
-    @Test
-    fun eachSizeHasItsColumnsAndItsPixelZoom() {
+    fun eachSizeHasItsColumnsAndItsZooms() {
         assertEquals(listOf("Medium", "Large", "Huge"), IconSize.entries.map { it.label })
         assertEquals(listOf(5, 3, 2), IconSize.entries.map { it.columns })
         assertEquals(listOf(4, 8, 12), IconSize.entries.map { it.zoom })
-        assertEquals(listOf(240, 340, 520), IconSize.entries.map { it.overlay })
-        IconSize.entries.zipWithNext().forEach { (smaller, larger) ->
-            assertTrue(larger.modifiers < smaller.modifiers)
-        }
+        assertEquals(listOf(1, 2, 3), IconSize.entries.map { it.field })
     }
 
     @Test
@@ -97,14 +82,5 @@ class IconsViewTest {
             setOf(IconFamily.SPEED, IconFamily.SUN),
             IconsView.named(listOf("SUN", "SPEED", "NEW"), IconFamily.entries, emptySet()),
         )
-    }
-
-    @Test
-    fun onlyIconsThePageShowsAreKeptLeftOut() {
-        assertEquals(
-            setOf(IconIds.NV_DISTANCE),
-            IconsView.icons(listOf("nv_distance", "no_such_icon", "max_speed")),
-        )
-        assertTrue(IconsView.icons(null).isEmpty())
     }
 }

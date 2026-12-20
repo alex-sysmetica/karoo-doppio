@@ -84,15 +84,13 @@ class ColumnGrid(context: Context, private val hGap: Int, private val vGap: Int)
 /** A line of the Icons page's key, with its words. */
 enum class KeyItem(val text: String) {
     BOX("The icon’s 38-unit box"),
-    ROOM("Room for marks, 1 unit past the box"),
+    ON("A line the marks share"),
+    OWN("A mark’s own line, kept on purpose"),
+    OFF("A mark off its line"),
+    EDGE("Edges of the shape and of the marks"),
     CENTRE("The box’s centre lines"),
-    SHAPE("Edges of the shape"),
-    ALIGNED("Edge of a mark, the same on every icon"),
-    OWN("Edge of a mark with its own place, kept on purpose"),
-    OFF("Edge of a mark, not aligned"),
-    GAP("Smallest gap between two parts"),
-    WIDTH("How wide a bottom mark is"),
-    PLAIN("Our plain icon behind, when switched on"),
+    GAP("Smallest gap between the shape and a mark"),
+    PLAIN("The plain icon behind, when switched on"),
 }
 
 /**
@@ -111,9 +109,8 @@ class KeySwatch(context: Context, private val item: KeyItem) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         pathEffect = when (item) {
-            KeyItem.ROOM -> DashPathEffect(floatArrayOf(3f, 2.4f), 0f)
-            KeyItem.SHAPE -> DashPathEffect(floatArrayOf(2f, 2f), 0f)
-            KeyItem.ALIGNED, KeyItem.OWN, KeyItem.OFF -> DashPathEffect(floatArrayOf(3f, 2f), 0f)
+            KeyItem.EDGE -> DashPathEffect(floatArrayOf(2f, 2f), 0f)
+            KeyItem.ON, KeyItem.OWN, KeyItem.OFF -> DashPathEffect(floatArrayOf(3f, 2f), 0f)
             else -> null
         }
     }
@@ -124,14 +121,13 @@ class KeySwatch(context: Context, private val item: KeyItem) : View(context) {
         canvas.scale(scale, scale)
         when (item) {
             KeyItem.BOX -> square(canvas, colours.box, THICK)
-            KeyItem.ROOM -> square(canvas, colours.room, THIN)
             KeyItem.CENTRE -> {
                 pen(colours.mid, THIN)
                 canvas.drawLine(MID, 1f, MID, SIDE - 1f, paint)
                 canvas.drawLine(1f, MID, SIDE - 1f, MID, paint)
             }
-            KeyItem.SHAPE -> across(canvas, colours.edge, THIN)
-            KeyItem.ALIGNED -> across(canvas, colours.ok, THICK)
+            KeyItem.EDGE -> across(canvas, colours.edge, THIN)
+            KeyItem.ON -> across(canvas, colours.ok, THICK)
             KeyItem.OWN -> across(canvas, colours.own, THICK)
             KeyItem.OFF -> across(canvas, colours.off, THICK)
             KeyItem.GAP -> {
@@ -139,12 +135,6 @@ class KeySwatch(context: Context, private val item: KeyItem) : View(context) {
                 canvas.drawLine(3f, MID, 19f, MID, paint)
                 canvas.drawLine(3f, 7f, 3f, 15f, paint)
                 canvas.drawLine(19f, 7f, 19f, 15f, paint)
-            }
-            KeyItem.WIDTH -> {
-                pen(colours.fg, THIN)
-                canvas.drawLine(2f, 6f, 2f, 16f, paint)
-                canvas.drawLine(20f, 6f, 20f, 16f, paint)
-                canvas.drawLine(2f, MID, 20f, MID, paint)
             }
             KeyItem.PLAIN -> {
                 pen(colours.plain, THICK)

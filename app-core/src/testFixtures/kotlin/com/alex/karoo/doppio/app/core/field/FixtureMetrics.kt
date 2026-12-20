@@ -9,7 +9,7 @@ package com.alex.karoo.doppio.app.core.field
  *
  * [id] and [standIn] are those of the metrics that answered the recording, as `metrics.json.gz`
  * names them. [tokenHash] is the hash of the tokens the recording was made with, [iconInk] the
- * ink of each drawing of today's set as the code had it then (`FieldFormat.iconInk`, KE-131).
+ * ink of each plain drawing as the code had it then (`FieldFormat.iconInk`, KE-131).
  */
 class FixtureMetrics internal constructor(
     override val id: String,

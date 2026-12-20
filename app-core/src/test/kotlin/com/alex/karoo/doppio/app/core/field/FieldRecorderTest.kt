@@ -78,8 +78,9 @@ class FieldRecorderTest {
 
     /**
      * The code's icon ink is written as the recordings have always written it, so a recording
-     * changes only the ink that moved: one entry for every drawing, by id in sorted order, top
-     * before bottom, a whole number without `.0`, and no entry for a choice id.
+     * changes only the ink that moved: one entry for every plain drawing, by id in sorted order,
+     * top before bottom, a whole number without `.0`, and no entry for a marked icon, which its
+     * twins draw, nor for a choice id.
      */
     @Test
     fun theIconInkKeepsTheRecordingsShape() {
@@ -87,7 +88,8 @@ class FieldRecorderTest {
         assertEquals(DRAWINGS, ink.size)
         assertEquals(ink.keys.sorted(), ink.keys.toList())
         assertEquals("""{"top":7.25,"bottom":30.25}""", "${ink[IconIds.DP_GLYPH.value]}")
-        assertEquals("""{"top":-2,"bottom":39}""", "${ink[IconIds.LS_BADGE_AVG_SPEED.value]}")
+        assertEquals("""{"top":4,"bottom":34}""", "${ink[IconIds.BT_DRAIN.value]}")
+        assertNull(ink[IconIds.LS_BADGE_AVG_SPEED.value])
         assertNull(ink[IconIds.MAX_SPEED.value])
     }
 
@@ -97,7 +99,7 @@ class FieldRecorderTest {
     private companion object {
         const val CELL = "238x126"
 
-        /** The drawings of IconIds.kt: every id but the 16 choice ids, as IconInkGenTest counts. */
-        const val DRAWINGS = 98
+        /** The plain drawings, as IconInkGenTest counts them. */
+        const val DRAWINGS = 39
     }
 }

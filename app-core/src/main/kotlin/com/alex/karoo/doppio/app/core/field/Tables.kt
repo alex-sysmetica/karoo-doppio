@@ -148,9 +148,10 @@ interface CellTable {
 
 /**
  * The top and bottom of a drawing's whole ink, marks included, in the units of its 38-unit box.
- * A mark may reach past the box: the ink runs from -2 to 39 in today's set, from -4.75 to 40 in
- * Baseline's own ([BaselineIcons]). [of] is `null` for an id without a drawing, a choice id among
- * them: the engine places a choice id first ([place]).
+ * A mark may reach past the box: the ink runs from -4.75 to 40 in Baseline's set
+ * ([BaselineIcons]). [of] is `null` for an id without a drawing of its own: a choice id, and the
+ * id of a marked icon, which each style draws with its own twin. The engine places an id first
+ * ([place]).
  */
 interface IconInk {
     fun of(id: IconId): InkBox?
@@ -166,7 +167,7 @@ interface IconInk {
     /**
      * How wide the drawing is, in the units of its 38-unit height, where it is wider than its
      * square: a Header drawing with its legend column ([HeaderIcon.width]). `null` for the square,
-     * every drawing of today's set and of Baseline's among them: a mark that reaches past the box
+     * every plain drawing and every one of Baseline's among them: a mark that reaches past the box
      * is not counted.
      */
     fun widthOf(id: IconId): Double? = null
@@ -205,19 +206,16 @@ internal class KeptIconInk(private val table: IconInk) : IconInk {
 /** One row of [IconInk]: the ink top and the ink bottom, in 38 units. */
 data class InkBox(val top: Double, val bottom: Double)
 
-/** A value icon with more than one drawing in today's set. */
+/** What a choice id stands for. */
 sealed interface IconChoice {
-    /**
-     * A mark's three drawings. Every mark has one place in a style's own set: a field takes [top],
-     * then its twin there (KE-145).
-     */
-    data class Marks(val perCategory: IconId, val top: IconId, val bottom: IconId) : IconChoice
+    /** A marked icon under the name of what it says, MAX SPEED: its one [icon]. */
+    data class Mark(val icon: IconId) : IconChoice
 
-    /** Lap average bar: the drawing without and with the bar. */
+    /** Lap average bar: the icon without and with the bar. */
     data class Bar(val off: IconId, val on: IconId) : IconChoice
 }
 
-/** The choice ids of the value icons. [of] is `null` for an id with one drawing. */
+/** The choice ids of the value icons. [of] is `null` for any other id. */
 interface IconChoices {
     fun of(id: IconId): IconChoice?
 }
@@ -225,7 +223,7 @@ interface IconChoices {
 /**
  * One drawing of Header's own icon set (KE-141): a value icon whose marks stand in a legend column
  * right of its shape, on lines every icon shares, the shape drawn whole. [id] is its own id, never
- * a drawing of today's set; [ink] and [shape] are its rows as [IconInk] gives them; [width] is the
+ * one of the values' icons; [ink] and [shape] are its rows as [IconInk] gives them; [width] is the
  * box's width in the units of its 38-unit height, the legend included ([IconInk.widthOf]);
  * [check]: a last-lap drawing, whose check stands apart, so the second icon's one place per cell
  * leaves it out ([reach]).
@@ -240,27 +238,27 @@ data class HeaderIcon(
 
 /**
  * Header's icon set, generated from the design's Header legend: [of] is the Header twin of a
- * drawing of today's set, `null` for a drawing without marks, which Header draws as it is; [zone]
- * is the twin a heart-rate zone's second value draws (the heart with three rising bars), `null`
- * for any other drawing. Baseline never reads it: it has its own set ([BaselineIcons]).
+ * marked icon, `null` for an icon without marks, whose plain drawing both styles share; [zone] is
+ * the twin a heart-rate zone's second value draws (the heart with three rising bars), `null` for
+ * any other icon. Baseline never reads it: it has its own set ([BaselineIcons]).
  */
 interface HeaderIcons {
     val all: List<HeaderIcon>
-    fun of(drawing: IconId): HeaderIcon?
-    fun zone(drawing: IconId): HeaderIcon?
+    fun of(icon: IconId): HeaderIcon?
+    fun zone(icon: IconId): HeaderIcon?
 }
 
 /**
- * The drawing Header shows for [id]: a mark's Top drawing, the lap average bar as [lapAvgBar]
- * says, then its Header twin where it has one.
+ * The drawing Header shows for [id]: the icon a choice id stands for, the lap average bar as
+ * [lapAvgBar] says, then its Header twin where it has one.
  */
 fun HeaderIcons.place(choices: IconChoices, id: IconId, lapAvgBar: Boolean): IconId {
-    val drawing = choices.place(id, lapAvgBar)
-    return of(drawing)?.id ?: drawing
+    val icon = choices.place(id, lapAvgBar)
+    return of(icon)?.id ?: icon
 }
 
 /**
- * [place] for the icon of a zone: the zone twin of its drawing where it has one (the heart with
+ * [place] for the icon of a zone: the zone twin of its icon where it has one (the heart with
  * its bars), else the drawing Header shows for any other value.
  */
 fun HeaderIcons.placeZone(choices: IconChoices, id: IconId, lapAvgBar: Boolean): IconId =
@@ -285,7 +283,7 @@ fun HeaderIcons.reach(): Double {
 /**
  * One drawing of Baseline's own icon set (KE-145): a value icon whose marks stand above and below
  * its shape, each kind in one place, the shape giving way where they meet. [id] is its own id,
- * never a drawing of today's set; [ink] and [shape] are its rows as [IconInk] gives them. The
+ * never one of the values' icons; [ink] and [shape] are its rows as [IconInk] gives them. The
  * marks reach past the box, up to 4.75 units above it, 3.12 right of it and 2 below it; the box
  * stays square, so no text and no other icon moves for them.
  */
@@ -293,26 +291,26 @@ data class BaselineIcon(val id: IconId, val ink: InkBox, val shape: InkBox)
 
 /**
  * Baseline's icon set, generated from the design's Baseline legend: [of] is the Baseline twin of a
- * drawing of today's set, `null` for a drawing without marks, which Baseline draws as it is.
+ * marked icon, `null` for an icon without marks, whose plain drawing both styles share.
  * Header reads it only beside a wind dial or a gear ladder, whose pair is a Baseline pair.
  */
 interface BaselineIcons {
     val all: List<BaselineIcon>
-    fun of(drawing: IconId): BaselineIcon?
+    fun of(icon: IconId): BaselineIcon?
 }
 
 /**
- * The drawing Baseline shows for [id]: a mark's Top drawing, the lap average bar as [lapAvgBar]
- * says, then its Baseline twin where it has one.
+ * The drawing Baseline shows for [id]: the icon a choice id stands for, the lap average bar as
+ * [lapAvgBar] says, then its Baseline twin where it has one.
  */
 fun BaselineIcons.place(choices: IconChoices, id: IconId, lapAvgBar: Boolean): IconId {
-    val drawing = choices.place(id, lapAvgBar)
-    return of(drawing)?.id ?: drawing
+    val icon = choices.place(id, lapAvgBar)
+    return of(icon)?.id ?: icon
 }
 
 /**
  * [table] with the drawings of both legends answered first: Header's ([header]) ink, shape and
- * width, Baseline's ([baseline]) ink and shape. Today's drawings keep [table]'s rows.
+ * width, Baseline's ([baseline]) ink and shape. The plain drawings keep [table]'s rows.
  */
 class LegendInk(
     header: HeaderIcons,
@@ -333,12 +331,12 @@ class LegendInk(
 }
 
 /**
- * The drawing of today's set [id] stands for: a mark's Top drawing, a lap average's with or without
- * the bar, as [lapAvgBar] says. An id without a choice is itself. Every reader of an icon's ink or
- * path places the id first.
+ * The icon [id] stands for: a choice id's one icon, a lap average's with or without the bar, as
+ * [lapAvgBar] says; any other id is itself. A marked icon then takes its twin in the style's own
+ * set ([HeaderIcons], [BaselineIcons]).
  */
 fun IconChoices.place(id: IconId, lapAvgBar: Boolean): IconId = when (val c = of(id)) {
     null -> id
-    is IconChoice.Marks -> c.top
+    is IconChoice.Mark -> c.icon
     is IconChoice.Bar -> if (lapAvgBar) c.on else c.off
 }

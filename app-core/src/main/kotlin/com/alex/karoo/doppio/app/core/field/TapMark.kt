@@ -40,6 +40,10 @@ object TapMark {
     /** With its dot, so the dot has its room before a recording starts. */
     private val videoInk = Ink(left = 4.33, top = 5.55, right = 33.67, bottom = 32.45)
 
+    /** The highest and the lowest ink of any of them, the dot and the tick with it. */
+    internal val HIGHEST = minOf(ink.top, cameraInk.top, videoInk.top)
+    internal val LOWEST = maxOf(ink.bottom, cameraInk.bottom, videoInk.bottom)
+
     /** The ink of a tap's icon in the units of its 38-unit box. It gives the icon its place. */
     fun inkOf(id: IconId): Ink = when (id) {
         CAMERA -> cameraInk

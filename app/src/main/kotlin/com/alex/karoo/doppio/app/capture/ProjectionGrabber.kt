@@ -62,7 +62,10 @@ class ProjectionGrabber(private val context: Context, private val log: RideLog) 
     /** [CaptureService] is in the foreground. */
     private var serviceUp = false
 
-    /** [rest] came while a capture ran: the last one to end stops the service. */
+    /** [CaptureService] was asked to start and has not answered yet. */
+    private var starting = false
+
+    /** [rest] came while a capture ran or began: the last one to end stops the service. */
     private var restDue = false
 
     private val directNow = MutableStateFlow(false)
@@ -83,7 +86,12 @@ class ProjectionGrabber(private val context: Context, private val log: RideLog) 
 
     /** The Karoo needs Doppio's fields no more, the ride is over: the service ends. */
     fun rest() {
-        if (live != null) restDue = true else endService()
+        if (live != null || starting) restDue = true else endService()
+    }
+
+    /** The Karoo needs the fields after all, as after a restart in a ride: the service stays. */
+    fun stay() {
+        restDue = false
     }
 
     private fun endService() {
@@ -168,8 +176,11 @@ class ProjectionGrabber(private val context: Context, private val log: RideLog) 
 
     /** Runs [grab] with a projection. A throw of it is a capture that failed. */
     private suspend fun capture(settleMs: Long, grab: suspend (Live) -> Unit): Grab {
-        val live = lock.withLock { (live ?: open())?.also { it.users++ } }
-            ?: return Grab.NOT_ALLOWED
+        val live = lock.withLock {
+            // One that Android has ended gives no picture any more, though its video is still saved.
+            val running = live?.takeUnless { it.lost.isCompleted }
+            (running ?: open())?.also { it.users++ }
+        } ?: return Grab.NOT_ALLOWED
         return try {
             delay(settleMs)
             grab(live)
@@ -187,10 +198,16 @@ class ProjectionGrabber(private val context: Context, private val log: RideLog) 
     private suspend fun open(): Live? {
         val data = consent ?: return null
         if (!serviceUp) {
-            serviceUp = CaptureService.start(context)
+            starting = true
+            serviceUp = try {
+                CaptureService.start(context)
+            } finally {
+                starting = false
+            }
             tellDirect()
         }
         if (!serviceUp) {
+            restDue = false
             log.w("capture.refused: no service")
             return null
         }
@@ -218,8 +235,10 @@ class ProjectionGrabber(private val context: Context, private val log: RideLog) 
 
     private fun leave(left: Live) {
         if (--left.users > 0) return
+        // All projections of one consent are one to Android: ending a lost one ends its successor.
+        if (!left.lost.isCompleted) left.projection.stop()
+        if (live !== left) return
         live = null
-        left.projection.stop()
         val once = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
         if (once) forget() else if (restDue) endService()
     }

@@ -157,6 +157,16 @@ class FieldPaletteTest {
         }
     }
 
+    /** The warning triangle (KE-216): yellow with a black line, by day and at night. */
+    @Test
+    fun aWarningIsYellowAndBlackUnderEverySetting() {
+        for (theme in Theme.entries) for (highlight in Highlight.entries) {
+            val palette = palette(theme, highlight = highlight)
+            val hexes = listOf(ColourRole.Warning, ColourRole.WarningInk).map { palette.hex(it) }
+            assertEquals(listOf("#FFC83D", "#000000"), hexes)
+        }
+    }
+
     /** The main icons take the text colour, never the grey. A single keeps the colour. */
     @Test
     fun highlightSecondaryPutsTheColourOnTheSecondValue() {

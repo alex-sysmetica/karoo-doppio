@@ -1007,7 +1007,7 @@ class SettingsCodecTest {
         val place = listOf("place", "place.lat", "place.lng", "place.zone")
         assertEquals(
             (listOf("schema") + fields + specials + rest).map { "doppio/$it" } +
-                (ride + place).map { "doppio_runtime/$it" },
+                (ride + place + "captureDeclined").map { "doppio_runtime/$it" },
             codec.keys,
         )
     }

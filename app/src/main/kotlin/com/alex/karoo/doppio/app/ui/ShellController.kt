@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.AppGraph
 import com.alex.karoo.doppio.app.BuildConfig
 import com.alex.karoo.doppio.app.DevMark
 import com.alex.karoo.doppio.app.PageLink
+import com.alex.karoo.doppio.app.capture.CaptureActivity
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.i18n.Strings
@@ -258,7 +259,7 @@ class ShellController(
             val config = graph.config
             merge(
                 config.fields, config.specials, config.style, config.app, config.state,
-                graph.locale.system, graph.night.turns,
+                graph.locale.system, graph.night.turns, graph.runtime.captureDeclined,
             ).collect { refreshIfStale() }
         }
     }
@@ -331,6 +332,9 @@ class ShellController(
             texts = ShellTexts(t),
             debug = debug,
             voices = graph.voices(now.appLang),
+            askCapture = {
+                activity.startActivity(Intent(activity, CaptureActivity::class.java))
+            },
         )
     }
 
@@ -347,6 +351,7 @@ class ShellController(
             animate = !app.reduceAnimation && ValueAnimator.areAnimatorsEnabled(),
             clock24h = graph.policies.clock24h.on(graph.locale),
             animateHome = app.animateExamples && ValueAnimator.areAnimatorsEnabled(),
+            captureDeclined = graph.runtime.captureDeclined.value,
         )
     }
 

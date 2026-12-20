@@ -55,6 +55,9 @@ object TapIcons {
     val RING_BELL = IconSlot("tap_ring_bell")
     val SCREENSHOT = IconSlot("tap_screenshot")
     val RECORD_VIDEO = IconSlot("tap_record_video")
+
+    /** The triangle of a capture that is not allowed. */
+    val WARNING = IconSlot("tap_warning")
     val MORE = IconSlot("tap_more")
 }
 

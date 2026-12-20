@@ -132,6 +132,7 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
             SupervisorJob() + Dispatchers.Main.immediate +
                 CoroutineExceptionHandler { _, t -> log.e("capture.uncaught", t) },
         ),
+        runtime.captureDeclined,
         sound = { sound ->
             (this.port as? SdkKarooPort)?.let { CaptureBeeps.play(sound, it.service::dispatch, log) }
         },

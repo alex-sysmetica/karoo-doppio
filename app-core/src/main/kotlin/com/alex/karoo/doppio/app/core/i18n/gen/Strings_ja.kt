@@ -527,6 +527,8 @@ object StringsJa : Strings {
             "tap_camera_icon" to "カメラを表示",
             "tap_camera_icon_help" to "フィールドの小さなカメラが、タップする場所の目印です。",
             "tap_capture_consent" to "ライド中の最初のタップで、画面を取り込む許可を確認します。",
+            "tap_needs_ok" to "許可が必要です",
+            "tap_needs_ok_help" to "Androidの確認で「キャンセル」が選ばれました。タップすると許可できます。",
             "tap_none" to "なし",
             "tap_open_blend" to "このフィールドを開く",
             "tap_open_fields" to "すべてのフィールドを開く",

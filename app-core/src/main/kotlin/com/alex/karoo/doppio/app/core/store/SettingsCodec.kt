@@ -86,6 +86,7 @@ class SettingsCodec(colours: ColourTable) {
         record(FILE, STATE_KEY, stateShape)
         record(RUNTIME_FILE, RIDE_KEY, rideShape)
         record(RUNTIME_FILE, PLACE_KEY, placeShape)
+        add("$RUNTIME_FILE/$DECLINED_KEY")
     }
 
     /** The stored text of every constant of every enum a record stores, by the enum's name. */
@@ -164,6 +165,9 @@ class SettingsCodec(colours: ColourTable) {
         const val STATE_KEY = "state"
         const val RIDE_KEY = "ride"
         const val PLACE_KEY = "place"
+
+        /** 1 while the rider's last answer to a capture of the screen is no (KE-216). */
+        const val DECLINED_KEY = "captureDeclined"
 
         /** The key of one Blend's record. */
         fun fieldKey(slot: Slot): String = "field.${slot.n}"

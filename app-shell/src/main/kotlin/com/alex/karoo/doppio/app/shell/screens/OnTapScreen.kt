@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.TapIcons
 import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_FIELD
+import com.alex.karoo.doppio.app.shell.blocks.FieldTag
 import com.alex.karoo.doppio.app.shell.blocks.SETTING_HELP_GAP
 import com.alex.karoo.doppio.app.shell.blocks.SETTING_LABEL_GAP
 import com.alex.karoo.doppio.app.shell.blocks.exampleBand
@@ -75,6 +76,7 @@ object OnTapScreen : Screen<BuildCtx> {
                 item(ctx, cup, tap, tap == current, k, title)
             }
             optionList(this, items, gap = OPTION_GAP)
+            if (FieldTag.of(ctx, current) != null) needsOk(this, ctx)
             if (cup.hasTapIcon(ctx.ui)) Mark.of(current)?.let { icon(this, ctx, cup, it) }
             if (current == TapIds.RING_BELL) volume(this, ctx, cup)
             if (current in TapIds.CAPTURES) capture(this, ctx, cup, current)
@@ -85,6 +87,47 @@ object OnTapScreen : Screen<BuildCtx> {
             settingHelp(this, ctx, "helpHold", StringIds.ON_TAP_LONG_PRESS)
             start = StopId(idOf(current))
         }.copy(onGrey = true)
+    }
+
+    /**
+     * The banner under the choices while the rider has said no to the capture that is picked
+     * (KE-216): what happened, and ● opens Android's question again. It is gone after a yes.
+     */
+    private fun needsOk(col: Column<BuildCtx>, ctx: BuildCtx) {
+        val name = ctx.t[StringIds.TAP_NEEDS_OK]
+        val help = ctx.t[StringIds.TAP_NEEDS_OK_HELP]
+        val lines = Lines.split(name, TextStyle.TITLE, TITLE_W, ctx.measure)
+        val sub = Lines.split(help, TextStyle.SUB, TITLE_W, ctx.measure)
+        val id = ElementId("needsOk")
+        col.add(
+            Option(
+                id = id,
+                rect = Column.listRect(Heights.option(lines.size, sub.size, OPTION_H)),
+                variant = OptionVariant.WARNING,
+                title = lines,
+                sub = sub,
+                lead = null,
+                flag = null,
+                sample = emptyList(),
+                selected = false,
+                enabled = true,
+                icon = TapIcons.WARNING.ref(),
+                onGrey = true,
+            ),
+            OPTION_GAP,
+        )
+        col.stop(
+            Stop(
+                id = StopId(id.id),
+                element = id,
+                pill = PillWord.OPEN,
+                spoken = Speak.button(ctx.texts.joinPeriod(name, help)),
+                press = { c ->
+                    c.askCapture()
+                    null
+                },
+            ),
+        )
     }
 
     /** The words and the element ids of a tap's icon: the bell, or the camera of a capture. */

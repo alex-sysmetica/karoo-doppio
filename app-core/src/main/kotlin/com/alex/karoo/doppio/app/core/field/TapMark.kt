@@ -32,6 +32,10 @@ object TapMark {
     /** The tick of a capture that is saved, drawn in the icon's place ([TapSign.DONE]). */
     val DONE = IconId("tap_capture_done")
 
+    /** The warning triangle in the icon's place, filled, and its outline with the sign on top. */
+    val WARNING = IconId("tap_warning")
+    val WARNING_INK = IconId("tap_warning_ink")
+
     /** The bell's ink in the units of its 38-unit box: as wide on each side of the middle. */
     val ink = Ink(left = 3.58, top = 5.51, right = 34.42, bottom = 32.49)
 

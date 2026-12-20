@@ -577,6 +577,8 @@ object StringsPlMechanic : Strings {
             "tap_camera_icon_help" to "Mała ikona na polu pokazuje, gdzie dotknąć.",
             "tap_capture_consent" to "Przy pierwszym dotknięciu podczas jazdy Karoo zapyta o " +
                 "zgodę na przechwytywanie ekranu.",
+            "tap_needs_ok" to "Potrzebna zgoda",
+            "tap_needs_ok_help" to "Android zapytał, a odpowiedź to Anuluj. Dotknij, aby zezwolić.",
             "tap_none" to "Brak",
             "tap_open_blend" to "Otwórz to pole",
             "tap_open_fields" to "Otwórz wszystkie pola",

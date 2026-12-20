@@ -6,7 +6,8 @@ import com.alex.karoo.doppio.app.core.model.IconId
 /**
  * The drawings of a field's tap icon ([TapMark]): the bell (KE-167), the camera and the camcorder
  * (KE-216) of the On tap page (`ic_tap_*`) on the value icons' 38-unit box, their lines 3 units as
- * theirs are, with the camcorder's dot and the tick of a capture that is saved.
+ * theirs are, with the camcorder's dot, the tick of a capture that is saved and the triangle of one
+ * that was not allowed.
  */
 object TapIconPaths : IconPaths {
     private val BELL = IconPath(
@@ -41,12 +42,21 @@ object TapIconPaths : IconPaths {
         "M5.939,20.385L15.497,29.942L32.121,11.24L29.879,9.247L15.368,25.571L8.061,18.264Z",
     )
 
+    private val WARNING = own("M19,5.51L34.42,32.45L3.58,32.45Z")
+
+    private val WARNING_INK = own(
+        "M19,5.51L34.42,32.45L3.58,32.45ZM19,10.744L29.936,29.85L8.064,29.85Z" +
+            "M17.6,15.6L20.4,15.6L20.4,23.2L17.6,23.2ZM17.6,24.9L20.4,24.9L20.4,27.7L17.6,27.7Z",
+    )
+
     private val PATHS = mapOf(
         TapMark.BELL to BELL,
         TapMark.CAMERA to CAMERA,
         TapMark.VIDEO to VIDEO,
         TapMark.DOT to DOT,
         TapMark.DONE to DONE,
+        TapMark.WARNING to WARNING,
+        TapMark.WARNING_INK to WARNING_INK,
     )
 
     override fun of(id: IconId): IconPath? = PATHS[id]

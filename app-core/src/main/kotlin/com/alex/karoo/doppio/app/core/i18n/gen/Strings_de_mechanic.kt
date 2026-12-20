@@ -577,6 +577,9 @@ object StringsDeMechanic : Strings {
             "tap_camera_icon_help" to "Eine kleine Kamera im Feld zeigt, wo du tippst.",
             "tap_capture_consent" to "Beim ersten Tippen einer Fahrt fragt dich der Karoo, ob " +
                 "der Bildschirm aufgenommen werden darf.",
+            "tap_needs_ok" to "Braucht dein OK",
+            "tap_needs_ok_help" to "Android hat gefragt, die Antwort war Abbrechen. Tippe hier, " +
+                "um es zu erlauben.",
             "tap_none" to "Keine",
             "tap_open_blend" to "Dieses Feld öffnen",
             "tap_open_fields" to "Alle Felder öffnen",

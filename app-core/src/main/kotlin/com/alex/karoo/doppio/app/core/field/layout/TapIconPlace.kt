@@ -58,6 +58,10 @@ internal object TapIconPlace {
         TapSign.NONE -> listOf(icon)
         TapSign.DOT -> listOf(icon, icon.copy(id = TapMark.DOT, role = ColourRole.RecordDot))
         TapSign.DONE -> listOf(icon.copy(id = TapMark.DONE))
+        TapSign.WARNING -> listOf(
+            icon.copy(id = TapMark.WARNING, role = ColourRole.Warning),
+            icon.copy(id = TapMark.WARNING_INK, role = ColourRole.WarningInk),
+        )
     }
 
     private fun place(

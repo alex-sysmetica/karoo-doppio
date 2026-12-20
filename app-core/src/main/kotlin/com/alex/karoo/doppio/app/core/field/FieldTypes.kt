@@ -362,9 +362,10 @@ data class TapIcon(
 
 /**
  * What a tap icon tells (KE-216): nothing; the red dot beside it, which blinks while a video is
- * recorded, so [NONE] and [DOT] take turns; or, in the icon's place, a tick: it is saved.
+ * recorded, so [NONE] and [DOT] take turns; or, in the icon's place, a tick: it is saved, or a
+ * warning triangle: the rider said no to the capture, and the next tap asks again.
  */
-enum class TapSign { NONE, DOT, DONE }
+enum class TapSign { NONE, DOT, DONE, WARNING }
 
 /** The [TapSign] of each icon that has one: all fields with the same tap show the same. */
 data class CaptureSigns(val camera: TapSign = TapSign.NONE, val video: TapSign = TapSign.NONE)

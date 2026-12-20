@@ -71,20 +71,25 @@ enum class CaptureSound { START, SAVED }
  * the fields show meanwhile: the red dot, a second on and a second off, which is as often as the
  * Karoo draws a field again, and for two seconds the tick of a capture that is saved.
  *
- * Nothing is told to the rider about a capture that failed: no beep, no tick, a line in the log.
+ * While the rider's last answer to Android's question is no ([declined]), the fields show a warning
+ * in place of their icon, until they allow it. Nothing else is told to the rider about a capture
+ * that failed: no beep, no tick, a line in the log.
  *
  * [scope] is the main thread's, and [tap] is called there.
  */
 class ScreenCapture(
     private val grabber: ScreenGrabber,
     private val scope: CoroutineScope,
+    declined: StateFlow<Boolean>,
     private val sound: (CaptureSound) -> Unit,
     private val log: RideLog,
 ) {
     private val signs = MutableStateFlow(CaptureSigns())
 
-    val state: StateFlow<CaptureState> = combine(grabber.direct, signs, ::CaptureState)
-        .stateIn(scope, SharingStarted.Eagerly, CaptureState())
+    val state: StateFlow<CaptureState> =
+        combine(grabber.direct, signs, declined) { direct, now, no ->
+            CaptureState(direct, if (no) NOT_ALLOWED else now)
+        }.stateIn(scope, SharingStarted.Eagerly, CaptureState())
 
     /** Completed by the tap that stops the video. `null`: none is recorded. */
     private var stop: CompletableDeferred<Unit>? = null
@@ -172,6 +177,7 @@ class ScreenCapture(
     }
 
     private companion object {
+        val NOT_ALLOWED = CaptureSigns(TapSign.WARNING, TapSign.WARNING)
         const val BLINK_MS = 1_000L
         const val TICK_MS = 2_000L
 

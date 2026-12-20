@@ -10,8 +10,9 @@ import com.alex.karoo.doppio.app.DoppioApp
 /**
  * A tap that captures the screen opens it while Doppio may not capture at once
  * ([CaptureState.direct], KE-216): it draws nothing, opens Android's dialog that asks the rider,
- * hands the answer to [ProjectionGrabber] and starts the capture that the tap asked for. With a
- * no nothing happens, and the next tap asks again.
+ * hands the answer to [ProjectionGrabber] and starts the capture that the tap asked for. A no is
+ * kept: the fields and the app warn until the rider allows it, and the next tap asks again. The app
+ * opens it from its warning, with no capture to start.
  *
  * The capture starts while this page is still open, as Android lets only a visible app start the
  * service it needs, and reads the screen once the page is gone.
@@ -44,9 +45,11 @@ class CaptureActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode != ASK) return
         if (resultCode == RESULT_OK && data != null) {
+            graph.runtime.setCaptureDeclined(false)
             graph.grabber.allow(data)
             capture()
         } else {
+            graph.runtime.setCaptureDeclined(true)
             graph.log.i("capture.ask refused")
             finish()
         }

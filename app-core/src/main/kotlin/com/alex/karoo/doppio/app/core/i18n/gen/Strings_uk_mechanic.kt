@@ -565,6 +565,9 @@ object StringsUkMechanic : Strings {
             "tap_camera_icon" to "Показати камеру",
             "tap_camera_icon_help" to "Маленька камера на полі показує, де торкнутися.",
             "tap_capture_consent" to "Перший дотик у заїзді попросить дозвіл знімати екран.",
+            "tap_needs_ok" to "Потрібен дозвіл",
+            "tap_needs_ok_help" to "Android запитав, і відповідь була «Скасувати». Торкнись, щоб " +
+                "дозволити.",
             "tap_none" to "Немає",
             "tap_open_blend" to "Відкрити це поле",
             "tap_open_fields" to "Відкрити всі поля",

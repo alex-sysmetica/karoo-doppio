@@ -54,9 +54,11 @@ class ScreenCaptureTest {
     private class Rig(scope: TestScope) {
         val grabber = FakeGrabber(scope)
         val sounds = mutableListOf<CaptureSound>()
+        val declined = MutableStateFlow(false)
         val capture = ScreenCapture(
             grabber,
             CoroutineScope(UnconfinedTestDispatcher(scope.testScheduler)),
+            declined,
             sound = { sounds += it },
             log = RecordingLog(),
         )
@@ -192,6 +194,19 @@ class ScreenCaptureTest {
         assertFalse(rig.capture.state.value.direct)
         rig.capture.tap(SHOT, settleMs = 700)
         assertEquals(listOf(700L), rig.grabber.settled)
+    }
+
+    /** After a no both icons warn, and after a yes they are as before. */
+    @Test
+    fun theFieldsWarnUntilTheRiderAllowsACapture() = runTest {
+        val rig = Rig(this)
+        rig.declined.value = true
+        assertEquals(TapSign.WARNING to TapSign.WARNING, rig.camera to rig.video)
+        rig.declined.value = false
+        assertEquals(TapSign.NONE to TapSign.NONE, rig.camera to rig.video)
+        rig.capture.tap(SHOT)
+        advance(TAKES_MS)
+        assertEquals(TapSign.DONE, rig.camera)
     }
 
     /** Extras do not tell two pending intents apart: the code has to. */

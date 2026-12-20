@@ -576,6 +576,8 @@ object StringsEn : Strings {
             "tap_camera_icon_help" to "A little camera on the field marks where to tap.",
             "tap_capture_consent" to "The first tap of a ride asks for your OK to capture the " +
                 "screen.",
+            "tap_needs_ok" to "Needs your OK",
+            "tap_needs_ok_help" to "Android asked, the answer was Cancel. Tap to allow it.",
             "tap_none" to "None",
             "tap_open_blend" to "Open this field",
             "tap_open_fields" to "Open all fields",

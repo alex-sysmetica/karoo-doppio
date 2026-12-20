@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.RectF
 import android.view.View
+import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.TextAlign
@@ -21,9 +22,10 @@ import kotlin.math.roundToInt
  * lines, the sample at the right, and the tick. A language option has its one sub on the title's
  * line, at the right before the tick. An unavailable one is faded, its inner element once more
  * ([drawChild]). A note ([OptionVariant.NOTE]) is filled grey with its words grey, and has no
- * border and no tick; on grey ([Option.onGrey]) it has an outline and no fill. An option's icon is
- * drawn as a row's, in the row icon colour (grey on a note). The factory makes it; no layout file
- * inflates it.
+ * border and no tick; on grey ([Option.onGrey]) it has an outline and no fill. A warning
+ * ([OptionVariant.WARNING]) is filled in the warning colour, with a chevron in the tick's place.
+ * An option's icon is drawn as a row's, in the row icon colour (grey on a note). The factory makes
+ * it; no layout file inflates it.
  */
 @SuppressLint("ViewConstructor")
 class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Option>(context) {
@@ -76,9 +78,17 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
             palette.sample,
             SAMPLE_TRACKING,
         )
-        val grey = if (e.enabled) chrome.subColour(palette, e.selected) else palette.unavailableSub
+        val grey = when {
+            warns(e) -> palette.onWarning
+            e.enabled -> chrome.subColour(palette, e.selected)
+            else -> palette.unavailableSub
+        }
         val language = e.variant == OptionVariant.LANGUAGE
-        val ink = if (note(e)) palette.muted else palette.text
+        val ink = when {
+            warns(e) -> palette.onWarning
+            note(e) -> palette.muted
+            else -> palette.text
+        }
         texts.bind(e.title, if (language) emptyList() else e.sub, deps, ink, grey, e.tag)
         asidePen.set(deps.fonts, TextStyle.SMALL, grey)
         invalidate()
@@ -91,16 +101,28 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
         val w = width.toFloat()
         val h = height.toFloat()
         val note = note(option)
-        if (note && option.onGrey) chrome.drawNoteOnGrey(canvas, w, h, palette)
+        val warns = warns(option)
+        if (warns) chrome.drawWarning(canvas, w, h, palette)
+        else if (note && option.onGrey) chrome.drawNoteOnGrey(canvas, w, h, palette)
         else if (note) chrome.drawNote(canvas, w, h, palette)
         else chrome.drawCard(canvas, w, h, palette, option.selected, radius)
         option.icon?.let {
             iconBox.set(ICON_X, (h - ICON) / 2, ICON_X + ICON, (h + ICON) / 2)
-            val ink = if (note) palette.muted else palette.rowIcon
+            val ink = when {
+                warns -> palette.onWarning
+                note -> palette.muted
+                else -> palette.rowIcon
+            }
             deps.icons.draw(canvas, it, iconBox, 0f, ink, standIn = palette.fill2)
         }
-        if (note) {
+        if (note || warns) {
             texts.draw(canvas, textLeft, h)
+            if (warns) {
+                val x = w - CHEVRON_RIGHT - CHEVRON_W / 2
+                val slot = MarkSlot.CHEVRON
+                val ink = palette.onWarning
+                Marks.draw(canvas, deps.icons, MarkIds.CHEVRON, slot, x, h / 2, ink)
+            }
             return
         }
         option.flag?.let { flag ->
@@ -145,6 +167,8 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
 
     private fun note(e: Option): Boolean = e.variant == OptionVariant.NOTE
 
+    private fun warns(e: Option): Boolean = e.variant == OptionVariant.WARNING
+
     private companion object {
         /** The border and the padding in front of the content. */
         const val LEFT = CardChrome.BORDER + 18f
@@ -157,6 +181,9 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
         const val ICON = 44f
         const val ICON_X = 12f
         const val ICON_GAP = 14f
+
+        /** Behind the chevron of a warning. */
+        const val CHEVRON_RIGHT = 20f
 
         const val FLAG_W = 52f
         const val FLAG_H = 36f

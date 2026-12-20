@@ -91,7 +91,7 @@ object Marks {
         MarkIds.TAB_UP, MarkIds.TAB_DOWN, MarkIds.TAB_LEFT, MarkIds.TAB_RIGHT,
         MarkIds.TAB_IDLE,
         -> MarkSlot.TAB
-        MarkIds.AUTO_SWITCH, MarkIds.PAINT -> MarkSlot.TAG
+        MarkIds.AUTO_SWITCH, MarkIds.PAINT, MarkIds.WARNING -> MarkSlot.TAG
         else -> MarkSlot.PILL
     }
 
@@ -243,6 +243,11 @@ object Marks {
         MarkIds.PAINT to lines(
             listOf(2.05f to 2.05f, 12.6f to 2.05f, 12.6f to 6.6f, 2.05f to 6.6f, 2.05f to 2.05f),
             listOf(12.6f to 4.3f, 16f to 4.3f, 16f to 9.3f, 7.3f to 9.3f, 7.3f to 16.4f),
+        ),
+        MarkIds.WARNING to lines(
+            loop(9f to 2.2f, 16.6f to 15.8f, 1.4f to 15.8f),
+            listOf(9f to 6.8f, 9f to 11f),
+            listOf(9f to 12.2f, 9f to 14.2f),
         ),
         MarkIds.FOLD_OPEN to shape(DOWN),
         MarkIds.FOLD_CLOSED to shape(LEFT),

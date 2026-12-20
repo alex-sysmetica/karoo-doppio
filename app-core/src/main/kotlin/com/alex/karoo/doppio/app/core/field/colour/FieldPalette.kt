@@ -53,6 +53,8 @@ class FieldPalette private constructor(
             TapIconColour.COLOUR -> singleIcon
         }
         ColourRole.RecordDot -> recordDot
+        ColourRole.Warning -> WARNING
+        ColourRole.WarningInk -> WARNING_INK
         ColourRole.Secondary -> secondary
         ColourRole.Cell -> cell
         ColourRole.CardEdge -> cardEdge
@@ -89,6 +91,10 @@ class FieldPalette private constructor(
         /** The red of a recording, 4.5:1 or more on its ground (KE-216). */
         private const val RECORD_ON_WHITE = 0xFFE0202B.toInt()
         private const val RECORD_ON_BLACK = 0xFFFF5A55.toInt()
+
+        /** The same by day and at night: the app's warnings have the same two (KE-216). */
+        private val WARNING = Fill.Solid(0xFFFFC83D.toInt())
+        private val WARNING_INK = Fill.Solid(0xFF000000.toInt())
         private const val ALPHA_SHIFT = 24
         private const val RGB = 0xFFFFFF
 

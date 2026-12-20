@@ -431,6 +431,7 @@ key doppio/style.zoneMain
 key doppio/style.zoneMeter # reserved: retired by KE-202 (each Blend has its zone detail), never reused
 key doppio/style.zoneNumber
 key doppio/style.zoneTint
+key doppio_runtime/captureDeclined
 key doppio_runtime/place
 key doppio_runtime/place.lat
 key doppio_runtime/place.lng

@@ -323,6 +323,14 @@ class TapIconPlaceTest {
             )
             val tick = video.copy(id = TapMark.DONE)
             assertEquals(cell.key, rest.copy(ops = rest.ops.dropLast(1) + tick), done)
+            val warned = plan(
+                values("28.4"), layout, cell.key, TapIcon(TapMark.VIDEO, sign = TapSign.WARNING),
+            )
+            val triangle = listOf(
+                video.copy(id = TapMark.WARNING, role = ColourRole.Warning),
+                video.copy(id = TapMark.WARNING_INK, role = ColourRole.WarningInk),
+            )
+            assertEquals(cell.key, rest.copy(ops = rest.ops.dropLast(1) + triangle), warned)
         }
     }
 

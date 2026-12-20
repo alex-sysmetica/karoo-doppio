@@ -107,13 +107,19 @@ internal fun styleRow(
     )
 }
 
-/** On tap: the choice stored in [cup], which opens the On tap picker (KE-38). */
+/**
+ * On tap: the choice stored in [cup], which opens the On tap picker (KE-38), with a tag while the
+ * rider has not allowed the capture it asks for (KE-216).
+ */
 internal fun tapRow(ctx: BuildCtx, cup: Cup): PickerItem<BuildCtx> {
-    val sub = ctx.t[OnTapScreen.nameOf(cup.of(ctx.ui).tap)]
+    val tap = cup.of(ctx.ui).tap
+    val sub = ctx.t[OnTapScreen.nameOf(tap)]
+    val tag = FieldTag.of(ctx, tap)
+    val title = ctx.t[StringIds.ON_TAP]
     return openRow(
         ctx, "rTap", RowSlots.ON_TAP, StringIds.ON_TAP, sub,
-        ctx.texts.joinPeriod(ctx.t[StringIds.ON_TAP], sub),
-        cup.route(ScreenId.ON_TAP),
+        ctx.texts.joinPeriod(tag?.spoken(ctx, title) ?: title, sub),
+        cup.route(ScreenId.ON_TAP), tag = tag,
     )
 }
 

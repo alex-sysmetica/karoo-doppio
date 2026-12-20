@@ -45,6 +45,10 @@ class TapLayer private constructor(
         }
 
         private val DrawOp.Icon.isTaps: Boolean
-            get() = role is ColourRole.TapIcon || role == ColourRole.RecordDot
+            get() = role is ColourRole.TapIcon || role in SIGNS
+
+        /** What a sign of a tap icon is drawn in ([TapSign]). */
+        private val SIGNS =
+            setOf(ColourRole.RecordDot, ColourRole.Warning, ColourRole.WarningInk)
     }
 }

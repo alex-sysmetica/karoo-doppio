@@ -518,6 +518,8 @@ object StringIds {
     val TAP_CAMERA_ICON = StringId("tap_camera_icon")
     val TAP_CAMERA_ICON_HELP = StringId("tap_camera_icon_help")
     val TAP_CAPTURE_CONSENT = StringId("tap_capture_consent")
+    val TAP_NEEDS_OK = StringId("tap_needs_ok")
+    val TAP_NEEDS_OK_HELP = StringId("tap_needs_ok_help")
     val TAP_NONE = StringId("tap_none")
     val TAP_OPEN_BLEND = StringId("tap_open_blend")
     val TAP_OPEN_FIELDS = StringId("tap_open_fields")
@@ -1059,6 +1061,8 @@ object StringIds {
         TAP_CAMERA_ICON,
         TAP_CAMERA_ICON_HELP,
         TAP_CAPTURE_CONSENT,
+        TAP_NEEDS_OK,
+        TAP_NEEDS_OK_HELP,
         TAP_NONE,
         TAP_OPEN_BLEND,
         TAP_OPEN_FIELDS,

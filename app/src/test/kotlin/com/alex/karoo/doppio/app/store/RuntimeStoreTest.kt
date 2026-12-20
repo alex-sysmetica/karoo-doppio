@@ -8,7 +8,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -24,6 +26,20 @@ class RuntimeStoreTest {
         val kv = MemoryKeyValue()
         RuntimeStore(kv).setRide(memory)
         assertEquals(memory, RuntimeStore(kv).ride.value)
+    }
+
+    /** A no to a capture (KE-216) is kept until the yes, which leaves nothing in the file. */
+    @Test
+    fun aNoToACaptureSurvivesARestartUntilTheYes() {
+        val kv = MemoryKeyValue()
+        assertFalse(RuntimeStore(kv).captureDeclined.value)
+        RuntimeStore(kv).setCaptureDeclined(true)
+        val next = RuntimeStore(kv)
+        assertTrue(next.captureDeclined.value)
+        next.setCaptureDeclined(false)
+        assertFalse(next.captureDeclined.value)
+        assertFalse(RuntimeStore(kv).captureDeclined.value)
+        assertEquals(emptySet<String>(), kv.keys())
     }
 
     @Test

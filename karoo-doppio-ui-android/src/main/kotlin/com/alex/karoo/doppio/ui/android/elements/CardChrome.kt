@@ -60,6 +60,14 @@ class CardChrome {
         canvas.drawRoundRect(box, LIST_RADIUS - half, LIST_RADIUS - half, paint)
     }
 
+    /** A warning of [w] × [h] on a grey ground, with the corner of a list's card: filled. */
+    fun drawWarning(canvas: Canvas, w: Float, h: Float, palette: UiPalette) {
+        box.set(0f, 0f, w, h)
+        paint.style = Paint.Style.FILL
+        paint.color = palette.warning
+        canvas.drawRoundRect(box, LIST_RADIUS, LIST_RADIUS, paint)
+    }
+
     /** The colour of a card's grey words: stronger on a selected card. */
     fun subColour(palette: UiPalette, selected: Boolean): Int =
         if (selected) palette.mutedOnGrey else palette.muted

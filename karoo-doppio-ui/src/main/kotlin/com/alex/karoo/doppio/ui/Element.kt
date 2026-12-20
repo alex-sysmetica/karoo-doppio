@@ -109,6 +109,7 @@ data class Tag(
     val text: String,
     val at: TagAt,
     val colour: ColourRef? = null,
+    val warns: Boolean = false,
 ) {
     companion object {
         /** The word's style, and the one it is measured in. */
@@ -387,9 +388,10 @@ data class Option(
 /**
  * [LANGUAGE]: a language list. [SAMPLE]: an option with a sample. [VALUE]: a picker's value.
  * [NOTE]: a note in a list, not a choice and not a stop: filled grey, no border, no tick, its
- * words grey.
+ * words grey. [WARNING]: a card in the warning colour that opens something, with a chevron in the
+ * tick's place.
  */
-enum class OptionVariant { LANGUAGE, SAMPLE, VALUE, NOTE }
+enum class OptionVariant { LANGUAGE, SAMPLE, VALUE, NOTE, WARNING }
 
 /**
  * A segmented control: two to four choices side by side in one box, one of them picked.

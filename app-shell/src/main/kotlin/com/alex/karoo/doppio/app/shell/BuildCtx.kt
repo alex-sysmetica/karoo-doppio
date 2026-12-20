@@ -37,7 +37,7 @@ import com.alex.karoo.doppio.ui.ViewState
  * the values from the Android side. [root]: the entry is the bottom of the stack. [editor]: what
  * a press writes through. [texts]: the kit's words in the app language. [voices]: both voices of
  * the app language, `null` where it has the café's alone: the app then never asks how to talk
- * (KE-189).
+ * (KE-189). [askCapture]: opens Android's question whether Doppio may capture the screen (KE-216).
  */
 class BuildCtx(
     val ui: UiState,
@@ -55,6 +55,7 @@ class BuildCtx(
     override val texts: KitTexts,
     val debug: DebugHooks? = null,
     val voices: Voices? = null,
+    val askCapture: () -> Unit = {},
 ) : UiCtx {
     override val screen: String get() = route.screen.id
 
@@ -147,7 +148,8 @@ interface DebugHooks {
  * not 0; KE-94).
  * [night]: what the look of the pages can hang on, besides the rider's pick (KE-176).
  * [clock24h]: clock samples in 24 h, else 12 h. The Karoo's Key Button Icons setting is not
- * here: the app reads none. [dev]: what Doppio DEV shows in place of its version, `null` in the
+ * here: the app reads none. [captureDeclined]: the rider's last answer to a capture of the screen
+ * is no (KE-216). [dev]: what Doppio DEV shows in place of its version, `null` in the
  * Doppio of a rider (KE-213).
  */
 data class Env(
@@ -160,6 +162,7 @@ data class Env(
     val animateHome: Boolean = animate,
     val karooEnglish: Boolean = false,
     val dev: DevBuild? = null,
+    val captureDeclined: Boolean = false,
 )
 
 /**

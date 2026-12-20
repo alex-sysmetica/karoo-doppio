@@ -48,45 +48,35 @@ object FieldsScreen : Screen<BuildCtx> {
                 GAP,
             )
             ctx.ui.fields.indices.forEach { i -> card(this, ctx, Slot(i + 1)) }
-        }
+        }.copy(onGrey = true)
 
     /** The card of Blend [slot], `f<n - 1>`: ● opens the Blend. */
     private fun card(col: Column<BuildCtx>, ctx: BuildCtx, slot: Slot) {
         val id = ElementId("f${slot.n - 1}")
         val config = ctx.ui.fields[slot.n - 1]
         val title = titleOf(ctx, config)
-        val house =
-            config.pours(ctx.catalogue) && ctx.catalogue.blendOf(config.main, config.second) != null
-        val sub = ctx.t.format(
-            if (house) StringIds.BLEND_N_HOUSE_BLEND else StringIds.BLEND_N,
-            slot.n,
-        )
-        val titleLines = Lines.split(title, TextStyle.TITLE, TEXT_W, ctx.measure)
-        val subLines = Lines.split(sub, TextStyle.SUB, TEXT_W, ctx.measure)
+        val sub = ctx.t.format(StringIds.BLEND_N, slot.n)
+        val titleLines = Lines.split(title, TextStyle.TITLE, FieldCard.LIST_TEXT_W, ctx.measure)
+        val subLines = Lines.split(sub, TextStyle.SUB, FieldCard.LIST_TEXT_W, ctx.measure)
         col.add(
             FieldCard(
                 id = id,
-                rect = Column.rect(Heights.card(titleLines.size, subLines.size)),
+                rect = Column.listRect(Heights.card(titleLines.size, subLines.size)),
                 field = Samples.ofSlot(ctx, slot),
                 title = titleLines,
                 sub = subLines,
                 chevron = true,
-                previewW = PREVIEW_W,
+                previewW = FieldCard.LIST_PREVIEW_W,
                 selected = false,
             ),
             GAP,
         )
-        val label = if (house) {
-            StringIds.FIELDS_CARD_LABEL_HOUSE_BLEND
-        } else {
-            StringIds.FIELDS_CARD_LABEL
-        }
         col.stop(
             Stop(
                 id = StopId(id.id),
                 element = id,
                 pill = PillWord.OPEN,
-                spoken = Speak.button(ctx.t.format(label, slot.n, title)),
+                spoken = Speak.button(ctx.t.format(StringIds.FIELDS_CARD_LABEL, slot.n, title)),
                 press = { Outcome(go = Route(ScreenId.FIELD, slot = slot)) },
             ),
         )
@@ -116,8 +106,4 @@ private const val TOP = 72
 
 /** The intro: 52 high. Every part of the page is 12 px from the next. */
 private const val INTRO_H = 52.0
-private const val GAP = 12
-
-/** A card's text column, beside its preview of 150 px. */
-private const val TEXT_W = 204.0
-private const val PREVIEW_W = 150
+private const val GAP = Dims.LIST_GAP

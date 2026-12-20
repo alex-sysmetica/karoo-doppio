@@ -112,11 +112,11 @@ class BlendsScreenTest {
 
     /** The preview's width and the chevron are no fact of a line. */
     @Test
-    fun everyCardShowsItsBlendInAPreviewOf150WithAChevron() {
+    fun everyCardShowsItsBlendInAPreviewOf174WithAChevron() {
         val line = ScreenFixtures.line(en, "blends-1__fresh")
         val cards = BlendsScreen.build(line.ctx()).elements.filterIsInstance<FieldCard>()
         assertEquals(44, cards.size)
-        assertTrue(cards.all { it.previewW == 150 && it.chevron })
+        assertTrue(cards.all { it.previewW == 174 && it.chevron })
         assertEquals((0..43).map { "b$it" }, cards.map { it.id.id })
     }
 

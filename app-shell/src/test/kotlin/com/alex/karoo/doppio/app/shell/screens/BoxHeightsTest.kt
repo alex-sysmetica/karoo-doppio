@@ -110,12 +110,19 @@ class BoxHeightsTest {
         else -> error("no box: $id")
     }
 
-    /** A language option's sub stands on its title's line, so only the title adds height. */
-    private fun Option.height(min: Int?): Double = Heights.option(
-        title.size,
-        if (variant == OptionVariant.LANGUAGE) 0 else sub.size,
-        checkNotNull(min) { "an option on a page without" },
-    )
+    /**
+     * [min]: the least height of the page's options; `null`, the value picker's, which have none
+     * ([Heights.listOption]). A language option's sub stands on its title's line, so only the title
+     * adds height.
+     */
+    private fun Option.height(min: Int?): Double {
+        if (min == null) return Heights.listOption(title.size, sub.size)
+        return Heights.option(
+            title.size,
+            if (variant == OptionVariant.LANGUAGE) 0 else sub.size,
+            min,
+        )
+    }
 
     private fun Element.titleLines(): Int = when (this) {
         is Row -> title.size
@@ -151,7 +158,7 @@ class BoxHeightsTest {
             ScreenId.FIELDS to null,
             ScreenId.FIELD to null,
             ScreenId.BLENDS to null,
-            ScreenId.PICK_VALUE to 84,
+            ScreenId.PICK_VALUE to null,
             ScreenId.STYLE to null,
             ScreenId.LANG to 72,
             ScreenId.LANG_SET to 72,

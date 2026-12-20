@@ -13,11 +13,14 @@ import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.android.toPx
+import com.alex.karoo.doppio.ui.kit.Dims
+import kotlin.math.max
 
 /**
  * The view of [Panel]: drafting paper with a fine and a coarse grid, and the inner element on it
- * with a soft shadow round it; with [Panel.border], a line round the paper. The factory makes
- * it; no layout file inflates it.
+ * with a soft shadow round it while [Panel.shadow] is on; with [Panel.border], a line round the
+ * paper. Paper as wide as the screen has square corners. The factory makes it; no
+ * layout file inflates it.
  */
 @SuppressLint("ViewConstructor")
 class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Panel>(context) {
@@ -28,6 +31,7 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
     private val card = Path()
     private var deps: UiDeps? = null
     private var border = false
+    private var radius = RADIUS
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
     init {
@@ -39,9 +43,10 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
         speakOrHide(e.spoken)
         this.deps = deps
         border = e.border
+        radius = if (e.rect.w < Dims.SCREEN_W) RADIUS else 0f
         inner.show(e.inner, e.rect, deps)
         card.rewind()
-        e.inner?.let {
+        e.inner?.takeIf { e.shadow }?.let {
             val box = RectF(it.rect.toPx())
             box.offset(-e.rect.toPx().left.toFloat(), -e.rect.toPx().top.toFloat())
             card.addRoundRect(box, CARD_RADIUS, CARD_RADIUS, Path.Direction.CW)
@@ -56,7 +61,7 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
         val w = width.toFloat()
         val h = height.toFloat()
         shape.rewind()
-        shape.addRoundRect(0f, 0f, w, h, RADIUS, RADIUS, Path.Direction.CW)
+        shape.addRoundRect(0f, 0f, w, h, radius, radius, Path.Direction.CW)
         paint.color = palette.panel
         canvas.drawPath(shape, paint)
         canvas.withClip(shape) {
@@ -71,7 +76,8 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
             edge.color = palette.panelBorder
             edge.strokeWidth = BORDER_W
             val half = BORDER_W / 2
-            canvas.drawRoundRect(half, half, w - half, h - half, RADIUS - half, RADIUS - half, edge)
+            val r = max(0f, radius - half)
+            canvas.drawRoundRect(half, half, w - half, h - half, r, r, edge)
         }
     }
 

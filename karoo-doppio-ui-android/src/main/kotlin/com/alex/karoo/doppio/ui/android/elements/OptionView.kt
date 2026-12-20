@@ -12,16 +12,18 @@ import com.alex.karoo.doppio.ui.TextFamily
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.android.TextPen
 import com.alex.karoo.doppio.ui.android.toPx
+import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import kotlin.math.roundToInt
 
 /**
  * The view of [Option]: a card with its flag or its inner element in front, the title and the sub
  * lines, the sample at the right, and the tick. A language option has its one sub on the title's
  * line, at the right before the tick. An unavailable one is faded, its inner element once more
- * ([drawChild]).
- * A note ([OptionVariant.NOTE]) is filled grey with its words grey, and has no border and no
- * tick. An option's icon is drawn as a row's, in the row icon colour (grey on a note). The
- * factory makes it; no layout file inflates it.
+ * ([drawChild]). A note ([OptionVariant.NOTE]) is filled grey with its words grey, and has no
+ * border and no tick; on grey ([Option.onGrey]) it has an outline and no fill. An option's icon is
+ * drawn as a row's, in the row icon colour (grey on a note). The factory makes it; no layout file
+ * inflates it.
  */
 @SuppressLint("ViewConstructor")
 class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Option>(context) {
@@ -36,6 +38,11 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
     private var option: Option? = null
     private var deps: UiDeps? = null
     private var textLeft = 0f
+    private var radius = CardChrome.RADIUS
+
+    /** The ring follows the card's own corner. */
+    override val focus: FocusLook
+        get() = FocusLook.Ring(radius.toInt() + Dims.RING_GAP + Dims.RING)
 
     init {
         setWillNotDraw(false)
@@ -47,13 +54,17 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
         option = e
         this.deps = deps
         val palette = deps.palette
+        radius = if (e.onGrey) CardChrome.LIST_RADIUS else CardChrome.RADIUS
         chrome.fade(this, e.enabled)
         lead.show(e.lead, e.rect, deps)
 
         val inner = e.lead
         textLeft = when {
             e.icon != null -> ICON_X + ICON + ICON_GAP
-            inner != null -> (inner.rect.toPx().right - e.rect.toPx().left) + GAP
+            inner != null -> {
+                val gap = if (e.onGrey) Dims.LIST_LEAD_GAP.toFloat() else GAP
+                (inner.rect.toPx().right - e.rect.toPx().left) + gap
+            }
             e.flag != null -> LEFT + FLAG_W + GAP
             else -> LEFT
         }
@@ -80,8 +91,9 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
         val w = width.toFloat()
         val h = height.toFloat()
         val note = note(option)
-        if (note) chrome.drawHint(canvas, w, h, palette)
-        else chrome.drawCard(canvas, w, h, palette, option.selected)
+        if (note && option.onGrey) chrome.drawNoteOnGrey(canvas, w, h, palette)
+        else if (note) chrome.drawNote(canvas, w, h, palette)
+        else chrome.drawCard(canvas, w, h, palette, option.selected, radius)
         option.icon?.let {
             iconBox.set(ICON_X, (h - ICON) / 2, ICON_X + ICON, (h + ICON) / 2)
             val ink = if (note) palette.muted else palette.rowIcon
@@ -97,7 +109,10 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
             val ink = palette.text
             deps.icons.draw(canvas, flag, flagBox, FLAG_RADIUS, ink, standIn = palette.fill2)
         }
-        texts.draw(canvas, textLeft, h)
+        // A title alone stays in the middle.
+        val padded = option.onGrey && option.sub.isNotEmpty()
+        val from = if (padded) Heights.LIST_OPTION_PAD_TOP.toFloat() else null
+        texts.draw(canvas, textLeft, h, from)
         if (option.variant == OptionVariant.LANGUAGE) {
             option.sub.firstOrNull()?.let { aside ->
                 val top = (h - ASIDE_PITCH) / 2
@@ -110,7 +125,8 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
             val y = top + i * SAMPLE_PITCH
             samplePen.draw(canvas, lines[i], 0f, y, w - RIGHT, SAMPLE_PITCH, TextAlign.END)
         }
-        chrome.optionTickBox(w, h, tick)
+        if (option.onGrey) chrome.optionTickBox(w, h, tick, Dims.LIST_PAD.toFloat())
+        else chrome.optionTickBox(w, h, tick)
         chrome.drawTick(canvas, tick, palette, deps.icons, option.selected)
     }
 

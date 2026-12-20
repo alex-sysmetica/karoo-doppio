@@ -15,8 +15,8 @@ import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
  * The view of [Link], by its look: [LinkLook.PLAIN], its word in the middle and no ground;
- * [LinkLook.BUTTON], a pill, outlined unless [Link.outline] is off, holding its mark and its
- * word as a row's icon and second line ([TextStyle.SUB], the row's grey), at the places of
+ * [LinkLook.BUTTON], a pill, white with an outline unless [Link.outline] is off, holding its mark
+ * and its word as a row's icon and second line ([TextStyle.SUB], the row's grey), at the places of
  * [LinkButton]. The focus rings the pill and changes no colour.
  */
 class LinkView(context: Context) : ElementView<Link>(context) {
@@ -54,10 +54,13 @@ class LinkView(context: Context) : ElementView<Link>(context) {
             }
             LinkLook.BUTTON -> {
                 if (e.outline) {
+                    box.set(OUTLINE / 2, OUTLINE / 2, w - OUTLINE / 2, h - OUTLINE / 2)
+                    paint.style = Paint.Style.FILL
+                    paint.color = palette.page
+                    canvas.drawRoundRect(box, h / 2, h / 2, paint)
                     paint.style = Paint.Style.STROKE
                     paint.strokeWidth = OUTLINE
                     paint.color = palette.line
-                    box.set(OUTLINE / 2, OUTLINE / 2, w - OUTLINE / 2, h - OUTLINE / 2)
                     canvas.drawRoundRect(box, h / 2, h / 2, paint)
                 }
                 val middle = ((height + 1) / 2).toFloat()

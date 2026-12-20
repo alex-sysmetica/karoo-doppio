@@ -62,6 +62,16 @@ class OnTapScreenTest {
         assertEquals("tap-none", frame.start?.id)
     }
 
+    /** On grey, 12 px from the sides and from each other, as a value picker's cards (KE-146). */
+    @Test
+    fun theCardsStandOnGreyAsAValuePickers() {
+        val frame = OnTapScreen.build(ctx())
+        assertTrue(frame.onGrey)
+        val options = options(frame)
+        assertTrue(options.all { it.onGrey && it.rect.x == 12.0 && it.rect.w == 456.0 })
+        options.zipWithNext { a, b -> assertEquals(12.0, b.rect.y - a.rect.y - a.rect.h, 0.0) }
+    }
+
     @Test
     fun aPickIsStoredAndGoesBackToTheBlend() {
         for (tap in TapIds.OFFERED.drop(1)) {

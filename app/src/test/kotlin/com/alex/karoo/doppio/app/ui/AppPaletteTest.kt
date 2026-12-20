@@ -146,6 +146,7 @@ class AppPaletteTest {
         /** The roles that have one value, whatever the colour shown. */
         val FIXED_ROLES = listOf(
             "page" to "#FFFFFFFF",
+            "greyGround" to "#FFF4F4F4",
             "text" to "#FF000000",
             "muted" to "#FF6A6A6A",
             "line" to "#FFDDDDDD",

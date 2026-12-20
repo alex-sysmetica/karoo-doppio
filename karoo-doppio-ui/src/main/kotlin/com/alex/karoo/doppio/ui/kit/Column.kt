@@ -156,6 +156,10 @@ class Column<C>(val ui: UiCtx, y: Int) {
             x: Double = Dims.COL_X.toDouble(),
             w: Double = Dims.COL_W.toDouble(),
         ): RectPx = RectPx(x, 0.0, w, h)
+
+        /** A rect of height [h] for a card of a list on grey ([Dims.LIST_GAP]). */
+        fun listRect(h: Double): RectPx =
+            rect(h, x = Dims.LIST_GAP.toDouble(), w = Dims.LIST_W.toDouble())
     }
 }
 

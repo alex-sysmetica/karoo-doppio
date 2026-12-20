@@ -36,6 +36,8 @@ import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.ViewState
+import com.alex.karoo.doppio.ui.kit.Dims
+import kotlin.math.floor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -192,11 +194,14 @@ class ValuePickerScreenTest {
         assertEquals(IconIds.HR_HEART, zone)
     }
 
-    /** The widest legend ends before the title, 16 px after the 29 px box, with 6 px clear. */
+    /** The widest legend, past its 38-unit box, ends 5 px at least before the title. */
     @Test
     fun aLegendEndsBeforeTheTitleOfItsOption() {
-        val widest = HeaderIconsGen.all.maxOf { it.width } * 29 / 38
-        assertTrue("$widest", widest <= 29 + 16 - 6)
+        val line = ScreenFixtures.line(en, "pickValue-1-main__fresh")
+        val options = ValuePickerScreen.build(line.ctx()).elements.filterIsInstance<Option>()
+        val box = checkNotNull(options.first().lead).rect.w
+        val widest = HeaderIconsGen.all.maxOf { it.width } * box / 38
+        assertTrue("$widest", widest <= box + Dims.LIST_LEAD_GAP - 5)
     }
 
     /** The icon in front of each value of the page [id], under [style]. */
@@ -228,9 +233,9 @@ class ValuePickerScreenTest {
                 val lead = option.lead as IconLeads
                 assertEquals("${option.id.id}.lead", lead.id.id)
                 assertEquals(option.rect.x + 20, lead.rect.x, 0.0)
-                assertEquals(option.rect.y + (option.rect.h - 29) / 2.0, lead.rect.y, 0.0)
-                assertEquals(29.0, lead.rect.w, 0.0)
-                assertEquals(29.0, lead.rect.h, 0.0)
+                assertEquals(option.rect.y + floor((option.rect.h - 38) / 2), lead.rect.y, 0.0)
+                assertEquals(38.0, lead.rect.w, 0.0)
+                assertEquals(38.0, lead.rect.h, 0.0)
             }
             options.singleOrNull { it.id.id == "none" }?.let { assertNull(it.lead) }
         }

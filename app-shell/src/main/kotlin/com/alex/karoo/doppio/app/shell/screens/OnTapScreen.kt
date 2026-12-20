@@ -33,10 +33,11 @@ import com.alex.karoo.doppio.ui.kit.Speak
 /**
  * The screen `onTap`, a Blend's On tap, opened by the On tap row of its page (KE-38): the four
  * choices of [TapIds.OFFERED], None first, the one stored with the tick. ● stores a choice and
- * goes back to the Blend, as a value picker does. Under them a greyed More actions card, no
- * stop, under the construction tape: more come later (POI and more). Two lines at the bottom say
- * what a tap on the field does and that it costs the field the Karoo's long-press during a
- * ride, which None keeps.
+ * goes back to the Blend, as a value picker does. The page lies on grey, its cards as far apart
+ * as a value picker's (KE-146). Under them a greyed More actions card, no stop, under the
+ * construction tape: more come later (POI and more). Two lines at the bottom say what a tap on
+ * the field does and that it costs the field the Karoo's long-press during a ride, which None
+ * keeps.
  *
  * A tap text this build does not know reads as None ([TapIds.OFFERED]), so one of the four is
  * always ticked.
@@ -58,7 +59,7 @@ object OnTapScreen : Screen<BuildCtx> {
             help(this, ctx, "help", StringIds.ON_TAP_HELP, gapAfter = HOLD_GAP)
             help(this, ctx, "helpHold", StringIds.ON_TAP_LONG_PRESS)
             start = StopId(idOf(current))
-        }
+        }.copy(onGrey = true)
     }
 
     /**
@@ -73,7 +74,7 @@ object OnTapScreen : Screen<BuildCtx> {
         col.add(
             Option(
                 id = ElementId("more"),
-                rect = Column.rect(Heights.option(lines.size, sub.size, OPTION_H)),
+                rect = Column.listRect(Heights.option(lines.size, sub.size, OPTION_H)),
                 variant = OptionVariant.NOTE,
                 title = lines,
                 sub = sub,
@@ -84,6 +85,7 @@ object OnTapScreen : Screen<BuildCtx> {
                 enabled = true,
                 spoken = Speak.text(ctx.texts.joinPeriod(name, later)),
                 icon = TapIcons.MORE.ref(),
+                onGrey = true,
             ),
             OPTION_GAP,
         )
@@ -145,7 +147,7 @@ object OnTapScreen : Screen<BuildCtx> {
         return PickerItem(
             Option(
                 id = ElementId(id),
-                rect = Column.rect(Heights.option(lines.size, 0, OPTION_H)),
+                rect = Column.listRect(Heights.option(lines.size, 0, OPTION_H)),
                 variant = OptionVariant.VALUE,
                 title = lines,
                 sub = emptyList(),
@@ -155,6 +157,7 @@ object OnTapScreen : Screen<BuildCtx> {
                 selected = selected,
                 enabled = true,
                 icon = iconOf(tap).ref(),
+                onGrey = true,
             ),
             Stop(
                 id = StopId(id),
@@ -174,11 +177,12 @@ object OnTapScreen : Screen<BuildCtx> {
         )
     }
 
-    /** An option as a value picker's: 84 px at least, 8 px apart, its name split at 356 px. */
+    /** An option: 84 px at least, and as far from the next as a value picker's. */
     private const val OPTION_H = 84
-    private const val OPTION_GAP = 8
+    private const val OPTION_GAP = Dims.LIST_GAP
+
     /** The words' width: the card less its icon, the tick and their padding. */
-    private const val TITLE_W = 302.0
+    private const val TITLE_W = 328.0
 
     /** Between More actions and the line under it. */
     private const val HELP_GAP = 16

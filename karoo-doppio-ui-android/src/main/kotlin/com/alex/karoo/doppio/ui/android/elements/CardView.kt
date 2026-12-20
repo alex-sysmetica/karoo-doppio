@@ -11,9 +11,9 @@ import com.alex.karoo.doppio.ui.TextFamily
 import com.alex.karoo.doppio.ui.android.TextPen
 
 /**
- * The view of [Card]. A hint card: a title and its sub lines on a grey ground, and a chevron. A
- * news card: the version, the tag line and the badge over a list with bullets, and a link line at
- * the bottom right.
+ * The view of [Card], white with a border. A hint card: a title and its sub lines, and a chevron.
+ * A news card: the version, the tag line and the badge over a list with bullets, and a link line
+ * at the bottom right.
  */
 class CardView(context: Context) : ElementView<Card>(context) {
     private val chrome = CardChrome()
@@ -64,7 +64,7 @@ class CardView(context: Context) : ElementView<Card>(context) {
     private fun drawHint(canvas: Canvas, deps: UiDeps) {
         val w = width.toFloat()
         val h = height.toFloat()
-        chrome.drawHint(canvas, w, h, deps.palette)
+        chrome.drawCard(canvas, w, h, deps.palette, selected = false)
         texts.draw(canvas, HINT_PAD, h)
         val x = w - HINT_PAD - CHEVRON_W / 2
         val y = ((height + 1) / 2).toFloat()

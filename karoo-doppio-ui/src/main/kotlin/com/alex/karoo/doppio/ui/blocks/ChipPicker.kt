@@ -56,6 +56,8 @@ data class PickerBand<C>(val count: String, val items: List<PickerItem<C>>)
  *
  * It reads the filter, the folds and the strip scroll from [view], and clamps the strip scroll to
  * the strip's length; its stops write them through [Outcome.view].
+ *
+ * [onGrey]: the page lies on grey ([ScreenFrame.onGrey]), and its section headers are white.
  */
 fun <C> chipPicker(
     ui: UiCtx,
@@ -71,6 +73,7 @@ fun <C> chipPicker(
     start: List<StopId?>,
     announce: (PickerSection?) -> Announcement?,
     announceFold: (section: PickerSection, open: Boolean) -> Announcement? = { _, _ -> null },
+    onGrey: Boolean = false,
 ): ScreenFrame<C> {
     val f = sections.indexOfFirst { it.id == view.filter }
     val strip = Strip(sections.size, f, view.stripScroll)
@@ -172,13 +175,16 @@ fun <C> chipPicker(
                 val tags = tagged(sections[f], section)?.takeIf { it.items.isNotEmpty() }
                     ?: return@forEachIndexed
                 val spoken = Speak.band(ui, section.name, tags.count)
-                col.add(header(id, section.icon, name, tags.count, null, spoken), Dims.SECTION_GAP)
+                col.add(
+                    header(id, section.icon, name, tags.count, null, spoken, onGrey),
+                    Dims.SECTION_GAP,
+                )
                 addAll(tags.items)
             }
             f < 0 -> {
                 val open = section.id !in view.folded
                 col.add(
-                    header(id, section.icon, name, section.count, open, spoken = null),
+                    header(id, section.icon, name, section.count, open, spoken = null, onGrey),
                     if (open) Dims.SECTION_GAP else 0,
                 )
                 col.stop(
@@ -225,6 +231,7 @@ fun <C> chipPicker(
     return frame.copy(
         stops = stops,
         start = start.firstOrNull { it != null && it in ids } ?: stops.firstOrNull()?.id,
+        onGrey = onGrey,
     )
 }
 
@@ -250,6 +257,7 @@ private fun header(
     count: String,
     open: Boolean?,
     spoken: Spoken?,
+    onGrey: Boolean,
 ) = Row(
     id = id,
     rect = Column.rect(Dims.SECTION_H.toDouble(), x = 0.0, w = Dims.SCREEN_W.toDouble()),
@@ -263,6 +271,7 @@ private fun header(
     count = count,
     open = open,
     spoken = spoken,
+    onGrey = onGrey,
 )
 
 private fun rect(x: Int, y: Int, w: Int, h: Int) =

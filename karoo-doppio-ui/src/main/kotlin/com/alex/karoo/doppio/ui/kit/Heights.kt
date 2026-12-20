@@ -26,14 +26,28 @@ object Heights {
      */
     const val ROW_PAD = 17.5
 
-    /** A card with a field preview: its least height and the padding over and under its lines. */
-    const val CARD_H = 116
-    const val CARD_PAD_TOP = 24.0
-    const val CARD_PAD_BOTTOM = 6.0
+    /**
+     * A card with a field preview: its least height and the padding over and under its lines.
+     * Nothing in it is nearer than 16 px to its top or its bottom (KE-146). The least height is
+     * the preview's 92 with 16 over and under it. A line has room of its own over its capitals
+     * and under its baseline: with it, the padding puts the first title's capitals 16 px from the
+     * top and the last baseline 16 px from the bottom.
+     */
+    const val CARD_H = 124
+    const val CARD_PAD_TOP = 9.0
+    const val CARD_PAD_BOTTOM = 10.0
 
     /** An option's border and its padding, over and under its lines. */
     const val OPTION_BORDER = 2.0
     const val OPTION_PAD = 8.0
+
+    /**
+     * An option of a list on grey, over and under its lines (KE-146): with a line's own room, the
+     * title's capitals are 20 px from its top and the last baseline 16 px from its bottom. The
+     * title, larger and black, needs more over it than the grey second line under it to look even.
+     */
+    const val LIST_OPTION_PAD_TOP = 12.0
+    const val LIST_OPTION_PAD_BOTTOM = 10.0
 
     /** The hint card: its least height and the padding over and under its lines. */
     const val HINT_H = 104
@@ -68,7 +82,7 @@ object Heights {
 
     /**
      * A card with a field preview: [CARD_H], or its padding, its title lines, the gap and its
-     * second lines, whichever is more. 116 up to one title line and one second line.
+     * second lines, whichever is more. 124 up to three lines in all.
      */
     fun card(titleLines: Int, subLines: Int): Double = atLeast(
         CARD_H,
@@ -82,6 +96,13 @@ object Heights {
      */
     fun option(titleLines: Int, subLines: Int, min: Int): Double =
         atLeast(min, 2 * (OPTION_BORDER + OPTION_PAD) + block(titleLines, subLines))
+
+    /**
+     * An option of a list on grey (`Option.onGrey`): [LIST_OPTION_PAD_TOP] over its lines and
+     * [LIST_OPTION_PAD_BOTTOM] under them. 90 for one title line and one second line.
+     */
+    fun listOption(titleLines: Int, subLines: Int): Double =
+        ceil(LIST_OPTION_PAD_TOP + block(titleLines, subLines) + LIST_OPTION_PAD_BOTTOM)
 
     /** The hint card: [HINT_H], or [HINT_PAD] over and under its lines, whichever is more. */
     fun hint(titleLines: Int, subLines: Int): Double =

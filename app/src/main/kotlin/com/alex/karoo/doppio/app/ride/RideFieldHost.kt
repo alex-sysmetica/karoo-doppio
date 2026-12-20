@@ -64,19 +64,19 @@ class RideFieldHost(
 
     /**
      * A tap on the field opens [tap]'s page alone (KE-38): the app's own action, a new task, the
-     * Blend in its extra and the mark that a tap, not a card, sent it. One per slot and link
-     * (the request code), as extras do not tell pending intents apart. Immutable, as the
-     * Karoo's Android 12 asks.
+     * Blend and the field's size in its extras and the mark that a tap, not a card, sent it. One
+     * per target ([TapTarget.requestCode]), as extras do not tell pending intents apart.
+     * Immutable, as the Karoo's Android 12 asks.
      */
     private fun intentOf(tap: TapTarget): PendingIntent {
         val intent = Intent(tap.link.action(context.packageName))
             .setPackage(context.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra(PageLink.EXTRA_SLOT, tap.slot.n)
+            .putExtra(PageLink.EXTRA_CELL, tap.cell)
             .putExtra(PageLink.EXTRA_TAPPED, true)
-        val code = tap.slot.n * PageLink.entries.size + tap.link.ordinal
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        return PendingIntent.getActivity(context, code, intent, flags)
+        return PendingIntent.getActivity(context, tap.requestCode, intent, flags)
     }
 
     private companion object {

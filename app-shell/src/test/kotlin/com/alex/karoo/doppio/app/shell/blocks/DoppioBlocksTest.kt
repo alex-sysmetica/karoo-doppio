@@ -325,7 +325,7 @@ class DoppioBlocksTest {
                 items = { g ->
                     ctx.catalogue.inGroup(g.id, role).indices.map { item("v-${k(g)}-$it") }
                 },
-                itemGap = 8,
+                itemGap = 12,
                 tagged = { filter, other ->
                     ctx.catalogue.tagged(filter.id, role).filter { it.group == other.id }.indices
                         .map { item("v-${k(other)}-$it") }

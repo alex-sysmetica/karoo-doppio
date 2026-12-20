@@ -38,11 +38,12 @@ class HeightsTest {
     }
 
     @Test
-    fun aCardIs116UntilItsLinesNeedMore() {
-        assertEquals(116.0, Heights.card(1, 1), 0.0)
-        assertEquals(134.0, Heights.card(2, 1), 0.0)
-        assertEquals(164.0, Heights.card(2, 2), 0.0)
-        assertEquals(236.0, Heights.card(4, 2), 0.0)
+    fun aCardIs124UntilItsLinesNeedMore() {
+        assertEquals(124.0, Heights.card(1, 1), 0.0)
+        assertEquals(124.0, Heights.card(2, 1), 0.0)
+        assertEquals(124.0, Heights.card(1, 2), 0.0)
+        assertEquals(153.0, Heights.card(2, 2), 0.0)
+        assertEquals(225.0, Heights.card(4, 2), 0.0)
     }
 
     /** Border 2 and padding 8 over and under the lines. */
@@ -53,6 +54,14 @@ class HeightsTest {
         assertEquals(124.0, Heights.option(2, 1, min = 84), 0.0)
         assertEquals(118.0, Heights.option(1, 2, min = 108), 0.0)
         assertEquals(108.0, Heights.option(1, 1, min = 108), 0.0)
+    }
+
+    /** An option of a list on grey: 12 over and 10 under the lines, and no least height. */
+    @Test
+    fun anOptionOnGreyIsAsHighAsItsLines() {
+        assertEquals(90.0, Heights.listOption(1, 1), 0.0)
+        assertEquals(126.0, Heights.listOption(2, 1), 0.0)
+        assertEquals(156.0, Heights.listOption(2, 2), 0.0)
     }
 
     @Test

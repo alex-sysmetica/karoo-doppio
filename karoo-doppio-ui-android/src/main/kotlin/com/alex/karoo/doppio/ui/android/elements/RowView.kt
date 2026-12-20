@@ -90,7 +90,8 @@ class RowView(context: Context) : ElementView<Row>(context) {
         val w = width.toFloat()
         val h = height.toFloat()
         if (!isActivated) {
-            paint.color = if (row.kind == RowKind.SECTION) palette.sectionBand else palette.page
+            val band = row.kind == RowKind.SECTION && !row.onGrey
+            paint.color = if (band) palette.sectionBand else palette.page
             canvas.drawRect(0f, 0f, w, h, paint)
         }
         // On a whole px, so that an icon and a mark stay sharp on a row of 103.
@@ -215,10 +216,10 @@ internal class TitleBlock {
         this.sub = sub
     }
 
-    /** Draws the block from [left], in the middle of [height]. */
-    fun draw(canvas: Canvas, left: Float, height: Float) {
+    /** Draws the block from [left], in the middle of [height], or from [from] down. */
+    fun draw(canvas: Canvas, left: Float, height: Float, from: Float? = null) {
         val subBlock = if (sub.isEmpty()) 0f else GAP + sub.size * SUB_PITCH
-        var top = (height - title.size * TITLE_PITCH - subBlock) / 2
+        var top = from ?: ((height - title.size * TITLE_PITCH - subBlock) / 2)
         for (line in title) {
             titlePen.draw(canvas, line, left, top, 0f, TITLE_PITCH)
             top += TITLE_PITCH

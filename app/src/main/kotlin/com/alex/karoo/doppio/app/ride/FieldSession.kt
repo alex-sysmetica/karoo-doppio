@@ -272,6 +272,7 @@ class FieldSession(
         // By what is drawn: the placeholder opens its Blend (KE-119).
         fun tapOn(content: FieldContent): TapTarget? = TapTargets.of(
             inputs.cfg.tap, slot, view.preview, unset = content is FieldContent.Unset,
+            cell = resolved.metrics.key,
         )
         return try {
             val main = beforeProfile(inputs.cfg.main, inputs.main, a.profile)

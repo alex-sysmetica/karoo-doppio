@@ -23,7 +23,7 @@ import com.alex.karoo.doppio.ui.blocks.chipPicker
  *
  * Under a filter, [tagged] gives another group's values tagged with the filter's group, each group
  * under its plain band with its own count. ● on a chip says which categories show, ● on a header
- * that it folded or opened, through string keys.
+ * that it folded or opened, through string keys. [onGrey]: as [chipPicker]'s.
  */
 fun categoryPicker(
     ctx: BuildCtx,
@@ -38,6 +38,7 @@ fun categoryPicker(
         { _, _ -> emptyList() },
     closing: Element?,
     start: List<StopId?>,
+    onGrey: Boolean = false,
 ): ScreenFrame<BuildCtx> {
     val groups = categories.associateBy { it.id.value }
     val itemsOf = categories.associate { it.id.value to items(it) }
@@ -77,5 +78,6 @@ fun categoryPicker(
                 listOf(Arg.Str(group(section).name)),
             )
         },
+        onGrey = onGrey,
     )
 }

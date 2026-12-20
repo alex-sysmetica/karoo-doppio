@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
+import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.Route
@@ -93,7 +94,7 @@ object LineWriter {
     const val PICTURE_RADIUS = 16
 
     /** The width of the field preview on a card of a list, and on an example card. */
-    const val CARD_PREVIEW_W = 150
+    const val CARD_PREVIEW_W = FieldCard.LIST_PREVIEW_W
     const val DEMO_PREVIEW_W = 190
 
     /** The elements of a frame, a segmented control's options after its box. */
@@ -279,12 +280,14 @@ object LineWriter {
                 when (val inner = e.inner) {
                     null -> Unit
                     is Field -> put("scale", inner.scale)
+                    is FieldStage -> put("scale", inner.scale)
                     else -> error("${e.id.id}: no word for its inner ${inner::class.simpleName}")
                 }
                 e.inner?.let { inner ->
                     check(inner.id.id == "${e.id.id}.inner") { "${e.id.id}: inner ${inner.id.id}" }
                 }
-                put("f", shots((e.inner as? Field)?.let { listOf(it.shot) }.orEmpty()))
+                val shot = (e.inner as? Field)?.shot ?: (e.inner as? FieldStage)?.shot
+                put("f", shots(listOfNotNull(shot)))
             }
             is Field -> {
                 put("scale", e.scale)
@@ -427,6 +430,7 @@ object LineWriter {
         put("filter", v.filter)
         put("folded", texts(v.folded.sorted()))
         put("stripScroll", v.stripScroll)
+        v.example?.let { put("example", it) }
     }
 
     fun said(s: Said): JsonObject = buildJsonObject {

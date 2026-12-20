@@ -71,6 +71,7 @@ object BlendsScreen : Screen<BuildCtx> {
                 StopId("h$section").takeIf { section >= 0 },
                 StopId("b0"),
             ),
+            onGrey = true,
         )
     }
 
@@ -108,20 +109,20 @@ object BlendsScreen : Screen<BuildCtx> {
         val title = Lines.split(
             ctx.t.format(StringIds.PAIR_TITLE, main, second),
             TextStyle.TITLE,
-            TEXT_W,
+            FieldCard.LIST_TEXT_W,
             ctx.measure,
         )
-        val sub = Lines.split(line, TextStyle.SUB, TEXT_W, ctx.measure)
+        val sub = Lines.split(line, TextStyle.SUB, FieldCard.LIST_TEXT_W, ctx.measure)
         val said = listOf(Arg.Value(blend.main), Arg.Value(blend.second), Arg.Num(slot.n))
         return PickerItem(
             FieldCard(
                 id = id,
-                rect = Column.rect(Heights.card(title.size, sub.size)),
+                rect = Column.listRect(Heights.card(title.size, sub.size)),
                 field = Samples.ofBlend(ctx, blend),
                 title = title,
                 sub = sub,
                 chevron = true,
-                previewW = PREVIEW_W,
+                previewW = FieldCard.LIST_PREVIEW_W,
                 selected = selected,
             ),
             Stop(
@@ -155,9 +156,5 @@ object BlendsScreen : Screen<BuildCtx> {
     private const val INTRO_GAP = 14
 
     /** Between two cards. */
-    private const val CARD_GAP = 12
-
-    /** The card's field preview, and the column its title and line wrap in. */
-    private const val PREVIEW_W = 150
-    private const val TEXT_W = 204.0
+    private const val CARD_GAP = Dims.LIST_GAP
 }

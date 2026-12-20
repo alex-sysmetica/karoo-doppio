@@ -13,7 +13,9 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,7 +37,7 @@ class FieldsScreenTest {
         assertEquals(recorded, HomeFieldChecks.parity(ScreenId.FIELDS, FieldsScreen))
     }
 
-    /** Ten cards, Blend 1 first, each with a chevron and a preview of 150 px; ● opens it. */
+    /** Ten cards, Blend 1 first, each with a chevron and a preview of 174 px; ● opens it. */
     @Test
     fun everyBlendHasACardThatOpensIt() {
         val line = ScreenFixtures.line(en, "fields__filled")
@@ -43,16 +45,30 @@ class FieldsScreenTest {
         val frame = FieldsScreen.build(ctx)
         val cards = frame.elements.filterIsInstance<FieldCard>()
         assertEquals((0 until 10).map { "f$it" }, cards.map { it.id.id })
-        assertTrue(cards.all { it.chevron && it.previewW == 150 && !it.selected })
+        assertTrue(cards.all { it.chevron && it.previewW == 174 && !it.selected })
         assertEquals(StopId("f0"), frame.start)
         frame.stops.forEachIndexed { i, stop ->
             assertEquals(Route(ScreenId.FIELD, slot = Slot(i + 1)), stop.press(ctx)?.go)
         }
     }
 
+    /** A list of cards, each 12 px from the screen's sides, as from the next (KE-146). */
+    @Test
+    fun theSidesAreAsWideAsTheGaps() {
+        val ctx = HomeFieldChecks.measuredByLength(ScreenFixtures.line(en, "fields__fresh").ctx())
+        val frame = FieldsScreen.build(ctx)
+        assertTrue(frame.onGrey)
+        val cards = frame.elements.filterIsInstance<FieldCard>()
+        cards.zipWithNext { a, b -> assertEquals(GAP, b.rect.y - a.rect.y - a.rect.h, 0.0) }
+        cards.forEach {
+            assertEquals(GAP, it.rect.x, 0.0)
+            assertEquals(GAP, Dims.SCREEN_W - it.rect.x - it.rect.w, 0.0)
+        }
+    }
+
     /**
      * A Blend that holds a value this build does not know is an empty cup: its card says Empty
-     * cup, shows the empty cup and is no house blend. The record stays as stored.
+     * cup and shows the empty cup. The record stays as stored.
      */
     @Test
     fun aBlendWithAnUnknownValueIsAnEmptyCup() {
@@ -91,39 +107,53 @@ class FieldsScreenTest {
         val ctx = line.ctx(FakeEditor(HomeFieldChecks.withBlend(line.ui, 1, pair)))
         val card = FieldsScreen.build(HomeFieldChecks.measuredByLength(ctx)).card("f0")
         assertEquals(listOf("Speed + Avg speed"), card.title)
-        assertEquals(listOf("ブレンド1 · ハウスブレンド"), card.sub)
+        assertEquals(listOf("ブレンド1"), card.sub)
     }
 
     /**
-     * A card grows past 116 px when its title and second line need more room: here two title
-     * lines and two second lines, 24 + 2 × 36 + 2 + 2 × 30 + 6 = 164 (Heights.card). The next card
-     * starts 12 px under it. No line holds a card this tall, so the widths here are a stand-in:
-     * ten px a character.
+     * A card grows past 124 px when its title needs more room: here four title lines and one
+     * second line, 9 + 4 × 36 + 2 + 30 + 10 = 195 (Heights.card). The next card starts 12 px under
+     * it. The widths are a stand-in, [WIDE] px a character, that breaks the title this far.
      */
     @Test
-    fun aCardGrowsForTwoTitleLinesAndTwoSecondLines() {
+    fun aCardGrowsWithItsTitle() {
         val line = ScreenFixtures.line(en, "fields__fresh")
         val pair = FieldConfig(ValueId("AVERAGE_SPEED_LAP"), ValueId("AVERAGE_SPEED_LAST_LAP"))
         val ctx = line.ctx(FakeEditor(HomeFieldChecks.withBlend(line.ui, 1, pair)))
-        val frame = FieldsScreen.build(HomeFieldChecks.measuredByLength(ctx))
+        val frame = FieldsScreen.build(HomeFieldChecks.measuredByLength(ctx, WIDE))
         val grown = frame.card("f0")
-        assertEquals(listOf("Lap avg speed +", "Last lap speed"), grown.title)
-        assertEquals(listOf("Blend 1 ·", "house blend"), grown.sub)
+        assertEquals(listOf("Lap avg", "speed +", "Last lap", "speed"), grown.title)
         assertEquals(GROWN_H, grown.rect.h, 0.0)
         val next = frame.card("f1")
         assertEquals(grown.rect.y + GROWN_H + GAP, next.rect.y, 0.0)
         assertEquals(MIN_H, next.rect.h, 0.0)
     }
 
+    /** A card's second line is its Blend's number, for a house blend as for any other pair. */
+    @Test
+    fun theSecondLineIsTheNumberOfTheBlend() {
+        val line = ScreenFixtures.line(en, "fields__filled")
+        val house = FieldConfig(ValueId("SPEED"), ValueId("AVERAGE_SPEED"))
+        val ctx = line.ctx(FakeEditor(HomeFieldChecks.withBlend(line.ui, 1, house)))
+        assertNotNull(ctx.catalogue.blendOf(house.main, house.second))
+        val frame = FieldsScreen.build(HomeFieldChecks.measuredByLength(ctx))
+        val cards = frame.elements.filterIsInstance<FieldCard>()
+        assertEquals((1..10).map { listOf("Blend $it") }, cards.map { it.sub })
+        assertEquals("Blend 1. Speed + Avg speed", frame.stops.first().spoken.label)
+    }
+
     private fun ScreenFrame<BuildCtx>.card(id: String): FieldCard =
         elements.single { it.id.id == id } as FieldCard
 
     private companion object {
-        /** A card with one title line and one second line, and one grown to two of each. */
-        const val MIN_H = 116.0
-        const val GROWN_H = 164.0
+        /** A card with one line of each text, and one grown to four title lines. */
+        const val MIN_H = 124.0
+        const val GROWN_H = 195.0
 
         /** Between two cards. */
         const val GAP = 12.0
+
+        /** The stand-in width of a character that breaks a long title word by word. */
+        const val WIDE = 20.0
     }
 }

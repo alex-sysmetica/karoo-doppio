@@ -51,7 +51,8 @@ interface UiCtx {
  * [onBack] is the screen's own ◀ action; `null` pops, or leaves on a one-entry stack. [touch]
  * holds the touch-only targets. [centreStart] opens the page with the start stop about halfway
  * down, read on a `go` to this frame only. [showsRing] `false`: the page never shows the focus
- * ring, as the Karoo's own pages whose only stops are pills (rule 25).
+ * ring, as the Karoo's own pages whose only stops are pills (rule 25). [onGrey]: the page lies
+ * on the light grey the Karoo has under the white cards of its own lists (KE-146).
  */
 data class ScreenFrame<C>(
     val id: String,
@@ -65,6 +66,7 @@ data class ScreenFrame<C>(
     val touch: List<TouchTarget<C>> = emptyList(),
     val centreStart: Boolean = false,
     val showsRing: Boolean = true,
+    val onGrey: Boolean = false,
 )
 
 /** The part of a stop that sits on its element as a whole, with other stops inside it. */

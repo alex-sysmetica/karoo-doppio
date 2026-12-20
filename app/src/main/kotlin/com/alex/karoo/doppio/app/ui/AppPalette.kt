@@ -17,6 +17,9 @@ import kotlin.math.roundToInt
  */
 class AppPalette private constructor(override val accent: Int) : UiPalette {
     override val page = rgb(0xFFFFFF)
+
+    /** The Karoo's own, under the white cards of its Rides page (KE-146). */
+    override val greyGround = rgb(0xF4F4F4)
     override val text = rgb(0x000000)
     override val muted = rgb(0x6A6A6A)
     override val line = rgb(0xDDDDDD)

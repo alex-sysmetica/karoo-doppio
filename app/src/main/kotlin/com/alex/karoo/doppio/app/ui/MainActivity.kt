@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.shell.Arg
+import com.alex.karoo.doppio.app.shell.FieldSizes
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -62,7 +63,8 @@ import timber.log.Timber
  * - A [PageLink] action opens its page alone: the stack becomes that one entry, so ◀ closes
  *   Doppio and the rider is back where they were (KE-113). It comes from a Control Center card's
  *   Open, or from a tap on a ride field (KE-38), which carries [PageLink.EXTRA_TAPPED], and for
- *   Open this field the Blend in [PageLink.EXTRA_SLOT]. Before the first run is done a card opens
+ *   Open this field the Blend in [PageLink.EXTRA_SLOT] and the field's size in
+ *   [PageLink.EXTRA_CELL]. Before the first run is done a card opens
  *   nothing of its own: the app starts, or stays, as from its icon; a ride field's tap opens its
  *   page all the same (KE-119). A card's start asks for the cards again (`AppGraph.cardsAgain`),
  *   as the Karoo removed the one that was tapped; a tap's leaves them as they are.
@@ -179,7 +181,8 @@ class MainActivity : Activity() {
             if (card && !state.cardHelpSeen) {
                 graph.config.edit { state { it.copy(cardHelpSeen = true) } }
             }
-            return linked(link, intent.getIntExtra(PageLink.EXTRA_SLOT, 0))
+            val cell = intent.getStringExtra(PageLink.EXTRA_CELL)
+            return linked(link, intent.getIntExtra(PageLink.EXTRA_SLOT, 0), cell)
         }
         if (BuildConfig.DEBUG) {
             val route = intent.getStringExtra(EXTRA_ROUTE) ?: return null
@@ -227,8 +230,11 @@ class MainActivity : Activity() {
         return ShellState(stack.map { Entry(Route(it)) })
     }
 
-    /** [link]'s page alone, [slot]'s for a Blend: ◀ there closes Doppio. */
-    private fun linked(link: PageLink, slot: Int): ShellState? {
+    /**
+     * [link]'s page alone, [slot]'s for a Blend: ◀ there closes Doppio. [cell]: the size of the
+     * ride field a tap came from, at which a Blend's page opens its example (KE-146).
+     */
+    private fun linked(link: PageLink, slot: Int, cell: String?): ShellState? {
         val route = when (link) {
             PageLink.FIELDS -> Route(ScreenId.FIELDS)
             PageLink.STYLE -> Route(ScreenId.STYLE)
@@ -239,7 +245,9 @@ class MainActivity : Activity() {
                 return null
             }
         }
-        return ShellState(listOf(Entry(route)))
+        // The intent is anyone's: only a size the engine has is taken.
+        val example = cell?.takeIf { link == PageLink.BLEND }?.let(FieldSizes::known)
+        return ShellState(listOf(Entry(route, view = ViewState(example = example))))
     }
 
     private fun <T> readOrNull(what: String, text: String, read: () -> T): T? = try {
@@ -367,6 +375,7 @@ object SavedStack {
         put("filter", view.filter)
         putJsonArray("folded") { view.folded.sorted().forEach { add(it) } }
         put("stripScroll", view.stripScroll)
+        view.example?.let { put("example", it) }
     }
 
     /**
@@ -400,6 +409,7 @@ object SavedStack {
                 ?.mapTo(LinkedHashSet()) { it.jsonPrimitive.content }
                 .orEmpty(),
             stripScroll = o.number("stripScroll") ?: 0,
+            example = o.text("example"),
         )
     }
 

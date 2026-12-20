@@ -96,9 +96,13 @@ class ShellHost(
         set(value) {
             if (value === field) return
             field = value
-            setBackgroundColor(value.palette.page)
+            setBackgroundColor(ground)
             frame?.let { place(it) }
         }
+
+    /** What the page of the frame on screen lies on: the palette's page, or its grey ground. */
+    private val ground: Int
+        get() = deps.palette.let { if (frame?.screen?.onGrey == true) it.greyGround else it.page }
 
     /** The page scroll on screen now: the frame's, or on the way there. */
     val shownScroll: Int get() = page.scrollY
@@ -134,6 +138,7 @@ class ShellHost(
         val plan = motion.prepare(old, frame, dragging || reduceMotion)
         if (fade) motion.prepareFade()
         this.frame = frame
+        if (!sameScreen) setBackgroundColor(ground)
         // A drag or ▲ ▼ may show the very screen on display again (KE-115): its presses stay.
         if (old?.screen !== frame.screen) presses = Presses(frame)
         if (!dragging && (!sameScreen || old.moved(frame))) finger.letGo()
@@ -185,7 +190,7 @@ class ShellHost(
 
     /** Draws the screen as it is now, the page at its scroll and the chrome over it. */
     internal fun drawPages(canvas: Canvas) {
-        canvas.drawColor(deps.palette.page)
+        canvas.drawColor(ground)
         canvas.save()
         canvas.translate(-page.scrollX.toFloat(), -page.scrollY.toFloat())
         page.draw(canvas)

@@ -42,6 +42,7 @@ import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
+import kotlin.math.floor
 
 /**
  * The screen `pickValue`, the value picker: the catalogue's values in their picker groups on one
@@ -105,6 +106,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
                 StopId("h$home").takeIf { home >= 0 },
                 StopId("v-0-0"),
             ),
+            onGrey = true,
         )
     }
 
@@ -145,7 +147,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
             val icons = if (role == PickRole.MAIN) value.icons else listOfNotNull(value.secondIcon)
             val titleLines = Lines.split(title, TextStyle.TITLE, SUB_W_ICON, ctx.measure)
             val subLines = Lines.split(sub, TextStyle.SUB, SUB_W_ICON, ctx.measure)
-            val rect = Column.rect(Heights.option(titleLines.size, subLines.size, OPTION_H))
+            val rect = Column.listRect(Heights.listOption(titleLines.size, subLines.size))
             return PickerItem(
                 Option(
                     id = id,
@@ -163,6 +165,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
                     sample = emptyList(),
                     selected = selected,
                     enabled = !taken,
+                    onGrey = true,
                 ),
                 Stop(
                     id = stop,
@@ -214,7 +217,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
             return PickerItem(
                 Option(
                     id = ElementId(SINGLE.id),
-                    rect = Column.rect(Heights.option(title.size, sub.size, OPTION_H)),
+                    rect = Column.listRect(Heights.listOption(title.size, sub.size)),
                     variant = OptionVariant.VALUE,
                     title = title,
                     sub = sub,
@@ -223,6 +226,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
                     sample = emptyList(),
                     selected = selected,
                     enabled = true,
+                    onGrey = true,
                 ),
                 Stop(
                     id = SINGLE,
@@ -278,38 +282,39 @@ object ValuePickerScreen : Screen<BuildCtx> {
     )
 
     /**
-     * The icon's box in front of the title of an option at [option], half way down it. The block
+     * The icon's box in front of the title of an option at [option], half way down it, on a whole
+     * px. The block
      * moves the lead with its option ([Option.at], KE-69).
      */
     private fun leadRect(option: RectPx) = RectPx(
         option.x + LEAD_X,
-        option.y + (option.h - LEAD) / 2,
+        option.y + floor((option.h - LEAD) / 2),
         LEAD,
         LEAD,
     )
 
     private val SINGLE = StopId("none")
 
-    /**
-     * An option's least height (it grows with its lines, [Heights.option]), the gap between two,
-     * and the gap after Single shot.
-     */
-    private const val OPTION_H = 84
-    private const val OPTION_GAP = 8
+    /** The gap between two options, and the gap after Single shot. */
+    private const val OPTION_GAP = Dims.LIST_GAP
     private const val SINGLE_GAP = 16
 
     /** The note's height. */
     private const val NOTE_H = 60.0
 
     /**
-     * The icon's box and its x in the option: the option's border and padding. The title starts
-     * 16 px after the box; a Header drawing's legend reaches at most 10 px into them (KE-141), a
-     * Baseline drawing's marks 3 px, and 4 px above the box (KE-145).
+     * The icon's box and its x in the option: the option's border and padding. The box is the 38
+     * units of the drawings at 1 px each, and a drawing fills about 32 of them (KE-146). The title
+     * starts [Dims.LIST_LEAD_GAP] after the box; a Header drawing's legend reaches at most 13 px
+     * into it (KE-141), a Baseline drawing's marks 4 px, and 5 px above the box (KE-145).
      */
-    private const val LEAD = 29.0
+    private const val LEAD = 38.0
     private const val LEAD_X = 20.0
 
-    /** The width of an option's title and second line, with the icon in front and without. */
-    private const val SUB_W_ICON = 311.0
-    private const val SUB_W = 356.0
+    /**
+     * The width of an option's title and second line, with the icon in front, 326, and without,
+     * 382: they end 8 px before the tick, which is 30 wide.
+     */
+    private const val SUB_W = Dims.LIST_W - LEAD_X - 8 - 30 - Dims.LIST_PAD
+    private const val SUB_W_ICON = SUB_W - LEAD - Dims.LIST_LEAD_GAP
 }

@@ -12,6 +12,9 @@ import com.alex.karoo.doppio.ui.TextStyle
  */
 interface UiPalette {
     val page: Int
+
+    /** Under a page on grey (`ScreenFrame.onGrey`). */
+    val greyGround: Int
     val text: Int
     val muted: Int
     val line: Int

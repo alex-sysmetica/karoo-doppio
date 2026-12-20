@@ -268,7 +268,8 @@ data class Picture(
  * place of the icon.
  * [on] and [toggleWord]: the switch's state and the word for it. [count] and [open]: the count
  * and the fold state of a section header; a section with [open] `null` is a plain band.
- * `null` where the kind has none. [enabled] `false`: a greyed switch row, no stop.
+ * `null` where the kind has none. [enabled] `false`: a greyed switch row, no stop. [onGrey]: a
+ * section header of a page on grey ([ScreenFrame.onGrey]), which is white where others are grey.
  */
 data class Row(
     override val id: ElementId,
@@ -285,6 +286,7 @@ data class Row(
     val open: Boolean?,
     val enabled: Boolean = true,
     override val spoken: Spoken? = null,
+    val onGrey: Boolean = false,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
@@ -321,7 +323,9 @@ data class SwitchBox(
  * a place in the frame, as the option's is. [flag]: the language's flag, for
  * [OptionVariant.LANGUAGE] only. [sample]: lines of sample text, for [OptionVariant.SAMPLE] only.
  * [enabled] `false`: an unavailable choice that stays a stop. [icon]: a row's icon in front of
- * the title, in a row icon's place, size and colour, which the focus does not change.
+ * the title, in a row icon's place, size and colour, which the focus does not change. [onGrey]: a
+ * card of a list on grey ([ScreenFrame.onGrey]), with the corner of the Karoo's own lists and the
+ * paddings of such a card.
  */
 data class Option(
     override val id: ElementId,
@@ -337,6 +341,7 @@ data class Option(
     val enabled: Boolean,
     override val spoken: Spoken? = null,
     val icon: IconRef? = null,
+    val onGrey: Boolean = false,
 ) : Element {
     /** Moves the option and its lead together (KE-69). */
     override fun at(rect: RectPx): Element =
@@ -444,7 +449,8 @@ data class Swatch(
 /**
  * The grey drafting-paper panel with an optional inner element centred in it. The inner element
  * is never in the frame's elements and never a stop; its id is `<id>.inner`, and its rect a place
- * in the frame, as the panel's is. [border]: a line round the paper's edge.
+ * in the frame, as the panel's is. [border]: a line round the paper's edge. [shadow]: the soft
+ * shadow of a card round the inner element; off for one that draws its own.
  */
 data class Panel(
     override val id: ElementId,
@@ -453,6 +459,7 @@ data class Panel(
     val inner: Element?,
     override val spoken: Spoken? = null,
     val border: Boolean = false,
+    val shadow: Boolean = true,
 ) : Element {
     /** Moves the panel and its inner element together (KE-69). */
     override fun at(rect: RectPx): Element =

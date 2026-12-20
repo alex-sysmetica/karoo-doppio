@@ -201,6 +201,19 @@ class FieldSessionTest {
         assertEquals(blend, rig.sink.last.tap)
     }
 
+    /** Open this field carries the size the field has on its page, for its example (KE-146). */
+    @Test
+    fun openThisFieldCarriesTheFieldsSize() = runTest {
+        val wide = VIEW.copy(w = 478, h = 200, gridW = 60)
+        for ((view, cell) in listOf(VIEW to "238x126", wide to "478x200")) {
+            val rig = rig(HR_PAIR.copy(tap = TapIds.OPEN_BLEND), view = view)
+            rig.start()
+            rig.send(ValueIds.HEART_RATE, 142.0)
+            advance(1_000)
+            assertEquals(TapTarget(PageLink.BLEND, Slot(1), cell), rig.sink.last.tap)
+        }
+    }
+
     /** The profile editor's preview never takes a tap, whatever the Blend's On tap. */
     @Test
     fun thePreviewTakesNoTap() = runTest {

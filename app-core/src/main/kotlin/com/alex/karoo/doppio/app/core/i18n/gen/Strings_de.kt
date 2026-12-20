@@ -48,7 +48,6 @@ object StringsDe : Strings {
             "battery_left" to "Akku-Restzeit",
             "below_name" to "Unter dem Namen",
             "blend_n" to "Blend {0}",
-            "blend_n_house_blend" to "Blend {0} · Haus-Blend",
             "blends_card_label" to "{0} mit {1}. {2}",
             "blends_intro" to "Schenk einen in Blend {0} ein. Beide Werte kannst du danach " +
                 "tauschen.",
@@ -167,11 +166,11 @@ object StringsDe : Strings {
             "field_no_sensor" to "No Sensor",
             "field_on_tap_label" to "Beim Antippen. Nichts. In einem späteren Update",
             "field_searching" to "Searching...",
+            "field_resize_hint" to "Feld antippen: Größen ansehen",
             "field_second_label" to "Zweiter Wert. {0}",
             "field_second_single_label" to "Solo, nur der Hauptwert",
             "fields" to "Felder",
             "fields_card_label" to "Blend {0}. {1}",
-            "fields_card_label_house_blend" to "Blend {0}. {1}, ein Haus-Blend",
             "fields_intro" to "Alle zehn gehören dir: Haus-Blend einschenken oder selbst " +
                 "aufbrühen.",
             "filter" to "Filtern",

@@ -76,7 +76,7 @@ class SavedStackTest {
         for (screen in ScreenId.entries) {
             val slot = Slot(10).takeIf { screen in WITH_SLOT }
             val role = PickRole.MAIN.takeIf { screen == ScreenId.PICK_VALUE }
-            val view = ViewState(filter = "power", folded = setOf("cadence"), stripScroll = 7)
+            val view = ViewState("power", setOf("cadence"), stripScroll = 7, example = "478x200")
             val state = ShellState(
                 listOf(
                     Entry(Route(ScreenId.HOME), focus = StopId("rStyle")),

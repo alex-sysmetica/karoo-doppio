@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Spoken
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TickAt
+import com.alex.karoo.doppio.ui.kit.Dims
 import kotlin.math.ceil
 
 // The app's own elements. They keep the kit's element form: a data class that starts
@@ -33,6 +34,26 @@ data class Field(
     val scale: Double,
     val rotationDeg: Double,
     val shadow: Boolean = false,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * One real field, or the empty cup, in the middle of [rect], which a tap steps through the sizes a
+ * field can have ([FieldSizes]): the inner element of the Blend page's panel, as large as the
+ * panel. The field is laid out at its own cell's size and scaled as a whole by [scale], with the
+ * soft shadow of a card. Another size takes the last one's place as a whole too, with a short fade
+ * when [animated]: nothing inside a field ever moves. [next]: the size after it, planned ahead.
+ */
+data class FieldStage(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val shot: FieldShot,
+    val next: FieldShot?,
+    val scale: Double,
+    val animated: Boolean,
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
@@ -121,6 +142,24 @@ data class FieldCard(
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    companion object {
+        /**
+         * A card of a list, on Fields and House blends (KE-146), in its `Column.listRect`. The
+         * preview starts [Dims.LIST_PAD] from the card's left edge and the chevron ends as far
+         * from its right edge, as far as the letters are from its top and its bottom
+         * (`Heights.card`). At [LIST_PREVIEW_W] the preview is 92 high.
+         */
+        const val LIST_PREVIEW_W = 174
+
+        /**
+         * Where a list card's title and second lines break, 214: its width less [Dims.LIST_PAD] at
+         * each side, the preview and the 16 px after it, and the chevron's 12 px and the 8 px
+         * before it, the least between a line and the chevron.
+         */
+        const val LIST_TEXT_W =
+            Dims.LIST_W - 2.0 * Dims.LIST_PAD - LIST_PREVIEW_W - 16 - 8 - 12
+    }
 }
 
 /**

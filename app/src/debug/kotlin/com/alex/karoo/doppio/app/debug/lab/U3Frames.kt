@@ -49,6 +49,7 @@ import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.TickAt
 import com.alex.karoo.doppio.ui.engine.EngineDims
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Heights
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -220,28 +221,28 @@ object U3Frames {
     }
 
     /**
-     * Field cards with the preview of 150, one line and two lines each, as high as their lines
-     * need ([Heights.card]), and the tile of 190.
+     * Field cards of a list, one line and two lines each, as high as their lines need
+     * ([Heights.card]), and the tile of 190.
      */
     private fun fieldCards(): List<Element> = listOf(
         FieldCard(
             ElementId("one"),
-            RectPx(24.0, 80.0, 432.0, Heights.card(1, 1)),
+            Column.listRect(Heights.card(1, 1)).copy(y = 80.0),
             field = shot(SPEED),
             title = listOf("Blend 1"),
             sub = listOf("Speed · Average"),
             chevron = true,
-            previewW = 150,
+            previewW = FieldCard.LIST_PREVIEW_W,
             selected = false,
         ),
         FieldCard(
             ElementId("two"),
-            RectPx(24.0, 208.0, 432.0, Heights.card(2, 2)),
+            Column.listRect(Heights.card(2, 2)).copy(y = 208.0),
             field = shot(ASC_REM),
             title = listOf("A blend with a", "long name"),
             sub = listOf("Ascent remaining ·", "Total ascent"),
             chevron = true,
-            previewW = 150,
+            previewW = FieldCard.LIST_PREVIEW_W,
             selected = true,
         ),
         FieldCard(

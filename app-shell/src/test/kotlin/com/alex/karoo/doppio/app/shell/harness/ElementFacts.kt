@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
+import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.ZoneRows
@@ -131,7 +132,8 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
         "sw", listOf(name), "selected" to selected, "swatch" to ColourId(colour.name),
     )
     is Panel -> facts(
-        "bp", emptyList(), "inner" to inner?.id?.id, "scale" to (inner as? Field)?.scale,
+        "bp", emptyList(), "inner" to inner?.id?.id,
+        "scale" to ((inner as? Field)?.scale ?: (inner as? FieldStage)?.scale),
     )
     is Field -> facts(
         "cell", emptyList(), "scale" to scale, "rotationDeg" to rotationDeg, "shadow" to shadow,
@@ -182,6 +184,7 @@ private fun PictureRef.line(animated: Boolean) =
 /** The example fields an element shows, in order. */
 internal fun Element.shots(): List<FieldShot> = when (this) {
     is Field -> listOf(shot)
+    is FieldStage -> listOf(shot)
     is FieldPair -> listOf(a, b)
     is FieldOptionCard -> fields
     is FieldCard -> listOf(field)

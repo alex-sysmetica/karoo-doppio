@@ -426,7 +426,13 @@ internal fun readRoute(json: JsonElement, at: String): Route = json.fields(at) {
 }
 
 private fun readView(json: JsonElement, at: String): ViewState = json.fields(at) {
-    ViewState(textOrNull("filter"), texts("folded").toSet(), int("stripScroll"))
+    ViewState(
+        filter = textOrNull("filter"),
+        folded = texts("folded").toSet(),
+        stripScroll = int("stripScroll"),
+        // Written only where the rider changed the example.
+        example = if (has("example")) text("example") else null,
+    )
 }
 
 internal fun readTabs(json: JsonElement, at: String): Tabs = json.fields(at) {

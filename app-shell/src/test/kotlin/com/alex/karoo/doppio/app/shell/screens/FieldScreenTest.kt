@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -9,7 +10,8 @@ import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.shell.BuildCtx
-import com.alex.karoo.doppio.app.shell.Field
+import com.alex.karoo.doppio.app.shell.FieldSizes
+import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.Said
@@ -19,10 +21,13 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Element
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.Entry
 import com.alex.karoo.doppio.ui.Link
 import com.alex.karoo.doppio.ui.LinkButton
 import com.alex.karoo.doppio.ui.LinkLook
 import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillWord
@@ -30,12 +35,17 @@ import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.ShellEvent
+import com.alex.karoo.doppio.ui.ShellState
 import com.alex.karoo.doppio.ui.SpokenRole
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Tape
+import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.engine.EngineDims
+import com.alex.karoo.doppio.ui.engine.ShellEngine
+import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -63,18 +73,128 @@ class FieldScreenTest {
 
     @Test
     fun theFieldStandsOnThePanelAtTheKaroosOwnSize() {
-        val panel = build("field-1__filled").at("ex") as Panel
-        val field = panel.inner as Field
-        assertEquals("ex.inner", field.id.id)
-        assertEquals(1.0, field.scale, 0.0)
-        assertEquals(0.0, field.rotationDeg, 0.0)
-        assertFalse(field.shadow)
-        val w = PreviewCell.W.toDouble()
-        val h = PreviewCell.H.toDouble()
-        val centred = RectPx(
-            panel.rect.x + (panel.rect.w - w) / 2, panel.rect.y + (panel.rect.h - h) / 2, w, h,
-        )
-        assertEquals(centred, field.rect)
+        val frame = build("field-1__filled")
+        assertTrue(frame.onGrey)
+        val panel = frame.at("ex") as Panel
+        assertFalse(panel.border)
+        // From the title bar to the line over the first row, 2 px high, and from side to side.
+        assertEquals(RectPx(0.0, Dims.BAR_H.toDouble(), 480.0, 232.0), panel.rect)
+        assertEquals(panel.rect.y + panel.rect.h + 2, frame.at("rBlend").rect.y, 0.0)
+        val stage = panel.inner as FieldStage
+        assertEquals("ex.inner", stage.id.id)
+        assertEquals(panel.rect.copy(h = 196.0), stage.rect)
+        assertFalse(panel.shadow)
+        assertEquals(1.0, stage.scale, 0.0)
+        assertEquals(PreviewCell.KEY, stage.shot.cellKey)
+        assertTrue(stage.animated)
+    }
+
+    /**
+     * A tap anywhere on the panel shows the same field in its next size, and after the last one
+     * the first again. The size after the one shown travels along, to be planned ahead (KE-146).
+     */
+    @Test
+    fun aTapOnThePanelStepsThroughTheSizes() {
+        val line = ScreenFixtures.line(en, "field-1__filled")
+        var view = line.view
+        val shown = FieldSizes.KEYS.map {
+            val ctx = line.ctx(view = view)
+            val frame = FieldScreen.build(ctx)
+            val stage = (frame.at("ex") as Panel).inner as FieldStage
+            val target = frame.touch.single()
+            assertEquals("ex", target.element.id)
+            assertTrue(frame.stops.none { it.element == target.element })
+            val outcome = checkNotNull(target.press(ctx))
+            view = checkNotNull(outcome.view)
+            assertEquals(Outcome(view = view), outcome)
+            val next = (FieldScreen.build(line.ctx(view = view)).at("ex") as Panel).inner
+            assertEquals((next as FieldStage).shot, stage.next)
+            assertEquals(next.shot.copy(cellKey = stage.shot.cellKey), stage.shot)
+            stage.shot.cellKey
+        }
+        assertEquals(FieldSizes.KEYS, shown)
+        assertEquals(FieldSizes.KEYS.first(), view.example)
+    }
+
+    /**
+     * The line at the panel's bottom that tells of the tap: one line in every language, clear of
+     * the largest field.
+     */
+    @Test
+    fun aLineOnThePanelTellsOfTheTap() {
+        for (lang in ScreenFixtures.langs) {
+            val frame = FieldScreen.build(ScreenFixtures.line(lang, "field-1__filled").ctx())
+            val panel = frame.at("ex").rect
+            val hint = frame.at("exHint") as Text
+            assertEquals(lang.value, 1, hint.lines.size)
+            assertEquals(TextStyle.SMALL, hint.style)
+            assertEquals(panel.y + panel.h - 4, hint.rect.y + hint.rect.h, 0.0)
+            val stage = checkNotNull((frame.at("ex") as Panel).inner).rect
+            val largest = CellTableGen.all.maxOf { it.h * FieldSizes.scaleOf(it.key) }
+            assertTrue(hint.rect.y >= stage.y + (stage.h + largest) / 2)
+        }
+    }
+
+    /**
+     * The size lasts as long as the page: it stays while a picker is open over it, and is gone
+     * once the rider went back to Fields and opens the Blend again.
+     */
+    @Test
+    fun theSizeIsForgottenOnGoingBackToFields() {
+        val line = ScreenFixtures.line(en, "field-1__filled")
+        val page = Entry(Route(ScreenId.FIELD, slot = Slot(1)))
+        var state = ShellState(listOf(Entry(Route(ScreenId.FIELDS)), page))
+        val engine = ShellEngine(Screens)
+        fun send(event: ShellEvent) {
+            val next = engine.reduce(state, event, { entry, root ->
+                val route = entry.route as Route
+                HomeFieldChecks.measuredByLength(
+                    line.ctx(route = route, view = entry.view, root = root),
+                )
+            })
+            state = next.state
+        }
+        send(ShellEvent.TapTarget(ElementId("ex")))
+        send(ShellEvent.TapTarget(ElementId("ex")))
+        assertEquals("474x125", state.stack.last().view.example)
+        send(ShellEvent.Tap(StopId("rMain")))
+        assertEquals(3, state.stack.size)
+        send(ShellEvent.TapBack)
+        assertEquals("474x125", state.stack.last().view.example)
+        send(ShellEvent.TapBack)
+        send(ShellEvent.Tap(StopId("f0")))
+        assertEquals(page.route, state.stack.last().route)
+        assertNull(state.stack.last().view.example)
+    }
+
+    /**
+     * A tap on a ride field opens the page at that field's size, also at one a tap never reaches,
+     * such as those with the Karoo's Key Button Icons off; the next tap goes on to a larger one.
+     * A size the engine does not have is the usual one.
+     */
+    @Test
+    fun thePageOpensAtTheSizeOfTheRideField() {
+        val line = ScreenFixtures.line(en, "field-1__filled")
+        fun stage(example: String?) = line.ctx(view = line.view.copy(example = example)).let {
+            (FieldScreen.build(it).at("ex") as Panel).inner as FieldStage
+        }
+        for (cell in CellTableGen.all) assertEquals(cell.key, stage(cell.key).shot.cellKey)
+        assertEquals(PreviewCell.KEY, stage("1x1").shot.cellKey)
+        assertEquals("238x148", FieldSizes.after("236x125"))
+        assertEquals("478x190", FieldSizes.after("478x168"))
+        assertEquals(PreviewCell.KEY, FieldSizes.after("478x228"))
+    }
+
+    /** Every size has 10 px at least round it over the hint; the full-width ones share a scale. */
+    @Test
+    fun everySizeFitsThePanel() {
+        val stage = checkNotNull((build("field-1__filled").at("ex") as Panel).inner).rect
+        CellTableGen.all.forEach {
+            val scale = FieldSizes.scaleOf(it.key)
+            assertTrue(it.key, it.w * scale <= stage.w - 20 && it.h * scale <= stage.h - 20)
+        }
+        val wide = FieldSizes.KEYS.filter { it.startsWith("47") }
+        assertEquals(1, wide.map(FieldSizes::scaleOf).toSet().size)
     }
 
     @Test
@@ -136,7 +256,13 @@ class FieldScreenTest {
         val editor = FakeEditor(HomeFieldChecks.withBlend(line.ui, 1, unknown))
         val frame = FieldScreen.build(line.ctx(editor))
         val panel = frame.at("ex") as Panel
-        assertNull((panel.inner as Field).shot.content)
+        val stage = panel.inner as FieldStage
+        assertNull(stage.shot.content)
+        // The empty cup has one size: no tap, and nothing to plan ahead.
+        assertNull(stage.next)
+        assertEquals(panel.rect, stage.rect)
+        assertTrue(frame.touch.isEmpty())
+        assertTrue(frame.elements.none { it.id.id == "exHint" })
         assertEquals("Example field: an empty cup", panel.spoken?.label)
         assertEquals(listOf("Pour a ready pair"), (frame.at("rBlend") as Row).sub)
         assertEquals(listOf("Empty"), (frame.at("rMain") as Row).sub)
@@ -245,11 +371,11 @@ class FieldScreenTest {
 
 /**
  * The page's content height: the lowest element's bottom, and the tail under it
- * ([EngineDims.TAIL]). Empty, 704: the panel to 276, 16 px and four rows of 103 (House blend,
- * Main value, Second value, On tap). Filled, 788: 24 px and Clear's 60 more.
+ * ([EngineDims.TAIL]). Empty, 702: the panel to 288, 2 px and four rows of 103 (House blend,
+ * Main value, Second value, On tap). Filled, 786: 24 px and Clear's 60 more.
  */
-private const val FILLED_H = 788 + EngineDims.TAIL
+private const val FILLED_H = 786 + EngineDims.TAIL
 
 /** A row with one title line and one second line. */
 private const val ROW_H = 103.0
-private const val EMPTY_H = 704 + EngineDims.TAIL
+private const val EMPTY_H = 702 + EngineDims.TAIL

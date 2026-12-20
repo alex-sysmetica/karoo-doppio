@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app
 
+import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.CardPage
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.TapId
@@ -28,6 +30,9 @@ enum class PageLink(val suffix: String, val page: CardPage?) {
         /** The Blend [BLEND] opens, 1 to 10, as an int extra. */
         const val EXTRA_SLOT = "doppio.slot"
 
+        /** The key of the cell the tapped ride field has, for [BLEND]: its page shows that size. */
+        const val EXTRA_CELL = "doppio.cell"
+
         /** `true` on a start from a tap on a ride field: no card was used. */
         const val EXTRA_TAPPED = "doppio.tapped"
 
@@ -46,16 +51,31 @@ enum class PageLink(val suffix: String, val page: CardPage?) {
     }
 }
 
-/** What a tap on a ride field opens: [link], and the Blend [slot] for [PageLink.BLEND]. */
-data class TapTarget(val link: PageLink, val slot: Slot)
+/**
+ * What a tap on a ride field opens: [link], and for [PageLink.BLEND] the Blend [slot] and the key
+ * of the field's [cell]; `null` for another page, and for a placeholder, which has no sizes.
+ */
+data class TapTarget(val link: PageLink, val slot: Slot, val cell: String? = null) {
+    /**
+     * Tells the pending intent of this target from every other's: their extras do not. A Blend may
+     * stand on two pages in two sizes, so the size counts too (KE-146).
+     */
+    val requestCode: Int
+        get() {
+            // 0 for no cell, and for one the table does not have.
+            val size = CellTableGen.all.indexOfFirst { it.key == cell } + 1
+            return (size * (Blends.COUNT + 1) + slot.n) * PageLink.entries.size + link.ordinal
+        }
+}
 
 /**
  * The tap of a ride field (KE-38). None, and the profile editor's preview, have no target: such a
  * field takes no tap, so the Karoo's own long-press stays. An [unset] field, the placeholder of
  * an empty Blend, always opens its Blend, whatever [tap] says, until a value is picked (KE-119).
+ * [cell]: the key of the cell the field has.
  */
 object TapTargets {
-    fun of(tap: TapId, slot: Slot, preview: Boolean, unset: Boolean): TapTarget? {
+    fun of(tap: TapId, slot: Slot, preview: Boolean, unset: Boolean, cell: String): TapTarget? {
         if (preview) return null
         if (unset) return TapTarget(PageLink.BLEND, slot)
         val link = when (tap) {
@@ -64,6 +84,6 @@ object TapTargets {
             TapIds.OPEN_STYLE -> PageLink.STYLE
             else -> return null
         }
-        return TapTarget(link, slot)
+        return TapTarget(link, slot, cell.takeIf { link == PageLink.BLEND })
     }
 }

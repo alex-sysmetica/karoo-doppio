@@ -4,7 +4,6 @@ import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.MainText
-import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -16,7 +15,8 @@ import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.shell.BuildCtx
-import com.alex.karoo.doppio.app.shell.Field
+import com.alex.karoo.doppio.app.shell.FieldSizes
+import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.Said
@@ -39,7 +39,10 @@ import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.Spoken
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.TouchTarget
 import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.blocks.rowList
@@ -50,10 +53,11 @@ import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
- * The screen `field`: one Blend, the slot of its route. Its field at the Karoo's own size on the
- * drafting panel; the rows House blend, Main value, Second value and On tap, each opening its
- * picker; and Clear while a main value is stored. Opened alone (a tap on the field set to Open
- * this Blend), its back pill closes Doppio and draws the exit mark.
+ * The screen `field`: one Blend, the slot of its route. Its field on the drafting panel, at the
+ * Karoo's own size first and at its other sizes after a tap; the rows House blend, Main value,
+ * Second value and On tap, each opening its picker; and Clear while a main value is stored.
+ * Opened alone (a tap on the field set to Open this Blend), its back pill closes Doppio and draws
+ * the exit mark.
  *
  * A Blend without a main value, or with a value this build does not know, is an empty cup: the
  * panel shows the empty cup and both value rows say Empty. A second value without a main shows
@@ -82,10 +86,14 @@ object FieldScreen : Screen<BuildCtx> {
             y += AFTER_TAP
             if (!config.isEmpty) clear(this, ctx, slot)
             start = StopId(if (main == null) "rBlend" else "rMain")
-        }
+        }.copy(onGrey = true)
     }
 
-    /** The Blend's field at scale 1, centred on the drafting panel, or the empty cup. */
+    /**
+     * The Blend's field in the middle of the drafting panel, or the empty cup. A tap on the panel
+     * shows the field at its next size ([FieldSizes]), which the page forgets when the rider goes
+     * back; a line at the panel's bottom says so. The empty cup has one size, no tap and no line.
+     */
     private fun example(
         col: Column<BuildCtx>,
         ctx: BuildCtx,
@@ -94,28 +102,48 @@ object FieldScreen : Screen<BuildCtx> {
         second: ValueDef?,
     ) {
         val shot = Samples.ofSlot(ctx, slot)
-        val panel = Column.rect(PANEL_H)
-        // Centred in the panel as made: the column moves the panel to its place, the field with it.
-        val inner = Field(
-            id = ElementId("ex.inner"),
-            rect = RectPx(
-                panel.x + (panel.w - PreviewCell.W * SCALE) / 2,
-                panel.y + (panel.h - PreviewCell.H * SCALE) / 2,
-                PreviewCell.W * SCALE,
-                PreviewCell.H * SCALE,
-            ),
-            shot = shot,
-            scale = SCALE,
-            rotationDeg = 0.0,
-        )
+        val steps = shot.content != null
+        val key = if (steps) FieldSizes.known(ctx.view.example) else shot.cellKey
+        val panel = Column.rect(PANEL_H, x = 0.0, w = Dims.SCREEN_W.toDouble())
+        val id = ElementId("ex")
         col.add(
             Panel(
-                id = ElementId("ex"),
+                id = id,
                 rect = panel,
-                inner = inner,
+                // The column moves the panel to its place, and it with it.
+                inner = FieldStage(
+                    id = ElementId("${id.id}.inner"),
+                    rect = if (steps) panel.copy(h = PANEL_H - HINT_ROOM) else panel,
+                    shot = shot.copy(cellKey = key),
+                    next = shot.copy(cellKey = FieldSizes.after(key)).takeIf { steps },
+                    scale = FieldSizes.scaleOf(key),
+                    animated = !ctx.ui.app.reduceAnimation,
+                ),
                 spoken = Speak.image(exampleLabel(ctx, shot, main, second)),
+                shadow = false,
             ),
             AFTER_PANEL,
+        )
+        if (!steps) return
+        val hintH = Heights.text(TextStyle.SMALL, 1)
+        col.put(
+            Text(
+                id = ElementId("exHint"),
+                rect = Column.rect(hintH).copy(y = TOP + PANEL_H - HINT_UNDER - hintH),
+                style = TextStyle.SMALL,
+                lines = Lines.split(
+                    ctx.t[StringIds.FIELD_RESIZE_HINT],
+                    TextStyle.SMALL,
+                    Dims.COL_W.toDouble(),
+                    ctx.measure,
+                ),
+                align = TextAlign.CENTER,
+            ),
+        )
+        col.touch(
+            TouchTarget(id) { c ->
+                Outcome(view = c.view.copy(example = FieldSizes.after(key)))
+            },
         )
     }
 
@@ -304,13 +332,20 @@ object FieldScreen : Screen<BuildCtx> {
     }
 }
 
-/** The column's top, under the title bar. */
-private const val TOP = 76
+/**
+ * The drafting panel fills the page from the title bar to the line over the first row, which is
+ * 2 px high, and from side to side (KE-146).
+ */
+private const val TOP = Dims.BAR_H
+private const val PANEL_H = 232.0
+private const val AFTER_PANEL = 2
 
-/** The drafting panel: 200 high, 16 px over the rows; the field on it at the Karoo's own size. */
-private const val PANEL_H = 200.0
-private const val AFTER_PANEL = 16
-private const val SCALE = 1.0
+/**
+ * The line at the panel's bottom stands 4 px over its edge, and the field in the middle of what is
+ * over the last 36 px: the largest one ends 10 px over the line's box.
+ */
+private const val HINT_UNDER = 4
+private const val HINT_ROOM = 36
 
 /** Under On tap, over Clear: 24 px (was 16). */
 private const val AFTER_TAP = 24

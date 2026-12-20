@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.TickAt
 import com.alex.karoo.doppio.ui.android.IconSlots
 import com.alex.karoo.doppio.ui.android.UiPalette
+import kotlin.math.floor
 
 /**
  * The shared look of a card: its border and corners, its fill when selected, the tick, the fade
@@ -18,25 +19,45 @@ class CardChrome {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val box = RectF()
 
-    /** A card of [w] × [h] with its border, inside its bounds. */
-    fun drawCard(canvas: Canvas, w: Float, h: Float, palette: UiPalette, selected: Boolean) {
+    /** A card of [w] × [h] with its border, inside its bounds. [radius]: its outer corner's. */
+    fun drawCard(
+        canvas: Canvas,
+        w: Float,
+        h: Float,
+        palette: UiPalette,
+        selected: Boolean,
+        radius: Float = RADIUS,
+    ) {
         val half = BORDER / 2
         box.set(half, half, w - half, h - half)
         paint.style = Paint.Style.FILL
         paint.color = if (selected) palette.selectedFill else palette.page
-        canvas.drawRoundRect(box, RADIUS - half, RADIUS - half, paint)
+        canvas.drawRoundRect(box, radius - half, radius - half, paint)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = BORDER
         paint.color = if (selected) palette.selectedLine else palette.line
-        canvas.drawRoundRect(box, RADIUS - half, RADIUS - half, paint)
+        canvas.drawRoundRect(box, radius - half, radius - half, paint)
     }
 
-    /** A hint card, or a note option, of [w] × [h]: filled, no border. */
-    fun drawHint(canvas: Canvas, w: Float, h: Float, palette: UiPalette) {
+    /** A note option of [w] × [h]: filled, no border. */
+    fun drawNote(canvas: Canvas, w: Float, h: Float, palette: UiPalette) {
         box.set(0f, 0f, w, h)
         paint.style = Paint.Style.FILL
         paint.color = palette.fill
         canvas.drawRoundRect(box, RADIUS, RADIUS, paint)
+    }
+
+    /**
+     * A note option of [w] × [h] on a grey ground, which its own fill would not stand out from:
+     * the outline of a list's card, and the ground itself in it.
+     */
+    fun drawNoteOnGrey(canvas: Canvas, w: Float, h: Float, palette: UiPalette) {
+        val half = BORDER / 2
+        box.set(half, half, w - half, h - half)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = BORDER
+        paint.color = palette.line
+        canvas.drawRoundRect(box, LIST_RADIUS - half, LIST_RADIUS - half, paint)
     }
 
     /** The colour of a card's grey words: darker on the selected fill. */
@@ -81,10 +102,14 @@ class CardChrome {
         }
     }
 
-    /** Where the tick of an option of [w] × [h] sits, into [out]: at the right, centred. */
-    fun optionTickBox(w: Float, h: Float, out: RectF) {
-        val right = w - BORDER - OPTION_IN
-        out.set(right - TICK, (h - TICK) / 2, right, (h + TICK) / 2)
+    /**
+     * Where the tick of an option of [w] × [h] sits, into [out]: [inset] from the right, half way
+     * down, on a whole px.
+     */
+    fun optionTickBox(w: Float, h: Float, out: RectF, inset: Float = BORDER + OPTION_IN) {
+        val right = w - inset
+        val top = floor((h - TICK) / 2)
+        out.set(right - TICK, top, right, top + TICK)
     }
 
     /** Fades the whole [view] of an unavailable card, row or box. */
@@ -98,6 +123,12 @@ class CardChrome {
 
         /** The outer corner radius of a card. */
         const val RADIUS = 18f
+
+        /**
+         * The outer corner radius of a card of a list on grey (KE-146): the one the Karoo gives
+         * the cards of its own lists, as on its Rides page, 5 dp.
+         */
+        const val LIST_RADIUS = 9.375f
 
         /** The tick circle of a preset card and of an option. */
         const val TICK = 30f

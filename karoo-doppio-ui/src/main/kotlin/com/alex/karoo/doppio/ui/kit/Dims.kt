@@ -39,6 +39,18 @@ object Dims {
     const val SCREEN_W = 480
     const val SCREEN_H = 800
 
+    /**
+     * A list of cards on grey (`ScreenFrame.onGrey`, KE-146): a card is this far from the
+     * screen's sides and from the next card, so it is wider than the content column. What it
+     * holds at its right, and a field preview at its left, is [LIST_PAD] from its edge.
+     */
+    const val LIST_GAP = 12
+    const val LIST_W = SCREEN_W - 2 * LIST_GAP
+    const val LIST_PAD = 16
+
+    /** In such a card, between the icon's box in front of a title and the title. */
+    const val LIST_LEAD_GAP = 18
+
     /** The top of the two bottom pills. */
     const val PILL_Y = 683
 

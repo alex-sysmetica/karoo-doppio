@@ -11,10 +11,13 @@ import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.android.TextPen
 import com.alex.karoo.doppio.ui.android.elements.CardChrome
 import com.alex.karoo.doppio.ui.android.elements.ElementView
+import com.alex.karoo.doppio.ui.android.elements.FocusLook
 import com.alex.karoo.doppio.ui.android.elements.MarkSlot
 import com.alex.karoo.doppio.ui.android.elements.Marks
 import com.alex.karoo.doppio.ui.android.elements.UiDeps
 import com.alex.karoo.doppio.ui.android.elements.speakOrHide
+import com.alex.karoo.doppio.ui.kit.Dims
+import kotlin.math.floor
 
 /**
  * The view of [FieldCard], on the kit's card look: a field preview at the left, scaled to the
@@ -32,6 +35,12 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
     private val sub = TextPen()
     private var card: FieldCard? = null
     private var deps: UiDeps? = null
+    private var previewX = PREVIEW_X
+    private var radius = CardChrome.LIST_RADIUS
+
+    /** The ring follows the card's own corner. */
+    override val focus: FocusLook
+        get() = FocusLook.Ring(radius.toInt() + Dims.RING_GAP + Dims.RING)
 
     init {
         setWillNotDraw(false)
@@ -47,10 +56,14 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
         title.set(deps.fonts, TextStyle.TITLE, palette.text)
         sub.set(deps.fonts, TextStyle.SUB, chrome.subColour(palette, e.selected))
         val scale = e.previewW.toFloat() / PreviewCell.W
-        val strip = if (e.previewW == DEMO_W) DEMO_STRIP else STRIP
+        val demo = e.previewW == DEMO_W
+        val strip = if (demo) DEMO_STRIP else STRIP
+        previewX = if (demo) DEMO_PREVIEW_X else PREVIEW_X
+        radius = if (demo) CardChrome.RADIUS else CardChrome.LIST_RADIUS
         slot.host.layoutParams = childParams(e.previewW.toFloat(), PreviewCell.H * scale)
-        slot.host.translationX = LEFT
-        slot.host.translationY = (e.rect.h.toFloat() - strip) / 2
+        slot.host.translationX = previewX
+        // On a whole px, so that the field stays sharp in a card of an odd height.
+        slot.host.translationY = floor((e.rect.h.toFloat() - strip) / 2)
         slot.show(e.field, CardLook.CARD, scale, bone = palette.fill)
         invalidate()
     }
@@ -60,10 +73,10 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
         val deps = deps ?: return
         val w = width.toFloat()
         val h = height.toFloat()
-        chrome.drawCard(canvas, w, h, deps.palette, card.selected)
-        val left = LEFT + card.previewW + GAP
+        chrome.drawCard(canvas, w, h, deps.palette, card.selected, radius)
+        val left = previewX + card.previewW + GAP
         val subBlock = if (card.sub.isEmpty()) 0f else LINES_GAP + card.sub.size * SUB_PITCH
-        var top = (h - card.title.size * TITLE_PITCH - subBlock) / 2
+        var top = floor((h - card.title.size * TITLE_PITCH - subBlock) / 2)
         for (line in card.title) {
             title.draw(canvas, line, left, top, 0f, TITLE_PITCH)
             top += TITLE_PITCH
@@ -74,7 +87,7 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
             top += SUB_PITCH
         }
         if (!card.chevron) return
-        val x = w - LEFT - CHEVRON_W / 2
+        val x = w - CHEVRON_RIGHT - CHEVRON_W / 2
         // On a whole px, so that the mark stays sharp on a card of an odd height.
         val y = ((height + 1) / 2).toFloat()
         val ink = deps.palette.chevron
@@ -82,8 +95,15 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
     }
 
     private companion object {
-        /** The border and the padding at the sides: where the preview starts. */
-        const val LEFT = CardChrome.BORDER + 14f
+        /**
+         * Where the preview starts, the border and the padding: in a list card (KE-146), and in
+         * the first run's example card.
+         */
+        const val PREVIEW_X = Dims.LIST_PAD.toFloat()
+        const val DEMO_PREVIEW_X = CardChrome.BORDER + 14f
+
+        /** Between the chevron and the card's right edge. */
+        const val CHEVRON_RIGHT = Dims.LIST_PAD.toFloat()
 
         /** Between the preview, the texts and the chevron. */
         const val GAP = 16f

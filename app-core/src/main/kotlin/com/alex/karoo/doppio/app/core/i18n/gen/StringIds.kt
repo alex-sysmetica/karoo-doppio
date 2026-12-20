@@ -39,7 +39,6 @@ object StringIds {
     val BATTERY_LEFT = StringId("battery_left")
     val BELOW_NAME = StringId("below_name")
     val BLEND_N = StringId("blend_n")
-    val BLEND_N_HOUSE_BLEND = StringId("blend_n_house_blend")
     val BLENDS_CARD_LABEL = StringId("blends_card_label")
     val BLENDS_INTRO = StringId("blends_intro")
     val CADENCE = StringId("cadence")
@@ -152,11 +151,11 @@ object StringIds {
     val FIELD_NO_SENSOR = StringId("field_no_sensor")
     val FIELD_ON_TAP_LABEL = StringId("field_on_tap_label")
     val FIELD_SEARCHING = StringId("field_searching")
+    val FIELD_RESIZE_HINT = StringId("field_resize_hint")
     val FIELD_SECOND_LABEL = StringId("field_second_label")
     val FIELD_SECOND_SINGLE_LABEL = StringId("field_second_single_label")
     val FIELDS = StringId("fields")
     val FIELDS_CARD_LABEL = StringId("fields_card_label")
-    val FIELDS_CARD_LABEL_HOUSE_BLEND = StringId("fields_card_label_house_blend")
     val FIELDS_INTRO = StringId("fields_intro")
     val FILTER = StringId("filter")
     val FOLLOW_HIGHLIGHT = StringId("follow_highlight")
@@ -499,7 +498,6 @@ object StringIds {
         BATTERY_LEFT,
         BELOW_NAME,
         BLEND_N,
-        BLEND_N_HOUSE_BLEND,
         BLENDS_INTRO,
         CADENCE,
         CARD_COLOUR,
@@ -591,6 +589,7 @@ object StringIds {
         FIELD_HINT_TAP,
         FIELD_HINT_TAP_SHORT,
         FIELD_HOUSE_BLEND_SUB,
+        FIELD_RESIZE_HINT,
         FIELD_NAMES_IN_ENGLISH,
         FIELD_NAMES_IN_ENGLISH_HELP,
         FIELDS,
@@ -844,7 +843,6 @@ object StringIds {
         FIELD_SECOND_LABEL,
         FIELD_SECOND_SINGLE_LABEL,
         FIELDS_CARD_LABEL,
-        FIELDS_CARD_LABEL_HOUSE_BLEND,
         HOME_HINT_LABEL,
         HOME_NEWS_HEADING_LABEL,
         INTRO1_BASELINE_LABEL,

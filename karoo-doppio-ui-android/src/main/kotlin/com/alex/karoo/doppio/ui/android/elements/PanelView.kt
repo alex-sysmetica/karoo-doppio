@@ -44,12 +44,12 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
         this.deps = deps
         border = e.border
         radius = if (e.rect.w < Dims.SCREEN_W) RADIUS else 0f
-        inner.show(e.inner, e.rect, deps)
+        val corner = inner.show(e.inner, e.rect, deps)?.cardRadius ?: CARD_RADIUS
         card.rewind()
         e.inner?.takeIf { e.shadow }?.let {
             val box = RectF(it.rect.toPx())
             box.offset(-e.rect.toPx().left.toFloat(), -e.rect.toPx().top.toFloat())
-            card.addRoundRect(box, CARD_RADIUS, CARD_RADIUS, Path.Direction.CW)
+            card.addRoundRect(box, corner, corner, Path.Direction.CW)
         }
         shadow.color = deps.palette.panel
         shadow.setShadowLayer(SHADOW_RADIUS, 0f, SHADOW_DOWN, deps.palette.cellShadow)
@@ -104,7 +104,7 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
         const val COARSE_PITCH = 48f
         const val COARSE_LINE = 1f
 
-        /** The corners of a ride page's cell: what the shadow goes round. */
+        /** The corner the shadow goes round when the inner view reports none of its own. */
         const val CARD_RADIUS = 14f
 
         /** A blur of 6 px, 2 px down. */

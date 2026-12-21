@@ -154,6 +154,14 @@ abstract class ElementView<E : Element>(context: Context) : FrameLayout(context)
     open val reach: Rect = Rect()
 
     /**
+     * The corner radius of the card this view draws, in px, or `null` for a view that reports
+     * none. A [PanelView] lays its shadow round this corner: round another one, bright paper
+     * shows between the card's edge and the shadow. Read after [bind], as it may follow the
+     * element's scale.
+     */
+    open val cardRadius: Float? = null
+
+    /**
      * The view that holds part [part] of this element: the one the host rings with [focus] and
      * wires to the stop on that part (its click and its spoken text). The part of a stop is
      * `ScreenFrame.partOf`. An element with one stop has one part, 0: this view. A view of an

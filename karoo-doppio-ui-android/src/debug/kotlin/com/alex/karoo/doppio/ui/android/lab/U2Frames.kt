@@ -538,7 +538,7 @@ object U2Frames {
         lines = listOf("ab"),
     )
 
-    /** A plain box with the corners of a ride page's cell. */
+    /** A plain box with the corner a panel's shadow goes round by default. */
     private fun box(id: String, rect: RectPx) = Picture(
         ElementId(id),
         rect,

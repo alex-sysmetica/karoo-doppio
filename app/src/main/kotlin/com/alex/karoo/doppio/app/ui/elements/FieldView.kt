@@ -38,6 +38,10 @@ class FieldView(context: Context, fieldDeps: FieldDeps) : ElementView<Field>(con
     private val shadow = CardShadow()
     private var field: Field? = null
 
+    /** The corner of a ride page's cell, at the field's scale. */
+    override var cardRadius: Float? = null
+        private set
+
     init {
         setWillNotDraw(false)
         clipChildren = false
@@ -47,6 +51,7 @@ class FieldView(context: Context, fieldDeps: FieldDeps) : ElementView<Field>(con
     override fun bind(e: Field, deps: UiDeps) {
         speakOrHide(e.spoken)
         field = e
+        cardRadius = FieldTokensGen.page.cornerRadius * e.scale.toFloat()
         shadow.dress(deps.palette)
         slot.show(
             e.shot, CardLook.CARD, e.scale.toFloat(), e.rotationDeg.toFloat(),

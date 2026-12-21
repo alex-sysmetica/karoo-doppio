@@ -45,7 +45,7 @@ object ColourScreen : Screen<BuildCtx> {
             )
             y = COLOUR_GRID_Y
             swatchGrid(this, wizard = false)
-        }
+        }.copy(onGrey = true)
     }
 
     private fun next(ctx: BuildCtx) = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) {

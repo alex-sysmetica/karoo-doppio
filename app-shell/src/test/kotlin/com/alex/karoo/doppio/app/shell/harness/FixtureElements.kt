@@ -30,6 +30,7 @@ import com.alex.karoo.doppio.ui.KeyTabs
 import com.alex.karoo.doppio.ui.Link
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.OptionGroup
 import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.Picture
@@ -184,6 +185,7 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
             id, rect, e.fixed, (e.swatch ?: error("$where.${id.id} has no swatch")).ref(),
             e.text.single(), flag(e.selected, "selected"), spoken,
         )
+        "group" -> OptionGroup(id, rect, e.fixed, spoken)
         "chips" -> ChipBand(id, rect, e.fixed, spoken)
         "chip", "chip.x" -> {
             val stripX = e.stripX ?: error("$where.${id.id} has no stripX")

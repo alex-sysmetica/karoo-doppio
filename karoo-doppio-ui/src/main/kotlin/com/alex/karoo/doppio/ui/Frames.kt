@@ -83,12 +83,17 @@ fun <C> ScreenFrame<C>.partOf(stop: StopId): Int {
         "Frame $id has no stop ${stop.id}"
     }.element
     val here = stops.filter { it.element == element }
-    return partsOf(here)[here.indexOfFirst { it.id == stop }]
+    return partsOf(here, wholes())[here.indexOfFirst { it.id == stop }]
 }
 
-/** The part of each of [stops], the stops of one element in focus order ([partOf]). */
-fun partsOf(stops: List<Stop<*>>): List<Int> {
-    val wholes = stops.mapNotNullTo(HashSet()) { it.within }
+/** The stops of this frame that have others inside them ([Stop.within]). */
+fun ScreenFrame<*>.wholes(): Set<StopId> = stops.mapNotNullTo(HashSet()) { it.within }
+
+/**
+ * The part of each of [stops], the stops of one element in focus order ([partOf]), in a frame
+ * with these [wholes].
+ */
+fun partsOf(stops: List<Stop<*>>, wholes: Set<StopId>): List<Int> {
     var part = 0
     return stops.map { if (it.id in wholes) WHOLE else part++ }
 }
@@ -105,7 +110,8 @@ data class TouchTarget<C>(val element: ElementId, val press: (C) -> Outcome?)
  *
  * An explicit [up] or [down] link wins over the list order. [inStrip]: the stop is a chip of the
  * strip. [isNext]: the static Next pill. [within]: the stop this one is inside, on the same
- * element: an option of a switch that is one stop as a whole (rule 28). ▲ ▼ reach it only after ●
+ * element or on the [OptionGroup] round this one's own: an option of a switch that is one stop as
+ * a whole (rule 28). ▲ ▼ reach it only after ●
  * on that stop, whose [press] answers with the option to start on ([Outcome.focus]); a finger
  * reaches it always. [pill] `null` hides the action pill. [spoken] speaks for
  * the stop's element, whose own [Element.spoken] stays `null`. [press] runs on ● and on a tap,

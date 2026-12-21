@@ -403,7 +403,12 @@ object RecordPlan {
         // ◀ out without a pick
         Walk(
             "style_switch", true, "fresh", Route(ScreenId.STYLE),
-            times(13, down) + listOf(select, down, select, select, back), ScreenId.STYLE,
+            times(8, down) + listOf(select, down, select, select, back), ScreenId.STYLE,
+        ),
+        // Rule 28 with cards: past Highlight in one step and back, ● into it, the second card
+        Walk(
+            "style_cards", true, "fresh", Route(ScreenId.STYLE),
+            times(4, down) + listOf(up, select, down, select, down), ScreenId.STYLE,
         ),
         // Blend 1's On tap row opens its picker; a pick goes back to the Blend
         Walk(

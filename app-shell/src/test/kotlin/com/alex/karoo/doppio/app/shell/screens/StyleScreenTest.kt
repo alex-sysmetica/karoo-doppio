@@ -39,6 +39,7 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenLine
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.ui.OptionGroup
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.Row
@@ -102,7 +103,7 @@ class StyleScreenTest {
         val frame = build(fresh().ui.style.copy(layout = Layout.BASELINE))
         assertEquals(StopId("rPre"), frame.start)
         assertEquals(
-            listOf("rPre", "rCol", "hl-0", "hl-1", "sty-0", "sty-1", "io-0", "io-1") +
+            listOf("rPre", "rCol") + cards("hl") + cards("sty") + cards("io") +
                 BASELINE_FONT + ZONES + ICONS,
             frame.stops.map { it.id.id },
         )
@@ -120,8 +121,8 @@ class StyleScreenTest {
     fun theFocusFollowsThePageInHeader() {
         val frame = build(fresh().ui.style.copy(layout = Layout.HEADER))
         assertEquals(
-            listOf("rPre", "rCol", "hl-0", "hl-1", "sty-0", "sty-1") +
-                listOf("sl-0", "sl-1") + HEADER_FONT + ZONES + ICONS,
+            listOf("rPre", "rCol") + cards("hl") + cards("sty") + cards("sl") +
+                HEADER_FONT + ZONES + ICONS,
             frame.stops.map { it.id.id },
         )
         assertInPageOrder(
@@ -162,7 +163,7 @@ class StyleScreenTest {
     fun zoneTintIsShownWithShadesOrOneColourAndHighlightOnMain() {
         listOf(ZoneColours.SHADES, ZoneColours.ONE).forEach { zones ->
             val frame = build(fresh().ui.style.copy(zoneColours = zones))
-            assertEquals(listOf("zt-0", "zt-1"), frame.stops.map { it.id.id }.filter { "zt" in it })
+            assertEquals(cards("zt"), frame.stops.map { it.id.id }.filter { "zt" in it })
             frame.element("l-zt")
         }
     }
@@ -287,9 +288,9 @@ class StyleScreenTest {
         val secondary = StyleSettings(highlight = Highlight.SECONDARY)
         val frame = build(secondary)
         val ids = frame.stops.map { it.id.id }
-        val picked = ids.filter { it.startsWith("hl-") || it.startsWith("mt-") }
-        assertEquals(listOf("hl-0", "hl-1", "mt-0", "mt-1"), picked)
-        assertEquals(ids.indexOf("hl-1") + 1, ids.indexOf("mt-0"))
+        val picked = ids.filter { it.startsWith("hl") || it.startsWith("mt") }
+        assertEquals(cards("hl") + cards("mt"), picked)
+        assertEquals(ids.indexOf("hl-1") + 1, ids.indexOf("mt"))
         assertInPageOrder(frame, listOf("l-hl", "hl-0", "l-mt", "mt-0"))
         // Muted first, and the default (KE-105).
         assertEquals(MainTone.MUTED, secondary.mainTone)
@@ -349,13 +350,45 @@ class StyleScreenTest {
         }
     }
 
-    /** ▼ passes each strip in one step, from Long names to the zones, in both layouts. */
+    /** ▼ passes each setting in one step, cards (KE-147) and strips, in both layouts. */
     @Test
-    fun theKeysPassEachStripInOneStep() {
-        val style = StyleSettings(layout = Layout.HEADER)
-        val stops = build(style).stops.filter { it.within == null }.map { it.id.id }
-        val from = stops.indexOf("ln-1")
-        assertEquals(listOf("ss", "sf", "bm", "bs", "zc-0"), stops.subList(from + 1, from + 6))
+    fun theKeysPassEachSettingInOneStep() {
+        fun wholes(layout: Layout) = build(StyleSettings(layout = layout)).stops
+            .filter { it.within == null }.map { it.id.id }
+        val last = listOf("bm", "bs", "zc", "zt", "zm", "lb")
+        assertEquals(
+            listOf("rPre", "rCol", "hl", "sty", "io", "ln", "ms", "ss") + last,
+            wholes(Layout.BASELINE),
+        )
+        assertEquals(
+            listOf("rPre", "rCol", "hl", "sty", "sl", "ln", "ss", "sf") + last,
+            wholes(Layout.HEADER),
+        )
+    }
+
+    /**
+     * The cards of a setting are inside one stop, as a strip's options (KE-147): on a box round
+     * them all, under them, that says the setting and its choice, changes nothing itself and goes
+     * to the current card. Each card says Select, the current one too: ● there comes back out.
+     */
+    @Test
+    fun theCardsOfASettingAreInsideOneStop() {
+        val frame = build(StyleSettings(zoneColours = ZoneColours.KAROO))
+        val keys = listOf("hl", "sty", "io", "ln", "ms", "zc", "zm", "lb")
+        keys.forEach { key ->
+            val cards = frame.stops.filter { it.within == StopId(key) }
+            val rects = cards.map { frame.element(it.element.id).rect }
+            val box = frame.element("box-$key")
+            assertTrue(key, box is OptionGroup)
+            assertEquals(key, 12.0, box.rect.x, 0.0)
+            assertEquals(key, 456.0, box.rect.w, 0.0)
+            assertEquals(key, rects.minOf { it.y }, box.rect.y, 0.0)
+            assertEquals(key, rects.maxOf { it.y + it.h }, box.rect.y + box.rect.h, 1e-9)
+            assertTrue(cards.all { frame.elements.indexOf(box) < frame.at(it.element.id) })
+            assertTrue(key, cards.all { it.pill == PillWord.SELECT })
+        }
+        assertGoesInside(frame, "zc", 2, "Zone colours. Karoo", element = "box-zc")
+        assertGoesInside(frame, "sty", 0, "Layout. Baseline", element = "box-sty")
     }
 
     /** One example over both strips, in the rider's own style, centred on the paper at 95 %. */
@@ -368,11 +401,13 @@ class StyleScreenTest {
         )
         val frame = build(style)
         val panel = frame.element("ex-sec") as Panel
-        assertEquals(432.0, panel.rect.w, 0.0)
+        // A band across the screen, as on the Blend page (KE-147).
+        assertEquals(0.0, panel.rect.x, 0.0)
+        assertEquals(480.0, panel.rect.w, 0.0)
         assertEquals(150.0, panel.rect.h, 0.0)
         val field = panel.inner as Field
         assertEquals(0.95, field.scale, 0.0)
-        assertEquals(panel.rect.x + (432 - PreviewCell.W * 0.95) / 2, field.rect.x, 1e-9)
+        assertEquals(panel.rect.x + (480 - PreviewCell.W * 0.95) / 2, field.rect.x, 1e-9)
         assertEquals(panel.rect.y + (150 - PreviewCell.H * 0.95) / 2, field.rect.y, 1e-9)
         assertEquals(-2, field.shot.style.secondarySize)
         assertEquals(SecondaryFont.NARROW, field.shot.style.secondaryFont)
@@ -437,8 +472,42 @@ class StyleScreenTest {
             }
         }
         assertEquals(2, (frame.element("ms-0") as FieldOptionCard).fields.size)
+        // Main size's cards stand one under the other: two fields need the whole width (KE-147).
+        val (one, other) = listOf("ms-0", "ms-1").map { frame.element(it).rect }
+        assertEquals(456.0, one.w, 0.0)
+        assertEquals(12.0, other.y - one.y - one.h, 0.0)
         assertEquals(frame.element("hl-0").rect.y, frame.element("hl-1").rect.y, 0.0)
         assertEquals(frame.element("zc-0").rect.y, frame.element("zc-2").rect.y, 0.0)
+    }
+
+    /**
+     * On grey, as the list pages (KE-147): the cards and the strips are white, 12 px from the
+     * screen's sides, and the cards of a row 12 px from each other.
+     */
+    @Test
+    fun theCardsAndStripsStandOnGreyAsAListsCards() {
+        listOf(Layout.BASELINE, Layout.HEADER).forEach { layout ->
+            val frame = build(StyleSettings(layout = layout))
+            assertTrue(frame.onGrey)
+            val cards = frame.elements.filterIsInstance<FieldOptionCard>()
+            assertTrue(cards.isNotEmpty() && cards.all { it.onGrey })
+            cards.groupBy { it.rect.y }.values.forEach { row ->
+                assertEquals(12.0, row.first().rect.x, 0.0)
+                assertEquals(468.0, row.last().let { it.rect.x + it.rect.w }, 1e-9)
+                row.zipWithNext { a, b ->
+                    assertEquals(12.0, b.rect.x - a.rect.x - a.rect.w, 1e-9)
+                }
+            }
+            val strips = frame.elements.filterIsInstance<Segmented>()
+            assertTrue(strips.isNotEmpty())
+            strips.forEach {
+                assertTrue(it.onGrey)
+                assertEquals(12.0, it.rect.x, 0.0)
+                assertEquals(456.0, it.rect.w, 0.0)
+                val last = it.optionRect(it.options.lastIndex)
+                assertEquals(463.0, last.x + last.w, 1e-6)
+            }
+        }
     }
 
     /** ● on a card writes its one setting, keeps the page and the focus. */
@@ -463,7 +532,7 @@ class StyleScreenTest {
 
     /**
      * A caption has the card less its left edge (14 px) and the tick by the name (36 px from the
-     * right), 4 px clear of the tick: in a card 210 wide, 156 px of caption is one line, and a
+     * right), 4 px clear of the tick: in a card 222 wide, 168 px of caption is one line, and a
      * caption any wider breaks.
      */
     @Test
@@ -478,11 +547,11 @@ class StyleScreenTest {
                 }
             }
             val card = StyleScreen.build(ctxOf(fresh(), style, measure = measure)).element("zt-0")
-            assertEquals(210.0, card.rect.w, 0.0)
+            assertEquals(222.0, card.rect.w, 0.0)
             return (card as FieldOptionCard).caption
         }
-        assertEquals(listOf(caption), linesAt(156.0))
-        assertEquals(2, linesAt(156.5).size)
+        assertEquals(listOf(caption), linesAt(168.0))
+        assertEquals(2, linesAt(168.5).size)
     }
 
     /**
@@ -595,11 +664,14 @@ class StyleScreenTest {
         key: String,
         current: Int,
         label: String,
+        element: String = "seg-$key",
     ) {
         val whole = frame.stop(key)
-        assertEquals("seg-$key", whole.element.id)
+        assertEquals(element, whole.element.id)
         assertEquals(WHOLE, frame.partOf(whole.id))
-        assertEquals(current, frame.partOf(StopId("$key-$current")))
+        // A strip's options are parts of its box; a card is an element of its own.
+        val part = if (whole.element == frame.stop("$key-$current").element) current else 0
+        assertEquals(part, frame.partOf(StopId("$key-$current")))
         assertEquals(PillWord.CHANGE, whole.pill)
         assertEquals(label, whole.spoken.label)
         val editor = FakeEditor(uiOf(StyleSettings()))
@@ -617,6 +689,8 @@ class StyleScreenTest {
             assertTrue("${pair.first} is not over ${pair.second}", y.first < y.second)
         }
     }
+
+    private fun ScreenFrame<BuildCtx>.at(id: String) = elements.indexOfFirst { it.id.id == id }
 
     private fun card(frame: ScreenFrame<BuildCtx>, id: String): FieldShot =
         (frame.element(id) as FieldOptionCard).fields.single()
@@ -687,13 +761,16 @@ class StyleScreenTest {
 
         val BOLD_WORDS = listOf("Off", "+1", "+2", "+3")
 
-        val FONT = listOf("ln-0", "ln-1", "ms-0", "ms-1", "ss") + (0..6).map { "ss-$it" } +
+        /** The stops of a setting of [n] cards: the whole, then the cards inside it. */
+        fun cards(key: String, n: Int = 2) = listOf(key) + (0 until n).map { "$key-$it" }
+
+        val FONT = cards("ln") + cards("ms") + listOf("ss") + (0..6).map { "ss-$it" } +
             listOf("sf", "sf-0", "sf-1") +
             listOf("bm", "bs").flatMap { key -> listOf(key) + (0..3).map { "$key-$it" } }
-        val ZONES = listOf("zc-0", "zc-1", "zc-2", "zt-0", "zt-1", "zm-0", "zm-1")
+        val ZONES = cards("zc", 3) + cards("zt") + cards("zm")
 
         /** The Icons section of both styles: Lap average bar alone (KE-145). */
-        val ICONS = listOf("lb-0", "lb-1")
+        val ICONS = cards("lb")
 
         val FONT_ELEMENTS = listOf(
             "h-font", "l-ln", "ln-0", "l-ms", "ms-0", "l-ss", "d-ss", "ex-sec", "seg-ss", "l-sf",
@@ -701,7 +778,7 @@ class StyleScreenTest {
         )
 
         /** Header's Font section: no Main size, as Header is always Per field (KE-105). */
-        val HEADER_FONT = FONT - setOf("ms-0", "ms-1")
+        val HEADER_FONT = FONT - cards("ms").toSet()
         val HEADER_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-ms", "ms-0")
 
         /** Baseline's Font section: Secondary size only, as Baseline has no font to pick. */

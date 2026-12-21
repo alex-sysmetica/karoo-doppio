@@ -371,7 +371,8 @@ enum class OptionVariant { LANGUAGE, SAMPLE, VALUE, NOTE }
  * option `k` is part `k` ([ScreenFrame.partOf]), so the screen lists the option stops in option
  * order. Option `k` sits at [optionRect] `k`. A screen may also put one stop on the box as a
  * whole, before the options, with every option inside it ([Stop.within]): then ▲ ▼ pass the
- * control in one step, and ● goes inside it.
+ * control in one step, and ● goes inside it. [onGrey]: a control of a page on grey
+ * ([ScreenFrame.onGrey]), white with the line of a card, where others are a grey box.
  */
 data class Segmented(
     override val id: ElementId,
@@ -381,6 +382,7 @@ data class Segmented(
     val selected: Int,
     val widths: List<Double>,
     override val spoken: Spoken? = null,
+    val onGrey: Boolean = false,
 ) : Element {
     init {
         require(widths.size == options.size) {
@@ -403,6 +405,21 @@ data class Segmented(
             h = rect.h - 2 * Dims.SEG_INSET,
         )
     }
+}
+
+/**
+ * The place of a switch whose options are elements of their own, such as the cards of a setting:
+ * a box round all of them that draws nothing. Its stop is the switch as a whole, with the
+ * options' stops inside it ([Stop.within], rule 28). The options lie over it, so it comes before
+ * them in the frame's elements.
+ */
+data class OptionGroup(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
 }
 
 /** The band behind the category chips of a picker. Not a stop. */

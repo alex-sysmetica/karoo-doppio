@@ -39,6 +39,7 @@ import com.alex.karoo.doppio.ui.motion.PageTurn
 import com.alex.karoo.doppio.ui.motion.PillBar
 import com.alex.karoo.doppio.ui.partOf
 import com.alex.karoo.doppio.ui.partsOf
+import com.alex.karoo.doppio.ui.wholes
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -475,9 +476,11 @@ internal class Presses private constructor(
     private val targets: Set<ElementId>,
 ) {
     constructor(frame: ShellFrame<*>) : this(
-        frame.screen.stops.groupBy { it.element }.mapValues { (_, stops) ->
-            stops.zip(partsOf(stops)) { stop, part ->
-                PartPress(ShellEvent.Tap(stop.id), stop.spoken, part)
+        frame.screen.wholes().let { wholes ->
+            frame.screen.stops.groupBy { it.element }.mapValues { (_, stops) ->
+                stops.zip(partsOf(stops, wholes)) { stop, part ->
+                    PartPress(ShellEvent.Tap(stop.id), stop.spoken, part)
+                }
             }
         },
         frame.screen.touch.mapTo(HashSet()) { it.element },
@@ -660,9 +663,12 @@ internal open class ElementLayer(
     /** How many of the last views are drawn over the focused one. */
     protected open val overFocus: Int get() = 0
 
-    /** The focused view is drawn after the others, but for [overFocus]: its ring is over them. */
+    /**
+     * The focused view is drawn after the others, but for [overFocus]: its ring is over them. One
+     * that is not [ElementView.lifted] keeps its place.
+     */
     override fun getChildDrawingOrder(childCount: Int, drawingPosition: Int): Int {
-        val focused = ring.view?.let(::indexOfChild) ?: -1
+        val focused = ring.view?.takeIf { it.lifted }?.let(::indexOfChild) ?: -1
         val last = childCount - 1 - overFocus
         return when {
             focused < 0 || drawingPosition < focused || drawingPosition > last -> drawingPosition

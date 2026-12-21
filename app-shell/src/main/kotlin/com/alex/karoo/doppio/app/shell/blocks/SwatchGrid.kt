@@ -33,7 +33,7 @@ import kotlin.math.max
  *
  * With [wizard] the preview is a Baseline and a Header field side by side ([examplePair]) and a
  * pick moves the focus to `next`; else it is one field in the rider's style on the
- * drafting-paper panel and the focus stays.
+ * drafting-paper panel, a band across the screen, and the focus stays.
  *
  * The page starts on the swatch of the stored colour ([Column.start]). A colour this build draws
  * but does not offer has no swatch: the page starts on the first one.
@@ -55,7 +55,7 @@ fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
             y = top,
         )
     } else {
-        val panel = RectPx(Dims.COL_X.toDouble(), top, Dims.COL_W.toDouble(), PANEL_H)
+        val panel = RectPx(0.0, top, Dims.SCREEN_W.toDouble(), PANEL_H)
         col.put(
             Panel(
                 id = PREVIEW,

@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Entry
 import com.alex.karoo.doppio.ui.Key
 import com.alex.karoo.doppio.ui.KitTexts
+import com.alex.karoo.doppio.ui.OptionGroup
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.RectPx
@@ -225,6 +226,24 @@ class FrameBuilder(private val id: String, val ctx: TestCtx) {
                 spoken = Spoken(stop, null, SpokenRole.OPTION),
                 press = { it.store.pressed += stop; null },
             )
+        }
+    }
+
+    /**
+     * A switch whose [n] options are boxes of their own, one under the other, 80 px apart: the
+     * whole on a group round them, [id], the options `<id>-<k>` inside it. ● on the whole goes to
+     * option [start].
+     */
+    fun group(id: String, y: Double, n: Int, start: Int) {
+        elements += OptionGroup(ElementId(id), RectPx(12.0, y, 456.0, 80.0 * n - 20))
+        stops += Stop(
+            StopId(id), ElementId(id), pill = PillWord.CHANGE,
+            spoken = Spoken(id, null, SpokenRole.BUTTON),
+            press = { Outcome(focus = StopId("$id-$start")) },
+        )
+        repeat(n) { k ->
+            stop("$id-$k", y + 80 * k, pill = PillWord.SELECT)
+            stops[stops.lastIndex] = stops.last().copy(within = StopId(id))
         }
     }
 

@@ -86,7 +86,8 @@ data class ZoneLoop(val a: List<FieldShot>, val b: List<FieldShot>, val cycleMs:
 /**
  * A card that shows one or two fields and a caption: a preset card, or an option card of a
  * setting. [caption]: already split. [scale]: the scale of its fields, computed by the block that
- * builds the card. [fieldsTop]: over the fields of a card with its tick by the name.
+ * builds the card. [fieldsTop]: over the fields of a card with its tick by the name. [onGrey]: a
+ * card of a page on grey (`ScreenFrame.onGrey`), with the corner of the Karoo's own lists.
  */
 data class FieldOptionCard(
     override val id: ElementId,
@@ -99,6 +100,7 @@ data class FieldOptionCard(
     val scale: Double,
     override val spoken: Spoken? = null,
     val fieldsTop: Double = FIELDS_TOP,
+    val onGrey: Boolean = false,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 

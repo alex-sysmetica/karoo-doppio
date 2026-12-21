@@ -76,9 +76,9 @@ import kotlin.math.max
  * page.
  *
  * Every other setting is a row of option cards, each drawing the field with that one option and the
- * rider's other settings. ● on a card writes it; the page and the focus stay. A strip is one stop
- * for ▲ ▼ (rule 28, KE-118): ● goes inside it, where ● on an option writes it and comes back out
- * to the strip. A setting that does not apply is left out and is no stop: Zone tint changes the
+ * rider's other settings. A row of cards and a strip are one stop each for ▲ ▼ (rule 28, KE-118,
+ * KE-147): ● goes inside, where ● on an option writes it and comes back out. The page stays. A
+ * setting that does not apply is left out and is no stop: Zone tint changes the
  * chips only with Shades or One colour and Highlight on the main value.
  *
  * A new Layout also starts the Secondary font, as a preset does: Header at the name's narrow face,
@@ -164,6 +164,8 @@ object StyleScreen : Screen<BuildCtx> {
                     style.mainSize,
                     { StylePatch(mainSize = it) },
                     demos = PAIR,
+                    // One under the other: two fields side by side need the whole width.
+                    columns = 1,
                 ) { s, v -> s.copy(mainSize = v) }
             }
             secondary(this, ctx, style)
@@ -208,7 +210,7 @@ object StyleScreen : Screen<BuildCtx> {
                 if (header) style.headerLapAvgBar else style.lapAvgBar,
                 { if (header) StylePatch(headerLapAvgBar = it) else StylePatch(lapAvgBar = it) },
             ) { s, v -> if (header) s.copy(headerLapAvgBar = v) else s.copy(lapAvgBar = v) }
-        }
+        }.copy(onGrey = true)
 
     /**
      * The Presets row: its second line names the preset the style still matches, else Your own.
@@ -300,7 +302,8 @@ object StyleScreen : Screen<BuildCtx> {
      * One setting as option cards ([settingBlock]): the [choices] with their captions, [current]
      * picked. A card draws the demo rows `style_<key>-<k>` followed by each of [demos], with the
      * [patch] of its choice; ● writes its choice through [write]. Two choices make two columns,
-     * more make three. [demoRow] names a choice's demo row when the setting has none of its own.
+     * more make three, unless [columns] says otherwise. [demoRow] names a choice's demo row when
+     * the setting has none of its own.
      */
     private fun <T> choose(
         col: Column<BuildCtx>,
@@ -312,6 +315,7 @@ object StyleScreen : Screen<BuildCtx> {
         current: T,
         patch: (T) -> StylePatch,
         demos: List<String> = ONE,
+        columns: Int = if (choices.size == 2) 2 else 3,
         demoRow: (Int) -> String = { k -> "style_$key-$k" },
         write: (StyleSettings, T) -> StyleSettings,
     ) {
@@ -327,7 +331,7 @@ object StyleScreen : Screen<BuildCtx> {
                 pick = { editor -> editor.style { write(it, value) } },
             )
         }
-        settingBlock(col, key, name, help, options, columns = if (choices.size == 2) 2 else 3)
+        settingBlock(col, key, name, help, options, columns)
     }
 
     /**
@@ -423,9 +427,12 @@ object StyleScreen : Screen<BuildCtx> {
         )
     }
 
-    /** The example [id], SPEED 27.8 with AVG SPEED 21.5 in the rider's style, at 95 %. */
+    /**
+     * The example [id], SPEED 27.8 with AVG SPEED 21.5 in the rider's style, at 95 %, on a band of
+     * drafting paper across the screen.
+     */
     private fun example(col: Column<BuildCtx>, ctx: BuildCtx, id: String, spoken: String) {
-        val panel = RectPx(Dims.COL_X.toDouble(), col.y, Dims.COL_W.toDouble(), EXAMPLE_H)
+        val panel = RectPx(0.0, col.y, Dims.SCREEN_W.toDouble(), EXAMPLE_H)
         val demo = DemoFieldsGen.of(EXAMPLE)
         col.put(
             Panel(
@@ -467,14 +474,15 @@ object StyleScreen : Screen<BuildCtx> {
         pick: (StyleSettings, Int) -> StyleSettings,
     ) {
         val box = ElementId("seg-$key")
-        val room = Dims.COL_W - 2.0 * Dims.SEG_INSET - Dims.SEG_GAP * (words.size - 1)
+        val room = Dims.LIST_W - 2.0 * Dims.SEG_INSET - Dims.SEG_GAP * (words.size - 1)
         col.add(
             Segmented(
                 id = box,
-                rect = Column.rect(Dims.SEG_H.toDouble()),
+                rect = Column.listRect(Dims.SEG_H.toDouble()),
                 options = words,
                 selected = current,
                 widths = segWidths(words, room, ctx.measure),
+                onGrey = true,
             ),
             gapAfter,
         )

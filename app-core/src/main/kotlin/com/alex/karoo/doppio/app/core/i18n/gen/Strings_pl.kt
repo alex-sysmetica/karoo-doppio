@@ -79,7 +79,7 @@ object StringsPl : Strings {
             "colour_karoo" to "Karoo",
             "colour_lavender" to "Lawenda",
             "colour_mint" to "Mięta",
-            "colour_noir" to "Mała czarna",
+            "colour_noir" to "Czerń",
             "colour_pumpkin" to "Dynia",
             "colour_raspberry" to "Malina",
             "colours" to "Kolory",

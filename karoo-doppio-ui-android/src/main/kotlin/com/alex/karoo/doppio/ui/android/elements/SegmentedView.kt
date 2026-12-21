@@ -15,7 +15,8 @@ import com.alex.karoo.doppio.ui.kit.Dims
 /**
  * The view of [Segmented]: a round box with its options side by side, the picked one filled and
  * bold. It draws them all; one empty child per option, at the option's place, holds the option's
- * stop. The box itself says nothing, unless it holds a stop as a whole.
+ * stop. The box itself says nothing, unless it holds a stop as a whole. On a page on grey
+ * ([Segmented.onGrey]) the box is white with a card's line, as its own grey would not stand out.
  */
 class SegmentedView(context: Context) : ElementView<Segmented>(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -63,8 +64,14 @@ class SegmentedView(context: Context) : ElementView<Segmented>(context) {
         val palette = deps?.palette ?: return
         val w = width.toFloat()
         val h = height.toFloat()
-        paint.color = palette.fill
+        paint.color = if (segmented.onGrey) palette.line else palette.fill
         canvas.drawRoundRect(0f, 0f, w, h, h / 2, h / 2, paint)
+        if (segmented.onGrey) {
+            val line = CardChrome.BORDER
+            val r = h / 2 - line
+            paint.color = palette.page
+            canvas.drawRoundRect(line, line, w - line, h - line, r, r, paint)
+        }
         paint.color = palette.segSelectedFill
         for (k in segmented.options.indices) {
             val option = getChildAt(k)

@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.KeyTabs
 import com.alex.karoo.doppio.ui.Link
 import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.OptionGroup
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.Picture
 import com.alex.karoo.doppio.ui.Pill
@@ -77,7 +78,7 @@ class ElementViewFactory {
     }
 
     companion object {
-        /** A registry with the views of the kit's 22 element types. */
+        /** A registry with the views of the kit's 23 element types. */
         fun withKitViews(): ElementViewFactory = ElementViewFactory().apply {
             register(TitleBar::class.java) { c, _ -> TitleBarView(c) }
             register(Pill::class.java) { c, _ -> PillView(c) }
@@ -91,6 +92,7 @@ class ElementViewFactory {
             register(SwitchBox::class.java) { c, _ -> SwitchBoxView(c) }
             register(Option::class.java) { c, f -> OptionView(c, f) }
             register(Segmented::class.java) { c, _ -> SegmentedView(c) }
+            register(OptionGroup::class.java) { c, _ -> OptionGroupView(c) }
             register(ChipBand::class.java) { c, _ -> ChipBandView(c) }
             register(Chip::class.java) { c, _ -> ChipView(c) }
             register(Swatch::class.java) { c, _ -> SwatchView(c) }
@@ -136,6 +138,13 @@ abstract class ElementView<E : Element>(context: Context) : FrameLayout(context)
      */
     open val focus: FocusLook =
         FocusLook.Ring(CardChrome.RADIUS.toInt() + Dims.RING_GAP + Dims.RING)
+
+    /**
+     * Whether the focus lifts this view over its neighbours, with its ring. `false` for a view that
+     * lies under others which a finger must still find: a screen reader looks for the view under
+     * the finger in drawing order.
+     */
+    open val lifted: Boolean = true
 
     /**
      * How far past this view's bounds a finger still presses it, in px on each side: left, top,

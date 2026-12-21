@@ -28,6 +28,7 @@ import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.KeyTabs
 import com.alex.karoo.doppio.ui.Link
 import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.OptionGroup
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.Picture
@@ -190,6 +191,7 @@ object LineWriter {
         is SwitchBox -> "switch"
         is Segmented -> "seg"
         is Option -> "opt"
+        is OptionGroup -> "group"
         is ChipBand -> "chips"
         is Chip -> if (e.isClear) "chip.x" else "chip"
         is Swatch -> "sw"

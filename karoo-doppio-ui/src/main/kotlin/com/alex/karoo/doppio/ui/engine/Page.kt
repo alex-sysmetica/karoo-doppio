@@ -166,7 +166,8 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
      * on a frame without stops. Then, from [focus]: a sideways arrow while the next stop that way
      * is in the same strip, ▼ for ▲ on a chip whose next stop up is out of the strip, idle when
      * there is no stop that way and nothing left to scroll. Inside a switch a sideways arrow
-     * each, idle at its ends: there the buttons never scroll (rule 28).
+     * each, or ▲ ▼ where its options stand one under the other, idle at its ends: there the
+     * buttons never scroll (rule 28).
      */
     fun tabs(focus: Stop<C>?, ring: Boolean, scroll: Int): Tabs {
         if (!ring && order.isNotEmpty()) return Tabs(TabMark.UP, TabMark.DOWN)
@@ -174,17 +175,19 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
         val inside = focus?.within != null
         fun can(key: Key) = towards(key) != null ||
             !inside && if (key == Key.UP) scroll > 0 else scroll < maxScroll
+        fun beside(key: Key) =
+            inside && towards(key)?.let { rectOf(it).y == rectOf(focus).y } == true
         val inStrip = focus?.inStrip == true
         val up = when {
             !can(Key.UP) -> TabMark.IDLE
-            inside -> TabMark.LEFT
+            beside(Key.UP) -> TabMark.LEFT
             inStrip && towards(Key.UP)?.inStrip == true -> TabMark.LEFT
             inStrip && towards(Key.UP) != null -> TabMark.DOWN
             else -> TabMark.UP
         }
         val down = when {
             !can(Key.DOWN) -> TabMark.IDLE
-            inside -> TabMark.RIGHT
+            beside(Key.DOWN) -> TabMark.RIGHT
             inStrip && towards(Key.DOWN)?.inStrip == true -> TabMark.RIGHT
             else -> TabMark.DOWN
         }

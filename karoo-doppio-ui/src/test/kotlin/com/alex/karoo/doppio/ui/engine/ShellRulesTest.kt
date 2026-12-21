@@ -990,6 +990,33 @@ class ShellRulesTest {
         assertTrue(rig.last.frame.ring)
     }
 
+    /** Options that are elements of their own, in a group round them (KE-147). */
+    @Test
+    fun rule28AGroupOfCardsIsOneStopToo() {
+        val rig = Rig(
+            "style" to {
+                stop("over", 100.0)
+                group("size", 200.0, n = 3, start = 1)
+                stop("under", 460.0)
+            },
+        ).also { it.store.arrows = true }.open("style", ring = true)
+        assertEquals("size", rig.press(DOWN).frame.focus?.id)
+        val screen = rig.last.frame.screen
+        assertEquals("no tap presses the whole", WHOLE, screen.partOf(StopId("size")))
+        assertEquals(0, screen.partOf(StopId("size-2")))
+        assertEquals("under", rig.press(DOWN).frame.focus?.id)
+
+        assertEquals("size-1", rig.press(UP, SELECT).frame.focus?.id)
+        assertEquals("one under the other", Tabs(TAB_UP, TAB_DOWN), rig.last.frame.tabs)
+        assertEquals("size-2", rig.press(DOWN, DOWN).frame.focus?.id)
+        assertEquals(Tabs(TAB_UP, IDLE), rig.last.frame.tabs)
+        assertEquals("size", rig.press(SELECT).frame.focus?.id)
+        assertEquals(listOf("size-2"), rig.store.pressed)
+        assertEquals("size", rig.press(SELECT, UP, BACK).frame.focus?.id)
+        assertEquals("a tap picks", "size", rig.send(ShellEvent.Tap(StopId("size-0"))).frame.focus?.id)
+        assertEquals(listOf("size-2", "size-0"), rig.store.pressed)
+    }
+
     @Test
     fun rule28AfterADragTheKeysLandOnTheWholeSwitch() {
         val rig = Rig(

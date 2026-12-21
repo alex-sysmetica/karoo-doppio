@@ -7,6 +7,8 @@ import com.alex.karoo.doppio.app.core.store.Editor
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.OptionGroup
+import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Stop
@@ -21,15 +23,21 @@ import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.min
 
 /**
  * One setting of `style`: its name `l-<key>`, its help line `d-<key>` 2 px under it, and one
  * option card `<key>-<k>` per option in [columns] columns, each drawing the field with that option
- * and the rider's other settings. ● picks; the page and the focus stay.
+ * and the rider's other settings.
+ *
+ * The cards are one stop as a whole, `<key>` on the box `box-<key>` round them, as a strip is
+ * (rule 28): ▲ ▼ pass the setting in one step. ● goes inside, to the current card; ● on a card
+ * picks it and comes back out, the current one too. A tap on a card picks it at once.
  *
  * The cards of a setting are as tall as its longest caption needs, and their fields fill the
- * card's width, at 70 % at most. Without a help line the cards follow the name.
+ * card's width, at 70 % at most. Without a help line the cards follow the name. The page lies on
+ * grey, so the cards stand as a list's do: [Dims.LIST_GAP] from the screen's sides and apart.
  */
 fun settingBlock(
     col: Column<BuildCtx>,
@@ -64,7 +72,7 @@ fun settingBlock(
             BEFORE_CARDS,
         )
     }
-    val w = (Dims.COL_W - GAP * (columns - 1)).toDouble() / columns
+    val w = (Dims.LIST_W - GAP * (columns - 1)).toDouble() / columns
     val fields = options.first().fields.size
     val scale = min(MAX_SCALE, (w - INSET - (fields - 1) * FIELD_GAP) / fields / PreviewCell.W)
     val captions = options.map {
@@ -75,13 +83,27 @@ fun settingBlock(
         CARD_TOP + PreviewCell.H * scale + CARD_GAP + CAPTION_PITCH * captionLines + CARD_BOTTOM,
     )
     val top = col.y
+    val rows = (options.size + columns - 1) / columns
+    val whole = StopId(key)
+    val box = ElementId("box-$key")
+    val current = options[max(0, options.indexOfFirst { it.selected })]
+    col.put(OptionGroup(box, Column.listRect(rows * (h + GAP) - GAP).copy(y = top)))
+    col.stop(
+        Stop(
+            id = whole,
+            element = box,
+            pill = PillWord.CHANGE,
+            spoken = Speak.button(ctx.texts.joinPeriod(title, current.caption)),
+            press = { Outcome(focus = current.id) },
+        ),
+    )
     options.forEachIndexed { k, option ->
         val id = ElementId(option.id.id)
         col.put(
             FieldOptionCard(
                 id = id,
                 rect = RectPx(
-                    Dims.COL_X + k % columns * (w + GAP),
+                    Dims.LIST_GAP + k % columns * (w + GAP),
                     top + k / columns * (h + GAP),
                     w,
                     h,
@@ -91,13 +113,15 @@ fun settingBlock(
                 tickAt = TickAt.BY_NAME,
                 selected = option.selected,
                 scale = scale,
+                onGrey = true,
             ),
         )
         col.stop(
             Stop(
                 id = option.id,
                 element = id,
-                pill = if (option.selected) null else PillWord.SELECT,
+                within = whole,
+                pill = PillWord.SELECT,
                 spoken = Speak.option(
                     ctx,
                     option.caption,
@@ -111,7 +135,7 @@ fun settingBlock(
             ),
         )
     }
-    col.y = top + (options.size + columns - 1) / columns * (h + GAP) - GAP + AFTER
+    col.y = top + rows * (h + GAP) - GAP + AFTER
 }
 
 /**
@@ -137,7 +161,7 @@ private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
 
 /** Between the help line and the cards, between two cards both ways, and after the block. */
 private const val BEFORE_CARDS = 10
-private const val GAP = 12
+private const val GAP = Dims.LIST_GAP
 private const val AFTER = 28
 
 /** A card: its border and inset, 24 px in all; 6 px between two fields; fields at 70 % at most. */

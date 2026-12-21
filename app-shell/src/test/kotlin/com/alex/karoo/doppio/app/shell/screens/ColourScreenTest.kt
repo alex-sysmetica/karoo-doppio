@@ -8,10 +8,14 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.PillWord
+import com.alex.karoo.doppio.ui.RectPx
+import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Swatch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -29,6 +33,25 @@ class ColourScreenTest {
     @Test
     fun tintGoesOnWithAnArrow() = eachLine(ScreenId.TINT) { _, frame ->
         frame.assertNext(MarkIds.NEXT)
+    }
+
+    /**
+     * `colour` lies on grey with its example on a band across the screen (KE-147); the setup's
+     * `tint` stays white. Both keep the same tiles.
+     */
+    @Test
+    fun onlyTheMenusPageLiesOnGrey() {
+        fun frameOf(id: String) = ColourScreen.build(ScreenFixtures.line(Lang("en"), id).ctx())
+        val tint = frameOf("tint__fresh")
+        val colour = frameOf("colour__fresh")
+        assertFalse(tint.onGrey)
+        assertTrue(colour.onGrey)
+        assertTrue(tint.elements.none { it is Panel })
+        val panel = colour.elements.filterIsInstance<Panel>().single()
+        assertEquals(RectPx(0.0, panel.rect.y, 480.0, 150.0), panel.rect)
+        fun sizes(frame: ScreenFrame<*>) = frame.elements.filterIsInstance<Swatch>()
+            .map { Triple(it.rect.x, it.rect.w, it.rect.h) }
+        assertEquals(sizes(tint), sizes(colour))
     }
 
     /** A reserved colour selects no swatch, and the page starts on the first one. */

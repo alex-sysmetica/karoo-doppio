@@ -26,7 +26,8 @@ import com.alex.karoo.doppio.ui.kit.Dims
  *   it has the focus the tick carries a ring of its own, so the host's ring, which is under this
  *   view, curves round it.
  * - An option card ([TickAt.BY_NAME]): one or two fields side by side, centred at the top, the
- *   caption under them, the small tick by the name at the bottom right.
+ *   caption under them, the small tick by the name at the bottom right. On a page on grey
+ *   ([FieldOptionCard.onGrey]) it has the corner of a list's card, and its ring follows it.
  *
  * The fields come at the element's scale; the caption comes split. The registry makes the view
  * with the field deps; no layout file inflates it.
@@ -49,7 +50,11 @@ class FieldOptionCardView(context: Context, private val fieldDeps: FieldDeps) :
     }
 
     override val focus: FocusLook
-        get() = if (card?.tickAt == TickAt.BY_NAME) FocusLook.Ring(BY_NAME_RING) else super.focus
+        get() = when {
+            card?.onGrey == true -> FocusLook.Ring(LIST_RING)
+            card?.tickAt == TickAt.BY_NAME -> FocusLook.Ring(BY_NAME_RING)
+            else -> super.focus
+        }
 
     override fun bind(e: FieldOptionCard, deps: UiDeps) {
         speakOrHide(e.spoken)
@@ -94,7 +99,10 @@ class FieldOptionCardView(context: Context, private val fieldDeps: FieldDeps) :
     override fun onDraw(canvas: Canvas) {
         val card = card ?: return
         val deps = deps ?: return
-        chrome.drawCard(canvas, width.toFloat(), height.toFloat(), deps.palette, card.selected)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val radius = if (card.onGrey) CardChrome.LIST_RADIUS else CardChrome.RADIUS
+        chrome.drawCard(canvas, w, h, deps.palette, card.selected, radius)
         val pitch = (TextStyle.CAPTION.sizePx * TextStyle.CAPTION.pitch).toFloat()
         card.caption.forEachIndexed { i, line ->
             caption.draw(canvas, line, CAPTION_LEFT, captionTop + i * pitch, 0f, pitch)
@@ -134,5 +142,8 @@ class FieldOptionCardView(context: Context, private val fieldDeps: FieldDeps) :
 
         /** The ring of an option card: its own radius, not the card's plus 7. */
         const val BY_NAME_RING = 23
+
+        /** The ring of a card on grey, round its own corner. */
+        const val LIST_RING = CardChrome.LIST_RADIUS.toInt() + Dims.RING_GAP + Dims.RING
     }
 }

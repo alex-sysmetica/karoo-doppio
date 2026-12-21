@@ -24,6 +24,7 @@ import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.KeyTabs
 import com.alex.karoo.doppio.ui.Link
 import com.alex.karoo.doppio.ui.Option
+import com.alex.karoo.doppio.ui.OptionGroup
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.Picture
 import com.alex.karoo.doppio.ui.PictureRef
@@ -124,6 +125,7 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
         "selected" to selected, "enabled" to enabled, "lead" to lead?.id?.id,
         "drawnIcons" to (lead as? IconLeads)?.icons?.map { it.id },
     )
+    is OptionGroup -> facts("group", emptyList())
     is ChipBand -> facts("chips", emptyList())
     is Chip -> facts(
         if (isClear) "chip.x" else "chip", emptyList(), "selected" to picked, "stripX" to stripX,

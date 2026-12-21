@@ -16,7 +16,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
-/** Copies one file into a generated assets folder under a new name. */
+/** Copies one file into a generated assets folder under a new name, which may hold a folder. */
 abstract class FileAsset : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -33,6 +33,7 @@ abstract class FileAsset : DefaultTask() {
         val dir = outputDir.get().asFile
         dir.deleteRecursively()
         dir.mkdirs()
+        // Makes the folders of the name too.
         source.get().asFile.copyTo(dir.resolve(assetName.get()))
     }
 }
@@ -69,7 +70,10 @@ abstract class FolderAssets : DefaultTask() {
 
 /**
  * The asset copies of `:app`:
- * - every variant: `THIRD_PARTY_NOTICES.md` as the asset `notices.txt` (the Licences screen);
+ * - every variant: `THIRD_PARTY_NOTICES.md` as the asset `notices.txt` (the Licences screen), and
+ *   the licence texts that have to ship with the code under them, which the notices name and do
+ *   not repeat: `licences/PolyForm-Noncommercial-1.0.0.txt` (Doppio), `licences/ride-kit-MIT.txt` (the ride kit) and
+ *   `licences/Apache-2.0.txt` (the Karoo SDK, AndroidX, Kotlin, kotlinx and Timber);
  * - debug only: the field fixtures as `fixtures/field/<file>` and the screen fixtures as
  *   `fixtures/screens/<file>`, for the tools that read them on the emulator. Both folders are
  *   git-ignored and may be absent.
@@ -85,6 +89,21 @@ fun registerAssetCopies(project: Project) {
             assetName.set("notices.txt")
         }
         assets.addGeneratedSourceDirectory(notices, FileAsset::outputDir)
+        val licences = mapOf(
+            "Doppio" to ("LICENSE" to "licences/PolyForm-Noncommercial-1.0.0.txt"),
+            "RideKit" to ("karoo-doppio-kit/LICENSE" to "licences/ride-kit-MIT.txt"),
+            "Apache" to ("karoo-ext/LICENSE" to "licences/Apache-2.0.txt"),
+        )
+        licences.forEach { (part, copy) ->
+            val task = project.tasks.register(
+                "copy${name}${part}LicenceAsset",
+                FileAsset::class.java,
+            ) {
+                source.set(repo.file(copy.first))
+                assetName.set(copy.second)
+            }
+            assets.addGeneratedSourceDirectory(task, FileAsset::outputDir)
+        }
         if (variant.buildType != "debug") return@onVariants
         val fixtures = mapOf(
             "Field" to (repo.dir("app-core/src/testFixtures/resources") to "fixtures/field/**"),

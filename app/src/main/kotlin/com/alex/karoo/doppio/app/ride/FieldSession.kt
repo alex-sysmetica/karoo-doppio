@@ -37,9 +37,9 @@ import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.Why
 import com.alex.karoo.doppio.app.core.values.ZoneCounts
-import com.alex.karoo.doppio.kit.Decision
-import com.alex.karoo.doppio.kit.Dirty
-import com.alex.karoo.doppio.kit.FramePacer
+import com.alex.karoo.doppio.kit.Change
+import com.alex.karoo.doppio.kit.NextSend
+import com.alex.karoo.doppio.kit.SendRhythm
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -65,9 +65,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * It resolves the cell of [view], watches the Blend's record of [slot], the style, the app
  * settings, the two readings, the profile, the theme, the language and the page, assembles each
  * new snapshot at once and sends a frame through [sink] when its frame key changed, paced by its
- * own [FramePacer]. Plans run on [SessionDeps.lane]; [sink] paints and sends on its own lane.
+ * own [SendRhythm]. Plans run on [SessionDeps.lane]; [sink] paints and sends on its own lane.
  *
- * [deps]' `page` is already bound to the session's data type id. [now] is the pacer's clock,
+ * [deps]' `page` is already bound to the session's data type id. [now] is the rhythm's clock,
  * one that never steps back. [onClose] runs once, when the session closes, whoever closes it.
  *
  * A field never blanks: a failed assembly or plan falls back to the safe plan, a failed paint or
@@ -87,7 +87,7 @@ class FieldSession(
 
     @Volatile private var job: Job? = null
 
-    private val pacer = with(deps.policies.pacing) { FramePacer(minGapMs, idleMs, secondLagMs) }
+    private val rhythm = with(deps.policies.pacing) { SendRhythm(minGapMs, idleMs, secondLagMs) }
     private val env = FieldEnv(cardsOff = !view.boundaries, align = view.align)
     private val resolved = CellResolver.resolve(view, CellTableGen)
 
@@ -332,12 +332,12 @@ class FieldSession(
                 continue
             }
             val seenHidden = hidden
-            val dirty = dirtyOf(a, seenHidden)
-            when (val decision = pacer.decide(now(), dirty)) {
-                Decision.SendNow -> {
-                    val sent = if (dirty == Dirty.NONE) resend() else sendLatest(a, seenHidden)
+            val change = changeOf(a, seenHidden)
+            when (val next = rhythm.next(now(), change)) {
+                NextSend.Now -> {
+                    val sent = if (change == Change.NOTHING) resend() else sendLatest(a, seenHidden)
                     when (sent) {
-                        // The pacer was stamped: it says when to try again.
+                        // The rhythm was told of the send: it says when to try again.
                         Sent.SENT, Sent.FAILED_AFTER_STAMP -> Unit
                         // Nothing reached the SDK's gate: wait for a change or the idle mark.
                         Sent.NOT_STAMPED -> withTimeoutOrNull(deps.policies.pacing.idleMs) {
@@ -346,20 +346,24 @@ class FieldSession(
                         null -> updates.receive()
                     }
                 }
-                is Decision.WaitMs -> withTimeoutOrNull(decision.ms) { updates.receive() }
-                Decision.Sleep -> updates.receive()
+                is NextSend.After -> withTimeoutOrNull(next.ms) { updates.receive() }
+                NextSend.OnChange -> updates.receive()
             }
         }
     }
 
     /** What changed since the last frame that went out. */
-    private fun dirtyOf(a: Assembled, seenHidden: Int): Dirty {
-        val last = sent ?: return Dirty.HARD
-        if (seenHidden != hiddenAtSend) return Dirty.HARD
-        if (a.key == last.key) return Dirty.NONE
+    private fun changeOf(a: Assembled, seenHidden: Int): Change {
+        val last = sent ?: return Change.LOOK
+        if (seenHidden != hiddenAtSend) return Change.LOOK
+        if (a.key == last.key) return Change.NOTHING
         val kinds = a.mainKind != last.mainKind || a.secondKind != last.secondKind
-        if (a.facts != last.facts || kinds) return Dirty.HARD
-        return if (mainPart(a.content) != mainPart(last.content)) Dirty.MAIN else Dirty.SECOND_ONLY
+        if (a.facts != last.facts || kinds) return Change.LOOK
+        return if (mainPart(a.content) != mainPart(last.content)) {
+            Change.MAIN_VALUE
+        } else {
+            Change.SECOND_VALUE
+        }
     }
 
     private fun mainPart(content: FieldContent): Any = when (content) {
@@ -427,7 +431,7 @@ class FieldSession(
      */
     private fun stamp() {
         val t = now()
-        pacer.onAttempt(t)
+        rhythm.sent(t)
         val last = lastAccepted
         if (last != null && t - last < SDK_GATE_MS) {
             deps.log.count(slot, Counter.TOO_SOON)
@@ -525,8 +529,8 @@ class FieldSession(
                 if (a.key == shown) return@collectLatest
                 // The SDK drops a view closer than its gate to the last one: wait the gap out.
                 // A change meanwhile cancels the wait, so a run of picks sends only the last.
-                val wait = pacer.decide(now(), Dirty.HARD)
-                if (wait is Decision.WaitMs) delay(wait.ms)
+                val next = rhythm.next(now(), Change.LOOK)
+                if (next is NextSend.After) delay(next.ms)
                 withContext(NonCancellable) {
                     val frame = frameOf(a)
                     // A blank stands in only once and marks nothing shown: the same look tries

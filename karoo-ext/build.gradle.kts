@@ -1,6 +1,6 @@
-// Hammerhead karoo-ext 1.1.9 built from source (lib/src/main of the upstream repo).
-// Upstream: https://github.com/hammerheadnav/karoo-ext (Apache License 2.0, see LICENSE).
-// Vendored at tag 1.1.9. One file differs from it: internal/Emitter.kt (see the notice there).
+// The Karoo SDK by Hammerhead: src/ is the folder lib/src of hammerheadnav/karoo-ext on GitHub, at
+// the tag 1.1.9, under its own licence (LICENSE, Apache 2.0). One file is changed and says so at
+// its top: internal/Emitter.kt.
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.serialization)

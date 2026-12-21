@@ -25,7 +25,7 @@ import org.gradle.api.tasks.TaskAction
  * `verifyApk`: inspects the built debug and release APKs.
  *
  * Release APK:
- * - exactly three exported components: `MainActivity`, `DoppioExtension`, `UpdateActivity`;
+ * - exactly three exported components: `MainActivity`, `DoppioExtension`, `UpdateCardActivity`;
  * - the application id, the extension id, the type ids and the app's own actions are the ones of
  *   the families `application`, `extension`, `type` and `action` of `ids.lock`;
  * - no `android:process`, no `kit_update_*` string resource;
@@ -192,7 +192,7 @@ abstract class VerifyApk : DefaultTask() {
     private fun releaseComponents(app: String) = setOf(
         "$app.ui.MainActivity",
         "$app.ride.DoppioExtension",
-        "com.alex.karoo.doppio.kit.UpdateActivity",
+        "com.alex.karoo.doppio.kit.UpdateCardActivity",
     )
 
     /** The ids of one APK, by `ids.lock` family. */

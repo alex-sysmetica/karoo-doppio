@@ -34,9 +34,9 @@ import org.junit.Test
  *   choices a [FieldConfig] stores, [TapIds.OFFERED]).
  * - From the repository read as text, as `:app-core` has no `BuildConfig` and no ride kit:
  *   `application` (`app/build.gradle.kts`), `extension` and `type` (`gradle.properties`),
- *   `action` (the update card's, from the ride kit's `UpdateCheck.kt`, and each action the app's
+ *   `action` (the update card's, from the ride kit's `UpdateNames.kt`, and each action the app's
  *   manifest names under the application id), the `file` and `key` lines of `update_check`
- *   (`UpdateCheck.kt`), `asset` (`ReleaseManifest.kt` in `build-logic`).
+ *   (`UpdateNames.kt`), `asset` (`ReleaseManifest.kt` in `build-logic`).
  *
  * Two kinds of line name no id the build holds today: a name taken for later work, marked with a
  * comment that starts with `reserved`, and a pattern, an id with `*`. Icons are never stored, so
@@ -131,9 +131,9 @@ class FrozenIdsTest {
     /** Every id the build holds today, by family. */
     private fun held(): Map<String, Set<String>> {
         val codec = SettingsCodec(ColourTableGen)
-        val kit = File(ROOT, UPDATE_CHECK).readText()
-        val updateFile = constant(kit, "PREFS", UPDATE_CHECK)
-        val updateKeys = constants(kit, "KEY_\\w+", UPDATE_CHECK)
+        val kit = File(ROOT, UPDATE_NAMES).readText()
+        val updateFile = constant(kit, "FILE", UPDATE_NAMES)
+        val updateKeys = constants(kit, "KEY_\\w+", UPDATE_NAMES)
         val applicationId = single(
             Regex("""applicationId\s*=\s*"([^"]+)""""),
             File(ROOT, APP_BUILD).readText(),
@@ -151,7 +151,7 @@ class FrozenIdsTest {
             "application" to setOf(applicationId),
             "extension" to setOf(property("doppio.extensionId")),
             "type" to types.toSet(),
-            "action" to setOf(applicationId + constant(kit, "ACTION_SUFFIX", UPDATE_CHECK)) +
+            "action" to setOf(applicationId + constant(kit, "TAP_ACTION", UPDATE_NAMES)) +
                 manifestActions(applicationId),
             "asset" to assets,
             "file" to setOf(SettingsCodec.FILE, SettingsCodec.RUNTIME_FILE, updateFile),
@@ -185,8 +185,8 @@ class FrozenIdsTest {
         const val APP_BUILD = "app/build.gradle.kts"
         const val APP_MANIFEST = "app/src/main/AndroidManifest.xml"
         const val PROPERTIES = "gradle.properties"
-        const val UPDATE_CHECK =
-            "karoo-doppio-kit/src/main/kotlin/com/alex/karoo/doppio/kit/UpdateCheck.kt"
+        const val UPDATE_NAMES =
+            "karoo-doppio-kit/src/main/kotlin/com/alex/karoo/doppio/kit/UpdateNames.kt"
         const val RELEASE_MANIFEST =
             "build-logic/src/main/kotlin/com/alex/karoo/doppio/buildlogic/ReleaseManifest.kt"
 

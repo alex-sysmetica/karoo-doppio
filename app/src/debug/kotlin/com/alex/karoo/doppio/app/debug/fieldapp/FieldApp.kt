@@ -38,8 +38,8 @@ import com.alex.karoo.doppio.app.field.GuideSet
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.field.view.FieldView
 import com.alex.karoo.doppio.app.field.view.PreviewFrame
-import com.alex.karoo.doppio.kit.GalleryHarness
-import com.alex.karoo.doppio.kit.GalleryShot
+import com.alex.karoo.doppio.kit.Picture
+import com.alex.karoo.doppio.kit.PictureRun
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -838,13 +838,13 @@ class FieldApp(
                 val maps = withContext(lane) { planner.page(s.copy(page = Page.SIZES)).maps }
                 val pages = maps.map { it.name to page(s, it, withGuides = false, zoomed = false) }
                 val board = s.slots.indices.map { "blend${it + 1}-${s.boardCell}" }
-                withContext(lane) {
+                val failure = withContext(lane) {
                     val light = planner.board(s.copy(view = s.view.copy(theme = Theme.LIGHT)))
-                    val dark = planner.board(s.copy(view = s.view.copy(theme = Theme.DARK)))
-                    GalleryHarness.run(activity, dir, board) { case, night ->
-                        val shot = (if (night) dark else light)[board.indexOf(case)]
+                    val night = planner.board(s.copy(view = s.view.copy(theme = Theme.DARK)))
+                    val stopped = PictureRun.into(dir, board) { case, dark ->
+                        val shot = (if (dark) night else light)[board.indexOf(case)]
                         val plain = planner.plain(shot.plan, shot.palette)
-                        GalleryShot(plain, PlanJson.encode(shot.plan))
+                        Picture(plain, PlanJson.encode(shot.plan))
                     }
                     val theme = s.view.theme.name.lowercase()
                     pages.forEach { (name, bitmap) ->
@@ -852,10 +852,10 @@ class FieldApp(
                             bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it)
                         }
                     }
+                    stopped
                 }
-                val failed = File(dir, FAILED).takeIf { it.isFile }?.readText()
-                setStatus(if (failed == null) "Saved to ${dir.path}" else "Save failed: $failed")
-                Timber.i("field app: saved to ${dir.path}, failed: $failed")
+                setStatus(if (failure == null) "Saved to ${dir.path}" else "Save failed: $failure")
+                Timber.i("field app: saved to ${dir.path}, failed: $failure")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -961,9 +961,6 @@ class FieldApp(
 
         /** The folder of the saves, under the app's files. */
         const val SAVE_DIR = "fieldapp"
-
-        /** The file the harness writes when a case fails. */
-        private const val FAILED = "FAILED"
 
         // Sizes in dp, after the review pages: two panel columns, their gaps, the page's edge.
         private const val PREVIEW_W = 262

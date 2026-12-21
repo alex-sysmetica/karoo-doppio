@@ -35,8 +35,8 @@ import com.alex.karoo.doppio.app.field.LabFixtures
 import com.alex.karoo.doppio.app.field.paint.FieldPainter
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.field.view.FieldView
-import com.alex.karoo.doppio.kit.GalleryHarness
-import com.alex.karoo.doppio.kit.GalleryShot
+import com.alex.karoo.doppio.kit.Picture
+import com.alex.karoo.doppio.kit.PictureRun
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -88,7 +88,7 @@ class GalleryActivity : Activity() {
         val lane = Dispatchers.Default.limitedParallelism(1)
         scope.launch(lane) {
             try {
-                Matrix(fonts, cup).run(this@GalleryActivity, File(filesDir, GALLERY))
+                Matrix(fonts, cup).run(File(filesDir, GALLERY))
             } finally {
                 launch(Dispatchers.Main) { finish() }
             }
@@ -132,7 +132,7 @@ class GalleryActivity : Activity() {
         /** A case: a field of a cell, or a lone zone chip. */
         private class Case(val case: FixtureCase, val chip: ChipCase?)
 
-        fun run(activity: Activity, out: File) {
+        fun run(out: File) {
             val cases = LinkedHashMap<String, Case>()
             LabFixtures.open(PLANS).use { gz ->
                 FixtureLoader.plans(gz)
@@ -140,19 +140,19 @@ class GalleryActivity : Activity() {
                     .forEach { cases.putIfAbsent(it.case.id, Case(it.case, it.chip)) }
             }
             val names = cases.keys.toList() + EMPTY_CUP
-            GalleryHarness.run(activity, out, names) { name, night ->
+            PictureRun.into(out, names) { name, dark ->
                 if (name == EMPTY_CUP) {
-                    GalleryShot(cup, json = null)
+                    Picture(cup)
                 } else {
-                    shot(cases.getValue(name), night)
+                    picture(cases.getValue(name), dark)
                 }
             }
         }
 
-        private fun shot(case: Case, night: Boolean): GalleryShot {
+        private fun picture(case: Case, dark: Boolean): Picture {
             val spec = case.case
             val palette = FieldPalette.of(
-                spec.palette.copy(theme = if (night) Theme.DARK else Theme.LIGHT),
+                spec.palette.copy(theme = if (dark) Theme.DARK else Theme.LIGHT),
                 ColourTableGen,
                 FieldTokensGen,
             )
@@ -169,7 +169,7 @@ class GalleryActivity : Activity() {
                 is Fill.Solid -> canvas.drawColor(cell.argb)
             }
             painter.draw(canvas, plan, palette)
-            return GalleryShot(bitmap, PlanJson.encode(plan))
+            return Picture(bitmap, PlanJson.encode(plan))
         }
     }
 

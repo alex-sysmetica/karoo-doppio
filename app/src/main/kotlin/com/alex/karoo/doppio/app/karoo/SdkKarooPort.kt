@@ -125,6 +125,6 @@ private fun NavigationState.toSnapshot(): NavSnapshot = when (this) {
 
 /** The grid sizes of the page's elements, and of each data type's elements, by its full id. */
 private fun RideProfile.Page.toSnapshot() = PageSnapshot(
-    pageGrids = elements.map { it.gridSize },
-    fieldGrids = elements.groupBy({ it.dataTypeId }, { it.gridSize }),
+    all = elements.map { it.gridSize },
+    ofType = elements.groupBy({ it.dataTypeId }, { it.gridSize }),
 )

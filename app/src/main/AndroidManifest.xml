@@ -45,20 +45,19 @@
         android:resource="@xml/extension_info" />
     </service>
 
-    <!-- Opened by the update card: hands over to the Karoo's own app page. -->
+    <!-- The update card's button starts it. It draws nothing and ends in onCreate. -->
     <activity
-      android:name="com.alex.karoo.doppio.kit.UpdateActivity"
-      android:excludeFromRecents="true"
+      android:name="com.alex.karoo.doppio.kit.UpdateCardActivity"
       android:exported="true"
-      android:noHistory="true"
-      android:theme="@android:style/Theme.Translucent.NoTitleBar">
+      android:theme="@android:style/Theme.NoDisplay">
       <intent-filter>
         <action android:name="${applicationId}.UPDATE" />
         <category android:name="android.intent.category.DEFAULT" />
       </intent-filter>
     </activity>
 
-    <!-- manifest.json of the latest release: the Karoo's app page and the update check read it. -->
+    <!-- Where to find out which release is the newest (releaseManifest writes that file). Two
+         readers: the Karoo itself, for its page about Doppio, and UpdateNotices. -->
     <meta-data
       android:name="io.hammerhead.karooext.MANIFEST_URL"
       android:value="${manifestUrl}" />

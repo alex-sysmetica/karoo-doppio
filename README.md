@@ -164,9 +164,9 @@ Install or update only while no ride is recording.
 
 ### From your phone
 
-1. On your phone, open the [latest release](../../releases/latest) on GitHub.
-2. Share the `doppio.apk` link to the Hammerhead Companion app.
-3. The Companion app installs Doppio on your paired Karoo.
+1. Find `doppio.apk` under the [latest release](../../releases/latest), in your phone's browser.
+2. Share its link with Hammerhead's Companion app.
+3. The app hands it to the Karoo it is paired with, and Doppio is installed there.
 
 ### With adb
 
@@ -186,7 +186,7 @@ On the Karoo:
 
 ### Updates
 
-When a new version is out, the Karoo shows an update card. Tap it, then **UPDATE** on the Karoo's app page. A switch in Doppio's Settings turns update notices off.
+The Karoo shows one card for each new release. It leads to Doppio's page on the Karoo, where **UPDATE** installs it. No cards, please? Switch off Update notices in Doppio's Settings.
 
 <br>
 

@@ -413,8 +413,8 @@ class StreamHubTest {
             ZoneCounts(hr = 5, power = 7),
         )
         val PAGE = PageSnapshot(
-            pageGrids = listOf(60 to 30, 30 to 15),
-            fieldGrids = mapOf("TYPE_EXT::ext::field" to listOf(60 to 30)),
+            all = listOf(60 to 30, 30 to 15),
+            ofType = mapOf("TYPE_EXT::ext::field" to listOf(60 to 30)),
         )
         val ROUTE = NavSnapshot(NavKind.ROUTE, 80_000.0, false, listOf(15_000.0))
 

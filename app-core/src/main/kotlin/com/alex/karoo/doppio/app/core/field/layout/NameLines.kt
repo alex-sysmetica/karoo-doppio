@@ -15,8 +15,8 @@ import kotlin.math.min
 /** What a name that does not fit one line at full size becomes. */
 internal enum class NameMode {
     /**
-     * The Karoo's way: two lines in a cell with two, the first filled first; else as it is,
-     * never smaller.
+     * The whole name at full size, whatever happens: over two lines in a cell that has two, else
+     * on one, even where it does not fit. The Karoo names its own fields so.
      */
     WRAP,
 
@@ -325,12 +325,11 @@ internal object NameLines {
             val halves = when {
                 m.labelLines < 2 || tops == null -> null
                 words.size >= 2 -> {
-                    var first = words[0]
-                    var i = 1
-                    while (i < words.size - 1 && fits(first + " " + words[i])) {
-                        first += " " + words[i++]
-                    }
-                    first to words.drop(i).joinToString(" ")
+                    // How many words go up: at least one, never all.
+                    val up = (2 until words.size)
+                        .takeWhile { fits(words.take(it).joinToString(" ")) }
+                        .lastOrNull() ?: 1
+                    words.take(up).joinToString(" ") to words.drop(up).joinToString(" ")
                 }
                 NameRules.CJK_WRAP_MID && text.length > 1 && text.any(::isCjk) -> {
                     val half = JsMath.ceil(text.length / 2.0)

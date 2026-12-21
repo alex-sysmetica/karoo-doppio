@@ -18,7 +18,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "karoo-doppio"
 
-// Hammerhead's karoo-ext 1.1.9 (Apache 2.0), built from source so no package token is needed.
+// The Karoo SDK, as sources: GitHub Packages, where Hammerhead publishes it, asks for a login.
 include(":karoo-ext")
 
 // The reusable kits: they never depend on the app's modules.

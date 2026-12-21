@@ -1,342 +1,405 @@
-/*
- * Adapted from karoo-common 1.9.1 (UpdateCheck.kt), from karoo-mountaineer at commit c94ae56.
- * Copyright (c) 2026 Dubadai. MIT License, see karoo-doppio-kit/LICENSE.
- * What changed in this fork: see karoo-doppio-kit/FORK.md.
- */
 package com.alex.karoo.doppio.kit
 
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [UpdateCheck] through its plain-value constructor, with a fake port, in virtual time. */
+/**
+ * When the update check looks, what it makes of each answer and what it keeps. The time is the
+ * test's own: the wall clock starts at [Rig.epoch] and can be put off from the time that passes.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class UpdateCheckTest {
-    private val pkg = "com.example.field"
-    private val url = "https://example.com/releases/latest/download/manifest.json"
-    private val second = 1_000L
-    private val settle = 60 * second
-    private val hour = 60 * 60 * second
-    private val day = 24 * hour
+    // When it looks.
 
-    /** Wall-clock time at virtual time 0, so stored times look like real ones. */
-    private val wall = 1_800_000_000_000L
+    @Test
+    fun itLooksAMinuteAfterEachStartWhateverTimeWasKept() = check { rig ->
+        rig.memory.past = UpdatePast(ADDRESS, nextAt = rig.epoch + DAY, shownCode = 0)
+        rig.start()
+        advance(59_999)
+        assertEquals(0, rig.looks.size)
+        advance(1)
+        assertEquals(listOf(60_000L), rig.looks)
+    }
 
-    private fun manifest(code: Long, name: String = "1.$code.0", packageName: String = pkg) =
-        """{"packageName":"$packageName","latestVersionCode":$code,"latestVersion":"$name"}"""
+    @Test
+    fun thenItLooksOnceADay() = check { rig ->
+        rig.start()
+        advance(60_000 + 3 * DAY)
+        assertEquals(listOf(0, 1, 2, 3).map { 60_000 + it * DAY }, rig.looks)
+    }
 
-    private class Card(val id: String, val texts: UpdateTexts, val actionIntent: String)
+    @Test
+    fun aRideHoldsTheFirstLookBackAndTheMinuteStartsAfterIt() = check { rig ->
+        rig.riding.value = true
+        rig.start()
+        advance(5 * HOUR)
+        assertEquals(0, rig.looks.size)
+        rig.riding.value = false
+        advance(59_999)
+        assertEquals(0, rig.looks.size)
+        advance(1)
+        assertEquals(listOf(5 * HOUR + 60_000), rig.looks)
+    }
 
-    private class FakePort(private val clock: () -> Long) : UpdatePort {
-        override val idle = MutableStateFlow(true)
-        var answer: () -> String? = { null }
-        val gets = mutableListOf<Long>()
-        val cards = mutableListOf<Card>()
+    @Test
+    fun aRideDuringTheMinuteStartsItAnew() = check { rig ->
+        rig.start()
+        advance(50_000)
+        rig.riding.value = true
+        advance(HOUR)
+        rig.riding.value = false
+        advance(60_000)
+        assertEquals(listOf(50_000 + HOUR + 60_000), rig.looks)
+    }
 
-        override suspend fun get(url: String): String? {
-            gets += clock()
-            return answer()
+    @Test
+    fun aRideThatStartsStopsALookAndNothingIsKept() = check { rig ->
+        rig.memory.past = UpdatePast(ADDRESS, nextAt = 7, shownCode = 3)
+        rig.answer = { awaitCancellation() }
+        rig.start()
+        advance(61_000)
+        assertEquals(1, rig.looks.size)
+        rig.riding.value = true
+        advance(2 * HOUR)
+        // The one write is the start's own: a look is owed.
+        assertEquals(listOf(UpdatePast(ADDRESS, nextAt = 0, shownCode = 3)), rig.memory.writes)
+        // The look is made up for once the ride is over.
+        rig.answer = { UpdateAnswer(404, "") }
+        rig.riding.value = false
+        advance(60_000)
+        assertEquals(2, rig.looks.size)
+    }
+
+    @Test
+    fun aRideOverTheDayPutsTheLookOffUntilAfterIt() = check { rig ->
+        rig.start()
+        advance(60_000 + DAY - HOUR)
+        rig.riding.value = true
+        advance(3 * HOUR)
+        rig.riding.value = false
+        advance(60_000)
+        assertEquals(listOf(60_000L, 60_000 + DAY + 2 * HOUR + 60_000), rig.looks)
+    }
+
+    @Test
+    fun aRideBetweenTwoLooksAddsNone() = check { rig ->
+        rig.start()
+        advance(HOUR)
+        rig.riding.value = true
+        advance(HOUR)
+        rig.riding.value = false
+        advance(DAY - 3 * HOUR)
+        assertEquals(1, rig.looks.size)
+        advance(2 * HOUR)
+        assertEquals(listOf(60_000L, 60_000 + DAY), rig.looks)
+    }
+
+    @Test
+    fun aClockSetAheadBringsTheLookWithinTheHour() = check { rig ->
+        rig.start()
+        advance(60_000)
+        rig.clockOff = 2 * DAY
+        advance(HOUR)
+        assertEquals(listOf(60_000L, 60_000 + HOUR), rig.looks)
+    }
+
+    @Test
+    fun aClockSetBackDoesNotPutTheLookOffForDays() = check { rig ->
+        rig.start()
+        advance(60_000)
+        rig.clockOff = -30 * DAY
+        advance(HOUR)
+        assertEquals(2, rig.looks.size)
+        advance(DAY)
+        assertEquals(3, rig.looks.size)
+    }
+
+    @Test
+    fun theWaitIsShortByTheClockAndNeverOverAnHour() {
+        val now = 1_778_335_407_081L
+        assertEquals(0, UpdateCheck.msToLook(nextAt = 0, now))
+        assertEquals(0, UpdateCheck.msToLook(now, now))
+        assertEquals(1, UpdateCheck.msToLook(now + 1, now))
+        assertEquals(HOUR, UpdateCheck.msToLook(now + HOUR, now))
+        assertEquals(HOUR, UpdateCheck.msToLook(now + DAY, now))
+        assertEquals("kept by a clock that ran ahead", 0, UpdateCheck.msToLook(now + DAY + 1, now))
+    }
+
+    // The switch.
+
+    @Test
+    fun switchedOffItAsksAndKeepsNothingAndLooksWithinAnHourOnceOn() = check { rig ->
+        rig.wanted = false
+        rig.start()
+        advance(2 * DAY + 60_000)
+        assertEquals(0, rig.looks.size)
+        assertEquals(0L, rig.memory.past.nextAt)
+        rig.wanted = true
+        advance(HOUR)
+        assertEquals(1, rig.looks.size)
+    }
+
+    // The answers.
+
+    @Test
+    fun aNewerReleasePutsUpOneCard() = check { rig ->
+        rig.answer = { UpdateAnswer(200, manifest(code = 56, name = "1.1.0")) }
+        rig.start()
+        advance(60_000)
+        assertEquals(listOf("1.1.0 over 1.0.0"), rig.cards)
+        val kept = UpdatePast(ADDRESS, nextAt = rig.epoch + 60_000 + DAY, shownCode = 56)
+        assertEquals(kept, rig.memory.past)
+        advance(3 * DAY)
+        assertEquals(1, rig.cards.size)
+        // The next release has a card of its own.
+        rig.answer = { UpdateAnswer(200, manifest(code = 57, name = "1.2.0")) }
+        advance(DAY)
+        assertEquals(listOf("1.1.0 over 1.0.0", "1.2.0 over 1.0.0"), rig.cards)
+    }
+
+    @Test
+    fun aCardShownBeforeTheStartIsNotShownAgain() = check { rig ->
+        rig.memory.past = UpdatePast(ADDRESS, nextAt = 0, shownCode = 56)
+        rig.answer = { UpdateAnswer(200, manifest(code = 56)) }
+        rig.start()
+        advance(60_000 + DAY)
+        assertEquals(2, rig.looks.size)
+        assertEquals(0, rig.cards.size)
+    }
+
+    @Test
+    fun theSameOrAnOlderReleaseIsNoNews() = check { rig ->
+        for (code in listOf(55, 54)) {
+            rig.answer = { UpdateAnswer(200, manifest(code = code, name = "9.9.9")) }
+            rig.start()
+            advance(60_000)
+            assertEquals(DAY, rig.nextIn())
         }
-
-        override fun notify(id: String, texts: UpdateTexts, actionIntent: String) {
-            cards += Card(id, texts, actionIntent)
-        }
+        assertEquals(0, rig.cards.size)
+        assertEquals(0L, rig.memory.past.shownCode)
     }
 
-    private class MemoryStore(
-        override var nextCheck: Long = 0,
-        override var notifiedCode: Long = 0,
-        override var manifestUrl: String? = null,
-    ) : UpdateCheck.Store {
-        override fun forget(manifestUrl: String) {
-            this.manifestUrl = manifestUrl
-            nextCheck = 0
-            notifiedCode = 0
-        }
+    @Test
+    fun aCardTheKarooDoesNotTakeIsTriedAgainInAnHour() = check { rig ->
+        rig.answer = { UpdateAnswer(200, manifest(code = 56, name = "1.1.0")) }
+        rig.takes = { false }
+        rig.start()
+        advance(60_000)
+        assertEquals(0L, rig.memory.past.shownCode)
+        assertEquals(HOUR, rig.nextIn())
+        rig.takes = { throw IOException("dead") }
+        advance(HOUR)
+        assertEquals(0L, rig.memory.past.shownCode)
+        rig.takes = { true }
+        advance(HOUR)
+        assertEquals(56L, rig.memory.past.shownCode)
+        assertEquals(3, rig.looks.size)
+        assertEquals(3, rig.cards.size)
     }
 
-    private val texts = UpdateTexts.Provider { latest, installed ->
-        UpdateTexts("header", "latest $latest", "installed $installed", "action")
+    @Test
+    fun noReleaseYetIsAnAnswerForTheDay() = check { rig ->
+        rig.answer = { UpdateAnswer(404, "Not Found") }
+        rig.start()
+        advance(60_000)
+        assertEquals(DAY, rig.nextIn())
     }
 
-    private fun TestScope.updateCheck(
-        port: UpdatePort,
-        store: UpdateCheck.Store = MemoryStore(),
-        installedCode: Long = 5,
-        packageName: String = pkg,
-        manifestUrl: String? = url,
-        enabled: () -> Boolean = { true },
-    ) = UpdateCheck(
-        port = port,
-        enabled = enabled,
-        texts = texts,
-        now = { wall + currentTime },
-        store = store,
-        installedCode = installedCode,
-        installedName = "1.5.0",
-        packageName = packageName,
-        manifestUrl = manifestUrl,
-    )
-
-    private fun TestScope.port() = FakePort { currentTime }
-
-    // Schedule
-
-    @Test fun `checks at start after the settle time, whatever the stored next check`() = runTest {
-        val port = port()
-        val store = MemoryStore(nextCheck = wall + 10 * day, manifestUrl = url)
-        updateCheck(port, store).start(backgroundScope)
-        advanceTimeBy(settle - 1)
-        runCurrent()
-        assertEquals(emptyList<Long>(), port.gets)
-        advanceTimeBy(1)
-        runCurrent()
-        assertEquals(listOf(settle), port.gets)
-    }
-
-    @Test fun `checks again once a day`() = runTest {
-        val port = port()
-        val store = MemoryStore()
-        updateCheck(port, store).start(backgroundScope)
-        advanceTimeBy(settle + 3 * day)
-        runCurrent()
-        assertEquals(listOf(settle, settle + day, settle + 2 * day, settle + 3 * day), port.gets)
-        assertEquals(wall + settle + 4 * day, store.nextCheck)
-    }
-
-    @Test fun `a failed check tries again after an hour`() = runTest {
-        val port = port()
-        port.answer = { error("offline") }
-        val store = MemoryStore()
-        updateCheck(port, store).start(backgroundScope)
-        advanceTimeBy(settle + 2 * hour)
-        runCurrent()
-        assertEquals(listOf(settle, settle + hour, settle + 2 * hour), port.gets)
-        assertEquals(wall + settle + 3 * hour, store.nextCheck)
-    }
-
-    @Test fun `a request that times out tries again after an hour`() = runTest {
-        val port = port()
-        port.answer = { error("unused") }
-        val timingOut = object : UpdatePort by port {
-            override suspend fun get(url: String): String? {
-                port.gets += currentTime
-                return withTimeout(45 * second) { awaitCancellation() }
-            }
-        }
-        val store = MemoryStore()
-        updateCheck(timingOut, store).start(backgroundScope)
-        advanceTimeBy(settle + 45 * second + hour)
-        runCurrent()
-        assertEquals(listOf(settle, settle + 45 * second + hour), port.gets)
-        assertEquals(0, port.cards.size)
-    }
-
-    @Test fun `a card that cannot be shown is tried again after an hour`() = runTest {
-        val port = port()
-        port.answer = { manifest(6) }
-        var connected = false
-        val flaky = object : UpdatePort by port {
-            override fun notify(id: String, texts: UpdateTexts, actionIntent: String) {
-                check(connected) { "Karoo not connected" }
-                port.notify(id, texts, actionIntent)
-            }
-        }
-        val store = MemoryStore()
-        updateCheck(flaky, store).start(backgroundScope)
-        advanceTimeBy(settle)
-        runCurrent()
-        assertEquals(0, port.cards.size)
-        assertEquals(0L, store.notifiedCode)
-        assertEquals(wall + settle + hour, store.nextCheck)
-        connected = true
-        advanceTimeBy(hour)
-        runCurrent()
-        assertEquals(1, port.cards.size)
-        assertEquals(6L, store.notifiedCode)
-    }
-
-    @Test fun `switched off it sends no request and still moves the next check on`() = runTest {
-        val port = port()
-        val store = MemoryStore()
-        updateCheck(port, store, enabled = { false }).start(backgroundScope)
-        advanceTimeBy(settle + 2 * day)
-        runCurrent()
-        assertEquals(emptyList<Long>(), port.gets)
-        assertEquals(wall + settle + 3 * day, store.nextCheck)
-    }
-
-    // Idle only
-
-    @Test fun `waits while a ride records`() = runTest {
-        val port = port()
-        port.idle.value = false
-        updateCheck(port).start(backgroundScope)
-        advanceTimeBy(5 * hour)
-        runCurrent()
-        assertEquals(emptyList<Long>(), port.gets)
-        port.idle.value = true
-        advanceTimeBy(settle)
-        runCurrent()
-        assertEquals(listOf(5 * hour + settle), port.gets)
-    }
-
-    @Test fun `a ride start cancels a check that waits`() = runTest {
-        val port = port()
-        updateCheck(port).start(backgroundScope)
-        advanceTimeBy(30 * second)
-        port.idle.value = false
-        advanceTimeBy(hour)
-        runCurrent()
-        assertEquals(emptyList<Long>(), port.gets)
-        port.idle.value = true
-        advanceTimeBy(settle)
-        runCurrent()
-        assertEquals(listOf(30 * second + hour + settle), port.gets)
-    }
-
-    @Test fun `a ride start cancels a check that runs, and it runs again after the ride`() =
-        runTest {
-            val store = MemoryStore()
-            val reply = CompletableDeferred<String?>()
-            val port = object : UpdatePort {
-                override val idle = MutableStateFlow(true)
-                val gets = mutableListOf<Long>()
-                val cards = mutableListOf<String>()
-                override suspend fun get(url: String): String? {
-                    gets += currentTime
-                    return reply.await()
-                }
-                override fun notify(id: String, texts: UpdateTexts, actionIntent: String) {
-                    cards += id
-                }
-            }
-            updateCheck(port, store).start(backgroundScope)
-            advanceTimeBy(settle + 10 * second)
-            runCurrent()
-            assertEquals(listOf(settle), port.gets)
-            port.idle.value = false
-            runCurrent()
-            reply.complete(manifest(6))
-            advanceTimeBy(hour)
-            runCurrent()
-            assertEquals(emptyList<String>(), port.cards)
-            assertEquals(0L, store.nextCheck)
-            port.idle.value = true
-            advanceTimeBy(settle)
-            runCurrent()
-            assertEquals(listOf(settle, settle + 10 * second + hour + settle), port.gets)
-            assertEquals(listOf("$pkg.update"), port.cards)
-        }
-
-    // The card
-
-    @Test fun `a newer version gives one card with the app's texts`() = runTest {
-        val port = port()
-        port.answer = { manifest(6, name = "1.6.0") }
-        val store = MemoryStore()
-        updateCheck(port, store).start(backgroundScope)
-        advanceTimeBy(settle)
-        runCurrent()
-        val card = port.cards.single()
-        assertEquals("$pkg.update", card.id)
-        assertEquals("$pkg.UPDATE", card.actionIntent)
-        assertEquals(UpdateTexts("header", "latest 1.6.0", "installed 1.5.0", "action"), card.texts)
-        assertEquals(6L, store.notifiedCode)
-    }
-
-    @Test fun `the installed version or an older one gives no card`() = runTest {
-        val port = port()
-        val codes = mutableListOf(5L, 4L)
-        port.answer = { manifest(codes.removeAt(0)) }
-        updateCheck(port, installedCode = 5).start(backgroundScope)
-        advanceTimeBy(settle + day)
-        runCurrent()
-        assertEquals(2, port.gets.size)
-        assertEquals(0, port.cards.size)
-    }
-
-    @Test fun `one card per version`() = runTest {
-        val port = port()
-        val codes = mutableListOf(6L, 6L, 6L, 7L, 7L)
-        port.answer = { manifest(codes.removeAt(0)) }
-        updateCheck(port).start(backgroundScope)
-        advanceTimeBy(settle + 4 * day)
-        runCurrent()
-        assertEquals(5, port.gets.size)
-        assertEquals(listOf("latest 1.6.0", "latest 1.7.0"), port.cards.map { it.texts.message })
-    }
-
-    @Test fun `a card already shown before a restart is not shown again`() = runTest {
-        val port = port()
-        port.answer = { manifest(6) }
-        val store = MemoryStore(notifiedCode = 6, manifestUrl = url)
-        updateCheck(port, store).start(backgroundScope)
-        advanceTimeBy(settle)
-        runCurrent()
-        assertEquals(1, port.gets.size)
-        assertEquals(0, port.cards.size)
-    }
-
-    @Test fun `a manifest for another package gives no card`() = runTest {
-        val port = port()
-        port.answer = { manifest(6, packageName = "com.example.other") }
-        val store = MemoryStore()
-        updateCheck(port, store).start(backgroundScope)
-        advanceTimeBy(settle)
-        runCurrent()
-        assertEquals(0, port.cards.size)
-        assertEquals(0L, store.notifiedCode)
-        assertEquals(wall + settle + hour, store.nextCheck)
-    }
-
-    @Test fun `no manifest gives no card and the next check a day later`() = runTest {
-        val port = port()
-        port.answer = { null }
-        val store = MemoryStore()
-        updateCheck(port, store).start(backgroundScope)
-        advanceTimeBy(settle)
-        runCurrent()
-        assertEquals(1, port.gets.size)
-        assertEquals(0, port.cards.size)
-        assertEquals(wall + settle + day, store.nextCheck)
-    }
-
-    @Test fun `a changed manifest URL forgets the last check`() = runTest {
-        val port = port()
-        port.answer = { manifest(6) }
-        val store = MemoryStore(
-            nextCheck = wall + 10 * day,
-            notifiedCode = 6,
-            manifestUrl = "https://example.com/test/manifest.json",
+    @Test
+    fun whatIsNoAnswerIsAskedAgainInAnHour() {
+        val answers = mapOf<String, suspend () -> UpdateAnswer>(
+            "a server error" to { UpdateAnswer(503, "") },
+            "a redirect" to { UpdateAnswer(302, "") },
+            "no network" to { UpdateAnswer(0, "") },
+            "nothing in it" to { UpdateAnswer(200, "") },
+            "a sign-in page" to { UpdateAnswer(200, "<html>hello</html>") },
+            "a list" to { UpdateAnswer(200, "[]") },
+            "no code" to { UpdateAnswer(200, """{"packageName":"a.b","latestVersion":"2"}""") },
+            "a code in words" to { UpdateAnswer(200, manifest(code = "new")) },
+            "another app" to { UpdateAnswer(200, manifest(code = 99, app = "c.d")) },
+            "a dead service" to { throw IOException("dead") },
         )
-        updateCheck(port, store).start(backgroundScope)
-        runCurrent()
-        assertEquals(url, store.manifestUrl)
-        assertEquals(0L, store.nextCheck)
-        assertEquals(0L, store.notifiedCode)
-        advanceTimeBy(settle)
-        runCurrent()
-        assertEquals(1, port.cards.size)
-        assertEquals(6L, store.notifiedCode)
+        for ((what, answer) in answers) {
+            check { rig ->
+                rig.answer = answer
+                rig.start()
+                advance(60_000)
+                assertEquals(what, HOUR, rig.nextIn())
+                assertEquals(what, 0, rig.cards.size)
+                advance(HOUR)
+                assertEquals(what, 2, rig.looks.size)
+            }
+        }
     }
 
-    @Test fun `no manifest URL means no check at all`() = runTest {
-        val port = port()
-        val job = updateCheck(port, manifestUrl = null).start(backgroundScope)
-        advanceTimeBy(2 * day)
+    @Test
+    fun anAnswerThatDoesNotComeIsGivenUpAfter45Seconds() = check { rig ->
+        rig.answer = { awaitCancellation() }
+        rig.start()
+        advance(60_000 + 44_999)
+        assertEquals(0L, rig.memory.past.nextAt)
+        advance(1)
+        assertEquals(HOUR, rig.nextIn())
+    }
+
+    @Test
+    fun aLateAnswerWithinTheTimeCounts() = check { rig ->
+        val answer = CompletableDeferred<UpdateAnswer>()
+        rig.answer = { answer.await() }
+        rig.start()
+        advance(100_000)
+        answer.complete(UpdateAnswer(200, manifest(code = 56)))
+        advance(1)
+        assertEquals(1, rig.cards.size)
+    }
+
+    // The address.
+
+    @Test
+    fun anotherAddressStartsAfresh() = check { rig ->
+        rig.memory.past = UpdatePast("https://example.org/old.json", nextAt = 9, shownCode = 56)
+        rig.answer = { UpdateAnswer(200, manifest(code = 56)) }
+        rig.start()
         runCurrent()
-        assertEquals(emptyList<Long>(), port.gets)
-        assertTrue(job.isCompleted)
+        assertEquals(UpdatePast(ADDRESS), rig.memory.past)
+        advance(60_000)
+        assertEquals(1, rig.cards.size)
+    }
+
+    @Test
+    fun anAppWithNoAddressNeverAsks() = check(address = null) { rig ->
+        rig.start()
+        advance(2 * DAY)
+        assertEquals(0, rig.looks.size)
+        assertTrue(rig.memory.writes.isEmpty())
+        assertFalse(rig.running)
+    }
+
+    // The frozen names: a Karoo in use holds them.
+
+    @Test
+    fun theNamesOnTheKarooStayAsTheyAre() {
+        assertEquals("update_check", UpdateNames.FILE)
+        assertEquals("manifest_url", UpdateNames.KEY_ADDRESS)
+        assertEquals("next_check", UpdateNames.KEY_NEXT_AT)
+        assertEquals("notified_code", UpdateNames.KEY_SHOWN_CODE)
+        assertEquals(".update", UpdateNames.CARD_ID)
+        assertEquals(".UPDATE", UpdateNames.TAP_ACTION)
+    }
+
+    // The rig.
+
+    private class Memory : UpdateMemory {
+        var past = UpdatePast()
+        val writes = mutableListOf<UpdatePast>()
+
+        override fun read() = past
+
+        override fun write(past: UpdatePast) {
+            this.past = past
+            writes += past
+        }
+    }
+
+    /** One check of the app `a.b`, 1.0.0 (55), with everything around it in the test's hand. */
+    private class Rig(private val scope: TestScope, address: String?) {
+        val epoch = 1_778_335_407_081L
+        var clockOff = 0L
+        val memory = Memory()
+        val riding = MutableStateFlow(false)
+        var wanted = true
+        var answer: suspend () -> UpdateAnswer = { UpdateAnswer(200, manifest(code = 55)) }
+        var takes: () -> Boolean = { true }
+
+        /** When it looked, in ms since the test began. */
+        val looks = mutableListOf<Long>()
+
+        /** The cards it tried to put up. */
+        val cards = mutableListOf<String>()
+
+        private var job: Job? = null
+        val running get() = job?.isActive == true
+
+        private val link = object : UpdateLink {
+            override suspend fun fetch(address: String): UpdateAnswer {
+                assertEquals(ADDRESS, address)
+                looks += scope.currentTime
+                return answer()
+            }
+
+            override fun show(card: UpdateCardText): Boolean {
+                cards += card.message
+                return takes()
+            }
+        }
+
+        private val check = UpdateCheck(
+            InstalledApp("a.b", "1.0.0", 55, address),
+            memory,
+            link,
+            riding,
+            wanted = { wanted },
+            text = { latest, installed ->
+                UpdateCardText("h", message = "$latest over $installed", "d", "b")
+            },
+            clock = ::now,
+        )
+
+        private fun now() = epoch + clockOff + scope.currentTime
+
+        /** Starts the check, in place of one that runs: a new start of the app. */
+        fun start() {
+            job?.cancel()
+            job = scope.backgroundScope.launch { check.run() }
+        }
+
+        /** How long from now until the kept time. */
+        fun nextIn() = memory.past.nextAt - now()
+    }
+
+    private fun check(
+        address: String? = ADDRESS,
+        test: suspend TestScope.(Rig) -> Unit,
+    ) = runTest { test(Rig(this, address)) }
+
+    /** Lets [ms] pass, with everything that is due at its end. */
+    private fun TestScope.advance(ms: Long) {
+        advanceTimeBy(ms)
+        runCurrent()
+    }
+
+    private companion object {
+        const val ADDRESS = "https://example.org/manifest.json"
+        const val HOUR = 3_600_000L
+        const val DAY = 24 * HOUR
+
+        /** A manifest as the release tool writes it. A [code] that is no number is in quotes. */
+        fun manifest(code: Any, name: String = "1.1.0", app: String = "a.b"): String {
+            val number = if (code is Int) "$code" else "\"$code\""
+            return """
+                {
+                  "label": "A",
+                  "packageName": "$app",
+                  "latestApkUrl": "https://example.org/a.apk",
+                  "latestVersion": "$name",
+                  "latestVersionCode": $number,
+                  "tags": ["performance"]
+                }
+            """.trimIndent()
+        }
     }
 }

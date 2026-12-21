@@ -10,7 +10,7 @@ import android.os.Debug
 import android.os.Parcel
 import android.os.SystemClock
 import android.widget.RemoteViews
-import com.alex.karoo.doppio.kit.FieldSplit
+import com.alex.karoo.doppio.kit.CellViews
 import io.hammerhead.karooext.internal.ViewEmitter
 import io.hammerhead.karooext.models.ViewConfig
 import java.text.SimpleDateFormat
@@ -23,7 +23,7 @@ import kotlinx.coroutines.isActive
 
 /**
  * The frames of one view, drawn on one reused bitmap of the view's size and sent through
- * `FieldSplit.views` with a header band of [ProbeSwitches.HEADER_PX].
+ * `CellViews.of` with a header band of [ProbeSwitches.HEADER_PX].
  *
  * Still mode sends one frame, and one more when the theme or a switch changes. Frame mode sends
  * a new frame every [ProbeSwitches.FRAME_MS] (S5; S7 on a map page and while navigating). A
@@ -102,7 +102,7 @@ class ProbeFrames(
             },
         )
         val band = ProbeSwitches.HEADER_PX.coerceAtMost(h - 2)
-        // The header band, as FieldSplit cuts it.
+        // The header band, as CellViews cuts it.
         ink.style = Paint.Style.FILL
         ink.color = if (night) Color.rgb(0x50, 0x50, 0x50) else Color.rgb(0xB0, 0xB0, 0xB0)
         canvas.drawRect(0f, 0f, w.toFloat(), band.toFloat(), ink)
@@ -139,7 +139,9 @@ class ProbeFrames(
     }
 
     private fun send(bitmap: Bitmap, frame: Int, framing: Boolean, look: String) {
-        val views = FieldSplit.views(context, bitmap, ProbeSwitches.HEADER_PX, "probe $slot")
+        val views = CellViews.of(
+            context.packageName, bitmap, ProbeSwitches.HEADER_PX, "probe $slot",
+        )
         val parcel = parcelBytes(views)
         val now = SystemClock.elapsedRealtime()
         val gap = if (lastSend == 0L) -1 else now - lastSend

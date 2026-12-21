@@ -3,8 +3,9 @@ package com.alex.karoo.doppio.app.ride
 import com.alex.karoo.doppio.app.core.model.Slot
 
 /**
- * The ride path's log and counters. Callable from any thread. The file can be shared, so a
- * message never holds a location, a serial or a secret.
+ * The ride path's log and counters. Callable from any thread.
+ *
+ * No secret, no position, no serial number in a message: riders attach the file to a report.
  */
 interface RideLog {
     fun i(msg: String)

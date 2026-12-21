@@ -11,16 +11,16 @@ import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.IconPaths
 import com.alex.karoo.doppio.app.field.paint.FieldBitmaps
 import com.alex.karoo.doppio.app.field.paint.FieldPainter
-import com.alex.karoo.doppio.kit.FieldSplit
+import com.alex.karoo.doppio.kit.CellViews
 import io.hammerhead.karooext.internal.ViewEmitter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The ride side of one session: it paints each frame with its own painter, splits it into the
- * header and the body, stamps the session's pacer and sends it to the Karoo's view, all on its
- * own lane. `updateView` blocks until the Karoo returns, so a slow host stalls this field only,
- * never the plan lane.
+ * The ride side of one session: it paints each frame with its own painter, cuts it into the
+ * header and the body ([CellViews]), stamps the session's rhythm and sends it to the Karoo's
+ * view, all on its own lane. `updateView` blocks until the Karoo returns, so a slow host stalls
+ * this field only, never the plan lane.
  *
  * The frame's size and bytes go to [log] once, at the first frame.
  */
@@ -35,7 +35,7 @@ class RideFieldHost(
     private val lane = Dispatchers.IO.limitedParallelism(1)
     private val painter = FieldPainter(fonts, icons)
 
-    /** Painted again by each frame of its size: the split copies it. Only the lane touches it. */
+    /** Painted again by each frame of its size: the views copy it. Only the lane touches it. */
     private var bitmap: Bitmap? = null
     private var bytesWritten = false
 
@@ -55,8 +55,8 @@ class RideFieldHost(
             )
         }
         val click = frame.tap?.let(::intentOf)
-        val views = FieldSplit.views(
-            context, field, frame.plan.headerBandPx, frame.description, click,
+        val views = CellViews.of(
+            context.packageName, field, frame.plan.headerBandPx, frame.description, click,
         )
         stamp()
         emitter.updateView(views)
@@ -81,8 +81,8 @@ class RideFieldHost(
 
     private companion object {
         /**
-         * Paint each frame into the bitmap of the one before. The split copies it, so it is free
-         * again once the split returns. A torn frame on the device turns this off (S5).
+         * Paint each frame into the bitmap of the one before. The views copy it, so it is free
+         * again once they are made. A torn frame on the device turns this off (S5).
          */
         const val REUSE_BITMAP = true
     }

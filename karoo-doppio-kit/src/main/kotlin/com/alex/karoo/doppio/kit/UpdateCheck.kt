@@ -1,228 +1,203 @@
-/*
- * Adapted from karoo-common 1.9.1 (UpdateCheck.kt), from karoo-mountaineer at commit c94ae56.
- * Copyright (c) 2026 Dubadai. MIT License, see karoo-doppio-kit/LICENSE.
- * What changed in this fork: see karoo-doppio-kit/FORK.md.
- */
 package com.alex.karoo.doppio.kit
 
 import android.content.Context
-import android.content.SharedPreferences
-import android.content.pm.PackageInfo
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.core.content.edit
-import androidx.core.content.pm.PackageInfoCompat
-import io.hammerhead.karooext.MANIFEST_URL_META
-import kotlinx.coroutines.CancellationException
+import io.hammerhead.karooext.KarooSystemService
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import timber.log.Timber
 
 /**
- * "Update available" for a side-loaded Karoo app.
+ * Tells the rider about a newer release of the app with a card in the Karoo's notifications, one
+ * card per release.
  *
- * The app names its release manifest (karoo-ext's `KarooAppManifest`) in its Android manifest,
- * in the meta-data `io.hammerhead.karooext.MANIFEST_URL`. The Karoo reads that manifest itself
- * only when the rider opens the app's page in its settings, where it shows the release notes and
- * an update button. This check tells the rider sooner: at every [start] and then once a day, only
- * while no ride is recording, it fetches the manifest. When it names a newer version of this app,
- * it puts one card per version into the Karoo's notifications. A tap on the card opens
- * [UpdateActivity], which hands over to that page.
+ * It looks at the update manifest whose address the app names in its meta-data, the one the
+ * Karoo's own page of the app reads. It looks once after each start and then once a day, or an
+ * hour after a look that came to nothing: no way out, no sense in the answer, or a card the Karoo
+ * did not take.
  *
- * - [port]: every Karoo call.
- * - [enabled]: the app's switch. Off: no request, and the next check is still a day later.
- * - [texts]: the card's texts, from the app.
- * - [now]: wall-clock milliseconds. The time of the next check is stored across restarts, so this
- *   is not a clock that starts again at boot.
- *
- * It owns the SharedPreferences file `update_check` (`next_check`, `notified_code`,
- * `manifest_url`).
+ * A ride comes first. It looks only while no ride is recorded and none was for [QUIET_MS], and a
+ * ride that starts during a look ends it there: nothing is kept of it, and it is made up for
+ * after the ride.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class UpdateCheck internal constructor(
-    private val port: UpdatePort,
-    private val enabled: () -> Boolean,
-    private val texts: UpdateTexts.Provider,
-    private val now: () -> Long,
-    private val store: Store,
-    private val installedCode: Long,
-    private val installedName: String,
-    private val packageName: String,
-    private val manifestUrl: String?,
+    private val app: InstalledApp,
+    private val memory: UpdateMemory,
+    private val link: UpdateLink,
+    private val riding: Flow<Boolean>,
+    private val wanted: () -> Boolean,
+    private val text: (latest: String, installed: String) -> UpdateCardText,
+    private val clock: () -> Long,
 ) {
-
+    /**
+     * For the app of [context], over the connection of [service].
+     *
+     * [riding]: whether a ride is recorded, a paused one included. [wanted]: the rider's switch,
+     * asked before each look. [text]: the card's words for the name of the latest version and of
+     * the installed one, asked for when the card goes up.
+     */
     constructor(
         context: Context,
-        port: UpdatePort,
-        enabled: () -> Boolean,
-        texts: UpdateTexts.Provider,
-        now: () -> Long,
-    ) : this(context, installed(context), port, enabled, texts, now)
-
-    private constructor(
-        context: Context,
-        installed: PackageInfo,
-        port: UpdatePort,
-        enabled: () -> Boolean,
-        texts: UpdateTexts.Provider,
-        now: () -> Long,
+        service: KarooSystemService,
+        riding: Flow<Boolean>,
+        wanted: () -> Boolean,
+        text: (latest: String, installed: String) -> UpdateCardText,
     ) : this(
-        port = port,
-        enabled = enabled,
-        texts = texts,
-        now = now,
-        store = PrefsStore(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)),
-        installedCode = PackageInfoCompat.getLongVersionCode(installed),
-        installedName = installed.versionName.orEmpty(),
-        packageName = context.packageName,
-        manifestUrl = manifestUrl(context),
+        InstalledApp.of(context),
+        StoredUpdateMemory(context),
+        KarooUpdateLink(service, context.packageName),
+        riding,
+        wanted,
+        text,
+        System::currentTimeMillis,
     )
 
-    /** Runs until [scope] is cancelled, and returns its job. */
-    fun start(scope: CoroutineScope): Job = scope.launch {
-        val url = manifestUrl
-        if (url == null) {
-            Timber.i("Update check: no manifest URL")
-            return@launch
-        }
-        // A build with another manifest URL (a test build, say) starts afresh.
-        if (store.manifestUrl != url) store.forget(url)
-        // Each start checks once, whenever the last check was; after that once a day.
-        var checkNow = true
-        port.idle.distinctUntilChanged().collectLatest { idle ->
-            // A ride that starts cancels whatever waits or runs here.
-            if (!idle) return@collectLatest
-            delay(SETTLE_MS) // after a start or a ride, the Karoo gets its connection first
-            while (true) {
-                val wait = if (checkNow) 0 else store.nextCheck - now()
-                if (wait > 0) delay(wait)
-                checkNow = false
-                val ok = !enabled() || attempt(url)
-                store.nextCheck = now() + if (ok) DAY_MS else RETRY_MS
-            }
-        }
-    }
-
-    /** One check: `true` when it ran to the end, `false` when it failed or timed out. */
-    private suspend fun attempt(url: String): Boolean = try {
-        checkOnce(url)
-        true
-    } catch (e: CancellationException) {
-        // A ride start or the end of the scope stops here, with nothing stored. What is left is
-        // the request's own time limit, which counts as a failure.
-        currentCoroutineContext().ensureActive()
-        Timber.w(e, "Update check timed out")
-        false
-    } catch (e: Exception) {
-        Timber.w(e, "Update check failed")
-        false
-    }
-
-    private suspend fun checkOnce(url: String) {
-        // No manifest (no release yet): nothing to say, try again tomorrow.
-        val body = port.get(url)
-        if (body == null) {
-            Timber.i("Update check: no manifest at %s", url)
+    /** Looks for updates until it is cancelled. An app that names no manifest: it returns. */
+    suspend fun run() {
+        if (app.manifestUrl == null) {
+            Timber.i("update: the app names no manifest")
             return
         }
-        val manifest = Json.parseToJsonElement(body).jsonObject
-        val latestCode = manifest.field("latestVersionCode").long
-        val latestName = manifest.field("latestVersion").content
-        require(manifest.field("packageName").content == packageName) {
-            "manifest is for another app"
+        // Every start owes a look, so the stored time is void. So is a card shown for releases at
+        // another address.
+        val before = memory.read()
+        val shown = if (before.address == app.manifestUrl) before.shownCode else 0
+        memory.write(UpdatePast(app.manifestUrl, nextAt = 0, shownCode = shown))
+        coroutineScope {
+            val quiet = quietIn(this)
+            while (true) {
+                quiet.first { it }
+                val wait = if (wanted()) msToLook(memory.read().nextAt, clock()) else HOUR_MS
+                if (wait > 0) {
+                    delay(wait)
+                } else {
+                    unlessRidden(quiet) { memory.write(look(memory.read())) }
+                }
+            }
         }
-        Timber.i("Update check: installed %d, latest %d", installedCode, latestCode)
-        if (latestCode <= installedCode) return
-        if (store.notifiedCode == latestCode) return // one card per version
-        port.notify(
-            id = "$packageName$NOTIFICATION_SUFFIX",
-            texts = texts.texts(latest = latestName, installed = installedName),
-            actionIntent = "$packageName$ACTION_SUFFIX",
+    }
+
+    /** Whether no ride is recorded and none was for [QUIET_MS], for as long as [scope] lives. */
+    private fun quietIn(scope: CoroutineScope): StateFlow<Boolean> = riding
+        .mapLatest { rides ->
+            if (!rides) delay(QUIET_MS)
+            !rides
+        }
+        .stateIn(scope, SharingStarted.Eagerly, false)
+
+    /** Runs [look] to its end, or drops it where it is when [quiet] ends first. */
+    private suspend fun unlessRidden(quiet: StateFlow<Boolean>, look: suspend () -> Unit) =
+        coroutineScope {
+            val looking = launch { look() }
+            val guard = launch {
+                quiet.first { !it }
+                looking.cancel()
+            }
+            looking.join()
+            guard.cancel()
+        }
+
+    /** One look, with [past] kept from those before. The result is what to keep now. */
+    private suspend fun look(past: UpdatePast): UpdatePast {
+        val release = try {
+            val answer = withTimeoutOrNull(ANSWER_MS) { link.fetch(past.address) }
+                ?: return past.again("no answer in time")
+            when (answer.status) {
+                in 200..299 -> releaseIn(answer.body)
+                NOT_FOUND -> return past.tomorrow("there is no release yet")
+                else -> {
+                    val told = listOfNotNull(answer.status, answer.trouble).joinToString(", ")
+                    return past.again("the answer was $told")
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The Karoo's system died, the answer is no manifest: whatever it is, it may pass.
+            Timber.w(e, "update: the look failed")
+            return past.again("see above")
+        }
+        if (release.appId != app.id) return past.again("the manifest is for ${release.appId}")
+        if (release.versionCode <= app.versionCode) {
+            return past.tomorrow("${app.versionCode} is the latest")
+        }
+        if (release.versionCode == past.shownCode) {
+            return past.tomorrow("the card for ${release.versionCode} was shown")
+        }
+        if (!shows(release)) return past.again("the Karoo did not take the card")
+        return past.copy(shownCode = release.versionCode)
+            .tomorrow("the card for ${release.versionCode} is up")
+    }
+
+    private fun shows(release: Release): Boolean = try {
+        link.show(text(release.versionName, app.versionName))
+    } catch (e: Exception) {
+        Timber.w(e, "update: no card")
+        false
+    }
+
+    private fun UpdatePast.tomorrow(why: String) = next(DAY_MS, why)
+
+    private fun UpdatePast.again(why: String) = next(HOUR_MS, why)
+
+    private fun UpdatePast.next(inMs: Long, why: String): UpdatePast {
+        Timber.i("update: $why; next look in ${inMs / HOUR_MS} h")
+        return copy(nextAt = clock() + inMs)
+    }
+
+    /** What the check needs of a manifest. */
+    private class Release(val appId: String, val versionName: String, val versionCode: Long)
+
+    /** The release in a manifest's [json]. It throws when a part is missing or no such thing. */
+    private fun releaseIn(json: String): Release {
+        val manifest = Json.parseToJsonElement(json).jsonObject
+        fun part(name: String) = manifest[name]?.jsonPrimitive
+            ?: throw SerializationException("the manifest has no $name")
+        return Release(
+            appId = part("packageName").content,
+            versionName = part("latestVersion").content,
+            versionCode = part("latestVersionCode").long,
         )
-        store.notifiedCode = latestCode
     }
 
-    private fun JsonObject.field(name: String) =
-        (get(name) ?: throw IllegalArgumentException("manifest has no $name")).jsonPrimitive
+    internal companion object {
+        /** How long no ride must have been recorded before a look. */
+        const val QUIET_MS = 60_000L
 
-    /** The three values of the file `update_check`. */
-    internal interface Store {
-        /** When the next check is due, in [now]'s milliseconds. `0` when none is stored. */
-        var nextCheck: Long
+        /** How long the Karoo may take to answer. */
+        const val ANSWER_MS = 45_000L
 
-        /** The version code the rider already got a card for. `0` when none. */
-        var notifiedCode: Long
+        const val HOUR_MS = 3_600_000L
+        const val DAY_MS = 24 * HOUR_MS
 
-        /** The manifest URL the two values above belong to. */
-        val manifestUrl: String?
+        private const val NOT_FOUND = 404
 
-        /** Starts afresh for [manifestUrl]: forgets the next check and the card already shown. */
-        fun forget(manifestUrl: String)
-    }
-
-    private class PrefsStore(private val prefs: SharedPreferences) : Store {
-        override var nextCheck: Long
-            get() = prefs.getLong(KEY_NEXT_CHECK, 0)
-            set(value) = prefs.edit { putLong(KEY_NEXT_CHECK, value) }
-
-        override var notifiedCode: Long
-            get() = prefs.getLong(KEY_NOTIFIED_CODE, 0)
-            set(value) = prefs.edit { putLong(KEY_NOTIFIED_CODE, value) }
-
-        override val manifestUrl: String?
-            get() = prefs.getString(KEY_URL, null)
-
-        override fun forget(manifestUrl: String) = prefs.edit {
-            putString(KEY_URL, manifestUrl)
-            remove(KEY_NEXT_CHECK)
-            remove(KEY_NOTIFIED_CODE)
+        /**
+         * How long to wait at [now] before asking again whether it is time for the look kept for
+         * [nextAt], both by the wall clock. 0: it is time.
+         *
+         * Never over an hour: a Karoo that sleeps stops the wait but not the clock. And a time
+         * more than a day ahead was kept by a clock that ran ahead: it counts as come.
+         */
+        fun msToLook(nextAt: Long, now: Long): Long {
+            val left = nextAt - now
+            return if (left in 1..DAY_MS) minOf(left, HOUR_MS) else 0
         }
-    }
-
-    private companion object {
-        const val PREFS = "update_check"
-        const val KEY_NEXT_CHECK = "next_check"
-        const val KEY_NOTIFIED_CODE = "notified_code"
-        const val KEY_URL = "manifest_url"
-        const val NOTIFICATION_SUFFIX = ".update"
-        const val ACTION_SUFFIX = ".UPDATE"
-        const val SETTLE_MS = 60_000L
-        const val DAY_MS = 24 * 60 * 60 * 1000L
-        const val RETRY_MS = 60 * 60 * 1000L
-
-        fun installed(context: Context): PackageInfo {
-            val pm = context.packageManager
-            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getPackageInfo(context.packageName, 0)
-            }
-        }
-
-        /** The manifest URL from the app's meta-data, or `null` when it has none. */
-        fun manifestUrl(context: Context): String? = runCatching {
-            val pm = context.packageManager
-            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getApplicationInfo(
-                    context.packageName,
-                    PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong()),
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
-            }
-            info.metaData?.getString(MANIFEST_URL_META)
-        }.getOrNull()?.takeIf { it.isNotBlank() }
     }
 }

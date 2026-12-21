@@ -22,16 +22,26 @@ val JVM_TEST_TASKS = listOf(
 /** The three strict switches. A test reads one as `System.getProperty(name) == "true"`. */
 val STRICT_SWITCHES = listOf("doppio.strictGen", "doppio.strictStrings", "doppio.strictTrust")
 
+/**
+ * The name of every module's build folder. macOS keeps a folder with this ending out of iCloud, so
+ * a clone in a synced folder builds too.
+ */
+const val BUILD_FOLDER = "build.nosync"
+
 /** The task that turns every strict switch on by being in the task graph. */
 const val RELEASE_MANIFEST_TASK = "releaseManifest"
 
 /**
- * Applied by the root build: registers `checkModuleGraph`, `parityCheck` and `jvmTests`, and hands
- * the strict switches to every test task of every module.
+ * Applied by the root build: names the build folders ([BUILD_FOLDER]), registers
+ * `checkModuleGraph`, `parityCheck` and `jvmTests`, and hands the strict switches to every test
+ * task of every module.
  */
 class DoppioRootPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         check(project == project.rootProject) { "doppio.root belongs to the root build only" }
+        project.allprojects {
+            layout.buildDirectory.set(layout.projectDirectory.dir(BUILD_FOLDER))
+        }
         registerCheckModuleGraph(project)
         registerParityCheck(project)
         registerJvmTests(project)

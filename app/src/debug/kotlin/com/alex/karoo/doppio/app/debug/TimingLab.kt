@@ -52,7 +52,7 @@ import kotlin.math.ceil
  * build: the device's fonts through [AndroidFieldMetrics], the rider's rules) and the paint on
  * the host's lane (`FieldBitmaps.render` with the real [FieldPainter] into the bitmap of the
  * frame before, as `RideFieldHost` does). Not timed: the assembly, the palette, the spoken
- * text, `FieldSplit.views` and the binder call, none of which bold changes.
+ * text, `CellViews.of` and the binder call, none of which bold changes.
  *
  * For every cell, layout and blend, Off (0, 0) and +3/+3 (3, 3) run side by side:
  *
@@ -430,7 +430,7 @@ object TimingLab {
                 "each tick, one text shape, as a ride's ticks do."
             out += "Timed: FieldEngine.plan (plan lane) and FieldBitmaps.render into the reused " +
                 "bitmap (host lane). Not timed: assembly, palette, spoken text, " +
-                "FieldSplit.views, updateView."
+                "CellViews.of, updateView."
             out += "Cold plan: first plan of the case in a fresh FieldEngine with a fresh " +
                 "AndroidFieldMetrics (EngineCache, icon ink, text/row/glyph caches all new); the " +
                 "cell is made first, not counted (median ${ms(rows.map { it.coldCell }.median())}" +

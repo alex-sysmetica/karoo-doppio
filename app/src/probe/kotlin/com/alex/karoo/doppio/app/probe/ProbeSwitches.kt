@@ -15,7 +15,7 @@ object ProbeSwitches {
     /** The time between two frames in frame mode. The Karoo drops an update sooner than 900 ms. */
     const val FRAME_MS = 920L
 
-    /** The header band of every frame, for `FieldSplit.views`. */
+    /** The header band of every frame, for `CellViews.of`. */
     const val HEADER_PX = 40
 
     private const val FILE = "probe"

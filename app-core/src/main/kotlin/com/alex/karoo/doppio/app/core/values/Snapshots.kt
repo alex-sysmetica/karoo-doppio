@@ -44,8 +44,11 @@ data class NavSnapshot(
 /** Only [ROUTE] has points of interest. */
 enum class NavKind { IDLE, ROUTE, DESTINATION }
 
-/** The grid sizes on the visible ride page. [fieldGrids] is keyed by data type id. */
+/**
+ * The ride page on screen, as the sizes of its elements in columns and rows of the page's grid:
+ * of [all], and of those of each data type id ([ofType]).
+ */
 data class PageSnapshot(
-    val pageGrids: List<Pair<Int, Int>>,
-    val fieldGrids: Map<String, List<Pair<Int, Int>>>,
+    val all: List<Pair<Int, Int>>,
+    val ofType: Map<String, List<Pair<Int, Int>>>,
 )

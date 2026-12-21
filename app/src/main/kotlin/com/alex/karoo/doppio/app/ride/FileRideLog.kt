@@ -2,15 +2,15 @@ package com.alex.karoo.doppio.app.ride
 
 import android.content.Context
 import com.alex.karoo.doppio.app.core.model.Slot
-import com.alex.karoo.doppio.kit.RideLogTree
+import com.alex.karoo.doppio.kit.RideLogFile
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import timber.log.Timber
 
 /**
- * The ride log over the ride kit's file tree, `files/ridelog.txt`, in every build type. It plants
- * the tree once, here: the graph that builds it lives as long as the process, and a second tree
- * would write every line twice.
+ * The ride log over the ride kit's [RideLogFile], `files/ridelog.txt`, in every build type. It
+ * plants that log once, here: the graph that builds it lives as long as the process, and a second
+ * one would write every line twice.
  *
  * The counts live in [RideCounts], which takes no `Context`. Every [COUNTERS_EVERY_MS] its own
  * timer writes one `I counters …` line per slot whose counts changed.
@@ -19,7 +19,7 @@ class FileRideLog(context: Context) : RideLog {
     private val counts = RideCounts()
 
     init {
-        Timber.plant(RideLogTree(context.applicationContext))
+        Timber.plant(RideLogFile(context.applicationContext))
         Executors.newSingleThreadScheduledExecutor { r ->
             Thread(r, "ridelog-counters").apply { isDaemon = true }
         }.scheduleWithFixedDelay(

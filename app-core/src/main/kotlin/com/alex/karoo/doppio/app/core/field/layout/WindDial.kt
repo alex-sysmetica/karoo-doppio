@@ -54,12 +54,10 @@ internal object WindDial : FieldLayout {
         // wind's at 12. Never wrapped into a range.
         val from = (deg + 180) % 360 - 90
         val band = BAND * 180 / PI
-        val a = from * PI / 180
-        val r0 = r - width / 2 - 0.06 * d
-        val r1 = r + width / 2 + 0.02 * d
-        val needle = listOf(
-            cx + r0 * cos(a), cy + r0 * sin(a), cx + r1 * cos(a), cy + r1 * sin(a),
-        )
+        val angle = from * PI / 180
+        // It stands on the track, a little longer than the track is wide, most of that inwards.
+        val needle = listOf(r - width / 2 - 0.06 * d, r + width / 2 + 0.02 * d)
+            .flatMap { out -> listOf(cx + out * cos(angle), cy + out * sin(angle)) }
         val k = 0.13 * d
         val chevron = listOf(cx - k, cy + 0.55 * k, cx, cy - 0.45 * k, cx + k, cy + 0.55 * k)
         return listOf(

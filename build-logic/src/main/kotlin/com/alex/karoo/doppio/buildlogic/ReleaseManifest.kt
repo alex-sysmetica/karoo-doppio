@@ -22,9 +22,9 @@ import org.w3c.dom.Element
 import org.xml.sax.InputSource
 
 /**
- * The update manifest: the JSON file next to the APK on a GitHub release. The Karoo's app page
- * and the update check read it. Its fields are the ones of the SDK's `KarooAppManifest`, in that
- * order, without `developer` and `screenshotUrls`.
+ * What a GitHub release says about itself, as JSON: one of the release's assets, so its newest
+ * copy has a fixed address, the one in the app's manifest. Its fields are the ones of the SDK's
+ * `KarooAppManifest`, in that order, without `developer` and `screenshotUrls`.
  */
 data class UpdateManifest(
     val label: String,
@@ -203,7 +203,7 @@ abstract class ReleaseManifest : DefaultTask() {
 
         /**
          * The reasons to refuse a release: no `publishedCode`, a version code that did not rise
-         * above it, or a build with another manifest URL.
+         * above it, or an APK that asks a trial address for updates.
          */
         fun refusals(
             versionCode: Int,
@@ -227,8 +227,8 @@ abstract class ReleaseManifest : DefaultTask() {
             }
             if (manifestUrlSet) {
                 add(
-                    "-PmanifestUrl is set: a build with another manifest URL is never " +
-                        "published. Run releaseManifest without it.",
+                    "-PmanifestUrl is set: riders with this APK would never hear of the next " +
+                        "release. Run releaseManifest without it.",
                 )
             }
         }

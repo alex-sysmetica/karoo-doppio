@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  One ride cell, filled by CellViews: the strip lies over the top edge at its picture's own
+  height, and the body fills the whole cell with a top padding as tall as the strip. A cell that
+  loses rows therefore takes them from the body alone.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent">
+
+  <ImageView
+    android:id="@+id/ride_cell_body"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:scaleType="fitEnd" />
+
+  <ImageView
+    android:id="@+id/ride_cell_strip"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:importantForAccessibility="no"
+    android:scaleType="fitXY" />
+</FrameLayout>

@@ -23,16 +23,16 @@ data class RidePolicies(
 )
 
 /**
- * The frame pacer's three numbers, in ms. [minGapMs]: never two sends closer than this.
+ * The send rhythm's three numbers, in ms. [minGapMs]: never two sends closer than this.
  * [idleMs]: resend while visible, to repair a dropped frame. [secondLagMs]: a change of the
  * second value alone waits for the next main frame, at most this long.
  */
 data class Pacing(val minGapMs: Long, val idleMs: Long, val secondLagMs: Long)
 
 /**
- * A row that shrinks without a new view. [SPLIT_FIT_END]: the frame is split, the header band at
- * its true height and the body fitted to the end. [DRAW_SHORT]: drawn at 0.87 × the height while
- * navigating.
+ * What a frame does in a row that got lower than the frame. [SPLIT_FIT_END]: the header stays as
+ * it is, and what is under it gets smaller. [DRAW_SHORT]: while navigating, every frame is drawn
+ * for 0.87 × the height in the first place.
  */
 enum class ShortRow { SPLIT_FIT_END, DRAW_SHORT }
 

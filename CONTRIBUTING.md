@@ -110,7 +110,7 @@ There is no CI service.
 
 Eight Gradle modules:
 
-- `:karoo-ext`: Hammerhead's karoo-ext SDK, vendored: a copy of its source lives in this repository, so no package token is needed.
+- `:karoo-ext`: Hammerhead's karoo-ext SDK, vendored: its source is part of this repository.
 - `:karoo-doppio-kit`, `:karoo-doppio-ui`, `:karoo-doppio-ui-android`: reusable kits.
 - `:app-core`, `:app-shell`, `:app-field`, `:app`: Doppio's own app.
 

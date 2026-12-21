@@ -6,12 +6,23 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PluralId
 import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
+import com.alex.karoo.doppio.app.core.values.RidePhase
+import com.alex.karoo.doppio.app.core.values.UnitPrefs
+import com.alex.karoo.doppio.app.core.values.UnitSystem
+import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import com.alex.karoo.doppio.app.karoo.FakeKarooLink
 import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
-import com.alex.karoo.doppio.kit.UpdateTexts
+import com.alex.karoo.doppio.kit.UpdateCardText
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,6 +33,7 @@ import org.junit.Test
  * language at the moment the card is made, the message is the app name, a space and the latest
  * version in every language, and the switch `app.updateNotices` is read at each call.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class UpdateNoticesTest {
     private val five = listOf("en", "de", "pl", "uk", "ja").map(::Lang)
     private val config = ConfigStore(MemoryKeyValue(), "1.0.0")
@@ -87,18 +99,18 @@ class UpdateNoticesTest {
             val card = real.texts("1.10.2", "1.9.0")
             assertEquals(
                 lang.value,
-                UpdateTexts(
+                UpdateCardText(
                     header = table[StringIds.UPDATE_HEADER],
                     message = "Doppio 1.10.2",
-                    subText = table.format(StringIds.UPDATE_TEXT, "1.9.0"),
-                    action = table[StringIds.UPDATE_ACTION],
+                    detail = table.format(StringIds.UPDATE_TEXT, "1.9.0"),
+                    button = table[StringIds.UPDATE_ACTION],
                 ),
                 card,
             )
-            assertTrue(card.subText, "1.9.0" in card.subText)
-            assertFalse(card.subText, "1.10.2" in card.subText)
-            assertFalse(card.subText, "{0}" in card.subText)
-            for (text in listOf(card.header, card.subText, card.action)) {
+            assertTrue(card.detail, "1.9.0" in card.detail)
+            assertFalse(card.detail, "1.10.2" in card.detail)
+            assertFalse(card.detail, "{0}" in card.detail)
+            for (text in listOf(card.header, card.detail, card.button)) {
                 assertTrue(lang.value, text.isNotBlank())
             }
         }
@@ -124,12 +136,31 @@ class UpdateNoticesTest {
         assertTrue(tagged.enabled())
     }
 
+    @Test
+    fun untilTheKarooHasSpokenARideMayBeOn() = runTest {
+        val link = FakeKarooLink()
+        val seen = mutableListOf<Boolean>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            riding(link).distinctUntilChanged().collect { seen += it }
+        }
+        assertEquals(listOf(true), seen)
+        link.profile.value = ProfileSnapshot(
+            UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC), ZoneCounts(5, 7),
+        )
+        assertEquals(listOf(true, false), seen)
+        link.ride.value = RidePhase.RECORDING
+        link.ride.value = RidePhase.PAUSED
+        assertEquals(listOf(true, false, true), seen)
+        link.ride.value = RidePhase.IDLE
+        assertEquals(listOf(true, false, true, false), seen)
+    }
+
     /** The card [tagged] makes in [lang] for version 1.1.0 over 1.0.0. */
-    private fun tagged(lang: Lang) = UpdateTexts(
+    private fun tagged(lang: Lang) = UpdateCardText(
         header = "${lang.value}:update_header",
         message = "Doppio 1.1.0",
-        subText = "${lang.value}:update_text(1.0.0)",
-        action = "${lang.value}:update_action",
+        detail = "${lang.value}:update_text(1.0.0)",
+        button = "${lang.value}:update_action",
     )
 
     private class FixedLocale(tag: String) : LocaleSource {

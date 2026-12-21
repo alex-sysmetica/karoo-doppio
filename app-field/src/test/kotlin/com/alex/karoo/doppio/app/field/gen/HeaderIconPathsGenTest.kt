@@ -23,7 +23,7 @@ class HeaderIconPathsGenTest {
 
     @Test
     fun everyHeaderDrawingHasOnePathAndNoOtherIdHasOne() {
-        assertEquals(49, HeaderIconsGen.all.size)
+        assertEquals(50, HeaderIconsGen.all.size)
         for (icon in HeaderIconsGen.all) {
             val path = checkNotNull(HeaderIconPathsGen.of(icon.id)) { icon.id.value }
             assertTrue(icon.id.value, flat.matches(path.d))
@@ -34,10 +34,10 @@ class HeaderIconPathsGenTest {
     }
 
     @Test
-    fun aLegendIsEvenOddAsExportedAndTheZoneHeartNonZero() {
+    fun aLegendIsEvenOddAsExportedAndAZonesIconNonZero() {
         for (icon in HeaderIconsGen.all) {
             val path = checkNotNull(HeaderIconPathsGen.of(icon.id))
-            val zone = icon.id == HeaderIconIds.ZONE_HEART
+            val zone = icon.id in listOf(HeaderIconIds.ZONE_HEART, HeaderIconIds.ZONE_BOLT)
             assertEquals(icon.id.value, IconPaint.Fill(evenOdd = !zone), path.paint)
         }
     }
@@ -68,6 +68,7 @@ class HeaderIconPathsGenTest {
         val twin = checkNotNull(HeaderIconsGen.of(IconIds.SP_TRC_MAX_BOLT))
         assertEquals(IconOrigin.KAROO, HeaderIconPathsGen.of(twin.id)?.origin)
         assertEquals(IconOrigin.OWN, HeaderIconPathsGen.of(HeaderIconIds.ZONE_HEART)?.origin)
+        assertEquals(IconOrigin.KAROO, HeaderIconPathsGen.of(HeaderIconIds.ZONE_BOLT)?.origin)
     }
 
     @Test

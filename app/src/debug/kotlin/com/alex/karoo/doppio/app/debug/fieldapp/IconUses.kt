@@ -55,7 +55,7 @@ class IconUses(
                     .getOrPut(value) { linkedSetOf() }.add(bar)
             }
         }
-        val icons = IconFamilies.icons(set)
+        val icons = IconFamilies.icons
         uses = icons.associateWith { icon ->
             drawn[set.drawing(icon)].orEmpty().map { (value, bars) ->
                 val tag = when (bars.singleOrNull()) {

@@ -46,6 +46,9 @@ enum class MarkKind {
 
     /** The number sign of the lap number. */
     NUMBER,
+
+    /** A zone's three rising bars, one mark. */
+    ZONE,
 }
 
 /**
@@ -85,11 +88,17 @@ class IconAnatomy private constructor(
     }
 
     companion object {
-        /** The side of the icon's box. A plain shape never leaves it; every mark does. */
+        /**
+         * The side of the icon's box. A plain shape never leaves it; every mark does, but not
+         * every bar of a zone.
+         */
         private const val BOX = 38.0
 
         /** How far past the box a line must reach to be a mark's, over the paths' rounding. */
         private const val PAST = 0.05
+
+        /** How many bars the mark of a zone has. */
+        private const val ZONE_BARS = 3
 
         /** How many straight pieces stand in for one curve. */
         private const val PIECES = 24
@@ -101,30 +110,38 @@ class IconAnatomy private constructor(
         /**
          * The anatomy of [path], whose marks are [kinds], from the top down; none for a drawing
          * without marks, which is all shape. A mark's outline is a ring that leaves the 38-unit
-         * box; the rings inside its box, a target's inner ring and dot, belong to it. Fails when
-         * the path does not hold as many marks as [kinds] says. Only the absolute M, L, C and Z
-         * of the generated tables are read.
+         * box; the rings inside its box, a target's inner ring and dot, belong to it. A zone's bars
+         * are the last three rings, as not each of them leaves the box. Fails when the path does
+         * not hold as many marks as [kinds] says. Only the absolute M, L, C and Z of the generated
+         * tables are read.
          */
         fun of(path: IconPath, kinds: List<MarkKind>): IconAnatomy {
             val rings = rings(path.d)
-            val past = rings.filter { it.box.r > BOX + PAST || it.box.t < -PAST }
-            val outlines = if (kinds.isEmpty()) emptyList() else {
-                past.filter { ring -> past.none { it !== ring && it.box.holds(ring.box) } }
-                    .sortedBy { it.box.t }
+            val parts = when {
+                kinds.isEmpty() -> emptyList()
+                kinds == listOf(MarkKind.ZONE) -> listOf(rings.takeLast(ZONE_BARS))
+                else -> parts(rings)
             }
-            require(outlines.size == kinds.size) {
-                "${outlines.size} marks in the path, not $kinds"
-            }
-            val parts = outlines.map { outline -> rings.filter { outline.box.holds(it.box) } }
+            require(parts.size == kinds.size) { "${parts.size} marks in the path, not $kinds" }
             val shape = rings.filter { ring -> parts.none { ring in it } }
+            require(shape.isNotEmpty()) { "no shape in the path beside $kinds" }
             val marks = parts.mapIndexed { i, part ->
-                MarkBox(kinds[i], outlines[i].box, part.joinToString("") { it.d })
+                val box = part.map { it.box }.reduce(UnitBox::plus)
+                MarkBox(kinds[i], box, part.joinToString("") { it.d })
             }
             return IconAnatomy(
                 ink = rings.map { it.box }.reduce(UnitBox::plus),
                 shape = shape.map { it.box }.reduce(UnitBox::plus),
                 marks = marks,
-            ) { outlines.map { gap(shape, it) } }
+            ) { parts.map { part -> part.map { gap(shape, it) }.minBy { it.units } } }
+        }
+
+        /** The marks that leave the box, from the top down: each its outline and what it holds. */
+        private fun parts(rings: List<Ring>): List<List<Ring>> {
+            val past = rings.filter { it.box.r > BOX + PAST || it.box.t < -PAST }
+            return past.filter { ring -> past.none { it !== ring && it.box.holds(ring.box) } }
+                .sortedBy { it.box.t }
+                .map { outline -> rings.filter { outline.box.holds(it.box) } }
         }
 
         private fun rings(d: String): List<Ring> {

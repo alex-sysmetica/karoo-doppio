@@ -97,7 +97,8 @@ class BaselineIconsTest {
     /** The twins of both legends are of the same drawings; every value's mark has one. */
     @Test
     fun everyMarkedDrawingAFieldCanShowHasATwinInBothLegends() {
-        assertEquals(48, BaselineIconsGen.all.size)
+        assertEquals(48, MARKED.size)
+        assertEquals(MARKED + ZONES.values, BaselineIconsGen.all.map { it.id })
         val today = IconIds::class.java.declaredFields
             .filter { Modifier.isStatic(it.modifiers) && it.type == String::class.java }
             .map { field ->
@@ -134,6 +135,8 @@ class BaselineIconsTest {
         val distances = badges.filter { "distance" in it.id.value }
         assertEquals(listOf(35.89, 35.89), distances.map { it.ink.bottom })
         assertTrue((badges - distances.toSet()).all { it.ink.bottom == 40.0 })
+        val zones = ZONES.keys.map { checkNotNull(BaselineIconsGen.zone(it)) }
+        assertTrue("the bars of the zones", zones.all { it.ink.bottom == 40.0 })
     }
 
     /**
@@ -147,7 +150,9 @@ class BaselineIconsTest {
             assertEquals(icon.ink, ink.of(icon.id))
             assertEquals(icon.shape, ink.shapeOf(icon.id))
             val drawing = IconId(icon.id.value.removePrefix("baseline_"))
-            assertEquals(drawing.value, HeaderIconsGen.of(drawing)?.shape, icon.shape)
+            val zone = ZONES.entries.firstOrNull { it.value == icon.id }?.key
+            val header = zone?.let(HeaderIconsGen::zone) ?: HeaderIconsGen.of(drawing)
+            assertEquals(drawing.value, header?.shape, icon.shape)
             assertNull(icon.id.value, ink.widthOf(icon.id))
         }
         assertEquals(
@@ -174,7 +179,40 @@ class BaselineIconsTest {
                 checked++
             }
         }
-        assertEquals(CellTableGen.all.size * BaselineIconsGen.all.size, checked)
+        assertEquals(CellTableGen.all.size * MARKED.size, checked)
+    }
+
+    /**
+     * A zone's icon stands where the plain icon of its value would, in every cell, and moves
+     * neither the name, the main value nor the chip; its bars leave no cell.
+     */
+    @Test
+    fun aZonesIconMovesNothingAndLeavesNoCell() {
+        val plain = object : BaselineIcons by BaselineIconsGen {
+            override fun zone(icon: IconId): BaselineIcon? = null
+        }
+        val without = FieldFixtures.engine(FakeMetrics, baselineIcons = plain)
+        val ink = LegendInk(HeaderIconsGen, BaselineIconsGen, IconInkGen)
+        var drawn = 0
+        for (row in CellTableGen.all) for ((icon, twin) in ZONES) {
+            val live = Second.Zone(3, 5, ZoneKind.HR, "ZONE", icon, live = true)
+            for (z in listOf(live, Second.Missing(icon, zone = true))) {
+                val content = values(IconIds.SPEED).copy(second = z)
+                val plan = engine.plan(spec(content, key = row.key))
+                val home = without.plan(spec(content, key = row.key))
+                assertEquals(row.key, unnamed(home), unnamed(plan))
+                val icons = plan.ops.filterIsInstance<DrawOp.Icon>()
+                // A chip without room goes with its icon, as it does with the plain one.
+                if (icons.size == 1) continue
+                val op = icons.single { it.id == twin }
+                val k = op.box / 38.0
+                val where = "${row.key} ${twin.value}"
+                assertTrue(where, op.y + checkNotNull(ink.of(twin)).bottom * k <= row.h)
+                assertTrue(where, op.x + RIGHT * k <= row.w)
+                drawn++
+            }
+        }
+        assertTrue("$drawn", drawn > CellTableGen.all.size * ZONES.size)
     }
 
     private fun unnamed(plan: FieldPlan): List<DrawOp> =
@@ -190,13 +228,13 @@ class BaselineIconsTest {
     fun noMarkLeavesAnyCell() {
         val ink = LegendInk(HeaderIconsGen, BaselineIconsGen, IconInkGen)
         val room = mutableMapOf<String, Double>()
-        for (row in CellTableGen.all) for (icon in BaselineIconsGen.all) {
-            val drawing = IconId(icon.id.value.removePrefix("baseline_"))
+        for (row in CellTableGen.all) for (id in MARKED) {
+            val drawing = IconId(id.value.removePrefix("baseline_"))
             val plan = engine.plan(spec(values(drawing, drawing), key = row.key))
             for (op in plan.ops.filterIsInstance<DrawOp.Icon>()) {
                 val box = checkNotNull(ink.of(op.id))
                 val k = op.box / 38.0
-                val where = "${row.key} ${icon.id.value}"
+                val where = "${row.key} ${id.value}"
                 room.merge(where, op.y + box.top * k, ::minOf)
                 assertTrue(where, op.y + box.top * k >= 2.0)
                 assertTrue(where, op.y + box.bottom * k <= row.h)
@@ -255,9 +293,18 @@ class BaselineIconsTest {
         /** The right edge of the marks, in units (`BaselineIconPathsGenTest`). */
         const val RIGHT = 41.121
 
+        /** The icon each zone's value names, and its twin in Baseline. */
+        val ZONES = mapOf(
+            IconIds.HR_HEART to BaselineIconIds.ZONE_HEART,
+            IconIds.BOLT to BaselineIconIds.ZONE_BOLT,
+        )
+
+        /** The twins of the drawings with marks: every one but the zones'. */
+        val MARKED: List<IconId> = BaselineIconsGen.all.map { it.id } - ZONES.values.toSet()
+
         /** Each plain shape with the drawings that mark it; one without a plain icon is its own. */
-        val SHAPES: Map<IconId, List<IconId>> = BaselineIconsGen.all
-            .map { IconId(it.id.value.removePrefix("baseline_")) }
+        val SHAPES: Map<IconId, List<IconId>> = MARKED
+            .map { IconId(it.value.removePrefix("baseline_")) }
             .groupBy { id ->
                 PLAIN.entries.firstOrNull { (end, _) -> id.value.endsWith(end) }?.value ?: id
             }

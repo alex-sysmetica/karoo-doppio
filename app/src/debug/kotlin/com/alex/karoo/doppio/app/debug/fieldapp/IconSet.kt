@@ -29,14 +29,24 @@ enum class IconSet(val label: String, val layout: Layout) {
      * The drawing a field of this style shows for a value's [icon], the lap average bar as
      * [lapAvgBar] says; [zone]: the value is a zone.
      */
-    fun place(icon: IconId, lapAvgBar: Boolean, zone: Boolean = false): IconId = when {
-        this == BASELINE -> BaselineIconsGen.place(IconChoicesGen, icon, lapAvgBar)
-        zone -> HeaderIconsGen.placeZone(IconChoicesGen, icon, lapAvgBar)
-        else -> HeaderIconsGen.place(IconChoicesGen, icon, lapAvgBar)
+    fun place(icon: IconId, lapAvgBar: Boolean, zone: Boolean = false): IconId = when (this) {
+        HEADER -> if (zone) {
+            HeaderIconsGen.placeZone(IconChoicesGen, icon, lapAvgBar)
+        } else {
+            HeaderIconsGen.place(IconChoicesGen, icon, lapAvgBar)
+        }
+        BASELINE -> if (zone) {
+            BaselineIconsGen.placeZone(IconChoicesGen, icon, lapAvgBar)
+        } else {
+            BaselineIconsGen.place(IconChoicesGen, icon, lapAvgBar)
+        }
     }
 
-    /** This style's drawing of [icon], an icon of the page ([IconFamily.ids]). */
-    fun drawing(icon: IconId): IconId = place(icon, lapAvgBar = false)
+    /** This style's drawing of [icon], an icon of the page ([IconFamily.icons]). */
+    fun drawing(icon: IconId): IconId {
+        val zone = IconFamily.ZONES[icon]
+        return place(zone ?: icon, lapAvgBar = false, zone = zone != null)
+    }
 }
 
 /** One edge of a [UnitBox]. */
@@ -96,10 +106,11 @@ class MarkGroup(
  * - Baseline: the bar, the arrows and the checks each hang from one line; the lap badges, the
  *   targets and the number sign stand on one; every mark but the bar ends on one line right of
  *   the box. The badge of the lap distances stands higher, level with the route: a line of its
- *   own.
+ *   own. A zone's bars stand and end as the badges do.
  * - Header: the arrows, the lap average's bar and the checks hang from one line, the average's bar
  *   from another; the badges, the targets and the number sign stand on one; all marks of an icon
  *   start on one line, its legend's column. The arrows of the two sun times hang a little higher.
+ *   A zone's bars stand on the foot of the heart.
  */
 object LegendMarks {
     /** How far apart, in units, two edges may be and still be on one line. */
@@ -125,6 +136,7 @@ object LegendMarks {
             name.startsWith("ls_badge_min_") -> listOf(MarkKind.DOWN, MarkKind.BADGE)
             name.startsWith("ls_badge_") || icon in BADGE_ALONE -> listOf(MarkKind.BADGE)
             icon == IconIds.LS_NO_HASH -> listOf(MarkKind.NUMBER)
+            icon in IconFamily.ZONES -> listOf(MarkKind.ZONE)
             else -> emptyList()
         }
     }
@@ -157,7 +169,7 @@ object LegendMarks {
     fun groups(set: IconSet): List<MarkGroup> {
         class Found(val icon: IconId, val alone: Boolean, val mark: MarkBox)
 
-        val found = IconFamilies.icons(set).flatMap { icon ->
+        val found = IconFamilies.icons.flatMap { icon ->
             val marks = anatomy(set, icon).marks
             marks.map { Found(icon, marks.size == 1, it) }
         }
@@ -208,8 +220,9 @@ object LegendMarks {
                 val top = if (kind == MarkKind.CHECK) BASELINE_CHECK else BASELINE_ARROW
                 mapOf(UnitEdge.TOP to top, UnitEdge.RIGHT to BASELINE_RIGHT)
             }
-            MarkKind.BADGE, MarkKind.TARGET, MarkKind.NUMBER -> if (header) {
-                mapOf(UnitEdge.BOTTOM to HEADER_BOTTOM)
+            MarkKind.BADGE, MarkKind.TARGET, MarkKind.NUMBER, MarkKind.ZONE -> if (header) {
+                val foot = if (kind == MarkKind.ZONE) HEADER_ZONE else HEADER_BOTTOM
+                mapOf(UnitEdge.BOTTOM to foot)
             } else {
                 mapOf(UnitEdge.BOTTOM to BASELINE_BOTTOM, UnitEdge.RIGHT to BASELINE_RIGHT)
             }
@@ -233,6 +246,7 @@ object LegendMarks {
                 if (set == IconSet.BASELINE && icon in DISTANCES) "Lap distance" else "Lap"
             MarkKind.TARGET -> "Target"
             MarkKind.NUMBER -> "Lap number"
+            MarkKind.ZONE -> "Zone"
         }
 
     private fun near(a: Double, b: Double): Boolean = abs(a - b) <= TOLERANCE
@@ -250,4 +264,5 @@ object LegendMarks {
     private const val HEADER_TOP = 5.112
     private const val HEADER_AVERAGE = 10.738
     private const val HEADER_BOTTOM = 34.892
+    private const val HEADER_ZONE = 32.67
 }

@@ -23,7 +23,7 @@ class BaselineIconPathsGenTest {
 
     @Test
     fun everyBaselineDrawingHasOneEvenOddPathAndNoOtherIdHasOne() {
-        assertEquals(48, BaselineIconsGen.all.size)
+        assertEquals(50, BaselineIconsGen.all.size)
         for (icon in BaselineIconsGen.all) {
             val path = checkNotNull(BaselineIconPathsGen.of(icon.id)) { icon.id.value }
             assertTrue(icon.id.value, flat.matches(path.d))
@@ -35,13 +35,16 @@ class BaselineIconPathsGenTest {
 
     /**
      * The ink of each row is its path's, and its marks end on one line: the arrows' tips, the
-     * checks and the badges 3.12 units right of the box, the average bar inside it.
+     * checks, the badges and a zone's bars 3.12 units right of the box, the average bar inside it.
      */
     @Test
     fun theMarksEndOnOneLineRightOfTheBox() {
         for (icon in BaselineIconsGen.all) {
-            val points = points(checkNotNull(BaselineIconPathsGen.of(icon.id)).d)
             val name = icon.id.value
+            val d = checkNotNull(BaselineIconPathsGen.of(icon.id)).d
+            // The zone heart alone has curves, the plain heart's: they end on its outermost points.
+            assertEquals("$name: a curve", icon.id == BaselineIconIds.ZONE_HEART, 'C' in d)
+            val points = points(d)
             assertEquals(name, icon.ink.top, points.minOf { it.second }, 0.01)
             assertEquals(name, icon.ink.bottom, points.maxOf { it.second }, 0.01)
             val right = points.maxOf { it.first }
@@ -57,8 +60,8 @@ class BaselineIconPathsGenTest {
     fun aBaselineDrawingHasTheOriginOfHeadersTwinOfTheSameIcon() {
         for (drawing in BaselineIconsGen.all) {
             val icon = IconId(drawing.id.value.removePrefix("baseline_"))
-            val header = checkNotNull(HeaderIconsGen.of(icon)) { icon.value }.id
-            val origin = checkNotNull(HeaderIconPathsGen.of(header)).origin
+            val header = HeaderIconsGen.of(icon)?.id ?: IconId("header_${icon.value}")
+            val origin = checkNotNull(HeaderIconPathsGen.of(header)) { header.value }.origin
             assertEquals(icon.value, origin, BaselineIconPathsGen.of(drawing.id)?.origin)
         }
     }
@@ -69,10 +72,8 @@ class BaselineIconPathsGenTest {
         assertSame(BaselineIconPathsGen.of(id), FieldIconPaths.of(id))
     }
 
-    /** The points of [d], whose segments are all straight in this set. */
-    private fun points(d: String): List<Pair<Double, Double>> {
-        assertTrue("a curve", 'C' !in d)
-        return Regex("(-?[0-9.]+),(-?[0-9.]+)").findAll(d)
+    /** The points of [d]: its corners, and of a curve its end and the two that bend it. */
+    private fun points(d: String): List<Pair<Double, Double>> =
+        Regex("(-?[0-9.]+),(-?[0-9.]+)").findAll(d)
             .map { it.groupValues[1].toDouble() to it.groupValues[2].toDouble() }.toList()
-    }
 }

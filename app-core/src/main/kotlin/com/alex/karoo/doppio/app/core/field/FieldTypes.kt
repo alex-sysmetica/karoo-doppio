@@ -122,8 +122,8 @@ sealed interface Second {
 
     /**
      * Both layouts draw "--" with its icon in `Secondary` (Baseline since KE-120). [zone]: the
-     * value is a zone, so Header draws the icon its [Zone] has (KE-141): it does not change when
-     * the data arrives.
+     * value is a zone, so both draw the icon its [Zone] has (KE-141, KE-150): it does not change
+     * when the data arrives.
      */
     data class Missing(val icon: IconId?, val zone: Boolean = false) : Second
 

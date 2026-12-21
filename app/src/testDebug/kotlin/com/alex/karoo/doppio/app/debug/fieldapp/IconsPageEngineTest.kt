@@ -81,12 +81,12 @@ class IconsPageEngineTest {
     fun thePageNamesEveryIconByTheValuesTheEngineDrawsItFor() {
         for (set in IconSet.entries) {
             val uses = IconUses(set)
-            val page = IconFamilies.icons(set).associate { icon ->
+            val page = IconFamilies.icons.associate { icon ->
                 val names = uses.of(icon).filter { it.inCatalogue }.map { it.name }
                 set.drawing(icon) to names.toSet()
             }
             assertEquals(set.label, drawn(set), page.filterValues { it.isNotEmpty() })
-            val others = IconFamilies.icons(set).filter { page[set.drawing(it)].isNullOrEmpty() }
+            val others = IconFamilies.icons.filter { page[set.drawing(it)].isNullOrEmpty() }
             assertEquals(set.label, NO_VALUE + IconIds.DP_GLYPH, others.toSet())
         }
     }
@@ -96,7 +96,7 @@ class IconsPageEngineTest {
     fun theFieldOfAnIconDrawsIt() {
         for (set in IconSet.entries) {
             val uses = IconUses(set)
-            for (icon in IconFamilies.icons(set)) {
+            for (icon in IconFamilies.icons) {
                 val example = uses.example(icon) ?: continue
                 val plan = planned(example.pick, example.style(set), FieldPlanner.ICON_CELL)
                 assertTrue("${set.label}: ${icon.value}: $plan", set.drawing(icon) in plan)

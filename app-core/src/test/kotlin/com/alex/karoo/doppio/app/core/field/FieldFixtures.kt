@@ -48,13 +48,14 @@ internal object FieldFixtures {
     fun engine(
         metrics: FieldMetrics = metrics(),
         headerIcons: HeaderIcons = HeaderIconsGen,
+        baselineIcons: BaselineIcons = BaselineIconsGen,
     ): FieldEngine = FieldEngine(
         tokens = FieldTokensGen,
         cells = CellTableGen,
         iconInk = IconInkGen,
         iconChoices = IconChoicesGen,
         headerIcons = headerIcons,
-        baselineIcons = BaselineIconsGen,
+        baselineIcons = baselineIcons,
         metrics = metrics,
     )
 

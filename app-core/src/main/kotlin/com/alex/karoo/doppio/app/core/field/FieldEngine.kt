@@ -34,9 +34,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * Each style draws a marked icon with its own twin, every mark in one place, and the two share the
  * plain icons. Header's ([headerIcons], KE-141) has its marks in a legend column right of the
- * shape, and a heart-rate zone's heart is the zone heart. Baseline's ([baselineIcons], KE-145) has
- * them above and below the shape; the pair beside a wind dial or a gear ladder draws it in either
- * style.
+ * shape. Baseline's ([baselineIcons], KE-145) has them above and below the shape; the pair beside
+ * a wind dial or a gear ladder draws it in either style. A zone's heart or bolt has a twin of its
+ * own in each, with three rising bars (KE-150).
  */
 class FieldEngine(
     private val tokens: FieldTokens,
@@ -216,11 +216,11 @@ class FieldEngine(
         baselineIcons.place(iconChoices, id, style.lapAvgBar)
     }
 
-    /** A zone's icon: in Header the zone twin of its drawing where it has one. */
+    /** A zone's icon: the style's zone twin of its drawing where it has one. */
     private fun zone(id: IconId, style: FieldStyle, header: Boolean): IconId = if (header) {
         headerIcons.placeZone(iconChoices, id, style.lapAvgBar)
     } else {
-        place(id, style, header = false)
+        baselineIcons.placeZone(iconChoices, id, style.lapAvgBar)
     }
 
     // The header band.

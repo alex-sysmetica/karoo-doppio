@@ -163,8 +163,8 @@ class ValuePickerScreenTest {
 
     /**
      * In Header every option shows the drawing a Header field draws (KE-141): the legend icon of
-     * a value with marks, with Header's own lap average bar, and the zone heart for the heart-rate
-     * zone. In Baseline it is Baseline's own drawing, with Baseline's bar (KE-145).
+     * a value with marks, with Header's own lap average bar. In Baseline it is Baseline's own
+     * drawing, with Baseline's bar (KE-145). A zone shows its zone icon in both (KE-150).
      */
     @Test
     fun theIconsAreTheLegendIconsOfTheStylesOwnField() {
@@ -190,8 +190,10 @@ class ValuePickerScreenTest {
         }
         val second = leads("pickValue-1-second__filled", header)
         assertEquals(HeaderIconIds.ZONE_HEART, second[ValueIds.HR_ZONE])
-        val zone = leads("pickValue-1-second__filled", stored)[ValueIds.HR_ZONE]
-        assertEquals(IconIds.HR_HEART, zone)
+        assertEquals(HeaderIconIds.ZONE_BOLT, second[ValueIds.POWER_ZONE])
+        val zones = leads("pickValue-1-second__filled", stored)
+        assertEquals(BaselineIconIds.ZONE_HEART, zones[ValueIds.HR_ZONE])
+        assertEquals(BaselineIconIds.ZONE_BOLT, zones[ValueIds.POWER_ZONE])
     }
 
     /** The widest legend, past its 38-unit box, ends 5 px at least before the title. */

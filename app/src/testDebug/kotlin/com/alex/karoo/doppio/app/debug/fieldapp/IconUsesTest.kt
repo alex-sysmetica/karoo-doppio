@@ -32,15 +32,18 @@ class IconUsesTest {
 
     @Test
     fun theBoltListsEveryValueThatDrawsIt() {
-        val power = listOf(use("POWER"), use("3S POWER"), use("10S POWER"), use("POWER ZONE"))
+        val power = listOf(use("POWER"), use("3S POWER"), use("10S POWER"))
         for (uses in both) assertEquals(power, uses.of(IconIds.BOLT))
-        assertEquals("POWER; 3S POWER; 10S POWER; POWER ZONE", header.text(IconIds.BOLT))
+        assertEquals("POWER; 3S POWER; 10S POWER", header.text(IconIds.BOLT))
     }
 
     @Test
-    fun theHeartOfAZoneIsHeadersOnly() {
-        assertEquals(listOf(use("HR ZONE")), header.of(HeaderIconIds.ZONE_HEART))
-        assertEquals(listOf(use("HR"), use("HR ZONE")), baseline.of(IconIds.HR_HEART))
+    fun aZoneHasAnIconOfItsOwnInBothStyles() {
+        for (uses in both) {
+            assertEquals(listOf(use("HR ZONE")), uses.of(HeaderIconIds.ZONE_HEART))
+            assertEquals(listOf(use("POWER ZONE")), uses.of(HeaderIconIds.ZONE_BOLT))
+            assertEquals(listOf(use("HR")), uses.of(IconIds.HR_HEART))
+        }
     }
 
     @Test
@@ -65,8 +68,8 @@ class IconUsesTest {
             assertEquals(listOf(unused("MAX HR")), uses.of(IconIds.SP_TR_MAX_HEART))
             assertEquals(listOf(unused("WIND")), uses.of(IconIds.WIND))
         }
-        for ((set, uses) in IconSet.entries.zip(both)) {
-            val outside = IconFamilies.icons(set)
+        for (uses in both) {
+            val outside = IconFamilies.icons
                 .filter { icon -> uses.of(icon).none { it.inCatalogue } }
             assertEquals(8, outside.size)
             assertTrue(outside.containsAll(listOf(IconIds.DP_GLYPH, IconIds.WIND)))
@@ -84,7 +87,7 @@ class IconUsesTest {
     }
 
     /** The icon of the page a choice id stands for. */
-    private fun IconUses.drawn(choice: String): String = IconFamilies.icons(IconSet.HEADER)
+    private fun IconUses.drawn(choice: String): String = IconFamilies.icons
         .single { IconSet.HEADER.drawing(it) == IconSet.HEADER.place(IconId(choice), false) }.value
 
     @Test
@@ -97,13 +100,17 @@ class IconUsesTest {
     }
 
     @Test
-    fun anIconIsTheMainValueOfItsFieldAndAZonesHeartTheSecond() {
+    fun anIconIsTheMainValueOfItsFieldAndAZonesTheSecond() {
         val max = header.example(IconIds.SP_TR_MAX_SPEED)!!
         assertEquals(SlotPick(ValueIds.MAX_SPEED, ValueIds.HEART_RATE), max.pick)
         val plain = header.example(IconIds.BOLT)!!
         assertEquals(SlotPick(ValueIds.POWER, ValueIds.SPEED), plain.pick)
-        val zone = header.example(HeaderIconIds.ZONE_HEART)!!
-        assertEquals(SlotPick(ValueIds.SPEED, ValueIds.HR_ZONE), zone.pick)
+        for (uses in both) {
+            val heart = uses.example(HeaderIconIds.ZONE_HEART)!!
+            assertEquals(SlotPick(ValueIds.SPEED, ValueIds.HR_ZONE), heart.pick)
+            val bolt = uses.example(HeaderIconIds.ZONE_BOLT)!!
+            assertEquals(SlotPick(ValueIds.SPEED, ValueIds.POWER_ZONE), bolt.pick)
+        }
     }
 
     @Test

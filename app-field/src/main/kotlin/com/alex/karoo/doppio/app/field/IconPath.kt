@@ -14,9 +14,9 @@ data class IconPath(val d: String, val paint: IconPaint, val origin: IconOrigin)
 /**
  * How an icon is painted. [Fill] is not the colour type `Fill` of `:app-core`, and [Stroke] is
  * not the draw op `DrawOp.Stroke`. The generated tables paint every row as one [Fill], non-zero
- * for a plain icon and for Header's zone heart, even-odd in both legends: the generator bakes each
- * drawing's strokes, transforms and clips into its path. [Stroke] and [Union] are not used by
- * them.
+ * for a plain icon and for Header's two zone icons, even-odd in both legends: the generator bakes
+ * each drawing's strokes, transforms and clips into its path. [Stroke] and [Union] are not used
+ * by them.
  */
 sealed interface IconPaint {
     /** The whole path filled with one rule: even-odd, or non-zero. */

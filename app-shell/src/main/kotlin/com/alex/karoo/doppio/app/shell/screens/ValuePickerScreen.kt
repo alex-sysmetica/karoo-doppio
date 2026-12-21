@@ -249,15 +249,27 @@ object ValuePickerScreen : Screen<BuildCtx> {
         /**
          * The drawing the field draws for [icon] of [value] in the rider's style, with the
          * style's lap average bar. Baseline: its own drawing, its marks above and below the shape
-         * (KE-145). Header: its own legend drawing, and a zone's own icon (KE-141).
+         * (KE-145). Header: its own legend drawing (KE-141). In both a zone has its own icon.
          */
         private fun placed(icon: IconId, value: ValueDef): IconId {
-            val bar = style.headerLapAvgBar
-            return when {
-                style.layout == Layout.BASELINE ->
-                    BaselineIconsGen.place(IconChoicesGen, icon, style.lapAvgBar)
-                value.sample is Sample.Zone -> HeaderIconsGen.placeZone(IconChoicesGen, icon, bar)
-                else -> HeaderIconsGen.place(IconChoicesGen, icon, bar)
+            val zone = value.sample is Sample.Zone
+            return when (style.layout) {
+                Layout.BASELINE -> {
+                    val bar = style.lapAvgBar
+                    if (zone) {
+                        BaselineIconsGen.placeZone(IconChoicesGen, icon, bar)
+                    } else {
+                        BaselineIconsGen.place(IconChoicesGen, icon, bar)
+                    }
+                }
+                Layout.HEADER -> {
+                    val bar = style.headerLapAvgBar
+                    if (zone) {
+                        HeaderIconsGen.placeZone(IconChoicesGen, icon, bar)
+                    } else {
+                        HeaderIconsGen.place(IconChoicesGen, icon, bar)
+                    }
+                }
             }
         }
 

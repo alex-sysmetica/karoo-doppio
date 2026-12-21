@@ -239,7 +239,7 @@ data class HeaderIcon(
 /**
  * Header's icon set, generated from the design's Header legend: [of] is the Header twin of a
  * marked icon, `null` for an icon without marks, whose plain drawing both styles share; [zone] is
- * the twin a heart-rate zone's second value draws (the heart with three rising bars), `null` for
+ * the twin a zone's second value draws (the heart and the bolt with three rising bars), `null` for
  * any other icon. Baseline never reads it: it has its own set ([BaselineIcons]).
  */
 interface HeaderIcons {
@@ -258,8 +258,8 @@ fun HeaderIcons.place(choices: IconChoices, id: IconId, lapAvgBar: Boolean): Ico
 }
 
 /**
- * [place] for the icon of a zone: the zone twin of its icon where it has one (the heart with
- * its bars), else the drawing Header shows for any other value.
+ * [place] for the icon of a zone: the zone twin of its icon where it has one (the heart and the
+ * bolt with their bars), else the drawing Header shows for any other value.
  */
 fun HeaderIcons.placeZone(choices: IconChoices, id: IconId, lapAvgBar: Boolean): IconId =
     zone(choices.place(id, lapAvgBar))?.id ?: place(choices, id, lapAvgBar)
@@ -291,12 +291,14 @@ data class BaselineIcon(val id: IconId, val ink: InkBox, val shape: InkBox)
 
 /**
  * Baseline's icon set, generated from the design's Baseline legend: [of] is the Baseline twin of a
- * marked icon, `null` for an icon without marks, whose plain drawing both styles share.
+ * marked icon, `null` for an icon without marks, whose plain drawing both styles share; [zone] is
+ * the twin a zone's second value draws (KE-150), as [HeaderIcons.zone] is Header's.
  * Header reads it only beside a wind dial or a gear ladder, whose pair is a Baseline pair.
  */
 interface BaselineIcons {
     val all: List<BaselineIcon>
     fun of(icon: IconId): BaselineIcon?
+    fun zone(icon: IconId): BaselineIcon?
 }
 
 /**
@@ -307,6 +309,10 @@ fun BaselineIcons.place(choices: IconChoices, id: IconId, lapAvgBar: Boolean): I
     val icon = choices.place(id, lapAvgBar)
     return of(icon)?.id ?: icon
 }
+
+/** [place] for the icon of a zone: the zone twin of its icon where it has one, as in Header. */
+fun BaselineIcons.placeZone(choices: IconChoices, id: IconId, lapAvgBar: Boolean): IconId =
+    zone(choices.place(id, lapAvgBar))?.id ?: place(choices, id, lapAvgBar)
 
 /**
  * [table] with the drawings of both legends answered first: Header's ([header]) ink, shape and

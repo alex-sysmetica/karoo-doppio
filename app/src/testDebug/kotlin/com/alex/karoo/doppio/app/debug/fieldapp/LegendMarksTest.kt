@@ -1,9 +1,10 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
+import com.alex.karoo.doppio.app.core.field.LegendInk
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
+import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.model.IconId
-import com.alex.karoo.doppio.app.core.model.gen.HeaderIconIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.field.MarkKind
 import org.junit.Assert.assertEquals
@@ -11,32 +12,32 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LegendMarksTest {
-    private fun marked(set: IconSet): List<IconId> =
-        IconFamilies.icons(set).filter { LegendMarks.kinds(it).isNotEmpty() }
+    private val marked: List<IconId> =
+        IconFamilies.icons.filter { LegendMarks.kinds(it).isNotEmpty() }
 
     @Test
     fun theIconsWithMarksAreTheOnesEachStyleHasATwinOf() {
-        for (set in IconSet.entries) for (icon in IconFamilies.icons(set)) {
-            val twin = HeaderIconsGen.of(icon) != null
-            assertEquals(icon.value, twin, LegendMarks.kinds(icon).isNotEmpty())
-            assertEquals(icon.value, twin, BaselineIconsGen.of(icon) != null)
+        for (icon in IconFamilies.icons) {
+            val zone = IconFamily.ZONES[icon]
+            val header = zone?.let(HeaderIconsGen::zone) ?: HeaderIconsGen.of(icon)
+            val baseline = zone?.let(BaselineIconsGen::zone) ?: BaselineIconsGen.of(icon)
+            assertEquals(icon.value, header != null, LegendMarks.kinds(icon).isNotEmpty())
+            assertEquals(icon.value, header != null, baseline != null)
         }
-        assertEquals(48, marked(IconSet.HEADER).size)
+        assertEquals(48 + 2, marked.size)
     }
 
     /** Reading a path fails unless it holds the marks its icon is known to carry. */
     @Test
     fun everyDrawingHoldsItsMarksAndItsInk() {
-        for (set in IconSet.entries) for (icon in IconFamilies.icons(set)) {
+        val ink = LegendInk(HeaderIconsGen, BaselineIconsGen, IconInkGen)
+        for (set in IconSet.entries) for (icon in IconFamilies.icons) {
             val what = "${set.label}: ${icon.value}"
             val anatomy = LegendMarks.anatomy(set, icon)
             assertEquals(what, LegendMarks.kinds(icon), anatomy.marks.map { it.kind })
-            val ink = when (set) {
-                IconSet.HEADER -> HeaderIconsGen.of(icon)?.ink
-                IconSet.BASELINE -> BaselineIconsGen.of(icon)?.ink
-            } ?: continue
-            assertEquals(what, ink.top, anatomy.ink.t, INK)
-            assertEquals(what, ink.bottom, anatomy.ink.b, INK)
+            val row = checkNotNull(ink.of(set.drawing(icon))) { what }
+            assertEquals(what, row.top, anatomy.ink.t, INK)
+            assertEquals(what, row.bottom, anatomy.ink.b, INK)
         }
     }
 
@@ -44,7 +45,7 @@ class LegendMarksTest {
     @Test
     fun everyArrowPointsTheWayItsNameSays() {
         var arrows = 0
-        for (set in IconSet.entries) for (icon in marked(set)) {
+        for (set in IconSet.entries) for (icon in marked) {
             for (mark in LegendMarks.anatomy(set, icon).marks) {
                 val tip = when (mark.kind) {
                     MarkKind.UP -> mark.box.t
@@ -65,7 +66,7 @@ class LegendMarksTest {
     fun noMarkIsOffItsLine() {
         for (set in IconSet.entries) {
             val own = mutableSetOf<IconId>()
-            for (icon in marked(set)) {
+            for (icon in marked) {
                 val lines = LegendMarks.lines(set, icon, LegendMarks.anatomy(set, icon).marks)
                 val off = lines.filter { it.fit == LineFit.OFF }
                 assertTrue("${set.label}: ${icon.value}: $off", off.isEmpty())
@@ -86,7 +87,8 @@ class LegendMarksTest {
             IconFamily.SPEED, IconFamily.HEART_RATE, IconFamily.CADENCE, IconFamily.ELEVATION,
         )
         for (family in families) {
-            val lefts = family.ids(IconSet.HEADER)
+            // A zone's bars stand closer: they follow the shape where it narrows.
+            val lefts = (family.icons - IconFamily.ZONES.keys)
                 .flatMap { LegendMarks.anatomy(IconSet.HEADER, it).marks }.map { it.box.l }
             assertTrue(
                 "${family.title}: ${lefts.distinct()}",
@@ -101,14 +103,14 @@ class LegendMarksTest {
         assertEquals(
             listOf(
                 "Average 4", "Lap average 5", "Max, to sunrise 10", "Min, to sunset 6",
-                "Last lap 9", "Lap 29", "Lap distance 2", "Target 2", "Lap number 1",
+                "Last lap 9", "Lap 29", "Lap distance 2", "Target 2", "Lap number 1", "Zone 2",
             ),
             strip(IconSet.BASELINE),
         )
         assertEquals(
             listOf(
                 "Average 4", "Lap average 5", "Max 9", "To sunrise 1", "Min 5", "To sunset 1",
-                "Last lap 9", "Lap 31", "Target 2", "Lap number 1",
+                "Last lap 9", "Lap 31", "Target 2", "Lap number 1", "Zone 2",
             ),
             strip(IconSet.HEADER),
         )
@@ -121,7 +123,7 @@ class LegendMarksTest {
     /** The legends keep at least 3.06 units from a shape to a lap badge, 2.51 to another mark. */
     @Test
     fun noMarkComesCloserToItsShapeThanTheLegendsAllow() {
-        val least = IconSet.entries.flatMap { set -> marked(set).map { set to it } }
+        val least = IconSet.entries.flatMap { set -> marked.map { set to it } }
             .flatMap { (set, icon) ->
                 val anatomy = LegendMarks.anatomy(set, icon)
                 anatomy.marks.zip(anatomy.gaps) { mark, gap -> mark.kind to gap.units }
@@ -132,11 +134,24 @@ class LegendMarksTest {
     }
 
     @Test
-    fun thePlainIconsAndTheZoneHeartAreAllShape() {
-        for (icon in listOf(IconIds.SPEED, IconIds.DP_GLYPH, HeaderIconIds.ZONE_HEART)) {
+    fun thePlainIconsAreAllShape() {
+        for (icon in listOf(IconIds.SPEED, IconIds.DP_GLYPH)) {
             val anatomy = LegendMarks.anatomy(IconSet.HEADER, icon)
             assertEquals(anatomy.ink, anatomy.shape)
             assertTrue(anatomy.gaps.isEmpty())
+        }
+    }
+
+    /** A zone's mark is its three bars together, beside the whole plain shape. */
+    @Test
+    fun aZonesMarkIsItsThreeBars() {
+        for (set in IconSet.entries) for ((icon, plain) in IconFamily.ZONES) {
+            val anatomy = LegendMarks.anatomy(set, icon)
+            assertEquals(LegendMarks.anatomy(set, plain).shape, anatomy.shape)
+            val bars = anatomy.marks.single()
+            assertEquals(3, bars.d.count { it == 'Z' })
+            val height = if (set == IconSet.HEADER) 10.5 else 13.0
+            assertEquals("${set.label}: ${icon.value}", height, bars.box.height, 0.01)
         }
     }
 

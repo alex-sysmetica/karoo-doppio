@@ -23,15 +23,11 @@ class IconFamiliesTest {
         }
 
     @Test
-    fun everyIconStandsInExactlyOneFamilyOfEachStyle() {
+    fun everyIconStandsInExactlyOneFamily() {
         val icons = ids.filter { IconChoicesGen.of(it) == null }.toSet()
         assertEquals(87, icons.size)
-        val baseline = IconFamilies.icons(IconSet.BASELINE)
-        assertEquals(87, baseline.size)
-        assertEquals(icons, baseline.toSet())
-        val header = IconFamilies.icons(IconSet.HEADER)
-        assertEquals(88, header.size)
-        assertEquals(icons + HeaderIconIds.ZONE_HEART, header.toSet())
+        assertEquals(89, IconFamilies.icons.size)
+        assertEquals(icons + IconFamily.ZONES.keys, IconFamilies.icons.toSet())
     }
 
     /** Each sub-page shows its style's whole table and every plain drawing, and nothing else. */
@@ -41,11 +37,11 @@ class IconFamiliesTest {
         assertEquals(39, plain.size)
         assertEquals(
             plain + HeaderIconsGen.all.map { it.id },
-            IconFamilies.icons(IconSet.HEADER).map(IconSet.HEADER::drawing).toSet(),
+            IconFamilies.icons.map(IconSet.HEADER::drawing).toSet(),
         )
         assertEquals(
             plain + BaselineIconsGen.all.map { it.id },
-            IconFamilies.icons(IconSet.BASELINE).map(IconSet.BASELINE::drawing).toSet(),
+            IconFamilies.icons.map(IconSet.BASELINE::drawing).toSet(),
         )
     }
 
@@ -60,17 +56,16 @@ class IconFamiliesTest {
             IconFamily.entries.map { it.title },
         )
         assertEquals(
-            listOf(8, 12, 10, 8, 5, 15, 6, 12, 4, 3, 3, 2),
-            IconFamily.entries.map { it.ids(IconSet.HEADER).size },
+            listOf(8, 13, 10, 8, 5, 15, 6, 12, 4, 3, 3, 2),
+            IconFamily.entries.map { it.icons.size },
         )
-        assertEquals(9, IconFamily.HEART_RATE.ids(IconSet.BASELINE).size)
     }
 
     @Test
     fun eachFamilyStartsWithItsPlainIconAndEndsWithThoseNoValueUses() {
         val uses = IconUses(IconSet.BASELINE)
         for (family in IconFamily.entries - IconFamily.OTHER) {
-            val icons = family.ids(IconSet.BASELINE)
+            val icons = family.icons
             assertTrue(family.title, LegendMarks.kinds(icons.first()).isEmpty() ||
                 family == IconFamily.WORKOUT)
             val used = icons.map { icon -> uses.of(icon).any { it.inCatalogue } }
@@ -78,19 +73,13 @@ class IconFamiliesTest {
         }
     }
 
-    /** One number for one icon in both styles; Baseline leaves out the zone heart's. */
     @Test
     fun theIconsAreNumberedFromOneInPageOrder() {
-        val header = IconFamilies.icons(IconSet.HEADER)
-        assertEquals((1..88).toList(), header.map { IconFamilies.number(it) })
+        assertEquals((1..89).toList(), IconFamilies.icons.map { IconFamilies.number(it) })
         assertEquals(1, IconFamilies.number(IconIds.SPEED))
         assertEquals(9, IconFamilies.number(IconIds.BOLT))
-        assertEquals(88, IconFamilies.number(IconIds.WIND))
-        val zone = IconFamilies.number(HeaderIconIds.ZONE_HEART)
-        assertEquals(
-            (1..88) - zone,
-            IconFamilies.icons(IconSet.BASELINE).map { IconFamilies.number(it) },
-        )
+        assertEquals(10, IconFamilies.number(HeaderIconIds.ZONE_BOLT))
+        assertEquals(89, IconFamilies.number(IconIds.WIND))
     }
 
     @Test

@@ -51,12 +51,11 @@ class PlainTwinTest {
 
     @Test
     fun everyTwinIsAPlainDrawingWithoutMarks() {
-        val icons = IconFamilies.icons(IconSet.HEADER)
-        val twins = icons.mapNotNull { PlainTwin.of(it) }
-        assertEquals(53, twins.size)
+        val twins = IconFamilies.icons.mapNotNull { PlainTwin.of(it) }
+        assertEquals(54, twins.size)
         assertEquals(PlainTwin.PLAIN.toSet(), twins.toSet())
         PlainTwin.PLAIN.forEach { plain ->
-            assertTrue(plain.value, plain in icons)
+            assertTrue(plain.value, plain in IconFamilies.icons)
             assertTrue(plain.value, LegendMarks.kinds(plain).isEmpty())
         }
     }

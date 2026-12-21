@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
+import com.alex.karoo.doppio.app.core.field.layout.BaselineLayout
 import com.alex.karoo.doppio.app.core.field.layout.FieldLayout
 import com.alex.karoo.doppio.app.core.field.layout.HeaderIcon as Lead
 import com.alex.karoo.doppio.app.core.field.layout.HeaderLayout
@@ -14,6 +15,7 @@ import com.alex.karoo.doppio.app.core.field.layout.NameLines
 import com.alex.karoo.doppio.app.core.field.layout.NameMode
 import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.gen.BaselineIconIds
 import com.alex.karoo.doppio.app.core.model.gen.HeaderIconIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
@@ -25,8 +27,8 @@ import org.junit.Test
 /**
  * Header's own icon set (KE-141): Header draws a marked icon with its Header twin, whose legend
  * column stands right of the shape, each mark in one place; the lap average bar as the style
- * says; a heart-rate zone's heart as the zone heart. Baseline, and the pair beside a wind dial or
- * a gear ladder in either style, draw none of it ([BaselineIconsTest]).
+ * says; a zone's heart or bolt as its zone twin. Baseline, and the pair beside a wind dial or a
+ * gear ladder in either style, draw none of it ([BaselineIconsTest]).
  */
 class HeaderIconsTest {
     private val engine = FieldFixtures.engine(FakeMetrics)
@@ -77,30 +79,60 @@ class HeaderIconsTest {
         assertNull(HeaderIconsGen.of(IconIds.SPEED))
     }
 
+    /** A zone has its own icon in each style, live, in a blip and before the first reading. */
     @Test
-    fun aHeartRateZoneDrawsTheZoneHeartInHeaderOnly() {
-        val zone = Second.Zone(3, 5, ZoneKind.HR, "ZONE", IconIds.HR_HEART, live = true)
-        val power = zone.copy(kind = ZoneKind.POWER, icon = IconIds.BOLT)
-        fun second(s: FieldStyle, z: Second) =
-            placed(spec(values(IconIds.SPEED, z), s), HeaderLayout).second
-        assertEquals(zone.copy(icon = HeaderIconIds.ZONE_HEART), second(style, zone))
-        assertEquals(power, second(style, power))
-        assertEquals(
-            Second.Held(zone.copy(icon = HeaderIconIds.ZONE_HEART)),
-            second(style, Second.Held(zone)),
+    fun aZoneDrawsItsZoneTwin() {
+        val twins = mapOf(
+            Layout.HEADER to listOf(HeaderIconIds.ZONE_HEART, HeaderIconIds.ZONE_BOLT),
+            Layout.BASELINE to listOf(BaselineIconIds.ZONE_HEART, BaselineIconIds.ZONE_BOLT),
         )
-        // The same icon before the first reading and after it.
-        val missing = Second.Missing(IconIds.HR_HEART, zone = true)
-        assertEquals(missing.copy(icon = HeaderIconIds.ZONE_HEART), second(style, missing))
-        val heartRate = Second.Missing(IconIds.HR_HEART)
-        assertEquals(heartRate, second(style, heartRate))
-        val baseline = style.copy(layout = Layout.BASELINE)
-        assertEquals(missing, second(baseline, missing))
-        assertEquals(zone, second(baseline, zone))
-        // A heart rate value's own heart stays the plain heart.
-        val text = Second.Text("142", IconIds.HR_HEART, live = true)
-        assertEquals(text, second(style, text))
+        val heart = Second.Zone(3, 5, ZoneKind.HR, "ZONE", IconIds.HR_HEART, live = true)
+        val zones = listOf(heart, heart.copy(kind = ZoneKind.POWER, icon = IconIds.BOLT))
+        for ((look, icons) in twins) for ((zone, twin) in zones.zip(icons)) {
+            val layout = if (look == Layout.HEADER) HeaderLayout else BaselineLayout
+            fun second(z: Second) =
+                placed(spec(values(IconIds.SPEED, z), style.copy(layout = look)), layout).second
+            assertEquals(zone.copy(icon = twin), second(zone))
+            assertEquals(Second.Held(zone.copy(icon = twin)), second(Second.Held(zone)))
+            val missing = Second.Missing(zone.icon, zone = true)
+            assertEquals(missing.copy(icon = twin), second(missing))
+            // The value's own heart or bolt stays the plain one, with a number and without.
+            val value = Second.Missing(zone.icon)
+            assertEquals(value, second(value))
+            val text = Second.Text("142", zone.icon, live = true)
+            assertEquals(text, second(text))
+        }
     }
+
+    /**
+     * A zone's twin moves nothing in Header: in every cell a zone's field is planned as it is
+     * with the plain icon, which stands where the twin does.
+     */
+    @Test
+    fun aZonesTwinMovesNothing() {
+        val plain = object : HeaderIcons by HeaderIconsGen {
+            override fun zone(icon: IconId): HeaderIcon? = null
+        }
+        val without = FieldFixtures.engine(FakeMetrics, headerIcons = plain)
+        val env = FieldEnv(cardsOff = false)
+        var drawn = 0
+        for (row in CellTableGen.all) for ((icon, twin) in ZONES) {
+            for (z in listOf(zone(icon), Second.Missing(icon, zone = true))) {
+                val content = values(IconIds.SPEED, z)
+                val spec = FieldSpec(engine.cell(row.key), content, style, env)
+                val plan = engine.plan(spec)
+                val home = without.plan(spec).ops
+                assertEquals(row.key, home, plan.ops.map { op ->
+                    if (op is DrawOp.Icon && op.id == twin) op.copy(id = icon) else op
+                })
+                if (plan.ops.any { it is DrawOp.Icon && it.id == twin }) drawn++
+            }
+        }
+        // A chip without room goes with its icon, as it does with the plain one.
+        assertTrue("$drawn", drawn > CellTableGen.all.size * ZONES.size)
+    }
+
+    private fun zone(icon: IconId) = Second.Zone(3, 5, ZoneKind.HR, "ZONE", icon, live = true)
 
     /** Every drawing Header can show with marks has a twin; one without marks needs none. */
     @Test
@@ -190,5 +222,13 @@ class HeaderIconsTest {
             )
             assertEquals(row.key, c.m.iconLeft + box + gap, today.name.left, 1e-9)
         }
+    }
+
+    private companion object {
+        /** The icon each zone's value names, and its twin in Header. */
+        val ZONES = mapOf(
+            IconIds.HR_HEART to HeaderIconIds.ZONE_HEART,
+            IconIds.BOLT to HeaderIconIds.ZONE_BOLT,
+        )
     }
 }

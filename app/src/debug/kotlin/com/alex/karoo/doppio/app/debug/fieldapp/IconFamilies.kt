@@ -11,10 +11,10 @@ import com.alex.karoo.doppio.app.core.model.gen.IconIds
  *
  * - [title]: the family's heading.
  * - [icons]: its icons, in page order, by the ids the values name. Each style draws a marked one
- *   with its own twin ([IconSet.drawing]). The heart of a heart rate zone is Header's only
- *   ([HeaderIconIds.ZONE_HEART]), so it stands here by Header's id.
+ *   with its own twin ([IconSet.drawing]). A zone names the plain heart or bolt, as its value
+ *   does, so its icon stands here by the id of Header's twin ([ZONES]).
  */
-enum class IconFamily(val title: String, private val icons: List<IconId>) {
+enum class IconFamily(val title: String, val icons: List<IconId>) {
     SPEED(
         "Speed",
         listOf(
@@ -27,7 +27,8 @@ enum class IconFamily(val title: String, private val icons: List<IconId>) {
     POWER(
         "Power",
         listOf(
-            IconIds.BOLT, IconIds.AC_AVG_TIPS_BOLT, IconIds.SP_TRC_MAX_BOLT,
+            IconIds.BOLT, HeaderIconIds.ZONE_BOLT, IconIds.AC_AVG_TIPS_BOLT,
+            IconIds.SP_TRC_MAX_BOLT,
             IconIds.WK_TGT_MOD_14_TR_BOLT,
             IconIds.LS_BADGE_BOLT, IconIds.LS_BADGE_AVG_BOLT, IconIds.LS_BADGE_MAX_BOLT,
             IconIds.LS_PAST_CHECK_BOLT,
@@ -111,26 +112,28 @@ enum class IconFamily(val title: String, private val icons: List<IconId>) {
     ),
     ;
 
-    /** The family's icons in [set], in page order. */
-    fun ids(set: IconSet): List<IconId> =
-        if (set == IconSet.HEADER) icons else icons - HeaderIconIds.ZONE_HEART
+    companion object {
+        /** The icons of the zones, by the ids they have on the page, and the plain icon of each. */
+        val ZONES: Map<IconId, IconId> = mapOf(
+            HeaderIconIds.ZONE_HEART to IconIds.HR_HEART,
+            HeaderIconIds.ZONE_BOLT to IconIds.BOLT,
+        )
+    }
 }
 
 /**
  * The Icons page's order: the families one after the other, the icons numbered from 1. An icon has
- * one number in both styles, so Baseline leaves out the number of Header's zone heart.
+ * one number, and one place, in both styles.
  */
 object IconFamilies {
-    private val all: List<IconId> = IconFamily.entries.flatMap { it.ids(IconSet.HEADER) }
+    /** Every icon of a sub-page, family by family. */
+    val icons: List<IconId> = IconFamily.entries.flatMap { it.icons }
 
     private val numbers: Map<IconId, Int> =
-        all.withIndex().associate { (index, id) -> id to index + 1 }
+        icons.withIndex().associate { (index, id) -> id to index + 1 }
 
     private val families: Map<IconId, IconFamily> = IconFamily.entries
-        .flatMap { family -> family.ids(IconSet.HEADER).map { it to family } }.toMap()
-
-    /** Every icon of [set]'s sub-page, family by family. */
-    fun icons(set: IconSet): List<IconId> = IconFamily.entries.flatMap { it.ids(set) }
+        .flatMap { family -> family.icons.map { it to family } }.toMap()
 
     /** The number of [id] on the page, from 1. Fails for an id the page does not show. */
     fun number(id: IconId): Int = requireNotNull(numbers[id]) { "${id.value} is in no family" }

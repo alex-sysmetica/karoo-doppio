@@ -12,12 +12,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
-import com.alex.karoo.doppio.app.core.field.Layout
-import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
-import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
-import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
-import com.alex.karoo.doppio.app.core.field.place
-import com.alex.karoo.doppio.app.core.field.placeZone
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.MATCH
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.WRAP
@@ -256,13 +250,9 @@ class PickerPanel(
     private fun drawing(def: ValueDef?, state: FieldAppState): IconId? {
         val icon = def?.icons?.firstOrNull() ?: return null
         val style = state.style
-        return when {
-            style.layout == Layout.BASELINE ->
-                BaselineIconsGen.place(IconChoicesGen, icon, style.lapAvgBar)
-            def.sample is Sample.Zone ->
-                HeaderIconsGen.placeZone(IconChoicesGen, icon, style.headerLapAvgBar)
-            else -> HeaderIconsGen.place(IconChoicesGen, icon, style.headerLapAvgBar)
-        }
+        val set = IconSet.entries.first { it.layout == style.layout }
+        val bar = if (set == IconSet.HEADER) style.headerLapAvgBar else style.lapAvgBar
+        return set.place(icon, bar, zone = def.sample is Sample.Zone)
     }
 
     /** The icon [size] px wide, its marks drawn past it: they take no room, as in a field. */

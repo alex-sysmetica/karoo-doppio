@@ -267,7 +267,7 @@ class IconsPage(
         if (SheetLayer.FIELD !in shows.layers || asked in fieldSets) return
         val come = HashMap<IconId, Bitmap>()
         fieldSets[asked] = come
-        fields(asked.first, IconFamilies.icons(asked.first), asked.second) { icon, field ->
+        fields(asked.first, IconFamilies.icons, asked.second) { icon, field ->
             come[icon] = field
             fill(pictures.filter { it.icon == icon })
         }
@@ -565,7 +565,7 @@ class IconsPage(
 
         /** A family: its heading, then, built once it is open, a card per icon. */
         private fun familySection(family: IconFamily): View {
-            val ids = family.ids(set)
+            val ids = family.icons
             val chip = pill("${ids.size} icons", { look.c.muted }, { look.c.line })
             val (head, chevron) = heading(family.title, chip) {
                 update(shows.copy(closed = shows.closed.flip(family)))

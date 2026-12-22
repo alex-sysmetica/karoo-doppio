@@ -45,10 +45,10 @@ import kotlin.math.max
  *
  * The selected card is the preset the style matches ([Presets.match]), and the page starts on it;
  * with no match no card is selected and the page starts on `p0`. Each card draws the same example
- * in the preset's own keys, with the rider's Long names, sizes, bold and colour; in the setup it
- * is the setup's SPEED example ([SETUP_SPEED]), so Back to the cups keeps the look the rider
- * picked. A pick applies the preset's own keys; with [wizard] the focus moves to `next`, else the
- * page pops.
+ * in the preset's own keys, with the rider's sizes, bold and colour, and their Long names on a
+ * Baseline card; in the setup it is the setup's SPEED example ([SETUP_SPEED]), so Back to the cups
+ * keeps the look the rider picked. A pick applies the preset's own keys; with [wizard] the focus
+ * moves to `next`, else the page pops.
  */
 fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
     val ctx = col.ctx
@@ -143,7 +143,8 @@ private fun shortName(def: PresetDef): StringId = when (def.id) {
  * design draws them by default. A pick changes no font setting ([Presets.apply]), so a card looks
  * the same whichever preset the rider picked (KE-105). In the setup ([wizard]) Main size is Per
  * field: after a Baseline cup the setup asks it on the next page, and a Header field is always
- * Per field. Long names, the sizes, the fonts and the colour stay the rider's.
+ * Per field. The sizes, the fonts and the colour stay the rider's, and so does Long names on a
+ * Baseline card; a Header field always shortens (KE-163).
  */
 private fun patchOf(def: PresetDef, wizard: Boolean) = StylePatch(
     layout = def.layout,

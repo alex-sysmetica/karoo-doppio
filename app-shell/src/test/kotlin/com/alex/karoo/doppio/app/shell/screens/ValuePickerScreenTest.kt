@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.FormatId
 import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
@@ -8,6 +9,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.place
+import com.alex.karoo.doppio.app.core.format.Formatter
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.IconId
@@ -35,6 +37,8 @@ import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.TextMeasure
+import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.ViewState
 import com.alex.karoo.doppio.ui.kit.Dims
 import kotlin.math.floor
@@ -288,6 +292,43 @@ class ValuePickerScreenTest {
                 assertEquals(line.where, listOf("$english $n"), option.sub)
             }
         }
+    }
+
+    /**
+     * A clock's sample is what its field shows: in 12 hours on a Karoo set to them, as it is in 24
+     * hours. Each is one short text, so its widths are made up: no line measured the 12-hour form.
+     */
+    @Test
+    fun aClockSampleFollowsTheKaroosClock() {
+        val line = ScreenFixtures.line(en, "pickValue-1-main__fresh")
+        listOf(true, false).forEach { clock24h ->
+            val ctx = with(line.ctx()) {
+                BuildCtx(
+                    ui, route, view, t, valueNames, names, TenPx, fieldProbe, catalogue,
+                    env.copy(clock24h = clock24h), root, editor, texts,
+                )
+            }
+            val options = ValuePickerScreen.build(ctx).elements.filterIsInstance<Option>()
+            val clocks = ctx.catalogue.groups
+                .flatMap { ctx.catalogue.inGroup(it.id, PickRole.MAIN) }
+                .filter { it.format == FormatId.CLOCK }
+                .distinct()
+            assertTrue("no clock value", clocks.size > 1)
+            clocks.forEach { value ->
+                val sample = Formatter.clockText((value.sample as Sample.Text).text, clock24h)
+                val shown = options.filter { it.name == ctx.valueNames[value.name] }
+                assertTrue(value.id.value, shown.isNotEmpty())
+                shown.forEach { assertEquals(value.id.value, listOf(sample), it.sub) }
+            }
+            val sunset = ctx.valueNames[checkNotNull(ctx.catalogue.byId(ValueIds.SUNSET)).name]
+            val expected = if (clock24h) "19:42" else "7:42"
+            assertEquals(expected, options.first { it.name == sunset }.sub.single())
+        }
+    }
+
+    /** 10 px a character: a width for every text. */
+    private object TenPx : TextMeasure {
+        override fun width(text: String, style: TextStyle): Double = text.length * 10.0
     }
 
     private fun build(id: String): ScreenFrame<BuildCtx> =

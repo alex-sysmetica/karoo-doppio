@@ -52,6 +52,8 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
  * [mainSize] starts at Per field: each field fills its own cell (KE-105).
  * Header reads it not: `FieldAssembler.style` makes a Header field Per field, and the engine
  * plans it so too (`FieldEngine.placed`).
+ * Header reads [longNames] not either: `FieldAssembler.style` always shortens a long name there
+ * (KE-163).
  * Header has no Secondary side: its second value always stands on the right (KE-99, KE-114). The
  * stored key `secondarySide` is retired: no record reads it, and the codec keeps it in the file
  * through writes. Only the schema 3 step of `Migrations` still rewrites an old `left` there.

@@ -1,14 +1,10 @@
 package com.alex.karoo.doppio.app.shell.screens
 
-import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
-import com.alex.karoo.doppio.app.core.field.Line
-import com.alex.karoo.doppio.app.core.field.LongNames
-import com.alex.karoo.doppio.app.core.field.MainSize
-import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
+import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.Route
@@ -38,12 +34,9 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * Introduction, page 1 of 4, A double shot of data: the two layouts side by side on a diagonal,
  * Baseline above with its callout to the right, Header below with its callout to the left.
  *
- * The two examples pin the keys the design draws them with: the layout, the icon order (Header
- * reads none), the line, the Secondary size, Shorten, and Same for all for Baseline
- * (Header is always Per field, KE-105). So a rider's Main size, Secondary size or Long names
- * never reaches this page. Highlight and the colour follow
- * the rider, and so does every key the patches leave out: Secondary font, the zone keys, Mark
- * place and Lap avg bar.
+ * The two examples draw a new rider's fields: every key of the style at its default, whatever the
+ * rider has set, so the first picture of Doppio is the field a new rider gets. Only Highlight and
+ * the colour follow the rider.
  */
 object Intro1Screen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = firstRunPage(
@@ -132,24 +125,30 @@ object Intro1Screen : Screen<BuildCtx> {
     private val CB = introRect(356.0, 80.0, w = 206.0)
 
     /**
-     * The design names a layout for both examples, and the line for Header. Every other key
-     * draws at the design's default, pinned here so the rider's choice stays out: main icon
-     * first, below (Header's second value always stands right, KE-99), Secondary size 4 of the
-     * earlier sizes 1 … 6 (at its nearest step), Shorten, and for Baseline Same for all. Header
-     * reads no icon order and no Main size: it is always Per field (KE-105).
+     * An example of [layout] in a new rider's style: every key of the defaults of [StyleSettings]
+     * but Highlight and the colour, so a changed default changes this page too. A key that the
+     * layout does not read is left to `FieldAssembler.style`.
      */
-    private val BASELINE = StylePatch(
-        layout = Layout.BASELINE,
-        iconOrder = IconOrder.MAIN_FIRST,
-        secondarySize = SecondarySize.PLUS_2,
-        secondaryLine = Line.BELOW,
-        longNames = LongNames.SHORTEN,
-        mainSize = MainSize.SAME,
-    )
-    private val HEADER = StylePatch(
-        layout = Layout.HEADER,
-        secondarySize = SecondarySize.PLUS_2,
-        secondaryLine = Line.BELOW,
-        longNames = LongNames.SHORTEN,
-    )
+    private fun fresh(layout: Layout): StylePatch = with(StyleSettings()) {
+        StylePatch(
+            layout = layout,
+            iconOrder = iconOrder,
+            secondarySize = secondarySize,
+            secondaryFont = secondaryFont,
+            secondaryLine = secondaryLine,
+            longNames = longNames,
+            mainSize = mainSize,
+            zoneColours = zoneColours,
+            zoneTint = zoneTint,
+            zoneMeter = zoneMeter,
+            lapAvgBar = lapAvgBar,
+            mainTone = mainTone,
+            mainBold = mainBold,
+            secondBold = secondBold,
+            headerLapAvgBar = headerLapAvgBar,
+        )
+    }
+
+    private val BASELINE = fresh(Layout.BASELINE)
+    private val HEADER = fresh(Layout.HEADER)
 }

@@ -1,12 +1,19 @@
 package com.alex.karoo.doppio.app.ui
 
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.shell.Env
+import com.alex.karoo.doppio.app.shell.UiState
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Key
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.StopId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -79,6 +86,46 @@ class ShownGuardTest {
         guard.showing(screen, shown = screen)
         assertEquals("a", guard.built)
         assertNull(guard.shownFor(ShellEvent.Press(Key.DOWN), screen) { "b" })
+    }
+
+    /** A change that no event made is stale once, until the screen is built from it (KE-163). */
+    @Test
+    fun aChangeSinceTheBuildIsStaleUntilTheScreenIsBuiltAgain() {
+        val guard = builtFrom("a")
+        assertFalse(guard.stale { "a" })
+        assertTrue(guard.stale { "b" })
+        guard.lastRead = "b"
+        guard.showing(Any(), shown = null)
+        assertFalse(guard.stale { "b" })
+    }
+
+    @Test
+    fun beforeTheFirstFrameNothingIsStale() {
+        val guard = ShownGuard<String>()
+        assertFalse(guard.stale { fail("read before the first frame"); "a" })
+    }
+
+    /**
+     * The clock setting changed while the app was away: no store, no language and no zone did,
+     * and the page is stale all the same, as its examples show a clock (KE-163).
+     */
+    @Test
+    fun aChangeOfTheClockSettingAloneIsStale() {
+        val read = ShellController.Read(
+            UiState(emptyList(), StyleSettings(), AppSettings(), AppState()),
+            tag = "en-US",
+            zone = "Europe/Berlin",
+        )
+        fun built(clock24h: Boolean) = ShellController.Built(
+            read,
+            Env("1.0.0", systemLang = null, notices = "", animate = true, clock24h = clock24h),
+        )
+        val guard = ShownGuard<ShellController.Built>().apply {
+            lastRead = built(clock24h = true)
+            showing(screen, shown = null)
+        }
+        assertFalse(guard.stale { built(clock24h = true) })
+        assertTrue(guard.stale { built(clock24h = false) })
     }
 
     @Test

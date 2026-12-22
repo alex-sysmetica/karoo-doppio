@@ -13,14 +13,17 @@ import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
+import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
+import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
@@ -279,6 +282,52 @@ class StyleScreenTest {
         assertEquals(listOf(true, false), cards.map { it.selected })
     }
 
+    /** Long names: Baseline's only, as Header always shortens (KE-163). */
+    @Test
+    fun longNamesShowsOnlyForBaseline() {
+        LongNames.entries.forEach { stored ->
+            val header = StyleSettings(layout = Layout.HEADER, longNames = stored)
+            listOf("l-ln", "ln-0", "ln-1").forEach { assertAbsent(build(header), it) }
+            val baseline = build(StyleSettings(longNames = stored))
+            val cards = listOf("ln-0", "ln-1").map { baseline.element(it) as FieldOptionCard }
+            assertEquals(LongNames.entries.map { it == stored }, cards.map { it.selected })
+        }
+    }
+
+    /**
+     * No setting offers two options that draw one and the same field, in either layout and
+     * whatever the settings the page leaves out hold: every option of a setting, written by its ●,
+     * gives a field style or a palette of its own.
+     */
+    @Test
+    fun everyOptionOfASettingDrawsAFieldOfItsOwn() {
+        Layout.entries.forEach { layout ->
+            LongNames.entries.forEach { names ->
+                Highlight.entries.forEach { highlight ->
+                    val style = StyleSettings(
+                        layout = layout,
+                        longNames = names,
+                        mainSize = MainSize.SAME,
+                        highlight = highlight,
+                    )
+                    val settings = build(style).stops
+                        .filter { it.within != null }
+                        .groupBy({ it.within!!.id }, { it.id.id })
+                    assertTrue(settings.toString(), settings.size > 5)
+                    settings.forEach { (setting, options) ->
+                        val drawn = options.map { option ->
+                            val after = pressed(style, option)
+                            FieldAssembler.style(after, AppSettings()) to
+                                FieldAssembler.palette(after, Theme.LIGHT)
+                        }
+                        val where = "$layout, $names, $highlight: $setting $options"
+                        assertEquals(where, options.size, drawn.toSet().size)
+                    }
+                }
+            }
+        }
+    }
+
     /** Main name and icon (KE-100): under Highlight, only while the second value leads. */
     @Test
     fun mainNameAndIconShowsOnlyUnderHighlightSecondary() {
@@ -361,7 +410,7 @@ class StyleScreenTest {
             wholes(Layout.BASELINE),
         )
         assertEquals(
-            listOf("rPre", "rCol", "hl", "sty", "sl", "ln", "ss", "sf") + last,
+            listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "sf") + last,
             wholes(Layout.HEADER),
         )
     }
@@ -777,9 +826,12 @@ class StyleScreenTest {
             "d-sf", "seg-sf", "l-bm", "d-bm", "ex-bold", "seg-bm", "l-bs", "d-bs", "seg-bs",
         )
 
-        /** Header's Font section: no Main size, as Header is always Per field (KE-105). */
-        val HEADER_FONT = FONT - cards("ms").toSet()
-        val HEADER_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-ms", "ms-0")
+        /**
+         * Header's Font section: no Long names and no Main size, as Header always shortens
+         * (KE-163) and is always Per field (KE-105).
+         */
+        val HEADER_FONT = FONT - (cards("ln") + cards("ms")).toSet()
+        val HEADER_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-ln", "ln-0", "l-ms", "ms-0")
 
         /** Baseline's Font section: Secondary size only, as Baseline has no font to pick. */
         val BASELINE_FONT = FONT - setOf("sf", "sf-0", "sf-1")

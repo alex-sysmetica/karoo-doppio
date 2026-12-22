@@ -6,21 +6,23 @@ import com.alex.karoo.doppio.app.core.model.CardPage
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.shell.ScreenId
 
 /**
  * A page of the app that opens straight from outside it, by the intent action
  * `<package name>.<suffix>`: the Control Center cards ask for them (`ride.DrawerCards`), and so
  * does a tap on a ride field ([TapTargets], KE-38). [BLEND] carries the Blend in [EXTRA_SLOT].
  * `MainActivity` opens the page alone, the bottom of its stack, so ◀ closes Doppio and the rider
- * is back where they were (KE-113). [page] gives a card's texts; [BLEND] has no card.
+ * is back where they were (KE-113). [page] gives a card's texts; [BLEND] has no card. [screen]:
+ * the page's screen, which no other start puts at the bottom of a stack.
  *
  * The actions are declared on `MainActivity` in the manifest and frozen in `ids.lock` (family
  * `action`): a suffix never changes.
  */
-enum class PageLink(val suffix: String, val page: CardPage?) {
-    FIELDS("OPEN_FIELDS", CardPage.FIELDS),
-    STYLE("OPEN_STYLE", CardPage.STYLE),
-    BLEND("OPEN_BLEND", null),
+enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenId) {
+    FIELDS("OPEN_FIELDS", CardPage.FIELDS, ScreenId.FIELDS),
+    STYLE("OPEN_STYLE", CardPage.STYLE, ScreenId.STYLE),
+    BLEND("OPEN_BLEND", null, ScreenId.FIELD),
     ;
 
     /** The intent action of this page for the app [packageName]. */

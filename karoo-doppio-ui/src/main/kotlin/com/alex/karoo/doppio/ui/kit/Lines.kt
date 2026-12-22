@@ -17,7 +17,8 @@ import com.alex.karoo.doppio.ui.TextStyle
  * - A part with kana or CJK characters breaks by character, greedily, as Chrome breaks it with
  *   `line-break: strict`: no line starts with a mark of [NO_LINE_START] (the break moves back
  *   until the next line starts with none of them, the character before the mark going down with
- *   it), and a run of Latin letters stays whole. It is not balanced.
+ *   it), and a run of Latin letters stays whole. A space at a break is dropped, as the break by
+ *   word drops it (KE-163): no line starts or ends with one there. It is not balanced.
  * - A word wider than the line breaks: after its last `/` or `:` that still fits, else at the
  *   last character that fits, with no hyphen, so a web address never runs off the screen. What
  *   is left of the word starts the next line, and the words after it may join that line.
@@ -216,13 +217,13 @@ object Lines {
                 while (carried.first().opensNoLine() && line.size > 1) {
                     carried.add(0, line.removeAt(line.lastIndex))
                 }
-                out += line.joinToString("")
-                line = carried
-            } else {
+                out += line.joinToString("").trimEnd(' ')
+                line = carried.dropWhile { it == SPACE }.toMutableList()
+            } else if (line.isNotEmpty() || token != SPACE || out.isEmpty()) {
                 line += token
             }
         }
-        out += line.joinToString("")
+        if (line.isNotEmpty() || out.isEmpty()) out += line.joinToString("")
         return out
     }
 
@@ -241,6 +242,9 @@ object Lines {
         if (run.isNotEmpty()) out += run.toString()
         return out
     }
+
+    /** A space among the characters of a part. */
+    private const val SPACE = " "
 
     private fun String.opensNoLine(): Boolean = codePointAt(0) in NO_LINE_START
 

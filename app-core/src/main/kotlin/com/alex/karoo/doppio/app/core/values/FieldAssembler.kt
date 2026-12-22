@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.NameProbe
@@ -124,6 +125,10 @@ object FieldAssembler {
      * so this stays as a second guard. It also gives Per field to the pair beside a wind dial or
      * a gear ladder, which the engine plans at the style's Main size.
      *
+     * Long names is Baseline's only too: a Header field always shortens a long name (KE-163). The
+     * line of a Header name is where the second value may stand, so a wrapped name left Above name
+     * without effect. The stored setting stays, for a switch back to Baseline.
+     *
      * Bold main value and Bold second value pass as their steps under both layouts: one stored
      * pick serves Baseline and Header, so it follows a change of layout.
      *
@@ -138,7 +143,11 @@ object FieldAssembler {
             iconOrder = override?.iconOrder ?: style.iconOrder,
             secondarySize = (override?.secondarySize ?: style.secondarySize).step,
             line = override?.secondaryLine ?: style.secondaryLine,
-            longNames = override?.longNames ?: style.longNames,
+            longNames = if (layout == Layout.HEADER) {
+                LongNames.SHORTEN
+            } else {
+                override?.longNames ?: style.longNames
+            },
             mainSize = if (layout == Layout.HEADER) {
                 MainSize.PER_FIELD
             } else {

@@ -58,7 +58,8 @@ class StyleAndPaletteTest {
         iconOrder = IconOrder.SECONDARY_FIRST,
         secondarySize = 3,
         line = Line.ABOVE,
-        longNames = LongNames.WRAP,
+        // Header always shortens (KE-163), Wrap in [other].
+        longNames = LongNames.SHORTEN,
         mainSize = MainSize.PER_FIELD,
         zoneMeter = false,
         dataIcons = true,
@@ -102,6 +103,24 @@ class StyleAndPaletteTest {
         val perField = StylePatch(mainSize = MainSize.PER_FIELD)
         assertEquals(MainSize.PER_FIELD, FieldAssembler.style(same, app, perField).mainSize)
         assertEquals(MainSize.SAME, FieldAssembler.style(global, app, patchOf(same)).mainSize)
+    }
+
+    /**
+     * Long names is Baseline's only: a Header field shortens whatever the record or a patch
+     * holds, and the stored setting stays for Baseline (KE-163).
+     */
+    @Test
+    fun headerAlwaysShortensALongName() {
+        val wrap = global.copy(longNames = LongNames.WRAP)
+        assertEquals(LongNames.WRAP, FieldAssembler.style(wrap, app).longNames)
+        val header = wrap.copy(layout = Layout.HEADER)
+        assertEquals(LongNames.SHORTEN, FieldAssembler.style(header, app).longNames)
+        val patched = StylePatch(layout = Layout.HEADER, longNames = LongNames.WRAP)
+        assertEquals(LongNames.SHORTEN, FieldAssembler.style(global, app, patched).longNames)
+        val back = StylePatch(layout = Layout.BASELINE)
+        assertEquals(LongNames.WRAP, FieldAssembler.style(header, app, back).longNames)
+        val shorten = StylePatch(longNames = LongNames.SHORTEN)
+        assertEquals(LongNames.SHORTEN, FieldAssembler.style(wrap, app, shorten).longNames)
     }
 
     /**

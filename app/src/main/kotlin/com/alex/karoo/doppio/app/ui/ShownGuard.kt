@@ -26,6 +26,12 @@ internal class ShownGuard<B : Any> {
         screen?.takeIf { ShellEngine.readsShown(event) && now() == built }
 
     /**
+     * Whether the frame on screen was built from anything else than [now] reads: a change that no
+     * event made, so it has to be built again (KE-163). `false` before the first frame.
+     */
+    fun stale(now: () -> B): Boolean = built.let { it != null && it != now() }
+
+    /**
      * After an event that shows [screen]: a screen other than [shown] was built in the last
      * context, so from [lastRead]. A screen shown as it was is still built from what it was
      * built from, even when a context read something newer since: a change that came from

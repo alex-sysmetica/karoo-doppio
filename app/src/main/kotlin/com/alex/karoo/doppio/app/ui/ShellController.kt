@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import com.alex.karoo.doppio.app.AppGraph
 import com.alex.karoo.doppio.app.BuildConfig
+import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.i18n.Strings
@@ -66,13 +67,15 @@ import timber.log.Timber
  * Each context ([ctx]) reads the stores at the moment the engine asks, so the frame after a press
  * holds what the press wrote. A change of the stores that no `reduce` made, or of the Karoo's
  * language or time zone (the zone can give the app language, KE-112), sends `Refresh` while
- * [watch] runs: the stores, the language and the zone the last frame was built from are kept,
- * and a collector or the zone's receiver that sees others builds the frame again. The collectors
- * are dispatched, never run in place, so they run only after the `reduce` that wrote returned.
+ * [watch] runs, and so does another clock or animator setting when the rider comes back to the
+ * app (KE-163): all that the last frame was built from is kept ([Built]), and a collector or the
+ * zone's receiver that sees anything else builds the frame again. The collectors are dispatched,
+ * never run in place, so they run only after the `reduce` that wrote returned.
  *
  * The page wears the colour of its top entry: Doppio's own on `welcome` and `intro1` … `intro4`
  * until the rider has reached Match your kit or finished the first run, else the rider's. When
- * that colour changes, the host gets a new [UiDeps] and binds its views again.
+ * that colour changes, the host gets a new [UiDeps] with the frame and binds its views again; the
+ * page that leaves keeps its own colour on its way out (KE-163).
  */
 class ShellController(
     private val activity: Activity,
@@ -99,7 +102,7 @@ class ShellController(
     private val zoneChanged = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             graph.log.d { "ui.zone changed" }
-            if (frame != null && read() != builtFrom) send(ShellEvent.Refresh)
+            refreshIfStale()
         }
     }
 
@@ -129,11 +132,14 @@ class ShellController(
     /** The colour the page on screen wears. */
     private var colour: ColourId = shownColour(top.screen, read().ui)
 
+    /** What the host's views draw with, in [colour]. */
+    private var look: UiDeps = deps(colour)
+
     /** The app language of the frame shown last; `null` before the first. */
     private var shownLang: Lang? = null
 
     /** Shows the frames. Taps and drags come back through [send]. */
-    val host: ShellHost = ShellHost(activity, factory(), deps(colour), ::send)
+    val host: ShellHost = ShellHost(activity, factory(), look, ::send)
 
     /** The route of the top entry. */
     val top: Route get() = state.stack.last().route as Route
@@ -164,14 +170,13 @@ class ShellController(
         if (event != ShellEvent.Refresh) {
             said = reduced.effects.filterIsInstance<Effect.Say>().lastOrNull()?.said as Said?
         }
-        dress()
         val built = builtFrom ?: read()
         host.reduceMotion = built.ui.app.reduceAnimation
         // A new app language changes every word at once: the page fades over (KE-105).
         val lang = built.appLang
         if (shownLang != null && lang != shownLang) host.fadeNextFrame()
         shownLang = lang
-        host.show(reduced.frame)
+        host.show(reduced.frame, dressed(built.ui))
         reduced.effects.forEach(::run)
     }
 
@@ -185,7 +190,8 @@ class ShellController(
     /**
      * Builds the frame again on every change of the stores, the Karoo's language or its time
      * zone that the frame on screen does not hold, and readies the previews now and after every
-     * style change. From the activity's start to its stop.
+     * style change. From the activity's start to its stop. Each start looks once, as every flow
+     * gives its value then: so a clock setting changed while the app was away shows too.
      */
     fun watch() {
         watching?.cancel()
@@ -198,8 +204,13 @@ class ShellController(
             launch { graph.config.style.collect { previews.warm() } }
             val config = graph.config
             merge(config.fields, config.style, config.app, config.state, graph.locale.system)
-                .collect { if (frame != null && read() != builtFrom) send(ShellEvent.Refresh) }
+                .collect { refreshIfStale() }
         }
+    }
+
+    /** Builds the frame on screen again when it was built from anything else than is so now. */
+    private fun refreshIfStale() {
+        if (guard.stale { read().let { Built(it, env(it)) } }) send(ShellEvent.Refresh)
     }
 
     fun unwatch() {
@@ -282,13 +293,14 @@ class ShellController(
         return Read(ui, graph.locale.system.value, graph.locale.zone().id)
     }
 
-    /** The host wears the colour of the top entry's page: a new one binds every view again. */
-    private fun dress() {
-        val ui = (builtFrom ?: read()).ui
+    /** What the page of the top entry draws with: new when it wears another colour. */
+    private fun dressed(ui: UiState): UiDeps {
         val now = shownColour(top.screen, ui)
-        if (now == colour) return
-        colour = now
-        host.deps = deps(now)
+        if (now != colour) {
+            colour = now
+            look = deps(now)
+        }
+        return look
     }
 
     private fun run(effect: Effect) {
@@ -322,14 +334,14 @@ class ShellController(
         ""
     }
 
-    /**
-     * What a context reads: the four records, the Karoo's language tag and its time zone, and
-     * the two languages they give.
-     */
     /** What a context reads: the stores and the language [read], the device's settings [env]. */
-    private data class Built(val read: Read, val env: Env)
+    internal data class Built(val read: Read, val env: Env)
 
-    private data class Read(val ui: UiState, val tag: String, val zone: String) {
+    /**
+     * The four records, the Karoo's language tag and its time zone, and the two languages they
+     * give.
+     */
+    internal data class Read(val ui: UiState, val tag: String, val zone: String) {
         val appLang: Lang get() = LangRule.app(ui.app, tag, zone)
         val fieldLang: Lang get() = LangRule.field(ui.app, tag, zone)
     }
@@ -363,6 +375,17 @@ class ShellController(
         internal fun launch(state: AppState): ShellState = ShellState(
             listOf(Entry(Route(if (state.introDone) ScreenId.HOME else ScreenId.WELCOME))),
         )
+
+        /**
+         * What a start from the launcher's icon opens over the running [shown]: what [launch]
+         * opens, when a card or a ride field's tap opened its stack ([PageLink]), as Home cannot
+         * be reached from there (KE-163). `null`, so the rider stays where they are, on every
+         * other stack: the setup's, or one that began on Home.
+         */
+        internal fun fromIcon(shown: ShellState, state: AppState): ShellState? {
+            val bottom = (shown.stack.first().route as Route).screen
+            return if (PageLink.entries.any { it.screen == bottom }) launch(state) else null
+        }
 
         /** Settings › Developer has both parts on: a cold start begins the first run again. */
         internal fun firstRunAgain(app: AppSettings): Boolean =

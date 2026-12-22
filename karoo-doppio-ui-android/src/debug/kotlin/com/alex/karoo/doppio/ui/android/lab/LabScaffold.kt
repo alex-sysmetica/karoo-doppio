@@ -106,7 +106,7 @@ abstract class LabScaffold : Activity() {
         host.show(make().asked(intent))
         host.post {
             intent.getStringExtra("click")?.let(::click)
-            if (intent.getBooleanExtra("redress", false)) host.deps = deps()
+            if (intent.getBooleanExtra("redress", false)) host.frame?.let { host.show(it, deps()) }
         }
     }
 

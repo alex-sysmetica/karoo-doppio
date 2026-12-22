@@ -1,12 +1,20 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
+import com.alex.karoo.doppio.app.core.field.MainTone
+import com.alex.karoo.doppio.app.core.field.SecondaryFont
+import com.alex.karoo.doppio.app.core.field.SecondarySize
+import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.Bold
+import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -27,8 +35,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `intro1` against its fixture lines: among them the state `pins`, whose rider's Main size,
- * Secondary size and Long names must not reach the two examples.
+ * `intro1` against its fixture lines: among them the state `pins`, whose rider's sizes, font, bold
+ * and Long names must not reach the two examples.
  */
 class Intro1ScreenTest {
     @Test
@@ -119,42 +127,50 @@ class Intro1ScreenTest {
     }
 
     /**
-     * What no line varies: Highlight, Icon order, the side and the line. A rider who changes all
-     * four, and has a colour of their own, keeps the examples' pins (Right, the only side since
-     * KE-99); Highlight and the colour follow the rider.
+     * The examples are a new rider's fields: with every setting changed, only Highlight and the
+     * colour follow the rider, and the rest draws as on the page of a new rider.
      */
     @Test
-    fun theExamplesKeepTheirPinsAndTakeHighlightAndColourFromTheRider() {
+    fun theExamplesDrawANewRidersFieldInTheRidersHighlightAndColour() {
         val lines = ScreenFixtures.lines().filter { it.screen == ScreenId.INTRO1 }
         assertTrue("no line of intro1", lines.isNotEmpty())
+        val colours = StyleSettings(highlight = Highlight.SECONDARY, colour = ColourIds.COBALT)
+        val changed = StyleSettings(
+            layout = Layout.HEADER,
+            iconOrder = IconOrder.SECONDARY_FIRST,
+            secondarySize = SecondarySize.PLUS_3,
+            secondaryFont = SecondaryFont.NARROW,
+            secondaryLine = Line.ABOVE,
+            longNames = LongNames.WRAP,
+            mainSize = MainSize.SAME,
+            colour = colours.colour,
+            highlight = colours.highlight,
+            zoneColours = ZoneColours.KAROO,
+            zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
+            zoneMeter = false,
+            lapAvgBar = true,
+            mainTone = MainTone.DEFAULT,
+            mainBold = Bold.PLUS_2,
+            secondBold = Bold.PLUS_1,
+            headerLapAvgBar = false,
+        )
         lines.forEach { line ->
-            val rider = line.ui.copy(
-                style = line.ui.style.copy(
-                    highlight = Highlight.SECONDARY,
-                    iconOrder = IconOrder.SECONDARY_FIRST,
-                    secondaryLine = Line.ABOVE,
-                    colour = ColourIds.COBALT,
-                ),
-                state = line.ui.state.copy(kitSeen = true),
-            )
-            val elements = Intro1Screen.build(line.ctx(FakeEditor(rider))).elements
-                .associateBy { it.id.id }
-            // Same for all for Baseline; Header is always Per field (KE-105).
-            listOf(
-                Triple("fa", Layout.BASELINE, MainSize.SAME),
-                Triple("fb", Layout.HEADER, MainSize.PER_FIELD),
-            ).forEach { (id, layout, size) ->
-                val shot = (elements.getValue(id) as Field).shot
+            listOf("fa" to Layout.BASELINE, "fb" to Layout.HEADER).forEach { (id, layout) ->
+                fun shot(style: StyleSettings): FieldShot {
+                    val state = line.ui.state.copy(kitSeen = true)
+                    val ctx = line.ctx(FakeEditor(line.ui.copy(style = style, state = state)))
+                    val page = Intro1Screen.build(ctx)
+                    return (page.elements.single { it.id.id == id } as Field).shot
+                }
                 val where = "${line.where} · $id"
+                val shot = shot(changed)
                 assertEquals(where, layout, shot.style.layout)
-                assertEquals(where, Line.BELOW, shot.style.line)
-                assertEquals(where, LongNames.SHORTEN, shot.style.longNames)
-                assertEquals(where, size, shot.style.mainSize)
+                assertEquals(where, 0, shot.style.secondarySize)
+                assertEquals(where, MainSize.PER_FIELD, shot.style.mainSize)
                 assertEquals(where, Highlight.SECONDARY, shot.palette.highlight)
                 assertEquals(where, ColourIds.COBALT, shot.palette.colour)
+                assertEquals(where, shot(colours), shot)
             }
-            val fa = (elements.getValue("fa") as Field).shot
-            assertEquals(line.where, IconOrder.MAIN_FIRST, fa.style.iconOrder)
         }
     }
 }

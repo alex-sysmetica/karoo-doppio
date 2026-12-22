@@ -68,7 +68,8 @@ import timber.log.Timber
  *   [PageLink.EXTRA_CELL]. Before the first run is done a card opens
  *   nothing of its own: the app starts, or stays, as from its icon; a ride field's tap opens its
  *   page all the same (KE-119). A card's start asks for the cards again (`AppGraph.cardsAgain`),
- *   as the Karoo removed the one that was tapped; a tap's leaves them as they are.
+ *   as the Karoo removed the one that was tapped; a tap's leaves them as they are. A later start
+ *   from the app's icon opens Home over such a page, not the page again (KE-163).
  * - In a debug build only, the extras [EXTRA_ROUTE] and [EXTRA_VIEW] open a screen directly: the
  *   stack becomes one entry for the route, with that picker view, focus on the frame's start
  *   stop, scroll 0, the ring hidden and `moved` false.
@@ -119,7 +120,21 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        asked(intent)?.let { controller?.open(it) }
+        val controller = controller ?: return
+        (asked(intent) ?: fromIcon(intent, controller.state))?.let(controller::open)
+    }
+
+    /**
+     * What a start from the launcher's icon opens over the running [shown]
+     * ([ShellController.fromIcon]); `null` for no such start. One from Recents goes on where the
+     * rider was.
+     */
+    private fun fromIcon(intent: Intent, shown: ShellState): ShellState? {
+        val fromRecents = (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        if (intent.action != Intent.ACTION_MAIN || fromRecents) return null
+        val state = (application as DoppioApp).graph.config.state.value
+        return ShellController.fromIcon(shown, state)
+            .also { log.d { "ui.icon opens=${it != null}" } }
     }
 
     override fun onStart() {
@@ -256,11 +271,10 @@ class MainActivity : Activity() {
      */
     private fun linked(link: PageLink, slot: Int, cell: String?): ShellState? {
         val route = when (link) {
-            PageLink.FIELDS -> Route(ScreenId.FIELDS)
-            PageLink.STYLE -> Route(ScreenId.STYLE)
+            PageLink.FIELDS, PageLink.STYLE -> Route(link.screen)
             // Open this field: its page, for the Blend the tap came from; none without one.
             PageLink.BLEND -> if (slot in 1..Blends.COUNT) {
-                Route(ScreenId.FIELD, slot = Slot(slot))
+                Route(link.screen, slot = Slot(slot))
             } else {
                 return null
             }

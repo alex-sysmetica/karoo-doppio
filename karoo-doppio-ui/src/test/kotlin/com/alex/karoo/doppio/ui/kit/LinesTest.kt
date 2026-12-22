@@ -249,6 +249,24 @@ class LinesTest {
         assertEquals(listOf("あい", "う」。え"), split("あいう」。え", 40.0))
     }
 
+    /**
+     * A space at a break is dropped, as between two words (KE-163): the space that does not fit,
+     * and the one that is the last to fit. A space inside a line stays, and so does one that opens
+     * the text.
+     */
+    @Test
+    fun aSpaceAtABreakInJapaneseIsDropped() {
+        assertEquals(listOf("あいう", "+ え", "お"), split("あいう + えお", 30.0))
+        assertEquals(listOf("あいう", "+ えお"), split("あいう + えお", 40.0))
+        assertEquals(listOf("あいう +", "えお"), split("あいう + えお", 50.0))
+        assertEquals(listOf("あいう + えお"), split("あいう + えお", 80.0))
+        assertEquals(listOf(" あい", "う"), split(" あいう", 30.0))
+        // A space before the character that goes down with a mark.
+        assertEquals(listOf("あい", "う、え"), split("あい う、え", 40.0))
+        // The space is all that is left over: no empty line for it.
+        assertEquals(listOf("あいう"), split("あいう ", 30.0))
+    }
+
     /** A run of Latin letters inside Japanese is one word: never cut, also at a line's end. */
     @Test
     fun aLatinRunInJapaneseStaysWhole() {

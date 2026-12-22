@@ -70,10 +70,10 @@ import kotlin.math.max
  *
  * The Presets row, then the sections Colours (the Colour row, Highlight), Style (Layout, then
  * Secondary line for Header, or Icon order for Baseline; no Secondary side, KE-99), Font (Long
- * names, Main size, then Secondary size and Secondary font as two segmented strips under one
- * example field, and Bold main value and Bold second value under another), Zones (Zone colours,
- * Zone tint, the zone examples, Zone meter) and Icons (Lap average bar). The focus follows the
- * page.
+ * names and Main size for Baseline, then Secondary size and Secondary font as two segmented strips
+ * under one example field, and Bold main value and Bold second value under another), Zones (Zone
+ * colours, Zone tint, the zone examples, Zone meter) and Icons (Lap average bar). The focus follows
+ * the page.
  *
  * Every other setting is a row of option cards, each drawing the field with that one option and the
  * rider's other settings. A row of cards and a strip are one stop each for ▲ ▼ (rule 28, KE-118,
@@ -142,19 +142,20 @@ object StyleScreen : Screen<BuildCtx> {
                 ) { s, v -> s.copy(iconOrder = v) }
             }
             heading(this, ctx, "font", StringIds.FONT)
-            choose(
-                this, ctx, "ln", StringIds.LONG_NAMES, StringIds.STYLE_LONG_NAMES_HELP,
-                listOf(
-                    LongNames.SHORTEN to StringIds.SHORTEN,
-                    LongNames.WRAP to StringIds.KAROO_WRAP,
-                ),
-                style.longNames,
-                { StylePatch(longNames = it) },
-            ) { s, v -> s.copy(longNames = v) }
-            // Main size: Baseline only. Header's main is as large as its cell lets it be, so
-            // Same for all would barely change it (KE-105). Per field, the default, comes first
-            // (KE-118).
+            // Long names and Main size: Baseline only. Header always shortens a long name, as a
+            // wrapped one leaves Above name without effect (KE-163). Its main is as large as its
+            // cell lets it be, so Same for all would barely change it (KE-105). Per field, the
+            // default, comes first (KE-118).
             if (style.layout == Layout.BASELINE) {
+                choose(
+                    this, ctx, "ln", StringIds.LONG_NAMES, StringIds.STYLE_LONG_NAMES_HELP,
+                    listOf(
+                        LongNames.SHORTEN to StringIds.SHORTEN,
+                        LongNames.WRAP to StringIds.KAROO_WRAP,
+                    ),
+                    style.longNames,
+                    { StylePatch(longNames = it) },
+                ) { s, v -> s.copy(longNames = v) }
                 choose(
                     this, ctx, "ms", StringIds.MAIN_SIZE, StringIds.STYLE_MAIN_SIZE_HELP,
                     listOf(

@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.catalogue.GroupDef
+import com.alex.karoo.doppio.app.core.catalogue.FormatId
 import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.field.ColourRole
@@ -141,7 +142,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
             val taken = value.id == other
             val selected = value.id == current
             val sub = when {
-                !taken -> sampleOf(value.sample)
+                !taken -> sampleOf(value)
                 role == PickRole.MAIN -> ctx.t[StringIds.PICK_VALUE_ALREADY_SECOND]
                 else -> ctx.t[StringIds.PICK_VALUE_ALREADY_MAIN]
             }
@@ -274,9 +275,16 @@ object ValuePickerScreen : Screen<BuildCtx> {
             }
         }
 
-        /** What the field shows of a value: a text as it is, a zone as the zone word and n. */
-        private fun sampleOf(sample: Sample): String = when (sample) {
-            is Sample.Text -> sample.text
+        /**
+         * What the field shows of [value]: a clock in the Karoo's clock rule, any other text as it
+         * is, a zone as the zone word and n.
+         */
+        private fun sampleOf(value: ValueDef): String = when (val sample = value.sample) {
+            is Sample.Text -> if (value.format == FormatId.CLOCK) {
+                Formatter.clockText(sample.text, ctx.env.clock24h)
+            } else {
+                sample.text
+            }
             is Sample.Duration -> Formatter.durationText(sample.seconds)
             is Sample.Zone -> "${ctx.names.zoneWord} ${sample.n}"
         }

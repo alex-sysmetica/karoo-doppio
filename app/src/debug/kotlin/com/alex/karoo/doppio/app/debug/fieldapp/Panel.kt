@@ -208,6 +208,8 @@ object Panel {
                 val names = if (i == 0) LongNames.SHORTEN else LongNames.WRAP
                 s.copy(style = s.style.copy(longNames = names))
             },
+            // Header always shortens (KE-163).
+            shown = ::baseline,
         ),
         PanelRow(
             "Font", "Main size", listOf("Same for all", "Fit each field"),
@@ -238,7 +240,6 @@ object Panel {
             { if (it.style.secondaryLine == Line.BELOW) 0 else 1 },
             { s, i -> s.copy(style = s.style.copy(secondaryLine = Line.entries[i])) },
             shown = ::header,
-            greyed = ::wrap,
         ),
         PanelRow(
             "Font", "Bold main value", BOLD_NAMES,

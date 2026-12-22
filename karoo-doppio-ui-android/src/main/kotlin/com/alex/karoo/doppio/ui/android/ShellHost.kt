@@ -92,14 +92,8 @@ class ShellHost(
     var frame: ShellFrame<*>? = null
         private set
 
-    /** What every view draws with. A new one binds every attached view again. */
-    var deps: UiDeps = deps
-        set(value) {
-            if (value === field) return
-            field = value
-            setBackgroundColor(ground)
-            frame?.let { place(it) }
-        }
+    /** What every view draws with: the last [show]'s. */
+    private var deps: UiDeps = deps
 
     /** What the page of the frame on screen lies on: the palette's page, or its grey ground. */
     private val ground: Int
@@ -130,8 +124,13 @@ class ShellHost(
 
     private var fadeNext = false
 
-    /** Shows [frame]. Views are kept by element id and type; what did not change is not touched. */
-    fun show(frame: ShellFrame<*>) {
+    /**
+     * Shows [frame]. Views are kept by element id and type; what did not change is not touched.
+     *
+     * [deps]: what its views draw with. A new one binds every attached view again, once, and only
+     * after the picture of the page that leaves is taken: that page goes in its own look (KE-163).
+     */
+    fun show(frame: ShellFrame<*>, deps: UiDeps = this.deps) {
         val old = this.frame
         val sameScreen = old != null && old.screen.id == frame.screen.id
         val fade = fadeNext && sameScreen && !dragging && !pillsStill
@@ -139,7 +138,9 @@ class ShellHost(
         val plan = motion.prepare(old, frame, dragging || reduceMotion)
         if (fade) motion.prepareFade()
         this.frame = frame
-        if (!sameScreen) setBackgroundColor(ground)
+        val dressed = deps !== this.deps
+        this.deps = deps
+        if (!sameScreen || dressed) setBackgroundColor(ground)
         // A drag or ▲ ▼ may show the very screen on display again (KE-115): its presses stay.
         if (old?.screen !== frame.screen) presses = Presses(frame)
         if (!dragging && (!sameScreen || old.moved(frame))) finger.letGo()

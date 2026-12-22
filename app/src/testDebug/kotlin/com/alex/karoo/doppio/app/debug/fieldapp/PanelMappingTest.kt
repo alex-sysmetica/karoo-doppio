@@ -157,7 +157,10 @@ class PanelMappingTest {
         assertTrue(row("Secondary line").shown(header))
         assertFalse(row("Icon order").shown(header))
         val wrap = set("Long names", "Karoo (Wrap)", header)
-        assertTrue(row("Secondary line").greyed(wrap))
+        // Header always shortens a long name, so a stored Wrap leaves its Secondary line free.
+        assertTrue(row("Long names").shown(fresh))
+        assertFalse(row("Long names").shown(wrap))
+        assertFalse(row("Secondary line").greyed(wrap))
         assertFalse(row("Cause").shown(fresh))
         // Bold's two rows, in both layouts, never greyed; no probe of bold is left.
         val bold = Panel.rows.filter { it.label.startsWith("Bold") }.map { it.label }

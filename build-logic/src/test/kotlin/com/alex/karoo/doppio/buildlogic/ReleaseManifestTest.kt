@@ -1,18 +1,27 @@
 package com.alex.karoo.doppio.buildlogic
 
 import groovy.json.JsonSlurper
+import java.awt.image.BufferedImage
 import java.io.File
+import java.util.Properties
+import javax.imageio.ImageIO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class ReleaseManifestTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val repo = "https://github.com/example/karoo-doppio"
 
     private fun manifest(
         label: String = "Example",
         repoUrl: String = repo,
+        developer: String = "Someone",
         description: String = "One line.",
         releaseNotes: String = "Notes.",
     ) = UpdateManifest.of(
@@ -21,6 +30,7 @@ class ReleaseManifestTest {
         versionName = "1.2.3",
         versionCode = 7,
         repoUrl = repoUrl,
+        developer = developer,
         description = description,
         releaseNotes = releaseNotes,
     )
@@ -39,10 +49,10 @@ class ReleaseManifestTest {
     }
 
     @Test
-    fun writesEveryFieldOfTheSdkSchemaButDeveloperAndScreenshots() {
+    fun writesEveryFieldOfTheSdkSchema() {
         val schema = sdkSchema()
         val fields = decode(manifest().toJson())
-        assertEquals(schema.keys - setOf("developer", "screenshotUrls"), fields.keys)
+        assertEquals(schema.keys, fields.keys)
         fields.forEach { (name, value) ->
             val type = when (value) {
                 is String -> "String"
@@ -56,7 +66,7 @@ class ReleaseManifestTest {
 
     @Test
     fun writesTheFieldsInTheSdkOrder() {
-        val order = sdkSchema().keys.filter { it != "developer" && it != "screenshotUrls" }
+        val order = sdkSchema().keys.toList()
         val written = Regex("""^ {2}"(\w+)":""", RegexOption.MULTILINE)
             .findAll(manifest().toJson()).map { it.groupValues[1] }.toList()
         assertEquals(order, written)
@@ -71,6 +81,72 @@ class ReleaseManifestTest {
         assertEquals("com.example.app", fields["packageName"])
         assertEquals("1.2.3", fields["latestVersion"])
         assertEquals(7, fields["latestVersionCode"])
+        assertEquals("Someone", fields["developer"])
+    }
+
+    @Test
+    fun linksThePicturesOnMainInTheirOrder() {
+        val base = "https://raw.githubusercontent.com/example/karoo-doppio/main/docs/store/"
+        val urls = decode(manifest().toJson())["screenshotUrls"]
+        val names = "two-shots ready-pairs styles colours day-and-night setup".split(" ")
+        assertEquals(names.map { "$base$it.png" }, urls)
+    }
+
+    @Test
+    fun theRepositoryHoldsEveryPictureAndNoOther() {
+        val store = File("..").resolve(UpdateManifest.PICTURE_FOLDER)
+        assertEquals(emptyList<String>(), ReleaseManifest.pictureProblems(store))
+    }
+
+    private fun picture(name: String, width: Int = 480, height: Int = 800, format: String = "png") {
+        val image = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
+        assertTrue(ImageIO.write(image, format, folder.root.resolve(name)))
+    }
+
+    @Test
+    fun refusesAPictureThatIsMissingOrWrongOrNotNamed() {
+        fun problems() = ReleaseManifest.pictureProblems(folder.root)
+        fun wrong(what: String) =
+            listOf("docs/store/setup.png is $what: the page takes 480 x 800 PNGs.")
+        assertEquals(UpdateManifest.PICTURES.size, problems().size)
+        UpdateManifest.PICTURES.forEach { picture(it) }
+        folder.root.resolve(".DS_Store").writeText("")
+        assertEquals(emptyList<String>(), problems())
+
+        picture("setup.png", width = 800, height = 480)
+        assertEquals(wrong("800 x 480"), problems())
+        picture("setup.png", format = "jpg")
+        assertEquals(wrong("no PNG"), problems())
+        folder.root.resolve("setup.png").writeText("")
+        assertEquals(wrong("no PNG"), problems())
+
+        picture("setup.png")
+        picture("seventh.png")
+        assertEquals(listOf("docs/store/seventh.png is not in the manifest."), problems())
+    }
+
+    /** The page's own text and name, read as Gradle reads them. */
+    @Test
+    fun thePageTextKeepsItsLines() {
+        val properties = Properties()
+        File("../gradle.properties").inputStream().use(properties::load)
+        val description = properties.getProperty("doppio.description")
+        val fields = decode(
+            manifest(
+                developer = properties.getProperty("doppio.developer"),
+                description = description,
+            ).toJson(),
+        )
+        assertEquals(description, fields["description"])
+        val lines = description.lines()
+        assertEquals("lines with a space at an end", lines.map { it.trim() }, lines)
+        assertTrue("Karoo 3 only: a line of its own, high up", "Karoo 3 only." in lines.take(6))
+        assertTrue("the page fits 16 lines", lines.size <= 16)
+        val items = lines.filter { it.startsWith("\u2022 ") }
+        assertTrue("the list is there", items.isNotEmpty())
+        assertEquals("items over one line", emptyList<String>(), items.filter { it.length > 36 })
+        val counts = description.replace("Karoo 3", "").filter(Char::isDigit)
+        assertEquals("the text counts something", "", counts)
     }
 
     @Test
@@ -86,7 +162,13 @@ class ReleaseManifestTest {
 
     @Test
     fun refusesARepositoryAddressThatBreaksTheLinks() {
-        listOf("$repo ", "$repo/", "http://example.com/karoo-doppio", "").forEach { url ->
+        listOf(
+            "$repo ",
+            "$repo/",
+            "http://example.com/karoo-doppio",
+            "https://example.com/karoo-doppio",
+            "",
+        ).forEach { url ->
             assertThrows(url, IllegalArgumentException::class.java) { manifest(repoUrl = url) }
         }
     }
@@ -94,6 +176,20 @@ class ReleaseManifestTest {
     @Test
     fun refusesAnEmptyDescription() {
         assertThrows(IllegalArgumentException::class.java) { manifest(description = " ") }
+    }
+
+    @Test
+    fun refusesADescriptionThatLeavesAGap() {
+        listOf("One line.\n", "\nOne line.", " One line.").forEach { text ->
+            assertThrows(text, IllegalArgumentException::class.java) {
+                manifest(description = text)
+            }
+        }
+    }
+
+    @Test
+    fun refusesAnEmptyDeveloper() {
+        assertThrows(IllegalArgumentException::class.java) { manifest(developer = " ") }
     }
 
     @Test

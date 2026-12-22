@@ -1,11 +1,15 @@
 package com.alex.karoo.doppio.buildlogic
 
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import java.io.DataInputStream
+import java.io.EOFException
+import java.io.File
 import java.io.StringReader
 import javax.xml.parsers.DocumentBuilderFactory
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
+import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
@@ -24,7 +28,8 @@ import org.xml.sax.InputSource
 /**
  * What a GitHub release says about itself, as JSON: one of the release's assets, so its newest
  * copy has a fixed address, the one in the app's manifest. Its fields are the ones of the SDK's
- * `KarooAppManifest`, in that order, without `developer` and `screenshotUrls`.
+ * `KarooAppManifest`, in that order. The Karoo's page of the app, which a rider reads before
+ * installing it, is drawn from them.
  */
 data class UpdateManifest(
     val label: String,
@@ -33,8 +38,10 @@ data class UpdateManifest(
     val latestVersion: String,
     val latestVersionCode: Int,
     val iconUrl: String,
+    val developer: String,
     val description: String,
     val releaseNotes: String,
+    val screenshotUrls: List<String>,
     val tags: List<String>,
 ) {
     /**
@@ -48,8 +55,12 @@ data class UpdateManifest(
         "latestVersion" to jsonString(latestVersion),
         "latestVersionCode" to latestVersionCode.toString(),
         "iconUrl" to jsonString(iconUrl),
+        "developer" to jsonString(developer),
         "description" to jsonString(description),
         "releaseNotes" to jsonString(releaseNotes),
+        "screenshotUrls" to screenshotUrls.joinToString(",\n    ", "[\n    ", "\n  ]") {
+            jsonString(it)
+        },
         "tags" to tags.joinToString(", ", "[", "]") { jsonString(it) },
     ).joinToString(",\n", "{\n", "\n}\n") { (name, value) -> "  ${jsonString(name)}: $value" }
 
@@ -61,6 +72,33 @@ data class UpdateManifest(
 
         /** One of the SDK's four tags. */
         val TAGS = listOf("performance")
+
+        /** The folder of the page's pictures, in the repository. */
+        const val PICTURE_FOLDER = "docs/store"
+
+        /**
+         * The page's pictures, in the order a rider swipes through them. They are no release
+         * assets: the manifest links them on `main`, so a picture can be replaced without a
+         * release. For the same reason a file here is never renamed or removed while a published
+         * manifest names it, and its name says nothing that can change, such as a count.
+         */
+        val PICTURES = listOf(
+            "two-shots.png",
+            "ready-pairs.png",
+            "styles.png",
+            "colours.png",
+            "day-and-night.png",
+            "setup.png",
+        )
+
+        /** Where [PICTURES] are read from: the files as they are on `main` now. */
+        fun pictureBase(repoUrl: String): String {
+            val repository = repoUrl.removePrefix(GITHUB)
+            require(repository != repoUrl) { "doppio.repoUrl does not start with $GITHUB" }
+            return "https://raw.githubusercontent.com/$repository/main/$PICTURE_FOLDER/"
+        }
+
+        private const val GITHUB = "https://github.com/"
 
         /** Where the release assets are downloaded from: always the newest normal release. */
         fun downloadBase(repoUrl: String): String {
@@ -77,6 +115,7 @@ data class UpdateManifest(
             versionName: String,
             versionCode: Int,
             repoUrl: String,
+            developer: String,
             description: String,
             releaseNotes: String,
         ): UpdateManifest {
@@ -86,7 +125,12 @@ data class UpdateManifest(
             }
             require(versionName.isNotBlank()) { "doppio.versionName is empty" }
             require(versionCode >= 1) { "doppio.versionCode is $versionCode" }
+            require(developer.isNotBlank()) { "doppio.developer is empty" }
             require(description.isNotBlank()) { "doppio.description is empty" }
+            // The page draws every line break: one at an end would leave a gap.
+            require(description == description.trim()) {
+                "doppio.description starts or ends with white space"
+            }
             val base = downloadBase(repoUrl)
             return UpdateManifest(
                 label = label,
@@ -95,8 +139,10 @@ data class UpdateManifest(
                 latestVersion = versionName,
                 latestVersionCode = versionCode,
                 iconUrl = base + ICON_ASSET,
+                developer = developer,
                 description = description,
                 releaseNotes = releaseNotes,
+                screenshotUrls = PICTURES.map { pictureBase(repoUrl) + it },
                 tags = TAGS,
             )
         }
@@ -111,10 +157,12 @@ data class UpdateManifest(
  * `publishedCode` is the `latestVersionCode` of the manifest published now, 0 before the first
  * release. Without `releaseNotes` the notes are written empty, with a warning in the log.
  * The task refuses to run unless `doppio.versionCode` is above it, and refuses a build
- * made with `-PmanifestUrl`. It depends on [JVM_TEST_TASKS], the debug JVM test task of every
- * module, and being in the task graph turns the strict switches on for them (see
- * [DoppioRootPlugin]): a release cannot be made while a generated file is a stub, a text ships in
- * English only or a unit is only reported. The probe and release test tasks are not run.
+ * made with `-PmanifestUrl`, a page picture that is missing, is no PNG of the Karoo's size or
+ * is not in the manifest, and a value no manifest can hold. It depends on [JVM_TEST_TASKS], the
+ * debug JVM test task of every module, and being in the task graph turns the strict switches on
+ * for them (see [DoppioRootPlugin]): a release cannot be made while a generated file is a stub,
+ * a text ships in English only or a unit is only reported. The probe and release test tasks are
+ * not run.
  */
 abstract class ReleaseManifest : DefaultTask() {
     /** `doppio.versionCode`: the APK reads the same property, so the codes are equal. */
@@ -131,9 +179,17 @@ abstract class ReleaseManifest : DefaultTask() {
     @get:Input
     abstract val repoUrl: Property<String>
 
+    /** `doppio.developer`: who the app page says made it. */
+    @get:Input
+    abstract val developer: Property<String>
+
     /** `doppio.description`: the app page's text. */
     @get:Input
     abstract val appDescription: Property<String>
+
+    /** The folder of the app page's pictures ([UpdateManifest.PICTURE_FOLDER]). */
+    @get:Internal
+    abstract val pictures: DirectoryProperty
 
     /** `strings_host.xml`, the one home of the app name (`host_app_name`). */
     @get:InputFile
@@ -162,24 +218,30 @@ abstract class ReleaseManifest : DefaultTask() {
         outputs.upToDateWhen { false }
     }
 
-    /** The guards: fails with every reason to refuse this release, or does nothing. */
+    /** The guards: fails with the reasons to refuse this release, or does nothing. */
     fun checkRelease() {
-        val reasons = refusals(versionCode.get(), publishedCode.orNull, manifestUrlSet.get())
+        val reasons = refusals(versionCode.get(), publishedCode.orNull, manifestUrlSet.get()) +
+            pictureProblems(pictures.get().asFile)
         if (reasons.isNotEmpty()) throw GradleException(reasons.joinToString("\n"))
+        // Throws on a value no manifest can hold, such as an empty developer.
+        manifest()
     }
+
+    private fun manifest() = UpdateManifest.of(
+        label = hostAppName(hostStrings.get().asFile.readText()),
+        applicationId = applicationId.get(),
+        versionName = versionName.get(),
+        versionCode = versionCode.get(),
+        repoUrl = repoUrl.get(),
+        developer = developer.get(),
+        description = appDescription.get(),
+        releaseNotes = releaseNotes.get(),
+    )
 
     @TaskAction
     fun write() {
         checkRelease()
-        val manifest = UpdateManifest.of(
-            label = hostAppName(hostStrings.get().asFile.readText()),
-            applicationId = applicationId.get(),
-            versionName = versionName.get(),
-            versionCode = versionCode.get(),
-            repoUrl = repoUrl.get(),
-            description = appDescription.get(),
-            releaseNotes = releaseNotes.get(),
-        )
+        val manifest = manifest()
         val file = manifestFile.get().asFile
         file.parentFile.mkdirs()
         file.writeText(manifest.toJson(), Charsets.UTF_8)
@@ -232,6 +294,49 @@ abstract class ReleaseManifest : DefaultTask() {
                 )
             }
         }
+
+        /** The Karoo's own screen: what a page picture measures, in pixels. */
+        const val PICTURE_WIDTH = 480
+        const val PICTURE_HEIGHT = 800
+
+        /**
+         * What is wrong with the page's pictures in [folder]: one of [UpdateManifest.PICTURES]
+         * that is missing or no PNG of the Karoo's size, or a file the manifest does not name.
+         */
+        fun pictureProblems(folder: File): List<String> = buildList {
+            UpdateManifest.PICTURES.forEach { name ->
+                val file = folder.resolve(name)
+                val path = "${UpdateManifest.PICTURE_FOLDER}/$name"
+                if (!file.isFile) {
+                    add("$path is missing: the update manifest links it.")
+                } else {
+                    val size = pngSize(file)
+                    if (size != PICTURE_WIDTH to PICTURE_HEIGHT) {
+                        val found = size?.let { (width, height) -> "$width x $height" } ?: "no PNG"
+                        val wanted = "$PICTURE_WIDTH x $PICTURE_HEIGHT"
+                        add("$path is $found: the page takes $wanted PNGs.")
+                    }
+                }
+            }
+            folder.list().orEmpty().filter { it !in UpdateManifest.PICTURES && it[0] != '.' }
+                .sorted()
+                .forEach { add("${UpdateManifest.PICTURE_FOLDER}/$it is not in the manifest.") }
+        }
+
+        /** The width and height a PNG file states in its first chunk, or null for no PNG. */
+        private fun pngSize(file: File): Pair<Int, Int>? = try {
+            DataInputStream(file.inputStream()).use { png ->
+                if (png.readLong() != PNG_SIGNATURE) return null
+                png.readInt() // The length of the first chunk.
+                if (png.readInt() != PNG_IHDR) return null
+                png.readInt() to png.readInt()
+            }
+        } catch (e: EOFException) {
+            null
+        }
+
+        private const val PNG_SIGNATURE = -0x76afb1b8f2f5e5f6L // 89 50 4E 47 0D 0A 1A 0A
+        private const val PNG_IHDR = 0x49484452
 
         /**
          * The text of `host_app_name` in a string resource file. Only plain text passes: an
@@ -303,7 +408,9 @@ fun registerReleaseManifest(project: Project) {
         )
         versionName.set(prop("doppio.versionName"))
         repoUrl.set(prop("doppio.repoUrl"))
+        developer.set(prop("doppio.developer"))
         appDescription.set(prop("doppio.description"))
+        pictures.set(project.rootProject.layout.projectDirectory.dir(UpdateManifest.PICTURE_FOLDER))
         hostStrings.set(hostStringsFile)
         publishedCode.set(providers.gradleProperty("publishedCode"))
         releaseNotes.set(providers.gradleProperty("releaseNotes").orElse(""))

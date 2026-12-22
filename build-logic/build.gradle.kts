@@ -8,6 +8,16 @@ dependencies {
     testImplementation(libs.junit)
 }
 
+tasks.test {
+    // What ReleaseManifestTest reads outside this build: without them Gradle would call the tests
+    // up to date after a change to a page picture or to the page's text alone.
+    inputs.files(
+        "../gradle.properties",
+        fileTree("../docs/store"),
+        "../karoo-ext/src/main/kotlin/io/hammerhead/karooext/models/KarooAppManifest.kt",
+    ).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 gradlePlugin {
     plugins {
         register("doppioRoot") {

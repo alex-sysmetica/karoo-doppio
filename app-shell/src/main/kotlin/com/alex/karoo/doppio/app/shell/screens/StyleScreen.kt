@@ -33,6 +33,7 @@ import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.ZoneRowSpec
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.blocks.SettingOption
+import com.alex.karoo.doppio.app.shell.blocks.boldWords
 import com.alex.karoo.doppio.app.shell.blocks.settingBlock
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.ref
@@ -345,21 +346,23 @@ object StyleScreen : Screen<BuildCtx> {
     private fun secondary(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) {
         val sizes = SecondarySize.entries
         val size = sizes.indexOf(style.secondarySize)
-        val sizeWords = sizes.map(::sizeWord)
+        val sizeWords = sizes.map { sizeWord(ctx, it) }
         val fonts = SecondaryFont.entries
         val header = style.layout == Layout.HEADER
         val font = fonts.indexOf(if (header) style.secondaryFont else SecondaryFont.VALUE)
-        val fontWords = fonts.map(::fontWord)
+        val fontWords = fonts.map { fontWord(ctx, it) }
         val sizeName = ctx.t[StringIds.SECONDARY_SIZE]
         nameAndHelp(col, ctx, "ss", sizeName, ctx.t[StringIds.STYLE_SECONDARY_SIZE_HELP])
-        example(col, ctx, "ex-sec", Pending.example(sizeWords[size], fontWords[font]))
+        val drawn = StringIds.STYLE_SECONDARY_EXAMPLE_LABEL
+        example(col, ctx, "ex-sec", ctx.t.format(drawn, sizeWords[size], fontWords[font]))
         strip(col, ctx, "ss", sizeName, sizeWords, size, if (header) AFTER_SIZE else AFTER_FONT) {
                 s, k ->
             s.copy(secondarySize = sizes[k])
         }
         if (!header) return
-        nameAndHelp(col, ctx, "sf", Pending.SECONDARY_FONT, Pending.SECONDARY_FONT_HELP)
-        strip(col, ctx, "sf", Pending.SECONDARY_FONT, fontWords, font, AFTER_FONT) { s, k ->
+        val fontName = ctx.t[StringIds.SECONDARY_FONT]
+        nameAndHelp(col, ctx, "sf", fontName, ctx.t[StringIds.SECONDARY_FONT_HELP])
+        strip(col, ctx, "sf", fontName, fontWords, font, AFTER_FONT) { s, k ->
             s.copy(secondaryFont = fonts[k])
         }
     }
@@ -370,32 +373,37 @@ object StyleScreen : Screen<BuildCtx> {
      * The settings the setup's strips write ([Bold]); the example draws both at once.
      */
     private fun bold(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) {
-        val words = Bold.entries.map {
-            if (it.step == 0) ctx.t[StringIds.OFF] else "+${it.step}"
-        }
+        val words = boldWords(ctx)
+        val mainName = ctx.t[StringIds.BOLD_MAIN]
+        val secondName = ctx.t[StringIds.BOLD_SECOND]
         val main = style.mainBold.ordinal
         val second = style.secondBold.ordinal
-        nameAndHelp(col, ctx, "bm", Pending.BOLD_MAIN, Pending.BOLD_MAIN_HELP)
-        example(col, ctx, "ex-bold", Pending.boldExample(words[main], words[second]))
-        strip(col, ctx, "bm", Pending.BOLD_MAIN, words, main, AFTER_SIZE) { s, k ->
+        nameAndHelp(col, ctx, "bm", mainName, ctx.t[StringIds.BOLD_MAIN_HELP])
+        val drawn = StringIds.STYLE_BOLD_EXAMPLE_LABEL
+        example(col, ctx, "ex-bold", ctx.t.format(drawn, words[main], words[second]))
+        strip(col, ctx, "bm", mainName, words, main, AFTER_SIZE) { s, k ->
             s.copy(mainBold = Bold.entries[k])
         }
-        nameAndHelp(col, ctx, "bs", Pending.BOLD_SECOND, Pending.BOLD_SECOND_HELP)
-        strip(col, ctx, "bs", Pending.BOLD_SECOND, words, second, AFTER_FONT) { s, k ->
+        nameAndHelp(col, ctx, "bs", secondName, ctx.t[StringIds.BOLD_SECOND_HELP])
+        strip(col, ctx, "bs", secondName, words, second, AFTER_FONT) { s, k ->
             s.copy(secondBold = Bold.entries[k])
         }
     }
 
     /** A step's caption: `−3` … `−1` with the minus sign, Default, `+1` … `+3`. */
-    private fun sizeWord(size: SecondarySize): String = when {
+    private fun sizeWord(ctx: BuildCtx, size: SecondarySize): String = when {
         size.step < 0 -> "$MINUS${-size.step}"
         size.step > 0 -> "+${size.step}"
-        else -> Pending.DEFAULT
+        else -> ctx.t[StringIds.SIZE_DEFAULT]
     }
 
-    private fun fontWord(font: SecondaryFont): String = when (font) {
-        SecondaryFont.VALUE -> Pending.VALUE
-        SecondaryFont.NARROW -> Pending.HEADER
+    /**
+     * A font's word. Narrow is the face of the header line, not the layout Header: the layout's
+     * word is another one in some languages.
+     */
+    private fun fontWord(ctx: BuildCtx, font: SecondaryFont): String = when (font) {
+        SecondaryFont.VALUE -> ctx.t[StringIds.FONT_VALUE]
+        SecondaryFont.NARROW -> ctx.t[StringIds.FONT_HEADER]
     }
 
     /** A strip's name `l-<key>`, and its help line `d-<key>` 2 px under it. */
@@ -570,34 +578,6 @@ object StyleScreen : Screen<BuildCtx> {
         layout == style.layout -> null
         layout == Layout.HEADER -> SecondaryFont.NARROW
         else -> SecondaryFont.VALUE
-    }
-
-    /**
-     * The texts of Secondary font, of the two bold settings and of the examples over the strips,
-     * in English in every language until the app's texts carry their keys; then each becomes
-     * `ctx.t` of its key.
-     */
-    private object Pending {
-        const val SECONDARY_FONT = "Secondary font"
-        const val SECONDARY_FONT_HELP =
-            "The second value in the main’s font, or in the name’s narrow one."
-        const val DEFAULT = "Default"
-        const val VALUE = "Value"
-        /** `SecondaryFont.NARROW`'s title: the second value in the header's narrow face. */
-        const val HEADER = "Header"
-
-        const val BOLD_MAIN = "Bold main value"
-        const val BOLD_MAIN_HELP = "Give the big number some weight."
-        const val BOLD_SECOND = "Bold second value"
-        const val BOLD_SECOND_HELP = "Give the smaller number some weight."
-
-        fun example(size: String, font: String): String =
-            "Example field: speed 27.8, with average speed 21.5. " +
-                "Secondary size $size, Secondary font $font"
-
-        fun boldExample(main: String, second: String): String =
-            "Example field: speed 27.8, with average speed 21.5. " +
-                "Bold main value $main, Bold second value $second"
     }
 
     /** The demo rows of a card: one field, or two (`_a`, `_b`). */

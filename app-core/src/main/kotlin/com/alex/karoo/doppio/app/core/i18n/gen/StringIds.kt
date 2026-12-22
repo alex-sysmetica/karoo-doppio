@@ -8,7 +8,6 @@ object StringIds {
     val ACCESSIBILITY = StringId("accessibility")
     val ADD_DOPPIO_TO_RIDE = StringId("add_doppio_to_ride")
     val ALWAYS_COLOUR = StringId("always_colour")
-    val ANIMATE_EXAMPLES = StringId("animate_examples")
     val ASCENT = StringId("ascent")
     val ASCENT_REMAINING = StringId("ascent_remaining")
     val ASCENT_TO_POI = StringId("ascent_to_poi")
@@ -41,6 +40,10 @@ object StringIds {
     val BLEND_N = StringId("blend_n")
     val BLENDS_CARD_LABEL = StringId("blends_card_label")
     val BLENDS_INTRO = StringId("blends_intro")
+    val BOLD_MAIN = StringId("bold_main")
+    val BOLD_MAIN_HELP = StringId("bold_main_help")
+    val BOLD_SECOND = StringId("bold_second")
+    val BOLD_SECOND_HELP = StringId("bold_second_help")
     val CADENCE = StringId("cadence")
     val CARD_COLOUR = StringId("card_colour")
     val CARD_COLOUR_BLUE = StringId("card_colour_blue")
@@ -149,7 +152,6 @@ object StringIds {
     val FIELD_NO_LAPS_YET = StringId("field_no_laps_yet")
     val FIELD_NO_ROUTE = StringId("field_no_route")
     val FIELD_NO_SENSOR = StringId("field_no_sensor")
-    val FIELD_ON_TAP_LABEL = StringId("field_on_tap_label")
     val FIELD_SEARCHING = StringId("field_searching")
     val FIELD_RESIZE_HINT = StringId("field_resize_hint")
     val FIELD_SECOND_LABEL = StringId("field_second_label")
@@ -160,6 +162,8 @@ object StringIds {
     val FILTER = StringId("filter")
     val FOLLOW_HIGHLIGHT = StringId("follow_highlight")
     val FONT = StringId("font")
+    val FONT_HEADER = StringId("font_header")
+    val FONT_VALUE = StringId("font_value")
     val GERMAN = StringId("german")
     val GOT_IT = StringId("got_it")
     val GRADE = StringId("grade")
@@ -198,7 +202,6 @@ object StringIds {
     val INTRO1_HEADER_SUB = StringId("intro1_header_sub")
     val INTRO1_HEADING = StringId("intro1_heading")
     val INTRO2_BODY = StringId("intro2_body")
-    val INTRO2_EXAMPLE_HOUSE_BLEND_LABEL = StringId("intro2_example_house_blend_label")
     val INTRO2_EXAMPLE_YOUR_OWN_LABEL = StringId("intro2_example_your_own_label")
     val INTRO2_FOOTER = StringId("intro2_footer")
     val INTRO2_HEADING = StringId("intro2_heading")
@@ -258,7 +261,6 @@ object StringIds {
     val LAST_LAP_TIME = StringId("last_lap_time")
     val LAST_LAP_W_KG = StringId("last_lap_w_kg")
     val LAYOUT = StringId("layout")
-    val LEFT = StringId("left")
     val LETS_ROLL = StringId("lets_roll")
     val LICENCES = StringId("licences")
     val LONG_NAMES = StringId("long_names")
@@ -272,9 +274,7 @@ object StringIds {
     val MORE_ACTIONS = StringId("more_actions")
     val NAVIGATION = StringId("navigation")
     val NEWS_ALL_UPDATES = StringId("news_all_updates")
-    val NEWS_TAG_FRESH_ROAST = StringId("news_tag_fresh_roast")
     val NEXT = StringId("next")
-    val NOTHING = StringId("nothing")
     val OFF = StringId("off")
     val ON = StringId("on")
     val ON_TAP = StringId("on_tap")
@@ -326,7 +326,6 @@ object StringIds {
     val RELEASE_1_0_0_TAG = StringId("release_1_0_0_tag")
     val RELEASE_1_0_0_TAGLINE = StringId("release_1_0_0_tagline")
     val RIDE_TIME = StringId("ride_time")
-    val RIGHT = StringId("right")
     val ROW_HOUSE_BLEND = StringId("row_house_blend")
     val SAID_CLEARED = StringId("said_cleared")
     val SAID_COLLAPSED = StringId("said_collapsed")
@@ -342,13 +341,13 @@ object StringIds {
     val SECOND_VALUE = StringId("second_value")
     val SECONDARY = StringId("secondary")
     val SECONDARY_FIRST = StringId("secondary_first")
+    val SECONDARY_FONT = StringId("secondary_font")
+    val SECONDARY_FONT_HELP = StringId("secondary_font_help")
     val SECONDARY_LINE = StringId("secondary_line")
-    val SECONDARY_SIDE = StringId("secondary_side")
     val SECONDARY_SIZE = StringId("secondary_size")
     val SELECT = StringId("select")
     val SETTINGS = StringId("settings")
     val SETTINGS_ACCESSIBILITY_SUB = StringId("settings_accessibility_sub")
-    val SETTINGS_ANIMATE_HELP = StringId("settings_animate_help")
     val SETTINGS_CARDS_HELP = StringId("settings_cards_help")
     val SETTINGS_DEBUG_LOGS_HELP = StringId("settings_debug_logs_help")
     val SETTINGS_DEVELOPER_SUB = StringId("settings_developer_sub")
@@ -374,6 +373,12 @@ object StringIds {
     val SETUP2_EXAMPLE_LABEL = StringId("setup2_example_label")
     val SETUP2_FOOTER = StringId("setup2_footer")
     val SETUP2_HEADING = StringId("setup2_heading")
+    val SETUP_FONT_BOTH_DESC = StringId("setup_font_both_desc")
+    val SETUP_FONT_BOTH_HEADING = StringId("setup_font_both_heading")
+    val SETUP_FONT_EXAMPLE_LABEL = StringId("setup_font_example_label")
+    val SETUP_FONT_HEADING = StringId("setup_font_heading")
+    val SETUP_SIZE_DESC = StringId("setup_size_desc")
+    val SETUP_SIZE_HEADING = StringId("setup_size_heading")
     val SETUP_ZONES_DESC = StringId("setup_zones_desc")
     val SETUP_ZONES_EXAMPLE_LABEL = StringId("setup_zones_example_label")
     val SETUP_ZONES_HEADING = StringId("setup_zones_heading")
@@ -386,6 +391,7 @@ object StringIds {
     val SHOW_IN_CONTROL_CENTER = StringId("show_in_control_center")
     val SHOW_NOW = StringId("show_now")
     val SINGLE_SHOT = StringId("single_shot")
+    val SIZE_DEFAULT = StringId("size_default")
     val SKIP = StringId("skip")
     val SKIP_INTRO_LABEL = StringId("skip_intro_label")
     val SKIP_SETUP = StringId("skip_setup")
@@ -397,10 +403,12 @@ object StringIds {
     val STATE_ON = StringId("state_on")
     val STATE_SELECTED = StringId("state_selected")
     val STATE_SHOWN_ALONE = StringId("state_shown_alone")
+    val STATE_UNAVAILABLE = StringId("state_unavailable")
     val STATE_UNAVAILABLE_ENGLISH = StringId("state_unavailable_english")
     val STATE_UNAVAILABLE_OTHER_VALUE = StringId("state_unavailable_other_value")
     val STATIC_HOME_IMAGE = StringId("static_home_image")
     val STYLE = StringId("style")
+    val STYLE_BOLD_EXAMPLE_LABEL = StringId("style_bold_example_label")
     val STYLE_COLOUR_LABEL = StringId("style_colour_label")
     val STYLE_HIGHLIGHT_HELP = StringId("style_highlight_help")
     val STYLE_ICON_ORDER_HELP = StringId("style_icon_order_help")
@@ -409,12 +417,11 @@ object StringIds {
     val STYLE_MAIN_SIZE_HELP = StringId("style_main_size_help")
     val STYLE_MAIN_TONE_HELP = StringId("style_main_tone_help")
     val STYLE_PRESETS_LABEL = StringId("style_presets_label")
+    val STYLE_SECONDARY_EXAMPLE_LABEL = StringId("style_secondary_example_label")
     val STYLE_SECONDARY_LINE_HELP = StringId("style_secondary_line_help")
-    val STYLE_SECONDARY_SIDE_HELP = StringId("style_secondary_side_help")
     val STYLE_SECONDARY_SIZE_HELP = StringId("style_secondary_size_help")
     val STYLE_ZONE_COLOURS_HELP = StringId("style_zone_colours_help")
     val STYLE_ZONE_EXAMPLES_LABEL = StringId("style_zone_examples_label")
-    val STYLE_ZONE_EXAMPLES_ROWS = StringId("style_zone_examples_rows")
     val STYLE_ZONE_TINT_HELP = StringId("style_zone_tint_help")
     val SUNRISE = StringId("sunrise")
     val SUNSET = StringId("sunset")
@@ -474,7 +481,6 @@ object StringIds {
         ACCESSIBILITY,
         ADD_DOPPIO_TO_RIDE,
         ALWAYS_COLOUR,
-        ANIMATE_EXAMPLES,
         ASCENT,
         ASCENT_REMAINING,
         ASCENT_TO_POI,
@@ -597,9 +603,9 @@ object StringIds {
         FIELD_HINT_TAP,
         FIELD_HINT_TAP_SHORT,
         FIELD_HOUSE_BLEND_SUB,
-        FIELD_RESIZE_HINT,
         FIELD_NAMES_IN_ENGLISH,
         FIELD_NAMES_IN_ENGLISH_HELP,
+        FIELD_RESIZE_HINT,
         FIELDS,
         FIELDS_INTRO,
         FILTER,
@@ -687,7 +693,6 @@ object StringIds {
         LAST_LAP_TIME,
         LAST_LAP_W_KG,
         LAYOUT,
-        LEFT,
         LETS_ROLL,
         LICENCES,
         LONG_NAMES,
@@ -700,9 +705,7 @@ object StringIds {
         MORE_ACTIONS,
         NAVIGATION,
         NEWS_ALL_UPDATES,
-        NEWS_TAG_FRESH_ROAST,
         NEXT,
-        NOTHING,
         OFF,
         ON,
         ON_TAP,
@@ -743,18 +746,15 @@ object StringIds {
         RELEASE_1_0_0_TAG,
         RELEASE_1_0_0_TAGLINE,
         RIDE_TIME,
-        RIGHT,
         ROW_HOUSE_BLEND,
         SAME_FOR_ALL,
         SECOND_VALUE,
         SECONDARY,
         SECONDARY_FIRST,
         SECONDARY_LINE,
-        SECONDARY_SIDE,
         SECONDARY_SIZE,
         SELECT,
         SETTINGS,
-        SETTINGS_ANIMATE_HELP,
         SETTINGS_CARDS_HELP,
         SETTINGS_DEBUG_LOGS_HELP,
         SETTINGS_DEVELOPER_SUB,
@@ -765,6 +765,7 @@ object StringIds {
         SETTINGS_LICENCES_SUB,
         SETTINGS_SETUP_EACH_TIME_HELP,
         SETTINGS_SETUP_SUB,
+        SETTINGS_STATIC_HOME_IMAGE_HELP,
         SETTINGS_TEXT_ON_BUTTONS_HELP,
         SETTINGS_TOP_BUTTON_ARROWS_HELP,
         SETTINGS_TOUR_EACH_TIME_HELP,
@@ -794,7 +795,6 @@ object StringIds {
         STYLE_LONG_NAMES_HELP,
         STYLE_MAIN_SIZE_HELP,
         STYLE_SECONDARY_LINE_HELP,
-        STYLE_SECONDARY_SIDE_HELP,
         STYLE_SECONDARY_SIZE_HELP,
         STYLE_ZONE_COLOURS_HELP,
         STYLE_ZONE_TINT_HELP,
@@ -855,7 +855,6 @@ object StringIds {
         FIELD_HOUSE_BLEND_LABEL_EMPTY,
         FIELD_MAIN_LABEL,
         FIELD_NAMES_IN_ENGLISH_LABEL,
-        FIELD_ON_TAP_LABEL,
         FIELD_SECOND_LABEL,
         FIELD_SECOND_SINGLE_LABEL,
         FIELDS_CARD_LABEL,
@@ -865,7 +864,6 @@ object StringIds {
         INTRO1_EXAMPLE_BASELINE_LABEL,
         INTRO1_EXAMPLE_HEADER_LABEL,
         INTRO1_HEADER_LABEL,
-        INTRO2_EXAMPLE_HOUSE_BLEND_LABEL,
         INTRO2_EXAMPLE_YOUR_OWN_LABEL,
         INTRO3_EXAMPLE_BOTTOM_LABEL,
         INTRO3_EXAMPLE_TOP_LABEL,
@@ -909,17 +907,21 @@ object StringIds {
         STATE_ON,
         STATE_SELECTED,
         STATE_SHOWN_ALONE,
+        STATE_UNAVAILABLE,
         STATE_UNAVAILABLE_ENGLISH,
         STATE_UNAVAILABLE_OTHER_VALUE,
         STYLE_COLOUR_LABEL,
         STYLE_PRESETS_LABEL,
         STYLE_ZONE_EXAMPLES_LABEL,
-        STYLE_ZONE_EXAMPLES_ROWS,
         TINT_EXAMPLE_LABEL,
         TINT_HEADING_LABEL,
     )
 
     val EXTRA_EN: List<StringId> = listOf(
+        BOLD_MAIN,
+        BOLD_MAIN_HELP,
+        BOLD_SECOND,
+        BOLD_SECOND_HELP,
         FIELD_HINT,
         FIELD_HINT_SHORT,
         FIELD_NO_GPS_SIGNAL,
@@ -927,13 +929,25 @@ object StringIds {
         FIELD_NO_ROUTE,
         FIELD_NO_SENSOR,
         FIELD_SEARCHING,
+        FONT_HEADER,
+        FONT_VALUE,
         MAIN_TONE,
         REDUCE_ANIMATION,
+        SECONDARY_FONT,
+        SECONDARY_FONT_HELP,
         SETTINGS_ACCESSIBILITY_SUB,
         SETTINGS_REDUCE_ANIMATION_HELP,
-        SETTINGS_STATIC_HOME_IMAGE_HELP,
+        SETUP_FONT_BOTH_DESC,
+        SETUP_FONT_BOTH_HEADING,
+        SETUP_FONT_EXAMPLE_LABEL,
+        SETUP_FONT_HEADING,
+        SETUP_SIZE_DESC,
+        SETUP_SIZE_HEADING,
+        SIZE_DEFAULT,
         STATIC_HOME_IMAGE,
+        STYLE_BOLD_EXAMPLE_LABEL,
         STYLE_MAIN_TONE_HELP,
+        STYLE_SECONDARY_EXAMPLE_LABEL,
         TONE_DEFAULT,
         TONE_MUTED,
         UPDATE_ACTION,

@@ -104,7 +104,7 @@ object ZonesScreen : Screen<BuildCtx> {
             title = ctx.t[StringIds.ZONE_TINT],
             help = ctx.t[if (always) StringIds.ALWAYS_COLOUR else StringIds.FOLLOW_HIGHLIGHT],
             on = always,
-            unavailable = if (can) null else UNAVAILABLE,
+            unavailable = if (can) null else ctx.t[StringIds.STATE_UNAVAILABLE],
         ) { c -> c.editor.style { it.copy(zoneTint = flipped(it.zoneTint)) } }
         if (!can) {
             val why = Said(StringIds.SAID_ZONE_TINT_UNAVAILABLE)
@@ -158,12 +158,6 @@ object ZonesScreen : Screen<BuildCtx> {
      * with the setting's name at 34 px and the line under the heading at 23.
      */
     private const val CONTROLS_Y = (Dims.SETUP_CONTENT_Y + EXAMPLE_PAIR_H + 8).toDouble()
-
-    /**
-     * The spoken state of the greyed Zone tint. No key names it yet: the page says the word in
-     * English in every language until one does.
-     */
-    private const val UNAVAILABLE = "unavailable"
 }
 
 // The control of Zone colours.

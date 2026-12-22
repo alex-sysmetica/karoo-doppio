@@ -17,7 +17,6 @@ object StringsDe : Strings {
             "accessibility" to "Bedienungshilfen",
             "add_doppio_to_ride" to "Doppio auf die Datenseite",
             "always_colour" to "Immer farbig",
-            "animate_examples" to "Beispiele animieren",
             "ascent" to "Höhenmeter",
             "ascent_remaining" to "Rest-Höhenmeter",
             "ascent_to_poi" to "Höhenmeter bis POI",
@@ -51,6 +50,10 @@ object StringsDe : Strings {
             "blends_card_label" to "{0} mit {1}. {2}",
             "blends_intro" to "Schenk einen in Blend {0} ein. Beide Werte kannst du danach " +
                 "tauschen.",
+            "bold_main" to "Bold main value",
+            "bold_main_help" to "Give the big number some weight.",
+            "bold_second" to "Bold second value",
+            "bold_second_help" to "Give the smaller number some weight.",
             "cadence" to "Trittfrequenz",
             "card_colour" to "Benachrichtigungsfarbe",
             "card_colour_blue" to "Blau",
@@ -162,7 +165,6 @@ object StringsDe : Strings {
             "field_no_laps_yet" to "No Laps Yet",
             "field_no_route" to "No Route",
             "field_no_sensor" to "No Sensor",
-            "field_on_tap_label" to "Beim Antippen. Nichts. In einem späteren Update",
             "field_searching" to "Searching...",
             "field_resize_hint" to "Feld antippen: Größen ansehen",
             "field_second_label" to "Zweiter Wert. {0}",
@@ -174,6 +176,8 @@ object StringsDe : Strings {
             "filter" to "Filtern",
             "follow_highlight" to "Wie Hervorhebung",
             "font" to "Schrift",
+            "font_header" to "Header",
+            "font_value" to "Value",
             "german" to "Deutsch",
             "got_it" to "Alles klar",
             "grade" to "Steigung",
@@ -217,8 +221,6 @@ object StringsDe : Strings {
             "intro1_heading" to "Ein doppelter Shot Daten",
             "intro2_body" to "Zehn Felder für deinen Karoo, alle frei belegbar. Schenk einen " +
                 "Haus-Blend ein oder brüh deinen eigenen auf.",
-            "intro2_example_house_blend_label" to "Beispiel: ein Haus-Blend, Rundendurchschnitt " +
-                "mit Gesamtdurchschnitt",
             "intro2_example_your_own_label" to "Beispiel: dein eigenes Feld, eine leere Tasse",
             "intro2_footer" to "Deine Blends schenkst du später ein: Start › Felder.",
             "intro2_heading" to "Haus-Blend oder deiner",
@@ -284,7 +286,6 @@ object StringsDe : Strings {
             "last_lap_time" to "Zeit letzte Runde",
             "last_lap_w_kg" to "W/kg letzte Runde",
             "layout" to "Anordnung",
-            "left" to "Links",
             "lets_roll" to "Rollen wir los",
             "licences" to "Lizenzen",
             "long_names" to "Lange Namen",
@@ -298,9 +299,7 @@ object StringsDe : Strings {
             "more_actions" to "Weitere Aktionen",
             "navigation" to "Navigation",
             "news_all_updates" to "Alle Updates ›",
-            "news_tag_fresh_roast" to "frisch geröstet",
             "next" to "Weiter",
-            "nothing" to "Nichts",
             "off" to "Aus",
             "on" to "An",
             "on_tap" to "Beim Antippen",
@@ -360,7 +359,6 @@ object StringsDe : Strings {
             "release_1_0_0_tag" to "der erste Schluck",
             "release_1_0_0_tagline" to "Der erste Schluck",
             "ride_time" to "Fahrzeit",
-            "right" to "Rechts",
             "row_house_blend" to "Haus-Blend",
             "said_cleared" to "Geleert: wieder eine leere Tasse.",
             "said_collapsed" to "{0} minimiert",
@@ -377,13 +375,14 @@ object StringsDe : Strings {
             "second_value" to "Zweiter Wert",
             "secondary" to "Zweiter Wert",
             "secondary_first" to "Zweiter vorn",
+            "secondary_font" to "Secondary font",
+            "secondary_font_help" to "The second value in the main’s font, or in the name’s " +
+                "narrow one.",
             "secondary_line" to "Zeile zweiter Wert",
-            "secondary_side" to "Seite zweiter Wert",
             "secondary_size" to "Größe zweiter Wert",
             "select" to "Auswählen",
             "settings" to "Einstellungen",
             "settings_accessibility_sub" to "Motion, the Home picture and the buttons.",
-            "settings_animate_help" to "Lässt die Bilder hier strampeln.",
             "settings_cards_help" to "Karten für Felder und Stil. Aus: keine neuen Karten; eine " +
                 "vorhandene verschwindet beim Antippen.",
             "settings_debug_logs_help" to "Hält fest, was Doppio tut. So lassen sich Fehler " +
@@ -400,8 +399,8 @@ object StringsDe : Strings {
                 "picture holds still.",
             "settings_setup_each_time_help" to "Doppio startet mit der Einrichtung.",
             "settings_setup_sub" to "Sprache, Farbe und Stil, noch einmal",
-            "settings_static_home_image_help" to "Home’s rider stands still. No battery " +
-                "difference: the ride never runs in the background.",
+            "settings_static_home_image_help" to "Der Radler auf Start steht still. Die Fahrt " +
+                "läuft nur, solange Start zu sehen ist.",
             "settings_text_on_buttons_help" to "Wörter unter den Buttonsymbolen, wie auf der " +
                 "Kaffeekarte.",
             "settings_top_button_arrows_help" to "Wegweiser neben den beiden oberen Tasten.",
@@ -417,6 +416,13 @@ object StringsDe : Strings {
             "setup2_footer" to "Einzeilige Namen liest du im Sprint leichter, und deine Zahlen " +
                 "kriegen mehr Platz.",
             "setup2_heading" to "Wenn ein Name ausreißt",
+            "setup_font_both_desc" to "Give the numbers some weight.",
+            "setup_font_both_heading" to "The values",
+            "setup_font_example_label" to "Example fields: SPEED 27.8 over 21.5, DISTANCE 128.4 " +
+                "over 45.6",
+            "setup_font_heading" to "The second value",
+            "setup_size_desc" to "Keep every main value one size, or fill each field to the brim.",
+            "setup_size_heading" to "One size for all?",
             "setup_zones_desc" to "Färbe deine Puls- und Leistungszonen.",
             "setup_zones_example_label" to "Beispielfelder: Herzfrequenz 152 in Zone 3 von 5, " +
                 "Leistung 312 in Zone 5 von 7",
@@ -430,6 +436,7 @@ object StringsDe : Strings {
             "show_in_control_center" to "Im Kontrollzentrum zeigen",
             "show_now" to "Jetzt zeigen",
             "single_shot" to "Solo",
+            "size_default" to "Default",
             "skip" to "Überspringen",
             "skip_intro_label" to "Einführung überspringen",
             "skip_setup" to "Überspringen",
@@ -441,10 +448,13 @@ object StringsDe : Strings {
             "state_on" to "an",
             "state_selected" to "ausgewählt",
             "state_shown_alone" to "allein angezeigt; drücken, um alle zu zeigen",
+            "state_unavailable" to "nicht verfügbar",
             "state_unavailable_english" to "nicht verfügbar, solange die Sprache Englisch ist",
             "state_unavailable_other_value" to "nicht verfügbar, schon der andere Wert",
             "static_home_image" to "Static Home image",
             "style" to "Stil",
+            "style_bold_example_label" to "Example field: speed 27.8, with average speed 21.5. " +
+                "Bold main value {0}, Bold second value {1}",
             "style_colour_label" to "Farbe. {0}",
             "style_highlight_help" to "Welcher Wert das Teamtrikot trägt.",
             "style_icon_order_help" to "Welches Symbol vorne im Wind fährt.",
@@ -454,13 +464,12 @@ object StringsDe : Strings {
             "style_main_tone_help" to "Grey the name and main icon, so the highlighted second " +
                 "value leads.",
             "style_presets_label" to "Rezepte. {0}",
+            "style_secondary_example_label" to "Example field: speed 27.8, with average speed " +
+                "21.5. Secondary size {0}, Secondary font {1}",
             "style_secondary_line_help" to "Der zweite Wert unter dem Namen oder obenauf.",
-            "style_secondary_side_help" to "Der zweite Wert hält sich links oder rechts, wie in " +
-                "der Zweierreihe.",
             "style_secondary_size_help" to "Schenk dem Zweiten nach, der Hauptwert macht Platz.",
             "style_zone_colours_help" to "Die Lackierung für deine Zonen.",
             "style_zone_examples_label" to "Zonenbeispiele: {0}",
-            "style_zone_examples_rows" to "Herzfrequenz · 5 Zonen, Leistung · 7 Zonen",
             "style_zone_tint_help" to "Trag deine Farbe, oder schwimm mit dem zweiten Wert mit.",
             "sunrise" to "Sonnenaufgang",
             "sunset" to "Sonnenuntergang",

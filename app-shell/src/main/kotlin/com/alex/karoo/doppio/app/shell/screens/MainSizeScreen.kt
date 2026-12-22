@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
+import com.alex.karoo.doppio.app.shell.blocks.boldWords
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.blocks.grownText
 import com.alex.karoo.doppio.app.shell.blocks.setupHeading
@@ -48,8 +49,7 @@ import kotlin.math.floor
  *
  * A pick applies Main size at once and moves the focus to Next, which goes on to the second
  * value's page (`setupFont`). The strip applies Bold main value at once, as the ride fields draw
- * it; the cards' previews read both bold settings from the rider's style. The page's words are
- * English only until the page is settled.
+ * it; the cards' previews read both bold settings from the rider's style.
  */
 object MainSizeScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -57,8 +57,8 @@ object MainSizeScreen : Screen<BuildCtx> {
             Outcome(go = Route(ScreenId.SETUP_FONT))
         }
         return firstRunPage(ctx, SkipKind.SETUP, next, start = null) {
-            setupHeading(Trial.HEADING)
-            y = grownText("desc", Trial.DESC, SETUP_DESC) + GRID_GAP
+            setupHeading(ctx.t[StringIds.SETUP_SIZE_HEADING])
+            y = grownText("desc", ctx.t[StringIds.SETUP_SIZE_DESC], SETUP_DESC) + GRID_GAP
             cards(this, ctx)
             boldWeight(this, ctx)
         }
@@ -141,28 +141,30 @@ object MainSizeScreen : Screen<BuildCtx> {
     private fun boldWeight(col: Column<BuildCtx>, ctx: BuildCtx) {
         val current = ctx.ui.style.mainBold.ordinal
         col.y += WEIGHT_ABOVE - CARD_GAP
-        val name = Lines.split(Trial.BOLD, TextStyle.TITLE, CARD_W - 2 * NAME_IN, ctx.measure)
+        val words = boldWords(ctx)
+        val name = ctx.t[StringIds.BOLD_MAIN]
+        val lines = Lines.split(name, TextStyle.TITLE, CARD_W - 2 * NAME_IN, ctx.measure)
         col.add(
             Text(
                 ElementId("boldName"),
                 RectPx(EDGE + NAME_IN, 0.0, CARD_W - 2 * NAME_IN, TextStyle.TITLE.pitchPx),
                 style = TextStyle.TITLE,
-                lines = name,
+                lines = lines,
             ),
             NAME_GAP,
         )
         val id = ElementId("bold")
-        val room = CARD_W - 2.0 * Dims.SEG_INSET - Dims.SEG_GAP * (WEIGHTS.size - 1)
+        val room = CARD_W - 2.0 * Dims.SEG_INSET - Dims.SEG_GAP * (words.size - 1)
         col.add(
             Segmented(
                 id = id,
                 rect = Column.rect(Dims.SEG_H.toDouble(), x = EDGE, w = CARD_W),
-                options = WEIGHTS,
+                options = words,
                 selected = current,
-                widths = segWidths(WEIGHTS, room, ctx.measure),
+                widths = segWidths(words, room, ctx.measure),
             ),
         )
-        WEIGHTS.forEachIndexed { k, word ->
+        words.forEachIndexed { k, word ->
             val selected = k == current
             col.stop(
                 Stop(
@@ -173,7 +175,7 @@ object MainSizeScreen : Screen<BuildCtx> {
                         ctx,
                         word,
                         selected,
-                        ctx.texts.positionOptionIn(k + 1, WEIGHTS.size, Trial.BOLD),
+                        ctx.texts.positionOptionIn(k + 1, words.size, name),
                     ),
                     press = { c ->
                         c.editor.style { it.copy(mainBold = Bold.entries[k]) }
@@ -184,22 +186,12 @@ object MainSizeScreen : Screen<BuildCtx> {
         }
     }
 
-    /** The page's words, English only while the page is a trial. */
-    private object Trial {
-        const val HEADING = "One size for all?"
-        const val DESC = "Keep every main value one size, or fill each field to the brim."
-        const val BOLD = "Bold main value"
-    }
-
     /** The first example of each pick: Style's own Main size cards'. */
     private val DEMOS = mapOf(MainSize.SAME to "style_ms-0_a", MainSize.PER_FIELD to "style_ms-1_a")
 
     /** The wide example's distances. */
     private const val WIDE_MAIN = "128.4"
     private const val WIDE_SECOND = "45.6"
-
-    /** The strip's weights, one per [Bold]: Off, then each a little heavier. */
-    private val WEIGHTS = listOf("Off", "+1", "+2", "+3")
 
     /** Cards 12 px from the edges, 8 px apart, their fields 8 px under the top, 80 % at most. */
     private const val EDGE = 12.0

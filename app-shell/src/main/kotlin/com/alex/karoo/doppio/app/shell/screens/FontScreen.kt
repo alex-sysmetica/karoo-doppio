@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_SPEED
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.asksBaselinePages
+import com.alex.karoo.doppio.app.shell.blocks.boldWords
 import com.alex.karoo.doppio.app.shell.blocks.examplePair
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.blocks.fixedText
@@ -53,7 +54,7 @@ import com.alex.karoo.doppio.ui.kit.segWidths
  *
  * Every strip applies its stored setting at once, as Style's rows do, and the example draws the
  * rider's style, both bold settings in it. Next goes on to `setup2` for a Baseline style, else to
- * `setupZones`. The page's own words are English only until the page is settled.
+ * `setupZones`.
  */
 object FontScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -74,17 +75,21 @@ object FontScreen : Screen<BuildCtx> {
             "$SECOND-${style.secondBold.ordinal}"
         }
         return firstRunPage(ctx, SkipKind.SETUP, next, start = StopId(start)) {
-            setupHeading(if (withMain) Trial.BOTH_HEADING else Trial.HEADING)
+            val heading =
+                if (withMain) StringIds.SETUP_FONT_BOTH_HEADING else StringIds.SETUP_FONT_HEADING
+            setupHeading(ctx.t[heading])
             fixedText(
                 "desc",
                 SETUP_DESC,
                 TextStyle.SMALL,
-                if (withMain) Trial.BOTH_DESC else Trial.DESC,
+                ctx.t[
+                    if (withMain) StringIds.SETUP_FONT_BOTH_DESC else StringIds.BOLD_SECOND_HELP,
+                ],
             )
             examplePair(
                 a = Samples.demo(ctx, DemoFieldsGen.of(SETUP_SPEED)),
                 b = Samples.demo(ctx, distance(ctx)),
-                spoken = Trial.EXAMPLE,
+                spoken = ctx.t[StringIds.SETUP_FONT_EXAMPLE_LABEL],
             )
             y = STRIPS_Y
             if (withMain) mainStrip(this, ctx, style.mainBold.ordinal, gap)
@@ -95,14 +100,15 @@ object FontScreen : Screen<BuildCtx> {
 
     /** Bold main value, for Header: Off or +1 to +3, stored ([StyleSettings.mainBold]). */
     private fun mainStrip(col: Column<BuildCtx>, ctx: BuildCtx, current: Int, gap: Int) =
-        strip(col, ctx, MAIN, Trial.MAIN, WEIGHTS, current, gap) { c, k ->
+        strip(col, ctx, MAIN, ctx.t[StringIds.BOLD_MAIN], boldWords(ctx), current, gap) { c, k ->
             c.editor.style { it.copy(mainBold = Bold.entries[k]) }
             null
         }
 
     /** Bold second value: Off or +1 to +3, stored ([StyleSettings.secondBold]). */
     private fun secondStrip(col: Column<BuildCtx>, ctx: BuildCtx, current: Int, gap: Int) =
-        strip(col, ctx, SECOND, Trial.SECOND, WEIGHTS, current, gap) { c, k ->
+        strip(col, ctx, SECOND, ctx.t[StringIds.BOLD_SECOND], boldWords(ctx), current, gap) {
+                c, k ->
             c.editor.style { it.copy(secondBold = Bold.entries[k]) }
             null
         }
@@ -188,22 +194,10 @@ object FontScreen : Screen<BuildCtx> {
         )
     }
 
-    /** The page's words, English only while the page is a trial. */
-    private object Trial {
-        const val HEADING = "The second value"
-        const val DESC = "Give the smaller number some weight."
-        const val BOTH_HEADING = "The values"
-        const val BOTH_DESC = "Give the numbers some weight."
-        const val MAIN = "Bold main value"
-        const val EXAMPLE = "Example fields: SPEED 27.8 over 21.5, DISTANCE 128.4 over 45.6"
-        const val SECOND = "Bold second value"
-    }
-
-    /** The strips' keys, and the bold strips' weights, one per [Bold]. */
+    /** The strips' keys. */
     private const val MAIN = "weightMain"
     private const val SECOND = "weightSecond"
     private const val TONE = "mainTone"
-    private val WEIGHTS = listOf("Off", "+1", "+2", "+3")
 
     /** The strips: under the example, 12 px from the screen's edges, their names 12 px in. */
     private const val STRIPS_Y = (Dims.SETUP_CONTENT_Y + EXAMPLE_PAIR_H + 18).toDouble()

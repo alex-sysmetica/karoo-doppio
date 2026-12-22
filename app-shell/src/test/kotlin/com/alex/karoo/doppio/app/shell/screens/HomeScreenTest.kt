@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.shell.screens
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -18,6 +19,7 @@ import com.alex.karoo.doppio.app.shell.UiState
 import com.alex.karoo.doppio.app.shell.gen.ReleasesGen
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.FixtureMiss
+import com.alex.karoo.doppio.app.shell.harness.FixtureTextMeasure
 import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
@@ -60,6 +62,24 @@ class HomeScreenTest {
     fun everyLineOfHomeIsTheScreen() {
         val recorded = ScreenFixtures.lines().count { it.screen == ScreenId.HOME }
         assertEquals(recorded, HomeFieldChecks.parity(ScreenId.HOME, HomeScreen))
+    }
+
+    /**
+     * The news card draws each item on one line and never breaks or cuts it, so every item of
+     * every release fits between its bullet and the card's padding, in each language (KE-163).
+     * The card's text is What's new's own size, and an item is a line of the release's bullets
+     * there: its recorded width, less the bullet and its space.
+     */
+    @Test
+    fun everyItemOfTheNewsCardFitsItsLine() {
+        for (lang in ScreenFixtures.langs) {
+            val measure = FixtureTextMeasure(lang)
+            val t = StringTables.strings(lang)
+            for (item in ReleasesGen.all.flatMap { it.cardItems }) {
+                val wide = measure.width("• ${t[item]}", TextStyle.BODY) - BULLET_W
+                assertTrue("${lang.value} \"${t[item]}\": $wide px", wide <= NEWS_ITEM_W)
+            }
+        }
     }
 
     /**
@@ -279,6 +299,15 @@ class HomeScreenTest {
         /** The cards 11 px under the rows; the news heading 20 px under the hint card. */
         const val ROWS_TO_CARDS = 11.0
         const val HINT_TO_HEADING = 20.0
+
+        /**
+         * The room of a news item: the card of 432 px, less its border, padding and bullet
+         * column on the left (44) and its padding and border on the right (20).
+         */
+        const val NEWS_ITEM_W = Dims.COL_W - 44 - 20
+
+        /** `• ` in the text of What's new. */
+        const val BULLET_W = 16.0
 
         /** A value id no build has: one only a later build could have stored. */
         val UNKNOWN = ValueId("NOT_IN_THIS_BUILD")

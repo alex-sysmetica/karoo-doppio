@@ -287,7 +287,7 @@ class LayoutPartsTest {
                     spec.style.secondaryRules.iconPairGap,
                     capsTop = top,
                     iconCapsTop = top,
-                    iconDx = HeaderLayout.iconDx(spec.cell, spec.style, le).toDouble(),
+                    iconDx = HeaderLayout.iconDx(spec.cell, le).toDouble(),
                 ),
                 le = le,
                 nameRole = ColourRole.Name,
@@ -339,8 +339,7 @@ class LayoutPartsTest {
             // The name starts past a Header drawing's legend (KE-141): place the icons first.
             val spec = FieldSpec(cell, case.case.content, case.case.style, case.case.env)
             val placed = engine.placed(spec, SafePlan).content as FieldContent.Values
-            val box = cell.m.iconBox.toDouble()
-            val legends = placed.icons.sumOf { NameLines.legendPx(it, box, le) }
+            val legends = NameLines.legendsPx(cell, placed.icons, placed.icons.size, le)
             val options = SafePlan.nameOptions(cell, case.case.style, le)
                 .copy(legends = legends)
             val name = NameLines.layout(cell, values.name, values.icons.size, options, le)
@@ -534,28 +533,6 @@ class LayoutPartsTest {
         assertEquals(Double.NEGATIVE_INFINITY, run.inkRight, 0.0)
         assertEquals(229.0, run.right, 0.0)
         assertEquals(0.0, ValueRun.lead("", 88, true, le, RunBold.OFF), 0.0)
-    }
-
-    @Test
-    fun everyRowOfAPageLayoutNamesACell() {
-        val le = FieldFixtures.layoutEnv(FakeMetrics)
-        fun key(name: String, full: Boolean, on: Boolean, large: Boolean = false) =
-            Cells.layoutKey(name, full, on, large, le)
-        for (on in listOf(true, false)) {
-            val layouts = FieldTokensGen.page.layouts.let { if (on) it.on else it.off }
-            for (name in layouts.keys) {
-                val half = key(name, full = false, on = on)
-                val full = key(name, full = true, on = on)
-                // A grid has half-width rows, a list full-width ones; a mixed page has both.
-                val known = listOf(half, full).filter { CellTableGen.byKey(it) != null }
-                assertTrue("$name on=$on: $half, $full", known.isNotEmpty())
-            }
-        }
-        assertEquals("238x126", key("2x5", full = false, on = true))
-        assertEquals("238x126L", key("2x5", full = false, on = true, large = true))
-        assertEquals("478x148", key("4", full = true, on = true, large = true))
-        assertEquals("236x125", key("map3", full = false, on = true))
-        assertEquals("474x125", key("map3", full = true, on = true))
     }
 }
 

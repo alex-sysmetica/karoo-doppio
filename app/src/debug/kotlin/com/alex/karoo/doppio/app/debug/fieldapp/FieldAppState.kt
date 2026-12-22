@@ -4,8 +4,6 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.FieldEnv
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
-import com.alex.karoo.doppio.app.core.field.SecondIconPlace
-import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.StyleSettings
@@ -127,9 +125,8 @@ data class IconsView(
 /**
  * Everything the field app shows, held in memory and in its own prefs file. The style is the
  * code's model with the contract's defaults ([StyleSettings]). [fill] is the value of the fill
- * "One value, every state", `null` for the focused slot's main. The lab-only probes of Header:
- * [secondIcon], where the second icon stands or a mark alone in its place. Bold main value and
- * Bold second value are the style's ([StyleSettings.mainBold], [StyleSettings.secondBold]).
+ * "One value, every state", `null` for the focused slot's main. Bold main value and Bold second
+ * value are the style's ([StyleSettings.mainBold], [StyleSettings.secondBold]).
  * [icons]: what the Icons page shows.
  */
 data class FieldAppState(
@@ -142,7 +139,6 @@ data class FieldAppState(
     val focus: Int = 0,
     val page: Page = Page.FIELDS,
     val fill: ValueId? = null,
-    val secondIcon: SecondIconProbe = SecondIconProbe.FIXED,
     val icons: IconsView = IconsView(),
 ) {
     val focused: SlotPick get() = slots[focus.coerceIn(0, slots.size - 1)]
@@ -151,13 +147,10 @@ data class FieldAppState(
     val boardCell: String get() = CellChoice.key(view)
 
     /**
-     * The field style the engine gets, with the probe's rules. Header's second value always
-     * stands on the right: the engine has no other side, as left alignment is dropped and will
-     * not be supported (KE-114).
+     * The field style the engine gets. Header's second value always stands on the right: the
+     * engine has no other side, as left alignment is dropped and will not be supported (KE-114).
      */
-    fun fieldStyle(): FieldStyle = FieldAssembler.style(style, app).copy(
-        secondaryRules = ProbeRules.of(secondIcon),
-    )
+    fun fieldStyle(): FieldStyle = FieldAssembler.style(style, app)
 
     fun palette(): PaletteSpec = FieldAssembler.palette(style, view.theme)
 
@@ -189,21 +182,5 @@ object CellChoice {
             else -> "238x168"
         }
         return if (five && view.large) base + "L" else base
-    }
-}
-
-/**
- * The rider's rules with the field app's probe of Header's second icon: [SecondIconProbe.FIXED],
- * one place per cell (the rider's rules today); [SecondIconProbe.MODIFIER], on the value, for a
- * mark drawn alone. One rules object each, so the engine's caches keep working.
- */
-object ProbeRules {
-    private val onValue: SecondaryRules = object : SecondaryRules by SecondaryRules.CURRENT {
-        override val secondIconPlace: SecondIconPlace = SecondIconPlace.ON_VALUE
-    }
-
-    fun of(probe: SecondIconProbe): SecondaryRules = when (probe) {
-        SecondIconProbe.FIXED -> SecondaryRules.CURRENT
-        SecondIconProbe.MODIFIER -> onValue
     }
 }

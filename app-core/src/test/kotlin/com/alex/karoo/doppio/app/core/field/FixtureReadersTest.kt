@@ -159,7 +159,7 @@ class FixtureReadersTest {
     private fun style(lapAvgBar: String = ""","lapAvgBar":true""") =
         """{"layout":"header","iconOrder":"secondary_first","secondarySize":-2,
             "line":"above","longNames":"wrap","mainSize":"same","zoneMeter":false,
-            "dataIcons":true$lapAvgBar,"secondaryFit":"both",
+            "dataIcons":true$lapAvgBar,"secondaryFit":"compact_slash",
             "secondaryFont":"narrow","mainBold":3,"secondBold":1}"""
             .replace("\n", "")
 
@@ -186,7 +186,10 @@ class FixtureReadersTest {
     private fun lines(vararg lines: String) =
         gz((listOf(head) + lines).joinToString("\n") + "\n")
 
-    /** No value of the style or the surroundings is the one a constant would have. */
+    /**
+     * No value of the style or the surroundings is the one a constant would have, but the one way
+     * to fit a second value.
+     */
     @Test
     fun aFitHasItsCaseItsNumbersAndItsTags() {
         val case = FixtureLoader.fits(lines(fit())).single() as FitCase
@@ -196,7 +199,7 @@ class FixtureReadersTest {
             FieldStyle(
                 Layout.HEADER, IconOrder.SECONDARY_FIRST, -2, Line.ABOVE,
                 LongNames.WRAP, MainSize.SAME, zoneMeter = false, dataIcons = true,
-                lapAvgBar = true, secondaryFit = SecondaryFit.BOTH,
+                lapAvgBar = true, secondaryFit = SecondaryFit.COMPACT_SLASH,
                 secondaryFont = SecondaryFont.NARROW, secondaryRules = SecondaryRules.CURRENT,
                 mainBold = 3, secondBold = 1,
             ),

@@ -18,7 +18,6 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
-import com.alex.karoo.doppio.app.core.field.SecondaryFit
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.ZoneKind
@@ -32,20 +31,15 @@ import kotlin.math.min
  * A pair's plan with the room that its values leave free: what an extra beside them is planned
  * with.
  *
- * - [extraAt]: where the extra's ops go in the plan's list.
  * - [main]: the main value's size as drawn, in px.
  * - [freeRight]: where the dial's room ends, left of the ink of the leftmost value drawn.
- * - [dial]: whether the dial may be drawn. [dialTop]: its top limit, `null` without one.
  * - [valuesLeft]: the left edge of the values' advance boxes, and half the outline of the value
  *   there further left: under bold its ink reaches that much further past its box.
  */
 internal class PairRoom(
     val plan: FieldPlan,
-    val extraAt: Int,
     val main: Int,
     val freeRight: Double,
-    val dial: Boolean,
-    val dialTop: Double?,
     val valuesLeft: Double,
 )
 
@@ -213,19 +207,16 @@ internal object BaselineLayout : FieldLayout {
         val rules = style.secondaryRules
         val dx = NameLines.inkDx(cell, rules, le)
         val icons = icons(values, iconRole, second, style)
-        // A Header single's icon is wider than its square (KE-141); every Baseline icon is square.
-        val legends = icons.map { NameLines.legendPx(it.id, cell.m.iconBox.toDouble(), le) }
+        val ids = icons.map { it.id }
         // A pair beside a dial or a ladder is a Baseline pair in either style; a single is its
         // own style's.
         val look = if (layout === SingleLayout) style.layout else Layout.BASELINE
         val drop = rules.iconDrop(cell.m, look)
         val headerOps = icons.mapIndexed { i, icon ->
-            // With the rider's rules each icon's shape, not its box, is centred on the name, or
-            // the drop under it.
-            val off =
-                if (rules.baselineIconsByShape) NameLines.shapeOffset(cell, icon.id, le) else 0.0
-            val box = NameLines.iconBox(cell, i, shift = drop - off, gap = rules.iconPairGap)
-            DrawOp.Icon(icon.id, box.x + dx + legends.take(i).sum(), box.y, box.size, icon.role)
+            // Each icon's shape, not its box, is centred on the name, or the drop under it.
+            val x = NameLines.iconX(cell, ids, i, rules.iconPairGap, dx, le)
+            val y = NameLines.iconY(cell, shift = drop - NameLines.shapeOffset(cell, icon.id, le))
+            DrawOp.Icon(icon.id, x, y, cell.m.iconBox.toDouble(), icon.role)
         } + fitted.name.lines.map { it.op(nameRole(iconRole)) }
 
         val m = mainPx ?: fit.main
@@ -272,11 +263,8 @@ internal object BaselineLayout : FieldLayout {
                 ),
                 headerBandPx = 0,
             ),
-            extraAt = ops.size,
             main = m,
             freeRight = (placed?.inkLeft ?: mainRun.inkLeft) - EXTRA_CLEAR,
-            dial = true,
-            dialTop = null,
             valuesLeft = placed?.let { it.left - it.stroke / 2 } ?: (mainLeft - mainRun.stroke / 2),
         )
     }
@@ -306,9 +294,8 @@ internal object BaselineLayout : FieldLayout {
      */
     fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv, le: LayoutEnv): Int {
         val key = SameKey(
-            le.metrics.id, cell.m, env.cardsOff, style.zoneMeter, style.secondaryFit,
-            style.secondarySize, style.secondaryFont, style.secondaryRules, style.mainBold,
-            style.secondBold,
+            le.metrics.id, cell.m, env.cardsOff, style.zoneMeter, style.secondarySize,
+            style.secondaryFont, style.secondaryRules, style.mainBold, style.secondBold,
         )
         return le.cache.of(key) {
             SAME_PROBES.minOf { (main, second) ->
@@ -323,7 +310,6 @@ internal object BaselineLayout : FieldLayout {
         val cell: CellMetrics,
         val cardsOff: Boolean,
         val zoneMeter: Boolean,
-        val secondaryFit: SecondaryFit,
         val secondarySize: Int,
         val secondaryFont: SecondaryFont,
         val rules: SecondaryRules,
@@ -351,14 +337,13 @@ internal object BaselineLayout : FieldLayout {
             // The second value's icon shows with it: the name makes room.
             val secondIcon = second?.icon?.takeIf { fit.second > 0 }
             val icons = values.icons + listOfNotNull(secondIcon)
-            val box = spec.cell.m.iconBox.toDouble()
             val rules = spec.style.secondaryRules
             val options = HeaderOptions(
                 NameMode.of(spec.style.longNames),
                 rules.iconPairGap,
                 noOverflow = true,
                 iconDx = NameLines.inkDx(spec.cell, rules, le),
-                legends = icons.sumOf { NameLines.legendPx(it, box, le) },
+                legends = NameLines.legendsPx(spec.cell, icons, icons.size, le),
             )
             Fitted(fit, NameLines.layout(spec.cell, values.name, icons.size, options, le))
         }
@@ -466,7 +451,6 @@ internal object BaselineLayout : FieldLayout {
         }
         val text = if (dashes) NO_NUMBER else fit.shown(second.text)
         val bold = RunBold.second(style, fit.second)
-        val compact = compact(style.secondaryFit)
         val run = ValueRun.run(
             text = text,
             size = fit.second,
@@ -475,10 +459,10 @@ internal object BaselineLayout : FieldLayout {
             baseline = baseline,
             le = le,
             bold = bold,
-            compact = compact,
+            compact = true,
             font = style.secondaryFont,
         )
-        val start = ValueRun.inkStart(text, fit.second, compact, le, bold, style.secondaryFont)
+        val start = ValueRun.inkStart(text, fit.second, true, le, bold, style.secondaryFont)
         return PlacedSecond(
             size = fit.second,
             ops = run.ops(ColourRole.Secondary),
@@ -488,12 +472,6 @@ internal object BaselineLayout : FieldLayout {
             stroke = run.stroke,
         )
     }
-
-    /**
-     * Whether nothing of the second value reaches below the baseline but a bold glyph's outline
-     * ([ValueRun]).
-     */
-    private fun compact(fit: SecondaryFit): Boolean = fit != SecondaryFit.SMALLER
 
     /**
      * The second value's share of the main at the style's Secondary size
@@ -529,31 +507,17 @@ internal object BaselineLayout : FieldLayout {
         val alone = min(same ?: cell.m.valueSize, ValueRun.aloneSize(cell, main, le, reach))
         val number = SecondNumber.of(second)
             ?: return BaselineFit(alone, second = 0, BaselineFit.ALONE, same)
-        val proposal = le.tokens.proposal
-        val base = share(cell, style, number, le)
-        var ratio = base
-        var most = Int.MAX_VALUE
-        if (style.secondaryFit != SecondaryFit.COMPACT_SLASH) {
-            // Where the width held the second value with a compact slash, the smaller ways keep
-            // their share of that size, so they are smaller in every cell.
-            ratio = base * proposal.secRatioSmaller / proposal.secRatio
-            val slash = style.copy(secondaryFit = SecondaryFit.COMPACT_SLASH)
-            val slashSame = same?.let { sameMain(cell, slash, env, le) }
-            val fit = fitUnder(slashSame, cell, main, second, slash, env, le)
-            if (fit.step == BaselineFit.MAIN_HELD || fit.step == BaselineFit.SECOND_AT_FLOOR) {
-                most = JsMath.round(fit.second * ratio / base)
-            }
-        }
+        val ratio = share(cell, style, number, le)
         val scale = faceScale(style, number, le)
-        return Fitter(cell, main, number, style, env, le, same, ratio, most, scale).fit()
+        return Fitter(cell, main, number, style, env, le, same, ratio, scale).fit()
             ?: BaselineFit(alone, second = 0, BaselineFit.DROPPED, same)
     }
 
     /**
-     * One pair in one cell. [ratio] is the second value's share of the main, [most] the largest
-     * size it may have beside that, [scale] the px of its face that are as tall as one of the
-     * value face. Below half the main its floor keeps the share's part of the cell's floor, so a
-     * smaller Secondary size has a lower one; above, the cell's floor holds.
+     * One pair in one cell. [ratio] is the second value's share of the main, [scale] the px of
+     * its face that are as tall as one of the value face. Below half the main its floor keeps the
+     * share's part of the cell's floor, so a smaller Secondary size has a lower one; above, the
+     * cell's floor holds.
      */
     private class Fitter(
         cell: Cell,
@@ -564,13 +528,11 @@ internal object BaselineLayout : FieldLayout {
         private val le: LayoutEnv,
         private val same: Int?,
         private val ratio: Double,
-        private val most: Int,
         private val scale: Double,
     ) {
         private val m = cell.m
         private val proposal = le.tokens.proposal
         private val cap = same ?: m.valueSize
-        private val compact = compact(style.secondaryFit)
         private val font = style.secondaryFont
         private val mainEm = ValueRun.em(main, le)
         private val right = cell.inkRight
@@ -607,17 +569,15 @@ internal object BaselineLayout : FieldLayout {
         private fun holds(main: Int): Boolean =
             if (same != null) main == cap else main >= proposal.step1Min * m.valueSize
 
-        private fun share(main: Int): Int = min(part(main), most)
-
         /**
          * The second value beside a main of [main] px at its share, whole px down. A share made
          * as px over px gives those px at that main, not one less for the double's error.
          */
-        private fun part(main: Int): Int = JsMath.floor(ratio * main + WHOLE)
+        private fun share(main: Int): Int = JsMath.floor(ratio * main + WHOLE)
 
         /** The largest main that has its second value beside it at its share, 0 for none. */
         private fun together(text: String): Int =
-            (cap downTo 1).find { fits(it, part(it), text) } ?: 0
+            (cap downTo 1).find { fits(it, share(it), text) } ?: 0
 
         /** A main moved in from the edge ([baselineMainInset]) needs that much more room. */
         private fun fits(main: Int, s: Int, text: String): Boolean {
@@ -634,7 +594,7 @@ internal object BaselineLayout : FieldLayout {
 
         /** A zone chip is wider than its text. */
         private fun em(text: String): Double =
-            if (second.zone == null) ValueRun.em(text, le, compact, font)
+            if (second.zone == null) ValueRun.em(text, le, compact = true, font)
             else ChipGeometry.em(second.zone, style.zoneMeter, le)
 
         /**
@@ -646,7 +606,7 @@ internal object BaselineLayout : FieldLayout {
         private fun leftClear(main: Int, s: Int, text: String): Double {
             val bold = RunBold.second(style, s)
             val lead =
-                if (second.zone != null) 0.0 else ValueRun.lead(text, s, compact, le, bold, font)
+                if (second.zone != null) 0.0 else ValueRun.lead(text, s, true, le, bold, font)
             val inset = m.rightInset.toDouble()
             val edge = if (env.cardsOff) max(inset, 2 * gap(main)) else inset
             return max(iconLine + lead, edge)

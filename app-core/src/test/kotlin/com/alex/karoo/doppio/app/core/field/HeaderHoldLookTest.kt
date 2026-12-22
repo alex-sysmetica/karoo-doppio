@@ -378,7 +378,7 @@ class HeaderHoldLookTest {
         val cell = engine.cell(key)
         val first = (cell.m.capsTop2?.get(0) ?: cell.m.capsTop1).toDouble()
         val icon = plan.ops.filterIsInstance<DrawOp.Icon>().single()
-        assertEquals(NameLines.iconBox(cell, 0, first).y, icon.y, Diff.PX)
+        assertEquals(NameLines.iconY(cell, first), icon.y, Diff.PX)
     }
 
     // By hand: Keep second, words beside a live second value.

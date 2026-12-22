@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.FieldTokens
+import com.alex.karoo.doppio.app.core.field.ICON_UNITS
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.TextBox
 import com.alex.karoo.doppio.app.core.math.JsMath
@@ -211,7 +212,7 @@ internal object ValueRun {
      * icons do: no ink of a Baseline second value starts left of it.
      */
     fun iconInkLeft(cell: CellMetrics, tokens: FieldTokens): Double =
-        cell.iconLeft + (tokens.proposal.iconInkLeft / 38.0) * cell.iconBox
+        cell.iconLeft + (tokens.proposal.iconInkLeft / ICON_UNITS) * cell.iconBox
 
     /** The compact slash of this font. */
     fun slash(le: LayoutEnv): SlashGeometry =

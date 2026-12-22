@@ -25,6 +25,7 @@ import org.junit.Test
  */
 class FieldExtraTest {
     private val engine = FieldFixtures.engine(FakeMetrics)
+    private val le = FieldFixtures.layoutEnv(FakeMetrics)
 
     private val dial = FieldExtra.WindDial(200.0)
     private val ladder = FieldExtra.GearLadder(cogs = 12, current = 6, mainPx = 60)
@@ -65,7 +66,7 @@ class FieldExtraTest {
     }
 
     private fun room(spec: FieldSpec, layout: FieldLayout, mainPx: Int? = null): PairRoom =
-        BaselineLayout.planPair(engine.placed(spec, layout), engine.envFor(spec.style), mainPx)
+        BaselineLayout.planPair(engine.placed(spec, layout), le, mainPx)
 
     // The gear ladder.
 
@@ -155,11 +156,11 @@ class FieldExtraTest {
         val plan = engine.plan(spec)
         assertEquals(60, plan.fit.main)
         assertEquals(room.plan.fit, plan.fit)
-        assertEquals(room.plan.ops, plan.ops.take(room.extraAt))
+        assertEquals(room.plan.ops, plan.ops.take(room.plan.ops.size))
         val baseline = spec.cell.baseline.toDouble()
         val expected = designed(cogs = 12, cur = 6, m = 60, room.valuesLeft, baseline)
         assertEquals(12, expected.size)
-        assertBars(expected, bars(plan.ops.drop(room.extraAt)))
+        assertBars(expected, bars(plan.ops.drop(room.plan.ops.size)))
     }
 
     // The wind dial.

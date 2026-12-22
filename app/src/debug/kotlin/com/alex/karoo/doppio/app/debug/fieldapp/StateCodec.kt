@@ -60,7 +60,6 @@ class StateCodec(context: Context) {
             put("guides", s.view.guides)
             put("iconGuides", s.view.iconGuides)
             put("guidesOnBoard", s.view.guidesOnBoard)
-            put("secondIcon", s.secondIcon.name)
             put("darkScreen", s.view.darkScreen)
             put("blendStatus", s.view.blendStatus)
             val st = s.style
@@ -163,7 +162,6 @@ class StateCodec(context: Context) {
                 focus = o.optInt("focus", 0).coerceIn(0, slots.size - 1),
                 page = enum(o, "page", d.page),
                 fill = o.text("fill")?.let(::ValueId),
-                secondIcon = enum(o, "secondIcon", d.secondIcon),
                 icons = o.optJSONObject("icons")?.let(::icons) ?: d.icons,
             )
         }

@@ -203,7 +203,10 @@ internal class KeptIconInk(private val table: IconInk) : IconInk {
     private object NoDrawing
 }
 
-/** One row of [IconInk]: the ink top and the ink bottom, in 38 units. */
+/** The side of the box a drawing is measured in: its ink, its marks and its legend. */
+internal const val ICON_UNITS = 38.0
+
+/** One row of [IconInk]: the ink top and the ink bottom, in [ICON_UNITS]. */
 data class InkBox(val top: Double, val bottom: Double)
 
 /** What a choice id stands for. */

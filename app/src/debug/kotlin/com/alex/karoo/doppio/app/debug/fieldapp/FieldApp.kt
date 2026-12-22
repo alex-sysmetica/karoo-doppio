@@ -22,7 +22,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.PlanJson
 import com.alex.karoo.doppio.app.core.field.Theme
@@ -31,8 +30,8 @@ import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.MATCH
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.WRAP
+import com.alex.karoo.doppio.app.field.FieldIconPaths
 import com.alex.karoo.doppio.app.field.FontBook
-import com.alex.karoo.doppio.app.field.GuideBox
 import com.alex.karoo.doppio.app.field.GuideKind
 import com.alex.karoo.doppio.app.field.GuideSet
 import com.alex.karoo.doppio.app.field.view.CardLook
@@ -78,7 +77,7 @@ class FieldApp(
     private val lane = Dispatchers.Default.limitedParallelism(1)
     private val planner = FieldPlanner(fonts, FieldAppContext(Locale.getDefault().toLanguageTag()))
     private val codec = StateCodec(activity)
-    private val fieldView = FieldView(activity, fonts, ProbeIcons.paths)
+    private val fieldView = FieldView(activity, fonts, FieldIconPaths)
     private val guides = GuideArt(fonts)
     private val picker = PickerPanel(activity, planner.context, ::onPicked, ::closePicker, ::onTab)
 
@@ -514,11 +513,11 @@ class FieldApp(
     }
 
     /**
-     * Header's second icon in its one place per cell (the Fixed place probe): not judged, drawn
-     * green, or yellow where the rows come within 3 px ([close]); `null` elsewhere.
+     * Header's second icon in its one place per cell: not judged, drawn green, or yellow where
+     * the rows come within 3 px ([close]); `null` in Baseline.
      */
     private fun fixedSecond(s: FieldAppState, close: Boolean): GuideKind? =
-        if (s.style.layout == Layout.HEADER && s.secondIcon == SecondIconProbe.FIXED) {
+        if (s.style.layout == Layout.HEADER) {
             if (close) GuideKind.ICON_CLOSE else GuideKind.ALIGNED
         } else {
             null
@@ -879,14 +878,6 @@ class FieldApp(
             val shown = zoom(bitmap, zoom)
             if (s.view.guides) {
                 val set = guideSet(s, shot)
-                guides.draw(Canvas(shown), set, shot.plan.w, shot.plan.h, zoom)
-            }
-            // The second icon's box in grey while it is drawn as a mark alone (a probe).
-            if (s.secondIcon == SecondIconProbe.MODIFIER && s.style.layout == Layout.HEADER) {
-                val marks = shot.plan.ops.filterIsInstance<DrawOp.Icon>()
-                    .filter { ProbeMark.byId(it.id) != null }
-                    .map { GuideBox(GuideKind.IDEAL, it.x, it.y, it.x + it.box, it.y + it.box) }
-                val set = GuideSet(marks, emptyList())
                 guides.draw(Canvas(shown), set, shot.plan.w, shot.plan.h, zoom)
             }
             image(shown)

@@ -160,10 +160,7 @@ class BaselineLayoutTest {
             val spec = spec(second = second)
             val room = room(spec)
             assertEquals(BaselineLayout.plan(spec, le()), room.plan)
-            assertEquals(room.plan.ops.size, room.extraAt)
             assertEquals(room.plan.fit.main, room.main)
-            assertEquals(true, room.dial)
-            assertEquals(null, room.dialTop)
         }
     }
 
@@ -219,9 +216,9 @@ class BaselineLayoutTest {
             .forEach {
                 val placed = engine.placed(it.case.spec(engine), BaselineLayout)
                 val room = BaselineLayout.planPair(placed, le)
-                val diff = Diff().apply { ops(it.ops.take(room.extraAt), room.plan.ops) }
+                val diff = Diff().apply { ops(it.ops.take(room.plan.ops.size), room.plan.ops) }
                 assertEquals(it.case.id, emptyList<String>(), diff.lines)
-                val track = it.ops[room.extraAt] as DrawOp.Arc
+                val track = it.ops[room.plan.ops.size] as DrawOp.Arc
                 val left = placed.cell.m.iconLeft + 4
                 val size = 2 * (track.cx - left)
                 assertEquals(it.case.id, 0.8 * 0.723 * room.main, size, Diff.PX)
@@ -376,7 +373,7 @@ class BaselineLayoutTest {
         assertTrue("$labels", labels > 0)
     }
 
-    // The ways to fit a second value. The app has the compact slash only.
+    // The second value's compact slash.
 
     /** A font whose '/' leans and whose '1' has a stem, so it has a compact slash. */
     private object SlashMetrics : FieldMetrics by FakeMetrics {
@@ -384,97 +381,27 @@ class BaselineLayoutTest {
             List(2 * sizePx) { y -> RowInk(y, 0.08 * sizePx, sizePx - 0.3 * y) }
     }
 
-    private fun fitted(way: SecondaryFit, cell: String, main: String, second: Second): FieldPlan =
-        BaselineLayout.plan(
-            spec(
-                MainText.Text(main, live = true), second, cell,
-                baselineStyle.copy(secondaryFit = way),
-            ),
-            le(SlashMetrics),
-        )
-
-    @Test
-    fun theSmallerWaysTakeASmallerShareOfTheMain() {
-        fun size(way: SecondaryFit) = fitted(way, "478x200", "28", text.copy(text = "21")).fit
-        val native = engine.cell("478x200").m.valueSize
-        for (way in SecondaryFit.entries) {
-            assertEquals(native, size(way).main)
-            assertEquals(1, size(way).step)
-        }
-        assertEquals(90, size(SecondaryFit.COMPACT_SLASH).second)
-        assertEquals(81, size(SecondaryFit.SMALLER).second)
-        assertEquals(81, size(SecondaryFit.BOTH).second)
-    }
-
-    /** Where the width held the second value, the smaller ways stay under nine tenths of it. */
-    @Test
-    fun theSmallerWaysAreSmallerInEveryCell() {
-        val steps = mutableSetOf<Int>()
-        val pairs = listOf("88:88" to "88:88", "888" to "88:88", "88:88" to "888.8")
-        for (cell in CellTableGen.all) {
-            for ((main, second) in pairs) {
-                val value = text.copy(text = second)
-                val slash = fitted(SecondaryFit.COMPACT_SLASH, cell.key, main, value).fit
-                if (slash.step != 3 && slash.step != 4) continue
-                for (way in listOf(SecondaryFit.SMALLER, SecondaryFit.BOTH)) {
-                    val fit = fitted(way, cell.key, main, value).fit
-                    val most = (slash.second * 0.9 + 0.5).toInt()
-                    assertTrue("$cell $main $second $way: $fit", fit.second in 1..most)
-                    // The floor is smaller by the same share.
-                    val floor = (cell.secFloor * 0.9 + 0.5).toInt()
-                    assertTrue("$cell $main $second $way: $fit", fit.second >= floor)
-                    steps += slash.step
-                }
-            }
-        }
-        assertEquals(setOf(3, 4), steps)
-    }
-
     /**
-     * Under Same for all each way has its own main size, and the share is of what the compact
-     * slash gets under its own. The sizes are worked out apart from this code, by the script
-     * that the layout rules come from, with this font, from the cell's own icon line
-     * ([script]).
+     * The one main size under Same for all, with a slash in the second value. The sizes are worked
+     * out apart from this code, by the script that the layout rules come from, with this font, from
+     * the cell's own icon line ([script]).
      */
     @Test
-    fun eachWayHasItsOwnOneMainSize() {
-        val le = le(SlashMetrics)
-        fun fit(way: SecondaryFit, cell: String, main: String, second: String): BaselineFit {
-            val style = baselineStyle.copy(
-                mainSize = MainSize.SAME,
-                secondaryFit = way,
-                secondaryRules = script,
-            )
-            val env = FieldEnv(cardsOff = false)
-            return BaselineLayout.fit(
-                engine.cell(cell), main, text.copy(text = second), style, env, le,
-            )
-        }
-        val slash = fit(SecondaryFit.COMPACT_SLASH, "474x167", "88:88", "-8%/h")
-        assertEquals(BaselineFit(main = 137, second = 64, step = 3, same = 137), slash)
-        assertEquals(
-            listOf(
-                BaselineFit(main = 141, second = 55, step = 3, same = 141),
-                BaselineFit(main = 141, second = 58, step = 3, same = 141),
-                BaselineFit(main = 129, second = 49, step = 3, same = 129),
-                BaselineFit(main = 70, second = 25, step = 3, same = 70),
-            ),
-            listOf(
-                fit(SecondaryFit.SMALLER, "474x167", "88:88", "-8%/h"),
-                fit(SecondaryFit.BOTH, "474x167", "88:88", "-8%/h"),
-                fit(SecondaryFit.SMALLER, "478x148", "1:23:45", "888"),
-                fit(SecondaryFit.BOTH, "236x125", "88:88", "88:88"),
-            ),
+    fun aCompactSlashCountsUnderTheOneMainSize() {
+        val style = baselineStyle.copy(mainSize = MainSize.SAME, secondaryRules = script)
+        val fit = BaselineLayout.fit(
+            engine.cell("474x167"), "88:88", text.copy(text = "-8%/h"), style,
+            FieldEnv(cardsOff = false), le(SlashMetrics),
         )
+        assertEquals(BaselineFit(main = 137, second = 64, step = 3, same = 137), fit)
     }
 
+    /** The second value's '/' is drawn as the compact slash, not with the font's. */
     @Test
-    fun onlyTheSmallerWayKeepsTheFontsSlash() {
-        val rate = text.copy(text = "-6%/h")
-        fun slashes(way: SecondaryFit) = fitted(way, "478x200", "28", rate).ops
+    fun theSecondValueHasTheCompactSlash() {
+        val spec = spec(MainText.Text("28", live = true), text.copy(text = "-6%/h"), "478x200")
+        val slashes = BaselineLayout.plan(spec, le(SlashMetrics)).ops
             .filter { it is DrawOp.Poly || (it is DrawOp.Glyph && it.ch == '/') }
-        assertTrue(slashes(SecondaryFit.COMPACT_SLASH).single() is DrawOp.Poly)
-        assertTrue(slashes(SecondaryFit.BOTH).single() is DrawOp.Poly)
-        assertTrue(slashes(SecondaryFit.SMALLER).single() is DrawOp.Glyph)
+        assertTrue(slashes.single() is DrawOp.Poly)
     }
 }

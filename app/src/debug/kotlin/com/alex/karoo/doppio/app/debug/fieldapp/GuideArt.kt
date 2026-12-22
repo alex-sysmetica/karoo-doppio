@@ -77,7 +77,7 @@ class GuideArt(fonts: FontBook) : InkMeasure {
         baseline: Boolean = false,
         fixedSecond: GuideKind? = null,
     ): GuideSet = Guides.alignment(
-        plan, CellTableGen.byKey(cellKey), ProbeIcons.ink::shapeOf, this, baseline, fixedSecond,
+        plan, CellTableGen.byKey(cellKey), DRAWN_INK::shapeOf, this, baseline, fixedSecond,
         drop(cellKey, baseline),
     )
 

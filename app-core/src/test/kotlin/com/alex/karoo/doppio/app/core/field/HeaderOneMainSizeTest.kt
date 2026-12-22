@@ -10,7 +10,7 @@ import org.junit.Test
 /**
  * One value, one main size in every Header preset (KE-105): a Header field draws its main at the
  * smaller of the sizes it gets with its second value below and above the name, in the same cell
- * ([SecondaryRules.oneMainSize]). Header has no Same for all: under it, a Header field is
+ * ([SecondaryRules.linesAlike]). Header has no Same for all: under it, a Header field is
  * planned at Per field.
  */
 class HeaderOneMainSizeTest {
@@ -61,7 +61,6 @@ class HeaderOneMainSizeTest {
     @Test
     fun withoutTheRuleTheMainBelowTheNameGrowsBesideTheSecondValue() {
         val off = object : SecondaryRules by SecondaryRules.CURRENT {
-            override val oneMainSize: Boolean = false
             override val linesAlike: Boolean = false
         }
         var larger = 0

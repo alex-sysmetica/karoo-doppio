@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.field.ICON_UNITS
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.math.JsMath
@@ -48,7 +49,7 @@ internal enum class NameMode {
  * - [pairGap]: the clear px between two icon boxes, [SecondaryRules.iconPairGap] of the style.
  * - [iconDx]: how far the icon row moves right, left where negative ([NameLines.inkDx]); the
  *   name beside icons starts that much further right too. [byShape]: each icon's shape, marks
- *   left out, is centred where its box would be ([SecondaryRules.baselineIconsByShape]).
+ *   left out, is centred where its box would be ([NameLines.shapeOffset]).
  * - [legends]: how far, in px, the icons' legend columns reach past their square boxes (Header's
  *   own drawings, KE-141); the name beside icons starts that much further right.
  */
@@ -110,14 +111,8 @@ internal class Header(val ops: List<DrawOp>, val name: NameLayout, val iconsEnd:
 /** One icon of a header, placed ([id] is a drawing), in the role it is drawn in. */
 internal data class HeaderIcon(val id: IconId, val role: ColourRole)
 
-/** The square of an icon: its top-left corner and its size. */
-internal data class IconBox(val x: Double, val y: Double, val size: Double)
-
 /** The name and the icons of a field. Labels have no letter spacing. */
 internal object NameLines {
-    /** The side of the box an icon's ink is measured in. */
-    private const val ICON_UNITS = 38.0
-
     /**
      * The header of a cell: [icons] from the left, the name against the cell's ink edge, its
      * lines in [nameRole] (a pair's is [ColourRole.Name]).
@@ -130,23 +125,21 @@ internal object NameLines {
         le: LayoutEnv,
         nameRole: ColourRole = ColourRole.Text,
     ): Header {
-        // A Header drawing's legend column reaches past its square: the next icon and the name
-        // start that much further right (KE-141). Today's drawings are square.
-        val legends = icons.map { legendPx(it.id, cell.m.iconBox.toDouble(), le) }
-        val layout = layout(cell, name, icons.size, options.copy(legends = legends.sum()), le)
+        val ids = icons.map { it.id }
+        val legends = legendsPx(cell, ids, ids.size, le)
+        val layout = layout(cell, name, icons.size, options.copy(legends = legends), le)
         val iconOps = icons.mapIndexed { i, icon ->
             val off = if (options.byShape) shapeOffset(cell, icon.id, le) else 0.0
-            val shift = options.iconShift - off
-            val box = iconBox(cell, i, options.iconCapsTop, shift, options.pairGap)
-            val x = box.x + options.iconDx + legends.take(i).sum()
-            DrawOp.Icon(icon.id, x, box.y, box.size, icon.role)
+            val x = iconX(cell, ids, i, options.pairGap, options.iconDx, le)
+            val y = iconY(cell, options.iconCapsTop, options.iconShift - off)
+            DrawOp.Icon(icon.id, x, y, cell.m.iconBox.toDouble(), icon.role)
         }
         val dx = if (icons.isEmpty()) 0.0 else options.iconDx
         return Header(
             ops = iconOps + layout.lines.map { it.op(nameRole) },
             name = layout,
             iconsEnd = cell.m.iconLeft + iconsWidth(cell, icons.size, options.pairGap) + dx +
-                legends.sum(),
+                legends,
         )
     }
 
@@ -160,29 +153,34 @@ internal object NameLines {
     ): NameLayout = Fitter(cell, name, icons, options, le).fit()
 
     /**
-     * The square of icon [i], centred on a label line whose capitals start at [capsTop] (`null`:
-     * the one-line name's), moved down by [shift]. [gap]: the clear px between two boxes, which
-     * the first icon does not read.
+     * Where the square of icon [i] of [icons] starts in every icon row, words, singles, extras
+     * and pairs alike: after the squares before it, [gap] clear px after each, and their legend
+     * columns ([legendPx]), the whole row [dx] px further right (left where negative).
      */
-    fun iconBox(
+    fun iconX(
         cell: Cell,
+        icons: List<IconId>,
         i: Int,
-        capsTop: Double? = null,
-        shift: Double = 0.0,
-        gap: Double = 0.0,
-    ): IconBox {
+        gap: Double,
+        dx: Double,
+        le: LayoutEnv,
+    ): Double =
+        cell.m.iconLeft + i * (cell.m.iconBox + gap) + dx + legendsPx(cell, icons, i, le)
+
+    /**
+     * The top of an icon's square, centred on a label line whose capitals start at [capsTop]
+     * (`null`: the one-line name's), moved down by [shift].
+     */
+    fun iconY(cell: Cell, capsTop: Double? = null, shift: Double = 0.0): Double {
         val m = cell.m
         val top = capsTop ?: m.capsTop1.toDouble()
-        return IconBox(
-            x = m.iconLeft + i * (m.iconBox + gap),
-            y = top + m.caps / 2.0 + m.iconDy - m.iconBox / 2.0 + shift,
-            size = m.iconBox.toDouble(),
-        )
+        return top + m.caps / 2.0 + m.iconDy - m.iconBox / 2.0 + shift
     }
 
     /**
      * How far an icon's box moves up so that the shape of [id], marks left out, is centred where
-     * the box's centre would be ([SecondaryRules.baselineIconsByShape]); 0 without a drawing.
+     * the box's centre would be; 0 without a drawing. A drawing whose shape sits high or low in
+     * its box (the heart, elevation, descent, grade) then lines up with the others.
      */
     fun shapeOffset(cell: Cell, id: IconId, le: LayoutEnv): Double =
         le.iconInk.shapeOf(id)?.let {
@@ -209,6 +207,10 @@ internal object NameLines {
         val width = id?.let(le.iconInk::widthOf) ?: return 0.0
         return max(0.0, (width - ICON_UNITS) * box / ICON_UNITS)
     }
+
+    /** The legend columns of the first [count] of [icons] in [cell], in px. */
+    fun legendsPx(cell: Cell, icons: List<IconId>, count: Int, le: LayoutEnv): Double =
+        (0 until count).sumOf { legendPx(icons[it], cell.m.iconBox.toDouble(), le) }
 
     /** The width of [icons] icon boxes in a row, [gap] px clear between two. */
     fun iconsWidth(cell: Cell, icons: Int, gap: Double): Double =

@@ -8,7 +8,7 @@ import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.math.JsMath
 
-/** Makes a cell ready for layout, and names the cells of a page. */
+/** Makes a cell ready for layout. */
 internal object Cells {
     /**
      * The main value's baseline and the right edge of its advance box, from the cell's own value
@@ -30,28 +30,6 @@ internal object Cells {
                 exact = exact,
             )
         }
-
-    /**
-     * The key of the cell in a row of page layout [name] ("2x4", "map3"). [fullWidth]: the row's
-     * one wide cell, else a half-width one. [keyIconsOn]: the Karoo's Key Button Icons setting,
-     * which changes the rows' heights. [large]: Label Size Large, where the table has a cell for
-     * it.
-     */
-    fun layoutKey(
-        name: String,
-        fullWidth: Boolean,
-        keyIconsOn: Boolean,
-        large: Boolean,
-        le: LayoutEnv,
-    ): String {
-        val page = le.tokens.page
-        val layouts = if (keyIconsOn) page.layouts.on else page.layouts.off
-        val layout = requireNotNull(layouts[name]) { "no page layout $name" }
-        val column =
-            if (fullWidth) layout.full ?: page.fullWidth else (layout.columns ?: page.columns)[0]
-        val key = "${column[1]}x${layout.h}"
-        return if (large && le.cells.byKey(key + "L") != null) key + "L" else key
-    }
 
     private data class Key(
         override val metricsId: String,

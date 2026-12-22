@@ -37,11 +37,8 @@ internal object WindDial : FieldLayout {
         val pair = BaselineLayout.planPair(spec, le)
         val digits = pair.main * le.tokens.type.number.digitHeight
         val d = min(0.8 * digits, pair.freeRight - spec.cell.m.iconLeft - INSET)
-        if (!pair.dial || d < SMALLEST) return pair.plan
-        val dial = dial(spec.cell, digits, d, extra.deg)
-        return pair.plan.copy(
-            ops = pair.plan.ops.toMutableList().apply { addAll(pair.extraAt, dial) },
-        )
+        if (d < SMALLEST) return pair.plan
+        return pair.plan.copy(ops = pair.plan.ops + dial(spec.cell, digits, d, extra.deg))
     }
 
     /** The dial of size [d] beside digits [digits] px tall: track, band, needle and chevron. */

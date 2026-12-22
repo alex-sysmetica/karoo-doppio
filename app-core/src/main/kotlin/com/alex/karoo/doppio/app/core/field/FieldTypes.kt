@@ -230,8 +230,8 @@ enum class Theme { LIGHT, DARK }
 /** The Karoo's alignment setting of the view. */
 enum class Align { LEFT, CENTER, RIGHT }
 
-/** How Baseline fits a wide second value. 1.0.0 uses [COMPACT_SLASH] only. */
-enum class SecondaryFit { COMPACT_SLASH, SMALLER, BOTH }
+/** How Baseline fits a wide second value: its '/' is a narrow one that stays on the baseline. */
+enum class SecondaryFit { COMPACT_SLASH }
 
 /**
  * The face of the second value: the main's ([VALUE]), or the name's narrow one ([NARROW]). A

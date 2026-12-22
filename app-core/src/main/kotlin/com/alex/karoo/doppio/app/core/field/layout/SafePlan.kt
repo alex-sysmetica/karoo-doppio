@@ -73,7 +73,6 @@ internal object SafePlan : FieldLayout {
 
     private const val DASHES = "--"
 
-    /** As in the field's own plan: a pair without its second value does not turn into a single. */
     /** How the fallback plan lays its name out: best fit, never past the cell. */
     internal fun nameOptions(cell: Cell, style: FieldStyle, le: LayoutEnv): HeaderOptions {
         val rules = style.secondaryRules
@@ -83,10 +82,11 @@ internal object SafePlan : FieldLayout {
             noOverflow = true,
             iconShift = rules.iconDrop(cell.m, style.layout),
             iconDx = NameLines.inkDx(cell, rules, le),
-            byShape = rules.baselineIconsByShape,
+            byShape = true,
         )
     }
 
+    /** As in the field's own plan: a pair without its second value does not turn into a single. */
     private fun iconRole(values: FieldContent.Values): ColourRole {
         val main = values.main
         return when {

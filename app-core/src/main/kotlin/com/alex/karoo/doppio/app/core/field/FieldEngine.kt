@@ -202,9 +202,6 @@ class FieldEngine(
         return BaselineLayout.sameMain(cell, style, env, le)
     }
 
-    /** The env a layout object gets under [style]: [le], the same for every style. */
-    internal fun envFor(style: FieldStyle): LayoutEnv = le
-
     // Icons: a choice id stands for one drawing under the style's lap average bar, then for its
     // twin in Header's set ([header]) or Baseline's.
 
@@ -298,10 +295,5 @@ class FieldEngine(
         } finally {
             running.set(false)
         }
-    }
-
-    private companion object {
-        /** The side of the box an icon's ink is measured in. */
-        const val ICON_UNITS = 38.0
     }
 }

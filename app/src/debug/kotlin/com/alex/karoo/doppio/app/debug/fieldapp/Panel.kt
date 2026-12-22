@@ -200,14 +200,6 @@ object Panel {
             { s, i -> s.copy(style = s.style.copy(iconOrder = IconOrder.entries[i])) },
             shown = ::baseline,
         ),
-        PanelRow(
-            "Style", "Second icon (probe)", listOf("Fixed place", "Mark on value"),
-            { it.secondIcon.ordinal },
-            { s, i -> s.copy(secondIcon = SecondIconProbe.entries[i]) },
-            shown = ::header,
-            note = "lab only: Fixed, every second icon in one place per cell; Mark, its mark " +
-                "alone on the value, the icon's box in grey",
-        ),
         // Font
         PanelRow(
             "Font", "Long names", listOf("Shorten", "Karoo (Wrap)"),

@@ -12,12 +12,12 @@ import org.junit.Test
 import kotlin.math.max
 
 /**
- * Header's second icon has one place per cell ([SecondIconPlace.FIXED]), set by the icons that
- * reach furthest: the tallest shape, and the ink that reaches furthest above and below a shape's
- * centre over Header's drawings, the last-lap drawings left out (their check is to stand apart).
- * Read here from the tables, so a redrawn icon that reaches further fails until the place is
- * worked out again. With the legend column (KE-141) the marks reach less than the shapes need:
- * the second icon stands closer to the main icons than with today's corner marks.
+ * Header's second icon has one place per cell, set by the icons that reach furthest: the tallest
+ * shape, and the ink that reaches furthest above and below a shape's centre over Header's
+ * drawings, the last-lap drawings left out (their check is to stand apart). Read here from the
+ * tables, so a redrawn icon that reaches further fails until the place is worked out again. With
+ * the legend column (KE-141) the marks reach less than the shapes need: the second icon stands
+ * closer to the main icons than with today's corner marks.
  */
 class SecondIconPlaceTest {
     @Test

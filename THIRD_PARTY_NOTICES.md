@@ -19,13 +19,6 @@ as the text of its Licences screen.
 - Changed: one file, `internal/Emitter.kt`. Its view gate reads a monotonic clock instead of the
   wall clock; the file carries a notice that says so.
 
-## karoo-mountaineer and karoo-betterintervals
-
-- Parts of the ride code are adapted from these two apps. Copyright (c) 2026 Dubadai.
-- Licence: MIT, in `karoo-doppio-kit/LICENSE`, which ships inside the app as
-  `assets/licences/ride-kit-MIT.txt`.
-- Source: https://github.com/Dubadai
-
 ## IBM Plex
 
 - Nine font files in `app-field/src/main/res/font/`: IBM Plex Sans Condensed, Sans, Mono and

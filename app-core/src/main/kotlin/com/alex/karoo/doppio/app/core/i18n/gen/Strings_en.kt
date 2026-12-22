@@ -500,7 +500,7 @@ object StringsEn : Strings {
             "update_action" to "View",
             "update_header" to "Update available",
             "update_notices" to "Update notices",
-            "update_text" to "You have {0}. Tap to see what's new and update.",
+            "update_text" to "This Karoo runs {0}. Open to see the new one.",
             "vam" to "VAM",
             "version_line" to "Version {0}",
             "w_kg" to "W/kg",

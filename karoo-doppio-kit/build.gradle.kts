@@ -1,4 +1,4 @@
-// The ride kit: app-agnostic code adapted from other Karoo apps (see LICENSE and FORK.md).
+// The ride kit: the parts of a Karoo extension that know nothing of the app built on them.
 plugins {
     alias(libs.plugins.android.library)
 }

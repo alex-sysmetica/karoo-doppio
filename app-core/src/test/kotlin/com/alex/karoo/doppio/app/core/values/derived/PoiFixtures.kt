@@ -84,6 +84,7 @@ internal fun poiInputs(
         ride = RidePhase.RECORDING,
         memory = null,
         nowMs = 0,
+        sinceBoot = null,
     )
 }
 

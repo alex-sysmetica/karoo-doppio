@@ -183,7 +183,9 @@ key doppio/style.zoneMeter
 key doppio/style.zoneTint
 key doppio_runtime/ride
 key doppio_runtime/ride.batteryPct
+key doppio_runtime/ride.boot
 key doppio_runtime/ride.rideTimeMs
+key doppio_runtime/ride.upMs
 key doppio_runtime/ride.wallMs
 key doppio_runtime/same # reserved: a stored Same-for-all result
 key doppio_runtime/swap.* # reserved: tap actions, one key per Blend

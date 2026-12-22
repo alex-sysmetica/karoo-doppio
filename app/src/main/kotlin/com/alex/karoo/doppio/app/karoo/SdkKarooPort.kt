@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import com.alex.karoo.doppio.app.ride.RideLog
 import io.hammerhead.karooext.KarooSystemService
 import io.hammerhead.karooext.models.ActiveRidePage
 import io.hammerhead.karooext.models.OnNavigationState
@@ -31,7 +32,7 @@ import java.util.concurrent.Executors
  * map the event and hand it over. A navigation state is mapped on a thread of the port's own:
  * its route profile is decoded there, so the Karoo never waits for it.
  */
-class SdkKarooPort(context: Context) : KarooPort {
+class SdkKarooPort(context: Context, private val log: RideLog) : KarooPort {
     /** The Karoo's system service. Read by the update notices and the Control Center cards. */
     val service = KarooSystemService(context)
 
@@ -69,7 +70,7 @@ class SdkKarooPort(context: Context) : KarooPort {
                 onEvent(PortEvent.Profile(it.toSnapshot()))
             }
             EventKind.NAV -> service.addConsumer<OnNavigationState>(onError, onComplete) {
-                navMapper.execute { onEvent(PortEvent.Nav(it.state.toSnapshot())) }
+                navMapper.execute { onEvent(PortEvent.Nav(it.state.toSnapshot(log))) }
             }
             EventKind.PAGE -> service.addConsumer<ActiveRidePage>(onError, onComplete) {
                 onEvent(PortEvent.Page(it.page.toSnapshot()))
@@ -81,7 +82,7 @@ class SdkKarooPort(context: Context) : KarooPort {
 }
 
 /** `Streaming` keeps the data point's whole map: a value is read by its key, never alone. */
-private fun StreamState.toSample(): StreamSample = when (this) {
+internal fun StreamState.toSample(): StreamSample = when (this) {
     is StreamState.Streaming -> StreamSample.Streaming(dataPoint.values)
     StreamState.Searching -> StreamSample.Searching
     StreamState.Idle -> StreamSample.Idle
@@ -89,14 +90,14 @@ private fun StreamState.toSample(): StreamSample = when (this) {
 }
 
 /** A pause is a pause, by the rider or by auto-pause. */
-private fun RideState.toPhase(): RidePhase = when (this) {
+internal fun RideState.toPhase(): RidePhase = when (this) {
     RideState.Idle -> RidePhase.IDLE
     RideState.Recording -> RidePhase.RECORDING
     is RideState.Paused -> RidePhase.PAUSED
 }
 
 /** Speed follows the distance unit: the profile has no unit of its own for it. */
-private fun UserProfile.toSnapshot() = ProfileSnapshot(
+internal fun UserProfile.toSnapshot() = ProfileSnapshot(
     units = UnitPrefs(
         distance = preferredUnit.distance.toSystem(),
         elevation = preferredUnit.elevation.toSystem(),
@@ -109,22 +110,36 @@ private fun UserProfile.PreferredUnit.UnitType.toSystem(): UnitSystem = when (th
     UserProfile.PreferredUnit.UnitType.IMPERIAL -> UnitSystem.IMPERIAL
 }
 
-/** Only a route has POIs and a profile. A destination has neither, nor a route distance. */
-private fun NavigationState.toSnapshot(): NavSnapshot = when (this) {
+/**
+ * Only a route has POIs and a profile. A destination has neither, nor a route distance.
+ *
+ * A profile that [decode] fails on is written to [log] and left out: the route stays loaded, and
+ * only the ascent and the descent to a POI have no number. On the port's own thread the failure
+ * would end the process, again and again while that route is loaded.
+ */
+internal fun NavigationState.toSnapshot(
+    log: RideLog,
+    decode: (String?) -> List<Pair<Double, Double>> = ElevationProfile::decode,
+): NavSnapshot = when (this) {
     NavigationState.Idle -> NavSnapshot(NavKind.IDLE, null, false, emptyList())
     is NavigationState.NavigatingRoute -> NavSnapshot(
         kind = NavKind.ROUTE,
         routeDistanceM = routeDistance,
         reversed = reversed,
         poiDistancesM = PoiDistances.along(pois.map { it.distancesAlongRoute }),
-        routeElevation = ElevationProfile.decode(routeElevationPolyline),
+        routeElevation = try {
+            decode(routeElevationPolyline)
+        } catch (e: Exception) {
+            log.e("nav.profile", e)
+            emptyList()
+        },
     )
     is NavigationState.NavigatingToDestination ->
         NavSnapshot(NavKind.DESTINATION, null, false, emptyList())
 }
 
 /** The grid sizes of the page's elements, and of each data type's elements, by its full id. */
-private fun RideProfile.Page.toSnapshot() = PageSnapshot(
+internal fun RideProfile.Page.toSnapshot() = PageSnapshot(
     all = elements.map { it.gridSize },
     ofType = elements.groupBy({ it.dataTypeId }, { it.gridSize }),
 )

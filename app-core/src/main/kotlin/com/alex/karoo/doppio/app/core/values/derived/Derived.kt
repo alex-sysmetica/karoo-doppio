@@ -38,6 +38,7 @@ object DerivedSdkIds {
 /**
  * Everything a calculation may read. [samples] is keyed by `SourceDef.Stream.typeId`: inputs of
  * one type share one entry. [nowMs] is wall-clock time, the clock of [RideMemory.wallMs].
+ * [sinceBoot] is `null` when the device does not say which start it is in.
  */
 data class DerivedInputs(
     val samples: Map<String, StreamSample>,
@@ -45,7 +46,14 @@ data class DerivedInputs(
     val ride: RidePhase,
     val memory: RideMemory?,
     val nowMs: Long,
+    val sinceBoot: BootTime?,
 )
+
+/**
+ * A moment on a clock nobody can set: [upMs] since the device started, sleep included. [boot]
+ * tells that start from every other one, and two moments of one start can be compared.
+ */
+data class BootTime(val boot: Long, val upMs: Long)
 
 /** The ids of Doppio's own calculations. */
 object DerivedIds {
@@ -81,5 +89,14 @@ object DerivedTable {
     }
 }
 
-/** What the battery values remember of the ride's start, so a restart keeps the value. */
-data class RideMemory(val batteryPct: Double, val rideTimeMs: Long, val wallMs: Long)
+/**
+ * What the battery values remember of the ride's start, so a restart keeps the value. [boot] and
+ * [upMs] are the [BootTime] it was taken at, `null` when that was not known.
+ */
+data class RideMemory(
+    val batteryPct: Double,
+    val rideTimeMs: Long,
+    val wallMs: Long,
+    val boot: Long? = null,
+    val upMs: Long? = null,
+)

@@ -1,15 +1,13 @@
 package com.alex.karoo.doppio.app.core.values.derived
 
 import com.alex.karoo.doppio.app.core.catalogue.SourceDef
-import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
-import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.RidePhase
-import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.Why
+import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /**
@@ -22,8 +20,10 @@ import kotlin.math.roundToLong
  * The memory is:
  * - taken at the first level and time seen while the ride records;
  * - cleared when the ride is idle;
- * - void when it is of another ride: the ride's time is below the one it holds, or the wall
- *   clock ran ahead of the ride's time by more than [MEMORY_SLACK_MS];
+ * - void when it is of another ride: the ride's time is below the one it holds, or the clock
+ *   and the ride's time are more than [MEMORY_SLACK_MS] apart since it was taken. The clock is
+ *   the time since the device started, which no time setting moves. Only for a memory from
+ *   before a restart of the device is it the wall clock;
  * - taken again when the battery is above the level it holds, after charging on the way.
  */
 object BatteryCalcs {
@@ -39,11 +39,11 @@ object BatteryCalcs {
     /** What the battery must lose before the first number, in percent. */
     const val MIN_LOSS_PCT = 1.0
 
-    /** How far the wall clock may run ahead of the ride's time within one ride, in ms. */
+    /** How far a clock and the ride's time may run apart within one ride, in ms. */
     const val MEMORY_SLACK_MS = 300_000L
 
-    private val level = Input(LEVEL)
-    private val time = Input(TIME)
+    private val level = StreamInput.of(LEVEL)
+    private val time = StreamInput.of(TIME)
 
     /** The loss in percent per hour, positive while the battery empties. Not rounded. */
     val DRAIN: DerivedCalc = Calc(ValueIds.DOPPIO_DRAIN) { _, lossPerHour -> lossPerHour }
@@ -51,19 +51,6 @@ object BatteryCalcs {
     /** The time until the battery is empty, at the rate of [DRAIN]. */
     val BATTERY_LEFT: DerivedCalc = Calc(ValueIds.DOPPIO_BATTERY_LEFT) { levelPct, lossPerHour ->
         levelPct / lossPerHour * RawUnits.SECONDS_PER_HOUR
-    }
-
-    /** The stream of a catalogue row, read in the unit the code works in: percent, seconds. */
-    private class Input(id: ValueId) {
-        private val row = rowOf(id)
-        private val unit = RawUnits.of(row)
-        val stream: SourceDef.Stream = row.source as SourceDef.Stream
-
-        /** `null`: the stream gives no number now. Its last one does not count. */
-        fun read(i: DerivedInputs): Double? {
-            val point = i.samples[stream.typeId] as? StreamSample.Streaming ?: return null
-            return point.values[stream.fieldId]?.takeIf { it.isFinite() }?.let(unit::toBase)
-        }
     }
 
     /**
@@ -96,24 +83,33 @@ object BatteryCalcs {
     private fun memoryOf(i: DerivedInputs): RideMemory? {
         if (i.ride == RidePhase.IDLE) return null
         val timeMs = rideTimeMs(i)
-        val kept = i.memory?.takeUnless { timeMs != null && it.isVoid(timeMs, i.nowMs) }
+        val kept = i.memory?.takeUnless { timeMs != null && it.isVoid(timeMs, i) }
         val levelPct = level.read(i)
         if (timeMs == null || levelPct == null) return kept
         val take = if (kept == null) i.ride == RidePhase.RECORDING else levelPct > kept.batteryPct
-        return if (take) RideMemory(levelPct, timeMs, i.nowMs) else kept
+        if (!take) return kept
+        return RideMemory(levelPct, timeMs, i.nowMs, i.sinceBoot?.boot, i.sinceBoot?.upMs)
     }
 
-    /** Of another ride. Within one ride its time and the wall clock move together. */
-    private fun RideMemory.isVoid(nowRideTimeMs: Long, nowMs: Long): Boolean {
+    /**
+     * Of another ride. Within one ride its time and a clock move together. The wall clock can be
+     * wrong until the first GPS fix sets it, so it counts only over a restart of the device, and
+     * there one that is behind says "another ride" too: a memory that is dropped costs a number
+     * for a while, one of an earlier ride gives a wrong number.
+     */
+    private fun RideMemory.isVoid(nowRideTimeMs: Long, i: DerivedInputs): Boolean {
         val rideMs = nowRideTimeMs - rideTimeMs
-        return rideMs < 0 || (nowMs - wallMs) - rideMs > MEMORY_SLACK_MS
+        if (rideMs < 0) return true
+        val now = i.sinceBoot
+        if (now != null && upMs != null && boot == now.boot) {
+            return now.upMs - upMs - rideMs > MEMORY_SLACK_MS
+        }
+        return abs(i.nowMs - wallMs - rideMs) > MEMORY_SLACK_MS
     }
 
     /** In ms whatever the stream's own unit is, as [RideMemory] holds it. */
     private fun rideTimeMs(i: DerivedInputs): Long? =
         time.read(i)?.let { seconds -> (seconds * MS_PER_SECOND).roundToLong() }
-
-    private fun rowOf(id: ValueId): ValueDef = ValueTableGen.rows.first { it.id == id }
 
     private const val MS_PER_SECOND = 1_000
     private const val MS_PER_HOUR = MS_PER_SECOND * RawUnits.SECONDS_PER_HOUR

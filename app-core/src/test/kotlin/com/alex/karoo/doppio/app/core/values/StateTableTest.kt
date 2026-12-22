@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.core.values
 
+import com.alex.karoo.doppio.app.core.catalogue.Gate
 import com.alex.karoo.doppio.app.core.catalogue.Need
 import com.alex.karoo.doppio.app.core.catalogue.Role
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
@@ -87,13 +88,41 @@ class StateTableTest {
         val expected = mapOf(
             ValueIds.ELEVATION_REMAINING to words(StringIds.FIELD_NO_ROUTE),
             ValueIds.SUNSET to words(StringIds.FIELD_NO_GPS_SIGNAL),
-            ValueIds.AVERAGE_SPEED_LAST_LAP to words(StringIds.FIELD_NO_LAPS_YET),
             ValueIds.POWER to words(StringIds.FIELD_NO_SENSOR),
             ValueIds.WORKOUT_POWER_TARGET to MainText.Dashes,
             ValueIds.SPEED to MainText.Dashes,
             ValueIds.DOPPIO_DRAIN to MainText.Dashes,
         )
         for ((id, main) in expected) for (state in states) assertMain(main, id, state)
+    }
+
+    /**
+     * Once a lap is done the gate gives no reason any more, so a last-lap value without a number
+     * says what its lap value beside it says: LAST LAP POWER is `No Sensor`, as LAP POWER.
+     */
+    @Test
+    fun aLastLapValueAfterALapSaysWhatTheLapValueSays() {
+        val pairs = mapOf(
+            ValueIds.AVERAGE_POWER_LAST_LAP to ValueIds.POWER_LAP,
+            ValueIds.NORMALIZED_POWER_LAST_LAP to ValueIds.NORMALIZED_POWER_LAP,
+            ValueIds.POWER_TO_WEIGHT_LAST_LAP to ValueIds.POWER_TO_WEIGHT_LAP,
+            ValueIds.AVERAGE_HR_LAST_LAP to ValueIds.AVERAGE_LAP_HR,
+            ValueIds.AVERAGE_CADENCE_LAST_LAP to ValueIds.CADENCE_LAP,
+            ValueIds.AVERAGE_SPEED_LAST_LAP to ValueIds.AVERAGE_SPEED_LAP,
+            ValueIds.ELEVATION_GAIN_LAST_LAP to ValueIds.ELEVATION_GAIN_LAP,
+            ValueIds.ELEVATION_LOSS_LAST_LAP to ValueIds.ELEVATION_LOSS_LAP,
+            ValueIds.DISTANCE_LAP_LAST_LAP to ValueIds.DISTANCE_LAP,
+            ValueIds.ELAPSED_TIME_LAST_LAP to ValueIds.ELAPSED_TIME_LAP,
+        )
+        val gated = shipped.values.filter { it.gate == Gate.LAP_DONE }.map { it.id }
+        assertEquals(gated.toSet(), pairs.keys)
+        for ((lastLap, lap) in pairs) for (state in states) {
+            assertMain(mainOf(lap, state), lastLap, state)
+        }
+        for (state in states) {
+            assertMain(words(StringIds.FIELD_NO_SENSOR), ValueIds.AVERAGE_POWER_LAST_LAP, state)
+            assertMain(MainText.Dashes, ValueIds.ELAPSED_TIME_LAST_LAP, state)
+        }
     }
 
     /** A zone is a second value only. A record can still hold one as the main. */
@@ -287,7 +316,6 @@ class StateTableTest {
             val need = when (def.needs) {
                 Need.ROUTE -> words(StringIds.FIELD_NO_ROUTE)
                 Need.GPS -> words(StringIds.FIELD_NO_GPS_SIGNAL)
-                Need.LAP -> words(StringIds.FIELD_NO_LAPS_YET)
                 Need.SENSOR -> words(StringIds.FIELD_NO_SENSOR)
                 Need.WORKOUT, Need.NONE -> MainText.Dashes
             }

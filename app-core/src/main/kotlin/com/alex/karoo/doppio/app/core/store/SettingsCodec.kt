@@ -167,9 +167,11 @@ class SettingsCodec(colours: ColourTable) {
 
         private val EMPTY = JsonObject(emptyMap())
 
-        /** [RideMemory] has no defaults: a missing or unreadable key makes it unreadable. */
+        /** Without one of [rideNeeds], or with one that cannot be read, it is unreadable. */
         private fun rideOf(raw: JsonObject): RideMemory? =
-            rideShape.takeIf { shape -> shape.keys.all { it.reads(raw) } }?.decode(raw)
+            rideShape.takeIf { shape ->
+                shape.keys.all { it.name !in rideNeeds || it.reads(raw) }
+            }?.decode(raw)
 
         /** `null` when [text] is no JSON object, whatever the parser throws at it. */
         private fun parse(text: String): JsonObject? =

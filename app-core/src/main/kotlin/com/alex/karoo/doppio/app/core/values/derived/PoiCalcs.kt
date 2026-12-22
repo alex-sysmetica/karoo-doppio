@@ -2,12 +2,10 @@ package com.alex.karoo.doppio.app.core.values.derived
 
 import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
-import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.Reading
-import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.Why
 
 /**
@@ -44,9 +42,9 @@ object PoiCalcs {
      */
     internal const val PROFILE_SLACK_M = 0.1
 
-    private val toDestination = Input(ValueIds.DISTANCE_TO_DESTINATION)
-    private val speed = Input(SPEED_MODEL)
-    private val clock = Input(ValueIds.CLOCK_TIME)
+    private val toDestination = StreamInput.of(ValueIds.DISTANCE_TO_DESTINATION)
+    private val speed = StreamInput.of(SPEED_MODEL)
+    private val clock = StreamInput.of(ValueIds.CLOCK_TIME)
 
     val TO_POI: DerivedCalc = calc(toDestination) { _, way ->
         RawUnits.DISTANCE.toRaw(way.poiM - way.riderM)
@@ -127,7 +125,7 @@ object PoiCalcs {
         val nav = i.nav
         if (nav.kind != NavKind.ROUTE || nav.reversed) return null
         val routeM = nav.routeDistanceM ?: return null
-        val onRoute = toDestination.number(i, DerivedSdkIds.FIELD_ON_ROUTE) ?: return null
+        val onRoute = toDestination.raw(i, DerivedSdkIds.FIELD_ON_ROUTE) ?: return null
         if (onRoute <= 0) return null
         val riderM = RIDER_DISTANCE_M(routeM, toDestination.read(i) ?: return null)
         return nav.poiDistancesM.firstOrNull { it >= riderM }?.let { Way(riderM, it) }
@@ -135,7 +133,7 @@ object PoiCalcs {
 
     /** A calculation that reads [from], and answers what [answer] makes of the way to the POI. */
     private fun calc(
-        vararg from: Input,
+        vararg from: StreamInput,
         answer: (DerivedInputs, Way) -> Double?,
     ): DerivedCalc = object : DerivedCalc {
         override val inputs: List<SourceDef.Stream> = from.map { it.stream }
@@ -145,20 +143,5 @@ object PoiCalcs {
             val raw = way(i)?.let { answer(i, it) }?.takeIf { it.isFinite() }
             return if (raw == null) Reading.NoData(Why.NO_POI_AHEAD) else Reading.Live(raw)
         }
-    }
-
-    /** The stream of one catalogue row, read by its key. */
-    private class Input(id: ValueId) {
-        private val row = ValueTableGen.rows.first { it.id == id }
-        private val unit = RawUnits.of(row)
-        val stream = row.source as SourceDef.Stream
-
-        /** The row's number now, in the base unit. */
-        fun read(i: DerivedInputs): Double? = number(i, stream.fieldId)?.let(unit::toBase)
-
-        /** The raw number of any key in the stream's data point. */
-        fun number(i: DerivedInputs, fieldId: String): Double? =
-            (i.samples[stream.typeId] as? StreamSample.Streaming)
-                ?.values?.get(fieldId)?.takeIf { it.isFinite() }
     }
 }

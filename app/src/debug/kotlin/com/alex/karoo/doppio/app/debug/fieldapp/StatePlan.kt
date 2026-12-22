@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.catalogue.Gate
 import com.alex.karoo.doppio.app.core.catalogue.Need
 import com.alex.karoo.doppio.app.core.catalogue.Role
 import com.alex.karoo.doppio.app.core.field.FieldContent
@@ -17,7 +18,7 @@ import com.alex.karoo.doppio.app.core.values.Why
 /**
  * The states control: which readings each state gives, and the field `FieldAssembler` makes of
  * them. Nothing of the state table is copied: the words and dashes come from `content`. Only
- * `keepsLast`, `needs` and `role` are read, to pick a side and to write the captions.
+ * `keepsLast`, `needs`, `gate` and `role` are read, to pick a side and to write the captions.
  */
 object StatePlan {
     /** The reading of the side not asked for: its result is not used. */
@@ -102,10 +103,13 @@ object StatePlan {
         val def = ctx.catalogue.byId(value) ?: return value.value
         val stops =
             if (def.keepsLast) "keeps its last number" else words(StringIds.FIELD_SEARCHING, ctx)
+        val lap = when (def.gate) {
+            Gate.LAP_DONE -> "${words(StringIds.FIELD_NO_LAPS_YET, ctx)}, then "
+            else -> ""
+        }
         val before = when (def.needs) {
             Need.ROUTE -> words(StringIds.FIELD_NO_ROUTE, ctx)
             Need.GPS -> words(StringIds.FIELD_NO_GPS_SIGNAL, ctx)
-            Need.LAP -> words(StringIds.FIELD_NO_LAPS_YET, ctx)
             Need.SENSOR -> words(StringIds.FIELD_NO_SENSOR, ctx)
             Need.WORKOUT, Need.NONE -> "--"
         }
@@ -114,7 +118,7 @@ object StatePlan {
             Role.MAIN_ONLY -> " · main only"
             Role.BOTH -> ""
         }
-        return "${value.value} · data stops: $stops · before a number: $before$only"
+        return "${value.value} · data stops: $stops · before a number: $lap$before$only"
     }
 
     private fun words(id: StringId, ctx: AssembleCtx): String = ctx.fieldStrings[id]

@@ -1,14 +1,11 @@
 package com.alex.karoo.doppio.app.core.values.derived
 
 import com.alex.karoo.doppio.app.core.catalogue.SourceDef
-import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
-import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.format.RawUnit
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.Reading
-import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.Why
 
 /**
@@ -26,13 +23,13 @@ object ClimbCalcs {
     /** The speed that TIME TO TOP and ETA AT TOP count on: the stream of this value. */
     val SPEED_MODEL: ValueId = ValueIds.AVERAGE_SPEED
 
-    private val distanceToTop = Input.of(ValueIds.DISTANCE_TO_TOP)
-    private val elevationToTop = Input.of(ValueIds.ELEVATION_TO_TOP)
-    private val speed = Input.of(SPEED_MODEL)
-    private val clock = Input.of(ValueIds.CLOCK_TIME)
+    private val distanceToTop = StreamInput.of(ValueIds.DISTANCE_TO_TOP)
+    private val elevationToTop = StreamInput.of(ValueIds.ELEVATION_TO_TOP)
+    private val speed = StreamInput.of(SPEED_MODEL)
+    private val clock = StreamInput.of(ValueIds.CLOCK_TIME)
 
     /** The height of the whole climb, going by the name of its key. No catalogue row holds it. */
-    private val climbElevation = Input(
+    private val climbElevation = StreamInput(
         SourceDef.Stream(DerivedSdkIds.TYPE_CLIMB, DerivedSdkIds.FIELD_CLIMB_ELEVATION),
         RawUnits.ELEVATION,
     )
@@ -40,8 +37,8 @@ object ClimbCalcs {
     /** The mean grade from here to the top. Below zero where the top is the lower end. */
     val GRADE_TO_TOP: DerivedCalc =
         Calc(ValueIds.DOPPIO_GRADE_TO_TOP, elevationToTop, distanceToTop) { i ->
-            val height = elevationToTop.number(i)
-            val distance = distanceToTop.number(i)
+            val height = elevationToTop.read(i)
+            val distance = distanceToTop.read(i)
             if (height == null || distance == null || distance < GRADE_GUARD_M) {
                 null
             } else {
@@ -51,7 +48,7 @@ object ClimbCalcs {
 
     /** The height of the climb as the Karoo reports it. */
     val CLIMB_HEIGHT: DerivedCalc =
-        Calc(ValueIds.DOPPIO_CLIMB_HEIGHT, climbElevation) { i -> climbElevation.number(i) }
+        Calc(ValueIds.DOPPIO_CLIMB_HEIGHT, climbElevation) { i -> climbElevation.read(i) }
 
     val TIME_TO_TOP: DerivedCalc =
         Calc(ValueIds.DOPPIO_TIME_TO_TOP, distanceToTop, speed) { i -> secondsToTop(i) }
@@ -62,35 +59,16 @@ object ClimbCalcs {
      */
     val ETA_AT_TOP: DerivedCalc =
         Calc(ValueIds.DOPPIO_ETA_AT_TOP, clock, distanceToTop, speed) { i ->
-            val now = clock.number(i)
+            val now = clock.read(i)
             val left = secondsToTop(i)
             if (now == null || left == null) null else now + left
         }
 
     /** `null` without a speed above zero, and past the top. At the top it is 0. */
     private fun secondsToTop(i: DerivedInputs): Double? {
-        val metres = distanceToTop.number(i)?.takeIf { it >= 0 } ?: return null
-        val metresPerSecond = speed.number(i)?.takeIf { it > 0 } ?: return null
+        val metres = distanceToTop.read(i)?.takeIf { it >= 0 } ?: return null
+        val metresPerSecond = speed.read(i)?.takeIf { it > 0 } ?: return null
         return metres / metresPerSecond
-    }
-
-    /** One number of one stream, and what it means. */
-    private class Input(val stream: SourceDef.Stream, private val unit: RawUnit) {
-        /**
-         * The number now, in its base unit. `null` when the stream's sample is not a point, the
-         * point is without the key, or the number is not finite.
-         */
-        fun number(i: DerivedInputs): Double? {
-            val point = i.samples[stream.typeId] as? StreamSample.Streaming
-            return point?.values?.get(stream.fieldId)?.let(unit::toBase)?.takeIf { it.isFinite() }
-        }
-
-        companion object {
-            /** The stream of a catalogue value. */
-            fun of(id: ValueId): Input = row(id).let { row ->
-                Input(row.source as SourceDef.Stream, RawUnits.of(row))
-            }
-        }
     }
 
     /**
@@ -99,10 +77,10 @@ object ClimbCalcs {
      */
     private class Calc(
         id: ValueId,
-        vararg inputs: Input,
+        vararg inputs: StreamInput,
         private val base: (DerivedInputs) -> Double?,
     ) : DerivedCalc {
-        private val unit: RawUnit = RawUnits.of(row(id))
+        private val unit: RawUnit = RawUnits.of(rowOf(id))
 
         override val inputs: List<SourceDef.Stream> = inputs.map { it.stream }
 
@@ -111,6 +89,4 @@ object ClimbCalcs {
             return if (raw == null) Reading.NoData(Why.OFF_CLIMB) else Reading.Live(raw)
         }
     }
-
-    private fun row(id: ValueId): ValueDef = ValueTableGen.rows.first { it.id == id }
 }

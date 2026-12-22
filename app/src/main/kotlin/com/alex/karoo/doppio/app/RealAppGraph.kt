@@ -44,6 +44,7 @@ import com.alex.karoo.doppio.app.shell.screens.Screens
 import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.PrefsKeyValue
 import com.alex.karoo.doppio.app.store.RuntimeStore
+import com.alex.karoo.doppio.app.values.BootClock
 import com.alex.karoo.doppio.app.values.ValueHub
 import com.alex.karoo.doppio.ui.ScreenRegistry
 import kotlinx.coroutines.CoroutineDispatcher
@@ -93,7 +94,7 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
     override val catalogue: Catalogue =
         TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen)
 
-    override val port: KarooPort = port ?: SdkKarooPort(app)
+    override val port: KarooPort = port ?: SdkKarooPort(app, log)
 
     override val link: KarooLink = LiveKarooLink(this.port, scope, log)
 
@@ -102,7 +103,9 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
         catalogue,
         memory = runtime,
         now = System::currentTimeMillis,
+        sinceBoot = BootClock(app),
         scope = scope,
+        log = log,
     )
 
     override val policies: RidePolicies = RidePolicies()

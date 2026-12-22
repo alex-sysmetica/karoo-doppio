@@ -39,6 +39,12 @@ class RideFieldHost(
     private var bitmap: Bitmap? = null
     private var bytesWritten = false
 
+    /**
+     * The tap's intent, asked for again only when the target changes: each ask is a call to the
+     * system's process, and a frame goes out up to once a second. Only the lane touches it.
+     */
+    private val taps = LastMade(::intentOf)
+
     override suspend fun send(frame: FieldFrame, stamp: () -> Unit) = withContext(lane) {
         val field = if (REUSE_BITMAP) {
             FieldBitmaps.render(frame.plan, frame.palette, painter, into = bitmap).also {
@@ -54,7 +60,7 @@ class RideFieldHost(
                     "bytes=${field.allocationByteCount}",
             )
         }
-        val click = frame.tap?.let(::intentOf)
+        val click = frame.tap?.let(taps::of)
         val views = CellViews.of(
             context.packageName, field, frame.plan.headerBandPx, frame.description, click,
         )

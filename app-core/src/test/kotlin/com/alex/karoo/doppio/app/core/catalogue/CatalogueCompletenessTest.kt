@@ -130,7 +130,9 @@ class CatalogueCompletenessTest {
     fun theNoDataFieldsAgreeWithTheGate() {
         for (row in offered) {
             val where = row.id.value
-            assertEquals("$where: lap", row.gate == Gate.LAP_DONE, row.needs == Need.LAP)
+            // The gate alone says that no lap is done: after it a sensor or nothing is missing.
+            val lap = row.needs == Need.SENSOR || row.needs == Need.NONE
+            assertTrue("$where: lap", row.gate != Gate.LAP_DONE || lap)
             assertEquals("$where: workout", row.gate == Gate.WORKOUT, row.needs == Need.WORKOUT)
             val way = row.gate == Gate.ROUTE || row.gate == Gate.CLIMB
             assertEquals("$where: route", way, row.needs == Need.ROUTE)

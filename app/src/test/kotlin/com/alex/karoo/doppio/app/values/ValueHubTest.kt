@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.values
 
+import com.alex.karoo.doppio.app.core.catalogue.Gate
+import com.alex.karoo.doppio.app.core.catalogue.Need
 import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.TableCatalogue
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
@@ -7,6 +9,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.store.KeyValue
 import com.alex.karoo.doppio.app.core.values.Hold
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
@@ -14,11 +17,13 @@ import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.Why
+import com.alex.karoo.doppio.app.core.values.derived.BootTime
 import com.alex.karoo.doppio.app.core.values.derived.DerivedSdkIds
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import com.alex.karoo.doppio.app.karoo.FakeKarooLink
 import com.alex.karoo.doppio.app.karoo.KarooLink
 import com.alex.karoo.doppio.app.karoo.StreamHub
+import com.alex.karoo.doppio.app.ride.RecordingLog
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
 import com.alex.karoo.doppio.app.store.RuntimeStore
 import java.util.concurrent.ConcurrentHashMap
@@ -44,6 +49,7 @@ class ValueHubTest {
     private val link = FakeKarooLink()
     private val kv = MemoryKeyValue()
     private val runtime = RuntimeStore(kv)
+    private val log = RecordingLog()
     private val catalogue = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen)
 
     @Test
@@ -176,6 +182,129 @@ class ValueHubTest {
         assertEquals(Reading.Searching, seen.last())
     }
 
+    /** TO DEST before the start: the route is cleared, then the rider records without one. */
+    @Test
+    fun aNumberFromBeforeTheStartIsNotKeptIntoTheRide() = runTest {
+        val seen = watch(hub(), ValueIds.DISTANCE_TO_DESTINATION)
+        send(ValueIds.DISTANCE_TO_DESTINATION, 42_000.0)
+        sendState(ValueIds.DISTANCE_TO_DESTINATION, StreamSample.Idle)
+
+        link.ride.value = RidePhase.RECORDING
+        runCurrent()
+        assertEquals(IDLE, seen.last())
+    }
+
+    /** The same with a stream that ends only after the ride's start. */
+    @Test
+    fun aNumberFromBeforeTheStartIsDrawnButNotHeld() = runTest {
+        val hub = hub()
+        val average = watch(hub, ValueIds.AVERAGE_SPEED)
+        val speed = watch(hub, ValueIds.SPEED)
+        send(ValueIds.AVERAGE_SPEED, 7.0)
+        send(ValueIds.SPEED, 8.0)
+
+        link.ride.value = RidePhase.RECORDING
+        runCurrent()
+        assertEquals(Reading.Live(7.0), average.last())
+        assertEquals(Reading.Live(8.0), speed.last())
+        sendState(ValueIds.AVERAGE_SPEED, StreamSample.Idle)
+        sendState(ValueIds.SPEED, StreamSample.Searching)
+        assertEquals(IDLE, average.last())
+        assertEquals(Reading.Searching, speed.last())
+
+        // From the first number of the ride on, a gap is held as ever.
+        send(ValueIds.AVERAGE_SPEED, 6.0)
+        sendState(ValueIds.AVERAGE_SPEED, StreamSample.Idle)
+        assertEquals(Reading.Held(Reading.Live(6.0), IDLE, null), average.last())
+    }
+
+    @Test
+    fun aDerivedNumberFromBeforeTheStartIsNotKeptIntoTheRide() = runTest {
+        val seen = watch(hub(), ValueIds.DOPPIO_CLIMB_HEIGHT)
+        link.send(DerivedSdkIds.TYPE_CLIMB, point(DerivedSdkIds.FIELD_CLIMB_ELEVATION to 120.0))
+        runCurrent()
+        assertEquals(Reading.Live(120.0), seen.last())
+        link.send(DerivedSdkIds.TYPE_CLIMB, StreamSample.Idle)
+        runCurrent()
+        assertEquals(Reading.Held(Reading.Live(120.0), IDLE, null), seen.last())
+
+        link.ride.value = RidePhase.RECORDING
+        runCurrent()
+        assertEquals(IDLE, seen.last())
+    }
+
+    /**
+     * The ride's end comes first and the stream's a moment later: the average of the finished ride
+     * is drawn as long as the stream gives it, and it is not there in the next ride.
+     */
+    @Test
+    fun theFinishedRidesNumberDoesNotComeBackWhenItsStreamEndsLater() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.AVERAGE_SPEED)
+        send(ValueIds.AVERAGE_SPEED, 7.0)
+
+        link.ride.value = RidePhase.IDLE
+        runCurrent()
+        assertEquals(Reading.Live(7.0), seen.last())
+        // One more number of the finished ride, then the stream ends.
+        send(ValueIds.AVERAGE_SPEED, 7.1)
+        sendState(ValueIds.AVERAGE_SPEED, StreamSample.Idle)
+        assertEquals(IDLE, seen.last())
+
+        link.ride.value = RidePhase.RECORDING
+        runCurrent()
+        assertEquals(IDLE, seen.last())
+    }
+
+    /** Between two rides a blip of a sensor is held as in a ride, and not into the next one. */
+    @Test
+    fun aLiveNumberIsHeldAfterTheRideToo() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.SPEED)
+        send(ValueIds.SPEED, 7.0)
+        link.ride.value = RidePhase.IDLE
+        runCurrent()
+
+        send(ValueIds.SPEED, 8.0)
+        sendState(ValueIds.SPEED, StreamSample.Searching)
+        val held = seen.last() as Reading.Held
+        assertEquals(Reading.Live(8.0), held.last)
+        link.ride.value = RidePhase.RECORDING
+        runCurrent()
+        assertEquals(Reading.Searching, seen.last())
+    }
+
+    @Test
+    fun theFinishedRidesDerivedNumberDoesNotComeBackEither() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        link.send(DESTINATION.typeId, destination(60_000.0, onRoute = 1.0))
+        runCurrent()
+
+        link.ride.value = RidePhase.IDLE
+        runCurrent()
+        assertEquals(Reading.Live(12_600.0), seen.last())
+        link.send(DESTINATION.typeId, StreamSample.Idle)
+        runCurrent()
+        assertEquals(NO_POI_AHEAD, seen.last())
+    }
+
+    /**
+     * A restart in lap 5: the link says IDLE until the first ride event, and the lap number can
+     * come before it. That event must not close the lap gate.
+     */
+    @Test
+    fun theFirstRideEventAfterARestartLeavesTheLapGateOpen() = runTest {
+        val seen = watch(hub(), ValueIds.AVERAGE_SPEED_LAST_LAP)
+        send(ValueIds.LAP_NUMBER, 5.0)
+        send(ValueIds.AVERAGE_SPEED_LAST_LAP, 9.0)
+
+        link.ride.value = RidePhase.RECORDING
+        runCurrent()
+        assertEquals(Reading.Live(9.0), seen.last())
+    }
+
     /** TO POI: 12.6 km to the next POI, then its input drops, then the rider leaves the route. */
     @Test
     fun aDerivedValueKeepsItsNumberWhileAnInputDropsAndPassesItsOwnReasons() = runTest {
@@ -291,6 +420,110 @@ class ValueHubTest {
         assertEquals(Reading.NoData(Why.NO_ROUTE), toPoi.last())
     }
 
+    /**
+     * The stream values that need a route, on a loaded one and before their first number: no data
+     * yet (`--`), whatever the stream says. Before a route the stream's own reading (`No Route`).
+     */
+    @Test
+    fun aRouteValueWithoutANumberIsNotWithoutARouteOnALoadedOne() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        assertEquals(7, ROUTE_VALUES.size)
+        val states = listOf(
+            StreamSample.Idle to IDLE,
+            StreamSample.Searching to Reading.Searching,
+            StreamSample.NotAvailable to Reading.NoSensor,
+            point() to Reading.NoData(Why.NO_KEY),
+        )
+        for (id in ROUTE_VALUES) {
+            val seen = watch(hub, id)
+            for ((sample, own) in states) {
+                sendState(id, sample)
+                assertEquals("$id $sample", own, seen.last())
+            }
+            for ((sample, _) in states) for (nav in listOf(ROUTE, DESTINATION_NAV)) {
+                link.nav.value = nav
+                sendState(id, sample)
+                assertEquals("$id $sample ${nav.kind}", NOT_YET, seen.last())
+            }
+
+            // A number is kept as ever while the route is there.
+            send(id, 900.0)
+            sendState(id, StreamSample.Idle)
+            assertEquals("$id", Reading.Held(Reading.Live(900.0), IDLE, null), seen.last())
+            link.nav.value = NO_ROUTE_NAV
+            runCurrent()
+        }
+    }
+
+    /**
+     * The rider ends the route in the middle of the ride: every value of the way to a POI or to
+     * the destination says so, in whichever order the two ends come. What is left to climb and to
+     * descend keeps its number, and so does a climb value.
+     */
+    @Test
+    fun aRouteThatEndedLeavesNoNumberInEitherOrder() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        val left = listOf(ValueIds.ELEVATION_REMAINING, ValueIds.DESCENT_REMAINING)
+        val ways = ValueTableGen.rows.filter { it.gate == Gate.ROUTE }.map { it.id } - left
+        assertEquals(8, ways.size)
+        val kept = left + ValueIds.DISTANCE_TO_TOP + ValueIds.ELEVATION_TO_TOP
+        val seen = (ways + kept).associateWith { watch(hub, it) }
+        val endOfStreams = {
+            for (id in ROUTE_VALUES) link.send(stream(id).typeId, StreamSample.Idle)
+        }
+        val endOfRoute = { link.nav.value = NO_ROUTE_NAV }
+
+        for (ends in listOf(listOf(endOfStreams, endOfRoute), listOf(endOfRoute, endOfStreams))) {
+            link.nav.value = PROFILED_ROUTE
+            sendRoute()
+            for (id in ways + kept) {
+                assertTrue("$id ${seen[id]?.last()}", seen.getValue(id).last() is Reading.Live)
+            }
+            ends.first()()
+            runCurrent()
+            ends.last()()
+            runCurrent()
+            for (id in ways) assertEquals("$id", NO_ROUTE, seen.getValue(id).last())
+            for (id in kept) {
+                assertTrue("$id", (seen.getValue(id).last() as Reading.Held).last is Reading.Live)
+            }
+
+            // The next route is there before its first number: not the last route's.
+            link.nav.value = PROFILED_ROUTE
+            runCurrent()
+            for (id in ways) assertTrue("$id", seen.getValue(id).last() is Reading.NoData)
+        }
+    }
+
+    /** The first number of the next route can come before the navigation says there is one. */
+    @Test
+    fun theNextRoutesNumberIsThereAsSoonAsTheRouteIs() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = ROUTE
+        val seen = watch(hub(), ValueIds.DISTANCE_TO_DESTINATION)
+        send(ValueIds.DISTANCE_TO_DESTINATION, 60_000.0)
+        link.nav.value = NO_ROUTE_NAV
+        runCurrent()
+        // The last sample of the old route is late, and the stream ends after it.
+        send(ValueIds.DISTANCE_TO_DESTINATION, 59_990.0)
+        assertEquals(NO_ROUTE, seen.last())
+        sendState(ValueIds.DISTANCE_TO_DESTINATION, StreamSample.Idle)
+        assertEquals(NO_ROUTE, seen.last())
+
+        link.nav.value = DESTINATION_NAV
+        runCurrent()
+        assertEquals(NOT_YET, seen.last())
+        link.nav.value = NO_ROUTE_NAV
+        runCurrent()
+        send(ValueIds.DISTANCE_TO_DESTINATION, 5_000.0)
+        assertEquals(NO_ROUTE, seen.last())
+        link.nav.value = ROUTE
+        runCurrent()
+        assertEquals(Reading.Live(5_000.0), seen.last())
+    }
+
     /** DRAIN: the memory is stored when it changes, and only then. */
     @Test
     fun theRideMemoryIsStoredOnlyWhenItDiffers() = runTest {
@@ -301,7 +534,8 @@ class ValueHubTest {
         send(ValueIds.BATTERY_PERCENT, 80.0)
         assertEquals(0, kv.writes.size)
         send(ValueIds.RIDE_TIME, 60_000.0)
-        val taken = RideMemory(80.0, rideTimeMs = 60_000, wallMs = testScheduler.currentTime)
+        val time = testScheduler.currentTime
+        val taken = RideMemory(80.0, rideTimeMs = 60_000, wallMs = time, boot = BOOT, upMs = time)
         assertEquals(taken, runtime.ride.value)
         assertEquals(1, kv.writes.size)
 
@@ -322,6 +556,73 @@ class ValueHubTest {
         assertEquals(3, kv.writes.size)
     }
 
+    /** The first GPS fix sets the clock by three hours: DRAIN goes on from the ride's start. */
+    @Test
+    fun aClockThatIsSetDuringTheRideKeepsTheMemory() = runTest {
+        var setBy = 0L
+        link.ride.value = RidePhase.RECORDING
+        val drain = watch(hub { testScheduler.currentTime + setBy }, ValueIds.DOPPIO_DRAIN)
+        send(ValueIds.BATTERY_PERCENT, 80.0)
+        send(ValueIds.RIDE_TIME, 0.0)
+        val taken = runtime.ride.value
+
+        advanceTimeBy(600_000)
+        setBy = 3 * 3_600_000
+        send(ValueIds.RIDE_TIME, 600_000.0)
+        send(ValueIds.BATTERY_PERCENT, 79.0)
+        assertEquals(taken, runtime.ride.value)
+        assertEquals(6.0, (drain.last() as Reading.Live).value, 1e-9)
+    }
+
+    /**
+     * A failure inside a value's loop: no old number stays as live, the log names it once, and
+     * the next number is there again. A stream value fails on its sample, DRAIN on the store.
+     */
+    @Test
+    fun aFailureLeavesNoDataAndTheReadingsGoOn() = runTest {
+        val speed = watch(hub(), ValueIds.SPEED)
+        send(ValueIds.SPEED, 7.0)
+        repeat(2) {
+            sendState(ValueIds.SPEED, StreamSample.Streaming(Unreadable))
+            assertEquals(NOT_YET, speed.last())
+            send(ValueIds.SPEED, 8.0)
+            assertEquals(Reading.Live(8.0), speed.last())
+        }
+        assertEquals(listOf("E value.failed id=SPEED"), log.lines)
+    }
+
+    @Test
+    fun aStoreThatFailsLeavesTheMemorysValuesRunning() = runTest {
+        var fails = true
+        val broken = object : KeyValue by kv {
+            override fun write(changes: Map<String, Any?>) {
+                if (fails) throw IllegalStateException("no store")
+                kv.write(changes)
+            }
+        }
+        link.ride.value = RidePhase.RECORDING
+        val hub = ValueHub(
+            link,
+            catalogue,
+            RuntimeStore(broken),
+            now = { testScheduler.currentTime },
+            sinceBoot = { BootTime(BOOT, testScheduler.currentTime) },
+            backgroundScope,
+            log,
+        )
+        val drain = watch(hub, ValueIds.DOPPIO_DRAIN)
+        send(ValueIds.BATTERY_PERCENT, 80.0)
+        send(ValueIds.RIDE_TIME, 0.0)
+        assertEquals(NOT_YET, drain.last())
+        assertEquals(1, log.lines.size)
+
+        fails = false
+        advanceTimeBy(600_000)
+        send(ValueIds.RIDE_TIME, 600_000.0)
+        send(ValueIds.BATTERY_PERCENT, 79.0)
+        assertEquals(6.0, (drain.last() as Reading.Live).value, 1e-9)
+    }
+
     /**
      * A restart in the middle of a ride: the link says IDLE until the Karoo's first ride event,
      * and the stored memory must outlive that.
@@ -332,7 +633,7 @@ class ValueHubTest {
         runtime.setRide(stored)
         val hub = hub()
         hub.pin(setOf(ValueIds.DOPPIO_DRAIN))
-        runCurrent()
+        advanceTimeBy(600_000)
         send(ValueIds.BATTERY_PERCENT, 80.0)
         send(ValueIds.RIDE_TIME, 600_000.0)
         assertEquals(stored, runtime.ride.value)
@@ -386,10 +687,12 @@ class ValueHubTest {
             catalogue,
             runtime,
             now = { testScheduler.currentTime },
+            sinceBoot = { BootTime(BOOT, testScheduler.currentTime) },
             backgroundScope,
+            log,
         )
         hub.pin(setOf(ValueIds.DOPPIO_DRAIN))
-        runCurrent()
+        advanceTimeBy(600_000)
         replaying.send(stream(ValueIds.BATTERY_PERCENT), 80.0)
         replaying.send(stream(ValueIds.RIDE_TIME), 600_000.0)
         runCurrent()
@@ -468,8 +771,16 @@ class ValueHubTest {
         assertEquals(Reading.Live(2_400_000.0), toSunset.last())
     }
 
-    private fun TestScope.hub() =
-        ValueHub(link, catalogue, runtime, now = { testScheduler.currentTime }, backgroundScope)
+    /** [now] is the wall clock: by default it runs with the test's time, as the device's does. */
+    private fun TestScope.hub(now: () -> Long = { testScheduler.currentTime }) = ValueHub(
+        link,
+        catalogue,
+        runtime,
+        now,
+        sinceBoot = { BootTime(BOOT, testScheduler.currentTime) },
+        backgroundScope,
+        log,
+    )
 
     /** The readings of [id] so far, collected from now on. */
     private fun TestScope.watch(hub: ValueHub, id: ValueId): List<Reading> {
@@ -487,6 +798,14 @@ class ValueHubTest {
     private fun TestScope.send(id: ValueId, value: Double) {
         link.send(stream(id).typeId, point(stream(id).fieldId to value))
         runCurrent()
+    }
+
+    /** One point of every stream a value of a route or a climb reads. */
+    private fun TestScope.sendRoute() {
+        link.send(DESTINATION.typeId, destination(60_000.0, onRoute = 1.0))
+        for (id in ROUTE_VALUES - ValueIds.DISTANCE_TO_DESTINATION) send(id, 900.0)
+        send(ValueIds.AVERAGE_SPEED, 8.0)
+        send(ValueIds.CLOCK_TIME, 61_200_000.0)
     }
 
     private fun TestScope.sendState(id: ValueId, sample: StreamSample) {
@@ -515,23 +834,42 @@ class ValueHubTest {
             link.stream(typeId).onStart { last[typeId]?.let { emit(it) } }
     }
 
+    /** The values of a data point that cannot be read. */
+    private object Unreadable : AbstractMap<String, Double>() {
+        override val entries: Set<Map.Entry<String, Double>>
+            get() = throw IllegalStateException("no values")
+    }
+
     private fun destination(leftM: Double, onRoute: Double) = point(
         DESTINATION.fieldId to leftM,
         DerivedSdkIds.FIELD_ON_ROUTE to onRoute,
     )
 
     private companion object {
+        /** The device's start all tests are in. */
+        const val BOOT = 7L
+
         val NOT_YET = Reading.NoData(Why.NOT_YET)
         val NO_LAP_YET = Reading.NoData(Why.NO_LAP_YET)
         val NO_POI_AHEAD = Reading.NoData(Why.NO_POI_AHEAD)
+        val NO_ROUTE = Reading.NoData(Why.NO_ROUTE)
         val IDLE = Reading.NoData(Why.IDLE)
 
         /** A route of 80 km with POIs at 15 km and 32.6 km. */
         val ROUTE = NavSnapshot(NavKind.ROUTE, 80_000.0, false, listOf(15_000.0, 32_600.0))
+
+        /** The same one with its profile, for the ascent and the descent to a POI. */
+        val PROFILED_ROUTE = ROUTE.copy(routeElevation = listOf(0.0 to 100.0, 80_000.0 to 900.0))
         val NO_ROUTE_NAV = NavSnapshot(NavKind.IDLE, null, false, emptyList())
+        val DESTINATION_NAV = NavSnapshot(NavKind.DESTINATION, null, false, emptyList())
 
         val DESTINATION = ValueTableGen.rows.single { it.id == ValueIds.DISTANCE_TO_DESTINATION }
             .source as SourceDef.Stream
+
+        /** The stream values that need a route: TO DEST and its kind, and two of a climb. */
+        val ROUTE_VALUES = ValueTableGen.rows
+            .filter { it.needs == Need.ROUTE && it.source is SourceDef.Stream }
+            .map { it.id }
 
         fun point(vararg values: Pair<String, Double>) =
             StreamSample.Streaming(mapOf("ANOTHER_FIELD_ID" to 3.0, *values))

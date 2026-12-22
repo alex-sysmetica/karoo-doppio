@@ -1,7 +1,6 @@
 package com.alex.karoo.doppio.app.core.values
 
 import com.alex.karoo.doppio.app.core.catalogue.Gate
-import com.alex.karoo.doppio.app.core.catalogue.Need
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,6 +22,6 @@ class LapGateTest {
         assertEquals("the last-lap values", 10, gated.size)
         val lastLap = ValueTableGen.rows.filter { it.id.value.endsWith("_LAST_LAP") }
         assertEquals(lastLap, gated)
-        assertTrue(gated.all { it.needs == Need.LAP && it.keepsLast })
+        assertTrue(gated.all { it.keepsLast })
     }
 }

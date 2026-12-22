@@ -279,6 +279,7 @@ class ClimbCalcsTest {
         ride = RidePhase.RECORDING,
         memory = null,
         nowMs = 0,
+        sinceBoot = null,
     )
 
     private fun number(reading: Reading): Double = (reading as Reading.Live).value

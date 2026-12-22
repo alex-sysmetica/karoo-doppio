@@ -1198,7 +1198,7 @@ object ValueTableGen : ValueTable {
             offered = true,
             trust = Trust.REPORTED,
             keepsLast = true,
-            needs = Need.LAP,
+            needs = Need.NONE,
         ),
         ValueDef(
             id = ValueIds.POWER_LAP,
@@ -1313,7 +1313,7 @@ object ValueTableGen : ValueTable {
             offered = true,
             trust = Trust.IDENTITY,
             keepsLast = true,
-            needs = Need.LAP,
+            needs = Need.SENSOR,
         ),
         ValueDef(
             id = ValueIds.NORMALIZED_POWER_LAST_LAP,
@@ -1336,7 +1336,7 @@ object ValueTableGen : ValueTable {
             offered = true,
             trust = Trust.IDENTITY,
             keepsLast = true,
-            needs = Need.LAP,
+            needs = Need.SENSOR,
         ),
         ValueDef(
             id = ValueIds.POWER_TO_WEIGHT_LAST_LAP,
@@ -1359,7 +1359,7 @@ object ValueTableGen : ValueTable {
             offered = true,
             trust = Trust.SDK,
             keepsLast = true,
-            needs = Need.LAP,
+            needs = Need.SENSOR,
         ),
         ValueDef(
             id = ValueIds.AVERAGE_LAP_HR,
@@ -1425,7 +1425,7 @@ object ValueTableGen : ValueTable {
             offered = true,
             trust = Trust.IDENTITY,
             keepsLast = true,
-            needs = Need.LAP,
+            needs = Need.SENSOR,
         ),
         ValueDef(
             id = ValueIds.CADENCE_LAP,
@@ -1494,7 +1494,7 @@ object ValueTableGen : ValueTable {
             offered = true,
             trust = Trust.IDENTITY,
             keepsLast = true,
-            needs = Need.LAP,
+            needs = Need.SENSOR,
         ),
         ValueDef(
             id = ValueIds.AVERAGE_VERTICAL_SPEED_LAP,
@@ -1655,7 +1655,7 @@ object ValueTableGen : ValueTable {
             offered = true,
             trust = Trust.REPORTED,
             keepsLast = true,
-            needs = Need.LAP,
+            needs = Need.NONE,
         ),
         ValueDef(
             id = ValueIds.ELEVATION_LOSS_LAST_LAP,
@@ -1678,7 +1678,7 @@ object ValueTableGen : ValueTable {
             offered = true,
             trust = Trust.REPORTED,
             keepsLast = true,
-            needs = Need.LAP,
+            needs = Need.NONE,
         ),
         ValueDef(
             id = ValueIds.DISTANCE_LAP,
@@ -1724,7 +1724,7 @@ object ValueTableGen : ValueTable {
             offered = true,
             trust = Trust.REPORTED,
             keepsLast = true,
-            needs = Need.LAP,
+            needs = Need.NONE,
         ),
         ValueDef(
             id = ValueIds.ELAPSED_TIME_LAP,
@@ -1770,7 +1770,7 @@ object ValueTableGen : ValueTable {
             offered = true,
             trust = Trust.REPORTED,
             keepsLast = true,
-            needs = Need.LAP,
+            needs = Need.NONE,
         ),
         ValueDef(
             id = ValueIds.LAP_NUMBER,

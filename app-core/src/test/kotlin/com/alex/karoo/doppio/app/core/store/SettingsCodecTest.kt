@@ -548,15 +548,26 @@ class SettingsCodecTest {
 
     @Test
     fun theRideMemoryIsReadAndWrittenUnderItsKeys() {
-        val memory = RideMemory(87.5, rideTimeMs = 5_400_000, wallMs = 1_795_000_000_000)
+        val memory = RideMemory(87.5, 5_400_000, 1_795_000_000_000, boot = 12, upMs = 90_000)
         val text = SettingsCodec.mergeRide(null, null, memory).toString()
         assertEquals(
-            """{"batteryPct":87.5,"rideTimeMs":5400000,"wallMs":1795000000000}""",
+            """{"batteryPct":87.5,"rideTimeMs":5400000,"wallMs":1795000000000,""" +
+                """"boot":12,"upMs":90000}""",
             text,
         )
         val read = SettingsCodec.readRide(MapKeyValue("ride" to text))
         assertEquals(memory, read.ride)
         assertEquals(false, read.corrupt)
+    }
+
+    /** As an earlier build stored it, and as a device that does not count its starts gives it. */
+    @Test
+    fun aRideWithoutTheDevicesStartIsAMemoryToo() {
+        val text = """{"batteryPct":87.5,"rideTimeMs":1,"wallMs":2}"""
+        val read = SettingsCodec.readRide(MapKeyValue("ride" to text))
+        assertEquals(RideMemory(87.5, rideTimeMs = 1, wallMs = 2), read.ride)
+        assertEquals(false, read.corrupt)
+        assertEquals(text, SettingsCodec.mergeRide(null, null, read.ride!!).toString())
     }
 
     @Test

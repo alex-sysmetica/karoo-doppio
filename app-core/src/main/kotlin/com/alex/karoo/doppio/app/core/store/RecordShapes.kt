@@ -212,12 +212,20 @@ internal val stateShape = RecordShape(
     ),
 )
 
-/** [RideMemory] has no defaults: [RecordShape.fresh] only stands in until every key is read. */
+/**
+ * [RecordShape.fresh] only stands in until every key is read: a record without one of
+ * [rideNeeds] is no memory. The two keys of the device's start may be missing.
+ */
 internal val rideShape = RecordShape(
     RideMemory(batteryPct = 0.0, rideTimeMs = 0L, wallMs = 0L),
     listOf(
         JsonKey("batteryPct", double, RideMemory::batteryPct) { copy(batteryPct = it) },
         JsonKey("rideTimeMs", long, RideMemory::rideTimeMs) { copy(rideTimeMs = it) },
         JsonKey("wallMs", long, RideMemory::wallMs) { copy(wallMs = it) },
+        JsonKey("boot", long, RideMemory::boot) { copy(boot = it) },
+        JsonKey("upMs", long, RideMemory::upMs) { copy(upMs = it) },
     ),
 )
+
+/** The keys no ride memory is without. */
+internal val rideNeeds = setOf("batteryPct", "rideTimeMs", "wallMs")

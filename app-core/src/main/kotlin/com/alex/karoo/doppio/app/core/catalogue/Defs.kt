@@ -45,8 +45,11 @@ data class ValueDef(
     val needs: Need,
 )
 
-/** What a value needs before its first number. [WORKOUT] and [NONE] give `--`. */
-enum class Need { ROUTE, GPS, LAP, SENSOR, WORKOUT, NONE }
+/**
+ * What a value needs before its first number. [WORKOUT] and [NONE] give `--`. A last-lap value's
+ * lap is no need: its [Gate] says it, and once a lap is done something else is missing.
+ */
+enum class Need { ROUTE, GPS, SENSOR, WORKOUT, NONE }
 
 /** Which picker may offer the value: main, second, or both. */
 enum class Role { BOTH, SECOND_ONLY, MAIN_ONLY }

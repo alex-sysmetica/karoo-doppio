@@ -300,7 +300,6 @@ private fun mainOf(
 private fun neverHadOne(def: ValueDef, ctx: AssembleCtx): MainText = when (def.needs) {
     Need.ROUTE -> words(StringIds.FIELD_NO_ROUTE, ctx)
     Need.GPS -> words(StringIds.FIELD_NO_GPS_SIGNAL, ctx)
-    Need.LAP -> words(StringIds.FIELD_NO_LAPS_YET, ctx)
     Need.SENSOR -> words(StringIds.FIELD_NO_SENSOR, ctx)
     Need.WORKOUT, Need.NONE -> MainText.Dashes
 }

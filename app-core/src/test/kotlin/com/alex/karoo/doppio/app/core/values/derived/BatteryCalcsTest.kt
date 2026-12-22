@@ -28,7 +28,7 @@ class BatteryCalcsTest {
     private val calcs = listOf(BatteryCalcs.DRAIN, BatteryCalcs.BATTERY_LEFT)
 
     /** The memory of a ride that Doppio saw from its first second, at 82 %. */
-    private val start = RideMemory(batteryPct = 82.0, rideTimeMs = 0, wallMs = WALL)
+    private val start = memory(batteryPct = 82.0, rideTimeMs = 0)
 
     @Test
     fun bothReadTheLevelAndTheTimeWithPausesAndKeepMemory() {
@@ -71,7 +71,7 @@ class BatteryCalcsTest {
     /** Only the part of the ride after the memory counts. */
     @Test
     fun theHoursAreThoseSinceTheMemory() {
-        val late = RideMemory(80.0, rideTimeMs = 2 * HOUR, wallMs = WALL)
+        val late = memory(80.0, rideTimeMs = 2 * HOUR)
         assertNumber(8.0, BatteryCalcs.DRAIN, at(76.0, 2 * HOUR + HOUR / 2, late))
     }
 
@@ -108,7 +108,7 @@ class BatteryCalcsTest {
     @Test
     fun theMemoryIsTakenWhileTheRideRecords() {
         val moment = at(82.0, 10 * MINUTE, memory = null)
-        assertMemory(RideMemory(82.0, 10 * MINUTE, moment.nowMs), moment)
+        assertMemory(taken(moment, 82.0, 10 * MINUTE), moment)
         assertMemory(null, moment.copy(ride = RidePhase.PAUSED))
         assertNoNumber(moment.copy(ride = RidePhase.PAUSED))
     }
@@ -132,36 +132,56 @@ class BatteryCalcsTest {
     /** The ride's time never runs back within one ride. */
     @Test
     fun aMemoryWithALaterRideTimeIsVoid() {
-        val other = RideMemory(90.0, rideTimeMs = HOUR, wallMs = WALL)
+        val other = memory(90.0, rideTimeMs = HOUR)
         val before = at(82.0, HOUR - 1, other).copy(nowMs = WALL + MINUTE)
-        assertMemory(RideMemory(82.0, HOUR - 1, WALL + MINUTE), before)
+        assertMemory(taken(before, 82.0, HOUR - 1), before)
         assertNoNumber(before)
         val same = at(82.0, HOUR, other).copy(nowMs = WALL + MINUTE)
         assertMemory(other, same)
     }
 
     @Test
-    fun aMemoryIsVoidWhenTheWallClockRanFiveMinutesAhead() {
+    fun aMemoryIsVoidWhenTheDeviceWasUpFiveMinutesLonger() {
         val moment = at(76.0, HOUR, start)
-        val atTheLimit = moment.copy(nowMs = WALL + HOUR + 5 * MINUTE)
+        val atTheLimit = moment.copy(sinceBoot = BootTime(BOOT, UP + HOUR + 5 * MINUTE))
         assertMemory(start, atTheLimit)
         assertNumber(6.0, BatteryCalcs.DRAIN, atTheLimit)
-        val over = moment.copy(nowMs = WALL + HOUR + 5 * MINUTE + 1)
-        assertMemory(RideMemory(76.0, HOUR, over.nowMs), over)
+        val over = moment.copy(sinceBoot = BootTime(BOOT, UP + HOUR + 5 * MINUTE + 1))
+        assertMemory(taken(over, 76.0, HOUR), over)
         assertNoNumber(over)
     }
 
-    /** A clock that is set back during the ride says nothing about the ride. */
+    /** A clock that is set during the ride, forward or back, says nothing about the ride. */
     @Test
-    fun aWallClockThatWasSetBackLeavesTheMemory() {
-        val moment = at(76.0, HOUR, start).copy(nowMs = WALL - 24 * HOUR)
-        assertMemory(start, moment)
-        assertNumber(6.0, BatteryCalcs.DRAIN, moment)
+    fun aWallClockThatWasSetLeavesTheMemory() {
+        for (jump in listOf(-24 * HOUR, 24 * HOUR)) {
+            val moment = at(76.0, HOUR, start).copy(nowMs = WALL + jump)
+            assertMemory(start, moment)
+            assertNumber(6.0, BatteryCalcs.DRAIN, moment)
+        }
+    }
+
+    /**
+     * After a restart of the device, and where its starts are not known, only the wall clock can
+     * tell the rides apart. Five minutes to either side it says "another ride".
+     */
+    @Test
+    fun overARestartOfTheDeviceTheWallClockDecides() {
+        val slack = 5 * MINUTE
+        val unknown = start.copy(boot = null, upMs = null)
+        val cases = listOf(start to BootTime(BOOT + 1, 0), start to null) +
+            listOf(BootTime(BOOT, UP + HOUR), null).map { unknown to it }
+        for ((memory, up) in cases) for (off in listOf(-slack - 1, -slack, slack, slack + 1)) {
+            val moment = at(76.0, HOUR, memory).copy(nowMs = WALL + HOUR + off, sinceBoot = up)
+            val kept = off in -slack..slack
+            assertMemory(if (kept) memory else taken(moment, 76.0, HOUR), moment)
+            if (kept) assertNumber(6.0, BatteryCalcs.DRAIN, moment) else assertNoNumber(moment)
+        }
     }
 
     @Test
     fun aVoidMemoryIsDroppedWhenItCannotBeTakenAgain() {
-        val void = at(76.0, HOUR, start).copy(nowMs = WALL + 24 * HOUR)
+        val void = at(76.0, HOUR, start).copy(sinceBoot = BootTime(BOOT, UP + 24 * HOUR))
         assertMemory(null, void.copy(ride = RidePhase.PAUSED))
         assertNoNumber(void.copy(ride = RidePhase.PAUSED))
         val noLevel = void.copy(samples = void.samples - LEVEL.typeId)
@@ -173,7 +193,7 @@ class BatteryCalcsTest {
     fun aBatteryAboveTheMemoryTakesItAgain() {
         for (phase in listOf(RidePhase.RECORDING, RidePhase.PAUSED)) {
             val charged = at(83.0, HOUR, start).copy(ride = phase)
-            assertMemory(RideMemory(83.0, HOUR, charged.nowMs), charged)
+            assertMemory(taken(charged, 83.0, HOUR), charged)
             assertNoNumber(charged)
         }
         assertMemory(start, at(82.0, HOUR, start))
@@ -183,7 +203,8 @@ class BatteryCalcsTest {
     /** One record serves both values, whichever is asked first and however often. */
     @Test
     fun theMemoryAndTheNumberOfTheSameInputsAgree() {
-        val memories = listOf(null, start, RideMemory(79.0, 2 * HOUR, WALL), RideMemory(50.0, 0, 0))
+        val memories =
+            listOf(null, start, memory(79.0, 2 * HOUR), RideMemory(50.0, 0, 0))
         for (memory in memories) for (phase in RidePhase.entries) for (level in LEVELS) {
             val moment = at(level, HOUR, memory).copy(ride = phase)
             val next = BatteryCalcs.DRAIN.memory(moment)
@@ -231,7 +252,15 @@ class BatteryCalcsTest {
         StreamSample.Streaming(mapOf(input.fieldId to Double.POSITIVE_INFINITY)),
     )
 
-    /** A recording ride at [rideMs] of its total time, the wall clock as far from [WALL]. */
+    /** The memory taken when the clocks were at [WALL] and [UP]. */
+    private fun memory(batteryPct: Double, rideTimeMs: Long) =
+        RideMemory(batteryPct, rideTimeMs, WALL, BOOT, UP)
+
+    /** The memory that is taken at the moment [i]. */
+    private fun taken(i: DerivedInputs, batteryPct: Double, rideTimeMs: Long) =
+        RideMemory(batteryPct, rideTimeMs, i.nowMs, i.sinceBoot?.boot, i.sinceBoot?.upMs)
+
+    /** A recording ride at [rideMs] of its total time, both clocks as far from [WALL] and [UP]. */
     private fun at(levelPct: Double, rideMs: Long, memory: RideMemory?) = DerivedInputs(
         samples = mapOf(
             LEVEL.typeId to StreamSample.Streaming(mapOf(LEVEL.fieldId to levelPct)),
@@ -242,6 +271,7 @@ class BatteryCalcsTest {
         ride = RidePhase.RECORDING,
         memory = memory,
         nowMs = WALL + rideMs - (memory?.rideTimeMs ?: 0),
+        sinceBoot = BootTime(BOOT, UP + rideMs - (memory?.rideTimeMs ?: 0)),
     )
 
     private companion object {
@@ -250,6 +280,10 @@ class BatteryCalcsTest {
 
         /** The wall clock when the memory was taken. */
         const val WALL = 1_790_000_000_000L
+
+        /** The device's start then, and how long it was up. */
+        const val BOOT = 7L
+        const val UP = 3 * HOUR
 
         val LEVELS = listOf(0.0, 49.0, 50.0, 51.0, 76.0, 78.0, 79.0, 81.0, 82.0, 83.0, 100.0)
 

@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.values
 
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.catalogue.Gate
+import com.alex.karoo.doppio.app.core.catalogue.Need
 import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
@@ -14,11 +15,13 @@ import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.Why
+import com.alex.karoo.doppio.app.core.values.derived.BootTime
 import com.alex.karoo.doppio.app.core.values.derived.DerivedCalc
 import com.alex.karoo.doppio.app.core.values.derived.DerivedInputs
 import com.alex.karoo.doppio.app.core.values.derived.DerivedTable
 import com.alex.karoo.doppio.app.karoo.KarooLink
 import com.alex.karoo.doppio.app.karoo.StreamHub
+import com.alex.karoo.doppio.app.ride.RideLog
 import com.alex.karoo.doppio.app.store.RuntimeStore
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
@@ -38,20 +41,31 @@ import kotlinx.coroutines.launch
 /**
  * Turns a value id into a flow of readings, from the link's streams: the one maker of readings.
  * [memory] keeps the ride memory of the derived values. [now] is wall-clock time, the clock of
- * the hold's deadlines and of the derived values' inputs. [scope] runs the readings and the
- * pins.
+ * the hold's deadlines and of the derived values' inputs, and [sinceBoot] the clock nobody can
+ * set. [scope] runs the readings and the pins.
  *
  * - A stream value runs each sample through [Hold] with the row's key, and the hold's deadline
  *   is a timer here: the reading is made again then. A kept value (`ValueDef.keepsLast`) is held
- *   with no deadline. When the ride turns IDLE, everything a value remembers of the ride ends.
+ *   with no deadline. A number is kept within one ride only: what came before its start and what
+ *   comes after its end is drawn while the stream gives it, and never kept ([ValueState]).
  * - A value gated on a lap (`Gate.LAP_DONE`) has no data before the lap-number stream says 2:
  *   the samples before it do not count.
+ * - A value that needs a route (`Need.ROUTE`) and had no number has no data yet while the rider
+ *   navigates, whatever its stream says: `No Route` is never drawn on a loaded route.
+ * - A value of the way to a POI or to the destination drops its number when the route ends in
+ *   the ride, and says `NO_ROUTE` until the next one. The end of the route and the stream's own
+ *   end come in any order. What is left to climb or to descend ([KEPT_AFTER_ROUTE]) and the
+ *   climb values keep their number then.
  * - A derived value asks its calculation while each input streams. It keeps its last number
  *   while an input does not stream, and it waits for the first one the way the ride's
  *   navigation says ([DerivedState]). After each input change it asks the ride memory of its
  *   calculation and stores it when it differs, but not before it saw the ride in a phase that
  *   is not IDLE: before the first ride event the link says IDLE because it knows nothing, and
  *   the stored memory of a ride that goes on would be removed.
+ *
+ * A failure while a value takes an event, in its calculation or in the store of the ride memory,
+ * leaves it with no data until the next event, and goes to [log] once per value. It never ends
+ * the value's readings.
  *
  * One reading is shared by its collectors. It outlives its last one by [KEEP_AFTER_MS], as long
  * as its streams stay open, so a session that collects again at once finds it as it was.
@@ -61,11 +75,16 @@ class ValueHub(
     private val catalogue: Catalogue,
     private val memory: RuntimeStore,
     private val now: () -> Long,
+    private val sinceBoot: () -> BootTime?,
     private val scope: CoroutineScope,
+    private val log: RideLog,
 ) {
     private val hold = Hold()
     private val readings = ConcurrentHashMap<ValueId, Flow<Reading>>()
     private val pins = HashMap<ValueId, Job>()
+
+    /** The values whose failure is in the log. */
+    private val failed = ConcurrentHashMap.newKeySet<ValueId>()
 
     /** The stream of the lap number, which opens `Gate.LAP_DONE`. */
     private val lapStream by lazy {
@@ -109,7 +128,7 @@ class ValueHub(
             is SourceDef.Stream -> StreamState(def, source.typeId, source.fieldId, null)
             is SourceDef.StreamPair -> StreamState(def, source.typeId, source.aId, source.bId)
             is SourceDef.ZoneStream -> StreamState(def, source.typeId, source.fieldId, null)
-            is SourceDef.Derived -> DerivedState(DerivedTable.of(source.calc))
+            is SourceDef.Derived -> DerivedState(def, DerivedTable.of(source.calc))
         }
         val events = Channel<Event>(Channel.UNLIMITED)
         for (typeId in state.typeIds) {
@@ -121,7 +140,12 @@ class ValueHub(
         send(NOT_YET)
         var timer: Job? = null
         for (event in events) {
-            state.on(event, now())
+            try {
+                state.on(event, now())
+            } catch (e: Exception) {
+                state.forget()
+                if (failed.add(def.id)) log.e("value.failed id=${def.id.value}", e)
+            }
             timer?.cancel()
             timer = state.deadline()?.let { at ->
                 launch {
@@ -149,13 +173,25 @@ class ValueHub(
      * the ride and the navigation as the link knows them then: an event queued before the link's
      * own is judged by them, never by a default.
      */
-    private abstract inner class ValueState {
+    private abstract inner class ValueState(private val def: ValueDef) {
         /** The stream types it reads. */
         abstract val typeIds: Set<String>
 
-        open val readsNav: Boolean = false
+        abstract val readsNav: Boolean
 
-        abstract val reading: Reading
+        val reading: Reading get() = if (routeEnded) NO_ROUTE else current
+
+        /** The reading as the streams and the ride make it. */
+        protected abstract val current: Reading
+
+        protected var nav = link.nav.value
+            private set
+
+        /**
+         * This loop saw the end of the route, and the value drops its number then: what the
+         * streams still say is about the route that is gone.
+         */
+        private var routeEnded = false
 
         protected var phase = link.ride.value
             private set
@@ -167,14 +203,38 @@ class ValueHub(
         protected var rideSeen = phase != RidePhase.IDLE
             private set
 
+        /** The ride started after the last sample: the number drawn is from before it. */
+        private var sampleIsOlder = false
+
+        /**
+         * Whether a kept number is one of this ride, so that a gap may keep it. The ride and the
+         * streams reach the loop in any order: a stream can give the finished ride's number after
+         * the ride's end, and end it only once the next ride has started.
+         */
+        private val rideGoesOn: Boolean get() = phase != RidePhase.IDLE || !rideSeen
+
         fun on(event: Event, nowMs: Long) {
             if (event is Event.Ride) {
-                val ended = event.phase == RidePhase.IDLE && phase != RidePhase.IDLE
+                val before = phase
                 phase = event.phase
                 if (phase != RidePhase.IDLE) rideSeen = true
-                if (ended) rideEnded(nowMs)
+                if (before != RidePhase.IDLE && phase == RidePhase.IDLE) rideEnded(nowMs)
+                if (before == RidePhase.IDLE && phase != RidePhase.IDLE) {
+                    rideStarted(nowMs)
+                    sampleIsOlder = true
+                }
+            }
+            if (event is Event.Nav) {
+                val ended = nav.kind != NavKind.IDLE && event.nav.kind == NavKind.IDLE
+                nav = event.nav
+                if (nav.kind != NavKind.IDLE) routeEnded = false
+                if (ended && def.gate == Gate.ROUTE && def.id !in KEPT_AFTER_ROUTE) {
+                    routeEnded = true
+                    forget()
+                }
             }
             update(event, nowMs)
+            if (event is Event.Sample) sampleIsOlder = false
         }
 
         /** When the reading must be made again with nothing new: a live reading's hold ends. */
@@ -183,30 +243,64 @@ class ValueHub(
         /** The ride turned IDLE: the value starts again as one that never had a number. */
         protected abstract fun rideEnded(nowMs: Long)
 
+        /**
+         * The ride turned from IDLE to another phase: the value starts again too. This is also
+         * the first ride event after a restart in the middle of a ride, so the lap gate stays as
+         * it is: the lap number can come before that event.
+         */
+        protected abstract fun rideStarted(nowMs: Long)
+
         protected abstract fun update(event: Event, nowMs: Long)
+
+        /** No number any more, as if none had come: what is drawn now can be wrong. */
+        abstract fun forget()
+
+        /**
+         * What a gap may hold of this reading. A number that is kept with no end ([keepsLast]) is
+         * one of a ride; a live one is held for a moment between two rides too.
+         */
+        protected fun Reading.ofThisRide(keepsLast: Boolean): Reading =
+            if (!sampleIsOlder && !routeEnded && (rideGoesOn || !keepsLast)) this else NOT_YET
     }
 
-    /** A value of one stream: [key] in its data point, and [extraKey] for an n-of-total pair. */
+    /**
+     * A value of one stream: [key] in its data point, and [extraKey] for an n-of-total pair. One
+     * that needs a route reads the navigation too, for the word it draws without a number.
+     */
     private inner class StreamState(
         private val def: ValueDef,
         private val typeId: String,
         private val key: String,
         private val extraKey: String?,
-    ) : ValueState() {
+    ) : ValueState(def) {
         private val lap = if (def.gate == Gate.LAP_DONE) GateState(lapStream) else null
         override val typeIds = setOfNotNull(typeId, lap?.source?.typeId)
+        override val readsNav = def.needs == Need.ROUTE
         private var prev: Reading = NOT_YET
         private var last: StreamSample? = null
 
         private val open: Boolean get() = lap == null || lap.open
 
-        override val reading: Reading get() = if (open) prev else NO_LAP_YET
+        override val current: Reading
+            get() = when {
+                !open -> NO_LAP_YET
+                readsNav && nav.kind != NavKind.IDLE && !prev.hadNumber() -> NOT_YET
+                else -> prev
+            }
 
         override fun deadline(): Long? = if (open) hold.deadline(prev) else null
 
         override fun rideEnded(nowMs: Long) {
             lap?.clear()
             prev = fresh(nowMs)
+        }
+
+        override fun rideStarted(nowMs: Long) {
+            prev = fresh(nowMs)
+        }
+
+        override fun forget() {
+            prev = NOT_YET
         }
 
         override fun update(event: Event, nowMs: Long) {
@@ -228,7 +322,9 @@ class ValueHub(
         }
 
         private fun next(sample: StreamSample, nowMs: Long): Reading =
-            hold.next(prev, sample, key, nowMs, extraKey, def.keepsLast)
+            hold.next(
+                prev.ofThisRide(def.keepsLast), sample, key, nowMs, extraKey, def.keepsLast,
+            )
 
         /** As if the last sample were the first: the value had no number before it. */
         private fun fresh(nowMs: Long): Reading {
@@ -269,14 +365,16 @@ class ValueHub(
      *   it draws the word of its need (`No Route`). With one the calculation answers: a POI
      *   value waiting for its speed draws `--`, never `No Route` on a loaded route.
      */
-    private inner class DerivedState(private val calc: DerivedCalc) : ValueState() {
+    private inner class DerivedState(
+        def: ValueDef,
+        private val calc: DerivedCalc,
+    ) : ValueState(def) {
         override val typeIds: Set<String> = calc.inputs.mapTo(LinkedHashSet()) { it.typeId }
         override val readsNav = true
         private val samples = HashMap<String, StreamSample>()
-        private var nav = link.nav.value
         private var prev: Reading = NOT_YET
 
-        override val reading: Reading get() = prev
+        override val current: Reading get() = prev
 
         override fun deadline(): Long? = null
 
@@ -284,14 +382,23 @@ class ValueHub(
             prev = NOT_YET
         }
 
+        override fun rideStarted(nowMs: Long) {
+            prev = NOT_YET
+        }
+
+        override fun forget() {
+            prev = NOT_YET
+        }
+
         override fun update(event: Event, nowMs: Long) {
             when (event) {
                 is Event.Sample -> samples[event.typeId] = event.sample
-                is Event.Nav -> nav = event.nav
-                is Event.Ride -> Unit
+                is Event.Ride, is Event.Nav -> Unit
                 Event.Deadline -> return
             }
-            var inputs = DerivedInputs(samples.toMap(), nav, phase, memory.ride.value, nowMs)
+            var inputs = DerivedInputs(
+                samples.toMap(), nav, phase, memory.ride.value, nowMs, sinceBoot(),
+            )
             if (calc.keepsMemory && rideSeen) {
                 val kept = calc.memory(inputs)
                 if (kept != inputs.memory) {
@@ -309,9 +416,10 @@ class ValueHub(
             // Idle between two climbs keeps the last climb's numbers too, for now. For `--` there
             // instead, let the calculation answer here when `dropped` is the climb stream and its
             // sample is Idle.
-            return if (prev.hadNumber() || nav.kind == NavKind.IDLE) {
-                samples[dropped]?.let { hold.next(prev, it, key = null, nowMs, keepsLast = true) }
-                    ?: prev
+            val held = prev.ofThisRide(keepsLast = true)
+            return if (held.hadNumber() || nav.kind == NavKind.IDLE) {
+                samples[dropped]?.let { hold.next(held, it, key = null, nowMs, keepsLast = true) }
+                    ?: held
             } else {
                 calc.compute(inputs)
             }
@@ -321,6 +429,10 @@ class ValueHub(
     private companion object {
         val NOT_YET = Reading.NoData(Why.NOT_YET)
         val NO_LAP_YET = Reading.NoData(Why.NO_LAP_YET)
+        val NO_ROUTE = Reading.NoData(Why.NO_ROUTE)
+
+        /** The values of a route that keep their last number once it has ended, as a total does. */
+        val KEPT_AFTER_ROUTE = setOf(ValueIds.ELEVATION_REMAINING, ValueIds.DESCENT_REMAINING)
 
         /** How long a reading outlives its last collector: as long as its streams stay open. */
         const val KEEP_AFTER_MS = StreamHub.STOP_AFTER_MS

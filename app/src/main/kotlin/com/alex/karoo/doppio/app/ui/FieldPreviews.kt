@@ -18,12 +18,7 @@ import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.field.view.PreviewFrame
 import com.alex.karoo.doppio.app.ride.RideLog
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.yield
 import timber.log.Timber
 
 /**
@@ -37,11 +32,13 @@ fun interface Cancellable {
 
 /**
  * Turns a shot into the frame the field element views draw. Every frame is planned on [lane]
- * with [engine], one plan per task, so the lane is free between two plans and the ride's frames
- * go first; the answer comes back on the main thread. The last [CACHED_FRAMES] frames are kept.
+ * with [engine], one at a time from a queue of their own ([PlanQueue]), so the ride's frames go
+ * first; the answer comes back on the main thread. The last [CACHED_FRAMES] frames are kept.
  *
  * A field shot is planned as the app always draws it: on a card, right-aligned, with the shot's
  * own extra. A plan that throws is planned again with `safePlan`, and the ride log gets one line.
+ * A shot that cannot be planned at all, a zone chip or a safe plan that throws, gets no answer and
+ * a line in the ride log: its view keeps what it shows (KE-163).
  * The debug log ([log]) gets a line for a frame that took [SLOW_MS] or more.
  *
  * [peek] and [request] are called on the main thread only, and the cache is used there only.
@@ -49,14 +46,16 @@ fun interface Cancellable {
  */
 class FieldPreviews(
     private val engine: FieldEngine,
-    private val lane: CoroutineDispatcher,
+    lane: CoroutineDispatcher,
     private val log: RideLog? = null,
 ) {
     private val cache = PreviewCache<Shot, PreviewFrame>(CACHED_FRAMES)
 
     /** The cells the shots plan in, by key: used on the lane only. */
     private val cells = HashMap<String, Cell>()
-    private val main = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val queue = PlanQueue(lane, Dispatchers.Main.immediate) { error ->
+        Timber.w(error, "preview.failed")
+    }
 
     /** The frame of [shot] if it is kept; never plans. */
     fun peek(shot: Shot): PreviewFrame? = cache[shot]
@@ -72,17 +71,16 @@ class FieldPreviews(
             return NOTHING
         }
         val asked = SystemClock.elapsedRealtime()
-        val job = main.launch {
-            val frame = withContext(lane) {
-                // Whatever waits on the lane goes first: the ride's frames.
-                yield()
+        return queue.ask(
+            plan = {
                 val began = SystemClock.elapsedRealtime()
                 frameOf(shot).also { slow(shot, asked, began) }
-            }
-            cache[shot] = frame
-            onReady(frame)
-        }
-        return Cancellable { job.cancel() }
+            },
+            onReady = { frame ->
+                cache[shot] = frame
+                onReady(frame)
+            },
+        )
     }
 
     /**
@@ -90,10 +88,13 @@ class FieldPreviews(
      * plans in, kept for every plan after. It knows no style, so it plans no shot.
      */
     fun warm() {
-        main.launch(lane) { cellOf(PreviewCell.KEY) }
+        queue.ask({ cellOf(PreviewCell.KEY) }) {}
     }
 
-    /** A slow frame: how long it waited for the lane from [asked], and how long it took. */
+    /** The screens are gone: the previews still waiting are not planned, and no answer comes. */
+    fun close() = queue.close()
+
+    /** A slow frame: how long it waited for its turn from [asked], and how long it took. */
     private fun slow(shot: Shot, asked: Long, began: Long) {
         val done = SystemClock.elapsedRealtime()
         if (done - asked < SLOW_MS) return

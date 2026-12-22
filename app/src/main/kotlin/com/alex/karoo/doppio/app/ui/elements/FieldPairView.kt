@@ -21,8 +21,9 @@ import kotlin.math.max
  * frames together, each frame for its share of the cycle, with hard cuts; without one they show
  * the still frame.
  *
- * The loop runs while the view is attached and starts again with a new loop. The registry makes
- * the view with the field deps; no layout file inflates it.
+ * The loop runs while the view can be seen and starts again with a new loop: it stops when the
+ * rider leaves the app or the screen goes dark, and goes on where the clock is when they are back
+ * (KE-163). The registry makes the view with the field deps; no layout file inflates it.
  */
 @SuppressLint("ViewConstructor")
 class FieldPairView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldPair>(context) {
@@ -33,6 +34,9 @@ class FieldPairView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldP
     private val tick = Runnable { step() }
     private var pair: FieldPair? = null
     private var started = 0L
+
+    /** Whether the view and all that holds it can be seen: attached, the activity started. */
+    private var seen = false
 
     /** The grey of a skeleton's shapes, the palette's `fill`. */
     private var bone = 0
@@ -48,23 +52,20 @@ class FieldPairView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldP
         pair = e
         bone = deps.palette.fill
         place(e)
-        if (e.loop != old?.loop || e.scale != old?.scale) {
+        val again = e.loop != old?.loop || e.scale != old?.scale
+        if (again) {
             started = SystemClock.uptimeMillis()
             shown.fill(null)
-            warm(e.loop)
         }
-        removeCallbacks(tick)
+        // The frames of now are asked for first, so they are planned first.
         step()
+        if (again) warm(e.loop)
     }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        if (pair?.loop != null) step()
-    }
-
-    override fun onDetachedFromWindow() {
-        removeCallbacks(tick)
-        super.onDetachedFromWindow()
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        seen = isVisible
+        if (isVisible) step() else removeCallbacks(tick)
     }
 
     /** The two fields at their places: the gap between them is what the pads leave. */
@@ -79,23 +80,29 @@ class FieldPairView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldP
         }
     }
 
-    /** Plans every frame of [loop] ahead, so that each cut finds its picture ready. */
+    /**
+     * Plans every frame of [loop] ahead, so that each cut finds its picture ready: all but the
+     * two on their way already, those of now.
+     */
     private fun warm(loop: ZoneLoop?) {
         warming.forEach(Cancellable::cancel)
         warming.clear()
         loop ?: return
-        (loop.a + loop.b).forEach { warming += previews.request(it) {} }
+        for (frame in loop.a + loop.b) {
+            if (frame !in shown) warming += previews.request(frame) {}
+        }
     }
 
     /** Shows the frames of now, and comes back at the next cut while the loop runs. */
     private fun step() {
+        removeCallbacks(tick)
         val e = pair ?: return
         val elapsed = SystemClock.uptimeMillis() - started
         val (a, b) = PairFrames.at(e, elapsed)
         show(0, a, e)
         show(1, b, e)
         val loop = e.loop ?: return
-        if (isAttachedToWindow) postDelayed(tick, PairFrames.untilNext(loop, elapsed))
+        if (seen) postDelayed(tick, PairFrames.untilNext(loop, elapsed))
     }
 
     private fun show(i: Int, shot: FieldShot, e: FieldPair) {

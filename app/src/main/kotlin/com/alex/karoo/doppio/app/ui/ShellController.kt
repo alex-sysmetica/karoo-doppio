@@ -225,6 +225,7 @@ class ShellController(
     /** The activity is gone: nothing runs any more. */
     fun close() {
         scope.cancel()
+        previews.close()
     }
 
     override fun field(slot: Slot, f: (FieldConfig) -> FieldConfig) =

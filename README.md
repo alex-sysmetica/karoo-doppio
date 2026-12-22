@@ -208,9 +208,9 @@ The Karoo shows one card for each new release. It leads to Doppio's page on the 
 
 ## 🧰 Help build Doppio
 
-- 🐞 **Found a bug?** [Open an issue](../../issues/new). The guide says [what to put in it](CONTRIBUTING.md#-report-an-issue).
-- 💡 **Have an idea?** [Open an issue](../../issues/new) first, so we agree on it before anyone writes code.
-- 🔀 **Want to help build it?** Open a pull request into `main` that links its issue.
+- 🐞 **Found a bug?** [Open an issue](../../issues/new/choose) from its template, or let your AI assistant write it with the [`doppio-issue`](.claude/skills/doppio-issue/SKILL.md) skill. An issue without either is closed without review: [how to write one](CONTRIBUTING.md#-report-an-issue).
+- 💡 **Have an idea?** [Open an issue](../../issues/new/choose) first, in the same way, so we agree on it before anyone writes code.
+- 🔀 **Want to help build it?** Open a pull request into `main` that links its issue, with a description from its template or from the [`doppio-pull-request`](.claude/skills/doppio-pull-request/SKILL.md) skill. One without either is closed without review.
 
 📖 Read the [full guide](CONTRIBUTING.md) before you start: how to build Doppio, the rules for branches, commits and pull requests, and what gets closed without review.
 

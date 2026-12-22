@@ -10,15 +10,16 @@ The full guide for anyone who wants to help: what to put in an issue, how to bui
 
 ## 🐞 Report an issue
 
-Search the [open issues](../../issues) first. If yours is there, add to it. Issue forms are coming. Until then, please include:
+Search the [issues](../../issues?q=is%3Aissue) first, the closed ones too. If yours is there, add to it.
 
-- Your Karoo model. Doppio is for the Karoo 3 only.
-- The Karoo software version.
-- The Doppio version, shown on Doppio's Home page and on every page of the first-run introduction.
-- What happened.
-- What you expected to happen.
-- The steps that make it happen.
-- For anything visual: a screenshot or a photo of the Karoo, and whether the ride theme was light or dark.
+An issue is written like a pull request: **⚡ At a glance** first, four lines that tell it, then the details. There are two ways to write one:
+
+- 📝 **The template.** [Open an issue](../../issues/new/choose) and pick "Something is off" or "I have an idea". GitHub fills in the title and the text; you fill in every section.
+- 🤖 **The skill.** Let your AI assistant write it with [`doppio-issue`](.claude/skills/doppio-issue/SKILL.md). Claude Code finds it by itself in a clone of this repository; any other assistant can read the page. It asks you for what is missing, and you send the issue yourself.
+
+**An issue that uses neither is closed without review.**
+
+For anything you can see, add a screenshot or a photo of the Karoo, and say whether the ride theme was light or dark. The Doppio version is on Doppio's Home page and on every page of the first-run introduction.
 
 Leave out personal data: no ride files, and crop maps and places out of your pictures.
 
@@ -29,8 +30,8 @@ Leave out personal data: no ride files, and crop maps and places out of your pic
 1. Find or open the issue for your change. For a new feature, wait for the maintainer's go-ahead on it.
 2. Fork the repository and branch from `main`.
 3. Make your change, in commits that follow the rules below.
-4. Run the local check script (coming), which runs every test.
-5. Open the pull request into `main` and fill in the description.
+4. Run the local check, `scripts/local-check.sh`: the unit tests, lint, the builds and the hooks' checks. Its step 4 needs recorded fixtures that are not in this repository, so on your machine it is skipped, which is fine.
+5. Open the pull request into `main`, with a description from the template or the skill.
 6. The maintainer reviews it and squash-merges it. Only the maintainer merges.
 
 **Branches.** Nobody pushes to `main` directly: every change comes through a pull request. Branches on this repository must start with `feature/`, `bugfix/`, `refactor/` or `task/`. `release/` branches and tags are the maintainer's.
@@ -47,7 +48,14 @@ Name a branch `<type>/<n>-<slug>`, where `<n>` is the issue number and the slug 
 
 **Title.** A squash merge turns the whole pull request into one commit on `main`. Its title becomes that commit's subject, and GitHub adds the pull request's number, as in `[#42]: Add the wind field (#57)`. Write the title in the commit format and keep it to about 64 characters, so the number still fits in 72.
 
-**Description.** A pull request template is coming. Until then, the description must hold:
+**Description.** It is written like an issue: **⚡ At a glance** first, then the details. There are two ways to write one:
+
+- 📝 **The template.** GitHub puts it into the description when you open the pull request. Fill in every section.
+- 🤖 **The skill.** Let your AI assistant write it from your branch with [`doppio-pull-request`](.claude/skills/doppio-pull-request/SKILL.md). It asks you for what is missing and opens nothing before your yes.
+
+**A pull request that uses neither is closed without review.**
+
+The description must hold:
 
 - What changed and why.
 - The linked issue, for example `Closes #42`.
@@ -62,6 +70,7 @@ We close these without review. You are welcome to open a new one once the gap is
 
 **Issues**
 
+- Not written with a [template or the skill](#-report-an-issue): the "⚡ At a glance" section is missing or empty.
 - No description, or a title only.
 - Anything visual without a screenshot or a photo of the Karoo.
 - About the Karoo 2 or any device other than the Karoo 3.
@@ -70,6 +79,7 @@ We close these without review. You are welcome to open a new one once the gap is
 
 **Pull requests**
 
+- Not written with the [template or the skill](#-open-a-pull-request): the "⚡ At a glance" section is missing or empty.
 - No description, or one that does not say what changed and why.
 - No linked issue.
 - A visual change without before and after pictures, in the light and dark ride themes.
@@ -88,7 +98,7 @@ We close these without review. You are welcome to open a new one once the gap is
 
 ## 🔧 Build it yourself
 
-> 🚧 Under development. The JDK version, the build commands and a local check script that runs every test will be listed here.
+> 🚧 Under development. The JDK version and the build commands will be listed here. `scripts/local-check.sh` checks it all.
 
 After cloning, turn on the repository's git hooks once:
 

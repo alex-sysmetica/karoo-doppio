@@ -1,0 +1,9 @@
+# No empty issues: every issue is written with a template or with the doppio-issue skill.
+blank_issues_enabled: false
+contact_links:
+  - name: 🤖 Let your AI assistant write it
+    url: https://github.com/alex-sysmetica/karoo-doppio/blob/main/.claude/skills/doppio-issue/SKILL.md
+    about: Give it this page. It asks you for what is missing and writes the issue in the right format.
+  - name: 📖 What gets closed without review
+    url: https://github.com/alex-sysmetica/karoo-doppio/blob/main/CONTRIBUTING.md#-what-gets-closed-without-review
+    about: The short list, for issues and for pull requests.

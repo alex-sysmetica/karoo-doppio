@@ -37,7 +37,12 @@ google-services.json
 # Notes and assistant settings that stay on the developer's machine
 CLAUDE.local.md
 *.local.md
-.claude/
+**/.claude/*
+# Only the skills that write an issue and a pull request are for everyone
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/doppio-issue/
+!/.claude/skills/doppio-pull-request/
 
 # Logs and profiler dumps
 *.log

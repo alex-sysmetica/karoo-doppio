@@ -1,4 +1,7 @@
 <!--
+A pull request without this format is closed without review. An AI assistant can write it for you
+from your branch: give it .claude/skills/doppio-pull-request/SKILL.md of this repository.
+
 Title: the commit format, for example "[#42]: Add the wind field". Maintainer work uses its
 KE number: "[KE-21]: Render the secondary value in grey". A squash merge makes the title the
 subject on main and runs no hook, so keep it to about 64 characters, with no full stop.
@@ -74,7 +77,8 @@ Or "none: no visual change". -->
 
 ## 🔍 Not verified on the device
 
-<!-- Every claim that needs a Karoo to prove it, and what would settle it. Or "none". -->
+<!-- Every claim that needs a Karoo to prove it, anything else you did not check, and what would
+settle it. Or "none". -->
 
 ## 📦 Third-party code and assets
 
@@ -82,6 +86,8 @@ Or "none: no visual change". -->
 for THIRD_PARTY_NOTICES.md. Or "none". -->
 
 ## 🕳️ Gaps
+
+<!-- What this change leaves open, and what it does until then. Or "none". -->
 
 | Gap | Default taken |
 |---|---|

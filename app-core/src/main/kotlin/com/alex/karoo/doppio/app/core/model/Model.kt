@@ -130,7 +130,8 @@ enum class Bold(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
  *
  * The switches of Settings › Developer: [tourEachTime] and [setupEachTime], each cold start opens
  * the welcome tour or the welcome setup, or with both the whole first run; [debugLogs], Record
- * debug logs: the rider's wish for a detailed log, which nothing reads yet.
+ * debug logs: while it is on, Doppio writes what it does in detail to files on the Karoo
+ * (KE-160).
  */
 data class AppSettings(
     val language: Lang? = null,

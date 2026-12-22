@@ -18,11 +18,13 @@ interface FrameSink {
 /**
  * All a host needs to paint and send one frame. [description] is the spoken text: the name and
  * the shown texts joined with ", ". [tap]: what a tap on the field opens; `null`, the field
- * takes no tap. No bitmap and no Android type.
+ * takes no tap. [safe]: the safe plan drew it, as the assembly or the plan failed; for the debug
+ * log. No bitmap and no Android type.
  */
 data class FieldFrame(
     val plan: FieldPlan,
     val palette: FieldPalette,
     val description: String,
     val tap: TapTarget? = null,
+    val safe: Boolean = false,
 )

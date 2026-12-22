@@ -42,6 +42,9 @@ CLAUDE.local.md
 # Logs and profiler dumps
 *.log
 *.hprof
+# Doppio's own logs, pulled from a Karoo: they hold the numbers of a ride
+debug-*.txt
+ridelog*.txt
 
 # Release output: APKs and the generated manifest are published as release
 # assets, never committed

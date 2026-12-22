@@ -1,0 +1,101 @@
+package com.alex.karoo.doppio.app.log
+
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.values.NavKind
+import com.alex.karoo.doppio.app.core.values.NavSnapshot
+import com.alex.karoo.doppio.app.core.values.PageSnapshot
+import com.alex.karoo.doppio.app.core.values.RidePhase
+import com.alex.karoo.doppio.app.karoo.FakeKarooLink
+import com.alex.karoo.doppio.app.ride.FakeLocale
+import com.alex.karoo.doppio.app.ride.FakeTheme
+import com.alex.karoo.doppio.app.ride.RecordingLog
+import com.alex.karoo.doppio.app.store.ConfigStore
+import com.alex.karoo.doppio.app.store.MemoryKeyValue
+import java.time.ZoneId
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The state the debug log begins with, and its changes. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class DebugWatchTest {
+    private val store = ConfigStore(MemoryKeyValue(), newestRelease = "1.0.0")
+    private val link = FakeKarooLink()
+    private val locale = FakeLocale()
+    private val log = RecordingLog().apply { recording = 1 }
+    private val watch =
+        DebugWatch(store, link, FakeTheme(), locale, ownTypes = "TYPE_EXT::doppio::", log)
+
+    @Test
+    fun theStateHasEverySourceOnce() {
+        val lines = watch.lines()
+        assertEquals(10, lines.count { it.startsWith("set field=") })
+        listOf(
+            "set StyleSettings(", "set AppSettings(", "set AppState(", "ride IDLE", "profile none",
+            "nav IDLE", "page unknown", "theme LIGHT", "locale tag=en-US zone=Z offset=Z",
+        ).forEach { start -> assertEquals(start, 1, lines.count { it.startsWith(start) }) }
+        assertEquals(19, lines.size)
+    }
+
+    @Test
+    fun onlyTheLineThatChangedIsWritten() = runTest {
+        val job = backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        assertEquals(emptyList<String>(), log.details)
+        store.edit { field(Slot(3)) { FieldConfig(main = ValueIds.SPEED) } }
+        runCurrent()
+        link.ride.value = RidePhase.RECORDING
+        runCurrent()
+        // The zone tells no change of its own.
+        locale.timeZone = ZoneId.of("Europe/Warsaw")
+        advanceTimeBy(60_001)
+        assertEquals(3, log.details.size)
+        val tap = FieldConfig().tap.value
+        assertEquals("set field=3 main=SPEED second=- tap=$tap", log.details[0])
+        assertEquals("ride RECORDING", log.details[1])
+        assertTrue(log.details[2], log.details[2].startsWith("locale tag=en-US zone=Europe/Warsaw"))
+        job.cancel()
+    }
+
+    /** The head of the file may be read before the change or after it: the line comes anyway. */
+    @Test
+    fun aChangeSinceTheSnapshotIsWritten() = runTest {
+        val before = watch.snapshot()
+        link.ride.value = RidePhase.RECORDING
+        backgroundScope.launch { watch.run(before) }
+        runCurrent()
+        assertEquals(listOf("ride RECORDING"), log.details)
+    }
+
+    /** What says where a ride was, and what else is installed, stays out. */
+    @Test
+    fun theRouteAndTheOtherFieldsOfAPageStayOut() {
+        link.nav.value = NavSnapshot(
+            NavKind.ROUTE,
+            routeDistanceM = 81_234.5,
+            reversed = false,
+            poiDistancesM = listOf(15_432.1, 22_222.2),
+            routeElevation = listOf(0.0 to 777.25, 500.0 to 812.5),
+        )
+        link.page.value = PageSnapshot(
+            all = listOf(60 to 30, 30 to 15),
+            ofType = mapOf(
+                "TYPE_EXT::doppio::doppio-3" to listOf(60 to 30),
+                "TYPE_EXT::someoneelse::secret" to listOf(30 to 15),
+            ),
+        )
+        val lines = watch.lines()
+        assertTrue(lines.contains("nav ROUTE distance=known reversed=false pois=2 profile=known"))
+        assertTrue(lines.contains("page grids=60x30,30x15 own doppio-3=60x30"))
+        listOf("81234", "15432", "22222", "777", "812", "someoneelse", "secret").forEach { mark ->
+            assertTrue(mark, lines.none { mark in it })
+        }
+    }
+}

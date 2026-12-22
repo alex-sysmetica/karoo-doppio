@@ -51,7 +51,13 @@ class DrawerCards(
             // is tapped: the SDK has no way to take one away.
             if (!look.shown) return@collectLatest
             for (card in texts.cards(look)) {
-                while (!post(card)) delay(RETRY_MS)
+                var tries = 1
+                while (!post(card)) {
+                    if (tries == 1) log.d { "cards.wait ${card.id}: no connection" }
+                    tries += 1
+                    delay(RETRY_MS)
+                }
+                log.d { "cards.sent ${card.id} tries=$tries" }
             }
         }
     }

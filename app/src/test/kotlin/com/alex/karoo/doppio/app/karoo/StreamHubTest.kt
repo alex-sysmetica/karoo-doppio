@@ -372,6 +372,54 @@ class StreamHubTest {
         assertEquals(2, port.count("connect"))
     }
 
+    // The debug log.
+
+    /** The keys of a stream, never its numbers: a stream could carry where the ride is. */
+    @Test
+    fun theDebugLogHasEachChangeOfAStreamWithoutItsNumbers() = runTest {
+        log.recording = 1
+        val link = link()
+        link.acquire()
+        val a = collect(link, SPEED)
+        val samples = listOf(
+            StreamSample.Searching,
+            StreamSample.Streaming(mapOf("B" to 81_234.5, "A" to 7.25)),
+            StreamSample.Streaming(mapOf("B" to 81_235.5, "A" to 7.5)),
+            StreamSample.Streaming(mapOf("A" to 7.75)),
+        )
+        samples.forEach { port.sample(SPEED, it) }
+        runCurrent()
+        port.end(SPEED, "no\nmore")
+        runCurrent()
+        assertEquals(
+            listOf(
+                "stream.add $SPEED",
+                "stream $SPEED Searching",
+                "stream $SPEED Streaming keys=[A, B]",
+                "stream $SPEED Streaming keys=[A]",
+                "stream.end $SPEED msg=no more again=1000",
+            ),
+            log.details.filter { it.startsWith("stream") },
+        )
+        a.job.cancel()
+    }
+
+    @Test
+    fun theDebugLogHasTheConnectionAndItsConsumers() = runTest {
+        log.recording = 1
+        val link = link()
+        link.acquire()
+        link.acquire()
+        link.release()
+        link.release()
+        assertEquals(
+            listOf("link.acquire users=1") +
+                EventKind.entries.map { "events.add $it try=1" } +
+                listOf("link.acquire users=2", "link.release users=1", "link.release users=0"),
+            log.details,
+        )
+    }
+
     private fun TestScope.link() = LiveKarooLink(port, backgroundScope, log)
 
     /** What one collector of [typeId] has seen so far. */
@@ -388,6 +436,13 @@ class StreamHubTest {
     private class CountingLog : RideLog {
         val counts = mutableListOf<Pair<Slot?, Counter>>()
         val errors = mutableListOf<String>()
+        val details = mutableListOf<String>()
+        override var recording = 0
+
+        @Synchronized
+        override fun d(msg: () -> String) {
+            if (recording != 0) details += msg()
+        }
 
         override fun i(msg: String) = Unit
 

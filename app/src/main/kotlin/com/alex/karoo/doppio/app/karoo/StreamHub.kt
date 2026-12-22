@@ -47,6 +47,7 @@ internal class StreamHub(
 
     /** The samples of one consumer after another, with [StreamSample.Idle] between two. */
     private fun samples(typeId: String): Flow<StreamSample> = channelFlow {
+        val trace = StreamTrace(log, typeId)
         var ends = 0
         while (true) {
             val ended = CompletableDeferred<Unit>()
@@ -57,12 +58,20 @@ internal class StreamHub(
                 log.guard("stream.add type=$typeId") {
                     port.stream(
                         typeId,
-                        onSample = { trySend(it) },
-                        onEnd = { ended.complete(Unit) },
+                        // The sample first: the log must not keep a field waiting.
+                        onSample = {
+                            trySend(it)
+                            trace.sample(it)
+                        },
+                        onEnd = {
+                            trace.lastWord = it
+                            ended.complete(Unit)
+                        },
                     )
                 }
             }
             if (consumer != null) {
+                trace.added()
                 try {
                     // A consumer that lived through the longest wait starts the schedule again.
                     if (withTimeoutOrNull(Resubscribe.CALM_MS) { ended.await() } == null) {
@@ -73,9 +82,11 @@ internal class StreamHub(
                     // An ended consumer is gone already; one that is closed is removed here.
                     if (!ended.isCompleted) log.guard("stream.remove type=$typeId") {
                         port.remove(consumer)
+                        trace.removed()
                     }
                 }
             }
+            trace.ended(Resubscribe.waitMs(ends))
             send(StreamSample.Idle)
             delay(Resubscribe.waitMs(ends++))
             log.count(null, Counter.RESUBSCRIBE)
@@ -85,6 +96,58 @@ internal class StreamHub(
     companion object {
         /** How long a stream stays open after its last collector left. */
         const val STOP_AFTER_MS = 5_000L
+    }
+}
+
+/**
+ * The lines of the stream [typeId] in the debug log: when it is added and removed, each change of
+ * what it says, and its end. Of the numbers it writes the keys alone, never a value: a value is
+ * read by its key, and one the Karoo does not send is a value no field ever shows (KE-87).
+ *
+ * Binder threads call [sample], one after another; the stream's own coroutine calls the rest.
+ */
+private class StreamTrace(private val log: RideLog, private val typeId: String) {
+    /** What the Karoo said at the last end. */
+    @Volatile var lastWord: String? = null
+
+    @Volatile private var last: Any? = null
+    @Volatile private var told = 0
+
+    fun added() {
+        log.d { "stream.add $typeId" }
+    }
+
+    fun sample(sample: StreamSample) {
+        val recording = log.recording
+        if (recording == 0) return
+        val said = if (sample is StreamSample.Streaming) sample.values.keys.toSet() else sample
+        if (said == last && recording == told) return
+        last = said
+        told = recording
+        log.d {
+            if (sample is StreamSample.Streaming) {
+                "stream $typeId Streaming keys=${sample.values.keys.sorted()}"
+            } else {
+                "stream $typeId $sample"
+            }
+        }
+    }
+
+    fun removed() {
+        last = null
+        log.d { "stream.remove $typeId" }
+    }
+
+    fun ended(waitMs: Long) {
+        last = null
+        val word = lastWord
+        lastWord = null
+        log.d { "stream.end $typeId msg=${word?.take(WORD)?.replace('\n', ' ')} again=$waitMs" }
+    }
+
+    private companion object {
+        /** The Karoo's word can be any text: this much of it. */
+        const val WORD = 120
     }
 }
 

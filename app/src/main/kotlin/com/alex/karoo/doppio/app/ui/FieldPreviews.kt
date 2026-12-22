@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.ui
 
+import android.os.SystemClock
 import com.alex.karoo.doppio.app.core.field.Align
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.ChipShot
@@ -15,6 +16,7 @@ import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.field.view.PreviewFrame
+import com.alex.karoo.doppio.app.ride.RideLog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,11 +42,16 @@ fun interface Cancellable {
  *
  * A field shot is planned as the app always draws it: on a card, right-aligned, with the shot's
  * own extra. A plan that throws is planned again with `safePlan`, and the ride log gets one line.
+ * The debug log ([log]) gets a line for a frame that took [SLOW_MS] or more.
  *
  * [peek] and [request] are called on the main thread only, and the cache is used there only.
  * The engine is the lane's own: never the main thread's.
  */
-class FieldPreviews(private val engine: FieldEngine, private val lane: CoroutineDispatcher) {
+class FieldPreviews(
+    private val engine: FieldEngine,
+    private val lane: CoroutineDispatcher,
+    private val log: RideLog? = null,
+) {
     private val cache = PreviewCache<Shot, PreviewFrame>(CACHED_FRAMES)
 
     /** The cells the shots plan in, by key: used on the lane only. */
@@ -64,11 +71,13 @@ class FieldPreviews(private val engine: FieldEngine, private val lane: Coroutine
             onReady(it)
             return NOTHING
         }
+        val asked = SystemClock.elapsedRealtime()
         val job = main.launch {
             val frame = withContext(lane) {
                 // Whatever waits on the lane goes first: the ride's frames.
                 yield()
-                frameOf(shot)
+                val began = SystemClock.elapsedRealtime()
+                frameOf(shot).also { slow(shot, asked, began) }
             }
             cache[shot] = frame
             onReady(frame)
@@ -82,6 +91,19 @@ class FieldPreviews(private val engine: FieldEngine, private val lane: Coroutine
      */
     fun warm() {
         main.launch(lane) { cellOf(PreviewCell.KEY) }
+    }
+
+    /** A slow frame: how long it waited for the lane from [asked], and how long it took. */
+    private fun slow(shot: Shot, asked: Long, began: Long) {
+        val done = SystemClock.elapsedRealtime()
+        if (done - asked < SLOW_MS) return
+        log?.d {
+            val what = when (shot) {
+                is FieldShot -> "cell=${shot.cellKey} ${shot.style}"
+                is ChipShot -> "chip"
+            }
+            "preview.slow lane=${began - asked} plan=${done - began} $what"
+        }
     }
 
     private fun frameOf(shot: Shot): PreviewFrame = when (shot) {
@@ -109,6 +131,9 @@ class FieldPreviews(private val engine: FieldEngine, private val lane: Coroutine
 
     private companion object {
         const val CACHED_FRAMES = 256
+
+        /** From the request to the plan, in ms: three frames of the screen. */
+        const val SLOW_MS = 50L
 
         /** The handle of an answer that came at once. */
         val NOTHING = Cancellable { }

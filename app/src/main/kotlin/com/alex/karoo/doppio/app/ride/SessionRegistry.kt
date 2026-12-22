@@ -37,7 +37,7 @@ class SessionRegistry(private val maxPreviews: Int = MAX_PREVIEWS) {
             previews.addLast(session)
             if (previews.size > maxPreviews) previews.removeFirst() else null
         }
-        oldest?.close()
+        oldest?.close(End.PREVIEW_CAP)
     }
 
     fun remove(session: FieldSession) {
@@ -47,7 +47,7 @@ class SessionRegistry(private val maxPreviews: Int = MAX_PREVIEWS) {
 
     /** Closes every session, then cancels [scope]: nothing started here runs on. */
     fun closeAll() {
-        sessions.toList().forEach(FieldSession::close)
+        sessions.toList().forEach { it.close(End.SERVICE) }
         scope.cancel()
     }
 }

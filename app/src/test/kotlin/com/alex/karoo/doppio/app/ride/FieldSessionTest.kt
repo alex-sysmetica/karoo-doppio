@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.FieldMetrics
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.FixtureMetrics
+import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
@@ -706,6 +707,268 @@ class FieldSessionTest {
         rig.session.start(CoroutineScope(Job().apply { cancel() }))
         assertTrue(rig.closed)
         assertEquals(0, rig.sink.frames.size)
+    }
+
+    // The debug log.
+
+    /** The lines of the debug log without the session's number, which every process counts on. */
+    private fun Rig.said(): List<String> = log.details.map { it.replace(Regex("s=\\d+ "), "") }
+
+    @Test
+    fun theDebugLogHasTheViewTheReadingsAndEachNewFrame() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.log.recording = 1
+        rig.sink.paintMs = 3
+        rig.sink.sendMs = 14
+        rig.start()
+        advance(1_000)
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.AVERAGE_HR, 136.0)
+        advance(20_000)
+        rig.session.close(End.SERVICE)
+        val said = rig.said()
+        assertEquals(
+            "view.start slot=1 view=238x126 grid=30x15 text=46 align=RIGHT cards=true " +
+                "preview=false cell=238x126 exact=true",
+            said.first(),
+        )
+        assertTrue("$said", "view.visible slot=1 true" in said)
+        assertTrue("$said", "reading slot=1 main=HEART_RATE NoData(NOT_YET)" in said)
+        assertTrue("$said", "reading slot=1 main=HEART_RATE Live raw=142.0" in said)
+        assertTrue("$said", "reading slot=1 second=AVERAGE_HR Live raw=136.0" in said)
+        // One line a new look, none for the four resends.
+        val frames = said.filter { it.startsWith("frame ") }
+        assertTrue("$frames", frames.first().startsWith("frame slot=1 why=first main=-- second=--"))
+        assertTrue("$frames", frames.first().contains(" name=\"HR\""))
+        val last = "why=content main=\"142\" second=\"136\" drawn=\"136\" fit="
+        assertTrue("$frames", frames.last().contains(last))
+        assertTrue("$frames", frames.last().endsWith(" tap=- lane=0 plan=0 paint=3 send=14"))
+        assertTrue("$frames", frames.size in 2..3)
+        val sent = rig.log.count(Counter.FRAME)
+        assertTrue(sent > frames.size)
+        assertEquals("view.stop slot=1 by=SERVICE frames=$sent", said.last())
+        rig.assertHappy()
+    }
+
+    /** A new key shows in the log with what changed, the colour too (KE-106) and the tap. */
+    @Test
+    fun theDebugLogSaysWhatMadeAFrameNew() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.log.recording = 1
+        rig.start()
+        rig.store.edit { style { it.copy(highlight = Highlight.SECONDARY) } }
+        advance(1_000)
+        rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) } }
+        advance(1_000)
+        val why = rig.said().filter { it.startsWith("frame ") }.map { it.split(' ')[2] }
+        assertEquals(listOf("why=first", "why=palette", "why=tap"), why)
+        assertTrue(rig.said().last().contains(" tap=STYLE "))
+    }
+
+    /** The switch goes on because a field is stuck: nothing changes, and the state is there. */
+    @Test
+    fun aRecordingThatBeginsLaterGetsTheStateWithTheNextResend() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        advance(3_000)
+        assertEquals(emptyList<String>(), rig.log.details)
+        rig.log.recording = 1
+        advance(5_000)
+        val first = rig.said().map { it.substringBefore(" slot") }
+        assertEquals(listOf("view.start", "view.visible", "reading", "reading", "frame"), first)
+        rig.log.recording = 0
+        advance(10_000)
+        assertEquals(5, rig.log.details.size)
+        rig.log.recording = 2
+        advance(5_000)
+        assertEquals(10, rig.log.details.size)
+    }
+
+    @Test
+    fun aDebugLogThatThrowsStopsNoFrame() = runTest {
+        val plain = rig(HR_PAIR)
+        val broken = rig(HR_PAIR)
+        broken.log.recording = 1
+        broken.log.badDetail = true
+        // One after the other: how many frames each sent in the same time.
+        val sent = listOf(plain, broken).map { rig ->
+            rig.start()
+            rig.sink.throwBefore = 1
+            rig.send(ValueIds.HEART_RATE, 142.0)
+            advance(1_000)
+            rig.send(ValueIds.HEART_RATE, 143.0)
+            advance(10_000)
+            rig.sink.frames.size
+        }
+        assertEquals(sent[0], sent[1])
+        assertEquals("HR, 143, --", broken.sink.last.description)
+        assertFalse(broken.closed)
+        broken.session.close()
+        assertTrue(broken.closed)
+    }
+
+    @Test
+    fun aFailedPaintIsWrittenOnceWithItsStackTrace() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.log.recording = 1
+        rig.sink.throwBefore = 3
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.HEART_RATE, 143.0)
+        advance(10_000)
+        val failed = rig.said().filter { it.startsWith("frame.failed") }
+        assertEquals(1, failed.size)
+        assertTrue(failed.single(), failed.single().startsWith("frame.failed slot=1 at=paint "))
+        assertTrue(failed.single(), "paint failed\n\tat " in failed.single())
+    }
+
+    /** The page editor's view has no resend: a recording that begins gets its frame anyway. */
+    @Test
+    fun aPreviewTellsARecordingThatBeginsLaterWhatItShows() = runTest {
+        val rig = rig(HR_PAIR, VIEW.copy(preview = true))
+        rig.start()
+        advance(5_000)
+        val sent = rig.sink.frames.size
+        rig.store.edit { app { it.copy(debugLogs = true) } }
+        advance(10)
+        rig.log.recording = 1
+        advance(2_000)
+        assertEquals(sent, rig.sink.frames.size)
+        val said = rig.said()
+        assertEquals(listOf("view.start", "frame"), said.map { it.substringBefore(" ") })
+        assertTrue("$said", " preview=true " in said.first())
+        assertTrue("$said", "why=first main=\"" in said.last())
+    }
+
+    /** The last good content stands in for a Blend that fails: the old Blend's, and private. */
+    @Test
+    fun aFailedAssemblyAfterAChangeOfTheBlendKeepsTheOldValuePrivate() = runTest {
+        val rig = rig(FieldConfig(main = ValueIds.DISTANCE_TO_DESTINATION))
+        rig.log.recording = 1
+        rig.start()
+        rig.send(ValueIds.DISTANCE_TO_DESTINATION, 81_234.5)
+        advance(1_000)
+        rig.catalogue.fail = true
+        rig.store.edit { field(Slot(1)) { it.copy(main = ValueIds.HEART_RATE) } }
+        advance(2_000)
+        val said = rig.said()
+        val last = said.last { it.startsWith("frame ") }
+        assertTrue("$said", last.contains("main=private fit=private") && " safe=true " in last)
+        // The first line of each: a stack trace has line numbers of its own.
+        assertTrue("$said", said.none { "81" in it.lineSequence().first() })
+    }
+
+    /** The safe plan draws while the engine fails: each of its frames says so. */
+    @Test
+    fun aFrameOfTheSafePlanSaysSo() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.log.recording = 1
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.catalogue.fail = true
+        rig.send(ValueIds.HEART_RATE, 143.0)
+        advance(2_000)
+        val said = rig.said()
+        assertTrue("$said", said.any { it.startsWith("frame.failed slot=1 at=assembly ") })
+        assertTrue("$said", said.last { it.startsWith("frame ") }.contains(" safe=true "))
+    }
+
+    /** The Karoo does not answer a send: the log says so while it lasts, not after. */
+    @Test
+    fun aSendThatHangsIsWrittenWhileItLasts() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.log.recording = 1
+        rig.sink.sendMs = 60_000
+        rig.start()
+        advance(3_000)
+        repeat(3) { rig.send(ValueIds.HEART_RATE, 140.0 + it) }
+        val stuck = rig.said().filter { it.startsWith("frame.stuck") }
+        assertEquals(listOf("frame.stuck slot=1 step=send since=3000"), stuck)
+    }
+
+    /**
+     * A private value leaves the same line whatever it is: a zone that changes beside a heart
+     * rate that does not would mark the zone's limit.
+     */
+    @Test
+    fun aPrivateValueIsNeitherWrittenNorSeenToChange() = runTest {
+        val rig = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.HR_ZONE))
+        rig.log.recording = 1
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.HR_ZONE, zoneRaw(3))
+        advance(3_000)
+        val lines = rig.log.details.size
+        val sent = rig.sink.last.description
+        rig.send(ValueIds.HR_ZONE, zoneRaw(4))
+        advance(3_000)
+        assertNotEquals(sent, rig.sink.last.description)
+        assertEquals(lines, rig.log.details.size)
+        val said = rig.said()
+        assertTrue("$said", "reading slot=1 second=HR_ZONE Live raw=private" in said)
+        val last = "why=content main=\"142\" second=private fit=private tap=-"
+        assertTrue("$said", said.last().contains(last))
+    }
+
+    /** Two durations share a unit: the open one would tell when the private one passes the hour. */
+    @Test
+    fun aDurationBesideAPrivateOneStaysOutToo() = runTest {
+        val rig = rig(FieldConfig(main = ValueIds.RIDE_TIME, second = ValueIds.TIME_TO_SUNSET))
+        rig.log.recording = 1
+        rig.start()
+        rig.send(ValueIds.RIDE_TIME, 1_860_000.0)
+        rig.send(ValueIds.TIME_TO_SUNSET, 7_200_000.0)
+        advance(3_000)
+        val inHours = rig.sink.last.description
+        assertTrue(inHours, "0:31" in inHours)
+        val lines = rig.log.details.size
+        rig.send(ValueIds.TIME_TO_SUNSET, 3_000_000.0)
+        advance(3_000)
+        val inMinutes = rig.sink.last.description
+        assertTrue(inMinutes, "31:00" in inMinutes)
+        assertEquals(lines, rig.log.details.size)
+        assertTrue(rig.said().last(), " main=private second=private " in rig.said().last())
+        // Nor does the number of frames say it: once a minute above the hour, then each second.
+        assertTrue(rig.sink.frames.size > 1)
+        assertEquals(0, rig.log.count(Counter.FRAME))
+        rig.session.close()
+        assertTrue(rig.said().last(), rig.said().last().endsWith(" frames=private"))
+    }
+
+    /** The length of a route and the way to its end, by the value and by what is drawn. */
+    @Test
+    fun aRoutesNumbersStayOut() = runTest {
+        val rig = rig(FieldConfig(main = ValueIds.DISTANCE_TO_DESTINATION))
+        rig.log.recording = 1
+        rig.start()
+        rig.send(ValueIds.DISTANCE_TO_DESTINATION, 81_234.5)
+        advance(1_000)
+        rig.send(ValueIds.DISTANCE_TO_DESTINATION, 9_876.5)
+        advance(1_000)
+        val said = rig.said()
+        assertTrue("$said", said.none { line -> listOf("81", "9.8", "9.9").any { it in line } })
+        assertEquals(2, said.count { it.startsWith("frame ") })
+    }
+
+    /** A new value of one of these kinds is private, or is named here as one that is not. */
+    @Test
+    fun everyValueThatSaysWhereOrWhoIsPrivate() {
+        val kinds = Regex(
+            "SUN|DESTINATION|ARRIVAL|POI|TOP|CLIMB|REMAINING|WEIGHT|ZONE|FTP|ELEVATION|PERCENT",
+        )
+        val open = setOf(
+            // What the ride has done, not where; a grade; a workout's and a battery's.
+            ValueIds.ELEVATION_GAIN,
+            ValueIds.ELEVATION_GRADE,
+            ValueIds.ELEVATION_GAIN_LAP,
+            ValueIds.ELEVATION_LOSS_LAP,
+            ValueIds.ELEVATION_GAIN_LAST_LAP,
+            ValueIds.ELEVATION_LOSS_LAST_LAP,
+            ValueIds.WORKOUT_REMAINING_INTERVAL_DURATION,
+            ValueIds.BATTERY_PERCENT,
+        )
+        val found = ValueTableGen.rows.map { it.id }.filter { kinds.containsMatchIn(it.value) }
+        assertEquals(found.toSet() - open, SessionTrace.PRIVATE)
     }
 
     // The rig.

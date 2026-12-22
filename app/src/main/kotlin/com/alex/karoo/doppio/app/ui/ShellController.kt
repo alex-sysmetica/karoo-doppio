@@ -85,7 +85,7 @@ class ShellController(
     private val probe = AndroidFieldProbe(graph.uiEngine)
     private val icons = IconSlots(activity)
     private val pictures = pictures(activity.applicationContext)
-    private val previews = FieldPreviews(graph.engine, graph.fieldLane)
+    private val previews = FieldPreviews(graph.engine, graph.fieldLane, graph.log)
     private val notices: String by lazy { readNotices() }
     private val debug: DebugHooks? =
         if (BuildConfig.DEBUG) DebugTools(activity) else null
@@ -98,6 +98,7 @@ class ShellController(
      */
     private val zoneChanged = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            graph.log.d { "ui.zone changed" }
             if (frame != null && read() != builtFrom) send(ShellEvent.Refresh)
         }
     }
@@ -149,12 +150,17 @@ class ShellController(
      */
     fun send(event: ShellEvent) {
         if (activity.isFinishing) return
+        val before = state
         // The route, the view and the root are the state's, which only an event changes.
         val shown = guard.shownFor(event, frame?.screen) { read().let { Built(it, env(it)) } }
         val reduced = engine.reduce(state, event, ::ctx, shown)
         state = reduced.state
         frame = reduced.frame
         guard.showing(reduced.frame.screen, shown)
+        // A drag comes once per animation frame: too many to write.
+        if (event !is ShellEvent.PageDrag && event !is ShellEvent.StripDrag) {
+            graph.log.d { "ui.event $event ${where(before)} -> ${where(reduced.state)}" }
+        }
         if (event != ShellEvent.Refresh) {
             said = reduced.effects.filterIsInstance<Effect.Say>().lastOrNull()?.said as Said?
         }
@@ -338,6 +344,15 @@ class ShellController(
         // It holds the application's context only, which lives as long as the process.
         @SuppressLint("StaticFieldLeak")
         private var shared: PictureSlots? = null
+
+        /** Where the rider is, for the debug log: `field/3 focus=rMain depth=2`. */
+        private fun where(state: ShellState): String {
+            val top = state.stack.last()
+            val route = top.route as Route
+            val parts = listOfNotNull(route.screen.id, route.slot?.n, route.role)
+            return "${parts.joinToString("/")} focus=${top.focus?.id ?: "-"} " +
+                "depth=${state.stack.size}"
+        }
 
         private fun pictures(app: Context): PictureSlots = shared ?: PictureSlots(app).apply {
             register(PictureIds.WELCOME.value, WelcomeFloat())

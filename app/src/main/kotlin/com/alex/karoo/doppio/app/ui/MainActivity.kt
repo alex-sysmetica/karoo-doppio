@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.ride.RideLog
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.FieldSizes
 import com.alex.karoo.doppio.app.shell.Route
@@ -80,8 +81,11 @@ import timber.log.Timber
 class MainActivity : Activity() {
     private var controller: ShellController? = null
 
+    private val log: RideLog get() = (application as DoppioApp).graph.log
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        log.d { "ui.create saved=${savedInstanceState != null}" }
         val graph = (application as DoppioApp).graph
         var start = if (savedInstanceState != null) restored(savedInstanceState) else asked(intent)
         // A debug build, unless its Debug switch says otherwise, begins the first run again at
@@ -120,15 +124,18 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        log.d { "ui.start" }
         controller?.watch()
     }
 
     override fun onStop() {
+        log.d { "ui.stop finishing=$isFinishing" }
         controller?.unwatch()
         super.onStop()
     }
 
     override fun onDestroy() {
+        log.d { "ui.destroy" }
         controller?.close()
         controller = null
         super.onDestroy()
@@ -140,7 +147,12 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val key = KeyMap.key(event.keyCode, event.scanCode) ?: return super.dispatchKeyEvent(event)
+        val key = KeyMap.key(event.keyCode, event.scanCode)
+        // A key that is none of the four too: a new Karoo can send other codes (KE-86).
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            log.d { "ui.key code=${event.keyCode} scan=${event.scanCode} is=${key ?: "none"}" }
+        }
+        if (key == null) return super.dispatchKeyEvent(event)
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             controller?.send(ShellEvent.Press(key))
         }
@@ -173,17 +185,24 @@ class MainActivity : Activity() {
      */
     private fun asked(intent: Intent?): ShellState? {
         val fromRecents = Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
-        if (intent == null || (intent.flags and fromRecents) != 0) return null
+        if (intent == null || (intent.flags and fromRecents) != 0) {
+            log.d { "ui.link none: ${if (intent == null) "no intent" else "from Recents"}" }
+            return null
+        }
         PageLink.of(intent.action, packageName)?.let { link ->
             val graph = (application as DoppioApp).graph
             // A tap on a ride field (KE-38) used no card: the cards stay as they are.
             val tapped = intent.getBooleanExtra(PageLink.EXTRA_TAPPED, false)
             // The Karoo removed the card whose Open was tapped: post the cards again.
             if (!tapped) graph.cardsAgain.ask()
+            val introDone = graph.config.state.value.introDone
+            val slot = intent.getIntExtra(PageLink.EXTRA_SLOT, 0)
             // After a tap the first run still comes at the next start from the launcher.
-            if (!PageLink.opensNow(tapped, graph.config.state.value.introDone)) return null
+            val opens = PageLink.opensNow(tapped, introDone)
+            log.d { "ui.link $link slot=$slot tapped=$tapped introDone=$introDone opens=$opens" }
+            if (!opens) return null
             val cell = intent.getStringExtra(PageLink.EXTRA_CELL)
-            return linked(link, intent.getIntExtra(PageLink.EXTRA_SLOT, 0), cell)
+            return linked(link, slot, cell)
         }
         if (BuildConfig.DEBUG) {
             val route = intent.getStringExtra(EXTRA_ROUTE) ?: return null

@@ -91,6 +91,9 @@ class FieldSession(
     private val rhythm = with(deps.policies.pacing) { SendRhythm(minGapMs, idleMs, secondLagMs) }
     private val env = FieldEnv(cardsOff = !view.boundaries, align = view.align)
     private val resolved = CellResolver.resolve(view, CellTableGen)
+    private val trace = SessionTrace(
+        deps.log, slot.n, view, resolved.metrics.key, cellExact = resolved.exact, now,
+    )
 
     /** Made on the lane by the first plan. */
     @Volatile private var cell: Cell? = null
@@ -98,7 +101,7 @@ class FieldSession(
     // Written by the collector, read by the send loop.
     @Volatile private var latest: Assembled? = null
 
-    @Volatile private var lastGood: FieldContent? = null
+    @Volatile private var lastGood: Good? = null
 
     /** How often the view was seen off screen. A change since the last frame is a hard change. */
     @Volatile private var hidden = 0
@@ -123,18 +126,23 @@ class FieldSession(
         job = started
         // A scope that has ended never runs the job: the session closes, at once or when the
         // job ends without having closed it.
-        started.invokeOnCompletion { close() }
-        if (closed.get() || started.isCancelled) started.cancel().also { close() }
+        started.invokeOnCompletion { close(End.JOB) }
+        if (closed.get() || started.isCancelled) started.cancel().also { close(End.JOB) }
     }
 
-    /** Stops the loop and the collection. Safe twice, from any thread. */
-    fun close() {
+    /**
+     * Stops the loop and the collection. Safe twice, from any thread. [by]: who ends it, for the
+     * debug log.
+     */
+    fun close(by: End = End.KAROO) {
         if (!closed.compareAndSet(false, true)) return
+        trace.ended(by)
         job?.cancel()
         onClose(this)
     }
 
     private suspend fun run() {
+        trace.still()
         writeCellLines()
         if (view.preview && deps.policies.preview == Preview.STILL) {
             stills()
@@ -146,6 +154,7 @@ class FieldSession(
                 launch {
                     inputs().collect { inputs ->
                         if (!inputs.visible) hidden++
+                        trace.inputs(inputs.cfg, inputs.main, inputs.second, inputs.visible)
                         latest = assemble(inputs, sample = false)
                         updates.trySend(Unit)
                     }
@@ -157,7 +166,7 @@ class FieldSession(
         } catch (t: Throwable) {
             // An input flow failed: the cell keeps its last frame and the registry lets go.
             deps.log.e("ride.uncaught", t)
-            close()
+            close(End.INPUT)
         }
     }
 
@@ -247,6 +256,9 @@ class FieldSession(
         val tap: TapTarget? = null,
     )
 
+    /** The last content whose assembly did not fail, and the record it was made from. */
+    private class Good(val cfg: FieldConfig, val content: FieldContent)
+
     private class Assembled(
         val key: Key,
         val facts: Facts,
@@ -254,6 +266,8 @@ class FieldSession(
         val secondKind: Any?,
         val visible: Boolean,
         val error: Throwable?,
+        /** The record its content is of: not that of [facts] when the last good one stands in. */
+        val of: FieldConfig = facts.cfg,
     ) {
         val content: FieldContent get() = key.content
         val style: FieldStyle get() = key.style
@@ -296,20 +310,21 @@ class FieldSession(
             } else {
                 FieldAssembler.content(slot, inputs.cfg, main, second, ctx, view.preview, unit)
             }
-            lastGood = content
+            lastGood = Good(inputs.cfg, content)
             val key = Key(content, style, palette, tap = tapOn(content))
             Assembled(key, facts, kind(main), kind(second), inputs.visible, error = null)
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
-            val content = lastGood ?: FieldContent.Values(
+            val good = lastGood
+            val content = good?.content ?: FieldContent.Values(
                 name = FieldName(names.blend(slot.n), emptyList()),
                 icons = emptyList(),
                 main = MainText.Dashes,
                 second = null,
             )
             val key = Key(content, style, palette, failed = true, tap = tapOn(content))
-            Assembled(key, facts, FAILED, FAILED, inputs.visible, t)
+            Assembled(key, facts, FAILED, FAILED, inputs.visible, t, of = good?.cfg ?: inputs.cfg)
         }
     }
 
@@ -381,7 +396,7 @@ class FieldSession(
     /** The idle resend: the last frame again, nothing planned. `null`: there is none. */
     private suspend fun resend(): Sent? {
         val frame = lastFrame ?: return null
-        return deliver(frame)
+        return deliver(frame).also { trace.still() }
     }
 
     /**
@@ -395,6 +410,7 @@ class FieldSession(
             if (it == Sent.SENT) {
                 sent = a
                 hiddenAtSend = seenHidden
+                drew(a, frame)
             }
         }
     }
@@ -406,18 +422,23 @@ class FieldSession(
      */
     private suspend fun deliver(frame: FieldFrame): Sent {
         var stamped = false
+        trace.paints()
         try {
             sink.send(frame) {
                 stamped = true
+                trace.sends()
                 stamp()
             }
+            trace.answered(sent = true)
         } catch (c: CancellationException) {
             throw c
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            trace.answered(sent = false)
+            trace.failed(if (stamped) "send" else "paint", t)
             if (stamped) {
                 deps.log.count(slot, Counter.SEND_FAILED)
                 failures++
-                if (failures >= deps.policies.maxSendFailures) close()
+                if (failures >= deps.policies.maxSendFailures) close(End.SEND_FAILURES)
                 return Sent.FAILED_AFTER_STAMP
             }
             return Sent.NOT_STAMPED
@@ -425,7 +446,7 @@ class FieldSession(
         failures = 0
         anySent = true
         lastFrame = frame
-        deps.log.count(slot, Counter.FRAME)
+        if (!trace.hides) deps.log.count(slot, Counter.FRAME)
         return Sent.SENT
     }
 
@@ -444,6 +465,11 @@ class FieldSession(
         }
     }
 
+    /** [frame], drawn from [a], went out: the debug log gets it when it looks different. */
+    private fun drew(a: Assembled, frame: FieldFrame) = trace.drew(
+        a.of, a.content, a.style, a.palette, frame.safe, a.key.tap, frame.plan,
+    )
+
     // Plans.
 
     private class Planned(val plan: FieldPlan, val safeBecause: Throwable?)
@@ -453,18 +479,24 @@ class FieldSession(
      * the plan and the safe plan both failed.
      */
     private suspend fun frameOf(a: Assembled): FieldFrame? {
-        val planned = withContext(deps.lane) { plan(a) } ?: return null
-        planned.safeBecause?.let(::safeDrew)
+        trace.waits()
+        val planned = withContext(deps.lane) {
+            trace.plans()
+            plan(a).also { trace.planned() }
+        } ?: return null
+        planned.safeBecause?.let { safeDrew(it, if (a.error != null) "assembly" else "plan") }
         return try {
             FieldFrame(
                 plan = planned.plan,
                 palette = FieldPalette.of(a.palette, ColourTableGen, FieldTokensGen),
                 description = spoken(planned.plan, a.content),
                 tap = a.key.tap,
+                safe = planned.safeBecause != null,
             )
         } catch (c: CancellationException) {
             throw c
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            trace.failed("palette", t)
             null
         }
     }
@@ -473,7 +505,8 @@ class FieldSession(
     private fun plan(a: Assembled): Planned? {
         val cell = cell ?: try {
             deps.engine.cell(resolved).also { cell = it }
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            trace.failed("cell", t)
             return null
         }
         var failure = a.error
@@ -486,14 +519,16 @@ class FieldSession(
         }
         return try {
             Planned(deps.engine.safePlan(FieldSpec(cell, a.content, a.style, env)), failure)
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            trace.failed("safePlan", t)
             null
         }
     }
 
-    /** Failure rule 1: one line per distinct message. */
-    private fun safeDrew(t: Throwable) {
+    /** Failure rule 1: one line per distinct message. [failed]: what did, for the debug log. */
+    private fun safeDrew(t: Throwable, failed: String) {
         deps.log.count(slot, Counter.SAFE_PLAN)
+        trace.failed(failed, t)
         val message = t.toString()
         if (safeMessages.add(message)) deps.log.w("field.safe slot=${slot.n} $message")
     }
@@ -530,7 +565,13 @@ class FieldSession(
             .combine(ambient()) { cfg, a -> Inputs(cfg, a, null, null, visible = true) }
             .collectLatest { inputs ->
                 val a = assemble(inputs, sample = true)
-                if (a.key == shown) return@collectLatest
+                if (a.key == shown) {
+                    // The switch of the debug log changes the settings and nothing here. No resend
+                    // comes that would tell a new recording what stands: tell it once it runs.
+                    delay(TELL_MS)
+                    trace.still()
+                    return@collectLatest
+                }
                 // The SDK drops a view closer than its gate to the last one: wait the gap out.
                 // A change meanwhile cancels the wait, so a run of picks sends only the last.
                 val next = rhythm.next(now(), Change.LOOK)
@@ -543,6 +584,7 @@ class FieldSession(
                         if (!anySent) deliver(blank())
                     } else if (deliver(frame) == Sent.SENT) {
                         shown = a.key
+                        drew(a, frame)
                     }
                 }
             }
@@ -554,6 +596,9 @@ class FieldSession(
 
         /** The SDK's own gate, in ms: it drops an update closer than this to the last one. */
         const val SDK_GATE_MS = 900L
+
+        /** How long a still frame waits for a debug log that was just turned on. */
+        const val TELL_MS = 1_000L
 
         /** Widths whose cells no device check has confirmed yet (S2). */
         val UNCHECKED_WIDTHS = setOf(474, 236)

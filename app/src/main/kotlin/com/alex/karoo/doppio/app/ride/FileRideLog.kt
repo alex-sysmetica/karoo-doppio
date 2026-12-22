@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.ride
 
 import android.content.Context
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.log.DebugLog
 import com.alex.karoo.doppio.kit.RideLogFile
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -14,8 +15,11 @@ import timber.log.Timber
  *
  * The counts live in [RideCounts], which takes no `Context`. Every [COUNTERS_EVERY_MS] its own
  * timer writes one `I counters …` line per slot whose counts changed.
+ *
+ * [d] goes to [debug] straight, never through Timber: the ride log is always on, and the detail
+ * is the debug log's alone. The other lines reach [debug] through its own Timber tree.
  */
-class FileRideLog(context: Context) : RideLog {
+class FileRideLog(context: Context, private val debug: DebugLog) : RideLog {
     private val counts = RideCounts()
 
     init {
@@ -35,6 +39,10 @@ class FileRideLog(context: Context) : RideLog {
     override fun w(msg: String) = Timber.w(msg)
 
     override fun e(msg: String, t: Throwable?) = if (t == null) Timber.e(msg) else Timber.e(t, msg)
+
+    override fun d(msg: () -> String) = debug.d(msg)
+
+    override val recording: Int get() = debug.recording
 
     override fun count(slot: Slot?, c: Counter) = counts.count(slot, c)
 

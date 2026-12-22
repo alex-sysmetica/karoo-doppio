@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.model.Slot
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -21,13 +22,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /**
  * A [FrameSink] that records each frame that went out and each stamp, with the time of [clock].
  * [throwBefore] makes the next sends throw before the stamp (a paint failure), [throwAfter]
- * after it (a send failure).
+ * after it (a send failure). [paintMs] and [sendMs]: how long each takes.
  */
 class FakeSink(private val clock: () -> Long) : FrameSink {
     val frames = mutableListOf<Sent>()
     val stamps = mutableListOf<Long>()
     var throwBefore = 0
     var throwAfter = 0
+    var paintMs = 0L
+    var sendMs = 0L
 
     class Sent(val at: Long, val frame: FieldFrame)
 
@@ -36,8 +39,10 @@ class FakeSink(private val clock: () -> Long) : FrameSink {
             throwBefore--
             throw IllegalStateException("paint failed")
         }
+        delay(paintMs)
         stamp()
         stamps += clock()
+        delay(sendMs)
         if (throwAfter > 0) {
             throwAfter--
             throw IllegalStateException("binder failed")
@@ -77,10 +82,23 @@ class FakeLocale : LocaleSource {
     override fun zone(): ZoneId = timeZone
 }
 
-/** A [RideLog] that keeps its lines, each with its level letter, and its counts. */
+/**
+ * A [RideLog] that keeps its lines, each with its level letter, and its counts. The lines of the
+ * debug log go to [details] while [recording] is not 0; with [badDetail] each one throws, as a
+ * log that broke its own rule would.
+ */
 class RecordingLog : RideLog {
     val lines = mutableListOf<String>()
+    val details = mutableListOf<String>()
+    override var recording = 0
+    var badDetail = false
     private val counts = HashMap<Pair<Slot?, Counter>, Int>()
+
+    @Synchronized override fun d(msg: () -> String) {
+        if (recording == 0) return
+        if (badDetail) throw IllegalStateException("log down")
+        details += msg()
+    }
 
     @Synchronized override fun i(msg: String) {
         lines += "I $msg"

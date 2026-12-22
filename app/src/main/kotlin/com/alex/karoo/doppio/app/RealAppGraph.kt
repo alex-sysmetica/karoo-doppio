@@ -29,6 +29,9 @@ import com.alex.karoo.doppio.app.karoo.KarooLink
 import com.alex.karoo.doppio.app.karoo.KarooPort
 import com.alex.karoo.doppio.app.karoo.LiveKarooLink
 import com.alex.karoo.doppio.app.karoo.SdkKarooPort
+import com.alex.karoo.doppio.app.log.DebugLog
+import com.alex.karoo.doppio.app.log.DebugWatch
+import com.alex.karoo.doppio.app.log.debugLog
 import com.alex.karoo.doppio.app.ride.AndroidLocaleSource
 import com.alex.karoo.doppio.app.ride.AndroidThemeSource
 import com.alex.karoo.doppio.app.ride.FileRideLog
@@ -52,18 +55,36 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * The process's graph. [port] `null` means the port over the Karoo's system service of [app];
  * the debug tools pass another one. `::RealAppGraph` resolves to the one-argument constructor.
  *
- * It builds the ride log first, then the fonts, and writes the fonts' report to the log once.
+ * It builds the settings' store and the two logs first, then the fonts, and writes the fonts'
+ * report to the log once.
  * Everything else follows. The stores read their files at their first read, not here.
  */
 class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
     constructor(app: Application) : this(app, null)
 
-    override val log: RideLog = FileRideLog(app)
+    // Before the logs: the debug log asks it for its switch when the graph cannot be built.
+    override val config: ConfigStore = ConfigStore(
+        PrefsKeyValue(app.getSharedPreferences(SettingsCodec.FILE, Context.MODE_PRIVATE)),
+        newestRelease = ReleasesGen.all.first().version,
+    )
+
+    /** Written while `AppSettings.debugLogs` is on; see the end of the class. */
+    private val debug: DebugLog = debugLog(app, ::recordsLogs, ::watched).also {
+        Timber.plant(it.tree)
+        it.catchCrashes()
+    }
+
+    override val log: RideLog = FileRideLog(app, debug)
 
     override val fonts: FontBook = FontBook(app).also { fonts ->
         log.i("fonts ${FontSelfCheck.run(fonts).line()}")
@@ -79,11 +100,6 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
     )
 
     override val icons: IconPaths = FieldIconPaths
-
-    override val config: ConfigStore = ConfigStore(
-        PrefsKeyValue(app.getSharedPreferences(SettingsCodec.FILE, Context.MODE_PRIVATE)),
-        newestRelease = ReleasesGen.all.first().version,
-    )
 
     override val cardsAgain = CardsAgain()
 
@@ -127,6 +143,32 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
     )
 
     override val screens: ScreenRegistry<BuildCtx> = Screens
+
+    private val watch = DebugWatch(
+        config,
+        link,
+        theme,
+        locale,
+        ownTypes = "TYPE_EXT::${BuildConfig.EXTENSION_ID}::",
+        log = log,
+    )
+
+    // The last step: it reads the members above from another thread. The debug log keeps its
+    // lines until the switch is read here, so none of the start is lost.
+    init {
+        scope.launch {
+            config.app.map { it.debugLogs }.distinctUntilChanged().collectLatest { on ->
+                // Read before the log writes its first head, so no change falls between the two.
+                val before = if (on) watch.snapshot() else null
+                debug.set(on)
+                if (before != null) watch.run(before)
+            }
+        }
+    }
+
+    private fun recordsLogs(): Boolean = config.app.value.debugLogs
+
+    private fun watched(): List<String> = watch.lines()
 
     override fun strings(lang: Lang): Strings = StringTables.strings(lang)
 

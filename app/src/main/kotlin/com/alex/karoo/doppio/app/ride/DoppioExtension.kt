@@ -53,6 +53,7 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
 
     override fun onDestroy() {
         val graph = graph
+        graph.log.d { "service.stop" }
         registry.closeAll()
         notices?.stop()
         notices = null

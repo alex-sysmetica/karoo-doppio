@@ -1,0 +1,451 @@
+package com.alex.karoo.doppio.app.ride
+
+import com.alex.karoo.doppio.app.TapTarget
+import com.alex.karoo.doppio.app.core.catalogue.FormatId
+import com.alex.karoo.doppio.app.core.catalogue.Need
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
+import com.alex.karoo.doppio.app.core.field.FieldContent
+import com.alex.karoo.doppio.app.core.field.FieldPlan
+import com.alex.karoo.doppio.app.core.field.FieldStyle
+import com.alex.karoo.doppio.app.core.field.MainText
+import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.ViewInfo
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.values.Reading
+import java.util.concurrent.atomic.AtomicInteger
+
+/** Why a [FieldSession] ended, for the debug log. */
+enum class End {
+    /** The Karoo stopped the view. */
+    KAROO,
+
+    /** `maxSendFailures` sends in a row threw. */
+    SEND_FAILURES,
+
+    /** An input flow failed. */
+    INPUT,
+
+    /** Its job ended, or never ran: its scope had ended. */
+    JOB,
+
+    /** One preview more than the registry keeps. */
+    PREVIEW_CAP,
+
+    /** The extension service stopped. */
+    SERVICE,
+}
+
+/**
+ * The lines one [FieldSession] writes to the debug log, through [RideLog.d]: its view, whether it
+ * is on screen, each change of its readings, each new frame, each failure and its end.
+ *
+ * Every line has the session's number and its Blend, `s=17 slot=3`: one Blend can stand on
+ * several pages, and the Karoo can start a view before it stops the one it replaces.
+ *
+ * Only changes are written. A recording that starts while the session runs begins with the view,
+ * the readings and the frame on screen, at the latest with the next resend, so it holds the
+ * whole state of a field that is stuck too.
+ *
+ * A [PRIVATE] value is written as `private`, whatever it is: not its number, nor the room it
+ * takes, nor that it changed, nor how many frames it made. Each would give the number away,
+ * beside the time or another value.
+ *
+ * [now] is the session's clock: a test's lines have its virtual time. Two threads call it, the
+ * session's collector and its send loop. It never throws: the session draws a ride's field.
+ */
+class SessionTrace(
+    private val log: RideLog,
+    private val slot: Int,
+    private val view: ViewInfo,
+    private val cell: String,
+    private val cellExact: Boolean,
+    private val now: () -> Long,
+) {
+    private val who = "s=${numbers.incrementAndGet()} slot=$slot"
+
+    /** The recording that has this session's state, 0 for none. */
+    private var told = 0
+
+    // The last inputs and the last frame, kept while nothing is recorded too: a new recording
+    // begins with them.
+    private var cfg: FieldConfig? = null
+    private var mainNow: Reading? = null
+    private var secondNow: Reading? = null
+    private var visible = false
+    private var drawn: Drawn? = null
+
+    /** The Blend has, or had, a private value: how many frames went out stays unsaid. */
+    private var hid = false
+
+    // What the last lines said.
+    private var shown: Boolean? = null
+    private var main: String? = null
+    private var second: String? = null
+    private var frame: Frame? = null
+    private var name: String? = null
+    private val failures = HashMap<String, Int>()
+
+    // The frame on its way: what it is doing, since when, and how long the steps before took.
+    private var step: String? = null
+    private var stepAt = 0L
+    private var stuckTold = false
+    private var waitMs = 0L
+    private var planMs = 0L
+    private var paintMs = 0L
+    private var sendMs = 0L
+    private var frames = 0
+
+    /** What a frame is made from, its private values hidden. Two that are equal are one line. */
+    private data class Frame(
+        val content: FieldContent,
+        val style: FieldStyle,
+        val palette: PaletteSpec,
+        val safe: Boolean,
+        val tap: TapTarget?,
+    )
+
+    /** A frame that went out, as the session has it. */
+    private class Drawn(
+        val cfg: FieldConfig,
+        val content: FieldContent,
+        val style: FieldStyle,
+        val palette: PaletteSpec,
+        val safe: Boolean,
+        val tap: TapTarget?,
+        val plan: FieldPlan,
+    )
+
+    /**
+     * The session has its view, or shows what it showed before: a recording that has begun since
+     * gets its state.
+     */
+    @Synchronized
+    fun still() = quietly { recording() }
+
+    /** The two readings as they came, and whether the view is on screen. */
+    @Synchronized
+    fun inputs(cfg: FieldConfig, main: Reading?, second: Reading?, visible: Boolean) = quietly {
+        this.cfg = cfg
+        mainNow = main
+        secondNow = second
+        this.visible = visible
+        hid = hid || hides(cfg)
+        if (recording()) {
+            tellInputs()
+            val since = now() - stepAt
+            if (step != null && since >= STUCK_MS && !stuckTold) {
+                stuckTold = true
+                log.d { "frame.stuck $who step=$step since=$since" }
+            }
+        }
+    }
+
+    /**
+     * The Blend has a [PRIVATE] value now. Its frames are not counted either: a length of time
+     * changes once a minute, and each second once it is under the hour.
+     */
+    val hides: Boolean
+        @Synchronized get() = cfg?.let(::hides) == true
+
+    // A frame's way, step by step. The times are read while nothing is recorded too: they cost
+    // less than asking.
+
+    /** It waits for the plan lane, which every field and the app's previews share. */
+    @Synchronized
+    fun waits() = step("lane")
+
+    /** The lane has it: it is planned. */
+    @Synchronized
+    fun plans() {
+        waitMs = took()
+        step("plan")
+    }
+
+    /** The plan is made, or has failed. */
+    @Synchronized
+    fun planned() {
+        planMs = took()
+        step = null
+    }
+
+    /** The host paints it. */
+    @Synchronized
+    fun paints() = step("paint")
+
+    /** The Karoo has it, and answers when it has taken it. */
+    @Synchronized
+    fun sends() {
+        paintMs = took()
+        step("send")
+    }
+
+    /** The Karoo took it, or the paint or the send threw. */
+    @Synchronized
+    fun answered(sent: Boolean) {
+        sendMs = took()
+        step = null
+        if (sent) frames += 1
+    }
+
+    /**
+     * A new frame has gone out. It is written when it looks different from the last one written,
+     * with what changed. [cfg] is the Blend [content] was made from: after a failed assembly the
+     * one before.
+     */
+    @Synchronized
+    fun drew(
+        cfg: FieldConfig,
+        content: FieldContent,
+        style: FieldStyle,
+        palette: PaletteSpec,
+        safe: Boolean,
+        tap: TapTarget?,
+        plan: FieldPlan,
+    ) = quietly {
+        drawn = Drawn(cfg, content, style, palette, safe, tap, plan)
+        if (recording()) tellDrawn()
+    }
+
+    private fun tellDrawn() {
+        val drawn = drawn ?: return
+        val next = drawn.run { Frame(hidden(cfg, content), style, palette, safe, tap) }
+        val last = frame
+        if (next == last) return
+        frame = next
+        val cfg = drawn.cfg
+        val fit = drawn.plan.fit
+        val hides = hides(cfg)
+        // How long the name is, and how large the values are, follows the length of their texts.
+        val named = fit.name.replace('\n', '/').takeIf { name == null || !hides && it != name }
+        if (named != null) name = named
+        log.d {
+            buildString {
+                append("frame $who why=${why(next, last)} ")
+                append(texts(next.content))
+                if (hides) {
+                    append(" fit=private")
+                } else {
+                    val second = fit.secondText?.let(::quoted) ?: "none"
+                    if (cfg.second != null) append(" drawn=$second")
+                    append(" fit=${fit.main}/${fit.second}")
+                }
+                if (named != null) append(" name=\"$named\"")
+                if (next.safe) append(" safe=true")
+                append(" tap=${next.tap?.link ?: "-"}")
+                append(" lane=$waitMs plan=$planMs paint=$paintMs send=$sendMs")
+            }
+        }
+    }
+
+    /**
+     * [what] failed with [error]. The first of its kind is written with its stack trace, then
+     * only every [AGAIN]th: a paint that fails is tried at each change.
+     */
+    @Synchronized
+    fun failed(what: String, error: Throwable) = quietly {
+        if (recording()) {
+            val count = failures.merge("$what $error", 1, Int::plus) ?: 1
+            if (count == 1) {
+                log.d { "frame.failed $who at=$what ${error.stackTraceToString()}" }
+            } else if (count % AGAIN == 0) {
+                log.d { "frame.failed $who at=$what n=$count $error" }
+            }
+        }
+    }
+
+    /** The session has ended. */
+    @Synchronized
+    fun ended(by: End) = quietly {
+        if (recording()) log.d { "view.stop $who by=$by frames=${if (hid) HIDDEN else "$frames"}" }
+    }
+
+    /** Whether a recording runs, after a new one has got this session's state. */
+    private fun recording(): Boolean {
+        val number = log.recording
+        if (number == 0) return false
+        if (number != told) tellState()
+        return true
+    }
+
+    private fun tellState() {
+        told = log.recording
+        shown = null
+        main = null
+        second = null
+        frame = null
+        name = null
+        failures.clear()
+        log.d {
+            "view.start $who view=${view.w}x${view.h} grid=${view.gridW}x${view.gridH} " +
+                "text=${view.textSizeSp} align=${view.align} cards=${view.boundaries} " +
+                "preview=${view.preview} cell=$cell exact=$cellExact"
+        }
+        tellInputs()
+        tellDrawn()
+    }
+
+    /** What is new of the last inputs: on or off screen, and each reading. */
+    private fun tellInputs() {
+        val cfg = cfg ?: return
+        if (visible != shown) {
+            shown = visible
+            log.d { "view.visible $who $visible" }
+        }
+        main = reading("main", cfg.main, mainNow, main)
+        second = reading("second", cfg.second, secondNow, second)
+    }
+
+    private inline fun quietly(block: () -> Unit) {
+        try {
+            block()
+        } catch (_: Throwable) {
+            // A line is lost, never a field.
+        }
+    }
+
+    private fun step(what: String) {
+        step = what
+        stepAt = now()
+        stuckTold = false
+    }
+
+    private fun took(): Long = now() - stepAt
+
+    /** Writes [id]'s reading when it is not what [before] said. Returns what it says now. */
+    private fun reading(role: String, id: ValueId?, reading: Reading?, before: String?): String {
+        val state = "${id?.value ?: "-"} ${state(reading)}"
+        if (state != before) {
+            // The raw number once, when a value begins: its unit is the Karoo's word against ours.
+            log.d { "reading $who $role=$state${raw(id, reading)}" }
+        }
+        return state
+    }
+
+    companion object {
+        /** A step that lasts this long is written while it still lasts. */
+        const val STUCK_MS = 2_000L
+
+        /** A failure that comes again is written each so many times. */
+        const val AGAIN = 50
+
+        private val numbers = AtomicInteger()
+
+        /**
+         * The values that say where the ride was, or what the rider's body can do: all that the
+         * sun, a route, a climb or a point of interest gives, the height above the sea, W/kg
+         * (the weight, beside the power) and the zones (their limits, beside the value).
+         */
+        val PRIVATE: Set<ValueId> by lazy {
+            val rows = ValueTableGen.rows.filter {
+                it.needs == Need.GPS || it.needs == Need.ROUTE || it.format == FormatId.ZONE
+            }
+            rows.map { it.id }.toSet() + setOf(
+                ValueIds.POWER_TO_WEIGHT,
+                ValueIds.POWER_TO_WEIGHT_LAP,
+                ValueIds.POWER_TO_WEIGHT_LAST_LAP,
+                ValueIds.PRESSURE_ELEVATION_CORRECTION,
+                ValueIds.MIN_ELEVATION_LAP,
+                ValueIds.MAX_ELEVATION_LAP,
+                ValueIds.AVERAGE_ELEVATION_LAP,
+            )
+        }
+
+        /** The values written as a length of time. */
+        private val DURATIONS: Set<ValueId> by lazy {
+            ValueTableGen.rows.filter { it.format == FormatId.DURATION }.map { it.id }.toSet()
+        }
+
+        /**
+         * Whether the text of [id] stays out beside [other], the other value of its Blend. Two
+         * durations share a unit (KE-153): the open one of them would change from `0:31` to
+         * `31:20` at the moment the private one falls under the hour.
+         */
+        private fun hides(id: ValueId?, other: ValueId?): Boolean =
+            id in PRIVATE || id in DURATIONS && other in PRIVATE && other in DURATIONS
+
+        private fun hides(cfg: FieldConfig): Boolean = cfg.main in PRIVATE || cfg.second in PRIVATE
+
+        /** What stands for a [PRIVATE] value. */
+        private const val HIDDEN = "private"
+
+        /** [content] with one word for each private value. No data stays what it is. */
+        private fun hidden(cfg: FieldConfig, content: FieldContent): FieldContent =
+            if (content is FieldContent.Values) {
+                content.copy(
+                    main = hidden(content.main, hides(cfg.main, cfg.second)),
+                    second = content.second?.let { hidden(it, hides(cfg.second, cfg.main)) },
+                    // The texts the name was picked with: no part of what the field shows.
+                    nameProbe = null,
+                )
+            } else {
+                content
+            }
+
+        private fun hidden(main: MainText, hides: Boolean): MainText =
+            if (main is MainText.Text && hides) main.copy(text = HIDDEN) else main
+
+        private fun hidden(second: Second, hides: Boolean): Second = when (second) {
+            is Second.Text -> if (hides) second.copy(text = HIDDEN) else second
+            is Second.Zone -> Second.Text(HIDDEN, second.icon, second.live)
+            is Second.Missing -> second
+            is Second.Held -> Second.Held(hidden(second.last, hides))
+        }
+
+        /** [reading] without its number, with its reason. */
+        internal fun state(reading: Reading?): String = when (reading) {
+            null -> "-"
+            is Reading.Live -> "Live"
+            is Reading.Held -> "Held(${state(reading.now)})"
+            Reading.Searching -> "Searching"
+            Reading.NoSensor -> "NoSensor"
+            is Reading.NoData -> "NoData(${reading.why})"
+            is Reading.Stopped -> "Stopped(${state(reading.now)})"
+        }
+
+        private fun raw(id: ValueId?, reading: Reading?): String = when {
+            reading !is Reading.Live -> ""
+            id in PRIVATE -> " raw=$HIDDEN"
+            reading.extra == null -> " raw=${reading.value}"
+            else -> " raw=${reading.value} of ${reading.extra}"
+        }
+
+        /** What changed from [last] to [next]. */
+        private fun why(next: Frame, last: Frame?): String {
+            if (last == null) return "first"
+            return listOfNotNull(
+                "content".takeIf { next.content != last.content },
+                "style".takeIf { next.style != last.style },
+                "palette".takeIf { next.palette != last.palette },
+                "safe".takeIf { next.safe != last.safe },
+                "tap".takeIf { next.tap != last.tap },
+            ).joinToString("+")
+        }
+
+        /** The texts of a frame whose private values are [hidden]. */
+        private fun texts(content: FieldContent): String = when (content) {
+            is FieldContent.Unset -> "unset"
+            is FieldContent.Values -> {
+                val second = content.second?.let { " second=${text(it)}" }.orEmpty()
+                "main=${text(content.main)}$second"
+            }
+        }
+
+        private fun text(main: MainText): String = when (main) {
+            is MainText.Text -> quoted(main.text)
+            MainText.Dashes -> "--"
+            is MainText.Words -> "words${quoted(main.text)}"
+        }
+
+        private fun text(second: Second): String = when (second) {
+            is Second.Text -> quoted(second.text)
+            is Second.Zone -> HIDDEN
+            is Second.Missing -> "--"
+            is Second.Held -> "held ${text(second.last)}"
+        }
+
+        private fun quoted(text: String): String = if (text == HIDDEN) text else "\"$text\""
+    }
+}

@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
  *   dropped has ended. Before the first [acquire] it emits nothing.
  *
  * [scope] is the process's: the connection's scope is its child. [log] counts every subscribe
- * after an end.
+ * after an end, and its detail has every end.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveKarooLink(
@@ -67,8 +67,11 @@ class LiveKarooLink(
     override fun acquire() {
         synchronized(lock) {
             users += 1
+            log.d { "link.acquire users=$users" }
             if (users > 1) return
-            log.guard("link.connect") { port.connect { } }
+            log.guard("link.connect") {
+                port.connect { up -> log.d { "link.connected $up" } }
+            }
             val connection = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.job()))
             linkScope = connection
             EventKind.entries.forEach { listen(connection, it, ends = 0) }
@@ -80,6 +83,7 @@ class LiveKarooLink(
         synchronized(lock) {
             if (users == 0) return
             users -= 1
+            log.d { "link.release users=$users" }
             if (users > 0) return
             linkScope?.cancel()
             linkScope = null
@@ -99,9 +103,13 @@ class LiveKarooLink(
      */
     private fun listen(connection: CoroutineScope, kind: EventKind, ends: Int) {
         val calm = connection.launch { delay(Resubscribe.CALM_MS) }
-        val again = {
+        val again = { msg: String? ->
             // A consumer that lived through the longest wait starts the schedule again.
             val next = if (calm.isCompleted && !calm.isCancelled) 0 else ends
+            // The length alone: the Karoo's word on a profile or a route could quote it.
+            log.d {
+                "events.end $kind msgLength=${msg?.length} again=${Resubscribe.waitMs(next)}"
+            }
             calm.cancel()
             connection.launch {
                 delay(Resubscribe.waitMs(next))
@@ -112,10 +120,10 @@ class LiveKarooLink(
         synchronized(lock) {
             if (!connection.isActive) return
             val added = log.guard("events.add kind=$kind") {
-                port.events(kind, onEvent = { take(connection, it) }, onEnd = { again() })
+                port.events(kind, onEvent = { take(connection, it) }, onEnd = { again(it) })
             }
             // A consumer that cannot be added counts as one that ended at once.
-            if (added == null) again()
+            if (added == null) again(null) else log.d { "events.add $kind try=${ends + 1}" }
         }
     }
 

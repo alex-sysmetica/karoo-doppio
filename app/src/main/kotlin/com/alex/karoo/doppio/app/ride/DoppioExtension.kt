@@ -39,7 +39,7 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
         (graph.port as? SdkKarooPort)?.let { port ->
             notices = UpdateNotices(this, port.service, graph).apply { start(registry.scope) }
             val texts = DrawerCardTexts(
-                graph.config, graph.locale, graph::strings, packageName, graph.link.ride,
+                graph.config, graph.locale, graph::strings, packageName,
             )
             cards = DrawerCards(port.service, texts, graph.cardsAgain.asks, graph.log)
                 .start(registry.scope)

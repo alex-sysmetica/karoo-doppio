@@ -202,12 +202,12 @@ class DoppioBlocksTest {
      */
     @Test
     fun switchItemGivesTheSwitchRows() {
-        val withWord = setOf(ScreenId.SETTINGS, ScreenId.ACCESSIBILITY, ScreenId.DEBUG)
-        val screens = withWord + ScreenId.SETUP_ZONES
-        compareAll("switchItem", linesOf(*screens.toTypedArray())) { line ->
+        val screens = arrayOf(
+            ScreenId.SETTINGS, ScreenId.ACCESSIBILITY, ScreenId.DEBUG, ScreenId.SETUP_ZONES,
+        )
+        compareAll("switchItem", linesOf(*screens)) { line ->
             val ctx = line.ctx()
             val replayed = Replayed(line, ctx)
-            val word = line.screen in withWord
             val rows = line.elements.filter { it.type == "switch.srow" }
             val found = rows.flatMap { e ->
                 val id = e.id.id
@@ -215,9 +215,9 @@ class DoppioBlocksTest {
                 val col = Column<BuildCtx>(ctx, e.rect.y.toInt())
                 val item = switchItem(
                     ctx, id, textOf(ctx, row.title), textOf(ctx, row.sub), on = row.on == true,
-                    word = word, unavailable = row.spoken?.state.takeUnless { row.enabled },
+                    unavailable = row.spoken?.state.takeUnless { row.enabled },
                 ) { c -> replayed.stops[id]?.press?.invoke(c) }
-                rowList(col, listOf(item), gap = 0, toggleWords = word)
+                rowList(col, listOf(item), gap = 0, toggleWords = false)
                 line.compareParts(listOf(id), col.elements, col.stops)
             }
             found + listOfNotNull(

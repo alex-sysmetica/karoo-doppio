@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.blocks.fixedText
 import com.alex.karoo.doppio.app.shell.blocks.leaveIntroduction
+import com.alex.karoo.doppio.app.shell.blocks.tourAlone
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.ElementId
@@ -34,14 +35,18 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * ladder from the demo rows' extras, and keeps both fields in Baseline; this page passes the
  * rows as they are. The construction tape runs across the panel's bottom edge.
  *
- * Next, like Skip, leaves the introduction ([leaveIntroduction]): it drops the introduction from
- * the stack, then goes to the language, so ◀ never returns into it.
+ * Next, like Skip, leaves the introduction ([leaveIntroduction]): on to the language in the first
+ * run. Shown alone ([tourAlone]) the introduction ends here, and the pill is Home.
  */
 object Intro4Screen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = firstRunPage(
         ctx,
         skip = SkipKind.INTRO,
-        next = NextPill(ctx.t[StringIds.NEXT], MarkIds.NEXT) { leaveIntroduction() },
+        next = if (ctx.tourAlone) {
+            NextPill(ctx.t[StringIds.HOME], MarkIds.HOME) { c -> leaveIntroduction(c) }
+        } else {
+            NextPill(ctx.t[StringIds.NEXT], MarkIds.NEXT) { c -> leaveIntroduction(c) }
+        },
         start = INTRO_NEXT,
     ) {
         introHeading(ctx.t[StringIds.INTRO4_HEADING])

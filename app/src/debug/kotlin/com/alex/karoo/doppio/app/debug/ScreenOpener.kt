@@ -94,9 +94,9 @@ import timber.log.Timber
  *   seen, ▼ is pressed (`KEYCODE_DPAD_DOWN`, injected into the app's window) and the views
  *   dumped again, until all were seen or ▼ changes nothing. A segmented option (`segopt`) has no
  *   view of its own: not compared, and counted.
- * - The debug build's Settings has the row `rDebug` after `rIntro`, which the recording lacks.
- *   Where every element below `rIntro` sits exactly that row's height lower, those differences
- *   are of the kind `debugRow`: neither pass nor fail.
+ * - The debug build's Developer page has the row `rDebug` after its last, `sSetup`, which the
+ *   recording lacks. Where it stands at `sSetup`'s bottom, it is a difference of the kind
+ *   `debugRow`: neither pass nor fail.
  * - `shots`: after the first dump, a PNG of the window (`PixelCopy`, the window's size, 480 ×
  *   800 on the Karoo emulator) in `files/lab/screencheck/shots/<line id>__<lang>.png`. Moving
  *   pictures make shots differ between runs unless the animator scale is 0, and the check itself
@@ -120,7 +120,7 @@ import timber.log.Timber
  * adb exec-out run-as com.alex.karoo.doppio cat files/lab/screencheck/walks-en.jsonl
  * ```
  *
- * Replays the key walks of `walks.jsonl` (`keys` true, 13 per language) in this process: each
+ * Replays the key walks of `walks.jsonl` (`keys` true, 15 per language) in this process: each
  * opens its start (the records of its state, its route) as `open` does, then sends its keys
  * one by one (▲ `KEYCODE_DPAD_UP`, ▼ `KEYCODE_DPAD_DOWN`, ● `KEYCODE_DPAD_CENTER`, ◀
  * `KEYCODE_BACK`, as `KeyMap` maps them), and compares the dump line, once stable, with the
@@ -130,7 +130,7 @@ import timber.log.Timber
  *
  * Output: `walks-<lang>.jsonl`, whose head is `{lang, walks, steps, pass, fail, skipped}`, then
  * one line per failing step: `{walk, step (from 1), event, fixture, device, skipped, note?}`.
- * One log line per language, `screenwalk lang=en walks=13 steps=… pass=… fail=… skipped=…`,
+ * One log line per language, `screenwalk lang=en walks=15 steps=… pass=… fail=… skipped=…`,
  * then `DONE` or `FAILED`.
  *
  * `check` and `walk` delete `DONE`, `FAILED` and their own earlier output first, `shots/` only

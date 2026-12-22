@@ -56,10 +56,8 @@ object StringsUk : Strings {
             "card_colour_help" to "Проведи вниз від верхнього краю екрана, щоб знайти ці картки " +
                 "в Центрі керування Karoo.",
             "card_colour_purple" to "Фіолетовий",
-            "card_fields_help" to "Торкнись, щоб швидко відкрити налаштування полів. Ці картки " +
-                "можна вимкнути в Налаштуваннях.",
-            "card_style_help" to "Торкнись, щоб швидко відкрити налаштування стилю. Ці картки " +
-                "можна вимкнути в Налаштуваннях.",
+            "card_fields_help" to "Торкнись, щоб швидко відкрити налаштування полів.",
+            "card_style_help" to "Торкнись, щоб швидко відкрити налаштування стилю.",
             "change" to "Змінити",
             "clear" to "Очистити",
             "clear_this_field" to "Очистити поле",
@@ -130,10 +128,10 @@ object StringsUk : Strings {
             "desc_workout_rep" to "Тренування: цей повтор і котрий він",
             "descent_remaining" to "Залишок спуску",
             "descent_to_poi" to "Спуск до POI",
-            "developer" to "Developer",
+            "developer" to "Для розробників",
             "distance" to "Відстань",
             "done_eyebrow" to "Можна рушати",
-            "done_footer" to "Не знаходиш дороги? Налаштування › Показати вступ.",
+            "done_footer" to "Не знаходиш дороги? Налаштування › Для розробників.",
             "done_heading" to "Тепер додай його в заїзд",
             "doppio" to "Doppio",
             "drain" to "Витрата заряду",
@@ -346,6 +344,7 @@ object StringsUk : Strings {
             "presets" to "Пресети",
             "presets_intro" to "Один налив задає розміщення й виділення. Решта лишається " +
                 "по-твоєму.",
+            "record_debug_logs" to "Вести журнал налагодження",
             "reduce_animation" to "Reduce animation",
             "release_1_0_0_bullets" to "• Десять полів на твій смак\n• Фірмові бленди для " +
                 "старту\n• Стилі «Поруч» і «Угорі»",
@@ -384,6 +383,9 @@ object StringsUk : Strings {
             "settings_animate_help" to "Нехай картинки тут крутять педалі.",
             "settings_cards_help" to "Картки «Поля» і «Стиль». Вимкнено: нових карток немає; " +
                 "наявна зникне після дотику.",
+            "settings_debug_logs_help" to "Записує, що робить Doppio, щоб помилку було легше " +
+                "знайти й виправити.",
+            "settings_developer_sub" to "Вступне коло, перше налаштування й журнал налагодження.",
             "settings_footer" to "Doppio {0} · {1}",
             "settings_help_label" to "Долучайся до Doppio. Відкритий код: кухня відчинена",
             "settings_help_sub" to "Відкритий код: кухня відчинена",
@@ -393,12 +395,14 @@ object StringsUk : Strings {
             "settings_licences_sub" to "Дрібний шрифт",
             "settings_reduce_animation_help" to "Pages change without motion, and the welcome " +
                 "picture holds still.",
+            "settings_setup_each_time_help" to "Doppio починає з налаштування.",
+            "settings_setup_sub" to "Мова, колір і стиль ще раз",
             "settings_static_home_image_help" to "Home’s rider stands still. No battery " +
                 "difference: the ride never runs in the background.",
             "settings_text_on_buttons_help" to "Підписи під значками кнопок, як у меню кав’ярні.",
             "settings_top_button_arrows_help" to "Дороговкази біля двох верхніх кнопок.",
+            "settings_tour_each_time_help" to "Doppio починає зі вступного кола.",
             "settings_update_notices_help" to "Штурхнемо, коли буде свіжа обсмажка.",
-            "settings_whats_new_label" to "Що нового. Версія {0}",
             "setup" to "Налаштування",
             "setup1_desc" to "Обери стиль для старту. Будь-яку деталь підкрутиш згодом у «Стилі».",
             "setup1_heading" to "Яка чашка твоя?",
@@ -417,8 +421,9 @@ object StringsUk : Strings {
             "shorten_desc" to "Скорочено до одного рядка",
             "show_all" to "Усі",
             "show_all_categories_label" to "Показати всі категорії",
+            "show_each_time" to "Показувати щоразу",
             "show_in_control_center" to "Показувати в Центрі керування",
-            "show_introduction" to "Показати вступ",
+            "show_now" to "Показати зараз",
             "single_shot" to "Соло",
             "skip" to "Пропустити",
             "skip_intro_label" to "Пропустити вступ",
@@ -495,7 +500,8 @@ object StringsUk : Strings {
             "welcome_body" to "Від райдерів Karoo для райдерів Karoo. Налаштуєш, поки еспресо " +
                 "гаряче.",
             "welcome_lead" to "Два шоти даних в одному полі.",
-            "whats_new" to "Що нового",
+            "welcome_setup" to "Перше налаштування",
+            "welcome_tour" to "Вступне коло",
             "workout" to "Тренування",
             "your_own" to "Свій рецепт",
             "zone_colours" to "Кольори зон",

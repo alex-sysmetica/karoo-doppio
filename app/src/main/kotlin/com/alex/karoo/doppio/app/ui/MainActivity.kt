@@ -85,13 +85,20 @@ class MainActivity : Activity() {
         val graph = (application as DoppioApp).graph
         var start = if (savedInstanceState != null) restored(savedInstanceState) else asked(intent)
         // A debug build, unless its Debug switch says otherwise, begins the first run again at
-        // each cold start, at Welcome or at the build's debug start; a screen opened by the debug
-        // extras keeps the stored state.
-        if (BuildConfig.DEBUG && savedInstanceState == null && start == null &&
-            !DebugTools(applicationContext).rememberFirstRun
-        ) {
-            graph.config.edit { state { it.copy(introDone = false, kitSeen = false) } }
-            start = debugStart(BuildConfig.DEBUG_START, asksBaselinePages(graph.config.style.value))
+        // each cold start, at Welcome or at the build's debug start; so do Settings › Developer's
+        // two switches together, at Welcome, and one of them opens its part alone. A page opened
+        // alone keeps the stored state.
+        if (savedInstanceState == null && start == null) {
+            val app = graph.config.app.value
+            val debug = BuildConfig.DEBUG && !DebugTools(applicationContext).rememberFirstRun
+            if (debug || ShellController.firstRunAgain(app)) {
+                graph.config.edit { state { it.copy(introDone = false, kitSeen = false) } }
+            }
+            start = if (debug) {
+                debugStart(BuildConfig.DEBUG_START, asksBaselinePages(graph.config.style.value))
+            } else {
+                ShellController.part(app, graph.config.state.value)
+            }
         }
         if (BuildConfig.DEBUG) homeRideSwitches(intent)
         val controller = ShellController(this, graph, start)
@@ -171,16 +178,10 @@ class MainActivity : Activity() {
             val graph = (application as DoppioApp).graph
             // A tap on a ride field (KE-38) used no card: the cards stay as they are.
             val tapped = intent.getBooleanExtra(PageLink.EXTRA_TAPPED, false)
-            val card = !tapped
             // The Karoo removed the card whose Open was tapped: post the cards again.
-            if (card) graph.cardsAgain.ask()
-            val state = graph.config.state.value
+            if (!tapped) graph.cardsAgain.ask()
             // After a tap the first run still comes at the next start from the launcher.
-            if (!PageLink.opensNow(tapped, state.introDone)) return null
-            // A card opened its page: from now on the cards drop the line saying what a tap does.
-            if (card && !state.cardHelpSeen) {
-                graph.config.edit { state { it.copy(cardHelpSeen = true) } }
-            }
+            if (!PageLink.opensNow(tapped, graph.config.state.value.introDone)) return null
             val cell = intent.getStringExtra(PageLink.EXTRA_CELL)
             return linked(link, intent.getIntExtra(PageLink.EXTRA_SLOT, 0), cell)
         }

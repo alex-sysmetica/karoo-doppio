@@ -57,10 +57,8 @@ object StringsDe : Strings {
             "card_colour_help" to "Vom oberen Bildschirmrand nach unten wischen: Dort im " +
                 "Kontrollzentrum des Karoo liegen diese Karten.",
             "card_colour_purple" to "Lila",
-            "card_fields_help" to "Antippen öffnet schnell die Einstellungen der Felder. Diese " +
-                "Karten lassen sich in den Einstellungen ausschalten.",
-            "card_style_help" to "Antippen öffnet schnell die Einstellungen des Stils. Diese " +
-                "Karten lassen sich in den Einstellungen ausschalten.",
+            "card_fields_help" to "Antippen öffnet schnell die Einstellungen der Felder.",
+            "card_style_help" to "Antippen öffnet schnell die Einstellungen des Stils.",
             "change" to "Ändern",
             "clear" to "Leeren",
             "clear_this_field" to "Feld leeren",
@@ -131,10 +129,10 @@ object StringsDe : Strings {
             "desc_workout_rep" to "Im Training: Intervall und Nummer",
             "descent_remaining" to "Rest-Tiefenmeter",
             "descent_to_poi" to "Tiefenmeter bis POI",
-            "developer" to "Developer",
+            "developer" to "Entwickler",
             "distance" to "Distanz",
             "done_eyebrow" to "Startklar",
-            "done_footer" to "Falsch abgebogen? Einstellungen › Einführung zeigen.",
+            "done_footer" to "Falsch abgebogen? Einstellungen › Entwickler.",
             "done_heading" to "Ab auf die Datenseite",
             "doppio" to "Doppio",
             "drain" to "Verbrauch",
@@ -349,6 +347,7 @@ object StringsDe : Strings {
             "presets" to "Rezepte",
             "presets_intro" to "Ein Rezept stellt Anordnung und Hervorhebung ein. Alles andere " +
                 "bleibt, wie du es aufgebrüht hast.",
+            "record_debug_logs" to "Debug-Protokoll führen",
             "reduce_animation" to "Reduce animation",
             "release_1_0_0_bullets" to "• Zehn Felder, frei belegbar\n• Haus-Blends für den " +
                 "Start\n• Stile „Daneben“ und „Oben“",
@@ -387,6 +386,9 @@ object StringsDe : Strings {
             "settings_animate_help" to "Lässt die Bilder hier strampeln.",
             "settings_cards_help" to "Karten für Felder und Stil. Aus: keine neuen Karten; eine " +
                 "vorhandene verschwindet beim Antippen.",
+            "settings_debug_logs_help" to "Hält fest, was Doppio tut. So lassen sich Fehler " +
+                "leichter finden und beheben.",
+            "settings_developer_sub" to "Begrüßungsrunde, Ersteinrichtung und Debug-Protokoll.",
             "settings_footer" to "Doppio {0} · {1}",
             "settings_help_label" to "Doppio mitbauen. Open Source: offene Küche",
             "settings_help_sub" to "Open Source: offene Küche",
@@ -396,13 +398,15 @@ object StringsDe : Strings {
             "settings_licences_sub" to "Das Kleingedruckte",
             "settings_reduce_animation_help" to "Pages change without motion, and the welcome " +
                 "picture holds still.",
+            "settings_setup_each_time_help" to "Doppio startet mit der Einrichtung.",
+            "settings_setup_sub" to "Sprache, Farbe und Stil, noch einmal",
             "settings_static_home_image_help" to "Home’s rider stands still. No battery " +
                 "difference: the ride never runs in the background.",
             "settings_text_on_buttons_help" to "Wörter unter den Buttonsymbolen, wie auf der " +
                 "Kaffeekarte.",
             "settings_top_button_arrows_help" to "Wegweiser neben den beiden oberen Tasten.",
+            "settings_tour_each_time_help" to "Doppio startet mit der Begrüßungsrunde.",
             "settings_update_notices_help" to "Ein Stups, wenn es frisch Geröstetes gibt.",
-            "settings_whats_new_label" to "Neuigkeiten. Version {0}",
             "setup" to "Einrichtung",
             "setup1_desc" to "Wähl einen Stil für den Start. Jedes Detail passt du später unter " +
                 "Stil an.",
@@ -422,8 +426,9 @@ object StringsDe : Strings {
             "shorten_desc" to "Gekürzt auf eine Zeile",
             "show_all" to "Alle zeigen",
             "show_all_categories_label" to "Alle Kategorien zeigen",
+            "show_each_time" to "Jedes Mal zeigen",
             "show_in_control_center" to "Im Kontrollzentrum zeigen",
-            "show_introduction" to "Einführung zeigen",
+            "show_now" to "Jetzt zeigen",
             "single_shot" to "Solo",
             "skip" to "Überspringen",
             "skip_intro_label" to "Einführung überspringen",
@@ -501,7 +506,8 @@ object StringsDe : Strings {
             "welcome_body" to "Von Karoo-Fans für Karoo-Fans. Eingerichtet, bevor der Espresso " +
                 "kalt wird.",
             "welcome_lead" to "Zwei Shots Daten in einem Feld.",
-            "whats_new" to "Neuigkeiten",
+            "welcome_setup" to "Ersteinrichtung",
+            "welcome_tour" to "Begrüßungsrunde",
             "workout" to "Workout",
             "your_own" to "Dein eigenes Rezept",
             "zone_colours" to "Zonenfarben",

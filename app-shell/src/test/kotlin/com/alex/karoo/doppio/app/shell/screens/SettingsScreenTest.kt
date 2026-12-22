@@ -70,42 +70,40 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theRowsAreNineAndTheBandsThreeInTheOrderBelow() {
-        // The Accessibility switches are on a page of their own, opened by a row. Show
-        // introduction is in a band Developer above About. What's new is under Update notices,
-        // above Accessibility. A band Control Center (KE-113) holds Show in Control Center and
-        // the row Card colour, above Developer.
+    fun theRowsAreEightAndTheBandsTwoInTheOrderBelow() {
+        // Update notices comes first. The rows of Accessibility and of Developer are on pages of
+        // their own, each opened by a row. What's new opens from Home's news card alone. A band
+        // Control Center (KE-113) holds Show in Control Center and the row Card colour, above
+        // About, where Developer is before Licences.
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
         val rows = frame.elements.filterIsInstance<Row>()
         assertEquals(
             listOf(
-                "rLang", "sUpd", "rNew", "rAcc", "hCards", "sCards", "rCards", "hDev", "rIntro",
-                "hAbout", "rHelp", "rLic",
+                "sUpd", "rLang", "rAcc", "hCards", "sCards", "rCards", "hAbout", "rHelp", "rDev",
+                "rLic",
             ),
             rows.map { it.id.id },
         )
         assertEquals(
-            listOf(
-                "rLang", "sUpd", "rNew", "rAcc", "sCards", "rCards", "rIntro", "rHelp", "rLic",
-            ),
+            listOf("sUpd", "rLang", "rAcc", "sCards", "rCards", "rHelp", "rDev", "rLic"),
             frame.stops.map { it.id.id },
         )
-        assertEquals("rLang", frame.start?.id)
+        assertEquals("sUpd", frame.start?.id)
         rows.zipWithNext().forEach { (a, b) -> assertEquals(a.rect.y + a.rect.h, b.rect.y, 0.0) }
     }
 
-    /** Show in Control Center is on for a new rider, and ● turns it off (KE-113). */
+    /** Show in Control Center is off for a new rider, and ● turns it on (KE-113). */
     @Test
-    fun showInControlCenterIsOnAndTurnsOff() {
+    fun showInControlCenterIsOffAndTurnsOn() {
         val editor = FakeEditor(SettingsAndTextPages.ui())
         val ctx = SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor = editor)
         val frame = SettingsScreen.build(ctx)
         val row = frame.elements.filterIsInstance<Row>().single { it.id.id == "sCards" }
         assertEquals(listOf("Show in Control Center"), row.title)
-        assertEquals(true, row.on)
+        assertEquals(false, row.on)
         frame.stops.single { it.id.id == "sCards" }
             .press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor = editor))
-        assertEquals(false, editor.ui.app.controlCenterCards)
+        assertEquals(true, editor.ui.app.controlCenterCards)
     }
 
     /** Card colour, under Control Center, names the colour picked and opens its page. */
@@ -154,10 +152,10 @@ class SettingsScreenTest {
     }
 
     /**
-     * The rows of the two pages under Settings follow the one row rule, as Settings' own do:
-     * Accessibility's four switches and, in a debug build, Settings' row Debug and the Debug
-     * page's switch and row Timing lab. Each title is split at its column (a switch's 298, a nav
-     * row's 339.83), and each row is as high as its lines need. At 20 px a character the names
+     * The rows of the pages under Settings follow the one row rule, as Settings' own do:
+     * Accessibility's four switches, Developer's rows and, in a debug build, its row Debug and the
+     * Debug page's switch and row Timing lab. Each title is split at its column (a switch's 350, a
+     * nav row's 339.83), and each row is as high as its lines need. At 24 px a character the names
      * wrap and the rows grow; the rows of a page follow each other without a gap.
      */
     @Test
@@ -175,9 +173,10 @@ class SettingsScreenTest {
         val pages = mapOf(
             ScreenId.SETTINGS to SettingsScreen,
             ScreenId.ACCESSIBILITY to AccessibilityScreen,
+            ScreenId.DEVELOPER to DeveloperScreen,
             ScreenId.DEBUG to DebugScreen,
         )
-        listOf(8.0, 20.0).forEach { px ->
+        listOf(8.0, 24.0).forEach { px ->
             val measure = object : TextMeasure {
                 override fun width(text: String, style: TextStyle): Double = text.length * px
             }
@@ -200,7 +199,10 @@ class SettingsScreenTest {
                 pages.getValue(id).build(SettingsAndTextPages.ctx(id, debug = hooks))
                     .elements.filterIsInstance<Row>().map { it.id.id }
             }
-            assertTrue(ids.getValue(ScreenId.SETTINGS).containsAll(listOf("rIntro", "rDebug")))
+            val developer = listOf(
+                "sLogs", "hTour", "rTour", "sTour", "hSetup", "rSetup", "sSetup", "rDebug",
+            )
+            assertEquals(developer, ids.getValue(ScreenId.DEVELOPER))
             assertEquals(listOf("sDebugFirstRun", "rTimingLab"), ids.getValue(ScreenId.DEBUG))
             if (px == 8.0) {
                 assertEquals(0, wrapped.getValue(ScreenId.ACCESSIBILITY))
@@ -250,8 +252,7 @@ class SettingsScreenTest {
         mapOf(
             "rLang" to RowSlots.LANGUAGE,
             "rAcc" to RowSlots.ACCESSIBILITY,
-            "rNew" to RowSlots.WHATS_NEW,
-            "rIntro" to RowSlots.INTRO,
+            "rDev" to RowSlots.DEBUG,
             "rHelp" to RowSlots.HELP,
             "rLic" to RowSlots.LICENCES,
         ).forEach { (id, slot) ->
@@ -274,7 +275,7 @@ class SettingsScreenTest {
     fun theBandsArePlainBandsWithoutAStop() {
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
         // Accessibility is a row now, its switches on their own page.
-        mapOf("hDev" to "DEVELOPER", "hAbout" to "ABOUT").forEach { (id, title) ->
+        mapOf("hCards" to "CONTROL CENTER", "hAbout" to "ABOUT").forEach { (id, title) ->
             val band = frame.elements.filterIsInstance<Row>().single { it.id.id == id }
             assertEquals(RowKind.SECTION, band.kind)
             assertEquals(listOf(title), band.title)
@@ -288,8 +289,8 @@ class SettingsScreenTest {
 
     /**
      * Each switch flips its own setting and nothing else in the records, and the page stays.
-     * The page built after each press shows the switch in its new state: on or off, the toggle's
-     * word, and the pill that says what ● does next. Pressed twice, it is back where it started.
+     * The page built after each press shows the switch in its new state: on or off, and the pill
+     * that says what ● does next. Pressed twice, it is back where it started.
      */
     @Test
     fun eachSwitchFlipsItsSettingAndStays() {
@@ -300,6 +301,9 @@ class SettingsScreenTest {
             "sHome" to { !it.animateExamples },
             "sTabs" to { it.topButtonArrows },
             "sText" to { it.buttonText },
+            "sTour" to { it.tourEachTime },
+            "sSetup" to { it.setupEachTime },
+            "sLogs" to { it.debugLogs },
         )
         val flips = mapOf<String, (AppSettings) -> AppSettings>(
             "sUpd" to { it.copy(updateNotices = !it.updateNotices) },
@@ -307,6 +311,9 @@ class SettingsScreenTest {
             "sHome" to { it.copy(animateExamples = !it.animateExamples) },
             "sTabs" to { it.copy(topButtonArrows = !it.topButtonArrows) },
             "sText" to { it.copy(buttonText = !it.buttonText) },
+            "sTour" to { it.copy(tourEachTime = !it.tourEachTime) },
+            "sSetup" to { it.copy(setupEachTime = !it.setupEachTime) },
+            "sLogs" to { it.copy(debugLogs = !it.debugLogs) },
         )
         flips.forEach { (id, flip) ->
             val editor = FakeEditor(SettingsAndTextPages.ui())
@@ -322,18 +329,16 @@ class SettingsScreenTest {
         }
     }
 
-    /**
-     * What's new clears the badge: the newest release is seen, and nothing else is written; then
-     * its page opens as a push.
-     */
+    /** Developer's two rows Show now open the welcome tour and the welcome setup, as a push. */
     @Test
-    fun whatsNewMarksTheNewestReleaseSeenAndOpensIt() {
-        val editor = FakeEditor(SettingsAndTextPages.ui())
-        val before = editor.ui
-        val outcome = press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), "rNew")
-        assertEquals(Outcome(go = Route(ScreenId.WHATS_NEW)), outcome)
-        val newest = ReleasesGen.all.first().version
-        assertEquals(before.copy(state = before.state.copy(whatsNewSeen = newest)), editor.ui)
+    fun developerOpensEachPartOfTheFirstRun() {
+        mapOf("rTour" to ScreenId.WELCOME, "rSetup" to ScreenId.LANG).forEach { (id, screen) ->
+            val editor = FakeEditor(SettingsAndTextPages.ui())
+            val before = editor.ui
+            val outcome = press(SettingsAndTextPages.ctx(ScreenId.DEVELOPER, editor), id)
+            assertEquals(id, Outcome(go = Route(screen)), outcome)
+            assertEquals(id, before, editor.ui)
+        }
     }
 
     /** Every other row opens its screen as a push (`welcome` too: it is then no root). */
@@ -341,7 +346,7 @@ class SettingsScreenTest {
     fun theOtherRowsOpenTheirScreensAndWriteNothing() {
         mapOf(
             "rLang" to ScreenId.LANG_SET,
-            "rIntro" to ScreenId.WELCOME,
+            "rDev" to ScreenId.DEVELOPER,
             "rHelp" to ScreenId.CONTRIB,
             "rLic" to ScreenId.LICENCES,
         ).forEach { (id, screen) ->
@@ -412,12 +417,6 @@ class SettingsScreenTest {
             )
         }
         assertEquals(listOf("Doppio $version", AppInfoGen.shortUrl), foot(broken))
-        val rows = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS, t = broken))
-            .elements.filterIsInstance<Row>()
-        assertEquals(
-            listOf(english.format(StringIds.VERSION_LINE, newest)),
-            rows.single { it.id.id == "rNew" }.sub,
-        )
     }
 
     private fun foot(t: Strings): List<String> =
@@ -427,23 +426,29 @@ class SettingsScreenTest {
     private fun press(ctx: BuildCtx, id: String): Outcome? =
         screenOf(ctx.route.screen).build(ctx).stops.single { it.id.id == id }.press(ctx)
 
-    /** Update notices stays on Settings; the other switches are on the Accessibility page. */
-    private fun pageOf(id: String): ScreenId =
-        if (id == "sUpd") ScreenId.SETTINGS else ScreenId.ACCESSIBILITY
+    /** Update notices stays on Settings; the others are on Accessibility and on Developer. */
+    private fun pageOf(id: String): ScreenId = when (id) {
+        "sUpd" -> ScreenId.SETTINGS
+        "sTour", "sSetup", "sLogs" -> ScreenId.DEVELOPER
+        else -> ScreenId.ACCESSIBILITY
+    }
 
-    private fun screenOf(screen: ScreenId) =
-        if (screen == ScreenId.ACCESSIBILITY) AccessibilityScreen else SettingsScreen
+    private fun screenOf(screen: ScreenId) = when (screen) {
+        ScreenId.ACCESSIBILITY -> AccessibilityScreen
+        ScreenId.DEVELOPER -> DeveloperScreen
+        else -> SettingsScreen
+    }
 
     /**
-     * The switch [id] on the page built from [editor]'s records is [on]: its toggle says On or
-     * Off, and its pill Turn off or Turn on.
+     * The switch [id] on the page built from [editor]'s records is [on]: its toggle has no word,
+     * and its pill says Turn off or Turn on.
      */
     private fun assertSwitchShows(id: String, editor: FakeEditor, on: Boolean) {
         val ctx = SettingsAndTextPages.ctx(pageOf(id), editor)
         val frame = screenOf(pageOf(id)).build(ctx)
         val row = frame.elements.filterIsInstance<Row>().single { it.id.id == id }
         assertEquals(id, on, row.on)
-        assertEquals(id, if (on) ctx.texts.on else ctx.texts.off, row.toggleWord)
+        assertEquals(id, "", row.toggleWord)
         assertEquals(
             id,
             if (on) PillWord.TURN_OFF else PillWord.TURN_ON,
@@ -452,8 +457,8 @@ class SettingsScreenTest {
     }
 
     private companion object {
-        /** A switch's name and help column: the row less its padding, the toggle and its word. */
-        const val SWITCH_COLUMN = 298.0
+        /** A switch's name and help column: the row less its padding, the toggle and a gap. */
+        const val SWITCH_COLUMN = 350.0
 
         /** A nav row's title and second line column: less the icon and the chevron too. */
         const val NAV_COLUMN = 339.828125

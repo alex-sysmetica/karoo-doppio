@@ -56,10 +56,8 @@ object StringsPl : Strings {
             "card_colour_help" to "Przesuń palcem w dół od górnej krawędzi ekranu, aby znaleźć " +
                 "te karty w Centrum sterowania Karoo.",
             "card_colour_purple" to "Fioletowy",
-            "card_fields_help" to "Dotknij, aby szybko otworzyć ustawienia pól. Te karty " +
-                "wyłączysz w Ustawieniach.",
-            "card_style_help" to "Dotknij, aby szybko otworzyć ustawienia stylu. Te karty " +
-                "wyłączysz w Ustawieniach.",
+            "card_fields_help" to "Dotknij, aby szybko otworzyć ustawienia pól.",
+            "card_style_help" to "Dotknij, aby szybko otworzyć ustawienia stylu.",
             "change" to "Zmień",
             "clear" to "Wyczyść",
             "clear_this_field" to "Wyczyść to pole",
@@ -130,10 +128,10 @@ object StringsPl : Strings {
             "desc_workout_rep" to "Na treningu: to powtórzenie i które z kolei",
             "descent_remaining" to "Pozostały zjazd",
             "descent_to_poi" to "Zjazd do POI",
-            "developer" to "Developer",
+            "developer" to "Dla programistów",
             "distance" to "Dystans",
             "done_eyebrow" to "Można ruszać",
-            "done_footer" to "Zgubisz trasę? Ustawienia › Pokaż wprowadzenie.",
+            "done_footer" to "Zgubisz trasę? Ustawienia › Dla programistów.",
             "done_heading" to "Teraz na stronę jazdy",
             "doppio" to "Doppio",
             "drain" to "Zużycie",
@@ -344,6 +342,7 @@ object StringsPl : Strings {
             "presets" to "Przepisy",
             "presets_intro" to "Jeden przepis ustawia układ i wyróżnienie. Reszta zostaje po " +
                 "twojemu.",
+            "record_debug_logs" to "Zapisuj logi debugowania",
             "reduce_animation" to "Reduce animation",
             "release_1_0_0_bullets" to "• Dziesięć pól, każde po swojemu\n• Blendy firmowe na " +
                 "start\n• Style W linii i U góry",
@@ -382,6 +381,10 @@ object StringsPl : Strings {
             "settings_animate_help" to "Niech obrazki tutaj pedałują.",
             "settings_cards_help" to "Karty Pól i Stylu. Wył.: bez nowych kart; obecna znika po " +
                 "dotknięciu.",
+            "settings_debug_logs_help" to "Zapisuje, co robi Doppio, żeby łatwiej było znaleźć i " +
+                "naprawić błąd.",
+            "settings_developer_sub" to "Rundka powitalna, pierwsza konfiguracja i logi " +
+                "debugowania.",
             "settings_footer" to "Doppio {0} · {1}",
             "settings_help_label" to "Dołącz do Doppio. Otwarty kod: kuchnia otwarta",
             "settings_help_sub" to "Otwarty kod: kuchnia otwarta",
@@ -391,13 +394,15 @@ object StringsPl : Strings {
             "settings_licences_sub" to "Drobny druk",
             "settings_reduce_animation_help" to "Pages change without motion, and the welcome " +
                 "picture holds still.",
+            "settings_setup_each_time_help" to "Doppio zaczyna od konfiguracji.",
+            "settings_setup_sub" to "Język, kolor i styl jeszcze raz",
             "settings_static_home_image_help" to "Home’s rider stands still. No battery " +
                 "difference: the ride never runs in the background.",
             "settings_text_on_buttons_help" to "Podpisy pod ikonami przycisków, jak w menu " +
                 "kawiarni.",
             "settings_top_button_arrows_help" to "Drogowskazy przy dwóch górnych przyciskach.",
+            "settings_tour_each_time_help" to "Doppio zaczyna od rundki powitalnej.",
             "settings_update_notices_help" to "Szturchniemy, gdy wpadnie świeżo palona wersja.",
-            "settings_whats_new_label" to "Co nowego. Wersja {0}",
             "setup" to "Konfiguracja",
             "setup1_desc" to "Wybierz styl na start. Każdy szczegół podkręcisz później w Stylu.",
             "setup1_heading" to "Która filiżanka twoja?",
@@ -416,8 +421,9 @@ object StringsPl : Strings {
             "shorten_desc" to "Przycięte do jednej linijki",
             "show_all" to "Wszystkie",
             "show_all_categories_label" to "Pokaż wszystkie kategorie",
+            "show_each_time" to "Pokazuj za każdym razem",
             "show_in_control_center" to "Pokazuj w Centrum sterowania",
-            "show_introduction" to "Pokaż wprowadzenie",
+            "show_now" to "Pokaż teraz",
             "single_shot" to "Solo",
             "skip" to "Pomiń",
             "skip_intro_label" to "Pomiń wprowadzenie",
@@ -495,7 +501,8 @@ object StringsPl : Strings {
             "welcome_body" to "Od kolarzy z Karoo dla kolarzy z Karoo. Ustawisz, zanim wystygnie " +
                 "espresso.",
             "welcome_lead" to "Dwa shoty danych w jednym polu.",
-            "whats_new" to "Co nowego",
+            "welcome_setup" to "Pierwsza konfiguracja",
+            "welcome_tour" to "Rundka powitalna",
             "workout" to "Trening",
             "your_own" to "Własny przepis",
             "zone_colours" to "Kolory stref",

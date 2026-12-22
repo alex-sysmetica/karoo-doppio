@@ -26,8 +26,9 @@ import kotlin.concurrent.thread
  *   no ride.
  * - `timing`: runs [TimingLab] into `files/lab/timing/`, which writes `timing.tsv` and `DONE`
  *   or `FAILED`; `DONE` opens with the pass limit's verdict. Extras `ticks` and `warmup` (ints)
- *   change its counts. The screen stays on while it runs. Settings › Debug › Timing lab starts
- *   it too (KE-116); a start while a run is going waits for that run and shows its result.
+ *   change its counts. The screen stays on while it runs. Settings › Developer › Debug › Timing
+ *   lab starts it too (KE-116); a start while a run is going waits for that run and shows its
+ *   result.
  * - `screens`: runs [RecordLab] into `files/lab/record/screens/`, which records the screen
  *   fixtures from the code and writes `DONE` or `FAILED` (KE-123). The screen stays on while it
  *   runs.
@@ -108,10 +109,11 @@ class FieldLabActivity : Activity() {
     }
 
     /**
-     * Runs the timing lab, or, when a run is already going (a second press of Settings › Debug ›
-     * Timing lab, a second `am start`), waits for it with the screen kept on and shows its
-     * result. A [fresh] `false` start (the activity made again) starts no run: it waits for one
-     * that is going, else shows the last result, so DONE is never emptied by a recreation.
+     * Runs the timing lab, or, when a run is already going (a second press of Settings ›
+     * Developer › Debug › Timing lab, a second `am start`), waits for it with the screen kept on
+     * and shows its result. A [fresh] `false` start (the activity made again) starts no run: it
+     * waits for one that is going, else shows the last result, so DONE is never emptied by a
+     * recreation.
      */
     private fun timing(fresh: Boolean): String {
         val dir = File(lab, TimingLab.DIR)

@@ -202,6 +202,8 @@ object RecordPlan {
             only(
                 ScreenId.WELCOME, ScreenId.INTRO1, ScreenId.INTRO2, ScreenId.INTRO3,
                 ScreenId.INTRO4,
+                // The pages the walks show_tour and show_setup pass on the way
+                ScreenId.SETTINGS, ScreenId.DEVELOPER, ScreenId.LANG, ScreenId.HOME,
             ),
         ),
         State(
@@ -239,7 +241,7 @@ object RecordPlan {
         State(
             "cards",
             fresh.copy(
-                app = fresh.app.copy(controlCenterCards = false, cardColour = CardColour.PURPLE),
+                app = fresh.app.copy(controlCenterCards = true, cardColour = CardColour.PURPLE),
             ),
             only(ScreenId.SETTINGS, ScreenId.CARD_COLOUR),
         ),
@@ -323,10 +325,18 @@ object RecordPlan {
             "first_run_back", true, "fresh", Route(ScreenId.WELCOME),
             listOf(select, up, up, select, back), null,
         ),
-        // Settings › Show introduction, Let's roll, then Skip
+        // Settings › Developer › Welcome tour › Show now, Let's roll, then Skip: the tour alone
+        // ends on Home, as the rider is set up
         Walk(
-            "show_introduction", true, "fresh", Route(ScreenId.SETTINGS),
-            times(7, down) + listOf(select, select, up, up, select, back), ScreenId.SETTINGS,
+            "show_tour", true, "intro_again", Route(ScreenId.SETTINGS),
+            times(7, down) + listOf(select, down, select, select, up, up, select),
+            ScreenId.HOME,
+        ),
+        // Settings › Developer › Welcome setup › Show now, then ◀: the page is under it
+        Walk(
+            "show_setup", true, "intro_again", Route(ScreenId.SETTINGS),
+            times(7, down) + listOf(select) + times(3, down) + listOf(select, back),
+            ScreenId.DEVELOPER,
         ),
         Walk(
             "pill", false, "filled", Route(ScreenId.HOME),
@@ -417,7 +427,7 @@ object RecordPlan {
         ),
         Walk(
             "card_colour", true, "fresh", Route(ScreenId.SETTINGS),
-            times(6, down) + listOf(select, down, select, back), ScreenId.SETTINGS,
+            times(5, down) + listOf(select, down, select, back), ScreenId.SETTINGS,
         ),
     )
 }

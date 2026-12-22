@@ -40,6 +40,7 @@ object Screens : ScreenRegistry<BuildCtx> {
         ScreenId.ACCESSIBILITY -> AccessibilityScreen
         ScreenId.CARD_COLOUR -> CardColourScreen
         ScreenId.ON_TAP -> OnTapScreen
+        ScreenId.DEVELOPER -> DeveloperScreen
         ScreenId.DEBUG -> DebugScreen
         ScreenId.WHATS_NEW -> WhatsNewScreen
         ScreenId.CONTRIB -> ContribScreen

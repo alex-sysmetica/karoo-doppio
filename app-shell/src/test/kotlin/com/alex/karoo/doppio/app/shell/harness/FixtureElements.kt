@@ -200,7 +200,7 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
             KeyTabs(id, rect, e.fixed, tabs.up, tabs.down, spoken)
         }
         "notice" -> (e.notice ?: error("$where.${id.id} has no notice"))
-            .copy(rect = rect, fixed = e.fixed, spoken = spoken)
+            .copy(rect = rect, fixed = e.fixed, caption = e.text, spoken = spoken)
         "zones" -> ZoneRows(
             id, rect, e.fixed,
             rows = e.rows.mapIndexed { i, row ->

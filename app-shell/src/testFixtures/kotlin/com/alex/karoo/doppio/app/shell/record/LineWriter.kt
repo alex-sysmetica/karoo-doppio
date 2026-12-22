@@ -231,6 +231,7 @@ object LineWriter {
         is Option -> e.title + e.sub + e.sample
         is Swatch -> listOf(e.name)
         is FieldOptionCard -> e.caption
+        is NoticePreview -> e.caption
         is FieldCard -> e.title + e.sub
         is ZoneRows -> e.rows.map { it.label }
         else -> emptyList()

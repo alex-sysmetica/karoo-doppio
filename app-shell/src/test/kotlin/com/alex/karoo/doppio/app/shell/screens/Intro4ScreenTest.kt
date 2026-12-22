@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.PillTone
@@ -43,7 +44,9 @@ class Intro4ScreenTest {
             val elements = Intro4Screen.build(line.ctx()).elements
             val byId = elements.associateBy { it.id.id }
             val next = byId.getValue("next") as Pill
-            assertEquals(line.where, MarkIds.NEXT, next.icon)
+            // Shown alone to a rider who is set up, the introduction ends on Home.
+            val mark = if (line.ui.state.introDone) MarkIds.HOME else MarkIds.NEXT
+            assertEquals(line.where, mark, next.icon)
             assertEquals(line.where, PillTone.ACTION, next.tone)
             assertEquals(line.where, -4.0, (byId.getValue("tape") as Tape).angleDeg, 0.0)
             assertNull(line.where, (byId.getValue("panel") as Panel).inner)
@@ -53,8 +56,9 @@ class Intro4ScreenTest {
     }
 
     /**
-     * Next takes the outcome Skip takes from the first-run block (`leaveIntroduction`): both go to
-     * the language and drop the same entries, whichever screen an entry shows.
+     * Next takes the outcome Skip takes from the first-run block (`leaveIntroduction`). In the
+     * first run both go to the language and drop the same entries, whichever screen an entry
+     * shows; shown alone to a rider who is set up, both end on Home.
      */
     @Test
     fun nextLeavesTheIntroductionAsSkipDoes() {
@@ -65,6 +69,11 @@ class Intro4ScreenTest {
             val stops = Intro4Screen.build(ctx).stops.associateBy { it.id.id }
             val next = stops.getValue("next").press(ctx)!!
             val skip = stops.getValue("skip").press(ctx)!!
+            if (line.ui.state.introDone) {
+                assertEquals(line.where, Outcome(reset = Route(ScreenId.HOME)), next)
+                assertEquals(line.where, next, skip)
+                return@forEach
+            }
             assertEquals(line.where, Route(ScreenId.LANG), next.go)
             assertEquals(line.where, skip.go, next.go)
             assertTrue(line.where, next.drop!!(Route(ScreenId.WELCOME)))

@@ -91,8 +91,8 @@ fun BuildCtx.keepLanguage() {
 }
 
 /**
- * The switches and tools of a debug build's Debug section in Settings; `null` in a release
- * build. They live outside the stored settings: no id, no schema, never in a release.
+ * The switches and tools of a debug build's Debug page (Settings › Developer › Debug); `null` in
+ * a release build. They live outside the stored settings: no id, no schema, never in a release.
  *
  * [rememberFirstRun]: off, every cold start of the app begins the first run again at Welcome.
  * [startTimingLab]: opens the timing lab on its own screen, which times what Bold main value and

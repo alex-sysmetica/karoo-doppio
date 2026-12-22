@@ -198,6 +198,11 @@ internal val appShape = RecordShape(
         JsonKey("cardColour", enumOf<CardColour>(), AppSettings::cardColour) {
             copy(cardColour = it)
         },
+        JsonKey("tourEachTime", boolean, AppSettings::tourEachTime) { copy(tourEachTime = it) },
+        JsonKey("setupEachTime", boolean, AppSettings::setupEachTime) {
+            copy(setupEachTime = it)
+        },
+        JsonKey("debugLogs", boolean, AppSettings::debugLogs) { copy(debugLogs = it) },
     ),
 )
 

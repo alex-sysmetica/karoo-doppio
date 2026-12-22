@@ -30,6 +30,7 @@ enum class ScreenId(val id: String) {
     SETTINGS("settings"),
     LANG_SET("langSet"),
     ACCESSIBILITY("accessibility"),
+    DEVELOPER("developer"),
     DEBUG("debug"),
     WHATS_NEW("whatsnew"),
     CARD_COLOUR("cardColour"),

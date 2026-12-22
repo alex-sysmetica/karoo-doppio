@@ -165,43 +165,38 @@ class ScreenCompareTest {
     }
 
     @Test
-    fun theDebugRowExplainsTheShiftBelowShowIntroduction() {
-        val compared = ScreenCompare.compare(settings(), settingsSeen(footShift = 103))
+    fun theDebugRowUnderTheLastRowIsExplained() {
+        val compared = ScreenCompare.compare(developer(), developerSeen(debugY = 312))
         assertEquals(LineResult.DEBUG_ROW, compared.result)
         assertEquals(
-            listOf("hAbout" to DiffKind.DEBUG_ROW, "foot" to DiffKind.DEBUG_ROW,
-                "rDebug" to DiffKind.DEBUG_ROW),
+            listOf("rDebug" to DiffKind.DEBUG_ROW),
             compared.diffs.map { it.id to it.kind },
         )
     }
 
     @Test
-    fun aShiftOtherThanTheRowsHeightIsAFailure() {
-        val compared = ScreenCompare.compare(settings(), settingsSeen(footShift = 104))
+    fun aDebugRowAnywhereElseIsAFailure() {
+        val compared = ScreenCompare.compare(developer(), developerSeen(debugY = 313))
         assertEquals(LineResult.FAIL, compared.result)
-        assertEquals(
-            listOf("hAbout" to DiffKind.RECT, "foot" to DiffKind.RECT, "rDebug" to DiffKind.EXTRA),
-            compared.diffs.map { it.id to it.kind },
-        )
+        assertEquals(listOf("rDebug" to DiffKind.EXTRA), compared.diffs.map { it.id to it.kind })
     }
 
     @Test
     fun theDebugRowExcusesNothingElse() {
-        val seen = settingsSeen(footShift = 103).toMutableMap()
-        seen["rLang"] = ViewLine("rLang", listOf(0, 76, 480, 103), "Language\nPolski")
-        val compared = ScreenCompare.compare(settings(), seen)
+        val seen = developerSeen(debugY = 312).toMutableMap()
+        seen["sLogs"] = ViewLine("sLogs", listOf(0, 76, 480, 133), "Logs\nOther words")
+        val compared = ScreenCompare.compare(developer(), seen)
         assertEquals(LineResult.FAIL, compared.result)
         assertEquals(
-            listOf("rLang" to DiffKind.TEXT, "hAbout" to DiffKind.DEBUG_ROW,
-                "foot" to DiffKind.DEBUG_ROW, "rDebug" to DiffKind.DEBUG_ROW),
+            listOf("sLogs" to DiffKind.TEXT, "rDebug" to DiffKind.DEBUG_ROW),
             compared.diffs.map { it.id to it.kind },
         )
     }
 
     @Test
-    fun onlySettingsHasTheDebugRow() {
-        val line = JsonObject(settings() + ("screen" to JsonPrimitive("style")))
-        val compared = ScreenCompare.compare(line, settingsSeen(footShift = 103))
+    fun onlyTheDeveloperPageHasTheDebugRow() {
+        val line = JsonObject(developer() + ("screen" to JsonPrimitive("style")))
+        val compared = ScreenCompare.compare(line, developerSeen(debugY = 312))
         assertEquals(LineResult.FAIL, compared.result)
         assertTrue(compared.diffs.none { it.kind == DiffKind.DEBUG_ROW })
     }
@@ -268,28 +263,23 @@ class ScreenCompareTest {
         )
     }
 
-    // A Settings page: Show introduction ends at 312; below it, About and the foot.
-    private fun settings(): JsonObject = line(
-        "settings",
-        el("bar", "bar", 0.0, 0.0, 480.0, 56.0, fixed = true, text = listOf("SETTINGS")),
-        el("rLang", "row", 0.0, 76.0, 480.0, 103.0, parts = """{"title":["Language"],""" +
-            """"sub":["English"],"toggleWord":null,"count":null}"""),
-        el("rIntro", "row", 0.0, 179.0, 480.0, 133.0, parts = """{"title":["Intro"],""" +
+    // A Developer page: Record debug logs, then the page's last switch, which ends at 312.
+    private fun developer(): JsonObject = line(
+        "developer",
+        el("bar", "bar", 0.0, 0.0, 480.0, 56.0, fixed = true, text = listOf("DEVELOPER")),
+        el("sLogs", "row", 0.0, 76.0, 480.0, 133.0, parts = """{"title":["Logs"],""" +
+            """"sub":["Keeps a log"],"toggleWord":null,"count":null}"""),
+        el("sSetup", "row", 0.0, 209.0, 480.0, 103.0, parts = """{"title":["Each time"],""" +
             """"sub":["Again"],"toggleWord":null,"count":null}"""),
-        el("hAbout", "sect", 0.0, 312.0, 480.0, 64.0, parts = """{"title":["ABOUT"],""" +
-            """"sub":[],"toggleWord":null,"count":null}"""),
-        el("foot", "p.small", 24.0, 394.0, 432.0, 96.0, text = listOf("Doppio")),
         el("back", "pillb", 0.0, 683.0, 100.0, 100.0, fixed = true),
     )
 
-    /** The views of [settings] in a debug build: its row of 103 px under Show introduction. */
-    private fun settingsSeen(footShift: Int): Map<String, ViewLine> = seen(
-        ViewLine("bar", listOf(0, 0, 480, 56), "SETTINGS"),
-        ViewLine("rLang", listOf(0, 76, 480, 103), "Language\nEnglish"),
-        ViewLine("rIntro", listOf(0, 179, 480, 133), "Intro\nAgain"),
-        ViewLine("rDebug", listOf(0, 312, 480, 103), "Debug\nTools"),
-        ViewLine("hAbout", listOf(0, 415, 480, 64), "ABOUT"),
-        ViewLine("foot", listOf(24, 394 + footShift, 432, 96), "Doppio"),
+    /** The views of [developer] in a debug build: its own row at [debugY]. */
+    private fun developerSeen(debugY: Int): Map<String, ViewLine> = seen(
+        ViewLine("bar", listOf(0, 0, 480, 56), "DEVELOPER"),
+        ViewLine("sLogs", listOf(0, 76, 480, 133), "Logs\nKeeps a log"),
+        ViewLine("sSetup", listOf(0, 209, 480, 103), "Each time\nAgain"),
+        ViewLine("rDebug", listOf(0, debugY, 480, 103), "Debug\nTools"),
         ViewLine("back", listOf(0, 683, 100, 100), null),
     )
 

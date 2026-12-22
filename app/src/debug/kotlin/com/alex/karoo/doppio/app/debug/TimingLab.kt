@@ -230,7 +230,7 @@ object TimingLab {
         /**
          * What the warm-up saw first: the lab's first plans, in fresh engines. They are the
          * process's first only when the lab started in a new process (`am start -S`); from
-         * Settings › Debug the app has already planned its previews.
+         * Settings › Developer › Debug the app has already planned its previews.
          */
         private class First(val offMs: Double, val maxMs: Double, val warmUpS: Double)
 
@@ -438,8 +438,8 @@ object TimingLab {
                 "path caches, ART's loaded and JIT-compiled code (a warm-up pass ran first)."
             out += "The lab's first plans (${cells.first().key} baseline " +
                 "${BLENDS.first().label}, before the warm-up, fresh engines; the process's first " +
-                "only after `am start -S`, not from Settings › Debug): Off ${ms(first.offMs)} " +
-                "ms, then +3/+3 ${ms(first.maxMs)} ms. Warm-up pass " +
+                "only after `am start -S`, not from Settings › Developer › Debug): Off " +
+                "${ms(first.offMs)} ms, then +3/+3 ${ms(first.maxMs)} ms. Warm-up pass " +
                 "${"%.1f".format(Locale.ROOT, first.warmUpS)} s."
             out += "Runs: " + runTimes.mapIndexed { i, s ->
                 "run ${i + 1} ${"%.1f".format(Locale.ROOT, s)} s"

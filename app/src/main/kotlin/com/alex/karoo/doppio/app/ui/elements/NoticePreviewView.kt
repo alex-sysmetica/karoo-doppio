@@ -10,7 +10,10 @@ import com.alex.karoo.doppio.app.shell.NoticeGeometry
 import com.alex.karoo.doppio.app.shell.NoticeLines
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.ui.TextFamily
+import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.TickAt
 import com.alex.karoo.doppio.ui.android.TextPen
+import com.alex.karoo.doppio.ui.android.elements.CardChrome
 import com.alex.karoo.doppio.ui.android.elements.ElementView
 import com.alex.karoo.doppio.ui.android.elements.FocusLook
 import com.alex.karoo.doppio.ui.android.elements.UiDeps
@@ -18,12 +21,16 @@ import com.alex.karoo.doppio.ui.android.elements.speakOrHide
 import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
- * The view of [NoticePreview]: the Karoo's dark card panel and Doppio's cards on it, in the
- * colours and at the sizes measured on the Karoo 3 (KE-113). The icons are Doppio's own drawings
- * of the Karoo's two: a light bulb for blue, the device for purple. A header line too wide for
- * its room ends in "…", as the Karoo's does.
+ * The view of [NoticePreview]: a list's card on the kit's card look, in it the Karoo's dark card
+ * panel with Doppio's cards, and the caption and the small tick under it. The panel is in the
+ * colours and the sizes measured on the Karoo 3 (KE-113), drawn at [NoticeGeometry.SCALE]. The
+ * icons are Doppio's own drawings of the Karoo's two: a light bulb for blue, the device for
+ * purple. A header line too wide for its room ends in "…", as the Karoo's does.
  */
 class NoticePreviewView(context: Context) : ElementView<NoticePreview>(context) {
+    private val chrome = CardChrome()
+    private val caption = TextPen()
+    private val tick = RectF()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -39,7 +46,7 @@ class NoticePreviewView(context: Context) : ElementView<NoticePreview>(context) 
     private val clip = Path()
     private val icon = Path()
     private var preview: NoticePreview? = null
-    private var accent = 0
+    private var deps: UiDeps? = null
 
     init {
         setWillNotDraw(false)
@@ -48,7 +55,8 @@ class NoticePreviewView(context: Context) : ElementView<NoticePreview>(context) 
     override fun bind(e: NoticePreview, deps: UiDeps) {
         speakOrHide(e.spoken)
         preview = e
-        accent = deps.palette.accent
+        this.deps = deps
+        caption.set(deps.fonts, TextStyle.CAPTION, deps.palette.text)
         // No tracking: the page splits the header with TextStyle.SMALL's measure, which has none.
         header.set(deps.fonts, TextFamily.SANS, WEIGHT, TEXT_PX, WHITE)
         action.set(deps.fonts, TextFamily.SANS, WEIGHT, TEXT_PX, ACTION)
@@ -58,8 +66,29 @@ class NoticePreviewView(context: Context) : ElementView<NoticePreview>(context) 
 
     override fun onDraw(canvas: Canvas) {
         val e = preview ?: return
+        val deps = deps ?: return
         val w = width.toFloat()
         val h = height.toFloat()
+        chrome.drawCard(canvas, w, h, deps.palette, e.selected, CardChrome.LIST_RADIUS)
+        val inside = NoticeGeometry.OPTION_IN.toFloat()
+        val scale = NoticeGeometry.SCALE.toFloat()
+        val panelH = NoticeGeometry.height(e.cards).toFloat()
+        canvas.save()
+        canvas.translate(inside, inside)
+        canvas.scale(scale, scale)
+        panel(canvas, e, NoticeGeometry.PANEL_W.toFloat(), panelH)
+        canvas.restore()
+        val pitch = TextStyle.CAPTION.pitchPx.toFloat()
+        val top = inside + panelH * scale + NoticeGeometry.CAPTION_GAP.toFloat()
+        e.caption.forEachIndexed { i, text ->
+            caption.draw(canvas, text, CAPTION_LEFT, top + i * pitch, 0f, pitch)
+        }
+        chrome.tickBox(TickAt.BY_NAME, w, h, tick)
+        chrome.drawTick(canvas, tick, deps.palette, deps.icons, e.selected)
+    }
+
+    /** The Karoo's panel of [w] × [h] with its cards, at 1:1 from the canvas's origin. */
+    private fun panel(canvas: Canvas, e: NoticePreview, w: Float, h: Float) {
         paint.style = Paint.Style.FILL
         paint.color = PANEL
         box.set(BORDER / 2, BORDER / 2, w - BORDER / 2, h - BORDER / 2)
@@ -74,25 +103,11 @@ class NoticePreviewView(context: Context) : ElementView<NoticePreview>(context) 
         for (card in e.cards) {
             y += card(canvas, card, e.colour, x, y, w - 2 * x) + NoticeGeometry.GAP.toFloat()
         }
-        if (e.selected) tick(canvas, w - TICK_IN, TICK_IN)
     }
 
+    /** Round the card's own corner, as the option cards on grey. */
     override val focus: FocusLook =
-        FocusLook.Ring(outerRadius = PANEL_R.toInt() + Dims.RING_GAP + Dims.RING)
-
-    /** The picked colour's mark: the app's colour in a disc with a white tick, at ([cx], [cy]). */
-    private fun tick(canvas: Canvas, cx: Float, cy: Float) {
-        paint.style = Paint.Style.FILL
-        paint.color = WHITE
-        canvas.drawCircle(cx, cy, TICK_R + TICK_RIM, paint)
-        paint.color = accent
-        canvas.drawCircle(cx, cy, TICK_R, paint)
-        icon.reset()
-        icon.moveTo(cx - 7f, cy + 0.5f)
-        icon.lineTo(cx - 2f, cy + 5.5f)
-        icon.lineTo(cx + 7.5f, cy - 5f)
-        canvas.drawPath(icon, line)
-    }
+        FocusLook.Ring(CardChrome.LIST_RADIUS.toInt() + Dims.RING_GAP + Dims.RING)
 
     /** Draws [card] at ([x], [y]), [w] wide; gives its height. */
     private fun card(
@@ -229,9 +244,7 @@ class NoticePreviewView(context: Context) : ElementView<NoticePreview>(context) 
         const val WEIGHT = 500
         const val ELLIPSIS = "…"
 
-        /** The tick: a disc of 15 px with a 3 px white rim, 6 px into the panel's corner. */
-        const val TICK_R = 15f
-        const val TICK_RIM = 3f
-        const val TICK_IN = 24f
+        /** The caption's left edge: the card's border, then 12. */
+        const val CAPTION_LEFT = CardChrome.BORDER + 12f
     }
 }

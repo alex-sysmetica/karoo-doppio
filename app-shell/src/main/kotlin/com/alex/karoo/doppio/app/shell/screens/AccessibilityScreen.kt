@@ -41,6 +41,7 @@ object AccessibilityScreen : Screen<BuildCtx> {
                     ) { it.copy(buttonText = !it.buttonText) },
                 ),
                 gap = 0,
+                toggleWords = false,
             )
         }
     }

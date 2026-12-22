@@ -6,7 +6,6 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.CardPage
 import com.alex.karoo.doppio.app.core.model.Lang
-import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
 import io.hammerhead.karooext.models.SystemNotification
@@ -14,8 +13,6 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,16 +34,15 @@ class DrawerCardsTest {
 
         override fun zone(): ZoneId = ZoneOffset.UTC
     }
-    private val rides = MutableStateFlow(RidePhase.IDLE)
-    private val texts = DrawerCardTexts(config, locale, StringTables::strings, PKG, rides)
+    private val texts = DrawerCardTexts(config, locale, StringTables::strings, PKG)
 
     @Test
     fun twoCardsWithFieldsPostedLast() {
         val cards = texts.cards(blue("en"))
         assertEquals(
             listOf(
-                "Tap to quickly open the style settings. $OFF",
-                "Tap to quickly open the fields’ settings. $OFF",
+                "Tap to quickly open the style settings.",
+                "Tap to quickly open the fields’ settings.",
             ),
             cards.map { it.message },
         )
@@ -105,43 +101,21 @@ class DrawerCardsTest {
         assertEquals(Lang("pl"), texts.looks().first().lang)
     }
 
-    /** A card used during a ride keeps its line until the next ride starts. */
+    /** The line stays for good, also for a rider whose record says that a card was used. */
     @Test
-    fun theLineStaysUntilTheNextRide() = runBlocking {
-        rides.value = RidePhase.RECORDING
-        val seen = mutableListOf<Boolean>()
-        val job = launch(Dispatchers.Unconfined) { texts.looks().collect { seen += it.helpSeen } }
-        assertEquals(listOf(false), seen)
-        config.edit { state { it.copy(cardHelpSeen = true) } } // a card used mid-ride
-        assertEquals(listOf(false), seen)
-        rides.value = RidePhase.PAUSED
-        rides.value = RidePhase.RECORDING // a resume is no new ride
-        assertEquals(listOf(false), seen)
-        rides.value = RidePhase.IDLE // the ride ends
-        assertEquals(listOf(false), seen)
-        rides.value = RidePhase.RECORDING // the next ride
-        assertEquals(listOf(false, true), seen)
-        job.cancel()
-    }
-
-    /** Once a card has opened its page, the next start of the service drops the line. */
-    @Test
-    fun theLineGoesAtTheNextStart() = runBlocking {
-        assertEquals(false, texts.looks().first().helpSeen)
+    fun theLineIsAlwaysThere() = runBlocking {
+        val fresh = texts.cards(texts.looks().first())
         config.edit { state { it.copy(cardHelpSeen = true) } }
-        val look = texts.looks().first()
-        assertEquals(true, look.helpSeen)
-        assertEquals(listOf("", ""), texts.cards(look).map { it.message })
-        val headers = texts.cards(look).map { it.header }
-        assertEquals(listOf("Style · Doppio", "Fields · Doppio"), headers)
+        assertEquals(fresh, texts.cards(texts.looks().first()))
+        assertTrue(fresh.all { it.message.isNotEmpty() })
     }
 
-    /** Show in Control Center off: the look says so, and the cards are not posted. */
+    /** Show in Control Center, off for a new rider: the look says whether the cards are posted. */
     @Test
-    fun turnedOffTheCardsAreNotShown() = runBlocking {
-        assertEquals(true, texts.looks().first().shown)
-        config.edit { app { it.copy(controlCenterCards = false) } }
+    fun theCardsAreShownOnceTurnedOn() = runBlocking {
         assertEquals(false, texts.looks().first().shown)
+        config.edit { app { it.copy(controlCenterCards = true) } }
+        assertEquals(true, texts.looks().first().shown)
     }
 
     /** The Control Center is the Karoo's own: the cards follow Field names in English. */
@@ -181,6 +155,5 @@ class DrawerCardsTest {
 
     private companion object {
         const val PKG = "com.alex.karoo.doppio"
-        const val OFF = "You can turn these cards off in Settings."
     }
 }

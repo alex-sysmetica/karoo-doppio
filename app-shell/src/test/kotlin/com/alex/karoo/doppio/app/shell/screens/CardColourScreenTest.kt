@@ -24,7 +24,7 @@ import org.junit.Test
 /**
  * Settings › Card colour (KE-113): the page against every fixture line of it. The tests below
  * build it in English with widths of their own: the choice is the cards themselves, Blue then
- * Purple, each the Fields card as the Karoo draws it, open, under its name; the picked one has
+ * Purple, each the Fields card as the Karoo draws it, open, over its name; the picked one has
  * the tick.
  */
 class CardColourScreenTest {
@@ -46,8 +46,7 @@ class CardColourScreenTest {
         val cards = frame.elements.filterIsInstance<NoticePreview>()
         assertEquals(listOf(CardColour.BLUE, CardColour.PURPLE), cards.map { it.colour })
         assertEquals(listOf("colour-0", "colour-1"), cards.map { it.id.id })
-        val names = frame.elements.filterIsInstance<Text>().filter { it.id.id.startsWith("l-") }
-        assertEquals(listOf("Blue", "Purple"), names.map { it.lines.joinToString(" ") })
+        assertEquals(listOf("Blue", "Purple"), cards.map { it.caption.joinToString(" ") })
         for (preview in cards) {
             val card = preview.cards.single()
             assertEquals("FIELDS · DOPPIO", card.header.joinToString(" "))
@@ -58,17 +57,32 @@ class CardColourScreenTest {
     }
 
     @Test
-    fun eachCardStandsUnderItsNameCentredAsTheKaroosPanel() {
+    fun eachChoiceIsACardOfAListOnGrey() {
         val frame = frame()
+        assertTrue(frame.onGrey)
         val cards = frame.elements.filterIsInstance<NoticePreview>()
-        for ((k, preview) in cards.withIndex()) {
-            val name = frame.elements.single { it.id.id == "l-$k" }
-            assertTrue(name.rect.y + name.rect.h <= preview.rect.y)
-            assertEquals(NoticeGeometry.height(preview.cards), preview.rect.h, 0.0)
-            assertEquals(Dims.SCREEN_W.toDouble(), 2 * preview.rect.x + preview.rect.w, 0.0)
+        for (preview in cards) {
+            val height = NoticeGeometry.optionHeight(preview.cards, preview.caption.size)
+            assertEquals(height, preview.rect.h, 0.0)
+            assertEquals(Dims.LIST_GAP.toDouble(), preview.rect.x, 0.0)
+            assertEquals(Dims.LIST_W.toDouble(), preview.rect.w, 0.0)
         }
-        assertTrue(cards[0].rect.y + cards[0].rect.h < cards[1].rect.y)
+        val under = cards[0].rect.y + cards[0].rect.h
+        assertEquals(Dims.LIST_GAP.toDouble(), cards[1].rect.y - under, 0.0)
         assertTrue(cards[1].rect.y + cards[1].rect.h <= Dims.BOTTOM)
+    }
+
+    /** The line that says where the cards are is there only while Doppio shows them. */
+    @Test
+    fun theLineUnderTheCardsIsThereWhileTheyAreShown() {
+        fun help(shown: Boolean): Text? {
+            val ui = SettingsAndTextPages.ui()
+            val app = ui.app.copy(controlCenterCards = shown)
+            return frame(FakeEditor(ui.copy(app = app))).elements
+                .firstOrNull { it.id.id == "help" } as Text?
+        }
+        assertNull(help(shown = false))
+        assertTrue(help(shown = true)!!.lines.joinToString(" ").contains("Control Center"))
     }
 
     @Test
@@ -108,14 +122,14 @@ class CardColourScreenTest {
         assertEquals("FIELDS · DOPPIO", card.header.joinToString(" "))
     }
 
-    /** Once a card has opened the app, the drawn cards have no line under the header either. */
+    /** The drawn cards keep the line under the header, also once a card has opened the app. */
     @Test
-    fun theCardsDropTheirLineOnceUsed() {
+    fun theCardsAlwaysHaveTheirLine() {
         val fresh = SettingsAndTextPages.ui()
         val ui = fresh.copy(state = fresh.state.copy(cardHelpSeen = true))
         val ctx = SettingsAndTextPages.ctx(ScreenId.CARD_COLOUR, editor = FakeEditor(ui))
         val card = CardColourScreen.card(ctx)
-        assertTrue(card.body.isEmpty())
+        assertEquals(FIELDS_LINE, card.body.joinToString(" "))
     }
 
     /** A header wider than two lines keeps two: the rest joins the second, which the view cuts. */
@@ -138,7 +152,6 @@ class CardColourScreenTest {
     }
 
     private companion object {
-        const val FIELDS_LINE =
-            "Tap to quickly open the fields’ settings. You can turn these cards off in Settings."
+        const val FIELDS_LINE = "Tap to quickly open the fields’ settings."
     }
 }

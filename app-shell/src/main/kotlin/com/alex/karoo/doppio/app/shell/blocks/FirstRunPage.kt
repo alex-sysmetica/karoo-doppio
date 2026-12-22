@@ -65,18 +65,18 @@ fun firstRunPage(
 }
 
 /**
- * Which Skip pill a first-run page shows. [INTRO]: Skip, which drops the introduction from the
- * stack and goes to `lang`; its pill says Setup. [SETUP]: Skip setup, which marks the first run
- * done and resets to `home`; its pill says Home.
+ * Which Skip pill a first-run page shows. [INTRO]: Skip, which leaves the introduction
+ * ([leaveIntroduction]); its pill says where to, Setup or Home. [SETUP]: Skip setup, which marks
+ * the first run done and resets to `home`; its pill says Home.
  */
 enum class SkipKind { INTRO, SETUP }
 
 private fun introSkip(ctx: BuildCtx, kind: SkipKind): IntroSkip<BuildCtx> = when (kind) {
     SkipKind.INTRO -> IntroSkip(
         word = ctx.t[StringIds.SKIP],
-        pill = PillWord.SETUP,
+        pill = if (ctx.tourAlone) PillWord.HOME else PillWord.SETUP,
         spoken = ctx.t[StringIds.SKIP_INTRO_LABEL],
-        press = { leaveIntroduction() },
+        press = { c -> leaveIntroduction(c) },
     )
     SkipKind.SETUP -> IntroSkip(
         word = ctx.t[StringIds.SKIP_SETUP],
@@ -90,10 +90,20 @@ private fun introSkip(ctx: BuildCtx, kind: SkipKind): IntroSkip<BuildCtx> = when
 }
 
 /**
- * Leaves the introduction: drops its entries from the stack, so ◀ never returns into it, and goes
- * to `lang`. Skip on the introduction's pages takes it, and so does Next on `intro4`.
+ * Leaves the introduction. Skip on its pages takes it, and so does Next on `intro4`.
+ *
+ * - In the first run: drops its entries from the stack, so ◀ never returns into it, and goes to
+ *   `lang`.
+ * - Shown alone ([tourAlone]): ends on `home`, as the setup does.
  */
-fun leaveIntroduction(): Outcome = Outcome(drop = ::inIntroduction, go = Route(ScreenId.LANG))
+fun leaveIntroduction(ctx: BuildCtx): Outcome = if (ctx.tourAlone) {
+    Outcome(reset = Route(ScreenId.HOME))
+} else {
+    Outcome(drop = ::inIntroduction, go = Route(ScreenId.LANG))
+}
+
+/** The introduction is shown again to a rider who is set up (Settings › Developer): no setup. */
+val BuildCtx.tourAlone: Boolean get() = ui.state.introDone
 
 /** An entry of the introduction: leaving it drops these, so ◀ never returns into it. */
 private fun inIntroduction(route: Destination): Boolean =

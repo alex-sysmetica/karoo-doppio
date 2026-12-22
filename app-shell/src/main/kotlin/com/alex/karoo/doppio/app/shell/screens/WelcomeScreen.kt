@@ -25,8 +25,8 @@ import com.alex.karoo.doppio.ui.kit.Dims
 /**
  * The Welcome page: the picture with its floating props, the app's name, two texts and Let's
  * roll on the picture's ground. No Skip and no dots. It always has the back pill (KE-95): at the
- * bottom of the stack the pill and ◀ close Doppio; opened from Settings › Show introduction they
- * go back to Settings. It sets no `onBack`: the engine pops, or leaves on a one-entry stack.
+ * bottom of the stack the pill and ◀ close Doppio; opened from Settings › Developer they go
+ * back there. It sets no `onBack`: the engine pops, or leaves on a one-entry stack.
  */
 object WelcomeScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> = firstRunPage(

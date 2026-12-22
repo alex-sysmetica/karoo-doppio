@@ -156,7 +156,7 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
     )
     is KeyTabs -> facts("keytabs", emptyList(), "tabs" to Tabs(up, down))
     is NoticePreview -> facts(
-        "notice", emptyList(), "notice" to Triple(colour, selected, cards),
+        "notice", caption, "notice" to Triple(colour, selected, cards),
     )
     is ZoneRows -> facts(
         "zones", rows.map { it.label },

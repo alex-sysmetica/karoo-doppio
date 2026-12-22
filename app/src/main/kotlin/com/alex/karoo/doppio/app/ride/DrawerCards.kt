@@ -7,7 +7,6 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.ControlCenterCards
 import com.alex.karoo.doppio.app.core.model.Lang
-import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.store.ConfigStore
 import io.hammerhead.karooext.KarooSystemService
 import io.hammerhead.karooext.models.SystemNotification
@@ -19,7 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 
 /**
@@ -27,12 +25,13 @@ import kotlinx.coroutines.launch
  * with Open, which opens that page alone (KE-113). The SDK cannot add a page or a panel to the
  * Control Center, only these notifications (`SystemNotification`).
  *
- * The cards are always there: posted each time the extension service starts, so a card the rider
- * dismissed comes back at the next start; posted again when the app language or the card colour
- * changes; and posted again when a card opened the app ([again]), as the Karoo removes the card
- * whose Open the rider tapped. Each card keeps its id, so posting it again replaces it. Until the
- * Karoo is connected a card waits and tries again. The Karoo shows the newest card first and four
- * at most before "+n more".
+ * The cards are there while the rider shows them (Settings › Show in Control Center, off by
+ * default): posted when that turns on and each time the extension service starts, so a card the
+ * rider dismissed comes back at the next start; posted again when the app language or the card
+ * colour changes; and posted again when a card opened the app ([again]), as the Karoo removes the
+ * card whose Open the rider tapped. Each card keeps its id, so posting it again replaces it. Until
+ * the Karoo is connected a card waits and tries again. The Karoo shows the newest card first and
+ * four at most before "+n more".
  */
 class DrawerCards(
     private val service: KarooSystemService,
@@ -98,14 +97,12 @@ data class DrawerCard(
 }
 
 /**
- * What the cards are made from: their language, the rider's card colour, whether a card has
- * opened the app once (as of the service's start or the last new ride), after which the cards
- * drop the line under their header, and whether the rider shows them at all.
+ * What the cards are made from: their language, the rider's card colour, and whether the rider
+ * shows them at all.
  */
 data class CardLook(
     val lang: Lang,
     val colour: CardColour,
-    val helpSeen: Boolean = false,
     val shown: Boolean = true,
 )
 
@@ -119,41 +116,23 @@ class DrawerCardTexts(
     private val locale: LocaleSource,
     private val strings: (Lang) -> Strings,
     private val packageName: String,
-    private val rides: Flow<RidePhase>,
 ) {
-    /** The cards' language and colour, now and at each change, and their line ([helpSeen]). */
+    /** The cards' language and colour, now and at each change. */
     fun looks(): Flow<CardLook> =
-        combine(config.app, locale.system, helpSeen()) { app, system, seen ->
+        combine(config.app, locale.system) { app, system ->
             CardLook(
                 ControlCenterCards.lang(app, system, locale.zone().id),
                 app.cardColour,
-                seen,
                 shown = app.controlCenterCards,
             )
         }.distinctUntilChanged()
-
-    /**
-     * Whether the cards drop their line: `state.cardHelpSeen` as stored when the service starts,
-     * and read again at each new ride (idle to recording). A card used during a ride keeps its
-     * line until the next one; from the next ride on, the line may be gone.
-     */
-    private fun helpSeen(): Flow<Boolean> = flow {
-        emit(config.state.value.cardHelpSeen)
-        var before: RidePhase? = null
-        rides.collect { phase ->
-            if (before == RidePhase.IDLE && phase == RidePhase.RECORDING) {
-                emit(config.state.value.cardHelpSeen)
-            }
-            before = phase
-        }
-    }
 
     /** The cards of [look], in the order they are posted: Fields last, so it shows first. */
     fun cards(look: CardLook): List<DrawerCard> {
         val table = strings(look.lang)
         return ControlCenterCards.NEWEST_FIRST.reversed().map { page ->
             val link = PageLink.of(page)
-            val text = ControlCenterCards.text(table, page, look.helpSeen)
+            val text = ControlCenterCards.text(table, page)
             DrawerCard(
                 id = "$packageName.card.${link.name.lowercase()}",
                 header = text.header,

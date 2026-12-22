@@ -124,8 +124,13 @@ enum class Bold(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
  * Settings › Accessibility › Reduce animation: page motion and Welcome's float stand still.
  *
  * [controlCenterCards] is Settings › Control Center › Show in Control Center: Doppio posts its
- * cards there while it is on (the default). [cardColour] is Settings › Control Center › Card
- * colour: their colour, blue unless the rider picks purple (KE-113).
+ * cards there while it is on, and it is off until the rider turns it on. [cardColour] is
+ * Settings › Control Center › Card colour: their colour, blue unless the rider picks purple
+ * (KE-113).
+ *
+ * The switches of Settings › Developer: [tourEachTime] and [setupEachTime], each cold start opens
+ * the welcome tour or the welcome setup, or with both the whole first run; [debugLogs], Record
+ * debug logs: the rider's wish for a detailed log, which nothing reads yet.
  */
 data class AppSettings(
     val language: Lang? = null,
@@ -136,8 +141,11 @@ data class AppSettings(
     val topButtonArrows: Boolean = false,
     val buttonText: Boolean = false,
     val reduceAnimation: Boolean = false,
-    val controlCenterCards: Boolean = true,
+    val controlCenterCards: Boolean = false,
     val cardColour: CardColour = CardColour.BLUE,
+    val tourEachTime: Boolean = false,
+    val setupEachTime: Boolean = false,
+    val debugLogs: Boolean = false,
 )
 
 /**
@@ -151,8 +159,8 @@ enum class CardColour { BLUE, PURPLE }
  * Flags the app keeps about itself, stored under `state`.
  *
  * [whatsNewSeen] holds a version name, not an id. [cardHelpSeen]: a Control Center card has
- * opened its page once, so from the next ride the cards no longer carry the line saying what a
- * tap does (KE-113).
+ * opened its page once (KE-113). Kept for the records that hold it: nothing reads or sets it
+ * since the cards always carry the line saying what a tap does.
  */
 data class AppState(
     val introDone: Boolean = false,

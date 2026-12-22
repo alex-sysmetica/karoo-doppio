@@ -316,6 +316,7 @@ object StringIds {
     val PRESET_SHORT_SECOND_IN_COLOUR = StringId("preset_short_second_in_colour")
     val PRESETS = StringId("presets")
     val PRESETS_INTRO = StringId("presets_intro")
+    val RECORD_DEBUG_LOGS = StringId("record_debug_logs")
     val REDUCE_ANIMATION = StringId("reduce_animation")
     val RELEASE_1_0_0_BULLETS = StringId("release_1_0_0_bullets")
     val RELEASE_1_0_0_CARD_ITEM_1 = StringId("release_1_0_0_card_item_1")
@@ -349,6 +350,8 @@ object StringIds {
     val SETTINGS_ACCESSIBILITY_SUB = StringId("settings_accessibility_sub")
     val SETTINGS_ANIMATE_HELP = StringId("settings_animate_help")
     val SETTINGS_CARDS_HELP = StringId("settings_cards_help")
+    val SETTINGS_DEBUG_LOGS_HELP = StringId("settings_debug_logs_help")
+    val SETTINGS_DEVELOPER_SUB = StringId("settings_developer_sub")
     val SETTINGS_FOOTER = StringId("settings_footer")
     val SETTINGS_HELP_LABEL = StringId("settings_help_label")
     val SETTINGS_HELP_SUB = StringId("settings_help_sub")
@@ -357,11 +360,13 @@ object StringIds {
     val SETTINGS_LANGUAGE_SUB_ENGLISH_NAMES = StringId("settings_language_sub_english_names")
     val SETTINGS_LICENCES_SUB = StringId("settings_licences_sub")
     val SETTINGS_REDUCE_ANIMATION_HELP = StringId("settings_reduce_animation_help")
+    val SETTINGS_SETUP_EACH_TIME_HELP = StringId("settings_setup_each_time_help")
+    val SETTINGS_SETUP_SUB = StringId("settings_setup_sub")
     val SETTINGS_STATIC_HOME_IMAGE_HELP = StringId("settings_static_home_image_help")
     val SETTINGS_TEXT_ON_BUTTONS_HELP = StringId("settings_text_on_buttons_help")
     val SETTINGS_TOP_BUTTON_ARROWS_HELP = StringId("settings_top_button_arrows_help")
+    val SETTINGS_TOUR_EACH_TIME_HELP = StringId("settings_tour_each_time_help")
     val SETTINGS_UPDATE_NOTICES_HELP = StringId("settings_update_notices_help")
-    val SETTINGS_WHATS_NEW_LABEL = StringId("settings_whats_new_label")
     val SETUP = StringId("setup")
     val SETUP1_DESC = StringId("setup1_desc")
     val SETUP1_HEADING = StringId("setup1_heading")
@@ -377,8 +382,9 @@ object StringIds {
     val SHORTEN_DESC = StringId("shorten_desc")
     val SHOW_ALL = StringId("show_all")
     val SHOW_ALL_CATEGORIES_LABEL = StringId("show_all_categories_label")
+    val SHOW_EACH_TIME = StringId("show_each_time")
     val SHOW_IN_CONTROL_CENTER = StringId("show_in_control_center")
-    val SHOW_INTRODUCTION = StringId("show_introduction")
+    val SHOW_NOW = StringId("show_now")
     val SINGLE_SHOT = StringId("single_shot")
     val SKIP = StringId("skip")
     val SKIP_INTRO_LABEL = StringId("skip_intro_label")
@@ -452,7 +458,8 @@ object StringIds {
     val W_KG = StringId("w_kg")
     val WELCOME_BODY = StringId("welcome_body")
     val WELCOME_LEAD = StringId("welcome_lead")
-    val WHATS_NEW = StringId("whats_new")
+    val WELCOME_SETUP = StringId("welcome_setup")
+    val WELCOME_TOUR = StringId("welcome_tour")
     val WORKOUT = StringId("workout")
     val YOUR_OWN = StringId("your_own")
     val ZONE_COLOURS = StringId("zone_colours")
@@ -572,6 +579,7 @@ object StringIds {
         DESC_WORKOUT_REP,
         DESCENT_REMAINING,
         DESCENT_TO_POI,
+        DEVELOPER,
         DISTANCE,
         DONE_EYEBROW,
         DONE_FOOTER,
@@ -728,6 +736,7 @@ object StringIds {
         PRESET_SHORT_SECOND_IN_COLOUR,
         PRESETS,
         PRESETS_INTRO,
+        RECORD_DEBUG_LOGS,
         RELEASE_1_0_0_BULLETS,
         RELEASE_1_0_0_CARD_ITEM_1,
         RELEASE_1_0_0_CARD_ITEM_2,
@@ -747,13 +756,18 @@ object StringIds {
         SETTINGS,
         SETTINGS_ANIMATE_HELP,
         SETTINGS_CARDS_HELP,
+        SETTINGS_DEBUG_LOGS_HELP,
+        SETTINGS_DEVELOPER_SUB,
         SETTINGS_FOOTER,
         SETTINGS_HELP_SUB,
         SETTINGS_INTRO_SUB,
         SETTINGS_LANGUAGE_SUB_ENGLISH_NAMES,
         SETTINGS_LICENCES_SUB,
+        SETTINGS_SETUP_EACH_TIME_HELP,
+        SETTINGS_SETUP_SUB,
         SETTINGS_TEXT_ON_BUTTONS_HELP,
         SETTINGS_TOP_BUTTON_ARROWS_HELP,
+        SETTINGS_TOUR_EACH_TIME_HELP,
         SETTINGS_UPDATE_NOTICES_HELP,
         SETUP1_DESC,
         SETUP1_HEADING,
@@ -766,8 +780,9 @@ object StringIds {
         SHORTEN,
         SHORTEN_DESC,
         SHOW_ALL,
+        SHOW_EACH_TIME,
         SHOW_IN_CONTROL_CENTER,
-        SHOW_INTRODUCTION,
+        SHOW_NOW,
         SINGLE_SHOT,
         SKIP,
         SKIP_SETUP,
@@ -818,7 +833,8 @@ object StringIds {
         W_KG,
         WELCOME_BODY,
         WELCOME_LEAD,
-        WHATS_NEW,
+        WELCOME_SETUP,
+        WELCOME_TOUR,
         WORKOUT,
         YOUR_OWN,
         ZONE_COLOURS,
@@ -881,7 +897,6 @@ object StringIds {
         SAID_ZONE_TINT_UNAVAILABLE,
         SETTINGS_HELP_LABEL,
         SETTINGS_LANGUAGE_LABEL,
-        SETTINGS_WHATS_NEW_LABEL,
         SETUP,
         SETUP2_EXAMPLE_LABEL,
         SETUP_ZONES_EXAMPLE_LABEL,
@@ -905,7 +920,6 @@ object StringIds {
     )
 
     val EXTRA_EN: List<StringId> = listOf(
-        DEVELOPER,
         FIELD_HINT,
         FIELD_HINT_SHORT,
         FIELD_NO_GPS_SIGNAL,

@@ -203,21 +203,21 @@ class LanguageScreenTest {
 
     /**
      * `lang` has no back action of its own: in the first run, its stack's only entry, ◀ leaves
-     * Doppio; opened again from Settings › Show introduction, ◀ goes back to `settings`.
+     * Doppio; opened again from Settings › Developer, ◀ goes back there.
      */
     @Test
-    fun backOnLangLeavesTheFirstRunAndReturnsToSettings() {
+    fun backOnLangLeavesTheFirstRunAndReturnsToDeveloper() {
         val editor = FakeEditor(ScreenFixtures.line(Lang("en"), "lang__fresh").ui)
         val ctx = { entry: Entry, root: Boolean ->
             val route = entry.route as Route
             ScreenFixtures.line(Lang("en"), route, "fresh").ctx(editor, route, entry.view, root)
         }
-        // `settings` is another package's page: its fixture line stands in for it.
-        val settingsRoute = Route(ScreenId.SETTINGS)
-        val settings = FixtureScreen(ScreenFixtures.line(Lang("en"), settingsRoute, "fresh"))
+        // `developer` is another package's page: its fixture line stands in for it.
+        val developerRoute = Route(ScreenId.DEVELOPER)
+        val developer = FixtureScreen(ScreenFixtures.line(Lang("en"), developerRoute, "fresh"))
         val engine = ShellEngine(
             ScreenRegistry<BuildCtx> { route ->
-                if (route == settingsRoute) settings else SetupScreens.screen(route)
+                if (route == developerRoute) developer else SetupScreens.screen(route)
             },
         )
         val back = ShellEvent.Press(Key.BACK)
@@ -225,11 +225,11 @@ class LanguageScreenTest {
         val alone = engine.reduce(ShellState(listOf(Entry(Route(ScreenId.LANG)))), back, ctx)
         assertTrue(Effect.Leave in alone.effects)
 
-        val again = ShellState(listOf(Entry(Route(ScreenId.SETTINGS)), Entry(Route(ScreenId.LANG))))
+        val again = ShellState(listOf(Entry(developerRoute), Entry(Route(ScreenId.LANG))))
         val popped = engine.reduce(again, back, ctx)
         assertTrue(popped.effects.none { it is Effect.Leave })
-        assertEquals(listOf(Route(ScreenId.SETTINGS)), popped.state.stack.map { it.route })
-        assertEquals(ScreenId.SETTINGS.id, popped.frame.screen.id)
+        assertEquals(listOf(developerRoute), popped.state.stack.map { it.route })
+        assertEquals(ScreenId.DEVELOPER.id, popped.frame.screen.id)
     }
 
     /** Field names in English, greyed while the language is English: a tap says why. */

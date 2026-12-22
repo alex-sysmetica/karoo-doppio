@@ -53,11 +53,14 @@ class KitBlocksTest {
 
     /**
      * Each run of rows one under the other, from the line: a switch row without its word and its
-     * stop without its pill, so the block must give both.
+     * stop without its pill, so the block must give both. The app's switches have no On / Off
+     * word: the block gives the empty one.
      */
     @Test
-    fun rowListGivesTheRowsOfHomeFieldSettingsAndStyle() {
-        val screens = arrayOf(ScreenId.HOME, ScreenId.FIELD, ScreenId.SETTINGS, ScreenId.STYLE)
+    fun rowListGivesTheRowsOfHomeFieldSettingsDeveloperAndStyle() {
+        val screens = arrayOf(
+            ScreenId.HOME, ScreenId.FIELD, ScreenId.SETTINGS, ScreenId.DEVELOPER, ScreenId.STYLE,
+        )
         compareAll("rowList", linesOf(*screens)) { line ->
             val ctx = line.ctx()
             val replayed = Replayed(line, ctx)
@@ -75,6 +78,7 @@ class KitBlocksTest {
                         )
                     },
                     gap = 0,
+                    toggleWords = false,
                 )
                 line.compareParts(run.map { it.id.id }, col.elements, col.stops)
             }

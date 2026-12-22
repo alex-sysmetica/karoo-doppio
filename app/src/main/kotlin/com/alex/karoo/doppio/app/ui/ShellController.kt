@@ -349,6 +349,23 @@ class ShellController(
             listOf(Entry(Route(if (state.introDone) ScreenId.HOME else ScreenId.WELCOME))),
         )
 
+        /** Settings › Developer has both parts on: a cold start begins the first run again. */
+        internal fun firstRunAgain(app: AppSettings): Boolean =
+            app.tourEachTime && app.setupEachTime
+
+        /**
+         * The part of the first run that a cold start opens for a rider who is set up, by the
+         * switches of Settings › Developer: the welcome tour or the welcome setup alone. `null`
+         * with no switch on, and where [launch] opens the first run whole: while it is not done,
+         * and with both on ([firstRunAgain]).
+         */
+        internal fun part(app: AppSettings, state: AppState): ShellState? = when {
+            !state.introDone || firstRunAgain(app) -> null
+            app.tourEachTime -> ScreenId.WELCOME
+            app.setupEachTime -> ScreenId.LANG
+            else -> null
+        }?.let { ShellState(listOf(Entry(Route(it)))) }
+
         /**
          * The colour the page of [screen] wears: Doppio's own on the introduction until the
          * rider has reached Match your kit or finished the first run, else the stored one.

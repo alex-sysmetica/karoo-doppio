@@ -25,8 +25,8 @@ internal data class ViewLine(val id: String, val rect: List<Int>?, val text: Str
 internal data class Dump(val line: JsonObject?, val scroll: Int?, val views: List<ViewLine>)
 
 /**
- * The kinds of a difference, as the report writes them. [DEBUG_ROW] is a difference the debug
- * build's own Settings row explains ([ScreenCompare.debugRow]); [OPEN]: the line could not be
+ * The kinds of a difference, as the report writes them. [DEBUG_ROW] is the debug build's own row
+ * on the Developer page ([ScreenCompare.debugRow]); [OPEN]: the line could not be
  * opened at all; [KEY]: a key could not be sent; [TIMEOUT]: no stable frame of the line came in
  * time.
  */
@@ -121,10 +121,10 @@ internal object ScreenCompare {
     const val HOST = "host."
 
     private const val SEGOPT = "segopt"
-    private const val SETTINGS = "settings"
-    private const val INTRO_ROW = "rIntro"
+    private const val DEVELOPER = "developer"
+    private const val LAST_ROW = "sSetup"
 
-    /** The row a debug build's Settings has after Show introduction, which no recording holds. */
+    /** The row a debug build's Developer page has after its last, which no recording holds. */
     const val DEBUG_ROW = "rDebug"
 
     /** The fixture types whose `text` is the element's words as `ViewDump` writes them. */
@@ -221,7 +221,7 @@ internal object ScreenCompare {
 
     /**
      * Compares the fixture line [line] with the element views [seen] (by id, each as first
-     * dumped), then lets [debugRow] explain what the debug build's Settings row shifted.
+     * dumped), then lets [debugRow] explain the debug build's own row.
      */
     fun compare(line: JsonObject, seen: Map<String, ViewLine>): Compared {
         val elements = elements(line)
@@ -257,34 +257,18 @@ internal object ScreenCompare {
     }
 
     /**
-     * A debug build's Settings has the row [DEBUG_ROW] right after Show introduction (`rIntro`),
-     * which the recording, made as a release shows the page, lacks. When that row stands at
-     * `rIntro`'s bottom and every scrolling element at or below that bottom is exactly the row's
-     * height lower than the fixture has it (and nothing else about it differs), those rect
-     * differences and the row's own `extra` become [DiffKind.DEBUG_ROW]: neither a pass nor a
-     * failure. Any other difference keeps its kind.
+     * A debug build's Developer page has the row [DEBUG_ROW] under its last one (`sSetup`), which
+     * the recording, made as a release shows the page, lacks. Where that row stands at `sSetup`'s
+     * bottom, its own `extra` becomes [DiffKind.DEBUG_ROW]: neither a pass nor a failure. It moves
+     * nothing, so any other difference keeps its kind.
      */
     fun debugRow(line: JsonObject, diffs: List<Diff>, seen: Map<String, ViewLine>): List<Diff> {
-        if (line.text("screen") != SETTINGS) return diffs
+        if (line.text("screen") != DEVELOPER) return diffs
         val row = seen[DEBUG_ROW]?.rect?.takeIf { it.size == 4 } ?: return diffs
-        val elements = elements(line)
-        val intro = elements.firstOrNull { it.text("id") == INTRO_ROW } ?: return diffs
-        val bottom = rectOf(intro).let { it[1] + it[3] }
-        if (row[1] != bottom) return diffs
-        val shift = row[3]
-        val below = elements.filter {
-            it.text("type") != SEGOPT && it["fixed"] != JsonPrimitive(true) &&
-                rectOf(it)[1] >= bottom
-        }
-        val shifted = below.all { e ->
-            val want = rectOf(e)
-            seen[e.text("id")]?.rect == listOf(want[0], want[1] + shift, want[2], want[3])
-        }
-        if (below.isEmpty() || !shifted) return diffs
-        val moved = below.mapNotNull { it.text("id") }.toSet()
+        val last = elements(line).firstOrNull { it.text("id") == LAST_ROW } ?: return diffs
+        if (row[1] != rectOf(last).let { it[1] + it[3] }) return diffs
         return diffs.map { d ->
-            val explained = (d.kind == DiffKind.RECT && d.id in moved) ||
-                (d.kind == DiffKind.EXTRA && d.id == DEBUG_ROW)
+            val explained = d.kind == DiffKind.EXTRA && d.id == DEBUG_ROW
             if (explained) d.copy(kind = DiffKind.DEBUG_ROW) else d
         }
     }

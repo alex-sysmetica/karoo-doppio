@@ -64,10 +64,8 @@ object StringsEn : Strings {
             "card_colour_help" to "Swipe down from the top of the screen to find these cards in " +
                 "the Karoo’s Control Center.",
             "card_colour_purple" to "Purple",
-            "card_fields_help" to "Tap to quickly open the fields’ settings. You can turn these " +
-                "cards off in Settings.",
-            "card_style_help" to "Tap to quickly open the style settings. You can turn these " +
-                "cards off in Settings.",
+            "card_fields_help" to "Tap to quickly open the fields’ settings.",
+            "card_style_help" to "Tap to quickly open the style settings.",
             "change" to "Change",
             "clear" to "Clear",
             "clear_this_field" to "Clear this field",
@@ -141,7 +139,7 @@ object StringsEn : Strings {
             "developer" to "Developer",
             "distance" to "Distance",
             "done_eyebrow" to "Ready to roll",
-            "done_footer" to "Lost the way? It’s in Settings › Show introduction.",
+            "done_footer" to "Lost the way? It’s in Settings › Developer.",
             "done_heading" to "Now add it to a ride page",
             "doppio" to "Doppio",
             "drain" to "Drain",
@@ -357,6 +355,7 @@ object StringsEn : Strings {
             "presets" to "Presets",
             "presets_intro" to "One pour sets the layout and highlight. Everything else stays as " +
                 "you brewed it.",
+            "record_debug_logs" to "Record debug logs",
             "reduce_animation" to "Reduce animation",
             "release_1_0_0_bullets" to "• Ten fields, all yours to set up\n• House blends to " +
                 "start from\n• Baseline and Header styles",
@@ -395,6 +394,9 @@ object StringsEn : Strings {
             "settings_animate_help" to "Keep the pictures here pedalling.",
             "settings_cards_help" to "Cards for Fields and Style. Off: no new cards; one already " +
                 "there goes when tapped.",
+            "settings_debug_logs_help" to "Keeps a log of what Doppio does, so a bug is " +
+                "easier to find and fix.",
+            "settings_developer_sub" to "Welcome tour, welcome setup and debug logs.",
             "settings_footer" to "Doppio {0} · {1}",
             "settings_help_label" to "Help build Doppio. Open source: the kitchen is open",
             "settings_help_sub" to "Open source: the kitchen’s open",
@@ -404,12 +406,14 @@ object StringsEn : Strings {
             "settings_licences_sub" to "The small print",
             "settings_reduce_animation_help" to "Pages change without motion, and the welcome " +
                 "picture holds still.",
+            "settings_setup_each_time_help" to "Doppio starts with the setup.",
+            "settings_setup_sub" to "Language, colour and style, one more time",
             "settings_static_home_image_help" to "Home’s rider stands still. No battery " +
                 "difference: the ride never runs in the background.",
             "settings_text_on_buttons_help" to "Words under the button icons, menu-board style.",
             "settings_top_button_arrows_help" to "Signposts beside the two top buttons.",
+            "settings_tour_each_time_help" to "Doppio starts with the tour.",
             "settings_update_notices_help" to "A nudge when a fresh roast lands.",
-            "settings_whats_new_label" to "What’s new. Version {0}",
             "setup" to "Setup",
             "setup1_desc" to "Pick a style to start with. You can tweak every part of it later " +
                 "in Style.",
@@ -429,8 +433,9 @@ object StringsEn : Strings {
             "shorten_desc" to "Trimmed to fit one line",
             "show_all" to "Show all",
             "show_all_categories_label" to "Show all categories",
+            "show_each_time" to "Show each time",
             "show_in_control_center" to "Show in Control Center",
-            "show_introduction" to "Show introduction",
+            "show_now" to "Show now",
             "single_shot" to "Single shot",
             "skip" to "Skip",
             "skip_intro_label" to "Skip the introduction",
@@ -507,7 +512,8 @@ object StringsEn : Strings {
             "welcome_body" to "Built by Karoo riders, to get even more out of yours. Set up " +
                 "before your espresso cools.",
             "welcome_lead" to "Two shots of data in one field.",
-            "whats_new" to "What’s new",
+            "welcome_setup" to "Welcome setup",
+            "welcome_tour" to "Welcome tour",
             "workout" to "Workout",
             "your_own" to "Your own",
             "zone_colours" to "Zone colours",

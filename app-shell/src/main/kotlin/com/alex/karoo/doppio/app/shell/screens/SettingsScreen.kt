@@ -12,7 +12,6 @@ import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.switchItem
-import com.alex.karoo.doppio.app.shell.gen.ReleasesGen
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Outcome
@@ -35,19 +34,20 @@ import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
- * The screen `settings`: one list of rows and three plain bands from the top, then the footer.
+ * The screen `settings`: one list of rows and two plain bands from the top, then the footer.
  *
- * Language, the switch Update notices, What's new (under Update notices), the row Accessibility
- * (its switches on a page of their own), the band Developer with Show introduction and, in a
- * debug build, Debug, then the band About with Help build Doppio and Licences. A switch flips its
+ * The switch Update notices, Language, the row Accessibility (its switches on a page of their
+ * own), the band Control Center with its switch and Card colour, then the band About with Help
+ * build Doppio, Developer (its rows on a page of their own) and Licences. A switch flips its
  * setting and the page stays; a row opens its screen. The footer names the version and the
- * repository's short address.
+ * repository's short address. The page lies on grey, which shows over the first row and round the
+ * footer; its rows are white.
  */
 object SettingsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
         // The list starts where a text page's body starts, under the title bar.
         menuPage(ctx, ctx.t[StringIds.BAR_SETTINGS], top = Dims.TEXT_TOP, exit = ctx.root) {
-            rowList(this, rows(ctx), gap = 0)
+            rowList(this, rows(ctx), gap = 0, toggleWords = false)
             y += FOOT_GAP
             val foot = ctx.t.format(
                 StringIds.SETTINGS_FOOTER,
@@ -62,51 +62,38 @@ object SettingsScreen : Screen<BuildCtx> {
                     lines = Lines.split(foot, TextStyle.SMALL, Dims.COL_W.toDouble(), ctx.measure),
                 ),
             )
-        }
+        }.copy(onGrey = true)
 
     private fun rows(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         val app = ctx.ui.app
         val language = language(ctx)
-        val newest = ReleasesGen.all.first()
         return listOf(
-            nav(
-                ctx, "rLang", RowSlots.LANGUAGE, StringIds.LANGUAGE, language,
-                ctx.t.format(StringIds.SETTINGS_LANGUAGE_LABEL, language),
-            ) { Outcome(go = Route(ScreenId.LANG_SET)) },
             switch(
                 ctx, "sUpd", StringIds.UPDATE_NOTICES, StringIds.SETTINGS_UPDATE_NOTICES_HELP,
                 app.updateNotices,
             ) { it.copy(updateNotices = !it.updateNotices) },
-            // What's new under Update notices, above Accessibility.
             nav(
-                ctx, "rNew", RowSlots.WHATS_NEW, StringIds.WHATS_NEW,
-                ctx.t.format(StringIds.VERSION_LINE, newest.version),
-                ctx.t.format(StringIds.SETTINGS_WHATS_NEW_LABEL, newest.version),
-            ) { c ->
-                // Opening the notes clears the badge: What's new itself writes nothing.
-                c.editor.state { it.copy(whatsNewSeen = newest.version) }
-                Outcome(go = Route(ScreenId.WHATS_NEW))
-            },
+                ctx, "rLang", RowSlots.LANGUAGE, StringIds.LANGUAGE, language,
+                ctx.t.format(StringIds.SETTINGS_LANGUAGE_LABEL, language),
+            ) { Outcome(go = Route(ScreenId.LANG_SET)) },
             // The Accessibility switches one level deeper, on their own page.
             nav(
                 ctx, "rAcc", RowSlots.ACCESSIBILITY, StringIds.ACCESSIBILITY,
                 ctx.t[StringIds.SETTINGS_ACCESSIBILITY_SUB], ctx.t[StringIds.ACCESSIBILITY],
             ) { Outcome(go = Route(ScreenId.ACCESSIBILITY)) },
         ) + cards(ctx) + listOf(
-            // Show introduction and Debug in a band of their own, above About.
-            band(ctx, "hDev", StringIds.DEVELOPER),
-            nav(
-                ctx, "rIntro", RowSlots.INTRO, StringIds.SHOW_INTRODUCTION,
-                ctx.t[StringIds.SETTINGS_INTRO_SUB],
-                ctx.t[StringIds.SHOW_INTRODUCTION],
-            ) { Outcome(go = Route(ScreenId.WELCOME)) },
-        ) + debugRow(ctx) + listOf(
             band(ctx, "hAbout", StringIds.ABOUT),
             nav(
                 ctx, "rHelp", RowSlots.HELP, StringIds.HELP_BUILD_DOPPIO,
                 ctx.t[StringIds.SETTINGS_HELP_SUB],
                 ctx.t[StringIds.SETTINGS_HELP_LABEL],
             ) { Outcome(go = Route(ScreenId.CONTRIB)) },
+            // Its rows are on a page of their own, as Accessibility's.
+            nav(
+                ctx, "rDev", RowSlots.DEBUG, StringIds.DEVELOPER,
+                ctx.t[StringIds.SETTINGS_DEVELOPER_SUB],
+                ctx.t[StringIds.DEVELOPER],
+            ) { Outcome(go = Route(ScreenId.DEVELOPER)) },
             nav(
                 ctx, "rLic", RowSlots.LICENCES, StringIds.LICENCES,
                 ctx.t[StringIds.SETTINGS_LICENCES_SUB],
@@ -116,11 +103,11 @@ object SettingsScreen : Screen<BuildCtx> {
     }
 
     /**
-     * A debug build's row Debug, under Show introduction, which opens the Debug page: the debug
-     * switch one level deeper. English only: a release build never shows it, and has no way to
-     * the page. Sized and split as every nav row is.
+     * A debug build's row Debug, the last of the Developer page, which opens the Debug page: the
+     * debug switch one level deeper. English only: a release build never shows it, and has no way
+     * to the page. Sized and split as every nav row is.
      */
-    private fun debugRow(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
+    internal fun debugRow(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         ctx.debug ?: return emptyList()
         val name = "Debug"
         val sub = "Switches and tools for testing this build."
@@ -270,8 +257,8 @@ object SettingsScreen : Screen<BuildCtx> {
 
     /**
      * A switch row without an icon ([switchItem]): its name, its [help] line and the state [on].
-     * ● flips the setting through [flip] and the page stays. [rowList] gives the toggle's word and
-     * the pill. The row grows when its name or its help wraps.
+     * ● flips the setting through [flip] and the page stays. [rowList] gives the pill. The row
+     * grows when its name or its help wraps.
      */
     internal fun switch(
         ctx: BuildCtx,
@@ -285,9 +272,9 @@ object SettingsScreen : Screen<BuildCtx> {
     }
 
     /**
-     * Control Center: its band; the switch Show in Control Center, on by default; then the row
+     * Control Center: its band; the switch Show in Control Center, off by default; then the row
      * Card colour with the colour picked, which opens its page with the cards' preview (KE-113).
-     * Above Developer.
+     * Above About.
      */
     private fun cards(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         val title = ctx.t[StringIds.CARD_COLOUR]
@@ -325,7 +312,7 @@ object SettingsScreen : Screen<BuildCtx> {
     }
 
     /** A plain band: the name in capitals, no icon, no count, no fold mark, no stop. */
-    private fun band(ctx: BuildCtx, id: String, name: StringId): PickerItem<BuildCtx> {
+    internal fun band(ctx: BuildCtx, id: String, name: StringId): PickerItem<BuildCtx> {
         val text = ctx.t[name]
         return PickerItem(
             Row(

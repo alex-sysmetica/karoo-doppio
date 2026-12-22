@@ -339,6 +339,8 @@ private fun readNotice(id: String, json: JsonElement, at: String): NoticePreview
             rect = RectPx(0.0, 0.0, 0.0, 0.0),
             colour = enum<CardColour>("colour"),
             selected = flag("selected"),
+            // The element's own text, which its reader fills in.
+            caption = emptyList(),
             cards = list("cards").map { card ->
                 card.fields("$at.cards") {
                     NoticeLines(texts("header"), text("action"), texts("body"))

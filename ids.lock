@@ -91,10 +91,13 @@ key doppio/app.buttonText
 key doppio/app.cardColour
 key doppio/app.controlCenterCards
 key doppio/app.dataIcons
+key doppio/app.debugLogs
 key doppio/app.fieldNamesEnglish
 key doppio/app.language
 key doppio/app.reduceAnimation
+key doppio/app.setupEachTime
 key doppio/app.topButtonArrows
+key doppio/app.tourEachTime
 key doppio/app.updateNotices
 key doppio/field.1
 key doppio/field.1.main

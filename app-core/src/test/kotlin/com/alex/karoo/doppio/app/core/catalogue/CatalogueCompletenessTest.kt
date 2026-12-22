@@ -244,6 +244,12 @@ class CatalogueCompletenessTest {
                 assertTrue("$where: no text", sample.text.isNotBlank())
                 assertEquals("$where: a text of a zone", null, kind)
             }
+            is Sample.Duration -> {
+                assertTrue("$where: no length", sample.seconds > 0)
+                assertTrue("$where: ${sample.min} min", sample.min in 0..59)
+                assertTrue("$where: ${sample.s} s", sample.s in 0..59)
+                assertEquals("$where: a duration of a zone", null, kind)
+            }
             is Sample.Zone -> {
                 assertNotNull("$where: a zone of no zone", kind)
                 val count = if (kind == ZoneKind.HR) 5 else 7

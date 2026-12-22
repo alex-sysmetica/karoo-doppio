@@ -641,6 +641,27 @@ class FieldSessionTest {
     }
 
     /**
+     * The session keeps the unit of its pair: a time to the destination that swings around the
+     * hour changes both values once, and neither goes back (KE-153).
+     */
+    @Test
+    fun twoDurationsShareTheirUnitAndDoNotFlickerAroundTheHour() = runTest {
+        fun ms(min: Int, s: Int = 0) = (min * 60 + s) * 1_000.0
+        val rig = rig(FieldConfig(ValueIds.TIME_TO_DESTINATION, ValueIds.PAUSED_TIME))
+        rig.start()
+        rig.send(ValueIds.PAUSED_TIME, ms(12))
+        val shown = listOf(ms(59, 50), ms(60, 10), ms(59, 50), ms(60, 5), ms(57, 59)).map {
+            rig.send(ValueIds.TIME_TO_DESTINATION, it)
+            advance(1_000)
+            rig.sink.last.description.substringAfter(", ")
+        }
+        assertEquals(
+            listOf("59:50, 12:00", "1:00, 0:12", "0:59, 0:12", "1:00, 0:12", "57:59, 12:00"),
+            shown,
+        )
+    }
+
+    /**
      * A Karoo in English in Poland makes the app Polish while no language is picked, and keeps
      * the field names in the Karoo's English until the rider switches them off; a picked language
      * stays wherever the Karoo is (KE-112).

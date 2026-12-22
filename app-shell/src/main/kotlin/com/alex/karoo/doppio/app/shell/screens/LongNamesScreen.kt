@@ -158,7 +158,7 @@ object LongNamesScreen : Screen<BuildCtx> {
 
     /** The example's times: 2 h 51 min to sunset, 48 min to the destination. */
     private const val SUNSET_TEXT = "2:51"
-    private const val ARRIVAL_TEXT = "48:00"
+    private const val ARRIVAL_TEXT = "0:48"
 
     /** An option's stop and element id: `n` and the stored value. */
     private fun idOf(value: LongNames): String = "n" + when (value) {

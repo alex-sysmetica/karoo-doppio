@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
 import com.alex.karoo.doppio.app.core.field.place
 import com.alex.karoo.doppio.app.core.field.placeZone
+import com.alex.karoo.doppio.app.core.format.Formatter
 import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -276,6 +277,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
         /** What the field shows of a value: a text as it is, a zone as the zone word and n. */
         private fun sampleOf(sample: Sample): String = when (sample) {
             is Sample.Text -> sample.text
+            is Sample.Duration -> Formatter.durationText(sample.seconds)
             is Sample.Zone -> "${ctx.names.zoneWord} ${sample.n}"
         }
     }

@@ -11,7 +11,9 @@ import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.NameProbe
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.format.Formatter
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -38,15 +40,70 @@ class SampleContentTest {
         for (blend in shipped.blends) {
             val where = "${blend.main.value} with ${blend.second.value}"
             val values = sampleOf(FieldConfig(blend.main, blend.second))
-            val main = (blend.mainSample as Sample.Text).text
+            // Two durations share a unit: twoDurationsOfAHouseBlendShareTheirUnit has them.
+            if (blend.mainSample is Sample.Duration && blend.secondSample is Sample.Duration) {
+                continue
+            }
+            val main = when (val sample = blend.mainSample) {
+                is Sample.Text -> sample.text
+                is Sample.Duration -> Formatter.durationText(sample.seconds)
+                is Sample.Zone -> error("$where: a zone is no main value")
+            }
             assertEquals(where, MainText.Text(main, live = true), values.main)
             val icon = row(blend.second).secondIcon
             when (val sample = blend.secondSample) {
                 is Sample.Text ->
                     assertEquals(where, Second.Text(sample.text, icon, live = true), values.second)
+                is Sample.Duration -> {
+                    val text = Formatter.durationText(sample.seconds)
+                    assertEquals(where, Second.Text(text, icon, live = true), values.second)
+                }
                 is Sample.Zone -> assertEquals(where, sample.n, (values.second as Second.Zone).n)
             }
         }
+    }
+
+    /** Every house blend of two durations, as its preview draws it. */
+    @Test
+    fun twoDurationsOfAHouseBlendShareTheirUnit() {
+        val shown = shipped.blends
+            .filter { it.mainSample is Sample.Duration && it.secondSample is Sample.Duration }
+            .map { textsOf(it.main, it.second) }
+        val expected = listOf(
+            "TIME_TO_POI 21:00 | TIME_TO_DESTINATION 48:00",
+            "ELAPSED_TIME_LAP 0:14 | ELAPSED_TIME 1:52",
+            "ELAPSED_TIME_LAP 14:05 | ELAPSED_TIME_LAST_LAP 14:31",
+            "RIDE_TIME 2:04 | TIME_TO_DESTINATION 0:48",
+            "RIDE_TIME 2:04 | PAUSED_TIME 0:12",
+            "TIME_TO_SUNSET 2:51 | TIME_TO_DESTINATION 0:48",
+            "TIME_TO_DESTINATION 0:48 | BATTERY_LEFT 6:20",
+        )
+        assertEquals(expected, shown)
+    }
+
+    /** A pair of the rider's own has the catalogue's samples, under the same rule. */
+    @Test
+    fun twoDurationsOfTheRidersOwnPairShareTheirUnitToo() {
+        assertEquals(
+            "TIME_TO_TOP 0:04 | TIME_TO_SUNSET 2:51",
+            textsOf(ValueIds.DOPPIO_TIME_TO_TOP, ValueIds.TIME_TO_SUNSET),
+        )
+        assertEquals(
+            "PAUSED_TIME 12:00 | TIME_TO_POI 21:00",
+            textsOf(ValueIds.PAUSED_TIME, ValueIds.DOPPIO_TIME_TO_POI),
+        )
+        // Beside something that is no duration a value keeps its own form.
+        assertEquals(
+            "TIME_TO_DESTINATION 48:00 | SUNSET 19:42",
+            textsOf(ValueIds.TIME_TO_DESTINATION, ValueIds.SUNSET),
+        )
+    }
+
+    private fun textsOf(main: ValueId, second: ValueId): String {
+        val values = sampleOf(FieldConfig(main, second))
+        fun name(id: ValueId) = id.value.removePrefix("doppio:")
+        return "${name(main)} ${(values.main as MainText.Text).text} | " +
+            "${name(second)} ${(values.second as Second.Text).text}"
     }
 
     /** In the shipped blends the main sample is the catalogue's. It need not be. */

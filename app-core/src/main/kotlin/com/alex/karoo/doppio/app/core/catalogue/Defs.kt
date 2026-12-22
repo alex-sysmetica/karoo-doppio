@@ -67,6 +67,14 @@ enum class Trust { DEVICE, SDK, IDENTITY, REPORTED }
 sealed interface Sample {
     data class Text(val text: String) : Sample
 
+    /**
+     * A duration as its length, not as a text: `48:00` alone and `0:48` beside a value of an hour
+     * or more are the same 48 minutes (`PairUnit`).
+     */
+    data class Duration(val h: Int = 0, val min: Int = 0, val s: Int = 0) : Sample {
+        val seconds: Double get() = ((h * 60 + min) * 60 + s).toDouble()
+    }
+
     /** Draws "ZONE n" of 5 (heart rate) or 7 (power). */
     data class Zone(val n: Int) : Sample
 }

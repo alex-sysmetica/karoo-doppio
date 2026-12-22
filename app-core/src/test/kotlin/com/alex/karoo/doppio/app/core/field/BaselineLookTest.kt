@@ -142,28 +142,29 @@ class BaselineLookTest {
          * main, 8 px at least, and Header alike in its three presets. 478x142 re-pinned by KE-144:
          * its icons 1 px lower, where the Karoo's own stand. Re-pinned by KE-145: two icons side
          * by side stand 3 px apart, W/KG is redrawn, and Baseline draws its own legend icons,
-         * 2 px lower in the cells with one header line.
+         * 2 px lower in the cells with one header line. Re-pinned by KE-153: five house blends of
+         * two times have other texts, both in hours and minutes. No rule of the look changed.
          */
         val APPROVED: Map<String, String> = mapOf(
-            "478x200" to "ad9dde875530d2e0",
-            "478x190" to "f32181f5cf571383",
-            "478x148" to "436f53f896d193a6",
-            "238x148" to "670713f93b1fa152",
-            "238x126" to "7fe609b980049a2e",
-            "238x126L" to "d680485dbe2da0fe",
-            "236x125" to "b54141916712cfe2",
-            "474x167" to "13a5dd43e073f62c",
-            "474x125" to "901ffba30f346226",
-            "478x228" to "8c80f32943300a8a",
-            "478x216" to "ad09264c620fc932",
-            "478x168" to "536b1e3159495464",
-            "478x142" to "c4a53be2ea77dd8d",
-            "238x168" to "692b22c0259cd122",
-            "238x142" to "7d6e523daea3ac34",
-            "238x142L" to "5ac2ea5be1ff7d24",
-            "236x141" to "8c576bccdd7b23bc",
-            "474x188" to "25f9285a1f5a8826",
-            "474x141" to "1c6411649654724b",
+            "478x200" to "b7435197d1f09cec",
+            "478x190" to "62b949b29e667a8c",
+            "478x148" to "74e2418090f85d17",
+            "238x148" to "fc66c2f0811f4c3f",
+            "238x126" to "c8723986357347b0",
+            "238x126L" to "9c79dda04a4ebb0d",
+            "236x125" to "ec0c51c5033d34d2",
+            "474x167" to "f563cd35aab8ed32",
+            "474x125" to "088a9a7dd47f19e6",
+            "478x228" to "1ba99924d39957ce",
+            "478x216" to "a6a90c18ebdd3a8c",
+            "478x168" to "538ad004fc6b04a3",
+            "478x142" to "86c4ebfce73285ce",
+            "238x168" to "ef2a695b4d1e52e1",
+            "238x142" to "ebf325fddf28c15e",
+            "238x142L" to "14dc632a4a6c2076",
+            "236x141" to "2871242d8abf6ce4",
+            "474x188" to "24b5c1705a74b8fa",
+            "474x141" to "737a5af71f847004",
         )
     }
 }

@@ -110,7 +110,7 @@ class SetupFlowTest {
         assertEquals("TIME TO SUNSET", shown.name.full)
         assertEquals("SUNSET IN", shown.name.shorts.first())
         assertEquals(MainText.Text("2:51", live = true), shown.main)
-        assertEquals("48:00", (shown.second as Second.Text).text)
+        assertEquals("0:48", (shown.second as Second.Text).text)
         for (lang in listOf("en", "de", "pl", "uk", "ja")) {
             val name = StringTables.fieldNames(Lang(lang)).name(FieldNameIds.TIME_TO_SUNSET)
             assertTrue(lang, name.shorts.isNotEmpty())

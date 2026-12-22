@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.format.Formatter
+import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.format.Shown
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.i18n.Strings
@@ -34,14 +35,17 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
+import com.alex.karoo.doppio.app.core.values.PairUnit.Length
 import java.time.ZoneId
 
 /**
- * The one place where states become field content. Pure.
+ * The one place where states become field content. Pure, but for the unit a pair of durations
+ * remembers ([PairUnit]).
  *
  * - A Blend without a main value, or with a value this build does not know, is unset.
  * - A text or a zone is always live here. A missing number is [MainText.Dashes],
  *   [MainText.Words], [Second.Missing] or [Second.Held], and the icons stay.
+ * - Two durations in one Blend are written in the same unit ([PairUnit]), live and as samples.
  * - Names, `BLEND n` and the zone word come from [AssembleCtx.names], the field's own words from
  *   [AssembleCtx.fieldStrings], each as its table holds it: no case changes.
  */
@@ -50,6 +54,7 @@ object FieldAssembler {
      * The live field. [config] says which values it has; a configured value whose reading is
      * `null` has not arrived yet. An unset one says to tap it, as a tap on it opens its Blend
      * (KE-119); in a [preview], which takes no tap, it says to open Doppio, as [sample] does.
+     * [unit]: the field's own, kept from one content to the next.
      */
     fun content(
         slot: Slot,
@@ -58,12 +63,14 @@ object FieldAssembler {
         second: Reading?,
         ctx: AssembleCtx,
         preview: Boolean = false,
+        unit: PairUnit = PairUnit(),
     ): FieldContent {
         val pair = pairOf(config, ctx.catalogue) ?: return unset(slot, ctx, taps = !preview)
+        val hours = pair.inHours(unit, lengthOf(pair.main, main), lengthOf(pair.second, second))
         return values(
             pair,
-            mainOf(pair.main, main ?: NOT_YET, ctx),
-            pair.second?.let { secondOf(it, second ?: NOT_YET, ctx) },
+            mainOf(pair.main, main ?: NOT_YET, ctx, hours),
+            pair.second?.let { secondOf(it, second ?: NOT_YET, ctx, hours) },
             ctx,
         )
     }
@@ -72,10 +79,13 @@ object FieldAssembler {
     fun sample(slot: Slot, config: FieldConfig, ctx: AssembleCtx): FieldContent {
         val pair = pairOf(config, ctx.catalogue) ?: return unset(slot, ctx, taps = false)
         val blend = ctx.catalogue.blendOf(config.main, config.second)
+        val main = blend?.mainSample ?: pair.main.sample
+        val second = blend?.secondSample ?: pair.second?.sample
+        val hours = pair.inHours(PairUnit(), lengthOf(main), lengthOf(second))
         return values(
             pair,
-            mainSample(pair.main, blend?.mainSample ?: pair.main.sample, ctx),
-            pair.second?.let { secondSample(it, blend?.secondSample ?: it.sample, ctx) },
+            mainSample(pair.main, main, ctx, hours),
+            pair.second?.let { secondSample(it, second ?: it.sample, ctx, hours) },
             ctx,
         )
     }
@@ -184,7 +194,34 @@ private val NOT_YET = Reading.NoData(Why.NOT_YET)
 private val SAMPLE_ZONES = ZoneCounts(hr = 5, power = 7)
 
 /** The catalogue rows of a Blend. [second] `null`: a Single shot. */
-private class ValuePair(val main: ValueDef, val second: ValueDef?)
+private class ValuePair(val main: ValueDef, val second: ValueDef?) {
+    /** Two durations in hours and minutes, both. Any other pair, and a Single shot: `false`. */
+    fun inHours(unit: PairUnit, main: Length, second: Length): Boolean =
+        this.second != null && this.main.format == FormatId.DURATION &&
+            this.second.format == FormatId.DURATION &&
+            unit.inHours(this.main.id to this.second.id, main, second)
+}
+
+/**
+ * The length of [reading] in the base unit of [def]: a held one's last number. A stopped one had a
+ * number this ride; any other without one never had one this ride ([Reading]).
+ */
+private fun lengthOf(def: ValueDef?, reading: Reading?): Length {
+    val live = when (reading) {
+        is Reading.Live -> reading
+        is Reading.Held -> reading.last
+        is Reading.Stopped -> return Length.Gap
+        Reading.Searching, Reading.NoSensor, is Reading.NoData, null -> return Length.None
+    }
+    return if (def == null || !live.value.isFinite()) {
+        Length.Gap
+    } else {
+        Length.Of(RawUnits.of(def).toBase(live.value))
+    }
+}
+
+private fun lengthOf(sample: Sample?): Length =
+    (sample as? Sample.Duration)?.let { Length.Of(it.seconds) } ?: Length.None
 
 /** `null`: the Blend is unset. */
 private fun pairOf(config: FieldConfig, catalogue: Catalogue): ValuePair? {
@@ -225,6 +262,7 @@ private fun values(
 
 private fun probeText(sample: Sample, ctx: AssembleCtx): String = when (sample) {
     is Sample.Text -> sample.text
+    is Sample.Duration -> Formatter.durationText(sample.seconds)
     is Sample.Zone -> zoneText(sample.n, ctx)
 }
 
@@ -234,11 +272,16 @@ private fun zoneText(n: Int, ctx: AssembleCtx): String = "${ctx.names.zoneWord} 
  * A kept value ([ValueDef.keepsLast]) shows its last number as live. Without a number the main
  * shows the Karoo's word for the cause, or `--` where the Karoo has none.
  */
-private fun mainOf(def: ValueDef, reading: Reading, ctx: AssembleCtx): MainText = when (reading) {
-    is Reading.Live -> mainNumber(def, reading, ctx)
+private fun mainOf(
+    def: ValueDef,
+    reading: Reading,
+    ctx: AssembleCtx,
+    hours: Boolean,
+): MainText = when (reading) {
+    is Reading.Live -> mainNumber(def, reading, ctx, hours)
     is Reading.Held ->
         if (def.keepsLast) {
-            mainNumber(def, reading.last, ctx)
+            mainNumber(def, reading.last, ctx, hours)
         } else {
             words(StringIds.FIELD_SEARCHING, ctx)
         }
@@ -264,14 +307,28 @@ private fun neverHadOne(def: ValueDef, ctx: AssembleCtx): MainText = when (def.n
 
 private fun words(id: StringId, ctx: AssembleCtx): MainText = MainText.Words(ctx.fieldStrings[id])
 
-private fun mainNumber(def: ValueDef, live: Reading.Live, ctx: AssembleCtx): MainText =
-    when (val shown = Formatter.format(def, live, ctx.units, ctx.clock24h, ctx.zone)) {
-        is Shown.Text -> MainText.Text(shown.text, live = true)
-        is Shown.Zone -> ZONE_AS_MAIN
-    }
+private fun mainNumber(
+    def: ValueDef,
+    live: Reading.Live,
+    ctx: AssembleCtx,
+    hours: Boolean,
+): MainText = when (val shown = shownOf(def, live, ctx, hours)) {
+    is Shown.Text -> MainText.Text(shown.text, live = true)
+    is Shown.Zone -> ZONE_AS_MAIN
+}
 
-private fun mainSample(def: ValueDef, sample: Sample, ctx: AssembleCtx): MainText = when (sample) {
+private fun shownOf(def: ValueDef, live: Reading.Live, ctx: AssembleCtx, hours: Boolean): Shown =
+    Formatter.format(def, live, ctx.units, ctx.clock24h, ctx.zone, hours)
+
+private fun mainSample(
+    def: ValueDef,
+    sample: Sample,
+    ctx: AssembleCtx,
+    hours: Boolean,
+): MainText = when (sample) {
     is Sample.Text -> MainText.Text(sampleText(def, sample, ctx), live = true)
+    is Sample.Duration ->
+        MainText.Text(Formatter.durationText(sample.seconds, hours), live = true)
     is Sample.Zone -> ZONE_AS_MAIN
 }
 
@@ -279,24 +336,43 @@ private fun mainSample(def: ValueDef, sample: Sample, ctx: AssembleCtx): MainTex
 private val ZONE_AS_MAIN: MainText = MainText.Dashes
 
 /** A kept value shows its last number; a live reading's blip keeps only the fit of its last. */
-private fun secondOf(def: ValueDef, reading: Reading, ctx: AssembleCtx): Second = when (reading) {
-    is Reading.Live -> secondNumber(def, reading, ctx)
+private fun secondOf(
+    def: ValueDef,
+    reading: Reading,
+    ctx: AssembleCtx,
+    hours: Boolean,
+): Second = when (reading) {
+    is Reading.Live -> secondNumber(def, reading, ctx, hours)
     is Reading.Held -> {
-        val last = secondNumber(def, reading.last, ctx)
+        val last = secondNumber(def, reading.last, ctx, hours)
         if (def.keepsLast || last is Second.Missing) last else Second.Held(last)
     }
     is Reading.Stopped, Reading.Searching, Reading.NoSensor, is Reading.NoData ->
         Second.Missing(def.secondIcon, zone = def.zoneKind != null)
 }
 
-private fun secondNumber(def: ValueDef, live: Reading.Live, ctx: AssembleCtx): Second =
-    when (val shown = Formatter.format(def, live, ctx.units, ctx.clock24h, ctx.zone)) {
-        is Shown.Text -> Second.Text(shown.text, def.secondIcon, live = true)
-        is Shown.Zone -> zone(shown.n, shown.kind, ctx.zones, def.secondIcon, ctx)
-    }
+private fun secondNumber(
+    def: ValueDef,
+    live: Reading.Live,
+    ctx: AssembleCtx,
+    hours: Boolean,
+): Second = when (val shown = shownOf(def, live, ctx, hours)) {
+    is Shown.Text -> Second.Text(shown.text, def.secondIcon, live = true)
+    is Shown.Zone -> zone(shown.n, shown.kind, ctx.zones, def.secondIcon, ctx)
+}
 
-private fun secondSample(def: ValueDef, sample: Sample, ctx: AssembleCtx): Second = when (sample) {
+private fun secondSample(
+    def: ValueDef,
+    sample: Sample,
+    ctx: AssembleCtx,
+    hours: Boolean,
+): Second = when (sample) {
     is Sample.Text -> Second.Text(sampleText(def, sample, ctx), def.secondIcon, live = true)
+    is Sample.Duration -> Second.Text(
+        Formatter.durationText(sample.seconds, hours),
+        def.secondIcon,
+        live = true,
+    )
     is Sample.Zone -> {
         val kind = requireNotNull(def.zoneKind) {
             "FieldAssembler: ${def.id.value} has a zone sample and no zone stream"
@@ -305,7 +381,7 @@ private fun secondSample(def: ValueDef, sample: Sample, ctx: AssembleCtx): Secon
     }
 }
 
-/** Samples are written in 24 h. A duration can read as a time of day, so the format decides. */
+/** Samples are written in 24 h. The format decides, not the text: only a clock value turns. */
 private fun sampleText(def: ValueDef, sample: Sample.Text, ctx: AssembleCtx): String =
     if (def.format == FormatId.CLOCK) {
         Formatter.clockText(sample.text, ctx.clock24h)

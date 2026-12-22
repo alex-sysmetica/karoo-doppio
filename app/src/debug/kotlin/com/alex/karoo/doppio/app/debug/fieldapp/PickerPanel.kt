@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
+import com.alex.karoo.doppio.app.core.format.Formatter
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.MATCH
 import com.alex.karoo.doppio.app.debug.fieldapp.Look.Companion.WRAP
@@ -243,6 +244,7 @@ class PickerPanel(
 
     private fun sample(sample: Sample): String = when (sample) {
         is Sample.Text -> sample.text
+        is Sample.Duration -> Formatter.durationText(sample.seconds)
         is Sample.Zone -> "zone ${sample.n}"
     }
 

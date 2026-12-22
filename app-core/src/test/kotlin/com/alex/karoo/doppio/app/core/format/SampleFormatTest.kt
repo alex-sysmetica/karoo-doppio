@@ -52,10 +52,26 @@ class SampleFormatTest {
                 listOf(row(it.main) to it.mainSample, row(it.second) to it.secondSample)
             }
         for ((def, sample) in samples) {
-            val text = (sample as? Sample.Text)?.text ?: continue
+            val text = when (sample) {
+                is Sample.Text -> sample.text
+                is Sample.Duration -> Formatter.durationText(sample.seconds)
+                is Sample.Zone -> continue
+            }
             val live = checkNotNull(liveOf(def, text)) { "${def.id.value}: $text" }
             val other = text(def, live, imperial)
             assertEquals("${def.id.value}: $text and $other", shape(text), shape(other))
+        }
+    }
+
+    /** The text of a duration does not say its unit, so its sample is a length, and no text. */
+    @Test
+    fun aDurationHasALengthAsItsSampleAndNothingElseHas() {
+        val samples = ValueTableGen.rows.map { it to it.sample } + HouseBlendTableGen.rows.flatMap {
+            listOf(row(it.main) to it.mainSample, row(it.second) to it.secondSample)
+        }
+        for ((def, sample) in samples) {
+            val duration = def.format == FormatId.DURATION
+            assertEquals("${def.id.value}: $sample", duration, sample is Sample.Duration)
         }
     }
 
@@ -97,6 +113,7 @@ class SampleFormatTest {
 
     private fun fits(def: ValueDef, sample: Sample): Boolean = when (sample) {
         is Sample.Text -> liveOf(def, sample.text) != null
+        is Sample.Duration -> liveOf(def, Formatter.durationText(sample.seconds)) != null
         is Sample.Zone -> {
             val kind = (def.source as? SourceDef.ZoneStream)?.kind
             val live = Reading.Live((sample.n - 1 + RawUnits.ZONE_BASE).toDouble())

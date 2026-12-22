@@ -61,8 +61,9 @@ internal fun contentOf(
     main: Reading?,
     second: Reading? = null,
     ctx: AssembleCtx = assembleCtx(),
+    unit: PairUnit = PairUnit(),
 ): FieldContent.Values =
-    FieldAssembler.content(slot, config, main, second, ctx) as FieldContent.Values
+    FieldAssembler.content(slot, config, main, second, ctx, unit = unit) as FieldContent.Values
 
 internal fun sampleOf(config: FieldConfig, ctx: AssembleCtx = assembleCtx()): FieldContent.Values =
     FieldAssembler.sample(slot, config, ctx) as FieldContent.Values

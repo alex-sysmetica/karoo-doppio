@@ -12,6 +12,7 @@ import android.widget.TextView
 import com.alex.karoo.doppio.app.R
 import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
+import com.alex.karoo.doppio.app.core.format.Formatter
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameChars
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 
@@ -37,7 +38,13 @@ object GlyphCheck {
 
     /** The value alphabet: every character of the catalogue's text samples, plus [EXTRA]. */
     val valueAlphabet: String by lazy {
-        val samples = ValueTableGen.rows.mapNotNull { (it.sample as? Sample.Text)?.text }
+        val samples = ValueTableGen.rows.mapNotNull {
+            when (val sample = it.sample) {
+                is Sample.Text -> sample.text
+                is Sample.Duration -> Formatter.durationText(sample.seconds)
+                is Sample.Zone -> null
+            }
+        }
         codePoints(samples.joinToString("") + EXTRA)
     }
 

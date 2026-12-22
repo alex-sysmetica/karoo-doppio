@@ -31,6 +31,7 @@ import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
+import com.alex.karoo.doppio.app.core.values.PairUnit
 import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
@@ -101,6 +102,9 @@ class FieldSession(
 
     /** How often the view was seen off screen. A change since the last frame is a hard change. */
     @Volatile private var hidden = 0
+
+    /** The collector's: the unit a pair of durations is in, from one snapshot to the next. */
+    private val unit = PairUnit()
 
     // The send loop's own state.
     private var sent: Assembled? = null
@@ -290,7 +294,7 @@ class FieldSession(
             val content = if (sample) {
                 FieldAssembler.sample(slot, inputs.cfg, ctx)
             } else {
-                FieldAssembler.content(slot, inputs.cfg, main, second, ctx, view.preview)
+                FieldAssembler.content(slot, inputs.cfg, main, second, ctx, view.preview, unit)
             }
             lastGood = content
             val key = Key(content, style, palette, tap = tapOn(content))

@@ -129,27 +129,29 @@ class HeaderLookTest {
          * the same engine: Per field only, so Header has no Same for all here. No plan changed,
          * only the set of styles. 478x142 re-pinned by KE-144: its icons 1 px lower, where the
          * Karoo's own stand. Re-pinned by KE-145: cadence, W/KG and the legend marks are redrawn.
+         * Re-pinned by KE-153: five house blends of two times have other texts, both in hours and
+         * minutes. No rule of the look changed.
          */
         val APPROVED: Map<String, String> = mapOf(
-            "478x200" to "309ed6adf89dfa9d",
-            "478x190" to "2782de27b3873974",
-            "478x148" to "7893faf088b03268",
-            "238x148" to "574d23b8ea465e6a",
-            "238x126" to "2d55850ef01e025b",
-            "238x126L" to "958879c6feac4e2b",
-            "236x125" to "8422656552fff15e",
-            "474x167" to "ec7e439e337eb808",
-            "474x125" to "045963fc2ff351ca",
-            "478x228" to "efb32be8fa93d81d",
-            "478x216" to "840becdb2b97338b",
-            "478x168" to "1cda0110f1628848",
-            "478x142" to "be632d35481348ab",
-            "238x168" to "82c2489ef6d66724",
-            "238x142" to "f0a826e25c4b7a1e",
-            "238x142L" to "8a9e00749fe267c5",
-            "236x141" to "84e9ed0c6adea7ff",
-            "474x188" to "f9c9d6793c004b90",
-            "474x141" to "c85087b013b0ff3e",
+            "478x200" to "7125108a6902b681",
+            "478x190" to "33a8c0a2a4cf725a",
+            "478x148" to "a4e26faa6362f9be",
+            "238x148" to "f77662551d98ef49",
+            "238x126" to "b5e7b1c5bedb37fd",
+            "238x126L" to "f633de8b5b6d1f8c",
+            "236x125" to "235256c7a0bf7945",
+            "474x167" to "3acc7f2338c582ac",
+            "474x125" to "695c8d5ce0b4be51",
+            "478x228" to "7b54b4c21a017c2c",
+            "478x216" to "af24a8a6504ce4be",
+            "478x168" to "6c450873bdecccdb",
+            "478x142" to "25e59db26e52e90c",
+            "238x168" to "e27a5e6ca736ba2b",
+            "238x142" to "944ff8129c0291b0",
+            "238x142L" to "d74040b39ef8e251",
+            "236x141" to "5d1de3722a6a4687",
+            "474x188" to "ba947a4c70b3d62b",
+            "474x141" to "9daec474e93dbd4f",
         )
     }
 }

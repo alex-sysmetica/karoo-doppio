@@ -29,6 +29,9 @@ object Formatter {
      * [clock24h] and [zone] are read by `CLOCK` values only: [zone] is the rider's time zone. A
      * `ZONE` value gives its zone counted from 1; the caller clamps it to the rider's zones. A
      * number that is not finite, and an n of total without its total, show `--`.
+     *
+     * [hours] is read by `DURATION` values only: hours and minutes also under an hour, for a value
+     * that shares its unit with the other one of its Blend (`PairUnit`).
      */
     fun format(
         def: ValueDef,
@@ -36,6 +39,7 @@ object Formatter {
         units: UnitPrefs,
         clock24h: Boolean,
         zone: ZoneId,
+        hours: Boolean = false,
     ): Shown {
         if (!live.value.isFinite()) return Shown.Text(NO_NUMBER)
         val raw = RawUnits.of(def)
@@ -44,7 +48,7 @@ object Formatter {
             FormatId.INT -> Shown.Text(decimal(inRidersUnit(base, def.unit, units), 0))
             FormatId.DEC_1 -> Shown.Text(decimal(inRidersUnit(base, def.unit, units), 1))
             FormatId.DEC_2 -> Shown.Text(decimal(inRidersUnit(base, def.unit, units), 2))
-            FormatId.DURATION -> Shown.Text(duration(base))
+            FormatId.DURATION -> Shown.Text(durationText(base, hours))
             FormatId.CLOCK -> Shown.Text(clock(base, clock24h, zone))
             FormatId.PERCENT -> Shown.Text("${decimal(base, 0)}%")
             FormatId.DRAIN -> Shown.Text(drain(base))
@@ -52,6 +56,24 @@ object Formatter {
             FormatId.ZONE -> Shown.Zone(zone(base), zoneSource(def).kind)
         }
     }
+
+    /**
+     * `h:mm` from one hour on, `m:ss` under it; with [hours] `h:mm` always, so 48 minutes are
+     * `0:48`.
+     */
+    fun durationText(seconds: Double, hours: Boolean = false): String {
+        val whole = wholeSeconds(seconds)
+        val text = if (hours || whole >= HOUR) {
+            "${whole / HOUR}:${twoDigits(whole % HOUR / MINUTE)}"
+        } else {
+            "${whole / MINUTE}:${twoDigits(whole % MINUTE)}"
+        }
+        val shown = if (hours) whole / MINUTE else whole
+        return if (seconds < 0 && shown > 0) "-$text" else text
+    }
+
+    /** The magnitude of [seconds] in the whole seconds a duration shows: cut, never ahead. */
+    internal fun wholeSeconds(seconds: Double): Long = micros(seconds) / MICROS
 
     /**
      * An "H:mm" or "HH:mm" sample text in the clock rule; unchanged when [clock24h]. Only for the
@@ -123,17 +145,6 @@ private fun decimal(value: Double, decimals: Int): String {
     val sign = if (scaled < 0) "-" else ""
     val fraction = (abs(scaled) % perOne).toString().padStart(decimals, '0')
     return "$sign${abs(scaled) / perOne}.$fraction"
-}
-
-/** `h:mm` from one hour on, `m:ss` under it. */
-private fun duration(seconds: Double): String {
-    val whole = micros(seconds) / MICROS
-    val text = if (whole >= HOUR) {
-        "${whole / HOUR}:${twoDigits(whole % HOUR / MINUTE)}"
-    } else {
-        "${whole / MINUTE}:${twoDigits(whole % MINUTE)}"
-    }
-    return if (seconds < 0 && whole > 0) "-$text" else text
 }
 
 /**

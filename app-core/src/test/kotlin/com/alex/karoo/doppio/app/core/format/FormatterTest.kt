@@ -149,6 +149,17 @@ class FormatterTest {
     }
 
     @Test
+    fun aDurationInHoursIsHoursAndMinutesAlsoUnderOneHour() {
+        fun inHours(seconds: Double) = Formatter.durationText(seconds, hours = true)
+        assertEquals("0:48", inHours(48 * 60.0))
+        assertEquals("0:48", inHours(48 * 60.0 + 59))
+        assertEquals("0:00", inHours(59.0))
+        assertEquals("6:20", inHours(6 * 3_600.0 + 20 * 60))
+        assertEquals("-0:12", inHours(-(12 * 60.0 + 34)))
+        assertEquals("0:00", inHours(-59.0))
+    }
+
+    @Test
     fun aDurationBelowZeroHasAMinusUnlessItIsCutToZero() {
         assertEquals("-12:34", text(ValueIds.TIME_TO_SUNSET, -ms(min = 12, s = 34), metric))
         assertEquals("0:00", text(ValueIds.TIME_TO_SUNSET, -400.0, metric))

@@ -20,12 +20,15 @@ class HeaderOneMainSizeTest {
     private val cells = listOf("238x126", "236x125", "238x148", "474x125", "478x148")
     private val seconds = listOf("45:07", "21.5", "188")
 
-    private fun main(
+    private fun main(cell: String, second: String, style: FieldStyle): Int =
+        plan(cell, second, style).fit.main
+
+    private fun plan(
         cell: String,
         second: String,
         style: FieldStyle,
         engine: FieldEngine = this.engine,
-    ): Int = engine.plan(
+    ): FieldPlan = engine.plan(
         FieldSpec(
             cell = engine.cell(cell),
             content = FieldContent.Values(
@@ -38,7 +41,7 @@ class HeaderOneMainSizeTest {
             style = style,
             env = env,
         ),
-    ).fit.main
+    )
 
     @Test
     fun aValueHasOneMainSizeInEveryHeaderPreset() {
@@ -74,20 +77,34 @@ class HeaderOneMainSizeTest {
     }
 
     /**
-     * A second value that ticks keeps the main's size, in both lines, though above the name the
-     * fit reads how far the text reaches below its line: here, as in the Karoo's font, the digits
-     * with a round bottom reach lower than the others.
+     * A second value that ticks moves nothing but its own ink sideways, in both lines: the main,
+     * the name, the icons and its own baseline and size stay. Above the name the fit reads how
+     * far the text reaches below its line: here, as in the Karoo's font, the digits with a round
+     * bottom reach lower than the others. Each text has an engine of its own: one engine keeps the
+     * first text's fit for every text of that shape, and would hide a fit that reads the digits.
      */
     @Test
-    fun aTickingSecondValueKeepsTheMainsSize() {
-        val ticking = FieldFixtures.engine(RoundDigits)
+    fun aTickingSecondValueMovesNothingElse() {
+        val texts = listOf("147", "148", "141", "150", "777")
+        val engines = texts.associateWith { FieldFixtures.engine(RoundDigits) }
+        val shown = mutableSetOf<Line>()
         for (cell in cells) {
-            for (line in Line.entries) {
-                val style = header.copy(line = line)
-                val sizes = listOf("147", "148", "141", "150").map { main(cell, it, style, ticking) }
-                assertEquals("$cell, $line: $sizes", 1, sizes.toSet().size)
+            for (line in Line.entries) for (font in SecondaryFont.entries) {
+                val style = header.copy(line = line, secondaryFont = font)
+                val still = texts.map { text ->
+                    val plan = plan(cell, text, style, engines.getValue(text))
+                    val (second, rest) = plan.ops.partition {
+                        it is DrawOp.Glyph && it.role == ColourRole.Secondary
+                    }
+                    val lines = second.map { it as DrawOp.Glyph }.map { it.baseline to it.size }
+                    Triple(plan.fit.copy(secondText = null), rest, lines)
+                }
+                val where = "$cell, $line, $font"
+                for (other in still) assertEquals(where, still[0], other)
+                if (still[0].third.isNotEmpty()) shown += line
             }
         }
+        assertEquals("no second value to tick", Line.entries.toSet(), shown)
     }
 
     /** Digits with a round bottom reach below the line; the others stand on it. */
@@ -169,18 +186,6 @@ class HeaderOneMainSizeTest {
         }
     }
 
-    private fun fit(cell: String, second: String, style: FieldStyle): FitInfo = engine.plan(
-        FieldSpec(
-            cell = engine.cell(cell),
-            content = FieldContent.Values(
-                name = FieldName("SPEED", listOf("SPD")),
-                icons = listOf(IconIds.SPEED),
-                main = MainText.Text("12:34", live = true),
-                second = Second.Text(second, IconIds.AC_AVG_TIPS_SPEED, live = true),
-                nameProbe = null,
-            ),
-            style = style,
-            env = env,
-        ),
-    ).fit
+    private fun fit(cell: String, second: String, style: FieldStyle): FitInfo =
+        plan(cell, second, style).fit
 }

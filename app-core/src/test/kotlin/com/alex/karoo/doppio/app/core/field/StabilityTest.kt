@@ -1,7 +1,6 @@
 package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.field.FieldFixtures.spec
-import com.alex.karoo.doppio.app.core.field.layout.HeaderRules
 import org.junit.Test
 
 /**
@@ -13,13 +12,8 @@ import org.junit.Test
  * baseline for a glyph or a line of text, its top and bottom for a box, the y of its top-left
  * corner for an icon, the centre for an arc, and every y of its points for a polygon or a stroke.
  *
- * Two rules of [HeaderRules] let ops move with the live text, and this test skips those ops:
- *
- * - [HeaderRules.ABOVE_BOTTOM_ON_LIVE_TEXT]: with the second value's line above the name, the name
- *   keeps its distance from how far the live text reaches below that line. The name's lines and
- *   the main icons beside it can move.
- * - [HeaderRules.SECONDARY_INK_ON_LIVE_TEXT]: the second value is placed by its live ink. It moves
- *   sideways only, which this test does not compare: it skips nothing.
+ * Header's second value is placed by its live ink: it moves sideways only. The recording has no
+ * variant with the second value above the name; `HeaderOneMainSizeTest` ticks one by hand.
  */
 class StabilityTest {
     @Test
@@ -50,42 +44,26 @@ class StabilityTest {
                 } else {
                     parity.case(Group.of(engine, spec), it.id) {
                         val of = recent[base] ?: return@case listOf("no case $base before it")
-                        diffs(spec, engine.plan(of), engine.plan(spec))
+                        diffs(engine.plan(of), engine.plan(spec))
                     }
                 }
             }
             parity
         }.also { run = it }
 
-        fun diffs(spec: FieldSpec, base: FieldPlan, variant: FieldPlan): List<String> =
+        fun diffs(base: FieldPlan, variant: FieldPlan): List<String> =
             Diff().apply {
                 same("main", base.fit.main, variant.fit.main)
                 same("second", base.fit.second, variant.fit.second)
                 same("step", base.fit.step, variant.fit.step)
                 same("stepDown", base.fit.stepDown, variant.fit.stepDown)
                 same("count of ops", base.ops.size, variant.ops.size)
-                val moves = movesWithLiveText(spec)
                 base.ops.zip(variant.ops).forEachIndexed { i, (b, v) ->
-                    if (moves(b)) return@forEachIndexed
                     same("ops[$i] kind", b::class.simpleName, v::class.simpleName)
                     val ys = ys(b).zip(ys(v))
                     ys.forEachIndexed { j, (y0, y1) -> near("ops[$i].y$j of $b", y0, y1) }
                 }
             }.lines
-
-        /** The ops the two rules let move up or down. */
-        fun movesWithLiveText(spec: FieldSpec): (DrawOp) -> Boolean {
-            val style = spec.style
-            val nameUnderLine = HeaderRules.ABOVE_BOTTOM_ON_LIVE_TEXT &&
-                style.layout == Layout.HEADER && style.line == Line.ABOVE &&
-                style.longNames != LongNames.WRAP
-            return { op ->
-                nameUnderLine && (
-                    (op is DrawOp.Line && op.face == Face.LABEL) ||
-                        (op is DrawOp.Icon && op.role != ColourRole.Secondary)
-                    )
-            }
-        }
 
         fun ys(op: DrawOp): List<Double> = when (op) {
             is DrawOp.Glyph -> listOf(op.baseline)

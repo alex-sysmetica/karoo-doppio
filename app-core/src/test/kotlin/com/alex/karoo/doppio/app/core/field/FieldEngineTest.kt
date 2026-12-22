@@ -408,24 +408,6 @@ class FieldEngineTest {
         assertEquals(keys.size, keys.toSet().size)
     }
 
-    /** That layout reads how far the live text reaches below its line. */
-    @Test
-    fun onlyHeaderAboveTheNameKeysTheLiveSecondText() {
-        fun above(layout: Layout, line: Line) = spec(values()).let {
-            it.copy(style = style.copy(layout = layout, line = line))
-        }
-        val live = above(Layout.HEADER, Line.ABOVE)
-        assertNotEquals(key("142", "21.5", live), key("142", "21.4", live))
-        // Under names on two lines Header never puts the second line above the name.
-        val wrapped = live.copy(style = live.style.copy(longNames = LongNames.WRAP))
-        val others = listOf(
-            above(Layout.HEADER, Line.BELOW), above(Layout.BASELINE, Line.ABOVE), wrapped,
-        )
-        for (other in others) {
-            assertEquals(key("142", "21.4", other), key("142", "21.3", other))
-        }
-    }
-
     /** Two fonts never share a fit. */
     @Test
     fun theFontIsInTheKey() {

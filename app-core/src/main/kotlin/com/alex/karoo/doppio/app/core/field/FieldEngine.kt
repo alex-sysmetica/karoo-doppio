@@ -82,7 +82,10 @@ class FieldEngine(
     }
 
     /** May throw. Memoised by text shape. */
-    fun plan(spec: FieldSpec): FieldPlan = call { plan(spec, layoutFor(spec)) }
+    fun plan(spec: FieldSpec): FieldPlan = call {
+        val shown = yielded(spec)
+        plan(shown, layoutFor(shown))
+    }
 
     /** Never throws: the name on one line by Best fit, the main alone at its alone size. */
     fun safePlan(spec: FieldSpec): FieldPlan = call { plan(spec, SafePlan) }
@@ -150,6 +153,21 @@ class FieldEngine(
             is FieldExtra.WindDial -> WindDial
             is FieldExtra.GearLadder -> GearLadder
             null -> if (header) HeaderLayout else BaselineLayout
+        }
+    }
+
+    /**
+     * [spec] with "--" for a word that yields ([MainText.Words]), in a Baseline pair whose second
+     * value has a number. A blip keeps the "--", so the word does not come back with every gap.
+     */
+    private fun yielded(spec: FieldSpec): FieldSpec {
+        val values = spec.content as? FieldContent.Values ?: return spec
+        val words = values.main as? MainText.Words ?: return spec
+        if (!words.yields || spec.style.layout != Layout.BASELINE) return spec
+        return when (values.second) {
+            is Second.Text, is Second.Zone, is Second.Held ->
+                spec.copy(content = values.copy(main = MainText.Dashes))
+            is Second.Missing, null -> spec
         }
     }
 

@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.core.field
 
+import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -77,10 +78,18 @@ class HoldLookTest {
         }
     }
 
-    /** Before the first number: fitted as the value's sample, so its number moves nothing. */
+    /**
+     * Before the first number: fitted as the value's sample, or as the chip a zone will have, so
+     * its number moves nothing. A chip is wider than "--": some main is smaller for it (KE-155).
+     */
     @Test
-    fun aMissingSecondIsDashesInTheRoomOfItsSample() =
+    fun aMissingSecondIsDashesInTheRoomOfItsNumber() {
         assertDashes(plans(text), plans(Second.Missing(text.icon)))
+        val live = plans(zone)
+        assertDashes(live, plans(Second.Missing(zone.icon, zone = true, chip = zone.copy(n = 1))))
+        val narrow = plans(text.copy(text = "--"))
+        assertTrue(live.zip(narrow).any { (number, dashes) -> number.fit.main < dashes.fit.main })
+    }
 
     /** A blip keeps the fit of the last number, a chip's too, where the "--" has no chip. */
     @Test
@@ -103,7 +112,68 @@ class HoldLookTest {
         assertTrue(live.zip(narrow).any { (number, dashes) -> number.fit.main < dashes.fit.main })
     }
 
-    /** A sample that starts with a letter, as a zone's word, is none: it is fitted on "--". */
+    /**
+     * "--" can be wider than the number the pair was fitted with: than a sample of one digit, or
+     * one that lost its decimals. It then gets smaller until its ink starts no further left than
+     * the first icon's, where a number may start too; the main, the name and the icons stay as
+     * the number has them (KE-155).
+     */
+    @Test
+    fun dashesWiderThanTheirNumberStayInsideTheCell() {
+        var smaller = 0
+        for (row in CellTableGen.all) for (step in -3..3) for (bold in listOf(0, BoldStroke.MAX)) {
+            val style = baselineStyle.copy(secondarySize = step, secondBold = bold)
+            for (main in listOf("184.4", "20:48", "-1048")) for (sample in listOf("6", "2.4")) {
+                fun plan(second: Second) = engine.plan(
+                    FieldSpec(
+                        cell = engine.cell(row.key),
+                        content = FieldContent.Values(
+                            name = FieldName("SPEED", emptyList()),
+                            icons = listOf(IconIds.SPEED),
+                            main = MainText.Text(main, live = true),
+                            second = second,
+                            nameProbe = NameProbe(main, sample),
+                        ),
+                        style = style,
+                        env = FieldEnv(cardsOff = false),
+                    ),
+                )
+                val live = Second.Text(sample, text.icon, live = true)
+                val number = plan(live)
+                if (number.fit.second == 0) continue
+                for (without in listOf(Second.Missing(text.icon), Second.Held(live))) {
+                    val dashes = plan(without)
+                    val where = "${row.key}, $step, bold $bold: $main and $sample as $without"
+                    fun rest(plan: FieldPlan) =
+                        plan.ops.filterNot { it !is DrawOp.Icon && ofSecond(it) }
+                    assertEquals(where, rest(number), rest(dashes))
+                    assertEquals(where, number.fit.main, dashes.fit.main)
+                    val drawn = dashes.ops.filterIsInstance<DrawOp.Glyph>()
+                        .filter { it.role == ColourRole.Secondary }
+                    assertEquals(where, "--", drawn.map { it.ch }.joinToString(""))
+                    assertEquals(where, dashes.fit.second.toDouble(), drawn[0].size, 0.0)
+                    val size = dashes.fit.second
+                    val end = drawn[0].x + (REACH + ADVANCE) * size
+                    val left = dashesLeft(end, size, bold)
+                    assertEquals(where, drawn[0].x - drawn[0].stroke / 2, left, Diff.PX)
+                    assertTrue("$where: the ink starts at $left", left >= row.rightInset)
+                    // As large as the room lets it be, and never larger than its number.
+                    assertTrue(where, size <= number.fit.second)
+                    if (size < number.fit.second) {
+                        smaller++
+                        assertTrue(where, dashesLeft(end, size + 1, bold) < row.rightInset)
+                    }
+                }
+            }
+        }
+        assertTrue("no \"--\" is wider than its room", smaller > 0)
+    }
+
+    /** Where the ink of a "--" of [size] px starts whose advance box ends at [end]. */
+    private fun dashesLeft(end: Double, size: Int, bold: Int): Double =
+        end - (ADVANCE + REACH) * size - BoldStroke.stroke(bold, size) / 2
+
+    /** A sample that starts with a letter, a zone's word without its chip, is fitted on "--". */
     @Test
     fun aMissingSecondWhoseSampleIsNoNumberIsFittedAsDashes() {
         for (probe in listOf(NameProbe("27.8", "ZONE 3"), NameProbe("27.8", null), null)) {
@@ -127,6 +197,12 @@ class HoldLookTest {
         for (plan in plans(second = null)) {
             assertEquals(listOf(ColourRole.SingleIcon), icons(plan).map { it.role })
         }
+    }
+
+    private companion object {
+        /** The advance of "--" in em, and how far its ink of the fake font reaches out of it. */
+        const val ADVANCE = 0.92
+        const val REACH = 0.02
     }
 }
 

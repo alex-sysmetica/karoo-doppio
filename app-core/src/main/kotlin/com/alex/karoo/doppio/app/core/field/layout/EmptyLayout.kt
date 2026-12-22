@@ -117,19 +117,14 @@ internal object EmptyLayout : FieldLayout {
         ops.takeWhile { it is DrawOp.Icon || it is DrawOp.Line }
 
     /**
-     * The same pair while both values have a number: the texts it was last fitted with, or the
-     * samples. A held second value keeps its own last one.
+     * The same pair while both values have a number: the main's sample, and the second value as
+     * it is fitted ([fitSecond]).
      */
     fun withNumbers(values: FieldContent.Values, second: Second): FieldContent.Values {
         val probe = values.nameProbe
         return values.copy(
             main = MainText.Text(probe?.main ?: NO_NUMBER, live = true),
-            second = when (second) {
-                is Second.Text, is Second.Zone -> second
-                is Second.Held -> second.last
-                is Second.Missing ->
-                    Second.Text(probe?.second ?: NO_NUMBER, second.icon, live = true)
-            },
+            second = fitSecond(values.copy(second = second)),
         )
     }
 

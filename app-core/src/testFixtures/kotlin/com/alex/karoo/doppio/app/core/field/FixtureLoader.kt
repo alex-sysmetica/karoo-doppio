@@ -288,7 +288,7 @@ object FixtureLoader {
     private fun main(o: JsonObject): MainText = when (val type = o.text("type")) {
         "Text" -> MainText.Text(o.text("text"), o.bool("live"))
         "Dashes" -> MainText.Dashes
-        "Words" -> MainText.Words(o.text("text"))
+        "Words" -> MainText.Words(o.text("text"), yields = "yields" in o)
         else -> throw IllegalArgumentException("no main $type")
     }
 
@@ -302,7 +302,9 @@ object FixtureLoader {
             icon = icon(o),
             live = o.bool("live"),
         )
-        "Missing" -> Second.Missing(icon(o), zone = "zone" in o)
+        "Missing" -> Second.Missing(
+            icon(o), zone = "zone" in o, chip = o["chip"]?.let { second(it.jsonObject) as Second.Zone },
+        )
         "Held" -> Second.Held(second(o.getValue("last").jsonObject))
         else -> throw IllegalArgumentException("no second $type")
     }

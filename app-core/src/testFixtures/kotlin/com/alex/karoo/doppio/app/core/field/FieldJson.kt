@@ -109,6 +109,7 @@ object FieldJson {
                 put("type", "Missing")
                 put("icon", s.icon?.value)
                 if (s.zone) put("zone", true)
+                s.chip?.let { put("chip", second(it)) }
             }
             is Second.Held -> {
                 put("type", "Held")
@@ -133,6 +134,7 @@ object FieldJson {
             is MainText.Words -> {
                 put("type", "Words")
                 put("text", m.text)
+                if (m.yields) put("yields", true)
             }
         }
     }

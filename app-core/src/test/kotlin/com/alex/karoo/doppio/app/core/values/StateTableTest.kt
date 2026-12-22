@@ -177,7 +177,9 @@ class StateTableTest {
     @Test
     fun aSecondWithoutANumberIsMissingWithItsIcon() {
         for (id in listOf(ValueIds.POWER, ValueIds.AVERAGE_POWER, ValueIds.POWER_ZONE)) {
-            val missing = Second.Missing(row(id).secondIcon, zone = id == ValueIds.POWER_ZONE)
+            val isZone = id == ValueIds.POWER_ZONE
+            val chip = if (isZone) powerZone(1) else null
+            val missing = Second.Missing(row(id).secondIcon, isZone, chip)
             for (reading in withoutANumber) assertSecond(missing, id, reading)
         }
     }
@@ -289,7 +291,7 @@ class StateTableTest {
         assertEquals(MainText.Words("No Route"), route)
         assertEquals(MainText.Words("No GPS Signal"), main(ValueIds.SUNSET, Reading.Searching))
         val lap = main(ValueIds.ELAPSED_TIME_LAST_LAP, Reading.NoData(Why.NO_LAP_YET))
-        assertEquals(MainText.Words("No Laps Yet"), lap)
+        assertEquals(MainText.Words("No Laps Yet", yields = true), lap)
         assertEquals(
             FieldContent.Unset(
                 FieldName("BLEND 3", emptyList()),
@@ -370,12 +372,14 @@ class StateTableTest {
 
     private fun text(text: String): MainText = MainText.Text(text, live = true)
 
-    private fun words(id: StringId): MainText = MainText.Words("Word Of ${id.value}")
+    /** Of all words only "No Laps Yet" makes room for a second value. */
+    private fun words(id: StringId): MainText =
+        MainText.Words("Word Of ${id.value}", yields = id == StringIds.FIELD_NO_LAPS_YET)
 
     private fun secondText(id: ValueId, text: String): Second =
         Second.Text(text, row(id).secondIcon, live = true)
 
-    private fun powerZone(n: Int): Second =
+    private fun powerZone(n: Int): Second.Zone =
         Second.Zone(n, 7, ZoneKind.POWER, "zOnE", row(ValueIds.POWER_ZONE).secondIcon, live = true)
 
     private companion object {

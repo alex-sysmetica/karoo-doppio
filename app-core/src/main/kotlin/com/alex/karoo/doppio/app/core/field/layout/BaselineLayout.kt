@@ -82,7 +82,7 @@ internal data class BaselineFit(val main: Int, val second: Int, val step: Int, v
 /**
  * The Baseline pair: the second value left of the main, on its baseline. A second value without
  * a number is drawn as "--" with its icon, as in Header, in the room its number will have: the
- * main keeps its size when the number comes (KE-120).
+ * main keeps its size when the number comes (KE-120). A "--" wider than that room gets smaller.
  *
  * The main's right edge and the baseline are the cell's and never move; under Bold main value
  * the main ends half its outline in from that edge ([baselineMainInset]). The second value is
@@ -104,7 +104,7 @@ internal object BaselineLayout : FieldLayout {
         }
 
     /** The smallest second value beside words, in px. */
-    private const val WORDS_FLOOR = 28
+    private const val WORDS_FLOOR = 25
 
     /** The clear px between an extra and the values' ink. */
     private const val EXTRA_CLEAR = 8
@@ -150,7 +150,8 @@ internal object BaselineLayout : FieldLayout {
      * the pair has them with its numbers, and the second value left of the words, on their
      * baseline, at the pair's size or as much smaller as it needs, down to [WORDS_FLOOR], as the
      * words have one size in every cell. Where long words leave it no room it is left out; its
-     * icon stays.
+     * icon stays. The room is judged with any digits ([placeInRoom]), so neither its size nor
+     * whether it is there changes as it ticks (KE-155).
      */
     fun planWords(
         spec: FieldSpec,
@@ -167,22 +168,16 @@ internal object BaselineLayout : FieldLayout {
         val dashes = values.second is Second.Missing || values.second is Second.Held
         val second = SecondNumber.of(fitSecond(values))?.takeIf { fit.second > 0 }
         val right = words.x - spec.style.secondaryRules.baselineGap(fit.main, le.tokens)
-        val least = inkLine(spec.cell.m, spec.style, le)
-        val sizes = fit.second downTo min(fit.second, WORDS_FLOOR)
-        var size = 0
-        val placed = second?.let { value ->
-            sizes.firstNotNullOfOrNull { px ->
-                val at = BaselineFit(fit.main, px, fit.step, fit.sameSize)
-                place(value, dashes, at, right, words.baseline, spec.style, le)
-                    .takeIf { it.inkLeft >= least }?.also { size = px }
-            }
+        val placed = second?.let {
+            val at = BaselineFit(fit.main, fit.second, fit.step, fit.sameSize)
+            placeInRoom(it, dashes, at, WORDS_FLOOR, right, words.baseline, spec, le)
         }
         val shown = if (placed == null) null else if (dashes) NO_NUMBER else fit.secondText
         return pair.copy(
             ops = EmptyLayout.headerOps(pair.ops) + words + placed?.ops.orEmpty(),
             fit = fit.copy(
                 main = 0,
-                second = size,
+                second = placed?.size ?: 0,
                 secondText = shown,
                 step = 0,
                 sameSize = null,
@@ -247,7 +242,13 @@ internal object BaselineLayout : FieldLayout {
         )
         val mainLeft = cell.baselineMainRight(style, m) - ValueRun.em(mainText, le) * m
         val room = style.secondaryRules.baselineGap(m, le.tokens)
-        val placed = second?.let { place(it, dashes, fit, mainLeft - room, baseline, style, le) }
+        val right = mainLeft - room
+        val placed = second?.let {
+            // The fit has room for the number. "--" can be wider: it alone gets smaller (KE-155).
+            val smaller =
+                if (dashes) placeInRoom(it, dashes, fit, 1, right, baseline, spec, le) else null
+            smaller ?: place(it, dashes, fit, right, baseline, style, le)
+        }
 
         val ops = headerOps + mainRun.ops(ColourRole.Text) + placed?.ops.orEmpty()
         return PairRoom(
@@ -257,7 +258,7 @@ internal object BaselineLayout : FieldLayout {
                 ops = ops,
                 fit = FitInfo(
                     main = m,
-                    second = fit.second,
+                    second = placed?.size ?: 0,
                     secondText = second?.let { if (dashes) NO_NUMBER else fit.shown(it.text) },
                     step = fit.step,
                     stepDown = 0,
@@ -393,21 +394,6 @@ internal object BaselineLayout : FieldLayout {
         is MainText.Words -> throw IllegalArgumentException("words are EmptyLayout's: $main")
     }
 
-    /**
-     * The second value the pair is fitted with. A missing one counts as its sample, so nothing
-     * moves when its number comes, or as "--" where the sample starts with a letter, as a zone's
-     * word does and no number, "-9%/h" neither; a held one as its last number.
-     */
-    private fun fitSecond(values: FieldContent.Values): Second? =
-        when (val second = values.second) {
-            is Second.Missing -> {
-                val sample = values.nameProbe?.second?.takeUnless { it.first().isLetter() }
-                Second.Text(sample ?: NO_NUMBER, second.icon, live = true)
-            }
-            is Second.Held -> second.last
-            is Second.Text, is Second.Zone, null -> second
-        }
-
     /** A second value that has a number. [text] is the chip's where [zone] is set. */
     private class SecondNumber(
         val text: String,
@@ -427,15 +413,40 @@ internal object BaselineLayout : FieldLayout {
     }
 
     /**
-     * A second value at its place: the left edges of its advance box and of its ink, and the
-     * outline of its glyphs, 0.0 for a chip's.
+     * A second value of [size] px at its place: the left edges of its advance box and of its
+     * ink, how far left its ink can start with any digits ([ValueRun.inkStart]), and the outline
+     * of its glyphs, 0.0 for a chip's.
      */
     private class PlacedSecond(
+        val size: Int,
         val ops: List<DrawOp>,
         val left: Double,
         val inkLeft: Double,
+        val leastInkLeft: Double,
         val stroke: Double,
     )
+
+    /**
+     * [second] as [place] sets it, at the largest size from [fit]'s down to [floor] at which no
+     * digits could start their ink left of the [inkLine]; `null` where even [floor] is too wide.
+     * A [fit] under [floor] has its own size only.
+     */
+    private fun placeInRoom(
+        second: SecondNumber,
+        dashes: Boolean,
+        fit: BaselineFit,
+        floor: Int,
+        right: Double,
+        baseline: Double,
+        spec: FieldSpec,
+        le: LayoutEnv,
+    ): PlacedSecond? {
+        val least = inkLine(spec.cell.m, spec.style, le)
+        return (fit.second downTo min(fit.second, floor)).firstNotNullOfOrNull { px ->
+            place(second, dashes, fit.copy(second = px), right, baseline, spec.style, le)
+                .takeIf { it.leastInkLeft >= least }
+        }
+    }
 
     /** [second] at its place; with [dashes] a "--" there, also in place of a chip. */
     private fun place(
@@ -450,20 +461,32 @@ internal object BaselineLayout : FieldLayout {
         if (second.zone != null && !dashes) {
             val chip = ChipGeometry.of(second.zone, fit.second, style.zoneMeter, le)
             val at = chip.at(Anchor.RIGHT, right, baseline)
-            return PlacedSecond(ZoneChip.ops(second.zone, chip, at), at.left, at.left, 0.0)
+            val ops = ZoneChip.ops(second.zone, chip, at)
+            return PlacedSecond(fit.second, ops, at.left, at.left, at.left, 0.0)
         }
+        val text = if (dashes) NO_NUMBER else fit.shown(second.text)
+        val bold = RunBold.second(style, fit.second)
+        val compact = compact(style.secondaryFit)
         val run = ValueRun.run(
-            text = if (dashes) NO_NUMBER else fit.shown(second.text),
+            text = text,
             size = fit.second,
             anchor = Anchor.RIGHT,
             x = right,
             baseline = baseline,
             le = le,
-            bold = RunBold.second(style, fit.second),
-            compact = compact(style.secondaryFit),
+            bold = bold,
+            compact = compact,
             font = style.secondaryFont,
         )
-        return PlacedSecond(run.ops(ColourRole.Secondary), run.left, run.inkLeft, run.stroke)
+        val start = ValueRun.inkStart(text, fit.second, compact, le, bold, style.secondaryFont)
+        return PlacedSecond(
+            size = fit.second,
+            ops = run.ops(ColourRole.Secondary),
+            left = run.left,
+            inkLeft = run.inkLeft,
+            leastInkLeft = run.left + start,
+            stroke = run.stroke,
+        )
     }
 
     /**

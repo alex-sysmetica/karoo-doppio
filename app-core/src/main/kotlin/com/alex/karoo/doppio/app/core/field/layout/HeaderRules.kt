@@ -31,18 +31,4 @@ internal object HeaderRules {
 
     /** The same with the second value's line above the name. */
     const val ABOVE_BOTTOM_REF: Char = '3'
-
-    /**
-     * With the line above the name, the name keeps its distance from how far the live second
-     * text reaches below its line, so it can move 1 px as the text changes. The layout does so;
-     * `StabilityTest` lets the name lines and the icons move with it.
-     */
-    const val ABOVE_BOTTOM_ON_LIVE_TEXT: Boolean = true
-
-    /**
-     * The second value is placed by the ink of its live text, so it can move 1 px sideways as the
-     * text changes. The layout does so; `StabilityTest` lets the second value's glyphs move
-     * sideways with it, never up or down.
-     */
-    const val SECONDARY_INK_ON_LIVE_TEXT: Boolean = true
 }

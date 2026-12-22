@@ -173,11 +173,24 @@ internal object ValueRun {
 
     /**
      * How far the first glyph of a value can reach left of its advance box at [size]: the fit
-     * keeps that much more room. A value that starts with a digit takes the worst of the ten, so
-     * the fit never changes as the value ticks. A [bold] glyph reaches up to half its outline
-     * further.
+     * keeps that much more room. 0 where its ink starts inside the box ([inkStart]).
      */
     fun lead(
+        text: String,
+        size: Int,
+        compact: Boolean,
+        le: LayoutEnv,
+        bold: RunBold,
+        font: SecondaryFont = SecondaryFont.VALUE,
+    ): Double = (-inkStart(text, size, compact, le, bold, font)).coerceAtLeast(0.0)
+
+    /**
+     * How far right of its advance box's left edge the ink of a value can start at [size], below
+     * 0 where it starts further left. A value that starts with a digit takes the worst of the
+     * ten, so what is placed by it never changes as the value ticks. A [bold] glyph reaches half
+     * its outline further.
+     */
+    fun inkStart(
         text: String,
         size: Int,
         compact: Boolean,
@@ -187,11 +200,9 @@ internal object ValueRun {
     ): Double {
         val first = text.firstOrNull() ?: return 0.0
         val any = if (first in '0'..'9') null else first
-        return le.cache.of(LeadKey(le.metrics.id, any, size, compact, font, bold.stroke)) {
+        return le.cache.of(StartKey(le.metrics.id, any, size, compact, font, bold.stroke)) {
             val chars = any?.toString() ?: "0123456789"
-            chars.maxOf { ch ->
-                -glyphs(ch.toString(), size, compact, 0.0, le, bold, font).inkLeft
-            }.coerceAtLeast(0.0)
+            chars.minOf { ch -> glyphs(ch.toString(), size, compact, 0.0, le, bold, font).inkLeft }
         }
     }
 
@@ -315,7 +326,7 @@ internal object ValueRun {
     ) : CacheKey<Boolean>
 
     /** [first] `null`: any digit. [stroke]: the outline in px, as [RunBold] has it. */
-    private data class LeadKey(
+    private data class StartKey(
         override val metricsId: String,
         val first: Char?,
         val size: Int,

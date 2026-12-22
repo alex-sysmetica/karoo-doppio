@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameChars
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsEn
+import com.alex.karoo.doppio.app.core.model.FieldNameId
 import com.alex.karoo.doppio.app.core.model.Lang
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -36,6 +37,21 @@ class CoverageTest {
         assertSame(StringsEn, StringTables.strings(other))
         assertSame(StringTables.fieldNames(Lang("en")), StringTables.fieldNames(other))
         assertEquals(FieldNameChars.of(Lang("en")), FieldNameChars.of(other))
+    }
+
+    /**
+     * The time left until the sunset or the sunrise never stands under the name of its clock
+     * time, in any form of either: "SUNSET 8:05" would read as five past eight (KE-155).
+     */
+    @Test
+    fun theTimeToAnEventIsNeverNamedAsItsClockTime() {
+        for (lang in StringTables.langs) {
+            val names = StringTables.fieldNames(lang)
+            fun forms(id: FieldNameId) = names.name(id).let { listOf(it.full) + it.shorts }
+            val clocks = forms(FieldNameIds.SUNSET) + forms(FieldNameIds.SUNRISE)
+            val left = forms(FieldNameIds.TIME_TO_SUNSET) + forms(FieldNameIds.TIME_TO_SUNRISE)
+            assertEquals(lang.value, emptySet<String>(), clocks.toSet() intersect left.toSet())
+        }
     }
 
     /**

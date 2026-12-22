@@ -145,7 +145,7 @@ internal object HeaderLayout : FieldLayout {
         }
         val main = values.main
         val fitText = if (main is MainText.Text) main.text else values.nameProbe?.main ?: NO_NUMBER
-        val field = Field.of(values.name, values.icons, fitText, second)
+        val field = Field.of(values, fitText)
         val fit = fitted(spec, values, field, le)
         val cell = spec.cell
 
@@ -168,7 +168,7 @@ internal object HeaderLayout : FieldLayout {
                 bold = RunBold.main(spec.style, fit.main),
             )
         }
-        val placed = fit.second
+        val placed = fit.second?.let { inRidersFont(it, field, second, spec.style, le) }
         val shown = placed?.let { shown(field, second, it) }
         val ops = headerOps(cell, values, fit, spec.style, le) + mainOps +
             placed?.let { secondOps(cell, spec.style, field, second, it, checkNotNull(shown), le) }
@@ -283,12 +283,32 @@ internal object HeaderLayout : FieldLayout {
 
     /**
      * The second value's text as drawn: the live text, whole or without its decimals as the fit
-     * says, or "--" where it is held. A fit is kept per shape of the text, so it holds no text.
+     * says, or "--" where it has no number. A fit is kept per shape of the text, so it holds no
+     * text.
      */
     private fun shown(field: Field, second: Second, placed: HeaderSecond): String {
-        if (second is Second.Held) return NO_NUMBER
+        if (second is Second.Held || second is Second.Missing) return NO_NUMBER
         val live = field.second ?: NO_NUMBER
         return if (placed.step == 1) live else ValueRun.shorten(live)
+    }
+
+    /**
+     * [placed] in the rider's font for a missing zone. It is fitted as its chip, which has no
+     * font, yet it draws the "--" that every missing second value has: in the narrow face at the
+     * size whose digits are as tall as the chip's text, as [Fitter.fitOne] sets them (KE-155).
+     */
+    private fun inRidersFont(
+        placed: HeaderSecond,
+        field: Field,
+        second: Second,
+        style: FieldStyle,
+        le: LayoutEnv,
+    ): HeaderSecond {
+        val chip = second is Second.Missing && field.zone != null
+        if (!chip || style.secondaryFont != SecondaryFont.NARROW) return placed
+        val type = le.tokens.type
+        val size = placed.valueSize * type.number.digitHeight / type.label.capsRatio
+        return placed.copy(size = JsMath.round(size), font = SecondaryFont.NARROW)
     }
 
     /** The outline of Bold second value at the size [fit] draws the second value, or 0.0. */
@@ -325,7 +345,7 @@ internal object HeaderLayout : FieldLayout {
 
     /**
      * What a fit reads of a field. [second] `null`: none, fitted as "--". [zone] is set where the
-     * second value is a chip.
+     * second value is fitted as a chip.
      */
     private class Field(
         val name: FieldName,
@@ -336,15 +356,16 @@ internal object HeaderLayout : FieldLayout {
         val zone: Second.Zone?,
     ) {
         companion object {
-            /** A held second value is fitted as its last value. */
-            fun of(name: FieldName, icons: List<IconId>, main: String, second: Second): Field =
-                when (second) {
-                    is Second.Text -> Field(name, icons, main, second.text, second.icon, null)
-                    is Second.Zone ->
-                        Field(name, icons, main, ChipGeometry.text(second), second.icon, second)
-                    is Second.Missing -> Field(name, icons, main, null, second.icon, null)
-                    is Second.Held -> of(name, icons, main, second.last)
+            /** The field of [values] with its second value as [fitSecond] has it. */
+            fun of(values: FieldContent.Values, main: String): Field {
+                fun of(text: String?, icon: IconId?, zone: Second.Zone?) =
+                    Field(values.name, values.icons, main, text, icon, zone)
+                return when (val second = fitSecond(values)) {
+                    is Second.Text -> of(second.text, second.icon, null)
+                    is Second.Zone -> of(ChipGeometry.text(second), second.icon, second)
+                    is Second.Missing, is Second.Held, null -> of(null, null, null)
                 }
+            }
         }
     }
 
@@ -360,11 +381,11 @@ internal object HeaderLayout : FieldLayout {
         // Under Wrap both lines already sit below the name.
         val alike = rules.linesAlike && !wrap
         val ruled = rules.oneMainSize && !wrap
-        if (!alike && !ruled) return fittedOn(spec, values, field, le)
+        if (wrap) return fittedOn(spec, values, field, le)
         // Both lines are fitted on the second value's shape, every digit a 0, whose round bottom
         // reaches lowest: above the name the fit reads how far the text reaches below its line,
-        // and the main then holds its size and place while the value ticks. What is drawn is the
-        // live text, at the size and on the line the fit gave ([shown]).
+        // and the main, the name and the icons then hold their places while the value ticks. What
+        // is drawn is the live text, at the size and on the line the fit gave ([shown]).
         val second = field.second
         val shaped = if (second != null && field.zone == null) {
             val shape = FitKey.shapeOf(second)
@@ -379,6 +400,7 @@ internal object HeaderLayout : FieldLayout {
             )
             return le.cache.of(key) { alike(spec, values, shaped, le) }
         }
+        if (!ruled) return fittedOn(spec, values, shaped, le)
         // One value, one main size in every Header preset ([SecondaryRules.oneMainSize]): the
         // smaller of the mains the field gets with its second value below and above the name.
         // A smaller main on the same baseline and right edge only leaves more room, so nothing
@@ -466,6 +488,21 @@ internal object HeaderLayout : FieldLayout {
         /** How far the legends of [f]'s main icons reach past their boxes, in px (KE-141). */
         private fun legendsOf(f: Field): Double = legends(f.icons, row.iconBox.toDouble(), le)
 
+        /**
+         * [f]'s name in [mode], on the first line or at [capsTop]. Where even its last short form
+         * is wider than its room it gets smaller text, as in Baseline: at full size it would run
+         * over the main icons (KE-155). Not in [NameMode.WRAP], which has two lines for it.
+         */
+        private fun nameOptions(
+            mode: NameMode,
+            f: Field,
+            topLine: Boolean = false,
+            capsTop: Double? = null,
+        ) = HeaderOptions(
+            mode, rules.iconPairGap, topLine, capsTop,
+            noOverflow = mode != NameMode.WRAP, legends = legendsOf(f),
+        )
+
         /** The capitals' tops of the header's two lines. Full width has no second name line. */
         private val lines: List<Int> = row.capsTop2
             ?: listOf(row.capsTop1, row.capsTop1 + JsMath.round(row.labelSize * FULL_PITCH))
@@ -499,8 +536,7 @@ internal object HeaderLayout : FieldLayout {
             if (i > 0) return at(i).copy(stepDown = i)
             if (i == 0) return r
             // Dropped: the name on the first line, the main as it would be without the second.
-            val options =
-                HeaderOptions(mode, rules.iconPairGap, topLine = true, legends = legendsOf(f))
+            val options = nameOptions(mode, f, topLine = true)
             return HeaderFit(
                 main = r.alone,
                 alone = r.alone,
@@ -730,9 +766,7 @@ internal object HeaderLayout : FieldLayout {
                 var lt = checkNotNull(aboveTop)
                 if (!full) m = min(m, mainUnder((lt + row.caps + TOP_CLEAR).toDouble()))
                 // The name halfway between the second value's ink and the main's digits.
-                val nameAt = HeaderOptions(
-                    mode, rules.iconPairGap, capsTop = lt.toDouble(), legends = legendsOf(f),
-                )
+                val nameAt = nameOptions(mode, f, capsTop = lt.toDouble())
                 val nameLine = NameLines.layout(cell, f.name, f.icons.size, nameAt, le).lines[0]
                 val nr = HeaderProbes.line(nameLine, le)
                 val sAt = Place(Anchor.INK_RIGHT, cell.inkRight.toDouble())
@@ -753,19 +787,14 @@ internal object HeaderLayout : FieldLayout {
             }
 
             var ho = if (above) {
-                HeaderOptions(
-                    mode, rules.iconPairGap, capsTop = checkNotNull(labelTop).toDouble(),
-                    legends = legendsOf(f),
-                )
+                nameOptions(mode, f, capsTop = checkNotNull(labelTop).toDouble())
             } else {
-                HeaderOptions(mode, rules.iconPairGap, topLine = true, legends = legendsOf(f))
+                nameOptions(mode, f, topLine = true)
             }
             var hl = NameLines.layout(cell, f.name, f.icons.size, ho, le)
             // The second value never shares the name's line: a wrapped name goes on one line.
             if (hl.lines.size > 1) {
-                ho = HeaderOptions(
-                    NameMode.BEST_FIT, rules.iconPairGap, topLine = true, legends = legendsOf(f),
-                )
+                ho = nameOptions(NameMode.BEST_FIT, f, topLine = true)
                 hl = NameLines.layout(cell, f.name, f.icons.size, ho, le)
             }
             val set0 = baseline

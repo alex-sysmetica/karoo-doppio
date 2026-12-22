@@ -169,7 +169,7 @@ class FixtureReadersTest {
         """{"type":"Zone","n":3,"of":5,"kind":"hr","word":"ZONE","icon":null,"live":true}"""
 
     private val field = """{"type":"Values","name":{"full":"HR","shorts":["H"]},
-        "icons":["hr_heart"],"main":{"type":"Words","text":"Searching..."},
+        "icons":["hr_heart"],"main":{"type":"Words","text":"Searching...","yields":true},
         "second":{"type":"Held","last":$zone},"nameProbe":{"main":"142","second":null}}"""
         .replace("\n", "")
 
@@ -207,7 +207,7 @@ class FixtureReadersTest {
             FieldContent.Values(
                 FieldName("HR", listOf("H")),
                 listOf(IconId("hr_heart")),
-                MainText.Words("Searching..."),
+                MainText.Words("Searching...", yields = true),
                 Second.Held(Second.Zone(3, 5, ZoneKind.HR, "ZONE", null, live = true)),
                 NameProbe("142", null),
             ),

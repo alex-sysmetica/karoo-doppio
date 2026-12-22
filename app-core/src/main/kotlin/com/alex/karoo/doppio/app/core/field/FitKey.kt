@@ -15,9 +15,6 @@ import com.alex.karoo.doppio.app.core.model.IconId
  * - [cell] with [exact] is the whole cell: the baseline and the right edge follow from the row.
  * - [env] is whole: cards off changes the fit, and an extra the room beside it.
  * - [icons] are placed ids, so a setting that changes a drawing's ink is another key.
- * - [liveSecond] is the second text as it is, only for Header with the second line above the
- *   name: that layout reads how far the live text reaches below the line. Not under names on two
- *   lines, where the second line always sits below the name.
  * - [part] tells a layout's fits of one field apart: Header's of one line from the one both
  *   lines share (`SecondaryRules.linesAlike`).
  */
@@ -32,7 +29,6 @@ internal data class FitKey<V : Any>(
     val icons: List<IconId>,
     val mainShape: String,
     val second: SecondShape?,
-    val liveSecond: String?,
     val part: Int = 0,
 ) : CacheKey<V> {
     /**
@@ -77,21 +73,17 @@ internal data class FitKey<V : Any>(
             zone: Second.Zone? = null,
             part: Int = 0,
         ): FitKey<V> {
-            val style = spec.style
-            val above = style.layout == Layout.HEADER && style.line == Line.ABOVE &&
-                style.longNames != LongNames.WRAP
             return FitKey(
                 metricsId = le.metrics.id,
                 layout = layout,
                 cell = spec.cell.m,
                 exact = spec.cell.exact,
-                style = style,
+                style = spec.style,
                 env = spec.env,
                 name = values.name,
                 icons = values.icons,
                 mainShape = shapeOf(main),
                 second = second?.let { SecondShape.of(it, icon, zone) },
-                liveSecond = if (above) second else null,
                 part = part,
             )
         }

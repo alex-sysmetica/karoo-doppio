@@ -38,14 +38,14 @@ class ZoneEdgeTest {
         assertEquals(power(7, of = 7), second(ValueIds.POWER_ZONE, 8, zones))
     }
 
-    /** Each kind counts in its own zones. */
+    /** Each kind counts in its own zones; without any the chip to come counts in a sample's. */
     @Test
     fun withoutZonesInTheProfileAZoneIsMissing() {
         val noHr = ZoneCounts(hr = 0, power = 7)
-        assertEquals(Second.Missing(IconIds.HR_HEART, zone = true), second(ValueIds.HR_ZONE, 2, noHr))
+        assertEquals(missing(hr(1, of = 5)), second(ValueIds.HR_ZONE, 2, noHr))
         assertEquals(power(2, of = 7), second(ValueIds.POWER_ZONE, 2, noHr))
         val noPower = ZoneCounts(hr = 5, power = 0)
-        assertEquals(Second.Missing(IconIds.BOLT, zone = true), second(ValueIds.POWER_ZONE, 2, noPower))
+        assertEquals(missing(power(1, of = 7)), second(ValueIds.POWER_ZONE, 2, noPower))
         assertEquals(hr(2, of = 5), second(ValueIds.HR_ZONE, 2, noPower))
     }
 
@@ -56,7 +56,7 @@ class ZoneEdgeTest {
         val now = contentOf(pair, Reading.Live(142.0), held, assembleCtx(ZoneCounts(5, 7)))
         assertEquals(Second.Held(hr(5, of = 5)), now.second)
         val none = contentOf(pair, Reading.Live(142.0), held, assembleCtx(ZoneCounts(0, 7)))
-        assertEquals(Second.Missing(IconIds.HR_HEART, zone = true), none.second)
+        assertEquals(missing(hr(1, of = 5)), none.second)
     }
 
     private fun second(id: ValueId, raw: Int, zones: ZoneCounts): Second? = contentOf(
@@ -66,9 +66,22 @@ class ZoneEdgeTest {
         assembleCtx(zones),
     ).second
 
-    private fun hr(n: Int, of: Int): Second =
+    /** The field keeps the room of the chip in the rider's own zones (KE-155). */
+    @Test
+    fun aMissingZoneHasTheChipOfTheRidersZones() {
+        val pair = FieldConfig(ValueIds.POWER, ValueIds.POWER_ZONE)
+        for (reading in listOf(Reading.Searching, Reading.NoSensor)) {
+            val ctx = assembleCtx(ZoneCounts(hr = 5, power = 6))
+            val now = contentOf(pair, Reading.Live(142.0), reading, ctx)
+            assertEquals(missing(power(1, of = 6)), now.second)
+        }
+    }
+
+    private fun missing(chip: Second.Zone) = Second.Missing(chip.icon, zone = true, chip = chip)
+
+    private fun hr(n: Int, of: Int): Second.Zone =
         Second.Zone(n, of, ZoneKind.HR, "zOnE", IconIds.HR_HEART, live = true)
 
-    private fun power(n: Int, of: Int): Second =
+    private fun power(n: Int, of: Int): Second.Zone =
         Second.Zone(n, of, ZoneKind.POWER, "zOnE", IconIds.BOLT, live = true)
 }

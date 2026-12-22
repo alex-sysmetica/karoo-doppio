@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.field.FieldFixtures.spec
+import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
 import com.alex.karoo.doppio.app.core.field.layout.HeaderFit
 import com.alex.karoo.doppio.app.core.field.layout.HeaderLayout
@@ -25,7 +26,7 @@ import org.junit.Test
  *   draws "--" there, its icon in the second value's colour, never idle. The recording's `held`
  *   lines are the code's fit with the text "--" (KE-123); where that fit is the kept one, the
  *   plan equals the recorded fit too.
- * - A missing second value is a plain "--", never a chip.
+ * - A missing second value is a plain "--", never a chip, in the room its number will have.
  * - Keep second: words in the main's place stay on the words' baseline, go 4 px under a tall second
  *   value, and fall back to Native where they would then reach the border. No recorded case moves
  *   or falls back, so these are checked by hand.
@@ -106,18 +107,19 @@ class HeaderHoldLookTest {
         /**
          * The held plan is the kept plan with "--" for the second value: the same fit, header,
          * main and icon, and "--" in the second value's colour on its line, set against the right
-         * edge of the last value's ink.
+         * edge of the last value's ink. [dashPx]: the size of the "--".
          */
         fun diffs(
             spec: FieldSpec,
             kept: FieldPlan,
             plan: FieldPlan,
             le: LayoutEnv,
+            dashPx: Int = kept.fit.second,
         ): List<String> = Diff().apply {
             val k = kept.fit
             val f = plan.fit
             same("main", k.main, f.main)
-            same("second", k.second, f.second)
+            same("second", dashPx, f.second)
             same("step", k.step, f.step)
             same("stepDown", k.stepDown, f.stepDown)
             near("secondBaseline", k.secondBaseline, f.secondBaseline)
@@ -134,7 +136,7 @@ class HeaderHoldLookTest {
             }
             same("second value", "--", dashes.map { (it as? DrawOp.Glyph)?.ch }.joinToString(""))
             dashes.filterIsInstance<DrawOp.Glyph>().forEach {
-                same("dash size", k.second.toDouble(), it.size)
+                same("dash size", dashPx.toDouble(), it.size)
                 near("dash baseline", k.secondBaseline, it.baseline)
             }
             val last = kept.ops.filter(::ofSecondValue)
@@ -229,6 +231,82 @@ class HeaderHoldLookTest {
         assertEquals("--", plan.fit.secondText)
         assertEquals(ColourRole.Secondary, secondIcon(plan)?.role)
         assertEquals(listOf<DrawOp>(), plan.ops.filter(::ofChip))
+    }
+
+    /**
+     * A missing zone is fitted as its chip, which has no font, yet its "--" is the one every
+     * missing second value has: in the rider's font, its digits as tall as the chip's (KE-155).
+     */
+    @Test
+    fun aMissingZoneDrawsItsDashesInTheRidersFont() {
+        val missing = Second.Missing(zone.icon, zone = true, chip = zone)
+        val shown = mutableSetOf<SecondaryFont>()
+        for (key in CellTableGen.all.map { it.key }) for (line in Line.entries) {
+            for (size in -3..3) for (font in SecondaryFont.entries) {
+                val style = header.copy(line = line, secondarySize = size, secondaryFont = font)
+                val chip = engine.plan(spec(zone, key, style = style)).fit
+                val plan = engine.plan(spec(missing, key, style = style))
+                val dashes = plan.ops.filterIsInstance<DrawOp.Glyph>()
+                    .filter { it.role == ColourRole.Secondary }
+                if (chip.second == 0) {
+                    assertEquals(listOf<DrawOp>(), dashes)
+                    continue
+                }
+                val where = "$key, $line, $size, $font"
+                val px = if (font == SecondaryFont.NARROW) narrow(chip.second) else chip.second
+                assertEquals(where, List(2) { ValueRun.face(font) }, dashes.map { it.face })
+                assertEquals(where, List(2) { px.toDouble() }, dashes.map { it.size })
+                assertEquals(where, px, plan.fit.second)
+                shown += font
+            }
+        }
+        assertEquals(SecondaryFont.entries.toSet(), shown)
+    }
+
+    /** The size at which the narrow face's digits are as tall as the value face's at [px]. */
+    private fun narrow(px: Int): Int = JsMath.round(
+        px * le.tokens.type.number.digitHeight / le.tokens.type.label.capsRatio,
+    )
+
+    /**
+     * Before the first number a pair is fitted with the sample, or with the chip a zone will
+     * have, so the main, the name, the icons and the line stay when the number comes, and where
+     * the number has no room there is no "--" either (KE-155). A "--" can be wider than its
+     * number: it stays clear of its icon all the same.
+     */
+    @Test
+    fun aMissingSecondIsDashesInTheRoomOfItsNumber() {
+        val seconds = listOf("21.5", "6", "-9%/h", "1:05:30").map { text.copy(text = it) } + zone
+        var moved = 0
+        for (key in CellTableGen.all.map { it.key }) for (line in Line.entries) {
+            for (size in -3..3) for (font in SecondaryFont.entries) for (live in seconds) {
+                val style = header.copy(line = line, secondarySize = size, secondaryFont = font)
+                fun plan(second: Second, sample: String?): FieldPlan {
+                    val spec = spec(second, key, style = style)
+                    val values = spec.content as FieldContent.Values
+                    val probe = NameProbe("27.8", sample)
+                    return engine.plan(spec.copy(content = values.copy(nameProbe = probe)))
+                }
+                val (missing, sample) = when (live) {
+                    is Second.Text -> Second.Missing(live.icon) to live.text
+                    else -> Second.Missing(zone.icon, zone = true, chip = zone) to "ZONE 3"
+                }
+                val number = plan(live, sample)
+                val dashes = plan(missing, sample)
+                val where = "$key, $line, $size, $font: $live"
+                // A zone's "--" is no chip: it is in the rider's font.
+                val narrow = live is Second.Zone && font == SecondaryFont.NARROW
+                val px = number.fit.second.let { if (narrow) narrow(it) else it }
+                val diffs = diffs(spec(live, key), number, dashes, le, px)
+                assertEquals(where, listOf<String>(), diffs)
+                secondIcon(dashes)?.let { icon ->
+                    val left = inkOf(dashes.ops.filter(::ofSecondValue), le).first
+                    assertTrue("$where: ink from $left", left >= icon.x + icon.box)
+                }
+                if (plan(Second.Missing(zone.icon), null).fit.main != number.fit.main) moved++
+            }
+        }
+        assertTrue("a fit on \"--\" would do as well", moved > 0)
     }
 
     @Test

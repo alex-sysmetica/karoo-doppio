@@ -24,6 +24,7 @@ class WordsPairTest {
         words: String = "No Sensor",
         main: MainText = MainText.Words(words),
         order: IconOrder = IconOrder.MAIN_FIRST,
+        style: FieldStyle = baselineStyle,
     ): FieldPlan = engine.plan(
         FieldSpec(
             cell = engine.cell(key),
@@ -34,7 +35,7 @@ class WordsPairTest {
                 second = second,
                 nameProbe = NameProbe("142", "136"),
             ),
-            style = baselineStyle.copy(layout = layout, iconOrder = order),
+            style = style.copy(layout = layout, iconOrder = order),
             env = FieldEnv(cardsOff = false),
         ),
     )
@@ -88,8 +89,82 @@ class WordsPairTest {
             assertEquals(m.key, text, plan.fit.secondText)
             assertTrue(m.key, glyphs.all { it.x >= 0 && it.x < line.x })
             assertTrue(m.key, glyphs.all { it.baseline == line.baseline })
-            assertTrue(m.key, plan.fit.second >= 28)
+            assertTrue(m.key, plan.fit.second >= 25)
             assertEquals(m.key, 0, plan.fit.main)
+        }
+    }
+
+    /**
+     * Baseline: beside words of any length a second value keeps its size, or stays out, whatever
+     * its digits: their ink starts at different places, and a '4' reaches furthest left. In every
+     * cell, at every Secondary size, in both fonts, with and without an outline (KE-155).
+     */
+    @Test
+    fun aTickingSecondValueKeepsItsSizeBesideWords() {
+        val shapes = listOf("#", "#0", "#00", "#000", "#.0", "#0.0", "#:00", "#0:00", "-#.0")
+        val styles = (-3..3).flatMap { step ->
+            SecondaryFont.entries.flatMap { font ->
+                listOf(0, BoldStroke.MAX).map {
+                    baselineStyle.copy(secondarySize = step, secondaryFont = font, secondBold = it)
+                }
+            }
+        }
+        var shown = 0
+        var smaller = 0
+        for (m in CellTableGen.all) for (style in styles) for (shape in shapes) {
+            for (text in listOf("No", "No Lap", "No Sensor")) {
+                val sizes = ('1'..'9').map { digit ->
+                    val value = live.copy(text = shape.replace('#', digit))
+                    plan(m.key, value, Layout.BASELINE, words = text, style = style).fit.second
+                }
+                val where = "${m.key}, $shape beside '$text', ${style.secondarySize}, " +
+                    "${style.secondaryFont}, ${style.secondBold}: $sizes"
+                assertEquals(where, 1, sizes.toSet().size)
+                val number = MainText.Text("142", live = true)
+                val pair = plan(
+                    m.key, live.copy(text = shape.replace('#', '1')), Layout.BASELINE,
+                    main = number, style = style,
+                )
+                if (sizes[0] > 0) shown++
+                if (sizes[0] in 1 until pair.fit.second) smaller++
+            }
+        }
+        // It proves something only where the room beside the words decides the size.
+        assertTrue("$shown shown, $smaller smaller than the pair's", smaller > 0)
+    }
+
+    /** Baseline: beside words a second value gets as small as 25 px, never smaller (KE-155). */
+    @Test
+    fun aSecondValueBesideWordsGoesDownTo25Px() {
+        val sizes = mutableSetOf<Int>()
+        for (m in CellTableGen.all) for (length in 1..20) {
+            for (digits in 1..12) {
+                val value = live.copy(text = "1".repeat(digits))
+                val fit = plan(m.key, value, Layout.BASELINE, words = "N".repeat(length)).fit
+                if (fit.second > 0) sizes += fit.second
+            }
+        }
+        assertEquals("$sizes", 25, sizes.min())
+    }
+
+    /**
+     * Baseline: a word that yields goes once the second value has a number, also in a blip: the
+     * field is the pair's with "--" for its main. Without a number, and in Header, it stays; so
+     * does any other word (KE-155).
+     */
+    @Test
+    fun aWordThatYieldsMakesRoomForTheSecondValue() {
+        val lap = MainText.Words("No Laps Yet", yields = true)
+        val stays = MainText.Words("No Laps Yet")
+        for (m in CellTableGen.all) for (value in listOf(live, zone, Second.Held(live))) {
+            fun baseline(main: MainText) = plan(m.key, value, Layout.BASELINE, main = main)
+            fun header(main: MainText) = plan(m.key, value, Layout.HEADER, main = main)
+            assertEquals("${m.key} $value", baseline(MainText.Dashes), baseline(lap))
+            assertEquals("${m.key} $value", header(stays), header(lap))
+            words(baseline(stays), "No Laps Yet")
+        }
+        for (m in CellTableGen.all) for (layout in Layout.entries) {
+            words(plan(m.key, Second.Missing(icon), layout, main = lap), "No Laps Yet")
         }
     }
 

@@ -288,7 +288,8 @@ object FieldCases {
     }
 
     /** [s] without a number, as the app makes it. */
-    private fun missing(s: Second) = Second.Missing(iconOf(s), zone = s is Second.Zone)
+    private fun missing(s: Second) =
+        Second.Missing(iconOf(s), zone = s is Second.Zone, chip = s as? Second.Zone)
 
     private fun iconOf(s: Second): IconId? = when (s) {
         is Second.Text -> s.icon

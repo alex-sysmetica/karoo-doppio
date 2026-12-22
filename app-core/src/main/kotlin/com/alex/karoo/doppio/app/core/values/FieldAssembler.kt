@@ -289,7 +289,9 @@ private fun mainOf(
     Reading.Searching, Reading.NoSensor -> neverHadOne(def, ctx)
     is Reading.NoData -> when (reading.why) {
         Why.NO_ROUTE -> words(StringIds.FIELD_NO_ROUTE, ctx)
-        Why.NO_LAP_YET -> words(StringIds.FIELD_NO_LAPS_YET, ctx)
+        // It says what comes, not what is wrong: a second value's number takes its room.
+        Why.NO_LAP_YET ->
+            MainText.Words(ctx.fieldStrings[StringIds.FIELD_NO_LAPS_YET], yields = true)
         Why.IDLE, Why.NO_KEY -> neverHadOne(def, ctx)
         Why.NOT_YET, Why.NO_POI_AHEAD, Why.OFF_CLIMB, Why.NO_WORKOUT, Why.NO_PROFILE ->
             MainText.Dashes
@@ -347,7 +349,7 @@ private fun secondOf(
         if (def.keepsLast || last is Second.Missing) last else Second.Held(last)
     }
     is Reading.Stopped, Reading.Searching, Reading.NoSensor, is Reading.NoData ->
-        Second.Missing(def.secondIcon, zone = def.zoneKind != null)
+        def.zoneKind?.let { missingZone(it, def.secondIcon, ctx) } ?: Second.Missing(def.secondIcon)
 }
 
 private fun secondNumber(
@@ -396,12 +398,21 @@ private fun zone(
     icon: IconId?,
     ctx: AssembleCtx,
 ): Second {
-    val count = when (kind) {
-        ZoneKind.HR -> zones.hr
-        ZoneKind.POWER -> zones.power
-    }
-    if (count < 1) return Second.Missing(icon, zone = true)
+    val count = zones.of(kind)
+    if (count < 1) return missingZone(kind, icon, ctx)
     return Second.Zone(n.coerceIn(1, count), count, kind, ctx.names.zoneWord, icon, live = true)
+}
+
+/** A missing zone and the chip it will have: of the rider's zones, or of a sample's without any. */
+private fun missingZone(kind: ZoneKind, icon: IconId?, ctx: AssembleCtx): Second.Missing {
+    val count = ctx.zones.of(kind).takeIf { it >= 1 } ?: SAMPLE_ZONES.of(kind)
+    val chip = Second.Zone(1, count, kind, ctx.names.zoneWord, icon, live = true)
+    return Second.Missing(icon, zone = true, chip = chip)
+}
+
+private fun ZoneCounts.of(kind: ZoneKind): Int = when (kind) {
+    ZoneKind.HR -> hr
+    ZoneKind.POWER -> power
 }
 
 private val ValueDef.zoneKind: ZoneKind? get() = (source as? SourceDef.ZoneStream)?.kind

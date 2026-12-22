@@ -326,7 +326,7 @@ class FieldRecorder(private val metrics: FieldMetrics) {
             mode = nameMode,
             pairGap = SecondaryRules.CURRENT.iconPairGap,
             topLine = header,
-            noOverflow = !header,
+            noOverflow = !header || nameMode != NameMode.WRAP,
         )
         val laid: NameLayout = NameLines.layout(cell, name, icons, options, le)
         val layout = if (header) "header" else "baseline"
@@ -345,7 +345,7 @@ class FieldRecorder(private val metrics: FieldMetrics) {
             put("longNames", mode)
             put("layout", layout)
             put("topLine", header)
-            put("noOverflow", !header)
+            put("noOverflow", options.noOverflow)
             put("room", laid.room)
             put("left", laid.left)
             put("how", HOW.getValue(laid.how))

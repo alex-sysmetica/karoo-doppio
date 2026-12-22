@@ -97,8 +97,12 @@ sealed interface MainText {
     /** "--" where the main's number goes, the pair kept, the icons in colour. */
     data object Dashes : MainText
 
-    /** The Karoo's word for the cause, where the main value ends, as drawn. */
-    data class Words(val text: String) : MainText
+    /**
+     * The Karoo's word for the cause, where the main value ends, as drawn. [yields]: the word only
+     * says that the main has not begun, so a Baseline pair draws "--" in its place once the second
+     * value has a number (KE-155). Header, where the two are on lines of their own, keeps it.
+     */
+    data class Words(val text: String, val yields: Boolean = false) : MainText
 }
 
 /**
@@ -123,9 +127,15 @@ sealed interface Second {
     /**
      * Both layouts draw "--" with its icon in `Secondary` (Baseline since KE-120). [zone]: the
      * value is a zone, so both draw the icon its [Zone] has (KE-141, KE-150): it does not change
-     * when the data arrives.
+     * when the data arrives. [chip]: a zone's is fitted as the chip it will have, in the rider's
+     * count of zones, so the main keeps its size when the zone arrives (KE-155); it is never
+     * drawn. `null`: fitted as "--".
      */
-    data class Missing(val icon: IconId?, val zone: Boolean = false) : Second
+    data class Missing(
+        val icon: IconId?,
+        val zone: Boolean = false,
+        val chip: Zone? = null,
+    ) : Second
 
     /**
      * A live reading's blip: both layouts keep the fit of [last] (a [Text] or a [Zone]) and draw

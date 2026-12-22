@@ -276,7 +276,7 @@ internal object NameLines {
             if (fits(label)) return one(label, full) to NameLayout.How.NATIVE
             return when (options.mode) {
                 NameMode.SHORTEN ->
-                    // A short name never changes the text size: it may run over its room here.
+                    // The last short form may still be too wide here: [HeaderOptions.noOverflow].
                     if (shorts.isNotEmpty()) {
                         one(shorts.find(::fits) ?: shorts.last(), full) to NameLayout.How.SHORT
                     } else {

@@ -53,8 +53,8 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
      * The largest strip scroll, derived from the chips: the right end of the last chip less
      * [EngineDims.STRIP_RIGHT]. No element carries it.
      */
-    val maxStrip: Int = chips.maxOfOrNull { it.stripX + it.rect.w }
-        ?.let { max(0, (it - EngineDims.STRIP_RIGHT).roundToInt()) } ?: 0
+    val maxStrip: Int =
+        chips.maxOfOrNull { it.stripX + it.rect.w }?.let(ChipStrip::maxScroll) ?: 0
 
     /** The element a stop sits on. */
     fun element(stop: Stop<C>): Element = elements.getValue(stop.element)
@@ -132,20 +132,9 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
         }
     }
 
-    /**
-     * The strip scroll that keeps [chip] whole between [EngineDims.STRIP_LEFT] and
-     * [EngineDims.STRIP_RIGHT] (rule 14), then clamped.
-     */
-    fun stripFor(chip: Chip, strip: Int): Int {
-        var to = strip.toDouble()
-        if (chip.stripX - to < EngineDims.STRIP_LEFT) {
-            to = (chip.stripX - EngineDims.STRIP_LEFT).toDouble()
-        }
-        if (chip.stripX + chip.rect.w - to > EngineDims.STRIP_RIGHT) {
-            to = chip.stripX + chip.rect.w - EngineDims.STRIP_RIGHT
-        }
-        return clampStrip(to.roundToInt())
-    }
+    /** The strip scroll that keeps [chip] whole ([ChipStrip.keepWhole]), then clamped. */
+    fun stripFor(chip: Chip, strip: Int): Int =
+        clampStrip(ChipStrip.keepWhole(chip.stripX, chip.rect.w, strip))
 
     /**
      * The page scroll a [ScreenFrame.centreStart] frame opens at (rule 24): the start stop's

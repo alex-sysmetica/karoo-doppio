@@ -34,6 +34,8 @@ import com.alex.karoo.doppio.app.shell.ZoneRowSpec
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.blocks.SettingOption
 import com.alex.karoo.doppio.app.shell.blocks.boldWords
+import com.alex.karoo.doppio.app.shell.blocks.navItem
+import com.alex.karoo.doppio.app.shell.blocks.segmented
 import com.alex.karoo.doppio.app.shell.blocks.settingBlock
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.ref
@@ -44,16 +46,12 @@ import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.RectPx
-import com.alex.karoo.doppio.ui.Row
-import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
-import com.alex.karoo.doppio.ui.Segmented
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
-import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
@@ -61,7 +59,6 @@ import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
-import com.alex.karoo.doppio.ui.kit.segWidths
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -257,32 +254,10 @@ object StyleScreen : Screen<BuildCtx> {
         to: ScreenId,
         gap: Int,
     ) {
-        val element = ElementId(id)
-        val titleLines = Lines.split(ctx.t[title], TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
-        val subLines =
-            sub?.let { Lines.split(it, TextStyle.SUB, Dims.ROW_SUB_W, ctx.measure) }.orEmpty()
-        val h = Heights.row(titleLines.size, subLines.size)
-        val row = Row(
-            id = element,
-            rect = Column.rect(h, x = 0.0, w = Dims.SCREEN_W.toDouble()),
-            kind = RowKind.NAV,
-            icon = icon,
-            swatch = swatch,
-            title = titleLines,
-            sub = subLines,
-            on = null,
-            toggleWord = null,
-            count = null,
-            open = null,
-        )
-        val stop = Stop<BuildCtx>(
-            id = StopId(id),
-            element = element,
-            pill = PillWord.OPEN,
-            spoken = Speak.button(spoken),
-            press = { Outcome(go = Route(to)) },
-        )
-        rowList(col, listOf(PickerItem(row, stop)), gap)
+        val row = navItem(ctx, id, ctx.t[title], sub, spoken, icon, swatch) {
+            Outcome(go = Route(to))
+        }
+        rowList(col, listOf(row), gap)
     }
 
     /** A section's heading `h-<key>`: no stop, spoken as a heading. */
@@ -483,18 +458,8 @@ object StyleScreen : Screen<BuildCtx> {
         pick: (StyleSettings, Int) -> StyleSettings,
     ) {
         val box = ElementId("seg-$key")
-        val room = Dims.LIST_W - 2.0 * Dims.SEG_INSET - Dims.SEG_GAP * (words.size - 1)
-        col.add(
-            Segmented(
-                id = box,
-                rect = Column.listRect(Dims.SEG_H.toDouble()),
-                options = words,
-                selected = current,
-                widths = segWidths(words, room, ctx.measure),
-                onGrey = true,
-            ),
-            gapAfter,
-        )
+        val rect = Column.listRect(Dims.SEG_H.toDouble())
+        col.add(segmented(ctx, box, rect, words, current, onGrey = true), gapAfter)
         val whole = StopId(key)
         col.stop(
             Stop(

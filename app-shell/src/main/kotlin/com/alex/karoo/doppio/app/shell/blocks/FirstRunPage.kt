@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.shell.blocks
 
+import com.alex.karoo.doppio.app.core.catalogue.DemoField
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.StyleSettings
@@ -169,6 +171,22 @@ private fun setupDots(ctx: BuildCtx, screen: ScreenId): PageDots {
  * its average 21.5, the same on all three (KE-105).
  */
 internal const val SETUP_SPEED = "style_ms-1_a"
+
+/**
+ * The second example field of Main size and of the second value's page: DISTANCE 128.4 over 45.6
+ * to the destination, in the catalogue's own names and icons. Its main is wider than
+ * [SETUP_SPEED]'s and still leaves room for its second value, so that Main size's Per field draws
+ * the two mains at two sizes and Same for all at one (KE-105).
+ */
+internal fun setupDistance(ctx: BuildCtx): DemoField {
+    val main = requireNotNull(ctx.catalogue.byId(ValueIds.DISTANCE))
+    val second = requireNotNull(ctx.catalogue.byId(ValueIds.DISTANCE_TO_DESTINATION))
+    return DemoField(
+        label = main.fieldName, main = main.id, second = second.id, icons = main.icons,
+        secondIcon = second.secondIcon ?: second.icons.firstOrNull(),
+        mainText = "128.4", secondText = "45.6", zone = null, extra = null,
+    )
+}
 
 /** Whether the setup asks [BASELINE_PAGES]: only for a Baseline style. */
 fun asksBaselinePages(style: StyleSettings): Boolean = style.layout == Layout.BASELINE

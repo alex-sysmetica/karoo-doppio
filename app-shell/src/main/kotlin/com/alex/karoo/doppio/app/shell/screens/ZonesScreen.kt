@@ -16,32 +16,26 @@ import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_PAIR_H
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
+import com.alex.karoo.doppio.app.shell.blocks.StripIds
 import com.alex.karoo.doppio.app.shell.blocks.ctx
 import com.alex.karoo.doppio.app.shell.blocks.examplePair
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.blocks.fixedText
+import com.alex.karoo.doppio.app.shell.blocks.optionStrip
 import com.alex.karoo.doppio.app.shell.blocks.setupHeading
 import com.alex.karoo.doppio.app.shell.blocks.switchRow
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
-import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
-import com.alex.karoo.doppio.ui.Segmented
-import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
-import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TouchTarget
 import com.alex.karoo.doppio.ui.blocks.NextPill
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
-import com.alex.karoo.doppio.ui.kit.Heights
-import com.alex.karoo.doppio.ui.kit.Lines
-import com.alex.karoo.doppio.ui.kit.Speak
-import com.alex.karoo.doppio.ui.kit.segWidths
 
 /**
  * The screen `setupZones`, Zones, the last step before All set: a heart-rate and a power example,
@@ -73,13 +67,7 @@ object ZonesScreen : Screen<BuildCtx> {
                 loop = loop(ctx),
             )
             y = CONTROLS_Y
-            segmentedChoice(
-                this,
-                key = KEY,
-                name = ctx.t[StringIds.ZONE_COLOURS],
-                words = ZONE_COLOURS.map { ctx.t[wordOf(it)] },
-                current = ZONE_COLOURS.indexOf(style.zoneColours),
-            ) { c, k -> c.editor.style { it.copy(zoneColours = ZONE_COLOURS[k]) } }
+            colours(this, ctx, style)
             zoneTint(this, ctx, style)
             switchRow(
                 this,
@@ -88,6 +76,26 @@ object ZonesScreen : Screen<BuildCtx> {
                 help = ctx.t[StringIds.ZONE_METER_HELP],
                 on = style.zoneMeter,
             ) { c -> c.editor.style { it.copy(zoneMeter = !it.zoneMeter) } }
+        }
+    }
+
+    /** Zone colours. A new choice keeps the focus; the choice already picked moves it to Next. */
+    private fun colours(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) {
+        val current = ZONE_COLOURS.indexOf(style.zoneColours)
+        optionStrip(
+            col,
+            StripIds(name = "l-$KEY", box = "seg-$KEY", stops = KEY),
+            name = ctx.t[StringIds.ZONE_COLOURS],
+            words = ZONE_COLOURS.map { ctx.t[wordOf(it)] },
+            current = current,
+            gapAfter = AFTER_COLOURS,
+        ) { c, k ->
+            if (k == current) {
+                Outcome(focus = NEXT)
+            } else {
+                c.editor.style { it.copy(zoneColours = ZONE_COLOURS[k]) }
+                null
+            }
         }
     }
 
@@ -158,85 +166,7 @@ object ZonesScreen : Screen<BuildCtx> {
      * with the setting's name at 34 px and the line under the heading at 23.
      */
     private const val CONTROLS_Y = (Dims.SETUP_CONTENT_Y + EXAMPLE_PAIR_H + 8).toDouble()
+
+    /** Under Zone colours, over the switches. */
+    private const val AFTER_COLOURS = 12
 }
-
-// The control of Zone colours.
-
-/**
- * A choice as a segmented control: its name `l-<key>` and the box `seg-<key>` with one stop per
- * option, `<key>-<k>`, on part k of the box. A new option is written through [pick] and the
- * focus stays; the option already picked moves the focus to Next. Built as the setup's bold
- * strips (KE-105): the box 12 px from the screen's edges, its name 12 px in from the box, 6 px
- * over it.
- */
-private fun segmentedChoice(
-    col: Column<BuildCtx>,
-    key: String,
-    name: String,
-    words: List<String>,
-    current: Int,
-    pick: (BuildCtx, Int) -> Unit,
-) {
-    val ctx = col.ctx
-    val label = Lines.split(name, TextStyle.TITLE, STRIP_W - 2 * NAME_IN, ctx.measure)
-    col.add(
-        Text(
-            ElementId("l-$key"),
-            Column.rect(
-                Heights.text(TextStyle.TITLE, label.size),
-                x = STRIP_X + NAME_IN,
-                w = STRIP_W - 2 * NAME_IN,
-            ),
-            style = TextStyle.TITLE,
-            lines = label,
-        ),
-        LABEL_GAP,
-    )
-    val box = ElementId("seg-$key")
-    val room = STRIP_W - 2.0 * Dims.SEG_INSET - Dims.SEG_GAP * (words.size - 1)
-    col.add(
-        Segmented(
-            id = box,
-            rect = Column.rect(Dims.SEG_H.toDouble(), x = STRIP_X, w = STRIP_W),
-            options = words,
-            selected = current,
-            widths = segWidths(words, room, ctx.measure),
-        ),
-        SEG_GAP_AFTER,
-    )
-    words.forEachIndexed { k, word ->
-        val selected = k == current
-        col.stop(
-            Stop(
-                id = StopId("$key-$k"),
-                element = box,
-                pill = if (selected) null else PillWord.SELECT,
-                spoken = Speak.option(
-                    ctx,
-                    word,
-                    selected,
-                    ctx.texts.positionOptionIn(k + 1, words.size, name),
-                ),
-                press = { c ->
-                    if (selected) {
-                        Outcome(focus = NEXT)
-                    } else {
-                        pick(c, k)
-                        null
-                    }
-                },
-            ),
-        )
-    }
-}
-
-/** A control's name: as high as its lines, 6 px over its box, as the bold strips' names. */
-private const val LABEL_GAP = 6
-
-/** The box 12 px from the screen's edges, its name 12 px in from the box. */
-private const val STRIP_X = 12.0
-private const val STRIP_W = Dims.SCREEN_W - 2 * STRIP_X
-private const val NAME_IN = 12.0
-
-/** Under the segmented box. */
-private const val SEG_GAP_AFTER = 12

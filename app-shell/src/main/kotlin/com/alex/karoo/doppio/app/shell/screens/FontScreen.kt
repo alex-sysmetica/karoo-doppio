@@ -1,11 +1,10 @@
 package com.alex.karoo.doppio.app.shell.screens
 
-import com.alex.karoo.doppio.app.core.catalogue.DemoField
-import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.Bold
+import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
@@ -16,31 +15,25 @@ import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_PAIR_H
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_SPEED
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
+import com.alex.karoo.doppio.app.shell.blocks.StripIds
 import com.alex.karoo.doppio.app.shell.blocks.asksBaselinePages
 import com.alex.karoo.doppio.app.shell.blocks.boldWords
 import com.alex.karoo.doppio.app.shell.blocks.examplePair
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.blocks.fixedText
+import com.alex.karoo.doppio.app.shell.blocks.optionStrip
+import com.alex.karoo.doppio.app.shell.blocks.setupDistance
 import com.alex.karoo.doppio.app.shell.blocks.setupHeading
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
-import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
-import com.alex.karoo.doppio.ui.PillWord
-import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
-import com.alex.karoo.doppio.ui.Segmented
-import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
-import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.NextPill
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
-import com.alex.karoo.doppio.ui.kit.Lines
-import com.alex.karoo.doppio.ui.kit.Speak
-import com.alex.karoo.doppio.ui.kit.segWidths
 
 /**
  * The screen `setupFont`, the second value's page (KE-105): the example pair in the rider's own
@@ -88,7 +81,7 @@ object FontScreen : Screen<BuildCtx> {
             )
             examplePair(
                 a = Samples.demo(ctx, DemoFieldsGen.of(SETUP_SPEED)),
-                b = Samples.demo(ctx, distance(ctx)),
+                b = Samples.demo(ctx, setupDistance(ctx)),
                 spoken = ctx.t[StringIds.SETUP_FONT_EXAMPLE_LABEL],
             )
             y = STRIPS_Y
@@ -100,17 +93,14 @@ object FontScreen : Screen<BuildCtx> {
 
     /** Bold main value, for Header: Off or +1 to +3, stored ([StyleSettings.mainBold]). */
     private fun mainStrip(col: Column<BuildCtx>, ctx: BuildCtx, current: Int, gap: Int) =
-        strip(col, ctx, MAIN, ctx.t[StringIds.BOLD_MAIN], boldWords(ctx), current, gap) { c, k ->
-            c.editor.style { it.copy(mainBold = Bold.entries[k]) }
-            null
+        strip(col, ctx, MAIN, StringIds.BOLD_MAIN, boldWords(ctx), current, gap) { style, k ->
+            style.copy(mainBold = Bold.entries[k])
         }
 
     /** Bold second value: Off or +1 to +3, stored ([StyleSettings.secondBold]). */
     private fun secondStrip(col: Column<BuildCtx>, ctx: BuildCtx, current: Int, gap: Int) =
-        strip(col, ctx, SECOND, ctx.t[StringIds.BOLD_SECOND], boldWords(ctx), current, gap) {
-                c, k ->
-            c.editor.style { it.copy(secondBold = Bold.entries[k]) }
-            null
+        strip(col, ctx, SECOND, StringIds.BOLD_SECOND, boldWords(ctx), current, gap) { style, k ->
+            style.copy(secondBold = Bold.entries[k])
         }
 
     /** Main name and icon, as Style offers it: Muted (the default) or Default, as stored. */
@@ -121,77 +111,27 @@ object FontScreen : Screen<BuildCtx> {
         )
         val current = tones.indexOfFirst { it.first == ctx.ui.style.mainTone }
         val words = tones.map { ctx.t[it.second] }
-        strip(col, ctx, TONE, ctx.t[StringIds.MAIN_TONE], words, current, gap) { c, k ->
-            c.editor.style { it.copy(mainTone = tones[k].first) }
-            null
+        strip(col, ctx, TONE, StringIds.MAIN_TONE, words, current, gap) { style, k ->
+            style.copy(mainTone = tones[k].first)
         }
     }
 
-    /**
-     * One strip: its [name] over a segmented strip of [words], as wide as the screen less 12 px
-     * each side, [current] picked, [gap] px above the next; [pick] answers a press of the word at
-     * its index.
-     */
+    /** One strip ([optionStrip]), its box named [key], [gap] px above the next. */
     private fun strip(
         col: Column<BuildCtx>,
         ctx: BuildCtx,
         key: String,
-        name: String,
+        name: StringId,
         words: List<String>,
         current: Int,
         gap: Int,
-        pick: (BuildCtx, Int) -> Outcome?,
+        pick: (StyleSettings, Int) -> StyleSettings,
     ) {
-        val lines = Lines.split(name, TextStyle.TITLE, STRIP_W - 2 * NAME_IN, ctx.measure)
-        col.add(
-            Text(
-                ElementId("$key-name"),
-                RectPx(EDGE + NAME_IN, 0.0, STRIP_W - 2 * NAME_IN, TextStyle.TITLE.pitchPx),
-                style = TextStyle.TITLE,
-                lines = lines,
-            ),
-            NAME_GAP,
-        )
-        val id = ElementId(key)
-        val room = STRIP_W - 2.0 * Dims.SEG_INSET - Dims.SEG_GAP * (words.size - 1)
-        col.add(
-            Segmented(
-                id = id,
-                rect = Column.rect(Dims.SEG_H.toDouble(), x = EDGE, w = STRIP_W),
-                options = words,
-                selected = current,
-                widths = segWidths(words, room, ctx.measure),
-            ),
-            gap,
-        )
-        words.forEachIndexed { k, word ->
-            val selected = k == current
-            col.stop(
-                Stop(
-                    id = StopId("$key-$k"),
-                    element = id,
-                    pill = if (selected) null else PillWord.SELECT,
-                    spoken = Speak.option(
-                        ctx,
-                        word,
-                        selected,
-                        ctx.texts.positionOptionIn(k + 1, words.size, name),
-                    ),
-                    press = { c -> pick(c, k) },
-                ),
-            )
+        val ids = StripIds(name = "$key-name", box = key, stops = key)
+        optionStrip(col, ids, ctx.t[name], words, current, gap) { c, k ->
+            c.editor.style { pick(it, k) }
+            null
         }
-    }
-
-    /** The second example, as Main size's: DISTANCE 128.4 over 45.6 to the destination. */
-    private fun distance(ctx: BuildCtx): DemoField {
-        val main = requireNotNull(ctx.catalogue.byId(ValueIds.DISTANCE))
-        val second = requireNotNull(ctx.catalogue.byId(ValueIds.DISTANCE_TO_DESTINATION))
-        return DemoField(
-            label = main.fieldName, main = main.id, second = second.id, icons = main.icons,
-            secondIcon = second.secondIcon ?: second.icons.firstOrNull(),
-            mainText = "128.4", secondText = "45.6", zone = null, extra = null,
-        )
     }
 
     /** The strips' keys. */
@@ -199,12 +139,8 @@ object FontScreen : Screen<BuildCtx> {
     private const val SECOND = "weightSecond"
     private const val TONE = "mainTone"
 
-    /** The strips: under the example, 12 px from the screen's edges, their names 12 px in. */
+    /** The first strip under the example, and the gaps between two. */
     private const val STRIPS_Y = (Dims.SETUP_CONTENT_Y + EXAMPLE_PAIR_H + 18).toDouble()
-    private const val EDGE = 12.0
-    private const val STRIP_W = Dims.SCREEN_W - 2 * EDGE
-    private const val NAME_IN = 12.0
-    private const val NAME_GAP = 6
     private const val STRIP_GAP = 16
     private const val TIGHT_GAP = 6
 }

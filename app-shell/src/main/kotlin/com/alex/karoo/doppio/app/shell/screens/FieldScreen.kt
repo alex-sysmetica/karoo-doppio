@@ -22,6 +22,7 @@ import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.navItem
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Link
@@ -32,11 +33,8 @@ import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.RectPx
-import com.alex.karoo.doppio.ui.Row
-import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
-import com.alex.karoo.doppio.ui.Spoken
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Text
@@ -212,16 +210,10 @@ object FieldScreen : Screen<BuildCtx> {
         sub: String,
         spoken: String,
         to: Route,
-    ): PickerItem<BuildCtx> = PickerItem(
-        rowOf(ctx, id, RowKind.NAV, icon, title, sub, spoken = null),
-        Stop(
-            id = StopId(id),
-            element = ElementId(id),
-            pill = PillWord.OPEN,
-            spoken = Speak.button(spoken),
-            press = { Outcome(go = to) },
-        ),
-    )
+    ): PickerItem<BuildCtx> =
+        navItem(ctx, id, ctx.t[title], sub.ifEmpty { null }, spoken, icon.ref()) {
+            Outcome(go = to)
+        }
 
     /** On tap: the choice stored, which opens the On tap picker (KE-38). */
     private fun tapRow(ctx: BuildCtx, slot: Slot, tap: TapId): PickerItem<BuildCtx> {
@@ -258,43 +250,6 @@ object FieldScreen : Screen<BuildCtx> {
                     Outcome(say = Said(StringIds.SAID_CLEARED))
                 },
             ),
-        )
-    }
-
-    /** A row across the screen, as high as its lines need ([Heights.row]). */
-    private fun rowOf(
-        ctx: BuildCtx,
-        id: String,
-        kind: RowKind,
-        icon: IconSlot?,
-        title: StringId,
-        sub: String,
-        spoken: Spoken?,
-    ): Row {
-        val titleLines = Lines.split(ctx.t[title], TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
-        val subLines = if (sub.isEmpty()) {
-            emptyList()
-        } else {
-            Lines.split(sub, TextStyle.SUB, Dims.ROW_SUB_W, ctx.measure)
-        }
-        return Row(
-            id = ElementId(id),
-            rect = RectPx(
-                0.0,
-                0.0,
-                Dims.SCREEN_W.toDouble(),
-                Heights.row(titleLines.size, subLines.size),
-            ),
-            kind = kind,
-            icon = icon?.ref(),
-            swatch = null,
-            title = titleLines,
-            sub = subLines,
-            on = null,
-            toggleWord = null,
-            count = null,
-            open = null,
-            spoken = spoken,
         )
     }
 

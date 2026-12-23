@@ -17,7 +17,7 @@ import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.UiCtx
 import com.alex.karoo.doppio.ui.ViewState
-import com.alex.karoo.doppio.ui.engine.EngineDims
+import com.alex.karoo.doppio.ui.engine.ChipStrip
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Speak
@@ -89,9 +89,7 @@ fun <C> chipPicker(
         } else {
             strip.xOf(k, Dims.CHIP_START_FILTERED)
         }
-        var to = view.stripScroll
-        if (x - to < EngineDims.STRIP_LEFT) to = x - EngineDims.STRIP_LEFT
-        if (x + Dims.CHIP - to > EngineDims.STRIP_RIGHT) to = x + Dims.CHIP - EngineDims.STRIP_RIGHT
+        val to = ChipStrip.keepWhole(x, Dims.CHIP.toDouble(), view.stripScroll)
         val section = sections.getOrNull(k)
         return Outcome(
             focus = focus,
@@ -240,8 +238,8 @@ private class Strip(n: Int, private val f: Int, stored: Int) {
     private val first = if (f < 0) Dims.CHIP_START else Dims.CHIP_START_FILTERED
     private val end = first + Dims.CHIP_PITCH * (n - 1) + Dims.CHIP
 
-    /** The largest strip scroll: the last chip ends at [EngineDims.STRIP_RIGHT]. */
-    val max: Int = max(0, end - EngineDims.STRIP_RIGHT)
+    /** The largest strip scroll. */
+    val max: Int = ChipStrip.maxScroll(end.toDouble())
     val scroll: Int = stored.coerceIn(0, max)
 
     /** The x in the strip of chip [k], with the first chip at [from]. */

@@ -24,14 +24,6 @@ class FieldPreviewsTest {
     }
 
     @Test
-    fun aLayoutNotBuiltYetFallsBackToo() {
-        val logged = mutableListOf<Throwable>()
-        val missing: (String) -> String = { TODO("an extra") }
-        assertEquals("safe", SafePreview.plan("spec", missing, { "safe" }, logged::add))
-        assertEquals(1, logged.size)
-    }
-
-    @Test
     fun theCacheKeepsTheLastUsed() {
         val cache = PreviewCache<Int, String>(3)
         (1..3).forEach { cache[it] = "frame $it" }

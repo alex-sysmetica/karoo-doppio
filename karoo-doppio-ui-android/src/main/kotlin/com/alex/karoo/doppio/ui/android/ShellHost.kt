@@ -26,7 +26,6 @@ import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellFrame
 import com.alex.karoo.doppio.ui.Spoken
-import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.WHOLE
 import com.alex.karoo.doppio.ui.android.elements.ElementView
 import com.alex.karoo.doppio.ui.android.elements.ElementViewFactory
@@ -44,7 +43,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sign
 
 /**
  * Shows any [ShellFrame] with plain views: one view per element at its rect, the page scrolled,
@@ -77,7 +75,7 @@ class ShellHost(
      * nor fade.
      */
     var reduceMotion = false
-    private val finger = Finger()
+    private val touch = Touch()
     private val accessibility = context.getSystemService(AccessibilityManager::class.java)
     private var presses = Presses.NONE
 
@@ -143,7 +141,7 @@ class ShellHost(
         if (!sameScreen || dressed) setBackgroundColor(ground)
         // A drag or ▲ ▼ may show the very screen on display again (KE-115): its presses stay.
         if (old?.screen !== frame.screen) presses = Presses(frame)
-        if (!dragging && (!sameScreen || old.moved(frame))) finger.letGo()
+        if (!dragging && (!sameScreen || old.moved(frame))) touch.finger.letGo()
         movePage(frame, eased = sameScreen && !dragging && !reduceMotion)
         // The first frame's pills are simply there, as its page is.
         place(frame, plan?.turn ?: PageTurn.NONE, still = old == null || pillsStill)
@@ -277,171 +275,89 @@ class ShellHost(
     // A view's click is its accessibility action, wired by the layers; the host itself has none.
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        finger.on(event)
+        touch.on(event)
         return true
     }
 
     override fun onDetachedFromWindow() {
         motion.finish()
         pills.finish()
-        finger.letGo()
+        touch.finger.letGo()
         easing?.cancel()
         easing = null
         page.scrollTo(0, goal)
         super.onDetachedFromWindow()
     }
 
-    /** One finger: a tap, a sideways drag of the chip strip, or a drag and a fling of the page. */
-    private inner class Finger {
-        private val slop = ViewConfiguration.get(context).scaledTouchSlop
-        private val slowestFling = ViewConfiguration.get(context).scaledMinimumFlingVelocity
-        private val fastestFling = ViewConfiguration.get(context).scaledMaximumFlingVelocity
+    /**
+     * The touches of the screen, for the [finger], which decides what each one is; and its way to
+     * the page: the events, the animation frames and the fling.
+     */
+    private inner class Touch : Finger.Port {
+        private val system = ViewConfiguration.get(context)
+        private val fastestFling = system.scaledMaximumFlingVelocity.toFloat()
         private val fling = OverScroller(context)
-        private val tick = Runnable { onFrame() }
+        private val tick = Runnable { finger.onFrame() }
+
+        /** The speed of the finger that is down. */
         private var speed: VelocityTracker? = null
 
-        private var downX = 0f
-        private var downY = 0f
-
-        /** It may still be a tap. */
-        private var tap = false
-
-        /** It went down in the chip band, so it drags the strip and never the page. */
-        private var inBand = false
-        private var stripStart = 0
-        private var stripMoved = false
-
-        /** The finger's movement along the strip, and the last one sent. */
-        private var stripWanted = 0
-        private var stripSent = 0
-        private var pageMoved = false
-        private var flinging = false
-
-        /** The y the page drag is measured from: the slop is not jumped over. */
-        private var origin = 0f
-
-        /** Where the drag has the content, and how much of it was sent, in px from [origin]. */
-        private var wanted = 0
-        private var sent = 0
+        val finger =
+            Finger(this, system.scaledTouchSlop, system.scaledMinimumFlingVelocity)
 
         fun on(event: MotionEvent) {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> down(event)
-                MotionEvent.ACTION_MOVE -> move(event)
-                MotionEvent.ACTION_UP -> up(event)
-                MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> letGo()
+                MotionEvent.ACTION_MOVE -> {
+                    speed?.addMovement(event)
+                    finger.move(event.x, event.y)
+                }
+                MotionEvent.ACTION_UP -> {
+                    speed?.addMovement(event)
+                    finger.up(event.x, event.y, ::velocity)
+                    recycle()
+                }
+                MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> {
+                    finger.letGo()
+                    recycle()
+                }
             }
-        }
-
-        /** Ends the drag and the fling. The rest of this touch does nothing. */
-        fun letGo() {
-            removeCallbacks(tick)
-            fling.forceFinished(true)
-            speed?.recycle()
-            speed = null
-            tap = false
-            flinging = false
-            pageMoved = false
-            stripMoved = false
         }
 
         private fun down(event: MotionEvent) {
-            val caught = flinging
-            letGo()
-            val frame = frame ?: return
+            recycle()
+            val frame = frame ?: return finger.letGo()
             speed = VelocityTracker.obtain().apply { addMovement(event) }
-            downX = event.x
-            downY = event.y
-            // A finger that stops a fling only stops it.
-            tap = !caught
-            inBand = frame.screen.elements.any {
-                it is ChipBand && downY >= it.rect.y && downY <= it.rect.y + it.rect.h
+            val inBand = frame.screen.elements.any {
+                it is ChipBand && event.y >= it.rect.y && event.y <= it.rect.y + it.rect.h
             }
+            finger.down(event.x, event.y, frame.stripScroll.takeIf { inBand })
             // The slop of the strip is small: only the finger's own points count there, not the
             // ones the system works out between them for a smooth page drag.
             if (inBand) requestUnbufferedDispatch(event)
-            stripStart = frame.stripScroll
-            stripSent = 0
         }
 
-        private fun move(event: MotionEvent) {
-            val speed = speed ?: return
-            speed.addMovement(event)
-            val dx = event.x - downX
-            val dy = event.y - downY
-            if (inBand) {
-                if (abs(dx) >= EngineDims.DRAG_SLOP) stripMoved = true
-                if (stripMoved || abs(dy) > slop) tap = false
-                stripWanted = dx.roundToInt()
-                if (stripMoved) askFrame()
-                return
-            }
-            if (abs(dx) > slop || abs(dy) > slop) tap = false
-            if (!pageMoved && abs(dy) > slop) {
-                pageMoved = true
-                origin = downY + slop * sign(dy)
-                wanted = 0
-                // A page still easing is caught where it is: the rest of its way is taken back.
-                sent = page.scrollY - goal
-            }
-            if (pageMoved) follow(event)
+        private fun velocity(): Int {
+            val speed = speed ?: return 0
+            speed.computeCurrentVelocity(MS_PER_S, fastestFling)
+            return speed.yVelocity.roundToInt()
         }
 
-        private fun up(event: MotionEvent) {
-            // Where the finger left counts as its last movement.
-            move(event)
-            val speed = speed ?: return
-            if (tap) {
-                letGo()
-                pressAt(downX.toInt(), downY.toInt())?.let(events)
-                return
-            }
-            if (stripMoved) dragStrip()
-            if (!pageMoved) return letGo()
-            speed.computeCurrentVelocity(MS_PER_S, fastestFling.toFloat())
-            val velocity = speed.yVelocity.roundToInt()
-            speed.recycle()
-            this.speed = null
-            pageMoved = false
-            if (abs(velocity) >= slowestFling) {
-                flinging = true
-                fling.fling(0, wanted, 0, velocity, 0, 0, Int.MIN_VALUE, Int.MAX_VALUE)
-            }
+        private fun recycle() {
+            speed?.recycle()
+            speed = null
         }
 
-        private fun follow(event: MotionEvent) {
-            wanted = (event.y - origin).roundToInt()
-            askFrame()
+        override val shown: Int get() = page.scrollY
+        override val goal: Int get() = this@ShellHost.goal
+
+        override fun press(x: Int, y: Int) {
+            pressAt(x, y)?.let(events)
         }
 
-        private fun askFrame() {
-            removeCallbacks(tick)
-            postOnAnimation(tick)
-        }
+        override fun dragStrip(start: Int, by: Int) = events(ShellEvent.StripDrag(start, by))
 
-        private fun dragStrip() {
-            if (stripWanted == stripSent) return
-            stripSent = stripWanted
-            events(ShellEvent.StripDrag(stripStart, stripWanted))
-        }
-
-        /** One animation frame: one event with the movement since the last one. */
-        private fun onFrame() {
-            if (stripMoved) return dragStrip()
-            if (flinging) {
-                flinging = fling.computeScrollOffset()
-                if (flinging) wanted = fling.currY
-            }
-            val dy = wanted - sent
-            sent = wanted
-            val moved = dy == 0 || drag(dy)
-            // The end of the page: there is nothing left to fling.
-            if (!moved) flinging = false
-            if (flinging) askFrame()
-        }
-
-        /** Whether the page went along. */
-        private fun drag(dy: Int): Boolean {
+        override fun dragPage(dy: Int): Boolean {
             val before = frame?.scroll
             dragging = true
             try {
@@ -451,6 +367,19 @@ class ShellHost(
             }
             return frame?.scroll != before
         }
+
+        override fun askFrame() = postOnAnimation(tick)
+
+        override fun dropFrame() {
+            removeCallbacks(tick)
+        }
+
+        override fun fling(from: Int, velocity: Int) =
+            fling.fling(0, from, 0, velocity, 0, 0, Int.MIN_VALUE, Int.MAX_VALUE)
+
+        override fun flung(): Int? = if (fling.computeScrollOffset()) fling.currY else null
+
+        override fun stopFling() = fling.forceFinished(true)
     }
 
     private companion object {

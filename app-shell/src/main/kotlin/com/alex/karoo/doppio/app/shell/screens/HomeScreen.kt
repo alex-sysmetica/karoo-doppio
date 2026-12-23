@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.navItem
 import com.alex.karoo.doppio.app.shell.gen.ReleasesGen
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Card
@@ -20,8 +21,6 @@ import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Picture
 import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.RectPx
-import com.alex.karoo.doppio.ui.Row
-import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.Stop
@@ -189,8 +188,8 @@ object HomeScreen : Screen<BuildCtx> {
     }
 
     /**
-     * A row that opens [to]: its title, its second line [sub] split, and both spoken. Every
-     * second line is written to fit one line; a row still grows when its title or its line wraps.
+     * A row that opens [to]: its title, its second line [sub], and both spoken. Every second
+     * line is written to fit one line; a row still grows when its title or its line wraps.
      */
     private fun row(
         ctx: BuildCtx,
@@ -201,35 +200,9 @@ object HomeScreen : Screen<BuildCtx> {
         to: ScreenId,
     ): PickerItem<BuildCtx> {
         val name = ctx.t[title]
-        val titleLines = Lines.split(name, TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
-        val subLines = Lines.split(sub, TextStyle.SUB, Dims.ROW_SUB_W, ctx.measure)
-        return PickerItem(
-            Row(
-                id = ElementId(id),
-                rect = RectPx(
-                    0.0,
-                    0.0,
-                    Dims.SCREEN_W.toDouble(),
-                    Heights.row(titleLines.size, subLines.size),
-                ),
-                kind = RowKind.NAV,
-                icon = icon.ref(),
-                swatch = null,
-                title = titleLines,
-                sub = subLines,
-                on = null,
-                toggleWord = null,
-                count = null,
-                open = null,
-            ),
-            Stop(
-                id = StopId(id),
-                element = ElementId(id),
-                pill = PillWord.OPEN,
-                spoken = Speak.button(ctx.texts.joinPeriod(name, sub)),
-                press = { Outcome(go = Route(to)) },
-            ),
-        )
+        return navItem(ctx, id, name, sub, ctx.texts.joinPeriod(name, sub), icon.ref()) {
+            Outcome(go = Route(to))
+        }
     }
 
     /**

@@ -1,7 +1,5 @@
 package com.alex.karoo.doppio.app.shell.screens
 
-import com.alex.karoo.doppio.app.core.catalogue.DemoField
-import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
@@ -15,9 +13,12 @@ import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
+import com.alex.karoo.doppio.app.shell.blocks.StripIds
 import com.alex.karoo.doppio.app.shell.blocks.boldWords
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.blocks.grownText
+import com.alex.karoo.doppio.app.shell.blocks.optionStrip
+import com.alex.karoo.doppio.app.shell.blocks.setupDistance
 import com.alex.karoo.doppio.app.shell.blocks.setupHeading
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.ui.ElementId
@@ -29,8 +30,6 @@ import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
-import com.alex.karoo.doppio.ui.Segmented
-import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TickAt
 import com.alex.karoo.doppio.ui.blocks.NextPill
@@ -38,13 +37,12 @@ import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
-import com.alex.karoo.doppio.ui.kit.segWidths
 import kotlin.math.floor
 
 /**
  * The screen `setupSize`, Main size, after Which cup is yours? (KE-105): two cards, Per field
  * (the default) and Same for all, each with the same two example fields as its pick draws them,
- * a narrow main beside a wide one ([distance]), and under them a strip, Bold main value:
+ * a narrow main beside a wide one ([setupDistance]), and under them a strip, Bold main value:
  * Off to +3.
  *
  * A pick applies Main size at once and moves the focus to Next, which goes on to the second
@@ -86,7 +84,7 @@ object MainSizeScreen : Screen<BuildCtx> {
                     rect = RectPx(EDGE, 0.0, CARD_W, h),
                     fields = listOf(
                         Samples.demo(ctx, DemoFieldsGen.of(DEMOS.getValue(value)), patch),
-                        Samples.demo(ctx, distance(ctx), patch),
+                        Samples.demo(ctx, setupDistance(ctx), patch),
                     ),
                     caption = words,
                     tickAt = TickAt.BY_NAME,
@@ -118,22 +116,6 @@ object MainSizeScreen : Screen<BuildCtx> {
     }
 
     /**
-     * The second example: a main wider than the first's, which still leaves room for its second
-     * value, so that Per field draws the two mains at two sizes and Same for all at one
-     * (KE-105): DISTANCE 128.4 over 45.6 to the destination, in the catalogue's own names and
-     * icons.
-     */
-    private fun distance(ctx: BuildCtx): DemoField {
-        val main = requireNotNull(ctx.catalogue.byId(ValueIds.DISTANCE))
-        val second = requireNotNull(ctx.catalogue.byId(ValueIds.DISTANCE_TO_DESTINATION))
-        return DemoField(
-            label = main.fieldName, main = main.id, second = second.id, icons = main.icons,
-            secondIcon = second.secondIcon ?: second.icons.firstOrNull(),
-            mainText = WIDE_MAIN, secondText = WIDE_SECOND, zone = null, extra = null,
-        )
-    }
-
-    /**
      * Bold main value: how much heavier every field draws its main value, Off or +1 to +3
      * ([Bold]), stored in the rider's style. Its name over a segmented strip as wide as the
      * cards.
@@ -141,57 +123,20 @@ object MainSizeScreen : Screen<BuildCtx> {
     private fun boldWeight(col: Column<BuildCtx>, ctx: BuildCtx) {
         val current = ctx.ui.style.mainBold.ordinal
         col.y += WEIGHT_ABOVE - CARD_GAP
-        val words = boldWords(ctx)
-        val name = ctx.t[StringIds.BOLD_MAIN]
-        val lines = Lines.split(name, TextStyle.TITLE, CARD_W - 2 * NAME_IN, ctx.measure)
-        col.add(
-            Text(
-                ElementId("boldName"),
-                RectPx(EDGE + NAME_IN, 0.0, CARD_W - 2 * NAME_IN, TextStyle.TITLE.pitchPx),
-                style = TextStyle.TITLE,
-                lines = lines,
-            ),
-            NAME_GAP,
-        )
-        val id = ElementId("bold")
-        val room = CARD_W - 2.0 * Dims.SEG_INSET - Dims.SEG_GAP * (words.size - 1)
-        col.add(
-            Segmented(
-                id = id,
-                rect = Column.rect(Dims.SEG_H.toDouble(), x = EDGE, w = CARD_W),
-                options = words,
-                selected = current,
-                widths = segWidths(words, room, ctx.measure),
-            ),
-        )
-        words.forEachIndexed { k, word ->
-            val selected = k == current
-            col.stop(
-                Stop(
-                    id = StopId("bold-$k"),
-                    element = id,
-                    pill = if (selected) null else PillWord.SELECT,
-                    spoken = Speak.option(
-                        ctx,
-                        word,
-                        selected,
-                        ctx.texts.positionOptionIn(k + 1, words.size, name),
-                    ),
-                    press = { c ->
-                        c.editor.style { it.copy(mainBold = Bold.entries[k]) }
-                        null
-                    },
-                ),
-            )
+        optionStrip(
+            col,
+            StripIds(name = "boldName", box = "bold", stops = "bold"),
+            name = ctx.t[StringIds.BOLD_MAIN],
+            words = boldWords(ctx),
+            current = current,
+        ) { c, k ->
+            c.editor.style { it.copy(mainBold = Bold.entries[k]) }
+            null
         }
     }
 
     /** The first example of each pick: Style's own Main size cards'. */
     private val DEMOS = mapOf(MainSize.SAME to "style_ms-0_a", MainSize.PER_FIELD to "style_ms-1_a")
-
-    /** The wide example's distances. */
-    private const val WIDE_MAIN = "128.4"
-    private const val WIDE_SECOND = "45.6"
 
     /** Cards 12 px from the edges, 8 px apart, their fields 8 px under the top, 80 % at most. */
     private const val EDGE = 12.0
@@ -207,6 +152,4 @@ object MainSizeScreen : Screen<BuildCtx> {
     /** The cards 6 px under the line under the heading; the switch 12 px under the cards. */
     private const val GRID_GAP = 6.0
     private const val WEIGHT_ABOVE = 14
-    private const val NAME_IN = 12.0
-    private const val NAME_GAP = 6
 }

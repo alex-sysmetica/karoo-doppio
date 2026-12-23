@@ -41,7 +41,7 @@ fun interface Cancellable {
  * a line in the ride log: its view keeps what it shows (KE-163).
  * The debug log ([log]) gets a line for a frame that took [SLOW_MS] or more.
  *
- * [peek] and [request] are called on the main thread only, and the cache is used there only.
+ * [request] is called on the main thread only, and the cache is used there only.
  * The engine is the lane's own: never the main thread's.
  */
 class FieldPreviews(
@@ -56,9 +56,6 @@ class FieldPreviews(
     private val queue = PlanQueue(lane, Dispatchers.Main.immediate) { error ->
         Timber.w(error, "preview.failed")
     }
-
-    /** The frame of [shot] if it is kept; never plans. */
-    fun peek(shot: Shot): PreviewFrame? = cache[shot]
 
     /**
      * The frame of [shot], to [onReady] on the main thread: at once when it is kept, else once
@@ -149,10 +146,6 @@ internal object SafePreview {
     fun <S, P> plan(spec: S, plan: (S) -> P, safe: (S) -> P, log: (Throwable) -> Unit): P = try {
         plan(spec)
     } catch (e: Exception) {
-        log(e)
-        safe(spec)
-    } catch (e: NotImplementedError) {
-        // A layout that is not built yet: an extra before its package lands.
         log(e)
         safe(spec)
     }

@@ -26,7 +26,7 @@ object EngineDims {
     const val FOCUS_MARGIN = 16
 
     /** The title bar's height: the top limit of a screen with a bar (rule 13). */
-    const val BAR_H = 56
+    const val BAR_H = Dims.BAR_H
 
     /** A focused chip is whole between [STRIP_LEFT] and [STRIP_RIGHT] (rule 14). */
     const val STRIP_LEFT = 30

@@ -11,17 +11,15 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.navItem
 import com.alex.karoo.doppio.app.shell.blocks.switchItem
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Outcome
-import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
-import com.alex.karoo.doppio.ui.Stop
-import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.PickerItem
@@ -29,7 +27,6 @@ import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
-import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
@@ -111,33 +108,10 @@ object SettingsScreen : Screen<BuildCtx> {
         ctx.debug ?: return emptyList()
         val name = "Debug"
         val sub = "Switches and tools for testing this build."
-        val element = ElementId("rDebug")
-        val titleLines = Lines.split(name, TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
-        val subLines = Lines.split(sub, TextStyle.SUB, Dims.ROW_SUB_W, ctx.measure)
-        return listOf(
-            PickerItem(
-                Row(
-                    id = element,
-                    rect = fullWidth(Heights.row(titleLines.size, subLines.size)),
-                    kind = RowKind.NAV,
-                    icon = RowSlots.DEBUG.ref(),
-                    swatch = null,
-                    title = titleLines,
-                    sub = subLines,
-                    on = null,
-                    toggleWord = null,
-                    count = null,
-                    open = null,
-                ),
-                Stop(
-                    id = StopId("rDebug"),
-                    element = element,
-                    pill = PillWord.OPEN,
-                    spoken = Speak.button(name),
-                    press = { Outcome(go = Route(ScreenId.DEBUG)) },
-                ),
-            ),
-        )
+        val row = navItem(ctx, "rDebug", name, sub, label = name, RowSlots.DEBUG.ref()) {
+            Outcome(go = Route(ScreenId.DEBUG))
+        }
+        return listOf(row)
     }
 
     /**
@@ -170,34 +144,10 @@ object SettingsScreen : Screen<BuildCtx> {
         ctx.debug ?: return emptyList()
         val name = "Timing lab"
         val sub = "Times Bold Off against +3/+3 on this device, for about a minute."
-        val titleLines = Lines.split(name, TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
-        val subLines = Lines.split(sub, TextStyle.SUB, Dims.ROW_SUB_W, ctx.measure)
-        val element = ElementId("rTimingLab")
-        val row = PickerItem<BuildCtx>(
-            Row(
-                id = element,
-                rect = fullWidth(Heights.row(titleLines.size, subLines.size)),
-                kind = RowKind.NAV,
-                icon = null,
-                swatch = null,
-                title = titleLines,
-                sub = subLines,
-                on = null,
-                toggleWord = null,
-                count = null,
-                open = null,
-            ),
-            Stop<BuildCtx>(
-                id = StopId("rTimingLab"),
-                element = element,
-                pill = PillWord.OPEN,
-                spoken = Speak.button(ctx.texts.joinPeriod(name, sub)),
-                press = { c: BuildCtx ->
-                    c.debug?.startTimingLab()
-                    null
-                },
-            ),
-        )
+        val row = navItem(ctx, "rTimingLab", name, sub, ctx.texts.joinPeriod(name, sub)) { c ->
+            c.debug?.startTimingLab()
+            null
+        }
         return listOf(row)
     }
 
@@ -227,33 +177,7 @@ object SettingsScreen : Screen<BuildCtx> {
         sub: String,
         spoken: String,
         press: (BuildCtx) -> Outcome,
-    ): PickerItem<BuildCtx> {
-        val element = ElementId(id)
-        val titleLines = Lines.split(ctx.t[title], TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
-        val subLines = Lines.split(sub, TextStyle.SUB, Dims.ROW_SUB_W, ctx.measure)
-        return PickerItem(
-            Row(
-                id = element,
-                rect = fullWidth(Heights.row(titleLines.size, subLines.size)),
-                kind = RowKind.NAV,
-                icon = icon.ref(),
-                swatch = null,
-                title = titleLines,
-                sub = subLines,
-                on = null,
-                toggleWord = null,
-                count = null,
-                open = null,
-            ),
-            Stop(
-                id = StopId(id),
-                element = element,
-                pill = PillWord.OPEN,
-                spoken = Speak.button(spoken),
-                press = press,
-            ),
-        )
-    }
+    ): PickerItem<BuildCtx> = navItem(ctx, id, ctx.t[title], sub, spoken, icon.ref(), press = press)
 
     /**
      * A switch row without an icon ([switchItem]): its name, its [help] line and the state [on].
@@ -279,31 +203,9 @@ object SettingsScreen : Screen<BuildCtx> {
     private fun cards(ctx: BuildCtx): List<PickerItem<BuildCtx>> {
         val title = ctx.t[StringIds.CARD_COLOUR]
         val sub = ctx.t[CardColourScreen.colourName(ctx.ui.app.cardColour)]
-        val titleLines = Lines.split(title, TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
-        val subLines = Lines.split(sub, TextStyle.SUB, Dims.ROW_SUB_W, ctx.measure)
-        val element = ElementId("rCards")
-        val row = PickerItem(
-            Row(
-                id = element,
-                rect = fullWidth(Heights.row(titleLines.size, subLines.size)),
-                kind = RowKind.NAV,
-                icon = null,
-                swatch = null,
-                title = titleLines,
-                sub = subLines,
-                on = null,
-                toggleWord = null,
-                count = null,
-                open = null,
-            ),
-            Stop<BuildCtx>(
-                id = StopId("rCards"),
-                element = element,
-                pill = PillWord.OPEN,
-                spoken = Speak.button(ctx.texts.joinPeriod(title, sub)),
-                press = { Outcome(go = Route(ScreenId.CARD_COLOUR)) },
-            ),
-        )
+        val row = navItem(ctx, "rCards", title, sub, ctx.texts.joinPeriod(title, sub)) {
+            Outcome(go = Route(ScreenId.CARD_COLOUR))
+        }
         val shown = switch(
             ctx, "sCards", StringIds.SHOW_IN_CONTROL_CENTER, StringIds.SETTINGS_CARDS_HELP,
             ctx.ui.app.controlCenterCards,

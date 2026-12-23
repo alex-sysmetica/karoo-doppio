@@ -76,6 +76,8 @@ class BoxHeightsTest {
     @Test
     fun everyTextHoldsItsLines() {
         val grow = setOf(TextStyle.BODY, TextStyle.SMALL)
+        // Style's settings, and the setup's strips.
+        val names = setOf(TextStyle.LABEL, TextStyle.TITLE)
         ScreenFixtures.lines(EN).forEach { line ->
             WIDTHS.forEach { px ->
                 val ctx = HomeFieldChecks.measuredByLength(line.ctx(), px)
@@ -85,7 +87,7 @@ class BoxHeightsTest {
                     val need = ceil(t.pitchPx * t.lines.size)
                     when {
                         t.style in grow && !t.fixed -> assertTrue(where, t.rect.h >= need)
-                        t.style == TextStyle.LABEL -> assertEquals(where, need, t.rect.h, 0.0)
+                        t.style in names -> assertEquals(where, need, t.rect.h, 0.0)
                     }
                 }
             }

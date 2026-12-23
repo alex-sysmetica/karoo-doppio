@@ -86,7 +86,13 @@ internal class Reduction<C : UiCtx>(
         if (top.view == view) kept = page
     }
 
-    /** One key on [page], in the order of the checks of one key press. */
+    /**
+     * One key on [page], in the order of the checks of one key press.
+     *
+     * While the ring is hidden the rider sees no focus, only the pill beside ●. So on a page with
+     * a static Next ● presses it, wherever the focus is, and the focus stays there: ▲ and ▼
+     * still start on it, also after ◀ (rule 9, KE-158). On any other page ● shows the ring.
+     */
     private fun press(page: Page<C>, key: Key) {
         if (key == Key.BACK) { // rules 28, 10
             if (!comesOut(page)) back(page)
@@ -105,13 +111,16 @@ internal class Reduction<C : UiCtx>(
             }
             return
         }
+        if (key == Key.SELECT && !ring) { // rule 9, before rule 27: Next is always in sight
+            page.staticNext?.let { return select(page, it) }
+        }
         if (top.dragged) { // rule 27
             if (!page.onScreen(focus, top.scroll)) return land(page, focus, key)
             top = top.copy(dragged = false)
         }
         if (key != Key.SELECT) top = top.copy(moved = true) // rule 20
         when {
-            key == Key.SELECT && !ring && !focus.isNext -> { // rule 9
+            key == Key.SELECT && !ring -> { // rule 9
                 ring = true
                 keepWhole(page, focus)
             }

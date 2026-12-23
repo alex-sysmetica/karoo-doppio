@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.ui.engine
 
 import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.Key.BACK
 import com.alex.karoo.doppio.ui.Key.DOWN
 import com.alex.karoo.doppio.ui.Key.SELECT
 import com.alex.karoo.doppio.ui.Key.UP
@@ -235,6 +236,33 @@ class DragLandTest {
         rig.send(ShellEvent.StripDrag(0, -40))
         assertTrue(rig.top.dragged)
         assertEquals("c1", rig.press(DOWN).frame.focus?.id)
+    }
+
+    @Test
+    fun withTheRingHiddenSelectPressesNextAfterADragToo() {
+        val rig = Rig(
+            "setup" to {
+                rows()
+                next { Outcome(go = Place("then")) }
+            },
+            "then" to { rows() },
+        )
+
+        // The rider sees Next, not the hidden focus: ● does what Next says (rule 9).
+        drag(rig.open("setup"), 1010)
+        assertEquals("then", rig.press(SELECT).frame.screen.id)
+        assertFalse(rig.last.frame.ring)
+
+        // Back, the page is where the finger left it, so ▼ still lands on what the rider sees.
+        rig.press(BACK)
+        assertEquals(1010, rig.last.frame.scroll)
+        assertEquals("a10", rig.press(DOWN).frame.focus?.id)
+        assertEquals(1010, rig.last.frame.scroll)
+
+        // With the ring showing, ● lands as on any page.
+        drag(rig.open("setup", ring = true), 1010)
+        assertEquals("a10", rig.press(SELECT).frame.focus?.id)
+        assertEquals("setup", rig.last.frame.screen.id)
     }
 
     @Test

@@ -254,14 +254,12 @@ class ShellRulesTest {
     }
 
     @Test
-    fun rule09TheFirstSelectWithTheRingHiddenOnlyShowsItExceptOnNext() {
+    fun rule09TheFirstSelectWithTheRingHiddenOnlyShowsItOnAPageWithoutNext() {
         val rig = Rig(
             "page" to {
                 stop("a0", 100.0)
                 stop("a1", 900.0)
-                next { Outcome(go = Place("then")) }
             },
-            "then" to { list(2) },
         )
         rig.open("page").top { it.copy(focus = StopId("a1")) }.press(SELECT)
         assertTrue(rig.state.ring)
@@ -275,14 +273,59 @@ class ShellRulesTest {
         assertTrue("the pill is ● while the ring is hidden too", rig.state.ring)
         assertEquals(296, rig.top.scroll)
         assertTrue("nothing pressed", rig.store.pressed.isEmpty())
+    }
 
-        rig.open("page").top { it.copy(focus = StopId("next")) }.press(SELECT)
-        assertEquals("Next is pressed", "then", rig.screen)
-        assertFalse("a pill's press leaves no ring for the next screen (rule 26)", rig.state.ring)
-        assertNull(rig.pill)
+    @Test
+    fun rule09WithTheRingHiddenSelectPressesNextWhereverTheFocusIs() {
+        val rig = Rig(
+            "page" to {
+                stop("a0", 100.0)
+                stop("a1", 200.0) { it.store.pressed += "a1"; Outcome(focus = StopId("next")) }
+                next { Outcome(go = Place("then")) }
+            },
+            "then" to {
+                start = "a1"
+                list(2)
+                next { Outcome(go = Place("end")) }
+            },
+            "end" to { list(1) },
+        )
+        for (focus in listOf("a0", "a1", "next")) {
+            for (event in listOf(ShellEvent.Press(SELECT), ShellEvent.TapPill)) {
+                rig.open("page").top { it.copy(focus = StopId(focus)) }.send(event)
+                assertEquals("$event on $focus: Next is pressed", "then", rig.screen)
+                assertFalse("it leaves no ring for the next page (rule 26)", rig.state.ring)
+                assertNull(rig.pill)
+            }
+        }
+        rig.press(SELECT)
+        assertEquals("so ● alone goes on, page after page", "end", rig.screen)
+        assertTrue("no other stop is pressed", rig.store.pressed.isEmpty())
 
-        rig.open("page").top { it.copy(focus = StopId("next")) }.send(ShellEvent.TapPill)
-        assertEquals("the pill presses Next as ● does", "then", rig.screen)
+        // ◀ comes back to the page with its focus where it was: ● goes on, ▼ starts there.
+        rig.press(BACK)
+        assertEquals("then", rig.screen)
+        assertEquals("a1", rig.focus)
+        assertFalse(rig.last.frame.ring)
+        assertEquals("end", rig.press(SELECT).frame.screen.id)
+        rig.press(BACK, DOWN)
+        assertTrue(rig.last.frame.ring)
+        assertEquals("▼ shows the ring on the page's own start", "a1", rig.focus)
+
+        // With the ring showing ● presses the stop it is on.
+        rig.open("page").press(DOWN, DOWN)
+        assertEquals("a1", rig.focus)
+        rig.press(SELECT)
+        assertEquals(listOf("a1"), rig.store.pressed)
+        assertEquals("page", rig.screen)
+        assertEquals("its pick moves the ring to Next", "next", rig.focus)
+        assertTrue(rig.last.frame.ring)
+        assertEquals("then", rig.press(SELECT).frame.screen.id)
+
+        // A tap hides the ring: ● does what Next says again, also where the tap left the focus.
+        rig.open("page", ring = true).send(ShellEvent.Tap(StopId("a0")))
+        assertEquals("a0", rig.focus)
+        assertEquals("then", rig.press(SELECT).frame.screen.id)
     }
 
     @Test

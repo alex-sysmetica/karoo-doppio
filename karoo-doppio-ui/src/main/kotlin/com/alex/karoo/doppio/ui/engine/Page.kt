@@ -29,6 +29,9 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
     val order: List<Stop<C>> =
         frame.stops.filterNot { it.isNext } + frame.stops.filter { it.isNext }
 
+    /** The static Next stop, on a frame that has one: what ● presses while the ring is hidden. */
+    val staticNext: Stop<C>? = order.lastOrNull()?.takeIf { it.isNext }
+
     private val elements: Map<ElementId, Element> = frame.elements.associateBy { it.id }
 
     init {

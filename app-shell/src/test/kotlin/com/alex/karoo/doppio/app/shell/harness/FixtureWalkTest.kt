@@ -109,10 +109,9 @@ class FixtureWalkTest {
             val outcome = when (event) {
                 is ShellEvent.Press -> when (event.key) {
                     Key.UP, Key.DOWN -> null
-                    Key.SELECT -> {
-                        val next = page.stops.any { it.id == here && it.isNext }
-                        if (ring || next) pressed(here) else null
-                    }
+                    // With the ring hidden ● presses the static Next, if the page has one.
+                    Key.SELECT ->
+                        pressed(if (ring) here else page.stops.firstOrNull { it.isNext }?.id)
                     Key.BACK -> back(page, ctx)
                 }
                 ShellEvent.TapBack -> back(page, ctx)

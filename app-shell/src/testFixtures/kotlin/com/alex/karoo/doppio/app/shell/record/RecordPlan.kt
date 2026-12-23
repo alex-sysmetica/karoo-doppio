@@ -312,12 +312,17 @@ object RecordPlan {
     private fun strip(start: Int, dx: Int) = ShellEvent.StripDrag(start, dx)
 
     val WALKS: List<Walk> = listOf(
-        // Let's roll, Next × 4; on each setup page ● shows the ring, ● picks the choice and
-        // moves to Next, ● goes on; Font takes ▼ to its Next; All set goes home. Baseline's path
+        // ● alone: Let's roll, Next × 4, Next on the seven setup pages of Baseline's path, Home
         Walk(
             "first_run", true, "fresh", Route(ScreenId.WELCOME),
-            times(5, select) + times(4, select, select, select) + times(5, down) + select +
-                times(2, select, select, select) + select,
+            times(13, select), ScreenId.HOME,
+        ),
+        // On each setup page ▼ shows the ring, ● picks the choice and moves to Next, ● goes on;
+        // Font takes ▼ to its Next; All set goes home. Baseline's path
+        Walk(
+            "first_run_picks", true, "fresh", Route(ScreenId.WELCOME),
+            times(5, select) + times(4, down, select, select) + times(5, down) + select +
+                times(2, down, select, select) + select,
             ScreenId.HOME,
         ),
         // Skip drops the introduction: Language is the whole stack, so ◀ closes Doppio
@@ -397,7 +402,7 @@ object RecordPlan {
         ),
         Walk(
             "greyed_zone_tint", false, "colour", Route(ScreenId.SETUP_ZONES),
-            listOf(select, target("sZt"), down), ScreenId.SETUP_ZONES,
+            listOf(down, target("sZt"), down), ScreenId.SETUP_ZONES,
         ),
         Walk(
             "tap_pill", false, "filled", Route(ScreenId.HOME),
@@ -406,7 +411,8 @@ object RecordPlan {
         // The Header path of the setup from Presets on: no Main size page, no Long names page
         Walk(
             "first_run_header", true, "header", Route(ScreenId.SETUP1),
-            times(3, select) + times(9, down) + select + times(1, select, select, select) + select,
+            listOf(down, select, select) + times(9, down) + listOf(select, down, select, select) +
+                select,
             ScreenId.HOME,
         ),
         // Rule 28: ● into Secondary size, ▼ along its options, ● picks and comes out; ● in again,

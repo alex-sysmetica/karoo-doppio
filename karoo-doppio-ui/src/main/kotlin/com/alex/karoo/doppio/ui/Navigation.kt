@@ -35,9 +35,10 @@ data class ViewState(
  * entry underneath keeps it, so a pop lands with the pill as the rider left it.
  *
  * [dragged]: a finger drag moved the page, and since then no ▲ ▼ ● has come (but a ▲ ▼ that
- * only scrolls on), no tap on a stop, and no outcome that sets the focus or the scroll. While it
- * is true and the rider does not see all of the focus, ▲, ▼ and ● land on a stop the rider sees
- * instead of scrolling back to the focus (rule 27). Written by the engine only.
+ * only scrolls on, or a ● that presses Next while the ring is hidden), no tap on a stop, and no
+ * outcome that sets the focus or the scroll. While it is true and the rider does not see all of
+ * the focus, ▲, ▼ and ● land on a stop the rider sees instead of scrolling back to the focus
+ * (rule 27). Written by the engine only.
  */
 data class Entry(
     val route: Destination,

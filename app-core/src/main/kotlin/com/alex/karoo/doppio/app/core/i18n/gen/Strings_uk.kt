@@ -87,9 +87,9 @@ object StringsUk : Strings {
             "coming_in_a_later_update" to "Ще обсмажується",
             "contrib_body" to "Doppio має відкритий код. Він живе на GitHub: читай, виправляй і " +
                 "роби кращим.",
-            "contrib_footer" to "Кожен pull request пригощає наступною кавою.",
+            "contrib_footer" to "Кожен pull request пригощає кавою з пляцком.",
             "contrib_qr_label" to "QR-код репозиторію Doppio на GitHub",
-            "contrib_step_1" to "Бачиш баг? Створи issue: що робиш і що бачиш.",
+            "contrib_step_1" to "Йой, баг? Створи issue: що робиш і що бачиш.",
             "contrib_step_2" to "Є виправлення чи ідея? Надсилай pull request у main.",
             "control_center" to "Центр керування",
             "desc_climb_top_and_when" to "Вершина підйому і коли там будеш",
@@ -191,7 +191,7 @@ object StringsUk : Strings {
             "home_fields_sub" to "Готово до наливу: {0} з 10",
             "home_fields_sub_empty" to "Десять порожніх чашок",
             "home_hint_label" to "Додай Doppio в заїзд. На сторінці заїзду його ще не було",
-            "home_hint_sub" to "Поки що сидить у кав’ярні",
+            "home_hint_sub" to "Поки що на каві",
             "home_news_heading" to "Щойно з обсмажки",
             "home_news_heading_label" to "Щойно з обсмажки: що нового",
             "home_settings_sub" to "Мова, оновлення та інше",
@@ -231,7 +231,7 @@ object StringsUk : Strings {
             "intro3_example_top_label" to "Приклад сторінки заїзду, верхній ряд: швидкість 27.8 " +
                 "із середньою 21.5; пульс 142 окремо",
             "intro3_footer" to "У будь-якому полі: Друге значення › Соло.",
-            "intro3_heading" to "Соло теж наллємо",
+            "intro3_heading" to "Соло теж файно",
             "intro4_body" to "Вітер, передачі AXS, тиск у шинах та інше ще обсмажуються. Чекай " +
                 "їх в оновленнях.",
             "intro4_example_gears_label" to "Згодом: поле передатного числа AXS, 2.94 на 17-й " +
@@ -385,8 +385,8 @@ object StringsUk : Strings {
                 "знайти й виправити.",
             "settings_developer_sub" to "Вступне коло, перше налаштування й журнал налагодження.",
             "settings_footer" to "Doppio {0} · {1}",
-            "settings_help_label" to "Долучайся до Doppio. Відкритий код: кухня відчинена",
-            "settings_help_sub" to "Відкритий код: кухня відчинена",
+            "settings_help_label" to "Долучайся до Doppio. Відкритий код: прошу на кухню",
+            "settings_help_sub" to "Відкритий код: прошу на кухню",
             "settings_intro_sub" to "Вступне коло ще раз",
             "settings_language_label" to "Мова. {0}",
             "settings_language_sub_english_names" to "{0} · назви полів англійською",
@@ -395,7 +395,7 @@ object StringsUk : Strings {
                 "картинка стоїть на місці.",
             "settings_setup_each_time_help" to "Doppio починає з налаштування.",
             "settings_setup_sub" to "Мова, колір і стиль ще раз",
-            "settings_static_home_image_help" to "Велосипедист на Головній стоїть на місці. " +
+            "settings_static_home_image_help" to "Ровер на Головній стоїть на місці. " +
                 "Заїзд рухається, лише поки Головна на екрані.",
             "settings_text_on_buttons_help" to "Підписи під значками кнопок, як у меню кав’ярні.",
             "settings_top_button_arrows_help" to "Дороговкази біля двох верхніх кнопок.",
@@ -454,7 +454,7 @@ object StringsUk : Strings {
             "style_icon_order_help" to "Чий значок тягне групу.",
             "style_layout_help" to "Де друге значення присуне стільчик.",
             "style_long_names_help" to "Не влазить у рядок? Скороти або перенеси.",
-            "style_main_size_help" to "Одна чашка на всіх чи кожна по вінця.",
+            "style_main_size_help" to "Одна філіжанка на всіх чи кожна по вінця.",
             "style_main_tone_help" to "Сірі назва й основний значок: попереду виділене друге " +
                 "значення.",
             "style_presets_label" to "Пресети. {0}",
@@ -483,7 +483,7 @@ object StringsUk : Strings {
             "time_to_sunrise" to "До сходу сонця",
             "time_to_sunset" to "До заходу сонця",
             "time_to_top" to "Час до вершини",
-            "tint_desc" to "Немає нічого краще, ніж поля в колір джерсі.",
+            "tint_desc" to "Нема нічого файнішого, ніж поля в колір джерсі.",
             "tint_example_label" to "Приклади полів, колір {0}: стилі «Поруч» і «Угорі», " +
                 "швидкість 27.8 із середньою 21.5",
             "tint_heading" to "У тон до форми",

@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameIds
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -40,6 +41,7 @@ import java.time.ZoneOffset
  * - [PLAN_FIELDS]: the fields whose plans (ops and colours) are recorded too, with their digits
  *   replaced 0 … 9 under two looks, and, under Header, a held second value.
  * - [names]: every field name in five languages, in a cell of each label size.
+ * - [words]: the field's own words in five languages. Only their measurements are recorded.
  */
 object FieldCases {
     val catalogue: Catalogue = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen)
@@ -65,6 +67,16 @@ object FieldCases {
     )
 
     private val HEART_RATE = ValueId("HEART_RATE")
+
+    private val NO_DATA = listOf(
+        StringIds.FIELD_SEARCHING, StringIds.FIELD_NO_ROUTE, StringIds.FIELD_NO_GPS_SIGNAL,
+        StringIds.FIELD_NO_LAPS_YET, StringIds.FIELD_NO_SENSOR,
+    )
+
+    private val HINTS = listOf(
+        StringIds.FIELD_HINT to StringIds.FIELD_HINT_SHORT,
+        StringIds.FIELD_HINT_TAP to StringIds.FIELD_HINT_TAP_SHORT,
+    )
 
     private fun slug(text: String) = text.lowercase().replace('_', '-')
 
@@ -277,6 +289,24 @@ object FieldCases {
     }
 
     val langs: List<Lang> = LanguageTableGen.rows.map { it.id }
+
+    /**
+     * The words a field draws where its number would be, on a single, and the two hint pairs of
+     * the unset tile, each in every language (KE-163).
+     */
+    val words: List<Field> = langs.flatMap { lang ->
+        val t = StringTables.strings(lang)
+        val single = singles.first().content as FieldContent.Values
+        val tile = unset.single().content as FieldContent.Unset
+        val noData = NO_DATA.map { id ->
+            Field("${lang.value}.${id.value}", single.copy(main = MainText.Words(t[id])))
+        }
+        val hints = HINTS.map { (hint, short) ->
+            val content = tile.copy(hint = t[hint], hintShort = t[short])
+            Field("${lang.value}.${hint.value}", content)
+        }
+        noData + hints
+    }
 
     private fun mainText(v: FieldContent.Values): String =
         (v.main as? MainText.Text)?.text ?: "--"

@@ -147,6 +147,20 @@ class FieldRecorder(private val metrics: FieldMetrics) {
         sames.values.forEach(sink::fit)
         chips().forEach(sink::plan)
         names(cells, sink)
+        words(cells)
+    }
+
+    /**
+     * Plans the field's own words in every language, for their measurements only: a test plans
+     * them again and looks where they end.
+     */
+    private fun words(cells: List<String>) {
+        val look = FieldCases.looks.first()
+        cells.forEach { key ->
+            FieldCases.words.forEach {
+                engine.plan(FieldSpec(engine.cell(key), it.content, look.style, look.env))
+            }
+        }
     }
 
     private fun fitLine(id: String, key: String, spec: FieldSpec, fit: FitInfo): JsonObject =

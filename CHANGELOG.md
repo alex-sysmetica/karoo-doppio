@@ -4,7 +4,7 @@ Every release, newest first. Back to the [README](README.md).
 
 <br>
 
-## 1.0.0: The first pour
+## 1.0.0 • Foundation
 
 > 🚧 Not released yet.
 

@@ -351,8 +351,8 @@ object StringsPl : Strings {
                 "firmowe. Zobacz wszystkie wersje",
             "release_1_0_0_card_label_new" to "Wersja {0}, nowa. Dziesięć pól, każde po swojemu. " +
                 "Blendy firmowe. Zobacz wszystkie wersje",
-            "release_1_0_0_tag" to "pierwszy łyk",
-            "release_1_0_0_tagline" to "Pierwszy łyk",
+            "release_1_0_0_tag" to "• Foundation",
+            "release_1_0_0_tagline" to "Foundation",
             "ride_time" to "Czas jazdy",
             "row_house_blend" to "Blend firmowy",
             "said_cleared" to "Wyczyszczono: znów pusta filiżanka.",

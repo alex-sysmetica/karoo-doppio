@@ -192,7 +192,7 @@ The Karoo shows one card for each new release. It leads to Doppio's page on the 
 
 ## 🆕 What's new
 
-### 1.0.0: The first pour
+### 1.0.0 • Foundation
 
 > 🚧 Not released yet.
 

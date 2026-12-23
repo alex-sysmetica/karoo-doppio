@@ -356,8 +356,8 @@ object StringsDe : Strings {
                 "Alle Updates ansehen",
             "release_1_0_0_card_label_new" to "Version {0}, neu. Zehn Felder, frei belegbar. " +
                 "Haus-Blends. Alle Updates ansehen",
-            "release_1_0_0_tag" to "der erste Schluck",
-            "release_1_0_0_tagline" to "Der erste Schluck",
+            "release_1_0_0_tag" to "• Foundation",
+            "release_1_0_0_tagline" to "Foundation",
             "ride_time" to "Fahrzeit",
             "row_house_blend" to "Haus-Blend",
             "said_cleared" to "Geleert: wieder eine leere Tasse.",

@@ -353,8 +353,8 @@ object StringsUk : Strings {
                 "бленди. Усі оновлення",
             "release_1_0_0_card_label_new" to "Версія {0}, нова. Десять полів на твій смак. " +
                 "Фірмові бленди. Усі оновлення",
-            "release_1_0_0_tag" to "перший шот",
-            "release_1_0_0_tagline" to "Перший шот",
+            "release_1_0_0_tag" to "• Foundation",
+            "release_1_0_0_tagline" to "Foundation",
             "ride_time" to "Час заїзду",
             "row_house_blend" to "Фірмовий бленд",
             "said_cleared" to "Очищено: знову порожня чашка.",

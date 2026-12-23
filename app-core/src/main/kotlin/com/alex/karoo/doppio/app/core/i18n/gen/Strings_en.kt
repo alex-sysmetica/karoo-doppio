@@ -364,8 +364,8 @@ object StringsEn : Strings {
                 "blends. See all updates",
             "release_1_0_0_card_label_new" to "Version {0}, new. Ten fields, all yours to set " +
                 "up. House blends. See all updates",
-            "release_1_0_0_tag" to "the first pour",
-            "release_1_0_0_tagline" to "The first pour",
+            "release_1_0_0_tag" to "• Foundation",
+            "release_1_0_0_tagline" to "Foundation",
             "ride_time" to "Ride time",
             "row_house_blend" to "House blend",
             "said_cleared" to "Cleared: back to an empty cup.",

@@ -32,14 +32,23 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.ui.Entry
+import com.alex.karoo.doppio.ui.Key
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.ScreenRegistry
+import com.alex.karoo.doppio.ui.ShellEvent
+import com.alex.karoo.doppio.ui.ShellFrame
+import com.alex.karoo.doppio.ui.ShellState
+import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.TextMeasure
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.ViewState
+import com.alex.karoo.doppio.ui.engine.EngineDims
+import com.alex.karoo.doppio.ui.engine.ShellEngine
 import com.alex.karoo.doppio.ui.kit.Dims
 import kotlin.math.floor
 import org.junit.Assert.assertEquals
@@ -82,6 +91,40 @@ class ValuePickerScreenTest {
         assertTrue(frame.centreStart)
         assertEquals(150, frame.topInset)
         assertEquals("v-0-1", frame.start?.id)
+    }
+
+    /**
+     * The last group, its header at the top of the list, folded: the page ends far above it. It
+     * stays there, then goes with the finger and the keys, never to its end at once (KE-163).
+     */
+    @Test
+    fun theLastGroupFoldedAtTheTopOfTheListLeavesNoJump() {
+        val line = ScreenFixtures.line(en, "pickValue-1-second__filled")
+        val editor = FakeEditor(line.ui)
+        val engine = ShellEngine<BuildCtx>(ScreenRegistry { ValuePickerScreen })
+        var state = ShellState(listOf(Entry(line.route)))
+        fun send(event: ShellEvent): ShellFrame<BuildCtx> {
+            val reduced = engine.reduce(state, event, { entry, root ->
+                line.ctx(editor, entry.route as Route, entry.view, root)
+            })
+            state = reduced.state
+            return reduced.frame
+        }
+
+        val open = send(ShellEvent.Refresh).screen
+        val header = open.elements.filterIsInstance<Row>().last { it.kind == RowKind.SECTION }
+        val atTop = header.rect.y.toInt() - Dims.PICKER_TOP
+        send(ShellEvent.PageDrag(-atTop))
+        val folded = send(ShellEvent.Tap(StopId(header.id.id)))
+        assertEquals("the fold moves nothing", atTop, folded.scroll)
+        val end = folded.screen.contentHeight - Dims.SCREEN_H
+        assertTrue("the page ends at $end, above $atTop", end < atTop - 100)
+
+        assertEquals(atTop - 1, send(ShellEvent.PageDrag(1)).scroll)
+        val down = send(ShellEvent.Press(Key.DOWN))
+        assertEquals(header.id.id, down.focus?.id)
+        assertEquals("whole under the chips", atTop - EngineDims.FOCUS_MARGIN, down.scroll)
+        assertEquals(down.scroll, send(ShellEvent.Press(Key.DOWN)).scroll)
     }
 
     /** The icons of the chips and the headers are no fact of a line. */

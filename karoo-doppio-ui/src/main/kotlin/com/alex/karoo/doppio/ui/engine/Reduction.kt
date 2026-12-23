@@ -42,11 +42,8 @@ internal class Reduction<C : UiCtx>(
     /** Set by an outcome that leaves the app: the state before that outcome. */
     private var left: ShellState? = null
 
-    /**
-     * The page the event read, when it changed nothing a screen builds from: the frame that
-     * follows shows it as it is (KE-115).
-     */
-    private var kept: Page<C>? = null
+    /** The page the frame that follows may show as it is ([keep]). */
+    private var kept: Kept<C>? = null
 
     init {
         require(stack.isNotEmpty()) { "The stack holds no entry" }
@@ -81,9 +78,8 @@ internal class Reduction<C : UiCtx>(
     private fun press(key: Key) {
         if (key != Key.UP && key != Key.DOWN) return press(build(), key)
         val page = shownPage() ?: build()
-        val view = top.view
+        keep(page)
         press(page, key)
-        if (top.view == view) kept = page
     }
 
     /**
@@ -147,6 +143,8 @@ internal class Reduction<C : UiCtx>(
      * - on the first stop in the focus order that scrolls and shows whole ([Page.onScreen]);
      * - with none, on a stop that scrolls and is cut on the key's side ([Page.cutAt]): ▲ the
      *   first, ▼ the last, ● the last cut on either side;
+     * - with none, ▼ on a page past its end, which it cannot scroll on, on the last stop that
+     *   scrolls (KE-163);
      * - with none, ▲ ▼ scroll on by [EngineDims.STEP_STOPS] and `dragged` stays, and ● shows
      *   the ring on the focus.
      *
@@ -160,6 +158,7 @@ internal class Reduction<C : UiCtx>(
         val target = scrolling.firstOrNull { page.onScreen(it, top.scroll) }
             ?: scrolling.filter { page.cutAt(it, top.scroll, key) }
                 .let { if (key == Key.UP) it.firstOrNull() else it.lastOrNull() }
+            ?: scrolling.lastOrNull().takeIf { key == Key.DOWN && top.scroll > page.maxScroll }
         when {
             target != null -> {
                 ring = true
@@ -200,12 +199,14 @@ internal class Reduction<C : UiCtx>(
 
     /**
      * ◀ inside a switch, while the ring shows there, only comes out to the whole switch: nothing
-     * is picked and the page stays (rule 28). Whether it did.
+     * is picked and the page stays (rule 28). Whether it did. It runs no press, so the frame
+     * that follows shows [page].
      */
     private fun comesOut(page: Page<C>): Boolean {
         val option = page.order.firstOrNull { it.id == top.focus } ?: return false
         val whole = page.order.firstOrNull { it.id == option.within } ?: return false
         if (!ring || lands(page, option)) return false
+        keep(page)
         top = top.copy(focus = whole.id)
         keepWhole(page, whole)
         return true
@@ -245,24 +246,24 @@ internal class Reduction<C : UiCtx>(
      */
     private fun stripDrag(start: Int, dx: Int) {
         val page = shownPage() ?: build()
-        val view = top.view
+        keep(page)
         if (page.hasStrip) {
             top = top.copy(view = top.view.copy(stripScroll = page.clampStrip(start - dx)))
         }
-        if (top.view == view) kept = page
     }
 
     /**
-     * The page scrolls against the finger's movement, clamped; a drag that moves it sets
+     * The page scrolls against the finger's movement, clamped ([Page.clampMove]: a page that
+     * stands past its end goes back with the finger only); a drag that moves it sets
      * `dragged` (rule 27). A drag changes the scroll and `dragged` alone, and no screen builds
      * from them, so the page it scrolls is the screen on display when the app gives it, else
      * one build; the frame that follows shows that same page.
      */
     private fun pageDrag(dy: Int) {
         val page = shownPage() ?: build()
-        val scroll = page.clampPage(top.scroll - dy)
+        keep(page)
+        val scroll = page.clampMove(top.scroll - dy, from = top.scroll)
         if (scroll != top.scroll) top = top.copy(scroll = scroll, dragged = true) // rule 27
-        kept = page
     }
 
     /** [shown] with a fresh context of the top entry, when it is that entry's screen. */
@@ -283,7 +284,11 @@ internal class Reduction<C : UiCtx>(
     /**
      * An outcome, in its order: focus, scroll and view on the current entry, then drop, go, pop,
      * reset, leave, then say. The ring and the `moved` of an entry that stays are not touched
-     * (rule 6). A focus it sets is kept whole (rule 13); a scroll it sets is clamped.
+     * (rule 6). A focus it sets is kept whole (rule 13), within a page the press made shorter
+     * too; a scroll it sets is clamped.
+     *
+     * The press has run, so the page built here to place them, or by [go], is the one the frame
+     * that follows shows, unless the rest of the outcome changes what it is built from ([keep]).
      */
     private fun apply(outcome: Outcome) {
         val before = ShellState(stack.toList(), ring)
@@ -291,7 +296,7 @@ internal class Reduction<C : UiCtx>(
         outcome.scroll?.let { top = top.copy(scroll = it, dragged = false) }
         outcome.view?.let { top = top.copy(view = it) }
         val here = if (outcome.focus != null || outcome.scroll != null || outcome.view != null) {
-            build()
+            build().also(::keep)
         } else {
             null
         }
@@ -315,7 +320,8 @@ internal class Reduction<C : UiCtx>(
         check(left != null || stack.isNotEmpty()) { "An outcome emptied the stack" }
 
         if (here != null && outcome.focus != null && left == null && stack.last() === current) {
-            here.order.firstOrNull { it.id == outcome.focus }?.let { keepWhole(here, it) }
+            here.order.firstOrNull { it.id == outcome.focus }
+                ?.let { keepWhole(here, it, from = here.clampPage(top.scroll)) }
         }
         said = outcome.say
     }
@@ -323,7 +329,7 @@ internal class Reduction<C : UiCtx>(
     /** A fresh entry on top; a `centreStart` frame opens centred (rules 3, 24). */
     private fun go(route: Destination) {
         stack += Entry(route)
-        val page = build()
+        val page = build().also(::keep)
         if (page.frame.centreStart) page.centred()?.let { top = top.copy(scroll = it) }
     }
 
@@ -341,23 +347,24 @@ internal class Reduction<C : UiCtx>(
 
     /**
      * Keep [stop] whole (rules 13, 14): a chip scrolls the strip, a fixed element nothing, any
-     * other stop the page, by its own rect (a segmented option's, not its box's). The focus is
-     * placed, so `dragged` is cleared (rule 27).
+     * other stop the page, by its own rect (a segmented option's, not its box's), as a move
+     * [from] a page scroll. The focus is placed, so `dragged` is cleared (rule 27).
      */
-    private fun keepWhole(page: Page<C>, stop: Stop<C>) {
+    private fun keepWhole(page: Page<C>, stop: Stop<C>, from: Int = top.scroll) {
         val element = page.element(stop)
         when {
             element is Chip -> top = top.copy(
                 view = top.view.copy(stripScroll = page.stripFor(element, top.view.stripScroll)),
             )
             element.fixed -> Unit
-            else -> top = top.copy(scroll = page.scrollFor(page.rectOf(stop), top.scroll))
+            else -> top = top.copy(scroll = page.scrollFor(page.rectOf(stop), from))
         }
         top = top.copy(dragged = false)
     }
 
     private fun scrollBy(page: Page<C>, key: Key, px: Int) {
-        top = top.copy(scroll = page.clampPage(top.scroll + if (key == Key.DOWN) px else -px))
+        val to = top.scroll + if (key == Key.DOWN) px else -px
+        top = top.copy(scroll = page.clampMove(to, from = top.scroll))
     }
 
     /** A tap hides the ring and clears `moved` on every entry, before its press runs (rule 7). */
@@ -366,15 +373,32 @@ internal class Reduction<C : UiCtx>(
         stack.replaceAll { it.copy(moved = false) }
     }
 
+    /**
+     * Keeps [page], built from the top entry as it is now, so that the frame that follows shows
+     * it instead of building it again (KE-115, KE-163). Never a page a press may still run on
+     * after this: the press may edit what it is built from.
+     */
+    private fun keep(page: Page<C>) {
+        kept = Kept(page, top, root = stack.size == 1)
+    }
+
+    /**
+     * The kept page while the top entry still builds the same: the same route and view, and the
+     * same place in the stack. Not once the chip strip moved, or the entry is off the top.
+     */
+    private fun keptPage(): Page<C>? = kept?.takeIf {
+        it.entry.route == top.route && it.entry.view == top.view && it.root == (stack.size == 1)
+    }?.page
+
     private fun build(): Page<C> {
         val context = ctx(top, stack.size == 1)
         return Page(context, screens.screen(top.route).build(context))
     }
 
     /**
-     * The new state and its frame: the top entry built again, unless the event kept the page it
-     * read, its focus resolved, the tabs and the pill read from the context of that page. After a
-     * leave, the state before it.
+     * The new state and its frame: the page the event kept, else the top entry built again, its
+     * focus resolved, the tabs and the pill read from the context of that page. After a leave,
+     * the state before it.
      */
     private fun result(): Reduced<C> {
         left?.let {
@@ -382,7 +406,7 @@ internal class Reduction<C : UiCtx>(
             stack += it.stack
             ring = it.ring
         }
-        val page = kept ?: build()
+        val page = keptPage() ?: build()
         val focus = resolve(page)
         val context = page.ctx
         val ringShown = ring && page.frame.showsRing // rule 25
@@ -405,4 +429,7 @@ internal class Reduction<C : UiCtx>(
         val effects = listOfNotNull(said?.let(Effect::Say), Effect.Leave.takeIf { left != null })
         return Reduced(ShellState(stack.toList(), ring), frame, effects)
     }
+
+    /** A page with what it was built from: its [entry], and whether that was the [root]. */
+    private class Kept<C>(val page: Page<C>, val entry: Entry, val root: Boolean)
 }

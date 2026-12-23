@@ -142,7 +142,7 @@ class ShellHost(
         // A drag or ▲ ▼ may show the very screen on display again (KE-115): its presses stay.
         if (old?.screen !== frame.screen) presses = Presses(frame)
         if (!dragging && (!sameScreen || old.moved(frame))) touch.finger.letGo()
-        movePage(frame, eased = sameScreen && !dragging && !reduceMotion)
+        movePage(old, frame, eased = sameScreen && !dragging && !reduceMotion)
         // The first frame's pills are simply there, as its page is.
         place(frame, plan?.turn ?: PageTurn.NONE, still = old == null || pillsStill)
         plan?.let { motion.run(it, frame) }
@@ -162,13 +162,13 @@ class ShellHost(
     private val pillsStill: Boolean
         get() = reduceMotion || !ValueAnimator.areAnimatorsEnabled() || width == 0
 
-    private fun movePage(frame: ShellFrame<*>, eased: Boolean) {
+    private fun movePage(old: ShellFrame<*>?, frame: ShellFrame<*>, eased: Boolean) {
         if (eased && easing != null && goal == frame.scroll) return
         easing?.cancel()
         easing = null
         goal = frame.scroll
-        // Never from under the end of a page that got shorter.
-        val from = min(page.scrollY, max(goal, frame.screen.contentHeight - Dims.SCREEN_H))
+        val height = frame.screen.contentHeight
+        val from = glideStart(page.scrollY, goal, height, old?.screen?.contentHeight ?: height)
         // The system's animator scale 0 means no motion.
         if (!eased || from == goal || !ValueAnimator.areAnimatorsEnabled()) {
             page.scrollTo(0, goal)

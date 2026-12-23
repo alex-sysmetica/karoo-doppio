@@ -131,12 +131,13 @@ class WalkParityTest {
                 if (screens.builds != expected) {
                     return listOf("$where: built ${screens.builds} times, not $expected")
                 }
-                val fresh = engine.reduce(reduced.state, ShellEvent.Refresh, fixture::ctx).frame
-                val parts = differing(comparable(fresh), comparable(reduced.frame))
-                if (parts.isNotEmpty()) return listOf("$where: not a fresh build's $parts")
                 counts[0]++
                 counts[1] += expected
             }
+            // A press shows the page it opened or placed as it is, too (KE-163).
+            val fresh = engine.reduce(reduced.state, ShellEvent.Refresh, fixture::ctx).frame
+            val parts = differing(comparable(fresh), comparable(reduced.frame))
+            if (parts.isNotEmpty()) return listOf("$where: not a fresh build's $parts")
             shown = reduced.frame.screen
             state = reduced.state
         }

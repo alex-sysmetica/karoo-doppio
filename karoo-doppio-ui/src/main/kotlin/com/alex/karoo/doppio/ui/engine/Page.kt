@@ -75,6 +75,13 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
     /** [scroll] within 0 … [maxScroll]. */
     fun clampPage(scroll: Int): Int = scroll.coerceIn(0, maxScroll)
 
+    /**
+     * The scroll [to] a finger or a key moves the page to from [from], clamped. A page that got
+     * shorter may stand past its end, as after a fold of its last section. Then it goes no
+     * further, and back only as far as this move: not the whole way to its end at once (KE-163).
+     */
+    fun clampMove(to: Int, from: Int): Int = to.coerceIn(0, max(maxScroll, from))
+
     /** [scroll] within 0 … [maxStrip]. */
     fun clampStrip(scroll: Int): Int = scroll.coerceIn(0, maxStrip)
 
@@ -95,14 +102,15 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
 
     /**
      * The page scroll that keeps [rect] whole (rule 13): its top not above the top limit, its
-     * bottom not below `Dims.BOTTOM`, then clamped. Whole px, a half rounded up.
+     * bottom not below `Dims.BOTTOM`, then clamped as a move from [scroll] ([clampMove]). Whole
+     * px, a half rounded up.
      */
     fun scrollFor(rect: RectPx, scroll: Int): Int {
         val limit = topLimit() + EngineDims.FOCUS_MARGIN
         var to = scroll.toDouble()
         if (rect.y - to < limit) to = rect.y - limit
         if (rect.y + rect.h - to > Dims.BOTTOM) to = rect.y + rect.h - Dims.BOTTOM
-        return clampPage(to.roundToInt())
+        return clampMove(to.roundToInt(), scroll)
     }
 
     /**

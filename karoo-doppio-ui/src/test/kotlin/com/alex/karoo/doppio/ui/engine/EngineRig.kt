@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.Segmented
 import com.alex.karoo.doppio.ui.ShellEvent
+import com.alex.karoo.doppio.ui.ShellFrame
 import com.alex.karoo.doppio.ui.ShellState
 import com.alex.karoo.doppio.ui.SkipPill
 import com.alex.karoo.doppio.ui.Spoken
@@ -343,3 +344,15 @@ class Rig(private val screens: Map<String, FrameBuilder.() -> Unit>) {
         return TestCtx(place, entry.view, root, store)
     }
 }
+
+private val NO_PRESS: (TestCtx) -> Outcome? = { null }
+private val NO_BACK: (TestCtx) -> Outcome = { Outcome() }
+
+/** [frame] with the lambdas of its screen made one: two builds never share them. */
+fun comparable(frame: ShellFrame<TestCtx>): ShellFrame<TestCtx> = frame.copy(
+    screen = frame.screen.copy(
+        stops = frame.screen.stops.map { it.copy(press = NO_PRESS) },
+        onBack = frame.screen.onBack?.let { NO_BACK },
+        touch = frame.screen.touch.map { it.copy(press = NO_PRESS) },
+    ),
+)

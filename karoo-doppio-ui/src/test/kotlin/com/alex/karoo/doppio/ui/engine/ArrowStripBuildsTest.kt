@@ -6,9 +6,7 @@ import com.alex.karoo.doppio.ui.Key.BACK
 import com.alex.karoo.doppio.ui.Key.DOWN
 import com.alex.karoo.doppio.ui.Key.SELECT
 import com.alex.karoo.doppio.ui.Key.UP
-import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.ShellEvent
-import com.alex.karoo.doppio.ui.ShellFrame
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.ViewState
 import org.junit.Assert.assertEquals
@@ -168,12 +166,13 @@ class ArrowStripBuildsTest {
         assertEquals(List(3) { none }, lockstep({ open("info") }, info).first)
         val text = listOf(DOWN, DOWN, DOWN, UP).map(::press)
         assertEquals(List(4) { none }, lockstep({ open("text") }, text).first)
-        // ▼ to the switch; ● goes inside, a press with an outcome: the page it is on, the page
-        // the focus is kept whole on, the frame; ▼ ▼ ▼ along its options, ▲; ◀ comes out.
+        // ▼ to the switch; ● goes inside, a press with an outcome: the page it is on, then the
+        // page the focus is kept whole on, which the frame shows; ▼ ▼ ▼ along its options, ▲; ◀
+        // comes out and runs no press: the page it read.
         val switch = listOf(DOWN, SELECT, DOWN, DOWN, DOWN, UP, BACK).map(::press)
         val (fast, _) = lockstep({ open("switch", ring = true) }, switch)
         assertEquals(
-            listOf(none, List(3) { "switch" }, none, none, none, none, List(2) { "switch" }),
+            listOf(none, List(2) { "switch" }, none, none, none, none, listOf("switch")),
             fast,
         )
     }
@@ -269,18 +268,7 @@ class ArrowStripBuildsTest {
 
     private fun press(key: Key): ShellEvent = ShellEvent.Press(key)
 
-    /** [frame] with the lambdas of its screen made one: two builds never share them. */
-    private fun comparable(frame: ShellFrame<TestCtx>) = frame.copy(
-        screen = frame.screen.copy(
-            stops = frame.screen.stops.map { it.copy(press = NO_PRESS) },
-            onBack = frame.screen.onBack?.let { NO_BACK },
-            touch = frame.screen.touch.map { it.copy(press = NO_PRESS) },
-        ),
-    )
-
     private companion object {
         val none = emptyList<String>()
-        val NO_PRESS: (TestCtx) -> Outcome? = { null }
-        val NO_BACK: (TestCtx) -> Outcome = { Outcome() }
     }
 }

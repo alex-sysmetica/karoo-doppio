@@ -25,13 +25,16 @@ import com.alex.karoo.doppio.ui.UiCtx
  *   contextual pill is ●. Drags scroll the page or the chip strip and press nothing.
  * - The focused element is kept whole: between the top limit and `Dims.BOTTOM` on the page, a
  *   chip between [EngineDims.STRIP_LEFT] and [EngineDims.STRIP_RIGHT] in the strip.
+ * - A page that got shorter while it stood further down, as after a fold, stays where it is. The
+ *   finger and the keys then only move it back towards its end, each as far as it moves (KE-163).
  * - The outcome of a press is applied in its order: focus, scroll, view, drop, go, pop, reset,
  *   leave, say. A `centreStart` frame opens centred on a go.
  * - A frame that `showsRing` false never shows the ring nor the contextual pill: ▲ ▼ scroll it,
  *   ● presses its focus, the start stop, as the Karoo's own pages do (KE-107).
  * - After a page drag, while the rider does not see all of the focus, ▲ ▼ and ● land it with the
  *   ring on the first stop that scrolls and shows whole, else on one cut on the key's side,
- *   else ▲ ▼ scroll on; they press nothing, and the contextual pill hides (rule 27).
+ *   else ▲ ▼ scroll on; they press nothing, and the contextual pill hides (rule 27). Past the
+ *   page's end ▼ cannot scroll on: it lands on the last stop that scrolls (KE-163).
  * - A switch may be one stop as a whole, its options inside it ([Stop.within]): ● goes inside,
  *   ▲ ▼ then move along its options only, ● picks one and comes back out, ◀ comes out without a
  *   pick. A tap on an option picks it at once (rule 28, KE-118).
@@ -53,9 +56,12 @@ import com.alex.karoo.doppio.ui.UiCtx
  * - a strip drag and ▲ ▼ show it as it is too, unless they move the chip strip, which the chips
  *   are built at: then they build the page once, for the frame that follows.
  *
- * Every other event ignores it and builds. Without it, the events of [readsShown] build the page
- * they read, and the frame that follows builds again only when they moved the strip. The frame
- * returned shows `shown` itself, or a screen built in the last context made in the step.
+ * Every other event ignores it and builds the page it is on. After a press the page that shows is
+ * built once, also when the outcome opens it or places its focus, scroll or view (KE-163). It is
+ * built again only when the outcome then moves the strip, leaves the page or makes it the root.
+ * Without `shown`, the events of [readsShown] build the page they read, and the frame that follows
+ * builds again only when they moved the strip. The frame returned shows `shown` itself, or a
+ * screen built in the last context made in the step.
  *
  * Throws when a stop of a frame sits on an element the frame does not hold.
  */

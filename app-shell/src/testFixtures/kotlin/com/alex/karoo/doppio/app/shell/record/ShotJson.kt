@@ -10,6 +10,8 @@ import com.alex.karoo.doppio.app.core.field.NameProbe
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
+import com.alex.karoo.doppio.app.core.field.TapIcon
+import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.IconId
 import kotlinx.serialization.json.JsonArray
@@ -38,6 +40,11 @@ object ShotJson {
         put("cellKey", shot.cellKey)
         put("extra", shot.extra?.let(::extra) ?: JsonNull)
         put("emptyWords", shot.emptyWords)
+        // Only where there is one: a line without it stays as it was recorded.
+        shot.tapIcon?.let {
+            put("tapIcon", it.id.value)
+            put("tapIconColour", it.colour.written)
+        }
     }
 
     fun read(json: JsonElement): FieldShot = with(json.jsonObject) {
@@ -48,6 +55,8 @@ object ShotJson {
             cellKey = text("cellKey"),
             extra = orNull("extra")?.let(::extra),
             emptyWords = textOrNull("emptyWords"),
+            tapIcon = textOrNull("tapIcon")
+                ?.let { TapIcon(IconId(it), enumOf<TapIconColour>(text("tapIconColour"))) },
         )
     }
 

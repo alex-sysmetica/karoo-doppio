@@ -5,6 +5,8 @@ import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.TapIcon
+import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StringId
@@ -263,6 +265,7 @@ class ScreenParityRunnerTest {
         shot("style") { it.copy(style = it.style.copy(secondarySize = 1)) }
         shot("palette") { it.copy(palette = it.palette.copy(highlight = Highlight.SECONDARY)) }
         shot("cellKey") { it.copy(cellKey = "478x200") }
+        shot("tapIcon") { it.copy(tapIcon = TapIcon(TapMark.BELL)) }
         element(page, "fa", "scale") { (it as Field).copy(scale = 1.0) }
         element(page, "fa", "rotationDeg") { (it as Field).copy(rotationDeg = 3.0) }
         differs("intro4__fresh", "wind.f[0].extra") { frame ->

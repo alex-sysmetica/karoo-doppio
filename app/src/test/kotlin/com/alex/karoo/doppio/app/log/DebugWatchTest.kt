@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.log
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
@@ -62,6 +63,20 @@ class DebugWatchTest {
         assertEquals("ride RECORDING", log.details[1])
         assertTrue(log.details[2], log.details[2].startsWith("locale tag=en-US zone=Europe/Warsaw"))
         job.cancel()
+    }
+
+    /** A bell that is switched off and one without room look the same on the field, not here. */
+    @Test
+    fun aBlendsLineSaysWhetherItsBellIsOn() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val ring = FieldConfig(main = ValueIds.SPEED, tap = TapIds.RING_BELL)
+        for (field in listOf(ring, ring.copy(tapIcon = true), ring)) {
+            store.edit { field(Slot(3)) { field } }
+            runCurrent()
+        }
+        val off = "set field=3 main=SPEED second=- tap=ring_bell"
+        assertEquals(listOf(off, "$off bell=TEXT", off), log.details)
     }
 
     /** The head of the file may be read before the change or after it: the line comes anyway. */

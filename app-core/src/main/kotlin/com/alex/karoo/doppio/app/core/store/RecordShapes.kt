@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
+import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
@@ -129,6 +130,10 @@ internal val fieldShape = RecordShape(
         JsonKey("main", valueId, FieldConfig::main) { copy(main = it) },
         JsonKey("second", valueId, FieldConfig::second) { copy(second = it) },
         JsonKey("tap", tapId, FieldConfig::tap) { copy(tap = it) },
+        JsonKey("tapIcon", boolean, FieldConfig::tapIcon) { copy(tapIcon = it) },
+        JsonKey("tapIconColour", enumOf<TapIconColour>(), FieldConfig::tapIconColour) {
+            copy(tapIconColour = it)
+        },
     ),
 )
 

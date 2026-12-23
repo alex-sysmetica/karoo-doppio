@@ -300,8 +300,8 @@ object StringsPl : Strings {
             "off" to "Wył.",
             "on" to "Wł.",
             "on_tap" to "Po dotknięciu",
-            "on_tap_help" to "Dotknięcie tego pola na stronie jazdy otwiera wybraną stronę. ◀ " +
-                "wraca stamtąd do jazdy.",
+            "on_tap_help" to "Dotknięcie tego pola na stronie jazdy otwiera wybraną stronę lub " +
+                "dzwoni dzwonkiem. ◀ wraca z otwartej strony do jazdy.",
             "on_tap_long_press" to "Gdy wybrano działanie, podczas jazdy nie można zmienić tego " +
                 "pola długim przytrzymaniem. Opcja Brak je zachowuje.",
             "one_colour" to "Jeden kolor",
@@ -467,10 +467,17 @@ object StringsPl : Strings {
             "style_zone_tint_help" to "Noś swój kolor albo wtop się w drugą wartość.",
             "sunrise" to "Wschód słońca",
             "sunset" to "Zachód słońca",
+            "tap_bell_black" to "Czarny",
+            "tap_bell_colour" to "Kolor dzwonka",
+            "tap_bell_grey" to "Szary",
+            "tap_bell_icon" to "Pokaż dzwonek",
+            "tap_bell_icon_help" to "Mały dzwonek na polu pokazuje, gdzie dotknąć.",
+            "tap_bell_theme" to "Kolor motywu",
             "tap_none" to "Brak",
             "tap_open_blend" to "Otwórz to pole",
             "tap_open_fields" to "Otwórz wszystkie pola",
             "tap_open_style" to "Otwórz ustawienia stylu",
+            "tap_ring_bell" to "Zadzwoń dzwonkiem",
             "target_hr" to "Tętno docelowe",
             "target_power" to "Moc docelowa",
             "text_on_buttons" to "Tekst na przyciskach",

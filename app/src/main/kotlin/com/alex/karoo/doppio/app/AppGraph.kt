@@ -33,7 +33,7 @@ interface AppGraph {
     val config: ConfigStore
     val runtime: RuntimeStore
 
-    /** The port under [link]. The service reads it only to reach the Karoo's system service. */
+    /** The port under [link]. Read only to reach the Karoo's system service. */
     val port: KarooPort
 
     /** The one connection to the Karoo, ref-counted. */

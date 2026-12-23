@@ -230,6 +230,7 @@ internal fun shotFacts(shot: FieldShot): Map<String, Any?> {
             is Second.Held, null -> null
         },
         "extra" to shot.extra,
+        "tapIcon" to shot.tapIcon,
         "style" to shot.style,
         "palette" to shot.palette,
         "cellKey" to shot.cellKey,

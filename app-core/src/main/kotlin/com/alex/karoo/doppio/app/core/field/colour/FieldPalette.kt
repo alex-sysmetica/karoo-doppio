@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.Fill
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.ColourId
@@ -40,6 +41,12 @@ class FieldPalette private constructor(
         ColourRole.MainIcon -> mainIcon
         ColourRole.SingleIcon -> singleIcon
         ColourRole.IdleIcon -> idleIcon
+        // The grey and the rider's colour as they are under both Highlights.
+        is ColourRole.TapIcon -> when (role.colour) {
+            TapIconColour.TEXT -> text
+            TapIconColour.GREY -> unsetInk
+            TapIconColour.COLOUR -> singleIcon
+        }
         ColourRole.Secondary -> secondary
         ColourRole.Cell -> cell
         ColourRole.DialTrack -> dialTrack

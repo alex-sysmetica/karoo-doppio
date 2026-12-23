@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
+import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 
@@ -23,13 +24,16 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
  *
  * [main] absent: an empty cup. [second] absent with a main: a Single shot. [tap]: what a tap on
  * the field on a ride page does, one of [TapIds.OFFERED]; while the field shows its placeholder,
- * a tap opens the Blend's page instead (KE-119). [style] is never written in 1.0.0 and never
- * decoded.
+ * a tap opens the Blend's page instead (KE-119). [tapIcon]: whether the field shows the icon of
+ * its tap, which only Ring the bell has (`TapMark`); [tapIconColour]: that icon's colour. Both
+ * stay stored under another [tap]. [style] is never written in 1.0.0 and never decoded.
  */
 data class FieldConfig(
     val main: ValueId? = null,
     val second: ValueId? = null,
     val tap: TapId = TapIds.NONE,
+    val tapIcon: Boolean = false,
+    val tapIconColour: TapIconColour = TapIconColour.TEXT,
     val style: StylePatch? = null,
 )
 

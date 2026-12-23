@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.ride
 
+import com.alex.karoo.doppio.app.FieldTap
+import com.alex.karoo.doppio.app.RingBell
 import com.alex.karoo.doppio.app.TapTarget
 import com.alex.karoo.doppio.app.core.catalogue.FormatId
 import com.alex.karoo.doppio.app.core.catalogue.Need
@@ -11,6 +13,8 @@ import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.TapIcon
+import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.ValueId
@@ -104,7 +108,8 @@ class SessionTrace(
         val style: FieldStyle,
         val palette: PaletteSpec,
         val safe: Boolean,
-        val tap: TapTarget?,
+        val tap: FieldTap?,
+        val tapIcon: TapIcon?,
     )
 
     /** A frame that went out, as the session has it. */
@@ -114,7 +119,7 @@ class SessionTrace(
         val style: FieldStyle,
         val palette: PaletteSpec,
         val safe: Boolean,
-        val tap: TapTarget?,
+        val tap: FieldTap?,
         val plan: FieldPlan,
     )
 
@@ -202,7 +207,7 @@ class SessionTrace(
         style: FieldStyle,
         palette: PaletteSpec,
         safe: Boolean,
-        tap: TapTarget?,
+        tap: FieldTap?,
         plan: FieldPlan,
     ) = quietly {
         drawn = Drawn(cfg, content, style, palette, safe, tap, plan)
@@ -211,7 +216,11 @@ class SessionTrace(
 
     private fun tellDrawn() {
         val drawn = drawn ?: return
-        val next = drawn.run { Frame(hidden(cfg, content), style, palette, safe, tap) }
+        val next = drawn.run {
+            // The safe plan has no tap icon.
+            val tapIcon = TapMark.of(cfg).takeIf { !safe }
+            Frame(hidden(cfg, content), style, palette, safe, tap, tapIcon)
+        }
         val last = frame
         if (next == last) return
         frame = next
@@ -234,7 +243,8 @@ class SessionTrace(
                 }
                 if (named != null) append(" name=\"$named\"")
                 if (next.safe) append(" safe=true")
-                append(" tap=${next.tap?.link ?: "-"}")
+                append(" tap=${word(next.tap)}")
+                if (next.tapIcon != null) append(" bell=${next.tapIcon.colour}")
                 append(" lane=$waitMs plan=$planMs paint=$paintMs send=$sendMs")
             }
         }
@@ -412,6 +422,13 @@ class SessionTrace(
             else -> " raw=${reading.value} of ${reading.extra}"
         }
 
+        /** What a tap on the field does, in one word: the page it opens, the bell, or nothing. */
+        private fun word(tap: FieldTap?): String = when (tap) {
+            is TapTarget -> tap.link.name
+            RingBell -> "BELL"
+            null -> "-"
+        }
+
         /** What changed from [last] to [next]. */
         private fun why(next: Frame, last: Frame?): String {
             if (last == null) return "first"
@@ -421,6 +438,7 @@ class SessionTrace(
                 "palette".takeIf { next.palette != last.palette },
                 "safe".takeIf { next.safe != last.safe },
                 "tap".takeIf { next.tap != last.tap },
+                "bell".takeIf { next.tapIcon != last.tapIcon },
             ).joinToString("+")
         }
 

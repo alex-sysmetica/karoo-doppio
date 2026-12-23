@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.ride
 
 import com.alex.karoo.doppio.app.PageLink
+import com.alex.karoo.doppio.app.RingBell
 import com.alex.karoo.doppio.app.TapTarget
 import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.TableCatalogue
@@ -16,6 +17,8 @@ import com.alex.karoo.doppio.app.core.field.FieldMetrics
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.FixtureMetrics
 import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.field.TapIconColour
+import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
@@ -165,10 +168,36 @@ class FieldSessionTest {
         advance(1_000)
         assertEquals(sent + 1, rig.sink.frames.size)
         assertEquals(TapTarget(PageLink.STYLE, Slot(1)), rig.sink.last.tap)
+        rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.RING_BELL) } }
+        advance(1_000)
+        assertEquals(RingBell, rig.sink.last.tap)
         rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.NONE) } }
         advance(1_000)
         assertNull(rig.sink.last.tap)
         rig.assertHappy()
+    }
+
+    /**
+     * Show the bell (KE-167): the switch sends the field again with the icon in its plan, in the
+     * page editor's preview too; it has none under another On tap.
+     */
+    @Test
+    fun theBellsSwitchPutsItsIconOnTheField() = runTest {
+        val bell = HR_PAIR.copy(tap = TapIds.RING_BELL)
+        for (view in listOf(VIEW, VIEW.copy(preview = true))) {
+            val rig = rig(bell, view = view)
+            fun shown() = rig.sink.last.plan.ops
+                .any { it is DrawOp.Icon && it.id == TapMark.BELL }
+            rig.start()
+            advance(2_000)
+            assertFalse(shown())
+            rig.store.edit { field(Slot(1)) { it.copy(tapIcon = true) } }
+            advance(2_000)
+            assertTrue(shown())
+            rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) } }
+            advance(2_000)
+            assertFalse(shown())
+        }
     }
 
     /**
@@ -763,6 +792,26 @@ class FieldSessionTest {
         val why = rig.said().filter { it.startsWith("frame ") }.map { it.split(' ')[2] }
         assertEquals(listOf("why=first", "why=palette", "why=tap"), why)
         assertTrue(rig.said().last().contains(" tap=STYLE "))
+    }
+
+    /** The bell's switch and its colour are in the log: a bell without room is not switched off. */
+    @Test
+    fun theDebugLogSaysWhetherTheBellIsOn() = runTest {
+        val rig = rig(HR_PAIR.copy(tap = TapIds.RING_BELL))
+        rig.log.recording = 1
+        rig.start()
+        rig.store.edit { field(Slot(1)) { it.copy(tapIcon = true) } }
+        advance(1_000)
+        rig.store.edit { field(Slot(1)) { it.copy(tapIconColour = TapIconColour.GREY) } }
+        advance(1_000)
+        val frames = rig.said().filter { it.startsWith("frame ") }
+        assertEquals(
+            listOf("why=first", "why=bell", "why=bell"),
+            frames.map { it.split(' ')[2] },
+        )
+        assertTrue(frames[0], " tap=BELL lane=" in frames[0])
+        assertTrue(frames[1], " tap=BELL bell=TEXT " in frames[1])
+        assertTrue(frames[2], " tap=BELL bell=GREY " in frames[2])
     }
 
     /** The switch goes on because a field is stuck: nothing changes, and the state is there. */

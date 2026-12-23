@@ -45,6 +45,12 @@
         android:resource="@xml/extension_info" />
     </service>
 
+    <!-- A tap on a ride field whose On tap is Ring the bell. Closed to other apps: the tap's
+         pending intent is Doppio's own. -->
+    <receiver
+      android:name=".ride.BellReceiver"
+      android:exported="false" />
+
     <!-- The update card's button starts it. It draws nothing and ends in onCreate. -->
     <activity
       android:name="com.alex.karoo.doppio.kit.UpdateCardActivity"

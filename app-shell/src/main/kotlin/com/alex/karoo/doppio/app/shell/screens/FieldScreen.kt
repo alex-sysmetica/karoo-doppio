@@ -1,9 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
-import com.alex.karoo.doppio.app.core.field.FieldContent
-import com.alex.karoo.doppio.app.core.field.FieldShot
-import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -23,6 +20,7 @@ import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.PanelLine
+import com.alex.karoo.doppio.app.shell.blocks.exampleLabel
 import com.alex.karoo.doppio.app.shell.blocks.navItem
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.ElementId
@@ -237,39 +235,6 @@ object FieldScreen : Screen<BuildCtx> {
             ),
         )
     }
-
-    /**
-     * The panel's spoken text: the empty cup, or each value's name with the sample its field
-     * shows.
-     */
-    private fun exampleLabel(
-        ctx: BuildCtx,
-        shot: FieldShot,
-        main: ValueDef?,
-        second: ValueDef?,
-    ): String {
-        val values = shot.content as? FieldContent.Values
-        if (values == null || main == null) return ctx.t[StringIds.FIELD_EXAMPLE_EMPTY_LABEL]
-        val mainName = ctx.valueNames[main.name]
-        val mainText = (values.main as? MainText.Text)?.text.orEmpty()
-        if (second == null) {
-            return ctx.t.format(StringIds.FIELD_EXAMPLE_SINGLE_LABEL, mainName, mainText)
-        }
-        return ctx.t.format(
-            StringIds.FIELD_EXAMPLE_PAIR_LABEL,
-            mainName,
-            mainText,
-            ctx.valueNames[second.name],
-            sampleOf(values.second),
-        )
-    }
-
-    /** What a second value shows, as the design says it: a zone as `Z` and its number. */
-    private fun sampleOf(second: Second?): String = when (second) {
-        is Second.Text -> second.text
-        is Second.Zone -> "$ZONE_MARK${second.n}"
-        else -> ""
-    }
 }
 
 /**
@@ -285,6 +250,3 @@ private const val AFTER_TAP = 24
 
 /** Clear: 60 high, centred, as wide as its bin and word ([LinkButton]). */
 private const val CLEAR_H = 60.0
-
-/** How the design writes a zone sample: `Z3` for zone 3. */
-private const val ZONE_MARK = "Z"

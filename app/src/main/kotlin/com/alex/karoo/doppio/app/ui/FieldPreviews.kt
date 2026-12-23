@@ -115,7 +115,7 @@ class FieldPreviews(
     private fun fieldPlan(shot: FieldShot): FieldPlan {
         val content = requireNotNull(shot.content) { "An empty cup has no plan" }
         val env = FieldEnv(cardsOff = false, align = Align.RIGHT, extra = shot.extra)
-        val spec = FieldSpec(cellOf(shot.cellKey), content, shot.style, env)
+        val spec = FieldSpec(cellOf(shot.cellKey), content, shot.style, env, shot.tapIcon)
         return SafePreview.plan(spec, engine::plan, engine::safePlan) { error ->
             Timber.w("preview.safe cell=%s error=%s", shot.cellKey, error)
         }

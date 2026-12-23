@@ -133,6 +133,9 @@ sealed interface ColourRole {
 
     data object IdleIcon : ColourRole
 
+    /** The icon that says what a tap on the field does ([TapMark]), in its own [colour]. */
+    data class TapIcon(val colour: TapIconColour) : ColourRole
+
     data object Secondary : ColourRole
 
     data object Cell : ColourRole

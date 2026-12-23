@@ -1,12 +1,20 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.TapIcon
+import com.alex.karoo.doppio.app.core.field.TapIconColour
+import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
@@ -16,9 +24,13 @@ import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionVariant
 import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.Pill
+import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.Segmented
 import com.alex.karoo.doppio.ui.SpokenRole
+import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Tape
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TitleBar
@@ -29,7 +41,7 @@ import org.junit.Test
 
 /**
  * A Blend's On tap (KE-38): the page against every fixture line of it, each Blend of `filled`
- * and a Blend with a tap set included. The tests below build it with widths by length: the four
+ * and a Blend with a tap set included. The tests below build it with widths by length: the five
  * choices, None first and ticked on a fresh Blend; ● stores one and goes back to the Blend; a
  * line under them says what a tap does.
  */
@@ -50,15 +62,18 @@ class OnTapScreenTest {
     }
 
     @Test
-    fun theFourChoicesInTheirOrderWithNoneTicked() {
+    fun theFiveChoicesInTheirOrderWithNoneTicked() {
         val frame = OnTapScreen.build(ctx())
         assertEquals("ON TAP", frame.elements.filterIsInstance<TitleBar>().single().text)
         val options = options(frame).filter { it.id.id != "more" }
         assertEquals(
-            listOf("None", "Open this field", "Open all fields", "Open style settings"),
+            listOf(
+                "None", "Open this field", "Open all fields", "Open style settings",
+                "Ring the bell",
+            ),
             options.map { it.title.joinToString(" ") },
         )
-        assertEquals(listOf(true, false, false, false), options.map { it.selected })
+        assertEquals(listOf(true, false, false, false, false), options.map { it.selected })
         assertEquals("tap-none", frame.start?.id)
     }
 
@@ -78,11 +93,122 @@ class OnTapScreenTest {
             val editor = FakeEditor(line.ui)
             val frame = OnTapScreen.build(ctx(editor))
             val stop = frame.stops.single { it.id.id == OnTapScreen.idOf(tap) }
-            assertEquals(tap.value, Outcome(pop = 1), stop.press(ctx(editor)))
+            // A new pick of the bell stays: its switch comes under it.
+            val back = if (tap == TapIds.RING_BELL) null else Outcome(pop = 1)
+            assertEquals(tap.value, back, stop.press(ctx(editor)))
             assertEquals(tap, editor.ui.fields[0].tap)
+            assertEquals(tap.value, tap == TapIds.RING_BELL, editor.ui.fields[0].tapIcon)
             val again = options(OnTapScreen.build(ctx(editor))).filter { it.id.id != "more" }
             assertEquals(tap.value, 1, again.count { it.selected })
             assertTrue(again.single { it.id.id == OnTapScreen.idOf(tap) }.selected)
+        }
+    }
+
+    /**
+     * A new pick of Ring the bell turns its icon on, one switched off before too. The pick that is
+     * stored already changes nothing (KE-167).
+     */
+    @Test
+    fun aNewPickOfRingTheBellTurnsItsIconOn() {
+        val editor = FakeEditor(line.ui)
+        fun press(id: String) =
+            OnTapScreen.build(ctx(editor)).stops.single { it.id.id == id }.press(ctx(editor))
+        press("tap-ring_bell")
+        assertTrue(editor.ui.fields[0].tapIcon)
+        press("bellIcon")
+        press("tap-ring_bell")
+        assertFalse("still off", editor.ui.fields[0].tapIcon)
+        press("tap-open_style")
+        assertFalse(editor.ui.fields[0].tapIcon)
+        press("tap-ring_bell")
+        assertTrue(editor.ui.fields[0].tapIcon)
+    }
+
+    private fun example(editor: FakeEditor): Field? =
+        OnTapScreen.build(ctx(editor)).elements.filterIsInstance<Panel>().singleOrNull()
+            ?.inner as Field?
+
+    /** The example, KE-167: the Blend's own field, with the bell as the page sets it. */
+    @Test
+    fun theExampleShowsTheBlendWithItsBell() {
+        val editor = FakeEditor(line.ui)
+        editor.field(Slot(1)) {
+            it.copy(main = ValueIds.HEART_RATE, second = ValueIds.AVERAGE_HR)
+        }
+        assertEquals("only under Ring the bell", null, example(editor))
+        editor.field(Slot(1)) { it.copy(tap = TapIds.RING_BELL) }
+        assertEquals(Samples.ofSlot(ctx(editor), Slot(1)), example(editor)?.shot)
+        assertEquals(null, example(editor)?.shot?.tapIcon)
+        for (colour in TapIconColour.entries) {
+            editor.field(Slot(1)) { it.copy(tapIcon = true, tapIconColour = colour) }
+            assertEquals(TapIcon(TapMark.BELL, colour), example(editor)?.shot?.tapIcon)
+        }
+    }
+
+    /** An empty cup has no bell: the page of an empty Blend shows Style's example with one. */
+    @Test
+    fun anEmptyBlendShowsTheBellOnStylesExample() {
+        val editor = FakeEditor(line.ui)
+        editor.field(Slot(1)) { FieldConfig(tap = TapIds.RING_BELL, tapIcon = true) }
+        val shot = example(editor)?.shot
+        assertEquals(TapIcon(TapMark.BELL), shot?.tapIcon)
+        val demo = Samples.demo(ctx(editor), DemoFieldsGen.of("style_ex-sec"))
+        assertEquals(demo, shot?.copy(tapIcon = null))
+        val panel = OnTapScreen.build(ctx(editor)).elements.filterIsInstance<Panel>().single()
+        assertTrue(panel.spoken.toString(), "27.8" in panel.spoken.toString())
+    }
+
+    /** The band stands between Ring the bell and its switch, and no option is hidden by it. */
+    @Test
+    fun theExampleStandsOverItsSwitch() {
+        val editor = FakeEditor(line.ui)
+        editor.field(Slot(1)) { it.copy(tap = TapIds.RING_BELL, tapIcon = true) }
+        val frame = OnTapScreen.build(ctx(editor))
+        val panel = frame.elements.filterIsInstance<Panel>().single().rect
+        val option = options(frame).single { it.id.id == "tap-ring_bell" }.rect
+        val switch = frame.elements.filterIsInstance<Row>().single().rect
+        assertEquals(12.0, panel.y - option.y - option.h, 0.0)
+        assertEquals(2.0, switch.y - panel.y - panel.h, 0.0)
+        assertTrue(frame.stops.none { it.element.id == "ex" })
+    }
+
+    /** Show the bell, KE-167: there while Ring the bell is the choice; ● turns it on and off. */
+    @Test
+    fun ringTheBellBringsTheSwitchOfItsIcon() {
+        val editor = FakeEditor(line.ui)
+        fun switch() = OnTapScreen.build(ctx(editor)).elements.filterIsInstance<Row>()
+        assertEquals(emptyList<Row>(), switch())
+        editor.field(Slot(1)) { it.copy(tap = TapIds.RING_BELL) }
+        val row = switch().single()
+        assertEquals(listOf("Show the bell"), row.title)
+        assertEquals(false, row.on)
+        val stops = OnTapScreen.build(ctx(editor)).stops
+        assertEquals(null, stops.single { it.id.id == "bellIcon" }.press(ctx(editor)))
+        assertTrue(editor.ui.fields[0].tapIcon)
+        assertEquals(true, switch().single().on)
+        val bell = OnTapScreen.build(ctx(editor)).stops.single { it.id.id == "tap-ring_bell" }
+        assertEquals("picked already: back", Outcome(pop = 1), bell.press(ctx(editor)))
+        editor.field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) }
+        assertEquals("no switch under another choice", emptyList<Row>(), switch())
+    }
+
+    /** Bell colour, KE-167: under the switch while it is on, Black first and picked at first. */
+    @Test
+    fun theSwitchBringsTheBellsColours() {
+        val editor = FakeEditor(line.ui)
+        editor.field(Slot(1)) { it.copy(tap = TapIds.RING_BELL) }
+        fun frame() = OnTapScreen.build(ctx(editor))
+        fun strip() = frame().elements.filterIsInstance<Segmented>().singleOrNull()
+        assertEquals("no colour of a bell that does not show", null, strip())
+        editor.field(Slot(1)) { it.copy(tapIcon = true) }
+        assertEquals(listOf("Black", "Grey", "Theme colour"), strip()?.options)
+        assertEquals(0, strip()?.selected)
+        fun press(id: String) = frame().stops.single { it.id.id == id }.press(ctx(editor))
+        for ((k, colour) in TapIconColour.entries.withIndex().reversed()) {
+            assertEquals("the page stays", null, press("bellColour-$k"))
+            assertEquals(colour, editor.ui.fields[0].tapIconColour)
+            assertEquals(k, strip()?.selected)
+            assertEquals(Outcome(focus = StopId("bellColour-$k")), press("bellColour"))
         }
     }
 
@@ -151,7 +277,8 @@ class OnTapScreenTest {
     fun eachChoiceHasItsIcon() {
         val icons = options(OnTapScreen.build(ctx())).filter { it.id.id != "more" }.map { it.icon }
         assertEquals(
-            listOf("tap_none", "tap_open_field", "row_fields", "row_style").map(::IconRef),
+            listOf("tap_none", "tap_open_field", "row_fields", "row_style", "tap_ring_bell")
+                .map(::IconRef),
             icons,
         )
     }

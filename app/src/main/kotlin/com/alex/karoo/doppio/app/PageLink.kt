@@ -53,11 +53,21 @@ enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenI
     }
 }
 
+/** What a tap on a ride field does: opens a page ([TapTarget]) or rings the bell ([RingBell]). */
+sealed interface FieldTap
+
+/** Rings the Karoo's beeper (`ride.BellReceiver`), the same from every field (KE-167). */
+data object RingBell : FieldTap
+
 /**
  * What a tap on a ride field opens: [link], and for [PageLink.BLEND] the Blend [slot] and the key
  * of the field's [cell]; `null` for another page, and for a placeholder, which has no sizes.
  */
-data class TapTarget(val link: PageLink, val slot: Slot, val cell: String? = null) {
+data class TapTarget(
+    val link: PageLink,
+    val slot: Slot,
+    val cell: String? = null,
+) : FieldTap {
     /**
      * Tells the pending intent of this target from every other's: their extras do not. A Blend may
      * stand on two pages in two sizes, so the size counts too (KE-146).
@@ -77,13 +87,14 @@ data class TapTarget(val link: PageLink, val slot: Slot, val cell: String? = nul
  * [cell]: the key of the cell the field has.
  */
 object TapTargets {
-    fun of(tap: TapId, slot: Slot, preview: Boolean, unset: Boolean, cell: String): TapTarget? {
+    fun of(tap: TapId, slot: Slot, preview: Boolean, unset: Boolean, cell: String): FieldTap? {
         if (preview) return null
         if (unset) return TapTarget(PageLink.BLEND, slot)
         val link = when (tap) {
             TapIds.OPEN_BLEND -> PageLink.BLEND
             TapIds.OPEN_FIELDS -> PageLink.FIELDS
             TapIds.OPEN_STYLE -> PageLink.STYLE
+            TapIds.RING_BELL -> return RingBell
             else -> return null
         }
         return TapTarget(link, slot, cell.takeIf { link == PageLink.BLEND })

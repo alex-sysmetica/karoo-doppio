@@ -309,8 +309,8 @@ object StringsEn : Strings {
             "off" to "Off",
             "on" to "On",
             "on_tap" to "On tap",
-            "on_tap_help" to "A tap on this field on a ride page opens the page you pick. ◀ " +
-                "there takes you back to the ride.",
+            "on_tap_help" to "A tap on this field on a ride page opens the page you pick or " +
+                "rings the bell. ◀ takes you back from the page to the ride.",
             "on_tap_long_press" to "With a tap action set, you can't long-press this field to " +
                 "change it during a ride. None keeps the long-press.",
             "one_colour" to "One colour",
@@ -480,10 +480,17 @@ object StringsEn : Strings {
             "style_zone_tint_help" to "Wear your colour, or blend in with the second value.",
             "sunrise" to "Sunrise",
             "sunset" to "Sunset",
+            "tap_bell_black" to "Black",
+            "tap_bell_colour" to "Bell colour",
+            "tap_bell_grey" to "Grey",
+            "tap_bell_icon" to "Show the bell",
+            "tap_bell_icon_help" to "A little bell on the field marks where to tap.",
+            "tap_bell_theme" to "Theme colour",
             "tap_none" to "None",
             "tap_open_blend" to "Open this field",
             "tap_open_fields" to "Open all fields",
             "tap_open_style" to "Open style settings",
+            "tap_ring_bell" to "Ring the bell",
             "target_hr" to "Target HR",
             "target_power" to "Target power",
             "text_on_buttons" to "Text on buttons",

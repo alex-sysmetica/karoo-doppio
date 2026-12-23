@@ -146,7 +146,7 @@ class BlendsScreenTest {
         val stop = BlendsScreen.build(line.ctx(editor)).stops.single { it.id.id == "b1" }
         assertEquals(1, stop.press(line.ctx(editor))?.pop)
         assertEquals(
-            FieldConfig(ValueIds.AVERAGE_SPEED_LAP, ValueIds.AVERAGE_SPEED, tap, patch),
+            FieldConfig(ValueIds.AVERAGE_SPEED_LAP, ValueIds.AVERAGE_SPEED, tap, style = patch),
             editor.ui.fields[0],
         )
         assertEquals(start.fields.drop(1), editor.ui.fields.drop(1))

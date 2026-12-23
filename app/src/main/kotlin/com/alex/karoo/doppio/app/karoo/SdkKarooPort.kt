@@ -33,7 +33,7 @@ import java.util.concurrent.Executors
  * its route profile is decoded there, so the Karoo never waits for it.
  */
 class SdkKarooPort(context: Context, private val log: RideLog) : KarooPort {
-    /** The Karoo's system service. Read by the update notices and the Control Center cards. */
+    /** The Karoo's system service: for the update notices, the Control Center cards, the bell. */
     val service = KarooSystemService(context)
 
     /** One thread, so the navigation states keep their order. Started by the first one. */

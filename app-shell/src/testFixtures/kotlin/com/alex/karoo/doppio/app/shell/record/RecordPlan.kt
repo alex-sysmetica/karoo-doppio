@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
+import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.CardColour
@@ -68,6 +69,10 @@ object RecordPlan {
     const val NEWS_SEEN = "0.9.0"
 
     private val fresh = StateJson.FRESH
+
+    /** With Ring the bell and its bell on the field, in a colour that is not the default. */
+    private fun FieldConfig.ringing(): FieldConfig =
+        copy(tap = TapIds.RING_BELL, tapIcon = true, tapIconColour = TapIconColour.GREY)
 
     /** The four Blends of `filled`: a house blend, a single, a pair with a zone, a second alone. */
     private val filledFields: List<FieldConfig> = listOf(
@@ -250,6 +255,15 @@ object RecordPlan {
             filled.copy(
                 fields = filled.fields.mapIndexed { i, f ->
                     if (i == 0) f.copy(tap = TapIds.OPEN_BLEND) else f
+                },
+            ),
+            only(ScreenId.FIELD, ScreenId.ON_TAP),
+        ),
+        State(
+            "bell_set",
+            filled.copy(
+                fields = filled.fields.mapIndexed { i, f ->
+                    if (i == 0) f.ringing() else f
                 },
             ),
             only(ScreenId.FIELD, ScreenId.ON_TAP),

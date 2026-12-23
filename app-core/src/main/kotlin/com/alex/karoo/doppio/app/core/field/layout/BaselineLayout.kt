@@ -1,11 +1,13 @@
 package com.alex.karoo.doppio.app.core.field.layout
 
 import com.alex.karoo.doppio.app.core.field.Anchor
+import com.alex.karoo.doppio.app.core.field.BoldStroke
 import com.alex.karoo.doppio.app.core.field.CacheKey
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.CellMetrics
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
+import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldEnv
 import com.alex.karoo.doppio.app.core.field.FieldPlan
@@ -477,13 +479,32 @@ internal object BaselineLayout : FieldLayout {
      * The second value's share of the main at the style's Secondary size
      * ([SecondaryRules.baselineShare]). In the narrow face its digits keep the value face's height.
      */
-    private fun share(cell: Cell, style: FieldStyle, number: SecondNumber, le: LayoutEnv): Double {
+    private fun share(cell: Cell, style: FieldStyle, number: SecondNumber, le: LayoutEnv): Double =
+        share(cell, style, le) * faceScale(style, number, le)
+
+    /** The same share in the value face, whatever the second value's own. */
+    private fun share(cell: Cell, style: FieldStyle, le: LayoutEnv): Double {
         val m = cell.m
         val dh = le.tokens.type.number.digitHeight
         val s0 = JsMath.round(m.caps / dh)
         val sMax = JsMath.round(0.5 * m.valueSize)
-        val share = style.secondaryRules.baselineShare(style.secondarySize, s0, sMax, m.valueSize)
-        return share * faceScale(style, number, le)
+        return style.secondaryRules.baselineShare(style.secondarySize, s0, sMax, m.valueSize)
+    }
+
+    /**
+     * How far a second value reaches up from its baseline at the cell's native size, in px: the
+     * furthest of all that [style] can draw in [cell], a digit, the 'h' of a rate or a zone chip.
+     */
+    fun secondReach(cell: Cell, style: FieldStyle, le: LayoutEnv): Double {
+        val type = le.tokens.type
+        val narrow = style.secondaryFont == SecondaryFont.NARROW
+        val scale = if (narrow) type.number.digitHeight / type.label.capsRatio else 1.0
+        val share = share(cell, style, le) * cell.m.valueSize
+        val size = JsMath.floor(share * scale + WHOLE)
+        val face = if (narrow) Face.LABEL else Face.VALUE
+        val text = listOf("0", "h").maxOf { le.metrics.text(face, size.toDouble(), it).ascent }
+        val chip = type.number.digitHeight * share
+        return max(text + BoldStroke.stroke(style.secondBold, size) / 2, chip)
     }
 
     /** How many px of the second value's face are as tall as one of the value face. */

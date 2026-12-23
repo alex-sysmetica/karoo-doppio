@@ -1,14 +1,11 @@
 package com.alex.karoo.doppio.app.shell.blocks
 
-import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
-import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.shell.BuildCtx
-import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.ref
@@ -65,7 +62,9 @@ fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
             Panel(
                 id = PREVIEW,
                 rect = panel,
-                inner = centred(paper, Samples.demo(ctx, DemoFieldsGen.of("${key}_pv"))),
+                inner = centred(
+                    PREVIEW.id, paper, Samples.demo(ctx, DemoFieldsGen.of("${key}_pv")),
+                ),
                 spoken = Speak.image(ctx.t.format(StringIds.COLOUR_EXAMPLE_LABEL, colourName)),
             ),
         )
@@ -110,19 +109,6 @@ fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
         x = GRID_X,
     )
     col.start = StopId("c${max(0, offered.indexOfFirst { it.id == shown })}")
-}
-
-/** The field [shot] at [Dims.EXAMPLE_SCALE], centred on the [paper]: the panel's inner element. */
-private fun centred(paper: RectPx, shot: FieldShot): Field {
-    val w = PreviewCell.W * Dims.EXAMPLE_SCALE
-    val h = PreviewCell.H * Dims.EXAMPLE_SCALE
-    return Field(
-        id = ElementId("${PREVIEW.id}.inner"),
-        rect = RectPx(paper.x + (paper.w - w) / 2, paper.y + (paper.h - h) / 2, w, h),
-        shot = shot,
-        scale = Dims.EXAMPLE_SCALE,
-        rotationDeg = 0.0,
-    )
 }
 
 private val PREVIEW = ElementId("pv")

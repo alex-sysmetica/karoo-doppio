@@ -1,6 +1,6 @@
 package com.alex.karoo.doppio.app.ride
 
-import com.alex.karoo.doppio.app.TapTarget
+import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.TapTargets
 import com.alex.karoo.doppio.app.core.catalogue.UnitFamily
 import com.alex.karoo.doppio.app.core.field.Align
@@ -16,6 +16,8 @@ import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.FitInfo
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.TapIcon
+import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
@@ -246,14 +248,16 @@ class FieldSession(
     /**
      * Cell and env are the session's own, so the frame key is these three, whether the assembly
      * failed (then the safe plan draws the same content otherwise), and the tap: a changed On
-     * tap sends the field again with its new tap (KE-38).
+     * tap sends the field again with its new tap (KE-38). So does its icon ([tapIcon], KE-167),
+     * which the page editor's preview shows too, though it takes no tap.
      */
     private data class Key(
         val content: FieldContent,
         val style: FieldStyle,
         val palette: PaletteSpec,
         val failed: Boolean = false,
-        val tap: TapTarget? = null,
+        val tap: FieldTap? = null,
+        val tapIcon: TapIcon? = null,
     )
 
     /** The last content whose assembly did not fail, and the record it was made from. */
@@ -288,7 +292,7 @@ class FieldSession(
         val palette = FieldAssembler.palette(a.style, theme)
         val facts = Facts(inputs.cfg, a.style, a.app, a.profile, theme, a.system, lang)
         // By what is drawn: the placeholder opens its Blend (KE-119).
-        fun tapOn(content: FieldContent): TapTarget? = TapTargets.of(
+        fun tapOn(content: FieldContent): FieldTap? = TapTargets.of(
             inputs.cfg.tap, slot, view.preview, unset = content is FieldContent.Unset,
             cell = resolved.metrics.key,
         )
@@ -311,7 +315,9 @@ class FieldSession(
                 FieldAssembler.content(slot, inputs.cfg, main, second, ctx, view.preview, unit)
             }
             lastGood = Good(inputs.cfg, content)
-            val key = Key(content, style, palette, tap = tapOn(content))
+            val key = Key(
+                content, style, palette, tap = tapOn(content), tapIcon = TapMark.of(inputs.cfg),
+            )
             Assembled(key, facts, kind(main), kind(second), inputs.visible, error = null)
         } catch (c: CancellationException) {
             throw c
@@ -512,7 +518,8 @@ class FieldSession(
         var failure = a.error
         if (failure == null) {
             try {
-                return Planned(deps.engine.plan(FieldSpec(cell, a.content, a.style, env)), null)
+                val spec = FieldSpec(cell, a.content, a.style, env, a.key.tapIcon)
+                return Planned(deps.engine.plan(spec), null)
             } catch (t: Throwable) {
                 failure = t
             }

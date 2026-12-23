@@ -304,7 +304,7 @@ object StringsDe : Strings {
             "on" to "An",
             "on_tap" to "Beim Antippen",
             "on_tap_help" to "Ein Antippen dieses Felds auf der Datenseite öffnet die gewählte " +
-                "Seite. ◀ führt dort zurück zur Fahrt.",
+                "Seite oder klingelt. ◀ führt von der Seite zurück zur Fahrt.",
             "on_tap_long_press" to "Mit einer Aktion beim Antippen lässt sich dieses Feld " +
                 "während der Fahrt nicht durch langes Drücken ändern. Mit „Keine“ bleibt das " +
                 "lange Drücken erhalten.",
@@ -472,10 +472,17 @@ object StringsDe : Strings {
             "style_zone_tint_help" to "Trag deine Farbe, oder schwimm mit dem zweiten Wert mit.",
             "sunrise" to "Sonnenaufgang",
             "sunset" to "Sonnenuntergang",
+            "tap_bell_black" to "Schwarz",
+            "tap_bell_colour" to "Klingelfarbe",
+            "tap_bell_grey" to "Grau",
+            "tap_bell_icon" to "Klingel anzeigen",
+            "tap_bell_icon_help" to "Eine kleine Klingel im Feld zeigt, wo du tippst.",
+            "tap_bell_theme" to "Themenfarbe",
             "tap_none" to "Keine",
             "tap_open_blend" to "Dieses Feld öffnen",
             "tap_open_fields" to "Alle Felder öffnen",
             "tap_open_style" to "Stileinstellungen öffnen",
+            "tap_ring_bell" to "Klingeln",
             "target_hr" to "Ziel-HF",
             "target_power" to "Zielleistung",
             "text_on_buttons" to "Text auf Buttons",

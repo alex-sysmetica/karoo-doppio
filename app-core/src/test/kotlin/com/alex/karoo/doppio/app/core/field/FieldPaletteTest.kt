@@ -118,6 +118,18 @@ class FieldPaletteTest {
         )
     }
 
+    /** The bell's three colours (KE-167): the same under both Highlights and both tones. */
+    @Test
+    fun aTapIconKeepsItsColourUnderEverySetting() {
+        for (highlight in Highlight.entries) for (tone in MainTone.entries) {
+            fun colours(theme: Theme) = TapIconColour.entries.map {
+                palette(theme, highlight = highlight, tone = tone).hex(ColourRole.TapIcon(it))
+            }
+            assertEquals(listOf("#000000", "#858585", "#129A5E"), colours(Theme.LIGHT))
+            assertEquals(listOf("#FFFFFF", "#7D7D7D", "#32E09A"), colours(Theme.DARK))
+        }
+    }
+
     /** The main icons take the text colour, never the grey. A single keeps the colour. */
     @Test
     fun highlightSecondaryPutsTheColourOnTheSecondValue() {

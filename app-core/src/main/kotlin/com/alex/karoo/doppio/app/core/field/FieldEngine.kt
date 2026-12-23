@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.field.layout.NameLines
 import com.alex.karoo.doppio.app.core.field.layout.NameMode
 import com.alex.karoo.doppio.app.core.field.layout.SafePlan
 import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
+import com.alex.karoo.doppio.app.core.field.layout.TapIconPlace
 import com.alex.karoo.doppio.app.core.field.layout.WindDial
 import com.alex.karoo.doppio.app.core.field.layout.ZoneChip
 import com.alex.karoo.doppio.app.core.math.JsMath
@@ -25,8 +26,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  * `null`.
  *
  * The engine routes each spec to one layout object and does what belongs to all of them: it
- * places the icon ids by the style, so a layout object sees drawings only, and it sets the
- * plan's header band.
+ * places the icon ids by the style, so a layout object sees drawings only, it sets the plan's
+ * header band, and it adds the tap icon to the finished plan ([TapIconPlace]); the safe plan has
+ * none.
  *
  * Header has no Same for all: the engine plans a Header field at Main size Per field. Only the
  * pair beside a wind dial or a gear ladder keeps the style's Main size, as it is a Baseline pair
@@ -174,7 +176,8 @@ class FieldEngine(
     private fun plan(spec: FieldSpec, layout: FieldLayout): FieldPlan {
         val placed = placed(spec, layout)
         val plan = layout.plan(placed, le)
-        return plan.copy(headerBandPx = headerBandPx(plan, placed))
+        val banded = plan.copy(headerBandPx = headerBandPx(plan, placed))
+        return if (layout === SafePlan) banded else TapIconPlace.add(banded, placed, le)
     }
 
     /**

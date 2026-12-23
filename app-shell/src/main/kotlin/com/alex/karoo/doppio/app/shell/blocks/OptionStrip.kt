@@ -75,6 +75,57 @@ internal fun optionStrip(
     }
 }
 
+/**
+ * A strip `seg-<key>` of a page on grey (KE-147): one stop `<key>` on it as a whole, and inside
+ * it one per option, `<key>-<k>`, on part k. ● on the whole goes inside, to the option [current];
+ * ● there gives it to [pick], the current one too, and comes back out. The page stays. [name] is
+ * spoken only: the page writes it over the strip.
+ */
+internal fun greyStrip(
+    col: Column<BuildCtx>,
+    ctx: BuildCtx,
+    key: String,
+    name: String,
+    words: List<String>,
+    current: Int,
+    gapAfter: Int,
+    pick: (BuildCtx, Int) -> Unit,
+) {
+    val box = ElementId("seg-$key")
+    val rect = Column.listRect(Dims.SEG_H.toDouble())
+    col.add(segmented(ctx, box, rect, words, current, onGrey = true), gapAfter)
+    val whole = StopId(key)
+    col.stop(
+        Stop(
+            id = whole,
+            element = box,
+            pill = PillWord.CHANGE,
+            spoken = Speak.button(ctx.texts.joinPeriod(name, words[current])),
+            press = { Outcome(focus = StopId("$key-$current")) },
+        ),
+    )
+    words.forEachIndexed { k, word ->
+        col.stop(
+            Stop(
+                id = StopId("$key-$k"),
+                element = box,
+                within = whole,
+                pill = PillWord.SELECT,
+                spoken = Speak.option(
+                    ctx,
+                    word,
+                    k == current,
+                    ctx.texts.positionOptionIn(k + 1, words.size, name),
+                ),
+                press = { c ->
+                    pick(c, k)
+                    null
+                },
+            ),
+        )
+    }
+}
+
 /** The segmented box [id] at [rect]: its [words] share its width ([segWidths]). */
 internal fun segmented(
     ctx: BuildCtx,

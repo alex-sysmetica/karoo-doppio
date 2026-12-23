@@ -64,6 +64,9 @@ enum SecondarySize.plus_2
 enum SecondarySize.plus_3
 enum Side.left # reserved: retired by KE-114 (Header has no side), never reused
 enum Side.right # reserved: retired by KE-114 (Header has no side), never reused
+enum TapIconColour.colour
+enum TapIconColour.grey
+enum TapIconColour.text
 enum ZoneColours.karoo
 enum ZoneColours.one
 enum ZoneColours.shades
@@ -104,51 +107,71 @@ key doppio/field.1.main
 key doppio/field.1.second
 key doppio/field.1.style # reserved: a per-field style
 key doppio/field.1.tap
+key doppio/field.1.tapIcon
+key doppio/field.1.tapIconColour
 key doppio/field.10
 key doppio/field.10.main
 key doppio/field.10.second
 key doppio/field.10.style # reserved: a per-field style
 key doppio/field.10.tap
+key doppio/field.10.tapIcon
+key doppio/field.10.tapIconColour
 key doppio/field.2
 key doppio/field.2.main
 key doppio/field.2.second
 key doppio/field.2.style # reserved: a per-field style
 key doppio/field.2.tap
+key doppio/field.2.tapIcon
+key doppio/field.2.tapIconColour
 key doppio/field.3
 key doppio/field.3.main
 key doppio/field.3.second
 key doppio/field.3.style # reserved: a per-field style
 key doppio/field.3.tap
+key doppio/field.3.tapIcon
+key doppio/field.3.tapIconColour
 key doppio/field.4
 key doppio/field.4.main
 key doppio/field.4.second
 key doppio/field.4.style # reserved: a per-field style
 key doppio/field.4.tap
+key doppio/field.4.tapIcon
+key doppio/field.4.tapIconColour
 key doppio/field.5
 key doppio/field.5.main
 key doppio/field.5.second
 key doppio/field.5.style # reserved: a per-field style
 key doppio/field.5.tap
+key doppio/field.5.tapIcon
+key doppio/field.5.tapIconColour
 key doppio/field.6
 key doppio/field.6.main
 key doppio/field.6.second
 key doppio/field.6.style # reserved: a per-field style
 key doppio/field.6.tap
+key doppio/field.6.tapIcon
+key doppio/field.6.tapIconColour
 key doppio/field.7
 key doppio/field.7.main
 key doppio/field.7.second
 key doppio/field.7.style # reserved: a per-field style
 key doppio/field.7.tap
+key doppio/field.7.tapIcon
+key doppio/field.7.tapIconColour
 key doppio/field.8
 key doppio/field.8.main
 key doppio/field.8.second
 key doppio/field.8.style # reserved: a per-field style
 key doppio/field.8.tap
+key doppio/field.8.tapIcon
+key doppio/field.8.tapIconColour
 key doppio/field.9
 key doppio/field.9.main
 key doppio/field.9.second
 key doppio/field.9.style # reserved: a per-field style
 key doppio/field.9.tap
+key doppio/field.9.tapIcon
+key doppio/field.9.tapIconColour
 key doppio/schema
 key doppio/state
 key doppio/state.cardHelpSeen
@@ -224,6 +247,7 @@ tap open_settings # reserved: a tap action for later
 tap open_style
 tap page_next # reserved: a tap action for later
 tap page_prev # reserved: a tap action for later
+tap ring_bell
 tap show_map # reserved: a tap action for later
 tap swap # reserved: a tap action for later
 tap zoom_in # reserved: a tap action for later

@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
@@ -34,13 +35,14 @@ import java.time.ZoneOffset
  */
 object Samples {
     /**
-     * The rider's field of Blend [slot] with its samples. An empty Blend, or one that holds a value
-     * this build does not know, is the empty cup; the record is not rewritten.
+     * The rider's field of Blend [slot] with its samples and its tap icon. An empty Blend, or one
+     * that holds a value this build does not know, is the empty cup; the record is not rewritten.
      */
     fun ofSlot(ctx: BuildCtx, slot: Slot): FieldShot {
         val config = ctx.ui.fields[slot.n - 1]
         if (config.isEmpty || !config.known(ctx.catalogue)) return emptyCup(ctx)
         return shot(ctx, FieldAssembler.sample(slot, config, assemble(ctx)))
+            .copy(tapIcon = TapMark.of(config))
     }
 
     /** A house blend with the blend's own samples, for its card. */

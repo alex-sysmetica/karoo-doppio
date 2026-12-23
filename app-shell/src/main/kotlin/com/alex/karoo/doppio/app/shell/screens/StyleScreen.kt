@@ -1,6 +1,5 @@
 package com.alex.karoo.doppio.app.shell.screens
 
-import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
@@ -8,7 +7,6 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
-import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneColours
@@ -25,17 +23,18 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.PresetTableGen
 import com.alex.karoo.doppio.app.shell.BuildCtx
-import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.ZoneRowSpec
 import com.alex.karoo.doppio.app.shell.ZoneRows
+import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_FIELD
 import com.alex.karoo.doppio.app.shell.blocks.SettingOption
 import com.alex.karoo.doppio.app.shell.blocks.boldWords
+import com.alex.karoo.doppio.app.shell.blocks.exampleBand
+import com.alex.karoo.doppio.app.shell.blocks.greyStrip
 import com.alex.karoo.doppio.app.shell.blocks.navItem
-import com.alex.karoo.doppio.app.shell.blocks.segmented
 import com.alex.karoo.doppio.app.shell.blocks.settingBlock
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.ref
@@ -43,12 +42,8 @@ import com.alex.karoo.doppio.ui.ColourRef
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.IconRef
 import com.alex.karoo.doppio.ui.Outcome
-import com.alex.karoo.doppio.ui.Panel
-import com.alex.karoo.doppio.ui.PillWord
-import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
-import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
@@ -412,41 +407,15 @@ object StyleScreen : Screen<BuildCtx> {
     }
 
     /**
-     * The example [id], SPEED 27.8 with AVG SPEED 21.5 in the rider's style, at 95 %, on a band of
-     * drafting paper across the screen.
+     * The example [id], SPEED 27.8 with AVG SPEED 21.5 in the rider's style, on a band of drafting
+     * paper across the screen ([exampleBand]).
      */
     private fun example(col: Column<BuildCtx>, ctx: BuildCtx, id: String, spoken: String) {
-        val panel = RectPx(0.0, col.y, Dims.SCREEN_W.toDouble(), EXAMPLE_H)
-        val demo = DemoFieldsGen.of(EXAMPLE)
-        col.put(
-            Panel(
-                id = ElementId(id),
-                rect = panel,
-                inner = centred(id, panel, Samples.demo(ctx, demo)),
-                spoken = Speak.image(spoken),
-            ),
-        )
-        col.y = panel.y + panel.h + EXAMPLE_GAP
+        val shot = Samples.demo(ctx, DemoFieldsGen.of(EXAMPLE_FIELD))
+        exampleBand(col, id, shot, spoken, EXAMPLE_GAP)
     }
 
-    /** The field [shot] at [Dims.EXAMPLE_SCALE], centred in the [panel] [id]: its inner element. */
-    private fun centred(id: String, panel: RectPx, shot: FieldShot): Field {
-        val w = PreviewCell.W * Dims.EXAMPLE_SCALE
-        val h = PreviewCell.H * Dims.EXAMPLE_SCALE
-        return Field(
-            id = ElementId("$id.inner"),
-            rect = RectPx(panel.x + (panel.w - w) / 2, panel.y + (panel.h - h) / 2, w, h),
-            shot = shot,
-            scale = Dims.EXAMPLE_SCALE,
-            rotationDeg = 0.0,
-        )
-    }
-
-    /**
-     * A segmented strip `seg-<key>`: one stop `<key>` on it as a whole, and inside it one per
-     * option, `<key>-<k>`, on part k. ● on the whole goes inside, to the current option; ● there
-     * writes the option through [pick] and comes back out, the current one too. The page stays.
-     */
+    /** A strip of this page ([greyStrip]): ● on an option writes it into the rider's style. */
     private fun strip(
         col: Column<BuildCtx>,
         ctx: BuildCtx,
@@ -456,40 +425,8 @@ object StyleScreen : Screen<BuildCtx> {
         current: Int,
         gapAfter: Int,
         pick: (StyleSettings, Int) -> StyleSettings,
-    ) {
-        val box = ElementId("seg-$key")
-        val rect = Column.listRect(Dims.SEG_H.toDouble())
-        col.add(segmented(ctx, box, rect, words, current, onGrey = true), gapAfter)
-        val whole = StopId(key)
-        col.stop(
-            Stop(
-                id = whole,
-                element = box,
-                pill = PillWord.CHANGE,
-                spoken = Speak.button(ctx.texts.joinPeriod(name, words[current])),
-                press = { Outcome(focus = StopId("$key-$current")) },
-            ),
-        )
-        words.forEachIndexed { k, word ->
-            col.stop(
-                Stop(
-                    id = StopId("$key-$k"),
-                    element = box,
-                    within = whole,
-                    pill = PillWord.SELECT,
-                    spoken = Speak.option(
-                        ctx,
-                        word,
-                        k == current,
-                        ctx.texts.positionOptionIn(k + 1, words.size, name),
-                    ),
-                    press = { c ->
-                        c.editor.style { pick(it, k) }
-                        null
-                    },
-                ),
-            )
-        }
+    ) = greyStrip(col, ctx, key, name, words, current, gapAfter) { c, k ->
+        c.editor.style { pick(it, k) }
     }
 
     /**
@@ -567,16 +504,10 @@ object StyleScreen : Screen<BuildCtx> {
     /** The help line's pitch: a Home row's second line. */
     private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
 
-    /**
-     * The example over the strips, and the Bold one below them: Style's own demo row (KE-136),
-     * SPEED 27.8 with AVG SPEED 21.5, picked from drawn options. Its panel: 150 high, 12 px over
-     * the first strip.
-     */
-    private const val EXAMPLE = "style_ex-sec"
-
     /** Main name and icon's cards draw Highlight's Secondary card: SPEED 27.8 over 21.5. */
     private const val HIGHLIGHT_SECONDARY_DEMO = "style_hl-1"
-    private const val EXAMPLE_H = 150.0
+
+    /** Under an example ([exampleBand]), over its first strip. */
     private const val EXAMPLE_GAP = 12
 
     /** Under a strip with another of its block to come, under the last one. */

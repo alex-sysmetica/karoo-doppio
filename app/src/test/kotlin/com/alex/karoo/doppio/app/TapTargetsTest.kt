@@ -6,13 +6,14 @@ import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * What a tap on a ride field opens (KE-38): each On tap choice its page, None and the profile
- * editor's preview nothing, so the Karoo's own long-press stays on such a field. The placeholder
- * of an empty Blend opens that Blend (KE-119).
+ * What a tap on a ride field does (KE-38): each On tap choice opens its page, Ring the bell
+ * rings (KE-167), None and the profile editor's preview do nothing, so the Karoo's own long-press
+ * stays on such a field. The placeholder of an empty Blend opens that Blend (KE-119).
  */
 class TapTargetsTest {
     private val slot = Slot(4)
@@ -28,6 +29,19 @@ class TapTargetsTest {
             val cell = CELL.takeIf { link == PageLink.BLEND }
             val target = TapTargets.of(tap, slot, false, false, CELL)
             assertEquals(tap.value, TapTarget(link, slot, cell), target)
+        }
+    }
+
+    @Test
+    fun ringTheBellOpensNoPage() {
+        assertEquals(RingBell, TapTargets.of(TapIds.RING_BELL, slot, false, false, CELL))
+    }
+
+    /** No choice of the picker is left without something to do, None aside. */
+    @Test
+    fun everyChoiceButNoneDoesSomething() {
+        for (tap in TapIds.OFFERED - TapIds.NONE) {
+            assertNotNull(tap.value, TapTargets.of(tap, slot, false, false, CELL))
         }
     }
 

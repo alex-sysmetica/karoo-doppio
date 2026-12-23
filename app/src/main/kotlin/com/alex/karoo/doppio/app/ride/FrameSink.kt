@@ -1,6 +1,6 @@
 package com.alex.karoo.doppio.app.ride
 
-import com.alex.karoo.doppio.app.TapTarget
+import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 
@@ -17,7 +17,7 @@ interface FrameSink {
 
 /**
  * All a host needs to paint and send one frame. [description] is the spoken text: the name and
- * the shown texts joined with ", ". [tap]: what a tap on the field opens; `null`, the field
+ * the shown texts joined with ", ". [tap]: what a tap on the field does; `null`, the field
  * takes no tap. [safe]: the safe plan drew it, as the assembly or the plan failed; for the debug
  * log. No bitmap and no Android type.
  */
@@ -25,6 +25,6 @@ data class FieldFrame(
     val plan: FieldPlan,
     val palette: FieldPalette,
     val description: String,
-    val tap: TapTarget? = null,
+    val tap: FieldTap? = null,
     val safe: Boolean = false,
 )

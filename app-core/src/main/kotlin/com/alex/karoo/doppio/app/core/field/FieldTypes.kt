@@ -8,13 +8,15 @@ import com.alex.karoo.doppio.app.core.model.IconId
 
 /**
  * The one input of `FieldEngine.plan` and `FieldEngine.safePlan`: where (the cell), what (the
- * content), how (the style), in which surroundings (the env). It holds no colour.
+ * content), how (the style), in which surroundings (the env). It holds no colour value. [tapIcon]:
+ * the icon that says what a tap on the field does ([TapMark]), `null` for none. No fit reads it.
  */
 data class FieldSpec(
     val cell: Cell,
     val content: FieldContent,
     val style: FieldStyle,
     val env: FieldEnv,
+    val tapIcon: TapIcon? = null,
 )
 
 /**
@@ -222,6 +224,16 @@ enum class ZoneTint { FOLLOW_HIGHLIGHT, ALWAYS_COLOUR }
  */
 enum class MainTone { DEFAULT, MUTED }
 
+/**
+ * The colour of a field's tap icon ([TapIcon], KE-167), the same under every other setting: the
+ * text colour ([TEXT], the default: black, white at night), the grey of the quiet value, or the
+ * rider's colour.
+ */
+enum class TapIconColour { TEXT, GREY, COLOUR }
+
+/** The icon [id] a field shows for its tap, in [colour] ([TapMark.of]). */
+data class TapIcon(val id: IconId, val colour: TapIconColour = TapIconColour.TEXT)
+
 /** Heart-rate or power zones. */
 enum class ZoneKind { HR, POWER }
 
@@ -325,7 +337,8 @@ sealed interface Shot
 /**
  * One field as an element of a screen shows it. [content] `null`: the app's empty cup, with
  * [emptyWords]; no plan is made. The rider's Bold main value and Bold second value travel in
- * [style] (`FieldStyle.mainBold`, `FieldStyle.secondBold`), so the plan draws them.
+ * [style] (`FieldStyle.mainBold`, `FieldStyle.secondBold`), so the plan draws them. [tapIcon]: the
+ * field's tap icon ([TapMark]).
  */
 data class FieldShot(
     val content: FieldContent?,
@@ -334,6 +347,7 @@ data class FieldShot(
     val cellKey: String = PreviewCell.KEY,
     val extra: FieldExtra? = null,
     val emptyWords: String? = null,
+    val tapIcon: TapIcon? = null,
 ) : Shot
 
 /** One zone chip alone. */

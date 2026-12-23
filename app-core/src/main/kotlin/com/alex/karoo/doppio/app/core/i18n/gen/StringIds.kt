@@ -425,10 +425,17 @@ object StringIds {
     val STYLE_ZONE_TINT_HELP = StringId("style_zone_tint_help")
     val SUNRISE = StringId("sunrise")
     val SUNSET = StringId("sunset")
+    val TAP_BELL_BLACK = StringId("tap_bell_black")
+    val TAP_BELL_COLOUR = StringId("tap_bell_colour")
+    val TAP_BELL_GREY = StringId("tap_bell_grey")
+    val TAP_BELL_ICON = StringId("tap_bell_icon")
+    val TAP_BELL_ICON_HELP = StringId("tap_bell_icon_help")
+    val TAP_BELL_THEME = StringId("tap_bell_theme")
     val TAP_NONE = StringId("tap_none")
     val TAP_OPEN_BLEND = StringId("tap_open_blend")
     val TAP_OPEN_FIELDS = StringId("tap_open_fields")
     val TAP_OPEN_STYLE = StringId("tap_open_style")
+    val TAP_RING_BELL = StringId("tap_ring_bell")
     val TARGET_HR = StringId("target_hr")
     val TARGET_POWER = StringId("target_power")
     val TEXT_ON_BUTTONS = StringId("text_on_buttons")
@@ -827,10 +834,17 @@ object StringIds {
         STYLE_ZONE_TINT_HELP,
         SUNRISE,
         SUNSET,
+        TAP_BELL_BLACK,
+        TAP_BELL_COLOUR,
+        TAP_BELL_GREY,
+        TAP_BELL_ICON,
+        TAP_BELL_ICON_HELP,
+        TAP_BELL_THEME,
         TAP_NONE,
         TAP_OPEN_BLEND,
         TAP_OPEN_FIELDS,
         TAP_OPEN_STYLE,
+        TAP_RING_BELL,
         TARGET_HR,
         TARGET_POWER,
         TEXT_ON_BUTTONS,

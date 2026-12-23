@@ -32,11 +32,13 @@ object RowSlots {
 
 /**
  * The icons of the On tap picker that are not a row's (KE-38): None, the sign "not"; Open this
- * field, the Fields grid with one cell filled; More actions, an update arrow.
+ * field, the Fields grid with one cell filled; Ring the bell, a bell (KE-167); More actions, an
+ * update arrow.
  */
 object TapIcons {
     val NONE = IconSlot("tap_none")
     val OPEN_FIELD = IconSlot("tap_open_field")
+    val RING_BELL = IconSlot("tap_ring_bell")
     val MORE = IconSlot("tap_more")
 }
 

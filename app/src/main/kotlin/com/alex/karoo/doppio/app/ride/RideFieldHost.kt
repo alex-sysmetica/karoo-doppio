@@ -4,7 +4,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.PageLink
+import com.alex.karoo.doppio.app.RingBell
 import com.alex.karoo.doppio.app.TapTarget
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.field.FontBook
@@ -68,21 +70,35 @@ class RideFieldHost(
         emitter.updateView(views)
     }
 
+    /** What the Karoo sends at a tap on the field. Immutable, as the Karoo's Android 12 asks. */
+    private fun intentOf(tap: FieldTap): PendingIntent = when (tap) {
+        is TapTarget -> pageOf(tap)
+        RingBell -> bell()
+    }
+
     /**
-     * A tap on the field opens [tap]'s page alone (KE-38): the app's own action, a new task, the
-     * Blend and the field's size in its extras and the mark that a tap, not a card, sent it. One
-     * per target ([TapTarget.requestCode]), as extras do not tell pending intents apart.
-     * Immutable, as the Karoo's Android 12 asks.
+     * Opens [tap]'s page alone (KE-38): the app's own action, a new task, the Blend and the
+     * field's size in its extras and the mark that a tap, not a card, sent it. One per target
+     * ([TapTarget.requestCode]), as extras do not tell pending intents apart.
      */
-    private fun intentOf(tap: TapTarget): PendingIntent {
+    private fun pageOf(tap: TapTarget): PendingIntent {
         val intent = Intent(tap.link.action(context.packageName))
             .setPackage(context.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra(PageLink.EXTRA_SLOT, tap.slot.n)
             .putExtra(PageLink.EXTRA_CELL, tap.cell)
             .putExtra(PageLink.EXTRA_TAPPED, true)
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        return PendingIntent.getActivity(context, tap.requestCode, intent, flags)
+        return PendingIntent.getActivity(context, tap.requestCode, intent, FLAGS)
+    }
+
+    /**
+     * Rings the bell (KE-167): one intent for every field, to the app's own [BellReceiver]. In
+     * the foreground queue, so the ring never waits behind the system's other broadcasts.
+     */
+    private fun bell(): PendingIntent {
+        val intent = Intent(context, BellReceiver::class.java)
+            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+        return PendingIntent.getBroadcast(context, 0, intent, FLAGS)
     }
 
     private companion object {
@@ -91,5 +107,7 @@ class RideFieldHost(
          * again once they are made. A torn frame on the device turns this off (S5).
          */
         const val REUSE_BITMAP = true
+
+        const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     }
 }

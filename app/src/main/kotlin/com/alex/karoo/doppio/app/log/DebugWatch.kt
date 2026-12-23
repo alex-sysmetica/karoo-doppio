@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.log
 
+import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
@@ -45,7 +46,8 @@ class DebugWatch(
             Part(config.fields) {
                 config.fields.value.mapIndexed { i, field ->
                     "set field=${i + 1} main=${field.main?.value ?: "-"} " +
-                        "second=${field.second?.value ?: "-"} tap=${field.tap.value}"
+                        "second=${field.second?.value ?: "-"} tap=${field.tap.value}" +
+                        TapMark.of(field)?.let { " bell=${it.colour}" }.orEmpty()
                 }
             },
             Part(config.style) { listOf("set ${config.style.value}") },

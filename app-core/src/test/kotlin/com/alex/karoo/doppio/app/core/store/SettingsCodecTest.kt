@@ -229,7 +229,7 @@ class SettingsCodecTest {
 
     @Test
     fun everyEnumConstantIsReadAndWrittenAsItsStoredText() {
-        assertEquals(codec.enumTexts.keys, enumKeys.values.toSet() + "CardColour")
+        assertEquals(codec.enumTexts.keys, enumKeys.values.toSet() + "CardColour" + "TapIconColour")
         for ((key, name) in enumKeys) {
             val texts = codec.enumTexts.getValue(name)
             for (from in texts) for (to in texts - from) {
@@ -627,7 +627,8 @@ class SettingsCodecTest {
     @Test
     fun theKeyListHoldsEveryKeyOfBothFiles() {
         val fields = (1..Blends.COUNT).flatMap { n ->
-            listOf("field.$n", "field.$n.main", "field.$n.second", "field.$n.tap")
+            listOf("field.$n") +
+                listOf("main", "second", "tap", "tapIcon", "tapIconColour").map { "field.$n.$it" }
         }
         val rest = listOf("style", "app", "state").flatMap { key ->
             listOf(key) + recordProperties.getValue(key).map { "$key.$it" }
@@ -648,7 +649,7 @@ class SettingsCodecTest {
             assertEquals(names.map { "doppio/$key.$it" }, stored)
         }
         assertEquals(
-            listOf("main", "second", "tap", "style"),
+            listOf("main", "second", "tap", "tapIcon", "tapIconColour", "style"),
             properties<FieldConfig>(),
         )
     }
@@ -656,6 +657,7 @@ class SettingsCodecTest {
     @Test
     fun theEnumTextsAreTheLowerCaseNamesOfEveryConstant() = assertEquals(
         mapOf(
+            "TapIconColour" to listOf("text", "grey", "colour"),
             "Layout" to listOf("baseline", "header"),
             "IconOrder" to listOf("main_first", "secondary_first"),
             "SecondarySize" to

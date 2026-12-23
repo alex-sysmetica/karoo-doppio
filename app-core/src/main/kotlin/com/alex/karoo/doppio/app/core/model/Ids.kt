@@ -42,16 +42,18 @@ object Blends { const val COUNT = 10 }
 
 /**
  * The On tap choices of 1.0.0 (KE-38), in the picker's order: with [NONE] Doppio attaches no tap
- * to the field, so the Karoo's own long-press stays; the others open a Doppio page alone. The ids
- * are frozen in `ids.lock`.
+ * to the field, so the Karoo's own long-press stays; [OPEN_BLEND], [OPEN_FIELDS] and [OPEN_STYLE]
+ * open a Doppio page alone; [RING_BELL] rings the Karoo's beeper and opens nothing (KE-167). The
+ * ids are frozen in `ids.lock`.
  */
 object TapIds {
     val NONE = TapId("none")
     val OPEN_BLEND = TapId("open_blend")
     val OPEN_FIELDS = TapId("open_fields")
     val OPEN_STYLE = TapId("open_style")
+    val RING_BELL = TapId("ring_bell")
 
-    val OFFERED: List<TapId> = listOf(NONE, OPEN_BLEND, OPEN_FIELDS, OPEN_STYLE)
+    val OFFERED: List<TapId> = listOf(NONE, OPEN_BLEND, OPEN_FIELDS, OPEN_STYLE, RING_BELL)
 }
 
 /** A language of the app. */

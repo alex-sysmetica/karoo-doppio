@@ -19,8 +19,9 @@ import com.alex.karoo.doppio.ui.android.PictureSlots
  * The view of [Picture]: the picture's still, or a plain box while the app has none.
  *
  * A picture with a motion moves while the element says so and the view is on screen: attached,
- * visible, in the window's bounds, with the screen on. The view asks the display for a frame only
- * then, so a hidden picture draws nothing. In every other case it shows frame 0, the still.
+ * visible, in the window's bounds by more than a strip ([MotionDriver.seenEnough]), with the
+ * screen on. The view asks the display for a frame only then, so a hidden picture draws nothing.
+ * Off screen it stays at the frame it is at; a picture that may not move shows frame 0, the still.
  */
 class PictureView(context: Context) : ElementView<Picture>(context) {
     private val driver = MotionDriver()
@@ -113,13 +114,16 @@ class PictureView(context: Context) : ElementView<Picture>(context) {
         }
     }
 
-    /** Looks whether the picture is on screen, and starts or stops the motion by it. */
+    /**
+     * Looks whether the picture is on screen, and starts or stops the motion by it. A strip too
+     * small to move opens the parts all the same: it shows the frame the motion is at, so nothing
+     * jumps when more of the picture comes in.
+     */
     private fun look() {
         if (driver.still) return
-        driver.onScreen =
-            isAttachedToWindow && visible && screenOn && getGlobalVisibleRect(seen)
-        if (!driver.moving) return
-        if (stage == null) open() else keepTicking()
+        val shown = isAttachedToWindow && visible && screenOn && getGlobalVisibleRect(seen)
+        driver.onScreen = shown && MotionDriver.seenEnough(seen.height(), height)
+        if (shown && stage == null) open() else if (driver.moving) keepTicking()
     }
 
     private fun keepTicking() {
@@ -142,7 +146,7 @@ class PictureView(context: Context) : ElementView<Picture>(context) {
         }
     }
 
-    /** Lets go of the motion's parts; the motion itself keeps its place. */
+    /** Lets go of the motion's parts; the motion itself keeps its place while they are kept. */
     private fun close() {
         Choreographer.getInstance().removeFrameCallback(tick)
         ticking = false

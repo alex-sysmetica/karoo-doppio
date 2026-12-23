@@ -19,8 +19,9 @@ import kotlin.random.Random
 
 /**
  * The motion of the picture `home`: the rider pedals on the spot while an endless world made by
- * rules passes ([HomeWorld]), a new one from [seed] each time the process starts. Frame 0 is the
- * still: the road at its start and the first frame of the crank turn, the same for every seed.
+ * rules passes ([HomeWorld]), made from [seed], another one each time the process starts. Frame 0
+ * is the still: the road at its start and the first frame of the crank turn, the same for every
+ * seed. The ride starts there again whenever its parts are opened again, as for another colour.
  *
  * Register it under `PictureIds.HOME`, once a process. Its parts are `pic_home_ground`, as large as
  * the picture, the pages `pic_home_world_<n>` and their table, the raw resource `pic_home_art`
@@ -39,7 +40,7 @@ class HomeRide(val seed: Int = Random.nextInt()) : PictureMotion {
     internal var turn = 0.0
         private set
 
-    /** Made by the first [open], then read and moved on the main thread only. */
+    /** Made by the first [open] after a [restart], then read and moved on the main thread only. */
     @Volatile
     private var world: HomeWorld? = null
 
@@ -48,6 +49,14 @@ class HomeRide(val seed: Int = Random.nextInt()) : PictureMotion {
      * stopped ([broken]), as nothing moves then.
      */
     override val framesPerSecond: Int get() = if (broken) 1 else Debug.fps
+
+    /** The world goes too: it has let go of the road behind it, so [open] makes it anew. */
+    override fun restart() {
+        road = 0.0
+        turn = 0.0
+        world = null
+        broken = false
+    }
 
     override fun advance(seconds: Double) {
         if (broken) return
@@ -83,8 +92,8 @@ class HomeRide(val seed: Int = Random.nextInt()) : PictureMotion {
         return Stage(worldMade(), art, pages, ground, rider)
     }
 
-    /** The world, made and planned to its opening on the first call (a loader thread's). */
-    private fun worldMade(): HomeWorld = world ?: synchronized(this) {
+    /** The world: made and planned to its opening on the first call after a [restart]. */
+    internal fun worldMade(): HomeWorld = world ?: synchronized(this) {
         world ?: HomeWorld(HomeSpec.shipped, Debug.seed ?: seed).also {
             // Its opening only: the main thread's next advance() plans on to the road.
             it.advance(0.0)

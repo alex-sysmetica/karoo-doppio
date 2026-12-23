@@ -15,12 +15,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * A moving picture starts at frame 0, its still, and stays there until it is driven: while its
- * view is on screen and the element lets it move. Hidden, it keeps its place.
+ * view is on screen and the element lets it move. Hidden, it keeps its place; opened again, it
+ * starts at its still.
  */
 class StillFrameTest {
 
@@ -50,11 +52,18 @@ class StillFrameTest {
         }
     }
 
+    /** The table itself: a ride meets a piece only when its world happens to place it. */
+    @Test
+    fun everyPieceHasACellButTheOnesNeverPlaced() {
+        val without = HomeSpec.shipped.pieces.map { it.key }.filter { ART.cellsOf(it) == null }
+        assertEquals(NEVER_PLACED.sorted(), without.sorted())
+    }
+
     @Test
     fun theArtHasACellForEveryPieceTheWorldDraws() {
-        val art = HomeArt.parse(File("src/main/res/raw/pic_home_art.json").readText())
+        val art = ART
         val pages = (0 until art.pages)
-            .map { File("src/main/res/drawable-nodpi/pic_home_world_$it.png") }
+            .map { File("src/main/res/drawable-nodpi/pic_home_world_$it.webp") }
         assertTrue("its pages", pages.all { it.isFile })
         val spec = HomeSpec.shipped
         val missing = sortedSetOf<String>()
@@ -202,6 +211,50 @@ class StillFrameTest {
     }
 
     @Test
+    fun aStripOfAPictureIsNotEnoughToMoveIt() {
+        // Home, 250 px high, scrolled to its end leaves 10 px.
+        assertFalse(MotionDriver.seenEnough(10, 250))
+        assertFalse(MotionDriver.seenEnough(23, 250))
+        assertTrue(MotionDriver.seenEnough(24, 250))
+        assertTrue(MotionDriver.seenEnough(250, 250))
+        assertTrue("a small picture seen whole", MotionDriver.seenEnough(20, 20))
+        assertFalse(MotionDriver.seenEnough(19, 20))
+    }
+
+    @Test
+    fun aRestartedMotionIsAtItsStill() {
+        val ride = HomeRide()
+        ride.advance(5.0)
+        ride.restart()
+        assertEquals(0.0, ride.road, 0.0)
+        assertEquals(0.0, ride.turn, 0.0)
+        ride.advance(0.5)
+        assertEquals("it rides on from there", 100.0, ride.road, 1e-9)
+
+        val float = WelcomeFloat()
+        float.advance(5.0)
+        assertNotEquals(0.0, float.dy(0), 0.0)
+        float.restart()
+        for (i in WelcomeFloat.PROPS.indices) {
+            assertEquals(WelcomeFloat.PROPS[i].name, 0.0, float.dx(i), 0.0)
+            assertEquals(WelcomeFloat.PROPS[i].name, 0.0, float.dy(i), 0.0)
+        }
+    }
+
+    /** The world lets go of the road behind it, so the one ridden has no start to show again. */
+    @Test
+    fun aRestartedRideHasAWorldThatStartsAtTheStill() {
+        val ride = HomeRide(seed = 1)
+        val ridden = ride.worldMade()
+        repeat(60) { ride.advance(5.0) }
+        assertSame("a ride that goes on keeps its world", ridden, ride.worldMade())
+        ride.restart()
+        val items = HomeFrame(ride.worldMade()).visible(ride.road)
+            .map { "${it.layer} ${it.frame} ${it.x} ${it.y}" }
+        assertEquals(STILL, items)
+    }
+
+    @Test
     fun aDroppedFrameNeverMakesAJump() {
         val ride = HomeRide()
         val driver = driver(ride)
@@ -216,6 +269,7 @@ class StillFrameTest {
             val motion = object : PictureMotion {
                 var moved = 0.0
                 override val framesPerSecond = fps
+                override fun restart() = Unit
                 override fun advance(seconds: Double) {
                     moved += seconds
                 }
@@ -254,6 +308,22 @@ class StillFrameTest {
 
     private companion object {
         const val SECOND = 1_000_000_000L
+
+        val ART = HomeArt.parse(File("src/main/res/raw/pic_home_art.json").readText())
+
+        /** The pieces of the spec that no world places, so the exporter gives them no cell. */
+        val NEVER_PLACED = listOf(
+            "apptree-0", "apptree-1", "apptree-2", "apptree-3", "apptree-4",
+            "apptree-5", "apptree-6", "apptree-7", "apptree-8",
+            "appyard-9", "appyard-10",
+            "bird-soaring@0", "bird-soaring@1",
+            "far-city", "far-city-b", "far-viaduct",
+            "mid-pylons", "mid-train",
+            "mid-rail-in", "mid-rail-in-b", "mid-rail-in-c",
+            "mid-rail-out", "mid-rail-out-b", "mid-rail-out-c",
+            "milestone", "water-point",
+            "shadow-20", "shadow-24", "shadow-32", "shadow-34", "shadow-38",
+        )
 
         /** Frame 0 of every world: the still. */
         val STILL: List<String> = HomeWorld(HomeSpec.shipped, 1).let { w ->

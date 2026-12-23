@@ -14,6 +14,11 @@ import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Swatch
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TextAlign
+import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -48,10 +53,33 @@ class ColourScreenTest {
         assertTrue(colour.onGrey)
         assertTrue(tint.elements.none { it is Panel })
         val panel = colour.elements.filterIsInstance<Panel>().single()
-        assertEquals(RectPx(0.0, panel.rect.y, 480.0, 150.0), panel.rect)
+        assertEquals(RectPx(0.0, Dims.BAR_H.toDouble(), 480.0, 208.0), panel.rect)
         fun sizes(frame: ScreenFrame<*>) = frame.elements.filterIsInstance<Swatch>()
             .map { Triple(it.rect.x, it.rect.w, it.rect.h) }
         assertEquals(sizes(tint), sizes(colour))
+    }
+
+    /**
+     * The page's line stands on the drafting paper under the field, as the Blend page's does, and
+     * the tiles start under the paper. Japanese takes two lines: the paper grows by the second,
+     * and the field stays where it is.
+     */
+    @Test
+    fun theLineStandsOnThePaperUnderTheField() {
+        for (lang in ScreenFixtures.langs) {
+            val frame = ColourScreen.build(ScreenFixtures.line(lang, "colour__fresh").ctx())
+            val panel = frame.elements.filterIsInstance<Panel>().single()
+            val field = checkNotNull(panel.inner).rect
+            val line = frame.elements.single { it.id.id == "desc" } as Text
+            assertEquals(lang.value, if (lang == Lang("ja")) 2 else 1, line.lines.size)
+            assertEquals(TextAlign.CENTER, line.align)
+            assertEquals(panel.rect.y + panel.rect.h - 4, line.rect.y + line.rect.h, 0.0)
+            assertEquals(Heights.text(TextStyle.SMALL, line.lines.size), line.rect.h, 0.0)
+            assertEquals(lang.value, Dims.BAR_H + 26.0, field.y, 0.5)
+            assertEquals(lang.value, line.rect.y - 26.0, field.y + field.h, 0.5)
+            val tiles = frame.elements.filterIsInstance<Swatch>().minOf { it.rect.y }
+            assertEquals(panel.rect.y + panel.rect.h + 18, tiles, 0.0)
+        }
     }
 
     /** A reserved colour selects no swatch, and the page starts on the first one. */

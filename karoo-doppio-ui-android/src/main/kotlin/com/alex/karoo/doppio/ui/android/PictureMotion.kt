@@ -9,10 +9,14 @@ import com.alex.karoo.doppio.ui.ColourRef
  * [PictureSlots.register]; `PictureView` drives it through a [MotionDriver].
  *
  * The motion holds where it is: at first frame 0, the still picture, then whatever [advance] made
- * of it. So a picture that was hidden goes on where it was. One instance serves every view of
- * that picture.
+ * of it. So a picture that was hidden goes on where it was, as long as its stage is kept. When
+ * the stage has to be opened again, in another colour for example, the still shows meanwhile, and
+ * the motion starts from it ([restart]). One instance serves every view of that picture.
  */
 interface PictureMotion {
+    /** Goes back to frame 0: its stage is about to be opened, and the still shows. Main thread. */
+    fun restart()
+
     /** Moves on by [seconds]. Main thread. */
     fun advance(seconds: Double)
 
@@ -70,7 +74,7 @@ class MotionDriver {
             if (!moving) last = NONE
         }
 
-    /** The view is attached and seen, on a screen that is on. */
+    /** The view is attached and [seenEnough], on a screen that is on. */
     var onScreen = false
         set(value) {
             field = value
@@ -117,6 +121,16 @@ class MotionDriver {
     companion object {
         /** The longest step of one frame, in seconds. */
         const val LONGEST_STEP = 0.1
+
+        /** The least of a picture's height that must show for it to move, in px. */
+        private const val LEAST_SEEN = 24
+
+        /**
+         * Whether [seen] px of a picture [height] px high are enough to move it. The strip a page
+         * scrolled to its end leaves of its first picture is not: a frame of it costs as much as
+         * one of the whole picture.
+         */
+        fun seenEnough(seen: Int, height: Int): Boolean = seen >= minOf(LEAST_SEEN, height)
 
         /** How early a display frame may come and still be the due one, in ns. */
         private const val SLACK = 4_000_000L

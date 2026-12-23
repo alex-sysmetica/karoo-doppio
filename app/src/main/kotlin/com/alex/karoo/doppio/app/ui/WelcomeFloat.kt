@@ -18,10 +18,14 @@ import kotlin.math.sin
  * own path, a few pixels at most. Frame 0 is the still: every prop at rest.
  *
  * Register it under `PictureIds.WELCOME`. Its parts are `pic_welcome_ground`, as large as the
- * picture, and one `pic_welcome_<prop>` per prop: any size, the prop in the middle.
+ * picture, and one `pic_welcome_<prop>` per prop: any size with even sides, the prop in the middle.
  */
 class WelcomeFloat : PictureMotion {
     private var time = 0.0
+
+    override fun restart() {
+        time = 0.0
+    }
 
     override fun advance(seconds: Double) {
         time += seconds

@@ -22,6 +22,7 @@ import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.PanelLine
 import com.alex.karoo.doppio.app.shell.blocks.navItem
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.ElementId
@@ -37,8 +38,6 @@ import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
-import com.alex.karoo.doppio.ui.Text
-import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TouchTarget
 import com.alex.karoo.doppio.ui.blocks.PickerItem
@@ -46,8 +45,6 @@ import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
-import com.alex.karoo.doppio.ui.kit.Heights
-import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
@@ -104,6 +101,8 @@ object FieldScreen : Screen<BuildCtx> {
         val key = if (steps) FieldSizes.known(ctx.view.example) else shot.cellKey
         val panel = Column.rect(PANEL_H, x = 0.0, w = Dims.SCREEN_W.toDouble())
         val id = ElementId("ex")
+        // The largest field ends 10 px over the line's box.
+        val hint = if (steps) PanelLine(ctx, ctx.t[StringIds.FIELD_RESIZE_HINT]) else null
         col.add(
             Panel(
                 id = id,
@@ -111,7 +110,7 @@ object FieldScreen : Screen<BuildCtx> {
                 // The column moves the panel to its place, and it with it.
                 inner = FieldStage(
                     id = ElementId("${id.id}.inner"),
-                    rect = if (steps) panel.copy(h = PANEL_H - HINT_ROOM) else panel,
+                    rect = panel.copy(h = PANEL_H - (hint?.room ?: 0.0)),
                     shot = shot.copy(cellKey = key),
                     next = shot.copy(cellKey = FieldSizes.after(key)).takeIf { steps },
                     scale = FieldSizes.scaleOf(key),
@@ -122,22 +121,8 @@ object FieldScreen : Screen<BuildCtx> {
             ),
             AFTER_PANEL,
         )
-        if (!steps) return
-        val hintH = Heights.text(TextStyle.SMALL, 1)
-        col.put(
-            Text(
-                id = ElementId("exHint"),
-                rect = Column.rect(hintH).copy(y = TOP + PANEL_H - HINT_UNDER - hintH),
-                style = TextStyle.SMALL,
-                lines = Lines.split(
-                    ctx.t[StringIds.FIELD_RESIZE_HINT],
-                    TextStyle.SMALL,
-                    Dims.COL_W.toDouble(),
-                    ctx.measure,
-                ),
-                align = TextAlign.CENTER,
-            ),
-        )
+        if (hint == null) return
+        col.put(hint.on(panel.copy(y = TOP.toDouble()), "exHint"))
         col.touch(
             TouchTarget(id) { c ->
                 Outcome(view = c.view.copy(example = FieldSizes.after(key)))
@@ -294,13 +279,6 @@ object FieldScreen : Screen<BuildCtx> {
 private const val TOP = Dims.BAR_H
 private const val PANEL_H = 232.0
 private const val AFTER_PANEL = 2
-
-/**
- * The line at the panel's bottom stands 4 px over its edge, and the field in the middle of what is
- * over the last 36 px: the largest one ends 10 px over the line's box.
- */
-private const val HINT_UNDER = 4
-private const val HINT_ROOM = 36
 
 /** Under On tap, over Clear: 24 px (was 16). */
 private const val AFTER_TAP = 24

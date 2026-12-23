@@ -56,6 +56,13 @@ android {
         }
     }
 
+    androidResources {
+        // Android maps a stored font from the APK and reads what it draws; a compressed one it
+        // unpacks into memory whole, all nine files as the process starts (FontBook). The APK is
+        // about 3 MB larger for it.
+        noCompress += "ttf"
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.toVersion(libs.versions.java.get())
         targetCompatibility = JavaVersion.toVersion(libs.versions.java.get())

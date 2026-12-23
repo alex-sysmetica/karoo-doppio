@@ -13,6 +13,7 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.graphics.withSave
 import com.alex.karoo.doppio.ui.PictureRef
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
@@ -22,8 +23,8 @@ import kotlin.math.roundToInt
  * picture draws a plain box in its reserved place.
  *
  * It also holds the app's [PictureMotion]s, one per picture name. Build one for the app's life
- * and register the motions once: a motion keeps its place here while its view is gone. Main
- * thread only.
+ * and register the motions once: a motion keeps its place here while its view is gone, until
+ * the stage of another picture is opened. Main thread only.
  */
 class PictureSlots(context: Context) {
     private val resources = NamedResources(context)
@@ -31,13 +32,12 @@ class PictureSlots(context: Context) {
     private val motions = HashMap<String, PictureMotion>()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val clip = Path()
-    private val main = Handler(Looper.getMainLooper())
-    private val loader = Executors.newSingleThreadExecutor { work ->
-        Thread(work, "pictures").apply { isDaemon = true }
-    }
-
-    /** The last stage opened. One only, so the parts of one picture are in memory at a time. */
-    private var opened: Opened? = null
+    private val stages = StageKeeper(
+        loader = Executors.newSingleThreadExecutor { work ->
+            Thread(work, "pictures").apply { isDaemon = true }
+        },
+        main = Handler(Looper.getMainLooper()).let { main -> Executor { main.post(it) } },
+    )
 
     /** Gives the picture [name] its motion. A picture with none stands still. */
     fun register(name: String, motion: PictureMotion) {
@@ -87,32 +87,26 @@ class PictureSlots(context: Context) {
 
     /**
      * Opens the stage of [picture]'s motion and hands it to [ready] on the main thread: at once
-     * when it is open already, else when its parts are decoded. `null`: the picture has no motion
-     * or a part of it is missing.
+     * when it is open already, else when its parts are decoded: the motion then starts at its
+     * still, which shows until then. `null`: the picture has no motion, or a part of it is missing
+     * or did not fit in memory. One stage is kept, the last.
      */
     fun open(picture: PictureRef, ready: (MotionStage?) -> Unit) {
         val motion = motions[picture.name] ?: return ready(null)
-        opened?.takeIf { it.picture == picture }?.let { return ready(it.stage) }
-        // Let the cached stage go first: it is not kept beside this one while it decodes (a view
-        // still drawing it keeps it until ready hands over the new one).
-        opened = null
-        loader.execute {
-            val stage = try {
-                motion.open(parts, picture.tint)
-            } catch (e: RuntimeException) {
-                // A broken part leaves the picture still: it never breaks the screen.
-                Log.w(TAG, "The motion of the picture ${picture.name} did not open", e)
-                null
-            } catch (e: OutOfMemoryError) {
-                // So does a picture too large for the memory left.
-                Log.w(TAG, "The motion of the picture ${picture.name} did not fit in memory", e)
-                null
-            }
-            main.post {
-                opened = Opened(picture, stage)
-                ready(stage)
-            }
-        }
+        stages.open(picture, motion::restart, { stage(motion, picture) }, ready)
+    }
+
+    /** The stage of [motion]; `null` when it does not open. Runs on the loader. */
+    private fun stage(motion: PictureMotion, picture: PictureRef): MotionStage? = try {
+        motion.open(parts, picture.tint)
+    } catch (e: Exception) {
+        // A broken or unreadable part leaves the picture still: it never breaks the screen.
+        Log.w(TAG, "The motion of the picture ${picture.name} did not open", e)
+        null
+    } catch (e: OutOfMemoryError) {
+        // So does a picture too large for the memory left.
+        Log.w(TAG, "The motion of the picture ${picture.name} did not fit in memory", e)
+        null
     }
 
     private fun names(picture: PictureRef): List<String> = listOfNotNull(
@@ -142,8 +136,6 @@ class PictureSlots(context: Context) {
     }
 
     private class Still(val picture: PictureRef, val drawable: Drawable?)
-
-    private class Opened(val picture: PictureRef, val stage: MotionStage?)
 
     companion object {
         /** The ground of an action pill in tone `PICTURE`, over the role `pillPicture`. */

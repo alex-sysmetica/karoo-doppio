@@ -33,7 +33,8 @@ import kotlin.math.max
  *
  * With [wizard] the preview is a Baseline and a Header field side by side ([examplePair]) and a
  * pick moves the focus to `next`; else it is one field in the rider's style on the
- * drafting-paper panel, a band across the screen, and the focus stays.
+ * drafting-paper panel, a band across the screen, with the page's line `desc` under it on the
+ * paper ([PanelLine]), and the focus stays.
  *
  * The page starts on the swatch of the stored colour ([Column.start]). A colour this build draws
  * but does not offer has no swatch: the page starts on the first one.
@@ -46,6 +47,7 @@ fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
     val colourName = ColourTableGen.byId(shown)?.name?.let { ctx.t[it] } ?: shown.value
     val top = col.y
     val key = ctx.route.screen.id
+    val below: Double
     if (wizard) {
         col.examplePair(
             a = Samples.demo(ctx, DemoFieldsGen.of("${key}_pv_a"), EXAMPLE_BASELINE),
@@ -54,18 +56,23 @@ fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
             id = PREVIEW.id,
             y = top,
         )
+        below = PAIR_BELOW.toDouble()
     } else {
-        val panel = RectPx(0.0, top, Dims.SCREEN_W.toDouble(), PANEL_H)
+        val line = PanelLine(ctx, ctx.t[StringIds.COLOUR_DESC])
+        val paper = RectPx(0.0, top, Dims.SCREEN_W.toDouble(), OVER_LINE_H)
+        val panel = paper.copy(h = paper.h + line.room)
         col.put(
             Panel(
                 id = PREVIEW,
                 rect = panel,
-                inner = centred(panel, Samples.demo(ctx, DemoFieldsGen.of("${key}_pv"))),
+                inner = centred(paper, Samples.demo(ctx, DemoFieldsGen.of("${key}_pv"))),
                 spoken = Speak.image(ctx.t.format(StringIds.COLOUR_EXAMPLE_LABEL, colourName)),
             ),
         )
+        col.put(line.on(panel, "desc"))
+        below = panel.h + PANEL_GAP
     }
-    col.y = top + if (wizard) PAIR_BELOW else PANEL_BELOW
+    col.y = top + below
     swatchTiles(
         col,
         offered.mapIndexed { i, def ->
@@ -105,13 +112,13 @@ fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
     col.start = StopId("c${max(0, offered.indexOfFirst { it.id == shown })}")
 }
 
-/** The field [shot] at [Dims.EXAMPLE_SCALE], centred in the [panel]: its inner element. */
-private fun centred(panel: RectPx, shot: FieldShot): Field {
+/** The field [shot] at [Dims.EXAMPLE_SCALE], centred on the [paper]: the panel's inner element. */
+private fun centred(paper: RectPx, shot: FieldShot): Field {
     val w = PreviewCell.W * Dims.EXAMPLE_SCALE
     val h = PreviewCell.H * Dims.EXAMPLE_SCALE
     return Field(
         id = ElementId("${PREVIEW.id}.inner"),
-        rect = RectPx(panel.x + (panel.w - w) / 2, panel.y + (panel.h - h) / 2, w, h),
+        rect = RectPx(paper.x + (paper.w - w) / 2, paper.y + (paper.h - h) / 2, w, h),
         shot = shot,
         scale = Dims.EXAMPLE_SCALE,
         rotationDeg = 0.0,
@@ -129,9 +136,9 @@ private val HEADER = StylePatch(layout = Layout.HEADER, secondaryLine = Line.BEL
 /** The swatches start 8 px under the pair ([EXAMPLE_PAIR_H]), as each row under the last. */
 private const val PAIR_BELOW = EXAMPLE_PAIR_H + 8
 
-/** The panel; the swatches start 168 px under its top. */
-private const val PANEL_H = 150.0
-private const val PANEL_BELOW = 168
+/** The panel's paper over its line, the field in the middle; the swatches 18 px under the panel. */
+private const val OVER_LINE_H = 172.0
+private const val PANEL_GAP = 18
 
 /**
  * Four tiles to a row, 12 px from either edge as the pair, 8 px apart across and down, so a ring

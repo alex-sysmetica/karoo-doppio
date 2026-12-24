@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.Align
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
+import com.alex.karoo.doppio.app.core.field.FakeMetrics
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.FieldMetrics
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
@@ -64,10 +65,16 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
 
 /**
- * One ride session in virtual time, with real plans of an engine over the recorded measurements
- * and a fake sink: never blank, never too soon, the first frame within one pacer window.
+ * One ride session in virtual time, with real plans of an engine and a fake sink: never blank,
+ * never too soon, the first frame within one pacer window.
+ *
+ * Every case runs twice, over [Measured.FAKE] and over [Measured.RECORDED]. What they prove is
+ * time and failure, not sizes, so [FakeMetrics] is enough, and it is there in every clone. The
+ * recorded measurements are not: without them that half is skipped.
  *
  * Happy paths draw Baseline in the default style, in the cell 238x126, with readings that
  * format to texts the fixtures measured, and assert that the safe plan drew nothing: a text the
@@ -75,7 +82,16 @@ import org.junit.Test
  * engine's cache hides no throw.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class FieldSessionTest {
+@RunWith(Parameterized::class)
+class FieldSessionTest(private val measured: Measured) {
+
+    /** Where the engine's measurements come from. */
+    enum class Measured {
+        FAKE { override fun metrics() = FakeMetrics },
+        RECORDED { override fun metrics() = recorded() };
+
+        abstract fun metrics(): FieldMetrics
+    }
 
     // The first frame and the gate.
 
@@ -760,7 +776,9 @@ class FieldSessionTest {
     @Test
     fun aSessionStartedInAnEndedScopeClosesAtOnce() = runTest {
         val rig = rig(HR_PAIR)
-        rig.session.start(CoroutineScope(Job().apply { cancel() }))
+        // On the test's own thread: on another one the job may still be ending at the first assert.
+        val ended = CoroutineScope(backgroundScope.coroutineContext + Job().apply { cancel() })
+        rig.session.start(ended)
         assertTrue(rig.closed)
         assertEquals(0, rig.sink.frames.size)
     }
@@ -1054,6 +1072,7 @@ class FieldSessionTest {
         config: FieldConfig,
         view: ViewInfo,
         policies: RidePolicies,
+        measured: Measured,
     ) {
         val link = FakeKarooLink().apply { profile.value = PROFILE }
         val log = RecordingLog()
@@ -1061,7 +1080,7 @@ class FieldSessionTest {
         val page = FakePage()
         val locale = FakeLocale()
         val theme = FakeTheme()
-        val metrics = FailingMetrics(recorded())
+        val metrics = FailingMetrics(measured.metrics())
         val catalogue = FailingCatalogue(CATALOGUE)
         val store = ConfigStore(MemoryKeyValue(), newestRelease = "1.0.0").apply {
             edit { field(Slot(1)) { config } }
@@ -1138,9 +1157,13 @@ class FieldSessionTest {
         config: FieldConfig,
         view: ViewInfo = VIEW,
         policies: RidePolicies = RidePolicies(),
-    ) = Rig(this, config, view, policies)
+    ) = Rig(this, config, view, policies, measured)
 
-    private companion object {
+    companion object {
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun measured(): List<Measured> = Measured.entries
+
         /** The cell 238x126, exact: a half-width cell of the data page. */
         val VIEW = ViewInfo(
             w = 238,
@@ -1170,7 +1193,7 @@ class FieldSessionTest {
 
         private var cached: FixtureMetrics? = null
 
-        /** The recorded measurements. Without the fixtures the real-plan cases are skipped. */
+        /** The recorded measurements. Without the fixtures the case is skipped. */
         fun recorded(): FixtureMetrics = cached ?: run {
             val stream = FieldSessionTest::class.java.getResourceAsStream(METRICS)
             Assume.assumeTrue("fixtures absent (Q30)", stream != null)

@@ -16,6 +16,8 @@ tasks.test {
         fileTree("../docs/store"),
         "../karoo-ext/src/main/kotlin/io/hammerhead/karooext/models/KarooAppManifest.kt",
     ).withPathSensitivity(PathSensitivity.RELATIVE)
+    // As keepTestsOutOfTheBuildCache does for the modules' tests: this build cannot apply it.
+    outputs.doNotCacheIf("a test may read files that are no input of its task") { true }
 }
 
 gradlePlugin {

@@ -1,6 +1,8 @@
 package com.alex.karoo.doppio.buildlogic
 
+import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import com.android.build.api.variant.BuiltArtifactsLoader
 import java.io.DataInputStream
 import java.io.EOFException
 import java.io.File
@@ -16,6 +18,7 @@ import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputFile
@@ -150,7 +153,9 @@ data class UpdateManifest(
 }
 
 /**
- * `releaseManifest`: writes `app/build.nosync/manifest.json`, the update manifest of a release.
+ * `releaseManifest`: writes two of a release's assets into `app/build.nosync/`: `manifest.json`,
+ * the update manifest, and `doppio.apk`, a copy of the release APK that `verifyApk` checked. Both
+ * come from one run, so they belong together.
  *
  *     ./gradlew :app:releaseManifest -PpublishedCode=<n> -PreleaseNotes="..."
  *
@@ -158,11 +163,17 @@ data class UpdateManifest(
  * release. Without `releaseNotes` the notes are written empty, with a warning in the log.
  * The task refuses to run unless `doppio.versionCode` is above it, and refuses a build
  * made with `-PmanifestUrl`, a page picture that is missing, is no PNG of the Karoo's size or
- * is not in the manifest, and a value no manifest can hold. It depends on [JVM_TEST_TASKS], the
- * debug JVM test task of every module, and being in the task graph turns the strict switches on
- * for them (see [DoppioRootPlugin]): a release cannot be made while a generated file is a stub,
- * a text ships in English only or a unit is only reported. The probe and release test tasks are
- * not run.
+ * is not in the manifest, and a value no manifest can hold.
+ *
+ * It refuses an APK that is not for riders too: one signed with a debug key, one built from files
+ * that are in no commit, a trial build and one that `verifyApk` did not check ([apkRefusals]).
+ * Only this task refuses them: `assembleRelease` and `verifyApk` run in every clone, so anybody
+ * can build Doppio for themselves.
+ *
+ * It depends on [JVM_TEST_TASKS], the debug JVM test task of every module, and being in the task
+ * graph turns the strict switches on for them (see [DoppioRootPlugin]): a release cannot be made
+ * while a generated file is a stub, a text ships in English only or a unit is only reported. The
+ * probe and release test tasks are not run.
  */
 abstract class ReleaseManifest : DefaultTask() {
     /** `doppio.versionCode`: the APK reads the same property, so the codes are equal. */
@@ -207,6 +218,34 @@ abstract class ReleaseManifest : DefaultTask() {
     @get:Input
     abstract val manifestUrlSet: Property<Boolean>
 
+    /** True when the build was made with `-Pdoppio.homeFps`. */
+    @get:Input
+    abstract val homeFpsSet: Property<Boolean>
+
+    /** True where the release key is ([hasReleaseKey]). */
+    @get:Input
+    abstract val releaseKey: Property<Boolean>
+
+    /** The root of the checkout, for [uncommittedFiles] and [headCommit]. */
+    @get:Internal
+    abstract val checkout: DirectoryProperty
+
+    /** The commit of the checkout before anything was built. Set as [testsLeftOut] is. */
+    @get:Internal
+    abstract val commitAtStart: Property<String>
+
+    /** The release variant's APK, and what reads the folder it is in. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val releaseApks: DirectoryProperty
+
+    @get:Internal
+    abstract val loader: Property<BuiltArtifactsLoader>
+
+    /** False when `verifyApk` is left out of this run, with `-x`. Set as [testsLeftOut] is. */
+    @get:Internal
+    abstract val apkVerified: Property<Boolean>
+
     /** The JVM test tasks left out of this run, with `-x`. Set once the task graph is known. */
     @get:Internal
     abstract val testsLeftOut: ListProperty<String>
@@ -214,13 +253,26 @@ abstract class ReleaseManifest : DefaultTask() {
     @get:OutputFile
     abstract val manifestFile: RegularFileProperty
 
+    /** The copy of the release APK, under the name the manifest links. */
+    @get:OutputFile
+    abstract val apkFile: RegularFileProperty
+
     init {
         outputs.upToDateWhen { false }
     }
 
     /** The guards: fails with the reasons to refuse this release, or does nothing. */
     fun checkRelease() {
+        val root = checkout.get().asFile
         val reasons = refusals(versionCode.get(), publishedCode.orNull, manifestUrlSet.get()) +
+            apkRefusals(
+                releaseKey = releaseKey.get(),
+                uncommitted = uncommittedFiles(root),
+                commitAtStart = commitAtStart.orNull,
+                commit = headCommit(root),
+                homeFpsSet = homeFpsSet.get(),
+                apkVerified = apkVerified.get(),
+            ) +
             pictureProblems(pictures.get().asFile)
         if (reasons.isNotEmpty()) throw GradleException(reasons.joinToString("\n"))
         // Throws on a value no manifest can hold, such as an empty developer.
@@ -240,8 +292,13 @@ abstract class ReleaseManifest : DefaultTask() {
 
     @TaskAction
     fun write() {
+        // Again: the tests took their time, and a file or the commit may have changed under them.
         checkRelease()
         val manifest = manifest()
+        val apk = builtApks(loader.get(), releaseApks.get()).singleOrNull()
+            ?: throw GradleException("more than one APK in ${releaseApks.get().asFile}")
+        apk.copyTo(apkFile.get().asFile, overwrite = true)
+        logger.quiet("Wrote ${apkFile.get().asFile}")
         val file = manifestFile.get().asFile
         file.parentFile.mkdirs()
         file.writeText(manifest.toJson(), Charsets.UTF_8)
@@ -294,6 +351,58 @@ abstract class ReleaseManifest : DefaultTask() {
                 )
             }
         }
+
+        /**
+         * The reasons to refuse the APK of this build: no [releaseKey], files that are in no
+         * commit ([uncommittedFiles], `null` where git cannot say), a [commit] that is not the
+         * [commitAtStart], a trial's frame rate, or no `verifyApk` in the run.
+         */
+        fun apkRefusals(
+            releaseKey: Boolean,
+            uncommitted: List<String>?,
+            commitAtStart: String?,
+            commit: String?,
+            homeFpsSet: Boolean,
+            apkVerified: Boolean,
+        ): List<String> = buildList {
+            if (!releaseKey) {
+                add(
+                    "There is no $KEY_FILE, so the APK has this machine's debug key: a rider " +
+                        "could never install the next release over it. Make the release where " +
+                        "the release key is. To build Doppio for yourself, run assembleRelease.",
+                )
+            }
+            if (uncommitted == null) {
+                add("git does not say which commit this is: make the release from a checkout.")
+            } else if (uncommitted.isNotEmpty()) {
+                val more = uncommitted.size - NAMED_FILES
+                add(
+                    "The APK would hold code that is in no commit. Commit these files or take " +
+                        "them out of the checkout (${uncommitted.size}):\n" +
+                        uncommitted.take(NAMED_FILES).joinToString("\n") { "  $it" } +
+                        if (more > 0) "\n  and $more more" else "",
+                )
+            }
+            if (commit != commitAtStart) {
+                add(
+                    "The checkout was at ${commitAtStart ?: "no commit"} when this run began and " +
+                        "is at ${commit ?: "no commit"} now, so the APK may hold code of both. " +
+                        "Run releaseManifest again.",
+                )
+            }
+            if (homeFpsSet) {
+                add(
+                    "-Pdoppio.homeFps is set: that is a trial of the Home ride's frame rate. " +
+                        "Run releaseManifest without it.",
+                )
+            }
+            if (!apkVerified) {
+                add("$VERIFY_APK_TASK is left out (-x): a release needs it.")
+            }
+        }
+
+        /** So many files that are in no commit are named, the rest are counted. */
+        private const val NAMED_FILES = 10
 
         /** The Karoo's own screen: what a page picture measures, in pixels. */
         const val PICTURE_WIDTH = 480
@@ -396,8 +505,9 @@ fun registerReleaseManifest(project: Project) {
     )
     val task = project.tasks.register(RELEASE_MANIFEST_TASK, ReleaseManifest::class.java) {
         group = "release"
-        description = "Writes app/build.nosync/manifest.json, the update manifest of a release. " +
-            "Needs -PpublishedCode=<n>. Pass -PreleaseNotes=\"...\" too: without it the notes " +
+        description = "Writes manifest.json, the update manifest of a release, and doppio.apk, " +
+            "its APK, into app/build.nosync. Needs -PpublishedCode=<n>, the release key and a " +
+            "checkout without changes. Pass -PreleaseNotes=\"...\" too: without it the notes " +
             "are written empty, with a warning."
         // Keep: being in the graph turns the strict switches on for these tasks.
         dependsOn(JVM_TEST_TASKS)
@@ -415,15 +525,27 @@ fun registerReleaseManifest(project: Project) {
         publishedCode.set(providers.gradleProperty("publishedCode"))
         releaseNotes.set(providers.gradleProperty("releaseNotes").orElse(""))
         manifestUrlSet.set(providers.gradleProperty("manifestUrl").map { true }.orElse(false))
+        homeFpsSet.set(providers.gradleProperty("doppio.homeFps").map { true }.orElse(false))
+        releaseKey.set(hasReleaseKey(project))
+        checkout.set(project.rootProject.layout.projectDirectory)
         manifestFile.set(project.layout.buildDirectory.file(UpdateManifest.MANIFEST_ASSET))
+        apkFile.set(project.layout.buildDirectory.file(UpdateManifest.APK_ASSET))
     }
     val components = project.extensions.getByType(ApplicationAndroidComponentsExtension::class.java)
     components.onVariants(components.selector().withBuildType("release")) { variant ->
-        task.configure { applicationId.set(variant.applicationId) }
+        val apks = variant.artifacts.get(SingleArtifact.APK)
+        val apkLoader = variant.artifacts.getBuiltArtifactsLoader()
+        task.configure {
+            applicationId.set(variant.applicationId)
+            releaseApks.set(apks)
+            loader.set(apkLoader)
+        }
     }
     // The guards run as soon as the task graph is known, before the test tasks spend their time.
     project.gradle.taskGraph.whenReady {
         allTasks.filterIsInstance<ReleaseManifest>().forEach { release ->
+            release.apkVerified.set(hasTask("${project.path}:$VERIFY_APK_TASK"))
+            release.commitAtStart.set(headCommit(release.checkout.get().asFile))
             release.checkRelease()
             release.testsLeftOut.set(JVM_TEST_TASKS.filterNot { hasTask(it) })
         }

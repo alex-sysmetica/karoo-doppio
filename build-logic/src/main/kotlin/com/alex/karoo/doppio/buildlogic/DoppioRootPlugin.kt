@@ -32,20 +32,35 @@ const val BUILD_FOLDER = "build.nosync"
 const val RELEASE_MANIFEST_TASK = "releaseManifest"
 
 /**
- * Applied by the root build: names the build folders ([BUILD_FOLDER]), registers
- * `checkModuleGraph`, `parityCheck` and `jvmTests`, and hands the strict switches to every test
- * task of every module.
+ * Applied by the root build: names the build folders ([BUILD_FOLDER]), keeps the tests out of the
+ * build cache, registers `checkModuleGraph`, `parityCheck` and `jvmTests`, and hands the strict
+ * switches to every test task of every module.
  */
 class DoppioRootPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         check(project == project.rootProject) { "doppio.root belongs to the root build only" }
         project.allprojects {
             layout.buildDirectory.set(layout.projectDirectory.dir(BUILD_FOLDER))
+            keepTestsOutOfTheBuildCache(this)
         }
         registerCheckModuleGraph(project)
         registerParityCheck(project)
         registerJvmTests(project)
         wireStrictSwitches(project)
+    }
+}
+
+/**
+ * No test task takes its result from the build cache or puts one there.
+ *
+ * The cache (`org.gradle.caching`) is one folder for every checkout on this machine. Several tests
+ * read files that are no input of their task: the sources of other modules, the generated files,
+ * the notices. For those Gradle would find the green result of another checkout, where the file
+ * was still right.
+ */
+fun keepTestsOutOfTheBuildCache(project: Project) {
+    project.tasks.withType(Test::class.java).configureEach {
+        outputs.doNotCacheIf("a test may read files that are no input of its task") { true }
     }
 }
 

@@ -14,11 +14,12 @@
 #      here. The hooks' own scripts run, so their patterns have one home: .githooks/.
 #   4. parityCheck, when both fixture folders are present: the code still makes the fixtures
 #      recorded from it. The fixtures are not part of this repository: without them this step
-#      says so and is skipped.
+#      says so and is skipped, and so are the tests of step 1 that compare with them.
 #
 # It runs no generator and never releaseManifest, so the strict switches stay off: a stub passes
 # here and blocks only a release. Every step runs, also after a failure. The exit status is 0
-# only when no step failed. Copy the summary at the end into the pull request.
+# only when no step failed. The last line says what was skipped: that part checked nothing. Copy
+# the summary at the end into the pull request.
 #
 #   --base <branch>   the branch this one starts from, for step 3 (default: main)
 #   --only <steps>    run only these steps, for example --only 3 or --only 1,2. A partial
@@ -66,6 +67,8 @@ app-shell/src/test/resources/fixtures/screens"
 
 summary=""
 failed=0
+skipped_steps=""
+skipped_tests=0
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/local-check.XXXXXX") || exit 2
 tree="$scratch/tree"
 
@@ -85,6 +88,7 @@ record() {
     summary="$summary$line
 "
     [ "$2" = "FAILED" ] && failed=1
+    [ "$2" = "skipped" ] && skipped_steps="$skipped_steps, step $1"
     return 0
 }
 
@@ -127,6 +131,12 @@ counts() {
             bad += attr("failures") + attr("errors")
         }
         END { printf "    %-44s %d run, %d skipped, %d failed\n", task, run, skipped, bad }'
+}
+
+# total <run|skipped>: that column of the lines of counts, added up.
+total() {
+    awk -v what="$1," '{ for (i = 2; i <= NF; i++) if ($i == what) sum += $(i - 1) }
+        END { print sum + 0 }' "$scratch/counts"
 }
 
 # failures <results folder>: the message of every test case that failed in this run, read from
@@ -186,8 +196,11 @@ unit_tests() {
     echo "Test counts:"
     for task in $tasks; do
         counts "$task" "$(results "$task")"
-    done
-    counts "build-logic test" "build-logic/build/test-results/test"
+    done >"$scratch/counts"
+    counts "build-logic test" "build-logic/build/test-results/test" >>"$scratch/counts"
+    cat "$scratch/counts"
+    skipped_tests=$(total skipped)
+    note="$(total run) run, $skipped_tests skipped${note:+; $note}"
     if [ "$status" = "FAILED" ]; then
         echo "Messages of the failed tests:"
         for task in $tasks; do
@@ -324,6 +337,11 @@ if [ "$failed" -ne 0 ]; then
 fi
 if [ "$only" != "1,2,3,4" ]; then
     echo "A partial run (steps $only) passed. A pull request needs the whole check."
+    exit 0
+fi
+if [ -n "$skipped_steps" ] || [ "$skipped_tests" -gt 0 ]; then
+    echo "The local check passed, but this part of it was skipped and checked nothing:"
+    echo "$skipped_tests test(s)$skipped_steps."
     exit 0
 fi
 echo "The local check passed."

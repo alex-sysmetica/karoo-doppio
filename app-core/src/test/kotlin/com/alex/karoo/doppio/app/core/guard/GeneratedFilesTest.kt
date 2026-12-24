@@ -24,6 +24,8 @@ import org.junit.Test
  * of `src/test` is not a generated file.
  *
  * To change a generated file, change its source and run its part again. Never fix a hash by hand.
+ * The generator and its sources are the maintainer's and not in this repository: CONTRIBUTING.md,
+ * "Generated files", says what everybody else does.
  *
  * The plain tables (the strings, the catalogue and the app's own data) are edited by hand since
  * KE-124: they carry no header, and a header on one of them fails.
@@ -55,9 +57,25 @@ class GeneratedFilesTest {
         if (problems.isNotEmpty()) {
             fail(
                 "Rule 8, generated files are not edited by hand. ${problems.size} problem(s):\n" +
-                    problems.joinToString("\n") { "  $it" },
+                    problems.joinToString("\n") { "  $it" } +
+                    "\nWithout the generator, see \"$GUIDE_HEADING\" in $GUIDE.",
             )
         }
+    }
+
+    /** Somebody without the generator reads there what to do, whichever file they came from. */
+    @Test
+    fun theGuideNamesEveryGeneratedFile() {
+        val guide = root.resolve(GUIDE).readText()
+        val section = guide.substringAfter(GUIDE_HEADING, "").substringBefore("\n## ")
+        assertTrue("$GUIDE has no section \"$GUIDE_HEADING\"", section.isNotEmpty())
+        val names = Regex("`([\\w*]+\\.\\w+)`").findAll(section)
+            .map { Regex(it.groupValues[1].replace(".", "\\.").replace("*", ".*")) }.toList()
+        // The Home world's pictures and their table have no header that says so.
+        val home = root.resolve(RESOURCES).walk().filter { it.name.startsWith("pic_home_") }
+        val missing = (generatedFiles() + home.sorted())
+            .filter { file -> names.none { it.matches(file.name) } }
+        assertEquals("not in $GUIDE, \"$GUIDE_HEADING\"", emptyList<String>(), missing.map(::rel))
     }
 
     @Test
@@ -222,6 +240,11 @@ class GeneratedFilesTest {
     }
 
     private companion object {
+        /** The page for contributors, and its section on these files. */
+        const val GUIDE = "CONTRIBUTING.md"
+        const val GUIDE_HEADING = "Generated files"
+        const val RESOURCES = "app/src/main/res"
+
         const val STRICT_GEN = "doppio.strictGen"
 
         /**

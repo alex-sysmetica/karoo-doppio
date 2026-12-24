@@ -221,6 +221,63 @@ class ReleaseManifestTest {
         assertTrue(refusals.single().contains("-PmanifestUrl"))
     }
 
+    private fun apkRefusals(
+        releaseKey: Boolean = true,
+        uncommitted: List<String>? = emptyList(),
+        commitAtStart: String? = "1a2b3c4",
+        commit: String? = commitAtStart,
+        homeFpsSet: Boolean = false,
+        apkVerified: Boolean = true,
+    ) = ReleaseManifest.apkRefusals(
+        releaseKey, uncommitted, commitAtStart, commit, homeFpsSet, apkVerified,
+    )
+
+    @Test
+    fun takesAnApkWithTheReleaseKeyFromACleanCheckout() {
+        assertEquals(emptyList<String>(), apkRefusals())
+    }
+
+    @Test
+    fun refusesAnApkWithADebugKey() {
+        val refusal = apkRefusals(releaseKey = false).single()
+        assertTrue(refusal, "keystore.properties" in refusal && "debug key" in refusal)
+        assertTrue("says what to do without the key: $refusal", "assembleRelease" in refusal)
+    }
+
+    @Test
+    fun refusesAnApkFromFilesThatAreInNoCommit() {
+        val refusal = apkRefusals(uncommitted = listOf(" M app/Old.kt", "?? app/New.kt")).single()
+        assertTrue(refusal, "in no commit" in refusal)
+        assertTrue(refusal, refusal.endsWith("(2):\n   M app/Old.kt\n  ?? app/New.kt"))
+        val many = apkRefusals(uncommitted = List(57) { "?? $it.kt" }).single()
+        assertTrue(many, many.endsWith("\n  ?? 9.kt\n  and 47 more"))
+    }
+
+    @Test
+    fun refusesAnApkWhoseCommitIsNotKnown() {
+        val refusal = apkRefusals(uncommitted = null, commitAtStart = null).single()
+        assertTrue(refusal, "git does not say" in refusal)
+    }
+
+    /** A pull or a commit during the run leaves nothing uncommitted behind. */
+    @Test
+    fun refusesAnApkWhenTheCommitChangedDuringTheRun() {
+        val refusal = apkRefusals(commitAtStart = "1a2b3c4", commit = "5d6e7f8").single()
+        assertTrue(refusal, "1a2b3c4" in refusal && "5d6e7f8" in refusal)
+        assertTrue(refusal, "no commit" in apkRefusals(commit = null).single())
+    }
+
+    @Test
+    fun refusesATrialOfTheFrameRateAndAnApkNobodyChecked() {
+        assertTrue("-Pdoppio.homeFps" in apkRefusals(homeFpsSet = true).single())
+        assertTrue("verifyApk" in apkRefusals(apkVerified = false).single())
+    }
+
+    @Test
+    fun namesEveryReasonAtOnce() {
+        assertEquals(5, apkRefusals(false, listOf("?? a"), "1a2b3c4", "5d6e7f8", true, false).size)
+    }
+
     private fun strings(body: String) = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
         "<resources>\n" +
         "  <string name=\"host_extension_name\">Other</string>\n" +

@@ -10,6 +10,7 @@ import java.util.zip.ZipFile
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
+import org.gradle.api.file.Directory
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
@@ -75,21 +76,14 @@ abstract class VerifyApk : DefaultTask() {
     fun verify() {
         val lock = IdsLock.read(idsLock.get().asFile)
         val problems = mutableListOf<String>()
-        apkFiles(releaseApks).forEach { problems += checkRelease(it, lock) }
-        apkFiles(debugApks).forEach { problems += checkDebug(it) }
+        builtApks(loader.get(), releaseApks.get()).forEach { problems += checkRelease(it, lock) }
+        builtApks(loader.get(), debugApks.get()).forEach { problems += checkDebug(it) }
         if (problems.isNotEmpty()) {
             throw GradleException(
                 "verifyApk found ${problems.size} problem(s):\n" +
                     problems.joinToString("\n") { "  - $it" },
             )
         }
-    }
-
-    private fun apkFiles(folder: DirectoryProperty): List<File> {
-        val files = loader.get().load(folder.get())?.elements?.map { File(it.outputFile) }
-            .orEmpty()
-        if (files.isEmpty()) throw GradleException("verifyApk: no APK in ${folder.get().asFile}")
-        return files
     }
 
     private fun checkRelease(file: File, lock: IdsLock): List<String> = Apk.open(file).use { apk ->
@@ -298,6 +292,13 @@ internal fun permissionProblem(element: XmlElement, applicationId: String?): Str
 /** The two elements that may carry the app's own permission. */
 private val OWN_PERMISSION_ELEMENTS = setOf("permission", "uses-permission")
 
+/** The APKs a variant's build left in [folder]: at least one. */
+internal fun builtApks(loader: BuiltArtifactsLoader, folder: Directory): List<File> =
+    loader.load(folder)?.elements?.map { File(it.outputFile) }.orEmpty()
+        .ifEmpty { throw GradleException("no APK in ${folder.asFile}") }
+
+const val VERIFY_APK_TASK = "verifyApk"
+
 /**
  * Registers `verifyApk` on `:app`, inside `withPlugin("com.android.application")`. Its inputs are
  * the APK folders of the debug and the release variant, so it builds them first. It is a release
@@ -305,7 +306,7 @@ private val OWN_PERMISSION_ELEMENTS = setOf("permission", "uses-permission")
  * `releaseManifest` depends on it: no update manifest is written for unchecked APKs.
  */
 fun registerVerifyApk(project: Project) {
-    val task = project.tasks.register("verifyApk", VerifyApk::class.java) {
+    val task = project.tasks.register(VERIFY_APK_TASK, VerifyApk::class.java) {
         group = "verification"
         description = "Inspects the debug and release APKs: components, ids, permissions, marks."
         idsLock.set(project.rootProject.layout.projectDirectory.file("ids.lock"))

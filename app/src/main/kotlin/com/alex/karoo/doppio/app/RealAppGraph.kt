@@ -32,8 +32,10 @@ import com.alex.karoo.doppio.app.karoo.SdkKarooPort
 import com.alex.karoo.doppio.app.log.DebugLog
 import com.alex.karoo.doppio.app.log.DebugWatch
 import com.alex.karoo.doppio.app.log.debugLog
+import com.alex.karoo.doppio.app.ride.AndroidDisplaySource
 import com.alex.karoo.doppio.app.ride.AndroidLocaleSource
 import com.alex.karoo.doppio.app.ride.AndroidThemeSource
+import com.alex.karoo.doppio.app.ride.DisplaySource
 import com.alex.karoo.doppio.app.ride.FileRideLog
 import com.alex.karoo.doppio.app.ride.KarooPageSource
 import com.alex.karoo.doppio.app.ride.LocaleSource
@@ -128,7 +130,9 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
 
     override val theme: ThemeSource = AndroidThemeSource(app)
 
-    override val page: PageSource = KarooPageSource(link, policies)
+    private val display: DisplaySource = AndroidDisplaySource(app, scope)
+
+    override val page: PageSource = KarooPageSource(link, policies, display)
 
     override val locale: LocaleSource = AndroidLocaleSource(app)
 
@@ -149,6 +153,7 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
         link,
         theme,
         locale,
+        display,
         ownTypes = "TYPE_EXT::${BuildConfig.EXTENSION_ID}::",
         log = log,
     )

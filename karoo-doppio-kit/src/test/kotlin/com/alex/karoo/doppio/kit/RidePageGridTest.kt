@@ -90,4 +90,35 @@ class RidePageGridTest {
         assertFalse(over.shows(60 to 19, own = listOf(60 to 40)))
         assertFalse(over.shows(60 to 41, own = listOf(60 to 40)))
     }
+
+    @Test
+    fun aViewOfAnotherPageThatFillsAPartOfTheFreeRowsIsNotOnThisOne() {
+        // 15 rows are free here; the same field is 60 by 20 on a second page.
+        val short = RidePageGrid(listOf(60 to 15, 60 to 15, 60 to 15))
+        assertFalse(short.shows(60 to 20, own = listOf(60 to 15)))
+    }
+
+    @Test
+    fun aMapTakesItsRowsAsAnyElementDoes() {
+        // A page of a map and four fields, as the Karoo tells it: no row is free.
+        val map = RidePageGrid(listOf(60 to 36, 30 to 12, 30 to 12, 30 to 12, 30 to 12))
+        assertTrue(map.shows(30 to 12, own = listOf(30 to 12)))
+        assertFalse(map.shows(30 to 15, own = listOf(30 to 12)))
+        assertFalse(map.shows(30 to 48, own = listOf(30 to 12)))
+    }
+
+    @Test
+    fun eachOfTwoUnevenColumnsGivesItsOwnFreeRows() {
+        // 40 rows are free under the first field and 30 under the second.
+        val uneven = RidePageGrid(listOf(30 to 20, 30 to 30))
+        assertTrue(uneven.shows(30 to 60, own = listOf(30 to 20)))
+        assertTrue(uneven.shows(30 to 60, own = listOf(30 to 30)))
+        assertFalse(uneven.shows(30 to 45, own = listOf(30 to 20)))
+    }
+
+    @Test
+    fun onAPageThatAsksForTooMuchAPartOfWhatIsMissingDoesNotCount() {
+        val over = RidePageGrid(listOf(60 to 40, 60 to 40))
+        assertFalse(over.shows(60 to 30, own = listOf(60 to 40)))
+    }
 }

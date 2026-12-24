@@ -72,6 +72,10 @@ class FakePage : PageSource {
     }
 }
 
+class FakeDisplay : DisplaySource {
+    override val on = MutableStateFlow(true)
+}
+
 /** [tell] says that the zone or the clock setting changed, as Android does. */
 class FakeLocale : LocaleSource {
     override val system = MutableStateFlow("en-US")

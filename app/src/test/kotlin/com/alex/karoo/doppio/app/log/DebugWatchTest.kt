@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
 import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.karoo.FakeKarooLink
+import com.alex.karoo.doppio.app.ride.FakeDisplay
 import com.alex.karoo.doppio.app.ride.FakeLocale
 import com.alex.karoo.doppio.app.ride.FakeTheme
 import com.alex.karoo.doppio.app.ride.RecordingLog
@@ -30,9 +31,10 @@ class DebugWatchTest {
     private val store = ConfigStore(MemoryKeyValue(), newestRelease = "1.0.0")
     private val link = FakeKarooLink()
     private val locale = FakeLocale()
+    private val display = FakeDisplay()
     private val log = RecordingLog().apply { recording = 1 }
     private val watch =
-        DebugWatch(store, link, FakeTheme(), locale, ownTypes = "TYPE_EXT::doppio::", log)
+        DebugWatch(store, link, FakeTheme(), locale, display, "TYPE_EXT::doppio::", log)
 
     @Test
     fun theStateHasEverySourceOnce() {
@@ -40,9 +42,10 @@ class DebugWatchTest {
         assertEquals(10, lines.count { it.startsWith("set field=") })
         listOf(
             "set StyleSettings(", "set AppSettings(", "set AppState(", "ride IDLE", "profile none",
-            "nav IDLE", "page unknown", "theme LIGHT", "locale tag=en-US zone=Z offset=Z",
+            "nav IDLE", "page unknown", "display on", "theme LIGHT",
+            "locale tag=en-US zone=Z offset=Z",
         ).forEach { start -> assertEquals(start, 1, lines.count { it.startsWith(start) }) }
-        assertEquals(19, lines.size)
+        assertEquals(20, lines.size)
     }
 
     @Test
@@ -63,6 +66,17 @@ class DebugWatchTest {
         assertEquals("ride RECORDING", log.details[1])
         assertTrue(log.details[2], log.details[2].startsWith("locale tag=en-US zone=Europe/Warsaw"))
         job.cancel()
+    }
+
+    @Test
+    fun theDisplayGoingOffAndOnIsWritten() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        for (on in listOf(false, true)) {
+            display.on.value = on
+            runCurrent()
+        }
+        assertEquals(listOf("display off", "display on"), log.details)
     }
 
     /** A bell that is switched off and one without room look the same on the field, not here. */
@@ -109,6 +123,8 @@ class DebugWatchTest {
         val lines = watch.lines()
         assertTrue(lines.contains("nav ROUTE distance=known reversed=false pois=2 profile=known"))
         assertTrue(lines.contains("page grids=60x30,30x15 own doppio-3=60x30"))
+        link.page.value = PageSnapshot(listOf(60 to 36, 30 to 24), emptyMap(), map = true)
+        assertTrue(watch.lines().contains("page map grids=60x36,30x24 own none"))
         listOf("81234", "15432", "22222", "777", "812", "someoneelse", "secret").forEach { mark ->
             assertTrue(mark, lines.none { mark in it })
         }

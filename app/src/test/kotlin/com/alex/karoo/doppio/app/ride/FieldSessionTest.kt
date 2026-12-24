@@ -38,6 +38,7 @@ import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.values.PageSnapshot
 import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
 import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
@@ -305,6 +306,84 @@ class FieldSessionTest(private val measured: Measured) {
         assertEquals(21_000L, rig.sink.times.last())
         assertEquals(listOf(""), rig.page.asked.distinct())
         rig.assertHappy()
+    }
+
+    // The display (KE-174).
+
+    @Test
+    fun aDarkDisplayStopsTheFramesAndALitOneDrawsAtOnce() = runTest {
+        val display = FakeDisplay()
+        val rig = rig(HR_PAIR, display = display)
+        rig.link.page.value = pageOf(shown = true)
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 141.0)
+        advance(2_000)
+        display.on.value = false
+        runCurrent()
+        val before = rig.sink.frames.size
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.AVERAGE_HR, 136.0)
+        advance(60_000)
+        assertEquals(before, rig.sink.frames.size)
+
+        // Changed in the dark: the first frame has it all.
+        val light = rig.sink.last.palette.fill(ColourRole.Cell)
+        rig.theme.theme.value = Theme.DARK
+        runCurrent()
+        val woken = testScheduler.currentTime
+        display.on.value = true
+        runCurrent()
+        assertEquals(before + 1, rig.sink.frames.size)
+        assertEquals(woken, rig.sink.times.last())
+        assertEquals("HR, 142, 136", rig.sink.last.description)
+        assertNotEquals(light, rig.sink.last.palette.fill(ColourRole.Cell))
+        rig.assertHappy()
+    }
+
+    @Test
+    fun aFieldThatStartsInTheDarkDrawsWhenTheDisplayComesOn() = runTest {
+        val display = FakeDisplay().apply { on.value = false }
+        val rig = rig(HR_PAIR, display = display)
+        rig.start()
+        advance(60_000)
+        assertEquals(0, rig.sink.frames.size)
+        display.on.value = true
+        runCurrent()
+        assertEquals(listOf(60_000L), rig.sink.times)
+        rig.assertHappy()
+    }
+
+    @Test
+    fun aPageChangedInTheDarkDecidesWhatIsDrawnInTheLight() = runTest {
+        val display = FakeDisplay()
+        val rig = rig(HR_PAIR, display = display)
+        rig.link.page.value = pageOf(shown = true)
+        rig.start()
+        display.on.value = false
+        runCurrent()
+        rig.link.page.value = pageOf(shown = false)
+        display.on.value = true
+        advance(60_000)
+        assertEquals(1, rig.sink.frames.size)
+        rig.link.page.value = pageOf(shown = true)
+        runCurrent()
+        assertEquals(2, rig.sink.frames.size)
+    }
+
+    /** No word of Android that the display is on: the field still draws within a second. */
+    @Test
+    fun aMissedWordOfTheDisplayLeavesNoFieldFrozen() = runTest {
+        var lit = true
+        val display = DisplayState(backgroundScope) { lit }.also { it.read() }
+        val rig = rig(HR_PAIR, display = display)
+        rig.start()
+        lit = false
+        display.read()
+        advance(60_000)
+        assertEquals(1, rig.sink.frames.size)
+        lit = true
+        advance(1_000)
+        assertEquals(2, rig.sink.frames.size)
     }
 
     // Failures.
@@ -1072,6 +1151,7 @@ class FieldSessionTest(private val measured: Measured) {
         config: FieldConfig,
         view: ViewInfo,
         policies: RidePolicies,
+        display: DisplaySource?,
         measured: Measured,
     ) {
         val link = FakeKarooLink().apply { profile.value = PROFILE }
@@ -1107,7 +1187,7 @@ class FieldSessionTest(private val measured: Measured) {
                 engine = engine(metrics),
                 catalogue = catalogue,
                 theme = theme,
-                page = page,
+                page = display?.let { KarooPageSource(link, policies, it) } ?: page,
                 locale = locale,
                 policies = policies,
                 log = log,
@@ -1153,11 +1233,18 @@ class FieldSessionTest(private val measured: Measured) {
         runCurrent()
     }
 
+    /** With a [display] the page is the Karoo's own, as its link tells it, not the fake one. */
     private fun TestScope.rig(
         config: FieldConfig,
         view: ViewInfo = VIEW,
         policies: RidePolicies = RidePolicies(),
-    ) = Rig(this, config, view, policies, measured)
+        display: DisplaySource? = null,
+    ) = Rig(this, config, view, policies, display, measured)
+
+    /** The page the Karoo tells, with the field on it or not. The session asks with no type id. */
+    private fun pageOf(shown: Boolean) = (VIEW.gridW to VIEW.gridH).let { grid ->
+        PageSnapshot(listOf(grid, grid), if (shown) mapOf("" to listOf(grid)) else emptyMap())
+    }
 
     companion object {
         @JvmStatic

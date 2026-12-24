@@ -17,12 +17,20 @@ interface ThemeSource {
 }
 
 /**
- * Whether a view is on the ride page that is on screen. [typeId] is the full data type id,
- * `TYPE_EXT::<extension>::<typeId>`, the key of the page's field grids. [view] gives the grid
- * size of the view.
+ * Whether a view is on the ride page that is on screen, with the display on. [typeId] is the full
+ * data type id, `TYPE_EXT::<extension>::<typeId>`, the key of the page's field grids. [view]
+ * gives the grid size of the view.
  */
 interface PageSource {
     fun visible(typeId: String, view: ViewInfo): Flow<Boolean>
+}
+
+/**
+ * Whether the Karoo's display is on. The rider can put it to sleep in a ride: the Karoo keeps the
+ * views started then and tells no other page.
+ */
+interface DisplaySource {
+    val on: StateFlow<Boolean>
 }
 
 /**

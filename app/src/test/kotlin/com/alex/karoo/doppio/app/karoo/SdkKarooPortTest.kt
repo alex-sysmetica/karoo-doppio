@@ -26,6 +26,7 @@ import io.hammerhead.karooext.models.UserProfile.PreferredUnit
 import io.hammerhead.karooext.models.UserProfile.PreferredUnit.UnitType
 import io.hammerhead.karooext.models.UserProfile.Zone
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -171,6 +172,7 @@ class SdkKarooPortTest {
             ),
             page.toSnapshot(),
         )
+        assertTrue(page.copy(mapPage = true).toSnapshot().map)
     }
 
     private fun profile(distance: UnitType, elevation: UnitType, hr: Int, power: Int) = UserProfile(

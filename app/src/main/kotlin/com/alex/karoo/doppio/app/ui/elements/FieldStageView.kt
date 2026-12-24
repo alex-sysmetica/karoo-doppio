@@ -9,9 +9,11 @@ import android.graphics.Canvas
 import android.view.View
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
+import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.ui.Cancellable
+import com.alex.karoo.doppio.ui.android.elements.CardShadow
 import com.alex.karoo.doppio.ui.android.elements.ElementView
 import com.alex.karoo.doppio.ui.android.elements.UiDeps
 import com.alex.karoo.doppio.ui.android.elements.speakOrHide
@@ -126,7 +128,7 @@ class FieldStageView(context: Context, private val fieldDeps: FieldDeps) :
 
     /** One field with its shadow, in the middle of the stage. */
     private inner class Face(context: Context) : FrameLayout(context) {
-        private val shadow = CardShadow()
+        private val shadow = CardShadow(FieldTokensGen.page.cornerRadius.toFloat())
         private val slot = PreviewSlot(fieldDeps, context) { shown(this) }
 
         /** The cell it was last asked to show. */

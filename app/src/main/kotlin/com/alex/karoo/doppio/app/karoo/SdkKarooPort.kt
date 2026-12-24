@@ -190,4 +190,5 @@ internal fun NavigationState.toSnapshot(
 internal fun RideProfile.Page.toSnapshot() = PageSnapshot(
     all = elements.map { it.gridSize },
     ofType = elements.groupBy({ it.dataTypeId }, { it.gridSize }),
+    map = mapPage,
 )

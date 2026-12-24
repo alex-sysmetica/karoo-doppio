@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
 import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
 import com.alex.karoo.doppio.app.karoo.KarooLink
+import com.alex.karoo.doppio.app.ride.DisplaySource
 import com.alex.karoo.doppio.app.ride.LocaleSource
 import com.alex.karoo.doppio.app.ride.RideLog
 import com.alex.karoo.doppio.app.ride.ThemeSource
@@ -20,8 +21,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The state every field depends on, for the debug log: the settings, the ride, the profile, the
- * navigation, the page on screen, the theme and the language. [lines] is all of it now, the head
- * of each log file, and [run] writes each line that has changed since a [snapshot].
+ * navigation, the page on screen, the display, the theme and the language. [lines] is all of it
+ * now, the head of each log file, and [run] writes each line that has changed since a [snapshot].
  *
  * It only reads what the graph already holds: it opens no stream and keeps no connection up.
  *
@@ -34,6 +35,7 @@ class DebugWatch(
     private val link: KarooLink,
     private val theme: ThemeSource,
     private val locale: LocaleSource,
+    private val display: DisplaySource,
     private val ownTypes: String,
     private val log: RideLog,
 ) {
@@ -57,6 +59,7 @@ class DebugWatch(
             Part(link.profile) { listOf(profile(link.profile.value)) },
             Part(link.nav) { listOf(nav(link.nav.value)) },
             Part(link.page) { listOf(page(link.page.value, ownTypes)) },
+            Part(display.on) { listOf("display ${if (display.on.value) "on" else "off"}") },
             Part(theme.theme) { listOf("theme ${theme.theme.value}") },
             // Summer time starts and ends with no word from Android: read the zone again.
             Part(merge(locale.system, locale.timeChanges, config.app, everyMinute())) {
@@ -130,7 +133,8 @@ class DebugWatch(
             val own = page.ofType.filterKeys { it.startsWith(ownTypes) }
                 .mapKeys { (type, _) -> type.removePrefix(ownTypes) }.entries
                 .joinToString(" ") { (field, grids) -> "$field=${text(grids)}" }
-            return "page grids=${text(page.all)} own ${own.ifEmpty { "none" }}"
+            val kind = if (page.map) "page map" else "page"
+            return "$kind grids=${text(page.all)} own ${own.ifEmpty { "none" }}"
         }
 
         private fun known(has: Boolean) = if (has) "known" else "none"

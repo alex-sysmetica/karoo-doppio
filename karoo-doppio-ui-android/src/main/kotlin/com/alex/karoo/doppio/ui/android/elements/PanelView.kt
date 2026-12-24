@@ -5,7 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RectF
+import android.graphics.Rect
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.core.graphics.withClip
@@ -26,9 +26,12 @@ import kotlin.math.max
 class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Panel>(context) {
     private val inner = InnerElement(this, factory)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val shadow = Paint(Paint.ANTI_ALIAS_FLAG)
     private val shape = Path()
-    private val card = Path()
+
+    /** The inner element's box on the paper while it has a shadow, and the shadow round it. */
+    private var card: Rect? = null
+    private var shadow = CardShadow(CARD_RADIUS)
+    private var corner = CARD_RADIUS
     private var deps: UiDeps? = null
     private var border = false
     private var radius = RADIUS
@@ -45,14 +48,15 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
         border = e.border
         radius = if (e.rect.w < Dims.SCREEN_W) RADIUS else 0f
         val corner = inner.show(e.inner, e.rect, deps)?.cardRadius ?: CARD_RADIUS
-        card.rewind()
-        e.inner?.takeIf { e.shadow }?.let {
-            val box = RectF(it.rect.toPx())
-            box.offset(-e.rect.toPx().left.toFloat(), -e.rect.toPx().top.toFloat())
-            card.addRoundRect(box, corner, corner, Path.Direction.CW)
+        if (corner != this.corner) {
+            this.corner = corner
+            shadow = CardShadow(corner)
         }
-        shadow.color = deps.palette.panel
-        shadow.setShadowLayer(SHADOW_RADIUS, 0f, SHADOW_DOWN, deps.palette.cellShadow)
+        shadow.dress(deps.palette)
+        card = e.inner?.takeIf { e.shadow }?.let {
+            val on = e.rect.toPx()
+            it.rect.toPx().apply { offset(-on.left, -on.top) }
+        }
         invalidate()
     }
 
@@ -67,10 +71,9 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
         canvas.withClip(shape) {
             drawGrid(this, w, h, FINE_PITCH, FINE_LINE, palette.panelLineFine)
             drawGrid(this, w, h, COARSE_PITCH, COARSE_LINE, palette.panelLine)
-            if (card.isEmpty) return@withClip
-            // Round the inner element only, never under it: it may have no ground of its own.
-            clipOutPath(card)
-            drawPath(card, shadow)
+            val card = card ?: return@withClip
+            translate(card.left.toFloat(), card.top.toFloat())
+            shadow.draw(this, card.width(), card.height(), 1f, 0f, 0f, 0f)
         }
         if (border) {
             edge.color = palette.panelBorder
@@ -106,10 +109,6 @@ class PanelView(context: Context, factory: ElementViewFactory) : ElementView<Pan
 
         /** The corner the shadow goes round when the inner view reports none of its own. */
         const val CARD_RADIUS = 14f
-
-        /** A blur of 6 px, 2 px down. */
-        const val SHADOW_RADIUS = 4.33f
-        const val SHADOW_DOWN = 2f
     }
 }
 

@@ -84,7 +84,7 @@ object StringsPl : Strings {
             "colour_pumpkin" to "Dynia",
             "colour_raspberry" to "Malina",
             "colours" to "Kolory",
-            "coming_in_a_later_update" to "W kolejnej aktualizacji",
+            "coming_in_a_later_update" to "W przyszłej aktualizacji",
             "contrib_body" to "Doppio ma otwarty kod. Mieszka na GitHubie: każdy może go czytać, " +
                 "poprawiać i ulepszać.",
             "contrib_footer" to "Każdy pull request stawia następną kolejkę.",
@@ -96,7 +96,7 @@ object StringsPl : Strings {
             "desc_climbing_and_descending_left" to "Ile jeszcze w górę i w dół na trasie",
             "desc_climbing_left_and_top" to "Ile dziś jeszcze pod górę i szczyt tego podjazdu",
             "desc_climbing_to_stop_and_finish" to "Wznios do postoju i do mety",
-            "desc_daylight_vs_riding" to "Reszta dnia na tle reszty trasy",
+            "desc_daylight_vs_riding" to "Ile do zmroku, a ile do mety",
             "desc_done_and_to_ride" to "Za tobą i przed tobą",
             "desc_full_and_drain" to "Ile baterii i jak szybko topnieje",
             "desc_full_and_hours" to "Ile baterii i na ile godzin starczy",
@@ -107,7 +107,7 @@ object StringsPl : Strings {
             "desc_lap_vs_last" to "To okrążenie na tle poprzedniego",
             "desc_lap_vs_ride" to "To okrążenie na tle całej jazdy",
             "desc_left_of_climb" to "Ile zostało z tego podjazdu",
-            "desc_next_stop_and_climbing" to "Następny postój i podjazdy po drodze",
+            "desc_next_stop_and_climbing" to "Następny postój i wznios po drodze",
             "desc_next_stop_and_finish" to "Następny postój i meta",
             "desc_next_stop_and_finish_in_time" to "Następny postój i meta, w czasie",
             "desc_next_stop_and_when" to "Następny postój i kiedy tam dotrzesz",
@@ -211,7 +211,7 @@ object StringsPl : Strings {
                 "obok średnia prędkość 21.5",
             "intro1_example_header_label" to "Przykładowe pole, styl U góry: prędkość 27.8, " +
                 "średnia prędkość 21.5 nad nią, pod nazwą",
-            "intro1_footer" to "Dopasujesz niemal wszystko. W kilku krokach zaparzymy Doppio " +
+            "intro1_footer" to "Dopasujesz naprawdę dużo. W kilku krokach zaparzymy Doppio " +
                 "tak, jak lubisz.",
             "intro1_header_label" to "U góry: nad wartością, pod nazwą",
             "intro1_header_sub" to "nad wartością, pod nazwą",
@@ -220,7 +220,7 @@ object StringsPl : Strings {
                 "Nalej blend firmowy albo zaparz własny.",
             "intro2_example_your_own_label" to "Przykład: własny blend, pusta filiżanka",
             "intro2_footer" to "Blendy nalejesz później: Start › Pola.",
-            "intro2_heading" to "Blend firmowy czy własny",
+            "intro2_heading" to "Blend firmowy albo własny",
             "intro2_house_blend_sub" to "Gotowa para od nas",
             "intro2_your_own_sub" to "Wybierasz obie wartości",
             "intro3_body" to "Tylko jedna wartość? Nalej solo: ten sam styl, czcionka i kolor co " +
@@ -233,9 +233,9 @@ object StringsPl : Strings {
             "intro3_heading" to "Solo też smakuje",
             "intro4_body" to "Wiatr, biegi AXS, ciśnienie w oponach i inne wciąż są w palarni. " +
                 "Wypatruj ich w kolejnych aktualizacjach.",
-            "intro4_example_gears_label" to "Wkrótce: pole przełożenia AXS, 2.94 na 17, z kasetą " +
-                "i bieżącą zębatką",
-            "intro4_example_wind_label" to "Wkrótce: pole wiatru, 18 i −2, oraz tarcza " +
+            "intro4_example_gears_label" to "Później: pole przełożenia AXS, 2.94 na 17, " +
+                "z kasetą i bieżącą zębatką",
+            "intro4_example_wind_label" to "Później: pole wiatru, 18 i −2, oraz tarcza " +
                 "pokazująca, skąd wieje",
             "intro4_footer" to "Powiadomienie da znać, gdy wjadą.",
             "intro4_heading" to "Wkrótce w menu",
@@ -252,7 +252,7 @@ object StringsPl : Strings {
             "language" to "Język",
             "lap" to "Okrążenie",
             "lap_ascent" to "Wznios okr.",
-            "lap_average_bar" to "Kreska przy średniej",
+            "lap_average_bar" to "Kreska średniej okrążenia",
             "lap_average_bar_help" to "Kreska nad średnią okrążenia albo sam znaczek okrążenia.",
             "lap_avg_cadence" to "Śr. kadencja okr.",
             "lap_avg_elevation" to "Śr. wysokość okr.",
@@ -302,8 +302,8 @@ object StringsPl : Strings {
             "on_tap" to "Po dotknięciu",
             "on_tap_help" to "Dotknięcie tego pola na stronie jazdy otwiera wybraną stronę lub " +
                 "dzwoni dzwonkiem. ◀ wraca z otwartej strony do jazdy.",
-            "on_tap_long_press" to "Gdy wybrano działanie, podczas jazdy nie można zmienić tego " +
-                "pola długim przytrzymaniem. Opcja Brak je zachowuje.",
+            "on_tap_long_press" to "Gdy wybierzesz działanie, podczas jazdy nie zmienisz tego " +
+                "pola przytrzymaniem. Przy opcji Brak możesz.",
             "one_colour" to "Jeden kolor",
             "open" to "Otwórz",
             "page_dots_label" to "{0}, strona {1} z {2}",
@@ -314,7 +314,7 @@ object StringsPl : Strings {
             "pick_value_already_second" to "To już druga wartość",
             "pick_value_single_label" to "Solo. Tylko wartość główna",
             "pick_value_single_sub" to "Tylko wartość główna",
-            "pick_value_zones_note" to "Strefy jeżdżą tylko na kole, jako druga.",
+            "pick_value_zones_note" to "Strefy jeżdżą tylko jako druga wartość.",
             "pill_setup" to "Konfiguracja",
             "poi" to "POI",
             "polish" to "Polski",
@@ -400,7 +400,7 @@ object StringsPl : Strings {
                 "kawiarni.",
             "settings_top_button_arrows_help" to "Drogowskazy przy dwóch górnych przyciskach.",
             "settings_tour_each_time_help" to "Doppio zaczyna od rundki powitalnej.",
-            "settings_update_notices_help" to "Szturchniemy, gdy wpadnie świeżo palona wersja.",
+            "settings_update_notices_help" to "Szturchniemy cię, gdy wpadnie świeżo palona wersja.",
             "setup" to "Konfiguracja",
             "setup1_desc" to "Wybierz styl na start. Każdy szczegół podkręcisz później w Stylu.",
             "setup1_heading" to "Która filiżanka twoja?",
@@ -415,7 +415,8 @@ object StringsPl : Strings {
             "setup_font_example_label" to "Przykładowe pola: prędkość 27.8 nad 21.5, dystans " +
                 "128.4 nad 45.6",
             "setup_font_heading" to "Druga wartość",
-            "setup_size_desc" to "Wszystkie główne w jednym rozmiarze albo każde pole po brzegi.",
+            "setup_size_desc" to "Wszystkie główne w jednym rozmiarze albo każde pole pełne po " +
+                "brzegi.",
             "setup_size_heading" to "Jeden wspólny rozmiar?",
             "setup_zones_desc" to "Pomaluj strefy tętna i mocy.",
             "setup_zones_example_label" to "Przykładowe pola: tętno 152 w strefie 3 z 5, moc 312 " +
@@ -454,15 +455,16 @@ object StringsPl : Strings {
             "style_icon_order_help" to "Która ikona ciągnie grupę.",
             "style_layout_help" to "Gdzie przysiada się druga wartość.",
             "style_long_names_help" to "Za długa na jedną linijkę? Przytnij albo zawiń.",
-            "style_main_size_help" to "Równa miarka dla wszystkich albo każde pole po brzegi.",
+            "style_main_size_help" to "Równa miarka dla wszystkich albo każde pole pełne po " +
+                "brzegi.",
             "style_main_tone_help" to "Szara nazwa i główna ikona: prowadzi wyróżniona druga " +
                 "wartość.",
             "style_presets_label" to "Przepisy. {0}",
             "style_secondary_example_label" to "Przykładowe pole: prędkość 27.8 i średnia " +
                 "prędkość 21.5. Rozmiar drugiej: {0}. Czcionka drugiej: {1}",
-            "style_secondary_line_help" to "Druga wartość pod nazwą albo jedzie górą.",
+            "style_secondary_line_help" to "Druga wartość jedzie pod nazwą albo górą.",
             "style_secondary_size_help" to "Dolej drugiej wartości; główna zrobi miejsce.",
-            "style_zone_colours_help" to "Lakier dla etykiet stref.",
+            "style_zone_colours_help" to "Lakier na etykiety stref.",
             "style_zone_examples_label" to "Przykłady stref: {0}",
             "style_zone_tint_help" to "Noś swój kolor albo wtop się w drugą wartość.",
             "sunrise" to "Wschód słońca",
@@ -500,7 +502,7 @@ object StringsPl : Strings {
             "to_top" to "Do szczytu",
             "tone_default" to "Domyślne",
             "tone_muted" to "Przygaszone",
-            "top_button_arrows" to "Strzałki przycisków",
+            "top_button_arrows" to "Górne strzałki",
             "total_time" to "Czas całkowity",
             "trip" to "Trasa",
             "turn_off" to "Wyłącz",
@@ -521,7 +523,7 @@ object StringsPl : Strings {
             "workout" to "Trening",
             "your_own" to "Własny przepis",
             "zone_colours" to "Kolory stref",
-            "zone_meter" to "Miernik stref",
+            "zone_meter" to "Wskaźnik stref",
             "zone_meter_help" to "Paski, które rosną, gdy mocniej depczesz.",
             "zone_tint" to "Zabarwienie stref",
             "zones" to "Strefy",

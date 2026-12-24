@@ -94,7 +94,7 @@ object StringsUk : Strings {
             "control_center" to "Центр керування",
             "desc_climb_top_and_when" to "Вершина підйому і коли там будеш",
             "desc_climbing_and_descending_left" to "Ще набрати і ще спуститися на маршруті",
-            "desc_climbing_left_and_top" to "Набір на сьогодні і вершина підйому",
+            "desc_climbing_left_and_top" to "Ще набрати сьогодні і вершина підйому",
             "desc_climbing_to_stop_and_finish" to "Набір до зупинки і до фінішу",
             "desc_daylight_vs_riding" to "Скільки світла і скільки ще їхати",
             "desc_done_and_to_ride" to "Проїхано і ще попереду",

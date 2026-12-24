@@ -12,7 +12,13 @@ import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.ZoneCounts
 import com.alex.karoo.doppio.app.ride.RideLog
 import io.hammerhead.karooext.KarooSystemService
+import io.hammerhead.karooext.aidl.IKarooSystem
+import io.hammerhead.karooext.internal.KarooSystemListener
+import io.hammerhead.karooext.internal.bundleWithSerializable
+import io.hammerhead.karooext.internal.createConsumer
 import io.hammerhead.karooext.models.ActiveRidePage
+import io.hammerhead.karooext.models.KarooEvent
+import io.hammerhead.karooext.models.KarooEventParams
 import io.hammerhead.karooext.models.OnNavigationState
 import io.hammerhead.karooext.models.OnNavigationState.NavigationState
 import io.hammerhead.karooext.models.OnStreamState
@@ -20,6 +26,7 @@ import io.hammerhead.karooext.models.RideProfile
 import io.hammerhead.karooext.models.RideState
 import io.hammerhead.karooext.models.StreamState
 import io.hammerhead.karooext.models.UserProfile
+import java.util.UUID
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
@@ -49,36 +56,77 @@ class SdkKarooPort(context: Context, private val log: RideLog) : KarooPort {
         typeId: String,
         onSample: (StreamSample) -> Unit,
         onEnd: (String?) -> Unit,
-    ): String = service.addConsumer<OnStreamState>(
-        OnStreamState.StartStreaming(typeId),
-        onError = { onEnd(it) },
-        onComplete = { onEnd(null) },
-    ) { onSample(it.state.toSample()) }
+    ): String = add<OnStreamState>(OnStreamState.StartStreaming(typeId), onEnd) {
+        onSample(it.state.toSample())
+    }
 
     override fun events(
         kind: EventKind,
         onEvent: (PortEvent) -> Unit,
         onEnd: (String?) -> Unit,
-    ): String {
-        val onError = { msg: String -> onEnd(msg) }
-        val onComplete = { onEnd(null) }
-        return when (kind) {
-            EventKind.RIDE -> service.addConsumer<RideState>(onError, onComplete) {
-                onEvent(PortEvent.Ride(it.toPhase()))
-            }
-            EventKind.PROFILE -> service.addConsumer<UserProfile>(onError, onComplete) {
-                onEvent(PortEvent.Profile(it.toSnapshot()))
-            }
-            EventKind.NAV -> service.addConsumer<OnNavigationState>(onError, onComplete) {
-                navMapper.execute { onEvent(PortEvent.Nav(it.state.toSnapshot(log))) }
-            }
-            EventKind.PAGE -> service.addConsumer<ActiveRidePage>(onError, onComplete) {
-                onEvent(PortEvent.Page(it.page.toSnapshot()))
-            }
+    ): String = when (kind) {
+        EventKind.RIDE -> add<RideState>(RideState.Params, onEnd) {
+            onEvent(PortEvent.Ride(it.toPhase()))
+        }
+        EventKind.PROFILE -> add<UserProfile>(UserProfile.Params, onEnd) {
+            onEvent(PortEvent.Profile(it.toSnapshot()))
+        }
+        EventKind.NAV -> add<OnNavigationState>(OnNavigationState.Params, onEnd) {
+            navMapper.execute { onEvent(PortEvent.Nav(it.state.toSnapshot(log))) }
+        }
+        EventKind.PAGE -> add<ActiveRidePage>(ActiveRidePage.Params, onEnd) {
+            onEvent(PortEvent.Page(it.page.toSnapshot()))
         }
     }
 
     override fun remove(consumerId: String) = service.removeConsumer(consumerId)
+
+    /**
+     * The SDK's own `addConsumer` with an id that is known before the add: that one makes the id
+     * itself and gives it back only when the add worked, so [addOrDrop] could not take it.
+     */
+    private inline fun <reified T : KarooEvent> add(
+        params: KarooEventParams,
+        noinline onEnd: (String?) -> Unit,
+        noinline onEvent: (T) -> Unit,
+    ): String {
+        val id = UUID.randomUUID().toString()
+        val ended = { msg: String? ->
+            onEnd(msg)
+            service.removeConsumer(id)
+        }
+        val handler = createConsumer<T>(onEvent, { ended(it) }, { ended(null) })
+        return service.addOrDrop(
+            object : KarooSystemListener(id) {
+                override fun register(controller: IKarooSystem?) {
+                    controller?.addEventConsumer(
+                        id, params.bundleWithSerializable(service.packageName), handler,
+                    )
+                }
+
+                override fun unregister(controller: IKarooSystem?) {
+                    controller?.removeEventConsumer(id)
+                }
+            },
+        )
+    }
+}
+
+/**
+ * Adds [listener], and removes it again when that throws. The SDK keeps a consumer before it tells
+ * the Karoo of it, which fails while the Karoo's service has just died, and registers all it keeps
+ * at the next connection: the one that failed would then send beside the one added in its place.
+ */
+internal fun KarooSystemService.addOrDrop(listener: KarooSystemListener): String = try {
+    addConsumer(listener)
+} catch (failure: Exception) {
+    // The SDK forgets it first and tells the Karoo then, which fails for the same reason.
+    try {
+        removeConsumer(listener.id)
+    } catch (removal: Exception) {
+        failure.addSuppressed(removal)
+    }
+    throw failure
 }
 
 /** `Streaming` keeps the data point's whole map: a value is read by its key, never alone. */

@@ -11,10 +11,15 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
  *
  * Callbacks run on a binder thread, and the Karoo waits until they return: a callback only
  * hands the value over. `onEnd(msg)` reports the service's error, `onEnd(null)` its completion;
- * after either the consumer is gone and stays silent until it is added again. [disconnect]
- * removes every consumer and reports none.
+ * after either the consumer is gone and stays silent until it is added again. A consumer whose
+ * add throws is not there. [disconnect] removes every consumer and reports none.
  */
 interface KarooPort {
+    /**
+     * [onState] says `true` when the Karoo's service is there and `false` when it went away.
+     * Meanwhile no consumer hears anything, not even an end. Each one stays, and hears again by
+     * itself once the service is back.
+     */
     fun connect(onState: (Boolean) -> Unit)
 
     fun disconnect()

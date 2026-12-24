@@ -28,10 +28,14 @@ interface PageSource {
 /**
  * The Karoo's language and clock setting. [system] is the Karoo's language tag as this process
  * sees it. [clock24h] is the 12/24 h setting and [zone] the time zone, each read again on each
- * call: a Karoo with the automatic time zone changes it on a trip.
+ * call: a Karoo with the automatic time zone changes it on a trip. [timeChanges] counts the
+ * changes of either so far: a trigger to read both again, for what is drawn from a value that
+ * stays the same.
  */
 interface LocaleSource {
     val system: StateFlow<String>
+
+    val timeChanges: StateFlow<Int>
 
     fun clock24h(): Boolean
 

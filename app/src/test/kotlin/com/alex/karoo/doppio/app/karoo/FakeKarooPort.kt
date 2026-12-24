@@ -10,6 +10,8 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
  *   `events <KIND>`, `remove <typeId or KIND>`.
  * - [sample] and [event] reach every consumer of a type or kind. [end] and [endEvents] end them
  *   as the Karoo does after an error or a completion: the consumer is gone, then `onEnd` runs.
+ * - [service] says that the Karoo's service went away or is back. Every consumer stays: the SDK
+ *   registers them again by itself.
  * - [disconnect] drops every consumer and tells none, as the Karoo does. [onDisconnect] runs
  *   first, while the consumers are still there.
  * - [failNextAdd] and [failDisconnect] make a call throw, as the Karoo's service does when it
@@ -20,6 +22,7 @@ class FakeKarooPort : KarooPort {
     private val streams = LinkedHashMap<String, StreamConsumer>()
     private val listeners = LinkedHashMap<String, EventConsumer>()
     private var next = 0
+    private var onState: ((Boolean) -> Unit)? = null
 
     /** Every call so far, the oldest first. */
     val calls: List<String> @Synchronized get() = log.toList()
@@ -45,6 +48,7 @@ class FakeKarooPort : KarooPort {
     override fun connect(onState: (Boolean) -> Unit) {
         log += "connect"
         connected = true
+        this.onState = onState
     }
 
     override fun disconnect() {
@@ -54,6 +58,7 @@ class FakeKarooPort : KarooPort {
             streams.clear()
             listeners.clear()
             connected = false
+            onState = null
         }
         failDisconnect?.let { throw it }
     }
@@ -90,6 +95,10 @@ class FakeKarooPort : KarooPort {
         log += "remove ${name ?: consumerId}"
     }
 
+    fun service(up: Boolean) {
+        synchronized(this) { onState }?.invoke(up)
+    }
+
     /** The live consumers of the stream [typeId]. */
     @Synchronized
     fun consumers(typeId: String): Int = streams.values.count { it.typeId == typeId }
@@ -122,14 +131,18 @@ class FakeKarooPort : KarooPort {
         to.forEach { it.onEvent(event) }
     }
 
-    fun endEvents(kind: EventKind, msg: String? = null) {
+    /** [thenCompletes]: the Karoo reports the error [msg] and then a completion too. */
+    fun endEvents(kind: EventKind, msg: String? = null, thenCompletes: Boolean = false) {
         val ended = synchronized(this) {
             listeners.entries.filter { it.value.kind == kind }.map { (id, consumer) ->
                 listeners.remove(id)
                 consumer
             }
         }
-        ended.forEach { it.onEnd(msg) }
+        ended.forEach {
+            it.onEnd(msg)
+            if (thenCompletes) it.onEnd(null)
+        }
     }
 
     private fun failed() {

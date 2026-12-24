@@ -208,8 +208,8 @@ class FieldSession(
 
     /**
      * The record, and with each record its two reading flows, the style, the app settings, the
-     * profile, the theme, the language and the page. The theme flow is a trigger only: the
-     * assembly reads the theme again.
+     * profile, the theme, the language, the time zone and the clock setting, and the page. The
+     * theme, the zone and the clock setting are triggers only: the assembly reads them again.
      */
     private fun inputs(): Flow<Inputs> {
         val ambient = ambient()
@@ -221,14 +221,14 @@ class FieldSession(
         }
     }
 
-    /** The style, the app settings, the profile, the theme (a trigger only) and the language. */
+    /** The style, the app settings, the profile, the language, and the triggers. */
     private fun ambient(): Flow<Ambient> = combine(
         deps.config.style,
         deps.config.app,
         deps.link.profile,
-        deps.theme.theme,
         deps.locale.system,
-    ) { style, app, profile, _, system -> Ambient(style, app, profile, system) }
+        combine(deps.theme.theme, deps.locale.timeChanges) { _, _ -> },
+    ) { style, app, profile, system, _ -> Ambient(style, app, profile, system) }
 
     /** A value that is not configured has no flow: the assembler gets `null`. */
     private fun reading(id: ValueId?): Flow<Reading?> =

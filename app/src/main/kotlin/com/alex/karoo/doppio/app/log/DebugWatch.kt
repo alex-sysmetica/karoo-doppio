@@ -58,8 +58,10 @@ class DebugWatch(
             Part(link.nav) { listOf(nav(link.nav.value)) },
             Part(link.page) { listOf(page(link.page.value, ownTypes)) },
             Part(theme.theme) { listOf("theme ${theme.theme.value}") },
-            // Neither the time zone nor the 12/24 h setting tells its changes: read them again.
-            Part(merge(locale.system, config.app, everyMinute())) { listOf(language()) },
+            // Summer time starts and ends with no word from Android: read the zone again.
+            Part(merge(locale.system, locale.timeChanges, config.app, everyMinute())) {
+                listOf(language())
+            },
         )
     }
 

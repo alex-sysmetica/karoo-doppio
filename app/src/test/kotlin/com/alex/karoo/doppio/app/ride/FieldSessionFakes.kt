@@ -72,14 +72,20 @@ class FakePage : PageSource {
     }
 }
 
+/** [tell] says that the zone or the clock setting changed, as Android does. */
 class FakeLocale : LocaleSource {
     override val system = MutableStateFlow("en-US")
+    override val timeChanges = MutableStateFlow(0)
     var is24 = true
     var timeZone: ZoneId = ZoneOffset.UTC
 
     override fun clock24h(): Boolean = is24
 
     override fun zone(): ZoneId = timeZone
+
+    fun tell() {
+        timeChanges.value++
+    }
 }
 
 /**

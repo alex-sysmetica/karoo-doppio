@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,6 +26,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * - At an end or an error the stream emits [StreamSample.Idle] and subscribes again on the
  *   [Resubscribe] schedule, each time counted as [Counter.RESUBSCRIBE]. So a value never shows a
  *   number of a stream that has ended.
+ * - When the Karoo's service goes away ([lost]), every open stream emits [StreamSample.Idle] and
+ *   keeps its consumer: that has not ended, and hears again once the service is back.
  *
  * [scope] is the connection's: when it ends, every consumer goes. [lock] is the connection's
  * too: a consumer is added under it, so none is added after the connection was dropped.
@@ -37,6 +40,15 @@ internal class StreamHub(
 ) {
     private val streams = ConcurrentHashMap<String, Flow<StreamSample>>()
 
+    /** What tells each open stream that the Karoo's service went away. */
+    private val open = ConcurrentHashMap.newKeySet<() -> Unit>()
+
+    /**
+     * The Karoo's service went away. Returns with the word in each stream, so a sample that comes
+     * once it is back is never before it.
+     */
+    fun lost() = open.forEach { it() }
+
     fun stream(typeId: String): Flow<StreamSample> = streams.getOrPut(typeId) {
         samples(typeId).shareIn(
             scope,
@@ -48,11 +60,24 @@ internal class StreamHub(
     /** The samples of one consumer after another, with [StreamSample.Idle] between two. */
     private fun samples(typeId: String): Flow<StreamSample> = channelFlow {
         val trace = StreamTrace(log, typeId)
+        val lost = {
+            trySend(StreamSample.Idle)
+            trace.lost()
+        }
+        open += lost
+        try {
+            consume(typeId, trace)
+        } finally {
+            open -= lost
+        }
+    }.conflate()
+
+    private suspend fun ProducerScope<StreamSample>.consume(typeId: String, trace: StreamTrace) {
         var ends = 0
         while (true) {
             val ended = CompletableDeferred<Unit>()
             val consumer = synchronized(lock) {
-                if (!scope.isActive) return@channelFlow
+                if (!scope.isActive) return
                 // Binder threads: hand the sample over and return. A consumer that cannot be
                 // added counts as one that ended at once.
                 log.guard("stream.add type=$typeId") {
@@ -91,7 +116,7 @@ internal class StreamHub(
             delay(Resubscribe.waitMs(ends++))
             log.count(null, Counter.RESUBSCRIBE)
         }
-    }.conflate()
+    }
 
     companion object {
         /** How long a stream stays open after its last collector left. */
@@ -104,7 +129,8 @@ internal class StreamHub(
  * what it says, and its end. Of the numbers it writes the keys alone, never a value: a value is
  * read by its key, and one the Karoo does not send is a value no field ever shows (KE-87).
  *
- * Binder threads call [sample], one after another; the stream's own coroutine calls the rest.
+ * Binder threads call [sample], one after another, and the main thread [lost]; the stream's own
+ * coroutine calls the rest.
  */
 private class StreamTrace(private val log: RideLog, private val typeId: String) {
     /** What the Karoo said at the last end. */
@@ -131,6 +157,12 @@ private class StreamTrace(private val log: RideLog, private val typeId: String) 
                 "stream $typeId $sample"
             }
         }
+    }
+
+    /** The next sample is written, also when it says what the last one said. */
+    fun lost() {
+        last = null
+        log.d { "stream.lost $typeId" }
     }
 
     fun removed() {

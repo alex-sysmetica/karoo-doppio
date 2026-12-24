@@ -671,6 +671,33 @@ class FieldSessionTest {
     }
 
     /**
+     * The sun's times stay the same instants all day, so no new sample tells of another zone or
+     * of the other clock (KE-170).
+     */
+    @Test
+    fun aValueThatStaysTheSameFollowsTheZoneAndTheClockSetting() = runTest {
+        val rig = rig(FieldConfig(ValueIds.SUNRISE, ValueIds.SUNSET))
+        rig.locale.timeZone = ZoneId.of("Europe/Berlin")
+        rig.start()
+        // 2026-12-07 07:01 and 14:54 UTC.
+        rig.send(ValueIds.SUNRISE, 1_796_626_860_000.0)
+        rig.send(ValueIds.SUNSET, 1_796_655_240_000.0)
+        advance(3_000)
+        val times = { rig.sink.last.description.substringAfter(", ") }
+        assertEquals("08:01, 15:54", times())
+
+        rig.locale.timeZone = ZoneId.of("Europe/Kyiv")
+        rig.locale.tell()
+        advance(1_000)
+        assertEquals("09:01, 16:54", times())
+
+        rig.locale.is24 = false
+        rig.locale.tell()
+        advance(1_000)
+        assertEquals("9:01, 4:54", times())
+    }
+
+    /**
      * The session keeps the unit of its pair: a time to the destination that swings around the
      * hour changes both values once, and neither goes back (KE-153).
      */

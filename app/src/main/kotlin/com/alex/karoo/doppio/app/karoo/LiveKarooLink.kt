@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.ride.Counter
 import com.alex.karoo.doppio.app.ride.RideLog
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -36,6 +37,9 @@ import kotlinx.coroutines.launch
  *   again, also under the collectors of [stream] that outlived the connection.
  * - The events of the four kinds become [ride], [profile], [nav] and [page]. Their consumers,
  *   like the streams', are added again on the [Resubscribe] schedule after an end.
+ * - When the Karoo's service goes away under the connection, every open stream says
+ *   [StreamSample.Idle], and [ride], [profile], [nav] and [page] keep what they were told. Nothing
+ *   is added again here: the port's consumers go on by themselves once the service is back.
  * - While no connection is up, [stream] emits [StreamSample.Idle] once: a stream that the link
  *   dropped has ended. Before the first [acquire] it emits nothing.
  *
@@ -70,7 +74,10 @@ class LiveKarooLink(
             log.d { "link.acquire users=$users" }
             if (users > 1) return
             log.guard("link.connect") {
-                port.connect { up -> log.d { "link.connected $up" } }
+                port.connect { up ->
+                    log.d { "link.connected $up" }
+                    if (!up) (hub.value as? Hub.Up)?.streams?.lost()
+                }
             }
             val connection = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.job()))
             linkScope = connection
@@ -103,7 +110,10 @@ class LiveKarooLink(
      */
     private fun listen(connection: CoroutineScope, kind: EventKind, ends: Int) {
         val calm = connection.launch { delay(Resubscribe.CALM_MS) }
-        val again = { msg: String? ->
+        // The Karoo can report an error and then a completion of one consumer: one end.
+        val ended = AtomicBoolean(false)
+        fun again(msg: String?) {
+            if (!ended.compareAndSet(false, true)) return
             // A consumer that lived through the longest wait starts the schedule again.
             val next = if (calm.isCompleted && !calm.isCancelled) 0 else ends
             // The length alone: the Karoo's word on a profile or a route could quote it.
@@ -161,7 +171,7 @@ class LiveKarooLink(
             override fun stream(typeId: String): Flow<StreamSample> = flowOf(StreamSample.Idle)
         }
 
-        class Up(private val streams: StreamHub) : Hub {
+        class Up(val streams: StreamHub) : Hub {
             override fun stream(typeId: String): Flow<StreamSample> = streams.stream(typeId)
         }
     }

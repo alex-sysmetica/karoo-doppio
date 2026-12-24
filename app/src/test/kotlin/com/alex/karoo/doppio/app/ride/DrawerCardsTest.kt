@@ -10,10 +10,13 @@ import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
 import io.hammerhead.karooext.models.SystemNotification
 import java.time.ZoneId
-import java.time.ZoneOffset
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,16 +27,11 @@ import org.junit.Test
  * headed "<page> · Doppio", the line under saying what a tap does, Fields posted last, each
  * opening its page; the same ids in every language; the field names' language.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class DrawerCardsTest {
     private val five = listOf("en", "de", "pl", "uk", "ja").map(::Lang)
     private val config = ConfigStore(MemoryKeyValue(), "1.0.0")
-    private val locale = object : LocaleSource {
-        override val system = MutableStateFlow("en-US")
-
-        override fun clock24h(): Boolean = true
-
-        override fun zone(): ZoneId = ZoneOffset.UTC
-    }
+    private val locale = FakeLocale()
     private val texts = DrawerCardTexts(config, locale, StringTables::strings, PKG)
 
     @Test
@@ -99,6 +97,25 @@ class DrawerCardsTest {
         assertEquals(Lang("de"), texts.looks().first().lang)
         config.edit { app { it.copy(language = Lang("pl")) } }
         assertEquals(Lang("pl"), texts.looks().first().lang)
+    }
+
+    /** The zone can give the language while the Karoo is in English (KE-112). */
+    @Test
+    fun theLanguageFollowsAChangeOfTheTimeZone() = runTest {
+        config.edit { app { it.copy(fieldNamesEnglish = false) } }
+        val looks = mutableListOf<CardLook>()
+        backgroundScope.launch { texts.looks().toList(looks) }
+        runCurrent()
+        locale.timeZone = ZoneId.of("Europe/Warsaw")
+        locale.tell()
+        runCurrent()
+        assertEquals(listOf(Lang("en"), Lang("pl")), looks.map { it.lang })
+
+        // A change that gives the same look posts nothing again.
+        locale.is24 = false
+        locale.tell()
+        runCurrent()
+        assertEquals(2, looks.size)
     }
 
     /** The line stays for good, also for a rider whose record says that a card was used. */

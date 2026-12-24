@@ -118,6 +118,48 @@ class StreamHubTest {
         assertEquals(listOf(point(7.0), StreamSample.Idle), a.seen)
     }
 
+    /**
+     * The Karoo's service went away: no open stream says a number any more, also to a collector
+     * that comes now. The consumers stay, as the SDK registers them again itself: one more would
+     * give each sample twice.
+     */
+    @Test
+    fun aLostServiceEmitsIdleAndKeepsEveryConsumer() = runTest {
+        val link = link()
+        link.acquire()
+        port.event(EventKind.PROFILE, PortEvent.Profile(PROFILE))
+        port.event(EventKind.RIDE, PortEvent.Ride(RidePhase.RECORDING))
+        port.event(EventKind.NAV, PortEvent.Nav(ROUTE))
+        port.event(EventKind.PAGE, PortEvent.Page(PAGE))
+        val speed = collect(link, SPEED)
+        val hr = collect(link, HR)
+        port.service(up = true)
+        port.sample(SPEED, point(7.0))
+        port.sample(HR, point(120.0))
+        runCurrent()
+        port.service(up = false)
+        runCurrent()
+        assertEquals(listOf(point(7.0), StreamSample.Idle), speed.seen)
+        assertEquals(listOf(point(120.0), StreamSample.Idle), hr.seen)
+        assertEquals(listOf(StreamSample.Idle), collect(link, SPEED).seen)
+
+        advanceTimeBy(120_000)
+        port.service(up = true)
+        port.sample(SPEED, point(8.0))
+        runCurrent()
+        assertEquals(listOf(point(7.0), StreamSample.Idle, point(8.0)), speed.seen)
+        assertEquals(1, port.count("stream $SPEED"))
+        assertEquals(1, port.consumers(SPEED))
+        EventKind.entries.forEach { assertEquals(1, port.count("events $it")) }
+        assertEquals(emptyList<Pair<Slot?, Counter>>(), log.counts)
+
+        // What the Karoo said of the ride and the rider holds until it says it again.
+        assertEquals(PROFILE, link.profile.value)
+        assertEquals(RidePhase.RECORDING, link.ride.value)
+        assertEquals(ROUTE, link.nav.value)
+        assertEquals(PAGE, link.page.value)
+    }
+
     @Test
     fun anEndedStreamSubscribesAgainAfterOneTwoFiveThenEveryThirtySeconds() = runTest {
         val link = link()
@@ -305,6 +347,25 @@ class StreamHubTest {
 
         port.event(EventKind.RIDE, PortEvent.Ride(RidePhase.RECORDING))
         assertEquals(RidePhase.RECORDING, link.ride.value)
+    }
+
+    /** An error and then a completion are one end: two listeners would never become one again. */
+    @Test
+    fun anEventConsumerThatEndsTwiceIsAddedAgainOnce() = runTest {
+        val link = link()
+        link.acquire()
+        port.endEvents(EventKind.NAV, "error", thenCompletes = true)
+        advanceTimeBy(1_001)
+        assertEquals(1, port.consumers(EventKind.NAV))
+        assertEquals(2, port.count("events ${EventKind.NAV}"))
+        assertEquals(listOf(null to Counter.RESUBSCRIBE), log.counts)
+
+        // The next end is the second in a row: 2 s.
+        port.endEvents(EventKind.NAV, "error", thenCompletes = true)
+        advanceTimeBy(1_999)
+        assertEquals(0, port.consumers(EventKind.NAV))
+        advanceTimeBy(2)
+        assertEquals(1, port.consumers(EventKind.NAV))
     }
 
     /** No consumer is added after the Karoo dropped them all: it would live on unseen. */

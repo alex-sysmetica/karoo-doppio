@@ -165,6 +165,7 @@ class UpdateNoticesTest {
 
     private class FixedLocale(tag: String) : LocaleSource {
         override val system = MutableStateFlow(tag)
+        override val timeChanges = MutableStateFlow(0)
 
         override fun clock24h(): Boolean = true
 

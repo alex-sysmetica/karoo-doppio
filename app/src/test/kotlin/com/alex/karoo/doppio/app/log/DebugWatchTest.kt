@@ -54,9 +54,9 @@ class DebugWatchTest {
         runCurrent()
         link.ride.value = RidePhase.RECORDING
         runCurrent()
-        // The zone tells no change of its own.
         locale.timeZone = ZoneId.of("Europe/Warsaw")
-        advanceTimeBy(60_001)
+        locale.tell()
+        runCurrent()
         assertEquals(3, log.details.size)
         val tap = FieldConfig().tap.value
         assertEquals("set field=3 main=SPEED second=- tap=$tap", log.details[0])

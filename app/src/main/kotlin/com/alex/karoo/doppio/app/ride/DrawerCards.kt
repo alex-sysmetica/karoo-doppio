@@ -123,9 +123,9 @@ class DrawerCardTexts(
     private val strings: (Lang) -> Strings,
     private val packageName: String,
 ) {
-    /** The cards' language and colour, now and at each change. */
+    /** The cards' language, which the time zone can give, and colour, now and at each change. */
     fun looks(): Flow<CardLook> =
-        combine(config.app, locale.system) { app, system ->
+        combine(config.app, locale.system, locale.timeChanges) { app, system, _ ->
             CardLook(
                 ControlCenterCards.lang(app, system, locale.zone().id),
                 app.cardColour,

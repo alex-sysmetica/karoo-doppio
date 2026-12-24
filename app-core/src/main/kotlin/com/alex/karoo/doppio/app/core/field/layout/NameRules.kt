@@ -13,4 +13,17 @@ internal object NameRules {
      * where a name in words breaks between them.
      */
     const val CJK_WRAP_MID = true
+
+    /**
+     * The least clear px between the icon boxes and the name beside them, one number for every
+     * language and both styles (KE-171). A mark, as a lap badge or an arrow, reaches the edge of
+     * its icon's box, so a name closer than this nearly touches it.
+     *
+     * It decides only the size: a name that comes closer keeps its text and its lines and gets
+     * smaller text. Which form of a name is drawn, and where it breaks, go by [NameLayout.room],
+     * which starts at the label's smaller icon gap. Header counts its gaps from the name as drawn,
+     * so its values may follow a smaller name by a px. A name that should stay at full size gets
+     * a shorter text in its table of names, never a rule here.
+     */
+    const val MIN_ICON_SPACE = 12.0
 }

@@ -144,14 +144,16 @@ class BaselineLookTest {
          * by side stand 3 px apart, W/KG is redrawn, and Baseline draws its own legend icons,
          * 2 px lower in the cells with one header line. Re-pinned by KE-153: five house blends of
          * two times have other texts, both in hours and minutes. No rule of the look changed.
+         * Re-pinned by KE-171: a name keeps 12 px from the icons, so the tight ones are smaller;
+         * nothing else moved.
          */
         val APPROVED: Map<String, String> = mapOf(
             "478x200" to "b7435197d1f09cec",
             "478x190" to "62b949b29e667a8c",
             "478x148" to "74e2418090f85d17",
-            "238x148" to "3a6f982ebd87b94d",
+            "238x148" to "5d0a5ff50df6606e",
             "238x126" to "c8723986357347b0",
-            "238x126L" to "a85d76ff34f905bf",
+            "238x126L" to "ba7879f88ffe243a",
             "236x125" to "ec0c51c5033d34d2",
             "474x167" to "f563cd35aab8ed32",
             "474x125" to "088a9a7dd47f19e6",
@@ -159,9 +161,9 @@ class BaselineLookTest {
             "478x216" to "a6a90c18ebdd3a8c",
             "478x168" to "538ad004fc6b04a3",
             "478x142" to "86c4ebfce73285ce",
-            "238x168" to "2a998b6a5b311907",
+            "238x168" to "8e7cdad2e9398c36",
             "238x142" to "ebf325fddf28c15e",
-            "238x142L" to "232326c3c8f6ecb5",
+            "238x142L" to "84f97fef7de630d7",
             "236x141" to "2871242d8abf6ce4",
             "474x188" to "24b5c1705a74b8fa",
             "474x141" to "737a5af71f847004",

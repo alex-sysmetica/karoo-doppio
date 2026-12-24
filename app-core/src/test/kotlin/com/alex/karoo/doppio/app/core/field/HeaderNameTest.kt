@@ -53,7 +53,10 @@ class HeaderNameTest {
         names.forEach { assertFalse(it.id, it.overflow) }
     }
 
-    /** The Ukrainian names that had no form for a half-width Header have one, at full size. */
+    /**
+     * The Ukrainian names that had no form for a half-width Header have one, at full size or, for
+     * the least space to the icons (KE-171), half a px under it.
+     */
     @Test
     fun theLongUkrainianNamesKeepTheirSize() = FieldFixtures.read(FieldFixtures.NAMES) { gz ->
         val table = StringTables.fieldNames(Lang("uk"))
@@ -64,7 +67,7 @@ class HeaderNameTest {
         assertEquals(LONG_IN_UKRAINIAN.size, drawn.map { it.name }.distinct().size)
         for (case in drawn) {
             val full = engine.cell(case.cellKey).m.labelSize.toDouble()
-            assertEquals(case.id, full, case.lines.single().size, 0.0)
+            assertEquals(case.id, full, case.lines.single().size, 0.5)
         }
     }
 

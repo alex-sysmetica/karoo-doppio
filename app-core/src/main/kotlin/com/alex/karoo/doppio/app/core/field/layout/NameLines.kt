@@ -42,7 +42,8 @@ internal enum class NameMode {
  *
  * - [topLine]: a one-line name on the first of two lines instead. [capsTop]: its capitals' top
  *   at any place; it wins over [topLine].
- * - [noOverflow]: a line that would run into the icons gets smaller text. It keeps the capitals'
+ * - [noOverflow]: a line that would come closer to the icons than [NameRules.MIN_ICON_SPACE], or
+ *   without icons run past its room, gets smaller text, in half px steps. It keeps the capitals'
  *   top of its earlier size: it is not centred again.
  * - [iconCapsTop]: the capitals' top that the icons are centred on, `null` for the one-line
  *   name's. [iconShift] moves the icons down.
@@ -85,7 +86,9 @@ internal data class NameLine(
 /**
  * The name as a header shows it.
  *
- * - [room]: the width from [left], behind the icons, to the cell's ink edge.
+ * - [room]: the width from [left], behind the icons, to the cell's ink edge. The name's form and
+ *   its line breaks go by it; beside icons its size goes by a little less
+ *   ([NameRules.MIN_ICON_SPACE]).
  * - [overflow]: a line is wider than its room. Only without [HeaderOptions.noOverflow].
  * - [how]: what the name became.
  */
@@ -242,6 +245,10 @@ internal object NameLines {
             if (icons > 0) le.tokens.type.label.iconGap + options.iconDx + options.legends else 0.0
         private val room = cell.inkRight - left
 
+        /** The width a line may take: [room], less what the least space to the icons adds. */
+        private val lineRoom = room -
+            if (icons > 0) NameRules.MIN_ICON_SPACE - le.tokens.type.label.iconGap else 0.0
+
         /** A line before its baseline is known. */
         private class Draft(val text: String, var size: Double, val capsTop: Double)
 
@@ -250,8 +257,8 @@ internal object NameLines {
             if (options.noOverflow) {
                 for (line in drafts) {
                     val w = inkWidth(line.text, line.size)
-                    if (w > room) {
-                        line.size = JsMath.floor(((line.size * room) / w) * 2) / 2.0
+                    if (w > lineRoom) {
+                        line.size = JsMath.floor(((line.size * lineRoom) / w) * 2) / 2.0
                         if (how == NameLayout.How.NATIVE) how = NameLayout.How.SMALLER
                     }
                 }

@@ -8,6 +8,7 @@ Every release, newest first. Back to the [README](README.md).
 
 > 🚧 Not released yet.
 
-- Ten fields, all yours to set up
-- House blends to start from
-- Baseline and Header styles
+- **Ten fields to fill.** Put them on any ride page, in between the Karoo's own.
+- **44 house blends.** Ready to pour, or a start for your own.
+- **Two styles, twelve colours.** Baseline or Header, in the colour of your kit.
+- **Five languages.** English, German, Polish, Ukrainian and Japanese.

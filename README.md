@@ -145,7 +145,7 @@ Pour a blend into a field, then swap either half if you know better. Or brew you
 | Lap time | Last lap time | This lap against the last one |
 | Total time | Time to destination | Out so far, and still to ride |
 | Total time | Paused time | Out so far, and how long stopped |
-| Sunset | ETA | Home before dark? |
+| ETA | Sunset | Home before dark? |
 | Time to sunset | Time to destination | Daylight left against riding left |
 | Interval time left | Interval | In a workout: this rep, and which one |
 

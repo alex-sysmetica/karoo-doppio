@@ -313,11 +313,11 @@ object HouseBlendTableGen : HouseBlendTable {
         ),
         HouseBlend(
             category = GroupIds.TIME,
-            main = ValueIds.SUNSET,
-            second = ValueIds.TIME_OF_ARRIVAL,
+            main = ValueIds.TIME_OF_ARRIVAL,
+            second = ValueIds.SUNSET,
             line = StringIds.DESC_HOME_BEFORE_DARK,
-            mainSample = Sample.Text("19:42"),
-            secondSample = Sample.Text("18:51"),
+            mainSample = Sample.Text("18:51"),
+            secondSample = Sample.Text("19:42"),
         ),
         HouseBlend(
             category = GroupIds.TIME,

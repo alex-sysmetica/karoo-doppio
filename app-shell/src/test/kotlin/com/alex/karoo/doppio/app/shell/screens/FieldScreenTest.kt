@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.FieldSizes
 import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.Route
@@ -48,6 +49,7 @@ import com.alex.karoo.doppio.ui.engine.ShellEngine
 import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -274,6 +276,29 @@ class FieldScreenTest {
         val ctx = line.ctx(editor)
         frame.stops.single { it.id == StopId("clear") }.press(ctx)
         assertEquals(FieldConfig(), editor.ui.fields.first())
+    }
+
+    /**
+     * A house blend the other way round, as a Blend holds it that was filled before ETA with
+     * Sunset turned (KE-179), is a pair of the rider's own: both value rows name their value,
+     * House blend offers a ready pair, and no card of the house blends is the current one.
+     */
+    @Test
+    fun aHouseBlendTheOtherWayRoundIsAPairOfTheRidersOwn() {
+        val line = ScreenFixtures.line(en, "field-1__fresh")
+        val old = FieldConfig(ValueId("SUNSET"), ValueId("TIME_OF_ARRIVAL"))
+        val ctx = line.ctx(FakeEditor(HomeFieldChecks.withBlend(line.ui, 1, old)))
+        assertNull(ctx.catalogue.blendOf(old.main, old.second))
+        assertNotNull(ctx.catalogue.blendOf(old.second, old.main))
+        val frame = FieldScreen.build(HomeFieldChecks.measuredByLength(ctx))
+        assertEquals(listOf("Pour a ready pair"), (frame.at("rBlend") as Row).sub)
+        assertEquals(listOf("Sunset"), (frame.at("rMain") as Row).sub)
+        assertEquals(listOf("ETA"), (frame.at("rSec") as Row).sub)
+        val route = Route(ScreenId.BLENDS, Slot(1))
+        val list = line.ctx(FakeEditor(HomeFieldChecks.withBlend(line.ui, 1, old)), route)
+        val blends = BlendsScreen.build(HomeFieldChecks.measuredByLength(list))
+        assertTrue(blends.elements.filterIsInstance<FieldCard>().none { it.selected })
+        assertEquals(StopId("b0"), blends.start)
     }
 
     /**

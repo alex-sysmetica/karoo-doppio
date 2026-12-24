@@ -160,20 +160,21 @@ class SampleContentTest {
 
     @Test
     fun theClockSamplesOfAHouseBlendFollowTheTwelveHourSetting() {
-        val blend = FieldConfig(ValueIds.SUNSET, ValueIds.TIME_OF_ARRIVAL)
+        val blend = FieldConfig(ValueIds.TIME_OF_ARRIVAL, ValueIds.SUNSET)
+        val sunset = row(ValueIds.SUNSET).secondIcon
         val evening = sampleOf(blend)
-        assertEquals(MainText.Text("19:42", live = true), evening.main)
-        assertEquals(Second.Text("18:51", eta, live = true), evening.second)
+        assertEquals(MainText.Text("18:51", live = true), evening.main)
+        assertEquals(Second.Text("19:42", sunset, live = true), evening.second)
         val twelve = sampleOf(blend, assembleCtx(clock24h = false))
-        assertEquals(MainText.Text("7:42", live = true), twelve.main)
-        assertEquals(Second.Text("6:51", eta, live = true), twelve.second)
+        assertEquals(MainText.Text("6:51", live = true), twelve.main)
+        assertEquals(Second.Text("7:42", sunset, live = true), twelve.second)
     }
 
     /** So a name does not depend on the clock setting either. */
     @Test
     fun theNameProbeHoldsTheSamplesAsTheCatalogueWritesThem() {
-        val pair = FieldConfig(ValueIds.SUNSET, ValueIds.TIME_OF_ARRIVAL)
-        val probe = NameProbe(main = "19:42", second = "11:04")
+        val pair = FieldConfig(ValueIds.TIME_OF_ARRIVAL, ValueIds.SUNSET)
+        val probe = NameProbe(main = "11:04", second = "19:42")
         val ctx = assembleCtx(clock24h = false)
         assertEquals(probe, sampleOf(pair, ctx).nameProbe)
         assertEquals(probe, contentOf(pair, null, null, ctx).nameProbe)

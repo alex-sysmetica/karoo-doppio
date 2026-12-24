@@ -1,6 +1,6 @@
 // The Karoo SDK by Hammerhead: src/ is the folder lib/src of hammerheadnav/karoo-ext on GitHub, at
-// the tag 1.1.9, under its own licence (LICENSE, Apache 2.0). One file is changed and says so at
-// its top: internal/Emitter.kt.
+// the tag 1.1.9, under its own licence (LICENSE, Apache 2.0). Two files are changed and say so
+// at their top: internal/Emitter.kt and KarooSystemService.kt.
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.serialization)

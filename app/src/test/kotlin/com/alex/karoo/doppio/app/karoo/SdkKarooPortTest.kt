@@ -1,11 +1,7 @@
 package com.alex.karoo.doppio.app.karoo
 
 import android.content.ComponentName
-import android.content.ContextWrapper
-import android.content.ServiceConnection
-import android.os.Bundle
 import android.os.DeadObjectException
-import android.os.IBinder
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
@@ -17,7 +13,6 @@ import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.ZoneCounts
 import com.alex.karoo.doppio.app.ride.RecordingLog
 import io.hammerhead.karooext.KarooSystemService
-import io.hammerhead.karooext.aidl.IHandler
 import io.hammerhead.karooext.aidl.IKarooSystem
 import io.hammerhead.karooext.internal.KarooSystemListener
 import io.hammerhead.karooext.models.DataPoint
@@ -30,7 +25,6 @@ import io.hammerhead.karooext.models.UserProfile
 import io.hammerhead.karooext.models.UserProfile.PreferredUnit
 import io.hammerhead.karooext.models.UserProfile.PreferredUnit.UnitType
 import io.hammerhead.karooext.models.UserProfile.Zone
-import java.lang.reflect.Proxy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -46,9 +40,9 @@ class SdkKarooPortTest {
      */
     @Test
     fun aConsumerThatCannotBeAddedIsNotRegisteredAtTheNextConnection() {
-        val service = KarooSystemService(PackageContext())
-        val connection = service.connection()
-        connection.onServiceConnected(ComponentName("", ""), DeadKaroo.binder)
+        val karoo = FakeKaroo(dead = true)
+        val service = KarooSystemService(FakeBinding())
+        service.connection().onServiceConnected(ComponentName("", ""), karoo.binder)
         var registered = 0
         val consumer = object : KarooSystemListener("a consumer") {
             override fun register(controller: IKarooSystem?) {
@@ -62,10 +56,10 @@ class SdkKarooPortTest {
         }
         // The add's own failure, not that of the removal.
         val failure = assertThrows(DeadObjectException::class.java) { service.addOrDrop(consumer) }
-        assertEquals(ADD, failure.message)
+        assertEquals(FakeKaroo.ADD, failure.message)
         assertEquals(1, registered)
 
-        connection.onServiceConnected(ComponentName("", ""), DeadKaroo.binder)
+        service.connection().onServiceConnected(ComponentName("", ""), karoo.binder)
         assertEquals(1, registered)
     }
 
@@ -208,39 +202,4 @@ class SdkKarooPortTest {
             poi("b", listOf(32_600.0)),
         ),
     )
-
-    private class PackageContext : ContextWrapper(null) {
-        override fun getPackageName(): String = "com.alex.karoo.doppio"
-    }
-
-    /** The Karoo's service, dead since the connection: the SDK does not know it yet. */
-    private object DeadKaroo : IKarooSystem {
-        val binder = Proxy.newProxyInstance(
-            IBinder::class.java.classLoader, arrayOf(IBinder::class.java),
-        ) { _, method, _ -> if (method.name == "queryLocalInterface") this else null } as IBinder
-
-        override fun asBinder(): IBinder = binder
-
-        override fun libVersion(): String = "1.1.9"
-
-        override fun info(): Bundle? = null
-
-        override fun dispatchEffect(bundle: Bundle?) = throw DeadObjectException()
-
-        override fun addEventConsumer(id: String?, bundle: Bundle?, handler: IHandler?) =
-            throw object : DeadObjectException() {
-                override val message = ADD
-            }
-
-        override fun removeEventConsumer(id: String?) = throw DeadObjectException()
-    }
-
-    private companion object {
-        const val ADD = "add"
-
-        /** What Android tells of the service. The SDK keeps it to itself. */
-        fun KarooSystemService.connection(): ServiceConnection =
-            KarooSystemService::class.java.getDeclaredField("serviceConnection")
-                .apply { isAccessible = true }.get(this) as ServiceConnection
-    }
 }

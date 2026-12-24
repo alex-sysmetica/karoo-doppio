@@ -14,6 +14,14 @@
  * limitations under the License.
  */
 
+/*
+ * Modified by the Karoo Doppio project, 2026.
+ * Change: onServiceConnected and disconnect catch the RemoteException of each listener, so a
+ * KarooSystem that dies at that moment neither ends the app's process nor keeps the other
+ * listeners from their turn.
+ * Nothing else in this file differs from karoo-ext 1.1.9.
+ */
+
 package io.hammerhead.karooext
 
 import android.content.ComponentName
@@ -71,8 +79,12 @@ class KarooSystemService(private val context: Context) {
                 Timber.w("$TAG: error connecting ${e.message}")
             }
             this@KarooSystemService.controller = controller
-            listeners.forEach { (_, listener) ->
-                listener.register(controller)
+            listeners.forEach { (id, listener) ->
+                try {
+                    listener.register(controller)
+                } catch (e: RemoteException) {
+                    Timber.w("$TAG: error registering $id ${e.message}")
+                }
             }
         }
 
@@ -128,7 +140,11 @@ class KarooSystemService(private val context: Context) {
      */
     fun disconnect() {
         listeners.forEach { (id, _) ->
-            removeConsumer(id)
+            try {
+                removeConsumer(id)
+            } catch (e: RemoteException) {
+                Timber.w("$TAG: error removing $id ${e.message}")
+            }
         }
         context.unbindService(serviceConnection)
         controller = null

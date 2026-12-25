@@ -31,7 +31,7 @@ class PairUnitTest {
     @Test
     fun everyPairOfDurationsFollowsTheRule() {
         val durations = shipped.values.filter { it.format == FormatId.DURATION }.map { it.id }
-        assertEquals(12, durations.size)
+        assertEquals(13, durations.size)
         val short = live(min = 14, s = 5)
         val long = live(h = 1, min = 52, s = 5)
         for (main in durations) for (second in durations - main) {

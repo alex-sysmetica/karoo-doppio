@@ -11,6 +11,11 @@ object StringIds {
     val ASCENT = StringId("ascent")
     val ASCENT_REMAINING = StringId("ascent_remaining")
     val ASCENT_TO_POI = StringId("ascent_to_poi")
+    val AUTO_CLIMB_LEFT = StringId("auto_climb_left")
+    val AUTO_CLIMB_TO_POI = StringId("auto_climb_to_poi")
+    val AUTO_SUN = StringId("auto_sun")
+    val AUTO_SWITCH = StringId("auto_switch")
+    val AUTO_TIME_TO_SUN = StringId("auto_time_to_sun")
     val AVG_CADENCE = StringId("avg_cadence")
     val AVG_HR = StringId("avg_hr")
     val AVG_POWER = StringId("avg_power")
@@ -287,6 +292,7 @@ object StringIds {
     val PAIR_TITLE = StringId("pair_title")
     val PAUSED_TIME = StringId("paused_time")
     val PER_FIELD = StringId("per_field")
+    val PICK_VALUE_ALREADY_IN_FIELD = StringId("pick_value_already_in_field")
     val PICK_VALUE_ALREADY_MAIN = StringId("pick_value_already_main")
     val PICK_VALUE_ALREADY_SECOND = StringId("pick_value_already_second")
     val PICK_VALUE_SINGLE_LABEL = StringId("pick_value_single_label")
@@ -336,6 +342,7 @@ object StringIds {
     val SAID_POURED = StringId("said_poured")
     val SAID_SHOWING_ALL = StringId("said_showing_all")
     val SAID_SHOWING_ONE = StringId("said_showing_one")
+    val SAID_UNAVAILABLE_IN_FIELD = StringId("said_unavailable_in_field")
     val SAID_UNAVAILABLE_OTHER_VALUE = StringId("said_unavailable_other_value")
     val SAID_ZONE_TINT_UNAVAILABLE = StringId("said_zone_tint_unavailable")
     val SAME_FOR_ALL = StringId("same_for_all")
@@ -407,6 +414,7 @@ object StringIds {
     val STATE_SHOWN_ALONE = StringId("state_shown_alone")
     val STATE_UNAVAILABLE = StringId("state_unavailable")
     val STATE_UNAVAILABLE_ENGLISH = StringId("state_unavailable_english")
+    val STATE_UNAVAILABLE_IN_FIELD = StringId("state_unavailable_in_field")
     val STATE_UNAVAILABLE_OTHER_VALUE = StringId("state_unavailable_other_value")
     val STATIC_HOME_IMAGE = StringId("static_home_image")
     val STYLE = StringId("style")
@@ -493,6 +501,11 @@ object StringIds {
         ASCENT,
         ASCENT_REMAINING,
         ASCENT_TO_POI,
+        AUTO_CLIMB_LEFT,
+        AUTO_CLIMB_TO_POI,
+        AUTO_SUN,
+        AUTO_SWITCH,
+        AUTO_TIME_TO_SUN,
         AVG_CADENCE,
         AVG_HR,
         AVG_POWER,
@@ -740,6 +753,7 @@ object StringIds {
         PAIR_TITLE,
         PAUSED_TIME,
         PER_FIELD,
+        PICK_VALUE_ALREADY_IN_FIELD,
         PICK_VALUE_ALREADY_MAIN,
         PICK_VALUE_ALREADY_SECOND,
         PICK_VALUE_SINGLE_SUB,
@@ -941,6 +955,7 @@ object StringIds {
         SAID_POURED,
         SAID_SHOWING_ALL,
         SAID_SHOWING_ONE,
+        SAID_UNAVAILABLE_IN_FIELD,
         SAID_UNAVAILABLE_OTHER_VALUE,
         SAID_ZONE_TINT_UNAVAILABLE,
         SETTINGS_HELP_LABEL,
@@ -960,6 +975,7 @@ object StringIds {
         STATE_SHOWN_ALONE,
         STATE_UNAVAILABLE,
         STATE_UNAVAILABLE_ENGLISH,
+        STATE_UNAVAILABLE_IN_FIELD,
         STATE_UNAVAILABLE_OTHER_VALUE,
         STYLE_BOLD_EXAMPLE_LABEL,
         STYLE_COLOUR_LABEL,

@@ -46,6 +46,8 @@ data class PickerBand<C>(val count: String, val items: List<PickerItem<C>>)
  * - With a filter: no [lead] and no [closing], and the sections keep their order. The filter's
  *   own section shows its [items] without a header; each other section with items in [tagged]
  *   shows a plain band (no stop, no fold mark) and those items; any other section is left out.
+ * - [extra] is one more filter, its chip in front of the others, with no section of its own: under
+ *   it, the list is what [tagged] gives of each section.
  * - ● on a chip filters to its section, ● on the picked chip or on ✕ shows all; either moves
  *   the strip so the chip stays whole and says [announce] (`null` for all). ● on a header folds
  *   or opens it and says [announceFold] with the section's state after the press.
@@ -74,9 +76,18 @@ fun <C> chipPicker(
     announce: (PickerSection?) -> Announcement?,
     announceFold: (section: PickerSection, open: Boolean) -> Announcement? = { _, _ -> null },
     onGrey: Boolean = false,
+    extra: PickerSection? = null,
 ): ScreenFrame<C> {
-    val f = sections.indexOfFirst { it.id == view.filter }
-    val strip = Strip(sections.size, f, view.stripScroll)
+    val chips = listOfNotNull(extra) + sections
+    val f = chips.indexOfFirst { it.id == view.filter }
+    val filter = chips.getOrNull(f)
+    val strip = Strip(chips.size, f, view.stripScroll)
+
+    /** The id of chip [k] of the strip: a section's by its place among the sections. */
+    fun chipId(k: Int): StopId {
+        val section = if (extra == null) k else k - 1
+        return if (section < 0) EXTRA_CHIP else StopId("c$section")
+    }
     val col = Column<C>(ui, Dims.PICKER_TOP + Dims.PICKER_LIST_GAP)
     col.put(bar(title, ui.texts.titleSpoken(title)))
     val band = rect(0, Dims.CHIP_BAND_Y, Dims.SCREEN_W, Dims.CHIP_BAND_H)
@@ -90,7 +101,7 @@ fun <C> chipPicker(
             strip.xOf(k, Dims.CHIP_START_FILTERED)
         }
         val to = ChipStrip.keepWhole(x, Dims.CHIP.toDouble(), view.stripScroll)
-        val section = sections.getOrNull(k)
+        val section = chips.getOrNull(k)
         return Outcome(
             focus = focus,
             scroll = 0,
@@ -128,7 +139,7 @@ fun <C> chipPicker(
             ),
         )
     }
-    sections.forEachIndexed { k, section ->
+    chips.forEachIndexed { k, section ->
         val id = ElementId(chipId(k).id)
         val picked = k == f
         val x = strip.xOf(k)
@@ -143,14 +154,21 @@ fun <C> chipPicker(
                 stripX = x,
             ),
         )
-        val firstItem = { items(section).firstNotNullOfOrNull { it.stop?.id } ?: chipId(k) }
+        val firstItem = {
+            val shown = if (section === extra) {
+                sections.flatMap { tagged(section, it)?.items.orEmpty() }
+            } else {
+                items(section)
+            }
+            shown.firstNotNullOfOrNull { it.stop?.id } ?: chipId(k)
+        }
         col.stop(
             Stop(
                 id = StopId(id.id),
                 element = id,
                 inStrip = true,
                 pill = if (picked) PillWord.SHOW_ALL else PillWord.FILTER,
-                spoken = Speak.chip(ui, section.name, k + 1, sections.size, picked),
+                spoken = Speak.chip(ui, section.name, k + 1, chips.size, picked),
                 press = { if (picked) set(-1, chipId(k)) else set(k, firstItem()) },
             ),
         )
@@ -169,8 +187,8 @@ fun <C> chipPicker(
         val id = ElementId("h$k")
         val name = ui.texts.upper(section.name)
         when {
-            f >= 0 && f != k -> {
-                val tags = tagged(sections[f], section)?.takeIf { it.items.isNotEmpty() }
+            filter != null && filter !== section -> {
+                val tags = tagged(filter, section)?.takeIf { it.items.isNotEmpty() }
                     ?: return@forEachIndexed
                 val spoken = Speak.band(ui, section.name, tags.count)
                 col.add(
@@ -179,7 +197,7 @@ fun <C> chipPicker(
                 )
                 addAll(tags.items)
             }
-            f < 0 -> {
+            filter == null -> {
                 val open = section.id !in view.folded
                 col.add(
                     header(id, section.icon, name, section.count, open, spoken = null, onGrey),
@@ -246,7 +264,7 @@ private class Strip(n: Int, private val f: Int, stored: Int) {
     fun xOf(k: Int, from: Int = first): Int = from + Dims.CHIP_PITCH * k
 }
 
-private fun chipId(k: Int) = StopId("c$k")
+private val EXTRA_CHIP = StopId("ca")
 
 private fun header(
     id: ElementId,

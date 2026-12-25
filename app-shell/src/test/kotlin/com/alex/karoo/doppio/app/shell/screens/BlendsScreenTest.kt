@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.catalogue.GroupDef
+import com.alex.karoo.doppio.app.core.catalogue.HouseBlend
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
@@ -16,6 +17,7 @@ import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.AutoTag
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.FixtureMiss
 import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
@@ -131,6 +133,31 @@ class BlendsScreenTest {
         assertEquals("cx", frame.start?.id)
     }
 
+    /** The first chip shows the blends that switch by themselves, each category under its band. */
+    @Test
+    fun theFilterAutoSwitchShowsTheSixBlends() {
+        val line = ScreenFixtures.line(en, "blends-1__auto_filter")
+        val ctx = line.ctx()
+        val frame = BlendsScreen.build(ctx)
+        val cards = frame.elements.filterIsInstance<FieldCard>()
+        assertEquals(listOf("b16", "b17", "b29", "b31", "b38", "b39"), cards.map { it.id.id })
+        assertTrue(cards.all { it.tag == AutoTag.below(ctx) })
+        val picked = frame.elements.filterIsInstance<Chip>().filter { it.picked }
+        assertEquals(listOf("ca"), picked.map { it.id.id })
+        val bands = frame.elements.filterIsInstance<Row>()
+        val names = ctx.catalogue.blendCategories
+            .filter { group -> ctx.catalogue.blends.any { it.category == group.id && auto(it) } }
+        assertEquals(names.map { it.iconSlot.ref() }, bands.map { it.icon })
+        assertTrue(bands.all { it.open == null })
+        val spoken = frame.stops.single { it.id.id == "b38" }.spoken.label
+        assertTrue(spoken, "Sunset\u00A0/ sunrise, Auto-switch" in spoken)
+        val all = BlendsScreen.build(ScreenFixtures.line(en, "blends-1__auto").ctx())
+        assertEquals(6, all.elements.filterIsInstance<FieldCard>().count { it.tag != null })
+    }
+
+    private fun auto(blend: HouseBlend) =
+        listOf(blend.main, blend.second).any { it.value.startsWith("doppio:AUTO_") }
+
     /** Pouring changes the two values only: what ● on the Blend does and its own style stay. */
     @Test
     fun pouringABlendKeepsTheTapAndTheStyleOfTheBlend() {
@@ -197,11 +224,13 @@ internal fun replayOn(walk: Walk, real: Map<ScreenId, Screen<BuildCtx>>): String
 
 /**
  * Asserts that chip `c<k>` and header `h<k>` of a category picker without a filter carry the icon
- * of [categories] `k`, for every `k`.
+ * of [categories] `k`, for every `k`. The filter Auto-switch is the first chip and has no header.
  */
 internal fun assertPickerIcons(elements: List<Element>, categories: List<GroupDef>) {
     val icons = categories.map { it.iconSlot.ref() }
-    val chips = elements.filterIsInstance<Chip>().filterNot { it.isClear }
+    val (auto, chips) = elements.filterIsInstance<Chip>().filterNot { it.isClear }
+        .partition { it.id.id == "ca" }
+    assertEquals(listOf(IconRef("cat_auto_switch")), auto.map { it.slot })
     assertEquals(icons.indices.map { "c$it" }, chips.map { it.id.id })
     assertEquals(icons, chips.map { it.slot })
     val headers = elements.filterIsInstance<Row>().filter { it.kind == RowKind.SECTION }

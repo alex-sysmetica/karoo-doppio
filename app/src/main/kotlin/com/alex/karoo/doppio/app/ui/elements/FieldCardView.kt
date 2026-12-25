@@ -14,16 +14,18 @@ import com.alex.karoo.doppio.ui.android.elements.ElementView
 import com.alex.karoo.doppio.ui.android.elements.FocusLook
 import com.alex.karoo.doppio.ui.android.elements.MarkSlot
 import com.alex.karoo.doppio.ui.android.elements.Marks
+import com.alex.karoo.doppio.ui.android.elements.TagMark
 import com.alex.karoo.doppio.ui.android.elements.UiDeps
 import com.alex.karoo.doppio.ui.android.elements.speakOrHide
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import kotlin.math.floor
 
 /**
  * The view of [FieldCard], on the kit's card look: a field preview at the left, scaled to the
  * preview's width, at the top of a strip in the middle of the height; the title lines and the sub
- * lines beside it, one block in the middle; the chevron at the right when the card has one. The
- * lines come split: the card is as high as they need.
+ * lines beside it and the tag under them, one block in the middle; the chevron at the right when
+ * the card has one. The lines come split: the card is as high as they need.
  *
  * The registry makes the view with the field deps; no layout file inflates it.
  */
@@ -33,6 +35,7 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
     private val slot = PreviewSlot(fieldDeps, context) {}
     private val title = TextPen()
     private val sub = TextPen()
+    private val tag = TagMark()
     private var card: FieldCard? = null
     private var deps: UiDeps? = null
     private var previewX = PREVIEW_X
@@ -55,6 +58,7 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
         val palette = deps.palette
         title.set(deps.fonts, TextStyle.TITLE, palette.text)
         sub.set(deps.fonts, TextStyle.SUB, chrome.subColour(palette, e.selected))
+        tag.bind(e.tag, deps)
         val scale = e.previewW.toFloat() / PreviewCell.W
         val demo = e.previewW == DEMO_W
         val strip = if (demo) DEMO_STRIP else STRIP
@@ -76,7 +80,8 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
         chrome.drawCard(canvas, w, h, deps.palette, card.selected, radius)
         val left = previewX + card.previewW + GAP
         val subBlock = if (card.sub.isEmpty()) 0f else LINES_GAP + card.sub.size * SUB_PITCH
-        var top = floor((h - card.title.size * TITLE_PITCH - subBlock) / 2)
+        val tagBlock = if (card.tag == null) 0f else TAG_LINE
+        var top = floor((h - card.title.size * TITLE_PITCH - subBlock - tagBlock) / 2)
         for (line in card.title) {
             title.draw(canvas, line, left, top, 0f, TITLE_PITCH)
             top += TITLE_PITCH
@@ -86,6 +91,7 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
             sub.draw(canvas, line, left, top, 0f, SUB_PITCH)
             top += SUB_PITCH
         }
+        tag.draw(canvas, left, top + TAG_LINE / 2)
         if (!card.chevron) return
         val x = w - CHEVRON_RIGHT - CHEVRON_W / 2
         // On a whole px, so that the mark stays sharp on a card of an odd height.
@@ -117,6 +123,9 @@ class FieldCardView(context: Context, fieldDeps: FieldDeps) : ElementView<FieldC
         const val LINES_GAP = 2f
         val TITLE_PITCH = (TextStyle.TITLE.sizePx * TextStyle.TITLE.pitch).toFloat()
         val SUB_PITCH = (TextStyle.SUB.sizePx * TextStyle.SUB.pitch).toFloat()
+
+        /** The tag's line, under the sub lines. */
+        const val TAG_LINE = Heights.TAG_LINE.toFloat()
 
         /** The chevron's column at the right: narrower than its mark's slot. */
         const val CHEVRON_W = 12f

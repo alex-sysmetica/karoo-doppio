@@ -105,9 +105,9 @@ class BoxHeightsTest {
     }
 
     private fun Element.height(): Double = when (this) {
-        is Row -> Heights.row(title.size, sub.size)
+        is Row -> Heights.row(title.size, sub.size, tag)
         is SwitchBox -> Heights.switchBox(title.size)
-        is FieldCard -> Heights.card(title.size, sub.size)
+        is FieldCard -> Heights.card(title.size, sub.size, tag)
         is Card -> Heights.hint(title.size, lines.sumOf { it.size })
         else -> error("no box: $id")
     }
@@ -118,7 +118,7 @@ class BoxHeightsTest {
      * adds height.
      */
     private fun Option.height(min: Int?): Double {
-        if (min == null) return Heights.listOption(title.size, sub.size)
+        if (min == null) return Heights.listOption(title.size, sub.size, tag)
         return Heights.option(
             title.size,
             if (variant == OptionVariant.LANGUAGE) 0 else sub.size,

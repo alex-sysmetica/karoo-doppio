@@ -19,6 +19,7 @@ import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.AutoTag
 import com.alex.karoo.doppio.app.shell.blocks.PanelLine
 import com.alex.karoo.doppio.app.shell.blocks.exampleLabel
 import com.alex.karoo.doppio.app.shell.blocks.navItem
@@ -154,17 +155,22 @@ object FieldScreen : Screen<BuildCtx> {
         )
     }
 
-    /** Main value: the value's name, else Empty. */
+    /** Main value: the value's name, else Empty. An auto-switch value has its tag. */
     private fun mainRow(ctx: BuildCtx, slot: Slot, main: ValueDef?): PickerItem<BuildCtx> {
         val sub = main?.let { ctx.valueNames[it.name] } ?: ctx.t[StringIds.EMPTY]
+        val said = main?.let { AutoTag.spoken(ctx, it, sub) } ?: sub
         return row(
             ctx, "rMain", RowSlots.MAIN_VALUE, StringIds.MAIN_VALUE, sub,
-            ctx.t.format(StringIds.FIELD_MAIN_LABEL, sub),
+            ctx.t.format(StringIds.FIELD_MAIN_LABEL, said),
             Route(ScreenId.PICK_VALUE, slot = slot, role = PickRole.MAIN),
+            auto = main?.auto == true,
         )
     }
 
-    /** Second value: the value's name, else Single shot after a main value, else Empty. */
+    /**
+     * Second value: the value's name, else Single shot after a main value, else Empty. An
+     * auto-switch value has its tag.
+     */
     private fun secondRow(
         ctx: BuildCtx,
         slot: Slot,
@@ -172,7 +178,8 @@ object FieldScreen : Screen<BuildCtx> {
         second: ValueDef?,
     ): PickerItem<BuildCtx> {
         val (sub, said) = when {
-            second != null -> ctx.valueNames[second.name].let { it to it }
+            second != null ->
+                ctx.valueNames[second.name].let { it to AutoTag.spoken(ctx, second, it) }
             main != null ->
                 ctx.t[StringIds.SINGLE_SHOT] to ctx.t[StringIds.FIELD_SECOND_SINGLE_LABEL]
             else -> ctx.t[StringIds.EMPTY].let { it to it }
@@ -181,6 +188,7 @@ object FieldScreen : Screen<BuildCtx> {
             ctx, "rSec", RowSlots.SECOND_VALUE, StringIds.SECOND_VALUE, sub,
             ctx.t.format(StringIds.FIELD_SECOND_LABEL, said),
             Route(ScreenId.PICK_VALUE, slot = slot, role = PickRole.SECOND),
+            auto = second?.auto == true,
         )
     }
 
@@ -193,8 +201,9 @@ object FieldScreen : Screen<BuildCtx> {
         sub: String,
         spoken: String,
         to: Route,
+        auto: Boolean = false,
     ): PickerItem<BuildCtx> =
-        navItem(ctx, id, ctx.t[title], sub.ifEmpty { null }, spoken, icon.ref()) {
+        navItem(ctx, id, ctx.t[title], sub.ifEmpty { null }, spoken, icon.ref(), auto = auto) {
             Outcome(go = to)
         }
 

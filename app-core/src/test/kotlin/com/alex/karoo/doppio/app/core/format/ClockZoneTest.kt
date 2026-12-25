@@ -102,7 +102,7 @@ class ClockZoneTest {
     @Test
     fun everyClockValueFollowsTheZone() {
         val clocks = ValueTableGen.rows.filter { it.format == FormatId.CLOCK }
-        assertEquals(6, clocks.size)
+        assertEquals(7, clocks.size)
         for (row in clocks) {
             assertEquals(row.id.value, "05:29", clock(1_796_617_770_000.0, WARSAW, def = row))
         }

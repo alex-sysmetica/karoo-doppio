@@ -814,6 +814,50 @@ class FieldSessionTest(private val measured: Measured) {
     }
 
     /**
+     * The field takes the name and the icon of the side its auto-switch value is on, not only its
+     * number (KE-184).
+     */
+    @Test
+    fun anAutoSwitchValueIsDrawnAsTheSideItIsOn() = runTest {
+        val config = FieldConfig(ValueIds.DOPPIO_AUTO_CLIMB_LEFT, ValueIds.SPEED)
+        val rig = rig(config)
+        rig.start()
+        rig.send(ValueIds.ELEVATION_REMAINING, 640.0)
+        rig.send(ValueIds.DESCENT_REMAINING, 600.0)
+        advance(1_000)
+        assertEquals("TO CLIMB, 640, --", rig.sink.last.description)
+        val climb = rig.sink.last.plan.ops.filterIsInstance<DrawOp.Icon>().map { it.id }
+
+        rig.send(ValueIds.ELEVATION_REMAINING, 58.0)
+        advance(1_000)
+        assertEquals("DESC LEFT, 600, --", rig.sink.last.description)
+        val descent = rig.sink.last.plan.ops.filterIsInstance<DrawOp.Icon>().map { it.id }
+        assertNotEquals(climb, descent)
+        assertEquals("the record stays the rider's", config, rig.store.fields.value.first())
+        assertEquals(0, rig.log.count(Counter.TOO_SOON))
+    }
+
+    /**
+     * A new side of the second value goes out as soon as both its numbers are there: it is another
+     * value, and does not wait as a new number of a second value does.
+     */
+    @Test
+    fun aSecondValueThatTurnsDoesNotWait() = runTest {
+        val rig = rig(FieldConfig(ValueIds.SPEED, ValueIds.DOPPIO_AUTO_CLIMB_LEFT))
+        rig.start()
+        rig.send(ValueIds.ELEVATION_REMAINING, 640.0)
+        rig.send(ValueIds.DESCENT_REMAINING, 600.0)
+        advance(3_000)
+        assertTrue(rig.sink.last.description, rig.sink.last.description.endsWith(", 640"))
+        val climb = rig.sink.last.plan.ops.filterIsInstance<DrawOp.Icon>().map { it.id }
+        rig.send(ValueIds.ELEVATION_REMAINING, 58.0)
+        advance(150)
+        assertTrue(rig.sink.last.description, rig.sink.last.description.endsWith(", 600"))
+        val descent = rig.sink.last.plan.ops.filterIsInstance<DrawOp.Icon>().map { it.id }
+        assertNotEquals(climb, descent)
+    }
+
+    /**
      * A Karoo in English in Poland makes the app Polish while no language is picked, and keeps
      * the field names in the Karoo's English until the rider switches them off; a picked language
      * stays wherever the Karoo is (KE-112).
@@ -1108,6 +1152,36 @@ class FieldSessionTest(private val measured: Measured) {
         assertTrue("$said", "reading slot=1 second=HR_ZONE Live raw=private" in said)
         val last = "why=content main=\"142\" second=private fit=private tap=-"
         assertTrue("$said", said.last().contains(last))
+    }
+
+    /**
+     * The moment an auto-switch value turns is the sunset, or a place on the route: the log says
+     * neither that it turned nor which side it is on.
+     */
+    @Test
+    fun aValueThatTurnsLeavesNoLine() = runTest {
+        val configs = listOf(
+            FieldConfig(ValueIds.DOPPIO_AUTO_CLIMB_LEFT, ValueIds.SPEED),
+            FieldConfig(ValueIds.SPEED, ValueIds.DOPPIO_AUTO_CLIMB_LEFT),
+        )
+        for (config in configs) {
+            val rig = rig(config)
+            rig.log.recording = 1
+            rig.start()
+            rig.send(ValueIds.ELEVATION_REMAINING, 640.0)
+            rig.send(ValueIds.DESCENT_REMAINING, 600.0)
+            advance(3_000)
+            val lines = rig.log.details.size
+            val sent = rig.sink.last.description
+            rig.send(ValueIds.ELEVATION_REMAINING, 58.0)
+            advance(3_000)
+            assertNotEquals("$config", sent, rig.sink.last.description)
+            val said = rig.said()
+            assertEquals("$said", lines, rig.log.details.size)
+            for (word in listOf("ELEVATION_REMAINING", "DESCENT_REMAINING", "TO CLIMB")) {
+                assertTrue("$word in $said", said.none { word in it })
+            }
+        }
     }
 
     /** Two durations share a unit: the open one would tell when the private one passes the hour. */

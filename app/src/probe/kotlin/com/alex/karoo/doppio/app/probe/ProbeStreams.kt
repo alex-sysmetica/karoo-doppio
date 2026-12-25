@@ -99,7 +99,7 @@ class ProbeStreams(private val karoo: KarooSystemService) {
                 is SourceDef.Stream -> source.typeId
                 is SourceDef.StreamPair -> source.typeId
                 is SourceDef.ZoneStream -> source.typeId
-                is SourceDef.Derived -> null
+                is SourceDef.Derived, is SourceDef.Auto -> null
             }
         }.distinct()
 

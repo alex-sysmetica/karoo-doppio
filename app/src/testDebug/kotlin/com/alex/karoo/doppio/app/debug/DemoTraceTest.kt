@@ -34,7 +34,7 @@ class DemoTraceTest {
                     keys.getOrPut(source.typeId) { HashSet() } += source.fieldId
                 is SourceDef.StreamPair ->
                     keys.getOrPut(source.typeId) { HashSet() } += listOf(source.aId, source.bId)
-                is SourceDef.Derived -> Unit
+                is SourceDef.Derived, is SourceDef.Auto -> Unit
             }
         }
         samples.forEach { line ->

@@ -17,7 +17,7 @@ class SchemaTest {
     fun anAbsentSchemaReadsAsOneAndIsWritten() {
         val kv = MemoryKeyValue("style" to """{"layout":"header"}""", STATE)
         assertEquals(Layout.HEADER, ConfigStore(kv, "1.0.0").style.value.layout)
-        assertEquals(4, kv.int("schema"))
+        assertEquals(5, kv.int("schema"))
         assertEquals(emptyList<String>(), log.lines)
     }
 
@@ -25,27 +25,27 @@ class SchemaTest {
     fun aLowerSchemaIsRaised() {
         val kv = MemoryKeyValue("schema" to 0, STATE)
         ConfigStore(kv, "1.0.0").style
-        assertEquals(4, kv.int("schema"))
+        assertEquals(5, kv.int("schema"))
     }
 
     @Test
     fun aSchemaStoredAsTextReadsAsAbsent() {
-        val kv = MemoryKeyValue("schema" to "4", STATE)
+        val kv = MemoryKeyValue("schema" to "5", STATE)
         ConfigStore(kv, "1.0.0").style
-        assertEquals(4, kv.int("schema"))
+        assertEquals(5, kv.int("schema"))
         assertEquals(emptyList<String>(), log.lines)
     }
 
     @Test
     fun thisBuildsSchemaIsNotWrittenAgain() {
-        val kv = MemoryKeyValue("schema" to 4, STATE)
+        val kv = MemoryKeyValue("schema" to 5, STATE)
         ConfigStore(kv, "1.0.0").style
         assertEquals(emptyList<Any>(), kv.writes)
     }
 
     @Test
     fun aNewerSchemaIsReadAndNeverWritten() {
-        val kv = MemoryKeyValue("schema" to 5, "style" to """{"layout":"header"}""")
+        val kv = MemoryKeyValue("schema" to 6, "style" to """{"layout":"header"}""")
         val before = kv.values
         val store = ConfigStore(kv, "1.0.0")
         assertEquals(StyleSettings(Layout.HEADER), store.style.value)
@@ -55,16 +55,16 @@ class SchemaTest {
         assertEquals(AppSettings(dataIcons = false), store.app.value)
         assertEquals(before, kv.values)
         assertEquals(emptyList<Any>(), kv.writes)
-        assertEquals(listOf("W store.newer schema=5"), log.lines)
+        assertEquals(listOf("W store.newer schema=6"), log.lines)
     }
 
     @Test
     fun aCorruptRecordOfANewerSchemaGetsItsLineAndNoCopy() {
-        val kv = MemoryKeyValue("schema" to 5, "style" to "{")
+        val kv = MemoryKeyValue("schema" to 6, "style" to "{")
         val store = ConfigStore(kv, "1.0.0")
         assertEquals(StyleSettings(), store.style.value)
         assertEquals(emptyList<Any>(), kv.writes)
-        assertEquals(listOf("W store.newer schema=5", "W store.bad key=style"), log.lines)
+        assertEquals(listOf("W store.newer schema=6", "W store.bad key=style"), log.lines)
     }
 
     private companion object {

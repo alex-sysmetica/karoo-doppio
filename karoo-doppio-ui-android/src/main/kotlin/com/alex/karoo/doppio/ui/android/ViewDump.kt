@@ -118,9 +118,11 @@ object ViewDump {
         is SkipPill -> e.word
         is VersionLabel -> e.text
         is Text -> e.lines.joinToString("\n")
-        is Row -> (e.title + e.sub + listOfNotNull(e.toggleWord, e.count)).joinToString("\n")
+        is Row -> (e.title + e.sub + listOfNotNull(e.toggleWord, e.count, e.tag?.text))
+            .joinToString("\n")
         is SwitchBox -> (e.title + e.toggleWord).joinToString("\n")
-        is Option -> (e.title + e.sub + e.sample).joinToString("\n")
+        is Option -> (e.title + e.sub + e.sample + listOfNotNull(e.tag?.text))
+            .joinToString("\n")
         is Segmented -> e.options.joinToString("\n")
         is Swatch -> e.name
         is Tape -> e.text

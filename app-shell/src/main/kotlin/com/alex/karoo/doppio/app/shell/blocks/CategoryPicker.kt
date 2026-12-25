@@ -22,8 +22,10 @@ import com.alex.karoo.doppio.ui.blocks.chipPicker
  * its [items] in the plural [noun].
  *
  * Under a filter, [tagged] gives another group's values tagged with the filter's group, each group
- * under its plain band with its own count. ● on a chip says which categories show, ● on a header
- * that it folded or opened, through string keys. [onGrey]: as [chipPicker]'s.
+ * under its plain band with its own count. The catalogue's filter Auto-switch is the first chip and
+ * has no section: under it, every group shows what [tagged] gives for it. ● on a chip says which
+ * categories show, ● on a header that it folded or opened, through string keys. [onGrey]: as
+ * [chipPicker]'s.
  */
 fun categoryPicker(
     ctx: BuildCtx,
@@ -40,7 +42,8 @@ fun categoryPicker(
     start: List<StopId?>,
     onGrey: Boolean = false,
 ): ScreenFrame<BuildCtx> {
-    val groups = categories.associateBy { it.id.value }
+    val auto = ctx.catalogue.autoSwitch
+    val groups = (categories + auto).associateBy { it.id.value }
     val itemsOf = categories.associate { it.id.value to items(it) }
     fun group(section: PickerSection) = groups.getValue(section.id)
     return chipPicker(
@@ -79,5 +82,11 @@ fun categoryPicker(
             )
         },
         onGrey = onGrey,
+        extra = PickerSection(
+            id = auto.id.value,
+            name = ctx.t[auto.name],
+            icon = auto.iconSlot.ref(),
+            count = "",
+        ),
     )
 }

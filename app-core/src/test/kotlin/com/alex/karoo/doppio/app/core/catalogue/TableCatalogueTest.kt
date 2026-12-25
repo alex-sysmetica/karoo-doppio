@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.model.GroupId
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.ValueId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -113,7 +114,8 @@ class TableCatalogueTest {
                 ValueIds.CADENCE_LAP, ValueIds.MAX_CADENCE_LAP, ValueIds.AVERAGE_CADENCE_LAST_LAP,
             ),
             GroupIds.CLIMB to listOf(
-                ValueIds.DOPPIO_ASCENT_TO_POI, ValueIds.DOPPIO_DESCENT_TO_POI,
+                ValueIds.DOPPIO_AUTO_CLIMB_TO_POI, ValueIds.DOPPIO_ASCENT_TO_POI,
+                ValueIds.DOPPIO_DESCENT_TO_POI,
                 ValueIds.AVERAGE_VERTICAL_SPEED_LAP, ValueIds.ELEVATION_GAIN_LAP,
                 ValueIds.ELEVATION_LOSS_LAP, ValueIds.MIN_ELEVATION_LAP, ValueIds.MAX_ELEVATION_LAP,
                 ValueIds.AVERAGE_ELEVATION_LAP, ValueIds.ELEVATION_GAIN_LAST_LAP,
@@ -142,6 +144,45 @@ class TableCatalogueTest {
     fun theGroupsAndTheBlendCategoriesAreTheTables() {
         assertEquals(GroupTableGen.groups, shipped.groups)
         assertEquals(GroupTableGen.blendCategories, shipped.blendCategories)
+    }
+
+    /** The filter Auto-switch (KE-184) finds the values and the blends that switch. */
+    @Test
+    fun theFilterAutoSwitchFindsWhatSwitches() {
+        val chip = shipped.autoSwitch
+        assertEquals(GroupTableGen.autoSwitch, chip)
+        val autos = listOf(
+            ValueIds.DOPPIO_AUTO_CLIMB_LEFT, ValueIds.DOPPIO_AUTO_SUN,
+            ValueIds.DOPPIO_AUTO_TIME_TO_SUN, ValueIds.DOPPIO_AUTO_CLIMB_TO_POI,
+        )
+        for (role in PickRole.entries) {
+            assertEquals("$role", autos, shipped.tagged(chip.id, role).map { it.id })
+        }
+        assertEquals(
+            listOf(
+                ValueIds.DOPPIO_AUTO_CLIMB_LEFT to ValueIds.ELEVATION_GAIN,
+                ValueIds.DOPPIO_AUTO_CLIMB_LEFT to ValueIds.DISTANCE_TO_TOP,
+                ValueIds.DOPPIO_TO_POI to ValueIds.DOPPIO_AUTO_CLIMB_TO_POI,
+                ValueIds.DOPPIO_AUTO_CLIMB_TO_POI to ValueIds.DOPPIO_AUTO_CLIMB_LEFT,
+                ValueIds.TIME_OF_ARRIVAL to ValueIds.DOPPIO_AUTO_SUN,
+                ValueIds.DOPPIO_AUTO_TIME_TO_SUN to ValueIds.TIME_TO_DESTINATION,
+            ),
+            shipped.blends.filter(shipped::isAuto).map { it.main to it.second },
+        )
+    }
+
+    /** One field takes no auto-switch value beside one of its two sides, whichever is first. */
+    @Test
+    fun anAutoSwitchValueOverlapsItsTwoSides() {
+        val sun = ValueIds.DOPPIO_AUTO_SUN
+        val pairs = listOf(sun to ValueIds.SUNRISE, sun to ValueIds.SUNSET, sun to sun)
+        for ((a, b) in pairs) assertTrue("$a $b", shipped.overlap(a, b) && shipped.overlap(b, a))
+        val free = listOf(ValueIds.TIME_TO_SUNSET, ValueIds.DOPPIO_AUTO_TIME_TO_SUN, ValueIds.SPEED)
+        for (id in free) assertFalse("$id", shipped.overlap(sun, id) || shipped.overlap(id, sun))
+        assertFalse(shipped.overlap(ValueIds.SUNRISE, ValueIds.SUNSET))
+        for (blend in shipped.blends) {
+            assertFalse("$blend", shipped.overlap(blend.main, blend.second))
+        }
     }
 
     @Test

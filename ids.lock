@@ -333,6 +333,10 @@ value WORKOUT_INTERVAL_COUNT
 value WORKOUT_POWER_TARGET
 value WORKOUT_REMAINING_INTERVAL_DURATION
 value doppio:ASCENT_TO_POI
+value doppio:AUTO_CLIMB_LEFT
+value doppio:AUTO_CLIMB_TO_POI
+value doppio:AUTO_SUN
+value doppio:AUTO_TIME_TO_SUN
 value doppio:BATTERY_LEFT
 value doppio:CLIMB_HEIGHT
 value doppio:DESCENT_TO_POI

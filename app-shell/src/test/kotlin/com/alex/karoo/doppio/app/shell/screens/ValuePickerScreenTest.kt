@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.place
 import com.alex.karoo.doppio.app.core.format.Formatter
 import com.alex.karoo.doppio.app.core.i18n.StringTables
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -22,9 +23,11 @@ import com.alex.karoo.doppio.app.core.model.gen.BaselineIconIds
 import com.alex.karoo.doppio.app.core.model.gen.HeaderIconIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
+import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.UiState
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
@@ -314,6 +317,101 @@ class ValuePickerScreenTest {
         val second = build("pickValue-1-second__filled").elements.filterIsInstance<Option>()
         assertTrue(main.none { it.name in zones })
         assertEquals(zones, second.map { it.name }.filter { it in zones }.toSet())
+    }
+
+    /** The first chip shows every value that switches, under the bands of their groups. */
+    @Test
+    fun theFilterAutoSwitchShowsItsValuesUnderTheirBands() {
+        for (role in listOf("main", "second")) {
+            val frame = build("pickValue-1-${role}__auto_filter")
+            val list = frame.elements.filter { it is Option || it is Row }
+            assertEquals(
+                listOf("h4", "v-4-0", "h6", "v-6-0", "v-6-1", "h7", "v-7-0"),
+                list.map { it.id.id },
+            )
+            val options = list.filterIsInstance<Option>()
+            assertEquals(
+                listOf(
+                    "To climb\u00A0/ descend", "Sunset\u00A0/ sunrise", "To sunset\u00A0/ sunrise",
+                    "Climb\u00A0/ descend to POI",
+                ),
+                options.map { it.name },
+            )
+            assertTrue(options.all { it.tag?.text == "Auto-switch" })
+            val spoken = frame.stops.single { it.id.id == "v-6-0" }.spoken.label
+            assertTrue(spoken, "Sunset\u00A0/ sunrise, Auto-switch" in spoken)
+        }
+    }
+
+    /** ● on the first chip goes to the first value it shows, as on any other chip. */
+    @Test
+    fun theFilterAutoSwitchOpensOnItsFirstValue() {
+        val line = ScreenFixtures.line(en, "pickValue-1-main__fresh")
+        for (filter in listOf(null, GroupIds.SPEED.value)) {
+            val ctx = line.ctx(view = ViewState(filter))
+            val chip = ValuePickerScreen.build(ctx).stops.single { it.id.id == "ca" }
+            val outcome = checkNotNull(chip.press(ctx))
+            assertEquals("auto_switch", outcome.view?.filter)
+            assertEquals("v-4-0", outcome.focus?.id)
+        }
+    }
+
+    /** Only the values that switch have the tag, each in front of its two sides. */
+    @Test
+    fun theTagIsOnTheValuesThatSwitchAlone() {
+        val options = build("pickValue-1-main__fresh").elements.filterIsInstance<Option>()
+        assertEquals(
+            listOf("v-4-7", "v-6-4", "v-6-5", "v-7-6"),
+            options.filter { it.tag != null }.map { it.id.id },
+        )
+    }
+
+    /**
+     * Beside an auto-switch value its two sides are taken, and beside one of them the auto-switch
+     * value is: the field would show one number twice.
+     */
+    @Test
+    fun anAutoSwitchValueAndItsTwoSidesAreNotOneField() {
+        val sun = setOf("Sunset\u00A0/ sunrise", "Sunset", "Sunrise")
+        val cases = listOf(
+            ValueIds.DOPPIO_AUTO_SUN to sun,
+            ValueIds.SUNRISE to setOf("Sunset\u00A0/ sunrise", "Sunrise"),
+            ValueIds.SPEED to setOf("Speed"),
+        )
+        for ((main, taken) in cases) {
+            val line = ScreenFixtures.line(en, "pickValue-1-second__filled")
+            val editor = FakeEditor(line.ui.withBlend1(FieldConfig(main)))
+            val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor, line.route))
+            val frame = ValuePickerScreen.build(ctx)
+            val off = frame.elements.filterIsInstance<Option>().filter { !it.enabled }
+            assertEquals("$main", taken, off.map { it.name }.toSet())
+            val stop = frame.stops.single { it.id.id == off.last().id.id }
+            assertEquals("it stays", 0, stop.press(ctx)?.pop ?: 0)
+            assertEquals("nothing is stored", FieldConfig(main), editor.ui.fields[0])
+        }
+    }
+
+    /** A value taken through its partner names the value the field has, not itself. */
+    @Test
+    fun aValueTakenThroughItsPartnerNamesTheOneTheFieldHas() {
+        val line = ScreenFixtures.line(en, "pickValue-1-second__filled")
+        val main = FieldConfig(ValueIds.DESCENT_REMAINING)
+        val editor = FakeEditor(line.ui.withBlend1(main))
+        val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor, line.route))
+        val frame = ValuePickerScreen.build(ctx)
+        val off = frame.elements.filterIsInstance<Option>().filter { !it.enabled }
+        val (auto, itself) = off
+        assertEquals("To climb\u00A0/ descend", auto.name)
+        assertEquals("Already on the field: Descent remaining", auto.sub.joinToString(" "))
+        assertEquals("Already the main value", itself.sub.joinToString(" "))
+        val stop = frame.stops.single { it.id.id == auto.id.id }
+        val state = "unavailable, already on the field: Descent remaining"
+        assertEquals(state, stop.spoken.state)
+        val said = Said(
+            StringIds.SAID_UNAVAILABLE_IN_FIELD,
+            listOf(Arg.Value(ValueIds.DOPPIO_AUTO_CLIMB_LEFT), Arg.Value(main.main!!)),
+        )
+        assertEquals(said, stop.press(ctx)?.say)
     }
 
     /** A zone's sample is in the field names' language: English under Polish or Ukrainian. */

@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.Trust
 import com.alex.karoo.doppio.app.core.catalogue.UnitFamily
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
+import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.FieldNameId
 import com.alex.karoo.doppio.app.core.model.GroupId
@@ -95,6 +96,9 @@ class UnknownValueTest {
         override fun tagged(group: GroupId, role: PickRole): List<ValueDef> = emptyList()
         override val blends: List<HouseBlend> = emptyList()
         override val blendCategories: List<GroupDef> = emptyList()
+        override val autoSwitch = GroupTableGen.autoSwitch
+        override fun isAuto(blend: HouseBlend): Boolean = false
+        override fun overlap(a: ValueId, b: ValueId): Boolean = a == b
         override fun blendOf(main: ValueId?, second: ValueId?): HouseBlend? = null
     }
 }

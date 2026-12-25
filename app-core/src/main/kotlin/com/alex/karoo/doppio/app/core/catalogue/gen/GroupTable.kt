@@ -64,6 +64,12 @@ object GroupTableGen : GroupTable {
         ),
     )
 
+    override val autoSwitch: GroupDef = GroupDef(
+        id = GroupIds.AUTO_SWITCH,
+        name = StringIds.AUTO_SWITCH,
+        iconSlot = IconSlot("cat_auto_switch"),
+    )
+
     override val blendCategories: List<GroupDef> = listOf(
         GroupDef(
             id = GroupIds.SPEED,

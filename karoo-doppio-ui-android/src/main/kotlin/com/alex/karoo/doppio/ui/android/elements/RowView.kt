@@ -7,10 +7,13 @@ import android.graphics.RectF
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
+import com.alex.karoo.doppio.ui.Tag
+import com.alex.karoo.doppio.ui.TagAt
 import com.alex.karoo.doppio.ui.TextFamily
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.android.TextPen
-import com.alex.karoo.doppio.ui.android.UiFonts
+import com.alex.karoo.doppio.ui.kit.Heights
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
@@ -54,10 +57,10 @@ class RowView(context: Context) : ElementView<Row>(context) {
         val palette = deps.palette
         when (row.kind) {
             RowKind.NAV, RowKind.STATIC ->
-                texts.bind(row.title, row.sub, deps.fonts, palette.text, grey(deps))
+                texts.bind(row.title, row.sub, deps, palette.text, grey(deps), row.tag)
             RowKind.SWITCH -> {
                 toggle.bind(row.on == true, row.toggleWord.orEmpty(), deps, this, onGrey = isActivated)
-                texts.bind(row.title, row.sub, deps.fonts, palette.text, grey(deps))
+                texts.bind(row.title, row.sub, deps, palette.text, grey(deps))
             }
             RowKind.SECTION -> {
                 val sans = TextFamily.SANS
@@ -194,40 +197,62 @@ internal const val CHEVRON_W = 12f
 /**
  * A title with its sub lines under it, one block in the middle of a height: the texts of a row, a
  * switch box, an option and a hint card. One per view. The lines come split: it draws every one
- * and cuts none.
+ * and cuts none. A [Tag] stands where it says, after a line or under all of them.
  */
 internal class TitleBlock {
     private val titlePen = TextPen()
     private val subPen = TextPen()
+    private val tagMark = TagMark()
     private var title: List<String> = emptyList()
     private var sub: List<String> = emptyList()
+    private var tagAt: TagAt? = null
 
-    /** Takes the title's lines, the sub lines and their two colours. */
+    /** Takes the title's lines, the sub lines, their two colours and the block's tag. */
     fun bind(
         title: List<String>,
         sub: List<String>,
-        fonts: UiFonts,
+        deps: UiDeps,
         ink: Int,
         subInk: Int,
+        tag: Tag? = null,
     ) {
-        titlePen.set(fonts, TextStyle.TITLE, ink)
-        subPen.set(fonts, TextStyle.SUB, subInk)
+        titlePen.set(deps.fonts, TextStyle.TITLE, ink)
+        subPen.set(deps.fonts, TextStyle.SUB, subInk)
+        tagMark.bind(tag, deps)
         this.title = title
         this.sub = sub
+        tagAt = tag?.at
     }
 
     /** Draws the block from [left], in the middle of [height], or from [from] down. */
     fun draw(canvas: Canvas, left: Float, height: Float, from: Float? = null) {
         val subBlock = if (sub.isEmpty()) 0f else GAP + sub.size * SUB_PITCH
-        var top = from ?: ((height - title.size * TITLE_PITCH - subBlock) / 2)
+        val tagBlock = if (tagAt == TagAt.BELOW) TAG_LINE else 0f
+        var top = from ?: ((height - title.size * TITLE_PITCH - subBlock - tagBlock) / 2)
         for (line in title) {
             titlePen.draw(canvas, line, left, top, 0f, TITLE_PITCH)
             top += TITLE_PITCH
         }
+        if (tagAt == TagAt.TITLE) after(titlePen, title, canvas, left, top - TITLE_PITCH / 2)
         top += GAP
-        for (i in sub.indices) {
-            subPen.draw(canvas, sub[i], left, top + i * SUB_PITCH, 0f, SUB_PITCH)
+        for (line in sub) {
+            subPen.draw(canvas, line, left, top, 0f, SUB_PITCH)
+            top += SUB_PITCH
         }
+        if (tagAt == TagAt.SUB) after(subPen, sub, canvas, left, top - SUB_PITCH / 2)
+        if (tagAt == TagAt.BELOW) tagMark.draw(canvas, left, top + TAG_LINE / 2)
+    }
+
+    /** The tag after the last of [lines], its middle at [middle]. */
+    private fun after(
+        pen: TextPen,
+        lines: List<String>,
+        canvas: Canvas,
+        left: Float,
+        middle: Float,
+    ) {
+        val end = left + (lines.lastOrNull()?.let(pen::width) ?: 0f)
+        tagMark.draw(canvas, ceil(end) + Tag.GAP.toFloat(), middle)
     }
 
     private companion object {
@@ -235,6 +260,7 @@ internal class TitleBlock {
         const val GAP = 2f
         val TITLE_PITCH = TextStyle.TITLE.pitchPx.toFloat()
         val SUB_PITCH = TextStyle.SUB.pitchPx.toFloat()
+        const val TAG_LINE = Heights.TAG_LINE.toFloat()
     }
 }
 

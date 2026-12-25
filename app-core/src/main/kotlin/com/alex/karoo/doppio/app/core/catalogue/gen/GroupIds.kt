@@ -16,4 +16,5 @@ object GroupIds {
     val LAP = GroupId("lap")
     val TRIP = GroupId("trip")
     val POI = GroupId("poi")
+    val AUTO_SWITCH = GroupId("auto_switch")
 }

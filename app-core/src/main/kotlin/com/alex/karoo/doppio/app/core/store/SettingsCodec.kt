@@ -164,7 +164,7 @@ class SettingsCodec(colours: ColourTable) {
             return rideShape.merge(base, old, new) ?: base
         }
 
-        private val slots = (1..Blends.COUNT).map(::Slot)
+        internal val slots = (1..Blends.COUNT).map(::Slot)
 
         private val EMPTY = JsonObject(emptyMap())
 

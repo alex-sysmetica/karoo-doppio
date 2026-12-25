@@ -903,6 +903,33 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
+    /** The 0 of a rider who stands is Doppio's: the log keeps it apart from the Karoo's numbers. */
+    @Test
+    fun theDebugLogHasTheKaroosNumberAfterARestingZero() = runTest {
+        val rig = rig(FieldConfig(main = ValueIds.SPEED, second = ValueIds.AVERAGE_SPEED))
+        rig.log.recording = 1
+        rig.start()
+        rig.sendIdle(ValueIds.SPEED)
+        advance(2_000)
+        rig.send(ValueIds.SPEED, 7.5)
+        advance(2_000)
+        rig.sendIdle(ValueIds.SPEED)
+        advance(2_000)
+        val said = rig.said()
+        assertEquals(
+            listOf(
+                "reading slot=1 main=SPEED NoData(NOT_YET)",
+                "reading slot=1 main=SPEED Zero",
+                "reading slot=1 main=SPEED Live raw=7.5",
+                "reading slot=1 main=SPEED Zero",
+            ),
+            said.filter { " main=SPEED " in it && it.startsWith("reading ") },
+        )
+        val frames = said.filter { it.startsWith("frame ") }
+        assertTrue("$frames", " main=\"0\" " in frames.last())
+        rig.assertHappy()
+    }
+
     /** A new key shows in the log with what changed, the colour too (KE-106) and the tap. */
     @Test
     fun theDebugLogSaysWhatMadeAFrameNew() = runTest {
@@ -1201,6 +1228,13 @@ class FieldSessionTest(private val measured: Measured) {
 
         fun start() {
             session.start(scope.backgroundScope)
+            scope.runCurrent()
+        }
+
+        /** The Karoo says that [id]'s stream is silent. */
+        fun sendIdle(id: ValueId) {
+            val source = CATALOGUE.byId(id)!!.source as SourceDef.Stream
+            link.send(source.typeId, StreamSample.Idle)
             scope.runCurrent()
         }
 

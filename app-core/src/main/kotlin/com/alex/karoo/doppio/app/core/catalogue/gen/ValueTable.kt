@@ -37,6 +37,7 @@ object ValueTableGen : ValueTable {
             trust = Trust.REPORTED,
             keepsLast = false,
             needs = Need.NONE,
+            restsAtZero = true,
         ),
         ValueDef(
             id = ValueIds.AVERAGE_SPEED,

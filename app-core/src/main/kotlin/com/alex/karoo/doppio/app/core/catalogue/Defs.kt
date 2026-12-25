@@ -23,6 +23,8 @@ import com.alex.karoo.doppio.app.core.model.ValueId
  *   until the ride goes idle.
  * - [needs]: what the value needs before its first number; it picks the word the field shows
  *   when the value never had a number this ride.
+ * - [restsAtZero]: the value is 0 while the Karoo says its stream is idle, and its zero is a bare
+ *   `0`, both as the Karoo's own field shows it. Only for a value that was seen to do so there.
  */
 data class ValueDef(
     val id: ValueId,
@@ -43,6 +45,7 @@ data class ValueDef(
     val trust: Trust,
     val keepsLast: Boolean,
     val needs: Need,
+    val restsAtZero: Boolean = false,
 )
 
 /**

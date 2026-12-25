@@ -47,7 +47,8 @@ import kotlinx.coroutines.launch
  * - A stream value runs each sample through [Hold] with the row's key, and the hold's deadline
  *   is a timer here: the reading is made again then. A kept value (`ValueDef.keepsLast`) is held
  *   with no deadline. A number is kept within one ride only: what came before its start and what
- *   comes after its end is drawn while the stream gives it, and never kept ([ValueState]).
+ *   comes after its end is drawn while the stream gives it, and never kept ([ValueState]). A
+ *   value that rests at zero (`ValueDef.restsAtZero`) is 0 while the Karoo says its stream is idle.
  * - A value gated on a lap (`Gate.LAP_DONE`) has no data before the lap-number stream says 2:
  *   the samples before it do not count.
  * - A value that needs a route (`Need.ROUTE`) and had no number has no data yet while the rider
@@ -324,6 +325,7 @@ class ValueHub(
         private fun next(sample: StreamSample, nowMs: Long): Reading =
             hold.next(
                 prev.ofThisRide(def.keepsLast), sample, key, nowMs, extraKey, def.keepsLast,
+                def.restsAtZero,
             )
 
         /** As if the last sample were the first: the value had no number before it. */

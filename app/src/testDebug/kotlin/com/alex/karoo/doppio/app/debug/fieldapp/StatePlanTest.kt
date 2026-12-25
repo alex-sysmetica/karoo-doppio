@@ -36,6 +36,15 @@ class StatePlanTest {
     }
 
     @Test
+    fun theCaptionSaysWhatTheValueDoesWhenItsDataStops() {
+        val searching = "data stops: Searching... "
+        val zero = "data stops: 0 while the rider stands, else Searching... "
+        assertTrue("data stops: keeps its last number " in StatePlan.caption(kept, ctx))
+        assertTrue(searching in StatePlan.caption(ValueIds.POWER, ctx))
+        assertTrue(zero in StatePlan.caption(ValueIds.SPEED, ctx))
+    }
+
+    @Test
     fun eachStateGivesItsReading() {
         val never = MainState.NEVER_HAD_ONE
         assertNull(StatePlan.mainReading(SlotPick(live, null), catalogue))

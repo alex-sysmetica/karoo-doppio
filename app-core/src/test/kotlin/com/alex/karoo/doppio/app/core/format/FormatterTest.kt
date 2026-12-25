@@ -24,7 +24,19 @@ class FormatterTest {
     fun speedHasOneDecimalInKmhOrMph() {
         assertEquals("28.4", text(ValueIds.SPEED, 7.889, metric))
         assertEquals("17.6", text(ValueIds.SPEED, 7.889, imperial))
-        assertEquals("0.0", text(ValueIds.SPEED, 0.0, metric))
+    }
+
+    /** As the Karoo's own field. A speed so low that it would read `0.0` is the same 0. */
+    @Test
+    fun aSpeedOfZeroIsABareZero() {
+        for (units in listOf(metric, imperial)) {
+            assertEquals("0", text(ValueIds.SPEED, 0.0, units))
+            assertEquals("0", text(ValueIds.SPEED, 0.01, units))
+            assertEquals("0.1", text(ValueIds.SPEED, 0.03, units))
+            assertEquals("0.0", text(ValueIds.AVERAGE_SPEED, 0.0, units))
+        }
+        assertEquals("1.0", text(ValueIds.SPEED, 1 / 3.6, metric))
+        assertEquals("10.0", text(ValueIds.SPEED, 10 / 3.6, metric))
     }
 
     /** The rider's profile has no unit for speed. */
@@ -335,7 +347,8 @@ class FormatterTest {
             FormatId.N_OF_TOTAL -> "-?[0-9]+/-?[0-9]+"
             FormatId.ZONE -> "never a text"
         }
-        assertTrue("${row.id.value}: $text is not $form", Regex(form).matches(text))
+        val zero = row.restsAtZero && text == "0"
+        assertTrue("${row.id.value}: $text is not $form", zero || Regex(form).matches(text))
     }
 
     private fun clock12(raw: Double): String =

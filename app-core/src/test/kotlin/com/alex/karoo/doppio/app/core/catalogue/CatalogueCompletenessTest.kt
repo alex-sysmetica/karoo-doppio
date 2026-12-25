@@ -140,6 +140,15 @@ class CatalogueCompletenessTest {
         }
     }
 
+    /** The one value whose silent stream was seen as 0 on the Karoo's own field. */
+    @Test
+    fun speedAloneRestsAtZero() {
+        val row = ValueTableGen.rows.single { it.restsAtZero }
+        assertEquals(ValueIds.SPEED, row.id)
+        assertTrue("a stream of one number", row.source is SourceDef.Stream)
+        assertFalse("0 is its number, so there is none to keep", row.keepsLast)
+    }
+
     @Test
     fun everyDerivedValueReadsOneCalculationAndKeepsItsLastNumber() {
         val derived = offered.mapNotNull { row ->

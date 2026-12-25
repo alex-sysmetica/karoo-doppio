@@ -19,6 +19,7 @@ class HoldTest {
     private val gaps = mapOf(
         StreamSample.Searching to Reading.Searching,
         StreamSample.Idle to Reading.NoData(Why.IDLE),
+        StreamSample.Lost to Reading.NoData(Why.IDLE),
         noKey to Reading.NoData(Why.NO_KEY),
         StreamSample.NotAvailable to Reading.NoSensor,
     )
@@ -49,6 +50,35 @@ class HoldTest {
         }
         val first = StreamSample.Streaming(mapOf(KEY to 0.0, EXTRA to 0.0))
         assertEquals(Reading.Live(0.0, extra = 0.0), hold.next(NOT_YET, first, KEY, t, EXTRA))
+    }
+
+    /** The Karoo ends a speed's points when the rider stands: that is 0, whatever came before. */
+    @Test
+    fun anIdleStreamOfAValueThatRestsAtZeroIsZero() {
+        val before = listOf(
+            NOT_YET, Reading.Searching, Reading.NoSensor, live, Reading.Live(0.0),
+            Reading.Held(live, Reading.Searching, t + 1), Reading.Stopped(Reading.Searching),
+        )
+        for (prev in before) {
+            val zero = hold.next(prev, StreamSample.Idle, KEY, t, restsAtZero = true)
+            assertEquals("after $prev", Reading.Live(0.0), zero)
+            assertNull(hold.deadline(zero))
+        }
+    }
+
+    /** Only the Karoo's own word is 0: a stream that broke off says nothing about the speed. */
+    @Test
+    fun everyOtherGapOfAValueThatRestsAtZeroIsAGap() {
+        for ((sample, now) in gaps - StreamSample.Idle) {
+            val first = hold.next(NOT_YET, sample, KEY, t, restsAtZero = true)
+            assertEquals("$sample first", now, first)
+            assertEquals(
+                "$sample after a number",
+                hold.next(live, sample, KEY, t),
+                hold.next(live, sample, KEY, t, restsAtZero = true),
+            )
+        }
+        assertEquals(live, hold.next(Reading.Live(0.0), point, KEY, t, restsAtZero = true))
     }
 
     @Test

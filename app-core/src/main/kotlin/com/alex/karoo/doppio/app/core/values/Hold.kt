@@ -8,6 +8,8 @@ package com.alex.karoo.doppio.app.core.values
  *   [StreamSample.NotAvailable] is never held: it stops the reading at once.
  * - A kept value (`ValueDef.keepsLast`) is [Reading.Held] with no deadline, whatever ends its
  *   data.
+ * - A value that rests at zero (`ValueDef.restsAtZero`) is a live 0 while the Karoo says its stream
+ *   is idle. A stream that is lost says nothing about it: that is a gap as any other.
  * - "Had a number this ride" lives in the last reading, so it ends when the caller starts again
  *   from `NoData(NOT_YET)`, as it does when the ride goes idle.
  */
@@ -27,7 +29,9 @@ class Hold(val holdMs: Long = HOLD_MS) {
         nowMs: Long,
         extraKey: String? = null,
         keepsLast: Boolean = false,
+        restsAtZero: Boolean = false,
     ): Reading {
+        if (restsAtZero && sample == StreamSample.Idle) return ZERO
         val now = read(sample, key, extraKey)
         if (now is Reading.Live) return now
         val (last, heldUntilMs) = when (prev) {
@@ -51,6 +55,8 @@ class Hold(val holdMs: Long = HOLD_MS) {
     companion object {
         /** How long a live reading's blip is held, in ms. This is its one home. */
         const val HOLD_MS = 60_000L
+
+        private val ZERO = Reading.Live(0.0)
     }
 }
 
@@ -66,7 +72,7 @@ private fun read(sample: StreamSample, key: String?, extraKey: String?): Reading
         }
     }
     StreamSample.Searching -> Reading.Searching
-    StreamSample.Idle -> Reading.NoData(Why.IDLE)
+    StreamSample.Idle, StreamSample.Lost -> Reading.NoData(Why.IDLE)
     StreamSample.NotAvailable -> Reading.NoSensor
 }
 

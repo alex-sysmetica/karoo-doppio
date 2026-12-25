@@ -2,7 +2,12 @@ package com.alex.karoo.doppio.app.core.values
 
 // The Karoo's state as plain types, so `:app-core` never sees an SDK class.
 
-/** A stream's state. [Streaming.values] is the data point's map, keyed by field id string. */
+/**
+ * A stream's state. [Streaming.values] is the data point's map, keyed by field id string.
+ *
+ * [Idle] is the Karoo's own word: the stream is there and has no point to give. [Lost] is the
+ * link's: the stream ended, or the Karoo's service went away, so nobody knows what the value is.
+ */
 sealed interface StreamSample {
     data class Streaming(val values: Map<String, Double>) : StreamSample
 
@@ -11,6 +16,8 @@ sealed interface StreamSample {
     data object Idle : StreamSample
 
     data object NotAvailable : StreamSample
+
+    data object Lost : StreamSample
 }
 
 /** The rider's units. Speed follows [distance]. */

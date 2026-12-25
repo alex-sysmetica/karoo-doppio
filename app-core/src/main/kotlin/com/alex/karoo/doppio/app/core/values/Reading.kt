@@ -7,7 +7,11 @@ package com.alex.karoo.doppio.app.core.values
  * number that is neither never had one this ride.
  */
 sealed interface Reading {
-    /** The raw number as the stream gives it. [extra] is the total of an n-of-total pair. */
+    /**
+     * The raw number as the stream gives it, or the 0 of a value that rests at zero
+     * (`ValueDef.restsAtZero`) while its stream is idle. [extra] is the total of an n-of-total
+     * pair.
+     */
     data class Live(val value: Double, val extra: Double? = null) : Reading
 
     /**

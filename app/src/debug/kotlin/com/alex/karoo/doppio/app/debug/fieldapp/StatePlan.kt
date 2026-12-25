@@ -18,7 +18,8 @@ import com.alex.karoo.doppio.app.core.values.Why
 /**
  * The states control: which readings each state gives, and the field `FieldAssembler` makes of
  * them. Nothing of the state table is copied: the words and dashes come from `content`. Only
- * `keepsLast`, `needs`, `gate` and `role` are read, to pick a side and to write the captions.
+ * `keepsLast`, `restsAtZero`, `needs`, `gate` and `role` are read, to pick a side and to write the
+ * captions.
  */
 object StatePlan {
     /** The reading of the side not asked for: its result is not used. */
@@ -101,8 +102,12 @@ object StatePlan {
     /** The fill's caption for [value], from the catalogue. */
     fun caption(value: ValueId, ctx: AssembleCtx): String {
         val def = ctx.catalogue.byId(value) ?: return value.value
-        val stops =
-            if (def.keepsLast) "keeps its last number" else words(StringIds.FIELD_SEARCHING, ctx)
+        val searching = words(StringIds.FIELD_SEARCHING, ctx)
+        val stops = when {
+            def.keepsLast -> "keeps its last number"
+            def.restsAtZero -> "0 while the rider stands, else $searching"
+            else -> searching
+        }
         val lap = when (def.gate) {
             Gate.LAP_DONE -> "${words(StringIds.FIELD_NO_LAPS_YET, ctx)}, then "
             else -> ""

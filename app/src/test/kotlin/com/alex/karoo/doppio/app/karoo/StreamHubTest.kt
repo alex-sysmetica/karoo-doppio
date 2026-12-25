@@ -106,7 +106,7 @@ class StreamHubTest {
     }
 
     @Test
-    fun anEndEmitsIdle() = runTest {
+    fun anEndSaysTheStreamIsLost() = runTest {
         val link = link()
         link.acquire()
         val a = collect(link, SPEED)
@@ -115,7 +115,7 @@ class StreamHubTest {
         port.end(SPEED, "lost")
         runCurrent()
 
-        assertEquals(listOf(point(7.0), StreamSample.Idle), a.seen)
+        assertEquals(listOf(point(7.0), StreamSample.Lost), a.seen)
     }
 
     /**
@@ -124,7 +124,7 @@ class StreamHubTest {
      * give each sample twice.
      */
     @Test
-    fun aLostServiceEmitsIdleAndKeepsEveryConsumer() = runTest {
+    fun aLostServiceLosesEveryStreamAndKeepsEveryConsumer() = runTest {
         val link = link()
         link.acquire()
         port.event(EventKind.PROFILE, PortEvent.Profile(PROFILE))
@@ -139,15 +139,20 @@ class StreamHubTest {
         runCurrent()
         port.service(up = false)
         runCurrent()
-        assertEquals(listOf(point(7.0), StreamSample.Idle), speed.seen)
-        assertEquals(listOf(point(120.0), StreamSample.Idle), hr.seen)
-        assertEquals(listOf(StreamSample.Idle), collect(link, SPEED).seen)
+        assertEquals(listOf(point(7.0), StreamSample.Lost), speed.seen)
+        assertEquals(listOf(point(120.0), StreamSample.Lost), hr.seen)
+        assertEquals(listOf(StreamSample.Lost), collect(link, SPEED).seen)
 
         advanceTimeBy(120_000)
         port.service(up = true)
         port.sample(SPEED, point(8.0))
         runCurrent()
-        assertEquals(listOf(point(7.0), StreamSample.Idle, point(8.0)), speed.seen)
+        assertEquals(listOf(point(7.0), StreamSample.Lost, point(8.0)), speed.seen)
+
+        // The Karoo's own word for a silent stream comes through as it is.
+        port.sample(SPEED, StreamSample.Idle)
+        runCurrent()
+        assertEquals(StreamSample.Idle, speed.seen.last())
         assertEquals(1, port.count("stream $SPEED"))
         assertEquals(1, port.consumers(SPEED))
         EventKind.entries.forEach { assertEquals(1, port.count("events $it")) }
@@ -244,7 +249,7 @@ class StreamHubTest {
     }
 
     @Test
-    fun aStreamOfADroppedConnectionEndsWithIdleAndTakesNoMoreSamples() = runTest {
+    fun aStreamOfADroppedConnectionIsLostAndTakesNoMoreSamples() = runTest {
         val link = link()
         link.acquire()
         val a = collect(link, SPEED)
@@ -254,7 +259,7 @@ class StreamHubTest {
         link.release()
         runCurrent()
 
-        assertEquals(listOf(point(7.0), StreamSample.Idle), a.seen)
+        assertEquals(listOf(point(7.0), StreamSample.Lost), a.seen)
         advanceTimeBy(60_000)
         assertEquals(0, log.counts.size)
     }
@@ -292,7 +297,7 @@ class StreamHubTest {
 
         port.sample(SPEED, point(9.0))
         runCurrent()
-        assertEquals(listOf(StreamSample.Idle, point(9.0)), a.seen)
+        assertEquals(listOf(StreamSample.Lost, point(9.0)), a.seen)
     }
 
     @Test
@@ -383,17 +388,17 @@ class StreamHubTest {
         assertEquals(1, port.count("stream $SPEED"))
         assertEquals(1, port.count("events ${EventKind.NAV}"))
         assertEquals(emptyList<Pair<Slot?, Counter>>(), log.counts)
-        assertEquals(listOf(StreamSample.Idle), a.seen.distinct())
+        assertEquals(listOf(StreamSample.Lost), a.seen.distinct())
     }
 
-    /** A consumer the Karoo's service cannot add is an end: Idle, then the schedule. */
+    /** A consumer the Karoo's service cannot add is an end: Lost, then the schedule. */
     @Test
     fun aConsumerThatCannotBeAddedCountsAsAnEnd() = runTest {
         val link = link()
         link.acquire()
         port.failNextAdd = IllegalStateException("service died")
         val a = collect(link, SPEED)
-        assertEquals(listOf(StreamSample.Idle), a.seen)
+        assertEquals(listOf(StreamSample.Lost), a.seen)
         assertEquals(0, port.consumers(SPEED))
         assertEquals(listOf("stream.add type=$SPEED"), log.errors)
 
@@ -402,7 +407,7 @@ class StreamHubTest {
         assertEquals(listOf(null to Counter.RESUBSCRIBE), log.counts)
         port.sample(SPEED, point(7.0))
         runCurrent()
-        assertEquals(listOf(StreamSample.Idle, point(7.0)), a.seen)
+        assertEquals(listOf(StreamSample.Lost, point(7.0)), a.seen)
     }
 
     @Test

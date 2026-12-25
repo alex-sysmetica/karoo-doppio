@@ -23,10 +23,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * - A stream closes [STOP_AFTER_MS] after its last collector left, and a new collector gets the
  *   last sample at once. Once closed it keeps no sample: a later collector waits for a new one.
- * - At an end or an error the stream emits [StreamSample.Idle] and subscribes again on the
+ * - At an end or an error the stream emits [StreamSample.Lost] and subscribes again on the
  *   [Resubscribe] schedule, each time counted as [Counter.RESUBSCRIBE]. So a value never shows a
  *   number of a stream that has ended.
- * - When the Karoo's service goes away ([lost]), every open stream emits [StreamSample.Idle] and
+ * - When the Karoo's service goes away ([lost]), every open stream emits [StreamSample.Lost] and
  *   keeps its consumer: that has not ended, and hears again once the service is back.
  *
  * [scope] is the connection's: when it ends, every consumer goes. [lock] is the connection's
@@ -57,11 +57,11 @@ internal class StreamHub(
         )
     }
 
-    /** The samples of one consumer after another, with [StreamSample.Idle] between two. */
+    /** The samples of one consumer after another, with [StreamSample.Lost] between two. */
     private fun samples(typeId: String): Flow<StreamSample> = channelFlow {
         val trace = StreamTrace(log, typeId)
         val lost = {
-            trySend(StreamSample.Idle)
+            trySend(StreamSample.Lost)
             trace.lost()
         }
         open += lost
@@ -112,7 +112,7 @@ internal class StreamHub(
                 }
             }
             trace.ended(Resubscribe.waitMs(ends))
-            send(StreamSample.Idle)
+            send(StreamSample.Lost)
             delay(Resubscribe.waitMs(ends++))
             log.count(null, Counter.RESUBSCRIBE)
         }

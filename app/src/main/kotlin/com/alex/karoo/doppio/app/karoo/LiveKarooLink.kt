@@ -38,9 +38,9 @@ import kotlinx.coroutines.launch
  * - The events of the four kinds become [ride], [profile], [nav] and [page]. Their consumers,
  *   like the streams', are added again on the [Resubscribe] schedule after an end.
  * - When the Karoo's service goes away under the connection, every open stream says
- *   [StreamSample.Idle], and [ride], [profile], [nav] and [page] keep what they were told. Nothing
+ *   [StreamSample.Lost], and [ride], [profile], [nav] and [page] keep what they were told. Nothing
  *   is added again here: the port's consumers go on by themselves once the service is back.
- * - While no connection is up, [stream] emits [StreamSample.Idle] once: a stream that the link
+ * - While no connection is up, [stream] emits [StreamSample.Lost] once: a stream that the link
  *   dropped has ended. Before the first [acquire] it emits nothing.
  *
  * [scope] is the process's: the connection's scope is its child. [log] counts every subscribe
@@ -168,7 +168,7 @@ class LiveKarooLink(
 
         /** The connection was dropped: every stream has ended. */
         data object Down : Hub {
-            override fun stream(typeId: String): Flow<StreamSample> = flowOf(StreamSample.Idle)
+            override fun stream(typeId: String): Flow<StreamSample> = flowOf(StreamSample.Lost)
         }
 
         class Up(val streams: StreamHub) : Hub {

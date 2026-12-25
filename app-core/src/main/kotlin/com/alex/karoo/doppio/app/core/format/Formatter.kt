@@ -46,7 +46,10 @@ object Formatter {
         val base = raw.toBase(live.value)
         return when (def.format) {
             FormatId.INT -> Shown.Text(decimal(inRidersUnit(base, def.unit, units), 0))
-            FormatId.DEC_1 -> Shown.Text(decimal(inRidersUnit(base, def.unit, units), 1))
+            FormatId.DEC_1 -> {
+                val text = decimal(inRidersUnit(base, def.unit, units), 1)
+                Shown.Text(if (def.restsAtZero && text == ZERO_DEC_1) ZERO else text)
+            }
             FormatId.DEC_2 -> Shown.Text(decimal(inRidersUnit(base, def.unit, units), 2))
             FormatId.DURATION -> Shown.Text(durationText(base, hours))
             FormatId.CLOCK -> Shown.Text(clock(base, clock24h, zone))
@@ -88,6 +91,10 @@ object Formatter {
 
 /** What stands where a number is missing, as on every field without one. */
 private const val NO_NUMBER = "--"
+
+/** A zero with one decimal, and the bare one of a value that rests there. */
+private const val ZERO_DEC_1 = "0.0"
+private const val ZERO = "0"
 
 private const val METRES_PER_KM = 1_000.0
 private const val METRES_PER_MILE = 1_609.344

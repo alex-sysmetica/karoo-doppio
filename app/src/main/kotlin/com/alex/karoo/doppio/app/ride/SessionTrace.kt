@@ -326,10 +326,12 @@ class SessionTrace(
 
     /** Writes [id]'s reading when it is not what [before] said. Returns what it says now. */
     private fun reading(role: String, id: ValueId?, reading: Reading?, before: String?): String {
-        val state = "${id?.value ?: "-"} ${state(reading)}"
+        // A 0 of a value that rests there can be Doppio's own: a word apart, without a raw number.
+        val zero = id in REST_AT_ZERO && reading == Reading.Live(0.0)
+        val state = "${id?.value ?: "-"} ${if (zero) "Zero" else state(reading)}"
         if (state != before) {
             // The raw number once, when a value begins: its unit is the Karoo's word against ours.
-            log.d { "reading $who $role=$state${raw(id, reading)}" }
+            log.d { "reading $who $role=$state${if (zero) "" else raw(id, reading)}" }
         }
         return state
     }
@@ -361,6 +363,11 @@ class SessionTrace(
                 ValueIds.MAX_ELEVATION_LAP,
                 ValueIds.AVERAGE_ELEVATION_LAP,
             )
+        }
+
+        /** The values that are 0 while their stream is idle. */
+        private val REST_AT_ZERO: Set<ValueId> by lazy {
+            ValueTableGen.rows.filter { it.restsAtZero }.map { it.id }.toSet()
         }
 
         /** The values written as a length of time. */

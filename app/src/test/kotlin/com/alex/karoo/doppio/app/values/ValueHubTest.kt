@@ -62,21 +62,21 @@ class ValueHubTest {
         assertEquals(listOf(NOT_YET), watch(hub, ValueIds.SPEED))
     }
 
-    /** SPEED is a live reading: its gap is held for a minute from its first sample, then ends. */
+    /** POWER is a live reading: its gap is held for a minute from its first sample, then ends. */
     @Test
     fun aLiveReadingIsHeldThenStopsAtTheDeadline() = runTest {
-        val seen = watch(hub(), ValueIds.SPEED)
-        send(ValueIds.SPEED, 7.0)
+        val seen = watch(hub(), ValueIds.POWER)
+        send(ValueIds.POWER, 7.0)
         assertEquals(Reading.Live(7.0), seen.last())
 
         advanceTimeBy(1_000)
-        sendState(ValueIds.SPEED, StreamSample.Searching)
+        sendState(ValueIds.POWER, StreamSample.Searching)
         val until = 1_000 + Hold.HOLD_MS
         assertEquals(Reading.Held(Reading.Live(7.0), Reading.Searching, until), seen.last())
 
         // A later sample inside the gap changes what the stream says, not the deadline.
         advanceTimeBy(30_000)
-        sendState(ValueIds.SPEED, StreamSample.Idle)
+        sendState(ValueIds.POWER, StreamSample.Idle)
         assertEquals(Reading.Held(Reading.Live(7.0), IDLE, until), seen.last())
 
         advanceTimeBy(until - testScheduler.currentTime - 1)
@@ -86,8 +86,46 @@ class ValueHubTest {
         runCurrent()
         assertEquals(Reading.Stopped(IDLE), seen.last())
 
-        send(ValueIds.SPEED, 8.0)
+        send(ValueIds.POWER, 8.0)
         assertEquals(Reading.Live(8.0), seen.last())
+    }
+
+    /** A stop at a light: SPEED is 0 as long as its stream is idle, in a pause and after it too. */
+    @Test
+    fun theSpeedOfARiderWhoStandsIsZero() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.SPEED)
+        sendState(ValueIds.SPEED, StreamSample.Idle)
+        assertEquals("before the first number", Reading.Live(0.0), seen.last())
+
+        send(ValueIds.SPEED, 7.0)
+        sendState(ValueIds.SPEED, StreamSample.Idle)
+        assertEquals("at once", Reading.Live(0.0), seen.last())
+        advanceTimeBy(10 * Hold.HOLD_MS)
+        runCurrent()
+        assertEquals("ten minutes later", Reading.Live(0.0), seen.last())
+        for (phase in listOf(RidePhase.PAUSED, RidePhase.IDLE, RidePhase.RECORDING)) {
+            link.ride.value = phase
+            runCurrent()
+            assertEquals("$phase", Reading.Live(0.0), seen.last())
+        }
+
+        send(ValueIds.SPEED, 3.0)
+        assertEquals(Reading.Live(3.0), seen.last())
+    }
+
+    /** The Karoo's service dies in mid-ride: nobody knows the speed, so it is not 0. */
+    @Test
+    fun aSpeedWhoseStreamIsLostIsNotZero() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.SPEED)
+        send(ValueIds.SPEED, 7.0)
+        sendState(ValueIds.SPEED, StreamSample.Lost)
+        val held = Reading.Held(Reading.Live(7.0), IDLE, Hold.HOLD_MS)
+        assertEquals(held, seen.last())
+        advanceTimeBy(Hold.HOLD_MS + 1)
+        runCurrent()
+        assertEquals(Reading.Stopped(IDLE), seen.last())
     }
 
     @Test

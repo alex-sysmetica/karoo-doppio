@@ -45,17 +45,11 @@ object FieldNamesUk : FieldNames {
             "interval_left" to FieldName("ЗАЛИШОК ІНТЕРВАЛУ", listOf("ЗАЛ. ІНТЕРВ.", "ЗАЛИШОК")),
             "lap_ascent" to FieldName("НАБІР ВИСОТИ КОЛА", listOf("НАБІР КОЛА", "НАБ.КОЛА")),
             "lap_avg_cadence" to FieldName("СЕР. КАДЕНС КОЛА", listOf("КАДЕНС КОЛА", "КАД.КОЛА")),
-            "lap_avg_elevation" to FieldName(
-                "СЕР. ВИСОТА КОЛА",
-                listOf(
-                    "СЕР. ВИСОТА",
-                    "СЕР. ВИС.",
-                ),
-            ),
+            "lap_avg_elevation" to FieldName("СЕР. ВИСОТА КОЛА", listOf("ВИСОТА КОЛА", "ВИС.КОЛА")),
             "lap_avg_hr" to FieldName("СЕР. ПУЛЬС КОЛА", listOf("ПУЛЬС КОЛА")),
             "lap_avg_power" to FieldName("СЕР. ПОТУЖН. КОЛА", listOf("ПОТУЖН. КОЛА", "ВТ КОЛА")),
             "lap_avg_speed" to FieldName("СЕР. ШВИДК. КОЛА", listOf("ШВИДК. КОЛА", "ШВ. КОЛА")),
-            "lap_descent" to FieldName("СПУСК КОЛА", listOf("СПУСК")),
+            "lap_descent" to FieldName("СПУСК КОЛА", listOf("СП. КОЛА")),
             "lap_distance" to FieldName("ВІДСТАНЬ КОЛА", listOf("ВІДСТ. КОЛА")),
             "lap_max_cadence" to FieldName(
                 "МАКС. КАДЕНС КОЛА",
@@ -67,9 +61,8 @@ object FieldNamesUk : FieldNames {
             "lap_max_elevation" to FieldName(
                 "МАКС. ВИСОТА КОЛА",
                 listOf(
-                    "МАКС. ВИСОТА",
-                    "МАКС. ВИС.",
-                    "ПІК ВИС.",
+                    "ПІК ВИС. КОЛА",
+                    "ПІК ВИС.К.",
                 ),
             ),
             "lap_max_hr" to FieldName("МАКС. ПУЛЬС КОЛА", listOf("ПІК ЧСС КОЛА", "ПІК ЧСС К.")),
@@ -84,8 +77,8 @@ object FieldNamesUk : FieldNames {
             "lap_min_elevation" to FieldName(
                 "МІН. ВИСОТА КОЛА",
                 listOf(
-                    "МІН. ВИСОТА",
-                    "МІН. ВИС.",
+                    "МІН.ВИС.КОЛА",
+                    "МІН.ВИС.К.",
                 ),
             ),
             "lap_np" to FieldName("NP КОЛА", emptyList()),
@@ -142,7 +135,7 @@ object FieldNamesUk : FieldNames {
             "time_to_poi" to FieldName("ЧАС ДО POI", emptyList()),
             "time_to_sunrise" to FieldName("ДО СХОДУ СОНЦЯ", listOf("ДО СХОДУ")),
             "time_to_sunset" to FieldName("ДО ЗАХОДУ СОНЦЯ", listOf("ДО ЗАХОДУ", "ДО ЗАХ.")),
-            "time_to_top" to FieldName("ЧАС ДО ВЕРШИНИ", listOf("ЧАС ДО ВЕРШ.", "ЧАС ВЕРШ.")),
+            "time_to_top" to FieldName("ЧАС ДО ВЕРШИНИ", listOf("ЧАС ДО ВЕРШ.", "ВЕРШ. ЗА")),
             "to_poi" to FieldName("ДО POI", emptyList()),
             "total_time" to FieldName("ЗАГАЛЬНИЙ ЧАС", listOf("ЗАГ. ЧАС")),
             "vam" to FieldName("VAM", emptyList()),

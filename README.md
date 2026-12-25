@@ -327,4 +327,4 @@ Doppio is an independent project. It is not affiliated with Hammerhead or SRAM. 
 
 ## 📄 Licence
 
-Doppio's own code is under the [PolyForm Noncommercial License 1.0.0](LICENSE). Hammerhead's karoo-ext SDK, which Doppio carries as the `:karoo-ext` module, keeps its own Apache License 2.0. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every third-party part and its licence.
+Doppio's own code is open: you can read it, use it, change it and share it for any noncommercial purpose, under the [PolyForm Noncommercial License 1.0.0](LICENSE). Selling it, or any other commercial use, needs the copyright holder's permission. Hammerhead's karoo-ext SDK, which Doppio carries as the `:karoo-ext` module, keeps its own Apache License 2.0. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every third-party part and its licence.

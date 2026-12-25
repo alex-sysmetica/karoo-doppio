@@ -72,8 +72,8 @@ abstract class FolderAssets : DefaultTask() {
  * The asset copies of `:app`:
  * - every variant: `THIRD_PARTY_NOTICES.md` as the asset `notices.txt` (the Licences screen), and
  *   the licence texts that have to ship with the code under them, which the notices name and do
- *   not repeat: `licences/PolyForm-Noncommercial-1.0.0.txt` (Doppio) and `licences/Apache-2.0.txt` (the Karoo SDK,
- *   AndroidX, Kotlin, kotlinx and Timber);
+ *   not repeat: `licences/PolyForm-Noncommercial-1.0.0.txt` (Doppio) and
+ *   `licences/Apache-2.0.txt` (the Karoo SDK, AndroidX, Kotlin, kotlinx and Timber);
  * - debug only: the field fixtures as `fixtures/field/<file>` and the screen fixtures as
  *   `fixtures/screens/<file>`, for the tools that read them on the emulator. Both folders are
  *   git-ignored and may be absent.

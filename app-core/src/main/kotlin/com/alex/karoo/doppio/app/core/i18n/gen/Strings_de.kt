@@ -86,7 +86,7 @@ object StringsDe : Strings {
             "colour_raspberry" to "Himbeere",
             "colours" to "Farben",
             "coming_in_a_later_update" to "Noch in der Rösterei",
-            "contrib_body" to "Doppio ist Open Source. Der Code liegt auf GitHub, frei zum " +
+            "contrib_body" to "Der Code von Doppio ist offen. Er liegt auf GitHub, frei zum " +
                 "Lesen, Fixen und Verbessern.",
             "contrib_footer" to "Jeder Pull Request gibt eine Runde aus.",
             "contrib_qr_label" to "QR-Code zum Doppio-Repository auf GitHub",
@@ -388,8 +388,8 @@ object StringsDe : Strings {
                 "leichter finden und beheben.",
             "settings_developer_sub" to "Begrüßungsrunde, Ersteinrichtung und Debug-Protokoll.",
             "settings_footer" to "Doppio {0} · {1}",
-            "settings_help_label" to "Doppio mitbauen. Open Source: offene Küche",
-            "settings_help_sub" to "Open Source: offene Küche",
+            "settings_help_label" to "Doppio mitbauen. Offener Code: offene Küche",
+            "settings_help_sub" to "Offener Code: offene Küche",
             "settings_intro_sub" to "Noch eine Begrüßungsrunde",
             "settings_language_label" to "Sprache. {0}",
             "settings_language_sub_english_names" to "{0} · Feldnamen auf Englisch",

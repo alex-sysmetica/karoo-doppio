@@ -62,6 +62,12 @@ The description must hold:
 - For a visual change: before and after pictures, in the light and the dark ride theme.
 - How you tested it: the tests you ran, and the Karoo and software version you tried it on.
 
+**Licence.** Doppio is under the [PolyForm Noncommercial License 1.0.0](LICENSE): everyone can use, change and share it for noncommercial purposes. By opening a pull request you agree that:
+
+- The change is yours to give: you wrote it, or you may pass it on and the description names whose it is.
+- You keep your copyright, and your change is published under Doppio's licence.
+- You also give Doppio's copyright holder, named in the [LICENSE](LICENSE), a perpetual, worldwide, non-exclusive, irrevocable and royalty-free right to use, change, share and sublicense your change under any terms, commercial ones included.
+
 <br>
 
 ## 🚫 What gets closed without review

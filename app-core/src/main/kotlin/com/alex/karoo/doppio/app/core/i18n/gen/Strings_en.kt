@@ -93,7 +93,7 @@ object StringsEn : Strings {
             "colour_raspberry" to "Raspberry",
             "colours" to "Colours",
             "coming_in_a_later_update" to "Coming in a later update",
-            "contrib_body" to "Doppio is open source. Its code lives on GitHub, free for anyone " +
+            "contrib_body" to "Doppio’s code is open. It lives on GitHub, free for anyone " +
                 "to read, fix and make better.",
             "contrib_footer" to "Every pull request buys the next round.",
             "contrib_qr_label" to "QR code to the Doppio repository on GitHub",
@@ -397,8 +397,8 @@ object StringsEn : Strings {
                 "easier to find and fix.",
             "settings_developer_sub" to "Welcome tour, welcome setup and debug logs.",
             "settings_footer" to "Doppio {0} · {1}",
-            "settings_help_label" to "Help build Doppio. Open source: the kitchen is open",
-            "settings_help_sub" to "Open source: the kitchen’s open",
+            "settings_help_label" to "Help build Doppio. Open code: the kitchen is open",
+            "settings_help_sub" to "Open code: the kitchen’s open",
             "settings_intro_sub" to "The welcome tour, one more time",
             "settings_language_label" to "Language. {0}",
             "settings_language_sub_english_names" to "{0} · field names in English",

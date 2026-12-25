@@ -20,7 +20,7 @@ import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
- * The screen `contrib`, Help build Doppio: Doppio is open source, a bug goes in as an issue, a fix
+ * The screen `contrib`, Help build Doppio: Doppio's code is open, a bug goes in as an issue, a fix
  * or an idea as a pull request. The Karoo has no browser, so the repository comes as a QR code to
  * scan with a phone and its short address. A page of text without stops.
  */

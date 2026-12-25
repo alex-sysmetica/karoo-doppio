@@ -58,7 +58,7 @@ A house blend is a pair picked for you, ready to pour. There are 44, and each an
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-blends-dark.webp">
-  <img src="docs/images/readme-blends-light.webp" width="880" alt="Four house blends and what they answer. Sunset with ETA: do I need the lights? To POI with the ascent on the way: a hill before the coffee? Ascent remaining with the distance to the top: is this the last climb? Time to destination with battery left: will the battery make it?">
+  <img src="docs/images/readme-blends-light.webp" width="880" alt="Four house blends and what they answer. ETA with sunset: do I need the lights? To POI with the ascent on the way: a hill before the coffee? Ascent remaining with the distance to the top: is this the last climb? Time to destination with battery left: will the battery make it?">
 </picture>
 
 Names get short on a field: *To climb* is the ascent remaining, *Arrive in* the time to destination.

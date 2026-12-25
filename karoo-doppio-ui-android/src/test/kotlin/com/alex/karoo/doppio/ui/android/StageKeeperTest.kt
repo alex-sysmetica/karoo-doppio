@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.ui.ColourRef
 import com.alex.karoo.doppio.ui.PictureRef
 import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
@@ -118,8 +119,28 @@ class StageKeeperTest {
         assertEquals(4, given.size)
     }
 
-    private fun open(picture: PictureRef, makes: Boolean = true) = keeper.open(
+    /** Its motion was made for a choice that has changed: what is kept is no use any more. */
+    @Test
+    fun aStaleStageIsOpenedAnew() {
+        open(HOME)
+        finish()
+        open(HOME, stale = true)
+        assertEquals("back to its still first", listOf(HOME, HOME), restarts)
+        finish()
+        assertEquals(listOf(HOME, HOME), loads)
+        assertNotSame(given[0], given[1])
+        open(HOME)
+        assertSame("the new one is kept", given[1], given[2])
+        assertEquals(listOf(HOME, HOME), loads)
+    }
+
+    private fun open(
+        picture: PictureRef,
+        makes: Boolean = true,
+        stale: Boolean = false,
+    ) = keeper.open(
         picture,
+        stale = stale,
         restart = { restarts += picture },
         load = {
             loads += picture

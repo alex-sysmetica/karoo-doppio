@@ -288,6 +288,7 @@ object StringsDe : Strings {
             "layout" to "Anordnung",
             "lets_roll" to "Rollen wir los",
             "licences" to "Lizenzen",
+            "longer_cities" to "Längere Städte",
             "long_names" to "Lange Namen",
             "main" to "Hauptwert",
             "main_first" to "Hauptwert vorn",
@@ -394,6 +395,8 @@ object StringsDe : Strings {
             "settings_language_label" to "Sprache. {0}",
             "settings_language_sub_english_names" to "{0} · Feldnamen auf Englisch",
             "settings_licences_sub" to "Das Kleingedruckte",
+            "settings_longer_cities_help" to "Die Fahrt auf Start nimmt den langen Weg " +
+                "durch jede Stadt, Viertel für Viertel.",
             "settings_reduce_animation_help" to "Seiten wechseln ohne Bewegung, und das " +
                 "Begrüßungsbild steht still.",
             "settings_setup_each_time_help" to "Doppio startet mit der Einrichtung.",

@@ -9,15 +9,22 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Where each piece of the Home world is drawn from: the raw resource `pic_home_art`, written by
- * the Home world's exporter with the pages `pic_home_world_<n>`. A piece has a cell at the largest
- * scale the world draws it at, and the still's pieces one at each of their own scales, so frame 0
- * is drawn from cells at their size.
+ * the Home world's exporter with the pages: `pic_home_world_<n>`, which every ride needs, and
+ * `pic_home_pack_<id>`, a city's or a country's, which it needs only there. A piece has a cell at
+ * the largest scale the world draws it at, and the still's pieces one at each of their own scales,
+ * so frame 0 is drawn from cells at their size.
  */
 internal class HomeArt(
-    val pages: Int,
+    val pages: List<Page>,
     val rider: Rider,
     private val cells: Map<String, List<Cell>>,
 ) {
+    /** A page; [pack]: the city or country it belongs to, `null` for one every ride needs. */
+    class Page(val index: Int, val w: Int, val h: Int, val pack: String?) {
+        /** Its picture's name, without `pic_home_`. */
+        val name: String get() = if (pack != null) "pack_$pack" else "world_$index"
+    }
+
     /**
      * One cell: its scale [zc] (thousandths), its [page], its box there and its origin in it (the
      * piece's origin and ground line), px at 1x.
@@ -47,7 +54,7 @@ internal class HomeArt(
         fun parse(text: String): HomeArt {
             val root = Json.parseToJsonElement(text).jsonObject
             val version = root.getValue("version").jsonPrimitive.int
-            require(version == 1) { "an art table of version $version" }
+            require(version == 2) { "an art table of version $version" }
             val cells = LinkedHashMap<String, MutableList<Cell>>()
             for (e in root.getValue("cells").jsonArray) {
                 val a = e.jsonArray
@@ -59,7 +66,11 @@ internal class HomeArt(
             val r = root.getValue("rider").jsonObject
             fun ri(k: String) = r.getValue(k).jsonPrimitive.int
             return HomeArt(
-                pages = root.getValue("pages").jsonArray.size,
+                pages = root.getValue("pages").jsonArray.mapIndexed { i, e ->
+                    val p = e.jsonArray
+                    val pack = p.getOrNull(2)?.jsonPrimitive?.content
+                    Page(i, p[0].jsonPrimitive.int, p[1].jsonPrimitive.int, pack)
+                },
                 rider = Rider(ri("x"), ri("y"), ri("w"), ri("h"), ri("cols"), ri("frames")),
                 cells = cells,
             )

@@ -62,27 +62,40 @@ class StillFrameTest {
     @Test
     fun theArtHasACellForEveryPieceTheWorldDraws() {
         val art = ART
-        val pages = (0 until art.pages)
-            .map { File("src/main/res/drawable-nodpi/pic_home_world_$it.webp") }
+        val pages = art.pages.map { File("src/main/res/drawable-nodpi/pic_home_${it.name}.webp") }
         assertTrue("its pages", pages.all { it.isFile })
+        // Each city and each country has a page of its own, by the name the world asks for.
+        val packs = HomeSpec.shipped.packs.filter { it != "more" }
+        assertEquals(packs.sorted(), art.pages.mapNotNull { it.pack }.sorted())
         val spec = HomeSpec.shipped
         val missing = sortedSetOf<String>()
+        val elsewhere = sortedSetOf<String>()
         for (seed in 1..3) {
             val w = HomeWorld(spec, seed)
             val frame = HomeFrame(w)
             var road = 0.0
             while (road <= 20 * 60 * 200.0) {
                 w.advance(road, Int.MAX_VALUE)
+                val open = w.packsFor(road, 0)
                 for (it in frame.visible(road)) {
                     if (it.layer == "ground" || it.layer == "rider") continue
                     val keys = listOfNotNull(it.frameKey ?: it.key, it.front?.key) +
                         it.rotors.orEmpty().map { r -> r.key }
-                    for (k in keys) if (art.cellsOf(k) == null) missing.add(k)
+                    for (k in keys) {
+                        val cell = art.cellsOf(k)?.last()
+                        if (cell == null) {
+                            missing.add(k)
+                        } else {
+                            val pack = art.pages[cell.page].pack
+                            if (pack != null && pack !in open) elsewhere.add("$k in $pack")
+                        }
+                    }
                 }
                 road += 100.0
             }
         }
         assertEquals(emptySet<String>(), missing)
+        assertEquals("drawn while its page is not asked for", emptySet<String>(), elsewhere)
         // The still is drawn from cells at its own scales.
         val w = HomeWorld(spec, 1).apply { advance(0.0) }
         for (it in HomeFrame(w).visible(0.0)) {
@@ -254,6 +267,35 @@ class StillFrameTest {
         assertEquals(STILL, items)
     }
 
+    /** Settings › Developer › Longer cities: every district of a city in a passage. */
+    @Test
+    fun theRideIsMadeAnewForLongerCities() {
+        var long = false
+        val ride = HomeRide(seed = 1, longCities = { long })
+        assertFalse("nothing is made yet", ride.stale)
+        val short = cityLength(ride)
+        assertFalse(ride.stale)
+        long = true
+        assertTrue("made for short cities", ride.stale)
+        ride.restart()
+        assertFalse(ride.stale)
+        assertTrue("one of $short px, then all", cityLength(ride) > short * 3 / 2)
+        assertFalse(ride.stale)
+        long = false
+        assertTrue("and back", ride.stale)
+    }
+
+    /** How long the first city of [ride] is on the road, in px. */
+    private fun cityLength(ride: HomeRide): Int {
+        val world = ride.worldMade()
+        val here = (0..SECONDS).filter {
+            world.advance(it * 200.0)
+            world.cityAt(it * 200.0) != null
+        }
+        val first = here.first()
+        return here.withIndex().takeWhile { (i, second) -> second == first + i }.size * 200
+    }
+
     @Test
     fun aDroppedFrameNeverMakesAJump() {
         val ride = HomeRide()
@@ -309,20 +351,29 @@ class StillFrameTest {
     private companion object {
         const val SECOND = 1_000_000_000L
 
+        /** Of road: long enough for a first city and all its districts to pass. */
+        const val SECONDS = 400
+
         val ART = HomeArt.parse(File("src/main/res/raw/pic_home_art.json").readText())
 
         /** The pieces of the spec that no world places, so the exporter gives them no cell. */
         val NEVER_PLACED = listOf(
-            "apptree-0", "apptree-1", "apptree-2", "apptree-3", "apptree-4",
-            "apptree-5", "apptree-6", "apptree-7", "apptree-8",
-            "appyard-9", "appyard-10",
-            "bird-soaring@0", "bird-soaring@1",
-            "far-city", "far-city-b", "far-viaduct",
-            "mid-pylons", "mid-train",
-            "mid-rail-in", "mid-rail-in-b", "mid-rail-in-c",
-            "mid-rail-out", "mid-rail-out-b", "mid-rail-out-c",
-            "milestone", "water-point",
-            "shadow-20", "shadow-24", "shadow-32", "shadow-34", "shadow-38",
+            "apptree-0", "apptree-1", "apptree-2", "apptree-3", "apptree-4", "apptree-5",
+            "apptree-6", "apptree-7", "apptree-8", "appyard-10", "appyard-9", "bird-soaring@0",
+            "bird-soaring@1", "city-back", "city-back-berlin", "city-back-oldtown",
+            "city-back-palace", "city-back-river", "city-rows-a-front", "city-rows-a-mid",
+            "city-rows-b-front", "city-rows-b-mid", "city-rows-c-front", "city-rows-c-mid",
+            "city-rows-d-front", "city-rows-d-mid", "city-rows-mix-front", "city-rows-mix-mid",
+            "city-track-bridge", "city-track-crossing", "city-track-sidings",
+            "city-track-train", "city-track-tunnel", "cloud-bank@0", "cloud-drift@0",
+            "cloud-lumpy@0", "cloud-pair@0", "cloud-puff@0", "cloud-small-b@0",
+            "cloud-streak@0", "cloud-tall@0", "cloud-trio@0", "far-city", "far-city-b",
+            "far-container", "far-estate", "far-industrial", "far-logistics", "far-power",
+            "far-railyard", "far-retail", "far-stadium", "far-station", "far-suburb",
+            "far-viaduct", "helicopter@0", "helicopter@1", "helicopter@2", "mid-pylons",
+            "mid-rail-in", "mid-rail-in-b", "mid-rail-in-c", "mid-rail-out", "mid-rail-out-b",
+            "mid-rail-out-c", "mid-train", "milestone", "shadow-20", "shadow-24", "shadow-32",
+            "shadow-34", "shadow-38", "water-point",
         )
 
         /** Frame 0 of every world: the still. */

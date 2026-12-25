@@ -54,6 +54,8 @@ class HomeFrameParityTest {
             val flip = if (it.flip) 1 else 0
             val frame = it.frameKey ?: "-"
             val s = StringBuilder("${it.layer} ${it.key} $frame ${q64(it.x)} ${q64(it.y)} $z $flip")
+            if (it.layer == "cityGround") s.append(" b ${q64(it.bend)}")
+            if (it.layer == "land") s.append(" a ${Math.round(it.alpha * 1000)}")
             it.rotors?.forEach { r -> s.append(" r ${r.key} ${q64(r.x)} ${q64(r.y)}") }
             it.front?.let { f -> s.append(" f ${f.key} ${q64(f.x)} ${q64(f.y)}") }
             s.toString()

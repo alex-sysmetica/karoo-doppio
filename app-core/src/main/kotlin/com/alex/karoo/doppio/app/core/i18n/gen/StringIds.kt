@@ -263,6 +263,7 @@ object StringIds {
     val LAYOUT = StringId("layout")
     val LETS_ROLL = StringId("lets_roll")
     val LICENCES = StringId("licences")
+    val LONGER_CITIES = StringId("longer_cities")
     val LONG_NAMES = StringId("long_names")
     val MAIN = StringId("main")
     val MAIN_FIRST = StringId("main_first")
@@ -358,6 +359,7 @@ object StringIds {
     val SETTINGS_LANGUAGE_LABEL = StringId("settings_language_label")
     val SETTINGS_LANGUAGE_SUB_ENGLISH_NAMES = StringId("settings_language_sub_english_names")
     val SETTINGS_LICENCES_SUB = StringId("settings_licences_sub")
+    val SETTINGS_LONGER_CITIES_HELP = StringId("settings_longer_cities_help")
     val SETTINGS_REDUCE_ANIMATION_HELP = StringId("settings_reduce_animation_help")
     val SETTINGS_SETUP_EACH_TIME_HELP = StringId("settings_setup_each_time_help")
     val SETTINGS_SETUP_SUB = StringId("settings_setup_sub")
@@ -715,6 +717,7 @@ object StringIds {
         LAYOUT,
         LETS_ROLL,
         LICENCES,
+        LONGER_CITIES,
         LONG_NAMES,
         MAIN,
         MAIN_FIRST,
@@ -788,6 +791,7 @@ object StringIds {
         SETTINGS_INTRO_SUB,
         SETTINGS_LANGUAGE_SUB_ENGLISH_NAMES,
         SETTINGS_LICENCES_SUB,
+        SETTINGS_LONGER_CITIES_HELP,
         SETTINGS_REDUCE_ANIMATION_HELP,
         SETTINGS_SETUP_EACH_TIME_HELP,
         SETTINGS_SETUP_SUB,

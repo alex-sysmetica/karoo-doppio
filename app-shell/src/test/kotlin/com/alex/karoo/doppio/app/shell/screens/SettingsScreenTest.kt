@@ -200,7 +200,8 @@ class SettingsScreenTest {
                     .elements.filterIsInstance<Row>().map { it.id.id }
             }
             val developer = listOf(
-                "sLogs", "hTour", "rTour", "sTour", "hSetup", "rSetup", "sSetup", "rDebug",
+                "sLogs", "sCities", "hTour", "rTour", "sTour", "hSetup", "rSetup", "sSetup",
+                "rDebug",
             )
             assertEquals(developer, ids.getValue(ScreenId.DEVELOPER))
             assertEquals(listOf("sDebugFirstRun", "rTimingLab"), ids.getValue(ScreenId.DEBUG))
@@ -304,6 +305,7 @@ class SettingsScreenTest {
             "sTour" to { it.tourEachTime },
             "sSetup" to { it.setupEachTime },
             "sLogs" to { it.debugLogs },
+            "sCities" to { it.longCities },
         )
         val flips = mapOf<String, (AppSettings) -> AppSettings>(
             "sUpd" to { it.copy(updateNotices = !it.updateNotices) },
@@ -314,6 +316,7 @@ class SettingsScreenTest {
             "sTour" to { it.copy(tourEachTime = !it.tourEachTime) },
             "sSetup" to { it.copy(setupEachTime = !it.setupEachTime) },
             "sLogs" to { it.copy(debugLogs = !it.debugLogs) },
+            "sCities" to { it.copy(longCities = !it.longCities) },
         )
         flips.forEach { (id, flip) ->
             val editor = FakeEditor(SettingsAndTextPages.ui())
@@ -429,7 +432,7 @@ class SettingsScreenTest {
     /** Update notices stays on Settings; the others are on Accessibility and on Developer. */
     private fun pageOf(id: String): ScreenId = when (id) {
         "sUpd" -> ScreenId.SETTINGS
-        "sTour", "sSetup", "sLogs" -> ScreenId.DEVELOPER
+        "sTour", "sSetup", "sLogs", "sCities" -> ScreenId.DEVELOPER
         else -> ScreenId.ACCESSIBILITY
     }
 

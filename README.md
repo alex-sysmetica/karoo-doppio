@@ -22,9 +22,6 @@ Free, and for the Karoo 3 only. All it takes is your phone with Hammerhead's Com
   <img src="docs/images/readme-button-light.webp" width="300" alt="Download for Karoo 3">
 </picture></a></p>
 
-> [!NOTE]
-> **1.0.0 is on its way.** Nothing is released yet, so there is nothing to download today. Press **Watch** on this page, then **Custom** and **Releases**, and GitHub tells you when it's out.
-
 1. Open the [latest release](../../releases/latest) in your phone's browser and find `doppio.apk`. That one file is all of Doppio.
 2. Press and hold it, then share the link with the Companion app.
 3. An install screen opens on your Karoo. Confirm it there.

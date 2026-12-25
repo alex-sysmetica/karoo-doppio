@@ -137,7 +137,8 @@ enum class Bold(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
  * The switches of Settings › Developer: [tourEachTime] and [setupEachTime], each cold start opens
  * the welcome tour or the welcome setup, or with both the whole first run; [debugLogs], Record
  * debug logs: while it is on, Doppio writes what it does in detail to files on the Karoo
- * (KE-160).
+ * (KE-160); [longCities], Longer cities: the ride on Home passes every district of a city, else
+ * one, another the next time (KE-177).
  */
 data class AppSettings(
     val language: Lang? = null,
@@ -153,6 +154,7 @@ data class AppSettings(
     val tourEachTime: Boolean = false,
     val setupEachTime: Boolean = false,
     val debugLogs: Boolean = false,
+    val longCities: Boolean = false,
 )
 
 /**

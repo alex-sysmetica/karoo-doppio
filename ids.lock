@@ -97,6 +97,7 @@ key doppio/app.dataIcons
 key doppio/app.debugLogs
 key doppio/app.fieldNamesEnglish
 key doppio/app.language
+key doppio/app.longCities
 key doppio/app.reduceAnimation
 key doppio/app.setupEachTime
 key doppio/app.topButtonArrows

@@ -19,19 +19,20 @@ internal class StageKeeper(private val loader: Executor, private val main: Execu
     private val opening = HashMap<PictureRef, MutableList<(MotionStage?) -> Unit>>()
 
     /**
-     * Hands the stage of [picture] to [ready]: at once when it is kept, else when [load] has made
-     * it on the loader, after [restart] here. `null` when it could not be made. That is not
-     * remembered, so the next one who asks has it tried again: memory that was short once is no
-     * reason to stand still for good.
+     * Hands the stage of [picture] to [ready]: at once when it is kept and not [stale], else when
+     * [load] has made it on the loader, after [restart] here. `null` when it could not be made.
+     * That is not remembered, so the next one who asks has it tried again: memory that was short
+     * once is no reason to stand still for good.
      */
     fun open(
         picture: PictureRef,
+        stale: Boolean,
         restart: () -> Unit,
         load: () -> MotionStage?,
         ready: (MotionStage?) -> Unit,
     ) {
         wanted = picture
-        kept?.takeIf { it.picture == picture }?.let { return ready(it.stage) }
+        kept?.takeIf { it.picture == picture && !stale }?.let { return ready(it.stage) }
         opening[picture]?.let {
             it += ready
             return

@@ -32,6 +32,8 @@ import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.ShellTexts
 import com.alex.karoo.doppio.app.shell.UiState
+import com.alex.karoo.doppio.app.store.ConfigStore
+import com.alex.karoo.doppio.app.store.PrefsKeyValue
 import com.alex.karoo.doppio.app.ui.elements.FieldDeps
 import com.alex.karoo.doppio.app.ui.elements.FieldViews
 import com.alex.karoo.doppio.ui.Effect
@@ -87,7 +89,7 @@ class ShellController(
     private val measure = AndroidTextMeasure(fonts)
     private val probe = AndroidFieldProbe(graph.uiEngine)
     private val icons = IconSlots(activity)
-    private val pictures = pictures(activity.applicationContext)
+    private val pictures = pictures(activity.applicationContext, graph.config)
     private val previews = FieldPreviews(graph.engine, graph.fieldLane, graph.log)
     private val notices: String by lazy { readNotices() }
     private val debug: DebugHooks? =
@@ -367,9 +369,17 @@ class ShellController(
                 "depth=${state.stack.size}"
         }
 
-        private fun pictures(app: Context): PictureSlots = shared ?: PictureSlots(app).apply {
+        private fun pictures(
+            app: Context,
+            config: ConfigStore,
+        ): PictureSlots = shared ?: PictureSlots(app).apply {
             register(PictureIds.WELCOME.value, WelcomeFloat())
-            register(PictureIds.HOME.value, HomeRide())
+            val shown = app.getSharedPreferences(HomeCities.FILE, Context.MODE_PRIVATE)
+            val ride = HomeRide(
+                cities = HomeCities(PrefsKeyValue(shown)),
+                longCities = { config.app.value.longCities },
+            )
+            register(PictureIds.HOME.value, ride)
         }.also { shared = it }
 
         /** The stack Doppio opens with: `home` once the introduction is done, else `welcome`. */

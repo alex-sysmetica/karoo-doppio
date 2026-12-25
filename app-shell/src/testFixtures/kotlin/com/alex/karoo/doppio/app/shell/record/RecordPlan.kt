@@ -348,13 +348,13 @@ object RecordPlan {
         // ends on Home, as the rider is set up
         Walk(
             "show_tour", true, "intro_again", Route(ScreenId.SETTINGS),
-            times(7, down) + listOf(select, down, select, select, up, up, select),
+            times(7, down) + listOf(select, down, down, select, select, up, up, select),
             ScreenId.HOME,
         ),
         // Settings › Developer › Welcome setup › Show now, then ◀: the page is under it
         Walk(
             "show_setup", true, "intro_again", Route(ScreenId.SETTINGS),
-            times(7, down) + listOf(select) + times(3, down) + listOf(select, back),
+            times(7, down) + listOf(select) + times(4, down) + listOf(select, back),
             ScreenId.DEVELOPER,
         ),
         Walk(

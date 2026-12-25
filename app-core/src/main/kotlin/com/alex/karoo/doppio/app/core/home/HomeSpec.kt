@@ -99,27 +99,35 @@ class HomeSpec private constructor(root: JsonObject) {
     val farStart: Int = rowsObj.int("farStart")
 
     // ---- Pieces ----
+    /** The art packs a piece's picture may lie in: a city's, a country's, or `more`. */
+    val packs: List<String> = root.strings("packs")
+
+    /** One row each: its key, w2, h2, ox2, oy2, base2, dw2, its pack (-1: none), what few have. */
     val pieces: List<Piece> = root.arr("pieces").mapIndexed { i, e ->
-        val o = e.jsonObject
+        val a = e.jsonArray
+        val o = if (a.size > 8) a[8].jsonObject else null
         Piece(
             id = i,
-            key = o.str("key"),
-            w2 = o.int("w2"),
-            h2 = o.int("h2"),
-            ox2 = o.int("ox2"),
-            oy2 = o.dbl("oy2"),
-            base2d = o.dbl("base2"),
-            dw2 = o.int("dw2"),
-            seat = o["seat"]?.jsonArray?.let { it[0].int() to it[1].jsonPrimitive.double },
-            rel = o["rel"]?.jsonArray?.let { it[0].dbl() to it[1].dbl() },
-            app = o.strOrNull("app"),
-            x1 = o.intOrNull("x1") ?: 0,
+            key = a[0].str(),
+            w2 = a[1].int(),
+            h2 = a[2].int(),
+            ox2 = a[3].int(),
+            oy2 = a[4].dbl(),
+            base2d = a[5].dbl(),
+            dw2 = a[6].int(),
+            pack = a[7].int().let { if (it < 0) null else packs[it] },
+            seat = o?.get("seat")?.jsonArray?.let { it[0].int() to it[1].jsonPrimitive.double },
+            rel = o?.get("rel")?.jsonArray?.let { it[0].dbl() to it[1].dbl() },
+            app = o?.strOrNull("app"),
+            x1 = o?.intOrNull("x1") ?: 0,
         )
     }
     val piece: Map<String, Piece> = pieces.associateBy { it.key }
 
     // ---- Catalogue ----
     private val cat = root.obj("catalogue")
+
+    /** The families of the pieces that share one; every other piece is its own. */
     val family: Map<String, String> = cat.pairs("family") { it.str() }
     val tags: Map<String, List<String>> = cat.pairs("tags") { it.strings() }
     val noBiome: Map<String, List<String>> = cat.pairs("noBiome") { it.strings() }
@@ -155,6 +163,9 @@ class HomeSpec private constructor(root: JsonObject) {
     // ---- Stretches ----
     private val st = root.obj("stretches")
     val kinds: List<String> = st.strings("kinds")
+
+    /** The kinds that are a city's own country: they come only before and after it. */
+    val country: Set<String> = st.strings("country").toSet()
     val len: Map<String, IntArray> = st.pairs("len") { it.ints() }
     val base: Map<String, String> = st.pairs("base") { it.str() }
     val possible: Map<String, List<String>> = st.pairs("possible") { it.strings() }
@@ -179,10 +190,8 @@ class HomeSpec private constructor(root: JsonObject) {
                 sl.jsonArray.let { Triple(it[0].int(), it[1].strings(), it[2].strings()) }
             },
             fiveFrom = o.intOrNull("fiveFrom") ?: 0,
-            lead = o.strOrNull("lead"),
-            tail = o.strOrNull("tail"),
-            parkS = o.intOrNull("parkS") ?: 0,
-            centreS = o.intOrNull("centreS") ?: 0,
+            none = o["none"]?.jsonPrimitive?.booleanOrNull == true,
+            spread = o.intOrNull("spread") ?: 0,
         )
     }
     val town: Town = st.obj("town").let {
@@ -193,28 +202,12 @@ class HomeSpec private constructor(root: JsonObject) {
     private val feat = root.obj("features")
     val city: CitySpec = feat.obj("city").let { c ->
         CitySpec(
-            keys = c.strings("keys"),
-            rows = c.pairs("rows") { it.str() },
-            edge = c.pairs("edge") { it.strings() },
-            edgeGap = c.arr("edgeGap").map { it.ints() },
-            boxPad = c.int("boxPad"),
-            peakClear = c.int("peakClear"),
-            plain = c.pairs("plain") { it.int() },
-            near = c.pairs("near") { it.strings() },
-            nearAll = c.strings("nearAll"),
-            nearAt = c.int("nearAt"),
-            mid = c.arr("mid").map { m -> m.jsonArray.let { it[0].str() to it[1].int() } },
-            heli = c.obj("heli").let {
-                Heli(
-                    it.str("key"),
-                    it.int("at"),
-                    it.int("n"),
-                    it.int("y2"),
-                    it.int("z"),
-                    it.strings("not"),
-                )
+            near = c.obj("near").let {
+                CityNear(it.int("own"), it.int("edge"), it.getValue("in").ints(), it.int("cands"))
             },
-            core = c.getValue("core").ints(),
+            heli = c.obj("heli").let {
+                Heli(it.strings("keys"), it.int("at"), it.int("n"), it.int("y2"), it.int("z"))
+            },
         )
     }
     val train: LineSpec = line(feat.obj("train"))
@@ -253,6 +246,62 @@ class HomeSpec private constructor(root: JsonObject) {
         CompanionSpec(a[0].str(), a[1].str(), a[2].str(), a[3].int())
     }
     val companionDt: Int = feat.int("companionDt")
+
+    // ---- Cities ----
+    private val ct = root.obj("cities")
+    val cities: List<City> = ct.arr("list").map { e ->
+        val o = e.jsonObject
+        City(
+            id = o.str("id"),
+            sky = o.str("sky"),
+            left = o.int("left"),
+            right = o.int("right"),
+            districts = o.arr("districts").map { d ->
+                val x = d.jsonObject
+                District(x.str("mid"), x.str("front"), x.strOrNull("ground"), x.placed("on"))
+            },
+            edges = o.placed("edges"),
+            rails = o.placed("rails"),
+            seas = o.placed("seas"),
+            near = o.strings("near"),
+            nearAny = o.strings("nearAny"),
+            own = o.strOrNull("own"),
+            heli = o["heli"]?.jsonPrimitive?.booleanOrNull == true,
+        )
+    }
+
+    /** The speed of a city's edge row, in thousandths of the road's. */
+    val edgeN: Int = ct.int("edgeN")
+
+    /** How long after one district of a passage the next one passes, in ticks. */
+    val apart: Int = ct.int("apart")
+
+    /** Near things in a passage, from and to. */
+    val cityNearCount: IntArray = ct.obj("settings").getValue("near").ints()
+
+    /** Stretches of country before the first city. */
+    val cityAfter: Int = ct.obj("settings").int("after")
+
+    /** How much longer two cities stand apart when a passage has every district. */
+    val allLonger: Double = ct.dbl("allLonger")
+
+    /** What lies flat, bent by its depth: see [Land]. */
+    val land: Land = root.obj("land").let {
+        Land(
+            it.int("horizon"),
+            it.getValue("n").ints(),
+            it.int("edgeShift"),
+            it.int("front"),
+            it.pairs("own") { k -> k.str() },
+            it.int("fade"),
+        )
+    }
+
+    /** Each flat picture's left and right end every [groundStep] px of depth, from its middle. */
+    val groundStep: Int = root.obj("grounds").int("step")
+    val groundEnds: Map<String, List<IntArray?>> = root.obj("grounds").pairs("by") { l ->
+        l.jsonArray.map { e -> if (e is JsonNull) null else e.ints() }
+    }
 
     // ---- Rules ----
     val rules: List<Rule> = root.arr("rules").map { e ->
@@ -508,6 +557,7 @@ class HomeSpec private constructor(root: JsonObject) {
         Double>?,
         val app: String?,
         val x1: Int,
+        val pack: String? = null,
     ) {
         val base2: Int
             get() {
@@ -539,38 +589,59 @@ class HomeSpec private constructor(root: JsonObject) {
         List<String>,
         List<String>>>?,
         val fiveFrom: Int,
-        val lead: String?,
-        val tail: String?,
-        val parkS: Int, val centreS: Int,
+        val none: Boolean,
+        val spread: Int,
     )
     class Town(val pitch: Int, val over: Int, val jitter: Int, val solo: Int, val partGap: Int)
-    class Heli(
-        val key: String,
-        val at: Int,
-        val n: Int,
-        val y2: Int,
-        val z: Int,
-        val not: List<String>,
+    class Heli(val keys: List<String>, val at: Int, val n: Int, val y2: Int, val z: Int)
+
+    /**
+     * How a passage's near things are drawn: the odds of one of its own ([own], thousandths), how
+     * far they keep from its ends ([edge], ticks), where in its share one stands ([inside]).
+     */
+    class CityNear(val own: Int, val edge: Int, val inside: IntArray, val cands: Int)
+    class CitySpec(val near: CityNear, val heli: Heli)
+
+    /** One district: its two house rows, its ground, and what stands on it with its depth. */
+    class District(
+        val mid: String,
+        val front: String,
+        val ground: String?,
+        val on: List<Pair<String, Int>>,
     )
-    class CitySpec(
-        val keys: List<String>,
-        val rows: Map<String,
-        String>,
-        val edge: Map<String,
-        List<String>>,
-        val edgeGap: List<IntArray>,
-        val boxPad: Int,
-        val peakClear: Int,
-        val plain: Map<String,
-        Int>,
-        val near: Map<String,
-        List<String>>,
-        val nearAll: List<String>,
-        val nearAt: Int,
-        val mid: List<Pair<String,
-        Int>>,
-        val heli: Heli,
-        val core: IntArray,
+
+    /**
+     * A city: its skyline, its districts, its edge pieces, railway ends and water, each with its
+     * place from the city's middle (px at 2x), and the country it stands in ([own], when it has
+     * one of its own).
+     */
+    class City(
+        val id: String,
+        val sky: String,
+        val left: Int,
+        val right: Int,
+        val districts: List<District>,
+        val edges: List<Pair<String, Int>>,
+        val rails: List<Pair<String, Int>>,
+        val seas: List<Pair<String, Int>>,
+        val near: List<String>,
+        val nearAny: List<String>,
+        val own: String?,
+        val heli: Boolean,
+    )
+
+    /**
+     * The ground seen from the road: a line d px (2x) below the [horizon] passes at [n]`[d]`
+     * thousandths of the road's speed, so what lies flat bends as it goes by. [own] names the
+     * ground picture of a country that has one; it comes and goes over [fade] ticks.
+     */
+    class Land(
+        val horizon: Int,
+        val n: IntArray,
+        val edgeShift: Int,
+        val front: Int,
+        val own: Map<String, String>,
+        val fade: Int,
     )
     class LineSpec(
         val row: String,
@@ -679,6 +750,8 @@ class HomeSpec private constructor(root: JsonObject) {
         }
         private fun JsonElement.ints(): IntArray = jsonArray.map { it.int() }.toIntArray()
         private fun JsonElement.strings(): List<String> = jsonArray.map { it.str() }
+        private fun JsonObject.placed(k: String): List<Pair<String, Int>> =
+            arr(k).map { e -> e.jsonArray.let { it[0].str() to it[1].int() } }
         private fun JsonObject.obj(k: String): JsonObject = getValue(k).jsonObject
         private fun JsonObject.arr(k: String): JsonArray = getValue(k).jsonArray
         private fun JsonObject.str(k: String): String = getValue(k).str()

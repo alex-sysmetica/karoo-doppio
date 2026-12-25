@@ -89,11 +89,12 @@ class PictureSlots(context: Context) {
      * Opens the stage of [picture]'s motion and hands it to [ready] on the main thread: at once
      * when it is open already, else when its parts are decoded: the motion then starts at its
      * still, which shows until then. `null`: the picture has no motion, or a part of it is missing
-     * or did not fit in memory. One stage is kept, the last.
+     * or did not fit in memory. One stage is kept, the last, until its motion is
+     * [stale][PictureMotion.stale].
      */
     fun open(picture: PictureRef, ready: (MotionStage?) -> Unit) {
         val motion = motions[picture.name] ?: return ready(null)
-        stages.open(picture, motion::restart, { stage(motion, picture) }, ready)
+        stages.open(picture, motion.stale, motion::restart, { stage(motion, picture) }, ready)
     }
 
     /** The stage of [motion]; `null` when it does not open. Runs on the loader. */

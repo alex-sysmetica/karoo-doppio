@@ -286,6 +286,7 @@ object StringsUk : Strings {
             "layout" to "Розміщення",
             "lets_roll" to "Поїхали",
             "licences" to "Ліцензії",
+            "longer_cities" to "Довші міста",
             "long_names" to "Довгі назви",
             "main" to "Основне",
             "main_first" to "Основне першим",
@@ -391,6 +392,8 @@ object StringsUk : Strings {
             "settings_language_label" to "Мова. {0}",
             "settings_language_sub_english_names" to "{0} · назви полів англійською",
             "settings_licences_sub" to "Дрібний шрифт",
+            "settings_longer_cities_help" to "Заїзд на Головній веде через усе місто, " +
+                "район за районом.",
             "settings_reduce_animation_help" to "Сторінки змінюються без руху, а вітальна " +
                 "картинка стоїть на місці.",
             "settings_setup_each_time_help" to "Doppio починає з налаштування.",

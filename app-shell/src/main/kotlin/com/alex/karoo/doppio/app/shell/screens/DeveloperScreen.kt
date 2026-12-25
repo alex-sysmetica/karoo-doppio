@@ -16,9 +16,9 @@ import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
- * The screen `developer`, opened by Settings › Developer: the switch Record debug logs
- * (`AppSettings.debugLogs`), then the two parts of the first run, each in a band of its own, and
- * last, in a debug build alone, the row Debug.
+ * The screen `developer`, opened by Settings › Developer: the switches Record debug logs
+ * (`AppSettings.debugLogs`) and Longer cities (`AppSettings.longCities`), then the two parts of
+ * the first run, each in a band of its own, and last, in a debug build alone, the row Debug.
  *
  * - Welcome tour: `welcome` and the introduction's four pages.
  * - Welcome setup: the pages from the language to All set.
@@ -34,6 +34,10 @@ object DeveloperScreen : Screen<BuildCtx> {
             ctx, "sLogs", StringIds.RECORD_DEBUG_LOGS, StringIds.SETTINGS_DEBUG_LOGS_HELP,
             app.debugLogs,
         ) { it.copy(debugLogs = !it.debugLogs) }
+        val cities = SettingsScreen.switch(
+            ctx, "sCities", StringIds.LONGER_CITIES, StringIds.SETTINGS_LONGER_CITIES_HELP,
+            app.longCities,
+        ) { it.copy(longCities = !it.longCities) }
         val tour = Part(
             "Tour", StringIds.WELCOME_TOUR, StringIds.SETTINGS_INTRO_SUB, ScreenId.WELCOME,
             StringIds.SETTINGS_TOUR_EACH_TIME_HELP, app.tourEachTime,
@@ -45,7 +49,8 @@ object DeveloperScreen : Screen<BuildCtx> {
         return menuPage<BuildCtx>(ctx, title, top = Dims.TEXT_TOP) {
             rowList(
                 this,
-                listOf(logs) + rows(ctx, tour) + rows(ctx, setup) + SettingsScreen.debugRow(ctx),
+                listOf(logs, cities) + rows(ctx, tour) + rows(ctx, setup) +
+                    SettingsScreen.debugRow(ctx),
                 gap = 0,
                 toggleWords = false,
             )

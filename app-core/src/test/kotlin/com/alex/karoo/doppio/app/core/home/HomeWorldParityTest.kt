@@ -15,7 +15,7 @@ class HomeWorldParityTest {
     @Test
     fun theSpecIsTheOneTheDigestsWereMadeFrom() {
         assertEquals(HomeWorldGen.SPEC_HASH, sha256(HomeWorldGen.json()))
-        assertEquals(1, HomeSpec.shipped.version)
+        assertEquals(2, HomeSpec.shipped.version)
     }
 
     @Test
@@ -41,6 +41,24 @@ class HomeWorldParityTest {
             }
         }
         assertEquals(bad.joinToString("\n"), 0, bad.size)
+    }
+
+    @Test
+    fun everyWayToVisitTheCitiesBuildsTheSameWorld() {
+        val visits = mapOf(
+            "all" to HomeWorld.Visit(all = true),
+            "shown" to HomeWorld.Visit(
+                first = listOf("lviv", "kyiv"),
+                seen = listOf("warsaw", "tokyo"),
+            ),
+        )
+        for (p in HomeWorldGen.SETTINGS) {
+            val w = HomeWorld(HomeSpec.shipped, p.seed, true, visits.getValue(p.name))
+            w.advance(endOf(HomeWorldGen.PARITY_MINUTES), Int.MAX_VALUE)
+            val got = sha256(w.trace.joinToString("\n"))
+            if (got != p.digest) dump("${p.name}-${p.seed}.trace", w.trace)
+            assertEquals("${p.name}, seed ${p.seed}, ${w.trace.size} lines", p.digest, got)
+        }
     }
 
     @Test

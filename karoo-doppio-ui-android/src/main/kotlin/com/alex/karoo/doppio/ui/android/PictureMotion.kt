@@ -27,6 +27,12 @@ interface PictureMotion {
     val framesPerSecond: Int get() = 60
 
     /**
+     * Whether what is open was made for a choice of the app that has changed since: the next view
+     * that asks for the picture then gets it opened again, from its still. Main thread.
+     */
+    val stale: Boolean get() = false
+
+    /**
      * Opens what the motion draws with, in the colour [tint] of a tinted picture. `null` when a
      * part is missing: the picture then stands still. Runs off the main thread, so it reads
      * nothing that [advance] changes.

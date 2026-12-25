@@ -285,6 +285,7 @@ object StringsPl : Strings {
             "layout" to "Układ",
             "lets_roll" to "Jedziemy",
             "licences" to "Licencje",
+            "longer_cities" to "Dłuższe miasta",
             "long_names" to "Długie nazwy",
             "main" to "Główna",
             "main_first" to "Najpierw główna",
@@ -390,6 +391,8 @@ object StringsPl : Strings {
             "settings_language_label" to "Język. {0}",
             "settings_language_sub_english_names" to "{0} · nazwy pól po angielsku",
             "settings_licences_sub" to "Drobny druk",
+            "settings_longer_cities_help" to "Jazda na Starcie wiedzie przez całe " +
+                "miasto, dzielnica po dzielnicy.",
             "settings_reduce_animation_help" to "Strony zmieniają się bez ruchu, a obrazek " +
                 "powitalny stoi w miejscu.",
             "settings_setup_each_time_help" to "Doppio zaczyna od konfiguracji.",

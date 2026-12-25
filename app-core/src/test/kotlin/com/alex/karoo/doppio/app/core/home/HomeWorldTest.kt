@@ -78,9 +78,10 @@ class HomeWorldTest {
                 ahead = minOf(ahead, w.stretches.last().end - road.toInt())
             }
         }
-        // Budgets (plan): at most 64 draws and 160 placements looked at a frame; the director at
-        // least 150 s ahead; the lanes hold some 700 pieces (posts every 1.2 s over 4.5 min).
-        assertTrue("draws $draws", draws <= 64)
+        // Budgets: at most 72 draws (a city on its ground takes the most) and 160 placements
+        // looked at a frame; the director at least 150 s ahead; the lanes hold some 700 pieces
+        // (posts every 1.2 s over 4.5 min).
+        assertTrue("draws $draws", draws <= 72)
         assertTrue("walked $walked", walked <= 160)
         assertTrue("ahead ${ahead / spec.s} s", ahead >= spec.ahead)
         assertTrue("live placements $live", live <= 1000)
@@ -97,11 +98,20 @@ class HomeWorldTest {
             var cityTicks = 0L
             for (i in st.indices) {
                 val s = st[i]
-                val len = spec.len.getValue(s.kind)
-                assertTrue(
+                // A city is as long as its passage; what comes before the first may be longer.
+                val beforeFirst = st.take(i + 1).none { it.kind == "city" }
+                val len = spec.len[s.kind]
+                if (len != null) assertTrue(
                     "seed $seed stretch $i ${s.kind} ${s.end - s.start}",
-                    s.end - s.start in len[0] * spec.s..len[1] * spec.s,
+                    s.end - s.start >= len[0] * spec.s &&
+                        (beforeFirst || s.end - s.start <= len[1] * spec.s),
                 )
+                assertEquals("seed $seed stretch $i", s.kind == "city", len == null)
+                // A city's own country leads to it and follows it, and is nowhere else.
+                if (s.kind in spec.country) {
+                    val city = if (s.role == "lead") st.getOrNull(i + 1) else st[i - 1]
+                    if (city != null) assertEquals("seed $seed", s.kind, city.own)
+                }
                 if (i > 0) {
                     assertEquals(st[i - 1].end, s.start)
                     if (s.kind == "mountain") assertEquals(
@@ -127,6 +137,47 @@ class HomeWorldTest {
                     "seed $seed: ${p.key} in view at road 0",
                     p.visIn >= 1,
                 )
+            }
+        }
+    }
+
+    @Test
+    fun everyCityComesOnceBeforeAnyComesAgain() {
+        for (seed in 1..10) {
+            val w = HomeWorld(spec, seed)
+            w.advance(3 * 60 * 60 * 200.0, Int.MAX_VALUE)
+            val met = w.stretches.mapNotNull { it.city }
+            assertTrue("seed $seed: ${met.size} cities", met.size > spec.cities.size)
+            assertEquals(spec.cities.size, met.take(spec.cities.size).toSet().size)
+            for (i in 1 until met.size) assertTrue("seed $seed", met[i] != met[i - 1])
+        }
+    }
+
+    @Test
+    fun aRideBeginsWithTheCityAskedForAndSkipsTheOnesJustSeen() {
+        val seen = spec.cities.map { it.id }.take(12)
+        for (seed in 1..20) {
+            val first = HomeWorld(spec, seed, visit = HomeWorld.Visit(first = listOf("lviv")))
+            first.advance(10 * 60 * 200.0, Int.MAX_VALUE)
+            assertEquals("lviv", first.stretches.firstNotNullOf { it.city })
+            val fresh = HomeWorld(spec, seed, visit = HomeWorld.Visit(seen = seen))
+            fresh.advance(10 * 60 * 200.0, Int.MAX_VALUE)
+            assertTrue(fresh.stretches.firstNotNullOf { it.city } !in seen)
+        }
+    }
+
+    @Test
+    fun everyPieceOnScreenIsInAPackAskedForInTime() {
+        for (all in listOf(false, true)) for (seed in 1..3) {
+            val w = HomeWorld(spec, seed, visit = HomeWorld.Visit(all = all))
+            val frame = HomeFrame(w)
+            var asked = emptySet<String>()
+            ride(w, minutes = 60, budget = Int.MAX_VALUE, fps = 4) { road ->
+                for (it in frame.visible(road)) {
+                    val pack = spec.pieces.getOrNull(it.frame)?.pack ?: continue
+                    assertTrue("${it.key} at $road", pack == "more" || pack in asked)
+                }
+                asked = w.packsFor(road, 5)
             }
         }
     }
@@ -169,17 +220,18 @@ class HomeWorldTest {
         assertTrue("mean $avg ms", avg < 0.5)
     }
 
-    /** Rides [minutes] at 60 frames a second, the per-road budget unless [budget]. */
+    /** Rides [minutes] at [fps] frames a second, the per-road budget unless [budget]. */
     private fun ride(
         w: HomeWorld,
         minutes: Int,
         budget: Int? = null,
         time: ((Long) -> Unit)? = null,
+        fps: Int = 60,
         each: (Double) -> Unit = {},
     ) {
-        val frames = minutes * 60 * 60
+        val frames = minutes * 60 * fps
         for (f in 0..frames) {
-            val road = f * (200.0 / 60)
+            val road = f * (200.0 / fps)
             val t0 = System.nanoTime()
             w.advance(road, budget)
             time?.invoke(System.nanoTime() - t0)

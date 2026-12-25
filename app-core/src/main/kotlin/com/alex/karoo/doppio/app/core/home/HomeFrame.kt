@@ -4,8 +4,9 @@ package com.alex.karoo.doppio.app.core.home
  * What the Home world shows at a moment: its draw list, in draw order. Each item draws the piece
  * [Item.frame] (its key, or the frame its table shows now) with its origin at ([Item.x], [Item.y])
  * in px at 1x, [Item.y] its ground line, scaled by [Item.z]; app cells (keys `app*`) are drawn with
- * their top at `y - h`. Rotors turn about their hub by [HomeSpec.RotorLaw], then the front is
- * drawn.
+ * their top at `y - h`. What lies flat in a city (layer `cityGround`) is bent by [Item.bend], and a
+ * country's own ground (layer `land`) comes and goes with [Item.alpha]. Rotors turn about their hub
+ * by [HomeSpec.RotorLaw], then the front is drawn.
  *
  * The list and its items are this frame's own and change at the next call: each placement keeps
  * its item, made the first time it is drawn; a frame only moves x and the frame keys, so drawing
@@ -29,6 +30,16 @@ class HomeFrame(private val world: HomeWorld) {
     ) {
         var flip = false
         var lift = 0.0
+
+        /**
+         * Layer `cityGround`: the ticks until its middle passes the middle of the ride. Its line d
+         * px (2x) below the horizon is drawn `(n[d] - n[0]) * bend / 1000` px further right than
+         * its horizon line ([HomeSpec.Land.n]).
+         */
+        var bend = 0.0
+
+        /** Layer `land`: how much of it has come in, 0 to 1. */
+        var alpha = 1.0
 
         /** The frame its table shows now; null: the piece itself. */
         var frameKey: String? = null
@@ -91,6 +102,9 @@ class HomeFrame(private val world: HomeWorld) {
     ) {
         var k0: HomeSpec.Piece? = null
         var wing = false
+
+        /** What flies by a table of its own (a balloon, a helicopter), not by the wings'. */
+        var skyAnim: HomeSpec.Live? = null
         var skyY = 0.0
         var parts: Array<PartRec>? = null
         var it: Item? = null
@@ -140,6 +154,57 @@ class HomeFrame(private val world: HomeWorld) {
             slot("marks", m.key, 0.0, m.base2d / 2, 1.0, -1, 0),
         )
     }
+    private val landItems = HashMap<String, Item>()
+    private fun landItem(key: String) = landItems.getOrPut(key) {
+        slot("land", key, 0.0, spec.land.horizon / 2.0, 1.0, -1, 0)
+    }
+
+    /** A country's own ground, coming in with the country and going with it. */
+    private fun addLand() {
+        val fade = spec.land.fade.toDouble()
+        val runs = world.landRuns
+        for (i in runs.indices) {
+            val l = runs[i]
+            val into = (vRoad - l.a) / fade + 0.5
+            val outOf = l.b?.let { (it - vRoad) / fade + 0.5 } ?: 1.0
+            val alpha = minOf(1.0, into, outOf)
+            if (alpha <= 0) continue
+            val it = landItem(l.key)
+            it.alpha = alpha
+            out.add(it)
+        }
+    }
+
+    /** What lies flat in a city, then what stands on it behind its front houses, and its tracks. */
+    private fun addCityGround() {
+        scn = 0
+        val flat = world.lanes.getValue("cityGround")
+        for (i in flat.indices) {
+            val p = flat[i]
+            if (p.visIn <= vRoad && p.visOut >= vRoad) keep(p)
+        }
+        sortSc(::byOrd)
+        for (i in 0 until scn) {
+            val p = sc[i]!!
+            val it = pItem(p, "cityGround")
+            it.bend = (p.x0q - spec.cx.toLong() * q).toDouble() / (4L * p.n) - vRoad
+            out.add(it)
+        }
+        addCityOn(0)
+        pLane("cityTrack", "cityTrack", false)
+    }
+
+    /** What stands on a city's ground: [sub] 0 behind its front houses, 1 before them. */
+    private fun addCityOn(sub: Int) {
+        scn = 0
+        liveN("cityOn")
+        sortSc(::byFoot)
+        for (i in 0 until scn) {
+            val p = sc[i]!!
+            if (p.sub == sub) out.add(pItem(p, "cityOn"))
+        }
+    }
+
     private val framesCache = HashMap<String, Array<String>>()
     private val frameIds = HashMap<String, Int>()
 
@@ -186,7 +251,13 @@ class HomeFrame(private val world: HomeWorld) {
             val k0 = spec.piece.getValue("$key@0")
             d.k0 = k0
             d.wing = spec.piece.containsKey("$key@2")
-            d.frames = framesOf(key, if (d.wing) (spec.wingSeq.maxOrNull() ?: 0) + 1 else 1)
+            val own = spec.live["$key@0"]
+            d.skyAnim = own
+            d.frames = when {
+                own != null -> liveFrames(key, own)
+                d.wing -> framesOf(key, (spec.wingSeq.maxOrNull() ?: 0) + 1)
+                else -> framesOf(key, 1)
+            }
             d.skyY = p.y2 / 2.0 + (k0.oy2 / 2) * z
         }
         p.parts?.let { parts ->
@@ -310,11 +381,13 @@ class HomeFrame(private val world: HomeWorld) {
             walked++
             if (p.tp > to) break
             val x = xOf(p)
-            if (x + p.el.toDouble() / q < w && x + p.er.toDouble() / q > 0) {
-                if (scn == sc.size) sc = sc.copyOf(scn * 2)
-                sc[scn++] = p
-            }
+            if (x + p.el.toDouble() / q < w && x + p.er.toDouble() / q > 0) keep(p)
         }
+    }
+
+    private fun keep(p: Placement) {
+        if (scn == sc.size) sc = sc.copyOf(scn * 2)
+        sc[scn++] = p
     }
 
     private fun byOrd(a: Placement, b: Placement): Int =
@@ -359,6 +432,8 @@ class HomeFrame(private val world: HomeWorld) {
         vRoad = road
         vTsec = road / world.S
         out.add(ground)
+        addLand()
+        addCityGround()
         scn = 0
         liveN("hills1")
         liveN("hills2")
@@ -366,8 +441,10 @@ class HomeFrame(private val world: HomeWorld) {
         sortSc(::byOrd)
         for (i in 0 until scn) out.add(pItem(sc[i]!!, "hills"))
         pLane("cityMid", "cityMid", false)
-        pLane("cityFront", "cityFront", false)
+        // The front houses stand nearer than the edge.
         pLane("cityEdge", "cityEdge", false)
+        pLane("cityFront", "cityFront", false)
+        addCityOn(1)
         scn = 0
         liveN("far")
         sortSc(::byOrd)
@@ -392,7 +469,12 @@ class HomeFrame(private val world: HomeWorld) {
             val z = d.z
             val k0 = d.k0!!
             val ws = spec.wingSeq
-            val beat = if (d.wing) ws[(Math.floor(vTsec * 8).toLong() % ws.size).toInt()] else 0
+            val own = d.skyAnim
+            val beat = when {
+                own != null -> own.seq[(Math.floor(vTsec * own.hz).toLong() % own.seq.size).toInt()]
+                d.wing -> ws[(Math.floor(vTsec * 8).toLong() % ws.size).toInt()]
+                else -> 0
+            }
             setFrame(it, d.frames!![beat])
             it.y = d.skyY
             if (p.flip) {

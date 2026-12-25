@@ -294,6 +294,7 @@ object StringsEn : Strings {
             "layout" to "Layout",
             "lets_roll" to "Let’s roll",
             "licences" to "Licences",
+            "longer_cities" to "Longer cities",
             "long_names" to "Long names",
             "main" to "Main",
             "main_first" to "Main first",
@@ -403,6 +404,8 @@ object StringsEn : Strings {
             "settings_language_label" to "Language. {0}",
             "settings_language_sub_english_names" to "{0} · field names in English",
             "settings_licences_sub" to "The small print",
+            "settings_longer_cities_help" to "The ride on Home takes the long way through " +
+                "every city, district by district.",
             "settings_reduce_animation_help" to "Pages change without motion, and the welcome " +
                 "picture holds still.",
             "settings_setup_each_time_help" to "Doppio starts with the setup.",

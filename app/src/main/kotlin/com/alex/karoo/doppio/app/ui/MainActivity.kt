@@ -230,7 +230,9 @@ class MainActivity : Activity() {
     /**
      * The Home ride's debug switches from the launch extras: `home_seed` (an Int: the world to
      * build, read each time the ride starts at its still), `home_fps` (frames a second, 1 to 60),
-     * `home_snap` (pieces on whole pixels). For example
+     * `home_snap` (pieces on whole pixels), `home_city` (the id of the city it begins with),
+     * `home_all` (every district of a city in one passage), `home_at` (how many seconds into its
+     * road it begins). For example
      * `am start -n <app>/.ui.MainActivity --ei home_fps 30 --ez home_snap true`.
      */
     private fun homeRideSwitches(intent: Intent) {
@@ -241,6 +243,13 @@ class MainActivity : Activity() {
         }
         if (intent.hasExtra(HOME_SNAP)) {
             HomeRide.Debug.snap = intent.getBooleanExtra(HOME_SNAP, false)
+        }
+        if (intent.hasExtra(HOME_CITY)) HomeRide.Debug.first = intent.getStringExtra(HOME_CITY)
+        if (intent.hasExtra(HOME_AT)) {
+            HomeRide.Debug.at = intent.getIntExtra(HOME_AT, 0).coerceAtLeast(0)
+        }
+        if (intent.hasExtra(HOME_ALL)) {
+            HomeRide.Debug.all = intent.getBooleanExtra(HOME_ALL, false)
         }
     }
 
@@ -319,6 +328,9 @@ class MainActivity : Activity() {
         /** The Home ride's debug launch extras ([homeRideSwitches]). */
         private const val HOME_SEED = "home_seed"
         private const val HOME_FPS = "home_fps"
+        private const val HOME_CITY = "home_city"
+        private const val HOME_AT = "home_at"
+        private const val HOME_ALL = "home_all"
         private const val HOME_SNAP = "home_snap"
 
         /** The dump's argument that adds the views. */

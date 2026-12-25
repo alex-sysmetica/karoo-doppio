@@ -12,8 +12,10 @@ import com.alex.karoo.doppio.app.core.home.WorldRandom.weighted
  * the design's world engine, step for step, so both build the very same world from one seed; the
  * digests in `gen/HomeWorldGen.kt` hold the two together.
  *
- * - A director commits biome stretches (village, farm, orchard, open, mountain, city) at least
- *   150 s ahead: weights, cooldowns, the city share; then each stretch's beats and features.
+ * - A director commits biome stretches (village, farm, orchard, open, mountain, a city, a city's
+ *   own country) at least 150 s ahead: weights, cooldowns, the city share; then each stretch's
+ *   beats and features. Which city comes next is known before its time: one with a country of its
+ *   own is that country, the city, that country again.
  * - The planner fills one stretch at a time in a fixed order: the next stretch's reservations and
  * town, hills, far, middle, the tree bands, yard, near, sky, then the previous stretch's roadside.
  * - One attempt takes the next piece from the row's shuffled bag for the local place and tests the
@@ -25,13 +27,26 @@ import com.alex.karoo.doppio.app.core.home.WorldRandom.weighted
  * q = 1/4000 px at 1x, held in [Long] (q values pass 2^31 within the first hour). Main thread only.
  *
  * @param trace keep the trace (one line per stretch and placement), for the tests.
+ * @param visit which cities come first and how much of each a passage shows.
  */
 class HomeWorld(
     val spec: HomeSpec,
     val seed: Int,
     trace: Boolean = false,
+    private val visit: Visit = Visit(),
     private val onPlace: ((Placement, Int) -> Unit)? = null,
 ) {
+    /**
+     * How the cities are visited: one district a passage, the next one the next time ([all] false),
+     * or every district of a city in one long passage. [first] are the cities one of which opens
+     * the ride; those in [seen] come after all the others in its first round.
+     */
+    class Visit(
+        val all: Boolean = false,
+        val first: List<String> = emptyList(),
+        val seen: List<String> = emptyList(),
+    )
+
     private val keepTrace = trace
     val trace: MutableList<String> = ArrayList()
 
@@ -151,6 +166,9 @@ class HomeWorld(
 
     // ---- Lanes ----
     internal val laneIds = listOf(
+        "cityGround",
+        "cityOn",
+        "cityTrack",
         "hills1",
         "hills2",
         "hills3",
@@ -194,6 +212,25 @@ class HomeWorld(
     private val cities = ArrayList<Stretch>()
     private val tagList = ArrayList<Tag>()
 
+    /** What lies flat in a city: its middle's moment, its extra speed, its ends by depth. */
+    private class Flat(
+        val tp: Int,
+        val shift: Int,
+        val ends: List<IntArray?>,
+        val visIn: Int,
+        val visOut: Int,
+    )
+
+    private val flats = ArrayList<Flat>()
+
+    /** What stands on that ground. */
+    private val things = ArrayList<Placement>()
+
+    /** Country with a ground of its own, from [a] to [b] (not yet known: null). */
+    internal class LandRun(val key: String, val a: Int, var b: Int?)
+
+    internal val landRuns = ArrayList<LandRun>()
+
     private class Tag(val tp: Int, val tag: String, val key: String)
 
     private val apart = spec.rules.filter { it.block == "apart" && it.a != "family" }
@@ -210,8 +247,13 @@ class HomeWorld(
     private val castleCd = spec.cooldownOf("cls:castle")
     private val trainCd = spec.cooldownOf("line:train")
     private val tvCd = spec.cooldownOf("line:train|viaduct")
-    private val cityCd = spec.cooldownOf("kind:city")
-    private val mountainCd = spec.cooldownOf("kind:mountain")
+
+    /** With every district in one passage two cities, and two mountains, stand further apart. */
+    private fun longer(v: Int): Int =
+        if (visit.all) Math.round(v * spec.allLonger).toInt() else v
+    private val cityCd = longer(spec.cooldownOf("kind:city"))
+    private val mountainCd = longer(spec.cooldownOf("kind:mountain"))
+    private val shareWindow = longer(spec.shareWindow)
     private val biomeMiddle = spec.rules.firstOrNull { it.block == "biome" }?.middle ?: 600
     private val apartKeys =
         apart.flatMap { listOf(it.a!!, it.b!!) }.filter { it.startsWith("key:") }.toSet()
@@ -222,7 +264,7 @@ class HomeWorld(
         return c + own
     }
 
-    private fun familyOf(k: String): String = spec.family[k] ?: error("world: no family for $k")
+    private fun familyOf(k: String): String = spec.family[k] ?: k
     private fun sortedInsert(arr: MutableList<Int>, v: Int) {
         var lo = 0
         var hi = arr.size
@@ -288,6 +330,9 @@ class HomeWorld(
         lines.removeAll { it.visOut < t }
         lineTimes.removeAll { it.second < t }
         cities.removeAll { it.winB < t }
+        flats.removeAll { it.visOut < t }
+        things.removeAll { it.visOut < t }
+        landRuns.removeAll { l -> l.b?.let { it + spec.land.fade < t } == true }
     }
 
     // ---- Stretches and places ----
@@ -405,20 +450,91 @@ class HomeWorld(
     }
 
     // ---- The director ----
-    private val cityKeys = spec.city.keys.filter { has(it) }
-    private val cityBag = Bag(rs("feat"), cityKeys)
+
+    // Which city comes next: every one once in a random order, then again in another; the first of
+    // all one of visit.first, and those just seen only after the rest. Drawn before its time with
+    // its district and the lengths of its own country, so what comes before can end where that
+    // begins.
+    private class NextCity(
+        val c: HomeSpec.City,
+        val lead: Int,
+        val tail: Int,
+        val districts: List<Int>,
+    )
+
+    private val cityR = rs("cities")
+    private val cityById = spec.cities.associateBy { it.id }
+    private var round: MutableList<String>? = null
+    private var lastCity: String? = null
+    private var nextCity: NextCity? = null
+    private var cityCount = 0
+
+    /** How many of a city's districts have passed, from a random one on. */
+    private val visits = HashMap<String, Int>()
+
+    private fun drawCity(): NextCity {
+        val old = round
+        if (old.isNullOrEmpty()) {
+            val all = spec.cities.map { it.id }
+            val seen = if (old != null) emptyList() else visit.seen
+            val ids = all.filter { it !in seen }.ifEmpty { all }.toMutableList()
+            WorldRandom.shuffle(cityR, ids)
+            if (old == null && visit.first.isNotEmpty()) {
+                val f = visit.first[int(cityR, visit.first.size)]
+                ids.remove(f)
+                ids.add(0, f)
+            } else if (ids.size > 1 && ids[0] == lastCity) {
+                val j = 1 + int(cityR, ids.size - 1)
+                ids[0] = ids[j]
+                ids[j] = lastCity!!
+            }
+            round = ids
+        }
+        val c = cityById.getValue(round!!.removeAt(0))
+        lastCity = c.id
+        val len = c.own?.let { spec.len.getValue(it) } ?: intArrayOf(0, 0)
+        val n = c.districts.size
+        val turn = visits[c.id]?.let { it + 1 } ?: int(cityR, n)
+        visits[c.id] = turn
+        val lead = range(cityR, len[0], len[1]) * S
+        val tail = range(cityR, len[0], len[1]) * S
+        val districts = if (visit.all) c.districts.indices.toList() else listOf(turn % n)
+        return NextCity(c, lead, tail, districts)
+    }
+
+    /**
+     * A passage, from its first edge piece's left end to its last one's right end: how long each
+     * takes to reach the middle of the screen from the city's own middle, and how far the first and
+     * the last district stand out from it, in ticks.
+     */
+    class Passage(val out: Int, val before: Int, val after: Int)
+
+    private val edgeN = spec.edgeN
+    private fun passageOf(v: NextCity): Passage {
+        val out = if (v.districts.size > 1) spec.apart else 0
+        return Passage(
+            out,
+            cdiv(-v.c.left * 2000L, 4L * edgeN).toInt() + out,
+            cdiv(v.c.right * 2000L, 4L * edgeN).toInt() + out,
+        )
+    }
+
     private var lastCityEnd: Int? = null
     private var lastMountainEnd: Int? = null
 
     private fun share1000(kind: String, start: Int): Int {
-        val w0 = start - spec.shareWindow
+        val w0 = start - shareWindow
         var sum = 0L
         for (i in stretches.size - 1 downTo 0) {
             val s = stretches[i]
             if (s.end <= w0) break
-            if (s.kind == kind) sum += minOf(s.end, start) - maxOf(s.start, w0)
+            if (s.kind != kind) continue
+            // A city counts for as long as it is seen.
+            val a = if (s.city != null) s.winA else s.start
+            val b = if (s.city != null) s.winB else s.end
+            sum += maxOf(0, minOf(b, start) - maxOf(a, w0))
         }
-        return fdiv(sum * 1000, spec.shareWindow.toLong()).toInt()
+        return fdiv(sum * 1000, shareWindow.toLong()).toInt()
     }
 
     /** Open land without the stone tower, or an orchard: no buildings in its town row. */
@@ -429,82 +545,147 @@ class HomeWorld(
         val d = rs("dir")
         val prev = stretches.lastOrNull()
         val start = prev?.end ?: 0
+        val cityRule = spec.shares.firstOrNull { it.kind == "city" }
+        val nx = nextCity ?: drawCity().also { nextCity = it }
+        // The first moment the next city may come, or its own country that leads to it.
+        val gate = maxOf(spec.cityFirst, lastCityEnd?.let { it + cityCd } ?: 0) - nx.lead
+        val after = maxOf(0, spec.cityAfter - (if (nx.lead != 0) 1 else 0))
         var kind = "village"
-        val kinds = spec.kinds
-        if (prev != null) {
-            val w = spec.next.getValue(prev.kind).copyOf()
-            val ci = kinds.indexOf("city")
-            val mi = kinds.indexOf("mountain")
-            val lc = lastCityEnd
-            val lm = lastMountainEnd
-            if (start < spec.cityFirst || (lc != null && start - lc < cityCd) ||
-                cityKeys.isEmpty()) w[ci] = 0
-            if (prev.kind != "open" || (lm != null && start - lm < mountainCd)) w[mi] = 0
-            for (sh in spec.shares) {
-                val ki = kinds.indexOf(sh.kind)
-                val x = share1000(sh.kind, start)
-                val step = sh.steps.firstOrNull { x < it[0] }
-                w[ki] = if (step != null) w[ki] * step[1] else 0
-                val last = if (sh.kind == "city") lastCityEnd else lastMountainEnd
-                if (sh.lead != null && x < sh.leadBelow && prev.kind != sh.lead &&
-                    (last == null || start - last >= sh.leadFrom)) {
-                    w[kinds.indexOf(sh.lead)] *= step!![1]
-                }
+        var role: String? = null
+        if (prev != null && prev.role == "lead") {
+            kind = "city"
+        } else if (prev != null && prev.kind == "city" && prev.own != null) {
+            kind = prev.own!!
+            role = "tail"
+        } else if (prev != null) {
+            kind = nextKind(d, prev, start, gate, after)
+            if (kind == "city" && nx.lead != 0) {
+                kind = nx.c.own!!
+                role = "lead"
             }
-            var quiet = 0
-            var j = stretches.size - 1
-            while (j >= 0 && quietKind(stretches[j])) {
-                quiet += stretches[j].end - stretches[j].start
-                j--
-            }
-            if (quiet >= spec.quietMax) {
-                w[kinds.indexOf("orchard")] = 0
-                w[kinds.indexOf("open")] = 0
-            }
-            val cityRule = spec.shares.firstOrNull { it.kind == "city" }
-            if (w[ci] > 0 && cityRule != null && lastCityEnd != null &&
-                share1000("city", start) < cityRule.align!!) w[mi] = 0
-            val i = weighted(d, w)
-            kind = kinds[if (i < 0) 0 else i]
         }
-        val (lo, hi) = spec.len.getValue(kind).let { it[0] to it[1] }
-        var len = range(d, lo, hi) * S
-        val city = spec.shares.firstOrNull { it.kind == "city" }
-        val lc = lastCityEnd
-        if (prev != null && kind != "city" && kind != "mountain" && city != null && lc != null &&
-            share1000("city", start) < city.align!!) {
-            val need = cdiv(maxOf(lc + cityCd, spec.cityFirst).toLong() - start, S.toLong()).toInt()
-            if (need in lo..hi) {
-                len = need * S
-            } else if (need < lo && (prev.kind == "mountain" || need <= 0)) {
-                len = lo * S
-            } else if (need > hi && need - 40 >= lo && need - 40 <= hi) {
-                len = (need - 40) * S
-            }
+        val passage = if (role == null && kind == "city") passageOf(nx) else null
+        val len = when {
+            role == "lead" -> nx.lead
+            role == "tail" -> prev!!.tail
+            passage != null -> passage.before + passage.after
+            else -> lengthOf(d, kind, prev, start, gate, after, cityRule)
+        }
+        val own = if (kind == "city") nx.c.own else null
+        val place = if (kind == "city") {
+            if (own != null) "city:$own" else "city"
+        } else {
+            spec.base.getValue(kind)
         }
         val s = Stretch(
             stretches.size,
             kind,
             start,
             start + len,
-            spec.base.getValue(kind),
-            spec.possible.getValue(kind),
+            place,
+            if (kind == "city") listOf(place) else spec.possible.getValue(kind),
         )
+        s.own = own
+        s.role = role
         if (s.i == 0) s.slots = openingSlots
+        if (kind == "city") {
+            s.city = nx.c.id
+            s.visit = nx.districts
+            s.tail = nx.tail
+            s.passage = passage
+        }
         layBeats(s, d)
         rollFeatures(s)
         stretches.add(s)
         changed()
         if (kind == "city") {
             lastCityEnd = s.end
+            cityCount++
+            nextCity = null
             commitCity(s)
         }
         if (kind == "mountain") lastMountainEnd = s.end
+        // Its own ground comes in with the country before the city and goes with the one after it.
+        val land = spec.land.own[kind]
+        if (land != null && role == "lead") landRuns.add(LandRun(land, s.start, null))
+        if (land != null && role == "tail") landRuns.last().b = s.end
         if (keepTrace) {
             val beats = s.beats.joinToString(",") { "${it.first}=${it.second}" }.ifEmpty { "-" }
             val feats = s.features.joinToString(",") { "${it.first}=${it.second}" }.ifEmpty { "-" }
             trace.add("S ${s.i} $kind ${s.start} ${s.end} $beats $feats")
         }
+    }
+
+    /** What follows [prev] where the weights decide: the kind of the stretch from [start]. */
+    private fun nextKind(d: Stream, prev: Stretch, start: Int, gate: Int, after: Int): String {
+        val kinds = spec.kinds
+        val ci = kinds.indexOf("city")
+        val mi = kinds.indexOf("mountain")
+        val lm = lastMountainEnd
+        // After the opening some stretches of country, then the first city.
+        val wait = if (cityCount != 0) 0 else after - (stretches.size - 1)
+        val w = spec.next.getValue(if (prev.kind in spec.country) "city" else prev.kind).copyOf()
+        if (start < gate || wait > 0) w[ci] = 0
+        if (prev.kind != "open" || wait == 1 ||
+            (lm != null && start - lm < mountainCd)) w[mi] = 0
+        for (sh in spec.shares) {
+            val ki = kinds.indexOf(sh.kind)
+            val x = share1000(sh.kind, start)
+            val step = sh.steps.firstOrNull { x < it[0] }
+            w[ki] = if (step != null) w[ki] * step[1] else 0
+            val last = if (sh.kind == "city") lastCityEnd else lm
+            if (sh.lead != null && x < sh.leadBelow && prev.kind != sh.lead &&
+                (last == null || start - last >= sh.leadFrom)) {
+                w[kinds.indexOf(sh.lead)] *= step!![1]
+            }
+        }
+        var quiet = 0
+        var j = stretches.size - 1
+        while (j >= 0 && quietKind(stretches[j])) {
+            quiet += stretches[j].end - stretches[j].start
+            j--
+        }
+        if (quiet >= spec.quietMax) {
+            w[kinds.indexOf("orchard")] = 0
+            w[kinds.indexOf("open")] = 0
+        }
+        val cityRule = spec.shares.firstOrNull { it.kind == "city" }
+        if (w[ci] > 0 && cityRule != null && lastCityEnd != null &&
+            share1000("city", start) < cityRule.align!!) w[mi] = 0
+        if (cityCount == 0 && wait <= 0 && start >= gate && w[ci] > 0) return "city"
+        val i = weighted(d, w)
+        return kinds[if (i < 0) 0 else i]
+    }
+
+    /** A stretch's length in ticks, drawn, then fitted to where the next city may come. */
+    private fun lengthOf(
+        d: Stream,
+        kind: String,
+        prev: Stretch?,
+        start: Int,
+        gate: Int,
+        after: Int,
+        cityRule: HomeSpec.Share?,
+    ): Int {
+        val (lo, hi) = spec.len.getValue(kind).let { it[0] to it[1] }
+        var len = range(d, lo, hi) * S
+        // The last stretch before the first city is long enough for it.
+        if (cityCount == 0 && stretches.size >= maxOf(1, after) &&
+            start + len < gate) len = cdiv((gate - start).toLong(), S.toLong()).toInt() * S
+        // A city due: this stretch ends right when the city gap is over, if its own length allows;
+        // as short as it may be when the gap is over already.
+        if (prev != null && kind != "mountain" && cityRule != null && lastCityEnd != null &&
+            share1000("city", start) < cityRule.align!!) {
+            val need = cdiv((gate - start).toLong(), S.toLong()).toInt()
+            if (need in lo..hi) {
+                len = need * S
+            } else if (need < lo) {
+                len = lo * S
+            } else if (need - 40 >= lo && need - 40 <= hi) {
+                len = (need - 40) * S
+            }
+        }
+        return len
     }
 
     private fun layBeats(s: Stretch, d: Stream) {
@@ -523,13 +704,7 @@ class HomeWorld(
                 }
                 s.chalets = ch
             }
-            "city" -> {
-                val gr = spec.grammar.getValue("city")
-                val centre = s.start + gr.centreS * S + fdiv(len.toLong() - 60 * S, 2).toInt()
-                s.beats.add("lead" to s.start)
-                s.beats.add("centre" to centre)
-                s.beats.add("tail" to centre + fdiv(gr.parkS.toLong() * S, 2).toInt())
-            }
+            "city" -> s.beats.add("centre" to s.start + s.passage!!.before)
             "orchard" -> s.beats.add("orchard" to s.start + fdiv(len.toLong(), 2).toInt())
         }
     }
@@ -538,9 +713,10 @@ class HomeWorld(
         val f = rs("feat")
         val len = s.end - s.start
         if (s.kind == "city") {
-            s.city = cityBag.next()
-            s.features.add("city" to s.city.toString())
+            s.features.add("city" to s.city!!)
+            s.features.add("district" to s.visit.joinToString("+") { "${it + 1}" })
         }
+        s.role?.let { s.features.add("country" to it) }
         val v = spec.viaduct
         if (s.kind in v.kinds && chance(f, v.p)) {
             val mid = beatOf(s, v.beat!!)!! + v.dt
@@ -614,27 +790,53 @@ class HomeWorld(
         }
         val horizon = when (s.kind) {
             "mountain" -> "range"
-            "city" -> "open"
+            "city", "polder" -> "open"
             else -> "low"
         }
         s.features.add("horizon" to horizon)
     }
 
+    private val heliBag = Bag(cityR, spec.city.heli.keys.filter { has("$it@0") })
+
+    /**
+     * A city, the moment it is committed: its passage (a line the country keeps clear of, as it
+     * does of a railway), its skyline and its helicopter, known to the rows and the sky before they
+     * are placed. Its window is as long as any of it can be on screen.
+     */
     private fun commitCity(s: Stretch) {
+        val c = cityById.getValue(s.city!!)
         val centre = beatOf(s, "centre")!!
-        val cityKey = s.city!!
-        val sky = mk("hills3", cityKey, tp = centre, y2 = piece(cityKey).base2, flags = "s3")
+        val out = s.passage!!.out
+        val sky = mk("hills3", c.sky, tp = centre, y2 = piece(c.sky).base2, flags = "s3")
         sky.sub = 3
         sky.ord = sky.tp.toLong()
         sky.ordSet = true
+        val lq = CXQ + 4L * edgeN * (centre - out) + c.left * 2000L
+        val rq = CXQ + 4L * edgeN * (centre + out) + c.right * 2000L
+        val (vIn, vOut) = visOf(edgeN, lq, 0, rq - lq)
+        lines.add(Line("passage", edgeN, lq, rq, centre, vIn, vOut))
         s.skyline = sky
         s.centre = centre
-        s.winA = sky.visIn
-        s.winB = sky.visOut
+        s.winA = minOf(sky.visIn, vIn)
+        s.winB = maxOf(sky.visOut, vOut)
+        // Its pictures are needed longer than that: its ground and its water, bent, come in before
+        // its houses and go after them.
+        s.artA = s.winA
+        s.artB = s.winB
+        fun flat(key: String, tp: Int, shift: Int) {
+            val (a, b) = flatShown(spec.groundEnds.getValue(key), shift, tp)
+            s.artA = minOf(s.artA, a)
+            s.artB = maxOf(s.artB, b)
+        }
+        s.visit.forEachIndexed { j, v ->
+            c.districts[v].ground?.let { flat(it, districtAt(s, j), 0) }
+        }
+        for ((k, m) in c.seas) flat(k, seaAt(s, m), spec.land.edgeShift)
         cities.add(s)
         val h = spec.city.heli
-        if (has("${h.key}@0") && cityKey !in h.not) {
-            val heli = mkFlight(h.key, h.n, centre + h.at, h.y2, h.z, false)
+        val key = if (c.heli) heliBag.next() else null
+        if (key != null) {
+            val heli = mkFlight(key, h.n, centre + h.at, h.y2, h.z, false)
             s.heli = heli
             register(heli)
         }
@@ -680,10 +882,6 @@ class HomeWorld(
             if (!matches(pr.who, pl, cls) ||
                 (pr.unless != null && matches(pr.unless, pl, cls))) continue
             when (pr.r.window) {
-                "city.core" -> for (c in cities) {
-                    if (pl.tp >= c.centre + spec.city.core[0] &&
-                        pl.tp <= c.centre + spec.city.core[1]) return true
-                }
                 "city.window" -> for (c in cities) {
                     if (pl.tp >= c.winA && pl.tp <= c.winB) return true
                 }
@@ -745,16 +943,22 @@ class HomeWorld(
         return false
     }
 
-    /** Does [pl] overlap the line [ln] in x at some moment both are on screen? */
-    private fun movingOverlap(pl: Placement, ln: Line, pad: Long): Boolean {
-        val lo = maxOf(pl.visIn, ln.visIn).toLong()
-        val hi = minOf(pl.visOut, ln.visOut).toLong()
+    /**
+     * Do two things overlap in x at some moment both are on screen? Each by its speed, its left and
+     * right end at road 0 and its time on screen; [pad] apart still counts.
+     */
+    @Suppress("LongParameterList")
+    private fun meet(
+        n1: Int, l1: Long, r1: Long, in1: Int, out1: Int,
+        n2: Int, l2: Long, r2: Long, in2: Int, out2: Int,
+        pad: Long,
+    ): Boolean {
+        val lo = maxOf(in1, in2).toLong()
+        val hi = minOf(out1, out2).toLong()
         if (lo > hi) return false
-        val l = pl.x0q + pl.fl
-        val r = pl.x0q + pl.fr
-        val d = 4L * (ln.n - pl.n)
-        val b1 = ln.rq + pad - l
-        val b2 = r + pad - ln.lq
+        val d = 4L * (n2 - n1)
+        val b1 = r2 + pad - l1
+        val b2 = r1 + pad - l2
         if (d == 0L) return b1 > 0 && b2 > 0
         val dp = Math.abs(d)
         val a = if (d > 0) -b2 else -b1
@@ -762,14 +966,81 @@ class HomeWorld(
         return a < b && a < dp * hi && dp * lo < b
     }
 
+    private fun movingOverlap(pl: Placement, ln: Line, pad: Long): Boolean = meet(
+        pl.n, pl.x0q + pl.fl, pl.x0q + pl.fr, pl.visIn, pl.visOut,
+        ln.n, ln.lq, ln.rq, ln.visIn, ln.visOut, pad,
+    )
+
+    /**
+     * Does [pl] run into a city's passage? Both are taken as the Karoo's own width shows them,
+     * whatever the width of this world.
+     */
+    private fun passageMeets(pl: Placement, pad: Long): Boolean {
+        val vIn = fdiv(pl.x0q + pl.el - KAROO_W * Q, 4L * pl.n).toInt()
+        val vOut = cdiv(pl.x0q + pl.er, 4L * pl.n).toInt()
+        for (ln in lines) {
+            if (ln.kind == "passage" && vIn <= ln.visOut && meet(
+                    pl.n, pl.x0q + pl.fl, pl.x0q + pl.fr, vIn, vOut,
+                    ln.n, ln.lq, ln.rq, ln.visIn, ln.visOut, pad,
+                )
+            ) return true
+        }
+        return false
+    }
+
+    private class ClearRule(val r: HomeSpec.Rule, val unless: Who?)
+
+    private val clearList = clearRules.map { ClearRule(it, it.unless?.let { u -> whoOf(u) }) }
+
     private fun clearFails(pl: Placement): Boolean {
-        for (r in clearRules) {
-            if (pl.row !in r.rows) continue
-            for (ln in lines) if (ln.kind == r.line && movingOverlap(
-                pl,
-                ln,
-                r.pad.toLong() * Q,
-            )) return true
+        for (cr in clearList) {
+            val r = cr.r
+            if (pl.row !in r.rows || (cr.unless != null && matches(cr.unless, pl, clsOf(pl)))) {
+                continue
+            }
+            val pad = r.pad.toLong() * Q
+            if (r.line == "passage") {
+                if (passageMeets(pl, pad)) return true
+            } else {
+                for (ln in lines) if (ln.kind == r.line && movingOverlap(pl, ln, pad)) return true
+            }
+        }
+        return false
+    }
+
+    private val groundRows =
+        (spec.rules.firstOrNull { it.block == "ground" }?.rows ?: emptyList()).toSet()
+
+    /**
+     * A tree where a city's ground or water lies: at the tree's own depth, that line of the picture
+     * moving at that line's speed against the middle half of the tree; and a tree before something
+     * that stands nearer on that ground.
+     */
+    private fun groundFails(pl: Placement): Boolean {
+        if (pl.row !in groundRows) return false
+        val d = pl.y2 - spec.land.horizon
+        val i = fdiv(d.toLong(), spec.groundStep.toLong()).toInt()
+        val slim = -fdiv(pl.fr - pl.fl, 4)
+        val l = pl.x0q + pl.fl
+        val r = pl.x0q + pl.fr
+        for (f in flats) {
+            val e = f.ends.getOrNull(i) ?: continue
+            if (pl.visOut < f.visIn || pl.visIn > f.visOut) continue
+            val n = spec.land.n[d] + f.shift
+            val o = CXQ + 4L * n * f.tp
+            val lq = o + e[0] * 2000L
+            val rq = o + e[1] * 2000L
+            val vIn = fdiv(lq - WQ, 4L * n).toInt()
+            val vOut = cdiv(rq, 4L * n).toInt()
+            if (meet(pl.n, l, r, pl.visIn, pl.visOut, n, lq, rq, vIn, vOut, slim)) return true
+        }
+        for (o in things) {
+            if (o.y2 < pl.y2 || pl.visOut < o.visIn || pl.visIn > o.visOut) continue
+            if (meet(
+                    pl.n, l, r, pl.visIn, pl.visOut,
+                    o.n, o.x0q + o.el, o.x0q + o.er, o.visIn, o.visOut, 0,
+                )
+            ) return true
         }
         return false
     }
@@ -926,7 +1197,7 @@ class HomeWorld(
     private fun blockOf(pl: Placement, o: Opts = noOpts): String? {
         if (pl.visIn < 1) return "opening"
         if (pl.row in gapRows && !o.noGap) {
-            val r = gapCheck(pl, o.gapPx ?: spec.gapOf(pl.row, placeAt(pl.tp))[0])
+            val r = gapCheck(pl, o.gapPx ?: gapAt(pl.row, placeAt(pl.tp))[0])
             if (r != null) return r
         }
         val cls = clsOf(pl)
@@ -939,6 +1210,7 @@ class HomeWorld(
         if (phaseFails(pl, cls)) return "phase"
         if (apartFails(pl, cls)) return "apart"
         if (clearFails(pl)) return "clear"
+        if (groundFails(pl)) return "ground"
         if (!depthFit(pl)) return "depth"
         return null
     }
@@ -951,21 +1223,35 @@ class HomeWorld(
 
     // ---- Pools ----
     private val poolBags = HashMap<String, Bag<String>>()
-    private fun poolOf(row: String, place: String): List<String> =
-        (spec.pools.firstOrNull { it.first == row && it.second == place }
-            ?: spec.pools
-                .firstOrNull { it.first == row && it.second == "open" })?.third ?: emptyList()
 
-    private fun poolBag(
-        row: String,
-        place: String,
-    ): Bag<String> = poolBags.getOrPut("$row:$place") {
-        val e = spec.pools.firstOrNull { it.first == row && it.second == place }
-            ?: spec.pools.firstOrNull { it.first == row && it.second == "open" }
-        Bag(rs(spec.rows.getValue(row).stream), e?.third?.filter { has(it) } ?: emptyList())
+    // A city's place: its trees are the village's or its own country's, set as far apart as a
+    // city's are.
+    private fun inTown(place: String) = place.startsWith("city")
+    private fun poolPlace(place: String) = when {
+        place == "city" -> "village"
+        place.startsWith("city:") -> place.substring(5)
+        else -> place
     }
 
-    private fun fallbackKey(row: String, place: String, c: Int): String? {
+    private fun gapAt(row: String, place: String): IntArray =
+        spec.gapOf(row, if (inTown(place)) "city" else place)
+
+    private fun poolFor(row: String, place: String) =
+        spec.pools.firstOrNull { it.first == row && it.second == place }
+            ?: spec.pools.firstOrNull { it.first == row && it.second == "open" }
+
+    private fun poolOf(row: String, at: String): List<String> =
+        poolFor(row, poolPlace(at))?.third ?: emptyList()
+
+    private fun poolBag(row: String, at: String): Bag<String> = poolPlace(at).let { place ->
+        poolBags.getOrPut("$row:$place") {
+            val e = poolFor(row, place)
+            Bag(rs(spec.rows.getValue(row).stream), e?.third?.filter { has(it) } ?: emptyList())
+        }
+    }
+
+    private fun fallbackKey(row: String, at: String, c: Int): String? {
+        val place = poolPlace(at)
         val e = spec.fallback.firstOrNull { it.first == row && it.second == place }
             ?: spec.fallback.firstOrNull { it.first == row && it.second == "default" }
         val keys = e?.third?.filter { has(it) } ?: emptyList()
@@ -1143,7 +1429,6 @@ class HomeWorld(
     private var cloudNext: Int? = null
     private var postM = spec.postFromM
     private var lineId = 0
-    private val shape = spec.shapes.associateBy { it.key }
     private val hillNext = HashMap<Int, Int>().apply {
         fun lastOf(sub: Int) = lanes.getValue("hills$sub").maxOf { it.tp }
         put(1, lastOf(1) + 180 * 1000 / 70)
@@ -1165,14 +1450,14 @@ class HomeWorld(
         return w
     }
 
-    private fun pitch2(w2: Int, city: Boolean, solo: Boolean): Int {
+    private fun pitch2(w2: Int, spread: Int, solo: Boolean): Int {
         val t = spec.town
         val r = int(rs("town"), 1001)
         var p = fdiv(
             maxOf(t.pitch, w2 + t.over).toLong() * (1000 + fdiv(t.jitter.toLong() * r, 1000)),
             1000,
         ).toInt()
-        if (city) p = fdiv(p.toLong() * 1400, 1000).toInt()
+        if (spread != 0) p = fdiv(p.toLong() * spread, 1000).toInt()
         return p + (if (solo) t.solo else 0)
     }
 
@@ -1203,7 +1488,7 @@ class HomeWorld(
                 if (i > 0) px += spec.town.partGap
                 val p = piece(k)
                 val pl = mk("town", k, x0q = (px + p.ox2).toLong() * 2000, y2 = p.base2)
-                if (apartFails(pl, clsOf(pl))) {
+                if (apartFails(pl, clsOf(pl)) || clearFails(pl)) {
                     ok = false
                     break
                 }
@@ -1218,9 +1503,11 @@ class HomeWorld(
     private suspend fun SequenceScope<Unit>.townPhase(s: Stretch) {
         val t = spec.town
         val gr = spec.grammar.getValue(s.kind)
+        // The first edge piece of a city shows 7 s before the city's own stretch.
+        val until = if (stretches.getOrNull(s.i + 1)?.kind == "city") s.end - 5 * S else s.end
         if (s.i == 0) {
             val cafe = s.slots[0]
-            townCursor = cafe.left2 + pitch2(cafe.w2, false, false)
+            townCursor = cafe.left2 + pitch2(cafe.w2, 0, false)
         }
         if (s.kind == "mountain") {
             for ((beat, tag) in s.chalets!!) {
@@ -1233,57 +1520,12 @@ class HomeWorld(
                     true,
                 )!!
                 placeUnit(s.slots, u, tags, left2, "")
-                townCursor = left2 + pitch2(w2, false, false)
+                townCursor = left2 + pitch2(w2, gr.spread, false)
                 yield(Unit)
             }
-        } else if (s.kind == "city") {
-            val centre = beatOf(s, "centre")!!
-            val half = fdiv(gr.parkS.toLong() * S, 2).toInt()
-            val park0 = centre - half
-            val park1 = centre + half
-            while (true) {
-                val u = drawUnit(gr.lead!!, townCursor - 600)
-                val w2 = unitW2(u.keys)
-                val left2 = fitUnit(u, townCursor)
-                if (left2 == null) {
-                    townCursor += S
-                    if (townCursor + w2 + 200 > park0 + 600) break
-                    yield(Unit)
-                    continue
-                }
-                if (left2 + w2 + 200 > park0 + 600) break
-                placeUnit(s.slots, u, u.tags, left2, "")
-                townCursor = left2 + pitch2(w2, true, false)
-                yield(Unit)
-            }
-            s.slots.add(
-                Slot(
-                    "park",
-                    true,
-                    emptyList(),
-                    emptyList(),
-                    s.place,
-                    park0 + 600,
-                    park1 - park0,
-                    centre,
-                ),
-            )
-            townCursor = maxOf(townCursor, park1 + 600)
-            while (true) {
-                val u = drawUnit(gr.tail!!, townCursor - 600)
-                val w2 = unitW2(u.keys)
-                val left2 = fitUnit(u, townCursor)
-                if (left2 == null) {
-                    townCursor += S
-                    if (tpOfLeft(townCursor, w2) >= s.end) break
-                    yield(Unit)
-                    continue
-                }
-                if (tpOfLeft(left2, w2) >= s.end) break
-                placeUnit(s.slots, u, u.tags, left2, "")
-                townCursor = left2 + pitch2(w2, true, false)
-                yield(Unit)
-            }
+        } else if (gr.none) {
+            // The last edge piece is out of the way by then.
+            townCursor = maxOf(townCursor, s.end + 600 + 8 * S)
         } else if (gr.empty) {
             if (s.castleBeat != null && has("tower-ruin")) {
                 val u = spec.units.getValue(spec.castle.unit)
@@ -1294,7 +1536,7 @@ class HomeWorld(
                     true,
                 )!!
                 placeUnit(s.slots, u, u.tags, left2, "")
-                townCursor = left2 + pitch2(w2, false, true)
+                townCursor = left2 + pitch2(w2, gr.spread, true)
                 yield(Unit)
             } else {
                 val mid = s.start + fdiv((s.end - s.start).toLong(), 2).toInt()
@@ -1309,12 +1551,13 @@ class HomeWorld(
             val farmAt = if (gr.farmGroup != 0 && chance(r, gr.farmGroup)) range(r, 1, 3) else -1
             val openAt = if (gr.openGap != 0 && chance(r, gr.openGap)) range(r, 1, 3) else -1
             val openLen = if (openAt >= 0) range(r, gr.openGapS!![0], gr.openGapS[1]) * S else 0
+            val openPlace = if (s.kind in spec.country) s.kind else "open"
             var i = if (s.i == 0) 1 else 0
             while (true) {
                 if (i == openAt) {
-                    if (townCursor - 600 + openLen >= s.end) break
+                    if (townCursor - 600 + openLen >= until) break
                     s.slots.add(
-                        Slot("open", true, emptyList(), emptyList(), "open", townCursor, openLen,
+                        Slot("open", true, emptyList(), emptyList(), openPlace, townCursor, openLen,
                             townCursor + fdiv(openLen.toLong(), 2).toInt() - 600),
                     )
                     townCursor += openLen
@@ -1328,14 +1571,14 @@ class HomeWorld(
                 val left2 = fitUnit(u, townCursor + lead)
                 if (left2 == null) {
                     townCursor += S
-                    if (tpOfLeft(townCursor, w2) >= s.end) break
+                    if (tpOfLeft(townCursor, w2) >= until) break
                     yield(Unit)
                     i++
                     continue
                 }
-                if (tpOfLeft(left2, w2) >= s.end) break
+                if (tpOfLeft(left2, w2) >= until) break
                 placeUnit(s.slots, u, u.tags, left2, "")
-                townCursor = left2 + pitch2(w2, false, u.solo)
+                townCursor = left2 + pitch2(w2, gr.spread, u.solo)
                 yield(Unit)
                 i++
             }
@@ -1343,9 +1586,6 @@ class HomeWorld(
     }
 
     // ---- Reservations ----
-    private val cityTurn = HashMap<String, Int>()
-    private var nearAllIdx = 0
-
     private suspend fun SequenceScope<Unit>.reserve(s: Stretch?) {
         if (s == null || s.reserved) return
         s.reserved = true
@@ -1354,30 +1594,83 @@ class HomeWorld(
         if (s.train != null) reserveLine(s, true)
     }
 
+    // Where a city's district and its water pass: the pieces before the city with its first
+    // district, those behind it with its last.
+    private fun districtAt(s: Stretch, j: Int) =
+        s.centre + (j - fdiv(s.visit.size - 1L, 2).toInt()) * spec.apart
+
+    private fun atEdge(s: Stretch, x: Int) =
+        if (x < 0) s.centre - s.passage!!.out else s.centre + s.passage!!.out
+
+    private fun seaAt(s: Stretch, m: Int) =
+        atEdge(s, m) + fdiv(m * 2000L, 4L * edgeN).toInt()
+
+    /** When a flat picture with these [ends] is on screen, its middle passing at [tp]. */
+    private fun flatShown(ends: List<IntArray?>, shift: Int, tp: Int): Pair<Int, Int> {
+        var a = Long.MAX_VALUE
+        var b = Long.MIN_VALUE
+        ends.forEachIndexed { i, e ->
+            if (e == null) return@forEachIndexed
+            val m = 4L * (spec.land.n[i * spec.groundStep] + shift)
+            a = minOf(a, tp - cdiv(WQ - CXQ - e[0] * 2000L, m))
+            b = maxOf(b, tp + cdiv(CXQ + e[1] * 2000L, m))
+        }
+        return a.toInt() to b.toInt()
+    }
+
+    /**
+     * Lays what is flat, bent by its depth ([HomeSpec.Land]), by its middle's moment [tp]; its
+     * speed is its horizon line's, [shift] thousandths more for what goes with the edge row.
+     */
+    private fun layFlat(key: String, tp: Int, shift: Int, flags: String) {
+        val land = spec.land
+        val n = land.n[0] + shift
+        val p = piece(key)
+        val ends = spec.groundEnds.getValue(key)
+        val pl = mk(
+            "cityGround", key, x0q = CXQ + 4L * n * tp, n = n, y2 = land.horizon, flags = flags,
+            geo = Geo(0, 0, -2000L * p.ox2, 2000L * (p.w2 - p.ox2), 0),
+        )
+        val (a, b) = flatShown(ends, shift, tp)
+        pl.visIn = a
+        pl.visOut = b
+        pl.sub = if (shift != 0) 1 else 0
+        insert(pl)
+        flats.add(Flat(tp, shift, ends, pl.visIn, pl.visOut))
+    }
+
     private suspend fun SequenceScope<Unit>.reserveCity(s: Stretch) {
+        val c = cityById.getValue(s.city!!)
         val centre = s.centre
-        val city = s.city!!
+        val out = s.passage!!.out
+        val land = spec.land
         insert(s.skyline!!)
         yield(Unit)
-        val set = spec.city.rows[city] ?: "a"
-        for ((lane, d) in listOf("cityMid" to "mid", "cityFront" to "front")) {
-            val k = "city-rows-$set-$d"
-            if (has(k)) insert(mk(lane, k, tp = centre, y2 = piece(k).base2, box = true))
+        s.visit.forEachIndexed { j, v ->
+            val d = c.districts[v]
+            val at = districtAt(s, j)
+            if (d.ground != null) layFlat(d.ground, at, 0, "d${v + 1}")
+            for ((k, y) in d.on) {
+                val n = land.n[y]
+                val pl = mk("cityOn", k, x0q = CXQ + 4L * n * at, n = n, y2 = land.horizon + y)
+                pl.sub = if (y <= land.front) 0 else 1
+                insert(pl)
+                things.add(pl)
+            }
+            insert(mk("cityMid", d.mid, tp = at, y2 = piece(d.mid).base2, box = true))
+            insert(mk("cityFront", d.front, tp = at, y2 = piece(d.front).base2, box = true))
+            yield(Unit)
         }
-        val edge = (spec.city.edge[city] ?: emptyList()).filter { has(it) }
-        val eg = spec.city.edgeGap.firstOrNull { it[0] == edge.size }
-        val gap = eg?.get(1) ?: 110
-        val en = spec.rows.getValue("cityEdge")
-        edge.forEachIndexed { j, k ->
-            val off = (2 * j - (edge.size - 1)) * gap
-            val pl = mk(
-                "cityEdge",
-                k,
-                tp = centre + fdiv(off.toLong() * 1000, en.n.toLong()).toInt(),
-                y2 = en.y2,
-                box = true,
-            )
-            if (depthFit(pl)) insert(pl)
+        for ((k, x) in c.rails) {
+            val x0q = CXQ + 4L * edgeN * (centre + out) + x * 2000L
+            insert(mk("cityTrack", k, x0q = x0q, y2 = piece(k).base2))
+        }
+        for ((k, m) in c.seas) {
+            layFlat(k, seaAt(s, m), land.edgeShift, "sea")
+        }
+        for ((k, x) in c.edges) {
+            val x0q = CXQ + 4L * edgeN * atEdge(s, x) + x * 2000L
+            insert(mk("cityEdge", k, x0q = x0q, y2 = piece(k).base2))
         }
         yield(Unit)
         val heli = s.heli
@@ -1385,19 +1678,41 @@ class HomeWorld(
             insert(heli)
             yield(Unit)
         }
-        val cr = rs("city")
-        val (mk0, dt) = spec.city.mid[int(cr, spec.city.mid.size)]
-        if (has(mk0)) anchorPlace("mid", mk0, centre + dt, "r")
-        val pair = (spec.city.near[city] ?: emptyList()).filter { has(it) }
-        val all = spec.city.nearAll.filter { has(it) }
-        val turn = cityTurn[city] ?: 0
-        cityTurn[city] = turn + 1
-        val key = when {
-            pair.isNotEmpty() -> pair[turn % pair.size]
-            all.isNotEmpty() -> all[nearAllIdx++ % all.size]
-            else -> null
+        cityNear(s, c)
+    }
+
+    private val nearOwn = HashMap<String, Bag<String>>()
+    private val nearAny = HashMap<String, Bag<String>>()
+
+    /**
+     * Two to four near things a passage, its own and generic ones that suit it, one at least its
+     * own, each in its share of the passage so there is clear road between two.
+     */
+    private suspend fun SequenceScope<Unit>.cityNear(s: Stretch, c: HomeSpec.City) {
+        val r = rs("city")
+        val nc = spec.city.near
+        val own = nearOwn.getOrPut(c.id) { Bag(r, c.near.filter { has(it) }) }
+        val any = nearAny.getOrPut(c.id) { Bag(r, c.nearAny.filter { has(it) }) }
+        val n = range(r, spec.cityNearCount[0], spec.cityNearCount[1])
+        val sure = int(r, n)
+        val a = s.start + nc.edge
+        val part = fdiv((s.end - s.start - 2 * nc.edge).toLong(), n.toLong()).toInt()
+        val used = HashSet<String>()
+        for (i in 0 until n) {
+            val at = range(r, nc.inside[0], nc.inside[1])
+            val tp = a + i * part + fdiv(part.toLong() * at, 1000).toInt()
+            val its = i == sure || any.size == 0 || chance(r, nc.own)
+            for (j in 0 until nc.cands) {
+                val key = (if (its || j > 2) own else any).next() ?: break
+                if (key in used) continue
+                val pl = mkNear(key, variantBag(key).next()!!, tp, "cityNear")
+                if (blockOf(pl) != null) continue
+                insert(pl)
+                used.add(key)
+                break
+            }
+            yield(Unit)
         }
-        if (key != null) nearPass(key, centre + spec.city.nearAt, "cityNear")
     }
 
     private suspend fun SequenceScope<Unit>.reserveLine(s: Stretch, isTrain: Boolean) {
@@ -1443,12 +1758,28 @@ class HomeWorld(
                 ln,
                 pad,
             )) { ok = false; break }
+            if (ok) {
+                for (o in lines) {
+                    if (o.kind == "passage" && meet(
+                            n, ln.lq, ln.rq, ln.visIn, ln.visOut,
+                            o.n, o.lq, o.rq, o.visIn, o.visOut, d.clear.toLong() * Q,
+                        )
+                    ) {
+                        ok = false
+                        break
+                    }
+                }
+            }
             if (ok &&
                 isTrain) for (o in lanes.getValue("near")) if (Math.abs(o.tp - mid) <= d
                     .nearBand) { ok = false; break }
             if (ok) {
                 for (o in lines) {
-                    val need = if (o.kind == kind) (if (isTrain) trainCd else 0) else tvCd
+                    val need = when (o.kind) {
+                        "passage" -> 0
+                        kind -> if (isTrain) trainCd else 0
+                        else -> tvCd
+                    }
                     if (need != 0 && Math.abs(o.mid - mid) < need) {
                         ok = false
                         break
@@ -1559,7 +1890,8 @@ class HomeWorld(
                 t < s.end + spec.hillsBand) return "range"
             i++
         }
-        return if (stretchAt(t)?.kind == "city") "open" else "low"
+        val kind = stretchAt(t)?.kind
+        return if (kind == "city" || kind == "polder") "open" else "low"
     }
 
     private val pitch = mapOf(
@@ -1567,23 +1899,6 @@ class HomeWorld(
         "low" to mapOf(2 to intArrayOf(280, 520)),
         "open" to emptyMap(),
     )
-
-    private fun skylineBlocks(sh: HomeSpec.Shape, x0q: Long): Boolean {
-        for (sky in lanes.getValue("hills3")) {
-            val g0 = sky.x0q + sky.fl - spec.city.boxPad.toLong() * Q
-            val g1 = sky.x0q + sky.fr + spec.city.boxPad.toLong() * Q
-            val plain = spec.city.plain[sky.key]
-            if (plain != null) {
-                if (x0q + (sh.right - sh.left).toLong() * Q > g0 - plain.toLong() * Q &&
-                    x0q < g1 + plain.toLong() * Q) return true
-            } else {
-                val pk = x0q + (sh.peak - sh.left).toLong() * Q
-                if (pk > g0 - spec.city.peakClear.toLong() * Q &&
-                    pk < g1 + spec.city.peakClear.toLong() * Q) return true
-            }
-        }
-        return false
-    }
 
     private suspend fun SequenceScope<Unit>.hillsPhase(s: Stretch) {
         for (sub in intArrayOf(1, 2)) {
@@ -1598,8 +1913,7 @@ class HomeWorld(
                 val key = hillBags.getValue(sub).next()
                 if (key != null) {
                     val pl = mk("hills$sub", key, tp = t, y2 = piece(key).base2, flags = "s$sub")
-                    if (!skylineBlocks(shape.getValue(key), pl.x0q) && pl.visIn >= 1 &&
-                        depthFit(pl)) {
+                    if (!clearFails(pl) && pl.visIn >= 1 && depthFit(pl)) {
                         pl.sub = sub
                         pl.ord = 1_000_000_000_000L + pl.tp
                         pl.ordSet = true
@@ -1622,11 +1936,12 @@ class HomeWorld(
         val n = rw.n
         val cur0 = cursor.getValue(row)
         val tpc = fdiv(cur0 - CXQ, 4L * n).toInt()
-        val g = spec.gapOf(row, placeAt(tpc))
+        val here = placeAt(tpc)
+        val g = gapAt(row, here)
         val gmin = g[0]
         val gap = range(r, g[0], g[1]).toLong() * Q
         val stepQ = 4L * n * rw.step
-        val fallback = tpc - lastPlaced.getValue(row) > rw.maxEmpty
+        val fallback = !inTown(here) && tpc - lastPlaced.getValue(row) > rw.maxEmpty
         var place = placeAt(fdiv(cur0 + gap - CXQ, 4L * n).toInt())
         val opts = Opts(noCooldown = fallback, gapPx = gmin)
         val flags = if (fallback) "fb" else ""
@@ -1692,6 +2007,12 @@ class HomeWorld(
         val rw = spec.rows.getValue(row)
         val r = rs(rw.stream)
         if (row == "far" || row == "mid") {
+            if (s.kind == "city") {
+                // Nothing of the country in a passage: it goes on behind it.
+                cursor[row] = maxOf(cursor.getValue(row), CXQ + 4L * rw.n * s.end)
+                lastPlaced[row] = maxOf(lastPlaced.getValue(row), s.end)
+                return
+            }
             for (a in spec.anchors[s.kind] ?: emptyList()) {
                 if (a.row != row) continue
                 val t = beatOf(s, a.beat)
@@ -1754,7 +2075,7 @@ class HomeWorld(
                         spec.yardY2[1],
                     )
                     val pl = mk("yard", e.key, tp = at - 600, z = e.z, y2 = y2, box = true)
-                    if (pl.visIn < 1) break
+                    if (pl.visIn < 1 || clearFails(pl)) break
                     if (biomeFails(pl)) continue
                     if (!depthFit(pl)) continue
                     insert(pl)
@@ -1868,12 +2189,6 @@ class HomeWorld(
         pl.parts = parts
         pl.cls = cls
         return pl
-    }
-
-    private suspend fun SequenceScope<Unit>.nearPass(key: String, tp: Int, cls: String?) {
-        val pl = mkNear(key, variantBag(key).next()!!, tp, cls)
-        if (blockOf(pl) == null) insert(pl)
-        yield(Unit)
     }
 
     private suspend fun SequenceScope<Unit>.nearPhase(s: Stretch) {
@@ -2183,7 +2498,10 @@ class HomeWorld(
         var k = 0
         while (true) {
             curK = k
-            while (stretches.last().end < stretches[k].end + spec.ahead) {
+            // At least three ahead, however long they are: what is reserved two ahead must know a
+            // city behind it.
+            while (stretches.last().end < stretches[k].end + spec.ahead ||
+                stretches.size < k + 4) {
                 commitNext()
                 yield(Unit)
             }
@@ -2282,6 +2600,33 @@ class HomeWorld(
         return used
     }
 
+    /**
+     * The art packs that may be on screen between [road] and [seconds] later: each city's and each
+     * country's of its own ([HomeSpec.Piece.pack]). It reads the stretches, not the lanes; main
+     * thread, as the rest.
+     */
+    fun packsFor(road: Double, seconds: Int): Set<String> {
+        val to = road + seconds.toDouble() * S
+        val ahead = cdiv((spec.w - spec.cx + 400) * 1000L, 150)
+        val behind = cdiv((spec.cx + 400) * 1000L, 150)
+        val out = LinkedHashSet<String>()
+        for (s in stretches) {
+            val near = s.start - ahead <= to && s.end + behind >= road
+            val city = s.city
+            if (city != null) {
+                if (s.artA <= to && s.artB >= road) out.add(city)
+            } else if (s.role != null && near) {
+                out.add(s.kind)
+            }
+            s.own?.let { if (near) out.add(it) }
+        }
+        return out
+    }
+
+    /** The city whose middle the ride has come to and that is still in view; `null`: none. */
+    fun cityAt(road: Double): String? =
+        cities.firstOrNull { road >= it.centre && road <= it.winB }?.city
+
     /** How many placements the lanes hold now. */
     val live: Int get() = lanes.values.sumOf { it.size }
 
@@ -2338,6 +2683,17 @@ class HomeWorld(
         val beats = ArrayList<Pair<String, Int>>()
         val features = ArrayList<Pair<String, String>>()
         var city: String? = null
+
+        /** Which districts of the city pass, by index. */
+        var visit: List<Int> = emptyList()
+
+        /** A city's own country, when it stands in one; it comes before it and after it. */
+        var own: String? = null
+
+        /** A city's country: "lead" before it, "tail" behind it. */
+        var role: String? = null
+        internal var tail = 0
+        internal var passage: Passage? = null
         var slots: MutableList<Slot> = ArrayList()
         var segs: List<Seg>? = null
         var chalets: List<Pair<Int, String>>? = null
@@ -2350,6 +2706,10 @@ class HomeWorld(
         var centre = 0
         var winA = 0
         var winB = 0
+
+        /** How long its pictures are needed: longer than its window, by its ground and water. */
+        internal var artA = 0
+        internal var artB = 0
         var heli: Placement? = null
     }
 
@@ -2357,6 +2717,8 @@ class HomeWorld(
     class NearPart(val key: String, val z: Int, val oq: Long)
 
     private companion object {
+        /** The Karoo's own width, px at 1x. */
+        const val KAROO_W = 480L
         fun fdiv(a: Long, b: Long): Long = Math.floorDiv(a, b)
         fun cdiv(a: Long, b: Long): Long = -Math.floorDiv(-a, b)
     }

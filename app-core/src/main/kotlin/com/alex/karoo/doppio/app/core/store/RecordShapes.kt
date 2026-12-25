@@ -208,6 +208,7 @@ internal val appShape = RecordShape(
             copy(setupEachTime = it)
         },
         JsonKey("debugLogs", boolean, AppSettings::debugLogs) { copy(debugLogs = it) },
+        JsonKey("longCities", boolean, AppSettings::longCities) { copy(longCities = it) },
     ),
 )
 

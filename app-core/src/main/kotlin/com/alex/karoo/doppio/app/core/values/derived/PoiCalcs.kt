@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.Why
+import kotlin.math.abs
 
 /**
  * The way to the next point of interest (POI) on a loaded route: how far, how long, when, and how
@@ -44,6 +45,12 @@ object PoiCalcs {
      */
     internal val RIDER_DISTANCE_M: (routeM: Double, toDestinationM: Double) -> Double =
         { routeM, toDestinationM -> routeM - toDestinationM }
+
+    /**
+     * How much further than the length of the way back its end may lie. The length is measured on
+     * the line the Karoo draws, and the distance is the Karoo's own number.
+     */
+    private const val WAY_BACK_SLACK_M = 50.0
 
     /** How far past a POI it still is the next one. */
     internal const val PASSED_M = 50.0
@@ -199,12 +206,29 @@ object PoiCalcs {
         val routeM = nav.routeDistanceM ?: return null
         val onRoute = toDestination.raw(i, DerivedSdkIds.FIELD_ON_ROUTE) ?: return null
         val riderM = RIDER_DISTANCE_M(routeM, leftM(i) ?: return null)
-        // The way back never ends before the rider's distance: such a place is of an older way.
-        val rejoinM = nav.rejoinM?.takeIf { onRoute <= 0 && it > riderM }
-        val routeFromM = rejoinM ?: riderM
+        val routeFromM = (if (onRoute <= 0) rejoinM(i, routeM, riderM) else null) ?: riderM
         // A POI that the way back leaves out is behind the rider, as one that was passed.
         val poiM = nextPoi(nav.poiDistancesM, routeFromM)?.coerceAtLeast(routeFromM) ?: return null
         return Way(poiM - riderM, routeFromM, poiM)
+    }
+
+    /**
+     * Where the way back meets the route. A route can pass that place more than once. Then it is
+     * the pass that fits the lengths: the rider's distance when the way was worked out, and the way
+     * back from there. When nobody saw that distance, no more than the whole way back is left, so
+     * a pass further on is out. The Karoo sends a distance for the place too, but it is not settled
+     * whether that counts from the route's start or from the start of the way back.
+     *
+     * The way back never ends before the rider's distance. When the pass that fits does, the rider
+     * is at the end of the way back, or the way is an older one. No other pass takes its place.
+     */
+    private fun rejoinM(i: DerivedInputs, routeM: Double, riderM: Double): Double? {
+        val back = i.nav.wayBack ?: return null
+        val firstLeftM = i.firstLeft?.let(RawUnits.DISTANCE::toBase)
+        val fittingM = (firstLeftM?.let { RIDER_DISTANCE_M(routeM, it) } ?: riderM) + back.lengthM
+        val furthestM = if (firstLeftM == null) fittingM + WAY_BACK_SLACK_M else Double.MAX_VALUE
+        return back.endsM.filter { it <= furthestM }.minByOrNull { abs(it - fittingM) }
+            ?.takeIf { it > riderM }
     }
 
     /** The first of [pois] ahead of [fromM], or the last one behind it that is not left yet. */
@@ -244,6 +268,7 @@ object PoiCalcs {
         answer: (DerivedInputs, Way) -> Double?,
     ): DerivedCalc = object : DerivedCalc {
         override val inputs: List<SourceDef.Stream> = from.map { it.stream }
+        override val wayLeft: SourceDef.Stream = toDestination.stream
 
         override fun compute(i: DerivedInputs): Reading {
             if (i.nav.kind == NavKind.IDLE) return Reading.NoData(Why.NO_ROUTE)

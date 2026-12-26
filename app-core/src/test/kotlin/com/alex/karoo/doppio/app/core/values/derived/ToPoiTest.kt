@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.format.Formatter
 import com.alex.karoo.doppio.app.core.format.Shown
 import com.alex.karoo.doppio.app.core.values.NavKind
+import com.alex.karoo.doppio.app.core.values.NavSnapshot.WayBack
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.core.values.StreamSample
@@ -147,7 +148,12 @@ class ToPoiTest {
         pois: List<Double> = listOf(15 * POI_KM, 32.6 * POI_KM),
         leftM: Double? = 58 * POI_KM,
         rejoinM: Double? = 25 * POI_KM,
-    ) = poiInputs(poiNav(pois = pois, rejoinM = rejoinM), poiDestination(leftM, onRoute = 0.0))
+    ) = poiInputs(
+        poiNav(pois = pois, wayBack = back(rejoinM)),
+        poiDestination(leftM, onRoute = 0.0),
+    )
+
+    private fun back(rejoinM: Double?) = rejoinM?.let { WayBack(3 * POI_KM, listOf(it)) }
 
     @Test
     fun offTheRouteTheWayBackCountsToo() {
@@ -162,7 +168,7 @@ class ToPoiTest {
     @Test
     fun theDistanceDoesNotJumpWhenTheRiderIsBackOnTheRoute() {
         val off = poiInputs(
-            poiNav(rejoinM = 25 * POI_KM),
+            poiNav(wayBack = back(25 * POI_KM)),
             poiDestination(leftM = 55_001.0, onRoute = 0.0),
         )
         assertPoiLive(7_601.0, PoiCalcs.TO_POI, off)
@@ -217,9 +223,76 @@ class ToPoiTest {
     @Test
     fun aPlaceToRejoinThatIsOverDoesNotCount() {
         val pois = listOf(24 * POI_KM)
-        val on = poiInputs(poiNav(pois = pois, rejoinM = 25 * POI_KM))
+        val on = poiInputs(poiNav(pois = pois, wayBack = back(25 * POI_KM)))
         assertPoiLive(4 * POI_KM, PoiCalcs.TO_POI, on)
-        assertPoiLive(2 * POI_KM, PoiCalcs.TO_POI, offRoute(pois, rejoinM = 21 * POI_KM))
+        // The rider's distance is 22 km: a POI before it is behind, also when the place is too.
+        val behind = offRoute(listOf(21.5 * POI_KM), rejoinM = 21 * POI_KM)
+        assertEquals(poiNone, PoiCalcs.TO_POI.compute(behind))
+    }
+
+    /**
+     * 10 km out and the same road back, with a café at the turn and a POI at 16 km. The way back
+     * is 3 km long and meets that road where the route passes it at 8.95 km and at 11.05 km.
+     */
+    @Test
+    fun onARoadThatIsRiddenTwiceTheLengthsSayWhereTheWayBackEnds() {
+        val nav = poiNav(
+            routeM = 20 * POI_KM,
+            pois = listOf(10 * POI_KM, 16 * POI_KM),
+            wayBack = WayBack(3 * POI_KM, listOf(8.95 * POI_KM, 11.05 * POI_KM)),
+        )
+        fun toPoi(expectedKm: Double, atFirstKm: Double, riddenKm: Double) = assertPoiLive(
+            expectedKm * POI_KM,
+            PoiCalcs.TO_POI,
+            poiInputs(
+                nav,
+                poiDestination((atFirstKm - riddenKm) * POI_KM, onRoute = 0.0),
+                firstLeftM = atFirstKm * POI_KM,
+            ),
+        )
+        for (ridden in listOf(0.0, 0.8, 1.5, 2.9)) {
+            // 3 km back and 8.95 km from there to the end: past the café.
+            toPoi(3 + 4.95 - ridden, atFirstKm = 11.95, riddenKm = ridden)
+            // 3 km back and 11.05 km from there: the café is still ahead.
+            toPoi(3 + 1.05 - ridden, atFirstKm = 14.05, riddenKm = ridden)
+        }
+    }
+
+    /**
+     * The place where the way back ends is measured on the drawn line, so the rider can be past it
+     * for a moment before the Karoo says that they are on the route. No other pass counts then.
+     */
+    @Test
+    fun atTheEndOfTheWayBackNoOtherPassTakesItsPlace() {
+        fun toPoi(expectedM: Double, routeKm: Int, endsKm: List<Double>, leftM: Double) {
+            val nav = poiNav(
+                routeM = routeKm * POI_KM,
+                pois = listOf(10 * POI_KM, 16 * POI_KM),
+                wayBack = WayBack(3 * POI_KM, endsKm.map { it * POI_KM }),
+            )
+            val left = poiDestination(leftM, onRoute = 0.0)
+            val firstLeftM = (routeKm - endsKm.first() + 3) * POI_KM
+            assertPoiLive(expectedM, PoiCalcs.TO_POI, poiInputs(nav, left, firstLeftM = firstLeftM))
+        }
+        for (pastM in listOf(-1.0, 1.0, 20.0)) {
+            // The café at the turn of a road that is ridden out and back.
+            toPoi(1_050 - pastM, 20, listOf(8.95, 11.05), leftM = 11_050 - pastM)
+            // A loop: the way leads to its start, which is its end too.
+            toPoi(10_000 - pastM, 80, listOf(0.0, 80.0), leftM = 80_000 - pastM)
+        }
+    }
+
+    /** The app was not there when the way back began: what is left of it is no longer than it. */
+    @Test
+    fun aPassFurtherThanTheWayBackIsLongDoesNotCount() {
+        val nav = poiNav(
+            routeM = 20 * POI_KM,
+            pois = listOf(10 * POI_KM, 16 * POI_KM),
+            wayBack = WayBack(3 * POI_KM, listOf(8.95 * POI_KM, 11.05 * POI_KM)),
+        )
+        // 1.8 km back and 8.95 km from there to the end.
+        val left = poiDestination(12.85 * POI_KM, onRoute = 0.0)
+        assertPoiLive(2.85 * POI_KM, PoiCalcs.TO_POI, poiInputs(nav, left))
     }
 
     /** Breadcrumb navigation knows no way back, so it has no distance either. */

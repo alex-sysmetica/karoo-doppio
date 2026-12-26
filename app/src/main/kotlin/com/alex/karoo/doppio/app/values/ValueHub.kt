@@ -101,6 +101,15 @@ class ValueHub(
     private val autos = ConcurrentHashMap<ValueId, Flow<ShownReading>>()
     private val pins = HashMap<ValueId, Job>()
 
+    /**
+     * The last distance to the end of a navigation, for the fields that are opened later: the Karoo
+     * sends it again when the next navigation starts.
+     */
+    @Volatile private var lastLeft: Double? = null
+
+    /** The way back the rider is on, and the distance to the end when it was worked out. */
+    @Volatile private var firstOfWayBack: Pair<NavSnapshot.WayBack, Double>? = null
+
     /** The values whose failure is in the log. */
     private val failed = ConcurrentHashMap.newKeySet<ValueId>()
 
@@ -309,7 +318,9 @@ class ValueHub(
             }
             if (event is Event.Nav) {
                 val ended = nav.kind != NavKind.IDLE && event.nav.kind == NavKind.IDLE
+                val isNew = event.nav.kind != NavKind.IDLE && !event.nav.leadsWhere(nav)
                 nav = event.nav
+                if (isNew) navigationStarted()
                 if (nav.kind != NavKind.IDLE) routeEnded = false
                 if (ended && def.gate == Gate.ROUTE && def.id !in KEPT_AFTER_ROUTE) {
                     routeEnded = true
@@ -334,6 +345,9 @@ class ValueHub(
         protected abstract fun rideStarted(nowMs: Long)
 
         protected abstract fun update(event: Event, nowMs: Long)
+
+        /** The rider starts to navigate, or changes to another route or destination. */
+        protected open fun navigationStarted() = Unit
 
         /** No number any more, as if none had come: what is drawn now can be wrong. */
         abstract fun forget()
@@ -447,6 +461,8 @@ class ValueHub(
      *   `Held(last, what that input says)` with no deadline. So between two climbs, when the
      *   climb stream is `Idle`, the climb values keep the last climb's numbers. An input that ended
      *   for good ([DerivedCalc.isOver]) keeps nothing: the calculation answers.
+     * - A route or a destination that starts, starts the way to it anew: the last number is
+     *   dropped, and so is the old distance, which the Karoo still sends then ([WayLeft]).
      * - An arrival time stays as it is until it moves by [STEADY_MS]. It is a clock plus a
      *   distance over a speed, which come one after the other, so it shakes by a second or two
      *   and would show two minutes in turns.
@@ -462,11 +478,30 @@ class ValueHub(
         override val typeIds: Set<String> = calc.inputs.mapTo(LinkedHashSet()) { it.typeId }
         override val readsNav = true
         private val samples = HashMap<String, StreamSample>()
+        private val wayLeft = calc.wayLeft?.let { WayLeft(it, lastLeft) }
         private var prev: Reading = NOT_YET
 
         override val current: Reading get() = prev
 
         override fun deadline(): Long? = hold.deadline(prev)
+
+        override fun navigationStarted() {
+            if (wayLeft == null) return
+            prev = NOT_YET
+            wayLeft.startAnew()
+            samples.computeIfPresent(wayLeft.source.typeId) { _, last -> wayLeft.cleaned(last) }
+        }
+
+        /**
+         * The number that came first for the way back the rider is on. It is kept for a field that
+         * is opened on that way: it never saw that number itself.
+         */
+        private fun firstLeft(): Double? {
+            val back = nav.wayBack
+            if (wayLeft == null || back == null) return null
+            wayLeft.first?.let { firstOfWayBack = back to it }
+            return firstOfWayBack?.takeIf { (of, _) -> of == back }?.second
+        }
 
         override fun rideEnded(nowMs: Long) {
             prev = NOT_YET
@@ -482,11 +517,16 @@ class ValueHub(
 
         override fun update(event: Event, nowMs: Long) {
             when (event) {
-                is Event.Sample -> samples[event.typeId] = event.sample
+                is Event.Sample -> {
+                    val isLeft = event.typeId == wayLeft?.source?.typeId
+                    samples[event.typeId] =
+                        if (isLeft) wayLeft.take(event.sample, nav) else event.sample
+                    wayLeft?.last?.let { lastLeft = it }
+                }
                 is Event.Ride, is Event.Nav, Event.Deadline -> Unit
             }
             var inputs = DerivedInputs(
-                samples.toMap(), nav, phase, memory.ride.value, nowMs, sinceBoot(),
+                samples.toMap(), nav, phase, memory.ride.value, nowMs, sinceBoot(), firstLeft(),
             )
             if (calc.keepsMemory && rideSeen) {
                 val kept = calc.memory(inputs)
@@ -534,6 +574,75 @@ class ValueHub(
         }
     }
 
+    /**
+     * The input of a value that belongs to one navigation: how far it is to the end. When a new one
+     * starts, the Karoo goes on with the number of the one before: for a second while the rider
+     * moves, and until they move on when they stand. Or it sends its last one again, however old.
+     * Then it sends none while it works out the way, and then the new one. The old number is taken
+     * for none.
+     *
+     * It is known by its size, as it goes on from the last one ([OLD_WAY]). No clock ends that, as
+     * a rider can stand for long. Should no point without a number come at all, the numbers count
+     * once the rider is that far on.
+     */
+    private class WayLeft(val source: SourceDef.Stream, lastBefore: Double?) {
+        /**
+         * The last number that came while the rider navigated: at first the one from before this
+         * value was shown.
+         */
+        var last: Double? = lastBefore
+            private set
+
+        /** The last number of the navigation before, until the Karoo says anything else. */
+        private var old: Double? = null
+
+        /** The last point of the Karoo had no number. */
+        private var inGap = false
+
+        /**
+         * The first number after a gap: how long the way was when it was worked out. `null` when
+         * the gap was not seen.
+         */
+        var first: Double? = null
+            private set
+
+        /** Another navigation starts. */
+        fun startAnew() {
+            old = last.takeUnless { inGap }
+            first = null
+        }
+
+        /** The next [sample] of the Karoo, [cleaned]. */
+        fun take(sample: StreamSample, nav: NavSnapshot): StreamSample {
+            val number = (sample as? StreamSample.Streaming)?.values?.get(source.fieldId)
+            if (number == null) {
+                inGap = sample is StreamSample.Streaming
+                if (inGap) old = null
+                first = null
+                return sample
+            }
+            if (nav.kind != NavKind.IDLE) last = number
+            if (isOld(number)) return cleaned(sample)
+            old = null
+            if (inGap) first = number
+            inGap = false
+            return sample
+        }
+
+        /** [sample], or a point without the number when that is of the navigation before. */
+        fun cleaned(sample: StreamSample): StreamSample {
+            if (sample !is StreamSample.Streaming) return sample
+            val number = sample.values[source.fieldId]
+            if (number == null || !isOld(number)) return sample
+            return StreamSample.Streaming(sample.values - source.fieldId)
+        }
+
+        private fun isOld(number: Double): Boolean {
+            val before = old ?: return false
+            return abs(number - before) < OLD_WAY
+        }
+    }
+
     private companion object {
         val NOT_YET = Reading.NoData(Why.NOT_YET)
         val NO_LAP_YET = Reading.NoData(Why.NO_LAP_YET)
@@ -547,6 +656,12 @@ class ValueHub(
 
         /** Under this an arrival time counts as the same one, in the raw unit of a clock value. */
         const val STEADY_MS = 5_000.0
+
+        /**
+         * How far a distance goes on from the navigation before, in m as it comes: more than the
+         * rider rides until the Karoo works out the new way.
+         */
+        const val OLD_WAY = 200.0
 
         /** How long a new side, or another way, waits for the other reading of its moment. */
         const val SETTLE_MS = 100L

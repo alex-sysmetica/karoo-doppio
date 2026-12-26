@@ -1,6 +1,6 @@
 package com.alex.karoo.doppio.app.karoo
 
-import kotlin.math.abs
+import com.alex.karoo.doppio.app.core.values.NavSnapshot.WayBack
 import kotlin.math.cos
 import kotlin.math.hypot
 
@@ -9,17 +9,18 @@ import kotlin.math.hypot
  *
  * The Karoo sends that distance too, but it is not settled whether it counts it from the route's
  * start or from the start of its new way. The place itself leaves no doubt, so it is looked up on
- * the route's own line, and the Karoo's number only decides between two passes of one place.
+ * the route's own line. Which of two passes of it is meant is for the calculation to say.
  */
 internal object RejoinPoint {
     /**
-     * The distance along the route, in m, of the last point of [wayBack]. Both lines are Google
-     * polylines at precision 5. [routeM] is the route's length as the Karoo counts it: the answer
-     * is on that scale. [toldM] is the Karoo's own number. `null` when a line cannot be read, or
-     * the way back does not end on the route.
+     * The length of [wayBack], and each place along the route where the route passes its last
+     * point. Both lines are Google polylines at precision 5. [routeM] is the route's length as the
+     * Karoo counts it: the places are on that scale. `null` when a line cannot be read, or the way
+     * back does not end on the route.
      */
-    fun along(route: String, routeM: Double, wayBack: String?, toldM: Double?): Double? {
-        val end = Polyline.pairs(wayBack, PER_DEGREE).lastOrNull() ?: return null
+    fun along(route: String, routeM: Double, wayBack: String?): WayBack? {
+        val back = Polyline.pairs(wayBack, PER_DEGREE)
+        val end = back.lastOrNull() ?: return null
         val line = Polyline.pairs(route, PER_DEGREE)
         // Of each pass of the end, the nearest place: how far along the line, and how far off it.
         val passes = ArrayList<Pair<Double, Double>>()
@@ -48,9 +49,9 @@ internal object RejoinPoint {
             }
             before += length
         }
-        if (before <= 0) return null
-        val scaled = passes.map { (alongM, _) -> alongM * routeM / before }
-        return if (toldM == null) scaled.firstOrNull() else scaled.minByOrNull { abs(it - toldM) }
+        if (before <= 0 || passes.isEmpty()) return null
+        val lengthM = back.zipWithNext { a, b -> metres(a, b).let { (x, y) -> hypot(x, y) } }.sum()
+        return WayBack(lengthM, passes.map { (alongM, _) -> alongM * routeM / before })
     }
 
     /**

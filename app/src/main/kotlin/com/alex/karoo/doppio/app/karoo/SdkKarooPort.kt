@@ -186,7 +186,8 @@ internal fun NavigationState.toSnapshot(
             leadsBack = rejoinPolyline != null,
         ),
         routeElevation = profileOf(routeElevationPolyline, log, decode),
-        rejoinM = RejoinPoint.along(routePolyline, routeDistance, rejoinPolyline, rejoinDistance),
+        wayBack = RejoinPoint.along(routePolyline, routeDistance, rejoinPolyline),
+        target = routePolyline.hashCode(),
     )
     is NavigationState.NavigatingToDestination -> NavSnapshot(
         kind = NavKind.DESTINATION,
@@ -194,6 +195,7 @@ internal fun NavigationState.toSnapshot(
         reversed = false,
         poiDistancesM = emptyList(),
         routeElevation = profileOf(elevationPolyline, log, decode),
+        target = (destination.lat to destination.lng).hashCode(),
     )
 }
 

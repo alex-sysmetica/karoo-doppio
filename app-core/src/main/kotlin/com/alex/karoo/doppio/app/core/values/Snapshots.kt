@@ -38,8 +38,11 @@ enum class RidePhase { IDLE, RECORDING, PAUSED }
  * What Doppio keeps of the navigation state. [poiDistancesM] holds the distances of the points
  * of interest along the route, sorted. [routeElevation] is the route's profile: pairs of the
  * distance along the route and the elevation there, both in m, sorted by distance. It is empty
- * without a route profile. [rejoinM] is where the way back meets the route, in m along it, while
- * the Karoo leads the rider back; `null` on the route, and when nobody knows the place.
+ * without a route profile. [wayBack] is there while the Karoo leads the rider back to the route;
+ * `null` on the route, and when nobody knows where that way ends.
+ *
+ * [target] tells one route or one destination from another, and says nothing of where it is. A new
+ * way to the same one does not change it.
  *
  * On the way to a destination [routeElevation] is the profile of that way, and [onTheWay] says that
  * the rider chose the destination while a route was loaded ([after]).
@@ -50,9 +53,17 @@ data class NavSnapshot(
     val reversed: Boolean,
     val poiDistancesM: List<Double>,
     val routeElevation: List<Pair<Double, Double>> = emptyList(),
-    val rejoinM: Double? = null,
+    val wayBack: WayBack? = null,
     val onTheWay: Boolean = false,
+    val target: Int = 0,
 ) {
+    /**
+     * Whether the rider navigates the same route in the same direction, or to the same destination,
+     * as in [other].
+     */
+    fun leadsWhere(other: NavSnapshot): Boolean =
+        kind == other.kind && target == other.target && reversed == other.reversed
+
     /**
      * This state, coming after [before]. A place that is chosen, or shared from the phone, while a
      * route is loaded takes the route's place without a pause, and the Karoo does not say that
@@ -61,6 +72,13 @@ data class NavSnapshot(
     fun after(before: NavSnapshot): NavSnapshot = copy(
         onTheWay = kind == NavKind.DESTINATION && (before.kind == NavKind.ROUTE || before.onTheWay),
     )
+
+    /**
+     * The way back to a route: [lengthM] long from where the Karoo worked it out. [endsM]: the
+     * distances along the route, in m, of the place where it ends, sorted. There is one for each
+     * time the route passes that place.
+     */
+    data class WayBack(val lengthM: Double, val endsM: List<Double>)
 }
 
 /** Only [ROUTE] has points of interest. */

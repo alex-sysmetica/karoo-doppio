@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
+import com.alex.karoo.doppio.app.core.values.NavSnapshot.WayBack
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
 import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.karoo.FakeKarooLink
@@ -137,7 +138,8 @@ class DebugWatchTest {
             reversed = false,
             poiDistancesM = listOf(15_432.1, 22_222.2),
             routeElevation = listOf(0.0 to 777.25, 500.0 to 812.5),
-            rejoinM = 18_765.4,
+            wayBack = WayBack(3_210.9, listOf(18_765.4)),
+            target = 987_654_321,
         )
         link.page.value = PageSnapshot(
             all = listOf(60 to 30, 30 to 15),

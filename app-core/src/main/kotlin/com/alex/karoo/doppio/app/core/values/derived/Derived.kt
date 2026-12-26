@@ -32,6 +32,12 @@ interface DerivedCalc {
      */
     fun isOver(i: DerivedInputs): Boolean = false
 
+    /**
+     * The input whose number belongs to what the rider navigates now, as the distance to its end
+     * does. The caller hands out none of its numbers that are of the navigation before.
+     */
+    val wayLeft: SourceDef.Stream? get() = null
+
     /** The ride memory the calculation wants stored. */
     fun memory(i: DerivedInputs): RideMemory? = i.memory
 }
@@ -51,7 +57,9 @@ object DerivedSdkIds {
 /**
  * Everything a calculation may read. [samples] is keyed by `SourceDef.Stream.typeId`: inputs of
  * one type share one entry. [nowMs] is wall-clock time, the clock of [RideMemory.wallMs].
- * [sinceBoot] is `null` when the device does not say which start it is in.
+ * [sinceBoot] is `null` when the device does not say which start it is in. [firstLeft] is the
+ * number of [DerivedCalc.wayLeft] that the Karoo gave when it had worked out the way back the rider
+ * is on, `null` when nobody saw it.
  */
 data class DerivedInputs(
     val samples: Map<String, StreamSample>,
@@ -60,6 +68,7 @@ data class DerivedInputs(
     val memory: RideMemory?,
     val nowMs: Long,
     val sinceBoot: BootTime?,
+    val firstLeft: Double? = null,
 )
 
 /**

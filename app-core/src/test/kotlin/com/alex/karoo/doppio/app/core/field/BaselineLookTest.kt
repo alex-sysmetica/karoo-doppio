@@ -145,7 +145,7 @@ class BaselineLookTest {
          * 2 px lower in the cells with one header line. Re-pinned by KE-153: five house blends of
          * two times have other texts, both in hours and minutes. No rule of the look changed.
          * Re-pinned by KE-171: a name keeps 12 px from the icons, so the tight ones are smaller;
-         * nothing else moved.
+         * nothing else moved. 478x126 is new with KE-188.
          */
         val APPROVED: Map<String, String> = mapOf(
             "478x200" to "4dfecd5da2c656d9",
@@ -157,6 +157,7 @@ class BaselineLookTest {
             "236x125" to "4863778e84de6954",
             "474x167" to "e99e4b1ba64da955",
             "474x125" to "6d45ee337d8a23e8",
+            "478x126" to "b6de8c9ae25264ee",
             "478x228" to "59812490ca263d93",
             "478x216" to "22a0d8fc2580d8b8",
             "478x168" to "e012d6513bcc8bd9",

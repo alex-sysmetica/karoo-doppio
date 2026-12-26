@@ -63,13 +63,23 @@ class PageTableTest {
     }
 
     @Test
-    fun theSizesPageHoldsSevenCellsOfEachSetLargeToSmall() {
+    fun theSizesPageHoldsEightCellsOfEachSetLargeToSmall() {
         sets.forEach { on ->
             val keys = PageTable.sizes(on)
-            assertEquals(7, keys.size)
+            assertEquals(8, keys.size)
             val cells = keys.map { requireNotNull(CellTableGen.byKey(it)) }
-            assertEquals(3, cells.count { it.w > 400 })
+            assertEquals(4, cells.count { it.w > 400 })
             assertEquals(cells.sortedByDescending { it.w * 1000 + it.valueSize }, cells)
         }
+    }
+
+    /** The page is headed "Every cell size", so a new cell must not be missing there (KE-188). */
+    @Test
+    fun theSizesPageAndTheMapPagesHoldEveryCell() {
+        val shown = sets.flatMap { on ->
+            val maps = PageTable.MAP_PAGES.flatMap { PageTable.cells(it, on, FieldTokensGen) }
+            PageTable.sizes(on) + maps.map { it.key }
+        }
+        assertEquals(CellTableGen.all.map { it.key }.toSet(), shown.toSet())
     }
 }

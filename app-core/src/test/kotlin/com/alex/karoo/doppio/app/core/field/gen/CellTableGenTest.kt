@@ -10,9 +10,9 @@ import org.junit.Test
 /** The rows the part `tokens` generates into CellTable.kt: one per Karoo cell. */
 class CellTableGenTest {
     @Test
-    fun holdsTheNineteenCells() {
-        assertEquals(19, CellTableGen.all.size)
-        assertEquals(19, CellTableGen.all.map { it.key }.toSet().size)
+    fun holdsTheTwentyCells() {
+        assertEquals(20, CellTableGen.all.size)
+        assertEquals(20, CellTableGen.all.map { it.key }.toSet().size)
     }
 
     @Test

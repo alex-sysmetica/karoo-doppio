@@ -30,14 +30,16 @@ object PageTable {
     )
 
     /**
-     * The Sizes page's cells of each Key Button Icons set, large to small: three full-width,
+     * The Sizes page's cells of each Key Button Icons set, large to small: four full-width,
      * then four half-width. The map-only cells are on the map pages.
      */
     val SIZES_ON = listOf(
-        "478x200", "478x190", "478x148", "238x148", "238x126", "238x126L", "236x125",
+        "478x200", "478x190", "478x148", "478x126",
+        "238x148", "238x126", "238x126L", "236x125",
     )
     val SIZES_OFF = listOf(
-        "478x228", "478x216", "478x168", "238x168", "238x142", "238x142L", "236x141",
+        "478x228", "478x216", "478x168", "478x142",
+        "238x168", "238x142", "238x142L", "236x141",
     )
 
     fun sizes(keyIcons: Boolean): List<String> = if (keyIcons) SIZES_ON else SIZES_OFF

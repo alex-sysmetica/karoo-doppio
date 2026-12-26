@@ -10,6 +10,8 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringsUk
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StringId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -23,6 +25,10 @@ class StringTablesTest {
     private val rows: Map<Lang, StringRows> =
         listOf(StringsEn.rows, StringsDe.rows, StringsPl.rows, StringsUk.rows, StringsJa.rows)
             .associateBy { it.lang }
+
+    /** The mechanic's tables, in the languages that have one (KE-189). */
+    private val mechanics: Map<Lang, Strings> = StringTables.langs
+        .mapNotNull { lang -> StringTables.voices(lang)?.let { lang to it.mechanic } }.toMap()
 
     private fun placeholders(text: String): Set<String> =
         Regex("""\{\d\}""").findAll(text).map { it.value }.toSet()
@@ -62,6 +68,49 @@ class StringTablesTest {
             }
         }
         assertTrue("placeholders differ: $differ", differ.isEmpty())
+    }
+
+    /**
+     * The mechanic's table of a language has the ids of the café's, each with a text, the same
+     * placeholders and the same plural forms, so the app can show either in every place (KE-189).
+     */
+    @Test
+    fun theMechanicHasATextWhereverTheCafeHasOne() {
+        assertTrue("English has both voices", Lang("en") in mechanics)
+        val problems = mutableListOf<String>()
+        for ((lang, mechanic) in mechanics) {
+            val cafe = StringTables.strings(lang)
+            assertEquals(lang, mechanic.lang)
+            for (id in StringIds.SHIPS + StringIds.SPOKEN + StringIds.EXTRA_EN) {
+                val text = runCatching { mechanic[id] }.getOrNull()
+                if (text.isNullOrBlank()) {
+                    problems += "${lang.value} ${id.value}: no text"
+                } else if (placeholders(text) != placeholders(cafe[id])) {
+                    problems += "${lang.value} ${id.value}: ${placeholders(text)}"
+                }
+            }
+            for (id in PluralIds.SHIPS + PluralIds.SPOKEN + PluralIds.EXTRA_EN) {
+                for (n in listOf(0, 1, 2, 5, 11, 21, 22, 25)) {
+                    val text = runCatching { mechanic.plural(id, n) }.getOrNull().orEmpty()
+                    if (n.toString() !in text) problems += "${lang.value} ${id.value} $n: $text"
+                }
+            }
+        }
+        assertTrue("$problems", problems.isEmpty())
+    }
+
+    /** The mechanic's texts on request, where the language has them; else the café's. */
+    @Test
+    fun theMechanicTalksOnlyWhereTheLanguageHasBothVoices() {
+        for (lang in StringTables.langs) {
+            val cafe = StringTables.strings(lang)
+            assertSame(mechanics[lang] ?: cafe, StringTables.strings(lang, mechanic = true))
+            assertSame(cafe, StringTables.voices(lang)?.cafe ?: cafe)
+        }
+        assertNotEquals(
+            StringTables.strings(Lang("en"))[StringIds.SETUP1_HEADING],
+            StringTables.strings(Lang("en"), mechanic = true)[StringIds.SETUP1_HEADING],
+        )
     }
 
     @Test

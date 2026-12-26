@@ -335,10 +335,10 @@ class FieldSessionTest(private val measured: Measured) {
 
         // The gate is open, but the second value alone waits its lag.
         rig.send(ValueIds.AVERAGE_HR, 133.0)
-        advance(999)
+        advance(799)
         assertEquals(2, rig.sink.frames.size)
         advance(1)
-        assertEquals(listOf(0L, 920L, 3_000L), rig.sink.times)
+        assertEquals(listOf(0L, 920L, 2_800L), rig.sink.times)
         assertEquals("HR, 142, 133", rig.sink.last.description)
 
         // A main change takes a waiting second value along at once.
@@ -346,8 +346,27 @@ class FieldSessionTest(private val measured: Measured) {
         rig.send(ValueIds.AVERAGE_HR, 136.0)
         advance(300)
         rig.send(ValueIds.HEART_RATE, 143.0)
-        assertEquals(5_300L, rig.sink.times.last())
+        assertEquals(5_100L, rig.sink.times.last())
         assertEquals("HR, 143, 136", rig.sink.last.description)
+        rig.assertHappy()
+    }
+
+    /** The main value stands, and the Karoo's seconds come up to a tenth early or late. */
+    @Test
+    fun aRunningTimeAsTheSecondValueSkipsNoSecond() = runTest {
+        val rig = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.RIDE_TIME))
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        val early = listOf(0L, 100L, 40L, 90L, 10L, 60L)
+        for (second in 1..60) {
+            val at = second * 1_000L - early[second % early.size]
+            advance(at - testScheduler.currentTime)
+            rig.send(ValueIds.RIDE_TIME, 600_000.0 + second * 1_000)
+        }
+        advance(3_000)
+        val seen = rig.sink.frames.map { it.frame.description.substringAfterLast(", ") }.distinct()
+        val seconds = (1..60).map { "%d:%02d".format(10 + it / 60, it % 60) }
+        assertEquals(seconds, seen - "--")
         rig.assertHappy()
     }
 
@@ -1225,6 +1244,21 @@ class FieldSessionTest(private val measured: Measured) {
         assertTrue(rig.said().last().contains(" tap=STYLE "))
     }
 
+    /** A Karoo that turns dark by itself does so at sunset: the moment says where the ride is. */
+    @Test
+    fun aKarooThatTurnsDarkLeavesNoLine() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        rig.log.recording = 1
+        advance(6_000)
+        val lines = rig.log.details.size
+        val light = rig.sink.last.palette
+        rig.theme.theme.value = Theme.DARK
+        advance(6_000)
+        assertNotEquals(light, rig.sink.last.palette)
+        assertEquals("${rig.said()}", lines, rig.log.details.size)
+    }
+
     /** The bell's switch and its colour are in the log: a bell without room is not switched off. */
     @Test
     fun theDebugLogSaysWhetherTheBellIsOn() = runTest {
@@ -1317,21 +1351,6 @@ class FieldSessionTest(private val measured: Measured) {
         val said = rig.said()
         assertEquals(listOf("view.start", "frame"), said.map { it.substringBefore(" ") })
         assertTrue("$said", " preview=true " in said.first())
-    /** A Karoo that turns dark by itself does so at sunset: the moment says where the ride is. */
-    @Test
-    fun aKarooThatTurnsDarkLeavesNoLine() = runTest {
-        val rig = rig(HR_PAIR)
-        rig.start()
-        rig.log.recording = 1
-        advance(6_000)
-        val lines = rig.log.details.size
-        val light = rig.sink.last.palette
-        rig.theme.theme.value = Theme.DARK
-        advance(6_000)
-        assertNotEquals(light, rig.sink.last.palette)
-        assertEquals("${rig.said()}", lines, rig.log.details.size)
-    }
-
         assertTrue("$said", "why=first main=\"" in said.last())
     }
 

@@ -416,7 +416,7 @@ class BoldLookTest {
          * one header line. Re-pinned by KE-153: five house blends of two times have other texts,
          * both in hours and minutes. No rule of the look changed.
          * Re-pinned by KE-171: a name keeps 12 px from the icons, so the tight ones are smaller,
-         * and Header's gaps follow.
+         * and Header's gaps follow. 478x126 is new with KE-188.
          */
         val PINNED: Map<String, String> = mapOf(
             "478x200" to "d3728a062cc9419f",
@@ -428,6 +428,7 @@ class BoldLookTest {
             "236x125" to "88be2cb9cc4ef4e7",
             "474x167" to "ad543309c698c8bf",
             "474x125" to "aef6c74cb1b3f25f",
+            "478x126" to "b86e9cfba85d2b18",
             "478x228" to "7f73946ddfaf2fc5",
             "478x216" to "33073552c84ba5f0",
             "478x168" to "1e949b276e130810",

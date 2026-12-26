@@ -132,7 +132,7 @@ class HeaderLookTest {
          * Re-pinned by KE-153: five house blends of two times have other texts, both in hours and
          * minutes. No rule of the look changed.
          * Re-pinned by KE-171: a name keeps 12 px from the icons, so the tight ones are smaller,
-         * and Header's gaps follow.
+         * and Header's gaps follow. 478x126 is new with KE-188.
          */
         val APPROVED: Map<String, String> = mapOf(
             "478x200" to "01ff96b8ec1c75ca",
@@ -144,6 +144,7 @@ class HeaderLookTest {
             "236x125" to "92639b8307cc0f39",
             "474x167" to "095e3aca39814a61",
             "474x125" to "d71a3143e27ec6a5",
+            "478x126" to "dd7f2247c69fa57f",
             "478x228" to "b3f1f678b48413a3",
             "478x216" to "24dc003f65cba406",
             "478x168" to "52908b270a5dbe3c",

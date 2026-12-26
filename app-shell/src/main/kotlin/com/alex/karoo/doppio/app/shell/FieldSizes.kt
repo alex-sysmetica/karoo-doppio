@@ -11,9 +11,9 @@ import kotlin.math.min
  * then the full-width ones, the two of the map page (474 wide) among them.
  *
  * They are the cells with the Karoo's Key Button Icons on, as the preview's is. Left out: the map
- * page's half-width cell, 2 px narrower than the first, and the one of the Karoo's large labels,
- * as large as the first. A page opened by a tap on a ride field starts at that field's cell,
- * whichever it is.
+ * page's half-width cell, 2 px narrower than the first; the one of the Karoo's large labels, as
+ * large as the first; and the full-width cell of a page of five rows, 1 px higher than the map
+ * page's. A page opened by a tap on a ride field starts at that field's cell, whichever it is.
  */
 object FieldSizes {
     val KEYS: List<String> = listOf(

@@ -11,8 +11,8 @@ import org.junit.Test
 /**
  * From what the Karoo says about a view to a cell, step by step.
  *
- * No view was logged on a Karoo yet, so the text sizes are the reported ones. Each logged view
- * becomes a case here.
+ * The text sizes are the reported ones. Each view logged on a Karoo becomes a case here:
+ * [theViewsLoggedOnAKarooKeepTheNumberClearOfTheName].
  */
 class CellResolverTest {
     private fun view(
@@ -71,8 +71,8 @@ class CellResolverTest {
                 cases++
             }
         }
-        // 19 cells, and a second text size for the two of 129 px and the four of 88 px.
-        assertEquals(25, cases)
+        // 20 cells, and a second text size for the two of 129 px and the four of 88 px.
+        assertEquals(26, cases)
     }
 
     /** The reported rule: px ÷ 1.875, cut to a whole number. */
@@ -165,6 +165,56 @@ class CellResolverTest {
         assertExact("478x228", 478, 228, 96)
         assertExact("474x167", 474, 167, 76)
         assertExact("474x188", 474, 188, 76)
+    }
+
+    /**
+     * Key Button Icons change the height of a row and not its text size. So a cell without its
+     * other half would be derived from it, and its number would be too high or too low (KE-188).
+     */
+    @Test
+    fun everyRowIsThereWithAndWithoutTheKeyButtonIcons() {
+        val without = mapOf(200 to 228, 190 to 216, 148 to 168, 126 to 142, 167 to 188, 125 to 141)
+        val rows = CellTableGen.all.groupBy({ it.w to it.valueSize }, { it.h })
+        for ((cell, heights) in rows) {
+            val with = heights.filter { it in without }
+            assertEquals("$cell with them", 1, with.size)
+            assertEquals("$cell", with + with.map(without::getValue), heights)
+        }
+    }
+
+    /**
+     * A full-width field on a page of five rows, with the Key Button Icons and without them. With
+     * them its number once stood in the name (KE-188).
+     */
+    @Test
+    fun theNumberOfAFullWidthFieldOnAPageOfFiveRowsIsClearOfTheName() {
+        for (h in listOf(126, 142)) {
+            assertExact("478x$h", 478, h, 55)
+            assertClearOfTheName(resolve(478, h, 55).metrics)
+        }
+    }
+
+    /** The full-width views a Karoo reported, most of them of no cell's size. */
+    @Test
+    fun theViewsLoggedOnAKarooKeepTheNumberClearOfTheName() {
+        assertExact("478x148", 478, 148, 69)
+        assertExact("474x125", 474, 125, 55)
+        assertExact("474x167", 474, 167, 77)
+        assertApproximated("478x148", 478, 154, 69)
+        assertApproximated("478x190", 478, 202, 90)
+        assertApproximated("478x228", 478, 255, 96)
+        assertApproximated("478x228", 478, 417, 96)
+        val logged = listOf(
+            Triple(478, 148, 69), Triple(474, 125, 55), Triple(474, 167, 77),
+            Triple(478, 154, 69), Triple(478, 202, 90), Triple(478, 255, 96), Triple(478, 417, 96),
+        )
+        for ((w, h, sp) in logged) assertClearOfTheName(resolve(w, h, sp).metrics)
+    }
+
+    private fun assertClearOfTheName(cell: CellMetrics) {
+        val digitsTop = cell.digitsBottom + 1 - DIGIT_HEIGHT * cell.valueSize
+        val nameBottom = cell.capsTop1 + cell.caps
+        assertTrue("${cell.w}x${cell.h}: $digitsTop, $nameBottom", digitsTop - nameBottom >= CLEAR)
     }
 
     // Step 4: a text size that says nothing.
@@ -273,5 +323,13 @@ class CellResolverTest {
         assertEquals(own.baseline - 23, short.baseline)
         assertEquals(own.valueRight, short.valueRight, 0.0)
         assertEquals(listOf(true, false), listOf(own.exact, short.exact))
+    }
+
+    private companion object {
+        /** The height of a round digit, in parts of the value size. */
+        const val DIGIT_HEIGHT = 0.723
+
+        /** The least px between a name and a number in the Karoo's own full-width cells. */
+        const val CLEAR = 8
     }
 }

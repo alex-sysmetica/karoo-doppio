@@ -27,8 +27,8 @@ class CellChoiceTest {
     }
 
     @Test
-    fun theCellRowOffersAllNineteenKeysAndWins() {
-        assertEquals(19, Panel.CELL_KEYS.size)
+    fun theCellRowOffersAllTwentyKeysAndWins() {
+        assertEquals(20, Panel.CELL_KEYS.size)
         assertEquals(CellTableGen.all.map { it.key }, Panel.CELL_KEYS)
         assertEquals("474x167", CellChoice.key(ViewSettings(cell = "474x167")))
     }

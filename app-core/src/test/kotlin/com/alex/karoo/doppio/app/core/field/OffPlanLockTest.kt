@@ -325,7 +325,7 @@ class OffPlanLockTest {
          * one header line. Re-pinned by KE-153: five house blends of two times have other texts,
          * both in hours and minutes. No rule of the look changed.
          * Re-pinned by KE-171: a name keeps 12 px from the icons, so the tight ones are smaller,
-         * and Header's gaps follow.
+         * and Header's gaps follow. 478x126 is new with KE-188.
          */
         val PINNED: Map<String, String> = mapOf(
             "478x200" to "124fef6fdef6a92a",
@@ -337,6 +337,7 @@ class OffPlanLockTest {
             "236x125" to "c768c603004f0b67",
             "474x167" to "9e75a92bb406dd91",
             "474x125" to "526e486eeaa55e42",
+            "478x126" to "01a5c1222cad39a2",
             "478x228" to "66c2d5219af20132",
             "478x216" to "c62cc532898ca5be",
             "478x168" to "bfa5b7da31fc17bb",

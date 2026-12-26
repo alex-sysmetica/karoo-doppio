@@ -64,7 +64,7 @@ class StillFrameTest {
         val art = ART
         val pages = art.pages.map { File("src/main/res/drawable-nodpi/pic_home_${it.name}.webp") }
         assertTrue("its pages", pages.all { it.isFile })
-        // Each city and each country has a page of its own, by the name the world asks for.
+        // Each city, country and place has a page of its own, by the name the world asks for.
         val packs = HomeSpec.shipped.packs.filter { it != "more" }
         assertEquals(packs.sorted(), art.pages.mapNotNull { it.pack }.sorted())
         val spec = HomeSpec.shipped

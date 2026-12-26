@@ -34,8 +34,8 @@ import kotlin.random.Random
  *
  * The world is made, and its opening planned, in [open], off the main thread; after that only
  * [advance] plans, on the main thread, as much as the road moved. In the background the ride only
- * opens the page of the next city or country, [AHEAD] s before it comes ([HomePacks]): it asks as
- * the road moves, so a picture that does not move loads nothing.
+ * opens the page of the next city, country or place, [AHEAD] s before it comes ([HomePacks]): it
+ * asks as the road moves, so a picture that does not move loads nothing.
  *
  * @param cities the cities shown before, so this ride begins with another; `null`: any.
  * @param longCities whether a city passes with every district (`AppSettings.longCities`), read as
@@ -357,7 +357,7 @@ class HomeRide(
         const val CRANK_RPM = 80.0
         const val ROTOR_PERIOD = 36.0
 
-        /** How long before it comes a city's or a country's page is opened, in seconds. */
+        /** How long before it comes a city's, country's or place's page is opened, in seconds. */
         const val AHEAD = 12
 
         /** Not looked yet: the first look is due at once. */

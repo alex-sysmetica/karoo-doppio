@@ -2621,9 +2621,9 @@ class HomeWorld(
     }
 
     /**
-     * The art packs that may be on screen between [road] and [seconds] later: each city's and each
-     * country's of its own ([HomeSpec.Piece.pack]). It reads the stretches, not the lanes; main
-     * thread, as the rest.
+     * The art packs that may be on screen between [road] and [seconds] later: each city's, each
+     * country's and each place's that takes turns ([HomeSpec.Piece.pack]). It reads the stretches,
+     * not the lanes; main thread, as the rest.
      */
     fun packsFor(road: Double, seconds: Int): Set<String> {
         val to = road + seconds.toDouble() * S

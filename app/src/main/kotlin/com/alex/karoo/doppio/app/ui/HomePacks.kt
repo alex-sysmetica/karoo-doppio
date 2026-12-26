@@ -3,8 +3,8 @@ package com.alex.karoo.doppio.app.ui
 import java.util.concurrent.Executor
 
 /**
- * The pages of the Home ride's cities and countries: each is opened on [loader] before the ride
- * comes to it and let go behind it, so one or two are in memory at a time.
+ * The pages of the Home ride's cities, countries and places that take turns: each is opened on
+ * [loader] before the ride comes to it and let go behind it, so one or two are in memory at a time.
  *
  * A page that is late, or does not open, is `null`: its pieces are not drawn, and the ride goes on
  * without them. One that did not open is not tried again until the ride has left it.

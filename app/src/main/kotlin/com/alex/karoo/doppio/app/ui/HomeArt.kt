@@ -10,16 +10,17 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * Where each piece of the Home world is drawn from: the raw resource `pic_home_art`, written by
  * the Home world's exporter with the pages: `pic_home_world_<n>`, which every ride needs, and
- * `pic_home_pack_<id>`, a city's or a country's, which it needs only there. A piece has a cell at
- * the largest scale the world draws it at, and the still's pieces one at each of their own scales,
- * so frame 0 is drawn from cells at their size.
+ * `pic_home_pack_<id>`, which it needs only there: a city's, a country's, or that of a place that
+ * takes turns ([HomeSpec.turns], as the Dolomites among the mountains). A piece has a cell at the
+ * largest scale the world draws it at, and the still's pieces one at each of their own scales, so
+ * frame 0 is drawn from cells at their size.
  */
 internal class HomeArt(
     val pages: List<Page>,
     val rider: Rider,
     private val cells: Map<String, List<Cell>>,
 ) {
-    /** A page; [pack]: the city or country it belongs to, `null` for one every ride needs. */
+    /** A page; [pack]: the city, country or place it belongs to, `null` for one all rides need. */
     class Page(val index: Int, val w: Int, val h: Int, val pack: String?) {
         /** Its picture's name, without `pic_home_`. */
         val name: String get() = if (pack != null) "pack_$pack" else "world_$index"

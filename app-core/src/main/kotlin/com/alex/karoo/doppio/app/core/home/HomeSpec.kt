@@ -99,7 +99,7 @@ class HomeSpec private constructor(root: JsonObject) {
     val farStart: Int = rowsObj.int("farStart")
 
     // ---- Pieces ----
-    /** The art packs a piece's picture may lie in: a city's, a country's, or `more`. */
+    /** The art packs a piece may lie in: a city's, a country's, a [turns] place's, or `more`. */
     val packs: List<String> = root.strings("packs")
 
     /** One row each: its key, w2, h2, ox2, oy2, base2, dw2, its pack (-1: none), what few have. */

@@ -125,8 +125,11 @@ object DerivedTable {
 }
 
 /**
- * What the battery values remember of the ride's start, so a restart keeps the value. [boot] and
- * [upMs] are the [BootTime] it was taken at, `null` when that was not known.
+ * What the battery values remember of the ride, so a restart keeps the value. [batteryPct] and
+ * [rideTimeMs] are where the loss is counted from. [boot] and [upMs] are the [BootTime] that was
+ * taken at, `null` when it was not known. [firstPct] and [firstRideMs] are the level the battery
+ * changed to first and the ride's time then, [stepPct] and [stepRideMs] those of its last change:
+ * `null` before it changed, and the first two also when nobody saw the first change.
  */
 data class RideMemory(
     val batteryPct: Double,
@@ -134,4 +137,8 @@ data class RideMemory(
     val wallMs: Long,
     val boot: Long? = null,
     val upMs: Long? = null,
+    val firstPct: Double? = null,
+    val firstRideMs: Long? = null,
+    val stepPct: Double? = null,
+    val stepRideMs: Long? = null,
 )

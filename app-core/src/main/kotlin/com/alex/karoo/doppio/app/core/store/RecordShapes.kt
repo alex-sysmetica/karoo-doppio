@@ -342,7 +342,8 @@ internal val stateShape = RecordShape(
 
 /**
  * [RecordShape.fresh] only stands in until every key is read: a record without one of
- * [rideNeeds] is no memory. The two keys of the device's start may be missing.
+ * [rideNeeds] is no memory. The keys of the device's start and of the battery's steps may be
+ * missing.
  */
 internal val rideShape = RecordShape(
     RideMemory(batteryPct = 0.0, rideTimeMs = 0L, wallMs = 0L),
@@ -352,6 +353,10 @@ internal val rideShape = RecordShape(
         JsonKey("wallMs", long, RideMemory::wallMs) { copy(wallMs = it) },
         JsonKey("boot", long, RideMemory::boot) { copy(boot = it) },
         JsonKey("upMs", long, RideMemory::upMs) { copy(upMs = it) },
+        JsonKey("firstPct", double, RideMemory::firstPct) { copy(firstPct = it) },
+        JsonKey("firstRideMs", long, RideMemory::firstRideMs) { copy(firstRideMs = it) },
+        JsonKey("stepPct", double, RideMemory::stepPct) { copy(stepPct = it) },
+        JsonKey("stepRideMs", long, RideMemory::stepRideMs) { copy(stepRideMs = it) },
     ),
 )
 

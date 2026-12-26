@@ -632,11 +632,15 @@ class SettingsCodecTest {
 
     @Test
     fun theRideMemoryIsReadAndWrittenUnderItsKeys() {
-        val memory = RideMemory(87.5, 5_400_000, 1_795_000_000_000, boot = 12, upMs = 90_000)
+        val memory = RideMemory(
+            87.5, 5_400_000, 1_795_000_000_000, boot = 12, upMs = 90_000, firstPct = 86.0,
+            firstRideMs = 5_500_000, stepPct = 81.0, stepRideMs = 7_200_000,
+        )
         val text = SettingsCodec.mergeRide(null, null, memory).toString()
         assertEquals(
             """{"batteryPct":87.5,"rideTimeMs":5400000,"wallMs":1795000000000,""" +
-                """"boot":12,"upMs":90000}""",
+                """"boot":12,"upMs":90000,"firstPct":86.0,"firstRideMs":5500000,""" +
+                """"stepPct":81.0,"stepRideMs":7200000}""",
             text,
         )
         val read = SettingsCodec.readRide(MapKeyValue("ride" to text))
@@ -652,6 +656,20 @@ class SettingsCodecTest {
         assertEquals(RideMemory(87.5, rideTimeMs = 1, wallMs = 2), read.ride)
         assertEquals(false, read.corrupt)
         assertEquals(text, SettingsCodec.mergeRide(null, null, read.ride!!).toString())
+    }
+
+    /** Counting starts again: no step of the count before it stays behind. */
+    @Test
+    fun aMemoryWithoutAStepTakesTheOldStepAway() {
+        val old = RideMemory(
+            87.0, 0, 0, firstPct = 86.0, firstRideMs = 2, stepPct = 81.0, stepRideMs = 5,
+        )
+        val raw = SettingsCodec.mergeRide(null, null, old)
+        val new = RideMemory(95.0, 6, 0)
+        assertEquals(
+            """{"batteryPct":95.0,"rideTimeMs":6,"wallMs":0}""",
+            SettingsCodec.mergeRide(raw, old, new).toString(),
+        )
     }
 
     @Test

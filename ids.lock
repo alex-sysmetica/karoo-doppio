@@ -223,7 +223,11 @@ key doppio/style.zoneTint
 key doppio_runtime/ride
 key doppio_runtime/ride.batteryPct
 key doppio_runtime/ride.boot
+key doppio_runtime/ride.firstPct
+key doppio_runtime/ride.firstRideMs
 key doppio_runtime/ride.rideTimeMs
+key doppio_runtime/ride.stepPct
+key doppio_runtime/ride.stepRideMs
 key doppio_runtime/ride.upMs
 key doppio_runtime/ride.wallMs
 key doppio_runtime/same # reserved: a stored Same-for-all result

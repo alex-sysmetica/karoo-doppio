@@ -1250,20 +1250,24 @@ class ValueHubTest {
         assertEquals(1, kv.writes.size)
 
         send(ValueIds.RIDE_TIME, 120_000.0)
-        send(ValueIds.BATTERY_PERCENT, 79.0)
         assertEquals(1, kv.writes.size)
-        assertEquals(60.0, (drain.last() as Reading.Live).value, 1e-9)
+        send(ValueIds.BATTERY_PERCENT, 78.0)
+        assertEquals(2, kv.writes.size)
+        send(ValueIds.RIDE_TIME, 150_000.0)
+        assertEquals("the level is the same", 2, kv.writes.size)
+        assertEquals(120.0, (drain.last() as Reading.Live).value, 1e-9)
         assertTrue(left.last() is Reading.Live)
 
         // Charged on the way: taken again at the new level.
         send(ValueIds.BATTERY_PERCENT, 85.0)
         assertEquals(85.0, runtime.ride.value?.batteryPct)
-        assertEquals(2, kv.writes.size)
+        assertNull(runtime.ride.value?.stepPct)
+        assertEquals(3, kv.writes.size)
 
         link.ride.value = RidePhase.IDLE
         runCurrent()
         assertNull(runtime.ride.value)
-        assertEquals(3, kv.writes.size)
+        assertEquals(4, kv.writes.size)
     }
 
     /** The first GPS fix sets the clock by three hours: DRAIN goes on from the ride's start. */
@@ -1279,9 +1283,9 @@ class ValueHubTest {
         advanceTimeBy(600_000)
         setBy = 3 * 3_600_000
         send(ValueIds.RIDE_TIME, 600_000.0)
-        send(ValueIds.BATTERY_PERCENT, 79.0)
-        assertEquals(taken, runtime.ride.value)
-        assertEquals(6.0, (drain.last() as Reading.Live).value, 1e-9)
+        send(ValueIds.BATTERY_PERCENT, 78.0)
+        assertEquals(taken?.copy(stepPct = 78.0, stepRideMs = 600_000), runtime.ride.value)
+        assertEquals(12.0, (drain.last() as Reading.Live).value, 1e-9)
     }
 
     /**
@@ -1329,8 +1333,8 @@ class ValueHubTest {
         fails = false
         advanceTimeBy(600_000)
         send(ValueIds.RIDE_TIME, 600_000.0)
-        send(ValueIds.BATTERY_PERCENT, 79.0)
-        assertEquals(6.0, (drain.last() as Reading.Live).value, 1e-9)
+        send(ValueIds.BATTERY_PERCENT, 78.0)
+        assertEquals(12.0, (drain.last() as Reading.Live).value, 1e-9)
     }
 
     /**
@@ -1351,8 +1355,8 @@ class ValueHubTest {
 
         link.ride.value = RidePhase.RECORDING
         runCurrent()
-        assertEquals(stored, runtime.ride.value)
-        assertEquals(1, kv.writes.size)
+        assertEquals(stored.copy(stepPct = 80.0, stepRideMs = 600_000), runtime.ride.value)
+        assertEquals(2, kv.writes.size)
         val drain = watch(hub, ValueIds.DOPPIO_DRAIN)
         assertEquals(12.0, (drain.last() as Reading.Live).value, 1e-9)
     }
@@ -1406,11 +1410,12 @@ class ValueHubTest {
         replaying.send(stream(ValueIds.BATTERY_PERCENT), 80.0)
         replaying.send(stream(ValueIds.RIDE_TIME), 600_000.0)
         runCurrent()
-        assertEquals(stored, runtime.ride.value)
+        val stepped = stored.copy(stepPct = 80.0, stepRideMs = 600_000)
+        assertEquals(stepped, runtime.ride.value)
 
         val left = watch(hub, ValueIds.DOPPIO_BATTERY_LEFT)
-        assertEquals(stored, runtime.ride.value)
-        assertEquals(1, kv.writes.size)
+        assertEquals(stepped, runtime.ride.value)
+        assertEquals(2, kv.writes.size)
         assertTrue(left.last() is Reading.Live)
     }
 

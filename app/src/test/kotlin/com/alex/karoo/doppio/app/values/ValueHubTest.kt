@@ -260,7 +260,7 @@ class ValueHubTest {
     @Test
     fun aDerivedNumberFromBeforeTheStartIsNotKeptIntoTheRide() = runTest {
         val seen = watch(hub(), ValueIds.DOPPIO_CLIMB_HEIGHT)
-        link.send(DerivedSdkIds.TYPE_CLIMB, point(DerivedSdkIds.FIELD_CLIMB_ELEVATION to 120.0))
+        link.send(DerivedSdkIds.TYPE_CLIMB, climbOf(120.0))
         runCurrent()
         assertEquals(Reading.Live(120.0), seen.last())
         link.send(DerivedSdkIds.TYPE_CLIMB, StreamSample.Idle)
@@ -1059,7 +1059,7 @@ class ValueHubTest {
         val hub = hub()
         val height = watch(hub, ValueIds.DOPPIO_CLIMB_HEIGHT)
         val toTop = watch(hub, ValueIds.DOPPIO_TIME_TO_TOP)
-        link.send(DerivedSdkIds.TYPE_CLIMB, point(DerivedSdkIds.FIELD_CLIMB_ELEVATION to 120.0))
+        link.send(DerivedSdkIds.TYPE_CLIMB, climbOf(120.0))
         send(ValueIds.DISTANCE_TO_TOP, 2_400.0)
         send(ValueIds.AVERAGE_SPEED, 8.0)
         assertEquals(Reading.Live(120.0), height.last())
@@ -1073,7 +1073,7 @@ class ValueHubTest {
         assertEquals(Reading.Held(Reading.Live(120.0), IDLE, null), height.last())
 
         // A point of zeros off a climb is shown as it is sent.
-        link.send(DerivedSdkIds.TYPE_CLIMB, point(DerivedSdkIds.FIELD_CLIMB_ELEVATION to 0.0))
+        link.send(DerivedSdkIds.TYPE_CLIMB, climbOf(0.0))
         send(ValueIds.DISTANCE_TO_TOP, 0.0)
         assertEquals(Reading.Live(0.0), height.last())
         assertEquals(Reading.Live(0.0), toTop.last())
@@ -1898,5 +1898,14 @@ class ValueHubTest {
         /** A point of a sun stream with exactly the keys a Karoo sends: its time and its type. */
         fun sun(key: String, value: Double, type: Double) =
             StreamSample.Streaming(mapOf(key to value, "FIELD_SUN_TYPE_ID" to type))
+
+        /** A number that is kept while its stream says it is idle. */
+        fun heldAt(value: Double) = Reading.Held(Reading.Live(value), IDLE, null)
+
+        /** A point of the climb's stream 20 m above the bottom of a climb of [height] metres. */
+        fun climbOf(height: Double) = point(
+            DerivedSdkIds.FIELD_ELEVATION_FROM_BOTTOM to 20.0,
+            "FIELD_ELEVATION_TO_TOP_ID" to height - 20.0,
+        )
     }
 }

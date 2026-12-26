@@ -58,13 +58,13 @@ interface DerivedCalc {
 /**
  * The SDK ids of the inputs that no catalogue row carries, each copied from the vendored
  * `DataType.kt` with its line: `DataType.Field.ON_ROUTE`, `DataType.Field.NAVIGATION_STATE`,
- * `DataType.Type.CLIMB` and `DataType.Field.CLIMB_ELEVATION`.
+ * `DataType.Type.CLIMB` and `DataType.Field.ELEVATION_FROM_BOTTOM`.
  */
 object DerivedSdkIds {
     const val FIELD_ON_ROUTE = "FIELD_ON_ROUTE_ID" // DataType.kt:1331
     const val FIELD_NAVIGATION_STATE = "FIELD_NAVIGATION_STATE_ID" // DataType.kt:1341
     const val TYPE_CLIMB = "TYPE_CLIMB_ID" // DataType.kt:772
-    const val FIELD_CLIMB_ELEVATION = "FIELD_CLIMB_ELEVATION_ID" // DataType.kt:1369
+    const val FIELD_ELEVATION_FROM_BOTTOM = "FIELD_ELEVATION_FROM_BOTTOM_ID" // DataType.kt:1367
 }
 
 /**

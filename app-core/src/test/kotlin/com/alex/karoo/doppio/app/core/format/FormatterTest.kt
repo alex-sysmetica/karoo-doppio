@@ -81,11 +81,13 @@ class FormatterTest {
         assertEquals("-39", text(ValueIds.PRESSURE_ELEVATION_CORRECTION, -12.0, imperial))
     }
 
+    /** The Karoo sends metres per second. */
     @Test
     fun vamIsAWholeNumberOfMetresOrFeetAnHour() {
         for (id in listOf(ValueIds.VERTICAL_SPEED, ValueIds.AVERAGE_VERTICAL_SPEED_LAP)) {
-            assertEquals(id.value, "960", text(id, 960.0, metric))
-            assertEquals(id.value, "3150", text(id, 960.0, imperial))
+            assertEquals(id.value, "960", text(id, 960 / 3_600.0, metric))
+            assertEquals(id.value, "3150", text(id, 960 / 3_600.0, imperial))
+            assertEquals(id.value, "-1800", text(id, -0.5, metric))
         }
     }
 
@@ -259,6 +261,19 @@ class FormatterTest {
         assertEquals(Shown.Zone(4, ZoneKind.POWER), shown(ValueIds.POWER_ZONE, first + 3, metric))
         assertEquals("not clamped", Shown.Zone(9, ZoneKind.HR), shown(ValueIds.HR_ZONE, first + 8))
         assertEquals("not clamped", Shown.Zone(0, ZoneKind.HR), shown(ValueIds.HR_ZONE, first - 1))
+    }
+
+    /** The Karoo sends 2.9 for the end of zone 2 and 3.0 for the start of zone 3. */
+    @Test
+    fun aZoneIsCutNotRounded() {
+        val cases = mapOf(1.0 to 1, 1.5 to 1, 1.9 to 1, 2.0 to 2, 2.9 to 2, 3.0 to 3, 4.88 to 4)
+        for ((raw, zone) in cases) {
+            assertEquals("$raw", Shown.Zone(zone, ZoneKind.HR), shown(ValueIds.HR_ZONE, raw))
+            assertEquals("$raw", Shown.Zone(zone, ZoneKind.POWER), shown(ValueIds.POWER_ZONE, raw))
+        }
+        // The start of a zone, a hair below for the way a computer holds it.
+        assertEquals(Shown.Zone(3, ZoneKind.HR), shown(ValueIds.HR_ZONE, 2.9999999999))
+        assertEquals(Shown.Zone(0, ZoneKind.HR), shown(ValueIds.HR_ZONE, 0.9))
     }
 
     @Test

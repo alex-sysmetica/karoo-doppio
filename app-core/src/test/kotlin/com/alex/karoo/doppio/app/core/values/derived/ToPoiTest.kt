@@ -55,11 +55,18 @@ class ToPoiTest {
         assertPoiLive(17.1 * POI_KM, PoiCalcs.TO_POI, riderAt(15.5 * POI_KM, pois))
     }
 
+    /** The rider stops at a café a little past its place on the route: it is still that one. */
     @Test
-    fun atThePoiItselfTheWayIsZeroAndAMetreLaterTheNextOneCounts() {
+    fun aPoiIsReachedUntilFiftyMetresPastIt() {
+        assertEquals(50.0, PoiCalcs.PASSED_M, 0.0)
         val pois = listOf(15 * POI_KM, 32.6 * POI_KM)
-        assertEquals(Reading.Live(0.0), toPoi(riderAt(15 * POI_KM, pois)))
-        assertPoiLive(17_599.0, PoiCalcs.TO_POI, riderAt(15_001.0, pois))
+        for (past in listOf(0.0, 1.0, 50.0)) {
+            val at = riderAt(15 * POI_KM + past, pois)
+            assertEquals("$past m", Reading.Live(0.0), toPoi(at))
+            assertEquals("$past m", Reading.Live(0.0), PoiCalcs.TIME_TO_POI.compute(at))
+            assertEquals("$past m", Reading.Live(17 * POI_HOUR), PoiCalcs.ETA_AT_POI.compute(at))
+        }
+        assertPoiLive(17_549.0, PoiCalcs.TO_POI, riderAt(15_051.0, pois))
         val atTheLast = riderAt(32.6 * POI_KM, pois)
         assertEquals(Reading.Live(0.0), toPoi(atTheLast))
         assertEquals(Reading.Live(17 * POI_HOUR), PoiCalcs.ETA_AT_POI.compute(atTheLast))
@@ -69,8 +76,22 @@ class ToPoiTest {
 
     @Test
     fun pastTheLastPoiThereIsNoneAhead() {
-        val past = riderAt(32_601.0, listOf(15 * POI_KM, 32.6 * POI_KM))
-        for ((name, calc) in poiCalcs) assertEquals(name, poiNone, calc.compute(past))
+        val pois = listOf(15 * POI_KM, 32.6 * POI_KM)
+        for ((name, calc) in poiCalcs) {
+            assertEquals(name, Reading.Live::class, calc.compute(riderAt(32_650.0, pois))::class)
+            assertEquals(name, poiNone, calc.compute(riderAt(32_651.0, pois)))
+        }
+    }
+
+    /** Two POIs on one square: the second one does not wait for the first to be left behind. */
+    @Test
+    fun aPoiThatIsNearTheOneBeforeItIsNextAtOnce() {
+        val near = listOf(15_000.0, 15_050.0)
+        assertPoiLive(49.0, PoiCalcs.TO_POI, riderAt(15_001.0, near))
+        assertPoiLive(0.0, PoiCalcs.TO_POI, riderAt(15_100.0, near))
+        val apart = listOf(15_000.0, 15_051.0)
+        assertPoiLive(0.0, PoiCalcs.TO_POI, riderAt(15_050.0, apart))
+        assertPoiLive(0.0, PoiCalcs.TO_POI, riderAt(15_051.0, apart))
     }
 
     /** Without this one, the open cases below could pass for the wrong reason. */
@@ -168,7 +189,16 @@ class ToPoiTest {
         assertPoiLive(3 * POI_KM, PoiCalcs.TO_POI, offRoute(listOf(25 * POI_KM)))
     }
 
-    /** The distance needs no such place. The climb then counts as if the rider were on the route. */
+    /** The café lies off the route: the way back meets it a few metres past the café's place. */
+    @Test
+    fun offTheRouteAPoiJustBeforeTheEndOfTheWayBackIsTheNextOne() {
+        // The way back is 3 km long.
+        assertPoiLive(3 * POI_KM, PoiCalcs.TO_POI, offRoute(listOf(24_960.0, 32.6 * POI_KM)))
+        assertPoiLive(10.6 * POI_KM, PoiCalcs.TO_POI, offRoute(listOf(24_949.0, 32.6 * POI_KM)))
+        assertPoiLive(0.0, PoiCalcs.ASCENT_TO_POI, offRoute(listOf(24_960.0)))
+    }
+
+    /** The distance needs no such place. The climb counts as if the rider were on the route. */
     @Test
     fun offTheRouteWithoutAPlaceToRejoinTheDistanceStillCounts() {
         assertPoiLive(10.6 * POI_KM, PoiCalcs.TO_POI, offRoute(rejoinM = null))
@@ -268,10 +298,9 @@ class ToPoiTest {
         }
     }
 
-    /** A POI a quarter of a metre behind is behind. */
     @Test
     fun theDistanceIsNotRounded() {
-        val i = riderAt(10_000.25, listOf(10_000.0, 15_000.875))
+        val i = riderAt(10_000.25, listOf(9_000.0, 15_000.875))
         assertPoiLive(5_000.625, PoiCalcs.TO_POI, i)
     }
 

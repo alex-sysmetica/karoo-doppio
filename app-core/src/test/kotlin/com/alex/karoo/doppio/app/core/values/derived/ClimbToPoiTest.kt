@@ -118,6 +118,7 @@ class ClimbToPoiTest {
     fun withoutTheWayToThePoiThereIsNoClimb() {
         assertNoClimb(at(15_000.0, 35_000.0, reversed = true), "reversed")
         assertNoClimb(at(36_000.0, 35_000.0), "past the POI")
+        assertClimb(0.0, 0.0, at(35_040.0, 35_000.0), "just past the POI")
     }
 
     /** Map heights go up and down by a metre or so on a road that a rider calls flat. */

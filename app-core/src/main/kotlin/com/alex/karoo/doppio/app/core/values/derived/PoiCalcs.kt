@@ -13,8 +13,10 @@ import com.alex.karoo.doppio.app.core.values.Why
  * The way to the next point of interest (POI) on a loaded route: how far, how long, when, and how
  * much up and down before it. The answers are unrounded, in the raw units of [RawUnits].
  *
- * - The next POI is the first one that is not behind the rider. At the POI itself the way is 0. A
- *   route can pass one POI more than once: each pass counts.
+ * - The next POI is the first one that is not behind the rider. At the POI itself the way is 0, and
+ *   it stays 0 until the rider is [PASSED_M] past it: a stop is rarely on the metre, and the
+ *   rider's place on the route is not either. The next POI does not wait for that when it is
+ *   as near itself. A route can pass one POI more than once: each pass counts.
  * - Without a route or a destination every answer is `NoData(NO_ROUTE)`. Whatever else is missing
  *   is `NoData(NO_POI_AHEAD)`: a destination without a route, a reversed route, no POI ahead, no
  *   speed above 0, a profile that does not reach that far, an input without its number.
@@ -39,6 +41,9 @@ object PoiCalcs {
     internal val RIDER_DISTANCE_M: (routeM: Double, toDestinationM: Double) -> Double =
         { routeM, toDestinationM -> routeM - toDestinationM }
 
+    /** How far past a POI it still is the next one. */
+    internal const val PASSED_M = 50.0
+
     /**
      * How much the profile must turn before a rise or a drop counts. A route's profile is made of
      * map heights, whose small steps up and down no rider feels: summed up they made 84 m of a
@@ -58,7 +63,7 @@ object PoiCalcs {
     private val clock = StreamInput.of(ValueIds.CLOCK_TIME)
 
     val TO_POI: DerivedCalc = calc(toDestination) { _, way ->
-        RawUnits.DISTANCE.toRaw(way.poiM - way.riderM)
+        RawUnits.DISTANCE.toRaw(way.aheadM)
     }
 
     val TIME_TO_POI: DerivedCalc = calc(toDestination, speed) { i, way ->
@@ -169,13 +174,14 @@ object PoiCalcs {
     }
 
     private fun secondsFor(way: Way, i: DerivedInputs): Double? =
-        speed.read(i)?.takeIf { it > 0 }?.let { (way.poiM - way.riderM) / it }
+        speed.read(i)?.takeIf { it > 0 }?.let { way.aheadM / it }
 
     /**
-     * The rider ([RIDER_DISTANCE_M]) and the next POI as distances along the route, in m.
-     * [routeFromM]: from here on the rider is on the route, the rider's own place unless off it.
+     * The next POI is [aheadM] ahead. [routeFromM] and [poiM] are where the route counts from and
+     * to, in m along the profile: the rider's own place, or off the route the place where the way
+     * back ends, and the POI, or the same place again when the rider is just past the POI.
      */
-    private class Way(val riderM: Double, val routeFromM: Double, val poiM: Double)
+    private class Way(val aheadM: Double, val routeFromM: Double, val poiM: Double)
 
     private fun way(i: DerivedInputs): Way? {
         val nav = i.nav
@@ -187,9 +193,15 @@ object PoiCalcs {
         val rejoinM = nav.rejoinM?.takeIf { onRoute <= 0 && it > riderM }
         val routeFromM = rejoinM ?: riderM
         // A POI that the way back leaves out is behind the rider, as one that was passed.
-        return nav.poiDistancesM.firstOrNull { it >= routeFromM }?.let {
-            Way(riderM, routeFromM, it)
-        }
+        val poiM = nextPoi(nav.poiDistancesM, routeFromM)?.coerceAtLeast(routeFromM) ?: return null
+        return Way(poiM - riderM, routeFromM, poiM)
+    }
+
+    /** The first of [pois] ahead of [fromM], or the last one behind it that is not left yet. */
+    private fun nextPoi(pois: List<Double>, fromM: Double): Double? {
+        val next = pois.firstOrNull { it >= fromM }
+        val reached = pois.lastOrNull { it < fromM && fromM - it <= PASSED_M }
+        return if (reached == null || next != null && next - reached <= PASSED_M) next else reached
     }
 
     /** A calculation that reads [from], and answers what [answer] makes of the way to the POI. */

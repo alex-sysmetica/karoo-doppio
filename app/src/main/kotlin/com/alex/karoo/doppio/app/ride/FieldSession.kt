@@ -135,6 +135,9 @@ class FieldSession(
     private var lastAccepted: Long? = null
     private val safeMessages = HashSet<String>()
 
+    /** The Blend that waits for its first numbers, and since when. */
+    private var waiting: Pair<FieldConfig, Long>? = null
+
     /** Starts the session in [scope]. A failure that nothing caught is logged, never thrown. */
     fun start(scope: CoroutineScope) {
         if (closed.get()) return
@@ -352,6 +355,8 @@ class FieldSession(
         val secondKind: Any?,
         val visible: Boolean,
         val error: Throwable?,
+        /** False while one of its values has not said anything yet. */
+        val ready: Boolean = true,
         /** The record its content is of: not that of [facts] when the last good one stands in. */
         val of: FieldConfig = facts.cfg,
     ) {
@@ -404,7 +409,7 @@ class FieldSession(
             )
             Assembled(
                 key, facts, kind(inputs.shown.main, main), kind(inputs.shown.second, second),
-                inputs.visible, error = null,
+                inputs.visible, error = null, ready = main != NOT_YET && second != NOT_YET,
             )
         } catch (c: CancellationException) {
             throw c
@@ -441,7 +446,13 @@ class FieldSession(
         while (!closed.get()) {
             val a = latest
             if (a == null || !a.visible) {
+                waiting = null
                 updates.receive()
+                continue
+            }
+            val wait = firstWait(a)
+            if (wait > 0) {
+                withTimeoutOrNull(wait) { updates.receive() }
                 continue
             }
             val seenHidden = hidden
@@ -463,6 +474,23 @@ class FieldSession(
                 NextSend.OnChange -> updates.receive()
             }
         }
+    }
+
+    /**
+     * How long [a] still waits for its numbers: a Blend that is not on the field yet, or whose
+     * values were just changed. The field keeps what it shows meanwhile. The time runs from the
+     * first look at that Blend, so a value that stays silent holds it up once.
+     */
+    private fun firstWait(a: Assembled): Long {
+        val cfg = a.facts.cfg
+        val shown = sent?.facts?.cfg
+        if (a.ready || shown != null && shown.main == cfg.main && shown.second == cfg.second) {
+            waiting = null
+            return 0
+        }
+        val since = waiting?.takeIf { (of, _) -> of == cfg }?.second
+            ?: now().also { waiting = cfg to it }
+        return since + deps.policies.firstWaitMs - now()
     }
 
     /** What changed since the last frame that went out. */

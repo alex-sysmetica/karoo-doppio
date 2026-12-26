@@ -150,9 +150,8 @@ class ValueHubTest {
     @Test
     fun aLastLapValueHasNoDataBeforeLapTwo() = runTest {
         val seen = watch(hub(), ValueIds.AVERAGE_SPEED_LAST_LAP)
-        assertEquals(listOf(NOT_YET, NO_LAP_YET), seen)
-
         send(ValueIds.AVERAGE_SPEED_LAST_LAP, 9.0)
+        assertEquals("the laps are not known yet", listOf(NOT_YET), seen)
         send(ValueIds.LAP_NUMBER, 1.0)
         assertEquals(NO_LAP_YET, seen.last())
 
@@ -342,6 +341,19 @@ class ValueHubTest {
         link.ride.value = RidePhase.RECORDING
         runCurrent()
         assertEquals(Reading.Live(9.0), seen.last())
+    }
+
+    /** The clock comes first: that there is no POI ahead is not known by it. */
+    @Test
+    fun aDerivedValueHasNoReasonBeforeItsLastInput() = runTest {
+        link.nav.value = ROUTE
+        val seen = watch(hub(), ValueIds.DOPPIO_ETA_AT_POI)
+        send(ValueIds.CLOCK_TIME, 61_200_000.0)
+        sendState(ValueIds.AVERAGE_SPEED, StreamSample.Searching)
+        assertEquals(listOf(NOT_YET), seen)
+        link.send(DESTINATION.typeId, StreamSample.Idle)
+        runCurrent()
+        assertEquals(NO_POI_AHEAD, seen.last())
     }
 
     /** TO POI: 12.6 km to the next POI. Its input drops, then the rider passes the last POI. */
@@ -1607,6 +1619,8 @@ class ValueHubTest {
 
         send(UP, 600.0)
         send(DOWN, 640.0)
+        assertEquals("not from one of them", listOf(UP to NOT_YET), seen.pairs())
+        advanceTimeBy(150)
         assertEquals(UP to Reading.Live(600.0), seen.pairs().last())
         send(UP, 40.0)
         advanceTimeBy(1_000)
@@ -1712,6 +1726,7 @@ class ValueHubTest {
         val sunrise = 40_000_000.0
         send(ValueIds.SUNSET, sunset)
         send(ValueIds.SUNRISE, sunrise)
+        advanceTimeBy(150)
         assertEquals(ValueIds.SUNSET to Reading.Live(sunset), seen.pairs().last())
         advanceTimeBy(3_600_000 - testScheduler.currentTime)
         runCurrent()

@@ -1486,6 +1486,116 @@ class ValueHubTest {
         assertEquals(Reading.Live(2_400_000.0), toSunset.last())
     }
 
+    /**
+     * The Karoo sends the time to the next day's sunset for a few seconds after this one, then
+     * nothing for an hour. The countdown goes on, second by second.
+     */
+    @Test
+    fun theTimeToTheSunRunsOnWhileItsStreamIsSilent() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        val seen = watch(hub, ValueIds.TIME_TO_SUNSET)
+        send(ValueIds.TIME_TO_SUNSET, 86_372_000.0)
+        advanceTimeBy(10_000)
+        sendState(ValueIds.TIME_TO_SUNSET, StreamSample.Idle)
+        assertEquals(heldAt(86_362_000.0), seen.last())
+        advanceTimeBy(600_000)
+        runCurrent()
+        assertEquals(heldAt(85_762_000.0), seen.last())
+
+        // The Karoo's own number is back.
+        send(ValueIds.TIME_TO_SUNSET, 85_000_000.0)
+        assertEquals(Reading.Live(85_000_000.0), seen.last())
+    }
+
+    /** The rider turns the page in that hour: the new field goes on from the old one's number. */
+    @Test
+    fun aNewFieldTakesTheSunsCountdownOver() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        val first = backgroundScope.launch { hub.reading(ValueIds.TIME_TO_SUNRISE).collect() }
+        runCurrent()
+        send(ValueIds.TIME_TO_SUNRISE, 9_000_000.0)
+        first.cancel()
+        advanceTimeBy(1_000_000)
+
+        val second = watch(hub, ValueIds.TIME_TO_SUNRISE)
+        sendState(ValueIds.TIME_TO_SUNRISE, StreamSample.Idle)
+        assertEquals(heldAt(8_000_000.0), second.last())
+    }
+
+    /** The sun goes down after the last number, and the rider sees the value again after that. */
+    @Test
+    fun theCountdownGoesOnToTheNextDaysSunset() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        val first = backgroundScope.launch { hub.reading(ValueIds.TIME_TO_SUNSET).collect() }
+        runCurrent()
+        send(ValueIds.TIME_TO_SUNSET, 7_200_000.0)
+        first.cancel()
+        advanceTimeBy(3 * 3_600_000)
+
+        val second = watch(hub, ValueIds.TIME_TO_SUNSET)
+        sendState(ValueIds.TIME_TO_SUNSET, StreamSample.Idle)
+        assertEquals(heldAt(23.0 * 3_600_000), second.last())
+    }
+
+    @Test
+    fun aRideThatStartsOrEndsLeavesTheSunsCountdown() = runTest {
+        val seen = watch(hub(), ValueIds.TIME_TO_SUNSET)
+        send(ValueIds.TIME_TO_SUNSET, 80_000_000.0)
+        sendState(ValueIds.TIME_TO_SUNSET, StreamSample.Idle)
+        for ((k, phase) in listOf(RidePhase.RECORDING, RidePhase.IDLE).withIndex()) {
+            link.ride.value = phase
+            advanceTimeBy(600_000)
+            runCurrent()
+            assertEquals("$phase", heldAt(80_000_000.0 - (k + 1) * 600_000), seen.last())
+        }
+    }
+
+    /** The first GPS fix sets the clock by hours. The time since the device's start goes on. */
+    @Test
+    fun aClockThatIsSetDoesNotMoveTheSunsCountdown() = runTest {
+        var setBy = 0L
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub { testScheduler.currentTime + setBy }, ValueIds.TIME_TO_SUNSET)
+        send(ValueIds.TIME_TO_SUNSET, 80_000_000.0)
+        sendState(ValueIds.TIME_TO_SUNSET, StreamSample.Idle)
+        advanceTimeBy(500)
+        setBy = 3 * 3_600_000
+        advanceTimeBy(599_500)
+        runCurrent()
+        assertEquals(heldAt(79_400_000.0), seen.last())
+    }
+
+    /** The Karoo's silence lasts an hour. A number from half a day ago is no start. */
+    @Test
+    fun aNewFieldTakesNoOldCountdownOver() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        val first = backgroundScope.launch { hub.reading(ValueIds.TIME_TO_SUNRISE).collect() }
+        runCurrent()
+        send(ValueIds.TIME_TO_SUNRISE, 9_000_000.0)
+        first.cancel()
+        advanceTimeBy(12 * 3_600_000)
+
+        val second = watch(hub, ValueIds.TIME_TO_SUNRISE)
+        sendState(ValueIds.TIME_TO_SUNRISE, StreamSample.Idle)
+        assertEquals(IDLE, second.last())
+    }
+
+    /** Only a countdown to the sun runs by the clock: the way to the destination is ridden. */
+    @Test
+    fun aKeptTimeToTheDestinationStandsStill() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.TIME_TO_DESTINATION)
+        send(ValueIds.TIME_TO_DESTINATION, 9_000_000.0)
+        sendState(ValueIds.TIME_TO_DESTINATION, StreamSample.Idle)
+        advanceTimeBy(600_000)
+        assertEquals(heldAt(9_000_000.0), seen.last())
+    }
+
     // The auto-switch values (KE-184).
 
     /** The side turns, and with it the value that is shown: its id, so its name and icon too. */
@@ -1632,10 +1742,11 @@ class ValueHubTest {
         runCurrent()
         assertEquals(ValueIds.TIME_TO_SUNRISE to Reading.Live(42_400_000.0), seen.pairs().last())
         sendState(ValueIds.TIME_TO_SUNRISE, StreamSample.Idle)
-        advanceTimeBy(150)
+        advanceTimeBy(10_150)
         runCurrent()
         val held = seen.last().reading as Reading.Held
-        assertEquals("a kept one too", Reading.Live(42_400_000.0), held.last)
+        val passed = 42_400_000.0 - held.last.value
+        assertTrue("a kept one runs on, by $passed ms", passed in 10_000.0..11_000.0)
     }
 
     /** With nothing new from either stream all night, the field turns at the sunrise too. */
@@ -1896,14 +2007,6 @@ class ValueHubTest {
         fun point(vararg values: Pair<String, Double>) =
             StreamSample.Streaming(mapOf("ANOTHER_FIELD_ID" to 3.0, *values))
 
-        /** A sunrise and a sunset, as epoch ms: any two instants of one day will do. */
-        const val RISE_MS = 1_800_000_000_000.0
-        const val SET_MS = RISE_MS + 8 * 3_600_000.0
-
-        /** A point of a sun stream with exactly the keys a Karoo sends: its time and its type. */
-        fun sun(key: String, value: Double, type: Double) =
-            StreamSample.Streaming(mapOf(key to value, "FIELD_SUN_TYPE_ID" to type))
-
         /** A number that is kept while its stream says it is idle. */
         fun heldAt(value: Double) = Reading.Held(Reading.Live(value), IDLE, null)
 
@@ -1912,5 +2015,13 @@ class ValueHubTest {
             DerivedSdkIds.FIELD_ELEVATION_FROM_BOTTOM to 20.0,
             "FIELD_ELEVATION_TO_TOP_ID" to height - 20.0,
         )
+
+        /** A sunrise and a sunset, as epoch ms: any two instants of one day will do. */
+        const val RISE_MS = 1_800_000_000_000.0
+        const val SET_MS = RISE_MS + 8 * 3_600_000.0
+
+        /** A point of a sun stream with exactly the keys a Karoo sends: its time and its type. */
+        fun sun(key: String, value: Double, type: Double) =
+            StreamSample.Streaming(mapOf(key to value, "FIELD_SUN_TYPE_ID" to type))
     }
 }

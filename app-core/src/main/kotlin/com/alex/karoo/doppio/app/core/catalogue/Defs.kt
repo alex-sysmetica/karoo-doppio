@@ -20,7 +20,7 @@ import com.alex.karoo.doppio.app.core.model.ValueId
  *   value. The id is an icon's, or a choice id that `IconChoices` turns into one by the style.
  * - [sample]: what previews show, a text the value's own formatter can produce.
  * - [keepsLast]: the value keeps its last number when its data stops, as main and as second,
- *   until the ride goes idle.
+ *   until the ride goes idle. The time to a sunrise or a sunset goes on after that too.
  * - [needs]: what the value needs before its first number; it picks the word the field shows
  *   when the value never had a number this ride.
  * - [restsAtZero]: the value is 0 while the Karoo says its stream is idle, and its zero is a bare

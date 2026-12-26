@@ -26,7 +26,7 @@ class HomeCitiesTest {
         assertEquals(listOf("kyiv", "lviv"), cities.seen())
     }
 
-    /** One short ride after another, each one city long: 20 rides show all 20 cities. */
+    /** One short ride after another, each one city long: they show every city. */
     @Test
     fun shortRidesNeverRepeatASeenCity() {
         val shown = mutableListOf<String>()

@@ -153,6 +153,23 @@ class HomeWorldTest {
         }
     }
 
+    /** Today's mountains and the Dolomites, one after the other; either may come first. */
+    @Test
+    fun theMountainsTakeTurns() {
+        val places = spec.turns.getValue("mountain").map { it.first }
+        assertEquals(listOf("mountain", "rock"), places)
+        val first = mutableSetOf<String>()
+        for (seed in 1..20) {
+            val w = HomeWorld(spec, seed)
+            w.advance(2 * 60 * 60 * 200.0, Int.MAX_VALUE)
+            val met = w.stretches.filter { it.kind == "mountain" }.map { it.place }
+            assertTrue("seed $seed: $met", met.size > 1)
+            for (i in 1 until met.size) assertTrue("seed $seed: $met", met[i] != met[i - 1])
+            first += met[0]
+        }
+        assertEquals(places.toSet(), first)
+    }
+
     @Test
     fun aRideBeginsWithTheCityAskedForAndSkipsTheOnesJustSeen() {
         val seen = spec.cities.map { it.id }.take(12)

@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.Reading
+import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.Why
 
 /**
@@ -15,10 +16,13 @@ import com.alex.karoo.doppio.app.core.values.Why
  * - The next POI is the first one that is not behind the rider. At the POI itself the way is 0. A
  *   route can pass one POI more than once: each pass counts.
  * - Without a route or a destination every answer is `NoData(NO_ROUTE)`. Whatever else is missing
- *   is `NoData(NO_POI_AHEAD)`: a destination without a route, a reversed route, a rider off the
- *   route, no POI ahead, no speed above 0, a profile that does not reach that far, an input
- *   without its number.
- * - There is no hold here: only the samples of now count.
+ *   is `NoData(NO_POI_AHEAD)`: a destination without a route, a reversed route, no POI ahead, no
+ *   speed above 0, a profile that does not reach that far, an input without its number.
+ * - Off the route the way to the POI is the way back and the route from there on. The Karoo does
+ *   not say how much up and down the way back has, so the ascent and the descent count from the
+ *   place where it meets the route, as the Karoo's own climb left does.
+ * - There is no hold here: only the samples of now count. [DerivedCalc.isGap] says when the number
+ *   is missing for a moment only.
  */
 object PoiCalcs {
     // What no source settles yet. Each is one line, to be compared with the Karoo on a ride.
@@ -28,7 +32,9 @@ object PoiCalcs {
 
     /**
      * The rider's distance along the route, from the route's length and the distance to its end,
-     * all in m. An inference: the Karoo gives no such number. Only asked while on the route.
+     * all in m. The Karoo gives no such number. Off the route the distance to the end holds the
+     * way back too, so the answer lies that much before the place where the way back ends, and
+     * below 0 when the way back is longer than the route up to there.
      */
     internal val RIDER_DISTANCE_M: (routeM: Double, toDestinationM: Double) -> Double =
         { routeM, toDestinationM -> routeM - toDestinationM }
@@ -65,12 +71,12 @@ object PoiCalcs {
     }
 
     val ASCENT_TO_POI: DerivedCalc = calc(toDestination) { i, way ->
-        sumOfSteps(i.nav.routeElevation, way.riderM, way.poiM, up = true)
+        sumOfSteps(i.nav.routeElevation, way.routeFromM, way.poiM, up = true)
             ?.let(RawUnits.ELEVATION::toRaw)
     }
 
     val DESCENT_TO_POI: DerivedCalc = calc(toDestination) { i, way ->
-        sumOfSteps(i.nav.routeElevation, way.riderM, way.poiM, up = false)
+        sumOfSteps(i.nav.routeElevation, way.routeFromM, way.poiM, up = false)
             ?.let(RawUnits.ELEVATION::toRaw)
     }
 
@@ -118,17 +124,25 @@ object PoiCalcs {
     private fun secondsFor(way: Way, i: DerivedInputs): Double? =
         speed.read(i)?.takeIf { it > 0 }?.let { (way.poiM - way.riderM) / it }
 
-    /** The rider and the next POI as distances along the route, in m. */
-    private class Way(val riderM: Double, val poiM: Double)
+    /**
+     * The rider ([RIDER_DISTANCE_M]) and the next POI as distances along the route, in m.
+     * [routeFromM]: from here on the rider is on the route, the rider's own place unless off it.
+     */
+    private class Way(val riderM: Double, val routeFromM: Double, val poiM: Double)
 
     private fun way(i: DerivedInputs): Way? {
         val nav = i.nav
         if (nav.kind != NavKind.ROUTE || nav.reversed) return null
         val routeM = nav.routeDistanceM ?: return null
         val onRoute = toDestination.raw(i, DerivedSdkIds.FIELD_ON_ROUTE) ?: return null
-        if (onRoute <= 0) return null
         val riderM = RIDER_DISTANCE_M(routeM, toDestination.read(i) ?: return null)
-        return nav.poiDistancesM.firstOrNull { it >= riderM }?.let { Way(riderM, it) }
+        // The way back never ends before the rider's distance: such a place is of an older way.
+        val rejoinM = nav.rejoinM?.takeIf { onRoute <= 0 && it > riderM }
+        val routeFromM = rejoinM ?: riderM
+        // A POI that the way back leaves out is behind the rider, as one that was passed.
+        return nav.poiDistancesM.firstOrNull { it >= routeFromM }?.let {
+            Way(riderM, routeFromM, it)
+        }
     }
 
     /** A calculation that reads [from], and answers what [answer] makes of the way to the POI. */
@@ -143,5 +157,11 @@ object PoiCalcs {
             val raw = way(i)?.let { answer(i, it) }?.takeIf { it.isFinite() }
             return if (raw == null) Reading.NoData(Why.NO_POI_AHEAD) else Reading.Live(raw)
         }
+
+        /** The Karoo leaves the distance out for a second or two each time it works out a way. */
+        override fun isGap(i: DerivedInputs): Boolean =
+            i.nav.kind == NavKind.ROUTE && !i.nav.reversed &&
+                i.samples[toDestination.stream.typeId] is StreamSample.Streaming &&
+                toDestination.read(i) == null
     }
 }

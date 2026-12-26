@@ -127,6 +127,25 @@ class SdkKarooPortTest {
         assertEquals(emptyList<String>(), log.lines)
     }
 
+    /** The route runs 20 km east; the way back ends 15 km along it. */
+    @Test
+    fun offTheRouteItKeepsItsPoisAndSaysWhereTheWayBackMeetsIt() {
+        val pois = RoutePois()
+        val on = route(reversed = false).copy(
+            routePolyline = "???owH?oh\\",
+            routeDistance = 20_000.0,
+        )
+        val onRoute = on.toSnapshot(log, pois)
+        assertEquals(null, onRoute.rejoinM)
+        val off = on.copy(
+            rejoinPolyline = "_|BokX~{B_|B",
+            rejoinDistance = 3_100.0,
+            pois = listOf(poi("a", listOf(1.0))),
+        ).toSnapshot(log, pois)
+        assertEquals(onRoute.poiDistancesM, off.poiDistancesM)
+        assertEquals(15_000.0, off.rejoinM ?: 0.0, 50.0)
+    }
+
     @Test
     fun noNavigationAndADestinationHaveNothingOfARoute() {
         assertEquals(

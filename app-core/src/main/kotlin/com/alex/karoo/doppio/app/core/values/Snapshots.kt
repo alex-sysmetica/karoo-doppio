@@ -38,7 +38,8 @@ enum class RidePhase { IDLE, RECORDING, PAUSED }
  * What Doppio keeps of the navigation state. [poiDistancesM] holds the distances of the points
  * of interest along the route, sorted. [routeElevation] is the route's profile: pairs of the
  * distance along the route and the elevation there, both in m, sorted by distance. It is empty
- * without a route profile.
+ * without a route profile. [rejoinM] is where the way back meets the route, in m along it, while
+ * the Karoo leads the rider back; `null` on the route, and when nobody knows the place.
  */
 data class NavSnapshot(
     val kind: NavKind,
@@ -46,6 +47,7 @@ data class NavSnapshot(
     val reversed: Boolean,
     val poiDistancesM: List<Double>,
     val routeElevation: List<Pair<Double, Double>> = emptyList(),
+    val rejoinM: Double? = null,
 )
 
 /** Only [ROUTE] has points of interest. */

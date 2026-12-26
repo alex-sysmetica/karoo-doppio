@@ -137,6 +137,7 @@ class DebugWatchTest {
             reversed = false,
             poiDistancesM = listOf(15_432.1, 22_222.2),
             routeElevation = listOf(0.0 to 777.25, 500.0 to 812.5),
+            rejoinM = 18_765.4,
         )
         link.page.value = PageSnapshot(
             all = listOf(60 to 30, 30 to 15),
@@ -146,12 +147,13 @@ class DebugWatchTest {
             ),
         )
         val lines = watch.lines()
-        assertTrue(lines.contains("nav ROUTE distance=known reversed=false pois=2 profile=known"))
+        val nav = "nav ROUTE distance=known reversed=false pois=2 profile=known rejoin=known"
+        assertTrue(lines.contains(nav))
         assertTrue(lines.contains("page grids=60x30,30x15 own doppio-3=60x30"))
         link.page.value = PageSnapshot(listOf(60 to 36, 30 to 24), emptyMap(), map = true)
         assertTrue(watch.lines().contains("page map grids=60x36,30x24 own none"))
-        listOf("81234", "15432", "22222", "777", "812", "someoneelse", "secret").forEach { mark ->
-            assertTrue(mark, lines.none { mark in it })
-        }
+        listOf(
+            "81234", "15432", "22222", "18765", "777", "812", "someoneelse", "secret",
+        ).forEach { mark -> assertTrue(mark, lines.none { mark in it }) }
     }
 }

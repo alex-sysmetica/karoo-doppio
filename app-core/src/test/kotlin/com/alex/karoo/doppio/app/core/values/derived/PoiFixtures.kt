@@ -42,7 +42,8 @@ internal fun poiNav(
         40 * POI_KM to 300.0,
         80 * POI_KM to 0.0,
     ),
-) = NavSnapshot(kind, routeM, reversed, pois, profile)
+    rejoinM: Double? = null,
+) = NavSnapshot(kind, routeM, reversed, pois, profile, rejoinM)
 
 /** The point of the distance to the destination: the first key is not the distance. */
 internal fun poiDestination(

@@ -48,6 +48,9 @@ class SdkKarooPort(context: Context, private val log: RideLog) : KarooPort {
         Thread(work, "karoo-nav").apply { isDaemon = true }
     }
 
+    /** Only touched on [navMapper]'s thread. */
+    private val routePois = RoutePois()
+
     override fun connect(onState: (Boolean) -> Unit) = service.connect(onState)
 
     override fun disconnect() = service.disconnect()
@@ -72,7 +75,7 @@ class SdkKarooPort(context: Context, private val log: RideLog) : KarooPort {
             onEvent(PortEvent.Profile(it.toSnapshot()))
         }
         EventKind.NAV -> add<OnNavigationState>(OnNavigationState.Params, onEnd) {
-            navMapper.execute { onEvent(PortEvent.Nav(it.state.toSnapshot(log))) }
+            navMapper.execute { onEvent(PortEvent.Nav(it.state.toSnapshot(log, routePois))) }
         }
         EventKind.PAGE -> add<ActiveRidePage>(ActiveRidePage.Params, onEnd) {
             onEvent(PortEvent.Page(it.page.toSnapshot()))
@@ -164,9 +167,12 @@ private fun UserProfile.PreferredUnit.UnitType.toSystem(): UnitSystem = when (th
  * A profile that [decode] fails on is written to [log] and left out: the route stays loaded, and
  * only the ascent and the descent to a POI have no number. On the port's own thread the failure
  * would end the process, again and again while that route is loaded.
+ *
+ * [routePois] remembers the route's own POIs from one state to the next.
  */
 internal fun NavigationState.toSnapshot(
     log: RideLog,
+    routePois: RoutePois = RoutePois(),
     decode: (String?) -> List<Pair<Double, Double>> = ElevationProfile::decode,
 ): NavSnapshot = when (this) {
     NavigationState.Idle -> NavSnapshot(NavKind.IDLE, null, false, emptyList())
@@ -174,13 +180,18 @@ internal fun NavigationState.toSnapshot(
         kind = NavKind.ROUTE,
         routeDistanceM = routeDistance,
         reversed = reversed,
-        poiDistancesM = PoiDistances.along(pois.map { it.distancesAlongRoute }),
+        poiDistancesM = routePois.of(
+            route = routePolyline,
+            listed = PoiDistances.along(pois.map { it.distancesAlongRoute }),
+            leadsBack = rejoinPolyline != null,
+        ),
         routeElevation = try {
             decode(routeElevationPolyline)
         } catch (e: Exception) {
             log.e("nav.profile", e)
             emptyList()
         },
+        rejoinM = RejoinPoint.along(routePolyline, routeDistance, rejoinPolyline, rejoinDistance),
     )
     is NavigationState.NavigatingToDestination ->
         NavSnapshot(NavKind.DESTINATION, null, false, emptyList())

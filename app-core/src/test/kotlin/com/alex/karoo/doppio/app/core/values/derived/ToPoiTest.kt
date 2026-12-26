@@ -15,6 +15,7 @@ import java.time.ZoneOffset.UTC
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** TO POI, and what all five POI values share: their inputs, their units, their open cases. */
@@ -99,7 +100,6 @@ class ToPoiTest {
             "a reversed route" to poiInputs(poiNav(reversed = true)),
             "a route without its length" to poiInputs(poiNav(routeM = null)),
             "a route without POIs" to poiInputs(poiNav(pois = emptyList())),
-            "off the route" to poiInputs(destination = poiDestination(onRoute = 0.0)),
             "no word on the route" to poiInputs(destination = poiDestination(onRoute = null)),
             "a word on the route that is no number" to
                 poiInputs(destination = poiDestination(onRoute = Double.NaN)),
@@ -115,6 +115,103 @@ class ToPoiTest {
             for ((name, calc) in poiCalcs) {
                 assertEquals("$name, $case", poiNone, calc.compute(i))
             }
+        }
+    }
+
+    /**
+     * Off the route, with 58 km to the route's end: the way back ends 25 km along the route, 55 km
+     * before that end, so it is 3 km long. The POI at 32.6 km is 7.6 km after that place.
+     */
+    private fun offRoute(
+        pois: List<Double> = listOf(15 * POI_KM, 32.6 * POI_KM),
+        leftM: Double? = 58 * POI_KM,
+        rejoinM: Double? = 25 * POI_KM,
+    ) = poiInputs(poiNav(pois = pois, rejoinM = rejoinM), poiDestination(leftM, onRoute = 0.0))
+
+    @Test
+    fun offTheRouteTheWayBackCountsToo() {
+        val off = offRoute()
+        val seconds = 10_600 / 7.0 * POI_SECOND
+        assertPoiLive(10.6 * POI_KM, PoiCalcs.TO_POI, off)
+        assertPoiLive(seconds, PoiCalcs.TIME_TO_POI, off)
+        assertPoiLive(17 * POI_HOUR + seconds, PoiCalcs.ETA_AT_POI, off)
+    }
+
+    /** As the Karoo counts to the route's end: the last metres back and the first ones on it. */
+    @Test
+    fun theDistanceDoesNotJumpWhenTheRiderIsBackOnTheRoute() {
+        val off = poiInputs(
+            poiNav(rejoinM = 25 * POI_KM),
+            poiDestination(leftM = 55_001.0, onRoute = 0.0),
+        )
+        assertPoiLive(7_601.0, PoiCalcs.TO_POI, off)
+        val on = poiInputs(poiNav(), poiDestination(leftM = 54_999.0))
+        assertPoiLive(7_599.0, PoiCalcs.TO_POI, on)
+    }
+
+    /** The Karoo's own climb left counts from there too. The way back's own climb is unknown. */
+    @Test
+    fun offTheRouteTheClimbCountsFromWhereTheWayBackEnds() {
+        // The profile rises 200 m over its first 40 km: 5 m a km, over 7.6 km.
+        assertPoiLive(38.0, PoiCalcs.ASCENT_TO_POI, offRoute())
+        assertPoiLive(0.0, PoiCalcs.DESCENT_TO_POI, offRoute())
+    }
+
+    /** The rider passed the POI at 24 km and then left the route. */
+    @Test
+    fun aPoiBeforeTheEndOfTheWayBackIsNotAhead() {
+        val passed = listOf(24 * POI_KM, 32.6 * POI_KM)
+        assertPoiLive(10.6 * POI_KM, PoiCalcs.TO_POI, offRoute(passed))
+        for ((name, calc) in poiCalcs) {
+            assertEquals(name, poiNone, calc.compute(offRoute(listOf(24 * POI_KM))))
+        }
+        assertPoiLive(3 * POI_KM, PoiCalcs.TO_POI, offRoute(listOf(25 * POI_KM)))
+    }
+
+    /** The distance needs no such place. The climb then counts as if the rider were on the route. */
+    @Test
+    fun offTheRouteWithoutAPlaceToRejoinTheDistanceStillCounts() {
+        assertPoiLive(10.6 * POI_KM, PoiCalcs.TO_POI, offRoute(rejoinM = null))
+        assertPoiLive(53.0, PoiCalcs.ASCENT_TO_POI, offRoute(rejoinM = null))
+    }
+
+    /** More way back than route before it: the rider's distance along the route is below 0. */
+    @Test
+    fun aWayBackThatIsLongerThanTheRouteBeforeItCounts() {
+        val off = offRoute(leftM = 82 * POI_KM, rejoinM = 1 * POI_KM)
+        assertPoiLive(17 * POI_KM, PoiCalcs.TO_POI, off)
+        assertPoiLive(70.0, PoiCalcs.ASCENT_TO_POI, off)
+    }
+
+    /** The place belongs to an older way back: on the route, or already behind the rider. */
+    @Test
+    fun aPlaceToRejoinThatIsOverDoesNotCount() {
+        val pois = listOf(24 * POI_KM)
+        val on = poiInputs(poiNav(pois = pois, rejoinM = 25 * POI_KM))
+        assertPoiLive(4 * POI_KM, PoiCalcs.TO_POI, on)
+        assertPoiLive(2 * POI_KM, PoiCalcs.TO_POI, offRoute(pois, rejoinM = 21 * POI_KM))
+    }
+
+    /** Breadcrumb navigation knows no way back, so it has no distance either. */
+    @Test
+    fun offTheRouteWithoutADistanceThereIsNoNumber() {
+        for ((name, calc) in poiCalcs) {
+            assertEquals(name, poiNone, calc.compute(offRoute(leftM = null, rejoinM = null)))
+        }
+    }
+
+    /** A gap is a point that lacks the distance, while a route can have one. */
+    @Test
+    fun aGapIsAPointWithoutTheDistance() {
+        val none = poiDestination(leftM = null)
+        for ((name, calc) in poiCalcs) {
+            assertTrue(name, calc.isGap(poiInputs(destination = none)))
+            assertTrue(name, calc.isGap(offRoute(leftM = null)))
+            assertFalse(name, calc.isGap(poiInputs()))
+            assertFalse(name, calc.isGap(poiInputs(destination = StreamSample.Searching)))
+            assertFalse(name, calc.isGap(poiInputs(destination = null)))
+            assertFalse(name, calc.isGap(poiInputs(poiNav(reversed = true), none)))
+            assertFalse(name, calc.isGap(poiInputs(poiNav(NavKind.DESTINATION), none)))
         }
     }
 

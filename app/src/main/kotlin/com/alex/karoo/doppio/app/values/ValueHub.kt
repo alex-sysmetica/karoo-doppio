@@ -440,6 +440,8 @@ class ValueHub(
      *
      * - While every input streams, the calculation answers, and its answer goes out as it is. A
      *   reason of its own (no POI ahead, off a climb) carries no last number.
+     * - A gap ([DerivedCalc.isGap]) keeps the last number for the hold's time. After that the
+     *   calculation answers.
      * - While an input does not stream after a number, the value keeps that number:
      *   `Held(last, what that input says)` with no deadline. So between two climbs, when the
      *   climb stream is `Idle`, the climb values keep the last climb's numbers.
@@ -459,7 +461,7 @@ class ValueHub(
 
         override val current: Reading get() = prev
 
-        override fun deadline(): Long? = null
+        override fun deadline(): Long? = hold.deadline(prev)
 
         override fun rideEnded(nowMs: Long) {
             prev = NOT_YET
@@ -476,8 +478,7 @@ class ValueHub(
         override fun update(event: Event, nowMs: Long) {
             when (event) {
                 is Event.Sample -> samples[event.typeId] = event.sample
-                is Event.Ride, is Event.Nav -> Unit
-                Event.Deadline -> return
+                is Event.Ride, is Event.Nav, Event.Deadline -> Unit
             }
             var inputs = DerivedInputs(
                 samples.toMap(), nav, phase, memory.ride.value, nowMs, sinceBoot(),
@@ -492,9 +493,16 @@ class ValueHub(
             prev = next(inputs, nowMs)
         }
 
+        /** The last number, while the calculation's inputs are in a gap that is not too long. */
+        private fun keptInGap(inputs: DerivedInputs, nowMs: Long): Reading? {
+            if (!calc.isGap(inputs)) return null
+            val last = prev.ofThisRide(keepsLast = false)
+            return hold.next(last, NO_NUMBER, key = null, nowMs) as? Reading.Held
+        }
+
         private fun next(inputs: DerivedInputs, nowMs: Long): Reading {
             val dropped = typeIds.firstOrNull { samples[it] !is StreamSample.Streaming }
-                ?: return calc.compute(inputs)
+                ?: return keptInGap(inputs, nowMs) ?: calc.compute(inputs)
             // The one place of the rule for an input that does not stream: the climb stream's
             // Idle between two climbs keeps the last climb's numbers too, for now. For `--` there
             // instead, let the calculation answer here when `dropped` is the climb stream and its
@@ -513,6 +521,9 @@ class ValueHub(
         val NOT_YET = Reading.NoData(Why.NOT_YET)
         val NO_LAP_YET = Reading.NoData(Why.NO_LAP_YET)
         val NO_ROUTE = Reading.NoData(Why.NO_ROUTE)
+
+        /** A point without the number that is asked for. */
+        val NO_NUMBER = StreamSample.Streaming(emptyMap())
 
         /** The values of a route that keep their last number once it has ended, as a total does. */
         val KEPT_AFTER_ROUTE = setOf(ValueIds.ELEVATION_REMAINING, ValueIds.DESCENT_REMAINING)

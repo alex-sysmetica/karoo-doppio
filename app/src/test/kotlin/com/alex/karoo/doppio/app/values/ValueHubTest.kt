@@ -343,7 +343,7 @@ class ValueHubTest {
         assertEquals(Reading.Live(9.0), seen.last())
     }
 
-    /** TO POI: 12.6 km to the next POI, then its input drops, then the rider leaves the route. */
+    /** TO POI: 12.6 km to the next POI, then its input drops, then the rider passes the last one. */
     @Test
     fun aDerivedValueKeepsItsNumberWhileAnInputDropsAndPassesItsOwnReasons() = runTest {
         link.nav.value = ROUTE
@@ -364,13 +364,59 @@ class ValueHubTest {
         runCurrent()
         assertEquals(Reading.Live(11_600.0), seen.last())
 
-        // Off the route: the calculation's own reason, from live inputs, with no last number.
-        link.send(DESTINATION.typeId, destination(59_000.0, onRoute = 0.0))
+        // Past the last POI: the calculation's own reason, from live inputs, with no last number.
+        link.send(DESTINATION.typeId, destination(40_000.0, onRoute = 1.0))
         runCurrent()
         assertEquals(NO_POI_AHEAD, seen.last())
         link.send(DESTINATION.typeId, StreamSample.Searching)
         runCurrent()
         assertEquals(NO_POI_AHEAD, seen.last())
+    }
+
+    /** The Karoo leaves the distance out for a second or two each time it works out a way back. */
+    @Test
+    fun aPoiValueKeepsItsNumberThroughTheGapOfAReroute() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        link.send(DESTINATION.typeId, destination(60_000.0, onRoute = 0.0))
+        runCurrent()
+        assertEquals(Reading.Live(12_600.0), seen.last())
+        val gap = point(DerivedSdkIds.FIELD_ON_ROUTE to 0.0)
+        val noKey = Reading.NoData(Why.NO_KEY)
+        link.send(DESTINATION.typeId, gap)
+        runCurrent()
+        val held = seen.last() as Reading.Held
+        assertEquals(Reading.Live(12_600.0) to noKey, held.last to held.now)
+        advanceTimeBy(2_000)
+        link.send(DESTINATION.typeId, destination(61_000.0, onRoute = 0.0))
+        runCurrent()
+        assertEquals(Reading.Live(13_600.0), seen.last())
+    }
+
+    /** A gap that does not end is none: after the hold's time the value draws `--`. */
+    @Test
+    fun aPoiValueLosesItsNumberWhenTheDistanceStaysAway() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        link.send(DESTINATION.typeId, destination(60_000.0, onRoute = 0.0))
+        runCurrent()
+        val gap = point(DerivedSdkIds.FIELD_ON_ROUTE to 0.0)
+        link.send(DESTINATION.typeId, gap)
+        runCurrent()
+        advanceTimeBy(Hold.HOLD_MS - 1_000)
+        runCurrent()
+        assertTrue(seen.last() is Reading.Held)
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertEquals(NO_POI_AHEAD, seen.last())
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        runCurrent()
+        assertEquals(NO_POI_AHEAD, seen.last())
+        link.send(DESTINATION.typeId, destination(59_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(Reading.Live(11_600.0), seen.last())
     }
 
     @Test

@@ -142,7 +142,8 @@ class DebugWatch(
         fun nav(nav: NavSnapshot): String =
             "nav ${nav.kind} distance=${known(nav.routeDistanceM != null)} " +
                 "reversed=${nav.reversed} pois=${nav.poiDistancesM.size} " +
-                "profile=${known(nav.routeElevation.isNotEmpty())}"
+                "profile=${known(nav.routeElevation.isNotEmpty())} " +
+                "rejoin=${known(nav.rejoinM != null)}"
 
         fun page(page: PageSnapshot?, ownTypes: String): String {
             if (page == null) return "page unknown"

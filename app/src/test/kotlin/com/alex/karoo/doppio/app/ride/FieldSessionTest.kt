@@ -724,10 +724,13 @@ class FieldSessionTest(private val measured: Measured) {
         )
         assertEquals(1, wide.log.count(Counter.CELL_APPROX))
 
-        val exact = rig(HR_PAIR)
-        exact.start()
-        assertEquals(0, exact.log.count(Counter.CELL_APPROX))
-        assertTrue(exact.log.lines.none { it.startsWith("W cell.approx") })
+        // 236x125 was unchecked as well, until a ride had it.
+        for (view in listOf(VIEW, VIEW.copy(w = 236, h = 125))) {
+            val exact = rig(HR_PAIR, view = view)
+            exact.start()
+            assertEquals(0, exact.log.count(Counter.CELL_APPROX))
+            assertTrue(exact.log.lines.none { it.startsWith("W cell.approx") })
+        }
     }
 
     @Test

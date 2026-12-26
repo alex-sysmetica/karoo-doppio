@@ -253,7 +253,7 @@ class FieldSession(
     /** Step 1: the lines of a cell that is not exact, and of an alignment that is not designed. */
     private fun writeCellLines() {
         val note = resolved.note
-        if (note != null || view.w in UNCHECKED_WIDTHS) {
+        if (note != null || resolved.metrics.key in UNCHECKED) {
             deps.log.w("cell.approx ${note ?: exactNote()}")
             deps.log.count(slot, Counter.CELL_APPROX)
         }
@@ -697,8 +697,8 @@ class FieldSession(
         /** How long a still frame waits for a debug log that was just turned on. */
         const val TELL_MS = 1_000L
 
-        /** Widths whose cells no device check has confirmed yet (S2). */
-        val UNCHECKED_WIDTHS = setOf(474, 236)
+        /** Cells of the table that no Karoo has shown yet (S2). */
+        val UNCHECKED = setOf("236x141", "474x125", "474x141", "474x167", "474x188")
 
         val NOT_YET = Reading.NoData(Why.NOT_YET)
         val NO_PROFILE_UNITS = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)

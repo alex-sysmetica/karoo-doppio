@@ -438,6 +438,30 @@ class ValueHubTest {
         assertEquals(Reading.Live(7_600.0), seen.last())
     }
 
+    /** The clock, the distance and the speed come one after the other, each second. */
+    @Test
+    fun anArrivalTimeDoesNotShakeBetweenTwoMinutes() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_ETA_AT_POI)
+        // 7 m/s, half a second before a minute's end at the POI.
+        val ways = 12_600.0 / 7
+        val clock = 60 * 60_000.0 - 500 - ways * 1_000
+        send(ValueIds.AVERAGE_SPEED, 7.0)
+        for (second in 0..60) {
+            send(ValueIds.CLOCK_TIME, clock + second * 1_000)
+            link.send(DESTINATION.typeId, destination(60_000.0 - second * 7, onRoute = 1.0))
+            runCurrent()
+        }
+        val instants = seen.filterIsInstance<Reading.Live>().map { it.value }
+        assertEquals(listOf(60 * 60_000.0 - 500), instants.distinct().map { Math.rint(it) })
+
+        // A minute at a café: the arrival moves with the clock, in small steps.
+        for (second in 61..120) send(ValueIds.CLOCK_TIME, clock + second * 1_000)
+        val late = (seen.last() as Reading.Live).value - instants.last()
+        assertEquals(60_000.0, late, 5_000.0)
+    }
+
     /** A gap that does not end is none: after the hold's time the value draws `--`. */
     @Test
     fun aPoiValueLosesItsNumberWhenTheDistanceStaysAway() = runTest {

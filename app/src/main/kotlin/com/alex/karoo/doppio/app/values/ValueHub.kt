@@ -27,6 +27,7 @@ import com.alex.karoo.doppio.app.karoo.StreamHub
 import com.alex.karoo.doppio.app.ride.RideLog
 import com.alex.karoo.doppio.app.store.RuntimeStore
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -446,13 +447,16 @@ class ValueHub(
      *   `Held(last, what that input says)` with no deadline. So between two climbs, when the
      *   climb stream is `Idle`, the climb values keep the last climb's numbers. An input that ended
      *   for good ([DerivedCalc.isOver]) keeps nothing: the calculation answers.
+     * - An arrival time stays as it is until it moves by [STEADY_MS]. It is a clock plus a
+     *   distance over a speed, which come one after the other, so it shakes by a second or two
+     *   and would show two minutes in turns.
      * - Before its first number, with an input that does not stream, the ride's navigation
      *   decides. Without a route or a destination the value takes that input's own reading, so
      *   it draws the word of its need (`No Route`). With one the calculation answers: a POI
      *   value waiting for its speed draws `--`, never `No Route` on a loaded route.
      */
     private inner class DerivedState(
-        def: ValueDef,
+        private val def: ValueDef,
         private val calc: DerivedCalc,
     ) : ValueState(def) {
         override val typeIds: Set<String> = calc.inputs.mapTo(LinkedHashSet()) { it.typeId }
@@ -501,9 +505,20 @@ class ValueHub(
             return hold.next(last, NO_NUMBER, key = null, nowMs) as? Reading.Held
         }
 
+        /** [made], or the instant before it when it is still nearly the same. */
+        private fun steady(made: Reading): Reading {
+            if (def.format != FormatId.CLOCK || made !is Reading.Live) return made
+            val last = when (val before = prev) {
+                is Reading.Live -> before
+                is Reading.Held -> before.last
+                else -> return made
+            }
+            return if (abs(made.value - last.value) < STEADY_MS) last else made
+        }
+
         private fun next(inputs: DerivedInputs, nowMs: Long): Reading {
             val dropped = typeIds.firstOrNull { samples[it] !is StreamSample.Streaming }
-                ?: return keptInGap(inputs, nowMs) ?: calc.compute(inputs)
+                ?: return keptInGap(inputs, nowMs) ?: steady(calc.compute(inputs))
             if (calc.isOver(inputs)) return calc.compute(inputs)
             // The one place of the rule for an input that does not stream: the climb stream's
             // Idle between two climbs keeps the last climb's numbers too, for now. For `--` there
@@ -529,6 +544,9 @@ class ValueHub(
 
         /** The values of a route that keep their last number once it has ended, as a total does. */
         val KEPT_AFTER_ROUTE = setOf(ValueIds.ELEVATION_REMAINING, ValueIds.DESCENT_REMAINING)
+
+        /** Under this an arrival time counts as the same one, in the raw unit of a clock value. */
+        const val STEADY_MS = 5_000.0
 
         /** How long a new side, or another way, waits for the other reading of its moment. */
         const val SETTLE_MS = 100L

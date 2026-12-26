@@ -24,7 +24,7 @@ class HomeCities(private val kv: KeyValue) {
         const val FILE = "home_ride"
         private const val KEY = "cities"
 
-        /** Fewer than the 20 cities there are: some are always new. */
+        /** Fewer than there are cities: some are always new. */
         const val KEPT = 15
     }
 }

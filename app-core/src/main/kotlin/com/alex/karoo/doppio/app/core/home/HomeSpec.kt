@@ -166,6 +166,14 @@ class HomeSpec private constructor(root: JsonObject) {
 
     /** The kinds that are a city's own country: they come only before and after it. */
     val country: Set<String> = st.strings("country").toSet()
+
+    /**
+     * A kind whose stretches take turns between places: each its place and the bag its buildings
+     * come from. The mountains do: today's, then the Dolomites (KE-190).
+     */
+    val turns: Map<String, List<Pair<String, String>>> = st.pairs("turns") { l ->
+        l.jsonArray.map { t -> t.strings().let { it[0] to it[1] } }
+    }
     val len: Map<String, IntArray> = st.pairs("len") { it.ints() }
     val base: Map<String, String> = st.pairs("base") { it.str() }
     val possible: Map<String, List<String>> = st.pairs("possible") { it.strings() }

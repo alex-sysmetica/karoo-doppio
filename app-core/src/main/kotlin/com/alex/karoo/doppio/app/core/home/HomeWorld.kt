@@ -472,6 +472,9 @@ class HomeWorld(
     /** How many of a city's districts have passed, from a random one on. */
     private val visits = HashMap<String, Int>()
 
+    /** Which place comes next where a kind of stretch has several ([HomeSpec.turns]). */
+    private val turnAt = HashMap<String, Int>()
+
     private fun drawCity(): NextCity {
         val old = round
         if (old.isNullOrEmpty()) {
@@ -572,10 +575,11 @@ class HomeWorld(
             else -> lengthOf(d, kind, prev, start, gate, after, cityRule)
         }
         val own = if (kind == "city") nx.c.own else null
-        val place = if (kind == "city") {
-            if (own != null) "city:$own" else "city"
-        } else {
-            spec.base.getValue(kind)
+        val turn = takeTurn(kind)
+        val place = when {
+            kind == "city" -> if (own != null) "city:$own" else "city"
+            turn != null -> turn.first
+            else -> spec.base.getValue(kind)
         }
         val s = Stretch(
             stretches.size,
@@ -583,8 +587,9 @@ class HomeWorld(
             start,
             start + len,
             place,
-            if (kind == "city") listOf(place) else spec.possible.getValue(kind),
+            if (kind == "city" || turn != null) listOf(place) else spec.possible.getValue(kind),
         )
+        s.bag = turn?.second
         s.own = own
         s.role = role
         if (s.i == 0) s.slots = openingSlots
@@ -614,6 +619,14 @@ class HomeWorld(
             val feats = s.features.joinToString(",") { "${it.first}=${it.second}" }.ifEmpty { "-" }
             trace.add("S ${s.i} $kind ${s.start} ${s.end} $beats $feats")
         }
+    }
+
+    /** The place and the bag of [kind]'s next stretch: the first drawn, then one after another. */
+    private fun takeTurn(kind: String): Pair<String, String>? {
+        val l = spec.turns[kind] ?: return null
+        val k = turnAt[kind] ?: int(rs("turns"), l.size)
+        turnAt[kind] = (k + 1) % l.size
+        return l[k]
     }
 
     /** What follows [prev] where the weights decide: the kind of the stretch from [start]. */
@@ -717,8 +730,9 @@ class HomeWorld(
             s.features.add("district" to s.visit.joinToString("+") { "${it + 1}" })
         }
         s.role?.let { s.features.add("country" to it) }
+        if (s.bag != null) s.features.add("place" to s.place)
         val v = spec.viaduct
-        if (s.kind in v.kinds && chance(f, v.p)) {
+        if (s.place in v.kinds && chance(f, v.p)) {
             val mid = beatOf(s, v.beat!!)!! + v.dt
             if (!lineTimes.any { it.first == "train" && Math.abs(it.second - mid) < tvCd }) {
                 val sv = v.start[int(f, v.start.size)]
@@ -788,9 +802,9 @@ class HomeWorld(
             s.rail = true
             s.features.add("rail" to "open")
         }
-        val horizon = when (s.kind) {
-            "mountain" -> "range"
-            "city", "polder" -> "open"
+        val horizon = when {
+            s.place == "mountain" -> "range"
+            s.kind == "city" || s.kind == "polder" -> "open"
             else -> "low"
         }
         s.features.add("horizon" to horizon)
@@ -1325,6 +1339,7 @@ class HomeWorld(
         tags: List<String>,
         left2: Int,
         flags: String,
+        place: String = u.place,
     ): Slot {
         var px = left2
         u.keys.forEachIndexed { i, k ->
@@ -1340,7 +1355,7 @@ class HomeWorld(
             false,
             u.keys,
             tags,
-            u.place,
+            place,
             left2,
             w2,
             tp,
@@ -1461,7 +1476,12 @@ class HomeWorld(
         return p + (if (solo) t.solo else 0)
     }
 
-    private fun drawUnit(bagId: String, tpGuess: Int): HomeSpec.TownUnit {
+    /** The next unit of a bag; [always]: also one whose buildings stood in the town just now. */
+    private fun drawUnit(
+        bagId: String,
+        tpGuess: Int,
+        always: Boolean = false,
+    ): HomeSpec.TownUnit {
         val bag = townBags.getValue(bagId)
         fun lastUse(u: HomeSpec.TownUnit): Int {
             var m = Int.MIN_VALUE
@@ -1471,7 +1491,7 @@ class HomeWorld(
         var best: HomeSpec.TownUnit? = null
         for (i in 0 until 4) {
             val u = spec.units.getValue(bag.next()!!)
-            if (bagId == "chalet" || tpGuess.toLong() - lastUse(u) >= spec.townCooldown) return u
+            if (always || tpGuess.toLong() - lastUse(u) >= spec.townCooldown) return u
             if (best == null || lastUse(u) < lastUse(best)) best = u
         }
         return best!!
@@ -1511,7 +1531,7 @@ class HomeWorld(
         }
         if (s.kind == "mountain") {
             for ((beat, tag) in s.chalets!!) {
-                val u = drawUnit("chalet", beat)
+                val u = drawUnit(s.bag!!, beat, always = true)
                 val tags = listOf(tag)
                 val w2 = unitW2(u.keys)
                 val left2 = fitUnit(
@@ -1519,7 +1539,7 @@ class HomeWorld(
                     maxOf(beat + 600 - fdiv(w2.toLong(), 2).toInt(), townCursor),
                     true,
                 )!!
-                placeUnit(s.slots, u, tags, left2, "")
+                placeUnit(s.slots, u, tags, left2, "", s.place)
                 townCursor = left2 + pitch2(w2, gr.spread, false)
                 yield(Unit)
             }
@@ -1886,7 +1906,7 @@ class HomeWorld(
         var i = maxOf(0, stretchIndexAt(t) - 1)
         while (i < stretches.size && stretches[i].start <= t + spec.hillsBand) {
             val s = stretches[i]
-            if (s.kind == "mountain" && t >= s.start - spec.hillsBand &&
+            if (s.place == "mountain" && t >= s.start - spec.hillsBand &&
                 t < s.end + spec.hillsBand) return "range"
             i++
         }
@@ -2013,7 +2033,7 @@ class HomeWorld(
                 lastPlaced[row] = maxOf(lastPlaced.getValue(row), s.end)
                 return
             }
-            for (a in spec.anchors[s.kind] ?: emptyList()) {
+            for (a in spec.anchors[s.place] ?: emptyList()) {
                 if (a.row != row) continue
                 val t = beatOf(s, a.beat)
                 if (t == null || !chance(r, a.p)) continue
@@ -2615,8 +2635,8 @@ class HomeWorld(
             val city = s.city
             if (city != null) {
                 if (s.artA <= to && s.artB >= road) out.add(city)
-            } else if (s.role != null && near) {
-                out.add(s.kind)
+            } else if ((s.role != null || s.place != s.kind) && near) {
+                out.add(s.place)
             }
             s.own?.let { if (near) out.add(it) }
         }
@@ -2686,6 +2706,9 @@ class HomeWorld(
 
         /** Which districts of the city pass, by index. */
         var visit: List<Int> = emptyList()
+
+        /** The bag its buildings come from, where a kind of stretch has several places in turn. */
+        var bag: String? = null
 
         /** A city's own country, when it stands in one; it comes before it and after it. */
         var own: String? = null

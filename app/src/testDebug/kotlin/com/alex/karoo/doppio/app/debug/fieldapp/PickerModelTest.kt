@@ -14,16 +14,16 @@ class PickerModelTest {
     @Test
     fun mainListsEveryValueButTheSecondOnlyOnes() {
         val main = model.main.flatMap { it.values }
-        assertEquals(78, main.size)
+        assertEquals(82, main.size)
         assertTrue(main.none { it.role == Role.SECOND_ONLY })
         assertFalse(ValueIds.HR_ZONE in main.map { it.id })
         assertFalse(ValueIds.POWER_ZONE in main.map { it.id })
     }
 
     @Test
-    fun secondListsTheEightyButTheMain() {
+    fun secondListsEveryValueButTheMain() {
         val second = model.second(ValueIds.HEART_RATE).flatMap { it.values }.map { it.id }
-        assertEquals(79, second.size)
+        assertEquals(83, second.size)
         assertFalse(ValueIds.HEART_RATE in second)
         assertTrue(ValueIds.HR_ZONE in second && ValueIds.POWER_ZONE in second)
     }
@@ -34,7 +34,7 @@ class PickerModelTest {
         assertEquals(main.size, main.toSet().size)
         assertEquals(11, model.main.size)
         val all = catalogue.values.map { it.id }.toSet()
-        assertEquals(80, all.size)
+        assertEquals(84, all.size)
         val second = model.second(ValueIds.SPEED).flatMap { it.values }.map { it.id }
         assertEquals(all, (second + ValueIds.SPEED).toSet())
     }

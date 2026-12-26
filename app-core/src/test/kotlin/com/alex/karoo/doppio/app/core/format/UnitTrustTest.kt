@@ -16,7 +16,9 @@ import java.util.Properties
  * ones that nothing accepts fail with `doppio.strictTrust=true`.
  */
 class UnitTrustTest {
-    private val reported = ValueTableGen.rows.filter { it.trust == Trust.REPORTED }
+    /** An auto-switch value has no unit of its own: its two sides are in the list. */
+    private val reported =
+        ValueTableGen.rows.filter { it.trust == Trust.REPORTED && !it.auto }
 
     @Test
     fun reportedRawUnitsAreListedAndFailWhenStrict() {

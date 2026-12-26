@@ -100,6 +100,33 @@ enum class TextStyle(
     val pitchPx: Double get() = sizePx * pitch
 }
 
+/**
+ * A small tag in a block of lines: a round outline with [mark] and [text] in it, all in the accent
+ * colour. It is part of its element, never a stop. [at]: where it stands.
+ */
+data class Tag(val mark: MarkId, val text: String, val at: TagAt) {
+    companion object {
+        /** The word's style, and the one it is measured in. */
+        val STYLE = TextStyle.CAPTION
+
+        /** The outline's height, and the room between the tag and the line it stands on. */
+        const val H = 28.0
+        const val GAP = 8.0
+
+        /** Inside the outline: in front of the mark, the mark, between the two, after the word. */
+        const val PAD_START = 7.0
+        const val MARK = 16.0
+        const val MARK_GAP = 6.0
+        const val PAD_END = 9.0
+
+        /** The width of a tag whose word is [textW] wide. */
+        fun width(textW: Double): Double = PAD_START + MARK + MARK_GAP + textW + PAD_END
+    }
+}
+
+/** On the last title line or the last second line, after its words, or [BELOW] every line. */
+enum class TagAt { TITLE, SUB, BELOW }
+
 /** The title bar of a screen that has one. */
 data class TitleBar(
     override val id: ElementId,
@@ -270,6 +297,7 @@ data class Picture(
  * and the fold state of a section header; a section with [open] `null` is a plain band.
  * `null` where the kind has none. [enabled] `false`: a greyed switch row, no stop. [onGrey]: a
  * section header of a page on grey ([ScreenFrame.onGrey]), which is white where others are grey.
+ * [tag]: a navigation row's own.
  */
 data class Row(
     override val id: ElementId,
@@ -287,6 +315,7 @@ data class Row(
     val enabled: Boolean = true,
     override val spoken: Spoken? = null,
     val onGrey: Boolean = false,
+    val tag: Tag? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 }
@@ -325,7 +354,7 @@ data class SwitchBox(
  * [enabled] `false`: an unavailable choice that stays a stop. [icon]: a row's icon in front of
  * the title, in a row icon's place, size and colour, which the focus does not change. [onGrey]: a
  * card of a list on grey ([ScreenFrame.onGrey]), with the corner of the Karoo's own lists and the
- * paddings of such a card.
+ * paddings of such a card. [tag]: after its second line.
  */
 data class Option(
     override val id: ElementId,
@@ -342,6 +371,7 @@ data class Option(
     override val spoken: Spoken? = null,
     val icon: IconRef? = null,
     val onGrey: Boolean = false,
+    val tag: Tag? = null,
 ) : Element {
     /** Moves the option and its lead together (KE-69). */
     override fun at(rect: RectPx): Element =

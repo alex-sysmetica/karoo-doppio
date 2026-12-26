@@ -1,0 +1,10 @@
+{
+  "schema": 4,
+  "field.1": "{\"main\":\"TIME_OF_ARRIVAL\",\"second\":\"SUNSET\",\"tap\":\"open_blend\",\"tapIcon\":true}",
+  "field.2": "{\"main\":\"ELEVATION_REMAINING\",\"second\":\"DISTANCE_TO_TOP\"}",
+  "field.3": "{\"main\":\"ELEVATION_REMAINING\",\"second\":\"DESCENT_REMAINING\"}",
+  "field.10": "{\"main\":\"doppio:ASCENT_TO_POI\",\"second\":\"ELEVATION_REMAINING\"}",
+  "style": "{\"layout\":\"header\",\"iconOrder\":\"main_first\",\"secondarySize\":\"default\",\"secondaryFont\":\"narrow\",\"secondaryLine\":\"below\",\"longNames\":\"shorten\",\"mainSize\":\"per_field\",\"colour\":\"forest\",\"highlight\":\"main\",\"zoneColours\":\"shades\",\"zoneTint\":\"always_colour\",\"zoneMeter\":true,\"lapAvgBar\":false,\"mainTone\":\"muted\",\"mainBold\":\"off\",\"secondBold\":\"off\",\"headerLapAvgBar\":true}",
+  "app": "{\"language\":\"uk\"}",
+  "state": "{\"introDone\":true,\"seenOnRide\":true,\"whatsNewSeen\":\"1.0.0\",\"kitSeen\":true,\"cardHelpSeen\":true}"
+}

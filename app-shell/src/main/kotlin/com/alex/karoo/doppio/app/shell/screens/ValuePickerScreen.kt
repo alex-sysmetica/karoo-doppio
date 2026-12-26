@@ -25,6 +25,7 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.Said
+import com.alex.karoo.doppio.app.shell.blocks.AutoTag
 import com.alex.karoo.doppio.app.shell.blocks.categoryPicker
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Option
@@ -36,6 +37,7 @@ import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.TagAt
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.PickerItem
@@ -53,10 +55,13 @@ import kotlin.math.floor
  *
  * - Each value is an option `v-<g>-<j>`: `g` the group's place in the whole group list, `j` the
  *   option's place among the options shown for this role. It shows the value's icon as the field
- *   draws it in this role, its name and its sample. The other role's value is unavailable: it
- *   stays a stop, says why in its second line, and ● only says it again.
+ *   draws it in this role, its name and its sample. The other role's value is unavailable, and
+ *   so is an auto-switch value beside one of its two sides (`Catalogue.overlap`): it stays a
+ *   stop, says why in its second line, and ● only says it again. An auto-switch value has its
+ *   tag ([AutoTag]) after its sample.
  * - Under a filter, the groups keep their order: the filter's own group, and each other group's
- *   values tagged with it under that group's plain band; there `j` counts within the band.
+ *   values tagged with it under that group's plain band; there `j` counts within the band. The
+ *   filter Auto-switch has no group of its own, only the bands.
  * - For the second value, Single shot `none` comes first, selected while the Blend has no second
  *   value. For the main value, the page ends with a note that zones are second values only.
  * - The page opens on Single shot while there is no second value, else on the current value, else
@@ -70,20 +75,23 @@ object ValuePickerScreen : Screen<BuildCtx> {
         val page = Page(ctx)
         val catalogue = ctx.catalogue
         val groups = catalogue.groups
-        val filter = groups.firstOrNull { it.id.value == ctx.view.filter }
+        val filter =
+            (groups + catalogue.autoSwitch).firstOrNull { it.id.value == ctx.view.filter }
         val own = groups.withIndex().associate { (g, group) ->
             group.id to page.options(g, group, catalogue.inGroup(group.id, page.role))
         }
-        val bands = filter?.let { chip ->
-            val tagged = catalogue.tagged(chip.id, page.role).groupBy { it.group }
-            groups.withIndex().associate { (g, group) ->
-                group.id to page.options(g, group, tagged[group.id].orEmpty())
-            }
-        }
+
+        /** The options of [group] that the filter [chip] finds. */
+        fun tagged(chip: GroupDef, group: GroupDef) = page.options(
+            groups.indexOf(group),
+            group,
+            catalogue.tagged(chip.id, page.role).filter { it.group == group.id },
+        )
+        val bands = filter?.let { chip -> groups.associate { it.id to tagged(chip, it) } }
         val shown = if (filter == null) {
             own.values.flatten()
         } else {
-            own.getValue(filter.id) + bands.orEmpty().values.flatten()
+            own[filter.id].orEmpty() + bands.orEmpty().values.flatten()
         }
         val current = shown.firstOrNull { (it.element as Option).selected }?.stop?.id
         val home = groups.indexOfFirst { it.id == page.currentDef?.group }
@@ -100,7 +108,10 @@ object ValuePickerScreen : Screen<BuildCtx> {
             leadGap = SINGLE_GAP,
             items = { own.getValue(it.id) },
             itemGap = OPTION_GAP,
-            tagged = { _, other -> bands?.get(other.id).orEmpty() },
+            tagged = { chip, other ->
+                // Another chip asks for its first item, when it is pressed.
+                if (chip == filter) bands?.get(other.id).orEmpty() else tagged(chip, other)
+            },
             closing = if (page.role == PickRole.MAIN) note(ctx) else null,
             start = listOf(
                 SINGLE.takeIf { page.role == PickRole.SECOND && page.field.second == null },
@@ -139,17 +150,29 @@ object ValuePickerScreen : Screen<BuildCtx> {
         private fun option(stop: StopId, value: ValueDef, position: String): PickerItem<BuildCtx> {
             val id = ElementId(stop.id)
             val title = ctx.valueNames[value.name]
-            val taken = value.id == other
+            val taken = other != null && ctx.catalogue.overlap(value.id, other)
+            // Taken by a value that switches to this one, or that this one switches to.
+            val partner = other?.takeIf { taken && it != value.id }?.let(ctx.catalogue::byId)
             val selected = value.id == current
             val sub = when {
                 !taken -> sampleOf(value)
+                partner != null -> ctx.t.format(
+                    StringIds.PICK_VALUE_ALREADY_IN_FIELD,
+                    ctx.valueNames[partner.name],
+                )
                 role == PickRole.MAIN -> ctx.t[StringIds.PICK_VALUE_ALREADY_SECOND]
                 else -> ctx.t[StringIds.PICK_VALUE_ALREADY_MAIN]
             }
             val icons = if (role == PickRole.MAIN) value.icons else listOfNotNull(value.secondIcon)
             val titleLines = Lines.split(title, TextStyle.TITLE, SUB_W_ICON, ctx.measure)
             val subLines = Lines.split(sub, TextStyle.SUB, SUB_W_ICON, ctx.measure)
-            val rect = Column.listRect(Heights.listOption(titleLines.size, subLines.size))
+            val tag = if (value.auto) {
+                AutoTag.beside(ctx, subLines, TagAt.SUB, SUB_W_ICON)
+            } else {
+                null
+            }
+            val height = Heights.listOption(titleLines.size, subLines.size, tag)
+            val rect = Column.listRect(height)
             return PickerItem(
                 Option(
                     id = id,
@@ -168,6 +191,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
                     selected = selected,
                     enabled = !taken,
                     onGrey = true,
+                    tag = tag,
                 ),
                 Stop(
                     id = stop,
@@ -175,13 +199,26 @@ object ValuePickerScreen : Screen<BuildCtx> {
                     pill = if (taken) null else PillWord.SELECT,
                     spoken = Speak.option(
                         ctx,
-                        title,
+                        AutoTag.spoken(ctx, value, title),
                         selected,
                         position,
-                        state = ctx.t[StringIds.STATE_UNAVAILABLE_OTHER_VALUE].takeIf { taken },
+                        state = when {
+                            !taken -> null
+                            partner != null -> ctx.t.format(
+                                StringIds.STATE_UNAVAILABLE_IN_FIELD,
+                                ctx.valueNames[partner.name],
+                            )
+                            else -> ctx.t[StringIds.STATE_UNAVAILABLE_OTHER_VALUE]
+                        },
                     ),
                     press = { c ->
                         when {
+                            partner != null -> Outcome(
+                                say = Said(
+                                    StringIds.SAID_UNAVAILABLE_IN_FIELD,
+                                    listOf(Arg.Value(value.id), Arg.Value(partner.id)),
+                                ),
+                            )
                             taken -> Outcome(
                                 say = Said(
                                     StringIds.SAID_UNAVAILABLE_OTHER_VALUE,

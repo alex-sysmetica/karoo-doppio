@@ -39,6 +39,9 @@ enum class MarkSlot(val box: Float, val ink: Float, val line: Float) {
     /** The fold mark of a section header. */
     FOLD(22f, 20f, 0f),
 
+    /** The mark of a tag. */
+    TAG(18f, 16.5f, 2.1f),
+
     /** The arrow or the idle dot of a tab. */
     TAB(15f, 13f, 0f),
 }
@@ -88,6 +91,7 @@ object Marks {
         MarkIds.TAB_UP, MarkIds.TAB_DOWN, MarkIds.TAB_LEFT, MarkIds.TAB_RIGHT,
         MarkIds.TAB_IDLE,
         -> MarkSlot.TAB
+        MarkIds.AUTO_SWITCH -> MarkSlot.TAG
         else -> MarkSlot.PILL
     }
 
@@ -224,6 +228,12 @@ object Marks {
             listOf(17f to 12f, 2f to 12f),
             listOf(6.5f to 7.5f, 2f to 12f, 6.5f to 16.5f),
             share = 1.1f,
+        ),
+        MarkIds.AUTO_SWITCH to lines(
+            listOf(1f to 5.2f, 15.5f to 5.2f),
+            listOf(11.9f to 1.6f, 15.5f to 5.2f, 11.9f to 8.8f),
+            listOf(17f to 12.8f, 2.5f to 12.8f),
+            listOf(6.1f to 9.2f, 2.5f to 12.8f, 6.1f to 16.4f),
         ),
         MarkIds.FOLD_OPEN to shape(DOWN),
         MarkIds.FOLD_CLOSED to shape(LEFT),

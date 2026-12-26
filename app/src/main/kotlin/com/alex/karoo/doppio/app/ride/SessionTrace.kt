@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.catalogue.Need
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.FieldContent
+import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.MainText
@@ -55,7 +56,9 @@ enum class End {
  *
  * A [PRIVATE] value is written as `private`, whatever it is: not its number, nor the room it
  * takes, nor that it changed, nor how many frames it made. Each would give the number away,
- * beside the time or another value.
+ * beside the time or another value. An auto-switch value is written by its own id, never by the
+ * side it is on, nor by the state of that side: the moment it turns is the sunset, or a place on
+ * the route (KE-184).
  *
  * [now] is the session's clock: a test's lines have its virtual time. Two threads call it, the
  * session's collector and its send loop. It never throws: the session draws a ride's field.
@@ -228,7 +231,8 @@ class SessionTrace(
         val fit = drawn.plan.fit
         val hides = hides(cfg)
         // How long the name is, and how large the values are, follows the length of their texts.
-        val named = fit.name.replace('\n', '/').takeIf { name == null || !hides && it != name }
+        val named = fit.name.replace('\n', '/')
+            .takeIf { cfg.main !in SWITCHING && (name == null || !hides && it != name) }
         if (named != null) name = named
         log.d {
             buildString {
@@ -326,12 +330,11 @@ class SessionTrace(
 
     /** Writes [id]'s reading when it is not what [before] said. Returns what it says now. */
     private fun reading(role: String, id: ValueId?, reading: Reading?, before: String?): String {
-        // A 0 of a value that rests there can be Doppio's own: a word apart, without a raw number.
-        val zero = id in REST_AT_ZERO && reading == Reading.Live(0.0)
-        val state = "${id?.value ?: "-"} ${if (zero) "Zero" else state(reading)}"
+        val apart = wordApart(id, reading)
+        val state = "${id?.value ?: "-"} ${apart ?: state(reading)}"
         if (state != before) {
             // The raw number once, when a value begins: its unit is the Karoo's word against ours.
-            log.d { "reading $who $role=$state${if (zero) "" else raw(id, reading)}" }
+            log.d { "reading $who $role=$state${if (apart == null) raw(id, reading) else ""}" }
         }
         return state
     }
@@ -370,6 +373,11 @@ class SessionTrace(
             ValueTableGen.rows.filter { it.restsAtZero }.map { it.id }.toSet()
         }
 
+        /** The auto-switch values: their name and icon tell the side. */
+        private val SWITCHING: Set<ValueId> by lazy {
+            ValueTableGen.rows.filter { it.auto }.map { it.id }.toSet()
+        }
+
         /** The values written as a length of time. */
         private val DURATIONS: Set<ValueId> by lazy {
             ValueTableGen.rows.filter { it.format == FormatId.DURATION }.map { it.id }.toSet()
@@ -388,18 +396,31 @@ class SessionTrace(
         /** What stands for a [PRIVATE] value. */
         private const val HIDDEN = "private"
 
-        /** [content] with one word for each private value. No data stays what it is. */
-        private fun hidden(cfg: FieldConfig, content: FieldContent): FieldContent =
-            if (content is FieldContent.Values) {
-                content.copy(
-                    main = hidden(content.main, hides(cfg.main, cfg.second)),
-                    second = content.second?.let { hidden(it, hides(cfg.second, cfg.main)) },
-                    // The texts the name was picked with: no part of what the field shows.
-                    nameProbe = null,
-                )
-            } else {
-                content
-            }
+        /**
+         * [content] with one word for each private value, and without the name and the icon of a
+         * value that switches. No data stays what it is.
+         */
+        private fun hidden(cfg: FieldConfig, content: FieldContent): FieldContent {
+            if (content !is FieldContent.Values) return content
+            val switches = cfg.main in SWITCHING
+            val second = content.second?.let { hidden(it, hides(cfg.second, cfg.main)) }
+            return content.copy(
+                name = if (switches) FieldName(HIDDEN, emptyList()) else content.name,
+                icons = if (switches) emptyList() else content.icons,
+                main = hidden(content.main, hides(cfg.main, cfg.second)),
+                second = if (cfg.second in SWITCHING) second?.let(::plain) else second,
+                // The texts the name was picked with: no part of what the field shows.
+                nameProbe = null,
+            )
+        }
+
+        /** [second] without its icon. */
+        private fun plain(second: Second): Second = when (second) {
+            is Second.Text -> second.copy(icon = null)
+            is Second.Zone -> second.copy(icon = null)
+            is Second.Missing -> second.copy(icon = null)
+            is Second.Held -> Second.Held(plain(second.last))
+        }
 
         private fun hidden(main: MainText, hides: Boolean): MainText =
             if (main is MainText.Text && hides) main.copy(text = HIDDEN) else main
@@ -409,6 +430,17 @@ class SessionTrace(
             is Second.Zone -> Second.Text(HIDDEN, second.icon, second.live)
             is Second.Missing -> second
             is Second.Held -> Second.Held(hidden(second.last, hides))
+        }
+
+        /**
+         * The word for a [reading] whose state says the wrong thing, written without a raw number.
+         * A 0 of a value that rests there can be Doppio's own. An auto-switch value can turn from
+         * a live side to a kept one, and the change would tell the moment.
+         */
+        private fun wordApart(id: ValueId?, reading: Reading?): String? = when {
+            id in REST_AT_ZERO && reading == Reading.Live(0.0) -> "Zero"
+            id in SWITCHING && (reading is Reading.Live || reading is Reading.Held) -> "Number"
+            else -> null
         }
 
         /** [reading] without its number, with its reason. */

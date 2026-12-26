@@ -40,6 +40,7 @@ import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.Why
 import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import com.alex.karoo.doppio.app.values.ShownReading
 import com.alex.karoo.doppio.kit.Change
 import com.alex.karoo.doppio.kit.NextSend
 import com.alex.karoo.doppio.kit.SendRhythm
@@ -156,7 +157,11 @@ class FieldSession(
                 launch {
                     inputs().collect { inputs ->
                         if (!inputs.visible) hidden++
-                        trace.inputs(inputs.cfg, inputs.main, inputs.second, inputs.visible)
+                        // The Blend's own values: the side of an auto-switch one is not said.
+                        trace.inputs(
+                            inputs.cfg, inputs.main?.reading, inputs.second?.reading,
+                            inputs.visible,
+                        )
                         latest = assemble(inputs, sample = false)
                         updates.trySend(Unit)
                     }
@@ -201,10 +206,14 @@ class FieldSession(
     private class Inputs(
         val cfg: FieldConfig,
         val ambient: Ambient,
-        val main: Reading?,
-        val second: Reading?,
+        val main: ShownReading?,
+        val second: ShownReading?,
         val visible: Boolean,
-    )
+    ) {
+        /** [cfg] with the side each auto-switch value is on: what the field is drawn as now. */
+        val shown: FieldConfig =
+            cfg.copy(main = main?.id ?: cfg.main, second = second?.id ?: cfg.second)
+    }
 
     /**
      * The record, and with each record its two reading flows, the style, the app settings, the
@@ -231,8 +240,8 @@ class FieldSession(
     ) { style, app, profile, system, _ -> Ambient(style, app, profile, system) }
 
     /** A value that is not configured has no flow: the assembler gets `null`. */
-    private fun reading(id: ValueId?): Flow<Reading?> =
-        if (id == null) flowOf(null) else deps.values.reading(id)
+    private fun reading(id: ValueId?): Flow<ShownReading?> =
+        if (id == null) flowOf(null) else deps.values.shown(id)
 
     /** What changes the frame hard when it changes. */
     private data class Facts(
@@ -297,8 +306,8 @@ class FieldSession(
             cell = resolved.metrics.key,
         )
         return try {
-            val main = beforeProfile(inputs.cfg.main, inputs.main, a.profile)
-            val second = beforeProfile(inputs.cfg.second, inputs.second, a.profile)
+            val main = beforeProfile(inputs.main, a.profile)
+            val second = beforeProfile(inputs.second, a.profile)
             val ctx = AssembleCtx(
                 units = a.profile?.units ?: NO_PROFILE_UNITS,
                 zones = a.profile?.zones ?: NO_PROFILE_ZONES,
@@ -312,13 +321,16 @@ class FieldSession(
             val content = if (sample) {
                 FieldAssembler.sample(slot, inputs.cfg, ctx)
             } else {
-                FieldAssembler.content(slot, inputs.cfg, main, second, ctx, view.preview, unit)
+                FieldAssembler.content(slot, inputs.shown, main, second, ctx, view.preview, unit)
             }
             lastGood = Good(inputs.cfg, content)
             val key = Key(
                 content, style, palette, tap = tapOn(content), tapIcon = TapMark.of(inputs.cfg),
             )
-            Assembled(key, facts, kind(main), kind(second), inputs.visible, error = null)
+            Assembled(
+                key, facts, kind(inputs.shown.main, main), kind(inputs.shown.second, second),
+                inputs.visible, error = null,
+            )
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
@@ -338,14 +350,15 @@ class FieldSession(
      * Before the Karoo has sent the profile, a value with a unit has no number yet: its units are
      * not known.
      */
-    private fun beforeProfile(id: ValueId?, reading: Reading?, profile: ProfileSnapshot?):
-        Reading? {
-        if (profile != null || id == null) return reading
-        val unit = deps.catalogue.byId(id)?.unit ?: return reading
+    private fun beforeProfile(shown: ShownReading?, profile: ProfileSnapshot?): Reading? {
+        val reading = shown?.reading
+        if (profile != null || shown == null) return reading
+        val unit = deps.catalogue.byId(shown.id)?.unit ?: return reading
         return if (unit == UnitFamily.NONE) reading else NOT_YET
     }
 
-    private fun kind(reading: Reading?): Any? = reading?.let { it::class }
+    /** An auto-switch value that turns to its other side is another kind too. */
+    private fun kind(id: ValueId?, reading: Reading?): Any? = reading?.let { id to it::class }
 
     // The send loop.
 

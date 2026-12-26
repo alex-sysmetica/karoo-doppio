@@ -32,8 +32,9 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * rider's style and the empty cup of a field of one's own. The cards are no stops. Both are as
  * high as the taller one's lines need ([Heights.tile]), and what is under them moves down.
  *
- * The house blend is Ascent remaining with To top, the climb blend chosen for the page (KE-104),
- * drawn and said as its card on Blends: more house blends are about climbs than any other ride.
+ * The house blend is what is left to climb with To top, the climb blend chosen for the page
+ * (KE-104): more house blends are about climbs than any other ride. Its field is the one Blends
+ * draws. The tag Auto-switch comes later, on Blends: here it is neither drawn nor said.
  */
 object Intro2Screen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -99,16 +100,16 @@ object Intro2Screen : Screen<BuildCtx> {
     }
 
     /**
-     * The example house blend: Ascent remaining with To top; the first blend offered should a
+     * The example house blend: what is left to climb with To top; the first blend offered should a
      * catalogue no longer offer it, so the first run never stops here.
      */
     private fun houseBlend(ctx: BuildCtx): HouseBlend =
-        ctx.catalogue.blendOf(ValueIds.ELEVATION_REMAINING, ValueIds.DISTANCE_TO_TOP)
+        ctx.catalogue.blendOf(ValueIds.DOPPIO_AUTO_CLIMB_LEFT, ValueIds.DISTANCE_TO_TOP)
             ?: ctx.catalogue.blends.first()
 
     /**
-     * What the house blend's card says: its tile's title, then the blend as Blends says it, its
-     * two names and its line.
+     * What the house blend's card says: its tile's title, then the blend's two names and its line,
+     * without the word of the tag it does not have.
      */
     private fun said(ctx: BuildCtx, blend: HouseBlend): String {
         val main = nameOf(ctx, blend.main)

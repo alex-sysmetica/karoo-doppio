@@ -27,6 +27,7 @@ import com.alex.karoo.doppio.ui.Spoken
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.TabMark
 import com.alex.karoo.doppio.ui.Tabs
+import com.alex.karoo.doppio.ui.TagAt
 import com.alex.karoo.doppio.ui.TextAlign
 import com.alex.karoo.doppio.ui.ViewState
 import kotlinx.serialization.json.JsonElement
@@ -136,11 +137,13 @@ class ElementLine(
     val tabs: Tabs?,
     val notice: NoticePreview?,
     val parts: Parts?,
+    val tagAt: TagAt?,
 )
 
 /**
  * The parts of an element whose [ElementLine.text] holds several: a row's title, second line,
- * switch word and count; an option's sample; a card's title, lines, version, badge and more.
+ * switch word and count; an option's sample; a card's title, lines, version, badge and more; the
+ * word of a tag.
  */
 class Parts(
     val title: List<String>,
@@ -152,6 +155,7 @@ class Parts(
     val version: String?,
     val badge: String?,
     val more: String?,
+    val tag: String?,
 )
 
 /** A picture place: its id, its tint and whether it may move. */
@@ -326,8 +330,10 @@ private fun readElement(json: JsonElement, line: String): ElementLine = json.fie
                     ?.asText("$at.parts.version"),
                 badge = optional("badge")?.takeUnless { it is JsonNull }?.asText("$at.parts.badge"),
                 more = optional("more")?.takeUnless { it is JsonNull }?.asText("$at.parts.more"),
+                tag = optional("tag")?.asText("$at.parts.tag"),
             )
         },
+        tagAt = optional("tagAt")?.asEnum<TagAt>("$at.tagAt"),
     )
 }
 

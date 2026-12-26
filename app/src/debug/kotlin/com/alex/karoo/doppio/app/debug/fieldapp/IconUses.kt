@@ -36,11 +36,12 @@ data class IconExample(val pick: SlotPick, val lapAvgBar: Boolean) {
 /**
  * The captions of one sub-page: for each icon of [set], the values that draw it, in the order of
  * [values], and a field that does ([example]). Both come from the drawing the engine's own rule
- * gives each value ([IconSet.place]). Immutable once built: any thread.
+ * gives each value ([IconSet.place]). An auto-switch value draws the icons of its two sides, which
+ * are there already. Immutable once built: any thread.
  */
 class IconUses(
     private val set: IconSet,
-    values: List<ValueDef> = ValueTableGen.rows,
+    values: List<ValueDef> = ValueTableGen.rows.filterNot { it.auto },
     names: FieldNames = FieldNamesEn,
 ) {
     private val uses: Map<IconId, List<IconUse>>

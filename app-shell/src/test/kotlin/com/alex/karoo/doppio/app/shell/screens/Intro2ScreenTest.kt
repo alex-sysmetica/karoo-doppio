@@ -49,8 +49,8 @@ class Intro2ScreenTest {
     }
 
     /**
-     * The house blend is Ascent remaining with To top, drawn as its card on Blends draws it and
-     * said with its names and line (KE-104).
+     * The house blend is what is left to climb with To top, its field the one Blends draws, said
+     * with its names and line (KE-104) and without the tag's word: the card has no tag.
      */
     @Test
     fun theHouseBlendIsTheClimbBlendAsBlendsShowsIt() {
@@ -58,12 +58,12 @@ class Intro2ScreenTest {
         val ctx = HomeFieldChecks.measuredByLength(line.ctx())
         val c1 = Intro2Screen.build(ctx).elements.single { it.id.id == "c1" } as FieldCard
         val blend = checkNotNull(
-            ctx.catalogue.blendOf(ValueIds.ELEVATION_REMAINING, ValueIds.DISTANCE_TO_TOP),
+            ctx.catalogue.blendOf(ValueIds.DOPPIO_AUTO_CLIMB_LEFT, ValueIds.DISTANCE_TO_TOP),
         )
         assertEquals(Samples.ofBlend(ctx, blend), c1.field)
         assertEquals(
-            "House blend, Ascent remaining with To top. " +
-                "The day\u2019s climbing left, and this climb\u2019s top",
+            "House blend, To climb\u00A0/ descend with To top. " +
+                "Climb or descent left, and this climb\u2019s top",
             c1.spoken?.label,
         )
     }

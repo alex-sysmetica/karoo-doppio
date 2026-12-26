@@ -48,6 +48,7 @@ import com.alex.karoo.doppio.ui.Step
 import com.alex.karoo.doppio.ui.Swatch
 import com.alex.karoo.doppio.ui.SwitchBox
 import com.alex.karoo.doppio.ui.Tabs
+import com.alex.karoo.doppio.ui.Tag
 import com.alex.karoo.doppio.ui.Tape
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextAlign
@@ -140,12 +141,14 @@ object LineWriter {
             put("sub", texts(e.sub))
             put("toggleWord", e.toggleWord)
             put("count", e.count)
+            e.tag?.let { put("tag", it.text) }
         }
         is SwitchBox -> buildJsonObject { put("title", texts(e.title)) }
         is Option -> buildJsonObject {
             put("title", texts(e.title))
             put("sub", texts(e.sub))
             put("sample", texts(e.sample))
+            e.tag?.let { put("tag", it.text) }
         }
         is Card -> buildJsonObject {
             put("title", texts(e.title))
@@ -157,6 +160,7 @@ object LineWriter {
         is FieldCard -> buildJsonObject {
             put("title", texts(e.title))
             put("sub", texts(e.sub))
+            e.tag?.let { put("tag", it.text) }
         }
         else -> null
     }
@@ -223,21 +227,25 @@ object LineWriter {
         is Card -> listOfNotNull(e.version) + e.title + listOfNotNull(e.badge) +
             e.lines.flatten() + listOfNotNull(e.more)
         is Row -> when (e.kind) {
-            RowKind.NAV, RowKind.STATIC -> e.title + e.sub
+            RowKind.NAV, RowKind.STATIC -> e.title + e.sub + words(e.tag)
             RowKind.SWITCH -> e.title + e.sub + listOfNotNull(e.toggleWord)
             RowKind.SECTION -> e.title + e.sub + listOfNotNull(e.count)
         }
         is SwitchBox -> e.title + e.toggleWord
-        is Option -> e.title + e.sub + e.sample
+        is Option -> e.title + e.sub + e.sample + words(e.tag)
         is Swatch -> listOf(e.name)
         is FieldOptionCard -> e.caption
         is NoticePreview -> e.caption
-        is FieldCard -> e.title + e.sub
+        is FieldCard -> e.title + e.sub + words(e.tag)
         is ZoneRows -> e.rows.map { it.label }
         else -> emptyList()
     }
 
+    private fun words(tag: Tag?): List<String> = listOfNotNull(tag?.text)
+
     private fun JsonObjectBuilder.more(e: Element) {
+        val tag = (e as? Row)?.tag ?: (e as? Option)?.tag ?: (e as? FieldCard)?.tag
+        tag?.let { put("tagAt", it.at.written) }
         when (e) {
             is Text -> if (e.align != TextAlign.START) put("align", e.align.written)
             is Dots -> {

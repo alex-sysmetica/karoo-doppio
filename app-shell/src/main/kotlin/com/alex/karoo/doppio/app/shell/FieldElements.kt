@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Spoken
+import com.alex.karoo.doppio.ui.Tag
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TickAt
 import com.alex.karoo.doppio.ui.kit.Dims
@@ -130,6 +131,7 @@ data class FieldOptionCard(
 /**
  * A card with a field preview at the left and two texts. [title] and [sub]: already split.
  * [previewW]: the width of the preview; the field is scaled by `previewW ÷ PreviewCell.W`.
+ * [tag]: under the texts (`TagAt.BELOW`), its one place on a card.
  */
 data class FieldCard(
     override val id: ElementId,
@@ -142,6 +144,7 @@ data class FieldCard(
     val previewW: Int,
     val selected: Boolean,
     override val spoken: Spoken? = null,
+    val tag: Tag? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 

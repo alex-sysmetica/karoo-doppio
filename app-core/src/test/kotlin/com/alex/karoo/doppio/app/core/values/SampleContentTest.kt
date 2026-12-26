@@ -75,7 +75,7 @@ class SampleContentTest {
             "ELAPSED_TIME_LAP 14:05 | ELAPSED_TIME_LAST_LAP 14:31",
             "RIDE_TIME 2:04 | TIME_TO_DESTINATION 0:48",
             "RIDE_TIME 2:04 | PAUSED_TIME 0:12",
-            "TIME_TO_SUNSET 2:51 | TIME_TO_DESTINATION 0:48",
+            "AUTO_TIME_TO_SUN 2:51 | TIME_TO_DESTINATION 0:48",
             "TIME_TO_DESTINATION 0:48 | BATTERY_LEFT 6:20",
         )
         assertEquals(expected, shown)
@@ -160,7 +160,7 @@ class SampleContentTest {
 
     @Test
     fun theClockSamplesOfAHouseBlendFollowTheTwelveHourSetting() {
-        val blend = FieldConfig(ValueIds.TIME_OF_ARRIVAL, ValueIds.SUNSET)
+        val blend = FieldConfig(ValueIds.TIME_OF_ARRIVAL, ValueIds.DOPPIO_AUTO_SUN)
         val sunset = row(ValueIds.SUNSET).secondIcon
         val evening = sampleOf(blend)
         assertEquals(MainText.Text("18:51", live = true), evening.main)

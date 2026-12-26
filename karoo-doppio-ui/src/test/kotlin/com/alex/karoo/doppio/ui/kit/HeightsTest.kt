@@ -1,5 +1,8 @@
 package com.alex.karoo.doppio.ui.kit
 
+import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.Tag
+import com.alex.karoo.doppio.ui.TagAt
 import com.alex.karoo.doppio.ui.TextStyle
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -62,6 +65,23 @@ class HeightsTest {
         assertEquals(90.0, Heights.listOption(1, 1), 0.0)
         assertEquals(126.0, Heights.listOption(2, 1), 0.0)
         assertEquals(156.0, Heights.listOption(2, 2), 0.0)
+    }
+
+    /** A tag after a title or a second line takes no room of its own, one under them a line. */
+    @Test
+    fun aTagTakesALineOnlyUnderTheOthers() {
+        fun tag(at: TagAt) = Tag(MarkIds.AUTO_SWITCH, "Auto-switch", at)
+        for (at in listOf(TagAt.TITLE, TagAt.SUB)) {
+            assertEquals(Heights.row(1, 1), Heights.row(1, 1, tag(at)), 0.0)
+            assertEquals(Heights.card(2, 2), Heights.card(2, 2, tag(at)), 0.0)
+            assertEquals(Heights.listOption(1, 1), Heights.listOption(1, 1, tag(at)), 0.0)
+        }
+        val below = tag(TagAt.BELOW)
+        assertEquals(40.0, Heights.TAG_LINE, 0.0)
+        assertEquals(143.0, Heights.row(1, 1, below), 0.0)
+        assertEquals("one line of each leaves room", 127.0, Heights.card(1, 1, below), 0.0)
+        assertEquals(193.0, Heights.card(2, 2, below), 0.0)
+        assertEquals(130.0, Heights.listOption(1, 1, below), 0.0)
     }
 
     @Test

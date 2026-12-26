@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
@@ -171,6 +172,49 @@ class StoreFixtureTest {
         )
         assertEquals(
             AppState(introDone = true, seenOnRide = true, kitSeen = true, cardHelpSeen = true),
+            read.snapshot.state,
+        )
+    }
+
+    /**
+     * Schema 4 as 1.0.0 stores it: three Blends hold a pair the step from 4 to 5 gives its
+     * auto-switch value (KE-184), the third holds one that stays. Every other key is as it was.
+     */
+    @Test
+    fun schemaFourDecodesWithItsAutoSwitchValues() {
+        val kv = Fixture(4)
+        assertEquals(4, kv.int("schema"))
+        Migrations.run(4, kv)
+        val read = SettingsCodec(Colours).read(kv)
+        assertEquals(emptyList<String>(), read.corrupt)
+        assertEquals(
+            listOf(
+                FieldConfig(
+                    ValueId("TIME_OF_ARRIVAL"), ValueId("doppio:AUTO_SUN"),
+                    tap = TapIds.OPEN_BLEND, tapIcon = true,
+                ),
+                FieldConfig(ValueId("doppio:AUTO_CLIMB_LEFT"), ValueId("DISTANCE_TO_TOP")),
+                FieldConfig(ValueId("ELEVATION_REMAINING"), ValueId("DESCENT_REMAINING")),
+            ) + List(6) { FieldConfig() } +
+                FieldConfig(
+                    ValueId("doppio:AUTO_CLIMB_TO_POI"), ValueId("doppio:AUTO_CLIMB_LEFT"),
+                ),
+            read.snapshot.fields,
+        )
+        assertEquals(
+            StyleSettings(
+                layout = Layout.HEADER,
+                secondaryFont = SecondaryFont.NARROW,
+                colour = ColourId("forest"),
+            ),
+            read.snapshot.style,
+        )
+        assertEquals(AppSettings(language = Lang("uk")), read.snapshot.app)
+        assertEquals(
+            AppState(
+                introDone = true, seenOnRide = true, whatsNewSeen = "1.0.0", kitSeen = true,
+                cardHelpSeen = true,
+            ),
             read.snapshot.state,
         )
     }

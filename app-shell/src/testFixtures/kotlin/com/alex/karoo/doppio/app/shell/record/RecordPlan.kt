@@ -87,6 +87,13 @@ object RecordPlan {
         state = fresh.state.copy(introDone = true, seenOnRide = true),
     )
 
+    private val auto: UiState = filled.copy(
+        fields = listOf(
+            FieldConfig(ValueId("doppio:AUTO_CLIMB_LEFT"), ValueId("doppio:AUTO_TIME_TO_SUN")),
+            FieldConfig(ValueId("TIME_OF_ARRIVAL"), ValueId("doppio:AUTO_SUN")),
+        ) + filledFields.drop(2),
+    )
+
     private fun only(vararg ids: ScreenId) = Screens.Only(ids.toList())
 
     private fun style(f: (com.alex.karoo.doppio.app.core.model.StyleSettings) ->
@@ -143,6 +150,21 @@ object RecordPlan {
             filled,
             only(ScreenId.BLENDS, ScreenId.PICK_VALUE),
             view = ViewState(filter = "power"),
+        ),
+        // The auto-switch values (KE-184) in two Blends, and the lists under their filter
+        State(
+            "auto",
+            auto,
+            only(
+                ScreenId.FIELDS, ScreenId.FIELD, ScreenId.BLENDS, ScreenId.PICK_VALUE,
+                ScreenId.ON_TAP,
+            ),
+        ),
+        State(
+            "auto_filter",
+            auto,
+            only(ScreenId.BLENDS, ScreenId.PICK_VALUE),
+            view = ViewState(filter = "auto_switch"),
         ),
         State(
             "folded",
@@ -274,8 +296,8 @@ object RecordPlan {
 
     /**
      * The routes a state opens a screen with: Blend 1 and its main value, but every kind of
-     * Blend and both roles in `filled`, and both roles with the field names in English and in
-     * Header, whose icons are its own.
+     * Blend and both roles in `filled`, and both roles with the field names in English, in
+     * Header, whose icons are its own, and beside an auto-switch value, whose sides are taken.
      */
     fun routes(state: String, screen: ScreenId): List<Route> {
         val slots = if (state == "filled") (1..4).map(::Slot) else listOf(Slot(1))
@@ -289,7 +311,7 @@ object RecordPlan {
         }
     }
 
-    private val BOTH_ROLES = setOf("filled", "fields_en", "header_bar_off")
+    private val BOTH_ROLES = setOf("filled", "fields_en", "header_bar_off", "auto", "auto_filter")
 
     /** `home__fresh`, `field-2__filled`, `pickValue-1-second__filled`. */
     fun lineId(state: String, route: Route): String =

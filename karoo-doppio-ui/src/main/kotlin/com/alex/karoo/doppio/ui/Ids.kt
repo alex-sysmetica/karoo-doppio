@@ -71,6 +71,9 @@ object MarkIds {
      */
     val EXIT = MarkId("exit")
 
+    /** ⇄ Something that switches by itself: the mark of a [Tag]. */
+    val AUTO_SWITCH = MarkId("auto_switch")
+
     /** ‹•› Change: go inside a row of options, where ▲ ▼ move sideways. */
     val CHANGE = MarkId("change")
 

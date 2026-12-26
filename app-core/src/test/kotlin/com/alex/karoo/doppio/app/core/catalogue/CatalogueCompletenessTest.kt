@@ -43,7 +43,7 @@ class CatalogueCompletenessTest {
 
     @Test
     fun theCatalogueHoldsTheOfferedSet() {
-        assertEquals("offered values", 80, offered.size)
+        assertEquals("offered values", 84, offered.size)
         assertEquals("picker groups", 11, groups.size)
         assertEquals("blend categories", 9, categories.size)
         assertEquals("house blends", 44, HouseBlendTableGen.rows.size)
@@ -62,10 +62,48 @@ class CatalogueCompletenessTest {
         }
     }
 
+    /** An auto-switch value has its own name in the lists, and none of its own on a field. */
     @Test
     fun noTwoValuesShareANameOrAFieldName() {
         assertEquals(offered.size, offered.map { it.name }.toSet().size)
-        assertEquals(offered.size, offered.map { it.fieldName }.toSet().size)
+        val own = offered.filterNot { it.auto }
+        assertEquals(own.size, own.map { it.fieldName }.toSet().size)
+    }
+
+    /**
+     * An auto-switch value (KE-184) is drawn as its first side until it has a number, so its row
+     * says what that side's row says. Both sides are offered values of the same kind and group,
+     * and none of them is an auto-switch value.
+     */
+    @Test
+    fun anAutoSwitchValueIsItsFirstSide() {
+        val byId = offered.associateBy { it.id }
+        val autos = offered.filter { it.auto }
+        assertEquals(
+            listOf(
+                ValueIds.DOPPIO_AUTO_CLIMB_LEFT, ValueIds.DOPPIO_AUTO_SUN,
+                ValueIds.DOPPIO_AUTO_TIME_TO_SUN, ValueIds.DOPPIO_AUTO_CLIMB_TO_POI,
+            ),
+            autos.map { it.id },
+        )
+        for (row in autos) {
+            val source = row.source as SourceDef.Auto
+            val first = byId.getValue(source.first)
+            val second = byId.getValue(source.second)
+            assertEquals(
+                row.id.value,
+                first.copy(id = row.id, name = row.name, source = source, trust = row.trust),
+                row,
+            )
+            assertFalse("${row.id.value}: a side that switches", first.auto || second.auto)
+            val alike = listOf(ValueDef::group, ValueDef::format, ValueDef::unit, ValueDef::role)
+            for (field in alike) {
+                assertEquals("${row.id.value}: ${field.name}", field(first), field(second))
+            }
+            val clocks = source.rule == AutoRule.NEXT_EVENT
+            val timed = row.format == FormatId.CLOCK || row.format == FormatId.DURATION
+            assertEquals("${row.id.value}: the rule", timed, clocks)
+        }
     }
 
     /** One icon, as main and as second, that both styles can draw: plain, or by their twins. */
@@ -100,10 +138,10 @@ class CatalogueCompletenessTest {
         val placed = offered.filter { IconChoicesGen.of(it.icons.single()) != null }.map { it.id }
         assertEquals(
             listOf(
-                ValueIds.MAX_SPEED, ValueIds.MAX_POWER, ValueIds.TIME_TO_SUNRISE,
-                ValueIds.TIME_TO_SUNSET, ValueIds.WORKOUT_POWER_TARGET, ValueIds.AVERAGE_SPEED_LAP,
-                ValueIds.POWER_LAP, ValueIds.AVERAGE_LAP_HR, ValueIds.CADENCE_LAP,
-                ValueIds.AVERAGE_ELEVATION_LAP,
+                ValueIds.MAX_SPEED, ValueIds.MAX_POWER, ValueIds.DOPPIO_AUTO_TIME_TO_SUN,
+                ValueIds.TIME_TO_SUNRISE, ValueIds.TIME_TO_SUNSET, ValueIds.WORKOUT_POWER_TARGET,
+                ValueIds.AVERAGE_SPEED_LAP, ValueIds.POWER_LAP, ValueIds.AVERAGE_LAP_HR,
+                ValueIds.CADENCE_LAP, ValueIds.AVERAGE_ELEVATION_LAP,
             ),
             placed,
         )
@@ -161,7 +199,7 @@ class CatalogueCompletenessTest {
             assertTrue("${row.id.value}: the id", row.id.value.startsWith("doppio:"))
             assertTrue("${row.id.value} keeps its last number", row.keepsLast)
         }
-        val others = offered - derived.map { it.first }.toSet()
+        val others = offered.filterNot { it.auto } - derived.map { it.first }.toSet()
         assertTrue("a stream's id", others.none { it.id.value.startsWith("doppio:") })
     }
 
@@ -205,7 +243,7 @@ class CatalogueCompletenessTest {
 
     @Test
     fun everyGroupIsNamedInEveryLanguageAndHasItsIconSlot() {
-        for (group in groups + categories) {
+        for (group in groups + categories + GroupTableGen.autoSwitch) {
             assertEquals(IconSlot("cat_${group.id.value}"), group.iconSlot)
             assertNamed("the group ${group.id.value}", group.name)
         }
@@ -219,7 +257,9 @@ class CatalogueCompletenessTest {
         assertEquals("a row twice", ValueTableGen.rows.size, valueIds.size)
         val groupIds = constants(GroupIds::class.java).map(::GroupId)
         assertEquals("a group twice", groupIds.size, groupIds.toSet().size)
-        assertEquals((groups + categories).map { it.id }.toSet(), groupIds.toSet())
+        val used = groups + categories + GroupTableGen.autoSwitch
+        assertEquals(used.map { it.id }.toSet(), groupIds.toSet())
+        assertFalse("a filter with a section", GroupTableGen.autoSwitch in groups + categories)
     }
 
     @Test

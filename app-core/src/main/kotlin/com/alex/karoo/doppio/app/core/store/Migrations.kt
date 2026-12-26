@@ -19,9 +19,12 @@ import kotlinx.serialization.json.intOrNull
 object Migrations {
     private const val FIRST = 1
 
-    /** `steps[0]` leads from schema 1 to 2, `steps[1]` from 2 to 3, `steps[2]` from 3 to 4. */
+    /**
+     * `steps[0]` leads from schema 1 to 2, `steps[1]` from 2 to 3, `steps[2]` from 3 to 4,
+     * `steps[3]` from 4 to 5.
+     */
     private val steps: List<(KeyValue) -> Unit> =
-        listOf(::secondarySizeSteps, ::rightSideStep, ::markPlaceStep)
+        listOf(::secondarySizeSteps, ::rightSideStep, ::markPlaceStep, ::autoSwitchStep)
 
     /** The schema this build reads and writes. */
     val SCHEMA: Int = FIRST + steps.size
@@ -87,6 +90,45 @@ object Migrations {
         kv.write(mapOf(key to JsonObject(record - MARK_PLACE).toString()))
     }
 
+    /**
+     * Schema 4 to 5: six house blends hold an auto-switch value in place of one of its two sides
+     * (KE-184), and so does a Blend that holds one of those pairs, once. The pair decides, not who
+     * filled the Blend: the file does not say. Any other pair stays, and so do the Blend's other
+     * keys; a Blend that holds a new pair, as the step leaves one, is none of the old ones. A
+     * record that is no JSON object is the codec's to report.
+     */
+    internal fun autoSwitchStep(kv: KeyValue) {
+        val moved = SettingsCodec.slots.mapNotNull { slot ->
+            val key = SettingsCodec.fieldKey(slot)
+            val record = kv.string(key)?.let { text ->
+                runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+            } ?: return@mapNotNull null
+            val main = (record[MAIN] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            val second = (record[SECOND] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            val (newMain, newSecond) = AUTO_PAIRS[main to second] ?: return@mapNotNull null
+            val pair = mapOf(MAIN to JsonPrimitive(newMain), SECOND to JsonPrimitive(newSecond))
+            key to JsonObject(record + pair).toString()
+        }
+        if (moved.isNotEmpty()) kv.write(moved.toMap())
+    }
+
+    /** The six house blends of schema 4, main and second, and what each became. */
+    private val AUTO_PAIRS: Map<Pair<String?, String?>, Pair<String, String>> = mapOf(
+        ("ELEVATION_REMAINING" to "ELEVATION_GAIN") to
+            ("doppio:AUTO_CLIMB_LEFT" to "ELEVATION_GAIN"),
+        ("ELEVATION_REMAINING" to "DISTANCE_TO_TOP") to
+            ("doppio:AUTO_CLIMB_LEFT" to "DISTANCE_TO_TOP"),
+        ("doppio:TO_POI" to "doppio:ASCENT_TO_POI") to
+            ("doppio:TO_POI" to "doppio:AUTO_CLIMB_TO_POI"),
+        ("doppio:ASCENT_TO_POI" to "ELEVATION_REMAINING") to
+            ("doppio:AUTO_CLIMB_TO_POI" to "doppio:AUTO_CLIMB_LEFT"),
+        ("TIME_OF_ARRIVAL" to "SUNSET") to ("TIME_OF_ARRIVAL" to "doppio:AUTO_SUN"),
+        ("TIME_TO_SUNSET" to "TIME_TO_DESTINATION") to
+            ("doppio:AUTO_TIME_TO_SUN" to "TIME_TO_DESTINATION"),
+    )
+
+    private const val MAIN = "main"
+    private const val SECOND = "second"
     private const val SIZE = "secondarySize"
     private const val SIDE = "secondarySide"
     private const val LEFT = "left"

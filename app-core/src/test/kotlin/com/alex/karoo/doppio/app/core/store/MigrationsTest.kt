@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.core.store
 
+import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -9,11 +10,12 @@ import org.junit.Test
 /**
  * The order of the migration steps, with steps of the test's own, and each step of this build:
  * schema 1 to 2 turns Secondary size 1 … 6 into its step −3 … 3; schema 2 to 3 turns a stored
- * Secondary side `left` into `right`; schema 3 to 4 deletes the stored choice of Icon marks.
+ * Secondary side `left` into `right`; schema 3 to 4 deletes the stored choice of Icon marks;
+ * schema 4 to 5 gives a Blend that holds one of six pairs its auto-switch value.
  */
 class MigrationsTest {
     @Test
-    fun thisBuildReadsAndWritesSchemaFour() = assertEquals(4, Migrations.SCHEMA)
+    fun thisBuildReadsAndWritesSchemaFive() = assertEquals(5, Migrations.SCHEMA)
 
     @Test
     fun noStepTouchesAFileOfThisSchema() = Migrations.run(Migrations.SCHEMA, Untouchable)
@@ -228,7 +230,7 @@ class MigrationsTest {
         assertNull(none.map["style"])
     }
 
-    /** A file of schema 1 runs all three steps. */
+    /** A file of schema 1 runs every step. */
     @Test
     fun aFileOfSchemaOneRunsTheMarksStepToo() {
         val kv = MapKeyValue(
@@ -239,6 +241,60 @@ class MigrationsTest {
             """{"secondarySize":"default","secondarySide":"right"}""",
             kv.map["style"],
         )
+    }
+
+    // Schema 4 to 5: the pairs of six house blends.
+
+    /** Each pair in any Blend, with the other keys of the Blend as they were. */
+    @Test
+    fun aPairOfTheSixHouseBlendsGetsItsAutoSwitchValue() {
+        AUTO_PAIRS.entries.forEachIndexed { i, (old, new) ->
+            val key = "field.${if (i == 0) 10 else i}"
+            val rest = ""","tap":"none","style":{"layout":"header"}"""
+            val kv = MapKeyValue(
+                key to """{"main":"${old.first}","second":"${old.second}"$rest}""",
+                "style" to "{}",
+            )
+            Migrations.run(4, kv)
+            val after = mapOf(
+                key to """{"main":"${new.first}","second":"${new.second}"$rest}""", "style" to "{}",
+            )
+            assertEquals("$old", after, kv.map)
+            Migrations.run(4, kv)
+            assertEquals("$old, once more", after, kv.map)
+        }
+    }
+
+    /** What the step makes is a house blend of this build, and what it takes is one no more. */
+    @Test
+    fun theNewPairsAreHouseBlends() {
+        val blends = HouseBlendTableGen.rows.map { it.main.value to it.second.value }
+        assertEquals(6, AUTO_PAIRS.size)
+        assertEquals(emptyList<Any>(), AUTO_PAIRS.values.filter { it !in blends })
+        assertEquals(emptyList<Any>(), AUTO_PAIRS.keys.filter { it in blends })
+    }
+
+    /** Another pair with one of those values, the pair turned round, a single value, no record. */
+    @Test
+    fun theAutoSwitchStepLeavesEveryOtherBlendAsItIs() {
+        val texts = listOf(
+            """{"main":"SUNSET","second":"TIME_OF_ARRIVAL"}""",
+            """{"main":"ELEVATION_REMAINING","second":"DESCENT_REMAINING"}""",
+            """{"main":"ELEVATION_REMAINING"}""",
+            """{"second":"SUNSET"}""",
+            """{"main":1,"second":"SUNSET"}""",
+            "{}",
+            """["TIME_OF_ARRIVAL","SUNSET"]""",
+            "not json",
+        )
+        for (text in texts) {
+            val kv = MapKeyValue("field.1" to text, "field.10" to text)
+            Migrations.run(4, kv)
+            assertEquals(mapOf("field.1" to text, "field.10" to text), kv.map)
+        }
+        val none = MapKeyValue()
+        Migrations.run(4, none)
+        assertEquals(emptyMap<String, Any>(), none.map)
     }
 
     private fun stepsFrom(schema: Int): List<String> {
@@ -268,5 +324,22 @@ class MigrationsTest {
             fail("no step may read or write this file")
             throw AssertionError()
         }
+    }
+
+    private companion object {
+        /** The six house blends of 1.0.0, and what each is now. */
+        val AUTO_PAIRS = mapOf(
+            ("ELEVATION_REMAINING" to "ELEVATION_GAIN") to
+                ("doppio:AUTO_CLIMB_LEFT" to "ELEVATION_GAIN"),
+            ("ELEVATION_REMAINING" to "DISTANCE_TO_TOP") to
+                ("doppio:AUTO_CLIMB_LEFT" to "DISTANCE_TO_TOP"),
+            ("doppio:TO_POI" to "doppio:ASCENT_TO_POI") to
+                ("doppio:TO_POI" to "doppio:AUTO_CLIMB_TO_POI"),
+            ("doppio:ASCENT_TO_POI" to "ELEVATION_REMAINING") to
+                ("doppio:AUTO_CLIMB_TO_POI" to "doppio:AUTO_CLIMB_LEFT"),
+            ("TIME_OF_ARRIVAL" to "SUNSET") to ("TIME_OF_ARRIVAL" to "doppio:AUTO_SUN"),
+            ("TIME_TO_SUNSET" to "TIME_TO_DESTINATION") to
+                ("doppio:AUTO_TIME_TO_SUN" to "TIME_TO_DESTINATION"),
+        )
     }
 }

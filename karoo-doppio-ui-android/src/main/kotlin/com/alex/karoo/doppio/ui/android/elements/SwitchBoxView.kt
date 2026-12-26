@@ -23,7 +23,7 @@ class SwitchBoxView(context: Context) : ElementView<SwitchBox>(context) {
         chrome.fade(this, e.enabled)
         toggle.bind(e.on, e.toggleWord, deps, this)
         val palette = deps.palette
-        texts.bind(e.title, emptyList(), deps.fonts, palette.text, palette.muted)
+        texts.bind(e.title, emptyList(), deps, palette.text, palette.muted)
         invalidate()
     }
 

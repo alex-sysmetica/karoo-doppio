@@ -1,12 +1,15 @@
 package com.alex.karoo.doppio.app.values
 
+import com.alex.karoo.doppio.app.core.catalogue.AutoRule
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.catalogue.FormatId
 import com.alex.karoo.doppio.app.core.catalogue.Gate
 import com.alex.karoo.doppio.app.core.catalogue.Need
 import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.values.AutoPick
 import com.alex.karoo.doppio.app.core.values.Hold
 import com.alex.karoo.doppio.app.core.values.LapGate
 import com.alex.karoo.doppio.app.core.values.NavKind
@@ -25,6 +28,7 @@ import com.alex.karoo.doppio.app.ride.RideLog
 import com.alex.karoo.doppio.app.store.RuntimeStore
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -32,11 +36,20 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/** What a value shows now: [reading] of the value [id], itself or a side of an auto-switch one. */
+data class ShownReading(val id: ValueId, val reading: Reading)
 
 /**
  * Turns a value id into a flow of readings, from the link's streams: the one maker of readings.
@@ -63,6 +76,8 @@ import kotlinx.coroutines.launch
  *   calculation and stores it when it differs, but not before it saw the ride in a phase that
  *   is not IDLE: before the first ride event the link says IDLE because it knows nothing, and
  *   the stored memory of a ride that goes on would be removed.
+ * - An auto-switch value (`SourceDef.Auto`) has no reading of its own: [shown] says which of its
+ *   two values shows now, with that value's reading ([AutoPick]).
  *
  * A failure while a value takes an event, in its calculation or in the store of the ride memory,
  * leaves it with no data until the next event, and goes to [log] once per value. It never ends
@@ -82,6 +97,7 @@ class ValueHub(
 ) {
     private val hold = Hold()
     private val readings = ConcurrentHashMap<ValueId, Flow<Reading>>()
+    private val autos = ConcurrentHashMap<ValueId, Flow<ShownReading>>()
     private val pins = HashMap<ValueId, Job>()
 
     /** The values whose failure is in the log. */
@@ -95,11 +111,75 @@ class ValueHub(
     /** Emits "no data yet" at once, then the stream's readings. */
     fun reading(id: ValueId): Flow<Reading> = readings.getOrPut(id) {
         val def = catalogue.byId(id) ?: return@getOrPut flowOf(NOT_YET)
-        readingsOf(def).distinctUntilChanged().shareIn(
-            scope,
-            SharingStarted.WhileSubscribed(KEEP_AFTER_MS, replayExpirationMillis = 0),
-            replay = 1,
-        )
+        if (def.auto) shown(id).map { it.reading } else readingsOf(def).shared()
+    }
+
+    /**
+     * The value [id] shows and its reading: [id] itself, or the side an auto-switch value is on.
+     * Fields with the same auto-switch value are always on the same side.
+     */
+    fun shown(id: ValueId): Flow<ShownReading> {
+        val auto = catalogue.byId(id)?.source as? SourceDef.Auto
+            ?: return reading(id).map { ShownReading(id, it) }
+        return autos.getOrPut(id) { sidesOf(auto).shared() }
+    }
+
+    private fun <T> Flow<T>.shared(): Flow<T> = distinctUntilChanged().shareIn(
+        scope,
+        SharingStarted.WhileSubscribed(KEEP_AFTER_MS, replayExpirationMillis = 0),
+        replay = 1,
+    )
+
+    /** Counts the starts and ends of rides: at each, an auto-switch value forgets its side. */
+    private val rideEdges by lazy {
+        link.ride.map { it == RidePhase.IDLE }.distinctUntilChanged().drop(1)
+            .scan(0) { edges, _ -> edges + 1 }
+            .stateIn(scope, SharingStarted.Eagerly, 0)
+    }
+
+    /**
+     * The sides of [auto], one after the other. The choice is made at each reading of either side,
+     * and once more when the event that shows is over. The two readings of one moment come one
+     * after the other, so a new side, and numbers of another way, wait [SETTLE_MS] for the other
+     * reading before they show or are remembered, and the choice is made again from both.
+     *
+     * The side is remembered while no field shows the value, so a field on another page comes back
+     * as it was. A ride that starts or ends forgets it.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun sidesOf(auto: SourceDef.Auto): Flow<ShownReading> {
+        val first = requireNotNull(catalogue.byId(auto.first))
+        val second = requireNotNull(catalogue.byId(auto.second))
+        val pick = AutoPick(auto.rule)
+        var ride = rideEdges.value
+        return channelFlow {
+            var on = pick.side(null, null)
+            combine(reading(first.id), reading(second.id), rideEdges, ::Triple)
+                .collectLatest { (a, b, edges) ->
+                    if (edges != ride) pick.forget()
+                    ride = edges
+                    while (true) {
+                        val up = AutoPick.number(first, a, now())
+                        val down = AutoPick.number(second, b, now())
+                        val next = pick.side(up, down)
+                        if (next != on || pick.startsAnew(up, down)) delay(SETTLE_MS)
+                        on = next
+                        pick.keep(up, down)
+                        val isFirst = next == AutoPick.Side.FIRST
+                        val def = if (isFirst) first else second
+                        val shows = if (isFirst) a else b
+                        val left = if (isFirst) up else down
+                        if (left == null || auto.rule != AutoRule.NEXT_EVENT) {
+                            send(ShownReading(def.id, shows))
+                            break
+                        }
+                        send(ShownReading(def.id, AutoPick.coming(def, shows, left)))
+                        // Only a clock value is over with nothing new from its stream.
+                        if (def.format != FormatId.CLOCK) break
+                        delay((AutoPick.untilNext(left) * MS_PER_S).toLong() + 1)
+                    }
+                }
+        }.conflate()
     }
 
     /**
@@ -130,6 +210,7 @@ class ValueHub(
             is SourceDef.StreamPair -> StreamState(def, source.typeId, source.aId, source.bId)
             is SourceDef.ZoneStream -> StreamState(def, source.typeId, source.fieldId, null)
             is SourceDef.Derived -> DerivedState(def, DerivedTable.of(source.calc))
+            is SourceDef.Auto -> error("${def.id.value} has no reading of its own")
         }
         val events = Channel<Event>(Channel.UNLIMITED)
         for (typeId in state.typeIds) {
@@ -435,6 +516,10 @@ class ValueHub(
 
         /** The values of a route that keep their last number once it has ended, as a total does. */
         val KEPT_AFTER_ROUTE = setOf(ValueIds.ELEVATION_REMAINING, ValueIds.DESCENT_REMAINING)
+
+        /** How long a new side, or another way, waits for the other reading of its moment. */
+        const val SETTLE_MS = 100L
+        const val MS_PER_S = 1_000
 
         /** How long a reading outlives its last collector: as long as its streams stay open. */
         const val KEEP_AFTER_MS = StreamHub.STOP_AFTER_MS

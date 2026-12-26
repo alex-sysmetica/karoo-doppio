@@ -47,6 +47,7 @@ import com.alex.karoo.doppio.ui.SkipPill
 import com.alex.karoo.doppio.ui.Step
 import com.alex.karoo.doppio.ui.Swatch
 import com.alex.karoo.doppio.ui.SwitchBox
+import com.alex.karoo.doppio.ui.Tag
 import com.alex.karoo.doppio.ui.Tape
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
@@ -129,6 +130,7 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
             id, rect, e.fixed, if (e.enabled) RowKind.NAV else RowKind.STATIC,
             icon = null, swatch = e.swatch?.ref(), title = parts.title, sub = parts.sub,
             on = null, toggleWord = null, count = null, open = null, spoken = spoken,
+            tag = tag(e),
         )
         "switch.srow" -> Row(
             id, rect, e.fixed, RowKind.SWITCH,
@@ -170,6 +172,7 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
             selected = flag(e.selected, "selected"),
             enabled = e.enabled,
             spoken = spoken,
+            tag = tag(e),
         )
         "preset", "preset.oc" -> FieldOptionCard(
             id, rect, e.fixed, shots, e.text,
@@ -179,7 +182,7 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         "card", "democ" -> FieldCard(
             id, rect, e.fixed, shots.single(), title = parts.title, sub = parts.sub,
             chevron = false, previewW = if (e.type == "card") CARD_PREVIEW_W else DEMO_PREVIEW_W,
-            selected = e.selected == true, spoken = spoken,
+            selected = e.selected == true, spoken = spoken, tag = tag(e),
         )
         "sw" -> Swatch(
             id, rect, e.fixed, (e.swatch ?: error("$where.${id.id} has no swatch")).ref(),
@@ -229,3 +232,7 @@ private fun innerOf(e: ElementLine, shots: List<FieldShot>, ctx: BuildCtx): Elem
     val id = ElementId("${e.id.id}.inner")
     return shots.singleOrNull()?.let { Field(id, e.rect, false, it, e.scale ?: 1.0, 0.0) }
 }
+
+/** The tag of [e], from its word and its place; the mark is no fact of a line. */
+private fun tag(e: ElementLine): Tag? =
+    e.tagAt?.let { Tag(MarkIds.AUTO_SWITCH, checkNotNull(e.parts?.tag) { "no word: ${e.id}" }, it) }

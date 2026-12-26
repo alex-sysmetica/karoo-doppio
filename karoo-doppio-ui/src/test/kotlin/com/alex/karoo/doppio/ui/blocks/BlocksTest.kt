@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.ui.Chip
 import com.alex.karoo.doppio.ui.ChipBand
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.IconRef
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionVariant
@@ -545,6 +546,45 @@ class BlocksTest {
         assertNull((list[0] as Row).open)
         val stops = frame.stops.filterNot { it.inStrip }.map { it.id.id }
         assertEquals(listOf("v-0-0", "v-2-0", "v-2-1"), stops)
+    }
+
+    /** One more filter, first in the strip, that has no section: only what is tagged with it. */
+    @Test
+    fun chipPickerWithAnExtraFilter() {
+        val auto = PickerSection("auto", "Auto", IconRef("cat_auto"), "")
+        fun page(view: ViewState) = chipPicker(
+            ui, "MAIN VALUE", view, sections, lead = null, leadGap = 16,
+            items = { s -> (0..1).map { item("v-${sections.indexOf(s)}-$it") } }, itemGap = 8,
+            tagged = { filter, other ->
+                PickerBand("1 item", listOf(item("v-${sections.indexOf(other)}-1")))
+                    .takeIf { filter === auto && other.id != "speed" }
+            },
+            closing = text("note", 60.0, TextStyle.SMALL), start = emptyList(),
+            announce = { s -> Said(s?.id ?: "all") }, extra = auto,
+        )
+        val all = page(ViewState())
+        val chips = all.elements.filterIsInstance<Chip>()
+        assertEquals(listOf("ca", "c0", "c1", "c2"), chips.map { it.id.id })
+        assertEquals(listOf(30.0, 115.0, 200.0, 285.0), chips.map { it.rect.x })
+        assertEquals("no section of its own", 3, all.elements.count { it.id.id.startsWith("h") })
+        val stops = all.stops.associateBy { it.id.id }
+        val button = SpokenRole.BUTTON
+        assertEquals(Spoken("Auto", null, button, "category 1 of 4"), stops.getValue("ca").spoken)
+        assertEquals(Spoken("Power", null, button, "category 3 of 4"), stops.getValue("c1").spoken)
+        val pick = stops.getValue("ca").press(Unit)!!
+        assertEquals(ViewState(filter = "auto"), pick.view)
+        assertEquals("the first item it finds", StopId("v-1-1"), pick.focus)
+        assertEquals(Said("auto"), pick.say)
+
+        val frame = page(ViewState(filter = "auto"))
+        val picked = frame.elements.filterIsInstance<Chip>().filter { it.picked }
+        assertEquals(listOf("ca"), picked.map { it.id.id })
+        val list = frame.elements.filter { it.id.id.matches(Regex("h\\d|v-.*|note")) }
+        assertEquals(listOf("h1", "v-1-1", "h2", "v-2-1"), list.map { it.id.id })
+        assertTrue(list.filterIsInstance<Row>().all { it.open == null && it.count == "1 item" })
+        val back = frame.stops.single { it.id.id == "cx" }.press(Unit)!!
+        assertEquals(ViewState(), back.view)
+        assertEquals(StopId("ca"), back.focus)
     }
 
     /** The strip scroll is clamped to the strip; a chip's press moves the strip to keep it in. */

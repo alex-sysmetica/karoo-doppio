@@ -137,7 +137,7 @@ object HouseBlendTableGen : HouseBlendTable {
         ),
         HouseBlend(
             category = GroupIds.CLIMB,
-            main = ValueIds.ELEVATION_REMAINING,
+            main = ValueIds.DOPPIO_AUTO_CLIMB_LEFT,
             second = ValueIds.ELEVATION_GAIN,
             line = StringIds.DESC_TO_CLIMB_AND_CLIMBED,
             mainSample = Sample.Text("920"),
@@ -145,7 +145,7 @@ object HouseBlendTableGen : HouseBlendTable {
         ),
         HouseBlend(
             category = GroupIds.CLIMB,
-            main = ValueIds.ELEVATION_REMAINING,
+            main = ValueIds.DOPPIO_AUTO_CLIMB_LEFT,
             second = ValueIds.DISTANCE_TO_TOP,
             line = StringIds.DESC_CLIMBING_LEFT_AND_TOP,
             mainSample = Sample.Text("920"),
@@ -242,7 +242,7 @@ object HouseBlendTableGen : HouseBlendTable {
         HouseBlend(
             category = GroupIds.POI,
             main = ValueIds.DOPPIO_TO_POI,
-            second = ValueIds.DOPPIO_ASCENT_TO_POI,
+            second = ValueIds.DOPPIO_AUTO_CLIMB_TO_POI,
             line = StringIds.DESC_NEXT_STOP_AND_CLIMBING,
             mainSample = Sample.Text("12.4"),
             secondSample = Sample.Text("310"),
@@ -257,8 +257,8 @@ object HouseBlendTableGen : HouseBlendTable {
         ),
         HouseBlend(
             category = GroupIds.POI,
-            main = ValueIds.DOPPIO_ASCENT_TO_POI,
-            second = ValueIds.ELEVATION_REMAINING,
+            main = ValueIds.DOPPIO_AUTO_CLIMB_TO_POI,
+            second = ValueIds.DOPPIO_AUTO_CLIMB_LEFT,
             line = StringIds.DESC_CLIMBING_TO_STOP_AND_FINISH,
             mainSample = Sample.Text("310"),
             secondSample = Sample.Text("920"),
@@ -314,14 +314,14 @@ object HouseBlendTableGen : HouseBlendTable {
         HouseBlend(
             category = GroupIds.TIME,
             main = ValueIds.TIME_OF_ARRIVAL,
-            second = ValueIds.SUNSET,
+            second = ValueIds.DOPPIO_AUTO_SUN,
             line = StringIds.DESC_HOME_BEFORE_DARK,
             mainSample = Sample.Text("18:51"),
             secondSample = Sample.Text("19:42"),
         ),
         HouseBlend(
             category = GroupIds.TIME,
-            main = ValueIds.TIME_TO_SUNSET,
+            main = ValueIds.DOPPIO_AUTO_TIME_TO_SUN,
             second = ValueIds.TIME_TO_DESTINATION,
             line = StringIds.DESC_DAYLIGHT_VS_RIDING,
             mainSample = Sample.Duration(h = 2, min = 51),

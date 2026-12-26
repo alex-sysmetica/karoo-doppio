@@ -191,7 +191,7 @@ internal object ScreenCompare {
             in AS_WRITTEN -> Expected(e.texts("text").joinToString("\n"))
             in PILLS -> Expected(e.texts("text").takeIf { it.isNotEmpty() }?.joinToString("\n"))
             in ROWS -> e.obj("parts")?.let { p ->
-                val ends = listOfNotNull(p.word("toggleWord"), p.word("count"))
+                val ends = listOfNotNull(p.word("toggleWord"), p.word("count"), p.word("tag"))
                 Expected((p.texts("title") + p.texts("sub") + ends).joinToString("\n"))
             }
             in CARDS -> e.obj("parts")?.let { p ->

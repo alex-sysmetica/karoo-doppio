@@ -76,8 +76,12 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
     if (type == "bp") put("inner", "${id.id}.inner".takeIf { f.isNotEmpty() })
     if (type == "opt") put("lead", "${id.id}.lead".takeIf { drawnIcons != null })
     if (type == "keytabs") put("tabs", tabs)
+    if (type in TAGGED) put("tagAt", tagAt)
     if (type == "notice") put("notice", notice?.let { Triple(it.colour, it.selected, it.cards) })
 }
+
+/** The types whose elements can have a tag. */
+private val TAGGED = setOf("row", "opt", "card", "democ")
 
 /** The facts of an element of the app, in the fixture's words. */
 internal fun Element.facts(): Map<String, Any?> = when (this) {
@@ -121,9 +125,9 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
         facts("switch", title + toggleWord, "enabled" to enabled, "on" to on)
     is Segmented -> facts("seg", emptyList())                // its options: ScreenParity
     is Option -> facts(
-        "opt", title + sub + sample,
+        "opt", title + sub + sample + listOfNotNull(tag?.text),
         "selected" to selected, "enabled" to enabled, "lead" to lead?.id?.id,
-        "drawnIcons" to (lead as? IconLeads)?.icons?.map { it.id },
+        "drawnIcons" to (lead as? IconLeads)?.icons?.map { it.id }, "tagAt" to tag?.at,
     )
     is OptionGroup -> facts("group", emptyList())
     is ChipBand -> facts("chips", emptyList())
@@ -151,8 +155,8 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
             DEMO_PREVIEW_W -> "democ"
             else -> "a card with a preview of $previewW px"
         },
-        title + sub,
-        "selected" to selected,
+        title + sub + listOfNotNull(tag?.text),
+        "selected" to selected, "tagAt" to tag?.at,
     )
     is KeyTabs -> facts("keytabs", emptyList(), "tabs" to Tabs(up, down))
     is NoticePreview -> facts(
@@ -167,8 +171,9 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
 
 private fun Row.rowFacts(): Map<String, Any?> = when (kind) {
     RowKind.NAV, RowKind.STATIC -> facts(
-        "row", title + sub,
+        "row", title + sub + listOfNotNull(tag?.text),
         "enabled" to (kind == RowKind.NAV), "swatch" to swatch?.let { ColourId(it.name) },
+        "tagAt" to tag?.at,
     )
     RowKind.SWITCH -> facts(
         "switch.srow", title + sub + listOfNotNull(toggleWord),

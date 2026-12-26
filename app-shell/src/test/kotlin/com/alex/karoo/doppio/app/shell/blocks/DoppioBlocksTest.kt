@@ -312,7 +312,15 @@ class DoppioBlocksTest {
                         .filter { it.value.category == g.id }
                         .map { item("b${it.index}") }
                 },
-                itemGap = 12, closing = null, start = listOf(line.start),
+                itemGap = 12,
+                tagged = { filter, g ->
+                    ctx.catalogue.blends.withIndex()
+                        .filter { it.value.category == g.id }
+                        .filter { filter.id == ctx.catalogue.autoSwitch.id }
+                        .filter { ctx.catalogue.isAuto(it.value) }
+                        .map { item("b${it.index}") }
+                },
+                closing = null, start = listOf(line.start),
             )
         } else {
             val role = line.route.role ?: PickRole.MAIN

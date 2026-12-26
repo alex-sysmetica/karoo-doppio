@@ -75,7 +75,7 @@ class CatalogueSdkTest {
                 is SourceDef.Stream -> Triple(row.id.value, s.typeId, listOf(s.fieldId))
                 is SourceDef.StreamPair -> Triple(row.id.value, s.typeId, listOf(s.aId, s.bId))
                 is SourceDef.ZoneStream -> Triple(row.id.value, s.typeId, listOf(s.fieldId))
-                is SourceDef.Derived -> null
+                is SourceDef.Derived, is SourceDef.Auto -> null
             }
         }
         assertTrue("no value reads a stream", list.isNotEmpty())

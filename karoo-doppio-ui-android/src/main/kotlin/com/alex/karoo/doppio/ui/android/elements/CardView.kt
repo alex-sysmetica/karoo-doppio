@@ -39,7 +39,7 @@ class CardView(context: Context) : ElementView<Card>(context) {
         val fonts = deps.fonts
         when (e.kind) {
             CardKind.HINT ->
-                texts.bind(e.title, e.lines.flatten(), fonts, palette.text, palette.muted)
+                texts.bind(e.title, e.lines.flatten(), deps, palette.text, palette.muted)
             CardKind.NEWS -> {
                 val sans = TextFamily.SANS
                 version.set(fonts, sans, VERSION_WEIGHT, VERSION_SIZE, palette.text)

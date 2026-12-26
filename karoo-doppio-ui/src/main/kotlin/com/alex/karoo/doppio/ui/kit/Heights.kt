@@ -1,6 +1,8 @@
 package com.alex.karoo.doppio.ui.kit
 
 import com.alex.karoo.doppio.ui.Callout
+import com.alex.karoo.doppio.ui.Tag
+import com.alex.karoo.doppio.ui.TagAt
 import com.alex.karoo.doppio.ui.TextStyle
 import kotlin.math.ceil
 import kotlin.math.max
@@ -67,6 +69,12 @@ object Heights {
     /** A line of a numbered step: body text, closer than the body style's own pitch. */
     val STEP_LINE: Double = TextStyle.BODY.sizePx * 1.3
 
+    /**
+     * What a tag under every line (`TagAt.BELOW`) adds to a block of lines: 6 over it, the tag,
+     * and as much under it as a line has under its baseline.
+     */
+    const val TAG_LINE = 6 + Tag.H + 6
+
     /** The block of [titleLines] title lines and [subLines] second lines, the gap between. */
     fun block(titleLines: Int, subLines: Int): Double =
         TextStyle.TITLE.pitchPx * titleLines +
@@ -75,19 +83,21 @@ object Heights {
     /**
      * A navigation row's or a switch row's height: [Dims.ROW_H], or [ROW_PAD] over and under its
      * lines, whichever is more. 103 for one title line and one second line, 36 more for each
-     * title line more, 30 more for each second line more.
+     * title line more, 30 more for each second line more, and [TAG_LINE] more for a tag under
+     * them.
      */
-    fun row(titleLines: Int, subLines: Int): Double =
-        atLeast(Dims.ROW_H, 2 * ROW_PAD + block(titleLines, subLines))
+    fun row(titleLines: Int, subLines: Int, tag: Tag? = null): Double =
+        atLeast(Dims.ROW_H, 2 * ROW_PAD + block(titleLines, subLines) + line(tag))
 
     /**
      * A card with a field preview: [CARD_H], or its padding, its title lines, the gap and its
-     * second lines, whichever is more. 124 up to three lines in all.
+     * second lines, whichever is more. 124 up to three lines in all. A tag under them takes
+     * [TAG_LINE] more.
      */
-    fun card(titleLines: Int, subLines: Int): Double = atLeast(
+    fun card(titleLines: Int, subLines: Int, tag: Tag? = null): Double = atLeast(
         CARD_H,
         CARD_PAD_TOP + TextStyle.TITLE.pitchPx * titleLines + TITLE_SUB_GAP +
-            TextStyle.SUB.pitchPx * subLines + CARD_PAD_BOTTOM,
+            TextStyle.SUB.pitchPx * subLines + line(tag) + CARD_PAD_BOTTOM,
     )
 
     /**
@@ -99,10 +109,12 @@ object Heights {
 
     /**
      * An option of a list on grey (`Option.onGrey`): [LIST_OPTION_PAD_TOP] over its lines and
-     * [LIST_OPTION_PAD_BOTTOM] under them. 90 for one title line and one second line.
+     * [LIST_OPTION_PAD_BOTTOM] under them. 90 for one title line and one second line, and
+     * [TAG_LINE] more for a tag under them.
      */
-    fun listOption(titleLines: Int, subLines: Int): Double =
-        ceil(LIST_OPTION_PAD_TOP + block(titleLines, subLines) + LIST_OPTION_PAD_BOTTOM)
+    fun listOption(titleLines: Int, subLines: Int, tag: Tag? = null): Double = ceil(
+        LIST_OPTION_PAD_TOP + block(titleLines, subLines) + line(tag) + LIST_OPTION_PAD_BOTTOM,
+    )
 
     /** The hint card: [HINT_H], or [HINT_PAD] over and under its lines, whichever is more. */
     fun hint(titleLines: Int, subLines: Int): Double =
@@ -137,6 +149,8 @@ object Heights {
 
     /** The height [lines] lines of a numbered step take, at [STEP_LINE]. */
     fun stepText(lines: Int): Double = ceil(STEP_LINE * lines)
+
+    private fun line(tag: Tag?): Double = if (tag?.at == TagAt.BELOW) TAG_LINE else 0.0
 
     private fun atLeast(min: Int, h: Double): Double = max(min.toDouble(), ceil(h))
 }

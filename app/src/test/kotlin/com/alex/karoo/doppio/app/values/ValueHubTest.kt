@@ -503,9 +503,12 @@ class ValueHubTest {
     fun aRouteThatEndedLeavesNoNumberInEitherOrder() = runTest {
         link.ride.value = RidePhase.RECORDING
         val hub = hub()
-        val left = listOf(ValueIds.ELEVATION_REMAINING, ValueIds.DESCENT_REMAINING)
+        val left = listOf(
+            ValueIds.ELEVATION_REMAINING, ValueIds.DESCENT_REMAINING,
+            ValueIds.DOPPIO_AUTO_CLIMB_LEFT,
+        )
         val ways = ValueTableGen.rows.filter { it.gate == Gate.ROUTE }.map { it.id } - left
-        assertEquals(8, ways.size)
+        assertEquals(9, ways.size)
         val kept = left + ValueIds.DISTANCE_TO_TOP + ValueIds.ELEVATION_TO_TOP
         val seen = (ways + kept).associateWith { watch(hub, it) }
         val endOfStreams = {
@@ -516,6 +519,9 @@ class ValueHubTest {
         for (ends in listOf(listOf(endOfStreams, endOfRoute), listOf(endOfRoute, endOfStreams))) {
             link.nav.value = PROFILED_ROUTE
             sendRoute()
+            // An auto-switch value waits for the numbers of both its sides.
+            advanceTimeBy(150)
+            runCurrent()
             for (id in ways + kept) {
                 assertTrue("$id ${seen[id]?.last()}", seen.getValue(id).last() is Reading.Live)
             }
@@ -809,6 +815,269 @@ class ValueHubTest {
         assertEquals(Reading.Live(2_400_000.0), toSunset.last())
     }
 
+    // The auto-switch values (KE-184).
+
+    /** The side turns, and with it the value that is shown: its id, so its name and icon too. */
+    @Test
+    fun anAutoSwitchValueShowsTheSideItsRulePicks() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val seen = watchShown(hub(), ValueIds.DOPPIO_AUTO_CLIMB_LEFT)
+        assertEquals(listOf(UP to NOT_YET), seen.pairs())
+
+        send(UP, 600.0)
+        send(DOWN, 640.0)
+        assertEquals(UP to Reading.Live(600.0), seen.pairs().last())
+        send(UP, 40.0)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(DOWN to Reading.Live(640.0), seen.pairs().last())
+        send(DOWN, 639.0)
+        val at = "at once on the side that shows"
+        assertEquals(at, DOWN to Reading.Live(639.0), seen.pairs().last())
+    }
+
+    /**
+     * Another route, or the next stop, sends its two numbers one after the other. In between, a
+     * new number stands beside an old one: no side shows from such a pair, and none is remembered,
+     * whichever number is first and whichever side is on.
+     */
+    @Test
+    fun aSideFromTwoWaysNeverShows() = runTest {
+        // What is left before, and on the next way. The next way starts with its climb.
+        val ways = listOf(
+            // 45 up beside the old 640 down is a descent.
+            (600.0 to 640.0) to (45.0 to 300.0),
+            // 40 up beside the new 700 down is a descent.
+            (40.0 to 100.0) to (200.0 to 700.0),
+            // Down at one stop: no climb is left beside the new descent.
+            (0.0 to 60.0) to (310.0 to 120.0),
+            // The climb is too small to be another way by itself.
+            (0.0 to 60.0) to (29.0 to 200.0),
+        )
+        for ((old, new) in ways) for (first in listOf(UP, DOWN)) {
+            val seen = watchShown(hub(), ValueIds.DOPPIO_AUTO_CLIMB_LEFT)
+            send(UP, old.first)
+            send(DOWN, old.second)
+            advanceTimeBy(1_000)
+            runCurrent()
+            val before = seen.size
+            if (first == UP) send(UP, new.first) else send(DOWN, new.second)
+            advanceTimeBy(20)
+            runCurrent()
+            if (first == UP) send(DOWN, new.second) else send(UP, new.first)
+            advanceTimeBy(5_000)
+            runCurrent()
+            val after = seen.pairs().drop(before)
+            val at = "$old to $new, $first first: $after"
+            assertTrue(at, after.isNotEmpty() && after.all { it.first == UP })
+            assertEquals(at, UP to Reading.Live(new.first), after.last())
+        }
+    }
+
+    /** A side alone shows after the short wait: nothing waits for one that stays silent. */
+    @Test
+    fun oneSideAloneShows() = runTest {
+        val seen = watchShown(hub(), ValueIds.DOPPIO_AUTO_CLIMB_LEFT)
+        send(DOWN, 200.0)
+        advanceTimeBy(150)
+        runCurrent()
+        assertEquals(DOWN to Reading.Live(200.0), seen.pairs().last())
+        send(UP, 500.0)
+        advanceTimeBy(150)
+        runCurrent()
+        assertEquals(UP to Reading.Live(500.0), seen.pairs().last())
+    }
+
+    /**
+     * The sunset passes in the middle of a ride with nothing new from its stream: the sunrise shows
+     * by itself, and the sunset again once its stream has tomorrow's.
+     */
+    @Test
+    fun aClockValueTurnsWhenItsEventIsOver() = runTest {
+        val seen = watchShown(hub(), ValueIds.DOPPIO_AUTO_SUN)
+        val sunset = 3_600_000.0
+        val sunrise = 40_000_000.0
+        send(ValueIds.SUNSET, sunset)
+        send(ValueIds.SUNRISE, sunrise)
+        assertEquals(ValueIds.SUNSET to Reading.Live(sunset), seen.pairs().last())
+        advanceTimeBy(3_600_000 - testScheduler.currentTime)
+        runCurrent()
+        assertEquals("not before", ValueIds.SUNSET, seen.last().id)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(ValueIds.SUNRISE to Reading.Live(sunrise), seen.pairs().last())
+
+        send(ValueIds.SUNSET, sunset + DAY_MS)
+        advanceTimeBy(1_000)
+        assertEquals("the sunrise is first", ValueIds.SUNRISE, seen.last().id)
+        send(ValueIds.SUNRISE, sunrise + DAY_MS)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(ValueIds.SUNSET to Reading.Live(sunset + DAY_MS), seen.pairs().last())
+    }
+
+    /**
+     * In the evening the sunrise can still be this morning's: it is the next one, and the time to
+     * it is counted to tomorrow's, not below 0.
+     */
+    @Test
+    fun aSunriseThatIsOverIsTomorrows() = runTest {
+        val seen = watchShown(hub(), ValueIds.DOPPIO_AUTO_TIME_TO_SUN)
+        send(ValueIds.TIME_TO_SUNSET, 70_000_000.0)
+        send(ValueIds.TIME_TO_SUNRISE, -44_000_000.0)
+        advanceTimeBy(150)
+        runCurrent()
+        assertEquals(ValueIds.TIME_TO_SUNRISE to Reading.Live(42_400_000.0), seen.pairs().last())
+        sendState(ValueIds.TIME_TO_SUNRISE, StreamSample.Idle)
+        advanceTimeBy(150)
+        runCurrent()
+        val held = seen.last().reading as Reading.Held
+        assertEquals("a kept one too", Reading.Live(42_400_000.0), held.last)
+    }
+
+    /** With nothing new from either stream all night, the field turns at the sunrise too. */
+    @Test
+    fun theClockTurnsAtTheEventOfTheNextDay() = runTest {
+        val seen = watchShown(hub(), ValueIds.DOPPIO_AUTO_SUN)
+        val sunrise = 1_000.0
+        val sunset = 40_000_000.0
+        send(ValueIds.SUNRISE, sunrise)
+        send(ValueIds.SUNSET, sunset)
+        val times = mapOf(
+            sunrise + 1_000 to ValueIds.SUNSET,
+            sunset + 1_000 to ValueIds.SUNRISE,
+            sunrise + DAY_MS - 1_000 to ValueIds.SUNRISE,
+            sunrise + DAY_MS + 1_000 to ValueIds.SUNSET,
+        )
+        for ((at, side) in times) {
+            advanceTimeBy(at.toLong() - testScheduler.currentTime)
+            runCurrent()
+            assertEquals("at $at", side, seen.last().id)
+        }
+    }
+
+    /** What the last ride showed is no reason for this one. */
+    @Test
+    fun aRideThatStartsChoosesAgain() = runTest {
+        val seen = watchShown(hub(), ValueIds.DOPPIO_AUTO_CLIMB_LEFT)
+        send(UP, 40.0)
+        send(DOWN, 400.0)
+        advanceTimeBy(1_000)
+        send(DOWN, 300.0)
+        advanceTimeBy(1_000)
+        assertEquals("the descent keeps the field", DOWN, seen.last().id)
+        link.ride.value = RidePhase.RECORDING
+        send(UP, 40.0)
+        send(DOWN, 300.0)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(UP to Reading.Live(40.0), seen.pairs().last())
+    }
+
+    /**
+     * The ride ends on the way down, and its last numbers are still there for a moment. They choose
+     * no side for what comes next.
+     */
+    @Test
+    fun aRideThatEndsForgetsTheSide() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        val seen = watchShown(hub, ValueIds.DOPPIO_AUTO_CLIMB_LEFT)
+        send(UP, 10.0)
+        send(DOWN, 300.0)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(DOWN, seen.last().id)
+        link.ride.value = RidePhase.IDLE
+        runCurrent()
+        for (id in listOf(UP, DOWN)) link.send(stream(id).typeId, StreamSample.Idle)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals("as if nothing had shown", UP, seen.last().id)
+    }
+
+    /**
+     * The rider looks at another page for a minute. The field comes back on its side: from these
+     * numbers alone it would be the climb. Another ride in between has a choice of its own.
+     */
+    @Test
+    fun aFieldThatWasOffScreenComesBackOnItsSide() = runTest {
+        for (anotherRide in listOf(false, true)) {
+            link.ride.value = RidePhase.RECORDING
+            val hub = hub()
+            val seen = mutableListOf<ShownReading>()
+            val page = launch { hub.shown(ValueIds.DOPPIO_AUTO_CLIMB_LEFT).toList(seen) }
+            runCurrent()
+            send(UP, 40.0)
+            send(DOWN, 400.0)
+            advanceTimeBy(1_000)
+            send(DOWN, 300.0)
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(DOWN, seen.last().id)
+            page.cancel()
+            advanceTimeBy(60_000)
+            runCurrent()
+            assertEquals("the streams are closed", 0, collectors(UP))
+            if (anotherRide) {
+                link.ride.value = RidePhase.IDLE
+                runCurrent()
+                link.ride.value = RidePhase.RECORDING
+                runCurrent()
+            }
+            val back = mutableListOf<ShownReading>()
+            val again = launch { hub.shown(ValueIds.DOPPIO_AUTO_CLIMB_LEFT).toList(back) }
+            runCurrent()
+            if (!anotherRide) assertEquals("at once", listOf(DOWN to NOT_YET), back.pairs())
+            send(UP, 39.0)
+            send(DOWN, 290.0)
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(if (anotherRide) UP else DOWN, back.last().id)
+            again.cancel()
+            advanceTimeBy(60_000)
+            runCurrent()
+        }
+    }
+
+    /** Two fields with one auto-switch value share its choice and its streams. */
+    @Test
+    fun fieldsWithOneAutoSwitchValueShareItsSide() = runTest {
+        val hub = hub()
+        val a = watchShown(hub, ValueIds.DOPPIO_AUTO_CLIMB_LEFT)
+        send(UP, 40.0)
+        send(DOWN, 400.0)
+        advanceTimeBy(1_000)
+        send(DOWN, 300.0)
+        advanceTimeBy(1_000)
+        val b = watchShown(hub, ValueIds.DOPPIO_AUTO_CLIMB_LEFT)
+        assertEquals(1, collectors(UP))
+        assertEquals(a.last(), b.last())
+        assertEquals(DOWN, b.last().id)
+        assertEquals(Reading.Live(300.0), watch(hub, ValueIds.DOPPIO_AUTO_CLIMB_LEFT).last())
+    }
+
+    /** Any other value is shown as itself. */
+    @Test
+    fun aValueThatDoesNotSwitchIsShownAsItself() = runTest {
+        val seen = watchShown(hub(), ValueIds.SPEED)
+        send(ValueIds.SPEED, 7.0)
+        assertEquals(
+            listOf(ValueIds.SPEED to NOT_YET, ValueIds.SPEED to Reading.Live(7.0)),
+            seen.pairs(),
+        )
+    }
+
+    /** What [id] shows, collected from now on. */
+    private fun TestScope.watchShown(hub: ValueHub, id: ValueId): List<ShownReading> {
+        val seen = mutableListOf<ShownReading>()
+        backgroundScope.launch { hub.shown(id).toList(seen) }
+        runCurrent()
+        return seen
+    }
+
+    private fun List<ShownReading>.pairs() = map { it.id to it.reading }
+
     /** [now] is the wall clock: by default it runs with the test's time, as the device's does. */
     private fun TestScope.hub(now: () -> Long = { testScheduler.currentTime }) = ValueHub(
         link,
@@ -884,6 +1153,11 @@ class ValueHubTest {
     )
 
     private companion object {
+        /** The two sides of what is left to climb. */
+        val UP = ValueIds.ELEVATION_REMAINING
+        val DOWN = ValueIds.DESCENT_REMAINING
+        const val DAY_MS = 86_400_000.0
+
         /** The device's start all tests are in. */
         const val BOOT = 7L
 

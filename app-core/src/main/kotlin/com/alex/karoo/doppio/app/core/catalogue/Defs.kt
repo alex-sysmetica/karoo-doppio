@@ -46,7 +46,10 @@ data class ValueDef(
     val keepsLast: Boolean,
     val needs: Need,
     val restsAtZero: Boolean = false,
-)
+) {
+    /** An auto-switch value: it shows one of two others, and the lists say so with a tag. */
+    val auto: Boolean get() = source is SourceDef.Auto
+}
 
 /**
  * What a value needs before its first number. [WORKOUT] and [NONE] give `--`. A last-lap value's
@@ -99,6 +102,23 @@ sealed interface SourceDef {
 
     /** One of Doppio's own calculations, by its id in `DerivedTable`. */
     data class Derived(val calc: DerivedId) : SourceDef
+
+    /**
+     * An auto-switch value (KE-184): one of two other values of the catalogue, whichever [rule]
+     * picks now. The field is then that value's own, with its name, icon and format. [first] is
+     * the side of the previews and of a field that has no number yet; the row's own name, icon
+     * and sample are its.
+     */
+    data class Auto(val first: ValueId, val second: ValueId, val rule: AutoRule) : SourceDef
+}
+
+/** How an auto-switch value picks its side. The rules are in `AutoPick`. */
+enum class AutoRule {
+    /** The sunset or the sunrise, whichever comes first. */
+    NEXT_EVENT,
+
+    /** What is left to climb, until nearly all that is left is a descent. */
+    CLIMB_FIRST,
 }
 
 /** A picker group or a blend category. [iconSlot] is `cat_<id>`. */
@@ -135,10 +155,11 @@ interface ValueTable {
     val rows: List<ValueDef>
 }
 
-/** The picker groups and the blend categories. Read through `Catalogue`. */
+/** The picker groups, the blend categories and the filter of both. Read through `Catalogue`. */
 interface GroupTable {
     val groups: List<GroupDef>
     val blendCategories: List<GroupDef>
+    val autoSwitch: GroupDef
 }
 
 /** The house blends, in list order. Read through `Catalogue`. */

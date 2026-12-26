@@ -79,7 +79,7 @@ class OptionView(context: Context, factory: ElementViewFactory) : ElementView<Op
         val grey = if (e.enabled) chrome.subColour(palette, e.selected) else palette.unavailableSub
         val language = e.variant == OptionVariant.LANGUAGE
         val ink = if (note(e)) palette.muted else palette.text
-        texts.bind(e.title, if (language) emptyList() else e.sub, deps.fonts, ink, grey)
+        texts.bind(e.title, if (language) emptyList() else e.sub, deps, ink, grey, e.tag)
         asidePen.set(deps.fonts, TextStyle.SMALL, grey)
         invalidate()
     }

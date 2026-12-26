@@ -18,6 +18,7 @@ import java.time.Instant
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
@@ -65,7 +66,9 @@ class DebugWatch(
             Part(link.nav) { listOf(nav(link.nav.value)) },
             Part(link.page) { listOf(page(link.page.value, ownTypes)) },
             Part(display.on) { listOf("display ${if (display.on.value) "on" else "off"}") },
-            Part(theme.theme) { listOf("theme ${theme.theme.value}") },
+            // In the head only. A Karoo that turns dark by itself does so at sunset, and the time
+            // of a sunset says where the ride is.
+            Part(emptyFlow()) { listOf("theme ${theme.theme.value}") },
             // Summer time starts and ends with no word from Android: read the zone again.
             Part(merge(locale.system, locale.timeChanges, config.app, everyMinute())) {
                 listOf(language())

@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.log
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -34,11 +35,12 @@ import org.junit.Test
 class DebugWatchTest {
     private val store = ConfigStore(MemoryKeyValue(), newestRelease = "1.0.0")
     private val link = FakeKarooLink()
+    private val theme = FakeTheme()
     private val locale = FakeLocale()
     private val display = FakeDisplay()
     private val log = RecordingLog().apply { recording = 1 }
     private val watch =
-        DebugWatch(store, link, FakeTheme(), locale, display, "TYPE_EXT::doppio::", log)
+        DebugWatch(store, link, theme, locale, display, "TYPE_EXT::doppio::", log)
 
     @Test
     fun theStateHasEverySourceOnce() {
@@ -81,6 +83,17 @@ class DebugWatchTest {
             runCurrent()
         }
         assertEquals(listOf("display off", "display on"), log.details)
+    }
+
+    /** A Karoo that turns dark by itself does so at sunset: the moment says where the ride is. */
+    @Test
+    fun theThemeIsInTheHeadOnly() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        theme.theme.value = Theme.DARK
+        runCurrent()
+        assertEquals(emptyList<String>(), log.details)
+        assertTrue(watch.lines().contains("theme DARK"))
     }
 
     /**

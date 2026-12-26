@@ -1317,6 +1317,21 @@ class FieldSessionTest(private val measured: Measured) {
         val said = rig.said()
         assertEquals(listOf("view.start", "frame"), said.map { it.substringBefore(" ") })
         assertTrue("$said", " preview=true " in said.first())
+    /** A Karoo that turns dark by itself does so at sunset: the moment says where the ride is. */
+    @Test
+    fun aKarooThatTurnsDarkLeavesNoLine() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        rig.log.recording = 1
+        advance(6_000)
+        val lines = rig.log.details.size
+        val light = rig.sink.last.palette
+        rig.theme.theme.value = Theme.DARK
+        advance(6_000)
+        assertNotEquals(light, rig.sink.last.palette)
+        assertEquals("${rig.said()}", lines, rig.log.details.size)
+    }
+
         assertTrue("$said", "why=first main=\"" in said.last())
     }
 
@@ -1456,6 +1471,41 @@ class FieldSessionTest(private val measured: Measured) {
         }
     }
 
+    @Test
+    fun theSunsStreamsStayOutOfTheLog() {
+        val sun = setOf("FIELD_SUN_TIME_ID", "FIELD_SUN_TYPE_ID")
+        val timeToSun = setOf("FIELD_TIME_TO_SUN_TIME_ID", "FIELD_SUN_TYPE_ID")
+        val expected = mapOf(
+            "TYPE_SUNRISE_ID" to sun,
+            "TYPE_SUNSET_ID" to sun,
+            "TYPE_TIME_TO_SUNRISE_ID" to timeToSun,
+            "TYPE_TIME_TO_SUNSET_ID" to timeToSun,
+        )
+        assertEquals(expected, SessionTrace.SUN_STREAMS)
+    }
+
+    /** A sun value says less and less at a sunset: its stream has no time, then it is idle. */
+    @Test
+    fun aSunValueThatGoesSilentLeavesNoLine() = runTest {
+        val configs = listOf(ValueIds.SUNSET, ValueIds.TIME_TO_SUNSET).flatMap {
+            listOf(FieldConfig(it, ValueIds.SPEED), FieldConfig(ValueIds.SPEED, it))
+        }
+        for (config in configs) {
+            val id = listOf(config.main, config.second).first { it != ValueIds.SPEED }!!
+            val rig = rig(config)
+            rig.log.recording = 1
+            rig.start()
+            rig.send(id, 7_200_000.0)
+            advance(3_000)
+            val lines = rig.log.details.size
+            rig.sendWithoutItsKey(id)
+            advance(3_000)
+            rig.sendIdle(id)
+            advance(3_000)
+            assertEquals("$config ${rig.said()}", lines, rig.log.details.size)
+        }
+    }
+
     private fun TestScope.turnsWithoutALine(rig: Rig, what: String, turn: () -> Unit) {
         advance(3_000)
         val lines = rig.log.details.size
@@ -1592,6 +1642,13 @@ class FieldSessionTest(private val measured: Measured) {
         fun sendIdle(id: ValueId) {
             val source = CATALOGUE.byId(id)!!.source as SourceDef.Stream
             link.send(source.typeId, StreamSample.Idle)
+            scope.runCurrent()
+        }
+
+        /** A point of [id]'s stream that has all but its number. */
+        fun sendWithoutItsKey(id: ValueId) {
+            val source = CATALOGUE.byId(id)!!.source as SourceDef.Stream
+            link.send(source.typeId, StreamSample.Streaming(mapOf("ANOTHER_FIELD_ID" to 1.0)))
             scope.runCurrent()
         }
 

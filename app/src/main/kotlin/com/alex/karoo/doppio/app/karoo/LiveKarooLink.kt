@@ -44,13 +44,15 @@ import kotlinx.coroutines.launch
  *   dropped has ended. Before the first [acquire] it emits nothing.
  *
  * [scope] is the process's: the connection's scope is its child. [log] counts every subscribe
- * after an end, and its detail has every end.
+ * after an end, and its detail has every end. It does not say what the streams of the
+ * types in [untold] send, as long as they send no other keys than the ones given there.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveKarooLink(
     private val port: KarooPort,
     private val scope: CoroutineScope,
     private val log: RideLog,
+    private val untold: Map<String, Set<String>>,
 ) : KarooLink {
     /** Held while the count changes and while a consumer is added. */
     private val lock = Any()
@@ -82,7 +84,7 @@ class LiveKarooLink(
             val connection = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.job()))
             linkScope = connection
             EventKind.entries.forEach { listen(connection, it, ends = 0) }
-            hub.value = Hub.Up(StreamHub(port, connection, log, lock))
+            hub.value = Hub.Up(StreamHub(port, connection, log, lock, untold))
         }
     }
 

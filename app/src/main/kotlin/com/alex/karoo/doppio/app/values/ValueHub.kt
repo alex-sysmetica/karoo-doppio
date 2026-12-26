@@ -444,7 +444,8 @@ class ValueHub(
      *   calculation answers.
      * - While an input does not stream after a number, the value keeps that number:
      *   `Held(last, what that input says)` with no deadline. So between two climbs, when the
-     *   climb stream is `Idle`, the climb values keep the last climb's numbers.
+     *   climb stream is `Idle`, the climb values keep the last climb's numbers. An input that ended
+     *   for good ([DerivedCalc.isOver]) keeps nothing: the calculation answers.
      * - Before its first number, with an input that does not stream, the ride's navigation
      *   decides. Without a route or a destination the value takes that input's own reading, so
      *   it draws the word of its need (`No Route`). With one the calculation answers: a POI
@@ -503,6 +504,7 @@ class ValueHub(
         private fun next(inputs: DerivedInputs, nowMs: Long): Reading {
             val dropped = typeIds.firstOrNull { samples[it] !is StreamSample.Streaming }
                 ?: return keptInGap(inputs, nowMs) ?: calc.compute(inputs)
+            if (calc.isOver(inputs)) return calc.compute(inputs)
             // The one place of the rule for an input that does not stream: the climb stream's
             // Idle between two climbs keeps the last climb's numbers too, for now. For `--` there
             // instead, let the calculation answer here when `dropped` is the climb stream and its

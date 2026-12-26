@@ -43,16 +43,19 @@ internal fun poiNav(
         80 * POI_KM to 0.0,
     ),
     rejoinM: Double? = null,
-) = NavSnapshot(kind, routeM, reversed, pois, profile, rejoinM)
+    onTheWay: Boolean = false,
+) = NavSnapshot(kind, routeM, reversed, pois, profile, rejoinM, onTheWay)
 
 /** The point of the distance to the destination: the first key is not the distance. */
 internal fun poiDestination(
     leftM: Double? = 60 * POI_KM,
     onRoute: Double? = 1.0,
+    state: Double? = null,
 ): StreamSample = StreamSample.Streaming(
     buildMap {
         put("another key", 3.0)
         onRoute?.let { put(DerivedSdkIds.FIELD_ON_ROUTE, it) }
+        state?.let { put(DerivedSdkIds.FIELD_NAVIGATION_STATE, it) }
         leftM?.let { put(poiStream(ValueIds.DISTANCE_TO_DESTINATION).fieldId, it) }
     },
 )

@@ -308,6 +308,23 @@ class StreamHubTest {
         assertEquals(emptyList<String>(), port.calls)
     }
 
+    /** A place shared from the phone in the middle of a route, and the route again after it. */
+    @Test
+    fun aPlaceChosenOnARouteIsAPointOnTheWay() = runTest {
+        val link = link()
+        link.acquire()
+        val place = NavSnapshot(NavKind.DESTINATION, null, false, emptyList())
+        port.event(EventKind.NAV, PortEvent.Nav(place))
+        assertEquals(place, link.nav.value)
+        port.event(EventKind.NAV, PortEvent.Nav(ROUTE))
+        repeat(2) {
+            port.event(EventKind.NAV, PortEvent.Nav(place))
+            assertEquals(place.copy(onTheWay = true), link.nav.value)
+        }
+        port.event(EventKind.NAV, PortEvent.Nav(ROUTE))
+        assertEquals(ROUTE, link.nav.value)
+    }
+
     @Test
     fun theEventsBecomeTheLinksState() = runTest {
         val link = link()

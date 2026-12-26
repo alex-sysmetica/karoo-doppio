@@ -40,6 +40,9 @@ enum class RidePhase { IDLE, RECORDING, PAUSED }
  * distance along the route and the elevation there, both in m, sorted by distance. It is empty
  * without a route profile. [rejoinM] is where the way back meets the route, in m along it, while
  * the Karoo leads the rider back; `null` on the route, and when nobody knows the place.
+ *
+ * On the way to a destination [routeElevation] is the profile of that way, and [onTheWay] says that
+ * the rider chose the destination while a route was loaded ([after]).
  */
 data class NavSnapshot(
     val kind: NavKind,
@@ -48,7 +51,17 @@ data class NavSnapshot(
     val poiDistancesM: List<Double>,
     val routeElevation: List<Pair<Double, Double>> = emptyList(),
     val rejoinM: Double? = null,
-)
+    val onTheWay: Boolean = false,
+) {
+    /**
+     * This state, coming after [before]. A place that is chosen, or shared from the phone, while a
+     * route is loaded takes the route's place without a pause, and the Karoo does not say that
+     * there was one. It is a point on the way, and so is the next one after it.
+     */
+    fun after(before: NavSnapshot): NavSnapshot = copy(
+        onTheWay = kind == NavKind.DESTINATION && (before.kind == NavKind.ROUTE || before.onTheWay),
+    )
+}
 
 /** Only [ROUTE] has points of interest. */
 enum class NavKind { IDLE, ROUTE, DESTINATION }

@@ -156,10 +156,17 @@ class SdkKarooPortTest {
             Symbol.POI(id = "d", lat = 1.0, lng = 2.0),
             polyline = "a text",
         )
+        val place = NavSnapshot(NavKind.DESTINATION, null, false, emptyList())
+        assertEquals(place, destination.toSnapshot(log))
+        // The Karoo sends the way first and its profile a moment later.
+        val profile = listOf(0.0 to 6.0, 4_200.0 to 31.5)
         assertEquals(
-            NavSnapshot(NavKind.DESTINATION, null, false, emptyList()),
-            destination.toSnapshot(log),
+            place.copy(routeElevation = profile),
+            destination.copy(elevationPolyline = "a text").toSnapshot(log) { text ->
+                if (text == null) emptyList() else profile
+            },
         )
+        assertEquals(place, destination.toSnapshot(log) { throw IllegalStateException("bad") })
     }
 
     /** The route stays loaded, so no field says that there is none. */

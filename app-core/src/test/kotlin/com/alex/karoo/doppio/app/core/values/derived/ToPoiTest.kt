@@ -230,6 +230,64 @@ class ToPoiTest {
         }
     }
 
+    /** A place that the rider shared from the phone in the middle of the route, 4.2 km away. */
+    private fun toPoint(
+        leftM: Double? = 4.2 * POI_KM,
+        state: Double? = 1.0,
+        onTheWay: Boolean = true,
+    ) = poiInputs(
+        poiNav(NavKind.DESTINATION, null, pois = emptyList(), onTheWay = onTheWay),
+        poiDestination(leftM, state = state),
+    )
+
+    @Test
+    fun aPointOnTheWayIsTheNextPoi() {
+        assertPoiLive(4.2 * POI_KM, PoiCalcs.TO_POI, toPoint())
+        assertPoiLive(600 * POI_SECOND, PoiCalcs.TIME_TO_POI, toPoint())
+        assertPoiLive(17 * POI_HOUR + 600 * POI_SECOND, PoiCalcs.ETA_AT_POI, toPoint())
+        // The last 4.2 km of a profile that falls 300 m over its last 40.
+        assertPoiLive(31.5, PoiCalcs.DESCENT_TO_POI, toPoint())
+        assertPoiLive(4.2 * POI_KM, PoiCalcs.TO_POI, toPoint(state = null))
+        for ((name, calc) in poiCalcs) {
+            assertEquals(name, poiNone, calc.compute(toPoint(onTheWay = false)))
+        }
+    }
+
+    /**
+     * For a moment after a start the Karoo still sends the distance of the navigation before it,
+     * with that one's state. It is a gap: the number is about to come.
+     */
+    @Test
+    fun aDistanceOfTheNavigationBeforeIsNotRead() {
+        val stale = mapOf(
+            "a route's, on the way to a point" to toPoint(state = 0.0),
+            "a point's, on a route" to
+                poiInputs(destination = poiDestination(state = 1.0)),
+        )
+        for ((case, i) in stale) for ((name, calc) in poiCalcs) {
+            assertEquals("$name, $case", poiNone, calc.compute(i))
+            assertTrue("$name, $case", calc.isGap(i))
+        }
+        assertPoiLive(
+            12.6 * POI_KM, PoiCalcs.TO_POI, poiInputs(destination = poiDestination(state = 0.0)),
+        )
+    }
+
+    /** The Karoo has no distance any more: the rider is there. */
+    @Test
+    fun theWayIsOverWhenTheDistanceIsNotAvailable() {
+        val there = StreamSample.NotAvailable
+        for ((name, calc) in poiCalcs) {
+            assertTrue(name, calc.isOver(poiInputs(toPoint().nav, there)))
+            assertTrue(name, calc.isOver(poiInputs(destination = there)))
+            assertFalse(name, calc.isOver(poiInputs(poiNav(NavKind.IDLE), there)))
+            for (other in listOf(StreamSample.Idle, StreamSample.Lost, StreamSample.Searching)) {
+                assertFalse("$name $other", calc.isOver(poiInputs(destination = other)))
+            }
+            assertFalse(name, calc.isOver(poiInputs(speed = there, clock = there)))
+        }
+    }
+
     /** A gap is a point that lacks the distance, while a route can have one. */
     @Test
     fun aGapIsAPointWithoutTheDistance() {
@@ -242,6 +300,7 @@ class ToPoiTest {
             assertFalse(name, calc.isGap(poiInputs(destination = null)))
             assertFalse(name, calc.isGap(poiInputs(poiNav(reversed = true), none)))
             assertFalse(name, calc.isGap(poiInputs(poiNav(NavKind.DESTINATION), none)))
+            assertTrue(name, calc.isGap(toPoint(leftM = null)))
         }
     }
 

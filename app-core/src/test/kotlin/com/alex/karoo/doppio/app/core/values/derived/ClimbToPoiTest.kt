@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.core.values.derived
 
+import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.Reading
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -162,5 +163,21 @@ class ClimbToPoiTest {
         assertEquals(5.0, climb(up = true, turnM = 3.0), 0.0)
         assertEquals(5.0, climb(up = false, turnM = 3.0), 0.0)
         assertNull(PoiCalcs.climbOn(points, 0.0, 6.0, up = true, turnM = 3.0))
+    }
+
+    /** On the way to a point the profile is that way's: it ends at the point. */
+    @Test
+    fun theClimbToAPointOnTheWayIsTheEndOfItsOwnProfile() {
+        fun to(leftM: Double, points: List<Pair<Double, Double>> = profile) = poiInputs(
+            poiNav(
+                NavKind.DESTINATION, null, pois = emptyList(), profile = points, onTheWay = true,
+            ),
+            poiDestination(leftM, state = 1.0),
+        )
+        assertClimb(160.0, 0.0, to(leftM = 10_000.0))
+        assertClimb(420.0, 120.0, to(leftM = 40_000.0))
+        assertClimb(420.0, 120.0, to(leftM = 40_300.0), "a little further than the profile")
+        assertClimb(0.0, 0.0, to(leftM = 0.0), "there")
+        assertNoClimb(to(leftM = 10_000.0, points = emptyList()), "no profile yet")
     }
 }

@@ -394,6 +394,50 @@ class ValueHubTest {
         assertEquals(Reading.Live(13_600.0), seen.last())
     }
 
+    /**
+     * The rider shares a place from the phone in the middle of a route. The navigation says so
+     * first, while the distance is still the route's; then the Karoo works out the way.
+     */
+    @Test
+    fun aSharedPlaceIsTheNextPoiUntilTheRiderIsThere() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        fun send(leftM: Double?, state: Double) {
+            val left = leftM?.let { DESTINATION.fieldId to it }
+            val keys = listOfNotNull(left, DerivedSdkIds.FIELD_NAVIGATION_STATE to state)
+            val sample = point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0, *keys.toTypedArray())
+            link.send(DESTINATION.typeId, sample)
+            runCurrent()
+        }
+        send(60_000.0, state = 0.0)
+        assertEquals(Reading.Live(12_600.0), seen.last())
+
+        link.nav.value = DESTINATION_NAV.copy(onTheWay = true)
+        runCurrent()
+        val before = "never the route's 60 km"
+        assertEquals(before, Reading.Live(12_600.0), (seen.last() as Reading.Held).last)
+        send(60_000.0, state = 0.0)
+        assertEquals(before, Reading.Live(12_600.0), (seen.last() as Reading.Held).last)
+        send(null, state = 1.0)
+        send(4_200.0, state = 1.0)
+        assertEquals(Reading.Live(4_200.0), seen.last())
+        send(3.0, state = 1.0)
+
+        // There: no distance for a minute, then none at all while the Karoo still navigates.
+        send(null, state = 1.0)
+        assertEquals(Reading.Live(3.0), (seen.last() as Reading.Held).last)
+        link.send(DESTINATION.typeId, StreamSample.NotAvailable)
+        runCurrent()
+        assertEquals(NO_POI_AHEAD, seen.last())
+
+        // On with the route.
+        link.nav.value = ROUTE
+        runCurrent()
+        send(55_000.0, state = 0.0)
+        assertEquals(Reading.Live(7_600.0), seen.last())
+    }
+
     /** A gap that does not end is none: after the hold's time the value draws `--`. */
     @Test
     fun aPoiValueLosesItsNumberWhenTheDistanceStaysAway() = runTest {

@@ -9,8 +9,8 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 
 /**
  * One value Doppio works out. [inputs] are the streams it needs; the caller opens and collects
- * them and calls [compute]. A calculation never subscribes itself. [compute], [isGap] and [memory]
- * are pure.
+ * them and calls [compute]. A calculation never subscribes itself. [compute], [isGap], [isOver] and
+ * [memory] are pure.
  */
 interface DerivedCalc {
     val inputs: List<SourceDef.Stream>
@@ -26,17 +26,24 @@ interface DerivedCalc {
      */
     fun isGap(i: DerivedInputs): Boolean = false
 
+    /**
+     * True when an input that stopped is no gap but the end: the last answer is over with it, and
+     * the caller asks [compute] instead of keeping it.
+     */
+    fun isOver(i: DerivedInputs): Boolean = false
+
     /** The ride memory the calculation wants stored. */
     fun memory(i: DerivedInputs): RideMemory? = i.memory
 }
 
 /**
  * The SDK ids of the inputs that no catalogue row carries, each copied from the vendored
- * `DataType.kt` with its line: `DataType.Field.ON_ROUTE`, `DataType.Type.CLIMB` and
- * `DataType.Field.CLIMB_ELEVATION`.
+ * `DataType.kt` with its line: `DataType.Field.ON_ROUTE`, `DataType.Field.NAVIGATION_STATE`,
+ * `DataType.Type.CLIMB` and `DataType.Field.CLIMB_ELEVATION`.
  */
 object DerivedSdkIds {
     const val FIELD_ON_ROUTE = "FIELD_ON_ROUTE_ID" // DataType.kt:1331
+    const val FIELD_NAVIGATION_STATE = "FIELD_NAVIGATION_STATE_ID" // DataType.kt:1341
     const val TYPE_CLIMB = "TYPE_CLIMB_ID" // DataType.kt:772
     const val FIELD_CLIMB_ELEVATION = "FIELD_CLIMB_ELEVATION_ID" // DataType.kt:1369
 }

@@ -162,7 +162,7 @@ private fun UserProfile.PreferredUnit.UnitType.toSystem(): UnitSystem = when (th
 }
 
 /**
- * Only a route has POIs and a profile. A destination has neither, nor a route distance.
+ * Only a route has POIs and a length. A destination has the profile of the way there.
  *
  * A profile that [decode] fails on is written to [log] and left out: the route stays loaded, and
  * only the ascent and the descent to a POI have no number. On the port's own thread the failure
@@ -185,16 +185,27 @@ internal fun NavigationState.toSnapshot(
             listed = PoiDistances.along(pois.map { it.distancesAlongRoute }),
             leadsBack = rejoinPolyline != null,
         ),
-        routeElevation = try {
-            decode(routeElevationPolyline)
-        } catch (e: Exception) {
-            log.e("nav.profile", e)
-            emptyList()
-        },
+        routeElevation = profileOf(routeElevationPolyline, log, decode),
         rejoinM = RejoinPoint.along(routePolyline, routeDistance, rejoinPolyline, rejoinDistance),
     )
-    is NavigationState.NavigatingToDestination ->
-        NavSnapshot(NavKind.DESTINATION, null, false, emptyList())
+    is NavigationState.NavigatingToDestination -> NavSnapshot(
+        kind = NavKind.DESTINATION,
+        routeDistanceM = null,
+        reversed = false,
+        poiDistancesM = emptyList(),
+        routeElevation = profileOf(elevationPolyline, log, decode),
+    )
+}
+
+private fun profileOf(
+    text: String?,
+    log: RideLog,
+    decode: (String?) -> List<Pair<Double, Double>>,
+): List<Pair<Double, Double>> = try {
+    decode(text)
+} catch (e: Exception) {
+    log.e("nav.profile", e)
+    emptyList()
 }
 
 /** The grid sizes of the page's elements, and of each data type's elements, by its full id. */

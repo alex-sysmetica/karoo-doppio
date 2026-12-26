@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.NavKind
+import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.Why
@@ -17,6 +18,9 @@ import com.alex.karoo.doppio.app.core.values.Why
  *   it stays 0 until the rider is [PASSED_M] past it: a stop is rarely on the metre, and the
  *   rider's place on the route is not either. The next POI does not wait for that when it is
  *   as near itself. A route can pass one POI more than once: each pass counts.
+ * - A place the rider chose while a route was loaded, such as one shared from the phone, is a point
+ *   on the way ([NavSnapshot.onTheWay]). The Karoo leaves the route and leads there, so until the
+ *   rider is there it is the next POI.
  * - Without a route or a destination every answer is `NoData(NO_ROUTE)`. Whatever else is missing
  *   is `NoData(NO_POI_AHEAD)`: a destination without a route, a reversed route, no POI ahead, no
  *   speed above 0, a profile that does not reach that far, an input without its number.
@@ -183,12 +187,18 @@ object PoiCalcs {
      */
     private class Way(val aheadM: Double, val routeFromM: Double, val poiM: Double)
 
-    private fun way(i: DerivedInputs): Way? {
+    private fun way(i: DerivedInputs): Way? = when (i.nav.kind) {
+        NavKind.IDLE -> null
+        NavKind.ROUTE -> wayOnRoute(i)
+        NavKind.DESTINATION -> if (i.nav.onTheWay) wayToPoint(i) else null
+    }
+
+    private fun wayOnRoute(i: DerivedInputs): Way? {
         val nav = i.nav
-        if (nav.kind != NavKind.ROUTE || nav.reversed) return null
+        if (nav.reversed) return null
         val routeM = nav.routeDistanceM ?: return null
         val onRoute = toDestination.raw(i, DerivedSdkIds.FIELD_ON_ROUTE) ?: return null
-        val riderM = RIDER_DISTANCE_M(routeM, toDestination.read(i) ?: return null)
+        val riderM = RIDER_DISTANCE_M(routeM, leftM(i) ?: return null)
         // The way back never ends before the rider's distance: such a place is of an older way.
         val rejoinM = nav.rejoinM?.takeIf { onRoute <= 0 && it > riderM }
         val routeFromM = rejoinM ?: riderM
@@ -204,6 +214,30 @@ object PoiCalcs {
         return if (reached == null || next != null && next - reached <= PASSED_M) next else reached
     }
 
+    /** The point on the way is the end of the way the Karoo leads now, and of its profile. */
+    private fun wayToPoint(i: DerivedInputs): Way? {
+        val leftM = leftM(i) ?: return null
+        val endM = i.nav.routeElevation.lastOrNull()?.first ?: leftM
+        return Way(leftM, (endM - leftM).coerceAtLeast(0.0), endM)
+    }
+
+    /**
+     * The distance to the end of what the rider navigates now. For a moment after a start the
+     * Karoo still sends the one of the navigation before it, and says which kind that was.
+     */
+    private fun leftM(i: DerivedInputs): Double? {
+        val of = when (toDestination.raw(i, DerivedSdkIds.FIELD_NAVIGATION_STATE)) {
+            STATE_ROUTE -> NavKind.ROUTE
+            STATE_DESTINATION -> NavKind.DESTINATION
+            else -> i.nav.kind
+        }
+        return if (of == i.nav.kind) toDestination.read(i) else null
+    }
+
+    /** What [DerivedSdkIds.FIELD_NAVIGATION_STATE] holds, as a Karoo sends it. */
+    private const val STATE_ROUTE = 0.0
+    private const val STATE_DESTINATION = 1.0
+
     /** A calculation that reads [from], and answers what [answer] makes of the way to the POI. */
     private fun calc(
         vararg from: StreamInput,
@@ -217,10 +251,22 @@ object PoiCalcs {
             return if (raw == null) Reading.NoData(Why.NO_POI_AHEAD) else Reading.Live(raw)
         }
 
-        /** The Karoo leaves the distance out for a second or two each time it works out a way. */
-        override fun isGap(i: DerivedInputs): Boolean =
-            i.nav.kind == NavKind.ROUTE && !i.nav.reversed &&
-                i.samples[toDestination.stream.typeId] is StreamSample.Streaming &&
-                toDestination.read(i) == null
+        /**
+         * The Karoo leaves the distance out for a second or two each time it works out a way, and
+         * sends the one of the navigation before for a moment at a start.
+         */
+        override fun isGap(i: DerivedInputs): Boolean {
+            val leads = when (i.nav.kind) {
+                NavKind.IDLE -> false
+                NavKind.ROUTE -> !i.nav.reversed
+                NavKind.DESTINATION -> i.nav.onTheWay
+            }
+            return leads && i.samples[toDestination.stream.typeId] is StreamSample.Streaming &&
+                leftM(i) == null
+        }
+
+        /** The rider is there: the Karoo has no distance any more, and still navigates. */
+        override fun isOver(i: DerivedInputs): Boolean = i.nav.kind != NavKind.IDLE &&
+            i.samples[toDestination.stream.typeId] == StreamSample.NotAvailable
     }
 }

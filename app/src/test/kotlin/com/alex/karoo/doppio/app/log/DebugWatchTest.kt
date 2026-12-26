@@ -147,7 +147,8 @@ class DebugWatchTest {
             ),
         )
         val lines = watch.lines()
-        val nav = "nav ROUTE distance=known reversed=false pois=2 profile=known rejoin=known"
+        val nav = "nav ROUTE distance=known reversed=false pois=2 profile=known rejoin=known " +
+            "onTheWay=false"
         assertTrue(lines.contains(nav))
         assertTrue(lines.contains("page grids=60x30,30x15 own doppio-3=60x30"))
         link.page.value = PageSnapshot(listOf(60 to 36, 30 to 24), emptyMap(), map = true)

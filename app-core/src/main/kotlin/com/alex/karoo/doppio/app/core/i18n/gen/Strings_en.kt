@@ -398,7 +398,7 @@ object StringsEn : Strings {
             "secondary_size" to "Secondary size",
             "select" to "Select",
             "settings" to "Settings",
-            "settings_accessibility_sub" to "Motion, the Home picture and the buttons.",
+            "settings_accessibility_sub" to "Texts, motion, the Home picture and the buttons.",
             "settings_cards_help" to "Cards for Fields and Style. Off: no new cards; one already " +
                 "there goes when tapped.",
             "settings_debug_logs_help" to "Keeps a log of what Doppio does, so a bug is " +
@@ -536,6 +536,14 @@ object StringsEn : Strings {
             "update_text" to "This Karoo runs {0}. Open to see the new one.",
             "vam" to "VAM",
             "version_line" to "Version {0}",
+            "voice_cafe" to "Italian café",
+            "voice_desc" to "Same app, two ways of saying it.",
+            "voice_example" to "“{0}”",
+            "voice_heading" to "How should Doppio talk?",
+            "voice_later" to "You can switch later in Settings\u00A0›\u00A0Accessibility.",
+            "voice_mechanic" to "Mechanic",
+            "voice_new" to "New in {0}",
+            "voice_row" to "How Doppio talks",
             "w_kg" to "W/kg",
             "welcome_body" to "Built by Karoo riders, to get even more out of yours. Set up " +
                 "before your espresso cools.",

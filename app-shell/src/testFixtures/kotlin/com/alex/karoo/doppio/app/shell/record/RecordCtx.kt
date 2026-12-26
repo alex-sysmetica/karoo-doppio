@@ -53,7 +53,8 @@ object RecordCtx {
         notices: String,
     ): BuildCtx {
         val stored = editor.ui
-        val strings = StringTables.strings(LangRule.app(stored.app, lang.value, ZONE))
+        val appLang = LangRule.app(stored.app, lang.value, ZONE)
+        val strings = StringTables.strings(appLang, stored.app.mechanicTexts)
         val fieldLang = LangRule.field(stored.app, lang.value, ZONE)
         val names = StringTables.fieldNames(fieldLang)
         return BuildCtx(
@@ -61,7 +62,7 @@ object RecordCtx {
             route = route,
             view = view,
             t = strings,
-            valueNames = StringTables.strings(fieldLang),
+            valueNames = StringTables.strings(fieldLang, stored.app.mechanicTexts),
             names = names,
             measure = measure,
             fieldProbe = probe(names),
@@ -71,6 +72,7 @@ object RecordCtx {
             editor = editor,
             texts = ShellTexts(strings),
             debug = Debug.takeIf { route.screen == ScreenId.DEBUG },
+            voices = StringTables.voices(appLang),
         )
     }
 

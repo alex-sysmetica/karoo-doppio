@@ -103,13 +103,14 @@ data class DrawerCard(
 }
 
 /**
- * What the cards are made from: their language, the rider's card colour, and whether the rider
- * shows them at all.
+ * What the cards are made from: their language, the voice the rider picked ([mechanic], KE-189),
+ * the rider's card colour, and whether the rider shows them at all.
  */
 data class CardLook(
     val lang: Lang,
     val colour: CardColour,
     val shown: Boolean = true,
+    val mechanic: Boolean = false,
 )
 
 /**
@@ -123,13 +124,17 @@ class DrawerCardTexts(
     private val strings: (Lang) -> Strings,
     private val packageName: String,
 ) {
-    /** The cards' language, which the time zone can give, and colour, now and at each change. */
+    /**
+     * The cards' language, which the time zone can give, voice and colour, now and at each
+     * change.
+     */
     fun looks(): Flow<CardLook> =
         combine(config.app, locale.system, locale.timeChanges) { app, system, _ ->
             CardLook(
                 ControlCenterCards.lang(app, system, locale.zone().id),
                 app.cardColour,
                 shown = app.controlCenterCards,
+                mechanic = app.mechanicTexts,
             )
         }.distinctUntilChanged()
 

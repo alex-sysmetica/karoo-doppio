@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.i18n.Strings
+import com.alex.karoo.doppio.app.core.i18n.Voices
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.ColourId
@@ -63,8 +64,9 @@ import timber.log.Timber
  * [ShellEngine.reduce], shows the frame on [host] and runs the effects. It is the [Editor] a
  * press writes through, over `ConfigStore.edit`. Main thread only.
  *
- * [start] is the stack to open with; `null` opens on `home` once the introduction is done, else
- * on `welcome`. Nothing shows until the first [send], `ShellEvent.Refresh`.
+ * [start] is the stack to open with; `null` opens on `home` once the introduction is done, or
+ * once on `voiceNew` (KE-189), else on `welcome`. Nothing shows until the first [send],
+ * `ShellEvent.Refresh`.
  *
  * Each context ([ctx]) reads the stores at the moment the engine asks, so the frame after a press
  * holds what the press wrote. A change of the stores that no `reduce` made, or of the Karoo's
@@ -120,7 +122,7 @@ class ShellController(
     private val builtFrom: Read? get() = guard.built?.read
 
     /** The navigator state: the stack and the ring. */
-    var state: ShellState = start ?: launch(read().ui.state)
+    var state: ShellState = start ?: read().let { launch(it.ui.state, graph.voices(it.appLang)) }
         private set
 
     /** The frame on screen; `null` before the first [send]. */
@@ -137,8 +139,8 @@ class ShellController(
     /** What the host's views draw with, in [colour]. */
     private var look: UiDeps = deps(colour)
 
-    /** The app language of the frame shown last; `null` before the first. */
-    private var shownLang: Lang? = null
+    /** The app language and the voice of the frame shown last; `null` before the first. */
+    private var shownTexts: Pair<Lang, Boolean>? = null
 
     /** Shows the frames. Taps and drags come back through [send]. */
     val host: ShellHost = ShellHost(activity, factory(), look, ::send)
@@ -174,13 +176,18 @@ class ShellController(
         }
         val built = builtFrom ?: read()
         host.reduceMotion = built.ui.app.reduceAnimation
-        // A new app language changes every word at once: the page fades over (KE-105).
-        val lang = built.appLang
-        if (shownLang != null && lang != shownLang) host.fadeNextFrame()
-        shownLang = lang
+        // A new app language changes every word at once, another voice many of them: the page
+        // fades over (KE-105, KE-189).
+        val texts = built.appLang to built.ui.app.mechanicTexts
+        if (shownTexts != null && texts != shownTexts) host.fadeNextFrame()
+        shownTexts = texts
         host.show(reduced.frame, dressed(built.ui))
         reduced.effects.forEach(::run)
     }
+
+    /** What a start from the launcher's icon opens over the stack on screen; `null`: nothing. */
+    fun fromIcon(): ShellState? =
+        read().let { fromIcon(state, it.ui.state, graph.voices(it.appLang)) }
 
     /** Replaces the stack by [start], as the debug extras ask, and shows it. */
     fun open(start: ShellState) {
@@ -268,6 +275,7 @@ class ShellController(
             editor = this,
             texts = ShellTexts(t),
             debug = debug,
+            voices = graph.voices(now.appLang),
         )
     }
 
@@ -382,10 +390,21 @@ class ShellController(
             register(PictureIds.HOME.value, ride)
         }.also { shared = it }
 
-        /** The stack Doppio opens with: `home` once the introduction is done, else `welcome`. */
-        internal fun launch(state: AppState): ShellState = ShellState(
-            listOf(Entry(Route(if (state.introDone) ScreenId.HOME else ScreenId.WELCOME))),
-        )
+        /**
+         * The stack Doppio opens with: `welcome` until the introduction is done, then `home`. A
+         * rider who is set up and has not been asked how Doppio talks gets that page first, alone
+         * (KE-189): after the update that brought [voices], both voices of the app language, or
+         * after a change to a language that has them. `null`: it has one, so there is nothing to
+         * ask.
+         */
+        internal fun launch(state: AppState, voices: Voices?): ShellState {
+            val screen = when {
+                !state.introDone -> ScreenId.WELCOME
+                voices != null && !state.voiceAsked -> ScreenId.VOICE_NEW
+                else -> ScreenId.HOME
+            }
+            return ShellState(listOf(Entry(Route(screen))))
+        }
 
         /**
          * What a start from the launcher's icon opens over the running [shown]: what [launch]
@@ -393,9 +412,10 @@ class ShellController(
          * be reached from there (KE-163). `null`, so the rider stays where they are, on every
          * other stack: the setup's, or one that began on Home.
          */
-        internal fun fromIcon(shown: ShellState, state: AppState): ShellState? {
+        internal fun fromIcon(shown: ShellState, state: AppState, voices: Voices?): ShellState? {
             val bottom = (shown.stack.first().route as Route).screen
-            return if (PageLink.entries.any { it.screen == bottom }) launch(state) else null
+            if (PageLink.entries.none { it.screen == bottom }) return null
+            return launch(state, voices)
         }
 
         /** Settings › Developer has both parts on: a cold start begins the first run again. */

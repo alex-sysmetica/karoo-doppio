@@ -1,7 +1,9 @@
 package com.alex.karoo.doppio.app.ui
 
 import com.alex.karoo.doppio.app.PageLink
+import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.shell.Route
@@ -17,12 +19,13 @@ import org.junit.Test
  * ride field's tap opened, and nothing over any other, so the rider stays where they are.
  */
 class IconStartTest {
-    private val setUp = AppState(introDone = true)
+    private val setUp = AppState(introDone = true, voiceAsked = true)
+    private val voices = StringTables.voices(Lang("en"))
 
     private fun stack(vararg routes: Route) = ShellState(routes.map { Entry(it) })
 
     private fun opens(shown: ShellState, state: AppState = setUp): List<ScreenId>? =
-        ShellController.fromIcon(shown, state)?.stack?.map { (it.route as Route).screen }
+        ShellController.fromIcon(shown, state, voices)?.stack?.map { (it.route as Route).screen }
 
     /** The page alone, as the link opened it, and pages the rider went on to from it. */
     @Test
@@ -40,6 +43,13 @@ class IconStartTest {
     fun beforeTheFirstRunIsDoneItOpensWelcome() {
         val blend = stack(Route(ScreenId.FIELD, slot = Slot(1)))
         assertEquals(listOf(ScreenId.WELCOME), opens(blend, AppState()))
+    }
+
+    /** The question how Doppio talks comes with the next start from the icon too (KE-189). */
+    @Test
+    fun aRiderWhoWasNotAskedYetGetsTheVoicePageFirst() {
+        val blend = stack(Route(ScreenId.FIELD, slot = Slot(1)))
+        assertEquals(listOf(ScreenId.VOICE_NEW), opens(blend, AppState(introDone = true)))
     }
 
     @Test

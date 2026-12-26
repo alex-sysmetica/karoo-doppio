@@ -426,6 +426,7 @@ internal object HomeFieldChecks {
         editor = ctx.editor,
         texts = ctx.texts,
         debug = ctx.debug,
+        voices = ctx.voices,
     )
 
     /** A copy of the records with Blend [n] (from 1) changed to [f]. */

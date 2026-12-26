@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NoticePreview
+import com.alex.karoo.doppio.app.shell.VoiceCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.ui.Callout
 import com.alex.karoo.doppio.ui.Card
@@ -59,7 +60,7 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
     if (type in setOf("opt", "row", "switch", "switch.srow")) put("enabled", enabled)
     on?.let { put("on", it) }
     if (type == "sect") put("open", open)
-    if (type == "illus" || type == "illus.r" || type == "step") put("picture", picture)
+    if (type in PICTURED) put("picture", picture)
     scale?.let { put("scale", it) }
     if (type.startsWith("cell") && type != "cells") {
         put("rotationDeg", rotationDeg ?: 0.0)
@@ -79,6 +80,9 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
     if (type in TAGGED) put("tagAt", tagAt)
     if (type == "notice") put("notice", notice?.let { Triple(it.colour, it.selected, it.cards) })
 }
+
+/** The types whose elements have a picture. */
+private val PICTURED = setOf("illus", "illus.r", "step", "voice")
 
 /** The types whose elements can have a tag. */
 private val TAGGED = setOf("row", "opt", "card", "democ")
@@ -161,6 +165,10 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
     is KeyTabs -> facts("keytabs", emptyList(), "tabs" to Tabs(up, down))
     is NoticePreview -> facts(
         "notice", caption, "notice" to Triple(colour, selected, cards),
+    )
+    is VoiceCard -> facts(
+        "voice", name + examples.flatten(),
+        "selected" to selected, "picture" to picture.line(animated = false),
     )
     is ZoneRows -> facts(
         "zones", rows.map { it.label },

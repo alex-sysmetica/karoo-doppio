@@ -169,7 +169,7 @@ class ScreenRecorder(
         var last: ScreenId? = walk.route.screen
         val trail = mutableListOf<String>()
         val steps = buildJsonArray {
-            walk.events.forEachIndexed { i, event ->
+            walk.eventsIn(lang).forEachIndexed { i, event ->
                 checkNotNull(last) { "${walk.id} (${lang.value}): step ${i + 1} after Doppio left" }
                 val reduced = engine.reduce(shell, event, { entry, root ->
                     ctx(editor, entry.route as Route, entry.view, root)

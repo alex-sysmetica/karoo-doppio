@@ -5,7 +5,7 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import org.junit.Test
 
 /**
- * `accessibility`: the page against every fixture line of it, what ● does on each of its four
+ * `accessibility`: the page against every fixture line of it, what ● does on each of its
  * switches included. Its rows at other widths, and what each switch writes: [SettingsScreenTest].
  */
 class AccessibilityScreenTest {

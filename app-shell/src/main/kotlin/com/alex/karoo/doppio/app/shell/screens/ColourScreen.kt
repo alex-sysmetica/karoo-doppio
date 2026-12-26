@@ -22,8 +22,9 @@ import com.alex.karoo.doppio.ui.kit.Dims
 /**
  * The screens `tint` and `colour`: the example and the twelve colours, through [swatchGrid].
  * `tint` is the setup's Match your kit, with a Baseline and a Header field side by side; its Next
- * goes on to `setup1`. `colour` is its Settings twin: from the title bar down one band of the
- * drafting paper, with one field in the rider's own style and the page's line under it.
+ * goes on to `voice` in a language with both voices (KE-189), else to `setup1`. `colour` is its
+ * Settings twin: from the title bar down one band of the drafting paper, with one field in the
+ * rider's own style and the page's line under it.
  *
  * Both start on the swatch of the stored colour. A colour this build draws but does not offer
  * has no swatch: the page starts on the first one. The block sets it.
@@ -41,7 +42,7 @@ object ColourScreen : Screen<BuildCtx> {
         }.copy(onGrey = true)
     }
 
-    private fun next(ctx: BuildCtx) = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) {
-        Outcome(go = Route(ScreenId.SETUP1))
+    private fun next(ctx: BuildCtx) = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) { c ->
+        Outcome(go = Route(if (c.voices != null) ScreenId.VOICE else ScreenId.SETUP1))
     }
 }

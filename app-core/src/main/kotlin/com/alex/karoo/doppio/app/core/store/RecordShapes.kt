@@ -209,6 +209,9 @@ internal val appShape = RecordShape(
         },
         JsonKey("debugLogs", boolean, AppSettings::debugLogs) { copy(debugLogs = it) },
         JsonKey("longCities", boolean, AppSettings::longCities) { copy(longCities = it) },
+        JsonKey("mechanicTexts", boolean, AppSettings::mechanicTexts) {
+            copy(mechanicTexts = it)
+        },
     ),
 )
 
@@ -220,6 +223,7 @@ internal val stateShape = RecordShape(
         JsonKey("whatsNewSeen", string, AppState::whatsNewSeen) { copy(whatsNewSeen = it) },
         JsonKey("kitSeen", boolean, AppState::kitSeen) { copy(kitSeen = it) },
         JsonKey("cardHelpSeen", boolean, AppState::cardHelpSeen) { copy(cardHelpSeen = it) },
+        JsonKey("voiceAsked", boolean, AppState::voiceAsked) { copy(voiceAsked = it) },
     ),
 )
 

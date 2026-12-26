@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NoticePreview
+import com.alex.karoo.doppio.app.shell.VoiceCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.ui.FieldPreviews
 import com.alex.karoo.doppio.ui.android.elements.ElementViewFactory
@@ -34,5 +35,6 @@ object FieldViews {
         factory.register(ZoneRows::class.java) { c, _ -> ZoneRowsView(c, deps) }
         factory.register(IconLeads::class.java) { c, _ -> IconLeadsView(c, deps) }
         factory.register(NoticePreview::class.java) { c, _ -> NoticePreviewView(c) }
+        factory.register(VoiceCard::class.java) { c, _ -> VoiceCardView(c) }
     }
 }

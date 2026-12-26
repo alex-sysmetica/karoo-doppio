@@ -89,6 +89,8 @@ class FirstRunKeysTest {
             assertEquals("every choice stays the rider's", style, run.editor.ui.style)
             assertTrue(run.editor.ui.state.introDone)
             assertTrue(run.editor.ui.state.kitSeen)
+            assertTrue("the voice is asked once", run.editor.ui.state.voiceAsked)
+            assertFalse("Italian café stays", run.editor.ui.app.mechanicTexts)
         }
     }
 
@@ -269,12 +271,13 @@ class FirstRunKeysTest {
             ScreenId.WELCOME, ScreenId.INTRO1, ScreenId.INTRO2, ScreenId.INTRO3, ScreenId.INTRO4,
         )
         val BASELINE_SETUP = listOf(
-            ScreenId.LANG, ScreenId.TINT, ScreenId.SETUP1, ScreenId.SETUP_SIZE,
-            ScreenId.SETUP_FONT, ScreenId.SETUP2, ScreenId.SETUP_ZONES, ScreenId.DONE,
+            ScreenId.LANG, ScreenId.TINT, ScreenId.VOICE, ScreenId.SETUP1,
+            ScreenId.SETUP_SIZE, ScreenId.SETUP_FONT, ScreenId.SETUP2, ScreenId.SETUP_ZONES,
+            ScreenId.DONE,
         )
         val HEADER_SETUP = listOf(
-            ScreenId.LANG, ScreenId.TINT, ScreenId.SETUP1, ScreenId.SETUP_FONT,
-            ScreenId.SETUP_ZONES, ScreenId.DONE,
+            ScreenId.LANG, ScreenId.TINT, ScreenId.VOICE, ScreenId.SETUP1,
+            ScreenId.SETUP_FONT, ScreenId.SETUP_ZONES, ScreenId.DONE,
         )
 
         /** A style of each kind the setup branches on, with the pages it asks. */

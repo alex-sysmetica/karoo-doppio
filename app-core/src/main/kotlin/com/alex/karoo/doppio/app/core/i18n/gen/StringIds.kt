@@ -479,6 +479,14 @@ object StringIds {
     val UPDATE_TEXT = StringId("update_text")
     val VAM = StringId("vam")
     val VERSION_LINE = StringId("version_line")
+    val VOICE_CAFE = StringId("voice_cafe")
+    val VOICE_DESC = StringId("voice_desc")
+    val VOICE_EXAMPLE = StringId("voice_example")
+    val VOICE_HEADING = StringId("voice_heading")
+    val VOICE_LATER = StringId("voice_later")
+    val VOICE_MECHANIC = StringId("voice_mechanic")
+    val VOICE_NEW = StringId("voice_new")
+    val VOICE_ROW = StringId("voice_row")
     val W_KG = StringId("w_kg")
     val WELCOME_BODY = StringId("welcome_body")
     val WELCOME_LEAD = StringId("welcome_lead")
@@ -894,6 +902,14 @@ object StringIds {
         UPDATE_TEXT,
         VAM,
         VERSION_LINE,
+        VOICE_CAFE,
+        VOICE_DESC,
+        VOICE_EXAMPLE,
+        VOICE_HEADING,
+        VOICE_LATER,
+        VOICE_MECHANIC,
+        VOICE_NEW,
+        VOICE_ROW,
         W_KG,
         WELCOME_BODY,
         WELCOME_LEAD,

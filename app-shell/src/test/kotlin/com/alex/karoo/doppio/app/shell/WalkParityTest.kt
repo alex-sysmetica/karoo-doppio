@@ -65,7 +65,7 @@ class WalkParityTest {
         walks.groupBy { it.lang }.values.forEach { inOne ->
             assertEquals(plan.map { it.id }, inOne.map { it.name })
             inOne.zip(plan).forEach { (walk, planned) ->
-                assertEquals(walk.where, planned.events, walk.steps.map { it.event })
+                assertEquals(walk.where, planned.eventsIn(walk.lang), walk.steps.map { it.event })
             }
         }
     }

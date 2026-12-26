@@ -1,26 +1,27 @@
 package com.alex.karoo.doppio.app.shell.record
 
+import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.TapIconColour
+import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
+import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
-import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
-import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
-import com.alex.karoo.doppio.app.core.field.Layout
-import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.UiState
@@ -41,6 +42,9 @@ import com.alex.karoo.doppio.ui.ViewState
 object RecordPlan {
     /** The languages of a recording, English first. */
     val LANGS: List<Lang> = LanguageTableGen.rows.map { it.id }
+
+    /** Those with both voices, the café's and the mechanic's (KE-189). */
+    val VOICED: Set<Lang> = LANGS.filter { StringTables.voices(it) != null }.toSet()
 
     /** The screens of a state. */
     sealed interface Screens {
@@ -105,6 +109,13 @@ object RecordPlan {
     val STATES: List<State> = listOf(
         State("fresh", fresh, Screens.All),
         State("arrows_on", fresh.copy(app = fresh.app.copy(topButtonArrows = true)), Screens.All),
+        // The mechanic's texts (KE-189): every page, as any text can differ
+        State(
+            "mechanic",
+            fresh.copy(app = fresh.app.copy(mechanicTexts = true)),
+            Screens.All,
+            langs = VOICED,
+        ),
         State("text_on", fresh.copy(app = fresh.app.copy(buttonText = true)), Screens.All),
         State("header", style { it.copy(layout = Layout.HEADER) }, Screens.WithFields),
         State(
@@ -323,6 +334,8 @@ object RecordPlan {
      * the [events] one by one. [keys]: key presses only, so it can be replayed with
      * `input keyevent`. [endsOn]: the screen it must end on, `null` when its last event leaves
      * Doppio. A walk that ends elsewhere stops the recording: its events have gone stale.
+     * [voiced]: the events in a language with both voices, when it takes others there: its setup
+     * has a page more, its Accessibility page a row more (KE-189).
      */
     data class Walk(
         val id: String,
@@ -331,7 +344,11 @@ object RecordPlan {
         val route: Route,
         val events: List<ShellEvent>,
         val endsOn: ScreenId?,
-    )
+        val voiced: List<ShellEvent> = events,
+    ) {
+        /** The events of a run in [lang]. */
+        fun eventsIn(lang: Lang): List<ShellEvent> = if (lang in VOICED) voiced else events
+    }
 
     private val up = ShellEvent.Press(Key.UP)
     private val down = ShellEvent.Press(Key.DOWN)
@@ -347,19 +364,26 @@ object RecordPlan {
 
     private fun strip(start: Int, dx: Int) = ShellEvent.StripDrag(start, dx)
 
+    /**
+     * From Welcome with a pick on each setup page: [before] pages before Font, whose choices are
+     * passed over, then two and All set.
+     */
+    private fun firstRunPicks(before: Int): List<ShellEvent> =
+        times(5, select) + times(before, down, select, select) + times(5, down) + select +
+            times(2, down, select, select) + select
+
     val WALKS: List<Walk> = listOf(
-        // ● alone: Let's roll, Next × 4, Next on the seven setup pages of Baseline's path, Home
+        // ● alone: Let's roll, Next × 4, Next on the seven setup pages of Baseline's path (eight
+        // with the voices), Home
         Walk(
             "first_run", true, "fresh", Route(ScreenId.WELCOME),
-            times(13, select), ScreenId.HOME,
+            times(13, select), ScreenId.HOME, voiced = times(14, select),
         ),
         // On each setup page ▼ shows the ring, ● picks the choice and moves to Next, ● goes on;
         // Font takes ▼ to its Next; All set goes home. Baseline's path
         Walk(
             "first_run_picks", true, "fresh", Route(ScreenId.WELCOME),
-            times(5, select) + times(4, down, select, select) + times(5, down) + select +
-                times(2, down, select, select) + select,
-            ScreenId.HOME,
+            firstRunPicks(4), ScreenId.HOME, voiced = firstRunPicks(5),
         ),
         // Skip drops the introduction: Language is the whole stack, so ◀ closes Doppio
         Walk(
@@ -397,6 +421,17 @@ object RecordPlan {
             "switches", true, "fresh", Route(ScreenId.ACCESSIBILITY),
             times(3, down) + listOf(select, select, down, select, select),
             ScreenId.ACCESSIBILITY,
+            voiced = times(4, down) + listOf(select, select, down, select, select),
+        ),
+        // The voice picked, then the other one, which Home then talks in; Next is under the ring
+        Walk(
+            "voice", true, "fresh", Route(ScreenId.VOICE_NEW),
+            listOf(down, down, select, up, up, select, up, select, select), ScreenId.HOME,
+        ),
+        // Its page in Settings: a pick stays there; opened alone, so ◀ leaves
+        Walk(
+            "voice_set", true, "fresh", Route(ScreenId.VOICE_SET),
+            listOf(down, down, select, up, select, back), null,
         ),
         // House blends from an empty Blend 1: folds, filters, shows all, then a tap pours
         Walk(

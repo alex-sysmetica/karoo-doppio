@@ -59,14 +59,15 @@ class DotsView(context: Context) : ElementView<Dots>(context) {
         dots = e
         rest = deps.palette.dot
         current = deps.palette.dotOn
-        val comes = before != null && before.gone.isNotEmpty() && e.gone.isEmpty() &&
-            e.full == before.full
-        val goes = before != null && before.gone.isEmpty() && e.gone.isNotEmpty() &&
-            e.full == before.full
+        val same = before != null && e.full == before.full
+        // What changes hands: the pages that come, or those that go. Both at once: no motion.
+        val come = if (same) before.gone - e.gone.toSet() else emptyList()
+        val go = if (same) e.gone - before.gone.toSet() else emptyList()
         when {
-            comes -> drop(before!!.gone, from = presenceOf(before.gone), to = 1f)
-            goes -> drop(e.gone, from = presenceOf(e.gone, otherwise = 1f), to = 0f)
-            before == null || before.full != e.full || before.gone != e.gone -> settle()
+            come.isNotEmpty() && go.isEmpty() -> drop(come, from = presenceOf(come), to = 1f)
+            go.isNotEmpty() && come.isEmpty() ->
+                drop(go, from = presenceOf(go, otherwise = 1f), to = 0f)
+            !same || come.isNotEmpty() -> settle()
         }
         invalidate()
     }

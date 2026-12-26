@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.i18n.Voices
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -283,21 +284,25 @@ internal fun ScreenFrame<BuildCtx>.assertNext(mark: MarkId) {
     assertEquals(PillTone.ACTION, next.tone)
 }
 
-/** [this] context with another [env] or [fieldProbe]: what no fixture line holds. */
-internal fun BuildCtx.with(env: Env = this.env, fieldProbe: FieldProbe = this.fieldProbe) =
-    BuildCtx(
-        ui = ui, route = route, view = view, t = t, valueNames = valueNames, names = names,
-        measure = measure, fieldProbe = fieldProbe, catalogue = catalogue, env = env,
-        root = root, editor = editor, texts = texts,
-    )
+/** [this] context with another [env], [fieldProbe] or [voices]: what no fixture line holds. */
+internal fun BuildCtx.with(
+    env: Env = this.env,
+    fieldProbe: FieldProbe = this.fieldProbe,
+    voices: Voices? = this.voices,
+) = BuildCtx(
+    ui = ui, route = route, view = view, t = t, valueNames = valueNames, names = names,
+    measure = measure, fieldProbe = fieldProbe, catalogue = catalogue, env = env,
+    root = root, editor = editor, texts = texts, voices = voices,
+)
 
 /**
- * The eight screens of this package and nothing else: a page outside them is no page of theirs,
+ * The setup's screens of this package and nothing else: a page outside them is no page of theirs,
  * and a walk or a back step that reaches one fails here.
  */
 internal val SetupScreens = ScreenRegistry<BuildCtx> { route ->
     when (val screen = (route as Route).screen) {
         ScreenId.LANG, ScreenId.LANG_SET -> LanguageScreen
+        ScreenId.VOICE -> VoiceScreen
         ScreenId.TINT, ScreenId.COLOUR -> ColourScreen
         ScreenId.SETUP2 -> LongNamesScreen
         ScreenId.SETUP1, ScreenId.PRESETS -> PresetsScreen

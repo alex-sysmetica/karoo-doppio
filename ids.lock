@@ -98,6 +98,7 @@ key doppio/app.debugLogs
 key doppio/app.fieldNamesEnglish
 key doppio/app.language
 key doppio/app.longCities
+key doppio/app.mechanicTexts
 key doppio/app.reduceAnimation
 key doppio/app.setupEachTime
 key doppio/app.topButtonArrows
@@ -179,6 +180,7 @@ key doppio/state.cardHelpSeen
 key doppio/state.introDone
 key doppio/state.kitSeen
 key doppio/state.seenOnRide
+key doppio/state.voiceAsked
 key doppio/state.whatsNewSeen
 key doppio/style
 key doppio/style.colour
@@ -231,6 +233,8 @@ picture menu_b
 picture step_1
 picture step_2
 picture step_3
+picture voice_cafe
+picture voice_mechanic
 picture welcome
 picture whats_new_1_0_0
 preset baseline

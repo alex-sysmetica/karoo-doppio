@@ -10,6 +10,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.alex.karoo.doppio.app.BuildConfig
 import com.alex.karoo.doppio.app.DoppioApp
 import com.alex.karoo.doppio.app.PageLink
+import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -100,7 +101,12 @@ class MainActivity : Activity() {
                 graph.config.edit { state { it.copy(introDone = false, kitSeen = false) } }
             }
             start = if (debug) {
-                debugStart(BuildConfig.DEBUG_START, asksBaselinePages(graph.config.style.value))
+                val lang = LangRule.app(app, graph.locale.system.value, graph.locale.zone().id)
+                debugStart(
+                    BuildConfig.DEBUG_START,
+                    baseline = asksBaselinePages(graph.config.style.value),
+                    voices = graph.voices(lang) != null,
+                )
             } else {
                 ShellController.part(app, graph.config.state.value)
             }
@@ -121,20 +127,18 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         val controller = controller ?: return
-        (asked(intent) ?: fromIcon(intent, controller.state))?.let(controller::open)
+        (asked(intent) ?: fromIcon(intent, controller))?.let(controller::open)
     }
 
     /**
-     * What a start from the launcher's icon opens over the running [shown]
+     * What a start from the launcher's icon opens over what [controller] shows
      * ([ShellController.fromIcon]); `null` for no such start. One from Recents goes on where the
      * rider was.
      */
-    private fun fromIcon(intent: Intent, shown: ShellState): ShellState? {
+    private fun fromIcon(intent: Intent, controller: ShellController): ShellState? {
         val fromRecents = (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
         if (intent.action != Intent.ACTION_MAIN || fromRecents) return null
-        val state = (application as DoppioApp).graph.config.state.value
-        return ShellController.fromIcon(shown, state)
-            .also { log.d { "ui.icon opens=${it != null}" } }
+        return controller.fromIcon().also { log.d { "ui.icon opens=${it != null}" } }
     }
 
     override fun onStart() {
@@ -257,17 +261,18 @@ class MainActivity : Activity() {
      * The stack a debug build's cold start opens on when it was built with
      * `-Pdoppio.debugStart=<screen id>`, for the setup work: a setup page has the setup's pages
      * before it under it, as a rider who came through them has, Main size and Long names only
-     * where the style asks them ([baseline]), so ◀ goes back page by page; any other screen
-     * stands alone. `null` with no such property, or an id no screen has, which opens Welcome as
-     * before.
+     * where the style asks them ([baseline]) and How should Doppio talk? only in a language with
+     * both [voices], so ◀ goes back page by page; any other screen stands alone. `null` with no
+     * such property, or an id no screen has, which opens Welcome as before.
      */
-    private fun debugStart(id: String, baseline: Boolean): ShellState? {
+    private fun debugStart(id: String, baseline: Boolean, voices: Boolean): ShellState? {
         if (id.isEmpty()) return null
         val screen = ScreenId.entries.firstOrNull { it.id == id }
             ?: return null.also { Timber.w("ui.unread debug start: %s", id) }
         val stack = if (screen in SETUP_PAGES) {
             SETUP_PAGES.take(SETUP_PAGES.indexOf(screen) + 1)
                 .filter { it == screen || it !in BASELINE_PAGES || baseline }
+                .filter { it == screen || it != ScreenId.VOICE || voices }
         } else {
             listOf(screen)
         }
@@ -314,6 +319,7 @@ class MainActivity : Activity() {
         internal val SETUP_PAGES = listOf(
             ScreenId.LANG,
             ScreenId.TINT,
+            ScreenId.VOICE,
             ScreenId.SETUP1,
             ScreenId.SETUP_SIZE,
             ScreenId.SETUP_FONT,

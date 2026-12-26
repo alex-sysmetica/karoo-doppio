@@ -1184,6 +1184,51 @@ class FieldSessionTest(private val measured: Measured) {
         }
     }
 
+    /** One of the two streams has gone quiet: its side counts with its last number. */
+    @Test
+    fun aValueThatTurnsBetweenALiveAndAKeptSideLeavesNoLine() = runTest {
+        val climb = ValueIds.DOPPIO_AUTO_CLIMB_LEFT
+        val configs =
+            listOf(FieldConfig(climb, ValueIds.SPEED), FieldConfig(ValueIds.SPEED, climb))
+        for (config in configs) {
+            val rig = rig(config)
+            rig.log.recording = 1
+            rig.start()
+            rig.send(ValueIds.ELEVATION_REMAINING, 40.0)
+            rig.send(ValueIds.DESCENT_REMAINING, 400.0)
+            rig.sendIdle(ValueIds.ELEVATION_REMAINING)
+            turnsWithoutALine(rig, "$config") {
+                rig.send(ValueIds.DESCENT_REMAINING, 279.0)
+                advance(3_000)
+            }
+        }
+    }
+
+    /** The clock turns the field at the sunset, with nothing new from the Karoo. */
+    @Test
+    fun aSunsetLeavesNoLineBesideAKeptSide() = runTest {
+        val sun = ValueIds.DOPPIO_AUTO_SUN
+        for (config in listOf(FieldConfig(sun, ValueIds.SPEED), FieldConfig(ValueIds.SPEED, sun))) {
+            val rig = rig(config)
+            rig.log.recording = 1
+            rig.start()
+            val sunset = testScheduler.currentTime + 60_000.0
+            rig.send(ValueIds.SUNSET, sunset)
+            rig.send(ValueIds.SUNRISE, sunset + 36_000_000.0)
+            rig.sendIdle(ValueIds.SUNSET)
+            turnsWithoutALine(rig, "$config") { advance(63_000) }
+        }
+    }
+
+    private fun TestScope.turnsWithoutALine(rig: Rig, what: String, turn: () -> Unit) {
+        advance(3_000)
+        val lines = rig.log.details.size
+        val sent = rig.sink.last.description
+        turn()
+        assertNotEquals(what, sent, rig.sink.last.description)
+        assertEquals("${rig.said()}", lines, rig.log.details.size)
+    }
+
     /** Two durations share a unit: the open one would tell when the private one passes the hour. */
     @Test
     fun aDurationBesideAPrivateOneStaysOutToo() = runTest {

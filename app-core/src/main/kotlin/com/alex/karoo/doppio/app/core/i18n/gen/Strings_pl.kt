@@ -23,7 +23,7 @@ object StringsPl : Strings {
             "auto_climb_left" to "Pozostały wznios\u00A0/ zjazd",
             "auto_climb_to_poi" to "Wznios\u00A0/ zjazd do POI",
             "auto_sun" to "Zachód\u00A0/ wschód słońca",
-            "auto_switch" to "Auto-zmiana",
+            "auto_switch" to "Autozmiana",
             "auto_time_to_sun" to "Do zachodu\u00A0/ wschodu",
             "avg_cadence" to "Śr. kadencja",
             "avg_hr" to "Śr. tętno",

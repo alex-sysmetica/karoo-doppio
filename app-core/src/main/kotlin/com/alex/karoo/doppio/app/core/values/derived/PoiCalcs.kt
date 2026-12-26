@@ -39,8 +39,13 @@ object PoiCalcs {
     internal val RIDER_DISTANCE_M: (routeM: Double, toDestinationM: Double) -> Double =
         { routeM, toDestinationM -> routeM - toDestinationM }
 
-    /** A step of the profile smaller than this counts for nothing. 0: every step counts. */
-    internal const val SMOOTHING_M = 0.0
+    /**
+     * How much the profile must turn before a rise or a drop counts. A route's profile is made of
+     * map heights, whose small steps up and down no rider feels: summed up they made 84 m of a
+     * route the Karoo itself gave 49 m. In a ride's recorded heights the sums stop falling at
+     * 1.5 to 2 m. A long climb counts whole however gentle it is.
+     */
+    internal const val TURN_M = 2.0
 
     /**
      * How far the rider and the POI may lie outside the profile. The profile comes in tenths of a
@@ -71,12 +76,12 @@ object PoiCalcs {
     }
 
     val ASCENT_TO_POI: DerivedCalc = calc(toDestination) { i, way ->
-        sumOfSteps(i.nav.routeElevation, way.routeFromM, way.poiM, up = true)
+        climbOn(i.nav.routeElevation, way.routeFromM, way.poiM, up = true)
             ?.let(RawUnits.ELEVATION::toRaw)
     }
 
     val DESCENT_TO_POI: DerivedCalc = calc(toDestination) { i, way ->
-        sumOfSteps(i.nav.routeElevation, way.routeFromM, way.poiM, up = false)
+        climbOn(i.nav.routeElevation, way.routeFromM, way.poiM, up = false)
             ?.let(RawUnits.ELEVATION::toRaw)
     }
 
@@ -85,30 +90,72 @@ object PoiCalcs {
      * distances along the route, with the elevation at each end on the line between its two
      * points. `null` when the profile does not cover both ends.
      *
-     * It is no difference of two elevations: a dip on the way adds to both sums.
+     * It is no difference of two elevations: a dip on the way adds to both sums. A rise ends where
+     * the profile falls [turnM] below its top, and a drop where it rises as much above its foot.
      */
-    internal fun sumOfSteps(
+    internal fun climbOn(
         profile: List<Pair<Double, Double>>,
         fromM: Double,
         toM: Double,
         up: Boolean,
-        smoothingM: Double = SMOOTHING_M,
+        turnM: Double = TURN_M,
     ): Double? {
         if (profile.size < 2) return null
         if (profile.first().first - PROFILE_SLACK_M > fromM) return null
         if (profile.last().first + PROFILE_SLACK_M < toM) return null
-        var sum = 0.0
+        val climb = Climb(turnM)
         for (k in 1 until profile.size) {
             val start = profile[k - 1]
             val end = profile[k]
             // A step that only touches an end lies outside, so a point there never counts twice.
             if (end.first <= fromM || start.first >= toM) continue
-            val first = if (start.first < fromM) elevationAt(fromM, start, end) else start.second
-            val last = if (end.first > toM) elevationAt(toM, start, end) else end.second
-            val step = if (up) last - first else first - last
-            if (step > 0 && step >= smoothingM) sum += step
+            climb.take(if (start.first < fromM) elevationAt(fromM, start, end) else start.second)
+            climb.take(if (end.first > toM) elevationAt(toM, start, end) else end.second)
         }
-        return sum
+        return if (up) climb.up else climb.down
+    }
+
+    /** The rises and the drops of the elevations it takes, one after the other. */
+    private class Climb(private val turnM: Double) {
+        /** The foot and the top of the rise or the drop it is on. */
+        private var low = Double.NaN
+        private var high = Double.NaN
+
+        /** Whether it is on a rise. `null` until it went [turnM] one way. */
+        private var rises: Boolean? = null
+        private var upM = 0.0
+        private var downM = 0.0
+
+        val up: Double get() = if (rises == true) upM + (high - low) else upM
+        val down: Double get() = if (rises == false) downM + (high - low) else downM
+
+        fun take(elevation: Double) {
+            if (low.isNaN()) {
+                low = elevation
+                high = elevation
+            }
+            when (rises) {
+                null -> {
+                    low = minOf(low, elevation)
+                    high = maxOf(high, elevation)
+                    if (high - low >= turnM) rises = elevation == high
+                }
+                true -> if (high - elevation >= turnM && elevation < high) {
+                    upM += high - low
+                    low = elevation
+                    rises = false
+                } else {
+                    high = maxOf(high, elevation)
+                }
+                false -> if (elevation - low >= turnM && elevation > low) {
+                    downM += high - low
+                    high = elevation
+                    rises = true
+                } else {
+                    low = minOf(low, elevation)
+                }
+            }
+        }
     }
 
     /** On the line from [start] to [end]. [m] lies between the two, so they are never one spot. */

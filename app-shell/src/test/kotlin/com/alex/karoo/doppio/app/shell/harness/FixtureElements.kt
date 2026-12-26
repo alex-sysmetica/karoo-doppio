@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
+import com.alex.karoo.doppio.app.shell.VoiceCard
 import com.alex.karoo.doppio.app.shell.ZoneRowSpec
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.gen.QrMatrixGen
@@ -204,6 +205,14 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         }
         "notice" -> (e.notice ?: error("$where.${id.id} has no notice"))
             .copy(rect = rect, fixed = e.fixed, caption = e.text, spoken = spoken)
+        "voice" -> VoiceCard(
+            id, rect, e.fixed,
+            picture = (e.picture ?: error("$where.${id.id} has no picture")).ref(),
+            name = parts.title,
+            examples = parts.lines,
+            selected = flag(e.selected, "selected"),
+            spoken = spoken,
+        )
         "zones" -> ZoneRows(
             id, rect, e.fixed,
             rows = e.rows.mapIndexed { i, row ->

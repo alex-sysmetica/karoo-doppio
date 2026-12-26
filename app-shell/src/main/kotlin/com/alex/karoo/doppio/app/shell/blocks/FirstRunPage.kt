@@ -22,12 +22,13 @@ import com.alex.karoo.doppio.ui.blocks.introPage
 import com.alex.karoo.doppio.ui.kit.Column
 
 /**
- * The scaffold of the thirteen first-run pages, over the kit's [introPage]: the page dots from
- * the screen (the introduction's four pages, the setup's six or eight ([setupDots]), none on
- * `welcome`), the Skip pill of [skip], the version name, the back pill unless [back] is `false`
- * (with the exit mark when [exit]: it closes the app), and [next] in the tone of its page:
- * `PICTURE` on `welcome`, `ACCENT` on `done`, else `ACTION`. `welcome` never shows the focus
- * ring. The page's title and everything else are its own [body].
+ * The scaffold of the first-run pages, over the kit's [introPage]: the page dots from the screen
+ * (the introduction's four pages, the setup's six to nine ([setupDots]), none on `welcome` and
+ * `voiceNew`), the Skip pill of [skip], the [version] name unless `null`, the back pill unless
+ * [back] is `false` (with the exit mark when [exit]: it closes the app), and [next] in the tone
+ * of its page: `PICTURE` on `welcome`, `ACCENT` on `done` and `voiceNew`, which go to Home, else
+ * `ACTION`. `welcome` never shows the focus ring. The page's title and everything else are its
+ * own [body].
  */
 fun firstRunPage(
     ctx: BuildCtx,
@@ -36,6 +37,7 @@ fun firstRunPage(
     start: StopId?,
     back: Boolean = true,
     exit: Boolean = false,
+    version: String? = ctx.env.versionName,
     body: Column<BuildCtx>.() -> Unit,
 ): ScreenFrame<BuildCtx> {
     val screen = ctx.route.screen
@@ -47,7 +49,7 @@ fun firstRunPage(
     }
     val tone = when (screen) {
         ScreenId.WELCOME -> PillTone.PICTURE
-        ScreenId.DONE -> PillTone.ACCENT
+        ScreenId.DONE, ScreenId.VOICE_NEW -> PillTone.ACCENT
         else -> PillTone.ACTION
     }
     return introPage(
@@ -55,7 +57,7 @@ fun firstRunPage(
         dots = dots,
         skip = skip?.let { introSkip(ctx, it) },
         next = next.copy(tone = tone),
-        version = ctx.env.versionName,
+        version = version,
         start = start,
         back = back,
         exit = exit,
@@ -124,13 +126,16 @@ private val INTRODUCTION = setOf(
 private val INTRO_PAGES = listOf(ScreenId.INTRO1, ScreenId.INTRO2, ScreenId.INTRO3, ScreenId.INTRO4)
 
 /**
- * The setup's pages, from the language to All set. After Which cup is yours? a Baseline style
- * asks Main size, the second value's page and When a name runs long; a Header style only the
- * second value's page, which then also holds the main's bold ([BASELINE_PAGES]).
+ * The setup's pages, from the language to All set. How should Doppio talk? comes after the
+ * colour, which its pictures wear, in a language with both voices only (KE-189). After Which
+ * cup is yours? a Baseline style asks Main size, the second value's page and When a name runs
+ * long; a Header style only the second value's page, which then also holds the main's bold
+ * ([BASELINE_PAGES]).
  */
 private val SETUP_PAGES = listOf(
     ScreenId.LANG,
     ScreenId.TINT,
+    ScreenId.VOICE,
     ScreenId.SETUP1,
     ScreenId.SETUP_SIZE,
     ScreenId.SETUP_FONT,
@@ -146,23 +151,27 @@ private val SETUP_PAGES = listOf(
 val BASELINE_PAGES = setOf(ScreenId.SETUP_SIZE, ScreenId.SETUP2)
 
 /** The pages before Which cup is yours?: their dots never count [BASELINE_PAGES]. */
-private val BEFORE_THE_CUP = setOf(ScreenId.LANG, ScreenId.TINT)
+private val BEFORE_THE_CUP = setOf(ScreenId.LANG, ScreenId.TINT, ScreenId.VOICE)
 
 /**
- * The setup's dots on [screen]: six, and two more for [BASELINE_PAGES] from Which cup is yours?
- * on while the style is Baseline (KE-105). Until the cup the setup shows six; there, with Baseline
- * ticked, the two drop in, and a Header pick takes them out. A Baseline page itself always counts
- * them.
+ * The setup's dots on [screen]: six, one more in a language with both voices (KE-189), whose dot
+ * drops in and out with the language picked, and two more for [BASELINE_PAGES] from Which cup is
+ * yours? on while the style is Baseline (KE-105). Until the cup the setup leaves those two out;
+ * there, with Baseline ticked, they drop in, and a Header pick takes them out. A page that not
+ * every rider gets always counts itself.
  */
 private fun setupDots(ctx: BuildCtx, screen: ScreenId): PageDots {
-    val counted = screen in BASELINE_PAGES ||
+    val baseline = screen in BASELINE_PAGES ||
         screen !in BEFORE_THE_CUP && asksBaselinePages(ctx.ui.style)
-    val pages = if (counted) SETUP_PAGES else SETUP_PAGES - BASELINE_PAGES
+    val voice = screen == ScreenId.VOICE || ctx.voices != null
+    val pages = SETUP_PAGES.filter {
+        (baseline || it !in BASELINE_PAGES) && (voice || it != ScreenId.VOICE)
+    }
     return PageDots(
         count = pages.size,
         current = pages.indexOf(screen),
         group = ctx.t[StringIds.SETUP],
-        gone = if (counted) emptyList() else BASELINE_PAGES.map(SETUP_PAGES::indexOf).sorted(),
+        gone = SETUP_PAGES.indices.filter { SETUP_PAGES[it] !in pages },
     )
 }
 

@@ -135,6 +135,14 @@ class DrawerCardsTest {
         assertEquals(true, texts.looks().first().shown)
     }
 
+    /** Another voice is another look, so the posted cards change with it (KE-189). */
+    @Test
+    fun theLookFollowsTheVoice() = runBlocking {
+        assertEquals(false, texts.looks().first().mechanic)
+        config.edit { app { it.copy(mechanicTexts = true) } }
+        assertEquals(true, texts.looks().first().mechanic)
+    }
+
     /** The Control Center is the Karoo's own: the cards follow Field names in English. */
     @Test
     fun fieldNamesInEnglishMakesTheCardsEnglish() = runBlocking {

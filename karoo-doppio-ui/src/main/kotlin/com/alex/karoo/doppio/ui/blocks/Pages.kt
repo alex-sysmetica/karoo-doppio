@@ -57,7 +57,7 @@ fun <C> textPage(ui: UiCtx, title: String, body: Column<C>.() -> Unit): ScreenFr
 }
 
 /**
- * A first-run page: the page dots when given, the faint [version], the Skip pill when given (its
+ * A first-run page: the page dots and the faint [version] when given, the Skip pill when given (its
  * stop first), the back pill unless [back] is `false`, and the static Next pill, whose stop is
  * always last. The page's title and everything else are its own [body], which starts at
  * [Dims.INTRO_TOP]. [start]: the stop that has the focus on a fresh entry; `null` takes the one
@@ -74,7 +74,7 @@ fun <C> introPage(
     dots: PageDots?,
     skip: IntroSkip<C>?,
     next: NextPill<C>,
-    version: String,
+    version: String?,
     start: StopId?,
     back: Boolean = true,
     exit: Boolean = false,
@@ -115,22 +115,24 @@ fun <C> introPage(
     col.body()
     col.growBody()
     val bottom = col.bottom
-    val scrolls = col.scrolls(bottom)
-    val versionY = if (scrolls) bottom + Dims.VER_UNDER else Dims.VER_Y.toDouble()
-    col.put(
-        VersionLabel(
-            id = ElementId("appver"),
-            rect = RectPx(
-                Dims.VER_X.toDouble(),
-                versionY,
-                Dims.VER_W.toDouble(),
-                Dims.VER_H.toDouble(),
+    if (version != null) {
+        val scrolls = col.scrolls(bottom)
+        val versionY = if (scrolls) bottom + Dims.VER_UNDER else Dims.VER_Y.toDouble()
+        col.put(
+            VersionLabel(
+                id = ElementId("appver"),
+                rect = RectPx(
+                    Dims.VER_X.toDouble(),
+                    versionY,
+                    Dims.VER_W.toDouble(),
+                    Dims.VER_H.toDouble(),
+                ),
+                fixed = !scrolls,
+                text = version,
+                spoken = Speak.text(ui.texts.versionOf(version)),
             ),
-            fixed = !scrolls,
-            text = version,
-            spoken = Speak.text(ui.texts.versionOf(version)),
-        ),
-    )
+        )
+    }
     if (back) col.put(backPill(ui).let { if (exit) it.copy(icon = MarkIds.EXIT) else it })
     val nextId = ElementId("next")
     col.put(

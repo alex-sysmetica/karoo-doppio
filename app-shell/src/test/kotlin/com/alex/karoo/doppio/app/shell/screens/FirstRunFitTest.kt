@@ -20,7 +20,7 @@ import org.junit.Test
  */
 class FirstRunFitTest {
     @Test
-    fun theFirstRunPagesFitOneScreen() = eachLine(FIRST_RUN - SCROLLING) { line, frame ->
+    fun theFirstRunPagesFitOneScreen() = eachLine(ALL - SCROLLING) { line, frame ->
         assertTrue("${line.where}: ends at ${frame.bottom()}", frame.bottom() <= Dims.BOTTOM)
         assertEquals(line.where, Dims.SCREEN_H, frame.contentHeight)
     }
@@ -54,6 +54,7 @@ class FirstRunFitTest {
     private companion object {
         const val VERSION = "appver"
 
+        /** The pages with the version between the pills: `voiceNew` has it over its heading. */
         val FIRST_RUN = setOf(
             ScreenId.WELCOME,
             ScreenId.INTRO1,
@@ -62,11 +63,14 @@ class FirstRunFitTest {
             ScreenId.INTRO4,
             ScreenId.LANG,
             ScreenId.TINT,
+            ScreenId.VOICE,
             ScreenId.SETUP2,
             ScreenId.SETUP1,
             ScreenId.SETUP_ZONES,
             ScreenId.DONE,
         )
+
+        val ALL = FIRST_RUN + ScreenId.VOICE_NEW
 
         /**
          * The pages that scroll in English: none. The language step fits since its rows are one

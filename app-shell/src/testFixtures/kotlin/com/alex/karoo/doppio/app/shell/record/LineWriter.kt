@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.UiState
+import com.alex.karoo.doppio.app.shell.VoiceCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.StateJson
@@ -162,6 +163,10 @@ object LineWriter {
             put("sub", texts(e.sub))
             e.tag?.let { put("tag", it.text) }
         }
+        is VoiceCard -> buildJsonObject {
+            put("title", texts(e.name))
+            put("lines", JsonArray(e.examples.map(::texts)))
+        }
         else -> null
     }
 
@@ -211,6 +216,7 @@ object LineWriter {
         is ZoneRows -> "zones"
         is KeyTabs -> "keytabs"
         is NoticePreview -> "notice"
+        is VoiceCard -> "voice"
         else -> error("${e.id.id}: no fixture word for ${e::class.java.simpleName}")
     }
 
@@ -236,6 +242,7 @@ object LineWriter {
         is Swatch -> listOf(e.name)
         is FieldOptionCard -> e.caption
         is NoticePreview -> e.caption
+        is VoiceCard -> e.name + e.examples.flatten()
         is FieldCard -> e.title + e.sub + words(e.tag)
         is ZoneRows -> e.rows.map { it.label }
         else -> emptyList()
@@ -317,6 +324,10 @@ object LineWriter {
             is FieldCard -> {
                 put("selected", e.selected)
                 put("f", shots(listOf(e.field)))
+            }
+            is VoiceCard -> {
+                put("selected", e.selected)
+                put("picture", picture(e.picture, animated = false))
             }
             is ZoneRows -> put(
                 "rows",

@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.i18n.Strings
+import com.alex.karoo.doppio.app.core.i18n.Voices
 import com.alex.karoo.doppio.app.core.model.FieldNameId
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PluralId
@@ -102,6 +103,7 @@ class TextsFromTablesTest {
             valueNames = MarkedStrings(c.valueNames), names = MarkedNames(c.names),
             measure = c.measure, fieldProbe = c.fieldProbe, catalogue = c.catalogue, env = c.env,
             root = c.root, editor = c.editor, texts = ShellTexts(t), debug = c.debug,
+            voices = c.voices?.let { Voices(MarkedStrings(it.cafe), MarkedStrings(it.mechanic)) },
         )
     }
 

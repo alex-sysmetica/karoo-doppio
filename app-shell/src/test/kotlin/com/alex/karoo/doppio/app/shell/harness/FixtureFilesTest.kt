@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.record.RecordCtx
+import com.alex.karoo.doppio.app.shell.record.RecordPlan
 import com.alex.karoo.doppio.ui.TextStyle
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -28,6 +29,9 @@ class FixtureFilesTest {
     private val en = Lang("en")
     private val de = Lang("de")
 
+    /** The end of a line's id in the state with the mechanic's texts. */
+    private val mechanicLine = "__mechanic"
+
     @Test
     fun everyScreenLineLoads() = ScreenFixtures.langs.forEach { lang ->
         val lines = ScreenFixtures.lines(lang)
@@ -46,14 +50,20 @@ class FixtureFilesTest {
 
     /**
      * A line lost in one language fails here: [ScreenParity] compares the lines there are. English
-     * has no state with the field names in English.
+     * has no state with the field names in English, and only a language with both voices has the
+     * one in the mechanic's (KE-189): on every screen.
      */
     @Test
     fun everyLanguageHoldsTheSameLines() {
-        val all = ScreenFixtures.lines(de).map { it.id }
+        fun ids(lang: Lang, without: String) =
+            ScreenFixtures.lines(lang).map { it.id }.filterNot { it.endsWith(without) }
+        val all = ids(de, mechanicLine)
         ScreenFixtures.langs.forEach { lang ->
             val expected = if (lang == en) all.filterNot { it.endsWith("__fields_en") } else all
-            assertEquals(lang.value, expected, ScreenFixtures.lines(lang).map { it.id })
+            assertEquals(lang.value, expected, ids(lang, mechanicLine))
+            val mechanic = ScreenFixtures.lines(lang).filter { it.id.endsWith(mechanicLine) }
+            val screens = if (lang in RecordPlan.VOICED) ScreenId.entries.toSet() else emptySet()
+            assertEquals(lang.value, screens, mechanic.map { it.screen }.toSet())
         }
     }
 

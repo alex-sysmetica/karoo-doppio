@@ -2,8 +2,13 @@ package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.navItem
+import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Dims
@@ -12,8 +17,9 @@ import com.alex.karoo.doppio.ui.kit.Dims
  * The screen `accessibility`, opened from Settings › Accessibility, which puts the switches one
  * level deeper. Four switches, each flipping its setting while the page stays: Reduce animation,
  * Static Home image (the stored `animateExamples` shown inverted), Top button arrows and Text on
- * buttons. The title is the row's own name in capitals, so it reads in every language the row
- * does.
+ * buttons; over them, in a language with both voices, the row How Doppio talks, which names
+ * the voice in use and opens the page with both (KE-189). The title is the row's own name in
+ * capitals, so it reads in every language the row does.
  */
 object AccessibilityScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -22,7 +28,8 @@ object AccessibilityScreen : Screen<BuildCtx> {
         return menuPage(ctx, title, top = Dims.TEXT_TOP) {
             rowList(
                 this,
-                listOf(
+                listOfNotNull(
+                    voice(ctx).takeIf { ctx.voices != null },
                     SettingsScreen.switch(
                         ctx, "sRed", StringIds.REDUCE_ANIMATION,
                         StringIds.SETTINGS_REDUCE_ANIMATION_HELP, app.reduceAnimation,
@@ -43,6 +50,14 @@ object AccessibilityScreen : Screen<BuildCtx> {
                 gap = 0,
                 toggleWords = false,
             )
+        }
+    }
+
+    private fun voice(ctx: BuildCtx): PickerItem<BuildCtx> {
+        val title = ctx.t[StringIds.VOICE_ROW]
+        val inUse = ctx.t[VoiceScreen.nameOf(ctx.ui.app.mechanicTexts)]
+        return navItem(ctx, "rVoice", title, inUse, ctx.texts.joinPeriod(title, inUse)) {
+            Outcome(go = Route(ScreenId.VOICE_SET))
         }
     }
 }

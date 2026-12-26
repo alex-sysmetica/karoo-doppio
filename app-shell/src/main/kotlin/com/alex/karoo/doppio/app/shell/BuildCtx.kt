@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.i18n.Strings
+import com.alex.karoo.doppio.app.core.i18n.Voices
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -30,7 +31,9 @@ import com.alex.karoo.doppio.ui.ViewState
  * names come from; English while Field names in English is on, else the app language. [names]:
  * the field names in the field-names language. [catalogue]: values, groups, house blends. [env]:
  * the values from the Android side. [root]: the entry is the bottom of the stack. [editor]: what
- * a press writes through. [texts]: the kit's words in the app language.
+ * a press writes through. [texts]: the kit's words in the app language. [voices]: both voices of
+ * the app language, `null` where it has the café's alone: the app then never asks how to talk
+ * (KE-189).
  */
 class BuildCtx(
     val ui: UiState,
@@ -47,6 +50,7 @@ class BuildCtx(
     val editor: Editor,
     override val texts: KitTexts,
     val debug: DebugHooks? = null,
+    val voices: Voices? = null,
 ) : UiCtx {
     override val screen: String get() = route.screen.id
 
@@ -66,11 +70,13 @@ class BuildCtx(
 /**
  * The setup ends, done or skipped: the language in effect is kept ([keepLanguage]) and the intro
  * is done. What the setup set stays, Bold main value and Bold second value too: they are stored
- * in the style.
+ * in the style. In a language with both [BuildCtx.voices] the setup has a page that asks for one,
+ * so a rider who skipped it is not asked again; in another they are, once it has them.
  */
 fun BuildCtx.endSetup() {
     keepLanguage()
-    editor.state { it.copy(introDone = true) }
+    val asked = voices != null
+    editor.state { it.copy(introDone = true, voiceAsked = it.voiceAsked || asked) }
 }
 
 /**

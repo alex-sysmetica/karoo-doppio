@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.i18n.Strings
+import com.alex.karoo.doppio.app.core.i18n.Voices
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.IconPaths
@@ -70,7 +71,11 @@ interface AppGraph {
      */
     val fieldLane: CoroutineDispatcher
 
+    /** The texts of [lang] in the voice the rider picked, where it has both (KE-189). */
     fun strings(lang: Lang): Strings
+
+    /** Both voices of [lang]; `null` where it has the café's alone. */
+    fun voices(lang: Lang): Voices?
 
     fun fieldNames(lang: Lang): FieldNames
 }

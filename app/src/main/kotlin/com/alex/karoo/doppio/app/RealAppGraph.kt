@@ -18,6 +18,7 @@ import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.i18n.Strings
+import com.alex.karoo.doppio.app.core.i18n.Voices
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.store.SettingsCodec
 import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
@@ -175,7 +176,10 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
 
     private fun watched(): List<String> = watch.lines()
 
-    override fun strings(lang: Lang): Strings = StringTables.strings(lang)
+    override fun strings(lang: Lang): Strings =
+        StringTables.strings(lang, config.app.value.mechanicTexts)
+
+    override fun voices(lang: Lang): Voices? = StringTables.voices(lang)
 
     override fun fieldNames(lang: Lang): FieldNames = StringTables.fieldNames(lang)
 

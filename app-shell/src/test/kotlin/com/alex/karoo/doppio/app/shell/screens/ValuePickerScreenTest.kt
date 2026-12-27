@@ -350,6 +350,18 @@ class ValuePickerScreenTest {
 
         fun press(id: String): Outcome? = frame.stops.single { it.id.id == id }.press(ctx)
 
+        /** The page after a tap on the value [name], which stood [at] px down the screen. */
+        fun tapped(name: String, at: Int): ShellFrame<BuildCtx> {
+            val y = frame.elements.first { it.id.id == stopOf(name) }.rect.y.toInt()
+            val from = ShellState(listOf(Entry(route, scroll = maxOf(0, y - at))))
+            val engine = ShellEngine<BuildCtx>(ScreenRegistry { ValuePickerScreen })
+            return engine.reduce(from, ShellEvent.Tap(StopId(stopOf(name))), { entry, root ->
+                HomeFieldChecks.measuredByLength(
+                    line.ctx(editor, entry.route as Route, entry.view, root),
+                )
+            }).frame
+        }
+
         val strip: Segmented
             get() = frame.elements.single { it.id.id == "seg-zoneDetail" } as Segmented
     }
@@ -361,7 +373,8 @@ class ValuePickerScreenTest {
         for ((name, id) in zones) {
             val page = ZonePage(FieldConfig(ValueIds.SPEED, zoneDetail = ZoneDetail.BOTH))
             assertTrue(page.ids.none { it in DETAIL })
-            assertNull(page.press(page.stopOf(name)))
+            val picked = Outcome(focus = StopId("zoneDetail"), scroll = 0)
+            assertEquals(picked, page.press(page.stopOf(name)))
             assertEquals(FieldConfig(ValueIds.SPEED, id), page.config)
             assertEquals(ZoneDetail.NONE, page.config.zoneDetail)
             // Right under the zone, before the next value.
@@ -369,6 +382,30 @@ class ValuePickerScreenTest {
             assertEquals(DETAIL, page.ids.filter { it in DETAIL })
             assertTrue(page.ids.indexOf("zdEx") > at)
             assertEquals("the zone picked now goes back", 1, page.press(page.stopOf(name))?.pop)
+        }
+    }
+
+    /**
+     * Wherever a zone is tapped, the zone and all that opens under it are on the screen after it,
+     * also when the other zone was picked and closes above or below.
+     */
+    @Test
+    fun aZoneJustPickedIsOnTheScreenWithItsDetail() {
+        val zones = mapOf("HR zone" to ValueIds.HR_ZONE, "Power zone" to ValueIds.POWER_ZONE)
+        for (name in zones.keys) for (at in listOf(130, 350, 590)) {
+            for (before in listOf(null, ValueIds.CADENCE) + (zones - name).values) {
+                val page = ZonePage(FieldConfig(ValueIds.SPEED, before))
+                val shown = page.tapped(name, at)
+                val case = "$name at $at after ${before?.value}"
+                assertEquals(case, zones[name], page.config.second)
+                assertEquals(case, StopId("zoneDetail"), shown.focus)
+                val top = shown.screen.topInset ?: EngineDims.BAR_H
+                for (id in listOf(page.stopOf(name)) + DETAIL) {
+                    val rect = shown.screen.elements.single { it.id.id == id }.rect
+                    val y = rect.y - shown.scroll
+                    assertTrue("$case: $id at $y", y >= top && y + rect.h <= Dims.PILL_Y)
+                }
+            }
         }
     }
 

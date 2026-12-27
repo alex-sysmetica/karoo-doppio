@@ -82,7 +82,8 @@ import kotlin.math.floor
  *
  * ● on a value writes it and goes back; ● on the current one goes back; ● on Single shot clears
  * the second value and goes back. Only a new pick of a zone stays: it opens Zone detail right
- * under the zone ([Page.zoneDetail], KE-202), where a zone picked earlier has it too.
+ * under the zone ([Page.zoneDetail], KE-202), where a zone picked earlier has it too, and goes to
+ * its strip, with the zone and all under it on the screen.
  */
 object ValuePickerScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -240,7 +241,9 @@ object ValuePickerScreen : Screen<BuildCtx> {
                                 c.editor.field(slot) {
                                     it.copy(second = value.id, zoneDetail = ZoneDetail.NONE)
                                 }
-                                null
+                                // From the top, so that the strip comes in at the bottom with the
+                                // zone over it, also where the other zone's strip was just closed.
+                                Outcome(focus = StopId(DETAIL), scroll = 0)
                             }
                             else -> {
                                 c.editor.field(slot) {
@@ -281,7 +284,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
             val choices = ZoneDetail.of(style.layout)
             val current = choices.indexOf(field.zoneDetail.on(style.layout))
             greyStrip(
-                col, ctx, "zoneDetail", name,
+                col, ctx, DETAIL, name,
                 words = choices.map { ctx.t[wordOf(it)] },
                 current = current,
                 gapAfter = DETAIL_TAIL,
@@ -410,6 +413,9 @@ object ValuePickerScreen : Screen<BuildCtx> {
     )
 
     private val SINGLE = StopId("none")
+
+    /** The strip of Zone detail, a stop as a whole. */
+    private const val DETAIL = "zoneDetail"
 
     /**
      * Zone detail: the room over its band beside the option's own gap, between the band and the

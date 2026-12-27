@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.field.paint.FieldBitmaps
 import com.alex.karoo.doppio.app.field.paint.FieldPainter
 import com.alex.karoo.doppio.kit.CellViews
 import io.hammerhead.karooext.internal.ViewEmitter
+import io.hammerhead.karooext.models.UpdateGraphicConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -42,6 +43,9 @@ class RideFieldHost(
     private var bitmap: Bitmap? = null
     private var bytesWritten = false
 
+    /** Whether the Karoo still draws its own header over the field. Only the lane touches it. */
+    private var karooHeader = true
+
     /**
      * The tap's intent, asked for again only when the target changes: each ask is a call to the
      * system's process, and a frame goes out up to once a second. Only the lane touches it.
@@ -62,6 +66,7 @@ class RideFieldHost(
             context.packageName, field, frame.plan.headerBandPx, frame.description, click,
         )
         stamp()
+        takeHeader()
         emitter.updateView(views)
     }
 
@@ -74,8 +79,24 @@ class RideFieldHost(
             )
             ensureActive()
             stamp()
+            takeHeader()
             emitter.updateStandIn(views)
         }
+
+    /**
+     * Has the Karoo take its own header away: its icon and the name of the field. Not before the
+     * field's first picture is ready to go, as the cell is empty without either, and the Karoo
+     * can hold what it shows for more than half a second while a page opens (KE-198).
+     */
+    private fun takeHeader() {
+        if (!karooHeader) return
+        try {
+            emitter.onNext(UpdateGraphicConfig(showHeader = false))
+            karooHeader = false
+        } catch (e: Exception) {
+            log.w("view.config slot=${slot.n} ${e.message}")
+        }
+    }
 
     private fun paint(frame: FieldFrame): Bitmap = if (REUSE_BITMAP) {
         FieldBitmaps.render(frame.plan, frame.palette, painter, into = bitmap).also { bitmap = it }

@@ -12,7 +12,6 @@ import io.hammerhead.karooext.internal.Emitter
 import io.hammerhead.karooext.internal.ViewEmitter
 import io.hammerhead.karooext.models.DataPoint
 import io.hammerhead.karooext.models.StreamState
-import io.hammerhead.karooext.models.UpdateGraphicConfig
 import io.hammerhead.karooext.models.ViewConfig
 import kotlinx.coroutines.launch
 
@@ -47,11 +46,6 @@ class BlendDataType(
 
     override fun startView(context: Context, config: ViewConfig, emitter: ViewEmitter) {
         val view = viewInfo(config)
-        try {
-            emitter.onNext(UpdateGraphicConfig(showHeader = false))
-        } catch (e: Exception) {
-            graph.log.w("view.config slot=${slot.n} ${e.message}")
-        }
         val host = RideFieldHost(context, emitter, graph.fonts, graph.icons, graph.log, slot)
         val session = FieldSession(
             slot = slot,

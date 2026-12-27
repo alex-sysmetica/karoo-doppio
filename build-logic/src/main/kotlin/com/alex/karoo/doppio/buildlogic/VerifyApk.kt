@@ -35,7 +35,8 @@ import org.gradle.api.tasks.TaskAction
  * Debug APK: the exported components are exactly the three above and the six debug tools.
  *
  * Both: none of the reference author's marks in the dex strings, the manifest or the resource
- * string pools. Assets, fonts and pictures are not read.
+ * string pools, and no icon of the extension XML that Android refuses (see [iconProblem]).
+ * Assets and fonts are not read.
  *
  * While `ids.lock` holds no line of the four families, the ids are not compared: a release stops
  * there ([release]), any other run warns. `releaseManifest` runs this task first, so every
@@ -134,12 +135,13 @@ abstract class VerifyApk : DefaultTask() {
             }
         }
         problems += markProblems(name, apk)
+        problems += iconProblems(name, apk)
         if (problems.isEmpty()) {
             logger.lifecycle(
                 "verifyApk: $name passes: ${exported.size} exported components, " +
                     (if (lock.isEmpty) "ids not compared, " else "ids as in ids.lock, ") +
                     "no process, no permission but the app's own, no kit_update_* string, " +
-                    "no author mark.",
+                    "no author mark, no icon Android refuses.",
             )
         }
         problems
@@ -150,11 +152,12 @@ abstract class VerifyApk : DefaultTask() {
         val app = namespace.get()
         val exported = apk.exportedComponents(app)
         val allowed = releaseComponents(app) + DEBUG_TOOLS.map { "$app.debug.$it" }
-        val problems = componentProblems(name, exported, allowed) + markProblems(name, apk)
+        val problems = componentProblems(name, exported, allowed) + markProblems(name, apk) +
+            iconProblems(name, apk)
         if (problems.isEmpty()) {
             logger.lifecycle(
                 "verifyApk: $name passes: ${exported.size} exported components as allowed, " +
-                    "no author mark.",
+                    "no author mark, no icon Android refuses.",
             )
         }
         problems
@@ -181,6 +184,18 @@ abstract class VerifyApk : DefaultTask() {
                 .distinct()
                 .map { "$apk: the reference author's mark in $where: '${it.take(120)}'." }
         }
+    }
+
+    /** The extension XML's icons: the Karoo loads each of them, in every configuration. */
+    private fun iconProblems(apk: String, file: Apk): List<String> {
+        val icons = file.extensionInfo()?.all().orEmpty().mapNotNull { it.refAttr(null, "icon") }
+        return icons.distinct().flatMap(file.resources::filesOf).distinct()
+            .filter { it.endsWith(".xml") }
+            .flatMap { path -> file.xml(path).all().map { path to it } }
+            .mapNotNull { (path, element) ->
+                iconProblem(element) { id -> file.resources.filesOf(id).map(file::bytes) }
+                    ?.let { "$apk: $path: $it" }
+            }
     }
 
     private fun releaseComponents(app: String) = setOf(
@@ -289,6 +304,41 @@ internal fun permissionProblem(element: XmlElement, applicationId: String?): Str
     return null
 }
 
+/**
+ * Why the Karoo cannot load an icon with this element, or null when it can.
+ *
+ * Android refuses an `<animated-image>` whose picture has one frame only. The Karoo loads the
+ * icons of an extension without a net: a refused one takes its ride app and its services down,
+ * at each start, until another version is installed (KE-198). [picturesOf] has the files of a
+ * picture, one per configuration.
+ */
+internal fun iconProblem(element: XmlElement, picturesOf: (Int) -> List<ByteArray>): String? {
+    if (element.name != "animated-image") return null
+    val pictures = element.refAttr(ANDROID_SRC, "src")?.let(picturesOf).orEmpty()
+    if (pictures.isEmpty()) return "the <animated-image> has no picture."
+    val fewest = pictures.minOf(::webpFrames)
+    return if (fewest >= 2) null else {
+        "the picture of the <animated-image> must be a WebP of 2 frames or more, it has $fewest. " +
+            "The Karoo's ride app would stop at each start."
+    }
+}
+
+/** How many frames an animated WebP holds; 0 for a still one and for any other file. */
+internal fun webpFrames(file: ByteArray): Int {
+    fun tag(at: Int) = String(file, at, 4, Charsets.US_ASCII)
+    if (file.size < 12 || tag(0) != "RIFF" || tag(8) != "WEBP") return 0
+    val b = file.le()
+    var frames = 0
+    var at = 12
+    while (at + 8 <= file.size) {
+        val size = b.u32(at + 4)
+        if (size < 0 || size > file.size - at - 8) break
+        if (tag(at) == "ANMF") frames++
+        at += 8 + size + size % 2
+    }
+    return frames
+}
+
 /** The two elements that may carry the app's own permission. */
 private val OWN_PERMISSION_ELEMENTS = setOf("permission", "uses-permission")
 
@@ -363,6 +413,7 @@ private const val ANDROID_PROTECTION_LEVEL = 0x01010009
 private const val ANDROID_EXPORTED = 0x01010010
 private const val ANDROID_PROCESS = 0x01010011
 private const val ANDROID_RESOURCE = 0x01010025
+private const val ANDROID_SRC = 0x01010119
 
 private val COMPONENTS = setOf("activity", "activity-alias", "service", "receiver", "provider")
 
@@ -600,6 +651,12 @@ internal class ResourceTable(
     fun fileOf(id: Int): String? =
         entries.firstOrNull { it.id == id && it.valueType == TYPE_STRING }
             ?.let { values.getOrNull(it.data) }
+
+    /** Every file of a resource id: one per configuration that has its own. */
+    fun filesOf(id: Int): List<String> =
+        entries.filter { it.id == id && it.valueType == TYPE_STRING }
+            .mapNotNull { values.getOrNull(it.data) }
+            .distinct()
 
     companion object {
         private const val TABLE = 0x0002

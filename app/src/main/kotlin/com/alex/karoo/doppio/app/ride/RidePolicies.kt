@@ -9,11 +9,14 @@ package com.alex.karoo.doppio.app.ride
  * The ride policies: one instance in the graph, read-only. Plain data, so a test passes another
  * instance.
  *
+ * [standInAfterMs]: a ride field that is on screen this long, in ms, with no frame shows its
+ * stand-in. Four first frames in five are there sooner, with no other picture before them.
  * [drawWhenPageUnknown]: a view draws while the active page is not known. [maxSendFailures]:
  * that many failed sends in a row end the session.
  */
 data class RidePolicies(
     val pacing: Pacing = Pacing(minGapMs = 920, idleMs = 5_000, secondLagMs = 1_000),
+    val standInAfterMs: Long = 100,
     val shortRow: ShortRow = ShortRow.SPLIT_FIT_END,
     val ownStream: OwnStream = OwnStream.STREAMING_EMPTY,
     val preview: Preview = Preview.STILL,

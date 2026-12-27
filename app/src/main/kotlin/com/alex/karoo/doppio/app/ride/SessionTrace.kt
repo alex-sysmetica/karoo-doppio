@@ -60,8 +60,9 @@ enum class End {
  * side it is on, nor by the state of that side: the moment it turns is the sunset, or a place on
  * the route (KE-184).
  *
- * [now] is the session's clock: a test's lines have its virtual time. Two threads call it, the
- * session's collector and its send loop. It never throws: the session draws a ride's field.
+ * [now] is the session's clock: a test's lines have its virtual time. Several threads call it:
+ * the session's collector, its send loop, its stand-in and whoever closes it. It never throws:
+ * the session draws a ride's field.
  */
 class SessionTrace(
     private val log: RideLog,
@@ -133,6 +134,10 @@ class SessionTrace(
     @Synchronized
     fun still() = quietly { recording() }
 
+    /** The first frame is late: the view shows its stand-in. */
+    @Synchronized
+    fun stoodIn() = quietly { if (recording()) log.d { "view.standin $who" } }
+
     /** The two readings as they came, and whether the view is on screen. */
     @Synchronized
     fun inputs(cfg: FieldConfig, main: Reading?, second: Reading?, visible: Boolean) = quietly {
@@ -179,7 +184,10 @@ class SessionTrace(
         step = null
     }
 
-    /** The host paints it. */
+    /**
+     * The host paints it. For the first picture of a view the Karoo's answer to `view.header`
+     * counts here too ([RideFieldHost]).
+     */
     @Synchronized
     fun paints() = step("paint")
 

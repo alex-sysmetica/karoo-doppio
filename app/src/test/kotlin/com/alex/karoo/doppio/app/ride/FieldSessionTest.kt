@@ -15,13 +15,16 @@ import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FakeMetrics
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.FieldMetrics
+import com.alex.karoo.doppio.app.core.field.Fill
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.FixtureMetrics
 import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
+import com.alex.karoo.doppio.app.core.field.WaitingPlan
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
@@ -32,6 +35,7 @@ import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.BellVolume
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -39,6 +43,7 @@ import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
 import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
 import com.alex.karoo.doppio.app.core.values.StreamSample
@@ -50,6 +55,7 @@ import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
 import com.alex.karoo.doppio.app.store.RuntimeStore
 import com.alex.karoo.doppio.app.values.ValueHub
+import java.io.File
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -93,6 +99,155 @@ class FieldSessionTest(private val measured: Measured) {
         RECORDED { override fun metrics() = recorded() };
 
         abstract fun metrics(): FieldMetrics
+    }
+
+    // The stand-in of a late first frame (KE-198).
+
+    @Test
+    fun aFieldThatIsOnTimeShowsNoStandIn() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        advance(5_000)
+        assertEquals(emptyList<Long>(), rig.sink.standIns.map { it.at })
+        rig.assertHappy()
+    }
+
+    @Test
+    fun aLateFieldShowsItsNameAndGreyShapesAndItsFirstFrameDoesNotWaitForThem() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.log.recording = 1
+        rig.lane.busy = true
+        rig.start()
+        advance(STAND_IN_MS - 1)
+        assertTrue(rig.sink.standIns.isEmpty())
+        advance(1)
+        val standIn = rig.sink.standIns.single()
+        assertEquals(STAND_IN_MS, standIn.at)
+        val (names, shapes) = standIn.frame.plan.ops.partition { it is DrawOp.Line }
+        assertEquals("BLEND 1", (names.single() as DrawOp.Line).text)
+        assertTrue(shapes.all { it is DrawOp.Box && it.role == ColourRole.Text })
+        assertTrue(standIn.frame.plan.headerBandPx > 0)
+        assertEquals("", standIn.frame.description)
+        assertNull(standIn.frame.tap)
+        assertEquals(1, rig.log.details.count { "view.standin" in it })
+
+        advance(10)
+        rig.lane.busy = false
+        runCurrent()
+        assertEquals(listOf(STAND_IN_MS + 10), rig.sink.times)
+        advance(5_000)
+        assertEquals(1, rig.sink.standIns.size)
+        assertEquals(0, rig.log.count(Counter.TOO_SOON))
+        assertEquals(rig.sink.frames.size, rig.log.count(Counter.FRAME))
+        rig.assertHappy()
+    }
+
+    @Test
+    fun aFrameThatIsReadyDropsAStandInThatIsStillPainted() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.sink.standInMs = 20
+        rig.lane.busy = true
+        rig.start()
+        advance(STAND_IN_MS + 10)
+        rig.lane.busy = false
+        runCurrent()
+        advance(5_000)
+        assertEquals(STAND_IN_MS + 10, rig.sink.times.first())
+        assertTrue(rig.sink.standIns.isEmpty())
+        rig.assertHappy()
+    }
+
+    /** The Karoo starts the fields of all pages at once: only those on screen may draw. */
+    @Test
+    fun aFieldOfAnotherPageHasNoStandInUntilItsPageIsOnScreen() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.page.shown.value = false
+        rig.lane.busy = true
+        rig.start()
+        advance(5_000)
+        assertTrue(rig.sink.standIns.isEmpty())
+
+        // A page that is only passed by shows none either.
+        rig.page.shown.value = true
+        advance(STAND_IN_MS - 1)
+        rig.page.shown.value = false
+        advance(5_000)
+        assertTrue(rig.sink.standIns.isEmpty())
+
+        // What it shows is the Blend of now, not of the start.
+        rig.store.edit { field(Slot(1)) { it.copy(second = null) } }
+        rig.page.shown.value = true
+        advance(STAND_IN_MS)
+        // The name, an icon and two digits.
+        assertEquals(4, rig.sink.standIns.single().frame.plan.ops.size)
+        rig.lane.busy = false
+        runCurrent()
+        assertEquals(1, rig.sink.frames.size)
+        rig.assertHappy()
+    }
+
+    @Test
+    fun theStandInHasTheShapesOfTheBlendsStyleInTheThemeOfNow() = runTest {
+        for (second in listOf(ValueIds.AVERAGE_HR, null)) for (layout in Layout.entries) {
+            val cfg = FieldConfig(main = ValueIds.HEART_RATE, second = second)
+            val rig = rig(cfg)
+            rig.store.edit { style { it.copy(layout = layout) } }
+            rig.lane.busy = true
+            rig.start()
+            rig.theme.theme.value = Theme.DARK
+            advance(STAND_IN_MS)
+            val shown = rig.sink.standIns.single().frame
+            val style = FieldAssembler.style(rig.store.style.value, rig.store.app.value)
+            val cell = CellTableGen.byKey("238x126")!!
+            val shapes = WaitingPlan.of(
+                cell, style, second != null, "BLEND 1", FakeMetrics, FieldTokensGen,
+            )
+            assertEquals(shapes, shown.plan)
+            assertEquals(Fill.Solid(0xFFFFFFFF.toInt()), shown.palette.fill(ColourRole.Text))
+        }
+    }
+
+    /** The stand-in's name is the one the Karoo shows until then: its own string, in capitals. */
+    @Test
+    fun theStandInsNameIsTheOneTheKarooReads() {
+        val host = File("src/main/res/values/strings_host.xml").readText()
+        for (n in 1..Blends.COUNT) {
+            val name = Regex("<string name=\"host_blend_$n\">(.*)</string>").find(host)
+            assertEquals(name?.groupValues?.get(1)?.uppercase(), hostName(Slot(n)))
+        }
+    }
+
+    @Test
+    fun aBlendWithNothingToWaitForAPreviewAndAClosedFieldHaveNoStandIn() = runTest {
+        val empty = rig(FieldConfig())
+        val newer = rig(HR_PAIR.copy(second = ValueId("from-a-newer-build")))
+        val preview = rig(HR_PAIR, view = VIEW.copy(preview = true))
+        val closed = rig(HR_PAIR)
+        val rigs = listOf(empty, newer, preview, closed)
+        for (rig in rigs) {
+            rig.lane.busy = true
+            rig.start()
+        }
+        closed.session.close()
+        advance(5_000)
+        for (rig in rigs) assertTrue(rig.sink.standIns.isEmpty())
+    }
+
+    @Test
+    fun aStandInThatFailsCostsNoFrame() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.log.recording = 1
+        rig.sink.throwStandIn = true
+        rig.lane.busy = true
+        rig.start()
+        advance(STAND_IN_MS)
+        assertTrue(rig.log.details.any { "frame.failed" in it && "at=standIn" in it })
+        assertTrue(rig.log.details.none { "view.standin" in it })
+        rig.lane.busy = false
+        runCurrent()
+        assertEquals(listOf(STAND_IN_MS), rig.sink.times)
+        assertFalse(rig.closed)
+        rig.assertHappy()
     }
 
     // The first frame and the gate.
@@ -1308,6 +1463,7 @@ class FieldSessionTest(private val measured: Measured) {
         val log = RecordingLog()
         val sink = FakeSink { scope.testScheduler.currentTime }
         val page = FakePage()
+        val lane = BusyLane(StandardTestDispatcher(scope.testScheduler))
         val locale = FakeLocale()
         val theme = FakeTheme()
         val metrics = FailingMetrics(measured.metrics())
@@ -1341,9 +1497,10 @@ class FieldSessionTest(private val measured: Measured) {
                 locale = locale,
                 policies = policies,
                 log = log,
-                lane = StandardTestDispatcher(scope.testScheduler),
+                lane = lane,
                 strings = StringTables::strings,
                 fieldNames = StringTables::fieldNames,
+                standInMetrics = { FakeMetrics },
             ),
             now = { scope.testScheduler.currentTime },
             onClose = { closes++ },
@@ -1421,6 +1578,9 @@ class FieldSessionTest(private val measured: Measured) {
         )
 
         val HR_PAIR = FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.AVERAGE_HR)
+
+        /** After how long a field with no frame shows its stand-in. */
+        val STAND_IN_MS = RidePolicies().standInAfterMs
 
         /** The pacer's gap of the default policies. */
         val GAP_MS = RidePolicies().pacing.minGapMs

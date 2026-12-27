@@ -33,6 +33,11 @@ class FixtureFieldProbe(private val lang: Lang) : FieldProbe {
         ?.lines
         ?: miss("shownName(\"${name.full}\", $icons icons, $longNames, $cellKey)")
 
+    override fun longNamesShow(name: FieldName, icons: Int): Boolean = probe.longNamesShow
+        .firstOrNull { it.name == name && it.icons == icons }
+        ?.show
+        ?: miss("longNamesShow(\"${name.full}\", $icons icons)")
+
     private fun miss(question: String): Nothing = throw FixtureMiss(
         "${ScreenFixtures.textFile(lang)} has no probe answer for $question: record again",
     )

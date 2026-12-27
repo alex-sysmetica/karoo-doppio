@@ -257,6 +257,8 @@ class FirstRunKeysTest {
             longNames: LongNames,
             cellKey: String,
         ): List<String> = listOf(name.full)
+
+        override fun longNamesShow(name: FieldName, icons: Int): Boolean = true
     }
 
     private companion object {

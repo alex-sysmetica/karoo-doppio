@@ -61,6 +61,8 @@ class ScreenRecorderTest {
             longNames: LongNames,
             cellKey: String,
         ): List<String> = listOf(name.full)
+
+        override fun longNamesShow(name: FieldName, icons: Int): Boolean = ' ' in name.full
     }
 
     private companion object {

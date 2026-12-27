@@ -800,6 +800,9 @@ class StyleScreenTest {
             longNames: LongNames,
             cellKey: String,
         ): List<String> = probe.shownName(name, icons, longNames, cellKey)
+
+        override fun longNamesShow(name: FieldName, icons: Int): Boolean =
+            probe.longNamesShow(name, icons)
     }
 
     private companion object {

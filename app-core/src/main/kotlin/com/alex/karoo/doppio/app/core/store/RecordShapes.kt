@@ -21,6 +21,7 @@ import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
@@ -52,7 +53,7 @@ internal class EnumType<E : Enum<E>>(val name: String, entries: List<E>) : JsonT
 private val Enum<*>.storedText: String get() = name.lowercase()
 
 /** One JSON key of a record [R] and the property behind it. A `null` property has no key. */
-internal class JsonKey<R, T : Any>(
+internal open class JsonKey<R, T : Any>(
     val name: String,
     val type: JsonType<T>,
     private val get: (R) -> T?,
@@ -67,11 +68,43 @@ internal class JsonKey<R, T : Any>(
     /** Puts the value of [new] into [raw] when it differs from the one of [old]. */
     fun write(raw: MutableMap<String, JsonElement>, old: R?, new: R) {
         val value = get(new)
-        if (old != null && get(old) == value) return
-        if (value == null) raw.remove(name) else raw[name] = type.encode(value)
+        val was = old?.let(get)
+        if (old != null && was == value) return
+        if (value == null) raw.remove(name) else raw[name] = json(raw[name], was, value)
     }
 
+    /** What is stored for [new] where [raw] stands, read as [old]. */
+    protected open fun json(raw: JsonElement?, old: T?, new: T): JsonElement = type.encode(new)
+
     private fun value(raw: JsonObject): T? = raw[name]?.let(type.decode)
+}
+
+/**
+ * A key whose value is a record of its own, of [shape]. A write merges into the object stored
+ * there, as a write of a whole record does, so a key or a text this build does not know stays in
+ * it. An object always reads as a record; anything else reads as none.
+ */
+internal class ObjectKey<R, T : Any>(
+    name: String,
+    private val shape: RecordShape<T>,
+    get: (R) -> T?,
+    set: R.(T) -> R,
+) : JsonKey<R, T>(
+    name,
+    JsonType({ (it as? JsonObject)?.let(shape::decode) }, { shape.over(NOTHING, null, it) }),
+    get,
+    set,
+) {
+    override fun json(raw: JsonElement?, old: T?, new: T): JsonElement =
+        shape.over(raw as? JsonObject ?: NOTHING, old, new)
+
+    private companion object {
+        val NOTHING = JsonObject(emptyMap())
+
+        /** [raw] merged with [new], also when that changes nothing. */
+        fun <T> RecordShape<T>.over(raw: JsonObject, old: T?, new: T): JsonObject =
+            merge(raw, old, new) ?: raw
+    }
 }
 
 /** The keys of one record. [fresh] is the record no key was read into. */
@@ -130,8 +163,8 @@ private fun colourIn(colours: ColourTable) = JsonType(
     { JsonPrimitive(it.value) },
 )
 
-/** A stored `style` of a field record is never decoded: it stays in the raw object. */
-internal val fieldShape = RecordShape(
+/** The record of a Blend. Its `style` holds the keys of [ownStyleShape], those the rider set. */
+internal fun fieldShape(colours: ColourTable) = RecordShape(
     FieldConfig(),
     listOf(
         JsonKey("main", valueId, FieldConfig::main) { copy(main = it) },
@@ -142,47 +175,119 @@ internal val fieldShape = RecordShape(
             copy(tapIconColour = it)
         },
         JsonKey("bellVolume", bellVolume, FieldConfig::bellVolume) { copy(bellVolume = it) },
+        ObjectKey("style", ownStyleShape(colours), FieldConfig::style) { copy(style = it) },
     ),
 )
 
-internal fun styleShape(colours: ColourTable) = RecordShape(
-    StyleSettings(),
-    listOf(
-        JsonKey("layout", enumOf<Layout>(), StyleSettings::layout) { copy(layout = it) },
-        JsonKey("iconOrder", enumOf<IconOrder>(), StyleSettings::iconOrder) {
-            copy(iconOrder = it)
-        },
-        JsonKey("secondarySize", enumOf<SecondarySize>(), StyleSettings::secondarySize) {
-            copy(secondarySize = it)
-        },
-        JsonKey("secondaryFont", enumOf<SecondaryFont>(), StyleSettings::secondaryFont) {
-            copy(secondaryFont = it)
-        },
-        JsonKey("secondaryLine", enumOf<Line>(), StyleSettings::secondaryLine) {
-            copy(secondaryLine = it)
-        },
-        JsonKey("longNames", enumOf<LongNames>(), StyleSettings::longNames) {
-            copy(longNames = it)
-        },
-        JsonKey("mainSize", enumOf<MainSize>(), StyleSettings::mainSize) { copy(mainSize = it) },
-        JsonKey("colour", colourIn(colours), StyleSettings::colour) { copy(colour = it) },
-        JsonKey("highlight", enumOf<Highlight>(), StyleSettings::highlight) {
-            copy(highlight = it)
-        },
-        JsonKey("zoneColours", enumOf<ZoneColours>(), StyleSettings::zoneColours) {
-            copy(zoneColours = it)
-        },
-        JsonKey("zoneTint", enumOf<ZoneTint>(), StyleSettings::zoneTint) { copy(zoneTint = it) },
-        JsonKey("zoneMeter", boolean, StyleSettings::zoneMeter) { copy(zoneMeter = it) },
-        JsonKey("lapAvgBar", boolean, StyleSettings::lapAvgBar) { copy(lapAvgBar = it) },
-        JsonKey("mainTone", enumOf<MainTone>(), StyleSettings::mainTone) { copy(mainTone = it) },
-        JsonKey("mainBold", enumOf<Bold>(), StyleSettings::mainBold) { copy(mainBold = it) },
-        JsonKey("secondBold", enumOf<Bold>(), StyleSettings::secondBold) {
-            copy(secondBold = it)
-        },
-        JsonKey("headerLapAvgBar", boolean, StyleSettings::headerLapAvgBar) {
-            copy(headerLapAvgBar = it)
-        },
+/** The style of all Blends, the record `style`. */
+internal fun styleShape(colours: ColourTable) =
+    RecordShape(StyleSettings(), styleKeys(colours).map { it.shared })
+
+/** The style settings that are one Blend's own, `style` inside its record (KE-199). */
+internal fun ownStyleShape(colours: ColourTable) =
+    RecordShape(StylePatch(), styleKeys(colours).map { it.own })
+
+/**
+ * One style setting. It is stored under the same name and as the same type for all Blends
+ * ([shared]) and for one ([own]).
+ */
+private class StyleKey<T : Any>(
+    name: String,
+    type: JsonType<T>,
+    get: (StyleSettings) -> T,
+    set: StyleSettings.(T) -> StyleSettings,
+    getOwn: (StylePatch) -> T?,
+    setOwn: StylePatch.(T) -> StylePatch,
+) {
+    val shared: JsonKey<StyleSettings, T> = JsonKey(name, type, get, set)
+    val own: JsonKey<StylePatch, T> = JsonKey(name, type, getOwn, setOwn)
+}
+
+private fun styleKeys(colours: ColourTable): List<StyleKey<*>> = listOf(
+    StyleKey(
+        "layout", enumOf<Layout>(),
+        StyleSettings::layout, { copy(layout = it) },
+        StylePatch::layout, { copy(layout = it) },
+    ),
+    StyleKey(
+        "iconOrder", enumOf<IconOrder>(),
+        StyleSettings::iconOrder, { copy(iconOrder = it) },
+        StylePatch::iconOrder, { copy(iconOrder = it) },
+    ),
+    StyleKey(
+        "secondarySize", enumOf<SecondarySize>(),
+        StyleSettings::secondarySize, { copy(secondarySize = it) },
+        StylePatch::secondarySize, { copy(secondarySize = it) },
+    ),
+    StyleKey(
+        "secondaryFont", enumOf<SecondaryFont>(),
+        StyleSettings::secondaryFont, { copy(secondaryFont = it) },
+        StylePatch::secondaryFont, { copy(secondaryFont = it) },
+    ),
+    StyleKey(
+        "secondaryLine", enumOf<Line>(),
+        StyleSettings::secondaryLine, { copy(secondaryLine = it) },
+        StylePatch::secondaryLine, { copy(secondaryLine = it) },
+    ),
+    StyleKey(
+        "longNames", enumOf<LongNames>(),
+        StyleSettings::longNames, { copy(longNames = it) },
+        StylePatch::longNames, { copy(longNames = it) },
+    ),
+    StyleKey(
+        "mainSize", enumOf<MainSize>(),
+        StyleSettings::mainSize, { copy(mainSize = it) },
+        StylePatch::mainSize, { copy(mainSize = it) },
+    ),
+    StyleKey(
+        "colour", colourIn(colours),
+        StyleSettings::colour, { copy(colour = it) },
+        StylePatch::colour, { copy(colour = it) },
+    ),
+    StyleKey(
+        "highlight", enumOf<Highlight>(),
+        StyleSettings::highlight, { copy(highlight = it) },
+        StylePatch::highlight, { copy(highlight = it) },
+    ),
+    StyleKey(
+        "zoneColours", enumOf<ZoneColours>(),
+        StyleSettings::zoneColours, { copy(zoneColours = it) },
+        StylePatch::zoneColours, { copy(zoneColours = it) },
+    ),
+    StyleKey(
+        "zoneTint", enumOf<ZoneTint>(),
+        StyleSettings::zoneTint, { copy(zoneTint = it) },
+        StylePatch::zoneTint, { copy(zoneTint = it) },
+    ),
+    StyleKey(
+        "zoneMeter", boolean,
+        StyleSettings::zoneMeter, { copy(zoneMeter = it) },
+        StylePatch::zoneMeter, { copy(zoneMeter = it) },
+    ),
+    StyleKey(
+        "lapAvgBar", boolean,
+        StyleSettings::lapAvgBar, { copy(lapAvgBar = it) },
+        StylePatch::lapAvgBar, { copy(lapAvgBar = it) },
+    ),
+    StyleKey(
+        "mainTone", enumOf<MainTone>(),
+        StyleSettings::mainTone, { copy(mainTone = it) },
+        StylePatch::mainTone, { copy(mainTone = it) },
+    ),
+    StyleKey(
+        "mainBold", enumOf<Bold>(),
+        StyleSettings::mainBold, { copy(mainBold = it) },
+        StylePatch::mainBold, { copy(mainBold = it) },
+    ),
+    StyleKey(
+        "secondBold", enumOf<Bold>(),
+        StyleSettings::secondBold, { copy(secondBold = it) },
+        StylePatch::secondBold, { copy(secondBold = it) },
+    ),
+    StyleKey(
+        "headerLapAvgBar", boolean,
+        StyleSettings::headerLapAvgBar, { copy(headerLapAvgBar = it) },
+        StylePatch::headerLapAvgBar, { copy(headerLapAvgBar = it) },
     ),
 )
 

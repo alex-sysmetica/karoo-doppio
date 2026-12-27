@@ -34,6 +34,7 @@ import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
+import com.alex.karoo.doppio.app.core.model.withOwn
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.PairUnit
@@ -191,24 +192,26 @@ class FieldSession(
     }
 
     /**
-     * The Blend's name and shapes in its style as it is now. `null`: it has no values to wait for,
+     * The Blend's name and shapes in its style as it is now, its own settings over that of all
+     * Blends (KE-199). `null`: it has no values to wait for,
      * or one that this build does not know, and will be drawn as unset.
      */
     private fun waitingFrame(): FieldFrame? {
         val cfg = deps.config.field(slot).value
-        val style = deps.config.style.value
         if (cfg.isEmpty || !cfg.known(deps.catalogue)) return null
+        val all = deps.config.style.value
+        val look = all.withOwn(cfg.style)
         return FieldFrame(
             plan = WaitingPlan.of(
                 resolved.metrics,
-                FieldAssembler.style(style, deps.config.app.value, cfg.style),
+                FieldAssembler.style(look, deps.config.app.value, all = all),
                 second = cfg.second != null,
                 name = hostName(slot),
                 metrics = deps.standInMetrics(),
                 tokens = FieldTokensGen,
             ),
             palette = FieldPalette.of(
-                FieldAssembler.palette(style, deps.theme.reread()), ColourTableGen, FieldTokensGen,
+                FieldAssembler.palette(look, deps.theme.reread()), ColourTableGen, FieldTokensGen,
             ),
             description = "",
         )
@@ -367,8 +370,10 @@ class FieldSession(
         val theme = deps.theme.reread()
         val lang = LangRule.field(a.app, a.system, deps.locale.zone().id)
         val names = deps.fieldNames(lang)
-        val style = FieldAssembler.style(a.style, a.app, inputs.cfg.style)
-        val palette = FieldAssembler.palette(a.style, theme)
+        // The Blend's own settings over the style of all Blends (KE-199).
+        val look = a.style.withOwn(inputs.cfg.style)
+        val style = FieldAssembler.style(look, a.app, all = a.style)
+        val palette = FieldAssembler.palette(look, theme)
         val facts = Facts(inputs.cfg, a.style, a.app, a.profile, theme, a.system, lang)
         // By what is drawn: the placeholder opens its Blend (KE-119).
         fun tapOn(content: FieldContent): FieldTap? = TapTargets.of(

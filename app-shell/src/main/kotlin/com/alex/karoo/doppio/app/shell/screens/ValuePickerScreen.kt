@@ -1,7 +1,7 @@
 package com.alex.karoo.doppio.app.shell.screens
 
-import com.alex.karoo.doppio.app.core.catalogue.GroupDef
 import com.alex.karoo.doppio.app.core.catalogue.FormatId
+import com.alex.karoo.doppio.app.core.catalogue.GroupDef
 import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.field.ColourRole
@@ -25,8 +25,9 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.Said
-import com.alex.karoo.doppio.app.shell.blocks.AutoTag
+import com.alex.karoo.doppio.app.shell.blocks.FieldTag
 import com.alex.karoo.doppio.app.shell.blocks.categoryPicker
+import com.alex.karoo.doppio.app.shell.style
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionVariant
@@ -58,7 +59,7 @@ import kotlin.math.floor
  *   draws it in this role, its name and its sample. The other role's value is unavailable, and
  *   so is an auto-switch value beside one of its two sides (`Catalogue.overlap`): it stays a
  *   stop, says why in its second line, and ● only says it again. An auto-switch value has its
- *   tag ([AutoTag]) after its sample.
+ *   tag ([FieldTag]) after its sample.
  * - Under a filter, the groups keep their order: the filter's own group, and each other group's
  *   values tagged with it under that group's plain band; there `j` counts within the band. The
  *   filter Auto-switch has no group of its own, only the bands.
@@ -134,7 +135,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
         /** The current value, when the picker offers it. */
         val currentDef: ValueDef? = current?.let { ctx.catalogue.byId(it) }?.takeIf { it.offered }
 
-        private val style = ctx.ui.style
+        private val style = ctx.style
         private val palette = FieldAssembler.palette(style, Theme.LIGHT)
         private val ink = if (role == PickRole.MAIN) ColourRole.MainIcon else ColourRole.Secondary
 
@@ -166,11 +167,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
             val icons = if (role == PickRole.MAIN) value.icons else listOfNotNull(value.secondIcon)
             val titleLines = Lines.split(title, TextStyle.TITLE, SUB_W_ICON, ctx.measure)
             val subLines = Lines.split(sub, TextStyle.SUB, SUB_W_ICON, ctx.measure)
-            val tag = if (value.auto) {
-                AutoTag.beside(ctx, subLines, TagAt.SUB, SUB_W_ICON)
-            } else {
-                null
-            }
+            val tag = FieldTag.of(value)?.beside(ctx, subLines, TagAt.SUB, SUB_W_ICON)
             val height = Heights.listOption(titleLines.size, subLines.size, tag)
             val rect = Column.listRect(height)
             return PickerItem(
@@ -199,7 +196,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
                     pill = if (taken) null else PillWord.SELECT,
                     spoken = Speak.option(
                         ctx,
-                        AutoTag.spoken(ctx, value, title),
+                        FieldTag.spoken(ctx, value, title),
                         selected,
                         position,
                         state = when {
@@ -286,7 +283,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
         }
 
         /**
-         * The drawing the field draws for [icon] of [value] in the rider's style, with the
+         * The drawing the field draws for [icon] of [value] in the Blend's style, with the
          * style's lap average bar. Baseline: its own drawing, its marks above and below the shape
          * (KE-145). Header: its own legend drawing (KE-141). In both a zone has its own icon.
          */

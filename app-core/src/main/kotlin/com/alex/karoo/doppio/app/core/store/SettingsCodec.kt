@@ -50,7 +50,8 @@ class LoadedRide(val ride: RideMemory?, val raw: JsonObject?, val corrupt: Boole
  *   language are read as stored, known or not.
  * - A write merges into the record's raw object only the keys whose decoded value the edit
  *   changed. So an unknown key, and the text behind a key that reads as its default, stay until
- *   the rider changes that key.
+ *   the rider changes that key. The same holds inside a Blend's own style, the object under
+ *   `style` of a field record (KE-199); once a Blend has none, its whole object goes.
  * - A text that is no JSON object is corrupt: the record reads as its defaults and its key is
  *   reported. The codec copies nothing and logs nothing: the stores do.
  *
@@ -58,10 +59,12 @@ class LoadedRide(val ride: RideMemory?, val raw: JsonObject?, val corrupt: Boole
  */
 class SettingsCodec(colours: ColourTable) {
     private val styleShape = styleShape(colours)
+    private val fieldShape = fieldShape(colours)
 
     /**
      * Every key the codec reads and writes, as `<file>/<key>` and `<file>/<key>.<jsonKey>`.
-     * A reserved key it only keeps (`style` of a field record) is not among them.
+     * The keys inside a field record's `style` are those of the record `style`, and not listed
+     * again.
      */
     val keys: List<String> = buildList {
         fun <R> record(file: String, key: String, shape: RecordShape<R>) {

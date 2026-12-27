@@ -88,6 +88,17 @@ class SavedStackTest {
         }
     }
 
+    /** The style pages of one Blend (KE-199) come back as its own, not as those of all Blends. */
+    @Test
+    fun theStylePagesOfABlendComeBack() {
+        for (screen in listOf(ScreenId.STYLE, ScreenId.PRESETS, ScreenId.COLOUR)) {
+            for (slot in listOf(null, Slot(3))) {
+                val state = ShellState(listOf(Entry(Route(screen, slot))))
+                assertEquals(screen.id, state, roundTrip(state))
+            }
+        }
+    }
+
     /** The first run's Icons page went with KE-145: a setup left there opens on Zones under it. */
     @Test
     fun aSetupSavedOnTheIconsPageOpensOnZones() {

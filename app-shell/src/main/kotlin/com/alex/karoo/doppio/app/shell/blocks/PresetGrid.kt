@@ -16,6 +16,9 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
+import com.alex.karoo.doppio.app.shell.pour
+import com.alex.karoo.doppio.app.shell.poured
+import com.alex.karoo.doppio.app.shell.style
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.PillWord
@@ -47,13 +50,15 @@ import kotlin.math.max
  * with no match no card is selected and the page starts on `p0`. Each card draws the same example
  * in the preset's own keys, with the rider's sizes, bold and colour, and their Long names on a
  * Baseline card; in the setup it is the setup's SPEED example ([SETUP_SPEED]), so Back to the cups
- * keeps the look the rider picked. A pick applies the preset's own keys; with [wizard] the focus
- * moves to `next`, else the page pops.
+ * keeps the look the rider picked. On a Blend's own page (KE-199) it is that Blend's field, as the
+ * pick would leave it. A pick applies the preset's own keys; with [wizard] the focus moves to
+ * `next`, else the page pops.
  */
 fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
     val ctx = col.ctx
+    val own = ctx.route.slot
     val rows = PresetTableGen.rows
-    val match = Presets.match(ctx.ui.style)
+    val match = Presets.match(ctx.style)
     val captions = rows.map {
         Lines.split(ctx.t[shortName(it)], TextStyle.CAPTION, CAPTION_W, ctx.measure)
     }
@@ -91,7 +96,7 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
                 id = id,
                 rect = RectPx(xOf(i % PER_ROW), tops[i / PER_ROW], CARD_W, heights[i / PER_ROW]),
                 fields = listOf(
-                    Samples.demo(
+                    own?.let { Samples.ofSlot(ctx, it, ctx.poured(def.id)) } ?: Samples.demo(
                         ctx,
                         DemoFieldsGen.of(demoOf(ctx, id, wizard)),
                         patchOf(def, wizard),
@@ -116,7 +121,7 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
                     ctx.texts.positionOption(i + 1, rows.size),
                 ),
                 press = { c ->
-                    c.editor.style { Presets.apply(it, def.id) }
+                    c.pour(def.id)
                     if (wizard) Outcome(focus = NEXT) else Outcome(pop = 1)
                 },
             ),
@@ -139,22 +144,26 @@ private fun shortName(def: PresetDef): StringId = when (def.id) {
 }
 
 /**
- * What a preset card forces on the rider's style: the preset's own keys, and the zones as the
+ * What a preset card forces on the style of all Blends: the preset's own keys, and the zones as the
  * design draws them by default. A pick changes no font setting ([Presets.apply]), so a card looks
  * the same whichever preset the rider picked (KE-105). In the setup ([wizard]) Main size is Per
  * field: after a Baseline cup the setup asks it on the next page, and a Header field is always
  * Per field. The sizes, the fonts and the colour stay the rider's, and so does Long names on a
  * Baseline card; a Header field always shortens (KE-163).
  */
-private fun patchOf(def: PresetDef, wizard: Boolean) = StylePatch(
-    layout = def.layout,
-    iconOrder = def.iconOrder,
-    secondaryLine = def.line,
-    highlight = def.highlight,
+private fun patchOf(def: PresetDef, wizard: Boolean) = keysOf(def).copy(
     mainSize = if (wizard) MainSize.PER_FIELD else null,
     zoneColours = ZoneColours.SHADES,
     zoneTint = ZoneTint.ALWAYS_COLOUR,
     zoneMeter = true,
+)
+
+/** The preset's own keys, all a pick writes. */
+private fun keysOf(def: PresetDef) = StylePatch(
+    layout = def.layout,
+    iconOrder = def.iconOrder,
+    secondaryLine = def.line,
+    highlight = def.highlight,
 )
 
 /** The example of the card [id]: the setup's SPEED in the setup, else the page's own. */

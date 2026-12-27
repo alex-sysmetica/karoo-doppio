@@ -69,11 +69,20 @@ object Heights {
     /** A line of a numbered step: body text, closer than the body style's own pitch. */
     val STEP_LINE: Double = TextStyle.BODY.sizePx * 1.3
 
+    /** Over a tag under the lines. */
+    private const val TAG_GAP = 6
+
     /**
      * What a tag under every line (`TagAt.BELOW`) adds to a block of lines: 6 over it, the tag,
      * and as much under it as a line has under its baseline.
      */
-    const val TAG_LINE = 6 + Tag.H + 6
+    const val TAG_LINE = TAG_GAP + Tag.H + 6
+
+    /** From one tag under the lines to the next one under it: the tag and the room over it. */
+    const val TAG_PITCH = Tag.H + TAG_GAP
+
+    /** The room [n] tags take under every line, one under the other. */
+    fun tags(n: Int): Double = if (n == 0) 0.0 else TAG_LINE + (n - 1) * TAG_PITCH
 
     /** The block of [titleLines] title lines and [subLines] second lines, the gap between. */
     fun block(titleLines: Int, subLines: Int): Double =
@@ -91,13 +100,13 @@ object Heights {
 
     /**
      * A card with a field preview: [CARD_H], or its padding, its title lines, the gap and its
-     * second lines, whichever is more. 124 up to three lines in all. A tag under them takes
-     * [TAG_LINE] more.
+     * second lines, whichever is more. 124 up to three lines in all. The [tags] under them take
+     * [Heights.tags] more.
      */
-    fun card(titleLines: Int, subLines: Int, tag: Tag? = null): Double = atLeast(
+    fun card(titleLines: Int, subLines: Int, tags: Int = 0): Double = atLeast(
         CARD_H,
         CARD_PAD_TOP + TextStyle.TITLE.pitchPx * titleLines + TITLE_SUB_GAP +
-            TextStyle.SUB.pitchPx * subLines + line(tag) + CARD_PAD_BOTTOM,
+            TextStyle.SUB.pitchPx * subLines + tags(tags) + CARD_PAD_BOTTOM,
     )
 
     /**

@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.blocks.grownText
 import com.alex.karoo.doppio.app.shell.blocks.presetGrid
 import com.alex.karoo.doppio.app.shell.blocks.setupHeading
+import com.alex.karoo.doppio.app.shell.styleTitle
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.RectPx
@@ -25,7 +26,8 @@ import com.alex.karoo.doppio.ui.kit.Dims
  * The screens `setup1` and `presets`: the six preset cards, through [presetGrid]. `setup1` is the
  * setup's Which cup is yours?, whose Next goes on to Main size (`setupSize`) for a Baseline cup
  * and to the second value's page (`setupFont`) for a Header one ([asksBaselinePages]);
- * `presets` is its Settings twin under a title bar, which closes on a pick.
+ * `presets` is its Settings twin under a title bar, which closes on a pick: for all Blends, or with
+ * a Blend in its route for that one alone (KE-199).
  *
  * Both start on the card of the preset the style matches, else on the first card: the block
  * sets it.
@@ -37,7 +39,7 @@ object PresetsScreen : Screen<BuildCtx> {
             y = grownText("desc", ctx.t[StringIds.SETUP1_DESC], SETUP1_DESC) + SETUP1_GRID_GAP
             presetGrid(this, wizard = true)
         }
-        else -> menuPage<BuildCtx>(ctx, ctx.t[StringIds.BAR_PRESETS], TEXT_Y.toInt()) {
+        else -> menuPage<BuildCtx>(ctx, ctx.styleTitle(StringIds.BAR_PRESETS), TEXT_Y.toInt()) {
             y = grownText("p", ctx.t[StringIds.PRESETS_INTRO], PRESETS_TEXT) + PRESETS_GRID_GAP
             presetGrid(this, wizard = false)
         }

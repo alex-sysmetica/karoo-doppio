@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
 import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
@@ -52,7 +53,8 @@ class DebugWatch(
                     "set field=${i + 1} main=${field.main?.value ?: "-"} " +
                         "second=${field.second?.value ?: "-"} tap=${field.tap.value}" +
                         volume(field).orEmpty() +
-                        TapMark.of(field)?.let { " bell=${it.colour}" }.orEmpty()
+                        TapMark.of(field)?.let { " bell=${it.colour}" }.orEmpty() +
+                        ownStyle(field)
                 }
             },
             Part(config.style) { listOf("set ${config.style.value}") },
@@ -122,6 +124,13 @@ class DebugWatch(
         /** How loud a tap rings the bell, `null` under another On tap. */
         private fun volume(field: FieldConfig): String? =
             " volume=${field.bellVolume}".takeIf { field.tap == TapIds.RING_BELL }
+
+        /** The style settings that are the Blend's own (KE-199), and nothing without one. */
+        private fun ownStyle(field: FieldConfig): String {
+            if (!field.hasOwnStyle) return ""
+            val all = field.style.toString().substringAfter('(').removeSuffix(")").split(", ")
+            return all.filterNot { it.endsWith("=null") }.joinToString(",", " own=[", "]")
+        }
 
         fun profile(profile: ProfileSnapshot?): String = if (profile == null) {
             "profile none"

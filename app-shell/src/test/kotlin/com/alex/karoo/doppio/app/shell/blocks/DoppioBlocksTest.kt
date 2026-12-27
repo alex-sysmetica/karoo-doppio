@@ -261,8 +261,8 @@ class DoppioBlocksTest {
                                 (replayed.elements.getValue(card.id.id) as FieldOptionCard).fields,
                             caption = textOf(ctx, card.text),
                             selected = card.selected == true,
-                            pick = { editor ->
-                                stop.outcome.ui?.let { StateJson.replay(editor, line.ui, it) }
+                            pick = { c ->
+                                stop.outcome.ui?.let { StateJson.replay(c.editor, line.ui, it) }
                             },
                         )
                     },

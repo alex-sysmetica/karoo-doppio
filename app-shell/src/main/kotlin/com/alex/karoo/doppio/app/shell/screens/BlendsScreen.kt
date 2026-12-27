@@ -12,7 +12,7 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
-import com.alex.karoo.doppio.app.shell.blocks.AutoTag
+import com.alex.karoo.doppio.app.shell.blocks.FieldTag
 import com.alex.karoo.doppio.app.shell.blocks.categoryPicker
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Outcome
@@ -35,10 +35,11 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * picker page, for the Blend of `ctx.route.slot`.
  *
  * Each blend is a card `b<k>`, `k` its place in the whole blend list, also while a filter shows
- * one category. The card shows the blend as a field, in the rider's style, with its two value
- * names and its line, and the tag [AutoTag] when a value of it switches by itself. The filter
- * Auto-switch shows those blends, each category under its band. The card of the Blend's current
- * pair is selected, and the page opens on it, else on its section header, else on `b0`.
+ * one category. The card shows the blend as a field, in the style of the Blend being filled, with
+ * its two value names and its line, and the tag [FieldTag.AUTO_SWITCH] when a value of it switches
+ * by itself. The filter Auto-switch shows those blends, each category under its band. The card of
+ * the Blend's current pair is selected, and the page opens on it, else on its section header, else
+ * on `b0`.
  *
  * ● on a card pours that blend's main and second value into the Blend and goes back; ● on the
  * current one keeps it and goes back. Either says what it did.
@@ -121,26 +122,26 @@ object BlendsScreen : Screen<BuildCtx> {
             ctx.measure,
         )
         val sub = Lines.split(line, TextStyle.SUB, FieldCard.LIST_TEXT_W, ctx.measure)
-        val auto = ctx.catalogue.isAuto(blend)
-        val tag = if (auto) AutoTag.below(ctx) else null
+        val auto = FieldTag.AUTO_SWITCH.takeIf { ctx.catalogue.isAuto(blend) }
+        val tags = listOfNotNull(auto?.below(ctx))
         val label = ctx.t.format(
             StringIds.BLENDS_CARD_LABEL,
-            AutoTag.spoken(ctx, valueOf(ctx, blend.main), main),
-            AutoTag.spoken(ctx, valueOf(ctx, blend.second), second),
+            FieldTag.spoken(ctx, valueOf(ctx, blend.main), main),
+            FieldTag.spoken(ctx, valueOf(ctx, blend.second), second),
             line,
         )
         val said = listOf(Arg.Value(blend.main), Arg.Value(blend.second), Arg.Num(slot.n))
         return PickerItem(
             FieldCard(
                 id = id,
-                rect = Column.listRect(Heights.card(title.size, sub.size, tag)),
+                rect = Column.listRect(Heights.card(title.size, sub.size, tags.size)),
                 field = Samples.ofBlend(ctx, blend),
                 title = title,
                 sub = sub,
                 chevron = true,
                 previewW = FieldCard.LIST_PREVIEW_W,
                 selected = selected,
-                tag = tag,
+                tags = tags,
             ),
             Stop(
                 id = StopId(id.id),

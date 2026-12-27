@@ -9,6 +9,8 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.app.shell.restyle
+import com.alex.karoo.doppio.app.shell.style
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Panel
@@ -31,14 +33,16 @@ import kotlin.math.max
  * With [wizard] the preview is a Baseline and a Header field side by side ([examplePair]) and a
  * pick moves the focus to `next`; else it is one field in the rider's style on the
  * drafting-paper panel, a band across the screen, with the page's line `desc` under it on the
- * paper ([PanelLine]), and the focus stays.
+ * paper ([PanelLine]), and the focus stays. On a Blend's own page (KE-199) the field is that
+ * Blend's, and so is the colour.
  *
  * The page starts on the swatch of the stored colour ([Column.start]). A colour this build draws
  * but does not offer has no swatch: the page starts on the first one.
  */
 fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
     val ctx = col.ctx
-    val shown = ctx.ui.style.colour
+    val own = ctx.route.slot
+    val shown = ctx.style.colour
     val offered = ColourTableGen.rows.filter { it.offered }
     // A reserved colour is stored as it is but no list names it: it is spoken by its id.
     val colourName = ColourTableGen.byId(shown)?.name?.let { ctx.t[it] } ?: shown.value
@@ -55,17 +59,21 @@ fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
         )
         below = PAIR_BELOW.toDouble()
     } else {
-        val line = PanelLine(ctx, ctx.t[StringIds.COLOUR_DESC])
+        val desc = if (own == null) StringIds.COLOUR_DESC else StringIds.COLOUR_DESC_ONE
+        val line = PanelLine(ctx, ctx.t[desc])
+        val shot = own?.let { Samples.ofSlot(ctx, it) }
+            ?: Samples.demo(ctx, DemoFieldsGen.of("${key}_pv"))
         val paper = RectPx(0.0, top, Dims.SCREEN_W.toDouble(), OVER_LINE_H)
         val panel = paper.copy(h = paper.h + line.room)
         col.put(
             Panel(
                 id = PREVIEW,
                 rect = panel,
-                inner = centred(
-                    PREVIEW.id, paper, Samples.demo(ctx, DemoFieldsGen.of("${key}_pv")),
+                inner = centred(PREVIEW.id, paper, shot),
+                spoken = Speak.image(
+                    own?.let { exampleLabel(ctx, shot, it) }
+                        ?: ctx.t.format(StringIds.COLOUR_EXAMPLE_LABEL, colourName),
                 ),
-                spoken = Speak.image(ctx.t.format(StringIds.COLOUR_EXAMPLE_LABEL, colourName)),
             ),
         )
         col.put(line.on(panel, "desc"))
@@ -97,7 +105,7 @@ fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
                         ctx.texts.positionColour(i + 1, offered.size),
                     ),
                     press = { c ->
-                        c.editor.style { it.copy(colour = def.id) }
+                        c.restyle { it.copy(colour = def.id) }
                         if (wizard) Outcome(focus = NEXT) else null
                     },
                 ),

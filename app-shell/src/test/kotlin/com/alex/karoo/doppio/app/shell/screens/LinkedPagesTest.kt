@@ -45,5 +45,7 @@ class LinkedPagesTest {
             longNames: LongNames,
             cellKey: String,
         ): List<String> = listOf("NAME")
+
+        override fun longNamesShow(name: FieldName, icons: Int): Boolean = false
     }
 }

@@ -1,15 +1,25 @@
 package com.alex.karoo.doppio.app.core.model
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The one rule for the night colours of the app's pages. */
+/** When the app's own pages are in night colours (KE-176). */
 class NightRuleTest {
+    /** A dark ride field opens a dark page, without a visit to Settings first. */
     @Test
-    fun aNewRiderHasDayPages() = assertFalse(NightRule.night(AppSettings()))
+    fun aNewRidersPagesGoWithTheKaroo() {
+        assertEquals(NightMode.KAROO, AppSettings().nightMode)
+        assertFalse(NightRule.night(AppSettings(), karoo = false))
+        assertTrue(NightRule.night(AppSettings(), karoo = true))
+    }
 
     @Test
-    fun nightModeTurnsThePagesDark() =
-        assertTrue(NightRule.night(AppSettings(nightMode = NightMode.ON)))
+    fun onAndOffAreTheRidersWordWhateverTheKarooDoes() {
+        for (karoo in listOf(false, true)) {
+            assertTrue(NightRule.night(AppSettings(nightMode = NightMode.ON), karoo))
+            assertFalse(NightRule.night(AppSettings(nightMode = NightMode.OFF), karoo))
+        }
+    }
 }

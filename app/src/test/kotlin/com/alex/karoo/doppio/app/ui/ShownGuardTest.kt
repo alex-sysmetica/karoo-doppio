@@ -115,10 +115,14 @@ class ShownGuardTest {
             UiState(emptyList(), StyleSettings(), AppSettings(), AppState()),
             tag = "en-US",
             zone = "Europe/Berlin",
+            karooNight = false,
         )
         fun built(clock24h: Boolean) = ShellController.Built(
             read,
-            Env("1.0.0", systemLang = null, notices = "", animate = true, clock24h = clock24h),
+            Env(
+                "1.0.0", systemLang = null, notices = "", animate = true, clock24h = clock24h,
+                karooNight = false,
+            ),
         )
         val guard = ShownGuard<ShellController.Built>().apply {
             lastRead = built(clock24h = true)

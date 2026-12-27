@@ -84,6 +84,7 @@ object RecordCtx {
         notices = notices,
         animate = !ui.app.reduceAnimation,
         clock24h = true,
+        karooNight = false,
         animateHome = ui.app.animateExamples,
     )
 

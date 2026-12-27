@@ -53,6 +53,7 @@ enum MainTone.muted
 enum MarkPlace.bottom # reserved: retired by KE-145 (every mark has one place), never reused
 enum MarkPlace.per_category # reserved: retired by KE-145 (every mark has one place), never reused
 enum MarkPlace.top # reserved: retired by KE-145 (every mark has one place), never reused
+enum NightMode.karoo
 enum NightMode.off
 enum NightMode.on
 enum SecondaryFont.narrow

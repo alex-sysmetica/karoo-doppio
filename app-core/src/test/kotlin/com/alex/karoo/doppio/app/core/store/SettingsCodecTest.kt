@@ -258,28 +258,30 @@ class SettingsCodecTest {
     fun anAppRecordWithoutACardColourReadsBlue() =
         assertEquals(CardColour.BLUE, codec.app("{}")?.cardColour)
 
-    /** Night mode (KE-176), there and back. */
+    /** Night mode (KE-176), there and back, the default too once the rider picked it. */
     @Test
     fun nightModeIsReadAndWrittenAsItsStoredText() {
         val kv = MapKeyValue("app" to """{"nightMode":"off"}""")
-        edit(kv) { copy(app = app.copy(nightMode = NightMode.ON)) }
-        assertEquals("""{"nightMode":"on"}""", kv.map["app"])
-        assertEquals(NightMode.ON, codec.read(kv).snapshot.app.nightMode)
+        for (mode in listOf(NightMode.ON, NightMode.KAROO, NightMode.OFF)) {
+            edit(kv) { copy(app = app.copy(nightMode = mode)) }
+            assertEquals("""{"nightMode":"${mode.name.lowercase()}"}""", kv.map["app"])
+            assertEquals(mode, codec.read(kv).snapshot.app.nightMode)
+        }
     }
 
     /**
-     * A record of a build without night mode reads it off, its card on Home not seen. A way to
-     * turn it on that only a later build has reads as off too, and stays stored.
+     * A record of a build without night mode goes with the Karoo, its card on Home not seen. A
+     * way that only a later build has reads as the default too, and stays stored.
      */
     @Test
-    fun aRecordWithoutNightModeOrWithAnUnknownOneReadsOff() {
+    fun aRecordWithoutNightModeOrWithAnUnknownOneGoesWithTheKaroo() {
         val app = codec.app("""{"updateNotices":false}""")!!
-        assertEquals(NightMode.OFF, app.nightMode)
+        assertEquals(NightMode.KAROO, app.nightMode)
         assertEquals(false, codec.state("""{"introDone":true}""")!!.nightSeen)
-        val kv = MapKeyValue("app" to """{"nightMode":"karoo"}""")
-        assertEquals(NightMode.OFF, codec.read(kv).snapshot.app.nightMode)
+        val kv = MapKeyValue("app" to """{"nightMode":"dusk"}""")
+        assertEquals(NightMode.KAROO, codec.read(kv).snapshot.app.nightMode)
         edit(kv) { copy(app = app.copy(updateNotices = false)) }
-        assertEquals("""{"nightMode":"karoo","updateNotices":false}""", kv.map["app"])
+        assertEquals("""{"nightMode":"dusk","updateNotices":false}""", kv.map["app"])
     }
 
     // What this build does not know.
@@ -840,7 +842,7 @@ class SettingsCodecTest {
             "MainTone" to listOf("default", "muted"),
             "Bold" to listOf("off", "plus_1", "plus_2", "plus_3"),
             "CardColour" to listOf("blue", "purple"),
-            "NightMode" to listOf("off", "on"),
+            "NightMode" to listOf("off", "on", "karoo"),
         ),
         codec.enumTexts,
     )

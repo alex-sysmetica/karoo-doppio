@@ -287,6 +287,7 @@ object StringIds {
     val NEWS_ALL_UPDATES = StringId("news_all_updates")
     val NEXT = StringId("next")
     val NIGHT_MODE = StringId("night_mode")
+    val NIGHT_WITH_KAROO = StringId("night_with_karoo")
     val OFF = StringId("off")
     val ON = StringId("on")
     val ON_TAP = StringId("on_tap")
@@ -772,6 +773,7 @@ object StringIds {
         NEWS_ALL_UPDATES,
         NEXT,
         NIGHT_MODE,
+        NIGHT_WITH_KAROO,
         OFF,
         ON,
         ON_TAP,

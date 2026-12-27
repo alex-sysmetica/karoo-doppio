@@ -63,10 +63,9 @@ class BuildCtx(
 
     /**
      * The pages are in night colours ([NightRule]). A screen names no colour: it reads this for
-     * the theme of the fields it shows, for the rows of Night mode in Settings and for Home's
-     * card about it.
+     * the theme of the fields it shows.
      */
-    val night: Boolean get() = NightRule.night(ui.app)
+    val night: Boolean get() = NightRule.night(ui.app, env.karooNight)
 
     /**
      * Field names in English as it is in effect: the rider's switch, else on while the Karoo is
@@ -132,6 +131,7 @@ interface DebugHooks {
  * [notices]: the notices text. [animate]: Welcome's props may float (Reduce animation off and
  * the system's animator scale not 0). [animateHome]:
  * Home's rider may ride (Static Home image off and the system's animator scale not 0; KE-94).
+ * [karooNight]: the Karoo's ride pages are dark, by its In-Ride Appearance (KE-176).
  * [clock24h]: clock samples in 24 h, else 12 h. The Karoo's Key Button Icons setting is not
  * here: the app reads none.
  */
@@ -141,6 +141,7 @@ data class Env(
     val notices: String,
     val animate: Boolean,
     val clock24h: Boolean,
+    val karooNight: Boolean,
     val animateHome: Boolean = animate,
     val karooEnglish: Boolean = false,
 )

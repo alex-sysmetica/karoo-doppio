@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.AppGraph
 import com.alex.karoo.doppio.app.BuildConfig
 import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.i18n.Strings
 import com.alex.karoo.doppio.app.core.i18n.Voices
@@ -19,6 +20,7 @@ import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.NightRule
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
@@ -71,18 +73,19 @@ import timber.log.Timber
  *
  * Each context ([ctx]) reads the stores at the moment the engine asks, so the frame after a press
  * holds what the press wrote. A change of the stores that no `reduce` made, or of the Karoo's
- * language or time zone (the zone can give the app language, KE-112), sends `Refresh` while
- * [watch] runs, and so does another clock or animator setting when the rider comes back to the
- * app (KE-163): all that the last frame was built from is kept ([Built]), and a collector or the
- * zone's receiver that sees anything else builds the frame again. The collectors are dispatched,
- * never run in place, so they run only after the `reduce` that wrote returned.
+ * language, its time zone (the zone can give the app language, KE-112) or its light and dark
+ * (KE-176), sends `Refresh` while [watch] runs, and so does another clock or animator setting when
+ * the rider comes back to the app (KE-163): all that the last frame was built from is kept
+ * ([Built]), and a collector or the zone's receiver that sees anything else builds the frame
+ * again. The collectors are dispatched, never run in place, so they run only after the `reduce`
+ * that wrote returned. The one look in place is at the activity's start, outside any `reduce`.
  *
  * The page wears the colour of its top entry: Doppio's own on `welcome` and `intro1` … `intro4`
  * until the rider has reached Match your kit or finished the first run, else the rider's. When
  * that colour changes, the host gets a new [UiDeps] with the frame and binds its views again; the
  * page that leaves keeps its own colour on its way out (KE-163). So it is with night mode, which
- * is the other half of what a page wears ([Look], KE-176): turned on or off, the whole page fades
- * over at once.
+ * is the other half of what a page wears ([Look], KE-176): when it comes or goes, by the rider's
+ * pick or with the Karoo, the whole page fades over at once.
  */
 class ShellController(
     private val activity: Activity,
@@ -137,19 +140,26 @@ class ShellController(
         private set
 
     /** What the page on screen wears. */
-    private var look: Look = look(top.screen, read().ui)
+    private var look: Look = look(top.screen, read())
 
     /** What the host's views draw with, in [look]. */
     private var deps: UiDeps = deps(look)
 
+    /** The way of night mode the next start's window was last told ([NightWindow.starting]). */
+    private var startsBy: NightMode = graph.config.app.value.nightMode
+
     /** The app language and the voice of the frame shown last; `null` before the first. */
     private var shownTexts: Pair<Lang, Boolean>? = null
+
+    /** Whether a new language, voice or night fades in; not for what changed out of sight. */
+    private var fades = true
 
     /** Shows the frames. Taps and drags come back through [send]. */
     val host: ShellHost = ShellHost(activity, factory(), deps, ::send)
 
     init {
-        NightWindow.open(activity, look.night, deps.palette.page)
+        if (look.night) NightWindow.under(activity, deps.palette.page)
+        NightWindow.starting(activity, startsBy)
     }
 
     /** The route of the top entry. */
@@ -187,9 +197,9 @@ class ShellController(
         // every colour: the page fades over (KE-105, KE-176, KE-189).
         val texts = built.appLang to built.ui.app.mechanicTexts
         val night = look.night
-        val dressed = dressed(built.ui)
+        val dressed = dressed(built)
         val changed = shownTexts != null && (texts != shownTexts || look.night != night)
-        if (changed) host.fadeNextFrame()
+        if (changed && fades) host.fadeNextFrame()
         shownTexts = texts
         host.show(reduced.frame, dressed)
         reduced.effects.forEach(::run)
@@ -207,13 +217,19 @@ class ShellController(
     }
 
     /**
-     * Builds the frame again on every change of the stores, the Karoo's language or its time
-     * zone that the frame on screen does not hold, and readies the previews now and after every
-     * style change. From the activity's start to its stop. Each start looks once, as every flow
-     * gives its value then: so a clock setting changed while the app was away shows too.
+     * Builds the frame again on every change of the stores, the Karoo's language, its time zone or
+     * its light and dark (KE-176) that the frame on screen does not hold, and readies the previews
+     * now and after every style change. From the activity's start to its stop.
+     *
+     * Each start looks once in place, before anything shows: what changed while the app was away,
+     * the clock setting too, is there at once. No fade then: it would start from a look nobody saw
+     * go, a white flash for a rider who comes back after dusk.
      */
     fun watch() {
         watching?.cancel()
+        fades = false
+        refreshIfStale()
+        fades = true
         if (!zoneWatched) {
             // A protected system broadcast: no permission, and no app can send it.
             activity.registerReceiver(zoneChanged, IntentFilter(Intent.ACTION_TIMEZONE_CHANGED))
@@ -222,8 +238,10 @@ class ShellController(
         watching = scope.launch {
             launch { graph.config.style.collect { previews.warm() } }
             val config = graph.config
-            merge(config.fields, config.style, config.app, config.state, graph.locale.system)
-                .collect { refreshIfStale() }
+            merge(
+                config.fields, config.style, config.app, config.state,
+                graph.locale.system, graph.theme.theme,
+            ).collect { refreshIfStale() }
         }
     }
 
@@ -296,6 +314,7 @@ class ShellController(
             versionName = BuildConfig.VERSION_NAME,
             systemLang = LangRule.karoo(now.tag, now.zone),
             karooEnglish = LangRule.karooEnglish(now.tag),
+            karooNight = now.karooNight,
             notices = notices,
             animate = !app.reduceAnimation && ValueAnimator.areAnimatorsEnabled(),
             clock24h = graph.policies.clock24h.on(graph.locale),
@@ -311,17 +330,27 @@ class ShellController(
             app = config.app.value,
             state = config.state.value,
         )
-        return Read(ui, graph.locale.system.value, graph.locale.zone().id)
+        return Read(
+            ui,
+            tag = graph.locale.system.value,
+            zone = graph.locale.zone().id,
+            karooNight = graph.theme.reread() == Theme.DARK,
+        )
     }
 
     /** What the page of the top entry draws with: new when it wears another look. */
-    private fun dressed(ui: UiState): UiDeps {
-        val now = look(top.screen, ui)
+    private fun dressed(read: Read): UiDeps {
+        val now = look(top.screen, read)
         if (now != look) {
             val turned = now.night != look.night
             look = now
             deps = deps(now)
-            if (turned) NightWindow.change(activity, now.night, deps.palette.page)
+            if (turned) NightWindow.under(activity, deps.palette.page)
+        }
+        val mode = read.ui.app.nightMode
+        if (mode != startsBy) {
+            startsBy = mode
+            NightWindow.starting(activity, mode)
         }
         return deps
     }
@@ -373,9 +402,14 @@ class ShellController(
 
     /**
      * The four records, the Karoo's language tag and its time zone, and the two languages they
-     * give.
+     * give; [karooNight]: the Karoo's ride pages are dark.
      */
-    internal data class Read(val ui: UiState, val tag: String, val zone: String) {
+    internal data class Read(
+        val ui: UiState,
+        val tag: String,
+        val zone: String,
+        val karooNight: Boolean,
+    ) {
         val appLang: Lang get() = LangRule.app(ui.app, tag, zone)
         val fieldLang: Lang get() = LangRule.field(ui.app, tag, zone)
     }
@@ -473,8 +507,8 @@ class ShellController(
          * What the page of [screen] wears: its colour ([shownColour]), and the night as the one
          * rule gives it.
          */
-        internal fun look(screen: ScreenId, ui: UiState) =
-            Look(shownColour(screen, ui), NightRule.night(ui.app))
+        internal fun look(screen: ScreenId, read: Read) =
+            Look(shownColour(screen, read.ui), NightRule.night(read.ui.app, read.karooNight))
 
         /** The pages before the first choice. */
         private val INTRODUCTION = setOf(

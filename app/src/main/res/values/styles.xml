@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
   <!-- The app draws its own title bar and page colours, by day and in night mode. The theme is
        the light one whatever the Karoo's own night setting is: that setting is the ride page's
-       appearance, which only the ride fields follow. -->
+       appearance, and night mode reads it by itself when it goes with the Karoo (NightRule). -->
   <style name="Theme.Doppio" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
 
-  <!-- The window the system draws while the app starts in night mode (NightWindow). -->
+  <!-- The window the system draws while the app starts with night mode on (NightWindow). -->
   <style name="Theme.Doppio.Night">
     <item name="android:windowBackground">@color/night_page</item>
   </style>
+
+  <!-- The same window when night mode goes with the Karoo: the system's own light or dark ground,
+       as the Karoo is when the app starts. NightWindow names it on Android 12 and later only. -->
+  <style
+    name="Theme.Doppio.Karoo"
+    parent="@android:style/Theme.DeviceDefault.DayNight"
+    tools:targetApi="s" />
 
   <!-- AppPalette.page at night; AppPaletteTest holds the two together. -->
   <color name="night_page">#1A1A1A</color>

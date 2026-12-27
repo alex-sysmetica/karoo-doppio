@@ -9,7 +9,11 @@ import kotlinx.coroutines.flow.StateFlow
 // What a ride session reads from the device besides the values. A change of any of them is a
 // hard change of the frame.
 
-/** Light or dark for the ride field. [reread] reads it again: a session calls it at each frame. */
+/**
+ * Light or dark, as the Karoo's ride pages are: for the ride field, and for the app's own pages
+ * while night mode goes with the Karoo (`NightRule`). [reread] reads it again: a session calls it
+ * at each frame, the app each time it reads its stores.
+ */
 interface ThemeSource {
     val theme: StateFlow<Theme>
 

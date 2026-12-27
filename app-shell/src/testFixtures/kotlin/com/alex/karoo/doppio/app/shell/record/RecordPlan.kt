@@ -335,7 +335,10 @@ object RecordPlan {
         ),
         State(
             "night",
-            filled.copy(app = filled.app.copy(nightMode = NightMode.ON)),
+            filled.copy(
+                app = filled.app.copy(nightMode = NightMode.ON),
+                state = filled.state.copy(nightSeen = true),
+            ),
             only(ScreenId.HOME, ScreenId.SETTINGS, ScreenId.FIELDS, ScreenId.STYLE),
         ),
         State(

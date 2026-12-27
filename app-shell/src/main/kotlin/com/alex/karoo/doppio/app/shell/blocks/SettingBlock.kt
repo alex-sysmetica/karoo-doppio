@@ -48,29 +48,7 @@ fun settingBlock(
 ) {
     require(options.isNotEmpty()) { "The setting $key has no option" }
     val ctx = col.ctx
-    val title = ctx.t[name]
-    val label = Lines.split(title, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure)
-    col.add(
-        Text(
-            ElementId("l-$key"),
-            Column.rect(Heights.text(TextStyle.LABEL, label.size)),
-            style = TextStyle.LABEL,
-            lines = label,
-        ),
-        if (help == null) BEFORE_CARDS else LABEL_GAP,
-    )
-    if (help != null) {
-        val lines = Lines.split(ctx.t[help], TextStyle.SUB, Dims.COL_W.toDouble(), ctx.measure)
-        col.add(
-            Text(
-                ElementId("d-$key"),
-                Column.rect(ceil(SUB_PITCH * lines.size) + 1),
-                style = TextStyle.SUB,
-                lines = lines,
-            ),
-            BEFORE_CARDS,
-        )
-    }
+    val title = settingName(col, key, name, help)
     val w = (Dims.LIST_W - GAP * (columns - 1)).toDouble() / columns
     val fields = options.first().fields.size
     val scale = min(MAX_SCALE, (w - INSET - (fields - 1) * FIELD_GAP) / fields / PreviewCell.W)
@@ -138,6 +116,44 @@ fun settingBlock(
 }
 
 /**
+ * The head of a setting on a page on grey: its [name] `l-<key>` and, when it has one, its [help]
+ * line `d-<key>` 2 px under it. What the setting offers follows 10 px under them. Returns the name
+ * as drawn.
+ */
+internal fun settingName(
+    col: Column<BuildCtx>,
+    key: String,
+    name: StringId,
+    help: StringId?,
+): String {
+    val ctx = col.ctx
+    val title = ctx.t[name]
+    val label = Lines.split(title, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure)
+    col.add(
+        Text(
+            ElementId("l-$key"),
+            Column.rect(Heights.text(TextStyle.LABEL, label.size)),
+            style = TextStyle.LABEL,
+            lines = label,
+        ),
+        if (help == null) AFTER_NAME else LABEL_GAP,
+    )
+    if (help != null) {
+        val lines = Lines.split(ctx.t[help], TextStyle.SUB, Dims.COL_W.toDouble(), ctx.measure)
+        col.add(
+            Text(
+                ElementId("d-$key"),
+                Column.rect(ceil(SUB_PITCH * lines.size) + 1),
+                style = TextStyle.SUB,
+                lines = lines,
+            ),
+            AFTER_NAME,
+        )
+    }
+    return title
+}
+
+/**
  * One option of a [settingBlock]: its stop [id], the field or fields its card draws, its
  * [caption] as drawn, whether it is the current one, and the edit that picks it.
  */
@@ -158,8 +174,8 @@ private const val LABEL_GAP = 2
 /** The help line's pitch: a Home row's sub line. */
 private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
 
-/** Between the help line and the cards, between two cards both ways, and after the block. */
-private const val BEFORE_CARDS = 10
+/** Between the name or its help line and the cards, between two cards both ways, and after them. */
+private const val AFTER_NAME = 10
 private const val GAP = Dims.LIST_GAP
 private const val AFTER = 28
 

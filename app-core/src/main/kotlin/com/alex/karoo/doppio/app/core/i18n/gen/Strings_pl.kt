@@ -201,9 +201,9 @@ object StringsPl : Strings {
             "home_hint_sub" to "Jeszcze nie wyszło z kawiarni",
             "home_news_heading" to "Prosto z palarni",
             "home_news_heading_label" to "Prosto z palarni: co nowego",
-            "home_night_label" to "Tryb nocny już jest. Doppio umie też na ciemno. Włącz go w " +
-                "Ustawieniach",
-            "home_night_sub" to "Doppio umie też na ciemno. Włącz go w Ustawieniach.",
+            "home_night_label" to "Tryb nocny już jest. Doppio ciemnieje razem z Karoo. Zmienisz " +
+                "to w Ustawieniach",
+            "home_night_sub" to "Doppio ciemnieje razem z Karoo. Zmienisz to w Ustawieniach.",
             "home_night_title" to "Tryb nocny już jest",
             "home_settings_sub" to "Język, aktualizacje i więcej",
             "howto_footer" to "Szukaj Doppio na liście pól Karoo.",
@@ -310,6 +310,7 @@ object StringsPl : Strings {
             "news_all_updates" to "Wszystkie wersje ›",
             "next" to "Dalej",
             "night_mode" to "Tryb nocny",
+            "night_with_karoo" to "Jak w Karoo",
             "off" to "Wył.",
             "on" to "Wł.",
             "on_tap" to "Po dotknięciu",
@@ -408,7 +409,8 @@ object StringsPl : Strings {
             "settings_licences_sub" to "Drobny druk",
             "settings_longer_cities_help" to "Jazda na Starcie wiedzie przez całe " +
                 "miasto, dzielnica po dzielnicy.",
-            "settings_night_mode_help" to "Ciemne strony w tej aplikacji, łagodne dla oczu.",
+            "settings_night_mode_help" to "Ciemne strony, łagodne dla oczu. Jak w Karoo: ciemne, " +
+                "gdy ciemne są strony jazdy.",
             "settings_reduce_animation_help" to "Strony zmieniają się bez ruchu, a obrazek " +
                 "powitalny stoi w miejscu.",
             "settings_setup_each_time_help" to "Doppio zaczyna od konfiguracji.",

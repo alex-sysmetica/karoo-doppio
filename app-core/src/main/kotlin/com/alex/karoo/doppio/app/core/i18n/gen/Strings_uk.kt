@@ -201,9 +201,9 @@ object StringsUk : Strings {
             "home_hint_sub" to "Поки що на каві",
             "home_news_heading" to "Щойно з обсмажки",
             "home_news_heading_label" to "Щойно з обсмажки: що нового",
-            "home_night_label" to "Нічний режим уже тут. Doppio личить і темне. Увімкни режим у " +
-                "Налаштуваннях",
-            "home_night_sub" to "Doppio личить і темне. Увімкни режим у Налаштуваннях.",
+            "home_night_label" to "Нічний режим уже тут. Doppio темніє разом із Karoo. Зміниш це " +
+                "в Налаштуваннях",
+            "home_night_sub" to "Doppio темніє разом із Karoo. Зміниш це в Налаштуваннях.",
             "home_night_title" to "Нічний режим уже тут",
             "home_settings_sub" to "Мова, оновлення та інше",
             "howto_footer" to "Шукай Doppio у списку полів Karoo.",
@@ -311,6 +311,7 @@ object StringsUk : Strings {
             "news_all_updates" to "Усі оновлення ›",
             "next" to "Далі",
             "night_mode" to "Нічний режим",
+            "night_with_karoo" to "Як у Karoo",
             "off" to "Вимк.",
             "on" to "Увімк.",
             "on_tap" to "Дія на дотик",
@@ -409,7 +410,8 @@ object StringsUk : Strings {
             "settings_licences_sub" to "Дрібний шрифт",
             "settings_longer_cities_help" to "Заїзд на Головній веде через усе місто, " +
                 "район за районом.",
-            "settings_night_mode_help" to "Темні сторінки застосунку, щоб очі відпочили.",
+            "settings_night_mode_help" to "Темні сторінки, щоб очі відпочили. Як у Karoo: темні, " +
+                "коли темні й сторінки заїзду.",
             "settings_reduce_animation_help" to "Сторінки змінюються без руху, а вітальна " +
                 "картинка стоїть на місці.",
             "settings_setup_each_time_help" to "Doppio починає з налаштування.",

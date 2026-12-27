@@ -203,9 +203,9 @@ object StringsDe : Strings {
             "home_hint_sub" to "Sitzt noch im Café",
             "home_news_heading" to "Frisch aus der Rösterei",
             "home_news_heading_label" to "Frisch aus der Rösterei: Neuigkeiten",
-            "home_night_label" to "Der Nachtmodus ist da. Doppio kann auch dunkel. Zu finden in " +
-                "den Einstellungen",
-            "home_night_sub" to "Doppio kann auch dunkel. Zu finden in den Einstellungen.",
+            "home_night_label" to "Der Nachtmodus ist da. Hell oder dunkel wie der Karoo. Zu " +
+                "ändern in den Einstellungen",
+            "home_night_sub" to "Hell oder dunkel wie der Karoo. Zu ändern in den Einstellungen.",
             "home_night_title" to "Der Nachtmodus ist da",
             "home_settings_sub" to "Sprache, Updates und mehr",
             "howto_footer" to "Such Doppio in der Feldliste deines Karoo.",
@@ -313,6 +313,7 @@ object StringsDe : Strings {
             "news_all_updates" to "Alle Updates ›",
             "next" to "Weiter",
             "night_mode" to "Nachtmodus",
+            "night_with_karoo" to "Wie beim Karoo",
             "off" to "Aus",
             "on" to "An",
             "on_tap" to "Beim Antippen",
@@ -412,7 +413,8 @@ object StringsDe : Strings {
             "settings_licences_sub" to "Das Kleingedruckte",
             "settings_longer_cities_help" to "Die Fahrt auf Start nimmt den langen Weg " +
                 "durch jede Stadt, Viertel für Viertel.",
-            "settings_night_mode_help" to "Dunkle Seiten in dieser App, angenehm für die Augen.",
+            "settings_night_mode_help" to "Dunkle Seiten, angenehm für die Augen. Wie beim " +
+                "Karoo: dunkel, wenn deine Datenseiten es sind.",
             "settings_reduce_animation_help" to "Seiten wechseln ohne Bewegung, und das " +
                 "Begrüßungsbild steht still.",
             "settings_setup_each_time_help" to "Doppio startet mit der Einrichtung.",

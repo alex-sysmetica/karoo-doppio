@@ -196,9 +196,12 @@ class AppPaletteTest {
         }
     }
 
-    /** The window the system draws while the app starts at night has the page's own colour. */
+    /**
+     * With night mode on, the window the system draws while the app starts has the page's own
+     * colour. With the Karoo it is the system's own ground.
+     */
     @Test
-    fun theStartingWindowIsTheNightsPage() {
+    fun withNightModeOnTheStartingWindowIsTheNightsPage() {
         val styles = File("src/main/res/values/styles.xml").readText()
         val named = Regex("""<color name="night_page">(#[0-9A-F]{6})</color>""").find(styles)
         val page = hex(AppPalette.of(ColourIds.KAROO, night = true).page)

@@ -101,7 +101,7 @@ object HomeScreen : Screen<BuildCtx> {
         // One card at most: first the way to a ride page, then what else there is.
         when {
             !ctx.ui.state.seenOnRide -> hint(col, ctx)
-            !ctx.night && !ctx.ui.state.nightSeen -> nightNews(col, ctx)
+            !ctx.ui.state.nightSeen -> nightNews(col, ctx)
         }
         col.add(
             Text(
@@ -131,8 +131,8 @@ object HomeScreen : Screen<BuildCtx> {
     ) { Outcome(go = Route(ScreenId.HOWTO)) }
 
     /**
-     * The card about night mode: it opens Settings, where Night mode is the first row, and has
-     * then done its work, whether the rider turns night mode on or not. The card is gone on the
+     * The card about night mode, by day and at night: it opens Settings, where Night mode comes
+     * first, and has then done its work, whatever the rider picks there. The card is gone on the
      * way back, so the focus waits on the row Settings.
      */
     private fun nightNews(col: Column<BuildCtx>, ctx: BuildCtx) = card(

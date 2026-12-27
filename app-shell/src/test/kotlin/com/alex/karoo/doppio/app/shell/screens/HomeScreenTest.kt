@@ -103,8 +103,8 @@ class HomeScreenTest {
     }
 
     /**
-     * ● on the card about night mode opens Settings, whose first row turns it on, and the card
-     * has done its work: it is gone, with night mode still off (KE-176).
+     * ● on the card about night mode opens Settings, where it comes first, and the card has done
+     * its work: it is gone, with night mode as it was (KE-176).
      */
     @Test
     fun theCardAboutNightModeOpensSettingsAndIsGone() {
@@ -118,6 +118,16 @@ class HomeScreenTest {
         assertEquals(line.ui.state.copy(nightSeen = true), editor.ui.state)
         val again = HomeScreen.build(line.ctx(editor))
         assertEquals(emptyList<String>(), HINTS.filter(again::has))
+    }
+
+    /** At night the card is there too: a rider whose pages went dark reads where to change it. */
+    @Test
+    fun theCardAboutNightModeIsThereAtNight() {
+        val stored = SettingsAndTextPages.ui()
+        val ridden = stored.copy(state = stored.state.copy(introDone = true, seenOnRide = true))
+        val dark = SettingsAndTextPages.ctx(ScreenId.HOME, FakeEditor(ridden), karooNight = true)
+        assertTrue(dark.night)
+        assertEquals(listOf("night"), HINTS.filter(HomeScreen.build(dark)::has))
     }
 
     /**

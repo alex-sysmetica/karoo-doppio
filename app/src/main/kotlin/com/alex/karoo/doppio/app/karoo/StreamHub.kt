@@ -29,6 +29,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * - When the Karoo's service goes away ([lost]), every open stream emits [StreamSample.Lost] and
  *   keeps its consumer: that has not ended, and hears again once the service is back.
  *
+ * The debug log has each change of what a stream sends, but for the types in [untold], each with
+ * the keys it is known to send.
+ *
  * [scope] is the connection's: when it ends, every consumer goes. [lock] is the connection's
  * too: a consumer is added under it, so none is added after the connection was dropped.
  */
@@ -37,6 +40,7 @@ internal class StreamHub(
     private val scope: CoroutineScope,
     private val log: RideLog,
     private val lock: Any,
+    private val untold: Map<String, Set<String>>,
 ) {
     private val streams = ConcurrentHashMap<String, Flow<StreamSample>>()
 
@@ -59,7 +63,7 @@ internal class StreamHub(
 
     /** The samples of one consumer after another, with [StreamSample.Lost] between two. */
     private fun samples(typeId: String): Flow<StreamSample> = channelFlow {
-        val trace = StreamTrace(log, typeId)
+        val trace = StreamTrace(log, typeId, untold[typeId])
         val lost = {
             trySend(StreamSample.Lost)
             trace.lost()
@@ -129,10 +133,18 @@ internal class StreamHub(
  * what it says, and its end. Of the numbers it writes the keys alone, never a value: a value is
  * read by its key, and one the Karoo does not send is a value no field ever shows (KE-87).
  *
+ * With [untold] what the stream says stays out, as the moment it changes would tell too much. Those
+ * are the keys it is known to send: only a point with another one is written. That the stream says
+ * nothing is not in the log then.
+ *
  * Binder threads call [sample], one after another, and the main thread [lost]; the stream's own
  * coroutine calls the rest.
  */
-private class StreamTrace(private val log: RideLog, private val typeId: String) {
+private class StreamTrace(
+    private val log: RideLog,
+    private val typeId: String,
+    private val untold: Set<String>?,
+) {
     /** What the Karoo said at the last end. */
     @Volatile var lastWord: String? = null
 
@@ -145,7 +157,7 @@ private class StreamTrace(private val log: RideLog, private val typeId: String) 
 
     fun sample(sample: StreamSample) {
         val recording = log.recording
-        if (recording == 0) return
+        if (recording == 0 || untold != null && isKnown(sample, untold)) return
         val said = if (sample is StreamSample.Streaming) sample.values.keys.toSet() else sample
         if (said == last && recording == told) return
         last = said
@@ -158,6 +170,9 @@ private class StreamTrace(private val log: RideLog, private val typeId: String) 
             }
         }
     }
+
+    private fun isKnown(sample: StreamSample, keys: Set<String>): Boolean =
+        sample !is StreamSample.Streaming || keys.containsAll(sample.values.keys)
 
     /** The next sample is written, also when it says what the last one said. */
     fun lost() {

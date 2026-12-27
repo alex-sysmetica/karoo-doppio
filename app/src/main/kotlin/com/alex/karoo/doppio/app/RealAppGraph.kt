@@ -43,6 +43,7 @@ import com.alex.karoo.doppio.app.ride.LocaleSource
 import com.alex.karoo.doppio.app.ride.PageSource
 import com.alex.karoo.doppio.app.ride.RideLog
 import com.alex.karoo.doppio.app.ride.RidePolicies
+import com.alex.karoo.doppio.app.ride.SessionTrace
 import com.alex.karoo.doppio.app.ride.ThemeSource
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.gen.ReleasesGen
@@ -115,7 +116,8 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
 
     override val port: KarooPort = port ?: SdkKarooPort(app, log)
 
-    override val link: KarooLink = LiveKarooLink(this.port, scope, log)
+    override val link: KarooLink =
+        LiveKarooLink(this.port, scope, log, untold = SessionTrace.SUN_STREAMS)
 
     override val values: ValueHub = ValueHub(
         link,

@@ -3,8 +3,10 @@ package com.alex.karoo.doppio.app.ride
 import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.RingBell
 import com.alex.karoo.doppio.app.TapTarget
+import com.alex.karoo.doppio.app.core.catalogue.DeviceFieldIds
 import com.alex.karoo.doppio.app.core.catalogue.FormatId
 import com.alex.karoo.doppio.app.core.catalogue.Need
+import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.FieldContent
@@ -16,6 +18,7 @@ import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.ValueId
@@ -58,7 +61,8 @@ enum class End {
  * takes, nor that it changed, nor how many frames it made. Each would give the number away,
  * beside the time or another value. An auto-switch value is written by its own id, never by the
  * side it is on, nor by the state of that side: the moment it turns is the sunset, or a place on
- * the route (KE-184).
+ * the route (KE-184). A value of the sun is one word in every state, without data too: its stream
+ * changes what it says at the sunset.
  *
  * [now] is the session's clock: a test's lines have its virtual time. Several threads call it:
  * the session's collector, its send loop, its stand-in and whoever closes it. It never throws:
@@ -106,7 +110,10 @@ class SessionTrace(
     private var sendMs = 0L
     private var frames = 0
 
-    /** What a frame is made from, its private values hidden. Two that are equal are one line. */
+    /**
+     * What a frame is made from, its private values hidden and its theme left out: a Karoo that
+     * turns dark by itself does so at sunset. Two that are equal are one line.
+     */
     private data class Frame(
         val content: FieldContent,
         val style: FieldStyle,
@@ -230,7 +237,8 @@ class SessionTrace(
         val next = drawn.run {
             // The safe plan has no tap icon.
             val tapIcon = TapMark.of(cfg).takeIf { !safe }
-            Frame(hidden(cfg, content), style, palette, safe, tap, tapIcon)
+            val colours = palette.copy(theme = Theme.LIGHT)
+            Frame(hidden(cfg, content), style, colours, safe, tap, tapIcon)
         }
         val last = frame
         if (next == last) return
@@ -381,6 +389,21 @@ class SessionTrace(
             ValueTableGen.rows.filter { it.restsAtZero }.map { it.id }.toSet()
         }
 
+        /** The values the sun gives. */
+        private val SUN: Set<ValueId> by lazy {
+            ValueTableGen.rows.filter { it.needs == Need.GPS }.map { it.id }.toSet()
+        }
+
+        /**
+         * The types of the sun's streams, with the keys of their points. They change what they send
+         * at a sunset and at a sunrise, and the time of one says where the ride is.
+         */
+        val SUN_STREAMS: Map<String, Set<String>> by lazy {
+            ValueTableGen.rows.filter { it.id in SUN }
+                .mapNotNull { it.source as? SourceDef.Stream }
+                .associate { it.typeId to setOf(it.fieldId, DeviceFieldIds.SUN_TYPE) }
+        }
+
         /** The auto-switch values: their name and icon tell the side. */
         private val SWITCHING: Set<ValueId> by lazy {
             ValueTableGen.rows.filter { it.auto }.map { it.id }.toSet()
@@ -406,16 +429,26 @@ class SessionTrace(
 
         /**
          * [content] with one word for each private value, and without the name and the icon of a
-         * value that switches. No data stays what it is.
+         * value that switches. No data stays what it is, but for a value of the sun.
          */
         private fun hidden(cfg: FieldConfig, content: FieldContent): FieldContent {
             if (content !is FieldContent.Values) return content
             val switches = cfg.main in SWITCHING
-            val second = content.second?.let { hidden(it, hides(cfg.second, cfg.main)) }
+            val second = content.second?.let {
+                if (cfg.second in SUN) {
+                    Second.Text(HIDDEN, icon = null, live = true)
+                } else {
+                    hidden(it, hides(cfg.second, cfg.main))
+                }
+            }
             return content.copy(
                 name = if (switches) FieldName(HIDDEN, emptyList()) else content.name,
                 icons = if (switches) emptyList() else content.icons,
-                main = hidden(content.main, hides(cfg.main, cfg.second)),
+                main = if (cfg.main in SUN) {
+                    MainText.Text(HIDDEN, live = true)
+                } else {
+                    hidden(content.main, hides(cfg.main, cfg.second))
+                },
                 second = if (cfg.second in SWITCHING) second?.let(::plain) else second,
                 // The texts the name was picked with: no part of what the field shows.
                 nameProbe = null,
@@ -443,9 +476,11 @@ class SessionTrace(
         /**
          * The word for a [reading] whose state says the wrong thing, written without a raw number.
          * A 0 of a value that rests there can be Doppio's own. An auto-switch value can turn from
-         * a live side to a kept one, and the change would tell the moment.
+         * a live side to a kept one, and the change would tell the moment. So would each change of
+         * a value of the sun.
          */
         private fun wordApart(id: ValueId?, reading: Reading?): String? = when {
+            reading != null && id in SUN -> HIDDEN
             id in REST_AT_ZERO && reading == Reading.Live(0.0) -> "Zero"
             id in SWITCHING && (reading is Reading.Live || reading is Reading.Held) -> "Number"
             else -> null

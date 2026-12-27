@@ -487,6 +487,32 @@ class StreamHubTest {
         a.job.cancel()
     }
 
+    /** Its number is out of the log in any case, and here the moment it changes would tell. */
+    @Test
+    fun theDebugLogHasNothingOfWhatAnUntoldStreamSends() = runTest {
+        log.recording = 1
+        val untold = mapOf(SPEED to setOf("A", "B"))
+        val link = LiveKarooLink(port, backgroundScope, log, untold)
+        link.acquire()
+        val a = collect(link, SPEED)
+        port.sample(SPEED, StreamSample.Streaming(mapOf("A" to 7.25, "B" to 1.0)))
+        port.sample(SPEED, StreamSample.Streaming(mapOf("B" to 1.0)))
+        port.sample(SPEED, StreamSample.Idle)
+        runCurrent()
+        assertEquals(StreamSample.Idle, a.seen.last())
+        fun lines() = log.details.filter { it.startsWith("stream") }
+        assertEquals(listOf("stream.add $SPEED"), lines())
+
+        // A Karoo that names a key in another way: the value would stay without a number. Once.
+        for (values in listOf(mapOf("C" to 7.25, "B" to 1.0), mapOf("B" to 1.0))) {
+            repeat(2) { port.sample(SPEED, StreamSample.Streaming(values)) }
+        }
+        port.sample(SPEED, StreamSample.Streaming(mapOf("C" to 7.5, "B" to 1.0)))
+        assertEquals("stream $SPEED Streaming keys=[B, C]", lines().last())
+        assertEquals(2, lines().size)
+        a.job.cancel()
+    }
+
     @Test
     fun theDebugLogHasTheConnectionAndItsConsumers() = runTest {
         log.recording = 1
@@ -503,7 +529,7 @@ class StreamHubTest {
         )
     }
 
-    private fun TestScope.link() = LiveKarooLink(port, backgroundScope, log)
+    private fun TestScope.link() = LiveKarooLink(port, backgroundScope, log, untold = emptyMap())
 
     /** What one collector of [typeId] has seen so far. */
     private class Seen(val seen: MutableList<StreamSample>, val job: Job)

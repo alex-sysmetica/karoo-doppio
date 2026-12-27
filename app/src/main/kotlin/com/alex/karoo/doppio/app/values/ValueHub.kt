@@ -167,7 +167,9 @@ class ValueHub(
      * The sides of [auto], one after the other. The choice is made at each reading of either side,
      * and once more when the event that shows is over. The two readings of one moment come one
      * after the other, so a new side, and numbers of another way, wait [SETTLE_MS] for the other
-     * reading before they show or are remembered, and the choice is made again from both.
+     * reading before they show or are remembered, and the choice is made again from both. So does,
+     * once, the first word of one side while the other has said nothing: a field's first frame
+     * would have the wrong side.
      *
      * The side is remembered while no field shows the value, so a field on another page comes back
      * as it was. A ride that starts or ends forgets it.
@@ -180,6 +182,7 @@ class ValueHub(
         var ride = rideEdges.value
         return channelFlow {
             var on = pick.side(null, null)
+            var heardBoth = false
             combine(reading(first.id), reading(second.id), rideEdges, ::Triple)
                 .collectLatest { (a, b, edges) ->
                     if (edges != ride) pick.forget()
@@ -188,7 +191,9 @@ class ValueHub(
                         val up = AutoPick.number(first, a, now())
                         val down = AutoPick.number(second, b, now())
                         val next = pick.side(up, down)
-                        if (next != on || pick.startsAnew(up, down)) delay(SETTLE_MS)
+                        val alone = !heardBoth && (a == NOT_YET) != (b == NOT_YET)
+                        if (next != on || alone || pick.startsAnew(up, down)) delay(SETTLE_MS)
+                        heardBoth = heardBoth || a != NOT_YET || b != NOT_YET
                         on = next
                         // Counted on in a gap they are no word of the Karoo: the real ones may be
                         // larger again on the same way.
@@ -419,7 +424,7 @@ class ValueHub(
 
         override val current: Reading
             get() = when {
-                !open -> NO_LAP_YET
+                !open -> if (lap?.heard == false) NOT_YET else NO_LAP_YET
                 readsNav && nav.kind != NavKind.IDLE && !prev.hadNumber() -> NOT_YET
                 else -> prev
             }
@@ -527,14 +532,19 @@ class ValueHub(
 
     /**
      * The lap gate of one value: the last lap number of [source] this ride. A stream that has
-     * no number for a while keeps the gate as it was; the ride's end closes it.
+     * no number for a while keeps the gate as it was; the ride's end closes it. Before the stream
+     * has said anything ([heard]) it is not known that there is no lap yet.
      */
     private class GateState(val source: SourceDef.Stream?) {
         private var lapNumber: Double? = null
 
         val open: Boolean get() = LapGate.open(lapNumber)
 
+        var heard = source == null
+            private set
+
         fun take(sample: StreamSample) {
+            heard = true
             val point = sample as? StreamSample.Streaming ?: return
             point.values[source?.fieldId]?.takeIf { it.isFinite() }?.let { lapNumber = it }
         }
@@ -565,7 +575,8 @@ class ValueHub(
      * - Before its first number, with an input that does not stream, the ride's navigation
      *   decides. Without a route or a destination the value takes that input's own reading, so
      *   it draws the word of its need (`No Route`). With one the calculation answers: a POI
-     *   value waiting for its speed draws `--`, never `No Route` on a loaded route.
+     *   value waiting for its speed draws `--`, never `No Route` on a loaded route. A reason of
+     *   its own counts once each input has said something: until then the value is not there yet.
      */
     private inner class DerivedState(
         private val def: ValueDef,
@@ -701,7 +712,8 @@ class ValueHub(
                 samples[dropped]?.let { hold.next(held, it, key = null, nowMs, keepsLast = true) }
                     ?: held
             } else {
-                calc.compute(inputs)
+                val made = calc.compute(inputs)
+                if (made.hadNumber() || samples.keys.containsAll(inputIds)) made else NOT_YET
             }
         }
     }

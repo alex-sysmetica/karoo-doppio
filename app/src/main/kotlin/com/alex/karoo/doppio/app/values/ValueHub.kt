@@ -10,7 +10,6 @@ import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.model.ValueId
-import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.values.AutoPick
 import com.alex.karoo.doppio.app.core.values.Hold
 import com.alex.karoo.doppio.app.core.values.LapGate

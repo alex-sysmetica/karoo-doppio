@@ -157,6 +157,32 @@ class BatteryCalcsTest {
         }
     }
 
+    /** The two values share the memory, but one can still have the level from before a step. */
+    @Test
+    fun aLevelFromBeforeTheStepIsNoCharge() {
+        val start = memory(100.0, 0)
+        val step = 14 * MINUTE
+        for (memory in listOf(start.firstStep(99.0, step), start.stepped(97.0, step))) {
+            for (ms in listOf(step - 1_000, step, step + BatteryCalcs.SETTLE_MS - 1)) {
+                assertMemory(memory, at(100.0, ms, memory))
+            }
+            // It stays, so it is a charge.
+            val later = step + BatteryCalcs.SETTLE_MS
+            val charged = at(100.0, later, memory)
+            assertMemory(taken(charged, 100.0, later), charged)
+        }
+    }
+
+    /** The other way round: the level from before a charge looks like a step right after it. */
+    @Test
+    fun aLevelFromBeforeTheChargeIsNoStep() {
+        val charge = 2 * HOUR
+        val late = memory(86.0, charge).stepped(84.0, charge + 1_000)
+        val moment = at(86.0, charge + 1_000, late)
+        assertMemory(taken(moment, 86.0, charge + 1_000), moment)
+        assertNoNumber(moment)
+    }
+
     /** A loss with no time to divide it by would be endless. */
     @Test
     fun thereIsNoNumberWhileTheRidesTimeHasNotMoved() {

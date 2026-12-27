@@ -40,7 +40,10 @@ import kotlin.math.roundToLong
  *   before a restart of the device is it the wall clock;
  * - taken again when the battery was charged on the way: it is [JUMP_PCT] or more above the last
  *   step, or back at the level the count began with, which can be a full battery. Any other rise
- *   of one percent can be the battery at rest.
+ *   of one percent can be the battery at rest. A rise within [SETTLE_MS] of a step counts after
+ *   that: each value has its own last level, so for a moment one can still hold the level from
+ *   before a step that the other has written down. A step within [SETTLE_MS] of the count's start
+ *   gets no such time, as it can be the level from before a charge.
  */
 object BatteryCalcs {
     /** The value whose stream is the battery's level. */
@@ -66,6 +69,9 @@ object BatteryCalcs {
      * 14 minutes for it. One that saves its battery takes about twice as long.
      */
     const val LONGEST_FIRST_MS = 30 * 60_000L
+
+    /** How long after a step a level above it is no charge yet, in ms of the ride's time. */
+    const val SETTLE_MS = 10_000L
 
     /** How far a clock and the ride's time may run apart within one ride, in ms. */
     const val MEMORY_SLACK_MS = 300_000L
@@ -139,7 +145,11 @@ object BatteryCalcs {
         val lastPct = kept.stepPct ?: kept.batteryPct
         if (levelPct >= lastPct) {
             val up = levelPct - lastPct
-            return if (up >= JUMP_PCT || up > 0 && levelPct >= kept.batteryPct) now else kept
+            val charged = up >= JUMP_PCT || up > 0 && levelPct >= kept.batteryPct
+            val stepMs = kept.stepRideMs
+            val isSure = stepMs != null && stepMs - kept.rideTimeMs >= SETTLE_MS
+            val settled = !isSure || timeMs - stepMs >= SETTLE_MS
+            return if (charged && settled) now else kept
         }
         val stepped = kept.copy(stepPct = levelPct, stepRideMs = timeMs)
         val isFirst = kept.stepPct == null && lastPct - levelPct < JUMP_PCT

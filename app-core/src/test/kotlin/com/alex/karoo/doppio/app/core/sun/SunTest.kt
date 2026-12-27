@@ -73,7 +73,22 @@ class SunTest {
         }
     }
 
-    /** At noon by the zone's standard clock the sun stands high: no sign or column is swapped. */
+    /** North and south, east and west: no sign or column is swapped. */
+    @Test
+    fun theCitiesOfTheWorldLieWhereTheyDo() {
+        val cities = mapOf(
+            "Europe/Warsaw" to WARSAW,
+            "Europe/Berlin" to Place(52, 13),
+            "America/New_York" to Place(41, -74),
+            "America/Sao_Paulo" to Place(-24, -47),
+            "Africa/Johannesburg" to Place(-26, 28),
+            "Australia/Sydney" to Place(-34, 151),
+            "Pacific/Auckland" to Place(-37, 175),
+        )
+        for ((zone, place) in cities) assertEquals(zone, place, ZonePlaces.of(zone))
+    }
+
+    /** At noon by the zone's standard clock the sun stands high: each longitude is its zone's. */
     @Test
     fun everyPlaceLiesInItsZone() {
         val far = ZonePlaces.ids.mapNotNull { id ->

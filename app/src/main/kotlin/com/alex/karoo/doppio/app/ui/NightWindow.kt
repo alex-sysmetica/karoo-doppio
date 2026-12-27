@@ -26,14 +26,16 @@ internal object NightWindow {
     /**
      * The theme of the next start's window: the look of the pages as things are [now]. Light and
      * dark stay what they are until the rider picks again. Automatic turns by itself, and nobody
-     * runs at that moment to say so. While the pages look as the Karoo's ride pages do, it is a
-     * theme with both looks, and the system takes the one of the start: a Karoo that turns at dusk
-     * then starts Doppio dark, although the last start was light. Else it is the look they wear.
+     * runs at that moment to say so. While the pages can turn and look as the Karoo's ride pages
+     * do, it is a theme with both looks, and the system takes the one of the start: a Karoo that
+     * turns at dusk then starts Doppio dark, although the last start was light. Else it is the look
+     * they wear.
      */
     fun startingTheme(app: AppSettings, now: NightNow): Int {
         val night = NightRule.night(app, now)
+        val turns = NightRule.bySun(app) || (now.riding && !NightRule.fixed(app))
         return when {
-            !NightRule.fixed(app) && night == now.karoo -> R.style.Theme_Doppio_Karoo
+            turns && night == now.karoo -> R.style.Theme_Doppio_Karoo
             night -> R.style.Theme_Doppio_Night
             else -> Resources.ID_NULL
         }

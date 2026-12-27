@@ -38,7 +38,7 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * the band About with Help build Doppio, Developer (its rows on a page of their own) and Licences.
  * A switch flips its setting and the page stays; a row opens its screen. The footer names the
  * version and the repository's short address. The page lies on grey, which shows over the first row
- * and round the footer; its rows are white.
+ * and round the footer; its rows are white by day.
  */
 object SettingsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =

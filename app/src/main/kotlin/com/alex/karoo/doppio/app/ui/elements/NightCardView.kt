@@ -34,6 +34,9 @@ class NightCardView(context: Context) : ElementView<NightCard>(context) {
 
     override val focus: FocusLook = FocusLook.Ring(RING)
 
+    /** The strip of an open card lies on it, so the ring never brings the card over the strip. */
+    override val lifted: Boolean = false
+
     override fun bind(e: NightCard, deps: UiDeps) {
         speakOrHide(e.spoken)
         card = e

@@ -180,8 +180,7 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
     }
 
     init {
-        val places = PlaceKeeper(link, config.app, locale, runtime)
-        scope.launch { places.run() }
+        scope.launch { PlaceKeeper(link, config.app, locale, runtime).run() }
     }
 
     private fun recordsLogs(): Boolean = config.app.value.debugLogs

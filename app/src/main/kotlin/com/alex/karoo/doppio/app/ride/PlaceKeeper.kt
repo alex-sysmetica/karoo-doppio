@@ -15,13 +15,15 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 
 /**
  * Keeps where the last ride was, for Doppio's own sunset (KE-176): the Karoo gives its place in a
  * ride only. It asks once a ride, only while the rider's pick hangs on the sun, takes the first
- * place there is and stops listening. What it keeps is a whole degree and the time zone, on the
- * Karoo alone.
+ * place there is and stops listening. It asks again when the time zone changes in the ride, as the
+ * place counts in its own zone alone. What it keeps is a whole degree and the zone, on the Karoo
+ * alone.
  */
 class PlaceKeeper(
     private val link: KarooLink,
@@ -35,8 +37,11 @@ class PlaceKeeper(
             .distinctUntilChanged()
             .collectLatest { asks ->
                 if (!asks) return@collectLatest
-                val place = link.stream(DataType.Type.LOCATION).mapNotNull(::placeOf).first()
-                runtime.setPlace(LastPlace(place, locale.zone().id))
+                locale.timeChanges.map { locale.zone().id }.distinctUntilChanged()
+                    .collectLatest { zone ->
+                        val places = link.stream(DataType.Type.LOCATION).mapNotNull(::placeOf)
+                        runtime.setPlace(LastPlace(places.first(), zone))
+                    }
             }
     }
 

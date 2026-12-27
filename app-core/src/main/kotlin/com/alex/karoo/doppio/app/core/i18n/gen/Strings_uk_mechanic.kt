@@ -319,7 +319,7 @@ object StringsUkMechanic : Strings {
             "night_idle" to "Коли немає заїзду",
             "night_idle_dark" to "Темна",
             "night_idle_light" to "Світла",
-            "night_idle_sunset" to "Після заходу",
+            "night_idle_sunset" to "Темна після заходу",
             "night_light" to "Завжди світла",
             "night_row" to "Світла чи темна тема",
             "off" to "Вимк.",

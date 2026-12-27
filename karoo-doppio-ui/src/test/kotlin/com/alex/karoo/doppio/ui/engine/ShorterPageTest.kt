@@ -9,9 +9,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
- * A page that got shorter while the rider was on the page above it, as Home does once its card
- * about night mode has done its work: on the way back it ends where it ends now, with no empty
- * ground under it (KE-176).
+ * A page that got shorter while the rider was on the page above it, as a home page does whose card
+ * has done its work: on the way back it ends where it ends now, with no empty ground under it
+ * (KE-176).
  */
 class ShorterPageTest {
     /** With the card the page scrolls to 396, without it to 276. */

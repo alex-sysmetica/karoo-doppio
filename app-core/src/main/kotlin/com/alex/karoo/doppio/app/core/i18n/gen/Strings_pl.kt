@@ -314,7 +314,7 @@ object StringsPl : Strings {
             "night_idle" to "Gdy nie ma aktywnej jazdy",
             "night_idle_dark" to "Ciemny",
             "night_idle_light" to "Jasny",
-            "night_idle_sunset" to "Po zachodzie",
+            "night_idle_sunset" to "Ciemny po zachodzie",
             "night_light" to "Zawsze jasny",
             "night_row" to "Jasny czy ciemny motyw",
             "off" to "Wył.",

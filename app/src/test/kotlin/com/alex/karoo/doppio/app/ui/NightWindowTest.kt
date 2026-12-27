@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.ui
 
 import com.alex.karoo.doppio.app.R
 import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.NightIdle
 import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.NightNow
 import org.junit.Assert.assertEquals
@@ -34,6 +35,19 @@ class NightWindowTest {
     fun automaticKeepsItsOwnLookWhereTheKaroosIsAnother() {
         assertEquals(R.style.Theme_Doppio_Night, theme(AppSettings(), NightNow(sunDown = true)))
         assertEquals(PLAIN, theme(AppSettings(), NightNow(karoo = true)))
+    }
+
+    /** Without a ride a strip on Always light or Always dark never turns, whatever the Karoo does. */
+    @Test
+    fun aFixedLookWithoutARideIsTheWindowsTooWhileThereIsNone() {
+        val dark = AppSettings(nightIdle = NightIdle.DARK)
+        assertEquals(R.style.Theme_Doppio_Night, theme(dark, NightNow(karoo = true)))
+        assertEquals(R.style.Theme_Doppio_Night, theme(dark))
+        val light = AppSettings(nightIdle = NightIdle.LIGHT)
+        assertEquals(PLAIN, theme(light))
+        assertEquals(PLAIN, theme(light, NightNow(karoo = true)))
+        val ride = NightNow(riding = true, karoo = true)
+        assertEquals(R.style.Theme_Doppio_Karoo, theme(light, ride))
     }
 
     private companion object {

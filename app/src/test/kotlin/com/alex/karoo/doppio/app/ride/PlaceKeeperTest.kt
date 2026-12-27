@@ -66,6 +66,24 @@ class PlaceKeeperTest {
         assertEquals("the next ride has its own", Place(-34, 18), runtime.place?.place)
     }
 
+    /** After a flight the Karoo may learn its new zone only once the ride has begun. */
+    @Test
+    fun aNewZoneInTheRideAsksForThePlaceAgain() = runTest {
+        start()
+        ride(RidePhase.RECORDING)
+        at(28.3, -16.4)
+        assertEquals(LastPlace(Place(28, -16), "Europe/Warsaw"), runtime.place)
+        locale.timeZone = ZoneId.of("Atlantic/Canary")
+        locale.tell()
+        runCurrent()
+        at(28.6, -17.8)
+        assertEquals(LastPlace(Place(29, -18), "Atlantic/Canary"), runtime.place)
+        locale.tell()
+        runCurrent()
+        at(10.0, 10.0)
+        assertEquals("the clock setting alone asks nothing", Place(29, -18), runtime.place?.place)
+    }
+
     /** No fix, half a place, one off the globe and the empty 0, 0 are no places. */
     @Test
     fun itWaitsForARealPlace() = runTest {

@@ -18,6 +18,7 @@ import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
@@ -191,10 +192,32 @@ object FieldCases {
         ),
     )
 
-    val fields: List<Field> = blends + singles + noData + unset + extras
+    /**
+     * A zone with its tenth (KE-202): in the looks with bars, both together in Header and the
+     * tenth alone in Baseline. In English and in Polish, whose word for a zone is the longest.
+     */
+    val zoneTenths: List<Field> = listOf(
+        Triple("en", "HEART_RATE", "HR_ZONE"), Triple("pl", "POWER", "POWER_ZONE"),
+    ).map { (lang, main, zone) ->
+        val config = FieldConfig(ValueId(main), ValueId(zone), zoneDetail = ZoneDetail.BOTH)
+        val words = ctx.copy(names = StringTables.fieldNames(Lang(lang)))
+        val id = "${slug(main)}.${slug(zone)}.tenth.$lang"
+        Field(id, FieldAssembler.sample(Slot(1), config, words))
+    }
 
-    private fun look(tag: String, style: StyleSettings, cardsOff: Boolean = false) =
-        Look(tag, FieldAssembler.style(style, AppSettings()), FieldEnv(cardsOff = cardsOff))
+    val fields: List<Field> = blends + singles + noData + unset + extras + zoneTenths
+
+    /** A look with a bar per zone, the widest chip, unless [detail] says otherwise. */
+    private fun look(
+        tag: String,
+        style: StyleSettings,
+        cardsOff: Boolean = false,
+        detail: ZoneDetail = ZoneDetail.METER,
+    ) = Look(
+        tag,
+        FieldAssembler.style(style, AppSettings(), detail = detail),
+        FieldEnv(cardsOff = cardsOff),
+    )
 
     private val B = StyleSettings(layout = Layout.BASELINE, mainSize = MainSize.PER_FIELD)
     private val H = StyleSettings(layout = Layout.HEADER)
@@ -207,7 +230,7 @@ object FieldCases {
         add(look("b-same-off", B.copy(mainSize = MainSize.SAME), cardsOff = true))
         add(look("b-fit-wrap", B.copy(longNames = LongNames.WRAP)))
         add(look("b-fit-sec1st", B.copy(iconOrder = IconOrder.SECONDARY_FIRST)))
-        add(look("b-fit-nometer", B.copy(zoneMeter = false)))
+        add(look("b-fit-nometer", B, detail = ZoneDetail.NONE))
         add(look("b-fit-lapbar", B.copy(lapAvgBar = true)))
         add(look("b-fit-s-3", B.copy(secondarySize = SecondarySize.MINUS_3)))
         add(look("b-fit-s+3", B.copy(secondarySize = SecondarySize.PLUS_3)))
@@ -221,7 +244,7 @@ object FieldCases {
         add(look("hb0-wrap", H.copy(longNames = LongNames.WRAP)))
         add(look("hb0-narrow", H.copy(secondaryFont = SecondaryFont.NARROW)))
         add(look("hb0-bold", H.copy(mainBold = Bold.PLUS_3, secondBold = Bold.PLUS_3)))
-        add(look("hb0-nometer", H.copy(zoneMeter = false)))
+        add(look("hb0-nometer", H, detail = ZoneDetail.NONE))
         add(look("hb0-off", H, cardsOff = true))
     }
 
@@ -233,7 +256,8 @@ object FieldCases {
 
     /** Whether [field]'s plans are recorded too, not only its fits. */
     fun planned(field: Field): Boolean =
-        field.id in PLAN_FIELDS || field.id.contains(".nd-") || field.extra != null
+        field.id in PLAN_FIELDS || field.id.contains(".nd-") || field.extra != null ||
+            field in zoneTenths
 
     /*
      * What a whole recording holds, as the parity tests count it: a recorder that drops cases

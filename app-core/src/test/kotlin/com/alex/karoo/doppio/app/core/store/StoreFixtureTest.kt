@@ -19,9 +19,11 @@ import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
@@ -76,7 +78,6 @@ class StoreFixtureTest {
                 highlight = Highlight.SECONDARY,
                 zoneColours = ZoneColours.KAROO,
                 zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
-                zoneMeter = false,
                 lapAvgBar = true,
             ),
             read.snapshot.style,
@@ -217,6 +218,48 @@ class StoreFixtureTest {
             ),
             read.snapshot.state,
         )
+    }
+
+    /**
+     * Schema 5 with Zone meter off for all Blends and on in the style of two of them, which the
+     * step from 5 to 6 turns into the Zone detail of each Blend with a zone (KE-202). Every other
+     * key is as it was.
+     */
+    @Test
+    fun schemaFiveDecodesWithAZoneDetailPerBlend() {
+        val kv = Fixture(5)
+        assertEquals(5, kv.int("schema"))
+        Migrations.run(5, kv)
+        val read = SettingsCodec(Colours).read(kv)
+        assertEquals(emptyList<String>(), read.corrupt)
+        assertEquals(
+            listOf(
+                FieldConfig(ValueId("HEART_RATE"), ValueId("HR_ZONE")),
+                FieldConfig(
+                    ValueId("POWER"), ValueId("POWER_ZONE"),
+                    zoneDetail = ZoneDetail.METER, style = StylePatch(layout = Layout.HEADER),
+                ),
+                FieldConfig(ValueId("SPEED"), ValueId("CADENCE")),
+                FieldConfig(
+                    ValueId("POWER"), ValueId("HR_ZONE"),
+                    tap = TapIds.RING_BELL, bellVolume = 3,
+                    style = StylePatch(colour = ColourId("karoo")),
+                ),
+            ) + List(6) { FieldConfig() },
+            read.snapshot.fields,
+        )
+        assertEquals(
+            StyleSettings(colour = ColourId("forest"), lapAvgBar = true),
+            read.snapshot.style,
+        )
+        assertEquals(AppSettings(language = Lang("uk")), read.snapshot.app)
+        assertEquals(
+            AppState(introDone = true, seenOnRide = true, whatsNewSeen = "1.0.0", kitSeen = true),
+            read.snapshot.state,
+        )
+        for (key in listOf("style", "field.2", "field.3")) {
+            assertFalse(key, "zoneMeter" in checkNotNull(kv.string(key)))
+        }
     }
 
     private class Fixture(schema: Int) : KeyValue {

@@ -96,7 +96,7 @@ class ConfigStoreTest {
         }
         store = ConfigStore(kv, RELEASE)
         store.style
-        store.edit { style { it.copy(zoneMeter = false) } }
+        store.edit { style { it.copy(headerLapAvgBar = false) } }
         assertEquals(setOf(true), reads.toSet())
         // The first read's own write, and the edit's.
         assertEquals(listOf(true, true), writes)
@@ -220,8 +220,8 @@ class ConfigStoreTest {
     @Test
     fun anUnknownKeySurvivesAnEdit() {
         val kv = MemoryKeyValue("style" to """{"colourMode":"custom"}""")
-        ConfigStore(kv, RELEASE).edit { style { it.copy(zoneMeter = false) } }
-        assertEquals("""{"colourMode":"custom","zoneMeter":false}""", kv.values["style"])
+        ConfigStore(kv, RELEASE).edit { style { it.copy(headerLapAvgBar = false) } }
+        assertEquals("""{"colourMode":"custom","headerLapAvgBar":false}""", kv.values["style"])
     }
 
     @Test
@@ -271,7 +271,7 @@ class ConfigStoreTest {
     fun aFlowEmitsOnlyWhenItsPartChanged() = runTest {
         val store = ConfigStore(MemoryKeyValue(), RELEASE)
         val all = listOf(store.fields, store.style, store.app, store.state).map { collected(it) }
-        store.edit { style { it.copy(zoneMeter = false) } }
+        store.edit { style { it.copy(headerLapAvgBar = false) } }
         store.edit { field(Slot(1)) { it } }
         assertEquals(listOf(1, 2, 1, 1), all.map { it.size })
     }

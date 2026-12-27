@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.catalogue.FormatId
 import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.UnitFamily
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
+import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
@@ -27,7 +28,8 @@ import kotlin.math.floor
 object Formatter {
     /**
      * [clock24h] and [zone] are read by `CLOCK` values only: [zone] is the rider's time zone. A
-     * `ZONE` value gives its zone counted from 1; the caller clamps it to the rider's zones. A
+     * `ZONE` value gives its zone counted from 1, with the tenth of it the rider has come through;
+     * the caller clamps it to the rider's zones. A
      * number that is not finite, and an n of total without its total, show `--`.
      *
      * [hours] is read by `DURATION` values only: hours and minutes also under an hour, for a value
@@ -56,7 +58,7 @@ object Formatter {
             FormatId.PERCENT -> Shown.Text("${decimal(base, 0)}%")
             FormatId.DRAIN -> Shown.Text(drain(base))
             FormatId.N_OF_TOTAL -> Shown.Text(nOfTotal(base, live.extra?.let(raw::toBase)))
-            FormatId.ZONE -> Shown.Zone(zone(base), zoneSource(def).kind)
+            FormatId.ZONE -> zone(base, zoneSource(def).kind)
         }
     }
 
@@ -183,11 +185,17 @@ private fun nOfTotal(n: Double, total: Double?): String =
 
 /**
  * The zone of a raw zone number: its whole part. The rest says how far through the zone the rider
- * is, so 2.9 is still zone 2 (KE-186).
+ * is, so 2.9 is still zone 2 (KE-186), and is cut to its tenth in the same way: 2.96 is 2.9.
  */
-private fun zone(raw: Double): Int {
-    val whole = micros(raw) / MICROS
-    return (if (raw < 0) -whole else whole).toInt() - RawUnits.ZONE_BASE + 1
+private fun zone(raw: Double, kind: ZoneKind): Shown.Zone {
+    val micros = micros(raw)
+    val whole = micros / MICROS
+    val tenth = micros % MICROS / (MICROS / 10)
+    return Shown.Zone(
+        n = (if (raw < 0) -whole else whole).toInt() - RawUnits.ZONE_BASE + 1,
+        tenth = if (raw < 0) 0 else tenth.toInt(),
+        kind = kind,
+    )
 }
 
 private fun zoneSource(def: ValueDef): SourceDef.ZoneStream =

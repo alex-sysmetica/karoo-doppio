@@ -295,18 +295,21 @@ internal object BaselineLayout : FieldLayout {
      * [SAME_PROBES] get. [HeaderLayout] has none: the engine plans it at Per field.
      *
      * A field with a style of its own takes the size of all the others ([FieldStyle.ofAll],
-     * KE-199), and its second value the room that leaves. Only where a larger second value, a
-     * bolder one or a zone meter of its own would then lose its place is the main smaller, by as
-     * little as keeps it. The probes decide that, never the field's own numbers, so a tick does
-     * not change the size.
+     * KE-199), and its second value the room that leaves. Only where a larger second value or a
+     * bolder one would then lose its place is the main smaller, by as little as keeps it. The
+     * probes decide that, never the field's own numbers, so a tick does not change the size.
+     *
+     * The probe's zone chip always has its bars, the widest a chip gets here: each field has its
+     * own zone detail (KE-202), and the size must not tell them apart.
      */
     fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv, le: LayoutEnv): Int {
         val key = SameKey(
             le.metrics.id, cell.m, env.cardsOff, SameParts.of(style),
             style.ofAll?.let(SameParts::of),
         )
+        val widest = if (style.zoneMeter) style else style.copy(zoneMeter = true)
         fun fitAt(same: Int?, probe: Pair<String, Second?>) =
-            fitUnder(same, cell, probe.first, probe.second, style, env, le)
+            fitUnder(same, cell, probe.first, probe.second, widest, env, le)
         return le.cache.of(key) {
             val all = style.ofAll
             if (all == null) {
@@ -335,7 +338,6 @@ internal object BaselineLayout : FieldLayout {
 
     /** The settings of a style the one main size of a cell reads. */
     private data class SameParts(
-        val zoneMeter: Boolean,
         val secondarySize: Int,
         val secondaryFont: SecondaryFont,
         val rules: SecondaryRules,
@@ -344,8 +346,8 @@ internal object BaselineLayout : FieldLayout {
     ) {
         companion object {
             fun of(style: FieldStyle) = SameParts(
-                style.zoneMeter, style.secondarySize, style.secondaryFont, style.secondaryRules,
-                style.mainBold, style.secondBold,
+                style.secondarySize, style.secondaryFont, style.secondaryRules, style.mainBold,
+                style.secondBold,
             )
         }
     }

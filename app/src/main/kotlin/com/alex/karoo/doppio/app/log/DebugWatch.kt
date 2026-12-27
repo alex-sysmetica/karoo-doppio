@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.log
 
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.i18n.LangRule
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
@@ -53,6 +54,7 @@ class DebugWatch(
                 config.fields.value.mapIndexed { i, field ->
                     "set field=${i + 1} main=${field.main?.value ?: "-"} " +
                         "second=${field.second?.value ?: "-"} tap=${field.tap.value}" +
+                        zoneDetail(field).orEmpty() +
                         volume(field).orEmpty() +
                         TapMark.of(field)?.let { " bell=${it.colour}" }.orEmpty() +
                         ownStyle(field)
@@ -123,6 +125,12 @@ class DebugWatch(
 
     internal companion object {
         private const val MINUTE_MS = 60_000L
+
+        /** What stands beside the number of a zone (KE-202), `null` without a zone. */
+        private fun zoneDetail(field: FieldConfig): String? =
+            " detail=${field.zoneDetail.name.lowercase()}".takeIf { field.second in ZONES }
+
+        private val ZONES = setOf(ValueIds.HR_ZONE, ValueIds.POWER_ZONE)
 
         /** How loud a tap rings the bell, `null` under another On tap. */
         private fun volume(field: FieldConfig): String? =

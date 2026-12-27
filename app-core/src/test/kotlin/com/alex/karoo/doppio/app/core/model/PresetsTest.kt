@@ -34,7 +34,6 @@ class PresetsTest {
         highlight = Highlight.SECONDARY,
         zoneColours = ZoneColours.KAROO,
         zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
-        zoneMeter = false,
         lapAvgBar = true,
         mainBold = Bold.PLUS_2,
         secondBold = Bold.PLUS_3,

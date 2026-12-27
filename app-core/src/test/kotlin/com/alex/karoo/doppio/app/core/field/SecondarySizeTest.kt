@@ -242,7 +242,8 @@ class SecondarySizeTest {
         val all = baselineStyle.copy(mainSize = MainSize.SAME, secondarySize = 0)
         for (cell in listOf("238x126", "238x148", "478x148", "478x200").map(engine::cell)) {
             val one = engine.sameMainSize(cell, all, env)
-            for (own in steps.map { all.copy(secondarySize = it) } + all.copy(zoneMeter = false)) {
+            val styles = steps.map { all.copy(secondarySize = it) }
+            for (own in styles + all.copy(zoneMeter = !all.zoneMeter)) {
                 val size = engine.sameMainSize(cell, own.copy(ofAll = all), env)
                 assertEquals("${cell.m.key} $own", one, size)
             }

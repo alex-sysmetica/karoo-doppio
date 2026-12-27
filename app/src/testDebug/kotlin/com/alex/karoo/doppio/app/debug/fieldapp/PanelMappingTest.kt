@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.core.values.Why
 import org.junit.Assert.assertEquals
@@ -81,7 +82,10 @@ class PanelMappingTest {
         assertFalse(off.fieldStyle().lapAvgBar)
         assertFalse(off.style.headerLapAvgBar)
         assertFalse(off.style.lapAvgBar)
-        assertFalse(set("Zone meter", "Off").fieldStyle().zoneMeter)
+        assertFalse(fresh.fieldStyle().zoneMeter)
+        assertTrue(set("Zone detail", "Meter").fieldStyle().zoneMeter)
+        assertEquals(ZoneDetail.BOTH, set("Zone detail", "Both", header).zoneDetail)
+        assertFalse(set("Zone detail", "Tenths").fieldStyle().zoneMeter)
         val secondary = set("Highlight", "Secondary")
         val muted = set("Main name and icon", "Muted", secondary).palette().mainTone
         assertEquals(MainTone.MUTED, muted)

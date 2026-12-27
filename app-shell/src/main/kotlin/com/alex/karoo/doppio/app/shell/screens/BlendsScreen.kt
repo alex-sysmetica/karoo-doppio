@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
@@ -157,7 +158,14 @@ object BlendsScreen : Screen<BuildCtx> {
                     if (selected) {
                         Outcome(pop = 1, say = Said(StringIds.SAID_KEPT, said))
                     } else {
-                        c.editor.field(slot) { it.copy(main = blend.main, second = blend.second) }
+                        c.editor.field(slot) {
+                            // A new zone starts with its number alone (KE-202).
+                            it.copy(
+                                main = blend.main,
+                                second = blend.second,
+                                zoneDetail = ZoneDetail.NONE,
+                            )
+                        }
                         Outcome(pop = 1, say = Said(StringIds.SAID_POURED, said))
                     }
                 },

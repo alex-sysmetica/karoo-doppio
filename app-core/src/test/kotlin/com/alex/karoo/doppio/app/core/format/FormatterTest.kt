@@ -257,10 +257,14 @@ class FormatterTest {
     @Test
     fun aZoneIsANumberFromOneAndAKindNeverAText() {
         val first = RawUnits.ZONE_BASE.toDouble()
-        assertEquals(Shown.Zone(1, ZoneKind.HR), shown(ValueIds.HR_ZONE, first, metric))
-        assertEquals(Shown.Zone(4, ZoneKind.POWER), shown(ValueIds.POWER_ZONE, first + 3, metric))
-        assertEquals("not clamped", Shown.Zone(9, ZoneKind.HR), shown(ValueIds.HR_ZONE, first + 8))
-        assertEquals("not clamped", Shown.Zone(0, ZoneKind.HR), shown(ValueIds.HR_ZONE, first - 1))
+        assertEquals(Shown.Zone(1, 0, ZoneKind.HR), shown(ValueIds.HR_ZONE, first, metric))
+        val fourth = shown(ValueIds.POWER_ZONE, first + 3, metric)
+        assertEquals(Shown.Zone(4, 0, ZoneKind.POWER), fourth)
+        val far = listOf(9 to first + 8, 0 to first - 1)
+        for ((zone, raw) in far) {
+            val shown = shown(ValueIds.HR_ZONE, raw)
+            assertEquals("not clamped", Shown.Zone(zone, 0, ZoneKind.HR), shown)
+        }
     }
 
     /** The Karoo sends 2.9 for the end of zone 2 and 3.0 for the start of zone 3. */
@@ -268,12 +272,44 @@ class FormatterTest {
     fun aZoneIsCutNotRounded() {
         val cases = mapOf(1.0 to 1, 1.5 to 1, 1.9 to 1, 2.0 to 2, 2.9 to 2, 3.0 to 3, 4.88 to 4)
         for ((raw, zone) in cases) {
-            assertEquals("$raw", Shown.Zone(zone, ZoneKind.HR), shown(ValueIds.HR_ZONE, raw))
-            assertEquals("$raw", Shown.Zone(zone, ZoneKind.POWER), shown(ValueIds.POWER_ZONE, raw))
+            for ((id, kind) in zones) assertEquals("$raw", zone, zone(id, raw, kind).n)
         }
         // The start of a zone, a hair below for the way a computer holds it.
-        assertEquals(Shown.Zone(3, ZoneKind.HR), shown(ValueIds.HR_ZONE, 2.9999999999))
-        assertEquals(Shown.Zone(0, ZoneKind.HR), shown(ValueIds.HR_ZONE, 0.9))
+        assertEquals(3, zone(ValueIds.HR_ZONE, 2.9999999999, ZoneKind.HR).n)
+        assertEquals(0, zone(ValueIds.HR_ZONE, 0.9, ZoneKind.HR).n)
+    }
+
+    /**
+     * The tenth is cut as the zone is (KE-202): 2.96 is 2.9 and never the 3.0 of the next zone,
+     * and a tenth a computer holds a hair below itself is that tenth.
+     */
+    @Test
+    fun theTenthOfAZoneIsCutToo() {
+        val cases = mapOf(
+            1.0 to (1 to 0), 2.04 to (2 to 0), 2.5 to (2 to 5), 2.9 to (2 to 9),
+            2.96 to (2 to 9), 2.9999 to (2 to 9), 2.9999999999 to (3 to 0), 4.3 to (4 to 3),
+        )
+        for ((raw, shown) in cases) {
+            for ((id, kind) in zones) {
+                val zone = zone(id, raw, kind)
+                assertEquals("$raw", shown, zone.n to zone.tenth)
+            }
+        }
+        // Every tenth of the scale, as the nearest number a computer has.
+        for (tenths in 10..79) {
+            val zone = zone(ValueIds.POWER_ZONE, tenths / 10.0, ZoneKind.POWER)
+            assertEquals(tenths, zone.n * 10 + zone.tenth)
+        }
+    }
+
+    private val zones = listOf(
+        ValueIds.HR_ZONE to ZoneKind.HR, ValueIds.POWER_ZONE to ZoneKind.POWER,
+    )
+
+    private fun zone(id: ValueId, raw: Double, kind: ZoneKind): Shown.Zone {
+        val zone = shown(id, raw) as Shown.Zone
+        assertEquals(kind, zone.kind)
+        return zone
     }
 
     @Test

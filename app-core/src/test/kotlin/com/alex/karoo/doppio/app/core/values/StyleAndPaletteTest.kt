@@ -21,8 +21,10 @@ import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.withOwn
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,7 +49,6 @@ class StyleAndPaletteTest {
         highlight = Highlight.SECONDARY,
         zoneColours = ZoneColours.KAROO,
         zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
-        zoneMeter = false,
         lapAvgBar = true,
         mainTone = MainTone.MUTED,
         mainBold = Bold.PLUS_2,
@@ -76,6 +77,16 @@ class StyleAndPaletteTest {
     @Test
     fun theGlobalStyleArrivesKeyByKey() {
         assertEquals(otherStyle, FieldAssembler.style(other, app))
+    }
+
+    /** The bars beside a zone's number are the field's own (KE-202), in its style. */
+    @Test
+    fun theZoneDetailOfTheFieldDecidesTheBars() {
+        val bars = ZoneDetail.entries.filter {
+            FieldAssembler.style(global.copy(layout = Layout.HEADER), app, detail = it).zoneMeter
+        }
+        assertEquals(listOf(ZoneDetail.METER, ZoneDetail.BOTH), bars)
+        assertFalse(FieldAssembler.style(global, app).zoneMeter)
     }
 
     /** The stored size is its step on the rider's ladder, −3 … 3. */
@@ -209,7 +220,6 @@ class StyleAndPaletteTest {
         secondaryLine = style.secondaryLine,
         longNames = style.longNames,
         mainSize = style.mainSize,
-        zoneMeter = style.zoneMeter,
         lapAvgBar = style.lapAvgBar,
         mainBold = style.mainBold,
         secondBold = style.secondBold,

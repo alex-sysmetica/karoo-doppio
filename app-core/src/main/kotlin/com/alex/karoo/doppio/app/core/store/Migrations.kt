@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.field.SecondarySize
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 
 /**
@@ -17,18 +18,19 @@ import kotlinx.serialization.json.intOrNull
  * A new key with a default needs no step and leaves [SCHEMA] alone.
  *
  * A Blend may hold any style setting of its own, under `style` inside its record `field.<n>`
- * (KE-199): a step that changes a style key must change it there too. The steps up to schema 5 need
- * not: no build wrote one before.
+ * (KE-199): a step that changes a style key must change it there too, as [zoneDetailStep] does. The
+ * steps up to schema 5 need not: no build wrote one before.
  */
 object Migrations {
     private const val FIRST = 1
 
     /**
      * `steps[0]` leads from schema 1 to 2, `steps[1]` from 2 to 3, `steps[2]` from 3 to 4,
-     * `steps[3]` from 4 to 5.
+     * `steps[3]` from 4 to 5, `steps[4]` from 5 to 6.
      */
-    private val steps: List<(KeyValue) -> Unit> =
-        listOf(::secondarySizeSteps, ::rightSideStep, ::markPlaceStep, ::autoSwitchStep)
+    private val steps: List<(KeyValue) -> Unit> = listOf(
+        ::secondarySizeSteps, ::rightSideStep, ::markPlaceStep, ::autoSwitchStep, ::zoneDetailStep,
+    )
 
     /** The schema this build reads and writes. */
     val SCHEMA: Int = FIRST + steps.size
@@ -116,6 +118,50 @@ object Migrations {
         if (moved.isNotEmpty()) kv.write(moved.toMap())
     }
 
+    /**
+     * Schema 5 to 6: Zone meter, one switch for every zone, is now a choice of each Blend
+     * (KE-202, `ZoneDetail`). A Blend with a zone goes on showing what it did: its bars, or with
+     * the switch off none. The switch is the Blend's own where it has one, else that of all
+     * Blends, else on, as it was from the start. Then the key goes, from both places, in the same
+     * write. It is never reused. A Blend without a zone gets nothing: a zone it is given later
+     * starts at None. One that has a choice already keeps it; a record that is no JSON object is
+     * the codec's to report.
+     */
+    internal fun zoneDetailStep(kv: KeyValue) {
+        fun record(key: String): JsonObject? = kv.string(key)?.let { text ->
+            runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+        }
+
+        fun switch(style: JsonObject?): Boolean? = (style?.get(ZONE_METER) as? JsonPrimitive)
+            ?.takeUnless { it.isString }?.booleanOrNull
+
+        val style = record(SettingsCodec.STYLE_KEY)
+        val moved = LinkedHashMap<String, String>()
+        for (slot in SettingsCodec.slots) {
+            val key = SettingsCodec.fieldKey(slot)
+            val old = record(key) ?: continue
+            val own = old[STYLE] as? JsonObject
+            val new = LinkedHashMap(old)
+            if (own != null && ZONE_METER in own) {
+                val rest = JsonObject(own - ZONE_METER)
+                if (rest.isEmpty()) new.remove(STYLE) else new[STYLE] = rest
+            }
+            val second = (old[SECOND] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            if (second in ZONES && ZONE_DETAIL !in old) {
+                val on = switch(own) ?: switch(style) ?: true
+                new[ZONE_DETAIL] = JsonPrimitive(if (on) METER else NONE)
+            }
+            if (new != old) moved[key] = JsonObject(new).toString()
+        }
+        if (style != null && ZONE_METER in style) {
+            moved[SettingsCodec.STYLE_KEY] = JsonObject(style - ZONE_METER).toString()
+        }
+        if (moved.isNotEmpty()) kv.write(moved)
+    }
+
+    /** The two zones of schema 5. */
+    private val ZONES = setOf("HR_ZONE", "POWER_ZONE")
+
     /** The six house blends of schema 4, main and second, and what each became. */
     private val AUTO_PAIRS: Map<Pair<String?, String?>, Pair<String, String>> = mapOf(
         ("ELEVATION_REMAINING" to "ELEVATION_GAIN") to
@@ -140,4 +186,9 @@ object Migrations {
     private const val MARK_PLACE = "markPlace"
     private const val LAYOUT = "layout"
     private const val HEADER = "header"
+    private const val STYLE = "style"
+    private const val ZONE_METER = "zoneMeter"
+    private const val ZONE_DETAIL = "zoneDetail"
+    private const val METER = "meter"
+    private const val NONE = "none"
 }

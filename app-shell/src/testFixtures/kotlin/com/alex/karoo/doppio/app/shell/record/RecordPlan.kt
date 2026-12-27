@@ -22,6 +22,7 @@ import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -118,6 +119,14 @@ object RecordPlan {
         ) + filledFields.drop(5),
     )
 
+    /** Blend 1 with a zone and [detail] beside its number (KE-202), every field in [layout]. */
+    private fun zoneDetail(detail: ZoneDetail, layout: Layout, zone: String): UiState = filled.copy(
+        fields = listOf(
+            FieldConfig(ValueId("HEART_RATE"), ValueId(zone), zoneDetail = detail),
+        ) + filledFields.drop(1),
+        style = filled.style.copy(layout = layout),
+    )
+
     private fun only(vararg ids: ScreenId) = Screens.Only(ids.toList())
 
     private fun style(f: (com.alex.karoo.doppio.app.core.model.StyleSettings) ->
@@ -206,6 +215,18 @@ object RecordPlan {
                 ScreenId.PICK_VALUE,
             ),
         ),
+        // A zone and what stands beside its number (KE-202): four choices in Header, three in
+        // Baseline
+        State(
+            "zone_both",
+            zoneDetail(ZoneDetail.BOTH, Layout.HEADER, "HR_ZONE"),
+            only(ScreenId.FIELD, ScreenId.PICK_VALUE),
+        ),
+        State(
+            "zone_tenths",
+            zoneDetail(ZoneDetail.TENTHS, Layout.BASELINE, "POWER_ZONE"),
+            only(ScreenId.FIELD, ScreenId.PICK_VALUE),
+        ),
         State(
             "folded",
             filled,
@@ -224,7 +245,6 @@ object RecordPlan {
                     colour = ColourId("cobalt"),
                     highlight = Highlight.SECONDARY,
                     zoneColours = ZoneColours.KAROO,
-                    zoneMeter = false,
                 )
             },
             only(
@@ -337,8 +357,9 @@ object RecordPlan {
     /**
      * The routes a state opens a screen with: Blend 1 and its main value, but every kind of
      * Blend and both roles in `filled`, and both roles with the field names in English, in
-     * Header, whose icons are its own, and beside an auto-switch value, whose sides are taken. In
-     * `own_style` the style pages are those of its five Blends, not of all fields.
+     * Header, whose icons are its own, beside an auto-switch value, whose sides are taken, and with
+     * a zone, whose detail is on the second value's page. In `own_style` the style pages are those
+     * of its five Blends, not of all fields.
      */
     fun routes(state: String, screen: ScreenId): List<Route> {
         val slots = when (state) {
@@ -360,7 +381,9 @@ object RecordPlan {
 
     private const val OWN_STYLE = "own_style"
 
-    private val BOTH_ROLES = setOf("filled", "fields_en", "header_bar_off", "auto", "auto_filter")
+    private val BOTH_ROLES = setOf(
+        "filled", "fields_en", "header_bar_off", "auto", "auto_filter", "zone_both", "zone_tenths",
+    )
 
     /** `home__fresh`, `field-2__filled`, `pickValue-1-second__filled`. */
     fun lineId(state: String, route: Route): String =

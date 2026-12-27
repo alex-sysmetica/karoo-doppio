@@ -84,8 +84,8 @@ sealed interface Sample {
         val seconds: Double get() = ((h * 60 + min) * 60 + s).toDouble()
     }
 
-    /** Draws "ZONE n" of 5 (heart rate) or 7 (power). */
-    data class Zone(val n: Int) : Sample
+    /** Draws "ZONE n" of 5 (heart rate) or 7 (power), "ZONE n.tenth" where a field has tenths. */
+    data class Zone(val n: Int, val tenth: Int = 9) : Sample
 }
 
 /**

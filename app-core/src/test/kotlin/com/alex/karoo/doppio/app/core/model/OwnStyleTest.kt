@@ -38,7 +38,6 @@ class OwnStyleTest {
         highlight = Highlight.SECONDARY,
         zoneColours = ZoneColours.ONE,
         zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
-        zoneMeter = false,
         lapAvgBar = true,
         mainTone = MainTone.DEFAULT,
         mainBold = Bold.PLUS_1,
@@ -60,14 +59,14 @@ class OwnStyleTest {
         assertEquals(other, other.withOwn(StylePatch()))
         val colour = StylePatch(colour = CHERRY)
         assertEquals(shared.copy(colour = CHERRY), shared.withOwn(colour))
-        assertEquals(other.copy(zoneMeter = true), other.withOwn(StylePatch(zoneMeter = true)))
+        assertEquals(other.copy(lapAvgBar = false), other.withOwn(StylePatch(lapAvgBar = false)))
     }
 
     @Test
     fun onlyABlendWithASettingOfItsOwnHasAStyleOfItsOwn() {
         assertFalse(FieldConfig().hasOwnStyle)
         assertFalse(FieldConfig(style = StylePatch()).hasOwnStyle)
-        assertTrue(FieldConfig(style = StylePatch(zoneMeter = false)).hasOwnStyle)
+        assertTrue(FieldConfig(style = StylePatch(headerLapAvgBar = false)).hasOwnStyle)
     }
 
     @Test
@@ -77,7 +76,7 @@ class OwnStyleTest {
         val both = change(red) { it.copy(mainBold = Bold.PLUS_1) }
         assertEquals(StylePatch(colour = CHERRY, mainBold = Bold.PLUS_1), both)
         // The style of all Blends changes: what is not the Blend's own follows it.
-        val now = shared.copy(zoneMeter = false, colour = ColourId("mint"))
+        val now = shared.copy(headerLapAvgBar = false, colour = ColourId("mint"))
         assertEquals(
             now.copy(colour = CHERRY, mainBold = Bold.PLUS_1),
             now.withOwn(both),

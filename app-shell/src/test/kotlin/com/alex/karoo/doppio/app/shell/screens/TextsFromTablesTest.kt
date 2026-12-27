@@ -88,9 +88,8 @@ class TextsFromTablesTest {
     fun aWordOfItsOwnIsFoundAndANameIsNot() {
         assertTrue(hasAWord("Off"))
         assertTrue(hasAWord("$M$M$M: Example field"))
-        listOf("$M$M$M 27.8", "+1", "−3", "Karoo", "Українська", "DOPPIO $M", "Z3").forEach {
-            assertTrue(it, !hasAWord(it))
-        }
+        listOf("$M$M$M 27.8", "+1", "−3", "Karoo", "Українська", "DOPPIO $M", "Z3", "Z2.9")
+            .forEach { assertTrue(it, !hasAWord(it)) }
     }
 
     /** The context of [route] in [state], as a recording builds it, over the marked tables. */
@@ -168,7 +167,7 @@ class TextsFromTablesTest {
          * What no language translates: the two products, each language's own name, the start of
          * the repository's address, and in a value's sample the unit `%/h` and a zone's sign.
          */
-        val NAMES = listOf("Karoo", "Doppio", "%/h", "Z3") +
+        val NAMES = listOf("Karoo", "Doppio", "%/h", "Z3", "Z2.9") +
             AppInfoGen.shortUrl.substringBeforeLast("karoo") +
             LanguageTableGen.rows.map { it.nativeName }
 

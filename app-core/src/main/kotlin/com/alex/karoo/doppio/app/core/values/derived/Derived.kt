@@ -9,8 +9,8 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 
 /**
  * One value Doppio works out. [inputs] are the streams it needs; the caller opens and collects
- * them and calls [compute]. A calculation never subscribes itself. [compute], [isGap], [isOver] and
- * [memory] are pure.
+ * them and calls [compute]. A calculation never subscribes itself. [compute], [isGap], [goOn],
+ * [isOver] and [memory] are pure.
  */
 interface DerivedCalc {
     val inputs: List<SourceDef.Stream>
@@ -21,10 +21,17 @@ interface DerivedCalc {
     fun compute(i: DerivedInputs): Reading
 
     /**
-     * True when an input streams without its number, and the number is known to come back in a
-     * moment. The caller then keeps the last answer for as long as it keeps a stream's own.
+     * True when an input streams without its number, and the number is known to come back. The
+     * caller then asks [goOn]. Without an answer it keeps the last one for as long as it keeps a
+     * stream's own.
      */
     fun isGap(i: DerivedInputs): Boolean = false
+
+    /**
+     * The answer in a gap, when the rider rode [riddenM] metres since [last]: the inputs of the
+     * last answer. [i] is what the inputs say now. `null` when it can say nothing.
+     */
+    fun goOn(last: DerivedInputs, i: DerivedInputs, riddenM: Double): Reading? = null
 
     /**
      * True when an input that stopped is no gap but the end: the last answer is over with it, and

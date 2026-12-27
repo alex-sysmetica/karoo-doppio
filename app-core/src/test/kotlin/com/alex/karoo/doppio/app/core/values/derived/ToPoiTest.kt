@@ -346,6 +346,49 @@ class ToPoiTest {
         )
     }
 
+    /** The way back first, then the route: the climb gets less only on the route. */
+    @Test
+    fun inAGapTheMetresRiddenComeOffTheLastWay() {
+        val last = offRoute()
+        // The new way back is there before its distance, and it says nothing about the old way.
+        val now = poiInputs(
+            poiNav(wayBack = WayBack(9 * POI_KM, listOf(30 * POI_KM))),
+            poiDestination(leftM = null, onRoute = 0.0),
+            clock = poiPoint(ValueIds.CLOCK_TIME, 18 * POI_HOUR),
+        )
+        fun assertGone(expected: Double, calc: DerivedCalc, riddenM: Double) {
+            assertTrue(calc.isGap(now))
+            val live = calc.goOn(last, now, riddenM) as Reading.Live
+            assertEquals("after $riddenM m", expected, live.value, 1e-6)
+        }
+        for ((riddenM, leftM, upM) in listOf(
+            Triple(0.0, 10_600.0, 38.0),
+            Triple(2_000.0, 8_600.0, 38.0),
+            Triple(4_000.0, 6_600.0, 33.0),
+            Triple(10_600.0, 0.0, 0.0),
+            Triple(50_000.0, 0.0, 0.0),
+        )) {
+            val seconds = leftM / 7 * POI_SECOND
+            assertGone(leftM, PoiCalcs.TO_POI, riddenM)
+            assertGone(seconds, PoiCalcs.TIME_TO_POI, riddenM)
+            assertGone(18 * POI_HOUR + seconds, PoiCalcs.ETA_AT_POI, riddenM)
+            assertGone(upM, PoiCalcs.ASCENT_TO_POI, riddenM)
+            assertGone(0.0, PoiCalcs.DESCENT_TO_POI, riddenM)
+        }
+    }
+
+    /** Nothing to go on from, or no speed: the caller keeps what it had. */
+    @Test
+    fun aGapWithoutANumberBeforeItSaysNothing() {
+        val gap = poiInputs(destination = poiDestination(leftM = null))
+        for ((name, calc) in poiCalcs) assertNull(name, calc.goOn(gap, gap, 10.0))
+        val still = poiInputs(
+            destination = poiDestination(leftM = null),
+            speed = poiPoint(ValueIds.AVERAGE_SPEED, 0.0),
+        )
+        assertNull(PoiCalcs.TIME_TO_POI.goOn(poiInputs(), still, 10.0))
+    }
+
     /** The Karoo has no distance any more: the rider is there. */
     @Test
     fun theWayIsOverWhenTheDistanceIsNotAvailable() {

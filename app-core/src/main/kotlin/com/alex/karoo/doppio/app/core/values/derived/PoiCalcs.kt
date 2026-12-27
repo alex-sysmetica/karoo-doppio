@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.Why
 import kotlin.math.abs
+import kotlin.math.min
 
 /**
  * The way to the next point of interest (POI) on a loaded route: how far, how long, when, and how
@@ -29,7 +30,8 @@ import kotlin.math.abs
  *   not say how much up and down the way back has, so the ascent and the descent count from the
  *   place where it meets the route, as the Karoo's own climb left does.
  * - There is no hold here: only the samples of now count. [DerivedCalc.isGap] says when the number
- *   is missing for a moment only.
+ *   is missing because the Karoo works out a way, and [DerivedCalc.goOn] takes the metres the rider
+ *   rides meanwhile off the last way.
  */
 object PoiCalcs {
     // What no source settles yet. Each is one line, to be compared with the Karoo on a ride.
@@ -192,7 +194,13 @@ object PoiCalcs {
      * to, in m along the profile: the rider's own place, or off the route the place where the way
      * back ends, and the POI, or the same place again when the rider is just past the POI.
      */
-    private class Way(val aheadM: Double, val routeFromM: Double, val poiM: Double)
+    private class Way(val aheadM: Double, val routeFromM: Double, val poiM: Double) {
+        /** What is left of it [m] further on: the way back first, then the route up to the POI. */
+        fun after(m: Double): Way {
+            val leftM = (aheadM - m).coerceAtLeast(0.0)
+            return Way(leftM, poiM - min(leftM, poiM - routeFromM), poiM)
+        }
+    }
 
     private fun way(i: DerivedInputs): Way? = when (i.nav.kind) {
         NavKind.IDLE -> null
@@ -277,8 +285,9 @@ object PoiCalcs {
         }
 
         /**
-         * The Karoo leaves the distance out for a second or two each time it works out a way, and
-         * sends the one of the navigation before for a moment at a start.
+         * The Karoo leaves the distance out each time it works out a way: for a second or two
+         * mostly, and for up to 66 s on a drive. At a start it sends the one of the navigation
+         * before for a moment.
          */
         override fun isGap(i: DerivedInputs): Boolean {
             val leads = when (i.nav.kind) {
@@ -289,6 +298,16 @@ object PoiCalcs {
             return leads && i.samples[toDestination.stream.typeId] is StreamSample.Streaming &&
                 leftM(i) == null
         }
+
+        /**
+         * The last way less what the rider rode of it. A state of the navigation that came in the
+         * gap is of the next way, so it does not count yet. At the POI the way stays 0: which POI
+         * is the next one is told by the distance only.
+         */
+        override fun goOn(last: DerivedInputs, i: DerivedInputs, riddenM: Double): Reading? =
+            way(last)?.let { answer(i.copy(nav = last.nav), it.after(riddenM)) }
+                ?.takeIf { it.isFinite() }
+                ?.let { Reading.Live(it) }
 
         /** The rider is there: the Karoo has no distance any more, and still navigates. */
         override fun isOver(i: DerivedInputs): Boolean = i.nav.kind != NavKind.IDLE &&

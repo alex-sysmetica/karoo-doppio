@@ -83,6 +83,8 @@ class FixtureWalk(val walk: Walk) : ScreenRegistry<BuildCtx> {
             screen = ScreenId.entries.first { it.id == frame.screen.id },
             slot = top.slot,
             role = top.role,
+            special = top.special,
+            card = top.card,
             focus = frame.focus,
             ring = frame.ring,
             scroll = frame.scroll,

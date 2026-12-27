@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.Fill
+import com.alex.karoo.doppio.app.core.field.PlacedCard
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.IconPaths
@@ -35,13 +36,26 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
     private val path = Path()
     private val rect = RectF()
 
-    /** Paints [plan], each colour role resolved through [palette]. */
-    fun draw(canvas: Canvas, plan: FieldPlan, palette: FieldPalette) =
-        drawOps(canvas, plan.ops) { role ->
-            when (val fill = palette.fill(role)) {
-                is Fill.Solid -> fill.argb
-            }
+    /** Paints [plan] and its cards, each colour role resolved through [palette]. */
+    fun draw(canvas: Canvas, plan: FieldPlan, palette: FieldPalette) {
+        drawOps(canvas, plan.ops) { palette.argb(it) }
+        for (card in plan.cards) {
+            val save = if (card.alpha < 1) layer(canvas, card) else canvas.save()
+            canvas.translate(card.x.toFloat(), 0f)
+            draw(canvas, card.plan, palette)
+            canvas.restoreToCount(save)
         }
+    }
+
+    private fun FieldPalette.argb(role: ColourRole): Int = when (val fill = fill(role)) {
+        is Fill.Solid -> fill.argb
+    }
+
+    /** A layer for a faint [card]: what is drawn in it is laid down as one, at the card's alpha. */
+    private fun layer(canvas: Canvas, card: PlacedCard): Int {
+        rect.set(card.x.toFloat(), 0f, (card.x + card.plan.w).toFloat(), card.plan.h.toFloat())
+        return canvas.saveLayerAlpha(rect, (card.alpha * 255).roundToInt())
+    }
 
     /** Paints [ops], each colour role resolved through [argb]: for a caller with no palette. */
     fun drawOps(canvas: Canvas, ops: List<DrawOp>, argb: (ColourRole) -> Int) {

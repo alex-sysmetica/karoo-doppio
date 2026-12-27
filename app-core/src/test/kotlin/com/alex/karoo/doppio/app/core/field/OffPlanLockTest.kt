@@ -183,6 +183,7 @@ class OffPlanLockTest {
         is ColourRole.TapIcon -> s("TapIcon").s(role.colour.name)
         ColourRole.Secondary -> s("Secondary")
         ColourRole.Cell -> s("Cell")
+        ColourRole.CardEdge -> s("CardEdge")
         ColourRole.DialTrack -> s("DialTrack")
         ColourRole.UnsetInk -> s("UnsetInk")
         is ColourRole.ZoneFill -> s("ZoneFill").n(role.n).n(role.of).s(role.kind.name)

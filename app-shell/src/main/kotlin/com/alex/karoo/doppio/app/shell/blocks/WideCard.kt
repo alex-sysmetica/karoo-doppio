@@ -1,0 +1,71 @@
+package com.alex.karoo.doppio.app.shell.blocks
+
+import com.alex.karoo.doppio.app.core.field.FieldShot
+import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.WideFieldCard
+import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.PillWord
+import com.alex.karoo.doppio.ui.Stop
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.Text
+import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
+import com.alex.karoo.doppio.ui.kit.Lines
+import com.alex.karoo.doppio.ui.kit.Speak
+
+/** The card [id] with the full-width [field] over [title] and [sub]; ● answers with [press]. */
+internal fun wideFieldCard(
+    col: Column<BuildCtx>,
+    ctx: BuildCtx,
+    id: String,
+    field: FieldShot,
+    title: String,
+    sub: String,
+    press: (BuildCtx) -> Outcome?,
+) {
+    val titleLines = Lines.split(title, TextStyle.TITLE, WideFieldCard.TEXT_W, ctx.measure)
+    val subLines = Lines.split(sub, TextStyle.SUB, WideFieldCard.TEXT_W, ctx.measure)
+    val element = ElementId(id)
+    col.add(
+        WideFieldCard(
+            id = element,
+            rect = Column.listRect(WideFieldCard.height(titleLines.size, subLines.size)),
+            field = field,
+            title = titleLines,
+            sub = subLines,
+        ),
+    )
+    col.stop(
+        Stop(
+            id = StopId(id),
+            element = element,
+            pill = PillWord.OPEN,
+            spoken = Speak.button(ctx.texts.joinPeriod(title, sub)),
+            press = press,
+        ),
+    )
+}
+
+/** The small grey text [id] of a page, as high as its lines, with [gapAfter] px under it. */
+internal fun smallText(
+    col: Column<BuildCtx>,
+    ctx: BuildCtx,
+    id: String,
+    text: StringId,
+    gapAfter: Int = 0,
+) {
+    val lines = Lines.split(ctx.t[text], TextStyle.SMALL, Dims.COL_W.toDouble(), ctx.measure)
+    col.add(
+        Text(
+            id = ElementId(id),
+            rect = Column.rect(Heights.text(TextStyle.SMALL, lines.size)),
+            style = TextStyle.SMALL,
+            lines = lines,
+        ),
+        gapAfter,
+    )
+}

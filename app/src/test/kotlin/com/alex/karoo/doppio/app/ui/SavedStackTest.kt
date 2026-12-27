@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.ui
 
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.shell.Arg
@@ -76,11 +77,18 @@ class SavedStackTest {
         for (screen in ScreenId.entries) {
             val slot = Slot(10).takeIf { screen in WITH_SLOT }
             val role = PickRole.MAIN.takeIf { screen == ScreenId.PICK_VALUE }
+            val special = SpecialSlot(5).takeIf { screen in WITH_SPECIAL }
+            val card = 2.takeIf { screen == ScreenId.SPECIAL_CARD }
             val view = ViewState("power", setOf("cadence"), stripScroll = 7, example = "478x200")
             val state = ShellState(
                 listOf(
                     Entry(Route(ScreenId.HOME), focus = StopId("rStyle")),
-                    Entry(Route(screen, slot, role), focus = StopId("x"), scroll = 3, view = view),
+                    Entry(
+                        Route(screen, slot, role, special, card),
+                        focus = StopId("x"),
+                        scroll = 3,
+                        view = view,
+                    ),
                 ),
             )
 
@@ -97,6 +105,23 @@ class SavedStackTest {
                 assertEquals(screen.id, state, roundTrip(state))
             }
         }
+    }
+
+    /** The pages that fill a pair serve a card of a specialty field as well (KE-201). */
+    @Test
+    fun thePagesOfACardComeBackWithTheirCard() {
+        val place = SpecialSlot(2)
+        val state = ShellState(
+            listOf(
+                Entry(Route(ScreenId.SPECIALS), focus = StopId("s1")),
+                Entry(Route(ScreenId.SPECIAL, special = place), focus = StopId("rCard1")),
+                Entry(Route(ScreenId.ON_TAP, special = place)),
+                Entry(Route(ScreenId.SPECIAL_CARD, special = place, card = 1)),
+                Entry(Route(ScreenId.BLENDS, special = place, card = 1)),
+                Entry(Route(ScreenId.PICK_VALUE, null, PickRole.SECOND, place, card = 1)),
+            ),
+        )
+        assertEquals(state, roundTrip(state))
     }
 
     /** The first run's Icons page went with KE-145: a setup left there opens on Zones under it. */
@@ -144,6 +169,10 @@ class SavedStackTest {
             """{"stack": [{"route": {"screen": "field"}}]}""",
             """{"stack": [{"route": {"screen": "blends", "slot": 16}}]}""",
             """{"stack": [{"route": {"screen": "pickValue", "slot": 1}}]}""",
+            """{"stack": [{"route": {"screen": "special"}}]}""",
+            """{"stack": [{"route": {"screen": "special", "special": 6}}]}""",
+            """{"stack": [{"route": {"screen": "specialCard", "special": 1}}]}""",
+            """{"stack": [{"route": {"screen": "specialCard", "special": 1, "card": 3}}]}""",
             """{"stack": [{"route": {"screen": "pickValue", "slot": 1, "role": "third"}}]}""",
             """{"stack": [{"route": {"screen": "home"}, "scroll": "top"}]}""",
             """{"stack": [{"route": {"screen": "home"}, "focus": 3}]}""",
@@ -332,6 +361,8 @@ class SavedStackTest {
             "screen", "slot", "role", "focus", "ring", "scroll", "stripScroll", "pill", "tabs",
             "said",
         )
+
+        val WITH_SPECIAL = setOf(ScreenId.SPECIAL, ScreenId.SPECIAL_CARD)
 
         val WITH_SLOT = setOf(ScreenId.FIELD, ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP)
 

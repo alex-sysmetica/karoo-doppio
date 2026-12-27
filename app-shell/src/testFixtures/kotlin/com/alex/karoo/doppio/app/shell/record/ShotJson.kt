@@ -78,6 +78,11 @@ object ShotJson {
                     } ?: JsonNull,
                 )
             }
+            is FieldContent.Cards -> {
+                put("type", "Cards")
+                put("cards", JsonArray(c.cards.map(::content)))
+                put("focus", c.focus)
+            }
             is FieldContent.Unset -> {
                 put("type", "Unset")
                 put("name", name(c.name))
@@ -98,6 +103,10 @@ object ShotJson {
                 nameProbe = orNull("nameProbe")?.jsonObject?.let {
                     NameProbe(it.text("main"), it.textOrNull("second"))
                 },
+            )
+            "Cards" -> FieldContent.Cards(
+                cards = getValue("cards").jsonArray.map { content(it) as FieldContent.Values },
+                focus = orNull("focus")?.jsonPrimitive?.int,
             )
             "Unset" -> FieldContent.Unset(
                 name = name(getValue("name")),

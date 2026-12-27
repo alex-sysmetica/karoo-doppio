@@ -26,6 +26,7 @@
       <intent-filter>
         <action android:name="${applicationId}.OPEN_BLEND" />
         <action android:name="${applicationId}.OPEN_FIELDS" />
+        <action android:name="${applicationId}.OPEN_SPECIAL" />
         <action android:name="${applicationId}.OPEN_STYLE" />
         <category android:name="android.intent.category.DEFAULT" />
       </intent-filter>

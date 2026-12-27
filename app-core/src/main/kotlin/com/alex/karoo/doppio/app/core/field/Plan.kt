@@ -13,6 +13,10 @@ import com.alex.karoo.doppio.app.core.model.IconId
  * an unset tile, and when the main value's ink top is above `B`. A glyph's ink includes its
  * [DrawOp.Glyph.stroke]. A layout object writes 0, and `FieldEngine` replaces it in every plan it
  * returns. 0 means "do not split".
+ *
+ * [cards]: the cards of a specialty field (KE-201), each a plan of its own that is drawn after
+ * [ops], from its [PlacedCard.x] on; empty for every other field. The field is one card to its
+ * host, as any other: [ops] has the lines between them.
  */
 data class FieldPlan(
     val w: Int,
@@ -20,7 +24,14 @@ data class FieldPlan(
     val ops: List<DrawOp>,
     val fit: FitInfo,
     val headerBandPx: Int,
+    val cards: List<PlacedCard> = emptyList(),
 )
+
+/**
+ * One card of a row: its left edge [x] in px of the field, and what is drawn in it, at [alpha]
+ * from 0 to 1. [plan] alone is a field as any other.
+ */
+data class PlacedCard(val x: Int, val plan: FieldPlan, val alpha: Double = 1.0)
 
 /**
  * One draw op, with final coordinates and one [ColourRole].
@@ -139,6 +150,9 @@ sealed interface ColourRole {
     data object Secondary : ColourRole
 
     data object Cell : ColourRole
+
+    /** The line between two cards of a row ([FieldPlan.cards]): the colour of a card's border. */
+    data object CardEdge : ColourRole
 
     data object DialTrack : ColourRole
 

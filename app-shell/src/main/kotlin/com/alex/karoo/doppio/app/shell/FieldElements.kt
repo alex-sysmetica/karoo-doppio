@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.ui.Element
@@ -89,6 +90,7 @@ data class ZoneLoop(val a: List<FieldShot>, val b: List<FieldShot>, val cycleMs:
  * setting. [caption]: already split. [scale]: the scale of its fields, computed by the block that
  * builds the card. [fieldsTop]: over the fields of a card with its tick by the name. [onGrey]: a
  * card of a page on grey (`ScreenFrame.onGrey`), with the corner of the Karoo's own lists.
+ * [fieldW], [fieldH]: the size a field is laid out at.
  */
 data class FieldOptionCard(
     override val id: ElementId,
@@ -102,6 +104,8 @@ data class FieldOptionCard(
     override val spoken: Spoken? = null,
     val fieldsTop: Double = FIELDS_TOP,
     val onGrey: Boolean = false,
+    val fieldW: Int = PreviewCell.W,
+    val fieldH: Int = PreviewCell.H,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 
@@ -164,6 +168,47 @@ data class FieldCard(
          */
         const val LIST_TEXT_W =
             Dims.LIST_W - 2.0 * Dims.LIST_PAD - LIST_PREVIEW_W - 16 - 8 - 12
+    }
+}
+
+/**
+ * A card of a list with a full-width field over its two texts, as wide as the card less its padding
+ * (KE-201), and a chevron beside the texts: it opens. [title] and [sub]: already split.
+ */
+data class WideFieldCard(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val field: FieldShot,
+    val title: List<String>,
+    val sub: List<String>,
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    companion object {
+        /** The field's width: [Dims.LIST_PAD] from the card's edges, 424. */
+        const val FIELD_W = Dims.LIST_W - 2 * Dims.LIST_PAD
+
+        /** The scale of the field, which is laid out in [SpecialCell]. */
+        const val SCALE = FIELD_W.toDouble() / SpecialCell.W
+
+        /** Where the texts break: 8 px before the chevron, which is 12 px wide. */
+        const val TEXT_W = FIELD_W - 8.0 - 12
+
+        /** Between the field and the title, and between the title's lines and the second lines. */
+        const val TEXTS_DOWN = 10.0
+        const val LINES_GAP = 2.0
+
+        /** Under the second lines: 2 px less than round the field, as the letters end higher. */
+        private const val BOTTOM = Dims.LIST_PAD - 2
+
+        /** The card's height with [titleLines] and [subLines] lines. */
+        fun height(titleLines: Int, subLines: Int): Double = ceil(
+            Dims.LIST_PAD + SpecialCell.H * SCALE + TEXTS_DOWN +
+                TextStyle.TITLE.pitchPx * titleLines + LINES_GAP +
+                TextStyle.SUB.pitchPx * subLines + BOTTOM,
+        )
     }
 }
 

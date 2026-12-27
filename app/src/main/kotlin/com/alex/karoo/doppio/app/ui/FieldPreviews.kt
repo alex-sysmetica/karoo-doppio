@@ -36,10 +36,11 @@ fun interface Cancellable {
  * first; the answer comes back on the main thread. The last [CACHED_FRAMES] frames are kept.
  *
  * A field shot is planned as the app always draws it: on a card, right-aligned, with the shot's
- * own extra. A plan that throws is planned again with `safePlan`, and the ride log gets one line.
- * A shot that cannot be planned at all, a zone chip or a safe plan that throws, gets no answer and
- * a line in the ride log: its view keeps what it shows (KE-163).
- * The debug log ([log]) gets a line for a frame that took [SLOW_MS] or more.
+ * own extra. Of a row of cards it can be one card alone ([FieldShot.card]). A plan that throws is
+ * planned again with `safePlan`, and the ride log gets one line. A shot that cannot be planned at
+ * all, a zone chip or a safe plan that throws, gets no answer and a line in the ride log: its view
+ * keeps what it shows (KE-163). The debug log ([log]) gets a line for a frame that took [SLOW_MS]
+ * or more.
  *
  * [request] is called on the main thread only, and the cache is used there only.
  * The engine is the lane's own: never the main thread's.
@@ -124,9 +125,10 @@ class FieldPreviews(
         val content = requireNotNull(shot.content) { "An empty cup has no plan" }
         val env = FieldEnv(cardsOff = false, align = Align.RIGHT, extra = shot.extra)
         val spec = FieldSpec(cellOf(shot.cellKey), content, shot.style, env, shot.tapIcon)
-        return SafePreview.plan(spec, engine::plan, engine::safePlan) { error ->
+        val plan = SafePreview.plan(spec, engine::plan, engine::safePlan) { error ->
             Timber.w("preview.safe cell=%s error=%s", shot.cellKey, error)
         }
+        return shot.card?.let { plan.cards.getOrNull(it)?.plan } ?: plan
     }
 
     /** The cell of [key], made once. On the lane only. */

@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.field.RowSpan
 import com.alex.karoo.doppio.app.core.field.TextBox
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
+import com.alex.karoo.doppio.app.core.model.FieldPlace
 import com.alex.karoo.doppio.app.core.model.Slot
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -135,7 +136,7 @@ class RecordingLog : RideLog {
     val details = mutableListOf<String>()
     override var recording = 0
     var badDetail = false
-    private val counts = HashMap<Pair<Slot?, Counter>, Int>()
+    private val counts = HashMap<Pair<FieldPlace?, Counter>, Int>()
 
     @Synchronized override fun d(msg: () -> String) {
         if (recording == 0) return
@@ -155,11 +156,11 @@ class RecordingLog : RideLog {
         lines += "E $msg"
     }
 
-    @Synchronized override fun count(slot: Slot?, c: Counter) {
+    @Synchronized override fun count(slot: FieldPlace?, c: Counter) {
         counts.merge(slot to c, 1, Int::plus)
     }
 
-    @Synchronized fun count(c: Counter, slot: Slot? = Slot(1)): Int = counts[slot to c] ?: 0
+    @Synchronized fun count(c: Counter, slot: FieldPlace? = Slot(1)): Int = counts[slot to c] ?: 0
 }
 
 /**

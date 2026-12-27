@@ -31,6 +31,7 @@ class FieldPalette private constructor(
     private val idleIcon: Fill,
     private val secondary: Fill,
     private val cell: Fill,
+    private val cardEdge: Fill,
     private val dialTrack: Fill,
     private val unsetInk: Fill,
     private val zones: ZoneChipColours,
@@ -49,6 +50,7 @@ class FieldPalette private constructor(
         }
         ColourRole.Secondary -> secondary
         ColourRole.Cell -> cell
+        ColourRole.CardEdge -> cardEdge
         ColourRole.DialTrack -> dialTrack
         ColourRole.UnsetInk -> unsetInk
         is ColourRole.ZoneFill -> Fill.Solid(zones.fill(role.n, role.of))
@@ -85,6 +87,7 @@ class FieldPalette private constructor(
                 idleIcon = Fill.Solid(argb(theme.iconIdle)),
                 secondary = Fill.Solid(secondary),
                 cell = Fill.Solid(argb(theme.cell)),
+                cardEdge = Fill.Solid(argb(theme.border)),
                 dialTrack = Fill.Solid(argb(theme.dialTrack)),
                 unsetInk = Fill.Solid(grey),
                 zones = ZoneChipColours(

@@ -12,6 +12,9 @@ class ExtensionTemplateTest {
             <!-- {{#slots}} -->
             <DataType typeId="{{typePrefix}}{{slot}}" displayName="@string/host_blend_{{slot}}" />
             <!-- {{/slots}} -->
+            <!-- {{#specials}} -->
+            <DataType typeId="{{typePrefix}}special-{{slot}}" />
+            <!-- {{/specials}} -->
         </ExtensionInfo>
     """.trimIndent()
 
@@ -24,6 +27,21 @@ class ExtensionTemplateTest {
                 <DataType typeId="doppio-1" displayName="@string/host_blend_1" />
                 <DataType typeId="doppio-2" displayName="@string/host_blend_2" />
                 <DataType typeId="doppio-3" displayName="@string/host_blend_3" />
+            </ExtensionInfo>
+            """.trimIndent(),
+            xml,
+        )
+    }
+
+    @Test
+    fun theSpecialtyFieldsFollowTheBlends() {
+        val xml = ExtensionTemplate.expand(template, ExtensionIds("doppio", "doppio-", 1, 2))
+        assertEquals(
+            """
+            <ExtensionInfo id="doppio">
+                <DataType typeId="doppio-1" displayName="@string/host_blend_1" />
+                <DataType typeId="doppio-special-1" />
+                <DataType typeId="doppio-special-2" />
             </ExtensionInfo>
             """.trimIndent(),
             xml,
@@ -58,5 +76,8 @@ class ExtensionTemplateTest {
     @Test
     fun refusesAFieldCountBelowOne() {
         assertThrows(IllegalArgumentException::class.java) { ExtensionIds("doppio", "doppio-", 0) }
+        assertThrows(IllegalArgumentException::class.java) {
+            ExtensionIds("doppio", "doppio-", 1, specialCount = -1)
+        }
     }
 }

@@ -4,6 +4,8 @@ import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.store.Editor
 import com.alex.karoo.doppio.app.shell.UiState
@@ -17,6 +19,15 @@ class FakeEditor(start: UiState) : Editor {
         require(slot.n in 1..ui.fields.size) { "There is no Blend ${slot.n}" }
         ui = ui.copy(
             fields = ui.fields.mapIndexed { i, field -> if (i == slot.n - 1) f(field) else field },
+        )
+    }
+
+    override fun special(slot: SpecialSlot, f: (SpecialConfig) -> SpecialConfig) {
+        require(slot.n in 1..ui.specials.size) { "There is no specialty field ${slot.n}" }
+        ui = ui.copy(
+            specials = ui.specials.mapIndexed { i, field ->
+                if (i == slot.n - 1) f(field) else field
+            },
         )
     }
 

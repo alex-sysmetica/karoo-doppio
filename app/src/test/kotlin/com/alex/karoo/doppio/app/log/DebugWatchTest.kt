@@ -7,6 +7,10 @@ import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialIds
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.TapIds
@@ -48,12 +52,13 @@ class DebugWatchTest {
     fun theStateHasEverySourceOnce() {
         val lines = watch.lines()
         assertEquals(Blends.COUNT, lines.count { it.startsWith("set field=") })
+        assertEquals(Specials.COUNT, lines.count { it.startsWith("set special=") })
         listOf(
             "set StyleSettings(", "set AppSettings(", "set AppState(", "ride IDLE", "profile none",
             "nav IDLE", "page unknown", "display on", "theme LIGHT",
             "locale tag=en-US zone=Z offset=Z",
         ).forEach { start -> assertEquals(start, 1, lines.count { it.startsWith(start) }) }
-        assertEquals(Blends.COUNT + 10, lines.size)
+        assertEquals(Blends.COUNT + Specials.COUNT + 10, lines.size)
     }
 
     @Test
@@ -74,6 +79,36 @@ class DebugWatchTest {
         assertEquals("ride RECORDING", log.details[1])
         assertTrue(log.details[2], log.details[2].startsWith("locale tag=en-US zone=Europe/Warsaw"))
         job.cancel()
+    }
+
+    /** A specialty field is one line, with a pair per card (KE-201). */
+    @Test
+    fun aSpecialtyFieldIsOneLineWithItsCards() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        store.edit {
+            special(SpecialSlot(2)) {
+                SpecialConfig(
+                    SpecialIds.TRIO,
+                    listOf(
+                        FieldConfig(ValueIds.SPEED, ValueIds.AVERAGE_SPEED, TapIds.RING_BELL),
+                        FieldConfig(ValueIds.CADENCE),
+                        FieldConfig(
+                            ValueIds.HEART_RATE, ValueIds.HR_ZONE, zoneDetail = ZoneDetail.METER,
+                        ),
+                    ),
+                )
+            }
+        }
+        runCurrent()
+        assertEquals(1, log.details.size)
+        assertTrue(
+            log.details[0],
+            log.details[0].startsWith(
+                "set special=2 kind=trio SPEED+AVERAGE_SPEED CADENCE+- HEART_RATE+HR_ZONE " +
+                    "detail=meter names=SHORT tap=ring_bell",
+            ),
+        )
     }
 
     @Test

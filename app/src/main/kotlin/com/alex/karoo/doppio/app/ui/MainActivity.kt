@@ -15,12 +15,15 @@ import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.ride.RideLog
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.FieldSizes
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.SpecialSizes
 import com.alex.karoo.doppio.app.shell.blocks.BASELINE_PAGES
 import com.alex.karoo.doppio.app.shell.blocks.asksBaselinePages
 import com.alex.karoo.doppio.ui.Entry
@@ -65,7 +68,7 @@ import timber.log.Timber
  *   follow.
  * - A [PageLink] action opens its page alone: the stack becomes that one entry, so ◀ closes
  *   Doppio and the rider is back where they were (KE-113). It comes from a Control Center card's
- *   Open, or from a tap on a ride field (KE-38), which carries [PageLink.EXTRA_TAPPED], its Blend
+ *   Open, or from a tap on a ride field (KE-38), which carries [PageLink.EXTRA_TAPPED], its number
  *   in [PageLink.EXTRA_SLOT] ([PageLink.route] says which page that opens), and for Open this
  *   field the field's size in [PageLink.EXTRA_CELL]. Before the first run is done a card opens
  *   nothing of its own: the app starts, or stays, as from its icon; a ride field's tap opens its
@@ -283,12 +286,16 @@ class MainActivity : Activity() {
 
     /**
      * [link]'s page [route] alone: ◀ there closes Doppio. [cell]: the size of the ride field a tap
-     * came from, at which a Blend's page opens its example (KE-146).
+     * came from, at which the field's own page opens its example (KE-146).
      */
     private fun linked(link: PageLink, route: Route?, cell: String?): ShellState? {
         if (route == null) return null
         // The intent is anyone's: only a size the engine has is taken.
-        val example = cell?.takeIf { link == PageLink.BLEND }?.let(FieldSizes::known)
+        val example = when (link) {
+            PageLink.BLEND -> cell?.let(FieldSizes::known)
+            PageLink.SPECIAL -> cell?.let(SpecialSizes::known)
+            PageLink.FIELDS, PageLink.STYLE -> null
+        }
         return ShellState(listOf(Entry(route, view = ViewState(example = example))))
     }
 
@@ -350,12 +357,13 @@ class MainActivity : Activity() {
  *   "dragged": false}]}
  * ```
  *
- * `screen` is a `ScreenId`'s id, `slot` a Blend's number or `null`, `role` `main`, `second` or `null`,
- * `focus` a stop id or `null` (the frame's start stop). The stack's first entry is its bottom.
- * A page an older build saved and this one no longer has ([RETIRED]) is left out of the stack, so
- * the page under it opens.
- * Reading a route or a view, a key that is missing takes its default: `null`, an empty list, 0,
- * `false`. A form it cannot read throws `IllegalArgumentException` or `IllegalStateException`.
+ * `screen` is a `ScreenId`'s id, `slot` a Blend's number or `null`, `role` `main`, `second` or
+ * `null`, `special` a specialty field's number and `card` one of its cards from 0, both only on a
+ * page about one (KE-201), `focus` a stop id or `null` (the frame's start stop). The stack's first
+ * entry is its bottom. A page an older build saved and this one no longer has ([RETIRED]) is left
+ * out of the stack, so the page under it opens. Reading a route or a view, a key that is missing
+ * takes its default: `null`, an empty list, 0, `false`. A form it cannot read throws
+ * `IllegalArgumentException` or `IllegalStateException`.
  */
 object SavedStack {
     fun encode(state: ShellState): JsonObject = buildJsonObject {
@@ -416,6 +424,9 @@ object SavedStack {
         put("screen", route.screen.id)
         put("slot", route.slot?.n)
         put("role", route.role?.name?.lowercase())
+        // Only on a page about a specialty field.
+        route.special?.let { put("special", it.n) }
+        route.card?.let { put("card", it) }
     }
 
     fun json(view: ViewState): JsonObject = buildJsonObject {
@@ -426,8 +437,9 @@ object SavedStack {
     }
 
     /**
-     * A route. `field`, `blends`, `pickValue` and `onTap` need the slot of a Blend, `pickValue`
-     * a role too: a route without them could not be built.
+     * A route. `field` needs the slot of a Blend, `special` and `specialCard` a specialty field,
+     * `blends`, `pickValue` and `onTap` one of the two; `specialCard` needs its card, `pickValue`
+     * a role. A route without them could not be built.
      */
     fun routeOf(json: JsonElement): Route {
         val o = json.jsonObject
@@ -443,9 +455,20 @@ object SavedStack {
             val role = PickRole.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
             requireNotNull(role) { "No role $name" }
         }
-        require(slot != null || screen !in WITH_SLOT) { "The screen $id needs a slot" }
+        val special = o.number("special")?.let { n ->
+            require(n in 1..Specials.COUNT) { "No specialty field $n" }
+            SpecialSlot(n)
+        }
+        val card = o.number("card")?.also {
+            require(it in 0 until Specials.CARDS) { "No card $it" }
+        }
+        require(slot != null || screen !in WITH_SLOT || special != null && screen in WITH_EITHER) {
+            "The screen $id needs a slot"
+        }
+        require(special != null || screen !in WITH_SPECIAL) { "The screen $id needs a place" }
+        require(card != null || screen != ScreenId.SPECIAL_CARD) { "The screen $id needs a card" }
         require(role != null || screen != ScreenId.PICK_VALUE) { "The screen $id needs a role" }
-        return Route(screen, slot, role)
+        return Route(screen, slot, role, special, card)
     }
 
     fun viewOf(json: JsonElement): ViewState {
@@ -466,9 +489,10 @@ object SavedStack {
      */
     private val RETIRED = setOf("setupIcons")
 
-    /** The screens that read a Blend. */
-    private val WITH_SLOT =
-        setOf(ScreenId.FIELD, ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP)
+    /** The screens that read a Blend or, all but its own page, a specialty field. */
+    private val WITH_EITHER = setOf(ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP)
+    private val WITH_SLOT = WITH_EITHER + ScreenId.FIELD
+    private val WITH_SPECIAL = setOf(ScreenId.SPECIAL, ScreenId.SPECIAL_CARD)
 
     private fun JsonObject.text(key: String): String? =
         get(key)?.takeUnless { it is JsonNull }?.jsonPrimitive?.also {
@@ -493,7 +517,8 @@ object SavedStack {
  *  "stripScroll": 0, "pill": null, "tabs": null, "said": null}
  * ```
  *
- * `screen` is the frame's screen id; `slot` and `role` those of the top entry's route; `pill` the
+ * `screen` is the frame's screen id; `slot` and `role` those of the top entry's route, with
+ * `special` and `card` after them on a page about a specialty field (KE-201); `pill` the
  * shown pill's word and `tabs` the two marks, lower-case; `said` `{id, args}`, each argument
  * `{type: "Value", id}`, `{type: "Str", id}`, `{type: "Num", n}` or `{type: "Text", text}`.
  */
@@ -502,6 +527,8 @@ object DumpLine {
         put("screen", frame.screen.id)
         put("slot", route.slot?.n)
         put("role", route.role?.name?.lowercase())
+        route.special?.let { put("special", it.n) }
+        route.card?.let { put("card", it) }
         put("focus", frame.focus?.id)
         put("ring", frame.ring)
         put("scroll", frame.scroll)

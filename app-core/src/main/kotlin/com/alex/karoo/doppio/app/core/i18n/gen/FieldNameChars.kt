@@ -13,13 +13,14 @@ object FieldNameChars {
 
     private const val EN = " #%./0123456789ABCDEFGHIKLMNOPRSTUVWXYZacefghilnoprstu"
 
-    private const val DE = " -./0123456789ABCDEFGHIKLMNOPQRSTUVWXZcdefhimnoprstuzÖØÜö"
+    private const val DE = " %-./0123456789ABCDEFGHIKLMNOPQRSTUVWXYZcdefhimnoprstuzÖØÜö"
 
-    private const val PL = " ,./0123456789ABCDEFGHIJKLMNOPRSTUVWYZabceijkmnoprstuwyzÓóĄąĆćĘŁŃńŚŻż"
+    private const val PL = " %,./0123456789ABCDEFGHIJKLMNOPRSTUVWXYZabceijkmnoprstuwyzÓóĄąĆćĘŁŃńŚ" +
+        "Żż"
 
-    private const val UK = " ,./0123456789ADGIMNOPSViopІЇАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЬЯабвдезийклмн" +
-        "орстучшщьі№"
+    private const val UK = " %,./0123456789ADGIMNOPSViopІЇАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЬЯабвдезийклм" +
+        "норстучшщьі№"
 
-    private const val JA = " ./0123456789ADGIKLMNOPSTVWiopいくしてでなのまりをアイギケサスセゾタッテデトドバパブプムラリルレワンー上下" +
-        "中予低信停出到刻前力勾号回地坂均大定差平度得心拍数日時最本検標止残比池没消獲率番登的目着秒索経行設費走距転速過配量開間降離電頂風高"
+    private const val JA = " ./0123456789ADGIKLMNOPSTVWiopいくしてでなのまりをアィイギケサシスセゾタッテデトドバパブプペムャラリルレワン" +
+        "ー上下中予低信停出到刻前力勾号回地坂均大定差平度得心拍数日時最本検標止残比池没消獲率番登的目着秒索経行設費走距転速過配量開間降離電頂風高"
 }

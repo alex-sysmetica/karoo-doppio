@@ -80,7 +80,8 @@ class FixtureWalkTest {
         /** The page after the event: the one the walk names, and it holds the walk's focus. */
         private fun check(at: String, frame: WalkFrame) {
             val top = stack.last()
-            assertEquals(at, Route(frame.screen, frame.slot, frame.role), top.route)
+            val shown = Route(frame.screen, frame.slot, frame.role, frame.special, frame.card)
+            assertEquals(at, shown, top.route)
             val now = top.copy(view = top.view.copy(stripScroll = frame.stripScroll))
             stack = stack.dropLast(1) + now
             val ctx = walk.ctx(now, stack.size == 1)
@@ -208,8 +209,9 @@ class FixtureWalkTest {
         )
         assertEquals(
             WalkFrame(
-                ScreenId.FIELD, Slot(1), null, StopId("rMain"), ring = true, scroll = 12,
-                stripScroll = 0, PillWord.OPEN, tabs = null, said,
+                ScreenId.FIELD, Slot(1), role = null, special = null, card = null,
+                StopId("rMain"), ring = true, scroll = 12, stripScroll = 0, PillWord.OPEN,
+                tabs = null, said,
             ),
             walk.frameOf(reduced),
         )

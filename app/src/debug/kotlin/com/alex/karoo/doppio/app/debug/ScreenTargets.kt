@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.debug
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.core.store.Editor
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -99,9 +100,10 @@ internal object ScreenTargets {
         ),
     )
 
-    /** Replaces every stored record by those of [ui]: the Blends, style, app, state. */
+    /** Replaces every stored record by those of [ui]: both kinds of field, style, app, state. */
     fun write(editor: Editor, ui: UiState) {
         ui.fields.forEachIndexed { i, field -> editor.field(Slot(i + 1)) { field } }
+        ui.specials.forEachIndexed { i, field -> editor.special(SpecialSlot(i + 1)) { field } }
         editor.style { ui.style }
         editor.app { ui.app }
         editor.state { ui.state }
@@ -164,8 +166,10 @@ internal object ScreenTargets {
 
     /** `home__fresh`, `field-2__filled`, `pickValue-1-second__filled`, as the recording names. */
     fun lineId(route: JsonObject, state: String): String =
-        listOfNotNull(route.text("screen"), route.number("slot")?.toString(), route.text("role"))
-            .joinToString("-") + "__" + state
+        listOfNotNull(
+            route.text("screen"), (route.number("slot") ?: route.number("special"))?.toString(),
+            route.number("card")?.toString(), route.text("role"),
+        ).joinToString("-") + "__" + state
 
     private fun target(
         id: String,

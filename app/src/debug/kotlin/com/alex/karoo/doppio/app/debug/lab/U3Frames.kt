@@ -29,6 +29,7 @@ import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
+import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.ZoneLoop
 import com.alex.karoo.doppio.app.shell.ZoneRowSpec
 import com.alex.karoo.doppio.app.shell.ZoneRows
@@ -48,8 +49,8 @@ import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.TickAt
 import com.alex.karoo.doppio.ui.engine.EngineDims
-import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Column
+import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Heights
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -388,6 +389,7 @@ object U3Frames {
         val role = when (e) {
             is FieldOptionCard, is Option -> SpokenRole.OPTION
             is FieldCard -> SpokenRole.BUTTON.takeIf { e.chevron }
+            is WideFieldCard -> SpokenRole.BUTTON
             else -> null
         } ?: return null
         return Stop(

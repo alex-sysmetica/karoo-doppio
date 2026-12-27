@@ -1,6 +1,6 @@
 package com.alex.karoo.doppio.app.ride
 
-import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.FieldPlace
 
 /**
  * The ride path's log and counters. Callable from any thread.
@@ -33,12 +33,12 @@ interface RideLog {
      */
     val recording: Int get() = 0
 
-    /** Counts one [c] for [slot]; `null` for a count that belongs to no slot. */
-    fun count(slot: Slot?, c: Counter)
+    /** Counts one [c] for the field [slot]; `null` for a count that belongs to no field. */
+    fun count(slot: FieldPlace?, c: Counter)
 }
 
 /**
- * What [RideLog.count] counts, per slot. [FRAME] leaves out the frames of a Blend with a private
+ * What [RideLog.count] counts, per field. [FRAME] leaves out the frames of one with a private
  * value ([SessionTrace.hides]).
  */
 enum class Counter { FRAME, SEND_FAILED, SAFE_PLAN, BLANK, RESUBSCRIBE, CELL_APPROX, TOO_SOON }

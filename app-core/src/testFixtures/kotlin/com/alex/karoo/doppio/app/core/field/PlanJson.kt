@@ -27,13 +27,32 @@ import kotlinx.serialization.json.jsonObject
  * `headerBandPx`, `ops`, and the fit as `out`, with the keys of `fits.jsonl.gz`.
  */
 object PlanJson {
-    fun encode(plan: FieldPlan): String = buildJsonObject {
+    fun encode(plan: FieldPlan): String = encoded(plan).toString()
+
+    private fun encoded(plan: FieldPlan): JsonObject = buildJsonObject {
         put("w", plan.w)
         put("h", plan.h)
         put("headerBandPx", plan.headerBandPx)
         put("ops", buildJsonArray { plan.ops.forEach { add(encode(it)) } })
         put("out", encode(plan.fit))
-    }.toString()
+        // Only a specialty field has cards: any other plan stays as it was recorded.
+        if (plan.cards.isNotEmpty()) {
+            put(
+                "cards",
+                buildJsonArray {
+                    plan.cards.forEach { card ->
+                        add(
+                            buildJsonObject {
+                                put("x", card.x)
+                                if (card.alpha < 1) put("alpha", card.alpha)
+                                put("plan", encoded(card.plan))
+                            },
+                        )
+                    }
+                },
+            )
+        }
+    }
 
     /** The ops of a JSON array in the schema above. An op's `hex` is left out. */
     fun decodeOps(json: String): List<DrawOp> = decodeOps(Json.parseToJsonElement(json).jsonArray)
@@ -187,6 +206,7 @@ object PlanJson {
         "TapIconColour" to ColourRole.TapIcon(TapIconColour.COLOUR),
         "Secondary" to ColourRole.Secondary,
         "Cell" to ColourRole.Cell,
+        "CardEdge" to ColourRole.CardEdge,
         "DialTrack" to ColourRole.DialTrack,
         "UnsetInk" to ColourRole.UnsetInk,
     )

@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PictureId
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.shell.Arg
@@ -35,8 +36,9 @@ import kotlinx.serialization.json.JsonNull
 
 /**
  * One line of `screens-<lang>.jsonl.gz`: one screen in one state, just opened, as the code drew it
- * when the fixtures were recorded. [id] is `<screen>[-<slot>[-<role>]]__<state>`, unique in its
- * language. [lang] is the language of the run; the state `english` of a German run shows English.
+ * when the fixtures were recorded. [id] is `<screen>[-<slot>[-<card>][-<role>]]__<state>`, unique
+ * in its language. [lang] is the language of the run; the state `english` of a German run shows
+ * English.
  *
  * [ui]: the stored records. [env]: the values from the Android side the recording pinned.
  * [shownColour]: the colour the page wears, which is not always the stored one. [tabs]: the marks
@@ -443,6 +445,9 @@ internal fun readRoute(json: JsonElement, at: String): Route = json.fields(at) {
         screen = readScreenId(text("screen"), "$at.screen"),
         slot = intOrNull("slot")?.let(::Slot),
         role = enumOrNull("role"),
+        // Written only on a page about a specialty field.
+        special = if (has("special")) SpecialSlot(int("special")) else null,
+        card = if (has("card")) int("card") else null,
     )
 }
 

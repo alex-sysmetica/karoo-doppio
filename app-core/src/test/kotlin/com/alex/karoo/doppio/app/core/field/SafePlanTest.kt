@@ -129,6 +129,7 @@ class SafePlanTest {
         val name = when (val content = spec.content) {
             is FieldContent.Values -> content.name
             is FieldContent.Unset -> content.name
+            is FieldContent.Cards -> error("no recorded case has cards")
         }
         val size = spec.cell.m.labelSize.toDouble()
         return plan.ops.any { it is DrawOp.Line && it.text == name.full && it.size == size }

@@ -85,18 +85,18 @@ class HomeScreenTest {
     }
 
     /**
-     * The content is 1164 high with the hint card and 1040 without while every row is 103 and
+     * The content is 1267 high with the hint card and 1143 without while every row is 103 and
      * the card 104 high, as in the design; a row or the card that grows with its lines makes it
      * as much longer, and the cards follow the rows.
      */
     @Test
-    fun theContentIs1164HighWithTheHintCardAnd1040Without() {
+    fun theContentIs1267HighWithTheHintCardAnd1143Without() {
         val fresh = build("home__fresh")
         val filled = build("home__filled")
         assertTrue(fresh.has("hint"))
         assertFalse(filled.has("hint"))
-        assertEquals(1164 + fresh.grown(), fresh.contentHeight.toDouble(), 0.0)
-        assertEquals(1040 + filled.grown(), filled.contentHeight.toDouble(), 0.0)
+        assertEquals(1267 + fresh.grown(), fresh.contentHeight.toDouble(), 0.0)
+        assertEquals(1143 + filled.grown(), filled.contentHeight.toDouble(), 0.0)
         assertTheCardsFollowTheRows(fresh)
         assertTheCardsFollowTheRows(filled)
     }
@@ -115,11 +115,11 @@ class HomeScreenTest {
         assertEquals(2, settings.sub.size)
         assertEquals(133.0, settings.rect.h, 0.0)
         assertEquals(133.0, fresh.at("rFields").rect.h, 0.0)
-        assertEquals(720.0, fresh.at("hint").rect.y, 0.0)
-        assertEquals(1224, fresh.contentHeight)
+        assertEquals(823.0, fresh.at("hint").rect.y, 0.0)
+        assertEquals(1327, fresh.contentHeight)
         assertTheCardsFollowTheRows(fresh)
         val filled = HomeScreen.build(byLength("home__filled", WIDE))
-        assertEquals(1070, filled.contentHeight)
+        assertEquals(1173, filled.contentHeight)
         assertTheCardsFollowTheRows(filled)
     }
 
@@ -296,8 +296,8 @@ class HomeScreenTest {
         /** A character's width at which the second lines of Settings and Fields wrap alone. */
         const val WIDE = 13.5
 
-        /** Fields, Style and Settings. */
-        val ROWS = listOf("rFields", "rStyle", "rSettings")
+        /** Fields, Specialty fields, Style and Settings. */
+        val ROWS = listOf("rFields", "rSpecials", "rStyle", "rSettings")
 
         /** The cards 11 px under the rows; the news heading 20 px under the hint card. */
         const val ROWS_TO_CARDS = 11.0

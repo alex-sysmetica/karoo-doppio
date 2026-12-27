@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.Shot
+import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
@@ -71,7 +72,7 @@ class PreviewHandOffTest {
         val values = FIELD.content as FieldContent.Values
         val single = FIELD.copy(content = values.copy(second = null))
         assertEquals(
-            FieldSkeleton.HEADER.filterIndexed { i, _ -> i != 1 && i != 3 },
+            FieldSkeleton.card(FieldSkeleton.HEADER.filterIndexed { i, _ -> i != 1 && i != 3 }),
             skeletonOf(single),
         )
     }
@@ -79,7 +80,21 @@ class PreviewHandOffTest {
     @Test
     fun withDataIconsOffTheSkeletonHasNoIcons() {
         val bare = FIELD.copy(style = STYLE.copy(dataIcons = false))
-        assertEquals(FieldSkeleton.HEADER.drop(2), skeletonOf(bare))
+        assertEquals(FieldSkeleton.card(FieldSkeleton.HEADER.drop(2)), skeletonOf(bare))
+    }
+
+    /** A specialty field (KE-201): a part for each card, a single value's without a second. */
+    @Test
+    fun aRowOfCardsHasASkeletonOfItsOwn() {
+        val values = FIELD.content as FieldContent.Values
+        val row = FIELD.copy(
+            content = FieldContent.Cards(listOf(values, values.copy(second = null), values)),
+            cellKey = SpecialCell.KEY,
+        )
+        assertTrue(standsIn(row, CardLook.CARD))
+        assertEquals(FieldSkeleton.row(listOf(true, false, true), icons = true), skeletonOf(row))
+        assertFalse("one card of the row", standsIn(row.copy(card = 0), CardLook.CARD))
+        assertFalse("another cell", standsIn(row.copy(cellKey = "478x200"), CardLook.CARD))
     }
 
     @Test
@@ -234,12 +249,13 @@ class PreviewHandOffTest {
         }
 
         override fun skeleton(
-            bones: List<FieldSkeleton.Bone>,
+            skeleton: FieldSkeleton.Card,
             theme: Theme,
             scale: Float,
             rotationDeg: Float,
         ) {
             themes += theme
+            val bones = skeleton.bones
             val name = when (bones) {
                 FieldSkeleton.HEADER -> "HEADER"
                 FieldSkeleton.BASELINE -> "BASELINE"

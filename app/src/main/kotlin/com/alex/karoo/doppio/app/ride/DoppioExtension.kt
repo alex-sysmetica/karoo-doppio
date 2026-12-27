@@ -4,15 +4,17 @@ import com.alex.karoo.doppio.app.AppGraph
 import com.alex.karoo.doppio.app.BuildConfig
 import com.alex.karoo.doppio.app.DoppioApp
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.karoo.SdkKarooPort
 import io.hammerhead.karooext.extension.KarooExtension
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * The extension service the Karoo binds: the Blends with frozen ids. It is thin: the stores, the
- * link, the readings and the engines belong to the process's graph. It holds its data types, the
- * running sessions, the update notices and the Control Center cards.
+ * The extension service the Karoo binds: the Blends and the specialty fields with frozen ids. It is
+ * thin: the stores, the link, the readings and the engines belong to the process's graph. It holds
+ * its data types, the running sessions, the update notices and the Control Center cards.
  *
  * The SDK cleans nothing up when the service stops, so [onDestroy] closes every session.
  */
@@ -24,7 +26,9 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
 
     /** Read again by the SDK on every start call: built once. */
     override val types by lazy {
-        (1..BuildConfig.FIELD_COUNT).map { BlendDataType(extension, Slot(it), graph, registry) }
+        val places = (1..BuildConfig.FIELD_COUNT).map(::Slot) +
+            (1..BuildConfig.SPECIAL_COUNT).map(::SpecialSlot)
+        places.map { DoppioDataType(extension, it, graph, registry) }
     }
 
     private var notices: UpdateNotices? = null
@@ -45,7 +49,9 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
                 .start(registry.scope)
         }
         registry.scope.launch(uncaught(graph.log)) {
-            graph.config.fields.collect { fields ->
+            combine(graph.config.fields, graph.config.specials) { fields, specials ->
+                fields + specials.flatMap { it.cards }
+            }.collect { fields ->
                 graph.values.pin(fields.flatMap { listOfNotNull(it.main, it.second) }.toSet())
             }
         }

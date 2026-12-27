@@ -334,7 +334,7 @@ internal object HeaderLayout : FieldLayout {
         val line = if (placed != null && !fit.above) placed.baseline + stroke / 2 else 0.0
         val name = if (fit.above) checkNotNull(fit.labelTop) + cell.m.caps else 0
         val head = max(line, name.toDouble())
-        val box = le.metrics.text(Face.LABEL, EmptyLayout.wordsSize(le), text)
+        val box = le.metrics.text(Face.LABEL, EmptyLayout.wordsSize(text, cell, le), text)
         val native = EmptyLayout.baseline(cell, le)
         if (native - box.ascent >= head + WORDS_CLEAR) return native.toDouble()
         val baseline = JsMath.ceil(head + WORDS_CLEAR + box.ascent)
@@ -500,16 +500,18 @@ internal object HeaderLayout : FieldLayout {
          * The fit at Secondary size [step] of the style's rules. Half-width cells keep the plain
          * fit unless it puts the second value beside the main's top; there, and at full width,
          * the main makes room for the header, never under [FULL_FLOOR] times the second value,
-         * which first steps down a size at a time, never below 0 or the rider's own minus step,
-         * then loses its decimals, then drops with its icon.
+         * which first steps down a size at a time, never below [SecondaryRules.leastStep] or the
+         * rider's own step under it, then loses its decimals, then drops with its icon.
          */
         fun fitC(f: Field, step: Int): HeaderFit {
             val plain = fitOne(f, step, step, own = false)
-            if (half && !plain.beside) return plain
+            // Above the name the plain fit drops what has no room; a card tries smaller ones first.
+            val lost = plain.second == null && rules.leastStep < 0
+            if (half && !plain.beside && !lost) return plain
             val r = if (half) fitOne(f, step, step, own = true) else plain
             val txt = f.second ?: NO_NUMBER
-            // The tries, from the rider's own size down to 0, or that size alone below 0.
-            val last = step - min(step, 0)
+            // The tries, from the rider's own size down to the least, or that size alone below it.
+            val last = step - min(step, rules.leastStep)
             val tries = arrayOfNulls<HeaderFit>(last + 1)
             tries[0] = r
             fun at(i: Int): HeaderFit =
@@ -757,32 +759,43 @@ internal object HeaderLayout : FieldLayout {
                         (lowest == null || !t.overMain(mm, edge) || r - lowest - 1 >= SLASH_CLEAR)
                 }
             }
+            // Where the lines stay together: its digits centred on its icon, clear of the main.
+            val centred = JsMath.round(secondCentre(names) + t.size * t.digits / 2)
+            val level = if (rules.linesTogether) max(start, centred) else null
+            if (level != null) m = min(m, mainUnder(level + BESIDE_CLEAR + t.stroke / 2))
             return placed(
-                t, m, spots(t, m, start, nameLast), iconY, labelTop = null, shiftUp, name, options,
+                t, m, spots(t, m, start, nameLast, level), iconY, labelTop = null, shiftUp, name,
+                options,
             )
         }
 
         /**
          * The baselines to try for [t] under a name whose ink ends on row [nameLast], from [start]
-         * down: evenly between the name and a main of [m] px, then as low as stays clear above
-         * that main, then [start] itself.
+         * down: [level], or evenly between the name and a main of [m] px, then as low as stays
+         * clear above that main, then [start] itself.
          */
-        private fun spots(t: Try, m: Int, start: Int, nameLast: Int): List<Int> {
+        private fun spots(
+            t: Try,
+            m: Int,
+            start: Int,
+            nameLast: Int,
+            level: Int?,
+        ): List<Int> {
             val mainFirst = mainFirstRow(m, t.own)
             val right = t.right(m, start)
-            var even = evenSpot(start) { b ->
+            var spot = level ?: evenSpot(start) { b ->
                 val up = t.firstRow(b, right) - nameLast - 1
                 up to (mainFirst - t.lastRow(SEC_BOTTOM_REF, b, right) - 1)
             }
             if (t.room && t.overMain(m, right)) {
-                while (even > start) {
-                    val lowest = t.lowestRow(even, right) ?: break
+                while (spot > start) {
+                    val lowest = t.lowestRow(spot, right) ?: break
                     if (mainFirst - lowest - 1 >= SLASH_CLEAR) break
-                    even--
+                    spot--
                 }
             }
             val clear = JsMath.floor(mainInkTop(m) - BESIDE_CLEAR - t.stroke / 2)
-            return listOf(even, max(start, min(even, clear)), start).distinct()
+            return listOf(spot, max(start, min(spot, clear)), start).distinct()
         }
 
         /**
@@ -793,8 +806,13 @@ internal object HeaderLayout : FieldLayout {
          */
         private fun secondIconY(t: Try, names: Double): Double {
             val k = row.iconBox / ICON_UNITS
-            val apart = max(ROW_CLEAR + TALLEST_SHAPE * k, MARK_ROW_CLEAR + le.headerReach * k)
-            return names + apart - (t.secondShape.top + t.secondShape.bottom) / 2 * k
+            return secondCentre(names) - (t.secondShape.top + t.secondShape.bottom) / 2 * k
+        }
+
+        /** The centre of the second value's icon under main icons centred on [names]. */
+        private fun secondCentre(names: Double): Double {
+            val k = row.iconBox / ICON_UNITS
+            return names + max(ROW_CLEAR + TALLEST_SHAPE * k, MARK_ROW_CLEAR + le.headerReach * k)
         }
 
         /**
@@ -810,7 +828,7 @@ internal object HeaderLayout : FieldLayout {
                 cell, lines[0].toDouble(), shift = (first - lines[0] - row.caps) / 2.0,
             )
             val low = max(
-                TOP_CLEAR - (onRow + t.secondShape.top * k),
+                TOP_CLEAR - (onRow + highest(t.secondShape.top) * k),
                 MARK_CLEAR - (onRow + t.secondInk.top * k),
             )
             val baseline = if (low > 0) first + JsMath.ceil(low) else first
@@ -828,8 +846,12 @@ internal object HeaderLayout : FieldLayout {
                 }
             }
             val mainFirst = mainFirstRow(m, own = false)
-            val top = evenSpot(least) { l ->
-                (name.first + l - least - last - 1) to (mainFirst - (name.last + l - least) - 1)
+            val top = if (rules.linesTogether) {
+                least
+            } else {
+                evenSpot(least) { l ->
+                    (name.first + l - least - last - 1) to (mainFirst - (name.last + l - least) - 1)
+                }
             }
             val options = options(top)
             return placed(
@@ -839,6 +861,13 @@ internal object HeaderLayout : FieldLayout {
         }
 
         /**
+         * The [top] of an icon's shape in its box, in units, or the tallest shape's where the
+         * lines stay together: so no icon moves the lines of its card off those of the next one.
+         */
+        private fun highest(top: Double): Double =
+            if (rules.linesTogether) min(top, (ICON_UNITS - TALLEST_SHAPE) / 2) else top
+
+        /**
          * Above the name: the first place of the name's capitals under a second value on
          * [baseline] with its icon at [iconY]. It leaves the gap two header lines have under the
          * second value's ink, and 3 clear px between the icon rows, and between the second value's
@@ -846,19 +875,24 @@ internal object HeaderLayout : FieldLayout {
          */
         private fun nameTop(t: Try, baseline: Int, iconY: Double): Int {
             val k = row.iconBox / ICON_UNITS
-            val bottom = if (t.chip != null) {
+            // A chip ends on its line, but where the lines stay together it takes a digit's room.
+            val bottom = if (t.chip != null && !rules.linesTogether) {
                 baseline.toDouble()
             } else {
-                val face = ValueRun.face(t.font)
-                val descent = le.metrics.text(face, t.size.toDouble(), t.text).descent
-                baseline + max(0.0, descent) + t.stroke / 2
+                val size = if (t.chip != null) t.valueSize else t.size
+                val text = if (t.chip != null) "0" else t.text
+                val descent =
+                    le.metrics.text(ValueRun.face(t.font), size.toDouble(), text).descent
+                baseline + max(0.0, descent) + BoldStroke.stroke(style.secondBold, size) / 2
             }
             var top = max(lines[1], JsMath.ceil(bottom) + (lines[1] - lines[0] - row.caps))
             fun lower(clear: Double) {
                 if (ROW_CLEAR - clear > 0) top += JsMath.ceil(ROW_CLEAR - clear)
             }
             fun mainY(): Double = NameLines.iconY(cell, top.toDouble())
-            lower(mainY() + t.mainShape.top * k - (iconY + t.secondShape.bottom * k))
+            val mainTop = highest(t.mainShape.top)
+            val secondBottom = ICON_UNITS - highest(ICON_UNITS - t.secondShape.bottom)
+            lower(mainY() + mainTop * k - (iconY + secondBottom * k))
             val left = cell.inkRight - t.width()
             t.shapes.forEachIndexed { i, shape ->
                 val x = iconX(cell, t.f.icons, i, style, le)

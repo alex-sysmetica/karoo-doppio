@@ -7,17 +7,21 @@ import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
+import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.withOwn
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
@@ -54,7 +58,32 @@ object Samples {
             .copy(tapIcon = TapMark.of(config))
     }
 
-    /** A house blend with the blend's own samples, for its card: as a pick of it draws. */
+    /** The specialty field of [slot], or the empty cup of a place without one ([special]). */
+    fun ofSpecial(ctx: BuildCtx, slot: SpecialSlot, focus: Int? = null): FieldShot {
+        val config = ctx.ui.specials[slot.n - 1]
+        return if (config.pours(ctx.catalogue)) special(ctx, slot, config, focus) else emptyCup(ctx)
+    }
+
+    /**
+     * The specialty field [config] with its samples, in the cell the app shows one in
+     * ([SpecialCell]). [focus]: the card a page is about, the others are faint.
+     */
+    fun special(
+        ctx: BuildCtx,
+        slot: SpecialSlot,
+        config: SpecialConfig,
+        focus: Int? = null,
+    ): FieldShot = FieldShot(
+        content = FieldAssembler.specialSample(slot, config, assemble(ctx), focus),
+        style = FieldAssembler.specialStyle(ctx.ui.style, ctx.ui.app),
+        palette = palette(ctx, ctx.ui.style),
+        cellKey = SpecialCell.KEY,
+    )
+
+    /**
+     * A house blend with the blend's own samples, for its card: as a pick of it draws, for a card
+     * of a specialty field in the style of its cards.
+     */
     fun ofBlend(ctx: BuildCtx, blend: HouseBlend): FieldShot = shot(
         ctx,
         FieldAssembler.sample(

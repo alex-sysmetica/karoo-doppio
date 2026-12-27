@@ -43,6 +43,7 @@ internal object EmptyLayout : FieldLayout {
         when (val content = spec.content) {
             is FieldContent.Unset -> unset(spec, content, le)
             is FieldContent.Values -> words(spec, content, le)
+            is FieldContent.Cards -> throw IllegalArgumentException("EmptyLayout plans one card")
         }
 
     /**
@@ -59,13 +60,25 @@ internal object EmptyLayout : FieldLayout {
     fun wordsSize(le: LayoutEnv): Double =
         le.tokens.type.empty.caps / le.tokens.type.label.capsRatio
 
+    /**
+     * The size of [text] as the words of [cell]: [wordsSize], or as much smaller as a card of a
+     * row needs, to start no further left than its icon (KE-201).
+     */
+    fun wordsSize(text: String, cell: Cell, le: LayoutEnv): Double {
+        val size = wordsSize(le)
+        val room = cell.valueRight - cell.m.iconLeft
+        val advance = le.metrics.text(Face.LABEL, size, text).advance
+        return if (advance <= room) size else size * room / advance
+    }
+
     /** [text] right-aligned where the main value ends, on [baseline]. */
     fun wordsOp(
         text: String,
         cell: Cell,
         le: LayoutEnv,
         baseline: Double = baseline(cell, le).toDouble(),
-    ): DrawOp.Line = rightAligned(text, wordsSize(le), baseline, ColourRole.Text, cell, le)
+    ): DrawOp.Line =
+        rightAligned(text, wordsSize(text, cell, le), baseline, ColourRole.Text, cell, le)
 
     private fun words(spec: FieldSpec, values: FieldContent.Values, le: LayoutEnv): FieldPlan {
         val main = values.main

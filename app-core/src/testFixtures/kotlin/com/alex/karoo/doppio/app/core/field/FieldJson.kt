@@ -78,6 +78,11 @@ object FieldJson {
                     } ?: JsonNull,
                 )
             }
+            is FieldContent.Cards -> {
+                put("type", "Cards")
+                put("cards", JsonArray(c.cards.map(::content)))
+                put("focus", c.focus)
+            }
             is FieldContent.Unset -> {
                 put("type", "Unset")
                 put("name", name(c.name))

@@ -6,6 +6,9 @@ import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.sun.LastPlace
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
@@ -14,7 +17,8 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * The decoded records of the file [SettingsCodec.FILE] at one moment. [fields] has one entry
- * per Blend, in slot order. [raw] holds the JSON object each record was read from or last
+ * per Blend, in slot order, [specials] one per place for a specialty field. [raw] holds the JSON
+ * object each record was read from or last
  * written as, by storage key; an absent or corrupt record has none. Records and raw objects are
  * swapped together, never apart.
  */
@@ -24,6 +28,7 @@ data class Snapshot(
     val app: AppSettings,
     val state: AppState,
     val raw: Map<String, JsonObject>,
+    val specials: List<SpecialConfig> = List(Specials.COUNT) { SpecialConfig() },
 ) {
     /** The text to store under [key], `null` when there is no record to store. */
     fun text(key: String): String? = raw[key]?.toString()
@@ -74,6 +79,7 @@ class SettingsCodec(colours: ColourTable) {
         }
         add("$FILE/$SCHEMA_KEY")
         slots.forEach { record(FILE, fieldKey(it), fieldShape) }
+        specialSlots.forEach { record(FILE, specialKey(it), specialShape) }
         record(FILE, STYLE_KEY, styleShape)
         record(FILE, APP_KEY, appShape)
         record(FILE, STATE_KEY, stateShape)
@@ -83,7 +89,7 @@ class SettingsCodec(colours: ColourTable) {
 
     /** The stored text of every constant of every enum a record stores, by the enum's name. */
     val enumTexts: Map<String, List<String>> =
-        (fieldShape.keys + styleShape.keys + appShape.keys)
+        (fieldShape.keys + specialShape.keys + styleShape.keys + appShape.keys)
             .mapNotNull { it.type as? EnumType<*> }
             .associate { it.name to it.texts }
 
@@ -107,6 +113,7 @@ class SettingsCodec(colours: ColourTable) {
             app = record(APP_KEY, appShape),
             state = record(STATE_KEY, stateShape),
             raw = raw,
+            specials = specialSlots.map { record(specialKey(it), specialShape) },
         )
         return Loaded(snapshot, corrupt)
     }
@@ -126,6 +133,9 @@ class SettingsCodec(colours: ColourTable) {
         slots.forEachIndexed { i, slot ->
             record(fieldKey(slot), fieldShape, old.fields[i], new.fields[i])
         }
+        specialSlots.forEachIndexed { i, slot ->
+            record(specialKey(slot), specialShape, old.specials[i], new.specials[i])
+        }
         record(STYLE_KEY, styleShape, old.style, new.style)
         record(APP_KEY, appShape, old.app, new.app)
         record(STATE_KEY, stateShape, old.state, new.state)
@@ -135,6 +145,7 @@ class SettingsCodec(colours: ColourTable) {
     // One record from its JSON text, by the rules of a stored one. null: it cannot be decoded.
 
     fun field(text: String): FieldConfig? = parse(text)?.let(fieldShape::decode)
+    fun special(text: String): SpecialConfig? = parse(text)?.let(specialShape::decode)
     fun style(text: String): StyleSettings? = parse(text)?.let(styleShape::decode)
     fun app(text: String): AppSettings? = parse(text)?.let(appShape::decode)
     fun state(text: String): AppState? = parse(text)?.let(stateShape::decode)
@@ -155,6 +166,9 @@ class SettingsCodec(colours: ColourTable) {
 
         /** The key of one Blend's record. */
         fun fieldKey(slot: Slot): String = "field.${slot.n}"
+
+        /** The key of one specialty field's record. */
+        fun specialKey(slot: SpecialSlot): String = "special.${slot.n}"
 
         /** Decodes the record [RIDE_KEY] of the file [RUNTIME_FILE]. It never throws. */
         fun readRide(kv: KeyValue): LoadedRide {
@@ -184,6 +198,7 @@ class SettingsCodec(colours: ColourTable) {
             requireNotNull(placeShape.merge(EMPTY, null, place)).toString()
 
         internal val slots = (1..Blends.COUNT).map(::Slot)
+        internal val specialSlots = (1..Specials.COUNT).map(::SpecialSlot)
 
         private val EMPTY = JsonObject(emptyMap())
 

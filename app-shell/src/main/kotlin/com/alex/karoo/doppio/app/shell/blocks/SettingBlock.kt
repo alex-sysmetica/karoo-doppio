@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.shell.blocks
 
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
@@ -35,8 +36,9 @@ import kotlin.math.min
  * picks it and comes back out, the current one too. A tap on a card picks it at once.
  *
  * The cards of a setting are as tall as its longest caption needs, and their fields fill the
- * card's width, at 70 % at most. Without a help line the cards follow the name. The page lies on
- * grey, so the cards stand as a list's do: [Dims.LIST_GAP] from the screen's sides and apart.
+ * card's width, at 70 % at most ([OptionLook]). Without a help line the cards follow the name. The
+ * page lies on grey, so the cards stand as a list's do: [Dims.LIST_GAP] from the screen's sides and
+ * apart.
  */
 fun settingBlock(
     col: Column<BuildCtx>,
@@ -45,6 +47,7 @@ fun settingBlock(
     help: StringId?,
     options: List<SettingOption>,
     columns: Int,
+    look: OptionLook = OptionLook.PREVIEW,
 ) {
     require(options.isNotEmpty()) { "The setting $key has no option" }
     val ctx = col.ctx
@@ -73,13 +76,13 @@ fun settingBlock(
     }
     val w = (Dims.LIST_W - GAP * (columns - 1)).toDouble() / columns
     val fields = options.first().fields.size
-    val scale = min(MAX_SCALE, (w - INSET - (fields - 1) * FIELD_GAP) / fields / PreviewCell.W)
+    val scale = min(look.maxScale, (w - INSET - (fields - 1) * FIELD_GAP) / fields / look.w)
     val captions = options.map {
         Lines.split(it.caption, TextStyle.CAPTION, w - CAPTION_OFF, ctx.measure)
     }
     val captionLines = captions.maxOf { it.size }
     val h = roundHalfUp(
-        CARD_TOP + PreviewCell.H * scale + CARD_GAP + CAPTION_PITCH * captionLines + CARD_BOTTOM,
+        CARD_TOP + look.h * scale + CARD_GAP + CAPTION_PITCH * captionLines + CARD_BOTTOM,
     )
     val top = col.y
     val rows = (options.size + columns - 1) / columns
@@ -113,6 +116,8 @@ fun settingBlock(
                 selected = option.selected,
                 scale = scale,
                 onGrey = true,
+                fieldW = look.w,
+                fieldH = look.h,
             ),
         )
         col.stop(
@@ -149,6 +154,17 @@ data class SettingOption(
     val pick: (BuildCtx) -> Unit,
 )
 
+/** The fields on a setting's cards: laid out at [w] × [h], and shown at [maxScale] at most. */
+class OptionLook(val w: Int, val h: Int, val maxScale: Double) {
+    companion object {
+        /** A field in the cell of every preview, at 70 % at most. */
+        val PREVIEW = OptionLook(PreviewCell.W, PreviewCell.H, 0.7)
+
+        /** One card of a specialty field, 140 px wide. */
+        val CARD = OptionLook(SpecialCell.CARD_W, SpecialCell.H, 140.0 / SpecialCell.CARD_W)
+    }
+}
+
 /** As the design rounds a card's height: half up. */
 private fun roundHalfUp(x: Double): Double = floor(x + 0.5)
 
@@ -163,10 +179,9 @@ private const val BEFORE_CARDS = 10
 private const val GAP = Dims.LIST_GAP
 private const val AFTER = 28
 
-/** A card: its border and inset, 24 px in all; 6 px between two fields; fields at 70 % at most. */
+/** A card: its border and inset, 24 px in all; 6 px between two fields. */
 private const val INSET = 24
 private const val FIELD_GAP = 6
-private const val MAX_SCALE = 0.7
 
 /** A card's height: 10 above the fields, 6 under them, the caption lines, 12 under them. */
 private const val CARD_TOP = 10.0

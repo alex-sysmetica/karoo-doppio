@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.field.layout.BaselineLayout
+import com.alex.karoo.doppio.app.core.field.layout.CardRow
 import com.alex.karoo.doppio.app.core.field.layout.Cells
 import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
 import com.alex.karoo.doppio.app.core.field.layout.FieldLayout
@@ -85,13 +86,49 @@ class FieldEngine(
     }
 
     /** May throw. Memoised by text shape. */
-    fun plan(spec: FieldSpec): FieldPlan = call {
-        val shown = yielded(spec)
-        plan(shown, layoutFor(shown))
-    }
+    fun plan(spec: FieldSpec): FieldPlan = call { each(spec, ::planned) }
 
     /** Never throws: the name on one line by Best fit, the main alone at its alone size. */
-    fun safePlan(spec: FieldSpec): FieldPlan = call { plan(spec, SafePlan) }
+    fun safePlan(spec: FieldSpec): FieldPlan = call { each(spec) { plan(it, SafePlan) } }
+
+    /**
+     * [one] of [spec], or a row of cards with [one] of each ([CardRow]). A card's cell has the
+     * numbers of a half-width one, and no card has a tap icon: its number fills it. Where the row
+     * has no room the first card is the field, tap icon and all.
+     */
+    private fun each(spec: FieldSpec, one: (FieldSpec) -> FieldPlan): FieldPlan {
+        val row = spec.content as? FieldContent.Cards ?: return one(spec)
+        fun style(card: Int) = spec.style.copy(zoneMeter = card in row.meters)
+        val places = CardRow.places(spec.cell.m, row.cards.size, le)
+            ?: return one(spec.copy(content = row.cards.first(), style = style(0)))
+        val rules = SecondaryRules.inCard(spec.style.secondaryRules)
+        val cards = places.mapIndexed { i, place ->
+            val card = spec.copy(
+                cell = Cells.of(place.cell, spec.cell.exact, le), content = row.cards[i],
+                style = style(i).copy(secondaryRules = rules), tapIcon = null,
+            )
+            PlacedCard(place.x, inCard(card, one))
+        }
+        return CardRow.plan(
+            spec.cell.m.w, spec.cell.m.h, cards, lines = !spec.env.cardsOff, focus = row.focus,
+            le = le,
+        )
+    }
+
+    /**
+     * [one] of a [card] of a row. A zone gets smaller to keep the bars the rider chose for it.
+     * Where they have no room at the smallest size either they go, and the number stays.
+     */
+    private fun inCard(card: FieldSpec, one: (FieldSpec) -> FieldPlan): FieldPlan {
+        val plan = one(card)
+        if (!card.style.zoneMeter || plan.fit.secondText != null) return plan
+        return one(card.copy(style = card.style.copy(zoneMeter = false)))
+    }
+
+    private fun planned(spec: FieldSpec): FieldPlan {
+        val shown = yielded(spec)
+        return plan(shown, layoutFor(shown))
+    }
 
     /**
      * The one main size of [cell] under Main size Same for all. Baseline only: a Header style
@@ -145,6 +182,7 @@ class FieldEngine(
         val values = when (val content = spec.content) {
             is FieldContent.Unset -> return EmptyLayout
             is FieldContent.Values -> content
+            is FieldContent.Cards -> throw IllegalArgumentException("each card has its own layout")
         }
         val header = spec.style.layout == Layout.HEADER
         val second = values.second
@@ -227,6 +265,7 @@ class FieldEngine(
                 icons = content.icons.map { place(it, style, header) },
                 second = content.second?.let { placed(it, style, header) },
             )
+            is FieldContent.Cards -> throw IllegalArgumentException("each card is placed alone")
         }
 
     private fun placed(second: Second, style: FieldStyle, header: Boolean): Second = when (second) {

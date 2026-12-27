@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.field.view
 
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.field.view.FieldSkeleton.Bone
 import org.junit.Assert.assertEquals
@@ -89,6 +90,31 @@ class FieldSkeletonTest {
         assertEquals(right(h[NAME]), right(h[SECOND]))
         assertTrue(h[NAME].y + h[NAME].h < h[SECOND].y)
         assertTrue(h[SECOND].y + h[SECOND].h < h[MAIN].y)
+    }
+
+    /** The lines of a row stand where the engine puts them, and each part between its own two. */
+    @Test
+    fun aRowIsOneCardWithALineBetweenItsParts() {
+        val row = FieldSkeleton.row(listOf(true, true, true), icons = true)
+        assertEquals(SpecialCell.W to SpecialCell.H, row.w to row.h)
+        assertEquals(listOf(159, 318), row.lines)
+        assertEquals(15, row.bones.size)
+        row.bones.chunked(5).forEachIndexed { i, part ->
+            val left = i * (SpecialCell.CARD_W - border)
+            for (b in part) {
+                assertTrue("$b", b.x >= left + border)
+                assertTrue("$b", b.x + b.w <= left + SpecialCell.CARD_W - border)
+                assertTrue("$b", b.y >= border && b.y + b.h <= row.h - border)
+            }
+        }
+    }
+
+    @Test
+    fun aRowLeavesOutWhatACardDoesNotDraw() {
+        val row = FieldSkeleton.row(listOf(true, false), icons = true)
+        assertEquals(FieldSkeleton.ROW_CARD, row.bones.take(5))
+        assertEquals(5 + 3, row.bones.size)
+        assertEquals(3 + 2, FieldSkeleton.row(listOf(true, false), icons = false).bones.size)
     }
 
     private fun forEachBone(check: (Bone) -> Unit) {

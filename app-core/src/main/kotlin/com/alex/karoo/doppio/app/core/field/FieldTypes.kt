@@ -71,6 +71,23 @@ sealed interface FieldContent {
     ) : FieldContent
 
     /**
+     * A specialty field of cards in a row (KE-201), the left one first: each is a field of its own,
+     * in the Header style. Where the cell has no room for the row, the first stands alone.
+     * [meters]: the cards whose zone has a bar per zone, by their number from 0, in place of
+     * [FieldStyle.zoneMeter], which is for one field. [focus]: the one card the app shows in full,
+     * the others faint; `null` on a ride page.
+     */
+    data class Cards(
+        val cards: List<Values>,
+        val meters: Set<Int> = emptySet(),
+        val focus: Int? = null,
+    ) : FieldContent {
+        init {
+            require(cards.isNotEmpty()) { "FieldContent.Cards: no card" }
+        }
+    }
+
+    /**
      * A Blend without a main, on a ride page and in the Karoo's editor: the unset tile.
      * [glyph] is `IconId("dp_glyph")`; [hint] and [hintShort] are the hint pair.
      */
@@ -348,7 +365,8 @@ sealed interface Shot
  * One field as an element of a screen shows it. [content] `null`: the app's empty cup, with
  * [emptyWords]; no plan is made. The rider's Bold main value and Bold second value travel in
  * [style] (`FieldStyle.mainBold`, `FieldStyle.secondBold`), so the plan draws them. [tapIcon]: the
- * field's tap icon ([TapMark]).
+ * field's tap icon ([TapMark]). [card]: of a row of cards ([FieldContent.Cards]), the only one
+ * that is shown, by its place from 0.
  */
 data class FieldShot(
     val content: FieldContent?,
@@ -358,6 +376,7 @@ data class FieldShot(
     val extra: FieldExtra? = null,
     val emptyWords: String? = null,
     val tapIcon: TapIcon? = null,
+    val card: Int? = null,
 ) : Shot
 
 /** One zone chip alone. */
@@ -373,4 +392,12 @@ object PreviewCell {
     const val KEY = "238x126"
     const val W = 238
     const val H = 126
+}
+
+/** The cell the app shows a specialty field in, and the width of one of its three cards there. */
+object SpecialCell {
+    const val KEY = "478x148"
+    const val W = 478
+    const val H = 148
+    const val CARD_W = 160
 }

@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.ui.TextStyle
@@ -71,8 +70,8 @@ class FieldOptionCardView(context: Context, private val fieldDeps: FieldDeps) :
             slots += PreviewSlot(fieldDeps, context) {}.also { addView(it.host) }
         }
         val scale = e.scale.toFloat()
-        val w = PreviewCell.W * scale
-        val h = PreviewCell.H * scale
+        val w = e.fieldW * scale
+        val h = e.fieldH * scale
         // A corner card's fields start at its padding; a card with the tick by the name says where.
         val top = if (e.tickAt == TickAt.CORNER) INSIDE else e.fieldsTop.toFloat()
         val left = when (e.tickAt) {

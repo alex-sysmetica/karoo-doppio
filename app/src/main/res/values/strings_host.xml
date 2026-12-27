@@ -20,4 +20,10 @@
   <string name="host_blend_14">Blend 14</string>
   <string name="host_blend_15">Blend 15</string>
   <string name="host_blend_description">Two shots of data in one field.</string>
+  <string name="host_special_1">Specialty 1</string>
+  <string name="host_special_2">Specialty 2</string>
+  <string name="host_special_3">Specialty 3</string>
+  <string name="host_special_4">Specialty 4</string>
+  <string name="host_special_5">Specialty 5</string>
+  <string name="host_special_description">Three values side by side.</string>
 </resources>

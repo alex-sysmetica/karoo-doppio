@@ -14,8 +14,8 @@ package com.alex.karoo.doppio.app.core.home
  *
  * By day a piece is listed while its box is on the picture. At night its lamps light the ground
  * beside it as well, so a piece is listed from [reach] px before its box comes in until [reach] px
- * after it has gone: its light comes and goes with it, not in one frame (KE-176). In the sky no
- * light passes its piece's box, so the sky is listed as by day.
+ * after it has gone: its light comes and goes with it, not in one frame (KE-176). In the sky and
+ * from what lies flat in a city no light passes its piece, so they are listed as by day.
  */
 class HomeFrame(private val world: HomeWorld, private val reach: Int = 0) {
     private val spec = world.spec
@@ -186,8 +186,7 @@ class HomeFrame(private val world: HomeWorld, private val reach: Int = 0) {
         val flat = world.lanes.getValue("cityGround")
         for (i in flat.indices) {
             val p = flat[i]
-            val wide = longer(p.n)
-            if (p.visIn - wide <= vRoad && p.visOut + wide >= vRoad) keep(p)
+            if (p.visIn <= vRoad && p.visOut >= vRoad) keep(p)
         }
         sortSc(::byOrd)
         for (i in 0 until scn) {
@@ -375,7 +374,8 @@ class HomeFrame(private val world: HomeWorld, private val reach: Int = 0) {
         val sp = world.span.getValue(laneId)
         val road = vRoad
         val beside = if (laneId == "sky") 0 else reach
-        val wide = if (beside == 0) 0 else longer(slowest(arr))
+        // The same in px of road, for the slowest piece: it takes the longest road.
+        val wide = if (beside == 0) 0 else beside * q / (4 * slowest(arr)) + 1
         var lo = 0
         var hi = arr.size
         val from = road - sp.after - 1 - wide
@@ -394,12 +394,6 @@ class HomeFrame(private val world: HomeWorld, private val reach: Int = 0) {
             if (left < w && right > 0) keep(p)
         }
     }
-
-    /**
-     * How many px of road what goes by at [n] thousandths of the road's speed is listed longer on
-     * either side, for its light: [reach] in px of the picture.
-     */
-    private fun longer(n: Int) = if (reach == 0) 0 else reach * q / (4 * n) + 1
 
     /** A lane has one speed, but what stands on a city's ground goes by as fast as it is near. */
     private fun slowest(arr: List<Placement>): Int {

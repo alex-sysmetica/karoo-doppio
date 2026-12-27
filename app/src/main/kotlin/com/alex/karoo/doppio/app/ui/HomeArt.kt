@@ -136,6 +136,9 @@ internal class HomeArt(
             )
         }
 
+        /** The middle of [piece], px from its origin at scale 1: a city's glow lies behind it. */
+        fun middleOf(piece: HomeSpec.Piece): Double = (piece.w2 / 2.0 - piece.ox2) / 2
+
         /** The cell to draw a piece at scale [z1000] from: its own, else the largest. */
         fun pick(cells: Array<Cell>, z1000: Int): Cell {
             for (c in cells) if (c.zc == z1000) return c

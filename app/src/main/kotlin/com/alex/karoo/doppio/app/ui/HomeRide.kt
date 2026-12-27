@@ -186,13 +186,13 @@ class HomeRide(
         private val land = world.spec.land
 
         /**
-         * By a piece's id: the middle of a skyline, which lights the sky behind it, in px from its
-         * origin at scale 1; not a number for any other piece. By day `null`.
+         * By a piece's id: the middle of a skyline ([HomeArt.middleOf]), which lights the sky behind
+         * it; not a number for any other piece. By day `null`.
          */
         private val skylines = night?.let { n ->
             DoubleArray(world.spec.pieces.size) {
                 val p = world.spec.pieces[it]
-                if (p.key.startsWith(n.art.glow.behind)) (p.w2 / 2.0 - p.ox2) / 2 else Double.NaN
+                if (p.key.startsWith(n.art.glow.behind)) HomeArt.middleOf(p) else Double.NaN
             }
         }
         private val paint = Paint(Paint.FILTER_BITMAP_FLAG)

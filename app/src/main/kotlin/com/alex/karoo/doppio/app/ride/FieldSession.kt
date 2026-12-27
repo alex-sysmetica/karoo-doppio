@@ -168,7 +168,8 @@ class FieldSession(
      * A ride field that is on screen for `standInAfterMs` with no frame shows its name and grey
      * shapes until its first one comes (KE-198). A field on another page shows none: the Karoo
      * starts the fields of all pages at once, and their shapes would be in the way of the page on
-     * screen.
+     * screen. Until the Karoo has told which page is open, each field counts as on screen, as for
+     * its frames ([RidePolicies.drawWhenPageUnknown]).
      *
      * Not a frame: neither the rhythm nor the SDK's gate counts it, and [deliver] cancels it. A
      * failure costs the stand-in and nothing else.

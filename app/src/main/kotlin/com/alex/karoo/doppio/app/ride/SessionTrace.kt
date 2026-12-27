@@ -60,8 +60,9 @@ enum class End {
  * side it is on, nor by the state of that side: the moment it turns is the sunset, or a place on
  * the route (KE-184).
  *
- * [now] is the session's clock: a test's lines have its virtual time. Two threads call it, the
- * session's collector and its send loop. It never throws: the session draws a ride's field.
+ * [now] is the session's clock: a test's lines have its virtual time. Several threads call it:
+ * the session's collector, its send loop, its stand-in and whoever closes it. It never throws:
+ * the session draws a ride's field.
  */
 class SessionTrace(
     private val log: RideLog,

@@ -19,8 +19,9 @@ interface FrameSink {
      * `null`: nothing is shown.
      *
      * The caller cancels it before the first [send]. Cancelled while [frame] waits or while it is
-     * painted, it shows nothing. Once its view update has begun, [send] comes after it, so it is
-     * never shown over a frame. The rest of its paint or that one call is all a frame waits for.
+     * painted, it shows nothing. Once its calls to the Karoo have begun, [send] comes after them,
+     * so it is never shown over a frame. A frame waits for the rest of its paint, or for those
+     * calls: the header's, which the frame would have made itself, and the view update.
      */
     suspend fun standIn(stamp: () -> Unit, frame: suspend () -> FieldFrame?)
 }

@@ -450,6 +450,8 @@ object StringsJa : Strings {
             "tap_bell_icon" to "ベルを表示",
             "tap_bell_icon_help" to "フィールドの小さなベルが、タップする場所の目印です。",
             "tap_bell_theme" to "テーマカラー",
+            "tap_bell_volume" to "ベルの音量",
+            "tap_bell_volume_help" to "音量を上げると、ベルの音が高く、長くなります。",
             "tap_none" to "なし",
             "tap_open_blend" to "このフィールドを開く",
             "tap_open_fields" to "すべてのフィールドを開く",

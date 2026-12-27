@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.shell.screens
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.IconSlot
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -79,9 +80,9 @@ object OnTapScreen : Screen<BuildCtx> {
 
     /**
      * The field's bell, under the options while Ring the bell is the choice: the example field
-     * ([example]), the switch Show the bell (`FieldConfig.tapIcon`) and, while it is on, Bell
-     * colour with its strip (`FieldConfig.tapIconColour`). ● stores either, the page stays and the
-     * example follows.
+     * ([example]), the switch Show the bell (`FieldConfig.tapIcon`), while it is on Bell colour
+     * with its strip (`FieldConfig.tapIconColour`), and Bell volume ([volume]). ● stores each, the
+     * page stays and the example follows.
      */
     private fun bell(col: Column<BuildCtx>, ctx: BuildCtx, slot: Slot) {
         example(col, ctx, slot)
@@ -91,18 +92,15 @@ object OnTapScreen : Screen<BuildCtx> {
             on = config.tapIcon,
         ) { c -> c.editor.field(slot) { it.copy(tapIcon = !it.tapIcon) } }
         rowList(col, listOf(row), gap = OPTION_GAP, toggleWords = false)
-        if (!config.tapIcon) return
+        if (config.tapIcon) colour(col, ctx, slot)
+        volume(col, ctx, slot)
+    }
+
+    /** Bell colour: its name over its strip. */
+    private fun colour(col: Column<BuildCtx>, ctx: BuildCtx, slot: Slot) {
+        val config = ctx.ui.fields[slot.n - 1]
         val name = ctx.t[StringIds.TAP_BELL_COLOUR]
-        val lines = Lines.split(name, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure)
-        col.add(
-            Text(
-                id = ElementId("l-bellColour"),
-                rect = Column.rect(Heights.text(TextStyle.LABEL, lines.size)),
-                style = TextStyle.LABEL,
-                lines = lines,
-            ),
-            LABEL_GAP,
-        )
+        label(col, ctx, "l-bellColour", name, LABEL_GAP)
         val colours = TapIconColour.entries
         greyStrip(
             col, ctx, "bellColour", name,
@@ -110,6 +108,44 @@ object OnTapScreen : Screen<BuildCtx> {
             current = colours.indexOf(config.tapIconColour),
             gapAfter = STRIP_GAP,
         ) { c, k -> c.editor.field(slot) { it.copy(tapIconColour = colours[k]) } }
+    }
+
+    /**
+     * Bell volume (`FieldConfig.bellVolume`, KE-196): its name, a line that says what a step
+     * changes, and a strip of the eight steps of [BellVolume]. It stands with the switch off too: the
+     * bell rings without its icon. A pick makes no sound.
+     */
+    private fun volume(col: Column<BuildCtx>, ctx: BuildCtx, slot: Slot) {
+        val name = ctx.t[StringIds.TAP_BELL_VOLUME]
+        label(col, ctx, "l-bellVolume", name, HELP_LINE_GAP)
+        help(col, ctx, "d-bellVolume", StringIds.TAP_BELL_VOLUME_HELP, gapAfter = LABEL_GAP)
+        val steps = BellVolume.STEPS.toList()
+        greyStrip(
+            col, ctx, "bellVolume", name,
+            words = steps.map { it.toString() },
+            current = steps.indexOf(ctx.ui.fields[slot.n - 1].bellVolume),
+            gapAfter = STRIP_GAP,
+        ) { c, k -> c.editor.field(slot) { it.copy(bellVolume = steps[k]) } }
+    }
+
+    /** The name [text] of a setting over its strip, with [gapAfter] px under it. */
+    private fun label(
+        col: Column<BuildCtx>,
+        ctx: BuildCtx,
+        id: String,
+        text: String,
+        gapAfter: Int,
+    ) {
+        val lines = Lines.split(text, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure)
+        col.add(
+            Text(
+                id = ElementId(id),
+                rect = Column.rect(Heights.text(TextStyle.LABEL, lines.size)),
+                style = TextStyle.LABEL,
+                lines = lines,
+            ),
+            gapAfter,
+        )
     }
 
     /**
@@ -274,8 +310,9 @@ object OnTapScreen : Screen<BuildCtx> {
     /** The example's band ends at the line over the switch, which is 2 px high, as a Blend's. */
     private const val BAND_GAP = 2
 
-    /** Bell colour: its name over its strip, and the strip over More actions. */
+    /** A bell's setting: its name or its help line over its strip, and the strip over the next. */
     private const val LABEL_GAP = 6
+    private const val HELP_LINE_GAP = 2
     private const val STRIP_GAP = 20
 
     /** Between More actions and the line under it. */

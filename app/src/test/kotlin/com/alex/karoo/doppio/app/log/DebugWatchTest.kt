@@ -79,18 +79,22 @@ class DebugWatchTest {
         assertEquals(listOf("display off", "display on"), log.details)
     }
 
-    /** A bell that is switched off and one without room look the same on the field, not here. */
+    /**
+     * A bell that is switched off and one without room look the same on the field, not here. The
+     * line says how loud it rings too (KE-196).
+     */
     @Test
     fun aBlendsLineSaysWhetherItsBellIsOn() = runTest {
         backgroundScope.launch { watch.run(watch.snapshot()) }
         runCurrent()
         val ring = FieldConfig(main = ValueIds.SPEED, tap = TapIds.RING_BELL)
-        for (field in listOf(ring, ring.copy(tapIcon = true), ring)) {
+        for (field in listOf(ring, ring.copy(tapIcon = true), ring.copy(bellVolume = 3))) {
             store.edit { field(Slot(3)) { field } }
             runCurrent()
         }
         val off = "set field=3 main=SPEED second=- tap=ring_bell"
-        assertEquals(listOf(off, "$off bell=TEXT", off), log.details)
+        val lines = listOf("$off volume=6", "$off volume=6 bell=TEXT", "$off volume=3")
+        assertEquals(lines, log.details)
     }
 
     /** The head of the file may be read before the change or after it: the line comes anyway. */

@@ -31,6 +31,7 @@ import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -187,7 +188,10 @@ class FieldSessionTest(private val measured: Measured) {
         assertEquals(TapTarget(PageLink.STYLE, Slot(1)), rig.sink.last.tap)
         rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.RING_BELL) } }
         advance(1_000)
-        assertEquals(RingBell, rig.sink.last.tap)
+        assertEquals(RingBell(BellVolume.DEFAULT), rig.sink.last.tap)
+        rig.store.edit { field(Slot(1)) { it.copy(bellVolume = 3) } }
+        advance(1_000)
+        assertEquals("a new volume goes out by itself", RingBell(3), rig.sink.last.tap)
         rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.NONE) } }
         advance(1_000)
         assertNull(rig.sink.last.tap)
@@ -1004,9 +1008,9 @@ class FieldSessionTest(private val measured: Measured) {
             listOf("why=first", "why=bell", "why=bell"),
             frames.map { it.split(' ')[2] },
         )
-        assertTrue(frames[0], " tap=BELL lane=" in frames[0])
-        assertTrue(frames[1], " tap=BELL bell=TEXT " in frames[1])
-        assertTrue(frames[2], " tap=BELL bell=GREY " in frames[2])
+        assertTrue(frames[0], " tap=BELL volume=6 lane=" in frames[0])
+        assertTrue(frames[1], " tap=BELL volume=6 bell=TEXT " in frames[1])
+        assertTrue(frames[2], " tap=BELL volume=6 bell=GREY " in frames[2])
     }
 
     /** The switch goes on because a field is stuck: nothing changes, and the state is there. */

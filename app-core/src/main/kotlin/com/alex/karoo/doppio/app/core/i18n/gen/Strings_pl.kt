@@ -486,6 +486,8 @@ object StringsPl : Strings {
             "tap_bell_icon" to "Pokaż dzwonek",
             "tap_bell_icon_help" to "Mały dzwonek na polu pokazuje, gdzie dotknąć.",
             "tap_bell_theme" to "Kolor motywu",
+            "tap_bell_volume" to "Głośność dzwonka",
+            "tap_bell_volume_help" to "Głośniejszy dzwonek dzwoni wyżej i dłużej.",
             "tap_none" to "Brak",
             "tap_open_blend" to "Otwórz to pole",
             "tap_open_fields" to "Otwórz wszystkie pola",

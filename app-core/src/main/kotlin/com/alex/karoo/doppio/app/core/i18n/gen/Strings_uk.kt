@@ -484,6 +484,8 @@ object StringsUk : Strings {
             "tap_bell_icon" to "Показати дзвінок",
             "tap_bell_icon_help" to "Маленький дзвіночок на полі показує, де торкнутися.",
             "tap_bell_theme" to "Колір теми",
+            "tap_bell_volume" to "Гучність дзвінка",
+            "tap_bell_volume_help" to "Гучніший дзвінок дзвонить вище й довше.",
             "tap_none" to "Немає",
             "tap_open_blend" to "Відкрити це поле",
             "tap_open_fields" to "Відкрити всі поля",

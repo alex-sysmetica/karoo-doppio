@@ -2,6 +2,8 @@ package com.alex.karoo.doppio.app.log
 
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.i18n.LangRule
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
 import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
@@ -49,6 +51,7 @@ class DebugWatch(
                 config.fields.value.mapIndexed { i, field ->
                     "set field=${i + 1} main=${field.main?.value ?: "-"} " +
                         "second=${field.second?.value ?: "-"} tap=${field.tap.value}" +
+                        volume(field).orEmpty() +
                         TapMark.of(field)?.let { " bell=${it.colour}" }.orEmpty()
                 }
             },
@@ -115,6 +118,10 @@ class DebugWatch(
 
     internal companion object {
         private const val MINUTE_MS = 60_000L
+
+        /** How loud a tap rings the bell, `null` under another On tap. */
+        private fun volume(field: FieldConfig): String? =
+            " volume=${field.bellVolume}".takeIf { field.tap == TapIds.RING_BELL }
 
         fun profile(profile: ProfileSnapshot?): String = if (profile == null) {
             "profile none"

@@ -441,6 +441,8 @@ object StringIds {
     val TAP_BELL_ICON = StringId("tap_bell_icon")
     val TAP_BELL_ICON_HELP = StringId("tap_bell_icon_help")
     val TAP_BELL_THEME = StringId("tap_bell_theme")
+    val TAP_BELL_VOLUME = StringId("tap_bell_volume")
+    val TAP_BELL_VOLUME_HELP = StringId("tap_bell_volume_help")
     val TAP_NONE = StringId("tap_none")
     val TAP_OPEN_BLEND = StringId("tap_open_blend")
     val TAP_OPEN_FIELDS = StringId("tap_open_fields")
@@ -866,6 +868,8 @@ object StringIds {
         TAP_BELL_ICON,
         TAP_BELL_ICON_HELP,
         TAP_BELL_THEME,
+        TAP_BELL_VOLUME,
+        TAP_BELL_VOLUME_HELP,
         TAP_NONE,
         TAP_OPEN_BLEND,
         TAP_OPEN_FIELDS,

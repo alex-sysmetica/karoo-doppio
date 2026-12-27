@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Stand-in for the one-colour glyph: one plain shape, black where the Karoo does not tint it. -->
+<!-- The icon of every Blend for the Karoo, one box of 24 per value. When a ride page opens, the
+     Karoo makes the cells first and asks Doppio for its views later: until then it draws this
+     icon and the field's name by itself. So these are two tiles that wait for the two icons,
+     as large as those, the second value's paler (KE-198). Black where the Karoo does not tint
+     it; the tint keeps the paler tile's alpha. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-  android:width="24dp"
+  android:width="48dp"
   android:height="24dp"
-  android:viewportWidth="24"
+  android:viewportWidth="48"
   android:viewportHeight="24">
   <path
     android:fillColor="#000000"
-    android:pathData="M4,4h16v16h-16z" />
+    android:pathData="M7,1.5h10a5.5,5.5 0,0 1,5.5 5.5v10a5.5,5.5 0,0 1,-5.5 5.5h-10a5.5,5.5 0,0 1,-5.5 -5.5v-10a5.5,5.5 0,0 1,5.5 -5.5z" />
+  <path
+    android:fillAlpha="0.4"
+    android:fillColor="#000000"
+    android:pathData="M31,1.5h10a5.5,5.5 0,0 1,5.5 5.5v10a5.5,5.5 0,0 1,-5.5 5.5h-10a5.5,5.5 0,0 1,-5.5 -5.5v-10a5.5,5.5 0,0 1,5.5 -5.5z" />
 </vector>

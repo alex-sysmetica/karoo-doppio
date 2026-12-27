@@ -189,4 +189,22 @@ data class FitInfo(
     val secondBaseline: Double?,
     val labelTop: Double?,
     val iconY: Double?,
-)
+) {
+    companion object {
+        /** Of a plan that fitted no text. */
+        val NONE = FitInfo(
+            main = 0,
+            second = 0,
+            secondText = null,
+            step = 0,
+            stepDown = 0,
+            name = "",
+            nameSize = 0.0,
+            sameSize = null,
+            cellExact = false,
+            secondBaseline = null,
+            labelTop = null,
+            iconY = null,
+        )
+    }
+}

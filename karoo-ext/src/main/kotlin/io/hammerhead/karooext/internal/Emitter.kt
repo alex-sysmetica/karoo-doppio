@@ -16,9 +16,10 @@
 
 /*
  * Modified by the Karoo Doppio project, 2026.
- * Change: ViewEmitter.updateView reads SystemClock.elapsedRealtime() instead of
+ * Changes: ViewEmitter.updateView reads SystemClock.elapsedRealtime() instead of
  * System.currentTimeMillis() for its 900 ms gate, so a system clock that steps back
  * cannot block a view's updates. This is the clock change of upstream pull request #88.
+ * ViewEmitter.updateStandIn is new: a view shown until the first updateView, outside that gate.
  * Nothing else in this file differs from karoo-ext 1.1.9.
  */
 
@@ -137,6 +138,17 @@ class ViewEmitter(
             return
         }
         lastViewUpdate = now
+        send(view)
+    }
+
+    /**
+     * Shows [view] until the first [updateView], which does not wait because of it.
+     *
+     * To be called once at most, and before any [updateView].
+     */
+    fun updateStandIn(view: RemoteViews) = send(view)
+
+    private fun send(view: RemoteViews) {
         val bundle = Bundle()
         bundle.putParcelable("view", view)
         bundle.putString(BUNDLE_PACKAGE, packageName)

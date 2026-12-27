@@ -133,6 +133,10 @@ class SessionTrace(
     @Synchronized
     fun still() = quietly { recording() }
 
+    /** The first frame is late: the view shows its stand-in. */
+    @Synchronized
+    fun stoodIn() = quietly { if (recording()) log.d { "view.standin $who" } }
+
     /** The two readings as they came, and whether the view is on screen. */
     @Synchronized
     fun inputs(cfg: FieldConfig, main: Reading?, second: Reading?, visible: Boolean) = quietly {

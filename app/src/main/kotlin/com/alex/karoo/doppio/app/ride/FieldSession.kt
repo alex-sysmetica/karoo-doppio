@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
+import com.alex.karoo.doppio.app.core.field.WaitingPlan
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
@@ -31,6 +32,8 @@ import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.core.model.isEmpty
+import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.PairUnit
@@ -47,6 +50,7 @@ import com.alex.karoo.doppio.kit.SendRhythm
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -57,8 +61,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -73,6 +79,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * [deps]' `page` is already bound to the session's data type id. [now] is the rhythm's clock,
  * one that never steps back. [onClose] runs once, when the session closes, whoever closes it.
+ *
+ * A first frame that is late has a stand-in: grey shapes and no text ([WaitingPlan]).
  *
  * A field never blanks: a failed assembly or plan falls back to the safe plan, a failed paint or
  * send keeps the last good frame, and only when nothing was sent yet and the safe plan fails too
@@ -90,6 +98,9 @@ class FieldSession(
     private val closed = AtomicBoolean(false)
 
     @Volatile private var job: Job? = null
+
+    /** The stand-in's: apart from [job], so it does not queue behind what makes that one late. */
+    @Volatile private var standIn: Job? = null
 
     private val rhythm = with(deps.policies.pacing) { SendRhythm(minGapMs, idleMs, secondLagMs) }
     private val env = FieldEnv(cardsOff = !view.boundaries, align = view.align)
@@ -125,12 +136,19 @@ class FieldSession(
     /** Starts the session in [scope]. A failure that nothing caught is logged, never thrown. */
     fun start(scope: CoroutineScope) {
         if (closed.get()) return
+        // It goes over to the sink's lane at once: neither the caller nor the scope's threads,
+        // which every field that opens now keeps busy, have a part in it.
+        standIn = scope.launch(uncaught(deps.log), CoroutineStart.UNDISPATCHED) { standIn() }
         val started = scope.launch(uncaught(deps.log)) { run() }
         job = started
         // A scope that has ended never runs the job: the session closes, at once or when the
         // job ends without having closed it.
         started.invokeOnCompletion { close(End.JOB) }
-        if (closed.get() || started.isCancelled) started.cancel().also { close(End.JOB) }
+        if (closed.get() || started.isCancelled) {
+            started.cancel()
+            standIn?.cancel()
+            close(End.JOB)
+        }
     }
 
     /**
@@ -141,7 +159,54 @@ class FieldSession(
         if (!closed.compareAndSet(false, true)) return
         trace.ended(by)
         job?.cancel()
+        standIn?.cancel()
         onClose(this)
+    }
+
+    /**
+     * A ride field that is on screen for `standInAfterMs` with no frame shows grey shapes until
+     * its first one comes (KE-198). A field on another page shows none: the Karoo starts the
+     * fields of all pages at once, and their shapes would be in the way of the page on screen.
+     *
+     * Not a frame: neither the rhythm nor the SDK's gate counts it, and [deliver] cancels it. A
+     * failure costs the stand-in and nothing else.
+     */
+    private suspend fun standIn() {
+        if (view.preview) return
+        try {
+            sink.standIn(trace::stoodIn) {
+                deps.page.visible(BOUND_TYPE_ID, view)
+                    .mapLatest { on -> on.also { if (on) delay(deps.policies.standInAfterMs) } }
+                    .first { it }
+                waitingFrame()
+            }
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            trace.failed("standIn", t)
+        }
+    }
+
+    /**
+     * The Blend's shapes in its style as it is now. `null`: it has no values to wait for, or one
+     * that this build does not know, and will be drawn as unset.
+     */
+    private fun waitingFrame(): FieldFrame? {
+        val cfg = deps.config.field(slot).value
+        val style = deps.config.style.value
+        if (cfg.isEmpty || !cfg.known(deps.catalogue)) return null
+        return FieldFrame(
+            plan = WaitingPlan.of(
+                resolved.metrics,
+                FieldAssembler.style(style, deps.config.app.value, cfg.style),
+                second = cfg.second != null,
+                FieldTokensGen,
+            ),
+            palette = FieldPalette.of(
+                FieldAssembler.palette(style, deps.theme.reread()), ColourTableGen, FieldTokensGen,
+            ),
+            description = "",
+        )
     }
 
     private suspend fun run() {
@@ -441,6 +506,8 @@ class FieldSession(
      */
     private suspend fun deliver(frame: FieldFrame): Sent {
         var stamped = false
+        // The sink's lane is the frame's from here on.
+        standIn?.cancel()
         trace.paints()
         try {
             sink.send(frame) {
@@ -564,7 +631,7 @@ class FieldSession(
             deps.log.count(slot, Counter.BLANK)
         }
         return FieldFrame(
-            plan = FieldPlan(view.w, view.h, emptyList(), BLANK_FIT, headerBandPx = 0),
+            plan = FieldPlan(view.w, view.h, emptyList(), FitInfo.NONE, headerBandPx = 0),
             palette = FieldPalette.of(BLANK_PALETTE, ColourTableGen, FieldTokensGen),
             description = "",
         )
@@ -629,21 +696,6 @@ class FieldSession(
 
         /** The reading kind of a failed assembly. */
         val FAILED = Any()
-
-        val BLANK_FIT = FitInfo(
-            main = 0,
-            second = 0,
-            secondText = null,
-            step = 0,
-            stepDown = 0,
-            name = "",
-            nameSize = 0.0,
-            sameSize = null,
-            cellExact = false,
-            secondBaseline = null,
-            labelTop = null,
-            iconY = null,
-        )
 
         /** A plan with no ops paints nothing: any palette will do. The stored default's. */
         val BLANK_PALETTE = StyleSettings().let {

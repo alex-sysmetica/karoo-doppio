@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.field.paint.FieldPainter
 import com.alex.karoo.doppio.kit.CellViews
 import io.hammerhead.karooext.internal.ViewEmitter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -48,13 +49,7 @@ class RideFieldHost(
     private val taps = LastMade(::intentOf)
 
     override suspend fun send(frame: FieldFrame, stamp: () -> Unit) = withContext(lane) {
-        val field = if (REUSE_BITMAP) {
-            FieldBitmaps.render(frame.plan, frame.palette, painter, into = bitmap).also {
-                bitmap = it
-            }
-        } else {
-            FieldBitmaps.render(frame.plan, frame.palette, painter)
-        }
+        val field = paint(frame)
         if (!bytesWritten) {
             bytesWritten = true
             log.i(
@@ -68,6 +63,24 @@ class RideFieldHost(
         )
         stamp()
         emitter.updateView(views)
+    }
+
+    /** While [frame] waits it leaves the lane free: a frame that comes meanwhile goes first. */
+    override suspend fun standIn(stamp: () -> Unit, frame: suspend () -> FieldFrame?) =
+        withContext(lane) {
+            val made = frame() ?: return@withContext
+            val views = CellViews.of(
+                context.packageName, paint(made), made.plan.headerBandPx, made.description,
+            )
+            ensureActive()
+            stamp()
+            emitter.updateStandIn(views)
+        }
+
+    private fun paint(frame: FieldFrame): Bitmap = if (REUSE_BITMAP) {
+        FieldBitmaps.render(frame.plan, frame.palette, painter, into = bitmap).also { bitmap = it }
+    } else {
+        FieldBitmaps.render(frame.plan, frame.palette, painter)
     }
 
     /** What the Karoo sends at a tap on the field. Immutable, as the Karoo's Android 12 asks. */

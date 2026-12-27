@@ -11,6 +11,7 @@ import androidx.core.graphics.toColorInt
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.Fill
 import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.IconPaths
@@ -48,27 +49,29 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
 
     /**
      * Shows the skeleton of a field still being planned: the field's card at the preview cell's
-     * size, white and edged as [show] draws it, with [bones] in grey [bone] where the icons, the
-     * name and the values will stand ([FieldSkeleton]). Scaled by [scale] and turned by
-     * [rotationDeg] about the centre, as the field will be, so the field comes into a frame
-     * already in place.
+     * size, in the cell colour of [theme] and edged as [show] draws it, with [bones] in grey
+     * [bone] where the icons, the name and the values will stand ([FieldSkeleton]). Scaled by
+     * [scale] and turned by [rotationDeg] about the centre, as the field will be, so the field
+     * comes into a frame already in place.
      */
     fun showSkeleton(
         bones: List<FieldSkeleton.Bone>,
         bone: Int,
+        theme: Theme,
         scale: Float,
         rotationDeg: Float = 0f,
     ) {
-        shown = Shown.Skeleton(bones, bone, scale, rotationDeg)
+        shown = Shown.Skeleton(bones, bone, theme, scale, rotationDeg)
         invalidate()
     }
 
     /**
      * Shows the app's empty cup: no plan, a dashed frame with [words] centred, at the preview
-     * cell's size, scaled by [scale]. [CardLook.BARE] leaves out its white fill.
+     * cell's size, scaled by [scale]. [CardLook.BARE] leaves out its fill, the cell colour of
+     * [theme].
      */
-    fun showEmptyCup(words: String, card: CardLook, scale: Float) {
-        shown = Shown.Cup(words, card, scale)
+    fun showEmptyCup(words: String, card: CardLook, theme: Theme, scale: Float) {
+        shown = Shown.Cup(words, card, theme, scale)
         invalidate()
     }
 
@@ -103,9 +106,9 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
         canvas.drawRoundRect(rect, radius, radius, edged(BORDER))
     }
 
-    /** The skeleton: the light card of the preview cell, then its grey shapes. */
+    /** The skeleton: the card of the preview cell, then its grey shapes. */
     private fun skeleton(canvas: Canvas, skeleton: Shown.Skeleton) {
-        card(canvas, PreviewCell.W, PreviewCell.H, SKELETON_CELL)
+        card(canvas, PreviewCell.W, PreviewCell.H, cell(skeleton.theme))
         val paint = filled(skeleton.bone)
         for (bone in skeleton.bones) {
             rect.set(bone.x, bone.y, bone.x + bone.w, bone.y + bone.h)
@@ -113,19 +116,22 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
         }
     }
 
-    /** The empty cup, as the app's design draws it, with the card's radius. Light only. */
+    /** The empty cup, as the app's design draws it, with the card's radius. */
     private fun cup(canvas: Canvas, cup: Shown.Cup) {
         cardRect(PreviewCell.W, PreviewCell.H)
-        if (cup.card == CardLook.CARD) canvas.drawRoundRect(rect, radius, radius, filled(CUP_FILL))
+        if (cup.card == CardLook.CARD) {
+            canvas.drawRoundRect(rect, radius, radius, filled(cell(cup.theme)))
+        }
+        val dark = cup.theme == Theme.DARK
         // The edge lies inside the card's outline, its dashes evenly round it (CupEdge).
         val inset = CupEdge.INSET
         rect.set(inset, inset, PreviewCell.W - inset, PreviewCell.H - inset)
-        val edge = edged(CUP_EDGE).apply {
+        val edge = edged(if (dark) CUP_EDGE_DARK else CUP_EDGE).apply {
             strokeWidth = CupEdge.LINE
             pathEffect = CUP_DASH
         }
         canvas.drawRoundRect(rect, CupEdge.radius, CupEdge.radius, edge)
-        words.color = CUP_WORDS
+        words.color = if (dark) CUP_WORDS_DARK else CUP_WORDS
         words.textSize = CUP_SIZE
         words.getFontMetrics(metrics)
         val x = (PreviewCell.W - words.advance(cup.words)) / 2f
@@ -178,27 +184,38 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
         data class Skeleton(
             val bones: List<FieldSkeleton.Bone>,
             val bone: Int,
+            val theme: Theme,
             override val scale: Float,
             override val rotationDeg: Float,
         ) : Shown
 
-        data class Cup(val words: String, val card: CardLook, override val scale: Float) : Shown
+        data class Cup(
+            val words: String,
+            val card: CardLook,
+            val theme: Theme,
+            override val scale: Float,
+        ) : Shown
     }
 
     private companion object {
-        /** The skeleton's card: the light cell, as the app's previews are light. */
-        val SKELETON_CELL = FieldTokensGen.colors.light.cell.toColorInt()
+        /** The cell of a ride page in each theme: the ground of the skeleton and of the cup. */
+        val CELL_LIGHT = FieldTokensGen.colors.light.cell.toColorInt()
+        val CELL_DARK = FieldTokensGen.colors.dark.cell.toColorInt()
+
+        fun cell(theme: Theme): Int = if (theme == Theme.DARK) CELL_DARK else CELL_LIGHT
 
         /** The card's border, the same grey in both themes. */
         val BORDER = FieldTokensGen.colors.light.border.toColorInt()
 
         /**
-         * The empty cup of the app's design: white, a dashed grey edge ([CupEdge]), the words in
-         * the grey mono face at 500 and 22 px: Plex Mono, Japanese in Plex Sans JP (KE-32).
+         * The empty cup of the app's design: the cell, a dashed grey edge ([CupEdge]), the words
+         * in the grey mono face at 500 and 22 px: Plex Mono, Japanese in Plex Sans JP (KE-32).
+         * On black the edge is as quiet as it is on white (KE-176).
          */
-        val CUP_FILL = FieldTokensGen.colors.light.cell.toColorInt()
         val CUP_EDGE = "#A8A8A8".toColorInt()
         val CUP_WORDS = "#8A8A8A".toColorInt()
+        val CUP_EDGE_DARK = "#585858".toColorInt()
+        val CUP_WORDS_DARK = "#8A8A8A".toColorInt()
         const val CUP_WEIGHT = 500
         const val CUP_SIZE = 22f
         val CUP_DASH = DashPathEffect(CupEdge.intervals(), 0f)

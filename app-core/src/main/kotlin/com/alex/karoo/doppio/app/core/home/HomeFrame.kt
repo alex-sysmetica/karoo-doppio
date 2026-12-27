@@ -11,8 +11,13 @@ package com.alex.karoo.doppio.app.core.home
  * The list and its items are this frame's own and change at the next call: each placement keeps
  * its item, made the first time it is drawn; a frame only moves x and the frame keys, so drawing
  * allocates nothing once the pieces on screen have been seen. Main thread only.
+ *
+ * By day a piece is listed while its box is on the picture. At night its lamps light the ground
+ * beside it as well, so a piece is listed from [reach] px before its box comes in until [reach] px
+ * after it has gone: its light comes and goes with it, not in one frame (KE-176). In the sky no
+ * light passes its piece's box, so the sky is listed as by day.
  */
-class HomeFrame(private val world: HomeWorld) {
+class HomeFrame(private val world: HomeWorld, private val reach: Int = 0) {
     private val spec = world.spec
     private val q = spec.q
     private val w = spec.w
@@ -181,7 +186,8 @@ class HomeFrame(private val world: HomeWorld) {
         val flat = world.lanes.getValue("cityGround")
         for (i in flat.indices) {
             val p = flat[i]
-            if (p.visIn <= vRoad && p.visOut >= vRoad) keep(p)
+            val wide = longer(p.n)
+            if (p.visIn - wide <= vRoad && p.visOut + wide >= vRoad) keep(p)
         }
         sortSc(::byOrd)
         for (i in 0 until scn) {
@@ -363,26 +369,43 @@ class HomeFrame(private val world: HomeWorld) {
         }
     }
 
-    /** Adds the pieces of lane [laneId] on screen at the frame's road. */
+    /** Adds the pieces of lane [laneId] on screen at the frame's road, or [reach] px beside it. */
     private fun liveN(laneId: String) {
         val arr = world.lanes.getValue(laneId)
         val sp = world.span.getValue(laneId)
         val road = vRoad
+        val beside = if (laneId == "sky") 0 else reach
+        val wide = if (beside == 0) 0 else longer(slowest(arr))
         var lo = 0
         var hi = arr.size
-        val from = road - sp.after - 1
+        val from = road - sp.after - 1 - wide
         while (lo < hi) {
             val m = (lo + hi) ushr 1
             if (arr[m].tp < from) lo = m + 1 else hi = m
         }
-        val to = road + sp.before + 1
+        val to = road + sp.before + 1 + wide
         for (i in lo until arr.size) {
             val p = arr[i]
             walked++
             if (p.tp > to) break
             val x = xOf(p)
-            if (x + p.el.toDouble() / q < w && x + p.er.toDouble() / q > 0) keep(p)
+            val left = x + p.el.toDouble() / q - beside
+            val right = x + p.er.toDouble() / q + beside
+            if (left < w && right > 0) keep(p)
         }
+    }
+
+    /**
+     * How many px of road what goes by at [n] thousandths of the road's speed is listed longer on
+     * either side, for its light: [reach] in px of the picture.
+     */
+    private fun longer(n: Int) = if (reach == 0) 0 else reach * q / (4 * n) + 1
+
+    /** A lane has one speed, but what stands on a city's ground goes by as fast as it is near. */
+    private fun slowest(arr: List<Placement>): Int {
+        var n = 1000
+        for (i in arr.indices) if (arr[i].n < n) n = arr[i].n
+        return n
     }
 
     private fun keep(p: Placement) {

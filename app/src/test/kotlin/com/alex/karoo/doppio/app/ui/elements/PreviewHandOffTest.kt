@@ -37,7 +37,8 @@ import org.junit.Test
 class PreviewHandOffTest {
     private val lane = Lane()
     private val drawn = ArrayList<String>()
-    private val slot = PreviewHandOff(lane::request, Recorder(drawn))
+    private val themes = ArrayList<Theme>()
+    private val slot = PreviewHandOff(lane::request, Recorder(drawn, themes))
 
     @Test
     fun aFieldBeingPlannedShowsItsSkeletonThenTheField() {
@@ -46,6 +47,16 @@ class PreviewHandOffTest {
 
         lane.answer(FIELD, "power")
         assertEquals(listOf("skeleton HEADER 0.7 -3.0", "field power CARD 0.7 -3.0"), drawn)
+    }
+
+    /** What stands in for a field, and the cup, lie on the ground of the shot's theme (KE-176). */
+    @Test
+    fun theSkeletonAndTheCupAreInTheThemeOfTheirShot() {
+        val dark = PALETTE.copy(theme = Theme.DARK)
+        slot.show(FIELD.copy(palette = dark), CardLook.CARD, SCALE, TURN)
+        slot.show(CUP.copy(palette = dark), CardLook.CARD, SCALE, TURN)
+        slot.show(CUP, CardLook.CARD, SCALE, TURN)
+        assertEquals(listOf(Theme.DARK, Theme.DARK, Theme.LIGHT), themes)
     }
 
     @Test
@@ -181,16 +192,21 @@ class PreviewHandOffTest {
         }
     }
 
-    private class Recorder(private val drawn: MutableList<String>) : PreviewHandOff.Face<String> {
+    private class Recorder(
+        private val drawn: MutableList<String>,
+        private val themes: MutableList<Theme>,
+    ) : PreviewHandOff.Face<String> {
         override fun field(frame: String, card: CardLook, scale: Float, rotationDeg: Float) {
             drawn += "field $frame $card $scale $rotationDeg"
         }
 
         override fun skeleton(
             bones: List<FieldSkeleton.Bone>,
+            theme: Theme,
             scale: Float,
             rotationDeg: Float,
         ) {
+            themes += theme
             val name = when (bones) {
                 FieldSkeleton.HEADER -> "HEADER"
                 FieldSkeleton.BASELINE -> "BASELINE"
@@ -199,7 +215,8 @@ class PreviewHandOffTest {
             drawn += "skeleton $name $scale $rotationDeg"
         }
 
-        override fun cup(words: String, card: CardLook, scale: Float) {
+        override fun cup(words: String, card: CardLook, theme: Theme, scale: Float) {
+            themes += theme
             drawn += "cup $words $card $scale"
         }
     }

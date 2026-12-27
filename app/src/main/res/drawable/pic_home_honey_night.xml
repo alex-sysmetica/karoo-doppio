@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Home picture at night, standing still. Made by the exporter of the Home picture. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/pic_home_still_night" />
+    <item android:drawable="@drawable/pic_home_front_honey_night" />
+</layer-list>

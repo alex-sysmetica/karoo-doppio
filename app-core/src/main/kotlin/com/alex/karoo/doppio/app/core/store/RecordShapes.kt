@@ -21,6 +21,7 @@ import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapId
@@ -324,6 +325,7 @@ internal val appShape = RecordShape(
         JsonKey("mechanicTexts", boolean, AppSettings::mechanicTexts) {
             copy(mechanicTexts = it)
         },
+        JsonKey("nightMode", enumOf<NightMode>(), AppSettings::nightMode) { copy(nightMode = it) },
     ),
 )
 
@@ -336,6 +338,7 @@ internal val stateShape = RecordShape(
         JsonKey("kitSeen", boolean, AppState::kitSeen) { copy(kitSeen = it) },
         JsonKey("cardHelpSeen", boolean, AppState::cardHelpSeen) { copy(cardHelpSeen = it) },
         JsonKey("voiceAsked", boolean, AppState::voiceAsked) { copy(voiceAsked = it) },
+        JsonKey("nightSeen", boolean, AppState::nightSeen) { copy(nightSeen = it) },
     ),
 )
 

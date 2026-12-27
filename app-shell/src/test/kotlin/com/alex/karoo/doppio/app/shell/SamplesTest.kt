@@ -54,6 +54,17 @@ class SamplesTest {
         assertEquals(Theme.LIGHT, shot.palette.theme)
     }
 
+    /** On a page in night colours every example field is in the dark theme (KE-176). */
+    @Test
+    fun theExampleFieldsOfANightPageAreDark() {
+        val line = ScreenFixtures.line(Lang("en"), "fields__night")
+        val ctx = line.ctx()
+        assertEquals(Theme.DARK, Samples.palette(ctx).theme)
+        assertEquals(Theme.DARK, Samples.ofSlot(ctx, Slot(1)).palette.theme)
+        val recorded = line.elements.flatMap { it.f }
+        assertEquals(setOf(Theme.DARK), recorded.map { it.palette.theme }.toSet())
+    }
+
     /** In 12 hours a clock sample is what the formatter gives, whatever its mark is. */
     @Test
     fun aClockSampleFollowsThe12HourClock() {

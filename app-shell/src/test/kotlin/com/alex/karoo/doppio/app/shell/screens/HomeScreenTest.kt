@@ -85,20 +85,39 @@ class HomeScreenTest {
     }
 
     /**
-     * The content is 1164 high with the hint card and 1040 without while every row is 103 and
+     * The content is 1164 high with a hint card and 1040 without while every row is 103 and
      * the card 104 high, as in the design; a row or the card that grows with its lines makes it
-     * as much longer, and the cards follow the rows.
+     * as much longer, and the cards follow the rows. There is one hint card at most: how to add
+     * Doppio to a ride page, or once it is there the one about night mode, or none.
      */
     @Test
-    fun theContentIs1164HighWithTheHintCardAnd1040Without() {
-        val fresh = build("home__fresh")
-        val filled = build("home__filled")
-        assertTrue(fresh.has("hint"))
-        assertFalse(filled.has("hint"))
-        assertEquals(1164 + fresh.grown(), fresh.contentHeight.toDouble(), 0.0)
-        assertEquals(1040 + filled.grown(), filled.contentHeight.toDouble(), 0.0)
-        assertTheCardsFollowTheRows(fresh)
-        assertTheCardsFollowTheRows(filled)
+    fun theContentIs1164HighWithAHintCardAnd1040Without() {
+        val cards = mapOf("fresh" to "hint", "filled" to "night", "night" to null)
+        for ((state, card) in cards) {
+            val frame = build("home__$state")
+            assertEquals(state, listOfNotNull(card), HINTS.filter(frame::has))
+            val height = (if (card == null) 1040 else 1164) + frame.grown()
+            assertEquals(state, height, frame.contentHeight.toDouble(), 0.0)
+            assertTheCardsFollowTheRows(frame)
+        }
+    }
+
+    /**
+     * ● on the card about night mode opens Settings, whose first row turns it on, and the card
+     * has done its work: it is gone, with night mode still off (KE-176).
+     */
+    @Test
+    fun theCardAboutNightModeOpensSettingsAndIsGone() {
+        val line = ScreenFixtures.line(en, "home__filled")
+        val editor = FakeEditor(line.ui)
+        val ctx = line.ctx(editor)
+        val outcome = HomeScreen.build(ctx).stops.single { it.id == StopId("night") }.press(ctx)
+        assertEquals(Route(ScreenId.SETTINGS), outcome?.go)
+        assertEquals("the way back finds its row", StopId("rSettings"), outcome?.focus)
+        assertEquals(line.ui.app, editor.ui.app)
+        assertEquals(line.ui.state.copy(nightSeen = true), editor.ui.state)
+        val again = HomeScreen.build(line.ctx(editor))
+        assertEquals(emptyList<String>(), HINTS.filter(again::has))
     }
 
     /**
@@ -117,9 +136,9 @@ class HomeScreenTest {
         assertEquals(690.0, fresh.at("hint").rect.y, 0.0)
         assertEquals(1194, fresh.contentHeight)
         assertTheCardsFollowTheRows(fresh)
-        val filled = HomeScreen.build(byLength("home__filled", WIDE))
-        assertEquals(1070, filled.contentHeight)
-        assertTheCardsFollowTheRows(filled)
+        val without = HomeScreen.build(byLength("home__night", WIDE))
+        assertEquals(1070, without.contentHeight)
+        assertTheCardsFollowTheRows(without)
     }
 
     /** No back pill and no Close pill: ◀ leaves Doppio. */
@@ -263,13 +282,13 @@ class HomeScreenTest {
 
     /** How much more than 103 the rows and than 104 the hint card are high, together. */
     private fun ScreenFrame<BuildCtx>.grown(): Double {
-        val hint = elements.singleOrNull { it.id.id == "hint" }
+        val hint = elements.singleOrNull { it.id.id in HINTS }
         val rows = ROWS.sumOf { at(it).rect.h - Dims.ROW_H }
         return rows + (hint?.rect?.h?.minus(Heights.HINT_H) ?: 0.0)
     }
 
     /**
-     * Each row is as high as its lines need ([Heights.row]), one under the other; the hint card
+     * Each row is as high as its lines need ([Heights.row]), one under the other; a hint card
      * too ([Heights.hint]), 11 px under the rows, and the news heading 20 px under it, else 11 px
      * under the rows.
      */
@@ -280,7 +299,7 @@ class HomeScreenTest {
         }
         rows.zipWithNext { a, b -> assertEquals(b.id.id, a.rect.y + a.rect.h, b.rect.y, 0.0) }
         val cards = rows.last().rect.let { it.y + it.h } + ROWS_TO_CARDS
-        val hint = frame.elements.singleOrNull { it.id.id == "hint" } as Card?
+        val hint = frame.elements.singleOrNull { it.id.id in HINTS } as Card?
         val heading = if (hint == null) {
             cards
         } else {
@@ -297,6 +316,9 @@ class HomeScreenTest {
 
         /** Fields, Style and Settings. */
         val ROWS = listOf("rFields", "rStyle", "rSettings")
+
+        /** The two hint cards, of which Home shows one at most. */
+        val HINTS = listOf("hint", "night")
 
         /** The cards 11 px under the rows; the news heading 20 px under the hint card. */
         const val ROWS_TO_CARDS = 11.0

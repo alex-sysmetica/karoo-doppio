@@ -14,7 +14,7 @@ import org.junit.Test
 class StageKeeperTest {
     private val loader = ByHand()
     private val main = ByHand()
-    private val keeper = StageKeeper(loader, main)
+    private val keeper = StageKeeper<PictureRef>(loader, main)
 
     /** Each picture loaded, in order. */
     private val loads = mutableListOf<PictureRef>()

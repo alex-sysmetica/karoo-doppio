@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
@@ -333,6 +334,11 @@ object RecordPlan {
             only(ScreenId.SETTINGS, ScreenId.CARD_COLOUR),
         ),
         State(
+            "night",
+            filled.copy(app = filled.app.copy(nightMode = NightMode.ON)),
+            only(ScreenId.HOME, ScreenId.SETTINGS, ScreenId.FIELDS, ScreenId.STYLE),
+        ),
+        State(
             "tap_set",
             filled.copy(
                 fields = filled.fields.mapIndexed { i, f ->
@@ -455,13 +461,13 @@ object RecordPlan {
         // ends on Home, as the rider is set up
         Walk(
             "show_tour", true, "intro_again", Route(ScreenId.SETTINGS),
-            times(7, down) + listOf(select, down, down, select, select, up, up, select),
+            times(8, down) + listOf(select, down, down, select, select, up, up, select),
             ScreenId.HOME,
         ),
         // Settings › Developer › Welcome setup › Show now, then ◀: the page is under it
         Walk(
             "show_setup", true, "intro_again", Route(ScreenId.SETTINGS),
-            times(7, down) + listOf(select) + times(4, down) + listOf(select, back),
+            times(8, down) + listOf(select) + times(4, down) + listOf(select, back),
             ScreenId.DEVELOPER,
         ),
         Walk(
@@ -573,7 +579,7 @@ object RecordPlan {
         ),
         Walk(
             "card_colour", true, "fresh", Route(ScreenId.SETTINGS),
-            times(5, down) + listOf(select, down, select, back), ScreenId.SETTINGS,
+            times(6, down) + listOf(select, down, select, back), ScreenId.SETTINGS,
         ),
     )
 }

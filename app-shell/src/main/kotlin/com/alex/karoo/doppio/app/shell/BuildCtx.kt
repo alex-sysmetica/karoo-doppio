@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightRule
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.store.Editor
 import com.alex.karoo.doppio.ui.KitTexts
@@ -59,6 +60,13 @@ class BuildCtx(
 
     /** Settings › Accessibility › Text on buttons. */
     override val buttonText: Boolean get() = ui.app.buttonText
+
+    /**
+     * The pages are in night colours ([NightRule]). A screen names no colour: it reads this for
+     * the theme of the fields it shows, for the rows of Night mode in Settings and for Home's
+     * card about it.
+     */
+    val night: Boolean get() = NightRule.night(ui.app)
 
     /**
      * Field names in English as it is in effect: the rider's switch, else on while the Karoo is

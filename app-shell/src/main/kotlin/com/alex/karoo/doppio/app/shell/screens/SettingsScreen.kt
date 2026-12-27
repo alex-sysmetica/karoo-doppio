@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.shell.screens
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.IconSlot
+import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.gen.AppInfoGen
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
@@ -33,12 +34,12 @@ import com.alex.karoo.doppio.ui.kit.Speak
 /**
  * The screen `settings`: one list of rows and two plain bands from the top, then the footer.
  *
- * The switch Update notices, Language, the row Accessibility (its switches on a page of their
- * own), the band Control Center with its switch and Card colour, then the band About with Help
- * build Doppio, Developer (its rows on a page of their own) and Licences. A switch flips its
- * setting and the page stays; a row opens its screen. The footer names the version and the
- * repository's short address. The page lies on grey, which shows over the first row and round the
- * footer; its rows are white.
+ * The switches Night mode (KE-176) and Update notices, Language, the row Accessibility (its
+ * switches on a page of their own), the band Control Center with its switch and Card colour, then
+ * the band About with Help build Doppio, Developer (its rows on a page of their own) and Licences.
+ * A switch flips its setting and the page stays; a row opens its screen. The footer names the
+ * version and the repository's short address. The page lies on grey, which shows over the first row
+ * and round the footer; its rows are white by day.
  */
 object SettingsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
@@ -65,6 +66,7 @@ object SettingsScreen : Screen<BuildCtx> {
         val app = ctx.ui.app
         val language = language(ctx)
         return listOf(
+            night(ctx),
             switch(
                 ctx, "sUpd", StringIds.UPDATE_NOTICES, StringIds.SETTINGS_UPDATE_NOTICES_HELP,
                 app.updateNotices,
@@ -97,6 +99,21 @@ object SettingsScreen : Screen<BuildCtx> {
                 ctx.t[StringIds.LICENCES],
             ) { Outcome(go = Route(ScreenId.LICENCES)) },
         )
+    }
+
+    /**
+     * Night mode, off by default. A rider who turned it on knows of it: Home's card about it stays
+     * away.
+     */
+    private fun night(ctx: BuildCtx): PickerItem<BuildCtx> {
+        val on = ctx.night
+        return switchItem(
+            ctx, "sNight", ctx.t[StringIds.NIGHT_MODE],
+            ctx.t[StringIds.SETTINGS_NIGHT_MODE_HELP], on,
+        ) { c ->
+            c.editor.app { it.copy(nightMode = if (on) NightMode.OFF else NightMode.ON) }
+            c.editor.state { it.copy(nightSeen = true) }
+        }
     }
 
     /**

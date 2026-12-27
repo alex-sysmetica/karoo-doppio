@@ -209,6 +209,10 @@ object StringsEn : Strings {
             "home_hint_sub" to "It hasn’t left the café yet",
             "home_news_heading" to "Fresh from the roaster",
             "home_news_heading_label" to "Fresh from the roaster: what’s new",
+            "home_night_label" to "Night mode is here. Doppio can go dark too. Turn it on in " +
+                "Settings",
+            "home_night_sub" to "Doppio can go dark too. Turn it on in Settings.",
+            "home_night_title" to "Night mode is here",
             "home_settings_sub" to "Language, updates and more",
             "howto_footer" to "Look for Doppio in the Karoo’s field list.",
             "howto_step_1" to "Open Profiles, then a profile and a data page.",
@@ -314,6 +318,7 @@ object StringsEn : Strings {
             "navigation" to "Navigation",
             "news_all_updates" to "All updates ›",
             "next" to "Next",
+            "night_mode" to "Night mode",
             "off" to "Off",
             "on" to "On",
             "on_tap" to "On tap",
@@ -416,6 +421,7 @@ object StringsEn : Strings {
             "settings_licences_sub" to "The small print",
             "settings_longer_cities_help" to "The ride on Home takes the long way through " +
                 "every city, district by district.",
+            "settings_night_mode_help" to "Dark pages in this app, easy on the eyes.",
             "settings_reduce_animation_help" to "Pages change without motion, and the welcome " +
                 "picture holds still.",
             "settings_setup_each_time_help" to "Doppio starts with the setup.",

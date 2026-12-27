@@ -19,6 +19,7 @@ import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightRule
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
@@ -79,7 +80,9 @@ import timber.log.Timber
  * The page wears the colour of its top entry: Doppio's own on `welcome` and `intro1` … `intro4`
  * until the rider has reached Match your kit or finished the first run, else the rider's. When
  * that colour changes, the host gets a new [UiDeps] with the frame and binds its views again; the
- * page that leaves keeps its own colour on its way out (KE-163).
+ * page that leaves keeps its own colour on its way out (KE-163). So it is with night mode, which
+ * is the other half of what a page wears ([Look], KE-176): turned on or off, the whole page fades
+ * over at once.
  */
 class ShellController(
     private val activity: Activity,
@@ -133,17 +136,21 @@ class ShellController(
     var said: Said? = null
         private set
 
-    /** The colour the page on screen wears. */
-    private var colour: ColourId = shownColour(top.screen, read().ui)
+    /** What the page on screen wears. */
+    private var look: Look = look(top.screen, read().ui)
 
-    /** What the host's views draw with, in [colour]. */
-    private var look: UiDeps = deps(colour)
+    /** What the host's views draw with, in [look]. */
+    private var deps: UiDeps = deps(look)
 
     /** The app language and the voice of the frame shown last; `null` before the first. */
     private var shownTexts: Pair<Lang, Boolean>? = null
 
     /** Shows the frames. Taps and drags come back through [send]. */
-    val host: ShellHost = ShellHost(activity, factory(), look, ::send)
+    val host: ShellHost = ShellHost(activity, factory(), deps, ::send)
+
+    init {
+        NightWindow.open(activity, look.night, deps.palette.page)
+    }
 
     /** The route of the top entry. */
     val top: Route get() = state.stack.last().route as Route
@@ -176,12 +183,15 @@ class ShellController(
         }
         val built = builtFrom ?: read()
         host.reduceMotion = built.ui.app.reduceAnimation
-        // A new app language changes every word at once, another voice many of them: the page
-        // fades over (KE-105, KE-189).
+        // A new app language changes every word at once, another voice many of them, night mode
+        // every colour: the page fades over (KE-105, KE-176, KE-189).
         val texts = built.appLang to built.ui.app.mechanicTexts
-        if (shownTexts != null && texts != shownTexts) host.fadeNextFrame()
+        val night = look.night
+        val dressed = dressed(built.ui)
+        val changed = shownTexts != null && (texts != shownTexts || look.night != night)
+        if (changed) host.fadeNextFrame()
         shownTexts = texts
-        host.show(reduced.frame, dressed(built.ui))
+        host.show(reduced.frame, dressed)
         reduced.effects.forEach(::run)
     }
 
@@ -304,14 +314,16 @@ class ShellController(
         return Read(ui, graph.locale.system.value, graph.locale.zone().id)
     }
 
-    /** What the page of the top entry draws with: new when it wears another colour. */
+    /** What the page of the top entry draws with: new when it wears another look. */
     private fun dressed(ui: UiState): UiDeps {
-        val now = shownColour(top.screen, ui)
-        if (now != colour) {
-            colour = now
-            look = deps(now)
+        val now = look(top.screen, ui)
+        if (now != look) {
+            val turned = now.night != look.night
+            look = now
+            deps = deps(now)
+            if (turned) NightWindow.change(activity, now.night, deps.palette.page)
         }
-        return look
+        return deps
     }
 
     private fun run(effect: Effect) {
@@ -335,7 +347,12 @@ class ShellController(
         FieldViews.register(it, FieldDeps(previews, graph.fonts, graph.icons))
     }
 
-    private fun deps(colour: ColourId) = UiDeps(AppPalette.of(colour), fonts, icons, pictures)
+    private fun deps(look: Look) = UiDeps(
+        AppPalette.of(look.colour, look.night),
+        fonts,
+        icons,
+        pictures.inLook(look.pictures),
+    )
 
     /** The notices the Licences screen shows: the APK's asset, read once. */
     private fun readNotices(): String = try {
@@ -343,6 +360,12 @@ class ShellController(
     } catch (e: IOException) {
         Timber.w(e, "ui.notices missing")
         ""
+    }
+
+    /** What a page wears: a rider colour, by day or at [night]. */
+    internal data class Look(val colour: ColourId, val night: Boolean) {
+        /** The look of its pictures ([PictureSlots.inLook]): at night the files `pic_…_night`. */
+        val pictures: String? get() = if (night) "night" else null
     }
 
     /** What a context reads: the stores and the language [read], the device's settings [env]. */
@@ -445,6 +468,13 @@ class ShellController(
             } else {
                 ui.style.colour
             }
+
+        /**
+         * What the page of [screen] wears: its colour ([shownColour]), and the night as the one
+         * rule gives it.
+         */
+        internal fun look(screen: ScreenId, ui: UiState) =
+            Look(shownColour(screen, ui), NightRule.night(ui.app))
 
         /** The pages before the first choice. */
         private val INTRODUCTION = setOf(

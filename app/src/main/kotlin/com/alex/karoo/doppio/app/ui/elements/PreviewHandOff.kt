@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Shot
+import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.field.view.FieldSkeleton
 import com.alex.karoo.doppio.app.ui.Cancellable
@@ -29,11 +30,16 @@ internal class PreviewHandOff<F>(
         /** The planned field [frame] on [card], scaled and turned. */
         fun field(frame: F, card: CardLook, scale: Float, rotationDeg: Float)
 
-        /** The skeleton of a field still being planned, its [bones], scaled and turned. */
-        fun skeleton(bones: List<FieldSkeleton.Bone>, scale: Float, rotationDeg: Float)
+        /** The skeleton of a field still being planned in [theme], its [bones]. */
+        fun skeleton(
+            bones: List<FieldSkeleton.Bone>,
+            theme: Theme,
+            scale: Float,
+            rotationDeg: Float,
+        )
 
-        /** The empty cup with its [words]. It is never turned. */
-        fun cup(words: String, card: CardLook, scale: Float)
+        /** The empty cup with its [words], in [theme]. It is never turned. */
+        fun cup(words: String, card: CardLook, theme: Theme, scale: Float)
     }
 
     private var shot: Shot? = null
@@ -47,7 +53,7 @@ internal class PreviewHandOff<F>(
         cancel()
         this.shot = shot
         if (shot is FieldShot && shot.content == null) {
-            face.cup(shot.emptyWords.orEmpty(), card, scale)
+            face.cup(shot.emptyWords.orEmpty(), card, shot.palette.theme, scale)
             pictured = true
             return
         }
@@ -59,7 +65,7 @@ internal class PreviewHandOff<F>(
         }
         val field = shot as? FieldShot ?: return
         if (!pictured && standsIn(field, card)) {
-            face.skeleton(skeletonOf(field), scale, rotationDeg)
+            face.skeleton(skeletonOf(field), field.palette.theme, scale, rotationDeg)
         }
     }
 

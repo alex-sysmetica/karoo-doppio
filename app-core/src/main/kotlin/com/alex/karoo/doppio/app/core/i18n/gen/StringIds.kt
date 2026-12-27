@@ -189,6 +189,9 @@ object StringIds {
     val HOME_HINT_SUB = StringId("home_hint_sub")
     val HOME_NEWS_HEADING = StringId("home_news_heading")
     val HOME_NEWS_HEADING_LABEL = StringId("home_news_heading_label")
+    val HOME_NIGHT_LABEL = StringId("home_night_label")
+    val HOME_NIGHT_SUB = StringId("home_night_sub")
+    val HOME_NIGHT_TITLE = StringId("home_night_title")
     val HOME_SETTINGS_SUB = StringId("home_settings_sub")
     val HOWTO_FOOTER = StringId("howto_footer")
     val HOWTO_STEP_1 = StringId("howto_step_1")
@@ -283,6 +286,7 @@ object StringIds {
     val NAVIGATION = StringId("navigation")
     val NEWS_ALL_UPDATES = StringId("news_all_updates")
     val NEXT = StringId("next")
+    val NIGHT_MODE = StringId("night_mode")
     val OFF = StringId("off")
     val ON = StringId("on")
     val ON_TAP = StringId("on_tap")
@@ -370,6 +374,7 @@ object StringIds {
     val SETTINGS_LANGUAGE_SUB_ENGLISH_NAMES = StringId("settings_language_sub_english_names")
     val SETTINGS_LICENCES_SUB = StringId("settings_licences_sub")
     val SETTINGS_LONGER_CITIES_HELP = StringId("settings_longer_cities_help")
+    val SETTINGS_NIGHT_MODE_HELP = StringId("settings_night_mode_help")
     val SETTINGS_REDUCE_ANIMATION_HELP = StringId("settings_reduce_animation_help")
     val SETTINGS_SETUP_EACH_TIME_HELP = StringId("settings_setup_each_time_help")
     val SETTINGS_SETUP_SUB = StringId("settings_setup_sub")
@@ -683,6 +688,8 @@ object StringIds {
         HOME_FIELDS_SUB_EMPTY,
         HOME_HINT_SUB,
         HOME_NEWS_HEADING,
+        HOME_NIGHT_SUB,
+        HOME_NIGHT_TITLE,
         HOME_SETTINGS_SUB,
         HOWTO_FOOTER,
         HOWTO_STEP_1,
@@ -764,6 +771,7 @@ object StringIds {
         NAVIGATION,
         NEWS_ALL_UPDATES,
         NEXT,
+        NIGHT_MODE,
         OFF,
         ON,
         ON_TAP,
@@ -827,6 +835,7 @@ object StringIds {
         SETTINGS_LANGUAGE_SUB_ENGLISH_NAMES,
         SETTINGS_LICENCES_SUB,
         SETTINGS_LONGER_CITIES_HELP,
+        SETTINGS_NIGHT_MODE_HELP,
         SETTINGS_REDUCE_ANIMATION_HELP,
         SETTINGS_SETUP_EACH_TIME_HELP,
         SETTINGS_SETUP_SUB,
@@ -961,6 +970,7 @@ object StringIds {
         FIELDS_CARD_LABEL,
         HOME_HINT_LABEL,
         HOME_NEWS_HEADING_LABEL,
+        HOME_NIGHT_LABEL,
         INTRO1_BASELINE_LABEL,
         INTRO1_EXAMPLE_BASELINE_LABEL,
         INTRO1_EXAMPLE_HEADER_LABEL,

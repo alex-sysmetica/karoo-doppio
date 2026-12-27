@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.gen.AppInfoGen
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -47,6 +48,7 @@ import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -70,26 +72,54 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theRowsAreEightAndTheBandsTwoInTheOrderBelow() {
-        // Update notices comes first. The rows of Accessibility and of Developer are on pages of
-        // their own, each opened by a row. What's new opens from Home's news card alone. A band
-        // Control Center (KE-113) holds Show in Control Center and the row Card colour, above
-        // About, where Developer is before Licences.
+    fun theRowsAreNineAndTheBandsTwoInTheOrderBelow() {
+        // Night mode comes first, where Home's card about it sends the rider (KE-176). The rows of
+        // Accessibility and of Developer are on pages of their own, each opened by a row. What's
+        // new opens from Home's news card alone. A band Control Center (KE-113) holds Show in
+        // Control Center and the row Card colour, above About, where Developer is before Licences.
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
         val rows = frame.elements.filterIsInstance<Row>()
         assertEquals(
             listOf(
-                "sUpd", "rLang", "rAcc", "hCards", "sCards", "rCards", "hAbout", "rHelp", "rDev",
-                "rLic",
+                "sNight", "sUpd", "rLang", "rAcc", "hCards", "sCards", "rCards", "hAbout",
+                "rHelp", "rDev", "rLic",
             ),
             rows.map { it.id.id },
         )
         assertEquals(
-            listOf("sUpd", "rLang", "rAcc", "sCards", "rCards", "rHelp", "rDev", "rLic"),
+            listOf("sNight", "sUpd", "rLang", "rAcc", "sCards", "rCards", "rHelp", "rDev", "rLic"),
             frame.stops.map { it.id.id },
         )
-        assertEquals("sUpd", frame.start?.id)
+        assertEquals("sNight", frame.start?.id)
         rows.zipWithNext().forEach { (a, b) -> assertEquals(a.rect.y + a.rect.h, b.rect.y, 0.0) }
+    }
+
+    /** Night mode is off for a new rider. ● turns it on, ● again off (KE-176). */
+    @Test
+    fun nightModeIsOffAndTurnsOn() {
+        val editor = FakeEditor(SettingsAndTextPages.ui())
+        fun frame() = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor))
+        fun row(id: String) = frame().elements.filterIsInstance<Row>().singleOrNull {
+            it.id.id == id
+        }
+        fun press(id: String) =
+            assertNull(press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), id))
+        assertEquals(listOf("Night mode"), row("sNight")?.title)
+        assertEquals(false, row("sNight")?.on)
+        press("sNight")
+        assertEquals(NightMode.ON, editor.ui.app.nightMode)
+        assertEquals(true, row("sNight")?.on)
+        press("sNight")
+        assertEquals(NightMode.OFF, editor.ui.app.nightMode)
+    }
+
+    /** Whoever turned night mode on knows of it: Home's card about it does not come back. */
+    @Test
+    fun turningNightModeOnMarksItsCardSeen() {
+        val editor = FakeEditor(SettingsAndTextPages.ui())
+        assertFalse(editor.ui.state.nightSeen)
+        press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), "sNight")
+        assertTrue(editor.ui.state.nightSeen)
     }
 
     /** Show in Control Center is off for a new rider, and ● turns it on (KE-113). */

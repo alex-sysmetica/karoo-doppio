@@ -207,6 +207,10 @@ object StringsEnMechanic : Strings {
             "home_hint_sub" to "It isn’t on a ride page yet",
             "home_news_heading" to "What’s new",
             "home_news_heading_label" to "What’s new",
+            "home_night_label" to "Night mode is here. Dark pages for this app. Turn it on in " +
+                "Settings",
+            "home_night_sub" to "Dark pages for this app. Turn it on in Settings.",
+            "home_night_title" to "Night mode is here",
             "home_settings_sub" to "Language, updates and more",
             "howto_footer" to "Look for Doppio in the Karoo’s field list.",
             "howto_step_1" to "Open Profiles, then a profile and a data page.",
@@ -312,6 +316,7 @@ object StringsEnMechanic : Strings {
             "navigation" to "Navigation",
             "news_all_updates" to "All updates ›",
             "next" to "Next",
+            "night_mode" to "Night mode",
             "off" to "Off",
             "on" to "On",
             "on_tap" to "On tap",
@@ -414,6 +419,7 @@ object StringsEnMechanic : Strings {
             "settings_licences_sub" to "Legal notices",
             "settings_longer_cities_help" to "The ride on Home goes through every district of " +
                 "each city.",
+            "settings_night_mode_help" to "Dark pages in this app.",
             "settings_reduce_animation_help" to "Pages change without motion, and the welcome " +
                 "picture holds still.",
             "settings_setup_each_time_help" to "Doppio starts with the setup.",

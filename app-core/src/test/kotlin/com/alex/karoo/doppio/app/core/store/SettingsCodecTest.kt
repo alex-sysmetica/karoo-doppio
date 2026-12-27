@@ -22,6 +22,7 @@ import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
@@ -231,7 +232,7 @@ class SettingsCodecTest {
 
     @Test
     fun everyEnumConstantIsReadAndWrittenAsItsStoredText() {
-        val ofOthers = setOf("CardColour", "TapIconColour", "ZoneDetail")
+        val ofOthers = setOf("CardColour", "TapIconColour", "ZoneDetail", "NightMode")
         assertEquals(codec.enumTexts.keys, enumKeys.values.toSet() + ofOthers)
         for ((key, name) in enumKeys) {
             val texts = codec.enumTexts.getValue(name)
@@ -243,7 +244,7 @@ class SettingsCodecTest {
         }
     }
 
-    /** The app record's one enum, the card colour (KE-113): blue, purple and back. */
+    /** The app record's card colour (KE-113): blue, purple and back. */
     @Test
     fun theCardColourIsReadAndWrittenAsItsStoredText() {
         val kv = MapKeyValue("app" to """{"cardColour":"blue"}""")
@@ -256,6 +257,30 @@ class SettingsCodecTest {
     @Test
     fun anAppRecordWithoutACardColourReadsBlue() =
         assertEquals(CardColour.BLUE, codec.app("{}")?.cardColour)
+
+    /** Night mode (KE-176), there and back. */
+    @Test
+    fun nightModeIsReadAndWrittenAsItsStoredText() {
+        val kv = MapKeyValue("app" to """{"nightMode":"off"}""")
+        edit(kv) { copy(app = app.copy(nightMode = NightMode.ON)) }
+        assertEquals("""{"nightMode":"on"}""", kv.map["app"])
+        assertEquals(NightMode.ON, codec.read(kv).snapshot.app.nightMode)
+    }
+
+    /**
+     * A record of a build without night mode reads it off, its card on Home not seen. A way to
+     * turn it on that only a later build has reads as off too, and stays stored.
+     */
+    @Test
+    fun aRecordWithoutNightModeOrWithAnUnknownOneReadsOff() {
+        val app = codec.app("""{"updateNotices":false}""")!!
+        assertEquals(NightMode.OFF, app.nightMode)
+        assertEquals(false, codec.state("""{"introDone":true}""")!!.nightSeen)
+        val kv = MapKeyValue("app" to """{"nightMode":"karoo"}""")
+        assertEquals(NightMode.OFF, codec.read(kv).snapshot.app.nightMode)
+        edit(kv) { copy(app = app.copy(updateNotices = false)) }
+        assertEquals("""{"nightMode":"karoo","updateNotices":false}""", kv.map["app"])
+    }
 
     // What this build does not know.
 
@@ -815,6 +840,7 @@ class SettingsCodecTest {
             "MainTone" to listOf("default", "muted"),
             "Bold" to listOf("off", "plus_1", "plus_2", "plus_3"),
             "CardColour" to listOf("blue", "purple"),
+            "NightMode" to listOf("off", "on"),
         ),
         codec.enumTexts,
     )

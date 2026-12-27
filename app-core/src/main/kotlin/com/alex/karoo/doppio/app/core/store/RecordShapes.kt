@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.ColourId
@@ -115,6 +116,12 @@ private val tapId = JsonType(
     { JsonPrimitive(it.value) },
 )
 
+/** A step of Bell volume. A number that is none reads as the default. */
+private val bellVolume = JsonType(
+    { json -> json.bare?.toIntOrNull()?.takeIf { it in BellVolume.STEPS } },
+    { JsonPrimitive(it) },
+)
+
 /** A language is kept as it is: `LangRule` picks the language for one this build lacks. */
 private val lang = JsonType({ json -> json.text?.let(::Lang) }, { JsonPrimitive(it.value) })
 
@@ -134,6 +141,7 @@ internal val fieldShape = RecordShape(
         JsonKey("tapIconColour", enumOf<TapIconColour>(), FieldConfig::tapIconColour) {
             copy(tapIconColour = it)
         },
+        JsonKey("bellVolume", bellVolume, FieldConfig::bellVolume) { copy(bellVolume = it) },
     ),
 )
 

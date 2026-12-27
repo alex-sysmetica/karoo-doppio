@@ -464,7 +464,7 @@ class SessionTrace(
         /** What a tap on the field does, in one word: the page it opens, the bell, or nothing. */
         private fun word(tap: FieldTap?): String = when (tap) {
             is TapTarget -> tap.link.name
-            RingBell -> "BELL"
+            is RingBell -> "BELL volume=${tap.volume}"
             null -> "-"
         }
 

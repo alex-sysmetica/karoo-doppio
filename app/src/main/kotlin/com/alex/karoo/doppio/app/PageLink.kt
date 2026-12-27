@@ -3,8 +3,8 @@ package com.alex.karoo.doppio.app
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.CardPage
+import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
-import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.shell.ScreenId
 
@@ -56,8 +56,8 @@ enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenI
 /** What a tap on a ride field does: opens a page ([TapTarget]) or rings the bell ([RingBell]). */
 sealed interface FieldTap
 
-/** Rings the Karoo's beeper (`ride.BellReceiver`), the same from every field (KE-167). */
-data object RingBell : FieldTap
+/** Rings the Karoo's beeper (`ride.BellReceiver`, KE-167) at the Blend's [volume] (KE-196). */
+data class RingBell(val volume: Int) : FieldTap
 
 /**
  * What a tap on a ride field opens: [link], and for [PageLink.BLEND] the Blend [slot] and the key
@@ -83,18 +83,24 @@ data class TapTarget(
 /**
  * The tap of a ride field (KE-38). None, and the profile editor's preview, have no target: such a
  * field takes no tap, so the Karoo's own long-press stays. An [unset] field, the placeholder of
- * an empty Blend, always opens its Blend, whatever [tap] says, until a value is picked (KE-119).
+ * an empty Blend, always opens its Blend, whatever its tap, until a value is picked (KE-119).
  * [cell]: the key of the cell the field has.
  */
 object TapTargets {
-    fun of(tap: TapId, slot: Slot, preview: Boolean, unset: Boolean, cell: String): FieldTap? {
+    fun of(
+        config: FieldConfig,
+        slot: Slot,
+        preview: Boolean,
+        unset: Boolean,
+        cell: String,
+    ): FieldTap? {
         if (preview) return null
         if (unset) return TapTarget(PageLink.BLEND, slot)
-        val link = when (tap) {
+        val link = when (config.tap) {
             TapIds.OPEN_BLEND -> PageLink.BLEND
             TapIds.OPEN_FIELDS -> PageLink.FIELDS
             TapIds.OPEN_STYLE -> PageLink.STYLE
-            TapIds.RING_BELL -> return RingBell
+            TapIds.RING_BELL -> return RingBell(config.bellVolume)
             else -> return null
         }
         return TapTarget(link, slot, cell.takeIf { link == PageLink.BLEND })

@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.CardColour
@@ -628,7 +629,7 @@ class SettingsCodecTest {
     fun theKeyListHoldsEveryKeyOfBothFiles() {
         val fields = (1..Blends.COUNT).flatMap { n ->
             listOf("field.$n") +
-                listOf("main", "second", "tap", "tapIcon", "tapIconColour").map { "field.$n.$it" }
+                fieldKeys.map { "field.$n.$it" }
         }
         val rest = listOf("style", "app", "state").flatMap { key ->
             listOf(key) + recordProperties.getValue(key).map { "$key.$it" }
@@ -641,6 +642,18 @@ class SettingsCodecTest {
         )
     }
 
+    /** Bell volume (KE-196): one of its steps is kept, everything else reads as the default. */
+    @Test
+    fun aBellVolumeIsOneOfItsSteps() {
+        fun read(volume: String) = codec
+            .read(MapKeyValue("field.1" to """{"tap":"ring_bell","bellVolume":$volume}"""))
+            .snapshot.fields[0].bellVolume
+        for (step in BellVolume.STEPS) assertEquals(step, read("$step"))
+        for (bad in listOf("0", "9", "-3", "2.5", "\"3\"", "true", "null")) {
+            assertEquals(bad, BellVolume.DEFAULT, read(bad))
+        }
+    }
+
     /** The JSON keys are the property names, so a property without a key is never stored. */
     @Test
     fun everyPropertyOfARecordHasItsKey() {
@@ -649,7 +662,7 @@ class SettingsCodecTest {
             assertEquals(names.map { "doppio/$key.$it" }, stored)
         }
         assertEquals(
-            listOf("main", "second", "tap", "tapIcon", "tapIconColour", "style"),
+            fieldKeys + "style",
             properties<FieldConfig>(),
         )
     }
@@ -692,6 +705,10 @@ class SettingsCodecTest {
     /** The style keys that hold an enum, each with the enum's name. */
     private val enumKeys: Map<String, String> = StyleSettings::class.java.declaredFields
         .filter { it.type.isEnum }.associate { it.name to it.type.simpleName }
+
+    /** The stored keys of a Blend, in order. */
+    private val fieldKeys =
+        listOf("main", "second", "tap", "tapIcon", "tapIconColour", "bellVolume")
 
     private val recordProperties: Map<String, List<String>> = mapOf(
         "style" to properties<StyleSettings>(),

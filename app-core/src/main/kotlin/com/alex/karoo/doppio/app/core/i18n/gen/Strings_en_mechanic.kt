@@ -498,6 +498,8 @@ object StringsEnMechanic : Strings {
             "tap_bell_icon" to "Show the bell",
             "tap_bell_icon_help" to "A little bell on the field marks where to tap.",
             "tap_bell_theme" to "Theme colour",
+            "tap_bell_volume" to "Bell volume",
+            "tap_bell_volume_help" to "A louder bell rings higher and longer.",
             "tap_none" to "None",
             "tap_open_blend" to "Open this field",
             "tap_open_fields" to "Open all fields",

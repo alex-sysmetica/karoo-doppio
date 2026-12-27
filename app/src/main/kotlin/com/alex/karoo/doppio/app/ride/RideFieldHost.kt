@@ -73,7 +73,7 @@ class RideFieldHost(
     /** What the Karoo sends at a tap on the field. Immutable, as the Karoo's Android 12 asks. */
     private fun intentOf(tap: FieldTap): PendingIntent = when (tap) {
         is TapTarget -> pageOf(tap)
-        RingBell -> bell()
+        is RingBell -> bell(tap)
     }
 
     /**
@@ -92,13 +92,15 @@ class RideFieldHost(
     }
 
     /**
-     * Rings the bell (KE-167): one intent for every field, to the app's own [BellReceiver]. In
-     * the foreground queue, so the ring never waits behind the system's other broadcasts.
+     * Rings the bell (KE-167): one intent per volume, to the app's own [BellReceiver]. The volume
+     * is the request code too, as extras do not tell pending intents apart. In the foreground
+     * queue, so the ring never waits behind the system's other broadcasts.
      */
-    private fun bell(): PendingIntent {
+    private fun bell(tap: RingBell): PendingIntent {
         val intent = Intent(context, BellReceiver::class.java)
             .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-        return PendingIntent.getBroadcast(context, 0, intent, FLAGS)
+            .putExtra(BellReceiver.EXTRA_VOLUME, tap.volume)
+        return PendingIntent.getBroadcast(context, tap.volume, intent, FLAGS)
     }
 
     private companion object {

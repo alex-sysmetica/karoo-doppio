@@ -25,8 +25,9 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
  * [main] absent: an empty cup. [second] absent with a main: a Single shot. [tap]: what a tap on
  * the field on a ride page does, one of [TapIds.OFFERED]; while the field shows its placeholder,
  * a tap opens the Blend's page instead (KE-119). [tapIcon]: whether the field shows the icon of
- * its tap, which only Ring the bell has (`TapMark`); [tapIconColour]: that icon's colour. Both
- * stay stored under another [tap]. [style] is never written in 1.0.0 and never decoded.
+ * its tap, which only Ring the bell has (`TapMark`); [tapIconColour]: that icon's colour.
+ * [bellVolume]: how loud Ring the bell rings, a step of [BellVolume] (KE-196). The three stay
+ * stored under another [tap]. [style] is never written in 1.0.0 and never decoded.
  */
 data class FieldConfig(
     val main: ValueId? = null,
@@ -34,8 +35,18 @@ data class FieldConfig(
     val tap: TapId = TapIds.NONE,
     val tapIcon: Boolean = false,
     val tapIconColour: TapIconColour = TapIconColour.TEXT,
+    val bellVolume: Int = BellVolume.DEFAULT,
     val style: StylePatch? = null,
 )
+
+/**
+ * The steps of a Blend's Bell volume, the quietest first (KE-196). What each one sounds like is
+ * `ride.Bell`'s. [DEFAULT] is louder than the one bell of 1.0.0.
+ */
+object BellVolume {
+    val STEPS = 1..8
+    const val DEFAULT = 6
+}
 
 /** The one test of an empty cup: no main value. A second value without a main stays empty. */
 val FieldConfig.isEmpty: Boolean get() = main == null

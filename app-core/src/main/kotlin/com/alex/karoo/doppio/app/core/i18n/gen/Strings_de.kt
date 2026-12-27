@@ -489,6 +489,8 @@ object StringsDe : Strings {
             "tap_bell_icon" to "Klingel anzeigen",
             "tap_bell_icon_help" to "Eine kleine Klingel im Feld zeigt, wo du tippst.",
             "tap_bell_theme" to "Deine Farbe",
+            "tap_bell_volume" to "Klingellautstärke",
+            "tap_bell_volume_help" to "Eine lautere Klingel klingt höher und länger.",
             "tap_none" to "Keine",
             "tap_open_blend" to "Dieses Feld öffnen",
             "tap_open_fields" to "Alle Felder öffnen",

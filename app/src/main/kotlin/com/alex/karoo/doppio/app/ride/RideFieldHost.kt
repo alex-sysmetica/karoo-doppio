@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.SystemClock
 import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.RingBell
@@ -65,8 +66,8 @@ class RideFieldHost(
         val views = CellViews.of(
             context.packageName, field, frame.plan.headerBandPx, frame.description, click,
         )
-        stamp()
         takeHeader()
+        stamp()
         emitter.updateView(views)
     }
 
@@ -78,8 +79,8 @@ class RideFieldHost(
                 context.packageName, paint(made), made.plan.headerBandPx, made.description,
             )
             ensureActive()
-            stamp()
             takeHeader()
+            stamp()
             emitter.updateStandIn(views)
         }
 
@@ -87,12 +88,18 @@ class RideFieldHost(
      * Has the Karoo take its own header away: its icon and the name of the field. Not before the
      * field's first picture is ready to go, as the cell is empty without either, and the Karoo
      * can hold what it shows for more than half a second while a page opens (KE-198).
+     *
+     * Before the stamp, never between it and the picture: this call waits for the Karoo too, and
+     * the SDK counts its gate from the picture. A stamp that is earlier by that wait would let
+     * the next frame go too soon, and the SDK drops such a frame without a word.
      */
     private fun takeHeader() {
         if (!karooHeader) return
         try {
+            val asked = SystemClock.elapsedRealtime()
             emitter.onNext(UpdateGraphicConfig(showHeader = false))
             karooHeader = false
+            log.d { "view.header slot=${slot.n} took=${SystemClock.elapsedRealtime() - asked}" }
         } catch (e: Exception) {
             log.w("view.config slot=${slot.n} ${e.message}")
         }

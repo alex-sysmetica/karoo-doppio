@@ -183,7 +183,10 @@ class SessionTrace(
         step = null
     }
 
-    /** The host paints it. */
+    /**
+     * The host paints it. For the first picture of a view the Karoo's answer to `view.header`
+     * counts here too ([RideFieldHost]).
+     */
     @Synchronized
     fun paints() = step("paint")
 

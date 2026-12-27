@@ -35,7 +35,8 @@ import org.gradle.api.tasks.TaskAction
  * Debug APK: the exported components are exactly the three above and the six debug tools.
  *
  * Both: none of the reference author's marks in the dex strings, the manifest or the resource
- * string pools, and no icon of the extension XML that Android refuses (see [iconProblem]).
+ * string pools, and no animated icon in the extension XML that Android refuses for its frames (see
+ * [iconProblem]).
  * Assets and fonts are not read.
  *
  * While `ids.lock` holds no line of the four families, the ids are not compared: a release stops
@@ -141,7 +142,7 @@ abstract class VerifyApk : DefaultTask() {
                 "verifyApk: $name passes: ${exported.size} exported components, " +
                     (if (lock.isEmpty) "ids not compared, " else "ids as in ids.lock, ") +
                     "no process, no permission but the app's own, no kit_update_* string, " +
-                    "no author mark, no icon Android refuses.",
+                    "no author mark, no animated icon of one frame.",
             )
         }
         problems
@@ -157,7 +158,7 @@ abstract class VerifyApk : DefaultTask() {
         if (problems.isEmpty()) {
             logger.lifecycle(
                 "verifyApk: $name passes: ${exported.size} exported components as allowed, " +
-                    "no author mark, no icon Android refuses.",
+                    "no author mark, no animated icon of one frame.",
             )
         }
         problems
@@ -186,10 +187,13 @@ abstract class VerifyApk : DefaultTask() {
         }
     }
 
-    /** The extension XML's icons: the Karoo loads each of them, in every configuration. */
+    /** The extension XML's icons, in every configuration: the Karoo loads each of them. */
     private fun iconProblems(apk: String, file: Apk): List<String> {
         val icons = file.extensionInfo()?.all().orEmpty().mapNotNull { it.refAttr(null, "icon") }
-        return icons.distinct().flatMap(file.resources::filesOf).distinct()
+        val files = icons.distinct().associateWith(file.resources::filesOf)
+        val unread = files.filterValues { it.isEmpty() }.keys
+            .map { "$apk: the icon 0x%08x is no file, so it cannot be checked.".format(it) }
+        return unread + files.values.flatten().distinct()
             .filter { it.endsWith(".xml") }
             .flatMap { path -> file.xml(path).all().map { path to it } }
             .mapNotNull { (path, element) ->
@@ -358,7 +362,8 @@ const val VERIFY_APK_TASK = "verifyApk"
 fun registerVerifyApk(project: Project) {
     val task = project.tasks.register(VERIFY_APK_TASK, VerifyApk::class.java) {
         group = "verification"
-        description = "Inspects the debug and release APKs: components, ids, permissions, marks."
+        description =
+            "Inspects the debug and release APKs: components, ids, permissions, marks, icons."
         idsLock.set(project.rootProject.layout.projectDirectory.file("ids.lock"))
         release.convention(false)
     }

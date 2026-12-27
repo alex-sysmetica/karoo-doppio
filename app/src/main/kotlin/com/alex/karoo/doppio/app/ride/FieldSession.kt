@@ -80,7 +80,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * [deps]' `page` is already bound to the session's data type id. [now] is the rhythm's clock,
  * one that never steps back. [onClose] runs once, when the session closes, whoever closes it.
  *
- * A first frame that is late has a stand-in: grey shapes and no text ([WaitingPlan]).
+ * A first frame that is late has a stand-in: the Karoo's own name of the field and grey shapes
+ * ([WaitingPlan]).
  *
  * A field never blanks: a failed assembly or plan falls back to the safe plan, a failed paint or
  * send keeps the last good frame, and only when nothing was sent yet and the safe plan fails too
@@ -164,9 +165,10 @@ class FieldSession(
     }
 
     /**
-     * A ride field that is on screen for `standInAfterMs` with no frame shows grey shapes until
-     * its first one comes (KE-198). A field on another page shows none: the Karoo starts the
-     * fields of all pages at once, and their shapes would be in the way of the page on screen.
+     * A ride field that is on screen for `standInAfterMs` with no frame shows its name and grey
+     * shapes until its first one comes (KE-198). A field on another page shows none: the Karoo
+     * starts the fields of all pages at once, and their shapes would be in the way of the page on
+     * screen.
      *
      * Not a frame: neither the rhythm nor the SDK's gate counts it, and [deliver] cancels it. A
      * failure costs the stand-in and nothing else.
@@ -188,8 +190,8 @@ class FieldSession(
     }
 
     /**
-     * The Blend's shapes in its style as it is now. `null`: it has no values to wait for, or one
-     * that this build does not know, and will be drawn as unset.
+     * The Blend's name and shapes in its style as it is now. `null`: it has no values to wait for,
+     * or one that this build does not know, and will be drawn as unset.
      */
     private fun waitingFrame(): FieldFrame? {
         val cfg = deps.config.field(slot).value
@@ -200,7 +202,9 @@ class FieldSession(
                 resolved.metrics,
                 FieldAssembler.style(style, deps.config.app.value, cfg.style),
                 second = cfg.second != null,
-                FieldTokensGen,
+                name = hostName(slot),
+                metrics = deps.standInMetrics(),
+                tokens = FieldTokensGen,
             ),
             palette = FieldPalette.of(
                 FieldAssembler.palette(style, deps.theme.reread()), ColourTableGen, FieldTokensGen,
@@ -724,6 +728,12 @@ internal fun spoken(plan: FieldPlan, content: FieldContent): String {
     }
     return (listOf(name.joinToString(" ")) + shown).filter { it.isNotEmpty() }.joinToString(", ")
 }
+
+/**
+ * What the Karoo writes over a field until it has a picture: the display name of [slot]'s data
+ * type (`host_blend_<n>`, English in every language) in capitals.
+ */
+internal fun hostName(slot: Slot): String = "BLEND ${slot.n}"
 
 private fun mainText(main: MainText): String = when (main) {
     is MainText.Text -> main.text

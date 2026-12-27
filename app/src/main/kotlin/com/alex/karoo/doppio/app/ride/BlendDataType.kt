@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.BuildConfig
 import com.alex.karoo.doppio.app.core.field.Align
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
 import io.hammerhead.karooext.extension.DataTypeImpl
 import io.hammerhead.karooext.internal.Emitter
 import io.hammerhead.karooext.internal.ViewEmitter
@@ -82,6 +83,7 @@ class BlendDataType(
         lane = graph.fieldLane,
         strings = graph::strings,
         fieldNames = graph::fieldNames,
+        standInMetrics = { AndroidFieldMetrics(graph.fonts, graph.icons) },
     )
 
     /** [source]'s answer for [dataTypeId], whatever id the session passes. */

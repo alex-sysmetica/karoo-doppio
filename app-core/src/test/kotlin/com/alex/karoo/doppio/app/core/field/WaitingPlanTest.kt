@@ -8,14 +8,16 @@ import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The shapes a field shows before its first frame (KE-198): grey, inside the cell, apart from each
- * other, and where the field then draws its icons, its name and its values. In every cell of the
- * Karoo and in every look that moves these parts.
+ * What a field shows before its first frame (KE-198): the Karoo's own name of it, where the Karoo
+ * has it, and grey shapes, inside the cell, apart from the name and from each other, where the
+ * field then draws its icons and its values, but for Header's rows where they make room for the
+ * name. In every cell of the Karoo and in every look that moves these parts.
  */
 class WaitingPlanTest {
     private data class Look(val style: FieldStyle, val second: Boolean)
@@ -44,9 +46,40 @@ class WaitingPlanTest {
     private class ViewSize(val w: Int, val h: Int, val text: Int)
 
     @Test
-    fun aPairHasSevenShapesAndASingleFour() = forEach { m, look, boxes ->
-        // The icons, the name, and two digits a value.
-        assertEquals("$m $look", if (look.second) 7 else 4, boxes.size)
+    fun aPairHasSixShapesAndASingleThree() = forEach { m, look, boxes ->
+        // An icon and two digits a value.
+        assertEquals("$m $look", if (look.second) 6 else 3, boxes.size)
+    }
+
+    /**
+     * On one line in the label's font and size, in the text colour, where the Karoo writes it:
+     * its capitals on the cell's rows for a name of one line, its advance box 8 px from the edge
+     * whatever its last digit is. No look moves it, or it would jump when the shapes come.
+     */
+    @Test
+    fun theNameStandsWhereTheKarooHasItInEveryLook() {
+        for (m in cells) for (look in looks) for (text in listOf("BLEND 1", "BLEND 10")) {
+            val name = plan(m, look, text).ops.filterIsInstance<DrawOp.Line>().single()
+            val wide = FakeMetrics.text(Face.LABEL, m.labelSize.toDouble(), text).advance
+            val expected = DrawOp.Line(
+                text = text,
+                x = m.w - 8.0 - wide.roundToInt(),
+                baseline = (m.capsTop1 + m.caps).toDouble(),
+                size = m.labelSize.toDouble(),
+                face = Face.LABEL,
+                role = ColourRole.Text,
+            )
+            assertEquals("${m.key} $look", expected, name)
+        }
+    }
+
+    @Test
+    fun noShapeTouchesTheName() = forEach { m, look, boxes ->
+        val name = plan(m, look).ops.filterIsInstance<DrawOp.Line>().single()
+        for (b in boxes) {
+            val clear = b.r < name.x || b.t > name.baseline
+            assertTrue("${m.key} $look $b $name", clear)
+        }
     }
 
     @Test
@@ -58,7 +91,7 @@ class WaitingPlanTest {
         }
     }
 
-    /** The icons' tiles are rounder than the name's line and the digits. */
+    /** The icons' tiles are rounder than the digits. */
     @Test
     fun everyShapeHasRoundCorners() = forEach { m, look, boxes ->
         for (b in boxes) {
@@ -90,22 +123,25 @@ class WaitingPlanTest {
 
     /**
      * In a row that gets lower the band keeps its size: it has the whole header and nothing of
-     * the main value. Only half-width cells have none, where their main digits reach up beside
-     * the second icon.
+     * the main value. Only in half-width cells is it the name's row alone, where their main digits
+     * reach up beside the second icon.
      */
     @Test
     fun theBandHoldsTheHeaderAndNoMoreThanIt() = forEach { m, look, boxes ->
-        val band = WaitingPlan.of(m, look.style, look.second, FieldTokensGen).headerBandPx
+        val band = plan(m, look).headerBandPx
         val at = "${m.key} $look: $band"
         val main = boxes.filter { it.alpha == MAIN && !it.isTile }
-        if (band == 0) {
+        assertTrue(at, band > m.capsTop1 + m.caps)
+        for (b in boxes) assertTrue("$at $b", b.b <= band || b.t >= band)
+        val icons = boxes.filter { it.isTile }
+        if (main.minOf { it.t } < icons.maxOf { it.b }) {
             assertTrue(at, m.w <= 238 && look.style.layout == Layout.HEADER && look.second)
-            assertTrue(at, main.minOf { it.t } < boxes.filter { it.isTile }.maxOf { it.b })
+            assertEquals(at, listOf(icons.first()), boxes.filter { it.b <= band })
             return@forEach
         }
         assertTrue(at, band <= main.minOf { it.t })
         for (b in boxes - main.toSet()) {
-            val inHeader = look.style.layout == Layout.HEADER || b.isTile || b.isLine
+            val inHeader = look.style.layout == Layout.HEADER || b.isTile
             if (inHeader) assertTrue("$at $b", b.b <= band)
         }
     }
@@ -114,6 +150,10 @@ class WaitingPlanTest {
      * Against the plan the engine then makes, with the Karoo's recorded measurements. A few px
      * are free: the engine moves its rows by the texts, which these shapes do not know. A look
      * at a size that was not recorded is left out.
+     *
+     * Header makes room for the Karoo's name, which the frame does not have. So its heights are
+     * compared in full-width cells only, where that is the place of the frame's name too, and its
+     * rows only with the second value below the name.
      */
     @Test
     fun theShapesStandWhereTheFieldDrawsItsParts() {
@@ -122,15 +162,19 @@ class WaitingPlanTest {
         forEach { m, look, boxes ->
             val cell = engine.cell(ResolvedCell(m, exact = !m.derived, note = null))
             val spec = FieldSpec(cell, content(look.second), look.style, FieldEnv(false))
+            val moved = look.style.layout == Layout.HEADER && look.second
+            val sizes = !moved || m.labelLines < 2
+            val below = look.style.line == Line.BELOW || look.style.longNames == LongNames.WRAP
+            val rows = !moved || sizes && below
             val plan = try {
                 engine.plan(spec)
             } catch (_: MetricsMiss) {
                 return@forEach
             }
             compared++
-            compare("${m.key} ${m.h} $look", m, plan, boxes)
-            val band = WaitingPlan.of(m, look.style, look.second, FieldTokensGen).headerBandPx
-            if (band > 0 && plan.headerBandPx > 0) {
+            compare("${m.key} ${m.h} $look", plan, boxes, rows, sizes)
+            val band = plan(m, look).headerBandPx
+            if (rows && band > 0 && plan.headerBandPx > 0) {
                 val at = "${m.key} ${m.h} $look"
                 assertEquals(at, plan.headerBandPx.toDouble(), band.toDouble(), 6.0)
             }
@@ -138,7 +182,13 @@ class WaitingPlanTest {
         assertTrue("$compared", compared > 0.95 * cells.size * looks.size)
     }
 
-    private fun compare(at: String, m: CellMetrics, plan: FieldPlan, boxes: List<DrawOp.Box>) {
+    private fun compare(
+        at: String,
+        plan: FieldPlan,
+        boxes: List<DrawOp.Box>,
+        rows: Boolean,
+        sizes: Boolean,
+    ) {
         val icons = plan.ops.filterIsInstance<DrawOp.Icon>()
         for (second in listOf(false, true)) {
             val icon = icons.singleOrNull { (it.role == ColourRole.Secondary) == second }
@@ -146,20 +196,16 @@ class WaitingPlanTest {
             assertEquals(at, icon == null, tile == null)
             if (icon == null || tile == null) continue
             assertEquals(at, icon.x + icon.box / 2, (tile.l + tile.r) / 2, 5.0)
-            assertEquals(at, icon.y + icon.box / 2, (tile.t + tile.b) / 2, 5.0)
+            if (rows) assertEquals(at, icon.y + icon.box / 2, (tile.t + tile.b) / 2, 5.0)
         }
-
-        val name = plan.ops.filterIsInstance<DrawOp.Line>().single()
-        val line = boxes.single { it.isLine }
-        assertEquals(at, name.baseline - m.caps / 2.0, (line.t + line.b) / 2, 5.0)
 
         val digitHeight = FieldTokensGen.type.number.digitHeight
         val glyphs = plan.ops.filterIsInstance<DrawOp.Glyph>()
         for ((role, drawn) in glyphs.groupBy { it.role }) {
             val main = role == ColourRole.Text
-            val digit = boxes.first { !it.isTile && !it.isLine && (it.alpha == MAIN) == main }
-            assertEquals(at, drawn.first().baseline, digit.b, 7.0)
-            assertEquals(at, digitHeight * drawn.first().size, digit.b - digit.t, 11.0)
+            val digit = boxes.first { !it.isTile && (it.alpha == MAIN) == main }
+            if (main || rows) assertEquals(at, drawn.first().baseline, digit.b, 7.0)
+            if (sizes) assertEquals(at, digitHeight * drawn.first().size, digit.b - digit.t, 11.0)
         }
     }
 
@@ -174,17 +220,21 @@ class WaitingPlanTest {
         )
     }
 
-    /** The shapes by their form: an icon is a square, the name lies, a digit stands. */
+    /** The shapes by their form: an icon is a square, a digit stands. */
     private val DrawOp.Box.isTile get() = r - l == b - t
-    private val DrawOp.Box.isLine get() = r - l > b - t
 
+    private fun plan(m: CellMetrics, look: Look, name: String = "BLEND 10"): FieldPlan =
+        WaitingPlan.of(m, look.style, look.second, name, FakeMetrics, FieldTokensGen)
+
+    /** Every look in every cell, with its shapes: all the plan has but the name. */
     private fun forEach(check: (CellMetrics, Look, List<DrawOp.Box>) -> Unit) {
         for (m in cells) for (look in looks) {
-            val plan = WaitingPlan.of(m, look.style, look.second, FieldTokensGen)
+            val plan = plan(m, look)
             assertEquals(m.w to m.h, plan.w to plan.h)
-            check(m, look, plan.ops.map { it as DrawOp.Box })
+            check(m, look, plan.ops.filter { it !is DrawOp.Line }.map { it as DrawOp.Box })
         }
     }
+
     private companion object {
         /** How much of the text colour the main value's shapes have. */
         const val MAIN = 0.24

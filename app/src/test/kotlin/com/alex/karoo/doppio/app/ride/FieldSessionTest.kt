@@ -35,6 +35,7 @@ import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.BellVolume
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -54,6 +55,7 @@ import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
 import com.alex.karoo.doppio.app.store.RuntimeStore
 import com.alex.karoo.doppio.app.values.ValueHub
+import java.io.File
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -111,7 +113,7 @@ class FieldSessionTest(private val measured: Measured) {
     }
 
     @Test
-    fun aLateFieldShowsGreyShapesAndItsFirstFrameDoesNotWaitForThem() = runTest {
+    fun aLateFieldShowsItsNameAndGreyShapesAndItsFirstFrameDoesNotWaitForThem() = runTest {
         val rig = rig(HR_PAIR)
         rig.log.recording = 1
         rig.lane.busy = true
@@ -121,7 +123,9 @@ class FieldSessionTest(private val measured: Measured) {
         advance(1)
         val standIn = rig.sink.standIns.single()
         assertEquals(STAND_IN_MS, standIn.at)
-        assertTrue(standIn.frame.plan.ops.all { it is DrawOp.Box && it.role == ColourRole.Text })
+        val (names, shapes) = standIn.frame.plan.ops.partition { it is DrawOp.Line }
+        assertEquals("BLEND 1", (names.single() as DrawOp.Line).text)
+        assertTrue(shapes.all { it is DrawOp.Box && it.role == ColourRole.Text })
         assertTrue(standIn.frame.plan.headerBandPx > 0)
         assertEquals("", standIn.frame.description)
         assertNull(standIn.frame.tap)
@@ -174,6 +178,7 @@ class FieldSessionTest(private val measured: Measured) {
         rig.store.edit { field(Slot(1)) { it.copy(second = null) } }
         rig.page.shown.value = true
         advance(STAND_IN_MS)
+        // The name, an icon and two digits.
         assertEquals(4, rig.sink.standIns.single().frame.plan.ops.size)
         rig.lane.busy = false
         runCurrent()
@@ -194,9 +199,21 @@ class FieldSessionTest(private val measured: Measured) {
             val shown = rig.sink.standIns.single().frame
             val style = FieldAssembler.style(rig.store.style.value, rig.store.app.value)
             val cell = CellTableGen.byKey("238x126")!!
-            val shapes = WaitingPlan.of(cell, style, second != null, FieldTokensGen)
+            val shapes = WaitingPlan.of(
+                cell, style, second != null, "BLEND 1", FakeMetrics, FieldTokensGen,
+            )
             assertEquals(shapes, shown.plan)
             assertEquals(Fill.Solid(0xFFFFFFFF.toInt()), shown.palette.fill(ColourRole.Text))
+        }
+    }
+
+    /** The stand-in's name is the one the Karoo shows until then: its own string, in capitals. */
+    @Test
+    fun theStandInsNameIsTheOneTheKarooReads() {
+        val host = File("src/main/res/values/strings_host.xml").readText()
+        for (n in 1..Blends.COUNT) {
+            val name = Regex("<string name=\"host_blend_$n\">(.*)</string>").find(host)
+            assertEquals(name?.groupValues?.get(1)?.uppercase(), hostName(Slot(n)))
         }
     }
 
@@ -1483,6 +1500,7 @@ class FieldSessionTest(private val measured: Measured) {
                 lane = lane,
                 strings = StringTables::strings,
                 fieldNames = StringTables::fieldNames,
+                standInMetrics = { FakeMetrics },
             ),
             now = { scope.testScheduler.currentTime },
             onClose = { closes++ },

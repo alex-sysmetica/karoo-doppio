@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
@@ -114,13 +115,35 @@ class DebugWatchTest {
         assertEquals(lines, log.details)
     }
 
+    /** What stands beside the number of a zone (KE-202), and nothing without a zone. */
+    @Test
+    fun aBlendsLineSaysWhatStandsBesideItsZone() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val zone = FieldConfig(main = ValueIds.SPEED, second = ValueIds.HR_ZONE)
+        val both = zone.copy(zoneDetail = ZoneDetail.BOTH)
+        for (field in listOf(zone, both, both.copy(second = ValueIds.CADENCE))) {
+            store.edit { field(Slot(3)) { field } }
+            runCurrent()
+        }
+        val set = "set field=3 main=SPEED second="
+        val tap = "tap=${FieldConfig().tap.value}"
+        assertEquals(
+            listOf(
+                "${set}HR_ZONE $tap detail=none", "${set}HR_ZONE $tap detail=both",
+                "${set}CADENCE $tap",
+            ),
+            log.details,
+        )
+    }
+
     /** Only what is the Blend's own of its style (KE-199) stands on its line. */
     @Test
     fun aBlendsLineHasTheStyleThatIsItsOwn() = runTest {
         backgroundScope.launch { watch.run(watch.snapshot()) }
         runCurrent()
         val own = StylePatch(layout = Layout.HEADER, colour = ColourId("cherry"))
-        for (style in listOf(own, StylePatch(), StylePatch(zoneMeter = false))) {
+        for (style in listOf(own, StylePatch(), StylePatch(headerLapAvgBar = false))) {
             store.edit { field(Slot(3)) { FieldConfig(main = ValueIds.SPEED, style = style) } }
             runCurrent()
         }
@@ -129,7 +152,7 @@ class DebugWatchTest {
         assertTrue(log.details[0], log.details[0].startsWith("$set own=[layout=HEADER,colour="))
         assertTrue(log.details[0], "cherry" in log.details[0])
         assertEquals(set, log.details[1])
-        assertEquals("$set own=[zoneMeter=false]", log.details[2])
+        assertEquals("$set own=[headerLapAvgBar=false]", log.details[2])
     }
 
     /** The head of the file may be read before the change or after it: the line comes anyway. */

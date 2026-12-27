@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.core.model.withOwn
@@ -39,7 +40,7 @@ object Samples {
      * The rider's field of Blend [slot] with its samples and its tap icon. An empty Blend, or one
      * that holds a value this build does not know, is the empty cup; the record is not rewritten.
      * It is in the Blend's own style (KE-199), or in [style]: on a card what a pick would give it
-     * ([BuildCtx.restyled], [BuildCtx.poured]).
+     * ([BuildCtx.restyled], [BuildCtx.poured]). A zone shows the Blend's own detail (KE-202).
      */
     fun ofSlot(
         ctx: BuildCtx,
@@ -48,11 +49,12 @@ object Samples {
     ): FieldShot {
         val config = ctx.ui.fields[slot.n - 1]
         if (config.isEmpty || !config.known(ctx.catalogue)) return emptyCup(ctx, style)
-        return shot(ctx, FieldAssembler.sample(slot, config, assemble(ctx)), style)
+        val content = FieldAssembler.sample(slot, config, assemble(ctx))
+        return shot(ctx, content, style, config.zoneDetail)
             .copy(tapIcon = TapMark.of(config))
     }
 
-    /** A house blend with the blend's own samples, for its card. */
+    /** A house blend with the blend's own samples, for its card: as a pick of it draws. */
     fun ofBlend(ctx: BuildCtx, blend: HouseBlend): FieldShot = shot(
         ctx,
         FieldAssembler.sample(
@@ -65,7 +67,8 @@ object Samples {
 
     /**
      * One example field of the design. [patch] forces style values; everything it does not name
-     * follows the style the page is about ([BuildCtx.style]).
+     * follows the style the page is about ([BuildCtx.style]). A zone has its number alone, as a
+     * newly picked one does.
      */
     fun demo(ctx: BuildCtx, d: DemoField, patch: StylePatch? = null): FieldShot = FieldShot(
         content = FieldAssembler.demo(d, assemble(ctx)),
@@ -75,13 +78,14 @@ object Samples {
     )
 
     /**
-     * Zone chip [n] of [of] of [kind] alone, at [sizePx]: the meter from the style the page is
-     * about ([BuildCtx.style]), the zone word of the field-names language, the light palette.
+     * Zone chip [n] of [of] of [kind] alone, at [sizePx], with its number alone: an example of the
+     * zone colours of the style the page is about ([BuildCtx.style]), in the light palette, with
+     * the zone word of the field-names language.
      */
     fun chip(ctx: BuildCtx, kind: ZoneKind, n: Int, of: Int, sizePx: Int): ChipShot = ChipShot(
         zone = Second.Zone(n, of, kind, ctx.names.zoneWord, icon = null, live = true),
         sizePx = sizePx,
-        meter = ctx.style.zoneMeter,
+        meter = false,
         palette = light(ctx.style),
     )
 
@@ -94,12 +98,16 @@ object Samples {
     )
 
     /** A Blend's field: under Main size Same for all it is as large as those of all Blends. */
-    private fun shot(ctx: BuildCtx, content: FieldContent, style: StyleSettings) =
-        FieldShot(
-            content = content,
-            style = FieldAssembler.style(style, ctx.ui.app, all = ctx.ui.style),
-            palette = light(style),
-        )
+    private fun shot(
+        ctx: BuildCtx,
+        content: FieldContent,
+        style: StyleSettings,
+        detail: ZoneDetail = ZoneDetail.NONE,
+    ) = FieldShot(
+        content = content,
+        style = FieldAssembler.style(style, ctx.ui.app, all = ctx.ui.style, detail = detail),
+        palette = light(style),
+    )
 
     private fun light(style: StyleSettings): PaletteSpec =
         FieldAssembler.palette(style, Theme.LIGHT)

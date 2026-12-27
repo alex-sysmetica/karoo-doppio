@@ -28,6 +28,7 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import org.junit.Assert.assertEquals
@@ -60,7 +61,6 @@ class SettingsCodecTest {
                 highlight = Highlight.MAIN,
                 zoneColours = ZoneColours.SHADES,
                 zoneTint = ZoneTint.ALWAYS_COLOUR,
-                zoneMeter = true,
                 lapAvgBar = false,
             ),
             fresh.style,
@@ -109,7 +109,7 @@ class SettingsCodecTest {
 
     @Test
     fun aStyleRecordOfABuildWithoutZoneTintReadsAlwaysColour() =
-        assertEquals(ZoneTint.ALWAYS_COLOUR, codec.style("""{"zoneMeter":false}""")?.zoneTint)
+        assertEquals(ZoneTint.ALWAYS_COLOUR, codec.style("""{"headerLapAvgBar":false}""")?.zoneTint)
 
     /**
      * An added key with its default: a record from before Main name and icon reads Muted, the
@@ -117,7 +117,7 @@ class SettingsCodecTest {
      */
     @Test
     fun aStyleRecordOfABuildWithoutMainToneReadsMuted() =
-        assertEquals(MainTone.MUTED, codec.style("""{"zoneMeter":false}""")?.mainTone)
+        assertEquals(MainTone.MUTED, codec.style("""{"headerLapAvgBar":false}""")?.mainTone)
 
     /**
      * An added key with its default: a record from before Bold main value and Bold second value
@@ -125,14 +125,14 @@ class SettingsCodecTest {
      */
     @Test
     fun aStyleRecordOfABuildWithoutBoldReadsOff() {
-        val style = codec.style("""{"zoneMeter":false}""")!!
+        val style = codec.style("""{"headerLapAvgBar":false}""")!!
         assertEquals(Bold.OFF, style.mainBold)
         assertEquals(Bold.OFF, style.secondBold)
     }
 
     @Test
     fun aStyleRecordOfABuildWithoutLapAvgBarReadsOff() =
-        assertEquals(false, codec.style("""{"zoneMeter":false}""")?.lapAvgBar)
+        assertEquals(false, codec.style("""{"headerLapAvgBar":false}""")?.lapAvgBar)
 
     /**
      * Header's own lap average bar (KE-141) is a new key with a default: a record of an earlier
@@ -165,7 +165,7 @@ class SettingsCodecTest {
 
     @Test
     fun aJsonNullUnderAKeyThatIsNeverNullReadsAsItsDefault() {
-        val style = codec.style("""{"layout":null,"secondarySize":null,"zoneMeter":null}""")
+        val style = codec.style("""{"layout":null,"secondarySize":null,"headerLapAvgBar":null}""")
         assertEquals(StyleSettings(), style)
         assertEquals(TapId("none"), codec.field("""{"tap":null}""")!!.tap)
     }
@@ -182,7 +182,7 @@ class SettingsCodecTest {
             """"secondarySize":"plus_3","secondaryFont":"narrow",""" +
             """"secondaryLine":"above","longNames":"wrap",""" +
             """"mainSize":"same","colour":"mint","highlight":"secondary",""" +
-            """"zoneColours":"one","zoneTint":"follow_highlight","zoneMeter":false,""" +
+            """"zoneColours":"one","zoneTint":"follow_highlight",""" +
             """"lapAvgBar":true,"mainBold":"plus_2",""" +
             """"secondBold":"plus_3","headerLapAvgBar":false}"""
         val expected = fresh.copy(
@@ -199,7 +199,6 @@ class SettingsCodecTest {
                 highlight = Highlight.SECONDARY,
                 zoneColours = ZoneColours.ONE,
                 zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
-                zoneMeter = false,
                 lapAvgBar = true,
                 mainBold = Bold.PLUS_2,
                 secondBold = Bold.PLUS_3,
@@ -232,7 +231,8 @@ class SettingsCodecTest {
 
     @Test
     fun everyEnumConstantIsReadAndWrittenAsItsStoredText() {
-        assertEquals(codec.enumTexts.keys, enumKeys.values.toSet() + "CardColour" + "TapIconColour")
+        val ofOthers = setOf("CardColour", "TapIconColour", "ZoneDetail")
+        assertEquals(codec.enumTexts.keys, enumKeys.values.toSet() + ofOthers)
         for ((key, name) in enumKeys) {
             val texts = codec.enumTexts.getValue(name)
             for (from in texts) for (to in texts - from) {
@@ -270,9 +270,9 @@ class SettingsCodecTest {
             val read = codec.read(kv)
             assertEquals(StyleSettings(layout = Layout.HEADER), read.snapshot.style)
             assertEquals(emptyList<String>(), read.corrupt)
-            edit(kv) { copy(style = style.copy(zoneMeter = false)) }
+            edit(kv) { copy(style = style.copy(headerLapAvgBar = false)) }
             assertEquals(
-                """{"layout":"header","secondarySide":"$side","zoneMeter":false}""",
+                """{"layout":"header","secondarySide":"$side","headerLapAvgBar":false}""",
                 kv.map.getValue("style"),
             )
         }
@@ -289,7 +289,7 @@ class SettingsCodecTest {
         edit(kv) {
             copy(
                 fields = fields.replace(Slot(1), FieldConfig(main = AVERAGE)),
-                style = style.copy(zoneMeter = false),
+                style = style.copy(headerLapAvgBar = false),
                 app = app.copy(dataIcons = false),
                 state = state.copy(kitSeen = true),
             )
@@ -299,7 +299,7 @@ class SettingsCodecTest {
                 "field.1" to """{"main":"AVERAGE_SPEED",""" +
                     """"swapWith":{"slot":2,"ids":["a",null,1.50]}}""",
                 "style" to """{"secondaryFit":"smaller","colourMode":"custom",""" +
-                    """"layout":"header","zoneMeter":false}""",
+                    """"layout":"header","headerLapAvgBar":false}""",
                 "app" to """{"beta":true,"dataIcons":false}""",
                 "state" to """{"tours":3,"kitSeen":true}""",
             ),
@@ -336,10 +336,10 @@ class SettingsCodecTest {
     fun anUnknownColourIdReadsAsKarooAndKeepsItsText() {
         val kv = MapKeyValue("style" to """{"colour":"oat_milk"}""")
         assertEquals(ColourId("karoo"), codec.read(kv).snapshot.style.colour)
-        edit(kv) { copy(style = style.copy(zoneMeter = false)) }
-        assertEquals("""{"colour":"oat_milk","zoneMeter":false}""", kv.map["style"])
+        edit(kv) { copy(style = style.copy(headerLapAvgBar = false)) }
+        assertEquals("""{"colour":"oat_milk","headerLapAvgBar":false}""", kv.map["style"])
         edit(kv) { copy(style = style.copy(colour = MINT)) }
-        assertEquals("""{"colour":"mint","zoneMeter":false}""", kv.map["style"])
+        assertEquals("""{"colour":"mint","headerLapAvgBar":false}""", kv.map["style"])
     }
 
     @Test
@@ -381,10 +381,11 @@ class SettingsCodecTest {
             assertEquals(PAIR.copy(style = own), codec.read(kv).snapshot.fields[2])
         }
         val kv = MapKeyValue()
-        val own = StylePatch(layout = Layout.HEADER, colour = MINT, zoneMeter = false)
+        val own = StylePatch(layout = Layout.HEADER, colour = MINT, headerLapAvgBar = false)
         edit(kv) { copy(fields = fields.replace(Slot(3), FieldConfig(SPEED, style = own))) }
         assertEquals(
-            """{"main":"SPEED","style":{"layout":"header","colour":"mint","zoneMeter":false}}""",
+            """{"main":"SPEED","style":{"layout":"header","colour":"mint",""" +
+                """"headerLapAvgBar":false}}""",
             kv.map["field.3"],
         )
     }
@@ -404,19 +405,48 @@ class SettingsCodecTest {
         assertEquals("""{"main":"SPEED"}""", kv.map["field.1"])
     }
 
+    /** Zone detail (KE-202) is a key of each Blend: absent is None, and None is not written. */
+    @Test
+    fun theZoneDetailOfABlendIsReadAndWrittenByItsName() {
+        val names = listOf("none", "tenths", "meter", "both")
+        assertEquals(names, ZoneDetail.entries.map { it.name.lowercase() })
+        for (detail in ZoneDetail.entries) {
+            val kv = MapKeyValue()
+            val zone = FieldConfig(SPEED, ValueId("HR_ZONE"), zoneDetail = detail)
+            edit(kv) { copy(fields = fields.replace(Slot(2), zone)) }
+            val key = if (detail == ZoneDetail.NONE) "" else {
+                ""","zoneDetail":"${detail.name.lowercase()}""""
+            }
+            assertEquals("""{"main":"SPEED","second":"HR_ZONE"$key}""", kv.map["field.2"])
+            assertEquals(zone, codec.read(kv).snapshot.fields[1])
+        }
+    }
+
+    /** A choice of a later build reads as None and keeps its text. */
+    @Test
+    fun anUnknownZoneDetailReadsAsNoneAndKeepsItsText() {
+        val kv = MapKeyValue("field.1" to """{"second":"HR_ZONE","zoneDetail":"clock"}""")
+        val read = codec.read(kv)
+        assertEquals(ZoneDetail.NONE, read.snapshot.fields[0].zoneDetail)
+        assertEquals(emptyList<String>(), read.corrupt)
+        edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(main = SPEED))) }
+        val after = """{"second":"HR_ZONE","zoneDetail":"clock","main":"SPEED"}"""
+        assertEquals(after, kv.map["field.1"])
+    }
+
     /** What a later build stored in the object stays, as it does in every record. */
     @Test
     fun whatThisBuildDoesNotKnowInABlendsOwnStyleStays() {
         val kv = MapKeyValue(
             "field.1" to """{"main":"SPEED","style":{"glow":"soft","layout":"sideways",""" +
-                """"colour":"plaid","zoneMeter":"no","highlight":"secondary"}}""",
+                """"colour":"plaid","headerLapAvgBar":"no","highlight":"secondary"}}""",
         )
         val read = codec.read(kv)
         assertEquals(StylePatch(highlight = Highlight.SECONDARY), read.snapshot.fields[0].style)
         assertEquals(emptyList<String>(), read.corrupt)
         edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(second = AVERAGE))) }
         val style = """"style":{"glow":"soft","layout":"sideways","colour":"plaid",""" +
-            """"zoneMeter":"no","highlight":"secondary"}"""
+            """"headerLapAvgBar":"no","highlight":"secondary"}"""
         assertEquals("""{"main":"SPEED",$style,"second":"AVERAGE_SPEED"}""", kv.map["field.1"])
         val next = StylePatch(colour = MINT, highlight = Highlight.SECONDARY)
         edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(style = next))) }
@@ -475,7 +505,7 @@ class SettingsCodecTest {
         val kv = MapKeyValue(
             "field.1" to """{"main":7,"second":["CADENCE"],"tap":{}}""",
             "style" to """{"layout":2,"secondarySize":"6","secondaryFont":1,""" +
-                """"colour":true,"zoneMeter":"false"}""",
+                """"colour":true,"headerLapAvgBar":"false"}""",
             "app" to """{"language":1,"updateNotices":0,"dataIcons":"false"}""",
             "state" to """{"introDone":1,"whatsNewSeen":1.0}""",
         )
@@ -514,10 +544,11 @@ class SettingsCodecTest {
 
     @Test
     fun aKeyReadAsAFallbackKeepsItsTextWhenAnotherKeyIsEdited() {
-        val kv = MapKeyValue("style" to """{"secondarySize":9,"zoneMeter":"on","layout":[]}""")
+        val record = """{"secondarySize":9,"headerLapAvgBar":"on","layout":[]}"""
+        val kv = MapKeyValue("style" to record)
         edit(kv) { copy(style = style.copy(mainSize = MainSize.SAME)) }
         assertEquals(
-            """{"secondarySize":9,"zoneMeter":"on","layout":[],"mainSize":"same"}""",
+            """{"secondarySize":9,"headerLapAvgBar":"on","layout":[],"mainSize":"same"}""",
             kv.map["style"],
         )
     }
@@ -769,6 +800,7 @@ class SettingsCodecTest {
     fun theEnumTextsAreTheLowerCaseNamesOfEveryConstant() = assertEquals(
         mapOf(
             "TapIconColour" to listOf("text", "grey", "colour"),
+            "ZoneDetail" to listOf("none", "tenths", "meter", "both"),
             "Layout" to listOf("baseline", "header"),
             "IconOrder" to listOf("main_first", "secondary_first"),
             "SecondarySize" to
@@ -805,8 +837,9 @@ class SettingsCodecTest {
         .filter { it.type.isEnum }.associate { it.name to it.type.simpleName }
 
     /** The stored keys of a Blend, in order. */
-    private val fieldKeys =
-        listOf("main", "second", "tap", "tapIcon", "tapIconColour", "bellVolume", "style")
+    private val fieldKeys = listOf(
+        "main", "second", "tap", "tapIcon", "tapIconColour", "bellVolume", "zoneDetail", "style",
+    )
 
     private val recordProperties: Map<String, List<String>> = mapOf(
         "style" to properties<StyleSettings>(),
@@ -858,7 +891,6 @@ class SettingsCodecTest {
             highlight = Highlight.SECONDARY,
             zoneColours = ZoneColours.ONE,
             zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
-            zoneMeter = false,
             lapAvgBar = true,
             mainTone = MainTone.DEFAULT,
             mainBold = Bold.PLUS_1,
@@ -880,7 +912,6 @@ class SettingsCodecTest {
                 StylePatch(highlight = highlight),
                 StylePatch(zoneColours = zoneColours),
                 StylePatch(zoneTint = zoneTint),
-                StylePatch(zoneMeter = zoneMeter),
                 StylePatch(lapAvgBar = lapAvgBar),
                 StylePatch(mainTone = mainTone),
                 StylePatch(mainBold = mainBold),

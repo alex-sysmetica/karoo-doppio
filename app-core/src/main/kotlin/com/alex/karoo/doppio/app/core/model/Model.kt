@@ -27,7 +27,9 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
  * a tap opens the Blend's page instead (KE-119). [tapIcon]: whether the field shows the icon of
  * its tap, which only Ring the bell has (`TapMark`); [tapIconColour]: that icon's colour.
  * [bellVolume]: how loud Ring the bell rings, a step of [BellVolume] (KE-196). The three stay
- * stored under another [tap]. [style]: the settings this Blend has its own value for, over the
+ * stored under another [tap]. [zoneDetail]: what a zone as the second value shows beside its
+ * number (KE-202); it stays stored under another [second], and a new pick of a zone puts it back
+ * to None. [style]: the settings this Blend has its own value for, over the
  * style of all Blends (`withOwn`, KE-199); `null`, as in every record of 1.0.0, when it has none.
  */
 data class FieldConfig(
@@ -37,6 +39,7 @@ data class FieldConfig(
     val tapIcon: Boolean = false,
     val tapIconColour: TapIconColour = TapIconColour.TEXT,
     val bellVolume: Int = BellVolume.DEFAULT,
+    val zoneDetail: ZoneDetail = ZoneDetail.NONE,
     val style: StylePatch? = null,
 )
 
@@ -47,6 +50,31 @@ data class FieldConfig(
 object BellVolume {
     val STEPS = 1..8
     const val DEFAULT = 6
+}
+
+/**
+ * What stands beside the number of a zone (KE-202): nothing ("ZONE 2"), how far through the zone
+ * the rider is ([tenths], "ZONE 2.9"), a bar per zone ([meter]), or both. The order is the order on
+ * the page. Stored by its name, as every enum.
+ */
+enum class ZoneDetail(val tenths: Boolean, val meter: Boolean) {
+    NONE(tenths = false, meter = false),
+    TENTHS(tenths = true, meter = false),
+    METER(tenths = false, meter = true),
+    BOTH(tenths = true, meter = true),
+    ;
+
+    /**
+     * What a field of [layout] shows of this choice. Beside a Baseline main there is no room for
+     * [BOTH], so it shows its tenths there; the choice stays stored, for a way back to Header.
+     */
+    fun on(layout: Layout): ZoneDetail =
+        if (this == BOTH && layout == Layout.BASELINE) TENTHS else this
+
+    companion object {
+        /** The choices a field of [layout] has. */
+        fun of(layout: Layout): List<ZoneDetail> = entries.filter { it.on(layout) == it }
+    }
 }
 
 /** The one test of an empty cup: no main value. A second value without a main stays empty. */
@@ -63,6 +91,8 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
  * of its own, [headerLapAvgBar], on by default (KE-141): a stored [lapAvgBar] stays Baseline's. No
  * preset writes either. The stored key `markPlace`, where a value icon's marks stood, is retired:
  * every mark has one place (KE-145), and the schema 4 step of `Migrations` deletes it.
+ * The stored key `zoneMeter`, whether every zone had its bars, is retired too: each Blend has a
+ * [ZoneDetail] of its own (KE-202), and the schema 6 step of `Migrations` moves it there.
  * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either. It
  * starts at Muted (KE-105).
  * No preset writes [secondaryFont] or [mainSize] (`Presets`).
@@ -89,7 +119,6 @@ data class StyleSettings(
     val highlight: Highlight = Highlight.MAIN,
     val zoneColours: ZoneColours = ZoneColours.SHADES,
     val zoneTint: ZoneTint = ZoneTint.ALWAYS_COLOUR,
-    val zoneMeter: Boolean = true,
     val lapAvgBar: Boolean = false,
     val mainTone: MainTone = MainTone.MUTED,
     val mainBold: Bold = Bold.OFF,
@@ -115,7 +144,6 @@ data class StylePatch(
     val highlight: Highlight? = null,
     val zoneColours: ZoneColours? = null,
     val zoneTint: ZoneTint? = null,
-    val zoneMeter: Boolean? = null,
     val lapAvgBar: Boolean? = null,
     val mainTone: MainTone? = null,
     val mainBold: Bold? = null,

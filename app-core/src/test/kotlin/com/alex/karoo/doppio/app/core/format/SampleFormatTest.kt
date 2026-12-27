@@ -118,7 +118,7 @@ class SampleFormatTest {
             val kind = (def.source as? SourceDef.ZoneStream)?.kind
             val live = Reading.Live((sample.n - 1 + RawUnits.ZONE_BASE).toDouble())
             kind != null &&
-                Formatter.format(def, live, metric, true, UTC) == Shown.Zone(sample.n, kind)
+                Formatter.format(def, live, metric, true, UTC) == Shown.Zone(sample.n, 0, kind)
         }
     }
 

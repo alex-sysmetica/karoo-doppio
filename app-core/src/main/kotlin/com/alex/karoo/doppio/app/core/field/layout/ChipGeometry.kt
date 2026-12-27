@@ -97,21 +97,27 @@ internal class ChipGeometry private constructor(
 
         /** The chip's width in em of the second value's size, as the fit rules use it. */
         fun em(zone: Second.Zone, meter: Boolean, le: LayoutEnv): Double =
-            le.cache.of(EmKey(le.metrics.id, zone.word, zone.of, meter)) {
+            le.cache.of(EmKey(le.metrics.id, zone.word, zone.of, zone.tenth != null, meter)) {
                 of(zone, EM, meter, le).w / EM
             }
 
-        /** The text on the chip: the zone word in the field-names language, and the number. */
-        fun text(zone: Second.Zone): String = "${zone.word} ${zone.n}"
+        /**
+         * The text on the chip: the zone word in the field-names language, and the number, with
+         * its tenth where the chip has one.
+         */
+        fun text(zone: Second.Zone): String =
+            if (zone.tenth == null) "${zone.word} ${zone.n}"
+            else "${zone.word} ${zone.n}.${zone.tenth}"
 
         /**
          * The widest ink of the word with a number: any of the ten digits, as often as the last
-         * zone's number has digits.
+         * zone's number has digits, and once more for a tenth.
          */
         private fun widest(zone: Second.Zone, textSize: Double, le: LayoutEnv): Double {
             val digits = zone.of.toString().length
             return ('0'..'9').maxOf { digit ->
-                val number = digit.toString().repeat(digits)
+                val whole = digit.toString().repeat(digits)
+                val number = if (zone.tenth == null) whole else "$whole.$digit"
                 le.metrics.text(Face.CHIP, textSize, "${zone.word} $number").inkWidth
             }
         }
@@ -124,6 +130,7 @@ internal class ChipGeometry private constructor(
         override val metricsId: String,
         val word: String,
         val of: Int,
+        val tenth: Boolean,
         val meter: Boolean,
     ) : CacheKey<Double>
 }

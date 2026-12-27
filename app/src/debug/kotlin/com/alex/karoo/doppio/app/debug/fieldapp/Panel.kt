@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.core.values.Why
@@ -287,9 +288,9 @@ object Panel {
             },
         ),
         PanelRow(
-            "Zones", "Zone meter", listOf("On", "Off"),
-            { if (it.style.zoneMeter) 0 else 1 },
-            { s, i -> s.copy(style = s.style.copy(zoneMeter = i == 0)) },
+            "Zones", "Zone detail", listOf("None", "Tenths", "Meter", "Both"),
+            { it.zoneDetail.ordinal },
+            { s, i -> s.copy(zoneDetail = ZoneDetail.entries[i]) },
         ),
         // Icons: each style's own lap average bar (KE-141).
         PanelRow(

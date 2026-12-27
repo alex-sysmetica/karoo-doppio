@@ -377,7 +377,7 @@ class FieldSession(
         val names = deps.fieldNames(lang)
         // The Blend's own settings over the style of all Blends (KE-199).
         val look = a.style.withOwn(inputs.cfg.style)
-        val style = FieldAssembler.style(look, a.app, all = a.style)
+        val style = FieldAssembler.style(look, a.app, all = a.style, detail = inputs.cfg.zoneDetail)
         val palette = FieldAssembler.palette(look, theme)
         val facts = Facts(inputs.cfg, a.style, a.app, a.profile, theme, a.system, lang)
         // By what is drawn: the placeholder opens its Blend (KE-119).

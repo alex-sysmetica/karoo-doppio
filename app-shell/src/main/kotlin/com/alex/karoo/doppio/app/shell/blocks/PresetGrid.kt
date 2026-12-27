@@ -155,7 +155,6 @@ private fun patchOf(def: PresetDef, wizard: Boolean) = keysOf(def).copy(
     mainSize = if (wizard) MainSize.PER_FIELD else null,
     zoneColours = ZoneColours.SHADES,
     zoneTint = ZoneTint.ALWAYS_COLOUR,
-    zoneMeter = true,
 )
 
 /** The preset's own keys, all a pick writes. */

@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.Reading
@@ -28,12 +29,20 @@ object StatePlan {
     /** Data stops for a value that does not keep its last number. */
     val STOPPED: Reading = Reading.Stopped(Reading.NoData(Why.NOT_YET))
 
-    /** The field of [pick] in [slot]: the samples, with each side in its state. */
-    fun content(slot: Slot, pick: SlotPick, ctx: AssembleCtx): FieldContent {
+    /**
+     * The field of [pick] in [slot]: the samples, with each side in its state. [detail]: what a
+     * zone shows beside its number.
+     */
+    fun content(
+        slot: Slot,
+        pick: SlotPick,
+        ctx: AssembleCtx,
+        detail: ZoneDetail = ZoneDetail.NONE,
+    ): FieldContent {
         if (pick.mainState == MainState.UNSET) {
             return FieldAssembler.content(slot, FieldConfig(), null, null, ctx)
         }
-        val config = FieldConfig(main = pick.main, second = pick.second)
+        val config = FieldConfig(main = pick.main, second = pick.second, zoneDetail = detail)
         val sample = FieldAssembler.sample(slot, config, ctx)
         val main = mainReading(pick, ctx.catalogue)
         val second = secondReading(pick, ctx.catalogue)

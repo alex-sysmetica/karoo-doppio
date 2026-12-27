@@ -11,11 +11,12 @@ import org.junit.Test
  * The order of the migration steps, with steps of the test's own, and each step of this build:
  * schema 1 to 2 turns Secondary size 1 … 6 into its step −3 … 3; schema 2 to 3 turns a stored
  * Secondary side `left` into `right`; schema 3 to 4 deletes the stored choice of Icon marks;
- * schema 4 to 5 gives a Blend that holds one of six pairs its auto-switch value.
+ * schema 4 to 5 gives a Blend that holds one of six pairs its auto-switch value; schema 5 to 6
+ * turns Zone meter into the Zone detail of each Blend with a zone.
  */
 class MigrationsTest {
     @Test
-    fun thisBuildReadsAndWritesSchemaFive() = assertEquals(5, Migrations.SCHEMA)
+    fun thisBuildReadsAndWritesSchemaSix() = assertEquals(6, Migrations.SCHEMA)
 
     @Test
     fun noStepTouchesAFileOfThisSchema() = Migrations.run(Migrations.SCHEMA, Untouchable)
@@ -85,7 +86,7 @@ class MigrationsTest {
     @Test
     fun theStepLeavesASizeItHasMovedAsItIs() {
         for (name in listOf("plus_1", "default", "minus_3")) {
-            val text = """{"secondarySize":"$name","zoneMeter":false}"""
+            val text = """{"secondarySize":"$name","lapAvgBar":true}"""
             val kv = MapKeyValue("style" to text)
             Migrations.run(1, kv)
             Migrations.run(1, kv)
@@ -121,11 +122,11 @@ class MigrationsTest {
     @Test
     fun theStepKeepsTheRestOfTheRecord() {
         val kv = MapKeyValue(
-            "style" to """{"layout":"header","secondarySize":4,"x":{"a":1},"zoneMeter":false}""",
+            "style" to """{"layout":"header","secondarySize":4,"x":{"a":1},"lapAvgBar":true}""",
         )
         Migrations.run(1, kv)
         assertEquals(
-            """{"layout":"header","secondarySize":"plus_2","x":{"a":1},"zoneMeter":false}""",
+            """{"layout":"header","secondarySize":"plus_2","x":{"a":1},"lapAvgBar":true}""",
             kv.map["style"],
         )
     }
@@ -137,14 +138,14 @@ class MigrationsTest {
     fun aLeftSideOfSchemaTwoBecomesRight() {
         for (layout in listOf("header", "baseline")) {
             val kv = MapKeyValue(
-                "style" to """{"layout":"$layout","secondarySide":"left","zoneMeter":false}""",
+                "style" to """{"layout":"$layout","secondarySide":"left","lapAvgBar":true}""",
                 "field.1" to """{"secondarySide":"left"}""",
             )
             Migrations.run(2, kv)
             assertEquals(
                 layout,
                 mapOf(
-                    "style" to """{"layout":"$layout","secondarySide":"right","zoneMeter":false}""",
+                    "style" to """{"layout":"$layout","secondarySide":"right","lapAvgBar":true}""",
                     "field.1" to """{"secondarySide":"left"}""",
                 ),
                 kv.map,
@@ -294,6 +295,107 @@ class MigrationsTest {
         }
         val none = MapKeyValue()
         Migrations.run(4, none)
+        assertEquals(emptyMap<String, Any>(), none.map)
+    }
+
+    // Schema 5 to 6: Zone meter becomes the Zone detail of each Blend with a zone.
+
+    /** A Blend with a zone goes on showing what it did: the bars, or none with the switch off. */
+    @Test
+    fun aBlendWithAZoneKeepsItsBarsOrItsBareNumber() {
+        val styles = mapOf(
+            """{"zoneMeter":true,"colour":"mint"}""" to ("meter" to """{"colour":"mint"}"""),
+            """{"colour":"mint","zoneMeter":false}""" to ("none" to """{"colour":"mint"}"""),
+            // On was the default, also of a key this build cannot read.
+            """{"colour":"mint"}""" to ("meter" to """{"colour":"mint"}"""),
+            """{"zoneMeter":"false"}""" to ("meter" to "{}"),
+        )
+        for ((style, after) in styles) for (zone in listOf("HR_ZONE", "POWER_ZONE")) {
+            val blend = """"main":"SPEED","second":"$zone","tap":"none""""
+            val kv = MapKeyValue(
+                "field.1" to "{$blend}",
+                "field.2" to """{"main":"SPEED","second":"CADENCE"}""",
+                "field.10" to """{"second":"$zone"}""",
+                "style" to style,
+            )
+            Migrations.run(5, kv)
+            val expected = mapOf(
+                "field.1" to """{$blend,"zoneDetail":"${after.first}"}""",
+                "field.2" to """{"main":"SPEED","second":"CADENCE"}""",
+                "field.10" to """{"second":"$zone","zoneDetail":"${after.first}"}""",
+                "style" to after.second,
+            )
+            assertEquals(style, expected, kv.map)
+            Migrations.run(5, kv)
+            assertEquals("$style, once more", expected, kv.map)
+        }
+        val fresh = MapKeyValue("field.1" to """{"main":"SPEED","second":"HR_ZONE"}""")
+        Migrations.run(5, fresh)
+        assertEquals(
+            mapOf("field.1" to """{"main":"SPEED","second":"HR_ZONE","zoneDetail":"meter"}"""),
+            fresh.map,
+        )
+    }
+
+    /** The switch of the Blend's own style (KE-199) goes first, and leaves that style. */
+    @Test
+    fun aBlendsOwnSwitchGoesBeforeTheOneOfAllBlends() {
+        val zone = """"main":"SPEED","second":"HR_ZONE""""
+        val kv = MapKeyValue(
+            "field.1" to """{$zone,"style":{"zoneMeter":true}}""",
+            "field.2" to """{$zone,"style":{"layout":"header","zoneMeter":true}}""",
+            "field.3" to """{$zone,"style":{"layout":"header"}}""",
+            "field.4" to """{"main":"SPEED","style":{"zoneMeter":true,"glow":1}}""",
+            "field.5" to """{$zone,"zoneDetail":"both"}""",
+            "style" to """{"zoneMeter":false}""",
+        )
+        Migrations.run(5, kv)
+        assertEquals(
+            mapOf(
+                "field.1" to """{$zone,"zoneDetail":"meter"}""",
+                "field.2" to """{$zone,"style":{"layout":"header"},"zoneDetail":"meter"}""",
+                "field.3" to """{$zone,"style":{"layout":"header"},"zoneDetail":"none"}""",
+                "field.4" to """{"main":"SPEED","style":{"glow":1}}""",
+                "field.5" to """{$zone,"zoneDetail":"both"}""",
+                "style" to "{}",
+            ),
+            kv.map,
+        )
+    }
+
+    /** The switch and what takes its place are never in the file one without the other. */
+    @Test
+    fun theZoneDetailStepWritesOnce() {
+        var writes = 0
+        val kv = MapKeyValue(
+            "field.1" to """{"second":"HR_ZONE"}""",
+            "field.2" to """{"second":"POWER_ZONE"}""",
+            "style" to """{"zoneMeter":false}""",
+        )
+        Migrations.run(5, object : KeyValue by kv {
+            override fun write(changes: Map<String, Any?>) {
+                writes++
+                kv.write(changes)
+            }
+        })
+        assertEquals(1, writes)
+        assertEquals("{}", kv.map["style"])
+    }
+
+    @Test
+    fun theZoneDetailStepLeavesEveryOtherRecordAsItIs() {
+        val texts = listOf(
+            """{"main":"SPEED"}""", """{"main":"HR_ZONE"}""", """{"second":1}""", "{}",
+            """["HR_ZONE"]""", "not json", """{"second":"CADENCE","style":[1]}""",
+        )
+        for (text in texts) {
+            val kv = MapKeyValue("field.1" to text, "style" to """{"layout":"header"}""")
+            Migrations.run(5, kv)
+            val same = mapOf("field.1" to text, "style" to """{"layout":"header"}""")
+            assertEquals(same, kv.map)
+        }
+        val none = MapKeyValue()
+        Migrations.run(5, none)
         assertEquals(emptyMap<String, Any>(), none.map)
     }
 

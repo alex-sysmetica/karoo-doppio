@@ -75,7 +75,7 @@ class StateCodec(context: Context) {
             put("zoneColours", st.zoneColours.name)
             put("zoneTint", st.zoneTint.name)
             put("mainTone", st.mainTone.name)
-            put("zoneMeter", st.zoneMeter)
+            put("zoneDetail", s.zoneDetail.name)
             put("lapAvgBar", st.lapAvgBar)
             put("headerLapAvgBar", st.headerLapAvgBar)
             put("mainBold", st.mainBold.name)
@@ -147,7 +147,6 @@ class StateCodec(context: Context) {
                     zoneColours = enum(o, "zoneColours", ds.zoneColours),
                     zoneTint = enum(o, "zoneTint", ds.zoneTint),
                     mainTone = enum(o, "mainTone", ds.mainTone),
-                    zoneMeter = o.optBoolean("zoneMeter", ds.zoneMeter),
                     lapAvgBar = o.optBoolean("lapAvgBar", ds.lapAvgBar),
                     headerLapAvgBar = o.optBoolean("headerLapAvgBar", ds.headerLapAvgBar),
                     mainBold = enum(o, "mainBold", ds.mainBold),
@@ -162,6 +161,7 @@ class StateCodec(context: Context) {
                 focus = o.optInt("focus", 0).coerceIn(0, slots.size - 1),
                 page = enum(o, "page", d.page),
                 fill = o.text("fill")?.let(::ValueId),
+                zoneDetail = enum(o, "zoneDetail", d.zoneDetail),
                 icons = o.optJSONObject("icons")?.let(::icons) ?: d.icons,
             )
         }

@@ -91,10 +91,10 @@ internal fun exampleLabel(ctx: BuildCtx, shot: FieldShot, slot: Slot): String {
     )
 }
 
-/** What a second value shows, as the design says it: a zone as `Z` and its number. */
+/** What a second value shows, as the design says it: a zone as `Z` and its number, `Z2.9`. */
 private fun sampleOf(second: Second?): String = when (second) {
     is Second.Text -> second.text
-    is Second.Zone -> "$ZONE_MARK${second.n}"
+    is Second.Zone -> "$ZONE_MARK${second.n}${second.tenth?.let { ".$it" }.orEmpty()}"
     else -> ""
 }
 

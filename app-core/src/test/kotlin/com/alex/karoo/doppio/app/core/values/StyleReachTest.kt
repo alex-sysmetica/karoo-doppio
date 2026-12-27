@@ -272,7 +272,6 @@ class StyleReachTest {
         val OF_A_ZONE: Map<String, (StyleSettings) -> StyleSettings> = mapOf(
             "zone colours" to { it.copy(zoneColours = ZoneColours.KAROO) },
             "zone tint" to { it.copy(zoneTint = ZoneTint.FOLLOW_HIGHLIGHT) },
-            "zone meter" to { it.copy(zoneMeter = !it.zoneMeter) },
         )
         val OF_THE_SECOND: Map<String, (StyleSettings) -> StyleSettings> = OF_A_NUMBER + mapOf(
             "highlight" to { it.copy(highlight = Highlight.SECONDARY) },

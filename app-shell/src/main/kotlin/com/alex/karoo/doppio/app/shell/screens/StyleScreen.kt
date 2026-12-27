@@ -82,8 +82,8 @@ import kotlin.math.max
  * Secondary line for Header, or Icon order for Baseline; no Secondary side, KE-99), Font (Long
  * names and Main size for Baseline, then Secondary size and Secondary font as two segmented strips
  * under one example field, and Bold main value and Bold second value under another), Zones (Zone
- * colours, Zone tint, the zone examples, Zone meter) and Icons (Lap average bar). The focus follows
- * the page.
+ * colours, Zone tint, the zone examples; what stands beside a zone's number is each Blend's own
+ * choice, on its value list, KE-202) and Icons (Lap average bar). The focus follows the page.
  *
  * Every other setting is a row of option cards, each drawing the field with that one option and the
  * rider's other settings. A row of cards and a strip are one stop each for ▲ ▼ (rule 28, KE-118,
@@ -254,13 +254,7 @@ object StyleScreen : Screen<BuildCtx> {
                 { StylePatch(zoneTint = it) },
             ) { s, v -> s.copy(zoneTint = v) }
         }
-        zones(col, ctx, style, kind)
-        choose(
-            col, ctx, "zm", StringIds.ZONE_METER, StringIds.ZONE_METER_HELP,
-            listOf(false to StringIds.OFF, true to StringIds.ON),
-            style.zoneMeter,
-            { StylePatch(zoneMeter = it) },
-        ) { s, v -> s.copy(zoneMeter = v) }
+        zones(col, ctx, kind)
     }
 
     /** Lap average bar. Each layout has one of its own, Header's on by default (KE-141). */
@@ -536,18 +530,17 @@ object StyleScreen : Screen<BuildCtx> {
 
     /**
      * The zone examples `zx`: heart-rate zones 1 to 5 and power zones 1 to 7, or those of [only],
-     * as the chip draws them, in the colours and meter just picked. A row's label is the kind in
-     * the field-names language and the count in the app language. The chips per line and the height
-     * follow from the chip's width, which the field answers.
+     * as the chip draws them, in the colours just picked, with the number alone. A row's label is
+     * the kind in the field-names language and the count in the app language. The chips per line
+     * and the height follow from the chip's width, which the field answers.
      */
     private fun zones(
         col: Column<BuildCtx>,
         ctx: BuildCtx,
-        style: StyleSettings,
         only: ZoneKind?,
     ) {
         val rows = ZONE_ROWS.filter { only == null || it.first == only }.map { (kind, of) ->
-            val w = ctx.fieldProbe.chipWidth(ctx.names.zoneWord, of, ZONE_PX, style.zoneMeter)
+            val w = ctx.fieldProbe.chipWidth(ctx.names.zoneWord, of, ZONE_PX, meter = false)
             val name = if (kind == ZoneKind.HR) StringIds.HEART_RATE else StringIds.POWER
             ZoneRowSpec(
                 label = ctx.t.format(

@@ -158,6 +158,7 @@ object ShotJson {
                 put("word", s.word)
                 put("icon", s.icon?.value)
                 put("live", s.live)
+                s.tenth?.let { put("tenth", it) }
             }
             is Second.Missing -> {
                 put("type", "Missing")
@@ -181,6 +182,7 @@ object ShotJson {
                 word = text("word"),
                 icon = textOrNull("icon")?.let(::IconId),
                 live = flag("live"),
+                tenth = if ("tenth" in this) int("tenth") else null,
             )
             "Missing" ->
                 Second.Missing(textOrNull("icon")?.let(::IconId), zone = "zone" in this)

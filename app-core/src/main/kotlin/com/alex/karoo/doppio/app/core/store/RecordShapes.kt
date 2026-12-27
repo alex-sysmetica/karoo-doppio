@@ -26,6 +26,7 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import kotlin.enums.enumEntries
 import kotlinx.serialization.json.JsonElement
@@ -175,6 +176,9 @@ internal fun fieldShape(colours: ColourTable) = RecordShape(
             copy(tapIconColour = it)
         },
         JsonKey("bellVolume", bellVolume, FieldConfig::bellVolume) { copy(bellVolume = it) },
+        JsonKey("zoneDetail", enumOf<ZoneDetail>(), FieldConfig::zoneDetail) {
+            copy(zoneDetail = it)
+        },
         ObjectKey("style", ownStyleShape(colours), FieldConfig::style) { copy(style = it) },
     ),
 )
@@ -258,11 +262,6 @@ private fun styleKeys(colours: ColourTable): List<StyleKey<*>> = listOf(
         "zoneTint", enumOf<ZoneTint>(),
         StyleSettings::zoneTint, { copy(zoneTint = it) },
         StylePatch::zoneTint, { copy(zoneTint = it) },
-    ),
-    StyleKey(
-        "zoneMeter", boolean,
-        StyleSettings::zoneMeter, { copy(zoneMeter = it) },
-        StylePatch::zoneMeter, { copy(zoneMeter = it) },
     ),
     StyleKey(
         "lapAvgBar", boolean,

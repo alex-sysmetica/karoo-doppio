@@ -183,7 +183,7 @@ class OwnStylePagesTest {
     fun aBlendWithAZoneHasTheZonesOfItsKind() {
         val page = Page(zone, StyleSettings(layout = Layout.HEADER))
         assertEquals(
-            listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "bm", "zc", "zt", "zm"),
+            listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "bm", "zc", "zt"),
             page.settings(),
         )
         val rows = (page["zx"] as ZoneRows).rows

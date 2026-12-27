@@ -104,6 +104,7 @@ object FieldJson {
                 put("word", s.word)
                 put("icon", s.icon?.value)
                 put("live", s.live)
+                s.tenth?.let { put("tenth", it) }
             }
             is Second.Missing -> {
                 put("type", "Missing")

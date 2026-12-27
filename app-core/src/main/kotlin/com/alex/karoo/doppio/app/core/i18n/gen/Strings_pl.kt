@@ -77,6 +77,7 @@ object StringsPl : Strings {
             "colour_cherry" to "Wiśnia",
             "colour_cobalt" to "Kobalt",
             "colour_desc" to "Ubiera twoje pola i całą aplikację.",
+            "colour_desc_one" to "Ubiera tylko to pole.",
             "colour_doppio" to "Doppio",
             "colour_example_label" to "Przykładowe pole w kolorze {0}, w twoim stylu: prędkość " +
                 "27.8 i średnia prędkość 21.5",
@@ -97,6 +98,7 @@ object StringsPl : Strings {
             "contrib_step_1" to "Trafił się bug? Otwórz issue: co robisz i co widzisz.",
             "contrib_step_2" to "Masz poprawkę albo pomysł? Wyślij pull request do main.",
             "control_center" to "Centrum sterowania",
+            "custom_style" to "Własny styl",
             "desc_climb_top_and_when" to "Szczyt tego podjazdu i kiedy tam dotrzesz",
             "desc_climbing_and_descending_left" to "Ile jeszcze w górę i w dół na trasie",
             "desc_climbing_left_and_top" to "Ile jeszcze w górę lub w dół i szczyt tego podjazdu",
@@ -368,6 +370,7 @@ object StringsPl : Strings {
             "said_kept" to "Blend {2}: zostaje {0} + {1}.",
             "said_language_already_english" to "Niedostępne: język to już angielski.",
             "said_poured" to "Blend {2}: nalano {0} + {1}.",
+            "said_shared_style" to "To pole znów ma wspólny styl.",
             "said_showing_all" to "Pokazano wszystkie kategorie",
             "said_showing_one" to "Pokazano tylko: {0}",
             "said_unavailable_in_field" to "{0}: niedostępne, w polu już jest {1}.",
@@ -471,6 +474,7 @@ object StringsPl : Strings {
             "style_main_tone_help" to "Szara nazwa i główna ikona: prowadzi wyróżniona druga " +
                 "wartość.",
             "style_presets_label" to "Przepisy. {0}",
+            "style_same" to "Jak w innych polach",
             "style_secondary_example_label" to "Przykładowe pole: prędkość 27.8 i średnia " +
                 "prędkość 21.5. Rozmiar drugiej: {0}. Czcionka drugiej: {1}",
             "style_secondary_line_help" to "Druga wartość jedzie pod nazwą albo górą.",
@@ -525,6 +529,7 @@ object StringsPl : Strings {
             "update_header" to "Jest aktualizacja",
             "update_notices" to "Powiadomienia",
             "update_text" to "Ten Karoo ma wersję {0}. Otwórz, aby zobaczyć nową.",
+            "use_shared_style" to "Przywróć wspólny styl",
             "vam" to "VAM",
             "version_line" to "Wersja {0}",
             "voice_cafe" to "Włoska kawiarnia",

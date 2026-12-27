@@ -1,5 +1,13 @@
 package com.alex.karoo.doppio.app
 
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.model.Blends
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StylePatch
+import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.ScreenId
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -38,6 +46,24 @@ class PageLinkTest {
             "category DEFAULT",
             "<category android:name=\"android.intent.category.DEFAULT\" />" in activity,
         )
+    }
+
+    /**
+     * Open style settings on a field with a style of its own opens that Blend's page (KE-199), as
+     * the shared one would not change it; on any other field, and from a card, the shared one.
+     */
+    @Test
+    fun aTapOpensThePageThatChangesTheTappedField() {
+        val own = FieldConfig(ValueId("SPEED"), style = StylePatch(layout = Layout.HEADER))
+        val fields = List(Blends.COUNT) { if (it == 2) own else FieldConfig(ValueId("SPEED")) }
+        fun PageLink.at(slot: Int) = route(slot, fields)
+        assertEquals(Route(ScreenId.STYLE, Slot(3)), PageLink.STYLE.at(3))
+        for (slot in listOf(0, 1, 4, 11, -1)) {
+            assertEquals("$slot", Route(ScreenId.STYLE), PageLink.STYLE.at(slot))
+        }
+        for (slot in listOf(0, 3)) assertEquals(Route(ScreenId.FIELDS), PageLink.FIELDS.at(slot))
+        assertEquals(Route(ScreenId.FIELD, Slot(3)), PageLink.BLEND.at(3))
+        for (slot in listOf(0, 11)) assertNull(PageLink.BLEND.at(slot))
     }
 
     private companion object {

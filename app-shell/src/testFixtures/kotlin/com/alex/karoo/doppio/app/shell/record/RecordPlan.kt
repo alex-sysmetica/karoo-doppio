@@ -19,6 +19,7 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
@@ -96,6 +97,25 @@ object RecordPlan {
             FieldConfig(ValueId("doppio:AUTO_CLIMB_LEFT"), ValueId("doppio:AUTO_TIME_TO_SUN")),
             FieldConfig(ValueId("TIME_OF_ARRIVAL"), ValueId("doppio:AUTO_SUN")),
         ) + filledFields.drop(2),
+    )
+
+    /**
+     * Four Blends with a style of their own (KE-199): a pair, a single, a pair with a zone and one
+     * that switches by itself too; the fifth is a pair in the style of all fields.
+     */
+    private val ownStyle: UiState = filled.copy(
+        fields = listOf(
+            filledFields[0].copy(
+                style = StylePatch(layout = Layout.HEADER, colour = ColourId("cherry")),
+            ),
+            filledFields[1].copy(style = StylePatch(colour = ColourId("cobalt"))),
+            filledFields[2].copy(style = StylePatch(zoneColours = ZoneColours.ONE)),
+            FieldConfig(
+                ValueId("doppio:AUTO_CLIMB_LEFT"), ValueId("doppio:AUTO_TIME_TO_SUN"),
+                style = StylePatch(highlight = Highlight.SECONDARY),
+            ),
+            FieldConfig(ValueId("AVERAGE_SPEED_LAP"), ValueId("AVERAGE_SPEED")),
+        ) + filledFields.drop(5),
     )
 
     private fun only(vararg ids: ScreenId) = Screens.Only(ids.toList())
@@ -176,6 +196,15 @@ object RecordPlan {
             auto,
             only(ScreenId.BLENDS, ScreenId.PICK_VALUE),
             view = ViewState(filter = "auto_switch"),
+        ),
+        // A style of the Blend's own (KE-199), and its pages
+        State(
+            OWN_STYLE,
+            ownStyle,
+            only(
+                ScreenId.FIELDS, ScreenId.FIELD, ScreenId.STYLE, ScreenId.PRESETS, ScreenId.COLOUR,
+                ScreenId.PICK_VALUE,
+            ),
         ),
         State(
             "folded",
@@ -308,19 +337,28 @@ object RecordPlan {
     /**
      * The routes a state opens a screen with: Blend 1 and its main value, but every kind of
      * Blend and both roles in `filled`, and both roles with the field names in English, in
-     * Header, whose icons are its own, and beside an auto-switch value, whose sides are taken.
+     * Header, whose icons are its own, and beside an auto-switch value, whose sides are taken. In
+     * `own_style` the style pages are those of its five Blends, not of all fields.
      */
     fun routes(state: String, screen: ScreenId): List<Route> {
-        val slots = if (state == "filled") (1..4).map(::Slot) else listOf(Slot(1))
+        val slots = when (state) {
+            "filled" -> (1..4).map(::Slot)
+            OWN_STYLE -> (1..5).map(::Slot)
+            else -> listOf(Slot(1))
+        }
         return when (screen) {
             ScreenId.FIELD, ScreenId.ON_TAP -> slots.map { Route(screen, it) }
             ScreenId.BLENDS -> slots.map { Route(screen, it) }
             ScreenId.PICK_VALUE ->
                 (if (state in BOTH_ROLES) PickRole.entries else listOf(PickRole.MAIN))
                     .map { Route(screen, Slot(1), it) }
+            ScreenId.STYLE, ScreenId.PRESETS, ScreenId.COLOUR ->
+                if (state == OWN_STYLE) slots.map { Route(screen, it) } else listOf(Route(screen))
             else -> listOf(Route(screen))
         }
     }
+
+    private const val OWN_STYLE = "own_style"
 
     private val BOTH_ROLES = setOf("filled", "fields_en", "header_bar_off", "auto", "auto_filter")
 
@@ -500,7 +538,15 @@ object RecordPlan {
         // Blend 1's On tap row opens its picker; a pick goes back to the Blend
         Walk(
             "on_tap", true, "filled", Route(ScreenId.FIELD, Slot(1)),
-            times(3, down) + listOf(select, down, down, select, back), null,
+            times(4, down) + listOf(select, down, down, select, back), null,
+        ),
+        // Blend 1's Style row (KE-199): a colour of its own, back on the Blend, in again, then the
+        // button at the end of the page, a tap, gives the shared style back
+        Walk(
+            "own_style", false, "filled", Route(ScreenId.FIELD, Slot(1)),
+            times(3, down) + listOf(select, down, select, down, down, select, back, back) +
+                listOf(select, tap("shared"), down, back),
+            ScreenId.FIELD,
         ),
         Walk(
             "card_colour", true, "fresh", Route(ScreenId.SETTINGS),

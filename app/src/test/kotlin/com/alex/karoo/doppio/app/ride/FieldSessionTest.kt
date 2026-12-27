@@ -41,6 +41,8 @@ import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StylePatch
+import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
@@ -205,6 +207,29 @@ class FieldSessionTest(private val measured: Measured) {
             assertEquals(shapes, shown.plan)
             assertEquals(Fill.Solid(0xFFFFFFFF.toInt()), shown.palette.fill(ColourRole.Text))
         }
+    }
+
+    /** A Blend with a style of its own (KE-199) waits in its own layout, not in that of the rest. */
+    @Test
+    fun theStandInHasTheShapesOfTheStyleOfItsOwn() = runTest {
+        fun waiting(rig: Rig): FieldFrame {
+            rig.lane.busy = true
+            rig.start()
+            advance(STAND_IN_MS)
+            return rig.sink.standIns.single().frame
+        }
+        val own = StylePatch(layout = Layout.HEADER, colour = ColourId("raspberry"))
+        val mine = waiting(rig(HR_PAIR.copy(style = own)))
+        val header = rig(HR_PAIR)
+        header.store.edit {
+            style { it.copy(layout = Layout.HEADER, colour = ColourId("raspberry")) }
+        }
+        val all = waiting(header)
+        assertEquals(all.plan, mine.plan)
+        for (role in listOf(ColourRole.Text, ColourRole.MainIcon)) {
+            assertEquals(all.palette.fill(role), mine.palette.fill(role))
+        }
+        assertNotEquals(waiting(rig(HR_PAIR)).plan, mine.plan)
     }
 
     /** The stand-in's name is the one the Karoo shows until then: its own string, in capitals. */
@@ -756,7 +781,56 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
+    /**
+     * A Blend with a style of its own (KE-199) draws it on the ride, layout and colour, and follows
+     * the style of all Blends in the rest.
+     */
+    @Test
+    fun aRideFieldDrawsTheStyleOfItsOwn() = runTest {
+        fun shown(rig: Rig): Pair<List<DrawOp>, Any> {
+            rig.start()
+            rig.send(ValueIds.HEART_RATE, 150.0)
+            advance(30_000)
+            rig.assertHappy()
+            return rig.sink.last.plan.ops to rig.sink.last.palette.fill(ColourRole.MainIcon)
+        }
+        val second: (StyleSettings) -> StyleSettings = { it.copy(highlight = Highlight.SECONDARY) }
+        val own = StylePatch(layout = Layout.HEADER, colour = ColourId("raspberry"))
+        val mine = rig(HR_PAIR.copy(style = own))
+        mine.store.edit { style(second) }
+        val all = rig(HR_PAIR)
+        all.store.edit {
+            style { second(it).copy(layout = Layout.HEADER, colour = ColourId("raspberry")) }
+        }
+        val plain = rig(HR_PAIR)
+        plain.store.edit { style(second) }
+        val drawn = shown(mine)
+        assertEquals(shown(all), drawn)
+        assertNotEquals(shown(plain), drawn)
+    }
+
     // The preview.
+
+    /** A new style of all Blends draws again only what is not the Blend's own (KE-199). */
+    @Test
+    fun aPreviewFollowsAllBlendsInWhatIsNotItsOwn() = runTest {
+        val own = HR_PAIR.copy(style = StylePatch(colour = ColourId("raspberry")))
+        val rig = rig(own, view = VIEW.copy(preview = true))
+        rig.start()
+        val fill = rig.sink.last.palette.fill(ColourRole.MainIcon)
+        rig.store.edit { style { it.copy(colour = ColourId("mint")) } }
+        advance(30_000)
+        assertEquals(1, rig.sink.frames.size)
+        rig.store.edit { style { it.copy(layout = Layout.HEADER) } }
+        advance(30_000)
+        assertEquals(2, rig.sink.frames.size)
+        assertEquals(fill, rig.sink.last.palette.fill(ColourRole.MainIcon))
+        rig.store.edit { field(Slot(1)) { it.copy(style = null) } }
+        advance(30_000)
+        assertEquals(3, rig.sink.frames.size)
+        assertNotEquals(fill, rig.sink.last.palette.fill(ColourRole.MainIcon))
+        rig.assertHappy()
+    }
 
     @Test
     fun aPreviewSendsOneStillFrameAndStaysOpen() = runTest {

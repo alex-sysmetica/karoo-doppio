@@ -82,6 +82,7 @@ object StringsUkMechanic : Strings {
             "colour_cherry" to "Вишня",
             "colour_cobalt" to "Кобальт",
             "colour_desc" to "Для твоїх полів і цього застосунку.",
+            "colour_desc_one" to "Лише для цього поля.",
             "colour_doppio" to "Доппіо",
             "colour_example_label" to "Приклад поля, колір {0}, твій стиль: швидкість 27.8 і " +
                 "середня 21.5",
@@ -102,6 +103,7 @@ object StringsUkMechanic : Strings {
             "contrib_step_1" to "Є помилка? Створи issue й опиши, що робиш і що бачиш.",
             "contrib_step_2" to "Є виправлення чи ідея? Надсилай pull request у main.",
             "control_center" to "Центр керування",
+            "custom_style" to "Свій стиль",
             "desc_climb_top_and_when" to "Вершина підйому і коли там будеш",
             "desc_climbing_and_descending_left" to "Ще набрати і ще спуститися на маршруті",
             "desc_climbing_left_and_top" to "Ще вгору чи вниз і вершина підйому",
@@ -373,6 +375,7 @@ object StringsUkMechanic : Strings {
             "said_kept" to "Бленд {2}: лишаємо {0} + {1}.",
             "said_language_already_english" to "Недоступно: мова вже англійська.",
             "said_poured" to "Бленд {2}: вибрано {0} + {1}.",
+            "said_shared_style" to "Стиль знову як у всіх полів.",
             "said_showing_all" to "Показано всі категорії",
             "said_showing_one" to "Показано лише: {0}",
             "said_unavailable_in_field" to "{0}: недоступно, на полі вже є {1}.",
@@ -471,6 +474,7 @@ object StringsUkMechanic : Strings {
             "style_main_tone_help" to "Зробити їх сірими, щоб виділене друге значення було " +
                 "помітнішим.",
             "style_presets_label" to "Пресети. {0}",
+            "style_same" to "Як у всіх полів",
             "style_secondary_example_label" to "Приклад поля: швидкість 27.8 і середня 21.5. " +
                 "Розмір другого: {0}. Шрифт другого: {1}",
             "style_secondary_line_help" to "Друге під назвою або над нею.",
@@ -526,6 +530,7 @@ object StringsUkMechanic : Strings {
             "update_header" to "Є оновлення",
             "update_notices" to "Сповіщення про оновлення",
             "update_text" to "На цьому Karoo версія {0}. Відкрий, щоб побачити нову.",
+            "use_shared_style" to "Зробити як у всіх полів",
             "vam" to "VAM",
             "version_line" to "Версія {0}",
             "voice_cafe" to "Кав’ярня",

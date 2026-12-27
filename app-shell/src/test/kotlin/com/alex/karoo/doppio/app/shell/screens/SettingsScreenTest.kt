@@ -604,6 +604,9 @@ internal object SettingsAndTextPages {
             longNames: LongNames,
             cellKey: String,
         ): List<String> = error("no field on this page")
+
+        override fun longNamesShow(name: FieldName, icons: Int): Boolean =
+            error("no field on this page")
     }
 
     /**

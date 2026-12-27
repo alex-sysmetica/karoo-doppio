@@ -19,15 +19,16 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
 // and the stored text of an enum constant is name.lowercase() (MAIN_FIRST -> main_first).
 
 /**
- * One Blend, stored under `field.<n>`: its pair, its On tap choice and its reserved per-field
- * style override.
+ * One Blend, stored under `field.<n>`: its pair, its On tap choice and the style settings that are
+ * its own.
  *
  * [main] absent: an empty cup. [second] absent with a main: a Single shot. [tap]: what a tap on
  * the field on a ride page does, one of [TapIds.OFFERED]; while the field shows its placeholder,
  * a tap opens the Blend's page instead (KE-119). [tapIcon]: whether the field shows the icon of
  * its tap, which only Ring the bell has (`TapMark`); [tapIconColour]: that icon's colour.
  * [bellVolume]: how loud Ring the bell rings, a step of [BellVolume] (KE-196). The three stay
- * stored under another [tap]. [style] is never written in 1.0.0 and never decoded.
+ * stored under another [tap]. [style]: the settings this Blend has its own value for, over the
+ * style of all Blends (`withOwn`, KE-199); `null`, as in every record of 1.0.0, when it has none.
  */
 data class FieldConfig(
     val main: ValueId? = null,
@@ -56,7 +57,8 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
     listOfNotNull(main, second).all { catalogue.byId(it) != null }
 
 /**
- * One style for all Blends, stored under `style`. No preset is stored: it is derived.
+ * One style for all Blends, stored under `style`; a Blend may have its own value for any setting
+ * ([StylePatch]). No preset is stored: it is derived.
  * [lapAvgBar] is Baseline's setting of Style › Icons, off by default. Header has a lap average bar
  * of its own, [headerLapAvgBar], on by default (KE-141): a stored [lapAvgBar] stays Baseline's. No
  * preset writes either. The stored key `markPlace`, where a value icon's marks stood, is retired:
@@ -96,8 +98,10 @@ data class StyleSettings(
 )
 
 /**
- * A per-field override of the style: every field of [StyleSettings], nullable. `null` takes
- * the global value. Reserved: the type of [FieldConfig.style], never written in 1.0.0.
+ * The style settings one Blend has of its own ([FieldConfig.style], KE-199): every field of
+ * [StyleSettings], nullable. `null` follows the style of all Blends. `OwnStyle` makes one from the
+ * rider's changes, `withOwn` lays it over the style, and the codec stores it under the same key
+ * names as [StyleSettings]: a new field goes into all three.
  */
 data class StylePatch(
     val layout: Layout? = null,

@@ -3,7 +3,6 @@ package com.alex.karoo.doppio.app.shell.blocks
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.model.StringId
-import com.alex.karoo.doppio.app.core.store.Editor
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.ui.ElementId
@@ -129,7 +128,7 @@ fun settingBlock(
                     ctx.texts.positionOptionIn(k + 1, options.size, title),
                 ),
                 press = { c ->
-                    option.pick(c.editor)
+                    option.pick(c)
                     null
                 },
             ),
@@ -147,7 +146,7 @@ data class SettingOption(
     val fields: List<FieldShot>,
     val caption: String,
     val selected: Boolean,
-    val pick: (Editor) -> Unit,
+    val pick: (BuildCtx) -> Unit,
 )
 
 /** As the design rounds a card's height: half up. */

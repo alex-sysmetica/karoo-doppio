@@ -85,6 +85,7 @@ object StringsEn : Strings {
             "colour_cherry" to "Cherry",
             "colour_cobalt" to "Cobalt",
             "colour_desc" to "Your fields and this app, kitted out in it.",
+            "colour_desc_one" to "Only this field wears it.",
             "colour_doppio" to "Doppio",
             "colour_example_label" to "Example field in {0}, in your style: speed 27.8 with " +
                 "average speed 21.5",
@@ -105,6 +106,7 @@ object StringsEn : Strings {
             "contrib_step_1" to "Found a bug? Open an issue: what you did, and what you saw.",
             "contrib_step_2" to "Got a fix or an idea? Send a pull request into main.",
             "control_center" to "Control Center",
+            "custom_style" to "Custom style",
             "desc_climb_top_and_when" to "This climb’s top, and when you reach it",
             "desc_climbing_and_descending_left" to "Climbing and descending left on the route",
             "desc_climbing_left_and_top" to "Climb or descent left, and this climb’s top",
@@ -381,6 +383,7 @@ object StringsEn : Strings {
             "said_kept" to "Kept {0} + {1} in Blend {2}.",
             "said_language_already_english" to "Unavailable: the language is already English.",
             "said_poured" to "Poured {0} + {1} into Blend {2}.",
+            "said_shared_style" to "This field follows the style of all fields again.",
             "said_showing_all" to "Showing all categories",
             "said_showing_one" to "Showing {0} only",
             "said_unavailable_in_field" to "{0} is unavailable: {1} is already on the field.",
@@ -482,6 +485,7 @@ object StringsEn : Strings {
             "style_main_tone_help" to "Grey the name and main icon, so the highlighted second " +
                 "value leads.",
             "style_presets_label" to "Presets. {0}",
+            "style_same" to "Same as all fields",
             "style_secondary_example_label" to "Example field: speed 27.8, with average speed " +
                 "21.5. Secondary size {0}, Secondary font {1}",
             "style_secondary_line_help" to "The second value under the name, or riding up top.",
@@ -536,6 +540,7 @@ object StringsEn : Strings {
             "update_header" to "Update available",
             "update_notices" to "Update notices",
             "update_text" to "This Karoo runs {0}. Open to see the new one.",
+            "use_shared_style" to "Use the style of all fields",
             "vam" to "VAM",
             "version_line" to "Version {0}",
             "voice_cafe" to "Italian café",

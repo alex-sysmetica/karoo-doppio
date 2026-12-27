@@ -1,12 +1,15 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -205,7 +208,47 @@ class FieldScreenTest {
         assertEquals(RowSlots.HOUSE_BLEND.ref(), (frame.at("rBlend") as Row).icon)
         assertEquals(RowSlots.MAIN_VALUE.ref(), (frame.at("rMain") as Row).icon)
         assertEquals(RowSlots.SECOND_VALUE.ref(), (frame.at("rSec") as Row).icon)
+        assertEquals(RowSlots.STYLE.ref(), (frame.at("rStyle") as Row).icon)
         assertEquals(RowSlots.ON_TAP.ref(), (frame.at("rTap") as Row).icon)
+    }
+
+    /**
+     * Style (KE-199), between Second value and On tap: the style of all fields until the Blend has
+     * one of its own, then its layout and colour, with the tag. An empty cup has no such row.
+     */
+    @Test
+    fun theStyleRowSaysWhetherTheStyleIsTheBlendsOwn() {
+        val line = ScreenFixtures.line(en, "field-1__filled")
+        fun page(change: (FieldConfig) -> FieldConfig): ScreenFrame<BuildCtx> {
+            val editor = FakeEditor(line.ui)
+            editor.field(Slot(1), change)
+            return FieldScreen.build(HomeFieldChecks.measuredByLength(line.ctx(editor)))
+        }
+        val shared = page { it }
+        val rows = listOf("rBlend", "rMain", "rSec", "rStyle", "rTap", "clear")
+        assertEquals(rows, shared.stops.map { it.id.id })
+        val plain = shared.at("rStyle") as Row
+        assertEquals(listOf("Style"), plain.title)
+        assertEquals("Same as all fields", plain.sub.joinToString(" "))
+        assertNull(plain.tag)
+        assertEquals("Style. Same as all fields", shared.said("rStyle"))
+
+        val own = StylePatch(layout = Layout.HEADER, colour = ColourId("cherry"))
+        val custom = page { it.copy(style = own) }
+        val row = custom.at("rStyle") as Row
+        assertEquals("Header · Cherry", row.sub.joinToString(" "))
+        assertEquals("Custom style", row.tag?.text)
+        assertEquals(MarkIds.PAINT, row.tag?.mark)
+        assertEquals("Style, Custom style. Header · Cherry", custom.said("rStyle"))
+        // A single shot has no layout to pick, so its line names the colour alone.
+        val single = page { it.copy(second = null, style = own) }
+        assertEquals("Cherry", (single.at("rStyle") as Row).sub.joinToString(" "))
+        // The field on top wears it.
+        val shot = ((custom.at("ex") as Panel).inner as FieldStage).shot
+        assertEquals(Layout.HEADER, shot.style.layout)
+        assertEquals(ColourId("cherry"), shot.palette.colour)
+
+        assertTrue(page { FieldConfig() }.stops.none { it.id.id == "rStyle" })
     }
 
     /** The rows open the house blends and the two pickers of this Blend. */
@@ -218,6 +261,7 @@ class FieldScreenTest {
         assertEquals(Route(ScreenId.BLENDS, slot = slot), gone["rBlend"])
         assertEquals(Route(ScreenId.PICK_VALUE, slot, PickRole.MAIN), gone["rMain"])
         assertEquals(Route(ScreenId.PICK_VALUE, slot, PickRole.SECOND), gone["rSec"])
+        assertEquals(Route(ScreenId.STYLE, slot = slot), gone["rStyle"])
     }
 
     /**
@@ -271,7 +315,8 @@ class FieldScreenTest {
         assertEquals(listOf("Empty"), (frame.at("rSec") as Row).sub)
         assertTrue(frame.elements.any { it.id.id == "clear" })
         assertEquals(StopId("rBlend"), frame.start)
-        assertEquals(FILLED_H, frame.contentHeight)
+        // No Style row without a field to style.
+        assertEquals(FILLED_H - ROW_H.toInt(), frame.contentHeight)
         assertEquals(unknown, editor.ui.fields.first())
         val ctx = line.ctx(editor)
         frame.stops.single { it.id == StopId("clear") }.press(ctx)
@@ -343,13 +388,17 @@ class FieldScreenTest {
         assertEquals(Route(ScreenId.ON_TAP, slot = Slot(1)), stop.press(ctx)?.go)
     }
 
-    /** Clear empties the Blend, its On tap too: a cleared field takes no tap. */
+    /** Clear empties the Blend, its On tap and its style too: a cleared field takes no tap. */
     @Test
-    fun clearAlsoResetsOnTap() {
+    fun clearAlsoResetsOnTapAndTheStyle() {
         val line = ScreenFixtures.line(en, "field-1__fresh")
         val editor = FakeEditor(line.ui)
         editor.field(Slot(1)) {
-            it.copy(main = ValueId("SPEED"), tap = TapIds.OPEN_BLEND)
+            it.copy(
+                main = ValueId("SPEED"),
+                tap = TapIds.OPEN_BLEND,
+                style = StylePatch(layout = Layout.HEADER),
+            )
         }
         val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor))
         val clear = FieldScreen.build(ctx).stops.single { it.id == StopId("clear") }
@@ -391,14 +440,17 @@ class FieldScreenTest {
 
     private fun ScreenFrame<BuildCtx>.at(id: String): Element = elements.single { it.id.id == id }
 
+    private fun ScreenFrame<BuildCtx>.said(id: String): String =
+        stops.single { it.id.id == id }.spoken.label
+
 }
 
 /**
  * The page's content height: the lowest element's bottom, and the tail under it
  * ([EngineDims.TAIL]). Empty, 702: the panel to 288, 2 px and four rows of 103 (House blend,
- * Main value, Second value, On tap). Filled, 786: 24 px and Clear's 60 more.
+ * Main value, Second value, On tap). Filled, 889: the row Style, then 24 px and Clear's 60 more.
  */
-private const val FILLED_H = 786 + EngineDims.TAIL
+private const val FILLED_H = 889 + EngineDims.TAIL
 
 /** A row with one title line and one second line. */
 private const val ROW_H = 103.0

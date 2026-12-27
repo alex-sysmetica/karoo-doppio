@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.ui.ElementId
@@ -79,6 +80,14 @@ internal fun exampleLabel(
         mainText,
         ctx.valueNames[second.name],
         sampleOf(values.second),
+    )
+}
+
+/** The spoken text of [shot], the example of Blend [slot]. */
+internal fun exampleLabel(ctx: BuildCtx, shot: FieldShot, slot: Slot): String {
+    val config = ctx.ui.fields[slot.n - 1]
+    return exampleLabel(
+        ctx, shot, config.main?.let(ctx.catalogue::byId), config.second?.let(ctx.catalogue::byId),
     )
 }
 

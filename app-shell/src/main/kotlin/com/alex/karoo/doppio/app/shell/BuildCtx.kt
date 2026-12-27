@@ -160,4 +160,10 @@ interface FieldProbe {
         longNames: LongNames,
         cellKey: String = PreviewCell.KEY,
     ): List<String>
+
+    /**
+     * Whether Long names changes how the field draws [name] beside [icons] icons, in the cell
+     * with the least room for a name: where the name fits, both ways draw the same.
+     */
+    fun longNamesShow(name: FieldName, icons: Int): Boolean
 }

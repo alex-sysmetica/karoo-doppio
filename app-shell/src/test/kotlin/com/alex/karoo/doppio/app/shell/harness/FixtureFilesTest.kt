@@ -232,6 +232,10 @@ class FixtureFilesTest {
                 assertEquals(it.lines, probe.shownName(it.name, it.icons, it.longNames, it.cellKey))
                 asked++
             }
+            answers.longNamesShow.forEach {
+                assertEquals(it.show, probe.longNamesShow(it.name, it.icons))
+                asked++
+            }
         }
         assertTrue("no probe answer in any run", asked > 0)
     }
@@ -260,6 +264,12 @@ class FixtureFilesTest {
                 { it.shownName(shown.name, shown.icons, shown.longNames, "1x1") },
             )
         } ?: error("no shown name in en")
+        answers.longNamesShow.firstOrNull()?.let { asked ->
+            misses(
+                { it.longNamesShow(other, asked.icons) },
+                { it.longNamesShow(asked.name, asked.icons + 1) },
+            )
+        } ?: error("no question of Long names in en")
     }
 
     @Test

@@ -82,6 +82,7 @@ object StringsDeMechanic : Strings {
             "colour_cherry" to "Kirsche",
             "colour_cobalt" to "Kobalt",
             "colour_desc" to "Für deine Felder und diese App.",
+            "colour_desc_one" to "Nur für dieses Feld.",
             "colour_doppio" to "Doppio",
             "colour_example_label" to "Beispielfeld in {0}, in deinem Stil: Geschwindigkeit 27.8 " +
                 "mit Durchschnitt 21.5",
@@ -102,6 +103,7 @@ object StringsDeMechanic : Strings {
             "contrib_step_1" to "Bug gefunden? Öffne ein Issue: Was hast du getan, was gesehen?",
             "contrib_step_2" to "Fix oder Idee? Schick einen Pull Request gegen main.",
             "control_center" to "Kontrollzentrum",
+            "custom_style" to "Eigener Stil",
             "desc_climb_top_and_when" to "Dieser Gipfel und wann du oben bist",
             "desc_climbing_and_descending_left" to "Noch rauf und noch runter auf der Route",
             "desc_climbing_left_and_top" to "Noch rauf oder runter, und dieser Gipfel",
@@ -378,6 +380,7 @@ object StringsDeMechanic : Strings {
             "said_kept" to "{0} + {1} bleibt in Blend {2}.",
             "said_language_already_english" to "Nicht verfügbar: Die Sprache ist schon Englisch.",
             "said_poured" to "Blend {2} zeigt jetzt {0} + {1}.",
+            "said_shared_style" to "Eigener Stil entfernt: wieder wie bei allen Feldern.",
             "said_showing_all" to "Alle Kategorien angezeigt",
             "said_showing_one" to "Nur {0} angezeigt",
             "said_unavailable_in_field" to "{0} ist nicht verfügbar. Schon im Feld: {1}.",
@@ -480,6 +483,7 @@ object StringsDeMechanic : Strings {
             "style_main_tone_help" to "Name und Hauptsymbol grau: So fällt der hervorgehobene " +
                 "zweite Wert auf.",
             "style_presets_label" to "Vorlagen. {0}",
+            "style_same" to "Wie bei allen Feldern",
             "style_secondary_example_label" to "Beispielfeld: Geschwindigkeit 27.8 mit " +
                 "Durchschnitt 21.5. Größe zweiter Wert: {0}. Schrift zweiter Wert: {1}",
             "style_secondary_line_help" to "Der zweite Wert unter dem Namen oder darüber.",
@@ -535,6 +539,7 @@ object StringsDeMechanic : Strings {
             "update_header" to "Update verfügbar",
             "update_notices" to "Update-Hinweise",
             "update_text" to "Hier läuft Version {0}. Öffne, um die neue zu sehen.",
+            "use_shared_style" to "Eigenen Stil entfernen",
             "vam" to "VAM",
             "version_line" to "Version {0}",
             "voice_cafe" to "Café",

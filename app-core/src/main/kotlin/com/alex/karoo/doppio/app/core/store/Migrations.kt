@@ -15,6 +15,10 @@ import kotlinx.serialization.json.intOrNull
  * already changed when the process died in between: it must leave such a file as it is.
  *
  * A new key with a default needs no step and leaves [SCHEMA] alone.
+ *
+ * A Blend may hold any style setting of its own, under `style` inside its record `field.<n>`
+ * (KE-199): a step that changes a style key must change it there too. The steps up to schema 5 need
+ * not: no build wrote one before.
  */
 object Migrations {
     private const val FIRST = 1

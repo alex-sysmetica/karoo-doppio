@@ -23,10 +23,12 @@ import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -368,15 +370,96 @@ class SettingsCodecTest {
         }
     }
 
+    // A Blend's own style (KE-199): the object `style` of a field record.
+
+    /** Every setting, each on its own and all at once, is written under its name and read back. */
     @Test
-    fun aStoredStyleOfAFieldIsNeverDecodedAndStays() {
-        val kv = MapKeyValue("field.1" to """{"main":"SPEED","style":{"layout":"header"}}""")
-        assertEquals(FieldConfig(main = SPEED), codec.read(kv).snapshot.fields[0])
-        edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(second = AVERAGE))) }
+    fun aBlendsOwnStyleIsWrittenAndReadBack() {
+        for (own in listOf(StylePatch(), OWN) + oneByOne) {
+            val kv = MapKeyValue()
+            edit(kv) { copy(fields = fields.replace(Slot(3), PAIR.copy(style = own))) }
+            assertEquals(PAIR.copy(style = own), codec.read(kv).snapshot.fields[2])
+        }
+        val kv = MapKeyValue()
+        val own = StylePatch(layout = Layout.HEADER, colour = MINT, zoneMeter = false)
+        edit(kv) { copy(fields = fields.replace(Slot(3), FieldConfig(SPEED, style = own))) }
         assertEquals(
-            """{"main":"SPEED","style":{"layout":"header"},"second":"AVERAGE_SPEED"}""",
-            kv.map["field.1"],
+            """{"main":"SPEED","style":{"layout":"header","colour":"mint","zoneMeter":false}}""",
+            kv.map["field.3"],
         )
+    }
+
+    /** A setting that follows the style again leaves the object, the last one takes it along. */
+    @Test
+    fun aSettingThatIsNoLongerTheBlendsOwnLeavesTheRecord() {
+        val kv = MapKeyValue(
+            "field.1" to """{"main":"SPEED","style":{"layout":"header","colour":"mint"}}""",
+        )
+        fun own(own: StylePatch?) =
+            edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(style = own))) }
+        assertEquals(setOf("field.1"), own(StylePatch(colour = MINT)))
+        assertEquals("""{"main":"SPEED","style":{"colour":"mint"}}""", kv.map["field.1"])
+        assertEquals(emptySet<String>(), own(StylePatch(colour = MINT)))
+        own(null)
+        assertEquals("""{"main":"SPEED"}""", kv.map["field.1"])
+    }
+
+    /** What a later build stored in the object stays, as it does in every record. */
+    @Test
+    fun whatThisBuildDoesNotKnowInABlendsOwnStyleStays() {
+        val kv = MapKeyValue(
+            "field.1" to """{"main":"SPEED","style":{"glow":"soft","layout":"sideways",""" +
+                """"colour":"plaid","zoneMeter":"no","highlight":"secondary"}}""",
+        )
+        val read = codec.read(kv)
+        assertEquals(StylePatch(highlight = Highlight.SECONDARY), read.snapshot.fields[0].style)
+        assertEquals(emptyList<String>(), read.corrupt)
+        edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(second = AVERAGE))) }
+        val style = """"style":{"glow":"soft","layout":"sideways","colour":"plaid",""" +
+            """"zoneMeter":"no","highlight":"secondary"}"""
+        assertEquals("""{"main":"SPEED",$style,"second":"AVERAGE_SPEED"}""", kv.map["field.1"])
+        val next = StylePatch(colour = MINT, highlight = Highlight.SECONDARY)
+        edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(style = next))) }
+        val after = style.replace("plaid", "mint")
+        assertEquals("""{"main":"SPEED",$after,"second":"AVERAGE_SPEED"}""", kv.map["field.1"])
+    }
+
+    /** Anything but an object is no style: it reads as none, and the next one replaces it. */
+    @Test
+    fun aStyleOfABlendThatIsNoObjectReadsAsNone() {
+        for (bad in listOf("\"header\"", "7", "null", "[]", "true")) {
+            val kv = MapKeyValue("field.1" to """{"main":"SPEED","style":$bad}""")
+            assertEquals(bad, FieldConfig(SPEED), codec.read(kv).snapshot.fields[0])
+            edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(second = AVERAGE))) }
+            val kept = """{"main":"SPEED","style":$bad,"second":"AVERAGE_SPEED"}"""
+            assertEquals(kept, kv.map["field.1"])
+            val own = StylePatch(colour = MINT)
+            edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(style = own))) }
+            val now = """{"main":"SPEED","style":{"colour":"mint"},"second":"AVERAGE_SPEED"}"""
+            assertEquals(now, kv.map["field.1"])
+        }
+        val empty = codec.read(MapKeyValue("field.1" to """{"main":"SPEED","style":{}}"""))
+        assertEquals(StylePatch(), empty.snapshot.fields[0].style)
+        assertEquals(false, empty.snapshot.fields[0].hasOwnStyle)
+    }
+
+    /** A cleared Blend keeps nothing: its own style goes with its values. */
+    @Test
+    fun aClearedBlendHasNoStyleOfItsOwn() {
+        val kv = MapKeyValue(
+            "field.1" to """{"main":"SPEED","tap":"open_blend","style":{"colour":"mint"}}""",
+        )
+        edit(kv) { copy(fields = fields.replace(Slot(1), FieldConfig())) }
+        assertEquals("""{}""", kv.map["field.1"]?.let { (it as String).replace(TAP_NONE, "") })
+        assertEquals(FieldConfig(), codec.read(kv).snapshot.fields[0])
+    }
+
+    /** The Blend's object and the record of all Blends hold a setting under the same name. */
+    @Test
+    fun aBlendsOwnStyleHasTheKeysOfTheStyleOfAllBlends() {
+        assertEquals(properties<StyleSettings>(), properties<StylePatch>())
+        assertEquals(properties<StyleSettings>(), ownStyleShape(Colours).keys.map { it.name })
+        assertEquals(properties<StyleSettings>(), styleShape(Colours).keys.map { it.name })
     }
 
     @Test
@@ -661,10 +744,7 @@ class SettingsCodecTest {
             val stored = codec.keys.filter { it.startsWith("doppio/$key.") }
             assertEquals(names.map { "doppio/$key.$it" }, stored)
         }
-        assertEquals(
-            fieldKeys + "style",
-            properties<FieldConfig>(),
-        )
+        assertEquals(fieldKeys, properties<FieldConfig>())
     }
 
     @Test
@@ -708,7 +788,7 @@ class SettingsCodecTest {
 
     /** The stored keys of a Blend, in order. */
     private val fieldKeys =
-        listOf("main", "second", "tap", "tapIcon", "tapIconColour", "bellVolume")
+        listOf("main", "second", "tap", "tapIcon", "tapIconColour", "bellVolume", "style")
 
     private val recordProperties: Map<String, List<String>> = mapOf(
         "style" to properties<StyleSettings>(),
@@ -745,6 +825,51 @@ class SettingsCodecTest {
         val AVERAGE = ValueId("AVERAGE_SPEED")
         val PAIR = FieldConfig(SPEED, AVERAGE)
         val MINT = ColourId("mint")
+        const val TAP_NONE = """"tap":"none""""
+
+        /** Every style setting, each at another value than a fresh one's. */
+        val OWN = StylePatch(
+            layout = Layout.HEADER,
+            iconOrder = IconOrder.SECONDARY_FIRST,
+            secondarySize = SecondarySize.PLUS_2,
+            secondaryFont = SecondaryFont.NARROW,
+            secondaryLine = Line.ABOVE,
+            longNames = LongNames.WRAP,
+            mainSize = MainSize.SAME,
+            colour = MINT,
+            highlight = Highlight.SECONDARY,
+            zoneColours = ZoneColours.ONE,
+            zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
+            zoneMeter = false,
+            lapAvgBar = true,
+            mainTone = MainTone.DEFAULT,
+            mainBold = Bold.PLUS_1,
+            secondBold = Bold.PLUS_3,
+            headerLapAvgBar = false,
+        )
+
+        /** [OWN] key by key: each with one setting of it and nothing else. */
+        val oneByOne: List<StylePatch> = with(OWN) {
+            listOf(
+                StylePatch(layout = layout),
+                StylePatch(iconOrder = iconOrder),
+                StylePatch(secondarySize = secondarySize),
+                StylePatch(secondaryFont = secondaryFont),
+                StylePatch(secondaryLine = secondaryLine),
+                StylePatch(longNames = longNames),
+                StylePatch(mainSize = mainSize),
+                StylePatch(colour = colour),
+                StylePatch(highlight = highlight),
+                StylePatch(zoneColours = zoneColours),
+                StylePatch(zoneTint = zoneTint),
+                StylePatch(zoneMeter = zoneMeter),
+                StylePatch(lapAvgBar = lapAvgBar),
+                StylePatch(mainTone = mainTone),
+                StylePatch(mainBold = mainBold),
+                StylePatch(secondBold = secondBold),
+                StylePatch(headerLapAvgBar = headerLapAvgBar),
+            )
+        }
 
         fun colour(id: ColourId) = ColourDef(id, null, "#000000", "#FFFFFF", offered = true)
     }

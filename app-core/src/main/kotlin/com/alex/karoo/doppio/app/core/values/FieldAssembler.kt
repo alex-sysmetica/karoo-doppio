@@ -31,7 +31,6 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StringId
-import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.model.isEmpty
@@ -114,8 +113,9 @@ object FieldAssembler {
     }
 
     /**
-     * The global style, then the override on top, key by key. The icons are always on: Data icons
-     * is not offered, so [AppSettings.dataIcons] is not read. Secondary font is Header's alone:
+     * [style] as the engine takes it: the style of all Blends, or for a Blend with settings of its
+     * own that style with them over it (`withOwn`, KE-199). The icons are always on: Data icons is
+     * not offered, so [AppSettings.dataIcons] is not read. Secondary font is Header's alone:
      * Baseline always draws the second value in the Value font, whatever is stored.
      *
      * Main size is Baseline's only: a Header field is always Per field, whatever the rider's Main
@@ -135,41 +135,40 @@ object FieldAssembler {
      * Icons: each style has its own lap average bar (KE-141), Header's
      * [StyleSettings.headerLapAvgBar] and Baseline's [StyleSettings.lapAvgBar]. Every mark of a
      * value icon stands at its one place (KE-145), so no setting says where.
+     *
+     * [all]: the style of all Blends, for a Blend with settings of its own. Main size Same for all
+     * then gives it the size of the others ([FieldStyle.ofAll]), read as Baseline reads it: the
+     * others may be Header fields.
      */
-    fun style(style: StyleSettings, app: AppSettings, override: StylePatch? = null): FieldStyle {
-        val layout = override?.layout ?: style.layout
+    fun style(
+        style: StyleSettings,
+        app: AppSettings,
+        all: StyleSettings = style,
+    ): FieldStyle {
+        val own = plain(style)
+        if (own.mainSize != MainSize.SAME) return own
+        return own.copy(ofAll = plain(all.copy(layout = style.layout)).takeIf { it != own })
+    }
+
+    private fun plain(style: StyleSettings): FieldStyle {
+        val header = style.layout == Layout.HEADER
         return FieldStyle(
-            layout = layout,
-            iconOrder = override?.iconOrder ?: style.iconOrder,
-            secondarySize = (override?.secondarySize ?: style.secondarySize).step,
-            line = override?.secondaryLine ?: style.secondaryLine,
-            longNames = if (layout == Layout.HEADER) {
-                LongNames.SHORTEN
-            } else {
-                override?.longNames ?: style.longNames
-            },
-            mainSize = if (layout == Layout.HEADER) {
-                MainSize.PER_FIELD
-            } else {
-                override?.mainSize ?: style.mainSize
-            },
-            zoneMeter = override?.zoneMeter ?: style.zoneMeter,
+            layout = style.layout,
+            iconOrder = style.iconOrder,
+            secondarySize = style.secondarySize.step,
+            line = style.secondaryLine,
+            longNames = if (header) LongNames.SHORTEN else style.longNames,
+            mainSize = if (header) MainSize.PER_FIELD else style.mainSize,
+            zoneMeter = style.zoneMeter,
             dataIcons = true,
-            lapAvgBar = if (layout == Layout.HEADER) {
-                override?.headerLapAvgBar ?: style.headerLapAvgBar
-            } else {
-                override?.lapAvgBar ?: style.lapAvgBar
-            },
-            secondaryFont = if (layout == Layout.BASELINE) {
-                SecondaryFont.VALUE
-            } else {
-                override?.secondaryFont ?: style.secondaryFont
-            },
-            mainBold = (override?.mainBold ?: style.mainBold).step,
-            secondBold = (override?.secondBold ?: style.secondBold).step,
+            lapAvgBar = if (header) style.headerLapAvgBar else style.lapAvgBar,
+            secondaryFont = if (header) style.secondaryFont else SecondaryFont.VALUE,
+            mainBold = style.mainBold.step,
+            secondBold = style.secondBold.step,
         )
     }
 
+    /** The colours of [style], as [FieldAssembler.style] gives the rest of it. */
     fun palette(style: StyleSettings, theme: Theme): PaletteSpec = PaletteSpec(
         theme = theme,
         colour = style.colour,

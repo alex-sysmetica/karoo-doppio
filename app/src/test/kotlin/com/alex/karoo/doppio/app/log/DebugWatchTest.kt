@@ -1,8 +1,11 @@
 package com.alex.karoo.doppio.app.log
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
@@ -95,6 +98,24 @@ class DebugWatchTest {
         val off = "set field=3 main=SPEED second=- tap=ring_bell"
         val lines = listOf("$off volume=6", "$off volume=6 bell=TEXT", "$off volume=3")
         assertEquals(lines, log.details)
+    }
+
+    /** Only what is the Blend's own of its style (KE-199) stands on its line. */
+    @Test
+    fun aBlendsLineHasTheStyleThatIsItsOwn() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val own = StylePatch(layout = Layout.HEADER, colour = ColourId("cherry"))
+        for (style in listOf(own, StylePatch(), StylePatch(zoneMeter = false))) {
+            store.edit { field(Slot(3)) { FieldConfig(main = ValueIds.SPEED, style = style) } }
+            runCurrent()
+        }
+        val set = "set field=3 main=SPEED second=- tap=${FieldConfig().tap.value}"
+        assertEquals(3, log.details.size)
+        assertTrue(log.details[0], log.details[0].startsWith("$set own=[layout=HEADER,colour="))
+        assertTrue(log.details[0], "cherry" in log.details[0])
+        assertEquals(set, log.details[1])
+        assertEquals("$set own=[zoneMeter=false]", log.details[2])
     }
 
     /** The head of the file may be read before the change or after it: the line comes anyway. */

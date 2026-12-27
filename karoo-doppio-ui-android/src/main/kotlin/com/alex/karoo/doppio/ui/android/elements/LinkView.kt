@@ -69,7 +69,8 @@ class LinkView(context: Context) : ElementView<Link>(context) {
                     Marks.draw(canvas, deps.icons, it, MarkSlot.PILL, cx, middle, palette.rowIcon)
                 }
                 pen.set(deps.fonts, TextStyle.SUB, palette.muted)
-                val left = LinkButton.TEXT_X.toFloat()
+                val start = if (e.mark == null) LinkButton.PLAIN_PAD else LinkButton.TEXT_X
+                val left = start.toFloat()
                 pen.draw(canvas, e.text, left, (h - SUB_LINE) / 2, w - left, SUB_LINE)
             }
         }

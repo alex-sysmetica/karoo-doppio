@@ -17,7 +17,7 @@ import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.blocks.AutoTag
+import com.alex.karoo.doppio.app.shell.blocks.FieldTag
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.FixtureMiss
 import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
@@ -141,7 +141,7 @@ class BlendsScreenTest {
         val frame = BlendsScreen.build(ctx)
         val cards = frame.elements.filterIsInstance<FieldCard>()
         assertEquals(listOf("b16", "b17", "b29", "b31", "b38", "b39"), cards.map { it.id.id })
-        assertTrue(cards.all { it.tag == AutoTag.below(ctx) })
+        assertTrue(cards.all { it.tags == listOf(FieldTag.AUTO_SWITCH.below(ctx)) })
         val picked = frame.elements.filterIsInstance<Chip>().filter { it.picked }
         assertEquals(listOf("ca"), picked.map { it.id.id })
         val bands = frame.elements.filterIsInstance<Row>()
@@ -152,7 +152,7 @@ class BlendsScreenTest {
         val spoken = frame.stops.single { it.id.id == "b38" }.spoken.label
         assertTrue(spoken, "Sunset\u00A0/ sunrise, Auto-switch" in spoken)
         val all = BlendsScreen.build(ScreenFixtures.line(en, "blends-1__auto").ctx())
-        assertEquals(6, all.elements.filterIsInstance<FieldCard>().count { it.tag != null })
+        assertEquals(6, all.elements.filterIsInstance<FieldCard>().count { it.tags.isNotEmpty() })
     }
 
     private fun auto(blend: HouseBlend) =

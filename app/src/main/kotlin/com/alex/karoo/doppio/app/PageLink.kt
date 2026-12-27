@@ -6,12 +6,14 @@ import com.alex.karoo.doppio.app.core.model.CardPage
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.hasOwnStyle
+import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 
 /**
  * A page of the app that opens straight from outside it, by the intent action
  * `<package name>.<suffix>`: the Control Center cards ask for them (`ride.DrawerCards`), and so
- * does a tap on a ride field ([TapTargets], KE-38). [BLEND] carries the Blend in [EXTRA_SLOT].
+ * does a tap on a ride field ([TapTargets], KE-38), which carries its Blend in [EXTRA_SLOT].
  * `MainActivity` opens the page alone, the bottom of its stack, so ◀ closes Doppio and the rider
  * is back where they were (KE-113). [page] gives a card's texts; [BLEND] has no card. [screen]:
  * the page's screen, which no other start puts at the bottom of a stack.
@@ -28,8 +30,22 @@ enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenI
     /** The intent action of this page for the app [packageName]. */
     fun action(packageName: String): String = "$packageName.$suffix"
 
+    /**
+     * The page a start opens, for the Blend [slot] a tap on a ride field came from; 0 from a card.
+     * The Style page of a Blend with a style of its own is that Blend's (KE-199): the shared one
+     * would not change the field the rider tapped. [BLEND] opens nothing without a Blend.
+     */
+    fun route(slot: Int, fields: List<FieldConfig>): Route? {
+        val blend = slot.takeIf { it in 1..Blends.COUNT }?.let(::Slot)
+        return when (this) {
+            FIELDS -> Route(screen)
+            STYLE -> Route(screen, blend?.takeIf { fields[it.n - 1].hasOwnStyle })
+            BLEND -> blend?.let { Route(screen, it) }
+        }
+    }
+
     companion object {
-        /** The Blend [BLEND] opens, 1 to 10, as an int extra. */
+        /** The Blend a tapped ride field shows, 1 to 10, as an int extra. */
         const val EXTRA_SLOT = "doppio.slot"
 
         /** The key of the cell the tapped ride field has, for [BLEND]: its page shows that size. */
@@ -60,8 +76,9 @@ sealed interface FieldTap
 data class RingBell(val volume: Int) : FieldTap
 
 /**
- * What a tap on a ride field opens: [link], and for [PageLink.BLEND] the Blend [slot] and the key
- * of the field's [cell]; `null` for another page, and for a placeholder, which has no sizes.
+ * What a tap on a ride field opens: [link] for the Blend [slot] ([PageLink.route]), and for
+ * [PageLink.BLEND] the key of the field's [cell]; `null` for another page, and for a placeholder,
+ * which has no sizes.
  */
 data class TapTarget(
     val link: PageLink,

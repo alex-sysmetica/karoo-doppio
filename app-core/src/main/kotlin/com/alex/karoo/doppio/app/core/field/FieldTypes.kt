@@ -159,6 +159,8 @@ data class NameProbe(val main: String, val second: String?)
  * [mainBold] and [secondBold] are Bold main value and Bold second value, steps 0 (Off) to
  * [BoldStroke.MAX]: the outline round each glyph of the value ([BoldStroke]). A style with a step
  * outside them is not made, so a plan never fails on one.
+ * [ofAll]: for a field with a style of its own (KE-199) under Main size Same for all, the style of
+ * all fields, which gives the one main size; `null`: this style gives it.
  */
 data class FieldStyle(
     val layout: Layout,
@@ -175,6 +177,7 @@ data class FieldStyle(
     val secondaryRules: SecondaryRules = SecondaryRules.CURRENT,
     val mainBold: Int = 0,
     val secondBold: Int = 0,
+    val ofAll: FieldStyle? = null,
 ) {
     init {
         require(mainBold in 0..BoldStroke.MAX && secondBold in 0..BoldStroke.MAX) {

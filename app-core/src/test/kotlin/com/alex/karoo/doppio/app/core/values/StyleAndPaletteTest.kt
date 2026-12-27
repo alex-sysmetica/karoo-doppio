@@ -21,7 +21,9 @@ import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.withOwn
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -97,12 +99,13 @@ class StyleAndPaletteTest {
         val header = same.copy(layout = Layout.HEADER)
         assertEquals(MainSize.PER_FIELD, FieldAssembler.style(header, app).mainSize)
         val patched = StylePatch(layout = Layout.HEADER, mainSize = MainSize.SAME)
-        assertEquals(MainSize.PER_FIELD, FieldAssembler.style(same, app, patched).mainSize)
+        assertEquals(MainSize.PER_FIELD, FieldAssembler.style(same.withOwn(patched), app).mainSize)
         val back = StylePatch(layout = Layout.BASELINE)
-        assertEquals(MainSize.SAME, FieldAssembler.style(header, app, back).mainSize)
+        assertEquals(MainSize.SAME, FieldAssembler.style(header.withOwn(back), app).mainSize)
         val perField = StylePatch(mainSize = MainSize.PER_FIELD)
-        assertEquals(MainSize.PER_FIELD, FieldAssembler.style(same, app, perField).mainSize)
-        assertEquals(MainSize.SAME, FieldAssembler.style(global, app, patchOf(same)).mainSize)
+        assertEquals(MainSize.PER_FIELD, FieldAssembler.style(same.withOwn(perField), app).mainSize)
+        val own = FieldAssembler.style(global.withOwn(patchOf(same)), app)
+        assertEquals(MainSize.SAME, own.mainSize)
     }
 
     /**
@@ -116,11 +119,12 @@ class StyleAndPaletteTest {
         val header = wrap.copy(layout = Layout.HEADER)
         assertEquals(LongNames.SHORTEN, FieldAssembler.style(header, app).longNames)
         val patched = StylePatch(layout = Layout.HEADER, longNames = LongNames.WRAP)
-        assertEquals(LongNames.SHORTEN, FieldAssembler.style(global, app, patched).longNames)
+        val own = FieldAssembler.style(global.withOwn(patched), app)
+        assertEquals(LongNames.SHORTEN, own.longNames)
         val back = StylePatch(layout = Layout.BASELINE)
-        assertEquals(LongNames.WRAP, FieldAssembler.style(header, app, back).longNames)
+        assertEquals(LongNames.WRAP, FieldAssembler.style(header.withOwn(back), app).longNames)
         val shorten = StylePatch(longNames = LongNames.SHORTEN)
-        assertEquals(LongNames.SHORTEN, FieldAssembler.style(wrap, app, shorten).longNames)
+        assertEquals(LongNames.SHORTEN, FieldAssembler.style(wrap.withOwn(shorten), app).longNames)
     }
 
     /**
@@ -151,11 +155,11 @@ class StyleAndPaletteTest {
     @Test
     fun anOverrideOfBoldWinsAndALeftOutOneStaysGlobal() {
         val bold = global.copy(mainBold = Bold.PLUS_1, secondBold = Bold.PLUS_2)
-        val main = FieldAssembler.style(bold, app, StylePatch(mainBold = Bold.PLUS_3))
+        val main = FieldAssembler.style(bold.withOwn(StylePatch(mainBold = Bold.PLUS_3)), app)
         assertEquals(3 to 2, main.mainBold to main.secondBold)
-        val second = FieldAssembler.style(bold, app, StylePatch(secondBold = Bold.OFF))
+        val second = FieldAssembler.style(bold.withOwn(StylePatch(secondBold = Bold.OFF)), app)
         assertEquals(1 to 0, second.mainBold to second.secondBold)
-        val header = FieldAssembler.style(bold, app, StylePatch(layout = Layout.HEADER))
+        val header = FieldAssembler.style(bold.withOwn(StylePatch(layout = Layout.HEADER)), app)
         assertEquals(1 to 2, header.mainBold to header.secondBold)
     }
 
@@ -175,7 +179,8 @@ class StyleAndPaletteTest {
             FieldAssembler.style(narrow.copy(layout = Layout.BASELINE), app).secondaryFont,
         )
         val patch = StylePatch(layout = Layout.BASELINE, secondaryFont = SecondaryFont.NARROW)
-        assertEquals(SecondaryFont.VALUE, FieldAssembler.style(narrow, app, patch).secondaryFont)
+        val own = FieldAssembler.style(narrow.withOwn(patch), app)
+        assertEquals(SecondaryFont.VALUE, own.secondaryFont)
         assertEquals(
             SecondaryFont.NARROW,
             FieldAssembler.style(narrow.copy(layout = Layout.HEADER), app).secondaryFont,
@@ -191,9 +196,9 @@ class StyleAndPaletteTest {
     /** Both ways, so that an Off wins over a stored On and an On over a stored Off. */
     @Test
     fun everyKeyOfAnOverrideWins() {
-        assertEquals(otherStyle, FieldAssembler.style(global, app, patchOf(other)))
+        assertEquals(otherStyle, FieldAssembler.style(global.withOwn(patchOf(other)), app))
         val globalStyle = FieldAssembler.style(global, app)
-        assertEquals(globalStyle, FieldAssembler.style(other, app, patchOf(global)))
+        assertEquals(globalStyle, FieldAssembler.style(other.withOwn(patchOf(global)), app))
     }
 
     private fun patchOf(style: StyleSettings) = StylePatch(
@@ -213,11 +218,11 @@ class StyleAndPaletteTest {
 
     @Test
     fun aKeyTheOverrideLeavesOutStaysGlobal() {
-        assertEquals(otherStyle, FieldAssembler.style(other, app, StylePatch()))
+        assertEquals(otherStyle, FieldAssembler.style(other.withOwn(StylePatch()), app))
         val globalStyle = FieldAssembler.style(global, app)
-        val bar = FieldAssembler.style(global, app, StylePatch(lapAvgBar = true))
+        val bar = FieldAssembler.style(global.withOwn(StylePatch(lapAvgBar = true)), app)
         assertEquals(globalStyle.copy(lapAvgBar = true), bar)
-        val on = FieldAssembler.style(other, app, StylePatch(headerLapAvgBar = true))
+        val on = FieldAssembler.style(other.withOwn(StylePatch(headerLapAvgBar = true)), app)
         assertEquals(otherStyle.copy(lapAvgBar = true), on)
     }
 
@@ -233,9 +238,9 @@ class StyleAndPaletteTest {
         val stored = header.copy(lapAvgBar = false)
         assertEquals(true, FieldAssembler.style(stored, app).lapAvgBar)
         val patch = StylePatch(lapAvgBar = false)
-        assertEquals(true, FieldAssembler.style(header, app, patch).lapAvgBar)
+        assertEquals(true, FieldAssembler.style(header.withOwn(patch), app).lapAvgBar)
         val back = StylePatch(layout = Layout.BASELINE)
-        assertEquals(false, FieldAssembler.style(stored, app, back).lapAvgBar)
+        assertEquals(false, FieldAssembler.style(stored.withOwn(back), app).lapAvgBar)
         val off = header.copy(headerLapAvgBar = false)
         assertEquals(false, FieldAssembler.style(off, app).lapAvgBar)
     }
@@ -254,5 +259,23 @@ class StyleAndPaletteTest {
             FieldAssembler.palette(other, Theme.DARK),
         )
         assertEquals(Theme.LIGHT, FieldAssembler.palette(other, Theme.LIGHT).theme)
+    }
+
+    /** Same for all is a choice for all Blends: one with its own style keeps to it (KE-199). */
+    @Test
+    fun aStyleOfItsOwnTakesTheMainSizeOfAllBlends() {
+        val same = global.copy(layout = Layout.BASELINE, mainSize = MainSize.SAME)
+        assertNull(FieldAssembler.style(same, app).ofAll)
+        assertNull(FieldAssembler.style(same, app, all = same).ofAll)
+        val own = same.withOwn(StylePatch(secondarySize = SecondarySize.PLUS_3))
+        assertEquals(FieldAssembler.style(same, app), FieldAssembler.style(own, app, same).ofAll)
+        // Under Per field, and as a Header field, it needs no size of the others.
+        val free = same.copy(mainSize = MainSize.PER_FIELD)
+        assertNull(FieldAssembler.style(own.copy(mainSize = MainSize.PER_FIELD), app, free).ofAll)
+        assertNull(FieldAssembler.style(own.copy(layout = Layout.HEADER), app, same).ofAll)
+        // The others may be Header fields: the size is still the one Baseline would give them.
+        val header = same.copy(layout = Layout.HEADER, secondaryFont = SecondaryFont.NARROW)
+        val others = FieldAssembler.style(own, app, header).ofAll
+        assertEquals(FieldAssembler.style(same, app), others)
     }
 }

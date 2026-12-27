@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
@@ -12,6 +13,7 @@ import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Env
+import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -407,7 +409,7 @@ internal object HomeFieldChecks {
 
     /**
      * The context [ctx] with widths of [px] a character, ten by default, for a page no fixture
-     * line holds, so no run measured its texts.
+     * line holds, so no run measured its texts. A name of ten characters fits every field.
      */
     fun measuredByLength(ctx: BuildCtx, px: Double = PX_PER_CHARACTER): BuildCtx = BuildCtx(
         ui = ctx.ui,
@@ -419,7 +421,10 @@ internal object HomeFieldChecks {
         measure = object : TextMeasure {
             override fun width(text: String, style: TextStyle): Double = text.length * px
         },
-        fieldProbe = ctx.fieldProbe,
+        fieldProbe = object : FieldProbe by ctx.fieldProbe {
+            override fun longNamesShow(name: FieldName, icons: Int): Boolean =
+                name.full.length > SHORT_NAME
+        },
         catalogue = ctx.catalogue,
         env = ctx.env,
         root = ctx.root,
@@ -435,6 +440,7 @@ internal object HomeFieldChecks {
 
     private const val SHOWN = 60
     private const val PX_PER_CHARACTER = 10.0
+    private const val SHORT_NAME = 10
 }
 
 private fun ScreenFrame<BuildCtx>.at(id: String): Element = elements.single { it.id.id == id }

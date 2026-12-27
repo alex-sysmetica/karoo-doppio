@@ -73,14 +73,16 @@ class HeightsTest {
         fun tag(at: TagAt) = Tag(MarkIds.AUTO_SWITCH, "Auto-switch", at)
         for (at in listOf(TagAt.TITLE, TagAt.SUB)) {
             assertEquals(Heights.row(1, 1), Heights.row(1, 1, tag(at)), 0.0)
-            assertEquals(Heights.card(2, 2), Heights.card(2, 2, tag(at)), 0.0)
             assertEquals(Heights.listOption(1, 1), Heights.listOption(1, 1, tag(at)), 0.0)
         }
         val below = tag(TagAt.BELOW)
         assertEquals(40.0, Heights.TAG_LINE, 0.0)
         assertEquals(143.0, Heights.row(1, 1, below), 0.0)
-        assertEquals("one line of each leaves room", 127.0, Heights.card(1, 1, below), 0.0)
-        assertEquals(193.0, Heights.card(2, 2, below), 0.0)
+        // On a card a tag is always under the lines, and each one more takes 34.
+        assertEquals("one line of each leaves room", 127.0, Heights.card(1, 1, tags = 1), 0.0)
+        assertEquals(193.0, Heights.card(2, 2, tags = 1), 0.0)
+        assertEquals(227.0, Heights.card(2, 2, tags = 2), 0.0)
+        assertEquals(161.0, Heights.card(1, 1, tags = 2), 0.0)
         assertEquals(130.0, Heights.listOption(1, 1, below), 0.0)
     }
 

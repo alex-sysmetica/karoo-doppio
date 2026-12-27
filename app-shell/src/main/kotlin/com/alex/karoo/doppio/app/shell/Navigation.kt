@@ -9,8 +9,10 @@ import com.alex.karoo.doppio.ui.Destination
 
 /**
  * Where a stack entry points: a screen and its arguments. [slot]: the Blend that `field`,
- * `blends` and `pickValue` read or write. [role]: which value `pickValue` fills. The app pushes
- * only routes, so `Screens` and the controller cast an entry's route back to [Route].
+ * `blends`, `pickValue` and `onTap` read or write; `style`, `presets` and `colour` with one are
+ * that Blend's own, without one those of all Blends (KE-199). [role]: which value `pickValue`
+ * fills. The app pushes only routes, so `Screens` and the controller cast an entry's route back to
+ * [Route].
  */
 data class Route(val screen: ScreenId, val slot: Slot? = null, val role: PickRole? = null) :
     Destination

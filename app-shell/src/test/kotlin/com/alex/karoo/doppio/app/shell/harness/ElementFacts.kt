@@ -159,8 +159,8 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
             DEMO_PREVIEW_W -> "democ"
             else -> "a card with a preview of $previewW px"
         },
-        title + sub + listOfNotNull(tag?.text),
-        "selected" to selected, "tagAt" to tag?.at,
+        title + sub + tags.map { it.text },
+        "selected" to selected, "tagAt" to tags.firstOrNull()?.at,
     )
     is KeyTabs -> facts("keytabs", emptyList(), "tabs" to Tabs(up, down))
     is NoticePreview -> facts(

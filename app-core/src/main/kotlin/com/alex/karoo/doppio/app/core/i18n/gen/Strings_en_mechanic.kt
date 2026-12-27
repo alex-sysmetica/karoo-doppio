@@ -182,8 +182,8 @@ object StringsEnMechanic : Strings {
             "field_second_single_label" to "None, main value only",
             "fields" to "Fields",
             "fields_card_label" to "Blend {0}. {1}",
-            "fields_intro" to "All ten are yours to set up. Use a ready-made pair, or choose " +
-                "your own.",
+            "fields_intro" to "All fifteen are yours to set up. Use a ready-made pair, or " +
+                "choose your own.",
             "filter" to "Filter",
             "follow_highlight" to "Follow highlight",
             "font" to "Font",
@@ -201,7 +201,7 @@ object StringsEnMechanic : Strings {
             "help_build_doppio" to "Help build Doppio",
             "highlight" to "Highlight",
             "home" to "Home",
-            "home_fields_sub" to "{0} of 10 set up",
+            "home_fields_sub" to "{0} of 15 set up",
             "home_fields_sub_empty" to "No fields set up yet",
             "home_hint_label" to "Add Doppio to a ride page. It hasn’t been on one yet",
             "home_hint_sub" to "It isn’t on a ride page yet",
@@ -230,8 +230,8 @@ object StringsEnMechanic : Strings {
             "intro1_header_label" to "Header: on top, under the name",
             "intro1_header_sub" to "on top, under the name",
             "intro1_heading" to "Main and second value",
-            "intro2_body" to "Doppio adds ten fields to your Karoo, all yours to set up. Use a " +
-                "ready-made pair, or choose your own.",
+            "intro2_body" to "Doppio adds fifteen fields to your Karoo, all yours to set up. " +
+                "Use a ready-made pair, or choose your own.",
             "intro2_example_your_own_label" to "Example: your own field, not set up yet",
             "intro2_footer" to "You can set up your fields later, in Home › Fields.",
             "intro2_heading" to "Ready-made, or your own",

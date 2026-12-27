@@ -205,7 +205,7 @@ object StringsPlMechanic : Strings {
             "help_build_doppio" to "Dołącz do Doppio",
             "highlight" to "Wyróżnienie",
             "home" to "Start",
-            "home_fields_sub" to "Ustawione: {0} z 10",
+            "home_fields_sub" to "Ustawione: {0} z 15",
             "home_fields_sub_empty" to "Jeszcze nieustawione",
             "home_hint_label" to "Doppio na stronę jazdy. Jeszcze na żadnej nie było",
             "home_hint_sub" to "Nie ma go jeszcze na żadnej",

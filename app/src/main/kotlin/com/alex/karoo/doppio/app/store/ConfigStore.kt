@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import timber.log.Timber
 
 /**
- * The store of the app's settings: the ten Blends, the style, the app's settings and its state.
+ * The store of the app's settings: the Blends, the style, the app's settings and its state.
  * It loads on first read. [edit] is the only way to write, one writer at a time.
  * [newestRelease] is the version of the newest release.
  *

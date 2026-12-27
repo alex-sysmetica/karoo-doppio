@@ -14,5 +14,10 @@
   <string name="host_blend_8">Blend 8</string>
   <string name="host_blend_9">Blend 9</string>
   <string name="host_blend_10">Blend 10</string>
+  <string name="host_blend_11">Blend 11</string>
+  <string name="host_blend_12">Blend 12</string>
+  <string name="host_blend_13">Blend 13</string>
+  <string name="host_blend_14">Blend 14</string>
+  <string name="host_blend_15">Blend 15</string>
   <string name="host_blend_description">Two shots of data in one field.</string>
 </resources>

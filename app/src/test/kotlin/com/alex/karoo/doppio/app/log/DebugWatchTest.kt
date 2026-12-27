@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.log
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -46,13 +47,13 @@ class DebugWatchTest {
     @Test
     fun theStateHasEverySourceOnce() {
         val lines = watch.lines()
-        assertEquals(10, lines.count { it.startsWith("set field=") })
+        assertEquals(Blends.COUNT, lines.count { it.startsWith("set field=") })
         listOf(
             "set StyleSettings(", "set AppSettings(", "set AppState(", "ride IDLE", "profile none",
             "nav IDLE", "page unknown", "display on", "theme LIGHT",
             "locale tag=en-US zone=Z offset=Z",
         ).forEach { start -> assertEquals(start, 1, lines.count { it.startsWith(start) }) }
-        assertEquals(20, lines.size)
+        assertEquals(Blends.COUNT + 10, lines.size)
     }
 
     @Test

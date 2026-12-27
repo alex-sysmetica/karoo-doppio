@@ -157,7 +157,7 @@ data class Env(
     val karooEnglish: Boolean = false,
 )
 
-/** The four stored records as one value: the ten Blends (Blend 1 first), style, app, state. */
+/** The four stored records as one value: the Blends (Blend 1 first), style, app, state. */
 data class UiState(
     val fields: List<FieldConfig>,
     val style: StyleSettings,

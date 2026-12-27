@@ -142,7 +142,7 @@ class SavedStackTest {
             """{"stack": [{"route": {"screen": "karoo"}}]}""",
             """{"stack": [{"route": {"slot": 1}}]}""",
             """{"stack": [{"route": {"screen": "field"}}]}""",
-            """{"stack": [{"route": {"screen": "blends", "slot": 11}}]}""",
+            """{"stack": [{"route": {"screen": "blends", "slot": 16}}]}""",
             """{"stack": [{"route": {"screen": "pickValue", "slot": 1}}]}""",
             """{"stack": [{"route": {"screen": "pickValue", "slot": 1, "role": "third"}}]}""",
             """{"stack": [{"route": {"screen": "home"}, "scroll": "top"}]}""",

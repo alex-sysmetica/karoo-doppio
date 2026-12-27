@@ -197,7 +197,7 @@ object StringsJaMechanic : Strings {
             "help_build_doppio" to "Doppioの開発に参加",
             "highlight" to "ハイライト",
             "home" to "ホーム",
-            "home_fields_sub" to "10個中{0}個を設定済み",
+            "home_fields_sub" to "15個中{0}個を設定済み",
             "home_fields_sub_empty" to "まだ設定されていません",
             "home_hint_label" to "Doppioをライドページへ。まだ一度もライドページに表示されていません",
             "home_hint_sub" to "まだ追加されていません",

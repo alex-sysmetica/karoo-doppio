@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.debug
 
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -125,7 +126,7 @@ class ScreenTargetsTest {
     fun everyStoredRecordIsReplaced() {
         val config = ConfigStore(MemoryKeyValue(), newestRelease = "1.0.0")
         config.edit {
-            (1..10).forEach { field(Slot(it)) { busy } }
+            (1..Blends.COUNT).forEach { field(Slot(it)) { busy } }
             style { it.copy(layout = Layout.HEADER) }
             app { it.copy(language = LangIds.PL, buttonText = true) }
             state { it.copy(introDone = true, kitSeen = true) }

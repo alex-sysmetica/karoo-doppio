@@ -46,6 +46,22 @@ class SettingsCodecTest {
     /** An absent record. */
     private val fresh = codec.read(MapKeyValue()).snapshot
 
+    /** The file of a rider with ten Blends (KE-200): each stays, and the new ones are empty. */
+    @Test
+    fun tenBlendsStayAsTheyAreAndTheNewOnesAreEmpty() {
+        val stored = (1..10).map {
+            "field.$it" to """{"main":"SPEED","bellVolume":${it % 8 + 1}}"""
+        }
+        val old = codec.read(MapKeyValue(*stored.toTypedArray())).snapshot
+        assertEquals(
+            (1..10).map { FieldConfig(main = ValueId("SPEED"), bellVolume = it % 8 + 1) } +
+                List(5) { FieldConfig() },
+            old.fields,
+        )
+        val fields = old.fields.toMutableList().also { it[14] = FieldConfig(main = ValueId("HR")) }
+        assertEquals(setOf("field.15"), codec.merge(old, old.copy(fields = fields)).changed)
+    }
+
     // Absent records and absent keys.
 
     @Test

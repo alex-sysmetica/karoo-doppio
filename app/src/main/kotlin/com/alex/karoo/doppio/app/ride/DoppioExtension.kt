@@ -10,7 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * The extension service the Karoo binds: ten Blends with frozen ids. It is thin: the stores, the
+ * The extension service the Karoo binds: the Blends with frozen ids. It is thin: the stores, the
  * link, the readings and the engines belong to the process's graph. It holds its data types, the
  * running sessions, the update notices and the Control Center cards.
  *

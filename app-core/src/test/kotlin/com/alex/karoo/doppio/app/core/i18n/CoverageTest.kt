@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameChars
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsEn
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.FieldNameId
 import com.alex.karoo.doppio.app.core.model.Lang
 import org.junit.Assert.assertEquals
@@ -55,7 +56,7 @@ class CoverageTest {
     }
 
     /**
-     * Exactly what the field can draw: names and short steps, Blend 1 to 10 (the template's text
+     * Exactly what the field can draw: names and short steps, every Blend (the template's text
      * and 0 to 9), the zone word, the two hint pairs and the five no-data words. No other text.
      */
     @Test
@@ -70,7 +71,7 @@ class CoverageTest {
                     append(name.full)
                     name.shorts.forEach(::append)
                 }
-                for (n in 1..10) append(names.blend(n))
+                for (n in 1..Blends.COUNT) append(names.blend(n))
                 append(names.zoneWord)
                 for (id in FIELD_WORDS) append(strings[id])
             }

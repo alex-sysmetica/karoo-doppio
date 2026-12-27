@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.debug
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.ValueId
@@ -49,7 +50,7 @@ class SeedTest {
     @Test
     fun aSlotThatDoesNotExistWritesNothing() {
         assertFalse(Seed.write(config, 0, "SPEED", null))
-        assertFalse(Seed.write(config, 11, "SPEED", null))
-        assertEquals(List(10) { FieldConfig() }, config.fields.value)
+        assertFalse(Seed.write(config, Blends.COUNT + 1, "SPEED", null))
+        assertEquals(List(Blends.COUNT) { FieldConfig() }, config.fields.value)
     }
 }

@@ -45,7 +45,7 @@ enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenI
     }
 
     companion object {
-        /** The Blend a tapped ride field shows, 1 to 10, as an int extra. */
+        /** The Blend a tapped ride field shows, by its number from 1, as an int extra. */
         const val EXTRA_SLOT = "doppio.slot"
 
         /** The key of the cell the tapped ride field has, for [BLEND]: its page shows that size. */

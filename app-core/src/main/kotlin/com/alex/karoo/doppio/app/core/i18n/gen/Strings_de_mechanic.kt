@@ -183,8 +183,8 @@ object StringsDeMechanic : Strings {
             "field_second_single_label" to "Keiner, nur der Hauptwert",
             "fields" to "Felder",
             "fields_card_label" to "Blend {0}. {1}",
-            "fields_intro" to "Alle zehn sind frei belegbar. Nimm ein fertiges Paar oder wähl " +
-                "selbst.",
+            "fields_intro" to "Alle fünfzehn sind frei belegbar. Nimm ein fertiges Paar oder " +
+                "wähl selbst.",
             "filter" to "Filtern",
             "follow_highlight" to "Wie Hervorhebung",
             "font" to "Schrift",
@@ -202,7 +202,7 @@ object StringsDeMechanic : Strings {
             "help_build_doppio" to "Doppio mitbauen",
             "highlight" to "Hervorhebung",
             "home" to "Start",
-            "home_fields_sub" to "{0} von 10 belegt",
+            "home_fields_sub" to "{0} von 15 belegt",
             "home_fields_sub_empty" to "Noch kein Feld belegt",
             "home_hint_label" to "Doppio auf die Datenseite. Bisher auf keiner",
             "home_hint_sub" to "Noch auf keiner Datenseite",

@@ -103,9 +103,9 @@ class HomeScreenTest {
 
     /**
      * One row component (rule 2b): the second lines are written to fit one line, but a row still
-     * grows with a text that does not. At 13.5 px a character the second line of Settings,
-     * "Language, updates and more", takes two lines in 339.8 px. Its row is 133 high, and the hint
-     * card, the heading and the news move down 30.
+     * grows with a text that does not. At 13.5 px a character the second lines of Settings,
+     * "Language, updates and more", and of Fields while every cup is empty take two lines in
+     * 339.8 px. Such a row is 133 high, and the hint card, the heading and the news move down 30.
      */
     @Test
     fun aRowWhoseSecondLineWrapsMovesTheCardsDown() {
@@ -114,8 +114,9 @@ class HomeScreenTest {
         assertEquals(listOf("Settings"), settings.title)
         assertEquals(2, settings.sub.size)
         assertEquals(133.0, settings.rect.h, 0.0)
-        assertEquals(690.0, fresh.at("hint").rect.y, 0.0)
-        assertEquals(1194, fresh.contentHeight)
+        assertEquals(133.0, fresh.at("rFields").rect.h, 0.0)
+        assertEquals(720.0, fresh.at("hint").rect.y, 0.0)
+        assertEquals(1224, fresh.contentHeight)
         assertTheCardsFollowTheRows(fresh)
         val filled = HomeScreen.build(byLength("home__filled", WIDE))
         assertEquals(1070, filled.contentHeight)
@@ -232,11 +233,11 @@ class HomeScreenTest {
         val line = ScreenFixtures.line(en, "home__filled")
         val ui = HomeFieldChecks.withBlend(line.ui, 5, FieldConfig(main = UNKNOWN))
         val row = HomeScreen.build(line.ctx(FakeEditor(ui))).at("rFields") as Row
-        assertEquals(listOf("3 of 10 ready to pour"), row.sub)
+        assertEquals(listOf("3 of 15 ready to pour"), row.sub)
         val fresh = ScreenFixtures.line(en, "home__fresh")
         val alone = HomeFieldChecks.withBlend(fresh.ui, 1, FieldConfig(ValueId("SPEED"), UNKNOWN))
         val empty = HomeScreen.build(fresh.ctx(FakeEditor(alone))).at("rFields") as Row
-        assertEquals(listOf("Ten empty cups to fill"), empty.sub)
+        assertEquals(listOf("Fifteen empty cups to fill"), empty.sub)
     }
 
     /** The walk `pill` stays on Home, Fields and One field: replayed over the real screens. */
@@ -292,7 +293,7 @@ class HomeScreenTest {
     }
 
     private companion object {
-        /** A character's width at which Settings' second line wraps, and no other text does. */
+        /** A character's width at which the second lines of Settings and Fields wrap alone. */
         const val WIDE = 13.5
 
         /** Fields, Style and Settings. */

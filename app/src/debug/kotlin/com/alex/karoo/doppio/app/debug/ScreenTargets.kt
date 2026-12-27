@@ -99,7 +99,7 @@ internal object ScreenTargets {
         ),
     )
 
-    /** Replaces every stored record by those of [ui]: the ten Blends, style, app, state. */
+    /** Replaces every stored record by those of [ui]: the Blends, style, app, state. */
     fun write(editor: Editor, ui: UiState) {
         ui.fields.forEachIndexed { i, field -> editor.field(Slot(i + 1)) { field } }
         editor.style { ui.style }

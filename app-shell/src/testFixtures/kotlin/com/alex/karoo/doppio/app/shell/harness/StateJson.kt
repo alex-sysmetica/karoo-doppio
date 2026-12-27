@@ -18,7 +18,7 @@ import kotlinx.serialization.json.buildJsonObject
 
 /**
  * The [UiState] JSON of a fixture, written and read by the store's own codec ([SettingsCodec]):
- * `{fields: [ten records], style, app, state}`, each record holding only the keys whose value
+ * `{fields: [one record per Blend], style, app, state}`, each record holding only the keys whose value
  * differs from a new rider's, as the store would write them over an empty file. So a fixture
  * knows every key the store knows, and no other.
  *

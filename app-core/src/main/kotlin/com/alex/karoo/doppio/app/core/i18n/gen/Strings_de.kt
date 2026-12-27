@@ -178,8 +178,8 @@ object StringsDe : Strings {
             "field_second_single_label" to "Solo, nur der Hauptwert",
             "fields" to "Felder",
             "fields_card_label" to "Blend {0}. {1}",
-            "fields_intro" to "Alle zehn gehören dir: Haus-Blend einschenken oder selbst " +
-                "aufbrühen.",
+            "fields_intro" to "Alle fünfzehn gehören dir: Haus-Blend einschenken oder " +
+                "selbst aufbrühen.",
             "filter" to "Filtern",
             "follow_highlight" to "Wie Hervorhebung",
             "font" to "Schrift",
@@ -197,8 +197,8 @@ object StringsDe : Strings {
             "help_build_doppio" to "Doppio mitbauen",
             "highlight" to "Hervorhebung",
             "home" to "Start",
-            "home_fields_sub" to "{0} von 10 eingeschenkt",
-            "home_fields_sub_empty" to "Zehn leere Tassen warten",
+            "home_fields_sub" to "{0} von 15 eingeschenkt",
+            "home_fields_sub_empty" to "Fünfzehn leere Tassen warten",
             "home_hint_label" to "Doppio auf die Datenseite. Bisher auf keiner",
             "home_hint_sub" to "Sitzt noch im Café",
             "home_news_heading" to "Frisch aus der Rösterei",
@@ -226,8 +226,8 @@ object StringsDe : Strings {
             "intro1_header_label" to "Oben: direkt unter dem Namen",
             "intro1_header_sub" to "direkt unter dem Namen",
             "intro1_heading" to "Ein doppelter Shot Daten",
-            "intro2_body" to "Zehn Felder für deinen Karoo, alle frei belegbar. Schenk einen " +
-                "Haus-Blend ein oder brüh deinen eigenen auf.",
+            "intro2_body" to "Fünfzehn Felder für deinen Karoo, alle frei belegbar. Schenk " +
+                "einen Haus-Blend ein oder brüh deinen eigenen auf.",
             "intro2_example_your_own_label" to "Beispiel: dein eigenes Feld, eine leere Tasse",
             "intro2_footer" to "Deine Blends schenkst du später ein: Start › Felder.",
             "intro2_heading" to "Haus-Blend oder deiner",

@@ -8,7 +8,7 @@ package com.alex.karoo.doppio.app.core.model
 @JvmInline value class Slot(val n: Int)
 
 /** The number of Blends as `:app-core` sees it. It may grow, never shrink. */
-object Blends { const val COUNT = 10 }
+object Blends { const val COUNT = 15 }
 
 /** An app text. The lookup is `Strings[id]`. */
 @JvmInline value class StringId(val value: String)

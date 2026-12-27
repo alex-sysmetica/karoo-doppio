@@ -636,8 +636,8 @@ internal object SettingsAndTextPages {
      */
     const val VERSION_NAME = "1.2.3"
 
-    /** The ten Blends of the app. */
-    private const val BLENDS = 10
+    /** The Blends of the app. */
+    private const val BLENDS = 15
 
     private const val CHAR_W = 10.0
 }

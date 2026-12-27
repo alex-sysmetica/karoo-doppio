@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.ZoneDetail
@@ -167,7 +168,7 @@ data class FieldAppState(
         val FIRST_SLOT = SlotPick(ValueIds.HEART_RATE, ValueIds.AVERAGE_HR)
 
         /** As many fields as the Karoo has Blends. */
-        const val MAX_SLOTS = 10
+        const val MAX_SLOTS = Blends.COUNT
     }
 }
 

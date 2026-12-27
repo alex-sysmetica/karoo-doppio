@@ -177,7 +177,7 @@ object StringsPl : Strings {
             "field_second_single_label" to "Solo, tylko wartość główna",
             "fields" to "Pola",
             "fields_card_label" to "Blend {0}. {1}",
-            "fields_intro" to "Cała dziesiątka jest twoja. Nalej blend firmowy albo zaparz własny.",
+            "fields_intro" to "Cała piętnastka jest twoja. Nalej blend firmowy albo zaparz własny.",
             "filter" to "Filtruj",
             "follow_highlight" to "Jak wyróżnienie",
             "font" to "Czcionka",
@@ -195,8 +195,8 @@ object StringsPl : Strings {
             "help_build_doppio" to "Dołącz do Doppio",
             "highlight" to "Wyróżnienie",
             "home" to "Start",
-            "home_fields_sub" to "Gotowe do nalania: {0} z 10",
-            "home_fields_sub_empty" to "Dziesięć pustych filiżanek",
+            "home_fields_sub" to "Gotowe do nalania: {0} z 15",
+            "home_fields_sub_empty" to "Piętnaście pustych filiżanek",
             "home_hint_label" to "Doppio na stronę jazdy. Jeszcze na żadnej nie było",
             "home_hint_sub" to "Jeszcze nie wyszło z kawiarni",
             "home_news_heading" to "Prosto z palarni",
@@ -223,7 +223,7 @@ object StringsPl : Strings {
             "intro1_header_label" to "U góry: nad wartością, pod nazwą",
             "intro1_header_sub" to "nad wartością, pod nazwą",
             "intro1_heading" to "Podwójny shot danych",
-            "intro2_body" to "Doppio dodaje do Karoo dziesięć pól, które ustawisz po swojemu. " +
+            "intro2_body" to "Doppio dodaje do Karoo piętnaście pól, które ustawisz po swojemu. " +
                 "Nalej blend firmowy albo zaparz własny.",
             "intro2_example_your_own_label" to "Przykład: własny blend, pusta filiżanka",
             "intro2_footer" to "Blendy nalejesz później: Start › Pola.",

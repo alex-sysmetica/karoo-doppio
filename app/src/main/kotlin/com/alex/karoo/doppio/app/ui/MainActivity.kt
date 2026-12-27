@@ -350,7 +350,7 @@ class MainActivity : Activity() {
  *   "dragged": false}]}
  * ```
  *
- * `screen` is a `ScreenId`'s id, `slot` 1 to 10 or `null`, `role` `main`, `second` or `null`,
+ * `screen` is a `ScreenId`'s id, `slot` a Blend's number or `null`, `role` `main`, `second` or `null`,
  * `focus` a stop id or `null` (the frame's start stop). The stack's first entry is its bottom.
  * A page an older build saved and this one no longer has ([RETIRED]) is left out of the stack, so
  * the page under it opens.
@@ -426,7 +426,7 @@ object SavedStack {
     }
 
     /**
-     * A route. `field`, `blends`, `pickValue` and `onTap` need a slot from 1 to 10, `pickValue`
+     * A route. `field`, `blends`, `pickValue` and `onTap` need the slot of a Blend, `pickValue`
      * a role too: a route without them could not be built.
      */
     fun routeOf(json: JsonElement): Route {

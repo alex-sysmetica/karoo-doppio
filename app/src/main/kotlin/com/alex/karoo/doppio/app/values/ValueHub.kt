@@ -64,6 +64,9 @@ data class ShownReading(val id: ValueId, val reading: Reading)
  *   with no deadline. A number is kept within one ride only: what came before its start and what
  *   comes after its end is drawn while the stream gives it, and never kept ([ValueState]). A
  *   value that rests at zero (`ValueDef.restsAtZero`) is 0 while the Karoo says its stream is idle.
+ * - The time to a sunrise or a sunset runs on while its stream is silent, as the Karoo's is for
+ *   an hour after each ([SUN_COUNTDOWNS]). It is the one number that is kept over the start and
+ *   the end of a ride.
  * - The distance and the time to the destination ([WAY_COUNTDOWNS]) go on in a ride while the Karoo
  *   works out a new way and sends no number: the metres the rider rides meanwhile are taken off
  *   ([Ridden]). So do the values of the way to a POI.
@@ -113,6 +116,9 @@ class ValueHub(
 
     /** The way back the rider is on, and the distance to the end when it was worked out. */
     @Volatile private var firstOfWayBack: Pair<NavSnapshot.WayBack, Double>? = null
+
+    /** The last number of each of [SUN_COUNTDOWNS]: it outlives the fields that show it. */
+    private val countdowns = ConcurrentHashMap<ValueId, Countdown>()
 
     /** The values whose failure is in the log. */
     private val failed = ConcurrentHashMap.newKeySet<ValueId>()
@@ -263,6 +269,12 @@ class ValueHub(
         }
     }.conflate()
 
+    /** The number [live] of a sun countdown that came at [atMs] of [steadyMs]. */
+    private data class Countdown(val live: Reading.Live, val atMs: Long)
+
+    /** A clock for a time that passes: no time setting moves it, where the device has one. */
+    private fun steadyMs(): Long = sinceBoot()?.upMs ?: now()
+
     private sealed interface Event {
         data class Sample(val typeId: String, val sample: StreamSample) : Event
 
@@ -393,6 +405,7 @@ class ValueHub(
         override val typeIds = own + ridden?.typeIds.orEmpty()
         override val helpers = typeIds - own
         override val readsNav = def.needs == Need.ROUTE
+        private val isCountdown = def.id in SUN_COUNTDOWNS
 
         /** The last number of a [WAY_COUNTDOWNS] value, and the metres left when it came. */
         private var ofWay: Pair<Reading.Live, Double>? = null
@@ -411,7 +424,11 @@ class ValueHub(
                 else -> prev
             }
 
-        override fun deadline(): Long? = if (open) hold.deadline(prev) else null
+        override fun deadline(): Long? = when {
+            !open -> null
+            isCountdown && prev is Reading.Held -> now() + COUNT_MS
+            else -> hold.deadline(prev)
+        }
 
         override fun rideEnded(nowMs: Long) {
             lap?.clear()
@@ -455,13 +472,14 @@ class ValueHub(
         }
 
         private fun next(sample: StreamSample, nowMs: Long): Reading {
+            // The sun does not ask whether a ride starts or ends.
+            val before = if (isCountdown) counted() else prev.ofThisRide(def.keepsLast)
             val made = hold.next(
-                prev.ofThisRide(def.keepsLast), sample, key, nowMs, extraKey, def.keepsLast,
-                def.restsAtZero,
+                before, sample, key, nowMs, extraKey, def.keepsLast, def.restsAtZero,
             )
             if (made !is Reading.Live) ofOldWay = false
             if (made is Reading.Live && !ofOldWay) ofWay = ridden?.leftM?.let { made to it }
-            return riddenOn(made)
+            return if (isCountdown) countedOn(made) else riddenOn(made)
         }
 
         /**
@@ -476,6 +494,28 @@ class ValueHub(
             val leads = nav.kind != NavKind.IDLE && !nav.breadcrumb
             if (!inGap || nowM == null || thenM <= 0 || !leads) return made
             return made.copy(last = live.copy(value = live.value * nowM / thenM))
+        }
+
+        /**
+         * What a sun countdown goes on from in a gap: the last reading. One that is new on the
+         * screen has none, and takes the number another field left.
+         */
+        private fun counted(): Reading {
+            if (prev.hadNumber()) return prev
+            val left = countdowns[def.id]?.takeIf { steadyMs() - it.atMs < COUNTED_FOR_MS }
+            return left?.live ?: prev
+        }
+
+        /** [made] with the time that passed since the Karoo gave its number taken off. */
+        private fun countedOn(made: Reading): Reading = when (made) {
+            is Reading.Live -> made.also { countdowns[def.id] = Countdown(it, steadyMs()) }
+            is Reading.Held -> countdowns[def.id]?.let { (live, atMs) ->
+                val unit = RawUnits.of(def)
+                val left = unit.toBase(live.value) - (steadyMs() - atMs) / MS_PER_S.toDouble()
+                val shown = if (left > 0) left else AutoPick.untilNext(left)
+                made.copy(last = Reading.Live(unit.toRaw(shown)))
+            } ?: made
+            else -> made
         }
 
         /** As if the last sample were the first: the value had no number before it. */
@@ -841,6 +881,19 @@ class ValueHub(
 
         /** The values that count down to the end of the way. */
         val WAY_COUNTDOWNS = setOf(ValueIds.DISTANCE_TO_DESTINATION, ValueIds.TIME_TO_DESTINATION)
+
+        /** The values that count down to an event of the sun. */
+        val SUN_COUNTDOWNS = setOf(ValueIds.TIME_TO_SUNRISE, ValueIds.TIME_TO_SUNSET)
+
+        /** How often a sun countdown is made again while its stream is silent. */
+        const val COUNT_MS = 1_000L
+
+        /**
+         * How old a number may be that a sun countdown goes on from. The silence lasts an hour, but
+         * no field may have shown the value for long before it. A sunset moves by a few minutes
+         * from one day to the next, so an old number is still good for that.
+         */
+        const val COUNTED_FOR_MS = 12 * 3_600_000L
 
         /** How long a new side, or another way, waits for the other reading of its moment. */
         const val SETTLE_MS = 100L

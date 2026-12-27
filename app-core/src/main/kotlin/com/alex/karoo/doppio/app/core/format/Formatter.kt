@@ -20,7 +20,7 @@ import kotlin.math.floor
  *   (the Karoo's value font has no other). It is built from integers.
  * - Decimals round half up by the magnitude, so `28.45` is `28.5` and `-2.35` is `-2.4`. A number
  *   that rounds to zero has no minus.
- * - A duration and a clock time are cut to the shown unit, never ahead.
+ * - A duration, a clock time and a zone are cut to the shown unit, never ahead.
  * - A clock value is an instant. It shows as the time of day in the rider's zone at that instant,
  *   so a change to or from summer time counts on the day it happens.
  */
@@ -181,7 +181,14 @@ private fun drain(lossPerHour: Double): String = "${-maxOf(rounded(lossPerHour, 
 private fun nOfTotal(n: Double, total: Double?): String =
     if (total?.isFinite() == true) "${decimal(n, 0)}/${decimal(total, 0)}" else NO_NUMBER
 
-private fun zone(raw: Double): Int = rounded(raw, 1).toInt() - RawUnits.ZONE_BASE + 1
+/**
+ * The zone of a raw zone number: its whole part. The rest says how far through the zone the rider
+ * is, so 2.9 is still zone 2 (KE-186).
+ */
+private fun zone(raw: Double): Int {
+    val whole = micros(raw) / MICROS
+    return (if (raw < 0) -whole else whole).toInt() - RawUnits.ZONE_BASE + 1
+}
 
 private fun zoneSource(def: ValueDef): SourceDef.ZoneStream =
     requireNotNull(def.source as? SourceDef.ZoneStream) {

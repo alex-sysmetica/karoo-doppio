@@ -27,8 +27,8 @@ import org.junit.Test
 class BatteryCalcsTest {
     private val calcs = listOf(BatteryCalcs.DRAIN, BatteryCalcs.BATTERY_LEFT)
 
-    /** The memory of a ride that Doppio saw from its first second, at 82 %. */
-    private val start = memory(batteryPct = 82.0, rideTimeMs = 0)
+    /** The memory of a ride whose first step was to 82 %, at its first second. */
+    private val start = memory(batteryPct = 83.0, rideTimeMs = 0).firstStep(82.0, 0)
 
     @Test
     fun bothReadTheLevelAndTheTimeWithPausesAndKeepMemory() {
@@ -41,6 +41,7 @@ class BatteryCalcsTest {
     @Test
     fun theDefaults() {
         assertEquals(1.0, BatteryCalcs.MIN_LOSS_PCT, 0.0)
+        assertEquals(2.0, BatteryCalcs.JUMP_PCT, 0.0)
         assertEquals(300_000L, BatteryCalcs.MEMORY_SLACK_MS)
     }
 
@@ -71,7 +72,7 @@ class BatteryCalcsTest {
     /** Only the part of the ride after the memory counts. */
     @Test
     fun theHoursAreThoseSinceTheMemory() {
-        val late = memory(80.0, rideTimeMs = 2 * HOUR)
+        val late = memory(81.0, rideTimeMs = 2 * HOUR).firstStep(80.0, 2 * HOUR)
         assertNumber(8.0, BatteryCalcs.DRAIN, at(76.0, 2 * HOUR + HOUR / 2, late))
     }
 
@@ -80,6 +81,106 @@ class BatteryCalcsTest {
         for (level in listOf(82.0, 81.5, 81.01)) assertNoNumber(at(level, HOUR, start))
         assertNumber(1.0, BatteryCalcs.DRAIN, at(81.0, HOUR, start))
         assertNumber(81.0 * HOUR, BatteryCalcs.BATTERY_LEFT, at(81.0, HOUR, start))
+    }
+
+    /**
+     * The level stands at 76 % while the ride goes on. The rate stands still, and the time left
+     * runs down with the clock, until the level is due to be 75 %: there it waits.
+     */
+    @Test
+    fun betweenTwoStepsTheTimeLeftRunsDownAndTheRateStandsStill() {
+        val memory = start.stepped(76.0, HOUR)
+        val full = 12 * HOUR + 40 * MINUTE
+        for ((minutes, less) in listOf(0 to 0, 1 to 1, 9 to 9, 10 to 10, 11 to 10, 60 to 10)) {
+            val moment = at(76.0, HOUR + minutes * MINUTE, memory)
+            assertMemory(memory, moment)
+            assertNumber(6.0, BatteryCalcs.DRAIN, moment)
+            assertNumber((full - less * MINUTE).toDouble(), BatteryCalcs.BATTERY_LEFT, moment)
+        }
+        // The next step came where it was due: the number goes on from where it was.
+        val next = at(75.0, HOUR + 10 * MINUTE, memory)
+        assertNumber(6.0, BatteryCalcs.DRAIN, next)
+        assertNumber(12.5 * HOUR, BatteryCalcs.BATTERY_LEFT, next)
+    }
+
+    /** 82 % can be nearly 81 % when the ride starts, so the count starts at the first step. */
+    @Test
+    fun theFirstPercentDoesNotCount() {
+        val began = memory(82.0, rideTimeMs = 0)
+        val first = at(81.0, 2 * MINUTE, began)
+        val counted = began.firstStep(81.0, 2 * MINUTE)
+        assertMemory(counted, first)
+        assertNoNumber(first)
+        assertNoNumber(at(81.0, 9 * MINUTE, counted))
+        assertNumber(6.0, BatteryCalcs.DRAIN, at(80.0, 12 * MINUTE, counted))
+    }
+
+    /**
+     * The second percent went in 4 minutes, after 14 for the first: 15 % per hour by that step
+     * alone. But all in all no more than 2 % are gone in 18 minutes.
+     */
+    @Test
+    fun aShortStepAtTheStartDoesNotDoubleTheLoss() {
+        val began = memory(100.0, rideTimeMs = 0).firstStep(99.0, 14 * MINUTE)
+        assertNumber(2 / 0.3, BatteryCalcs.DRAIN, at(98.0, 18 * MINUTE, began))
+        assertNumber(14.7 * HOUR, BatteryCalcs.BATTERY_LEFT, at(98.0, 18 * MINUTE, began))
+    }
+
+    /** Two percents at once: nobody saw the first step, so the ride's start has to do. */
+    @Test
+    fun aFirstChangeOfMoreThanOnePercentCountsFromTheStart() {
+        val began = memory(82.0, rideTimeMs = 0)
+        for (level in listOf(80.0, 76.0)) {
+            val moment = at(level, HOUR, began)
+            assertMemory(began.stepped(level, HOUR), moment)
+            assertNumber(82.0 - level, BatteryCalcs.DRAIN, moment)
+        }
+    }
+
+    /** Plugged in for a while, but still below where the ride began: what came in is no loss. */
+    @Test
+    fun aChargeBelowTheStartStartsTheCountAgain() {
+        val charged = at(78.0, 2 * HOUR, start.stepped(76.0, HOUR))
+        assertMemory(taken(charged, 78.0, 2 * HOUR), charged)
+        assertNoNumber(charged)
+    }
+
+    /** A battery at rest can gain a percent, and lose it again. */
+    @Test
+    fun onePercentUpIsNoCharge() {
+        val memory = start.stepped(76.0, HOUR)
+        for (level in listOf(77.0, 76.0)) {
+            val moment = at(level, HOUR + 5 * MINUTE, memory)
+            assertMemory(memory, moment)
+            assertNumber(6.0, BatteryCalcs.DRAIN, moment)
+            assertNumber(12.0 * HOUR + 35 * MINUTE, BatteryCalcs.BATTERY_LEFT, moment)
+        }
+    }
+
+    /** The two values share the memory, but one can still have the level from before a step. */
+    @Test
+    fun aLevelFromBeforeTheStepIsNoCharge() {
+        val start = memory(100.0, 0)
+        val step = 14 * MINUTE
+        for (memory in listOf(start.firstStep(99.0, step), start.stepped(97.0, step))) {
+            for (ms in listOf(step - 1_000, step, step + BatteryCalcs.SETTLE_MS - 1)) {
+                assertMemory(memory, at(100.0, ms, memory))
+            }
+            // It stays, so it is a charge.
+            val later = step + BatteryCalcs.SETTLE_MS
+            val charged = at(100.0, later, memory)
+            assertMemory(taken(charged, 100.0, later), charged)
+        }
+    }
+
+    /** The other way round: the level from before a charge looks like a step right after it. */
+    @Test
+    fun aLevelFromBeforeTheChargeIsNoStep() {
+        val charge = 2 * HOUR
+        val late = memory(86.0, charge).stepped(84.0, charge + 1_000)
+        val moment = at(86.0, charge + 1_000, late)
+        assertMemory(taken(moment, 86.0, charge + 1_000), moment)
+        assertNoNumber(moment)
     }
 
     /** A loss with no time to divide it by would be endless. */
@@ -125,26 +226,26 @@ class BatteryCalcsTest {
     @Test
     fun aPausedRideKeepsItsMemoryAndItsNumbers() {
         val moment = at(76.0, HOUR, start).copy(ride = RidePhase.PAUSED)
-        assertMemory(start, moment)
+        assertMemory(start.stepped(76.0, HOUR), moment)
         assertNumber(6.0, BatteryCalcs.DRAIN, moment)
     }
 
     /** The ride's time never runs back within one ride. */
     @Test
     fun aMemoryWithALaterRideTimeIsVoid() {
-        val other = memory(90.0, rideTimeMs = HOUR)
+        val other = memory(91.0, rideTimeMs = HOUR).firstStep(90.0, HOUR)
         val before = at(82.0, HOUR - 1, other).copy(nowMs = WALL + MINUTE)
         assertMemory(taken(before, 82.0, HOUR - 1), before)
         assertNoNumber(before)
         val same = at(82.0, HOUR, other).copy(nowMs = WALL + MINUTE)
-        assertMemory(other, same)
+        assertMemory(other.stepped(82.0, HOUR), same)
     }
 
     @Test
     fun aMemoryIsVoidWhenTheDeviceWasUpFiveMinutesLonger() {
         val moment = at(76.0, HOUR, start)
         val atTheLimit = moment.copy(sinceBoot = BootTime(BOOT, UP + HOUR + 5 * MINUTE))
-        assertMemory(start, atTheLimit)
+        assertMemory(start.stepped(76.0, HOUR), atTheLimit)
         assertNumber(6.0, BatteryCalcs.DRAIN, atTheLimit)
         val over = moment.copy(sinceBoot = BootTime(BOOT, UP + HOUR + 5 * MINUTE + 1))
         assertMemory(taken(over, 76.0, HOUR), over)
@@ -156,7 +257,7 @@ class BatteryCalcsTest {
     fun aWallClockThatWasSetLeavesTheMemory() {
         for (jump in listOf(-24 * HOUR, 24 * HOUR)) {
             val moment = at(76.0, HOUR, start).copy(nowMs = WALL + jump)
-            assertMemory(start, moment)
+            assertMemory(start.stepped(76.0, HOUR), moment)
             assertNumber(6.0, BatteryCalcs.DRAIN, moment)
         }
     }
@@ -174,7 +275,8 @@ class BatteryCalcsTest {
         for ((memory, up) in cases) for (off in listOf(-slack - 1, -slack, slack, slack + 1)) {
             val moment = at(76.0, HOUR, memory).copy(nowMs = WALL + HOUR + off, sinceBoot = up)
             val kept = off in -slack..slack
-            assertMemory(if (kept) memory else taken(moment, 76.0, HOUR), moment)
+            val next = if (kept) memory.stepped(76.0, HOUR) else taken(moment, 76.0, HOUR)
+            assertMemory(next, moment)
             if (kept) assertNumber(6.0, BatteryCalcs.DRAIN, moment) else assertNoNumber(moment)
         }
     }
@@ -192,19 +294,23 @@ class BatteryCalcsTest {
     @Test
     fun aBatteryAboveTheMemoryTakesItAgain() {
         for (phase in listOf(RidePhase.RECORDING, RidePhase.PAUSED)) {
-            val charged = at(83.0, HOUR, start).copy(ride = phase)
-            assertMemory(taken(charged, 83.0, HOUR), charged)
-            assertNoNumber(charged)
+            for (memory in listOf(start, memory(83.0, rideTimeMs = 0))) {
+                val charged = at(84.0, HOUR, memory).copy(ride = phase)
+                assertMemory(taken(charged, 84.0, HOUR), charged)
+                assertNoNumber(charged)
+            }
         }
         assertMemory(start, at(82.0, HOUR, start))
-        assertMemory(start, at(81.0, HOUR, start))
+        assertMemory(start.stepped(81.0, HOUR), at(81.0, HOUR, start))
     }
 
     /** One record serves both values, whichever is asked first and however often. */
     @Test
     fun theMemoryAndTheNumberOfTheSameInputsAgree() {
-        val memories =
-            listOf(null, start, memory(79.0, 2 * HOUR), RideMemory(50.0, 0, 0))
+        val memories = listOf(
+            null, start, start.stepped(79.0, HOUR / 2), memory(82.0, 0), memory(79.0, 2 * HOUR),
+            RideMemory(50.0, 0, 0),
+        )
         for (memory in memories) for (phase in RidePhase.entries) for (level in LEVELS) {
             val moment = at(level, HOUR, memory).copy(ride = phase)
             val next = BatteryCalcs.DRAIN.memory(moment)
@@ -255,6 +361,12 @@ class BatteryCalcsTest {
     /** The memory taken when the clocks were at [WALL] and [UP]. */
     private fun memory(batteryPct: Double, rideTimeMs: Long) =
         RideMemory(batteryPct, rideTimeMs, WALL, BOOT, UP)
+
+    private fun RideMemory.firstStep(levelPct: Double, rideMs: Long) =
+        copy(firstPct = levelPct, firstRideMs = rideMs).stepped(levelPct, rideMs)
+
+    private fun RideMemory.stepped(levelPct: Double, rideMs: Long) =
+        copy(stepPct = levelPct, stepRideMs = rideMs)
 
     /** The memory that is taken at the moment [i]. */
     private fun taken(i: DerivedInputs, batteryPct: Double, rideTimeMs: Long) =

@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.app.core.store.KeyValue
 import com.alex.karoo.doppio.app.core.values.Hold
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
+import com.alex.karoo.doppio.app.core.values.NavSnapshot.WayBack
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.core.values.StreamSample
@@ -343,7 +344,7 @@ class ValueHubTest {
         assertEquals(Reading.Live(9.0), seen.last())
     }
 
-    /** TO POI: 12.6 km to the next POI, then its input drops, then the rider leaves the route. */
+    /** TO POI: 12.6 km to the next POI. Its input drops, then the rider passes the last POI. */
     @Test
     fun aDerivedValueKeepsItsNumberWhileAnInputDropsAndPassesItsOwnReasons() = runTest {
         link.nav.value = ROUTE
@@ -364,13 +365,675 @@ class ValueHubTest {
         runCurrent()
         assertEquals(Reading.Live(11_600.0), seen.last())
 
-        // Off the route: the calculation's own reason, from live inputs, with no last number.
-        link.send(DESTINATION.typeId, destination(59_000.0, onRoute = 0.0))
+        // Past the last POI: the calculation's own reason, from live inputs, with no last number.
+        link.send(DESTINATION.typeId, destination(40_000.0, onRoute = 1.0))
         runCurrent()
         assertEquals(NO_POI_AHEAD, seen.last())
         link.send(DESTINATION.typeId, StreamSample.Searching)
         runCurrent()
         assertEquals(NO_POI_AHEAD, seen.last())
+    }
+
+    /** The Karoo leaves the distance out for a second or two each time it works out a way back. */
+    @Test
+    fun aPoiValueKeepsItsNumberThroughTheGapOfAReroute() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        link.send(DESTINATION.typeId, destination(60_000.0, onRoute = 0.0))
+        runCurrent()
+        assertEquals(Reading.Live(12_600.0), seen.last())
+        val gap = point(DerivedSdkIds.FIELD_ON_ROUTE to 0.0)
+        val noKey = Reading.NoData(Why.NO_KEY)
+        link.send(DESTINATION.typeId, gap)
+        runCurrent()
+        val held = seen.last() as Reading.Held
+        assertEquals(Reading.Live(12_600.0) to noKey, held.last to held.now)
+        advanceTimeBy(2_000)
+        link.send(DESTINATION.typeId, destination(61_000.0, onRoute = 0.0))
+        runCurrent()
+        assertEquals(Reading.Live(13_600.0), seen.last())
+    }
+
+    /**
+     * The rider shares a place from the phone in the middle of a route. The navigation says so
+     * first, while the distance is still the route's; then the Karoo works out the way.
+     */
+    @Test
+    fun aSharedPlaceIsTheNextPoiUntilTheRiderIsThere() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        fun send(leftM: Double?, state: Double) {
+            val left = leftM?.let { DESTINATION.fieldId to it }
+            val keys = listOfNotNull(left, DerivedSdkIds.FIELD_NAVIGATION_STATE to state)
+            val sample = point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0, *keys.toTypedArray())
+            link.send(DESTINATION.typeId, sample)
+            runCurrent()
+        }
+        send(60_000.0, state = 0.0)
+        assertEquals(Reading.Live(12_600.0), seen.last())
+
+        link.nav.value = DESTINATION_NAV.copy(onTheWay = true)
+        runCurrent()
+        val before = "neither the route's 60 km nor its POI"
+        assertEquals(before, NO_POI_AHEAD, seen.last())
+        send(60_000.0, state = 0.0)
+        assertEquals(before, NO_POI_AHEAD, seen.last())
+        send(null, state = 1.0)
+        assertEquals(before, NO_POI_AHEAD, seen.last())
+        send(4_200.0, state = 1.0)
+        assertEquals(Reading.Live(4_200.0), seen.last())
+        send(3.0, state = 1.0)
+
+        // There: no distance for a minute, then none at all while the Karoo still navigates.
+        send(null, state = 1.0)
+        assertEquals(Reading.Live(3.0), (seen.last() as Reading.Held).last)
+        link.send(DESTINATION.typeId, StreamSample.NotAvailable)
+        runCurrent()
+        assertEquals(NO_POI_AHEAD, seen.last())
+
+        // On with the route.
+        link.nav.value = ROUTE
+        runCurrent()
+        send(55_000.0, state = 0.0)
+        assertEquals(Reading.Live(7_600.0), seen.last())
+    }
+
+    /**
+     * At the start of a navigation the Karoo sends the last distance of the one before it once
+     * more, then none while it works out the way. The old number says nothing of the new way.
+     */
+    @Test
+    fun theDistanceOfAnotherRouteIsNotRead() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        val other = ROUTE.copy(routeDistanceM = 100_000.0, target = 7)
+        val none = point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0)
+        for (withPause in listOf(false, true)) {
+            link.nav.value = ROUTE
+            link.send(DESTINATION.typeId, none)
+            link.send(DESTINATION.typeId, destination(70_000.0, onRoute = 1.0))
+            runCurrent()
+            assertEquals(Reading.Live(5_000.0), seen.last())
+            if (withPause) {
+                link.nav.value = NO_ROUTE_NAV
+                link.send(DESTINATION.typeId, StreamSample.NotAvailable)
+                runCurrent()
+            }
+            link.nav.value = other
+            runCurrent()
+            assertEquals(NO_POI_AHEAD, seen.last())
+            link.send(DESTINATION.typeId, destination(70_000.0, onRoute = 1.0))
+            runCurrent()
+            assertEquals(NO_POI_AHEAD, seen.last())
+            link.send(DESTINATION.typeId, none)
+            runCurrent()
+            assertEquals(NO_POI_AHEAD, seen.last())
+            link.send(DESTINATION.typeId, destination(99_000.0, onRoute = 1.0))
+            runCurrent()
+            assertEquals(Reading.Live(14_000.0), seen.last())
+        }
+    }
+
+    @Test
+    fun theDistanceToAnotherSharedPlaceIsNotRead() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = DESTINATION_NAV.copy(onTheWay = true)
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        link.send(DESTINATION.typeId, destination(4_200.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(Reading.Live(4_200.0), seen.last())
+        link.nav.value = DESTINATION_NAV.copy(onTheWay = true, target = 7)
+        runCurrent()
+        assertEquals(NO_POI_AHEAD, seen.last())
+        // The rider rolls on, and the old way's distance with them.
+        for (leftM in listOf(4_193.0, 4_186.0)) {
+            link.send(DESTINATION.typeId, destination(leftM, onRoute = 1.0))
+            runCurrent()
+            assertEquals(NO_POI_AHEAD, seen.last())
+        }
+        link.send(DESTINATION.typeId, destination(900.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(Reading.Live(900.0), seen.last())
+    }
+
+    /** It is right for a rider who stood still, but nobody knows whether they did. */
+    @Test
+    fun theSameRouteOnceMoreWaitsForItsNewDistance() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        for (leftM in listOf(60_000.0, 60_000.0, 59_000.0)) {
+            link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+            link.send(DESTINATION.typeId, destination(leftM, onRoute = 1.0))
+            runCurrent()
+            assertEquals(Reading.Live(leftM - 47_400), seen.last())
+            link.nav.value = NO_ROUTE_NAV
+            runCurrent()
+            link.nav.value = ROUTE
+            link.send(DESTINATION.typeId, destination(leftM, onRoute = 1.0))
+            runCurrent()
+            assertEquals(NO_POI_AHEAD, seen.last())
+        }
+    }
+
+    /**
+     * The rider stands, so the Karoo says the old distance each second until they go on. They
+     * choose another place meanwhile, and then one more.
+     */
+    @Test
+    fun theOldDistanceNeverCountsWhileTheRiderStands() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = DESTINATION_NAV.copy(onTheWay = true)
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        link.send(DESTINATION.typeId, destination(4_200.0, onRoute = 1.0))
+        runCurrent()
+        for (target in listOf(7, 8)) {
+            link.nav.value = DESTINATION_NAV.copy(onTheWay = true, target = target)
+            runCurrent()
+            assertEquals(NO_POI_AHEAD, seen.last())
+            repeat(30) {
+                advanceTimeBy(1_000)
+                link.send(DESTINATION.typeId, destination(4_200.0, onRoute = 1.0))
+                runCurrent()
+                assertEquals(NO_POI_AHEAD, seen.last())
+            }
+        }
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        link.send(DESTINATION.typeId, destination(4_190.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals("a place as far away", Reading.Live(4_190.0), seen.last())
+    }
+
+    /** The rider ends the way to one place, so the route is back, and shares another at once. */
+    @Test
+    fun theOldDistanceDoesNotComeBackOverTheRoute() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = DESTINATION_NAV.copy(onTheWay = true)
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        link.send(DESTINATION.typeId, destination(4_200.0, onRoute = 1.0))
+        runCurrent()
+        for (nav in listOf(ROUTE, DESTINATION_NAV.copy(onTheWay = true, target = 7))) {
+            link.nav.value = nav
+            runCurrent()
+            for (leftM in listOf(4_100.0, 4_050.0)) {
+                link.send(DESTINATION.typeId, destination(leftM, onRoute = 1.0))
+                runCurrent()
+                assertEquals(NO_POI_AHEAD, seen.last())
+            }
+        }
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        link.send(DESTINATION.typeId, destination(3_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(Reading.Live(3_000.0), seen.last())
+    }
+
+    /** The page is opened between two routes. The Karoo sends the first one's distance again. */
+    @Test
+    fun aFieldThatIsOpenedBetweenTwoRoutesKnowsTheOldDistance() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = ROUTE
+        val hub = hub()
+        val before = backgroundScope.launch { hub.reading(ValueIds.DOPPIO_TO_POI).collect() }
+        runCurrent()
+        link.send(DESTINATION.typeId, destination(60_000.0, onRoute = 1.0))
+        runCurrent()
+        before.cancel()
+        link.nav.value = NO_ROUTE_NAV
+        advanceTimeBy(20_000)
+
+        val seen = watch(hub, ValueIds.DOPPIO_TO_POI)
+        link.nav.value = ROUTE.copy(target = 7)
+        runCurrent()
+        link.send(DESTINATION.typeId, destination(60_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(NO_POI_AHEAD, seen.last())
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        link.send(DESTINATION.typeId, destination(80_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(Reading.Live(15_000.0), seen.last())
+        assertTrue(seen.none { it == Reading.Live(12_600.0) })
+    }
+
+    /** A field that is opened on the way has the distance at once: nothing has started. */
+    @Test
+    fun aFieldThatIsOpenedOnTheWayHasItsDistanceAtOnce() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = ROUTE
+        val hub = hub()
+        for (leftM in listOf(60_000.0, 59_990.0)) {
+            val seen = mutableListOf<Reading>()
+            val field = backgroundScope.launch {
+                hub.reading(ValueIds.DOPPIO_TO_POI).toList(seen)
+            }
+            runCurrent()
+            link.send(DESTINATION.typeId, destination(leftM, onRoute = 1.0))
+            runCurrent()
+            assertEquals(Reading.Live(leftM - 47_400), seen.last())
+            field.cancel()
+            advanceTimeBy(20_000)
+        }
+    }
+
+    /** A start can come without a gap: the value must not wait for ever. */
+    @Test
+    fun aStartWithoutAGapCountsOnceTheRiderIsFurtherOn() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        link.send(DESTINATION.typeId, destination(60_000.0, onRoute = 1.0))
+        runCurrent()
+        link.nav.value = ROUTE.copy(target = 7)
+        for (riddenM in 0..400 step 10) {
+            link.send(DESTINATION.typeId, destination(60_000.0 - riddenM, onRoute = 1.0))
+            runCurrent()
+            val expected = if (riddenM < 200) NO_POI_AHEAD else Reading.Live(12_600.0 - riddenM)
+            assertEquals("$riddenM m", expected, seen.last())
+        }
+    }
+
+    /** The first distance of a way back tells which of two passes it leads to, to its end. */
+    @Test
+    fun theWayBackKeepsItsEndWhileTheRiderIsOnIt() = runTest {
+        // 40 km out and the same road back, with a POI at the turn and one at 60 km. The way back
+        // is 6 km long and meets the road at 38 km and at 42 km.
+        val nav = ROUTE.copy(poiDistancesM = listOf(40_000.0, 60_000.0))
+        link.nav.value = nav
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        for ((endM, poiM) in listOf(38_000.0 to 40_000.0, 42_000.0 to 60_000.0)) {
+            link.send(DESTINATION.typeId, destination(50_000.0, onRoute = 1.0))
+            link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 0.0))
+            link.nav.value = nav.copy(wayBack = WayBack(6_000.0, listOf(38_000.0, 42_000.0)))
+            for (leftM in listOf(6_000.0, 4_500.0, 2_500.0, 100.0)) {
+                val toEndM = leftM + 80_000.0 - endM
+                link.send(DESTINATION.typeId, destination(toEndM, onRoute = 0.0))
+                runCurrent()
+                assertEquals(Reading.Live(leftM + poiM - endM), seen.last())
+            }
+            link.nav.value = nav
+            runCurrent()
+        }
+    }
+
+    /** The rider looks at another page for a while, 1 km into the way back of 6 km. */
+    @Test
+    fun aFieldThatIsOpenedOnTheWayBackKnowsWhereItEnds() = runTest {
+        val nav = ROUTE.copy(poiDistancesM = listOf(40_000.0, 60_000.0))
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        link.nav.value = nav.copy(wayBack = WayBack(6_000.0, listOf(38_000.0, 42_000.0)))
+        for ((endM, poiM) in listOf(38_000.0 to 40_000.0, 42_000.0 to 60_000.0)) {
+            fun left(leftM: Double) = destination(leftM + 80_000.0 - endM, onRoute = 0.0)
+            val first = backgroundScope.launch { hub.reading(ValueIds.DOPPIO_TO_POI).collect() }
+            runCurrent()
+            link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 0.0))
+            link.send(DESTINATION.typeId, left(6_000.0))
+            runCurrent()
+            first.cancel()
+            advanceTimeBy(20_000)
+
+            val again = mutableListOf<Reading>()
+            val second = backgroundScope.launch {
+                hub.reading(ValueIds.DOPPIO_TO_POI).toList(again)
+            }
+            runCurrent()
+            for (leftM in listOf(5_000.0, 3_000.0, 500.0)) {
+                link.send(DESTINATION.typeId, left(leftM))
+                runCurrent()
+                assertEquals(Reading.Live(leftM + poiM - endM), again.last())
+            }
+            second.cancel()
+            advanceTimeBy(20_000)
+        }
+    }
+
+    /** The clock, the distance and the speed come one after the other, each second. */
+    @Test
+    fun anArrivalTimeDoesNotShakeBetweenTwoMinutes() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_ETA_AT_POI)
+        // 7 m/s, half a second before a minute's end at the POI.
+        val ways = 12_600.0 / 7
+        val clock = 60 * 60_000.0 - 500 - ways * 1_000
+        send(ValueIds.AVERAGE_SPEED, 7.0)
+        for (second in 0..60) {
+            send(ValueIds.CLOCK_TIME, clock + second * 1_000)
+            link.send(DESTINATION.typeId, destination(60_000.0 - second * 7, onRoute = 1.0))
+            runCurrent()
+        }
+        val instants = seen.filterIsInstance<Reading.Live>().map { it.value }
+        assertEquals(listOf(60 * 60_000.0 - 500), instants.distinct().map { Math.rint(it) })
+
+        // A minute at a café: the arrival moves with the clock, in small steps.
+        for (second in 61..120) send(ValueIds.CLOCK_TIME, clock + second * 1_000)
+        val late = (seen.last() as Reading.Live).value - instants.last()
+        assertEquals(60_000.0, late, 5_000.0)
+    }
+
+    /** The Karoo works on a new way for longer than any hold, and the rider rides on meanwhile. */
+    @Test
+    fun aPoiValueCountsDownThroughALongGap() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        val distance = watch(hub, ValueIds.DOPPIO_TO_POI)
+        val time = watch(hub, ValueIds.DOPPIO_TIME_TO_POI)
+        send(ValueIds.DISTANCE, 20_000.0)
+        send(ValueIds.AVERAGE_SPEED, 7.0)
+        link.send(DESTINATION.typeId, destination(60_000.0, onRoute = 1.0))
+        val gap = point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0)
+        link.send(DESTINATION.typeId, gap)
+        runCurrent()
+        for (second in 1..200) {
+            advanceTimeBy(1_000)
+            send(ValueIds.DISTANCE, 20_000.0 + 7 * second)
+            link.send(DESTINATION.typeId, gap)
+            runCurrent()
+            assertEquals("$second s", 12_600.0 - 7 * second, distance.number(), 1e-6)
+            assertEquals("$second s", (1_800.0 - second) * 1_000, time.number(), 1e-3)
+        }
+        val counted = distance.dropWhile { it !is Reading.Live }
+        assertTrue(counted.none { it is Reading.Stopped || it == NO_POI_AHEAD })
+        // The rider stands: nothing gets shorter.
+        advanceTimeBy(10 * Hold.HOLD_MS)
+        runCurrent()
+        assertEquals(11_200.0, distance.number(), 1e-6)
+        // Further than the POI was: the way is 0, and not the way to the POI after it.
+        send(ValueIds.DISTANCE, 40_000.0)
+        assertEquals(0.0, distance.number(), 0.0)
+        link.send(DESTINATION.typeId, destination(59_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(Reading.Live(11_600.0), distance.last())
+    }
+
+    @Test
+    fun theWayToTheDestinationCountsDownWhileTheKarooWorksOutANewOne() = runTest {
+        link.nav.value = DESTINATION_NAV
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        val distance = watch(hub, ValueIds.DISTANCE_TO_DESTINATION)
+        val time = watch(hub, ValueIds.TIME_TO_DESTINATION)
+        send(ValueIds.DISTANCE, 1_000.0)
+        send(ValueIds.DISTANCE_TO_DESTINATION, 10_000.0)
+        send(ValueIds.TIME_TO_DESTINATION, 1_500_000.0)
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        link.send(stream(ValueIds.TIME_TO_DESTINATION).typeId, point())
+        runCurrent()
+        assertEquals(10_000.0, distance.number(), 0.0)
+        for (riddenM in 100..1_000 step 100) {
+            advanceTimeBy(10_000)
+            send(ValueIds.DISTANCE, 1_000.0 + riddenM)
+            assertEquals(10_000.0 - riddenM, distance.number(), 1e-6)
+            assertEquals(150.0 * (10_000 - riddenM), time.number(), 1e-3)
+        }
+        // The distance of the new way comes first: the time does not wait with the old one.
+        send(ValueIds.DISTANCE_TO_DESTINATION, 8_000.0)
+        assertEquals(Reading.Live(8_000.0), distance.last())
+        assertEquals(1_200_000.0, time.number(), 1e-3)
+        send(ValueIds.TIME_TO_DESTINATION, 1_100_000.0)
+        assertEquals(Reading.Live(1_100_000.0), time.last())
+    }
+
+    /** What the rider rides on the way to a new place was not of the way to the one before. */
+    @Test
+    fun theWayToAnotherPlaceIsNotCountedFromTheOldOne() = runTest {
+        link.nav.value = DESTINATION_NAV
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DISTANCE_TO_DESTINATION)
+        send(ValueIds.DISTANCE, 1_000.0)
+        send(ValueIds.DISTANCE_TO_DESTINATION, 10_000.0)
+        link.nav.value = DESTINATION_NAV.copy(target = 2)
+        // The Karoo gives the old number once more before it works on the new way.
+        send(ValueIds.DISTANCE_TO_DESTINATION, 9_990.0)
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        send(ValueIds.DISTANCE, 1_500.0)
+        assertEquals(9_990.0, seen.number(), 0.0)
+        send(ValueIds.DISTANCE_TO_DESTINATION, 3_000.0)
+        assertEquals(Reading.Live(3_000.0), seen.last())
+        // From here on it is the new way's number that counts down.
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        send(ValueIds.DISTANCE, 1_700.0)
+        assertEquals(2_800.0, seen.number(), 1e-6)
+    }
+
+    /** On a page just opened the streams come in any order, and the gap can follow at once. */
+    @Test
+    fun aNumberFromBeforeTheRidesDistanceCountsDownToo() = runTest {
+        link.nav.value = DESTINATION_NAV
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        val distance = watch(hub, ValueIds.DISTANCE_TO_DESTINATION)
+        val time = watch(hub, ValueIds.TIME_TO_DESTINATION)
+        send(ValueIds.TIME_TO_DESTINATION, 1_500_000.0)
+        send(ValueIds.DISTANCE_TO_DESTINATION, 10_000.0)
+        send(ValueIds.DISTANCE, 20_000.0)
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        link.send(stream(ValueIds.TIME_TO_DESTINATION).typeId, point())
+        send(ValueIds.DISTANCE, 21_000.0)
+        assertEquals(9_000.0, distance.number(), 1e-6)
+    }
+
+    /** Between two rides the distance of the last one stands still: it says nothing of a gap. */
+    @Test
+    fun aGapAfterTheRideIsNotHeldForever() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        send(ValueIds.DISTANCE, 40_000.0)
+        link.ride.value = RidePhase.IDLE
+        runCurrent()
+        link.send(DESTINATION.typeId, destination(60_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(Reading.Live(12_600.0), seen.last())
+        val gap = point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0)
+        link.send(DESTINATION.typeId, gap)
+        advanceTimeBy(Hold.HOLD_MS + 1_000)
+        link.send(DESTINATION.typeId, gap)
+        runCurrent()
+        assertEquals(NO_POI_AHEAD, seen.last())
+    }
+
+    /** The speed ends while the distance goes on, and comes back in a gap. */
+    @Test
+    fun metresFromBeforeTheGapCountToo() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_TIME_TO_POI)
+        send(ValueIds.AVERAGE_SPEED, 7.0)
+        send(ValueIds.DISTANCE, 20_000.0)
+        link.send(DESTINATION.typeId, destination(60_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(1_800_000.0, seen.number(), 1e-3)
+        sendState(ValueIds.AVERAGE_SPEED, StreamSample.Searching)
+        send(ValueIds.DISTANCE, 20_210.0)
+        link.send(DESTINATION.typeId, destination(59_790.0, onRoute = 1.0))
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        send(ValueIds.AVERAGE_SPEED, 7.0)
+        assertEquals(1_770_000.0, seen.number(), 1e-3)
+    }
+
+    /** Turn-by-turn is off, so the Karoo works out no way back: the distance stays away. */
+    @Test
+    fun offABreadcrumbRouteNothingCountsDown() = runTest {
+        link.nav.value = ROUTE.copy(breadcrumb = true)
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        val poi = watch(hub, ValueIds.DOPPIO_TO_POI)
+        val end = watch(hub, ValueIds.DISTANCE_TO_DESTINATION)
+        send(ValueIds.DISTANCE, 20_000.0)
+        link.send(DESTINATION.typeId, destination(60_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(Reading.Live(12_600.0), poi.last())
+        for (riddenM in 1_000..15_000 step 1_000) {
+            link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 0.0))
+            send(ValueIds.DISTANCE, 20_000.0 + riddenM)
+            assertEquals("$riddenM m", NO_POI_AHEAD, poi.last())
+            assertEquals("$riddenM m", 60_000.0, end.number(), 0.0)
+        }
+        link.send(DESTINATION.typeId, destination(59_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(Reading.Live(11_600.0), poi.last())
+        assertEquals(59_000.0, end.number(), 0.0)
+    }
+
+    /**
+     * The Karoo repeats the distance of the route before, and no POI value was there to see it. It
+     * is read until the gap, as nobody knows it for an old one, but nothing counts on from it.
+     */
+    @Test
+    fun anOldDistanceThatNobodySawIsNotHeldInTheGapOfTheNewRoute() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = NO_ROUTE_NAV
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        send(ValueIds.DISTANCE, 20_000.0)
+        link.nav.value = ROUTE
+        runCurrent()
+        link.send(DESTINATION.typeId, destination(50_000.0, onRoute = 1.0))
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        runCurrent()
+        for (riddenM in listOf(10.0, 20.0)) {
+            send(ValueIds.DISTANCE, 20_000.0 + riddenM)
+            assertEquals(NO_POI_AHEAD, seen.last())
+        }
+        link.send(DESTINATION.typeId, destination(80_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(Reading.Live(15_000.0), seen.last())
+        // From here on a gap is one of this route.
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        send(ValueIds.DISTANCE, 20_120.0)
+        assertEquals(14_900.0, seen.number(), 0.0)
+    }
+
+    /**
+     * The first navigation after a restart of the app counts as a start too, and the Karoo knows
+     * its way already. The first gap comes much later, and is one like any other.
+     */
+    @Test
+    fun aStartWithoutAGapCountsDownInItsFirstGap() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = NO_ROUTE_NAV
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        send(ValueIds.DISTANCE, 20_000.0)
+        link.nav.value = ROUTE
+        runCurrent()
+        for (riddenM in listOf(0.0, 100.0, 200.0)) {
+            send(ValueIds.DISTANCE, 20_000.0 + riddenM)
+            link.send(DESTINATION.typeId, destination(60_000.0 - riddenM, onRoute = 1.0))
+            runCurrent()
+        }
+        assertEquals(Reading.Live(12_400.0), seen.last())
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 0.0))
+        runCurrent()
+        assertEquals(12_400.0, seen.number(), 0.0)
+        send(ValueIds.DISTANCE, 20_300.0)
+        assertEquals(12_300.0, seen.number(), 0.0)
+    }
+
+    /** The new way to a shared place can have no profile. The climb of the old one ends then. */
+    @Test
+    fun theClimbToASharedPlaceDoesNotWaitForAProfileForEver() = runTest {
+        val way = DESTINATION_NAV.copy(onTheWay = true)
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = way.copy(routeElevation = listOf(0.0 to 100.0, 4_000.0 to 180.0))
+        val seen = watch(hub(), ValueIds.DOPPIO_ASCENT_TO_POI)
+        send(ValueIds.DISTANCE, 20_000.0)
+        link.send(DESTINATION.typeId, destination(4_000.0, onRoute = 1.0))
+        runCurrent()
+        link.nav.value = way
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        advanceTimeBy(30_000)
+        for (s in 0..12) {
+            send(ValueIds.DISTANCE, 20_000.0 + 10 * s)
+            link.send(DESTINATION.typeId, destination(9_000.0 - 10 * s, onRoute = 1.0))
+            runCurrent()
+            if (s < 10) {
+                assertEquals("$s s", 80 - 0.2 * s, seen.number(), 1e-6)
+            } else {
+                assertEquals("$s s", NO_POI_AHEAD, seen.last())
+            }
+            advanceTimeBy(1_000)
+        }
+    }
+
+    /** The Karoo takes the old profile away first, before the distance, and brings the new last. */
+    @Test
+    fun theClimbToASharedPlaceGoesOnUntilTheNewProfileIsThere() = runTest {
+        fun way(vararg profile: Pair<Double, Double>) =
+            DESTINATION_NAV.copy(onTheWay = true, routeElevation = profile.toList())
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = way(0.0 to 100.0, 4_000.0 to 180.0)
+        val seen = watch(hub(), ValueIds.DOPPIO_ASCENT_TO_POI)
+        send(ValueIds.DISTANCE, 20_000.0)
+        link.send(DESTINATION.typeId, destination(4_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(80.0, seen.number(), 1e-6)
+        link.nav.value = way()
+        runCurrent()
+        assertEquals("no profile", 80.0, seen.number(), 1e-6)
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        send(ValueIds.DISTANCE, 20_500.0)
+        assertEquals("no distance", 70.0, seen.number(), 1e-6)
+        link.send(DESTINATION.typeId, destination(5_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals("the new distance", 70.0, seen.number(), 1e-6)
+        link.nav.value = way(0.0 to 100.0, 5_000.0 to 150.0)
+        runCurrent()
+        assertEquals(Reading.Live(50.0), seen.last())
+    }
+
+    /** The end of a navigation, and a destination that is reached, are no gaps. */
+    @Test
+    fun aDestinationThatIsReachedCountsNoFurther() = runTest {
+        link.nav.value = DESTINATION_NAV
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DISTANCE_TO_DESTINATION)
+        send(ValueIds.DISTANCE, 1_000.0)
+        send(ValueIds.DISTANCE_TO_DESTINATION, 30.0)
+        sendState(ValueIds.DISTANCE_TO_DESTINATION, StreamSample.NotAvailable)
+        send(ValueIds.DISTANCE, 1_020.0)
+        assertEquals(30.0, seen.number(), 0.0)
+    }
+
+    /** The distance of the ride says nothing about the number from before its start. */
+    @Test
+    fun theRidesDistanceDoesNotMakeAnOldNumberOneOfTheRide() = runTest {
+        link.nav.value = DESTINATION_NAV
+        val seen = watch(hub(), ValueIds.DISTANCE_TO_DESTINATION)
+        send(ValueIds.DISTANCE_TO_DESTINATION, 10_000.0)
+        link.ride.value = RidePhase.RECORDING
+        send(ValueIds.DISTANCE, 0.0)
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        runCurrent()
+        assertEquals(NOT_YET, seen.last())
+    }
+
+    /** Without the distance of the ride a gap that does not end is none: `--` after the hold. */
+    @Test
+    fun aPoiValueLosesItsNumberWhenTheDistanceStaysAway() = runTest {
+        link.nav.value = ROUTE
+        link.ride.value = RidePhase.RECORDING
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        link.send(DESTINATION.typeId, destination(60_000.0, onRoute = 0.0))
+        runCurrent()
+        val gap = point(DerivedSdkIds.FIELD_ON_ROUTE to 0.0)
+        link.send(DESTINATION.typeId, gap)
+        runCurrent()
+        advanceTimeBy(Hold.HOLD_MS - 1_000)
+        runCurrent()
+        assertTrue(seen.last() is Reading.Held)
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertEquals(NO_POI_AHEAD, seen.last())
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        runCurrent()
+        assertEquals(NO_POI_AHEAD, seen.last())
+        link.send(DESTINATION.typeId, destination(59_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(Reading.Live(11_600.0), seen.last())
     }
 
     @Test
@@ -518,6 +1181,9 @@ class ValueHubTest {
 
         for (ends in listOf(listOf(endOfStreams, endOfRoute), listOf(endOfRoute, endOfStreams))) {
             link.nav.value = PROFILED_ROUTE
+            runCurrent()
+            // The Karoo works out the way.
+            link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
             sendRoute()
             // An auto-switch value waits for the numbers of both its sides.
             advanceTimeBy(150)
@@ -874,6 +1540,38 @@ class ValueHubTest {
         }
     }
 
+    /** The numbers a gap counts on by itself are not the way's: a real one after it may be more. */
+    @Test
+    fun aGapDoesNotTurnTheSideOfTheWayToAPoi() = runTest {
+        // Up 8 m and down 90 m to the POI at 5 km: all of the drop is in the first 2 km.
+        val heights = listOf(0.0 to 100.0, 2_000.0 to 10.0, 4_000.0 to 10.0, 5_000.0 to 18.0)
+        link.nav.value = NavSnapshot(
+            NavKind.ROUTE, 10_000.0, false, listOf(5_000.0), routeElevation = heights,
+        )
+        link.ride.value = RidePhase.RECORDING
+        val seen = watchShown(hub(), ValueIds.DOPPIO_AUTO_CLIMB_TO_POI)
+        suspend fun leftM(m: Double?) {
+            link.send(
+                DESTINATION.typeId,
+                if (m == null) point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0) else destination(m, 1.0),
+            )
+            advanceTimeBy(150)
+            runCurrent()
+        }
+        send(ValueIds.DISTANCE, 0.0)
+        leftM(10_000.0)
+        assertEquals(ValueIds.DOPPIO_DESCENT_TO_POI, seen.last().id)
+        // 72 m: too little to take the field, enough to keep it.
+        leftM(9_600.0)
+        assertEquals(ValueIds.DOPPIO_DESCENT_TO_POI, seen.last().id)
+        leftM(null)
+        send(ValueIds.DISTANCE, 1_400.0)
+        advanceTimeBy(150)
+        runCurrent()
+        leftM(9_550.0)
+        assertEquals(ValueIds.DOPPIO_DESCENT_TO_POI, seen.last().id)
+    }
+
     /** A side alone shows after the short wait: nothing waits for one that stays silent. */
     @Test
     fun oneSideAloneShows() = runTest {
@@ -1095,6 +1793,13 @@ class ValueHubTest {
         backgroundScope.launch { hub.reading(id).toList(seen) }
         runCurrent()
         return seen
+    }
+
+    /** The number the last reading shows, live or kept. */
+    private fun List<Reading>.number(): Double = when (val last = last()) {
+        is Reading.Live -> last.value
+        is Reading.Held -> last.last.value
+        else -> throw AssertionError("$last")
     }
 
     private fun row(id: ValueId) = requireNotNull(catalogue.byId(id))

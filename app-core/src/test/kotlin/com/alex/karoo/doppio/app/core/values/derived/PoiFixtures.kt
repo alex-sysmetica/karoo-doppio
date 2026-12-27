@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
+import com.alex.karoo.doppio.app.core.values.NavSnapshot.WayBack
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.core.values.StreamSample
@@ -42,16 +43,20 @@ internal fun poiNav(
         40 * POI_KM to 300.0,
         80 * POI_KM to 0.0,
     ),
-) = NavSnapshot(kind, routeM, reversed, pois, profile)
+    wayBack: WayBack? = null,
+    onTheWay: Boolean = false,
+) = NavSnapshot(kind, routeM, reversed, pois, profile, wayBack, onTheWay)
 
 /** The point of the distance to the destination: the first key is not the distance. */
 internal fun poiDestination(
     leftM: Double? = 60 * POI_KM,
     onRoute: Double? = 1.0,
+    state: Double? = null,
 ): StreamSample = StreamSample.Streaming(
     buildMap {
         put("another key", 3.0)
         onRoute?.let { put(DerivedSdkIds.FIELD_ON_ROUTE, it) }
+        state?.let { put(DerivedSdkIds.FIELD_NAVIGATION_STATE, it) }
         leftM?.let { put(poiStream(ValueIds.DISTANCE_TO_DESTINATION).fieldId, it) }
     },
 )
@@ -70,6 +75,7 @@ internal fun poiInputs(
     destination: StreamSample? = poiDestination(),
     speed: StreamSample? = poiPoint(ValueIds.AVERAGE_SPEED, 7.0),
     clock: StreamSample? = poiPoint(ValueIds.CLOCK_TIME, 17 * POI_HOUR),
+    firstLeftM: Double? = null,
 ): DerivedInputs {
     val samples = mapOf(
         ValueIds.DISTANCE_TO_DESTINATION to destination,
@@ -85,6 +91,7 @@ internal fun poiInputs(
         memory = null,
         nowMs = 0,
         sinceBoot = null,
+        firstLeft = firstLeftM,
     )
 }
 

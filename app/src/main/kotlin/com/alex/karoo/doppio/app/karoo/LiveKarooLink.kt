@@ -145,7 +145,7 @@ class LiveKarooLink(
         if (!connection.isActive) return
         when (event) {
             is PortEvent.Ride -> rideState.value = event.phase
-            is PortEvent.Nav -> navState.value = event.n
+            is PortEvent.Nav -> navState.value = event.n.after(navState.value)
             is PortEvent.Profile -> {
                 profileState.value = event.p
                 if (!connection.isActive) profileState.compareAndSet(event.p, null)

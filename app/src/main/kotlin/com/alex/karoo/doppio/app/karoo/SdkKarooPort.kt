@@ -188,6 +188,7 @@ internal fun NavigationState.toSnapshot(
         routeElevation = profileOf(routeElevationPolyline, log, decode),
         wayBack = RejoinPoint.along(routePolyline, routeDistance, rejoinPolyline),
         target = routePolyline.hashCode(),
+        breadcrumb = breadcrumb,
     )
     is NavigationState.NavigatingToDestination -> NavSnapshot(
         kind = NavKind.DESTINATION,

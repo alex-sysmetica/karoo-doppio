@@ -93,12 +93,12 @@ object PoiCalcs {
         if (now == null || seconds == null) null else RawUnits.CLOCK.toRaw(now + seconds)
     }
 
-    val ASCENT_TO_POI: DerivedCalc = calc(toDestination) { i, way ->
+    val ASCENT_TO_POI: DerivedCalc = calc(toDestination, readsProfile = true) { i, way ->
         climbOn(i.nav.routeElevation, way.routeFromM, way.poiM, up = true)
             ?.let(RawUnits.ELEVATION::toRaw)
     }
 
-    val DESCENT_TO_POI: DerivedCalc = calc(toDestination) { i, way ->
+    val DESCENT_TO_POI: DerivedCalc = calc(toDestination, readsProfile = true) { i, way ->
         climbOn(i.nav.routeElevation, way.routeFromM, way.poiM, up = false)
             ?.let(RawUnits.ELEVATION::toRaw)
     }
@@ -270,9 +270,13 @@ object PoiCalcs {
     private const val STATE_ROUTE = 0.0
     private const val STATE_DESTINATION = 1.0
 
-    /** A calculation that reads [from], and answers what [answer] makes of the way to the POI. */
+    /**
+     * A calculation that reads [from], and answers what [answer] makes of the way to the POI.
+     * [readsProfile]: it needs the profile of the way too.
+     */
     private fun calc(
         vararg from: StreamInput,
+        readsProfile: Boolean = false,
         answer: (DerivedInputs, Way) -> Double?,
     ): DerivedCalc = object : DerivedCalc {
         override val inputs: List<SourceDef.Stream> = from.map { it.stream }
@@ -287,16 +291,21 @@ object PoiCalcs {
         /**
          * The Karoo leaves the distance out each time it works out a way: for a second or two
          * mostly, and for up to 66 s on a drive. At a start it sends the one of the navigation
-         * before for a moment.
+         * before for a moment. The profile of a way to a place goes before the distance does, and
+         * comes 3 to 5 s after it.
+         *
+         * In breadcrumb navigation no way back is ever worked out, so off the route the distance
+         * stays away until the rider is back: that is no gap.
          */
         override fun isGap(i: DerivedInputs): Boolean {
             val leads = when (i.nav.kind) {
                 NavKind.IDLE -> false
-                NavKind.ROUTE -> !i.nav.reversed
+                NavKind.ROUTE -> !i.nav.reversed && !i.nav.breadcrumb
                 NavKind.DESTINATION -> i.nav.onTheWay
             }
+            val noProfile = readsProfile && i.nav.onTheWay && i.nav.routeElevation.isEmpty()
             return leads && i.samples[toDestination.stream.typeId] is StreamSample.Streaming &&
-                leftM(i) == null
+                (leftM(i) == null || noProfile)
         }
 
         /**

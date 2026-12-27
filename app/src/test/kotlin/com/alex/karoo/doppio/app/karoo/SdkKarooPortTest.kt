@@ -126,6 +126,7 @@ class SdkKarooPortTest {
                 route(reversed).toSnapshot(log),
             )
         }
+        assertTrue(route(reversed = false).copy(breadcrumb = true).toSnapshot(log).breadcrumb)
         assertEquals(emptyList<String>(), log.lines)
     }
 

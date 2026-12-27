@@ -46,6 +46,9 @@ enum class RidePhase { IDLE, RECORDING, PAUSED }
  *
  * On the way to a destination [routeElevation] is the profile of that way, and [onTheWay] says that
  * the rider chose the destination while a route was loaded ([after]).
+ *
+ * [breadcrumb]: the rider follows the route's line with the turn-by-turn directions switched off.
+ * The Karoo then works out no way back to it.
  */
 data class NavSnapshot(
     val kind: NavKind,
@@ -56,6 +59,7 @@ data class NavSnapshot(
     val wayBack: WayBack? = null,
     val onTheWay: Boolean = false,
     val target: Int = 0,
+    val breadcrumb: Boolean = false,
 ) {
     /**
      * Whether the rider navigates the same route in the same direction, or to the same destination,

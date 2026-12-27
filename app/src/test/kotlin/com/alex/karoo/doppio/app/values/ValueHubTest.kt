@@ -736,7 +736,8 @@ class ValueHubTest {
             assertEquals("$second s", 12_600.0 - 7 * second, distance.number(), 1e-6)
             assertEquals("$second s", (1_800.0 - second) * 1_000, time.number(), 1e-3)
         }
-        assertTrue(distance.none { it is Reading.Stopped || it == NO_POI_AHEAD })
+        val counted = distance.dropWhile { it !is Reading.Live }
+        assertTrue(counted.none { it is Reading.Stopped || it == NO_POI_AHEAD })
         // The rider stands: nothing gets shorter.
         advanceTimeBy(10 * Hold.HOLD_MS)
         runCurrent()
@@ -853,6 +854,84 @@ class ValueHubTest {
         link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
         send(ValueIds.AVERAGE_SPEED, 7.0)
         assertEquals(1_770_000.0, seen.number(), 1e-3)
+    }
+
+    /** Turn-by-turn is off, so the Karoo works out no way back: the distance stays away. */
+    @Test
+    fun offABreadcrumbRouteNothingCountsDown() = runTest {
+        link.nav.value = ROUTE.copy(breadcrumb = true)
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        val poi = watch(hub, ValueIds.DOPPIO_TO_POI)
+        val end = watch(hub, ValueIds.DISTANCE_TO_DESTINATION)
+        send(ValueIds.DISTANCE, 20_000.0)
+        link.send(DESTINATION.typeId, destination(60_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(Reading.Live(12_600.0), poi.last())
+        for (riddenM in 1_000..15_000 step 1_000) {
+            link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 0.0))
+            send(ValueIds.DISTANCE, 20_000.0 + riddenM)
+            assertEquals("$riddenM m", NO_POI_AHEAD, poi.last())
+            assertEquals("$riddenM m", 60_000.0, end.number(), 0.0)
+        }
+        link.send(DESTINATION.typeId, destination(59_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(Reading.Live(11_600.0), poi.last())
+        assertEquals(59_000.0, end.number(), 0.0)
+    }
+
+    /**
+     * The Karoo repeats the distance of the route before, and no POI value was there to see it. It
+     * is read until the gap, as nobody knows it for an old one, but nothing counts on from it.
+     */
+    @Test
+    fun anOldDistanceThatNobodySawIsNotHeldInTheGapOfTheNewRoute() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = NO_ROUTE_NAV
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        send(ValueIds.DISTANCE, 20_000.0)
+        link.nav.value = ROUTE
+        runCurrent()
+        link.send(DESTINATION.typeId, destination(50_000.0, onRoute = 1.0))
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        runCurrent()
+        for (riddenM in listOf(10.0, 20.0)) {
+            send(ValueIds.DISTANCE, 20_000.0 + riddenM)
+            assertEquals(NO_POI_AHEAD, seen.last())
+        }
+        link.send(DESTINATION.typeId, destination(80_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(Reading.Live(15_000.0), seen.last())
+        // From here on a gap is one of this route.
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        send(ValueIds.DISTANCE, 20_120.0)
+        assertEquals(14_900.0, seen.number(), 0.0)
+    }
+
+    /** The Karoo takes the old profile away first, before the distance, and brings the new last. */
+    @Test
+    fun theClimbToASharedPlaceGoesOnUntilTheNewProfileIsThere() = runTest {
+        fun way(vararg profile: Pair<Double, Double>) =
+            DESTINATION_NAV.copy(onTheWay = true, routeElevation = profile.toList())
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = way(0.0 to 100.0, 4_000.0 to 180.0)
+        val seen = watch(hub(), ValueIds.DOPPIO_ASCENT_TO_POI)
+        send(ValueIds.DISTANCE, 20_000.0)
+        link.send(DESTINATION.typeId, destination(4_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals(80.0, seen.number(), 1e-6)
+        link.nav.value = way()
+        runCurrent()
+        assertEquals("no profile", 80.0, seen.number(), 1e-6)
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        send(ValueIds.DISTANCE, 20_500.0)
+        assertEquals("no distance", 70.0, seen.number(), 1e-6)
+        link.send(DESTINATION.typeId, destination(5_000.0, onRoute = 1.0))
+        runCurrent()
+        assertEquals("the new distance", 70.0, seen.number(), 1e-6)
+        link.nav.value = way(0.0 to 100.0, 5_000.0 to 150.0)
+        runCurrent()
+        assertEquals(Reading.Live(50.0), seen.last())
     }
 
     /** The end of a navigation, and a destination that is reached, are no gaps. */

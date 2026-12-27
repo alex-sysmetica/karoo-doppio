@@ -467,12 +467,14 @@ class ValueHub(
         /**
          * [made] in a gap of the way: as much less as the way got shorter since the number came.
          * The time comes back a moment after the distance, so it goes on with the new way at once.
+         * In breadcrumb navigation the Karoo works out no way, so the number stays as it is.
          */
         private fun riddenOn(made: Reading): Reading {
             val (live, thenM) = ofWay ?: return made
             val nowM = ridden?.leftM
             val inGap = made is Reading.Held && last is StreamSample.Streaming
-            if (!inGap || nowM == null || thenM <= 0 || nav.kind == NavKind.IDLE) return made
+            val leads = nav.kind != NavKind.IDLE && !nav.breadcrumb
+            if (!inGap || nowM == null || thenM <= 0 || !leads) return made
             return made.copy(last = live.copy(value = live.value * nowM / thenM))
         }
 
@@ -547,10 +549,15 @@ class ValueHub(
 
         override fun navigationStarted() {
             if (wayLeft == null) return
-            prev = NOT_YET
-            last = null
+            dropLast()
             wayLeft.startAnew()
             samples.computeIfPresent(wayLeft.source.typeId) { _, last -> wayLeft.cleaned(last) }
+        }
+
+        /** The last number is of another way: nothing goes on from it. */
+        private fun dropLast() {
+            prev = NOT_YET
+            last = null
         }
 
         /**
@@ -580,7 +587,9 @@ class ValueHub(
             when (event) {
                 is Event.Sample -> {
                     val isLeft = event.typeId == wayLeft?.source?.typeId
+                    val starting = wayLeft?.starting == true
                     val sample = if (isLeft) wayLeft.take(event.sample, nav) else event.sample
+                    if (starting && wayLeft?.starting == false) dropLast()
                     if (event.typeId in inputIds) samples[event.typeId] = sample
                     ridden?.take(event.typeId, sample)
                     wayLeft?.last?.let { lastLeft = it }
@@ -714,6 +723,9 @@ class ValueHub(
      * It is known by its size, as it goes on from the last one ([OLD_WAY]). No clock ends that, as
      * a rider can stand for long. Should no point without a number come at all, the numbers count
      * once the rider is that far on.
+     *
+     * An old number that no value of this kind saw before is not known by its size, and is read as
+     * the new one until the Karoo works out the way. It must not be gone on from then ([starting]).
      */
     private class WayLeft(val source: SourceDef.Stream, lastBefore: Double?) {
         /**
@@ -729,6 +741,10 @@ class ValueHub(
         /** The last point of the Karoo had no number. */
         private var inGap = false
 
+        /** Another navigation started, and the Karoo has not begun to work out its way. */
+        var starting = false
+            private set
+
         /**
          * The first number after a gap: how long the way was when it was worked out. `null` when
          * the gap was not seen.
@@ -739,6 +755,7 @@ class ValueHub(
         /** Another navigation starts. */
         fun startAnew() {
             old = last.takeUnless { inGap }
+            starting = !inGap
             first = null
         }
 
@@ -747,7 +764,10 @@ class ValueHub(
             val number = (sample as? StreamSample.Streaming)?.values?.get(source.fieldId)
             if (number == null) {
                 inGap = sample is StreamSample.Streaming
-                if (inGap) old = null
+                if (inGap) {
+                    old = null
+                    starting = false
+                }
                 first = null
                 return sample
             }

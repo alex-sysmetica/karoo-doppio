@@ -415,8 +415,21 @@ class ToPoiTest {
             assertFalse(name, calc.isGap(poiInputs(destination = StreamSample.Searching)))
             assertFalse(name, calc.isGap(poiInputs(destination = null)))
             assertFalse(name, calc.isGap(poiInputs(poiNav(reversed = true), none)))
+            assertFalse(name, calc.isGap(poiInputs(poiNav().copy(breadcrumb = true), none)))
             assertFalse(name, calc.isGap(poiInputs(poiNav(NavKind.DESTINATION), none)))
             assertTrue(name, calc.isGap(toPoint(leftM = null)))
+        }
+    }
+
+    /** The way to a place is there before its profile: only the climb waits for that. */
+    @Test
+    fun aWayWithoutItsProfileIsAGapOfTheClimb() {
+        val climb = setOf(PoiCalcs.ASCENT_TO_POI, PoiCalcs.DESCENT_TO_POI)
+        val nav = toPoint().nav.copy(routeElevation = emptyList())
+        for ((name, calc) in poiCalcs) {
+            assertEquals(name, calc in climb, calc.isGap(toPoint().copy(nav = nav)))
+            val route = poiNav(profile = emptyList())
+            assertFalse(name, calc.isGap(poiInputs(route)))
         }
     }
 

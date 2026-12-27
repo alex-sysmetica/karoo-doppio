@@ -156,6 +156,26 @@ class VoiceScreenTest {
         }
     }
 
+    /**
+     * The same with each language's own texts and their recorded widths, in either voice: an
+     * example and the note under the cards take two lines at most (KE-193).
+     */
+    @Test
+    fun thePageFitsTheScreenInEveryLanguage() {
+        for (lang in ScreenFixtures.langs) {
+            for (screen in PAGES) {
+                for (state in listOf("fresh", "mechanic")) {
+                    val line = ScreenFixtures.line(lang, "${screen.id}__$state")
+                    val frame = VoiceScreen.build(line.ctx())
+                    val texts = listOf("cafe", "mechanic").flatMap { frame.card(it).examples } +
+                        frame.elements.filter { it.id.id == "note" }.map { (it as Text).lines }
+                    texts.forEach { assertTrue("${line.where}: $it", it.size <= 2) }
+                    assertEquals(line.where, Dims.SCREEN_H, frame.contentHeight)
+                }
+            }
+        }
+    }
+
     /** The first row of Accessibility names the voice in use and opens the page. */
     @Test
     fun theRowIsFirstOnAccessibilityInALanguageWithBothVoicesOnly() {

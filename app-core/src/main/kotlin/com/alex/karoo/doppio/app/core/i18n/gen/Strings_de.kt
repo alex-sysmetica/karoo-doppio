@@ -389,7 +389,7 @@ object StringsDe : Strings {
             "secondary_size" to "Größe zweiter Wert",
             "select" to "Auswählen",
             "settings" to "Einstellungen",
-            "settings_accessibility_sub" to "Bewegung, das Bild auf Start und die Buttons.",
+            "settings_accessibility_sub" to "Texte, Bewegung, das Bild auf Start und die Buttons.",
             "settings_cards_help" to "Karten für Felder und Stil. Aus: keine neuen Karten; eine " +
                 "vorhandene verschwindet beim Antippen.",
             "settings_debug_logs_help" to "Hält fest, was Doppio tut. So lassen sich Fehler " +
@@ -530,11 +530,11 @@ object StringsDe : Strings {
             "update_text" to "Hier läuft Version {0}. Öffne, um die neue zu sehen.",
             "vam" to "VAM",
             "version_line" to "Version {0}",
-            "voice_cafe" to "Italienisches Café",
-            "voice_desc" to "Dieselbe App, zwei Tonarten.",
+            "voice_cafe" to "Café",
+            "voice_desc" to "Dieselbe App, zwei Arten zu reden.",
             "voice_example" to "„{0}“",
             "voice_heading" to "Wie soll Doppio reden?",
-            "voice_later" to "Später änderbar in Einstellungen › Bedienungshilfen.",
+            "voice_later" to "Später ändern: Einstellungen\u00A0› Bedienungshilfen.",
             "voice_mechanic" to "Mechaniker",
             "voice_new" to "Neu in {0}",
             "voice_row" to "So redet Doppio",

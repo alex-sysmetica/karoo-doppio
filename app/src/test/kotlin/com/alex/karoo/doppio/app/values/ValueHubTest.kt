@@ -908,6 +908,57 @@ class ValueHubTest {
         assertEquals(14_900.0, seen.number(), 0.0)
     }
 
+    /**
+     * The first navigation after a restart of the app counts as a start too, and the Karoo knows
+     * its way already. The first gap comes much later, and is one like any other.
+     */
+    @Test
+    fun aStartWithoutAGapCountsDownInItsFirstGap() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = NO_ROUTE_NAV
+        val seen = watch(hub(), ValueIds.DOPPIO_TO_POI)
+        send(ValueIds.DISTANCE, 20_000.0)
+        link.nav.value = ROUTE
+        runCurrent()
+        for (riddenM in listOf(0.0, 100.0, 200.0)) {
+            send(ValueIds.DISTANCE, 20_000.0 + riddenM)
+            link.send(DESTINATION.typeId, destination(60_000.0 - riddenM, onRoute = 1.0))
+            runCurrent()
+        }
+        assertEquals(Reading.Live(12_400.0), seen.last())
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 0.0))
+        runCurrent()
+        assertEquals(12_400.0, seen.number(), 0.0)
+        send(ValueIds.DISTANCE, 20_300.0)
+        assertEquals(12_300.0, seen.number(), 0.0)
+    }
+
+    /** The new way to a shared place can have no profile. The climb of the old one ends then. */
+    @Test
+    fun theClimbToASharedPlaceDoesNotWaitForAProfileForEver() = runTest {
+        val way = DESTINATION_NAV.copy(onTheWay = true)
+        link.ride.value = RidePhase.RECORDING
+        link.nav.value = way.copy(routeElevation = listOf(0.0 to 100.0, 4_000.0 to 180.0))
+        val seen = watch(hub(), ValueIds.DOPPIO_ASCENT_TO_POI)
+        send(ValueIds.DISTANCE, 20_000.0)
+        link.send(DESTINATION.typeId, destination(4_000.0, onRoute = 1.0))
+        runCurrent()
+        link.nav.value = way
+        link.send(DESTINATION.typeId, point(DerivedSdkIds.FIELD_ON_ROUTE to 1.0))
+        advanceTimeBy(30_000)
+        for (s in 0..12) {
+            send(ValueIds.DISTANCE, 20_000.0 + 10 * s)
+            link.send(DESTINATION.typeId, destination(9_000.0 - 10 * s, onRoute = 1.0))
+            runCurrent()
+            if (s < 10) {
+                assertEquals("$s s", 80 - 0.2 * s, seen.number(), 1e-6)
+            } else {
+                assertEquals("$s s", NO_POI_AHEAD, seen.last())
+            }
+            advanceTimeBy(1_000)
+        }
+    }
+
     /** The Karoo takes the old profile away first, before the distance, and brings the new last. */
     @Test
     fun theClimbToASharedPlaceGoesOnUntilTheNewProfileIsThere() = runTest {

@@ -30,8 +30,8 @@ import kotlin.math.min
  *   not say how much up and down the way back has, so the ascent and the descent count from the
  *   place where it meets the route, as the Karoo's own climb left does.
  * - There is no hold here: only the samples of now count. [DerivedCalc.isGap] says when the number
- *   is missing because the Karoo works out a way, and [DerivedCalc.goOn] takes the metres the rider
- *   rides meanwhile off the last way.
+ *   is missing because the Karoo works out a way, [DerivedCalc.isLate] when only its profile is,
+ *   and [DerivedCalc.goOn] takes the metres the rider rides meanwhile off the last way.
  */
 object PoiCalcs {
     // What no source settles yet. Each is one line, to be compared with the Karoo on a ride.
@@ -291,8 +291,7 @@ object PoiCalcs {
         /**
          * The Karoo leaves the distance out each time it works out a way: for a second or two
          * mostly, and for up to 66 s on a drive. At a start it sends the one of the navigation
-         * before for a moment. The profile of a way to a place goes before the distance does, and
-         * comes 3 to 5 s after it.
+         * before for a moment.
          *
          * In breadcrumb navigation no way back is ever worked out, so off the route the distance
          * stays away until the rider is back: that is no gap.
@@ -303,10 +302,16 @@ object PoiCalcs {
                 NavKind.ROUTE -> !i.nav.reversed && !i.nav.breadcrumb
                 NavKind.DESTINATION -> i.nav.onTheWay
             }
-            val noProfile = readsProfile && i.nav.onTheWay && i.nav.routeElevation.isEmpty()
             return leads && i.samples[toDestination.stream.typeId] is StreamSample.Streaming &&
-                (leftM(i) == null || noProfile)
+                leftM(i) == null
         }
+
+        /**
+         * The profile of a way to a place goes a moment before the distance does, and comes 3 to
+         * 5 s after it. A way can have none at all.
+         */
+        override fun isLate(i: DerivedInputs): Boolean =
+            readsProfile && i.nav.onTheWay && i.nav.routeElevation.isEmpty() && leftM(i) != null
 
         /**
          * The last way less what the rider rode of it. A state of the navigation that came in the

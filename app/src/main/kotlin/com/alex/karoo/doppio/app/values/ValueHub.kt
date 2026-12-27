@@ -56,8 +56,8 @@ data class ShownReading(val id: ValueId, val reading: Reading)
 /**
  * Turns a value id into a flow of readings, from the link's streams: the one maker of readings.
  * [memory] keeps the ride memory of the derived values. [now] is wall-clock time, the clock of
- * the hold's deadlines and of the derived values' inputs, and [sinceBoot] the clock nobody can
- * set. [scope] runs the readings and the pins.
+ * the hold's deadlines, of a late input and of the derived values' inputs, and [sinceBoot] the
+ * clock nobody can set. [scope] runs the readings and the pins.
  *
  * - A stream value runs each sample through [Hold] with the row's key, and the hold's deadline
  *   is a timer here: the reading is made again then. A kept value (`ValueDef.keepsLast`) is held
@@ -512,6 +512,7 @@ class ValueHub(
      * - In a gap ([DerivedCalc.isGap]) the value goes on from its last number by what the rider
      *   rides ([DerivedCalc.goOn]), however long the gap is. Where the ride's distance is not
      *   known, it keeps the last number for the hold's time. After that the calculation answers.
+     *   It does the same for [LATE_MS] while a part of the inputs is late ([DerivedCalc.isLate]).
      * - While an input does not stream after a number, the value keeps that number:
      *   `Held(last, what that input says)` with no deadline. So between two climbs, when the
      *   climb stream is `Idle`, the climb values keep the last climb's numbers. An input that ended
@@ -542,6 +543,9 @@ class ValueHub(
         /** The inputs of the last number the calculation gave, and the ride's distance of them. */
         private var last: DerivedInputs? = null
         private var lastAtM: Double? = null
+
+        /** Since when a part of the inputs is late. */
+        private var lateFromMs: Long? = null
 
         override val current: Reading get() = prev
 
@@ -589,7 +593,7 @@ class ValueHub(
                     val isLeft = event.typeId == wayLeft?.source?.typeId
                     val starting = wayLeft?.starting == true
                     val sample = if (isLeft) wayLeft.take(event.sample, nav) else event.sample
-                    if (starting && wayLeft?.starting == false) dropLast()
+                    if (starting && wayLeft?.inGap == true) dropLast()
                     if (event.typeId in inputIds) samples[event.typeId] = sample
                     ridden?.take(event.typeId, sample)
                     wayLeft?.last?.let { lastLeft = it }
@@ -611,7 +615,9 @@ class ValueHub(
 
         /** What the last number is by now, while the calculation's inputs are in a gap. */
         private fun inGap(inputs: DerivedInputs, nowMs: Long): Reading? {
-            if (!calc.isGap(inputs)) return null
+            lateFromMs = if (calc.isLate(inputs)) lateFromMs ?: nowMs else null
+            val isLate = lateFromMs?.let { nowMs - it < LATE_MS } == true
+            if (!isLate && !calc.isGap(inputs)) return null
             val before = prev.ofThisRide(keepsLast = false)
             val from = last
             // Between two rides its distance stands still, whatever the rider does.
@@ -726,6 +732,7 @@ class ValueHub(
      *
      * An old number that no value of this kind saw before is not known by its size, and is read as
      * the new one until the Karoo works out the way. It must not be gone on from then ([starting]).
+     * A value that is first shown after the start does not know of it, and reads the old one too.
      */
     private class WayLeft(val source: SourceDef.Stream, lastBefore: Double?) {
         /**
@@ -739,11 +746,17 @@ class ValueHub(
         private var old: Double? = null
 
         /** The last point of the Karoo had no number. */
-        private var inGap = false
+        var inGap = false
+            private set
 
-        /** Another navigation started, and the Karoo has not begun to work out its way. */
+        /**
+         * Another navigation started, and the Karoo has not begun to work out its way: the numbers
+         * can still be old ones. Only until the rider is [OLD_WAY] on from the first of them
+         * ([startM]), as an old number does not go on for that long.
+         */
         var starting = false
             private set
+        private var startM: Double? = null
 
         /**
          * The first number after a gap: how long the way was when it was worked out. `null` when
@@ -756,6 +769,7 @@ class ValueHub(
         fun startAnew() {
             old = last.takeUnless { inGap }
             starting = !inGap
+            startM = null
             first = null
         }
 
@@ -774,6 +788,11 @@ class ValueHub(
             if (nav.kind != NavKind.IDLE) last = number
             if (isOld(number)) return cleaned(sample)
             old = null
+            if (starting) {
+                val from = startM ?: number
+                startM = from
+                starting = abs(number - from) < OLD_WAY
+            }
             if (inGap) first = number
             inGap = false
             return sample
@@ -813,6 +832,12 @@ class ValueHub(
          * rider rides until the Karoo works out the new way.
          */
         const val OLD_WAY = 200.0
+
+        /**
+         * How long a value goes on while a part of its inputs is late, in ms: twice the longest
+         * time that the profile of a new way came after its distance.
+         */
+        const val LATE_MS = 10_000L
 
         /** The values that count down to the end of the way. */
         val WAY_COUNTDOWNS = setOf(ValueIds.DISTANCE_TO_DESTINATION, ValueIds.TIME_TO_DESTINATION)

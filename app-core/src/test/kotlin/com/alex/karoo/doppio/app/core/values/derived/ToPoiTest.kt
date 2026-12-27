@@ -423,13 +423,15 @@ class ToPoiTest {
 
     /** The way to a place is there before its profile: only the climb waits for that. */
     @Test
-    fun aWayWithoutItsProfileIsAGapOfTheClimb() {
+    fun aWayWithoutItsProfileIsLateForTheClimb() {
         val climb = setOf(PoiCalcs.ASCENT_TO_POI, PoiCalcs.DESCENT_TO_POI)
         val nav = toPoint().nav.copy(routeElevation = emptyList())
         for ((name, calc) in poiCalcs) {
-            assertEquals(name, calc in climb, calc.isGap(toPoint().copy(nav = nav)))
-            val route = poiNav(profile = emptyList())
-            assertFalse(name, calc.isGap(poiInputs(route)))
+            assertFalse(name, calc.isLate(toPoint()))
+            assertEquals(name, calc in climb, calc.isLate(toPoint().copy(nav = nav)))
+            assertFalse(name, calc.isGap(toPoint().copy(nav = nav)))
+            assertFalse("$name in a gap", calc.isLate(toPoint(leftM = null).copy(nav = nav)))
+            assertFalse(name, calc.isLate(poiInputs(poiNav(profile = emptyList()))))
         }
     }
 

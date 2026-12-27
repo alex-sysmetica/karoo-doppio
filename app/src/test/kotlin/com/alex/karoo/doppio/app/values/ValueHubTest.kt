@@ -62,21 +62,21 @@ class ValueHubTest {
         assertEquals(listOf(NOT_YET), watch(hub, ValueIds.SPEED))
     }
 
-    /** POWER is a live reading: its gap is held for a minute from its first sample, then ends. */
+    /** HEART_RATE is a live reading: its gap is held for a minute from its first sample. */
     @Test
     fun aLiveReadingIsHeldThenStopsAtTheDeadline() = runTest {
-        val seen = watch(hub(), ValueIds.POWER)
-        send(ValueIds.POWER, 7.0)
+        val seen = watch(hub(), ValueIds.HEART_RATE)
+        send(ValueIds.HEART_RATE, 7.0)
         assertEquals(Reading.Live(7.0), seen.last())
 
         advanceTimeBy(1_000)
-        sendState(ValueIds.POWER, StreamSample.Searching)
+        sendState(ValueIds.HEART_RATE, StreamSample.Searching)
         val until = 1_000 + Hold.HOLD_MS
         assertEquals(Reading.Held(Reading.Live(7.0), Reading.Searching, until), seen.last())
 
         // A later sample inside the gap changes what the stream says, not the deadline.
         advanceTimeBy(30_000)
-        sendState(ValueIds.POWER, StreamSample.Idle)
+        sendState(ValueIds.HEART_RATE, StreamSample.Idle)
         assertEquals(Reading.Held(Reading.Live(7.0), IDLE, until), seen.last())
 
         advanceTimeBy(until - testScheduler.currentTime - 1)
@@ -86,7 +86,7 @@ class ValueHubTest {
         runCurrent()
         assertEquals(Reading.Stopped(IDLE), seen.last())
 
-        send(ValueIds.POWER, 8.0)
+        send(ValueIds.HEART_RATE, 8.0)
         assertEquals(Reading.Live(8.0), seen.last())
     }
 
@@ -112,6 +112,45 @@ class ValueHubTest {
 
         send(ValueIds.SPEED, 3.0)
         assertEquals(Reading.Live(3.0), seen.last())
+    }
+
+    /** At a stop the meter has nothing to send. Nobody pedals, so power and cadence are 0. */
+    @Test
+    fun theLegsOfARiderWhoStopsMakeZero() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        for (id in LEGS) {
+            val seen = watch(hub, id)
+            sendState(id, StreamSample.Idle)
+            assertEquals("${id.value} before the first number", Reading.Live(0.0), seen.last())
+
+            send(id, 90.0)
+            sendState(id, StreamSample.Idle)
+            assertEquals("${id.value} at once", Reading.Live(0.0), seen.last())
+            advanceTimeBy(2 * Hold.HOLD_MS)
+            runCurrent()
+            assertEquals("${id.value} later", Reading.Live(0.0), seen.last())
+
+            send(id, 80.0)
+            assertEquals(Reading.Live(80.0), seen.last())
+        }
+    }
+
+    /** A meter that is gone in mid-ride says nothing about the legs: that is never a 0. */
+    @Test
+    fun aMeterThatIsLostIsNotZero() = runTest {
+        link.ride.value = RidePhase.RECORDING
+        val hub = hub()
+        for (id in LEGS) {
+            val seen = watch(hub, id)
+            send(id, 90.0)
+            sendState(id, StreamSample.Searching)
+            val until = testScheduler.currentTime + Hold.HOLD_MS
+            val held = Reading.Held(Reading.Live(90.0), Reading.Searching, until)
+            assertEquals(id.value, held, seen.last())
+            sendState(id, StreamSample.NotAvailable)
+            assertEquals(id.value, Reading.Stopped(Reading.NoSensor), seen.last())
+        }
     }
 
     /** The Karoo's service dies in mid-ride: nobody knows the speed, so it is not 0. */
@@ -1153,6 +1192,15 @@ class ValueHubTest {
     )
 
     private companion object {
+        /** What the rider's legs make: 0 when they rest. */
+        val LEGS = listOf(
+            ValueIds.POWER,
+            ValueIds.SMOOTHED_3S_AVERAGE_POWER,
+            ValueIds.SMOOTHED_10S_AVERAGE_POWER,
+            ValueIds.POWER_TO_WEIGHT,
+            ValueIds.CADENCE,
+        )
+
         /** The two sides of what is left to climb. */
         val UP = ValueIds.ELEVATION_REMAINING
         val DOWN = ValueIds.DESCENT_REMAINING

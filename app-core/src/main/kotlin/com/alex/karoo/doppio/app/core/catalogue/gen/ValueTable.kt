@@ -102,6 +102,7 @@ object ValueTableGen : ValueTable {
             trust = Trust.IDENTITY,
             keepsLast = false,
             needs = Need.SENSOR,
+            restsAtZero = true,
         ),
         ValueDef(
             id = ValueIds.SMOOTHED_3S_AVERAGE_POWER,
@@ -125,6 +126,7 @@ object ValueTableGen : ValueTable {
             trust = Trust.IDENTITY,
             keepsLast = false,
             needs = Need.SENSOR,
+            restsAtZero = true,
         ),
         ValueDef(
             id = ValueIds.SMOOTHED_10S_AVERAGE_POWER,
@@ -148,6 +150,7 @@ object ValueTableGen : ValueTable {
             trust = Trust.IDENTITY,
             keepsLast = false,
             needs = Need.SENSOR,
+            restsAtZero = true,
         ),
         ValueDef(
             id = ValueIds.AVERAGE_POWER,
@@ -214,6 +217,7 @@ object ValueTableGen : ValueTable {
             trust = Trust.SDK,
             keepsLast = false,
             needs = Need.SENSOR,
+            restsAtZero = true,
         ),
         ValueDef(
             id = ValueIds.POWER_ZONE,
@@ -325,6 +329,7 @@ object ValueTableGen : ValueTable {
             trust = Trust.IDENTITY,
             keepsLast = false,
             needs = Need.SENSOR,
+            restsAtZero = true,
         ),
         ValueDef(
             id = ValueIds.AVERAGE_CADENCE,

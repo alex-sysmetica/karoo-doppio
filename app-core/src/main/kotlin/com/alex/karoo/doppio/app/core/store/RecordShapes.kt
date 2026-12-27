@@ -21,6 +21,7 @@ import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightIdle
 import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
@@ -28,6 +29,8 @@ import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.ZoneDetail
+import com.alex.karoo.doppio.app.core.sun.LastPlace
+import com.alex.karoo.doppio.app.core.sun.Place
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import kotlin.enums.enumEntries
 import kotlinx.serialization.json.JsonElement
@@ -159,6 +162,12 @@ private val bellVolume = JsonType(
 
 /** A language is kept as it is: `LangRule` picks the language for one this build lacks. */
 private val lang = JsonType({ json -> json.text?.let(::Lang) }, { JsonPrimitive(it.value) })
+
+/** Whole degrees north or east, up to [most] either way. */
+private fun degrees(most: Int) = JsonType(
+    { json -> json.bare?.toIntOrNull()?.takeIf { it in -most..most } },
+    { JsonPrimitive(it) },
+)
 
 private fun colourIn(colours: ColourTable) = JsonType(
     { json -> json.text?.let(::ColourId)?.takeIf { colours.byId(it) != null } },
@@ -326,6 +335,7 @@ internal val appShape = RecordShape(
             copy(mechanicTexts = it)
         },
         JsonKey("nightMode", enumOf<NightMode>(), AppSettings::nightMode) { copy(nightMode = it) },
+        JsonKey("nightIdle", enumOf<NightIdle>(), AppSettings::nightIdle) { copy(nightIdle = it) },
     ),
 )
 
@@ -338,7 +348,7 @@ internal val stateShape = RecordShape(
         JsonKey("kitSeen", boolean, AppState::kitSeen) { copy(kitSeen = it) },
         JsonKey("cardHelpSeen", boolean, AppState::cardHelpSeen) { copy(cardHelpSeen = it) },
         JsonKey("voiceAsked", boolean, AppState::voiceAsked) { copy(voiceAsked = it) },
-        JsonKey("nightSeen", boolean, AppState::nightSeen) { copy(nightSeen = it) },
+        JsonKey("nightAsked", boolean, AppState::nightAsked) { copy(nightAsked = it) },
     ),
 )
 
@@ -364,3 +374,13 @@ internal val rideShape = RecordShape(
 
 /** The keys no ride memory is without. */
 internal val rideNeeds = setOf("batteryPct", "rideTimeMs", "wallMs")
+
+/** As [rideShape]: a record without one of its keys is no place. */
+internal val placeShape = RecordShape(
+    LastPlace(Place(lat = 0, lng = 0), zone = ""),
+    listOf(
+        JsonKey("lat", degrees(90), { it.place.lat }) { copy(place = place.copy(lat = it)) },
+        JsonKey("lng", degrees(180), { it.place.lng }) { copy(place = place.copy(lng = it)) },
+        JsonKey("zone", string, LastPlace::zone) { copy(zone = it) },
+    ),
+)

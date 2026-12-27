@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.shell.screens
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.Presets
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.PresetIds
@@ -90,6 +91,8 @@ class FirstRunKeysTest {
             assertTrue(run.editor.ui.state.introDone)
             assertTrue(run.editor.ui.state.kitSeen)
             assertTrue("the voice is asked once", run.editor.ui.state.voiceAsked)
+            assertTrue("the night is asked once", run.editor.ui.state.nightAsked)
+            assertEquals("Automatic stays", NightMode.AUTO, run.editor.ui.app.nightMode)
             assertFalse("Italian café stays", run.editor.ui.app.mechanicTexts)
         }
     }
@@ -273,12 +276,12 @@ class FirstRunKeysTest {
             ScreenId.WELCOME, ScreenId.INTRO1, ScreenId.INTRO2, ScreenId.INTRO3, ScreenId.INTRO4,
         )
         val BASELINE_SETUP = listOf(
-            ScreenId.LANG, ScreenId.TINT, ScreenId.VOICE, ScreenId.SETUP1,
+            ScreenId.LANG, ScreenId.TINT, ScreenId.NIGHT, ScreenId.VOICE, ScreenId.SETUP1,
             ScreenId.SETUP_SIZE, ScreenId.SETUP_FONT, ScreenId.SETUP2, ScreenId.SETUP_ZONES,
             ScreenId.DONE,
         )
         val HEADER_SETUP = listOf(
-            ScreenId.LANG, ScreenId.TINT, ScreenId.VOICE, ScreenId.SETUP1,
+            ScreenId.LANG, ScreenId.TINT, ScreenId.NIGHT, ScreenId.VOICE, ScreenId.SETUP1,
             ScreenId.SETUP_FONT, ScreenId.SETUP_ZONES, ScreenId.DONE,
         )
 

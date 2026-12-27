@@ -5,7 +5,9 @@ import android.content.res.Resources
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import com.alex.karoo.doppio.app.R
-import com.alex.karoo.doppio.app.core.model.NightMode
+import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.NightNow
+import com.alex.karoo.doppio.app.core.model.NightRule
 
 /**
  * What shows of Doppio where its pages do not, in the look they wear (KE-176): the window under
@@ -22,22 +24,31 @@ internal object NightWindow {
         activity.window.setBackgroundDrawable(ColorDrawable(page))
 
     /**
-     * The look of the next start, said at each start and when the rider picks another [mode]. With
-     * the Karoo it is a theme that has both looks: the system takes the one of that moment, so the
-     * first start after dusk is dark although the last one was light.
+     * The theme of the next start's window: the look of the pages as things are [now]. Light and
+     * dark stay what they are until the rider picks again. Automatic turns by itself, and nobody
+     * runs at that moment to say so. While the pages look as the Karoo's ride pages do, it is a
+     * theme with both looks, and the system takes the one of the start: a Karoo that turns at dusk
+     * then starts Doppio dark, although the last start was light. Else it is the look they wear.
+     */
+    fun startingTheme(app: AppSettings, now: NightNow): Int {
+        val night = NightRule.night(app, now)
+        return when {
+            !NightRule.fixed(app) && night == now.karoo -> R.style.Theme_Doppio_Karoo
+            night -> R.style.Theme_Doppio_Night
+            else -> Resources.ID_NULL
+        }
+    }
+
+    /**
+     * Says the [theme] of the next start ([startingTheme]), at each start and when it changes.
      *
      * Android 12 keeps it in memory and writes it to disk only along with some other change of a
      * package. So the first start after a reboot may be white, and that start sets it again. The
      * same goes for cleared app data. Before Android 12 the starting window stays the manifest
      * theme's.
      */
-    fun starting(activity: Activity, mode: NightMode) {
+    fun starting(activity: Activity, theme: Int) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        val theme = when (mode) {
-            NightMode.OFF -> Resources.ID_NULL
-            NightMode.ON -> R.style.Theme_Doppio_Night
-            NightMode.KAROO -> R.style.Theme_Doppio_Karoo
-        }
         activity.splashScreen.setSplashScreenTheme(theme)
     }
 }

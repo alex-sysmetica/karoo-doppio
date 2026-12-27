@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Light or dark, as the Karoo's ride pages are: for the ride field, and for the app's own pages
- * while night mode goes with the Karoo (`NightRule`). [reread] reads it again: a session calls it
+ * while they go with them (`NightRule`). [reread] reads it again: a session calls it
  * at each frame, the app each time it reads its stores.
  */
 interface ThemeSource {

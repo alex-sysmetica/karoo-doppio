@@ -311,6 +311,7 @@ class MainActivity : Activity() {
         internal val SETUP_PAGES = listOf(
             ScreenId.LANG,
             ScreenId.TINT,
+            ScreenId.NIGHT,
             ScreenId.VOICE,
             ScreenId.SETUP1,
             ScreenId.SETUP_SIZE,

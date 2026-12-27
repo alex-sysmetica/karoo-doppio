@@ -336,10 +336,19 @@ object RecordPlan {
         State(
             "night",
             filled.copy(
-                app = filled.app.copy(nightMode = NightMode.ON),
-                state = filled.state.copy(nightSeen = true),
+                app = filled.app.copy(nightMode = NightMode.DARK),
+                state = filled.state.copy(nightAsked = true),
             ),
-            only(ScreenId.HOME, ScreenId.SETTINGS, ScreenId.FIELDS, ScreenId.STYLE),
+            only(
+                ScreenId.HOME, ScreenId.SETTINGS, ScreenId.FIELDS, ScreenId.STYLE,
+                ScreenId.NIGHT, ScreenId.NIGHT_NEW, ScreenId.NIGHT_SET,
+            ),
+        ),
+        // Asked how Doppio talks before: Light or dark app? goes on to Home (KE-176)
+        State(
+            "voice_asked",
+            fresh.copy(state = fresh.state.copy(introDone = true, voiceAsked = true)),
+            only(ScreenId.NIGHT_NEW),
         ),
         State(
             "tap_set",
@@ -443,17 +452,17 @@ object RecordPlan {
             times(2, down, select, select) + select
 
     val WALKS: List<Walk> = listOf(
-        // ● alone: Let's roll, Next × 4, Next on the seven setup pages of Baseline's path (eight
+        // ● alone: Let's roll, Next × 4, Next on the eight setup pages of Baseline's path (nine
         // with the voices), Home
         Walk(
             "first_run", true, "fresh", Route(ScreenId.WELCOME),
-            times(13, select), ScreenId.HOME, voiced = times(14, select),
+            times(14, select), ScreenId.HOME, voiced = times(15, select),
         ),
         // On each setup page ▼ shows the ring, ● picks the choice and moves to Next, ● goes on;
         // Font takes ▼ to its Next; All set goes home. Baseline's path
         Walk(
             "first_run_picks", true, "fresh", Route(ScreenId.WELCOME),
-            firstRunPicks(4), ScreenId.HOME, voiced = firstRunPicks(5),
+            firstRunPicks(5), ScreenId.HOME, voiced = firstRunPicks(6),
         ),
         // Skip drops the introduction: Language is the whole stack, so ◀ closes Doppio
         Walk(
@@ -492,6 +501,19 @@ object RecordPlan {
             times(3, down) + listOf(select, select, down, select, select),
             ScreenId.ACCESSIBILITY,
             voiced = times(4, down) + listOf(select, select, down, select, select),
+        ),
+        // Into the strip of Automatic and out with the last option; then a dark app, whose pick
+        // folds the strip and goes on to Next, How should Doppio talk?, its Home, and Home (KE-176)
+        Walk(
+            "night", true, "fresh", Route(ScreenId.NIGHT_NEW),
+            listOf(down, down, select, down, down, select, down, down, select, select) +
+                times(2, select),
+            ScreenId.HOME,
+        ),
+        // Its page in Settings: a pick stays there, Automatic opens its strip again
+        Walk(
+            "night_set", true, "fresh", Route(ScreenId.NIGHT_SET),
+            listOf(down, down, down, select, up, select, down, select, back, back), null,
         ),
         // The voice picked, then the other one, which Home then talks in; Next is under the ring
         Walk(

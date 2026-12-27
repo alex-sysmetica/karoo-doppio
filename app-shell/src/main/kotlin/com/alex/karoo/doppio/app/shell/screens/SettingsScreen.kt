@@ -3,7 +3,6 @@ package com.alex.karoo.doppio.app.shell.screens
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.IconSlot
-import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.gen.AppInfoGen
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
@@ -12,9 +11,7 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.blocks.greyStrip
 import com.alex.karoo.doppio.app.shell.blocks.navItem
-import com.alex.karoo.doppio.app.shell.blocks.settingName
 import com.alex.karoo.doppio.app.shell.blocks.switchItem
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.ElementId
@@ -34,21 +31,19 @@ import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
- * The screen `settings`: Night mode (KE-176) with its strip, one list of rows and two plain bands,
- * then the footer.
+ * The screen `settings`: one list of rows and two plain bands from the top, then the footer.
  *
- * The rows: the switch Update notices, Language, the row Accessibility (its
+ * Light or dark app (KE-176), the switch Update notices, Language, the row Accessibility (its
  * switches on a page of their own), the band Control Center with its switch and Card colour, then
  * the band About with Help build Doppio, Developer (its rows on a page of their own) and Licences.
  * A switch flips its setting and the page stays; a row opens its screen. The footer names the
- * version and the repository's short address. The page lies on grey, which shows round Night mode
- * and round the footer; its rows are white by day.
+ * version and the repository's short address. The page lies on grey, which shows over the first row
+ * and round the footer; its rows are white.
  */
 object SettingsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
         // The list starts where a text page's body starts, under the title bar.
         menuPage(ctx, ctx.t[StringIds.BAR_SETTINGS], top = Dims.TEXT_TOP, exit = ctx.root) {
-            night(this, ctx)
             rowList(this, rows(ctx), gap = 0, toggleWords = false)
             y += FOOT_GAP
             val foot = ctx.t.format(
@@ -70,6 +65,7 @@ object SettingsScreen : Screen<BuildCtx> {
         val app = ctx.ui.app
         val language = language(ctx)
         return listOf(
+            night(ctx),
             switch(
                 ctx, "sUpd", StringIds.UPDATE_NOTICES, StringIds.SETTINGS_UPDATE_NOTICES_HELP,
                 app.updateNotices,
@@ -104,30 +100,13 @@ object SettingsScreen : Screen<BuildCtx> {
         )
     }
 
-    /**
-     * Night mode: its name and help line over its strip, Off, On and With the Karoo, the last one
-     * by default. A rider who picked one knows of it: Home's card about it stays away.
-     */
-    private fun night(col: Column<BuildCtx>, ctx: BuildCtx) {
-        val name = settingName(
-            col, "night", StringIds.NIGHT_MODE, StringIds.SETTINGS_NIGHT_MODE_HELP,
-        )
-        val modes = NightMode.entries
-        greyStrip(
-            col, ctx, "night", name,
-            words = modes.map { ctx.t[wordOf(it)] },
-            current = modes.indexOf(ctx.ui.app.nightMode),
-            gapAfter = NIGHT_GAP,
-        ) { c, k ->
-            c.editor.app { it.copy(nightMode = modes[k]) }
-            c.editor.state { it.copy(nightSeen = true) }
-        }
-    }
-
-    private fun wordOf(mode: NightMode): StringId = when (mode) {
-        NightMode.OFF -> StringIds.OFF
-        NightMode.ON -> StringIds.ON
-        NightMode.KAROO -> StringIds.NIGHT_WITH_KAROO
+    /** Light or dark app: the way picked is its second line, and its page offers the others. */
+    private fun night(ctx: BuildCtx): PickerItem<BuildCtx> {
+        val picked = ctx.t[NightScreen.nameOf(ctx.ui.app.nightMode)]
+        return nav(
+            ctx, "rNight", RowSlots.NIGHT, StringIds.NIGHT_ROW, picked,
+            ctx.texts.joinPeriod(ctx.t[StringIds.NIGHT_ROW], picked),
+        ) { Outcome(go = Route(ScreenId.NIGHT_SET)) }
     }
 
     /**
@@ -271,9 +250,6 @@ object SettingsScreen : Screen<BuildCtx> {
 
     /** The footer: 18 px under the last row, two lines high. */
     private const val FOOT_GAP = 18
-
-    /** Between Night mode's strip and the first row: as much grey as over its name. */
-    private const val NIGHT_GAP = 20
 
     private const val FOOT_H = 60.0
 }

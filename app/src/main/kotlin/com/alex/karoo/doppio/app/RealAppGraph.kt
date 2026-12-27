@@ -40,7 +40,9 @@ import com.alex.karoo.doppio.app.ride.DisplaySource
 import com.alex.karoo.doppio.app.ride.FileRideLog
 import com.alex.karoo.doppio.app.ride.KarooPageSource
 import com.alex.karoo.doppio.app.ride.LocaleSource
+import com.alex.karoo.doppio.app.ride.NightSource
 import com.alex.karoo.doppio.app.ride.PageSource
+import com.alex.karoo.doppio.app.ride.PlaceKeeper
 import com.alex.karoo.doppio.app.ride.RideLog
 import com.alex.karoo.doppio.app.ride.RidePolicies
 import com.alex.karoo.doppio.app.ride.SessionTrace
@@ -139,6 +141,9 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
 
     override val locale: LocaleSource = AndroidLocaleSource(app)
 
+    override val night: NightSource =
+        NightSource(theme, link.ride, locale, place = { runtime.place }, System::currentTimeMillis)
+
     override val fieldLane: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
 
     override val engine: FieldEngine = fieldEngine(
@@ -172,6 +177,11 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
                 if (before != null) watch.run(before)
             }
         }
+    }
+
+    init {
+        val places = PlaceKeeper(link, config.app, locale, runtime)
+        scope.launch { places.run() }
     }
 
     private fun recordsLogs(): Boolean = config.app.value.debugLogs

@@ -12,9 +12,10 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.NightMode
+import com.alex.karoo.doppio.app.core.model.NightNow
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StyleSettings
-import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.gen.AppInfoGen
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -39,8 +40,6 @@ import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenRegistry
-import com.alex.karoo.doppio.ui.Segmented
-import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextMeasure
 import com.alex.karoo.doppio.ui.TextStyle
@@ -50,7 +49,6 @@ import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -74,57 +72,42 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theRowsAreEightAndTheBandsTwoInTheOrderBelow() {
-        // Night mode's strip comes first, where Home's card sends the rider (KE-176). The rows of
-        // Accessibility and of Developer are on pages of their own, each opened by a row. What's
-        // new opens from Home's news card alone. A band Control Center (KE-113) holds Show in
-        // Control Center and the row Card colour, above About, where Developer is before Licences.
+    fun theRowsAreNineAndTheBandsTwoInTheOrderBelow() {
+        // Light or dark app comes first (KE-176), then Update notices. The rows of Accessibility
+        // and of Developer are on pages of their own, each opened by a row. What's new opens from
+        // Home's news card alone. A band Control Center (KE-113) holds Show in Control Center and
+        // the row Card colour, above About, where Developer is before Licences.
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
         val rows = frame.elements.filterIsInstance<Row>()
         assertEquals(
             listOf(
-                "sUpd", "rLang", "rAcc", "hCards", "sCards", "rCards", "hAbout", "rHelp",
-                "rDev", "rLic",
+                "rNight", "sUpd", "rLang", "rAcc", "hCards", "sCards", "rCards", "hAbout",
+                "rHelp", "rDev", "rLic",
             ),
             rows.map { it.id.id },
         )
         assertEquals(
-            listOf("night", "sUpd", "rLang", "rAcc", "sCards", "rCards", "rHelp", "rDev", "rLic"),
-            frame.stops.filter { it.within == null }.map { it.id.id },
+            listOf(
+                "rNight", "sUpd", "rLang", "rAcc", "sCards", "rCards", "rHelp", "rDev", "rLic",
+            ),
+            frame.stops.map { it.id.id },
         )
-        assertEquals("night", frame.start?.id)
-        val strip = frame.elements.filterIsInstance<Segmented>().single()
-        assertTrue(strip.rect.y + strip.rect.h < rows.first().rect.y)
+        assertEquals("rNight", frame.start?.id)
         rows.zipWithNext().forEach { (a, b) -> assertEquals(a.rect.y + a.rect.h, b.rect.y, 0.0) }
     }
 
-    /**
-     * Night mode goes with the Karoo for a new rider. ● goes into the strip, to the way in use, and
-     * ● on another stores it (KE-176).
-     */
+    /** Light or dark app names the way in use, Automatic for a new rider (KE-176). */
     @Test
-    fun nightModeGoesWithTheKarooUntilAnotherWayIsPicked() {
-        val editor = FakeEditor(SettingsAndTextPages.ui())
-        fun ctx() = SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor)
-        fun strip() =
-            SettingsScreen.build(ctx()).elements.filterIsInstance<Segmented>().single()
-        assertEquals(listOf("Off", "On", "With the Karoo"), strip().options)
-        assertEquals(2, strip().selected)
-        assertEquals(StopId("night-2"), press(ctx(), "night")?.focus)
-        for ((k, mode) in listOf(NightMode.OFF, NightMode.ON, NightMode.KAROO).withIndex()) {
-            assertNull(press(ctx(), "night-$k"))
-            assertEquals(mode, editor.ui.app.nightMode)
-            assertEquals(k, strip().selected)
+    fun lightOrDarkAppNamesTheWayInUse() {
+        val names = listOf("Automatic", "Always light", "Always dark")
+        for ((mode, name) in NightMode.entries.zip(names)) {
+            val ui = SettingsAndTextPages.ui().let { it.copy(app = it.app.copy(nightMode = mode)) }
+            val ctx = SettingsAndTextPages.ctx(ScreenId.SETTINGS, FakeEditor(ui))
+            val row = SettingsScreen.build(ctx).elements.filterIsInstance<Row>().first()
+            assertEquals(listOf("Light or dark app"), row.title)
+            assertEquals(listOf(name), row.sub)
         }
-    }
-
-    /** Whoever picked in Settings knows of night mode: Home's card about it does not come back. */
-    @Test
-    fun aPickOfNightModeMarksItsCardSeen() {
-        val editor = FakeEditor(SettingsAndTextPages.ui())
-        assertFalse(editor.ui.state.nightSeen)
-        press(SettingsAndTextPages.ctx(ScreenId.SETTINGS, editor), "night-0")
-        assertTrue(editor.ui.state.nightSeen)
+        assertEquals(NightMode.AUTO, SettingsAndTextPages.ui().app.nightMode)
     }
 
     /** Show in Control Center is off for a new rider, and ● turns it on (KE-113). */
@@ -286,6 +269,7 @@ class SettingsScreenTest {
         val rows = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS)).elements
             .filterIsInstance<Row>().associateBy { it.id.id }
         mapOf(
+            "rNight" to RowSlots.NIGHT,
             "rLang" to RowSlots.LANGUAGE,
             "rAcc" to RowSlots.ACCESSIBILITY,
             "rDev" to RowSlots.DEBUG,
@@ -383,6 +367,7 @@ class SettingsScreenTest {
     @Test
     fun theOtherRowsOpenTheirScreensAndWriteNothing() {
         mapOf(
+            "rNight" to ScreenId.NIGHT_SET,
             "rLang" to ScreenId.LANG_SET,
             "rDev" to ScreenId.DEVELOPER,
             "rHelp" to ScreenId.CONTRIB,
@@ -532,7 +517,6 @@ internal object SettingsAndTextPages {
         debug: DebugHooks? = null,
         measure: TextMeasure = CharWidths,
         karooEnglish: Boolean = false,
-        karooNight: Boolean = false,
         root: Boolean = true,
         valueNames: Strings = t,
     ): BuildCtx = BuildCtx(
@@ -552,7 +536,7 @@ internal object SettingsAndTextPages {
             animate = true,
             clock24h = true,
             karooEnglish = karooEnglish,
-            karooNight = karooNight,
+            night = NightNow(),
         ),
         root = root,
         editor = editor,

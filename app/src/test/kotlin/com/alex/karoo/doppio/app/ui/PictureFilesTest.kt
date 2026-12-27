@@ -1,5 +1,8 @@
 package com.alex.karoo.doppio.app.ui
 
+import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.core.model.gen.PictureIds
+import com.alex.karoo.doppio.app.shell.NightGeometry
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -23,11 +26,16 @@ class PictureFilesTest {
         assertEquals(emptyList<String>(), drawn.filterNot(LosslessWebp::isOne).map { it.name })
     }
 
-    /** A missing one would show its day picture, a white one on a dark page. */
+    /**
+     * A missing one would show its day picture, a white one on a dark page. Not the pictures of
+     * Light or dark app?: each shows the light it stands for, whatever the page wears.
+     */
     @Test
     fun everyPictureHasItsNight() {
         val names = pictures.map { it.nameWithoutExtension }.toSet()
-        val day = names.filterNot { NIGHT in it || it.startsWith("pic_whats_new_") }
+        val day = names.filterNot { name ->
+            NIGHT in name || AS_THEY_ARE.any(name::startsWith)
+        }
         assertTrue("the day's pictures are found", day.size > 80)
         assertEquals(emptyList<String>(), day.filter { it + NIGHT !in names }.sorted())
     }
@@ -47,6 +55,18 @@ class PictureFilesTest {
                 if (w to h == LosslessWebp.sizeOf(day)) null else "$name is $w x $h"
             }
         assertEquals(emptyList<String>(), other)
+    }
+
+    /** Light or dark app? has its three pictures in each rider colour, at the size it draws. */
+    @Test
+    fun thePicturesOfLightAndDarkAreThereInEveryColour() {
+        val byName = drawn.associateBy { it.nameWithoutExtension }
+        val size = NightGeometry.PICTURE_W.toInt() to NightGeometry.PICTURE_H.toInt()
+        val pictures = listOf(PictureIds.LOOK_AUTO, PictureIds.LOOK_LIGHT, PictureIds.LOOK_DARK)
+        for (picture in pictures) for (colour in ColourTableGen.rows.filter { it.offered }) {
+            val name = "pic_${picture.value}_${colour.id.value}"
+            assertEquals(name, size, byName[name]?.let(LosslessWebp::sizeOf))
+        }
     }
 
     @Test
@@ -72,5 +92,6 @@ class PictureFilesTest {
 
     private companion object {
         const val NIGHT = "_night"
+        val AS_THEY_ARE = listOf("pic_whats_new_", "pic_look_")
     }
 }

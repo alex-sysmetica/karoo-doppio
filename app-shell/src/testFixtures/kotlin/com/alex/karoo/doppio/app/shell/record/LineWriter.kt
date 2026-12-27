@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.IconLeads
+import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
@@ -167,6 +168,11 @@ object LineWriter {
             put("title", texts(e.name))
             put("lines", JsonArray(e.examples.map(::texts)))
         }
+        is NightCard -> buildJsonObject {
+            put("title", texts(e.name))
+            put("sub", texts(e.line))
+            put("lines", JsonArray(listOf(texts(e.label))))
+        }
         else -> null
     }
 
@@ -217,6 +223,7 @@ object LineWriter {
         is KeyTabs -> "keytabs"
         is NoticePreview -> "notice"
         is VoiceCard -> "voice"
+        is NightCard -> "night"
         else -> error("${e.id.id}: no fixture word for ${e::class.java.simpleName}")
     }
 
@@ -243,6 +250,7 @@ object LineWriter {
         is FieldOptionCard -> e.caption
         is NoticePreview -> e.caption
         is VoiceCard -> e.name + e.examples.flatten()
+        is NightCard -> e.name + e.line + e.label
         is FieldCard -> e.title + e.sub + e.tags.map { it.text }
         is ZoneRows -> e.rows.map { it.label }
         else -> emptyList()
@@ -327,6 +335,10 @@ object LineWriter {
                 put("f", shots(listOf(e.field)))
             }
             is VoiceCard -> {
+                put("selected", e.selected)
+                put("picture", picture(e.picture, animated = false))
+            }
+            is NightCard -> {
                 put("selected", e.selected)
                 put("picture", picture(e.picture, animated = false))
             }

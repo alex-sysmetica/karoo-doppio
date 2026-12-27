@@ -41,10 +41,9 @@ import com.alex.karoo.doppio.ui.kit.back
  * back pill and ◀ leave Doppio (KE-95: the page feels odd without the pill).
  *
  * Under the picture of the rider in the rider's colour, the app's name and its version; the rows
- * Fields, Style and Settings; the hint card while Doppio has not been on a ride page yet, or in
- * its place, once it has, the card about night mode until the rider knows of it (KE-176); then
+ * Fields, Style and Settings; the hint card while Doppio has not been on a ride page yet; then
  * the news card of the newest release, with its NEW badge while that release is unread. The page
- * lies on grey, its rows and the news card are white by day (KE-146).
+ * lies on grey, its rows and the news card are white (KE-146).
  */
 object HomeScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -98,11 +97,7 @@ object HomeScreen : Screen<BuildCtx> {
             gap = 0,
         )
         col.y += CARDS_GAP
-        // One card at most: first the way to a ride page, then what else there is.
-        when {
-            !ctx.ui.state.seenOnRide -> hint(col, ctx)
-            !ctx.ui.state.nightSeen -> nightNews(col, ctx)
-        }
+        if (!ctx.ui.state.seenOnRide) hint(col, ctx)
         col.add(
             Text(
                 id = ElementId("hwn"),
@@ -125,44 +120,19 @@ object HomeScreen : Screen<BuildCtx> {
     }
 
     /** The hint card: it opens How to add to a ride. */
-    private fun hint(col: Column<BuildCtx>, ctx: BuildCtx) = card(
-        col, ctx, "hint", StringIds.ADD_DOPPIO_TO_RIDE, StringIds.HOME_HINT_SUB,
-        StringIds.HOME_HINT_LABEL,
-    ) { Outcome(go = Route(ScreenId.HOWTO)) }
-
-    /**
-     * The card about night mode, by day and at night: it opens Settings, where Night mode comes
-     * first, and has then done its work, whatever the rider picks there. The card is gone on the
-     * way back, so the focus waits on the row Settings.
-     */
-    private fun nightNews(col: Column<BuildCtx>, ctx: BuildCtx) = card(
-        col, ctx, "night", StringIds.HOME_NIGHT_TITLE, StringIds.HOME_NIGHT_SUB,
-        StringIds.HOME_NIGHT_LABEL,
-    ) { c ->
-        c.editor.state { it.copy(nightSeen = true) }
-        Outcome(focus = StopId("rSettings"), go = Route(ScreenId.SETTINGS))
-    }
-
-    /** A hint card: its [title], its line [sub], and [spoken], the two in one. ● runs [press]. */
-    private fun card(
-        col: Column<BuildCtx>,
-        ctx: BuildCtx,
-        name: String,
-        title: StringId,
-        sub: StringId,
-        spoken: StringId,
-        press: (BuildCtx) -> Outcome,
-    ) {
-        val id = ElementId(name)
-        val titleLines = Lines.split(ctx.t[title], TextStyle.TITLE, HINT_SUB_W, ctx.measure)
-        val subLines = Lines.split(ctx.t[sub], TextStyle.SUB, HINT_SUB_W, ctx.measure)
+    private fun hint(col: Column<BuildCtx>, ctx: BuildCtx) {
+        val id = ElementId("hint")
+        val title = ctx.t[StringIds.ADD_DOPPIO_TO_RIDE]
+        val titleLines = Lines.split(title, TextStyle.TITLE, HINT_SUB_W, ctx.measure)
+        val subText = ctx.t[StringIds.HOME_HINT_SUB]
+        val sub = Lines.split(subText, TextStyle.SUB, HINT_SUB_W, ctx.measure)
         col.add(
             Card(
                 id = id,
-                rect = Column.rect(Heights.hint(titleLines.size, subLines.size)),
+                rect = Column.rect(Heights.hint(titleLines.size, sub.size)),
                 kind = CardKind.HINT,
                 title = titleLines,
-                lines = listOf(subLines),
+                lines = listOf(sub),
                 version = null,
                 badge = null,
                 more = null,
@@ -174,8 +144,8 @@ object HomeScreen : Screen<BuildCtx> {
                 id = StopId(id.id),
                 element = id,
                 pill = PillWord.OPEN,
-                spoken = Speak.button(ctx.t[spoken]),
-                press = press,
+                spoken = Speak.button(ctx.t[StringIds.HOME_HINT_LABEL]),
+                press = { Outcome(go = Route(ScreenId.HOWTO)) },
             ),
         )
     }

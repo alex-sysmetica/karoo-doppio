@@ -124,6 +124,17 @@ class VoiceScreenTest {
         assertTrue(ctx.stored.state.voiceAsked)
     }
 
+    /** After Light or dark app? the page has that one under it, so it has a back pill (KE-176). */
+    @Test
+    fun afterTheNightPageItGoesBackToIt() {
+        val editor = FakeEditor(ScreenFixtures.line(EN, "voiceNew__fresh").ui)
+        val line = ScreenFixtures.line(EN, "voiceNew__fresh")
+        val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor, root = false), PX)
+        val frame = VoiceScreen.build(ctx)
+        assertEquals(MarkIds.BACK, (frame.element("back") as Pill).icon)
+        assertEquals(Outcome(reset = Route(ScreenId.HOME)), frame.stop("next").press(ctx))
+    }
+
     /**
      * Skip setup counts as asked where the setup has the page. In a language with one voice the
      * rider is asked once it has two.

@@ -22,6 +22,7 @@ import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightIdle
 import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
@@ -31,6 +32,8 @@ import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
+import com.alex.karoo.doppio.app.core.sun.LastPlace
+import com.alex.karoo.doppio.app.core.sun.Place
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -232,7 +235,7 @@ class SettingsCodecTest {
 
     @Test
     fun everyEnumConstantIsReadAndWrittenAsItsStoredText() {
-        val ofOthers = setOf("CardColour", "TapIconColour", "ZoneDetail", "NightMode")
+        val ofOthers = setOf("CardColour", "TapIconColour", "ZoneDetail", "NightMode", "NightIdle")
         assertEquals(codec.enumTexts.keys, enumKeys.values.toSet() + ofOthers)
         for ((key, name) in enumKeys) {
             val texts = codec.enumTexts.getValue(name)
@@ -258,30 +261,55 @@ class SettingsCodecTest {
     fun anAppRecordWithoutACardColourReadsBlue() =
         assertEquals(CardColour.BLUE, codec.app("{}")?.cardColour)
 
-    /** Night mode (KE-176), there and back, the default too once the rider picked it. */
+    /** Light or dark app? (KE-176), there and back, the default too once the rider picked it. */
     @Test
-    fun nightModeIsReadAndWrittenAsItsStoredText() {
-        val kv = MapKeyValue("app" to """{"nightMode":"off"}""")
-        for (mode in listOf(NightMode.ON, NightMode.KAROO, NightMode.OFF)) {
+    fun lightOrDarkIsReadAndWrittenAsItsStoredText() {
+        val kv = MapKeyValue("app" to """{"nightMode":"light"}""")
+        for (mode in listOf(NightMode.DARK, NightMode.AUTO, NightMode.LIGHT)) {
             edit(kv) { copy(app = app.copy(nightMode = mode)) }
             assertEquals("""{"nightMode":"${mode.name.lowercase()}"}""", kv.map["app"])
             assertEquals(mode, codec.read(kv).snapshot.app.nightMode)
         }
+        val idle = MapKeyValue("app" to """{"nightIdle":"light"}""")
+        for (way in listOf(NightIdle.DARK, NightIdle.SUNSET, NightIdle.LIGHT)) {
+            edit(idle) { copy(app = app.copy(nightIdle = way)) }
+            assertEquals("""{"nightIdle":"${way.name.lowercase()}"}""", idle.map["app"])
+            assertEquals(way, codec.read(idle).snapshot.app.nightIdle)
+        }
     }
 
     /**
-     * A record of a build without night mode goes with the Karoo, its card on Home not seen. A
+     * A record of a build before Light or dark app? is Automatic, and its rider was not asked. A
      * way that only a later build has reads as the default too, and stays stored.
      */
     @Test
-    fun aRecordWithoutNightModeOrWithAnUnknownOneGoesWithTheKaroo() {
+    fun aRecordWithoutLightOrDarkOrWithAnUnknownWayIsAutomatic() {
         val app = codec.app("""{"updateNotices":false}""")!!
-        assertEquals(NightMode.KAROO, app.nightMode)
-        assertEquals(false, codec.state("""{"introDone":true}""")!!.nightSeen)
+        assertEquals(NightMode.AUTO, app.nightMode)
+        assertEquals(NightIdle.SUNSET, app.nightIdle)
+        assertEquals(false, codec.state("""{"introDone":true}""")!!.nightAsked)
         val kv = MapKeyValue("app" to """{"nightMode":"dusk"}""")
-        assertEquals(NightMode.KAROO, codec.read(kv).snapshot.app.nightMode)
+        assertEquals(NightMode.AUTO, codec.read(kv).snapshot.app.nightMode)
         edit(kv) { copy(app = app.copy(updateNotices = false)) }
         assertEquals("""{"nightMode":"dusk","updateNotices":false}""", kv.map["app"])
+    }
+
+    /** Where the last ride was: whole degrees and the zone, or nothing at all. */
+    @Test
+    fun theLastPlaceIsThereAndBackAndABrokenOneIsNone() {
+        val place = LastPlace(Place(lat = -34, lng = 151), "Australia/Sydney")
+        val text = SettingsCodec.placeText(place)
+        assertEquals("""{"lat":-34,"lng":151,"zone":"Australia/Sydney"}""", text)
+        assertEquals(place, SettingsCodec.readPlace(MapKeyValue("place" to text)))
+        val broken = listOf(
+            "", "[]", "{}", """{"lat":52,"lng":21}""",
+            """{"lat":91,"lng":21,"zone":"Europe/Oslo"}""",
+            """{"lat":52,"lng":181,"zone":"Europe/Oslo"}""",
+        )
+        for (bad in broken) {
+            assertEquals(bad, null, SettingsCodec.readPlace(MapKeyValue("place" to bad)))
+        }
+        assertEquals(null, SettingsCodec.readPlace(MapKeyValue()))
     }
 
     // What this build does not know.
@@ -794,9 +822,10 @@ class SettingsCodecTest {
             listOf(key) + recordProperties.getValue(key).map { "$key.$it" }
         }
         val ride = listOf("ride") + properties<RideMemory>().map { "ride.$it" }
+        val place = listOf("place", "place.lat", "place.lng", "place.zone")
         assertEquals(
             (listOf("schema") + fields + rest).map { "doppio/$it" } +
-                ride.map { "doppio_runtime/$it" },
+                (ride + place).map { "doppio_runtime/$it" },
             codec.keys,
         )
     }
@@ -842,7 +871,8 @@ class SettingsCodecTest {
             "MainTone" to listOf("default", "muted"),
             "Bold" to listOf("off", "plus_1", "plus_2", "plus_3"),
             "CardColour" to listOf("blue", "purple"),
-            "NightMode" to listOf("off", "on", "karoo"),
+            "NightMode" to listOf("auto", "light", "dark"),
+            "NightIdle" to listOf("sunset", "light", "dark"),
         ),
         codec.enumTexts,
     )

@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.NightMode
+import com.alex.karoo.doppio.app.core.model.NightNow
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -23,25 +24,25 @@ class LookTest {
         assertNull(look.pictures)
     }
 
-    /** The Karoo's ride pages are dark, so the pages are, until the rider says otherwise. */
+    /** In a ride the pages are as the Karoo's ride pages, until the rider says otherwise. */
     @Test
-    fun theKaroosNightIsThePagesToo() {
-        assertEquals("night", look(AppSettings(), karooNight = true).pictures)
-        val off = AppSettings(nightMode = NightMode.OFF)
-        assertNull(look(off, karooNight = true).pictures)
+    fun inARideTheKaroosNightIsThePagesToo() {
+        assertEquals("night", look(AppSettings(), now = DARK_RIDE).pictures)
+        val light = AppSettings(nightMode = NightMode.LIGHT)
+        assertNull(look(light, now = DARK_RIDE).pictures)
     }
 
     /**
-     * The Karoo went dark while a page was on screen or the app away: no store changed, and the
+     * The sun went down while a page was on screen or the app away: no store changed, and the
      * page is built again all the same.
      */
     @Test
     fun aPageFromBeforeDuskIsStaleAfterIt() {
         val guard = ShownGuard<ShellController.Read>()
-        guard.lastRead = read(AppSettings(), karooNight = false)
+        guard.lastRead = read(AppSettings(), NightNow())
         guard.showing(Any(), shown = null)
-        assertFalse(guard.stale { read(AppSettings(), karooNight = false) })
-        assertTrue(guard.stale { read(AppSettings(), karooNight = true) })
+        assertFalse(guard.stale { read(AppSettings(), NightNow()) })
+        assertTrue(guard.stale { read(AppSettings(), NightNow(sunDown = true)) })
     }
 
     @Test
@@ -54,18 +55,22 @@ class LookTest {
         assertEquals(StyleSettings().colour, look(night).colour)
     }
 
-    private val night = AppSettings(nightMode = NightMode.ON)
+    private val night = AppSettings(nightMode = NightMode.DARK)
 
     private fun look(
         app: AppSettings,
         screen: ScreenId = ScreenId.HOME,
-        karooNight: Boolean = false,
-    ) = ShellController.look(screen, read(app, karooNight))
+        now: NightNow = NightNow(),
+    ) = ShellController.look(screen, read(app, now))
 
-    private fun read(app: AppSettings, karooNight: Boolean) = ShellController.Read(
+    private fun read(app: AppSettings, now: NightNow) = ShellController.Read(
         UiState(List(10) { FieldConfig() }, StyleSettings(), app, AppState()),
         tag = "en-US",
         zone = "Europe/Berlin",
-        karooNight = karooNight,
+        night = now,
     )
+
+    private companion object {
+        val DARK_RIDE = NightNow(riding = true, karoo = true)
+    }
 }

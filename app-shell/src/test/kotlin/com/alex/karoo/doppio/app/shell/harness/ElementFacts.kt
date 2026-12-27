@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.IconLeads
+import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.VoiceCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
@@ -82,7 +83,7 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
 }
 
 /** The types whose elements have a picture. */
-private val PICTURED = setOf("illus", "illus.r", "step", "voice")
+private val PICTURED = setOf("illus", "illus.r", "step", "voice", "night")
 
 /** The types whose elements can have a tag. */
 private val TAGGED = setOf("row", "opt", "card", "democ")
@@ -168,6 +169,10 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
     )
     is VoiceCard -> facts(
         "voice", name + examples.flatten(),
+        "selected" to selected, "picture" to picture.line(animated = false),
+    )
+    is NightCard -> facts(
+        "night", name + line + label,
         "selected" to selected, "picture" to picture.line(animated = false),
     )
     is ZoneRows -> facts(

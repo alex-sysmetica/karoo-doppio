@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.ui
 
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.NightNow
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.shell.Env
 import com.alex.karoo.doppio.app.shell.UiState
@@ -115,13 +116,13 @@ class ShownGuardTest {
             UiState(emptyList(), StyleSettings(), AppSettings(), AppState()),
             tag = "en-US",
             zone = "Europe/Berlin",
-            karooNight = false,
+            night = NightNow(),
         )
         fun built(clock24h: Boolean) = ShellController.Built(
             read,
             Env(
                 "1.0.0", systemLang = null, notices = "", animate = true, clock24h = clock24h,
-                karooNight = false,
+                night = NightNow(),
             ),
         )
         val guard = ShownGuard<ShellController.Built>().apply {

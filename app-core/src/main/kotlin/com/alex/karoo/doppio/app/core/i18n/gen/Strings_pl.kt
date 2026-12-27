@@ -384,7 +384,7 @@ object StringsPl : Strings {
             "secondary_size" to "Rozmiar drugiej",
             "select" to "Wybierz",
             "settings" to "Ustawienia",
-            "settings_accessibility_sub" to "Ruch, obrazek na Starcie i przyciski.",
+            "settings_accessibility_sub" to "Teksty, ruch, obrazek na Starcie i przyciski.",
             "settings_cards_help" to "Karty Pól i Stylu. Wył.: bez nowych kart; obecna znika po " +
                 "dotknięciu.",
             "settings_debug_logs_help" to "Zapisuje, co robi Doppio, żeby łatwiej było znaleźć i " +
@@ -528,10 +528,10 @@ object StringsPl : Strings {
             "vam" to "VAM",
             "version_line" to "Wersja {0}",
             "voice_cafe" to "Włoska kawiarnia",
-            "voice_desc" to "Ta sama aplikacja, dwa style mówienia.",
+            "voice_desc" to "Jedna aplikacja, dwa sposoby mówienia.",
             "voice_example" to "„{0}”",
             "voice_heading" to "Jak ma mówić Doppio?",
-            "voice_later" to "Zmienisz to później: Ustawienia › Ułatwienia dostępu.",
+            "voice_later" to "Zmienisz to potem: Ustawienia\u00A0› Ułatwienia\u00A0dostępu.",
             "voice_mechanic" to "Mechanik",
             "voice_new" to "Nowość w {0}",
             "voice_row" to "Jak mówi Doppio",

@@ -386,7 +386,7 @@ object StringsUk : Strings {
             "secondary_size" to "Розмір другого",
             "select" to "Вибрати",
             "settings" to "Налаштування",
-            "settings_accessibility_sub" to "Рух, картинка на Головній і кнопки.",
+            "settings_accessibility_sub" to "Тексти, рух, картинка на Головній і кнопки.",
             "settings_cards_help" to "Картки «Поля» і «Стиль». Вимкнено: нових карток немає; " +
                 "наявна зникне після дотику.",
             "settings_debug_logs_help" to "Записує, що робить Doppio, щоб помилку було легше " +
@@ -525,13 +525,13 @@ object StringsUk : Strings {
             "update_text" to "На цьому Karoo версія {0}. Відкрий, щоб побачити нову.",
             "vam" to "VAM",
             "version_line" to "Версія {0}",
-            "voice_cafe" to "Італійська кав’ярня",
-            "voice_desc" to "Той самий застосунок, дві манери.",
+            "voice_cafe" to "Кав’ярня",
+            "voice_desc" to "Застосунок той самий, слова різні.",
             "voice_example" to "«{0}»",
             "voice_heading" to "Як має говорити Doppio?",
-            "voice_later" to "Змінити можна потім: Налаштування › Спеціальні можливості.",
+            "voice_later" to "Зміниш потім: Налаштування\u00A0› Спеціальні\u00A0можливості.",
             "voice_mechanic" to "Механік",
-            "voice_new" to "Нове у {0}",
+            "voice_new" to "Нове у версії {0}",
             "voice_row" to "Як говорить Doppio",
             "w_kg" to "Вт/кг",
             "welcome_body" to "Від райдерів Karoo для райдерів Karoo. Налаштуєш, поки еспресо " +

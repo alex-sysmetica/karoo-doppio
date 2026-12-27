@@ -76,7 +76,7 @@ class StringTablesTest {
      */
     @Test
     fun theMechanicHasATextWhereverTheCafeHasOne() {
-        assertTrue("English has both voices", Lang("en") in mechanics)
+        assertEquals("every language has both voices", StringTables.langs.toSet(), mechanics.keys)
         val problems = mutableListOf<String>()
         for ((lang, mechanic) in mechanics) {
             val cafe = StringTables.strings(lang)
@@ -97,6 +97,25 @@ class StringTablesTest {
             }
         }
         assertTrue("$problems", problems.isEmpty())
+    }
+
+    /**
+     * The page that asks for the voice shows its own texts in whichever voice is in use, so they
+     * are the same in both; what each card quotes differs (KE-193).
+     */
+    @Test
+    fun theVoicePageSaysTheSameInBothVoicesAndQuotesTwoThatDiffer() {
+        val page = (StringIds.SHIPS + StringIds.SPOKEN).filter { it.value.startsWith("voice_") }
+        assertEquals(8, page.size)
+        for ((lang, mechanic) in mechanics) {
+            val cafe = StringTables.strings(lang)
+            for (id in page + StringIds.SETTINGS_ACCESSIBILITY_SUB) {
+                assertEquals("${lang.value} ${id.value}", cafe[id], mechanic[id])
+            }
+            for (id in listOf(StringIds.SETUP1_HEADING, StringIds.HOME_NEWS_HEADING)) {
+                assertNotEquals("${lang.value} ${id.value}", cafe[id], mechanic[id])
+            }
+        }
     }
 
     /** The mechanic's texts on request, where the language has them; else the café's. */

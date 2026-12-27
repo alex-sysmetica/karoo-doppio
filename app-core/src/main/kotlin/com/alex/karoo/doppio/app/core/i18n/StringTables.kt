@@ -6,11 +6,15 @@ import com.alex.karoo.doppio.app.core.i18n.gen.FieldNamesJa
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNamesPl
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNamesUk
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsDe
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsDeMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsEn
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsEnMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsJa
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsJaMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsPl
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsPlMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsUk
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsUkMechanic
 import com.alex.karoo.doppio.app.core.model.Lang
 
 /**
@@ -28,11 +32,14 @@ object StringTables {
         listOf(StringsEn, StringsDe, StringsPl, StringsUk, StringsJa).associateBy { it.lang }
 
     /**
-     * The mechanic's texts, by language. A language without them here has one voice, the café: the
-     * app then neither asks for a voice nor shows its row. Another table joins this list.
+     * The mechanic's texts, by language: all five have them (KE-193). A language without them here
+     * has one voice, the café: the app then neither asks for a voice nor shows its row.
      */
     private val mechanicByLang: Map<Lang, Strings> =
-        listOf(StringsEnMechanic).associateBy { it.lang }
+        listOf(
+            StringsEnMechanic, StringsDeMechanic, StringsPlMechanic, StringsUkMechanic,
+            StringsJaMechanic,
+        ).associateBy { it.lang }
 
     private val fieldNamesByLang: Map<Lang, FieldNames> =
         listOf(FieldNamesEn, FieldNamesDe, FieldNamesPl, FieldNamesUk, FieldNamesJa)

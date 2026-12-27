@@ -75,12 +75,14 @@ sealed interface FieldContent {
      * in the Header style. Where the cell has no room for the row, the first stands alone.
      * [meters]: the cards whose zone has a bar per zone, by their number from 0, in place of
      * [FieldStyle.zoneMeter], which is for one field. [focus]: the one card the app shows in full,
-     * the others faint; `null` on a ride page.
+     * the others faint; `null` on a ride page. [sign]: what tells the field by its name where the
+     * row has no room; `null` on a ride page and in the app.
      */
     data class Cards(
         val cards: List<Values>,
         val meters: Set<Int> = emptySet(),
         val focus: Int? = null,
+        val sign: RowSign? = null,
     ) : FieldContent {
         init {
             require(cards.isNotEmpty()) { "FieldContent.Cards: no card" }
@@ -97,6 +99,36 @@ sealed interface FieldContent {
         val hint: String,
         val hintShort: String,
     ) : FieldContent
+}
+
+/**
+ * How a row of cards says which field it is in a cell without room for the row, where its first
+ * card alone looks like any other field: by its [name], as [look] has it. For the Karoo's previews
+ * only. On a ride page the first card is all there is.
+ */
+data class RowSign(val name: String, val look: Look) {
+    enum class Look {
+        /** In the page editor: the first card, with the name on a stripe across its corner. */
+        STRIPE,
+
+        /** In the list of fields: the whole row in small, with the name on a banner over it. */
+        SMALL_ROW,
+        ;
+
+        companion object {
+            /**
+             * The list of fields (SELECT DATA) shows every field in a view of 240 × 128 px (KOS
+             * 1.674), and nothing else tells it from the editor. A half-width cell of a page is
+             * 236 or 238 px wide. One without the Karoo's cards may be as large as the list's: it
+             * then has the small row, which says as well which field it is.
+             */
+            fun of(view: ViewInfo): Look =
+                if (view.w == LIST_W && view.h == LIST_H) SMALL_ROW else STRIPE
+
+            private const val LIST_W = 240
+            private const val LIST_H = 128
+        }
+    }
 }
 
 /** A header name as the table holds it: the full name and its short steps, longest first. */

@@ -354,6 +354,10 @@ class FixtureReadersTest {
         DrawOp.Icon(IconId("dp_glyph"), 8.0, 1.0, 29.0, ColourRole.UnsetInk),
         DrawOp.Icon(IconId("speed"), 8.0, 1.0, 29.0, ColourRole.MainIcon),
         DrawOp.Icon(IconId("speed"), 8.0, 1.0, 29.0, ColourRole.IdleIcon),
+        DrawOp.Line("TRIO", 1.0, 2.0, 24.0, Face.CHIP, ColourRole.SignInk, turnDeg = -45.0),
+        DrawOp.Poly(listOf(0.0, 1.0, 1.0, 0.0), ColourRole.Sign),
+        DrawOp.Poly(listOf(0.0, 1.0, 1.0, 0.0), ColourRole.SignRim),
+        DrawOp.Poly(listOf(0.0, 1.0, 1.0, 0.0), ColourRole.SignHills),
         DrawOp.Glyph('4', 3.0, 2.0, 40.0, ColourRole.Secondary, 0.8, Face.LABEL, stroke = 0.8),
     )
 
@@ -378,6 +382,23 @@ class FixtureReadersTest {
             """{"op":"Glyph","ch":"4","x":3,"baseline":2,"size":40,"scaleY":0.8,""" +
                 """"face":"label","stroke":0.8,"role":"Secondary"}""",
             o.getValue("ops").jsonArray.last().toString(),
+        )
+    }
+
+    /** A card's place is written, and what is not its default: a small row is told from a row. */
+    @Test
+    fun aCardIsWrittenWithItsPlace() {
+        val fit = FitInfo(70, 0, null, 1, 0, "HR", 28.5, 70, true, null, null, 6.75)
+        val card = FieldPlan(160, 148, emptyList(), fit, 0)
+        fun keys(placed: PlacedCard): Map<String, String> {
+            val json = PlanJson.encode(card.copy(cards = listOf(placed)))
+            return Json.parseToJsonElement(json).jsonObject.getValue("cards").jsonArray.single()
+                .jsonObject.filterKeys { it != "plan" }.mapValues { it.value.toString() }
+        }
+        assertEquals(mapOf("x" to "159"), keys(PlacedCard(159, card)))
+        assertEquals(
+            mapOf("x" to "80", "alpha" to "0.3", "y" to "49", "scale" to "0.5"),
+            keys(PlacedCard(80, card, alpha = 0.3, y = 49, scale = 0.5)),
         )
     }
 

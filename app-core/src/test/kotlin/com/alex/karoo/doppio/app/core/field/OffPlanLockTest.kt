@@ -44,8 +44,8 @@ import org.junit.Test
  *
  * The text that is hashed prints the fields of [FieldPlan], [FitInfo] and each [DrawOp] that
  * exist now, one by one, each number as [Double.toString] gives it, so a field added later with
- * a default of 0 does not change it. A glyph's stroke, added since, is printed only when it is
- * not 0. A failure names the cells that changed.
+ * a default of 0 does not change it. A glyph's stroke and a line's turn, added since, are printed
+ * only when they are not 0. A failure names the cells that changed.
  */
 class OffPlanLockTest {
     @Test
@@ -161,8 +161,11 @@ class OffPlanLockTest {
                 // Printed only when it is not 0, so every hash pinned before it still holds.
                 if (op.stroke.toRawBits() != 0L) append("w ").d(op.stroke)
             }
-            is DrawOp.Line -> append("|L ").s(op.text).d(op.x).d(op.baseline).d(op.size)
-                .s(op.face.name).role(op.role).d(op.outline)
+            is DrawOp.Line -> {
+                append("|L ").s(op.text).d(op.x).d(op.baseline).d(op.size)
+                    .s(op.face.name).role(op.role).d(op.outline)
+                if (op.turnDeg != 0.0) append("t ").d(op.turnDeg)
+            }
             is DrawOp.Box -> append("|B ").d(op.l).d(op.t).d(op.r).d(op.b).d(op.radius)
                 .role(op.role).d(op.alpha)
             is DrawOp.Poly -> append("|Y ").ds(op.pts).role(op.role)
@@ -184,6 +187,10 @@ class OffPlanLockTest {
         ColourRole.Secondary -> s("Secondary")
         ColourRole.Cell -> s("Cell")
         ColourRole.CardEdge -> s("CardEdge")
+        ColourRole.Sign -> s("Sign")
+        ColourRole.SignRim -> s("SignRim")
+        ColourRole.SignInk -> s("SignInk")
+        ColourRole.SignHills -> s("SignHills")
         ColourRole.DialTrack -> s("DialTrack")
         ColourRole.UnsetInk -> s("UnsetInk")
         is ColourRole.ZoneFill -> s("ZoneFill").n(role.n).n(role.of).s(role.kind.name)

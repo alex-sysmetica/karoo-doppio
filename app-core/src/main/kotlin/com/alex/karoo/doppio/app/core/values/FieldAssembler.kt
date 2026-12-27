@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.NameProbe
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.Theme
@@ -54,7 +55,8 @@ import java.time.ZoneId
  *   [MainText.Words], [Second.Missing] or [Second.Held], and the icons stay.
  * - Two durations in one Blend are written in the same unit ([PairUnit]), live and as samples.
  * - Names, `BLEND n` and the zone word come from [AssembleCtx.names], the field's own words from
- *   [AssembleCtx.fieldStrings], each as its table holds it: no case changes.
+ *   [AssembleCtx.fieldStrings], each as its table holds it: no case changes. Only the name on a
+ *   [RowSign] is put in capitals here, as the names of the values are: the app writes it "Trio".
  */
 object FieldAssembler {
     /**
@@ -106,22 +108,29 @@ object FieldAssembler {
         )
     }
 
-    /** [special] with samples. [focus]: the card a page is about, the others are faint. */
+    /**
+     * [special] with samples. [focus]: the card a page is about, the others are faint. [sign]: how
+     * the field says its name in a preview without room for the row. In small it has the short
+     * names, whatever the rider's choice: a long one would be too small to read.
+     */
     fun specialSample(
         slot: SpecialSlot,
         config: SpecialConfig,
         ctx: AssembleCtx,
         focus: Int? = null,
+        sign: RowSign.Look? = null,
     ): FieldContent {
         val cards = cardsOf(config, config.cards, ctx)
             ?: return unset(ctx.names.special(slot.n), ctx, taps = false)
-        val on = ctx.copy(names = CardFieldNames(ctx.names, config.names))
+        val names = if (sign == RowSign.Look.SMALL_ROW) CardNames.SHORT else config.names
+        val on = ctx.copy(names = CardFieldNames(ctx.names, names))
         return FieldContent.Cards(
             cards.mapIndexed { i, pair ->
                 sampled(config.cards[i], pair, on, config.cards[i].zoneDetail.onCard())
             },
             meters = metersOf(config),
             focus = focus,
+            sign = sign?.let { RowSign(ctx.fieldStrings[StringIds.TRIO].uppercase(), it) },
         )
     }
 

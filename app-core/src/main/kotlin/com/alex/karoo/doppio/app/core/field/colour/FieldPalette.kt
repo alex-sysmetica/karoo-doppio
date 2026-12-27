@@ -32,6 +32,7 @@ class FieldPalette private constructor(
     private val secondary: Fill,
     private val cell: Fill,
     private val cardEdge: Fill,
+    private val sign: SignColours,
     private val dialTrack: Fill,
     private val unsetInk: Fill,
     private val zones: ZoneChipColours,
@@ -51,6 +52,10 @@ class FieldPalette private constructor(
         ColourRole.Secondary -> secondary
         ColourRole.Cell -> cell
         ColourRole.CardEdge -> cardEdge
+        ColourRole.Sign -> sign.fill
+        ColourRole.SignRim -> sign.rim
+        ColourRole.SignInk -> sign.ink
+        ColourRole.SignHills -> sign.hills
         ColourRole.DialTrack -> dialTrack
         ColourRole.UnsetInk -> unsetInk
         is ColourRole.ZoneFill -> Fill.Solid(zones.fill(role.n, role.of))
@@ -88,6 +93,7 @@ class FieldPalette private constructor(
                 secondary = Fill.Solid(secondary),
                 cell = Fill.Solid(argb(theme.cell)),
                 cardEdge = Fill.Solid(argb(theme.border)),
+                sign = SignColours.of(rider, argb(theme.cell), tokens),
                 dialTrack = Fill.Solid(argb(theme.dialTrack)),
                 unsetInk = Fill.Solid(grey),
                 zones = ZoneChipColours(
@@ -101,5 +107,20 @@ class FieldPalette private constructor(
                 ),
             )
         }
+    }
+}
+
+/** The colours of a [com.alex.karoo.doppio.app.core.field.RowSign]. */
+private class SignColours(val fill: Fill, val rim: Fill, val ink: Fill, val hills: Fill) {
+    companion object {
+        /** How much of the card is in the hills' colour: they stay behind the name. */
+        private const val PALE = 0.6
+
+        fun of(rider: Int, cell: Int, tokens: FieldTokens) = SignColours(
+            fill = Fill.Solid(rider),
+            rim = Fill.Solid(mix(rider, BLACK, tokens.proposal.zoneChip.edgeDarken)),
+            ink = Fill.Solid(inkOn(rider)),
+            hills = Fill.Solid(mix(rider, cell, PALE)),
+        )
     }
 }

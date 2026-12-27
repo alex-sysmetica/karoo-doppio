@@ -89,11 +89,20 @@ interface SecondaryRules {
          * the headers stay together at the top, and the cards of a row have them level.
          */
         fun inCard(rules: SecondaryRules): SecondaryRules = InCard(rules)
+
+        /** [rules] with a second value [by] steps smaller, and the main at the rider's own step. */
+        fun smaller(rules: SecondaryRules, by: Int): SecondaryRules =
+            if (by == 0) rules else Smaller(rules, by)
     }
 
     private data class InCard(private val rules: SecondaryRules) : SecondaryRules by rules {
         override val leastStep: Int = SecondarySize.entries.minOf { it.step }
         override val linesTogether: Boolean = true
+    }
+
+    private data class Smaller(private val rules: SecondaryRules, private val by: Int) :
+        SecondaryRules by rules {
+        override fun second(step: Int, s0: Int, sMax: Int): Int = rules.second(step - by, s0, sMax)
     }
 
     /**

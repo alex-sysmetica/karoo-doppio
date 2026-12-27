@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.layout.HeaderOptions
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
 import com.alex.karoo.doppio.app.core.field.layout.NameLines
 import com.alex.karoo.doppio.app.core.field.layout.NameMode
+import com.alex.karoo.doppio.app.core.field.layout.RowSigns
 import com.alex.karoo.doppio.app.core.field.layout.SafePlan
 import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.field.layout.TapIconPlace
@@ -89,18 +90,31 @@ class FieldEngine(
     fun plan(spec: FieldSpec): FieldPlan = call { each(spec, ::planned) }
 
     /** Never throws: the name on one line by Best fit, the main alone at its alone size. */
-    fun safePlan(spec: FieldSpec): FieldPlan = call { each(spec) { plan(it, SafePlan) } }
+    fun safePlan(spec: FieldSpec): FieldPlan = call {
+        // Without its sign: a failure there must not cost the field its values.
+        val row = spec.content as? FieldContent.Cards
+        each(if (row == null) spec else spec.copy(content = row.copy(sign = null))) {
+            plan(it, SafePlan)
+        }
+    }
 
     /**
      * [one] of [spec], or a row of cards with [one] of each ([CardRow]). A card's cell has the
      * numbers of a half-width one, and no card has a tap icon: its number fills it. Where the row
-     * has no room the first card is the field, tap icon and all.
+     * has no room the first card is the field, tap icon and all, or what the row's sign makes of
+     * it ([RowSigns]).
      */
     private fun each(spec: FieldSpec, one: (FieldSpec) -> FieldPlan): FieldPlan {
         val row = spec.content as? FieldContent.Cards ?: return one(spec)
         fun style(card: Int) = spec.style.copy(zoneMeter = card in row.meters)
-        val places = CardRow.places(spec.cell.m, row.cards.size, le)
-            ?: return one(spec.copy(content = row.cards.first(), style = style(0)))
+        val places = CardRow.places(spec.cell.m, row.cards.size, le) ?: run {
+            val first = spec.copy(content = row.cards.first(), style = style(0))
+            return when (row.sign?.look) {
+                null -> one(first)
+                RowSign.Look.STRIPE -> RowSigns.striped(row.sign.name, first, le, one)
+                RowSign.Look.SMALL_ROW -> small(spec, row, row.sign.name, one)
+            }
+        }
         val rules = SecondaryRules.inCard(spec.style.secondaryRules)
         val cards = places.mapIndexed { i, place ->
             val card = spec.copy(
@@ -113,6 +127,18 @@ class FieldEngine(
             spec.cell.m.w, spec.cell.m.h, cards, lines = !spec.env.cardsOff, focus = row.focus,
             le = le,
         )
+    }
+
+    /** The [row] as the app shows it, in small under its [name]. */
+    private fun small(
+        spec: FieldSpec,
+        row: FieldContent.Cards,
+        name: String,
+        one: (FieldSpec) -> FieldPlan,
+    ): FieldPlan {
+        val cell = Cells.of(checkNotNull(cells.byKey(SpecialCell.KEY)), spec.cell.exact, le)
+        val whole = spec.copy(cell = cell, content = row.copy(sign = null), tapIcon = null)
+        return RowSigns.small(spec.cell.m, name, each(whole, one), le)
     }
 
     /**

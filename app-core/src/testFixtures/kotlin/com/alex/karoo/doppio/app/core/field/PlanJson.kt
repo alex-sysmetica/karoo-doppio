@@ -45,6 +45,8 @@ object PlanJson {
                             buildJsonObject {
                                 put("x", card.x)
                                 if (card.alpha < 1) put("alpha", card.alpha)
+                                if (card.y != 0) put("y", card.y)
+                                if (card.scale != 1.0) put("scale", card.scale)
                                 put("plan", encoded(card.plan))
                             },
                         )
@@ -96,6 +98,8 @@ object PlanJson {
                 put("size", op.size)
                 put("face", JsonPrimitive(op.face.name.lowercase()))
                 put("outline", op.outline)
+                // Upright is the default: only a turned line says so.
+                if (op.turnDeg != 0.0) put("turnDeg", op.turnDeg)
                 put("role", encode(op.role))
             }
             is DrawOp.Box -> {
@@ -162,6 +166,7 @@ object PlanJson {
                 face = o.enum<Face>("face"),
                 role = role,
                 outline = o.num("outline"),
+                turnDeg = if ("turnDeg" in o) o.num("turnDeg") else 0.0,
             )
             "Box" -> DrawOp.Box(
                 l = o.num("l"),
@@ -207,6 +212,10 @@ object PlanJson {
         "Secondary" to ColourRole.Secondary,
         "Cell" to ColourRole.Cell,
         "CardEdge" to ColourRole.CardEdge,
+        "Sign" to ColourRole.Sign,
+        "SignRim" to ColourRole.SignRim,
+        "SignInk" to ColourRole.SignInk,
+        "SignHills" to ColourRole.SignHills,
         "DialTrack" to ColourRole.DialTrack,
         "UnsetInk" to ColourRole.UnsetInk,
     )

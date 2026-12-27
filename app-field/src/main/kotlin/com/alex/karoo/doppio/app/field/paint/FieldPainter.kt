@@ -41,7 +41,8 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
         drawOps(canvas, plan.ops) { palette.argb(it) }
         for (card in plan.cards) {
             val save = if (card.alpha < 1) layer(canvas, card) else canvas.save()
-            canvas.translate(card.x.toFloat(), 0f)
+            canvas.translate(card.x.toFloat(), card.y.toFloat())
+            canvas.scale(card.scale.f, card.scale.f)
             draw(canvas, card.plan, palette)
             canvas.restoreToCount(save)
         }
@@ -53,7 +54,9 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
 
     /** A layer for a faint [card]: what is drawn in it is laid down as one, at the card's alpha. */
     private fun layer(canvas: Canvas, card: PlacedCard): Int {
-        rect.set(card.x.toFloat(), 0f, (card.x + card.plan.w).toFloat(), card.plan.h.toFloat())
+        val x = card.x.toFloat()
+        val y = card.y.toFloat()
+        rect.set(x, y, x + (card.plan.w * card.scale).f, y + (card.plan.h * card.scale).f)
         return canvas.saveLayerAlpha(rect, (card.alpha * 255).roundToInt())
     }
 
@@ -94,15 +97,22 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
         canvas.restoreToCount(save)
     }
 
-    /** A text in a label face. An outline strokes the same text again, with round joins. */
+    /**
+     * A text in a label face, turned by [DrawOp.Line.turnDeg] about its origin. An outline strokes
+     * the same text again, with round joins.
+     */
     private fun line(canvas: Canvas, op: DrawOp.Line, argb: Int) {
+        val save = canvas.save()
+        if (op.turnDeg != 0.0) canvas.rotate(op.turnDeg.f, op.x.f, op.baseline.f)
         val paint = text(op.face, op.size, argb, 0.0)
         canvas.drawText(op.text, op.x.f, op.baseline.f, paint)
-        if (op.outline <= 0.0) return
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = op.outline.f
-        paint.strokeJoin = Paint.Join.ROUND
-        canvas.drawText(op.text, op.x.f, op.baseline.f, paint)
+        if (op.outline > 0.0) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = op.outline.f
+            paint.strokeJoin = Paint.Join.ROUND
+            canvas.drawText(op.text, op.x.f, op.baseline.f, paint)
+        }
+        canvas.restoreToCount(save)
     }
 
     /**

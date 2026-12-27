@@ -28,10 +28,16 @@ data class FieldPlan(
 )
 
 /**
- * One card of a row: its left edge [x] in px of the field, and what is drawn in it, at [alpha]
- * from 0 to 1. [plan] alone is a field as any other.
+ * One card of a row: its left edge [x] and its top [y] in px of the field, and what is drawn in
+ * it, at [alpha] from 0 to 1 and [scale] times its size. [plan] alone is a field as any other.
  */
-data class PlacedCard(val x: Int, val plan: FieldPlan, val alpha: Double = 1.0)
+data class PlacedCard(
+    val x: Int,
+    val plan: FieldPlan,
+    val alpha: Double = 1.0,
+    val y: Int = 0,
+    val scale: Double = 1.0,
+)
 
 /**
  * One draw op, with final coordinates and one [ColourRole].
@@ -61,7 +67,8 @@ data class PlacedCard(val x: Int, val plan: FieldPlan, val alpha: Double = 1.0)
  *   `stroke × scaleY / 2` above and below; its advance stays. 0 is a plain fill.
  * - [DrawOp.Line] is a run of text in a label face. It is not the style enum
  *   `com.alex.karoo.doppio.app.core.field.Line`. [DrawOp.Line.outline] is the stroke that
- *   makes a chip's bold heavier.
+ *   makes a chip's bold heavier. [DrawOp.Line.turnDeg] turns it about its own origin, clockwise
+ *   on screen.
  * - [Box.alpha] below 1 dims a box (the meter bars above the current zone).
  * - [Icon] is the icon [Icon.id] in a square of [Icon.box] px with its top-left corner at
  *   ([Icon.x], [Icon.y]).
@@ -87,6 +94,7 @@ sealed interface DrawOp {
         val face: Face,
         val role: ColourRole,
         val outline: Double = 0.0,
+        val turnDeg: Double = 0.0,
     ) : DrawOp
 
     data class Box(
@@ -99,7 +107,7 @@ sealed interface DrawOp {
         val alpha: Double = 1.0,
     ) : DrawOp
 
-    /** The compact slash. */
+    /** The compact slash, and the slanted shapes of a [RowSign]. */
     data class Poly(val pts: List<Double>, val role: ColourRole) : DrawOp
 
     data class Icon(
@@ -153,6 +161,18 @@ sealed interface ColourRole {
 
     /** The line between two cards of a row ([FieldPlan.cards]): the colour of a card's border. */
     data object CardEdge : ColourRole
+
+    /** The stripe or the banner of a [RowSign]: the rider's colour. */
+    data object Sign : ColourRole
+
+    /** The edge of a [RowSign]'s stripe, a little darker, as a zone chip's. */
+    data object SignRim : ColourRole
+
+    /** The name on a [RowSign]. */
+    data object SignInk : ColourRole
+
+    /** The mountains behind a [RowSign]'s banner, under their ridge, which is [Sign]. */
+    data object SignHills : ColourRole
 
     data object DialTrack : ColourRole
 

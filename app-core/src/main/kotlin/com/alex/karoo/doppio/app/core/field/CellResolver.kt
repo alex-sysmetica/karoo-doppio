@@ -5,7 +5,7 @@ import kotlin.math.abs
 /**
  * What the Karoo says about one view, without an SDK type. `boundaries = false` gives
  * `FieldEnv.cardsOff = true`; [align] goes to `FieldEnv.align`. [preview] is true in the
- * Karoo's page editor.
+ * Karoo's page editor and in its list of fields ([RowSign.Look.of] tells them apart).
  */
 data class ViewInfo(
     val w: Int,

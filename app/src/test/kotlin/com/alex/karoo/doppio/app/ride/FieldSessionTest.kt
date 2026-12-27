@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FakeMetrics
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.FieldMetrics
+import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.Fill
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.FixtureMetrics
@@ -1960,6 +1961,51 @@ class FieldSessionTest(private val measured: Measured) {
         assertEquals(3, rig.cards().size)
         assertTrue(rig.sink.last.description, "--" !in rig.sink.last.description)
         assertNull(rig.sink.last.tap)
+    }
+
+    private fun FieldPlan.signs(): List<String> = ops.filterIsInstance<DrawOp.Line>()
+        .filter { it.role == ColourRole.SignInk }.map { it.text }
+
+    /**
+     * The Karoo's page editor and its list of fields say which field a Trio is where the row has
+     * no room: a stripe over its first card there, the whole row in small here.
+     */
+    @Test
+    fun aPreviewWithoutRoomForTheRowSaysWhichFieldItIs() = runTest {
+        val editor = special(view = VIEW.copy(w = 236, h = 125, preview = true))
+        editor.start()
+        assertEquals(listOf("TRIO"), editor.sink.last.plan.signs())
+        assertEquals(emptyList<Any>(), editor.sink.last.plan.cards)
+        assertEquals("TRIO", editor.cards()[0])
+        assertTrue(editor.cards()[1], editor.cards()[1].startsWith("SPEED, "))
+        assertEquals(2, editor.cards().size)
+        editor.assertHappy()
+
+        val list = special(view = VIEW.copy(w = 240, h = 128, gridH = 12, preview = true))
+        list.start()
+        assertEquals(listOf("TRIO"), list.sink.last.plan.signs())
+        assertEquals(3, list.sink.last.plan.cards.size)
+        assertEquals(240 to 128, list.sink.last.plan.let { it.w to it.h })
+        assertEquals("TRIO", list.cards()[0])
+        assertEquals(4, list.cards().size)
+        assertNull(list.sink.last.tap)
+        list.assertHappy()
+    }
+
+    /** Never on a ride, whatever the size of the cell, nor where the row has its room. */
+    @Test
+    fun aRidePageHasNoSign() = runTest {
+        val views = listOf(
+            VIEW, VIEW.copy(w = 236, h = 125), VIEW.copy(w = 240, h = 128, gridH = 12), WIDE,
+            WIDE.copy(preview = true),
+        )
+        for (view in views) {
+            val rig = special(view = view)
+            rig.start()
+            rig.send(ValueIds.SPEED, 10.0)
+            advance(1_000)
+            assertEquals("$view", emptyList<String>(), rig.sink.last.plan.signs())
+        }
     }
 
     /** The log names the field and each card's readings, by the keys the record has. */

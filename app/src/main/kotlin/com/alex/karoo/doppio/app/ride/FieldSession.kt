@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.catalogue.UnitFamily
 import com.alex.karoo.doppio.app.core.field.Align
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.CellResolver
+import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldEnv
@@ -16,6 +17,7 @@ import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.FitInfo
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
@@ -481,7 +483,7 @@ class FieldSession(
         is SpecialSlot -> {
             val config = (inputs.record as Record.OfSpecial).cfg
             if (sample) {
-                FieldAssembler.specialSample(slot, config, ctx)
+                FieldAssembler.specialSample(slot, config, ctx, sign = RowSign.Look.of(view))
             } else {
                 FieldAssembler.special(
                     slot, config, inputs.shown, readings, ctx, units, view.preview,
@@ -820,18 +822,23 @@ class FieldSession(
 }
 
 /**
- * The spoken text of a frame. A row of cards says each of them, the left one first. Of one field
- * it is the name as drawn by [plan], its lines joined by a space, then the
- * shown texts as drawn, joined with ", ". For [content] with values: the main text and the second
- * value as the plan fitted it, none where it was dropped. For the unset tile: its hint lines.
- * Data: no new copy.
+ * The spoken text of a frame. A row of cards says each of them, the left one first, and before
+ * them the name on its sign where [plan] has one. Of one field it is the name as drawn by [plan],
+ * its lines joined by a space, then the shown texts as drawn, joined with ", ". For [content] with
+ * values: the main text and the second value as the plan fitted it, none where it was dropped. For
+ * the unset tile: its hint lines. Data: no new copy.
  */
 internal fun spoken(plan: FieldPlan, content: FieldContent): String {
     if (content is FieldContent.Cards) {
+        val sign = plan.ops.filterIsInstance<DrawOp.Line>()
+            .filter { it.role == ColourRole.SignInk }.map { it.text }
         // Where the row has no room, the first card is the field.
-        if (plan.cards.isEmpty()) return spoken(plan, content.cards.first())
-        return plan.cards.zip(content.cards) { card, values -> spoken(card.plan, values) }
-            .joinToString(". ")
+        val cards = if (plan.cards.isEmpty()) {
+            listOf(spoken(plan, content.cards.first()))
+        } else {
+            plan.cards.zip(content.cards) { card, values -> spoken(card.plan, values) }
+        }
+        return (sign + cards).joinToString(". ")
     }
     val name = plan.fit.name.split('\n').filter { it.isNotBlank() }
     val shown = when (content) {

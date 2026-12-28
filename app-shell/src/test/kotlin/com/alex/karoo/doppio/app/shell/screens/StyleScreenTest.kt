@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
@@ -10,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
@@ -24,6 +26,7 @@ import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
@@ -150,6 +153,25 @@ class StyleScreenTest {
             (frame.element(id) as FieldOptionCard).fields.forEach { shot ->
                 assertEquals(id, bar, shot.style.lapAvgBar)
             }
+        }
+    }
+
+    /**
+     * The example of Lap average bar has one icon with a bar to show, the lap average's, and only
+     * where the bar is on: an average of the ride beside it would have a bar on both cards.
+     */
+    @Test
+    fun onlyTheLapAverageOfItsExampleHasABar() {
+        for (layout in Layout.entries) {
+            val frame = build(StyleSettings(layout = layout))
+            val fields = listOf("lb-0", "lb-1").map { id ->
+                val shot = (frame.element(id) as FieldOptionCard).fields.single()
+                shot.content as FieldContent.Values
+            }
+            assertEquals("the same field on both", fields[0], fields[1])
+            assertEquals(listOf(IconIds.LAP_AVG_SPEED), fields[0].icons)
+            val second = (fields[0].second as Second.Text).icon
+            assertEquals("the plain gauge", IconIds.SPEED, second)
         }
     }
 

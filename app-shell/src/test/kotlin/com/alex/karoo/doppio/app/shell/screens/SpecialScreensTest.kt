@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.CardNames
@@ -48,6 +49,7 @@ import com.alex.karoo.doppio.ui.TextMeasure
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.ViewState
+import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Heights
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -410,6 +412,11 @@ class SpecialScreensTest {
             assertEquals(height, card.rect.h, 0.0)
             assertEquals(cards[0].rect.h + Heights.tags(tags.size), card.rect.h, 1.0)
         }
+        // At the scale of every other card's field, with the chevron beside it (KE-206).
+        val scale = FieldCard.LIST_PREVIEW_W.toDouble() / PreviewCell.W
+        assertEquals(scale, WideFieldCard.SCALE, 0.002)
+        val beside = Dims.LIST_W - 2 * Dims.LIST_PAD - 12 - 16
+        assertTrue(WideFieldCard.FIELD_W <= beside)
         val said = frame.stops.take(fields.size).map { it.spoken.label }
         assertTrue(said[3], said[3].endsWith("Auto-switch, Custom style"))
         assertFalse(said[0], "Auto-switch" in said[0] || "Custom style" in said[0])

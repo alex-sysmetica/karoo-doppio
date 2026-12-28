@@ -209,10 +209,10 @@ data class WideFieldCard(
 
     companion object {
         /**
-         * The field's width, 396: the card's less [Dims.LIST_PAD] at each side, the chevron's 12 px
-         * and the 16 px before it, as wide as the gap after the preview of a [FieldCard].
+         * The field's width, 349: at the scale of the preview on every [FieldCard] of the list, so
+         * that a number is as large on all of them (KE-206).
          */
-        const val FIELD_W = Dims.LIST_W - 2 * Dims.LIST_PAD - 12 - 16
+        const val FIELD_W = SpecialCell.W * FieldCard.LIST_PREVIEW_W / PreviewCell.W
 
         /** The scale of the field, which is laid out in [SpecialCell]. */
         const val SCALE = FIELD_W.toDouble() / SpecialCell.W

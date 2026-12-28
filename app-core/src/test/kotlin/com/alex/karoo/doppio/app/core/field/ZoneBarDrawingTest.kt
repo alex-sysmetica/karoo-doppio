@@ -51,9 +51,9 @@ class ZoneBarDrawingTest {
         assertEquals(Face.CHIP to 0.0, number.face to number.outline)
     }
 
-    /** Without a number now every part is there and empty, and nothing else is. */
+    /** Without a number now every part is there and empty, as wide as the others, and no more. */
     @Test
-    fun withoutANumberEveryPartIsEmptyAtItsPlace() {
+    fun withoutANumberEveryPartIsEmpty() {
         val empty = draw(now = null)
         assertEquals(List(5) { ColourRole.ZoneOff }, boxes(empty).map { it.role })
         assertEquals(5, empty.size)
@@ -182,7 +182,7 @@ class ZoneBarDrawingTest {
     /**
      * The number is three quarters of the bar's height where its part is wide enough, then lower,
      * down to 13 px, then the parts stand closer and it goes down to 11. Under that the rider's
-     * zone gets wider, as long as the others keep 5 px. Only then there is none.
+     * zone gets wider, as long as the others keep 4 px. Only then there is none.
      */
     @Test
     fun theNumberGetsLowerBeforeItGoes() {
@@ -198,7 +198,9 @@ class ZoneBarDrawingTest {
         assertEquals(null to 2.0, sizes.first().let { it.caps to it.gap })
         val wider = sizes.drop(first).takeWhile { it.own > it.part }
         assertTrue("${wider.size}", wider.size > 10)
-        assertTrue(wider.all { it.part >= 5 && it.gap == 2.0 })
+        assertTrue(wider.all { it.part >= 4 && it.gap == 2.0 })
+        val (narrowest, others) = wider.partition { it.part < 5 }
+        assertTrue("4 px only without room at 5", narrowest.isNotEmpty() && others.isNotEmpty())
         assertTrue("then all are equal", sizes.drop(first + wider.size).all { it.own == it.part })
         for ((w, size) in (40..200).zip(sizes)) {
             assertEquals("$w", w.toDouble(), 6 * (size.part + size.gap) + size.own, 1e-9)

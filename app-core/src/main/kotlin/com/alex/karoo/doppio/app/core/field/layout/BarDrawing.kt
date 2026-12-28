@@ -63,8 +63,11 @@ internal class BarGeometry private constructor(
         /** First the number gets lower, then the parts stand closer. */
         private val TRIES = listOf(Try(gap = 3.0, air = 3.0, least = 13.0), Try(2.0, 2.0, 11.0))
 
-        /** The least width of the other zones beside a wider one. */
-        private const val LEAST_OTHER = 5.0
+        /**
+         * The least width of the other zones beside a wider one: the second only where the first
+         * leaves no room for a number, beside a small second value or a bold main one.
+         */
+        private val LEAST_OTHERS = listOf(5.0, 4.0)
 
         fun of(w: Double, h: Double, zones: Int, le: LayoutEnv): BarGeometry {
             fun part(gap: Double) = (w - (zones - 1) * gap) / zones
@@ -77,16 +80,16 @@ internal class BarGeometry private constructor(
                 if (caps >= LEAST_CAPS && fits(caps)) return BarGeometry(part(t.gap), t.gap, caps)
             }
             val last = TRIES.last()
-            val equal = part(last.gap)
             fun own(caps: Double) = BarNumber.size(caps, le) * em + last.air
             fun other(caps: Double) = (w - (zones - 1) * last.gap - own(caps)) / (zones - 1)
-            var caps = most
-            while (caps > LEAST_CAPS && other(caps) < LEAST_OTHER) caps -= STEP
-            return if (zones > 1 && caps >= LEAST_CAPS && other(caps) >= LEAST_OTHER) {
-                BarGeometry(other(caps), last.gap, caps, own(caps))
-            } else {
-                BarGeometry(equal, last.gap, caps = null)
+            if (zones > 1) for (least in LEAST_OTHERS) {
+                var caps = most
+                while (caps > LEAST_CAPS && other(caps) < least) caps -= STEP
+                if (caps >= LEAST_CAPS && other(caps) >= least) {
+                    return BarGeometry(other(caps), last.gap, caps, own(caps))
+                }
             }
+            return BarGeometry(part(last.gap), last.gap, caps = null)
         }
     }
 }
@@ -176,7 +179,7 @@ internal object BarDrawing {
     /** The room that line takes under the zones, whether there is an average or not. */
     const val FOOT: Double = AVERAGE_GAP + AVERAGE_H
 
-    /** [bar] in [box]. Without a number now every part is empty, at its place. */
+    /** [bar] in [box]. Without a number now every part is empty, and all are equally wide. */
     fun ops(box: BarBox, bar: ZoneBar, style: FieldStyle, le: LayoutEnv): List<DrawOp> {
         if (bar.of < 1) return emptyList()
         val own = bar.now?.n?.coerceIn(1, bar.of) ?: 0

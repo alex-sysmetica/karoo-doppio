@@ -169,6 +169,9 @@ abstract class ElementView<E : Element>(context: Context) : FrameLayout(context)
      * itself for the part [WHOLE].
      */
     open fun partView(part: Int): View = this
+
+    /** The view a finger presses for part [part]: the ringed one, but where the ring is smaller. */
+    open fun touchView(part: Int): View = partView(part)
 }
 
 /** Binds a view the factory made: the one unchecked cast. The host and container views call it. */

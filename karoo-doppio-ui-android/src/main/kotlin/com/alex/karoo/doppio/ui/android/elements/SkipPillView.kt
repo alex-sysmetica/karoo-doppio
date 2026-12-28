@@ -42,6 +42,8 @@ class SkipPillView(context: Context) : ElementView<SkipPill>(context) {
 
     override fun partView(part: Int): View = pill
 
+    override fun touchView(part: Int): View = this
+
     /** Round ends, as the pill's. */
     override val focus: FocusLook
         get() = FocusLook.Ring(height / 2 + Dims.RING_GAP + Dims.RING)

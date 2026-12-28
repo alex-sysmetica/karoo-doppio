@@ -598,7 +598,7 @@ internal open class ElementLayer(
         var target: ShellEvent? = null
         for (shown in byId.values.toList().asReversed()) {
             shown.presses.filter { it.part != WHOLE }.forEach { press ->
-                if (shown.isAt(x, y, shown.view.partView(press.part), reach)) {
+                if (shown.isAt(x, y, shown.view.touchView(press.part), reach)) {
                     if (press.event !is ShellEvent.TapTarget) return press.event
                     target = target ?: press.event
                 }

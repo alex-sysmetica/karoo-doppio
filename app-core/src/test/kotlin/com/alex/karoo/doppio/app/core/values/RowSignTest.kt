@@ -7,22 +7,30 @@ import com.alex.karoo.doppio.app.core.field.BoxRowsMetrics
 import com.alex.karoo.doppio.app.core.field.CellResolver
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
+import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldEnv
 import com.alex.karoo.doppio.app.core.field.FieldFixtures
+import com.alex.karoo.doppio.app.core.field.FieldMetrics
+import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldSpec
 import com.alex.karoo.doppio.app.core.field.Line
+import com.alex.karoo.doppio.app.core.field.MainText
+import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.RowSign
+import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.field.TextBox
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.CardNames
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -33,13 +41,12 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * What tells a Trio by its name in the Karoo's previews (KE-201): the stripe over its first card
- * in the page editor, and the whole row in small in the list of fields.
+ * What tells a Trio by its name where its row has no room (KE-201): the stripe over its first card
+ * on a page, also on a ride, and the whole row in small in the Karoo's list of fields.
  */
 class RowSignTest {
     private val metrics = BoxRowsMetrics()
@@ -62,8 +69,23 @@ class RowSignTest {
         config: SpecialConfig = trio,
         sign: RowSign.Look?,
         lang: String = "en",
-    ) = FieldAssembler.specialSample(SpecialSlot(1), config, ctx(lang), sign = sign)
-        as FieldContent.Cards
+    ): FieldContent.Cards {
+        val look = sign ?: RowSign.Look.STRIPE
+        val content = FieldAssembler.specialSample(SpecialSlot(1), config, ctx(lang), sign = look)
+            as FieldContent.Cards
+        return if (sign == null) content.copy(sign = null) else content
+    }
+
+    /** What a ride shows of [card], three times over, with these readings. */
+    private fun live(
+        card: FieldConfig,
+        main: Reading?,
+        second: Reading? = null,
+        lang: String = "en",
+    ) = FieldAssembler.special(
+        SpecialSlot(1), trio(card, card, card), List(3) { card },
+        List(3) { listOf(main, second) }.flatten(), ctx(lang), List(3) { PairUnit() },
+    ) as FieldContent.Cards
 
     private fun spec(
         key: String,
@@ -103,7 +125,8 @@ class RowSignTest {
             op.x - it.inkLeft + op.baseline - it.ascent
         }
         is DrawOp.Glyph -> metrics.text(op.face, op.size, op.ch.toString()).let {
-            op.x - it.inkLeft + op.baseline - it.ascent * op.scaleY
+            val outline = op.stroke * (1 + op.scaleY) / 2
+            op.x - it.inkLeft + op.baseline - it.ascent * op.scaleY - outline
         }
         is DrawOp.Box -> op.l + op.t
         else -> error("$op beside a stripe")
@@ -118,19 +141,133 @@ class RowSignTest {
             val look = RowSign.Look.of(view.copy(w = other.first, h = other.second))
             assertEquals("$other", RowSign.Look.STRIPE, look)
         }
+        // A page has its stripe, also in a cell as large as the list's.
+        assertEquals(RowSign.Look.STRIPE, RowSign.Look.of(view.copy(preview = false)))
     }
 
-    /** On a ride page and in the app nothing marks the field. */
+    /** On a ride and in the app the stripe says that the row has no room there. */
     @Test
-    fun aFieldHasNoSignUnlessItIsAskedFor() {
-        val live = FieldAssembler.special(
-            SpecialSlot(1), trio, trio.cards, List(6) { null }, ctx(), List(3) { PairUnit() },
-        ) as FieldContent.Cards
-        assertNull(live.sign)
-        assertNull(content(sign = null).sign)
+    fun aRideHasTheStripeOfTheEditor() {
+        val sample = FieldAssembler.specialSample(SpecialSlot(1), trio, ctx())
+            as FieldContent.Cards
+        val live = live(speed, Reading.Live(7.9), Reading.Live(6.0))
+        assertEquals(RowSign("TRIO", RowSign.Look.STRIPE), live.sign)
+        assertEquals(live.sign, sample.sign)
         for (key in narrow) {
-            assertEquals(key, emptyList<DrawOp>(), signs(engine.plan(spec(key, live))))
+            val editor = signs(engine.plan(spec(key, content(sign = RowSign.Look.STRIPE))))
+            assertEquals(3, editor.size)
+            for (content in listOf(live, sample)) {
+                assertEquals(key, editor, signs(engine.plan(spec(key, content))))
+            }
         }
+    }
+
+    /** Digits as unlike as those of a real face: a 1 has less ink, and it starts further in. */
+    private class UnlikeDigits(private val inner: FieldMetrics = BoxRowsMetrics()) :
+        FieldMetrics by inner {
+        override val id: String = "${inner.id}+unlike"
+
+        override fun text(face: Face, sizePx: Double, text: String): TextBox {
+            val box = inner.text(face, sizePx, text)
+            if (text != "1") return box
+            return box.copy(inkLeft = -0.15 * sizePx, inkRight = 0.4 * sizePx)
+        }
+    }
+
+    /** The names, the second value and every size stay as they are while the digits count. */
+    @Test
+    fun nothingMovesWhileAValueCounts() {
+        val engine = FieldFixtures.engine(UnlikeDigits())
+        val styles = Line.entries.flatMap { line ->
+            SecondarySize.entries.map { StyleSettings(secondaryLine = line, secondarySize = it) }
+        }
+        val number = Reading.Live(30.0)
+        val seconds = listOf(
+            ValueIds.AVERAGE_SPEED to number, ValueIds.DISTANCE to Reading.Live(1_042_700.0),
+            ValueIds.ELAPSED_TIME to Reading.Live(44_647_000.0),
+            // So wide that it gets smaller for the stripe: by its zeros, not by its digits.
+            ValueIds.ELAPSED_TIME to Reading.Live(444_447_000_000.0),
+        )
+        var smaller = 0
+        for (lang in listOf("en", "de")) for ((second, reading) in seconds) {
+            val card = live(FieldConfig(ValueIds.SPEED, second), number, reading, lang)
+            for (key in narrow) for (style in styles) {
+                val seen = listOf("0", "1", "8", "10", "01", "47").map { digits ->
+                    val plan = engine.plan(spec(key, card.counting(digits), style))
+                    val names = plan.ops.filter { it is DrawOp.Line }
+                    listOf(plan.fit.main, plan.fit.second, plan.fit.name, names)
+                }
+                assertEquals("$second $lang $key $style", 1, seen.distinct().size)
+                val plain = engine.plan(spec(key, card.copy(sign = null), style)).fit.second
+                if (engine.plan(spec(key, card, style)).fit.second < plain) smaller++
+            }
+        }
+        assertTrue("$smaller", smaller > 0)
+    }
+
+    /** The first card with [digits], over and over, for those of its numbers. */
+    private fun FieldContent.Cards.counting(digits: String): FieldContent.Cards {
+        fun String.counted(): String {
+            var next = 0
+            return map { if (it.isDigit()) digits[next++ % digits.length] else it }.joinToString("")
+        }
+        val card = cards[0]
+        val main = card.main as MainText.Text
+        val second = card.second as Second.Text
+        val counted = card.copy(
+            main = main.copy(text = main.text.counted()),
+            second = second.copy(text = second.text.counted()),
+        )
+        return copy(cards = listOf(counted) + cards.drop(1))
+    }
+
+    /** A second value that is not there yet, or goes for a moment, keeps the place of its own. */
+    @Test
+    fun nothingMovesWhenTheSecondValueComesOrGoes() {
+        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE, zoneDetail = ZoneDetail.METER)
+        val there = Reading.Live(5.4)
+        val states = listOf(there, Reading.Held(there, Reading.Searching, null), Reading.NoSensor)
+        for (lang in listOf("en", "pl")) for (line in Line.entries) for (key in narrow) {
+            val style = StyleSettings(secondaryLine = line, secondarySize = SecondarySize.PLUS_3)
+            val seen = states.map { state ->
+                val plan = engine.plan(spec(key, live(zone, Reading.Live(7.9), state, lang), style))
+                val names = own(plan).filter { it is DrawOp.Line && it.face == Face.LABEL }
+                listOf(plan.fit.main, plan.fit.second, plan.fit.name, names)
+            }
+            assertEquals("$lang $line $key: $seen", 1, seen.distinct().size)
+        }
+    }
+
+    /**
+     * The words in place of a number are drawn as they are without the stripe, and the name over
+     * them is the one over a number. In a cell lower than any of the table's they do reach the
+     * stripe.
+     */
+    @Test
+    fun theWordsOfACardWithoutANumberAreNoName() {
+        val low = engine.cell(CellResolver.resolve(PREVIEW.copy(w = 238, h = 100), CellTableGen))
+        var near = 0
+        for (reading in listOf(Reading.NoSensor, Reading.Searching)) {
+            for (lang in listOf("en", "de", "pl", "uk", "ja")) {
+                val heart = FieldConfig(ValueIds.HEART_RATE)
+                val content = live(heart, reading, lang = lang)
+                val number = live(heart, Reading.Live(142.0), lang = lang)
+                val words = (content.cards[0].main as MainText.Words).text
+                for (cell in narrow.map(engine::cell) + low) {
+                    fun lines(content: FieldContent) =
+                        own(engine.plan(spec(PreviewCell.KEY, content).copy(cell = cell)))
+                            .filterIsInstance<DrawOp.Line>()
+                    val at = "$lang ${cell.m.h} $words"
+                    val (said, names) = lines(content).partition { it.text == words }
+                    val plain = lines(content.copy(sign = null)).filter { it.text == words }
+                    assertEquals(at, 1, said.size)
+                    assertEquals(at, plain, said)
+                    assertEquals(at, lines(number), names)
+                    if (reach(said.single()) < STRIPE_TO) near++
+                }
+            }
+        }
+        assertTrue("$near", near > 0)
     }
 
     @Test
@@ -153,7 +290,7 @@ class RowSignTest {
     /**
      * No name and no second value touches the stripe, whatever the first card holds, and no second
      * value is lost to it. The number is not asked: the wide digits of [BoxRowsMetrics] fill the
-     * cell, those of the real face stay clear of the corner.
+     * cell, those of the real face stay clear of the corner up to 999.9.
      */
     @Test
     fun noNameAndNoSecondValueTouchesTheStripe() {
@@ -161,7 +298,7 @@ class RowSignTest {
         val styles = Line.entries.flatMap { line ->
             listOf(SecondarySize.MINUS_3, SecondarySize.DEFAULT, SecondarySize.PLUS_3)
                 .map { StyleSettings(secondaryLine = line, secondarySize = it) }
-        }
+        } + StyleSettings(secondarySize = SecondarySize.PLUS_3, secondBold = Bold.entries.last())
         val names = CardNames.entries.flatMap { how ->
             listOf("en", "de", "pl", "uk", "ja").map { how to it }
         }
@@ -177,7 +314,7 @@ class RowSignTest {
                 val plain = engine.plan(spec(key, content.copy(sign = null), style)).fit
                 assertEquals(at, plain.secondText, plan.fit.secondText)
                 val header = own(plan).filterNot(::isNumber)
-                for (op in header) assertTrue("$at: $op", reach(op) >= STRIPE_TO)
+                for (op in header) assertTrue("$at: $op", reach(op) >= STRIPE_TO + CLEAR)
                 plans++
             }
         }
@@ -203,6 +340,7 @@ class RowSignTest {
             assertOnTheStripe(name)
             assertEquals(key, 0, plan.ops.count { it is DrawOp.Icon })
             assertEquals(emptyList<Any>(), plan.cards)
+            assertEquals("the stripe is never cut", plan.h, plan.headerBandPx)
         }
     }
 
@@ -240,7 +378,7 @@ class RowSignTest {
         assertEquals("TRITTFR.", name("238x148", "de", RowSign.Look.STRIPE))
     }
 
-    /** What the rider drops is what they saw: a field clear of the stripe is as it is without. */
+    /** The number is as large and stands where it does without the stripe. */
     @Test
     fun theNumberStandsWhereItStandsWithoutTheStripe() {
         fun number(plan: FieldPlan) = plan.ops.filter(::isNumber)
@@ -252,6 +390,23 @@ class RowSignTest {
         }
     }
 
+    /**
+     * A name whose shortest form has no room gets smaller, and without a longer form it stands
+     * lower: that would leave the number more room.
+     */
+    @Test
+    fun theNumberKeepsItsSizeUnderASmallerName() {
+        val sample = content(trio(speed, speed, speed), sign = RowSign.Look.STRIPE)
+        val name = FieldName("AVERAGE HR LAST LAP", listOf("AVG HR LAST LAP"))
+        val row = sample.copy(cards = List(3) { sample.cards.first().copy(name = name) })
+        for (key in narrow) {
+            val plain = engine.plan(spec(key, row.copy(sign = null))).fit
+            val signed = engine.plan(spec(key, row)).fit
+            assertEquals(key, plain.main, signed.main)
+            assertEquals(key, name.shorts.last(), signed.name)
+        }
+    }
+
     /** A second value that gives way to the stripe gives the number no room to grow. */
     @Test
     fun theNumberKeepsItsSizeWhenTheSecondValueGetsSmaller() {
@@ -259,12 +414,15 @@ class RowSignTest {
         val style = StyleSettings(
             secondaryLine = Line.ABOVE, secondarySize = SecondarySize.PLUS_3,
         )
-        fun fit(sign: RowSign.Look?) =
-            engine.plan(spec("238x148", content(trio(zone, zone, zone), sign), style)).fit
-        val plain = fit(sign = null)
-        val signed = fit(RowSign.Look.STRIPE)
-        assertTrue("${signed.second} of ${plain.second}", signed.second < plain.second)
-        assertEquals(plain.main, signed.main)
+        val smaller = narrow.filter { key ->
+            fun fit(sign: RowSign.Look?) =
+                engine.plan(spec(key, content(trio(zone, zone, zone), sign), style)).fit
+            val plain = fit(sign = null)
+            val signed = fit(RowSign.Look.STRIPE)
+            assertEquals(key, plain.main, signed.main)
+            signed.second < plain.second
+        }
+        assertTrue("$smaller", smaller.size > 1 && "238x126" in smaller)
     }
 
     @Test
@@ -320,7 +478,8 @@ class RowSignTest {
                 as DrawOp.Box
             val foot = plan.ops.first { role(it) == ColourRole.CardEdge } as DrawOp.Box
             val shapes = plan.ops.filterIsInstance<DrawOp.Poly>()
-            assertEquals(lang, listOf(ColourRole.Sign, ColourRole.SignHills), shapes.map { it.role })
+            val roles = listOf(ColourRole.Sign, ColourRole.SignHills)
+            assertEquals(lang, roles, shapes.map { it.role })
             val (l, r, b) = listOf(banner.l - 4, banner.r + 4, banner.b + 4)
             assertTrue("$banner", listOf(l, r, b, banner.t).all { it % 1 == 0.0 })
             assertTrue("hills under the banner", b <= foot.t - 4)
@@ -351,6 +510,9 @@ class RowSignTest {
         /** The stripe lies between the lines x + y = these. */
         const val STRIPE_FROM = 46.0
         const val STRIPE_TO = 84.0
+
+        /** What x + y grows by over 3 px away from the stripe, but for the last bit. */
+        val CLEAR = 3 * sqrt(2.0) - 1e-6
 
         /** The Karoo's list of fields. */
         val PREVIEW = ViewInfo(

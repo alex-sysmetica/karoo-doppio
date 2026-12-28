@@ -190,7 +190,7 @@ class FieldPaletteTest {
         }
     }
 
-    /** The sign of a Trio's previews (KE-201) has the rider's colour in every style. */
+    /** The sign of a Trio (KE-201) has the rider's colour in every style. */
     @Test
     fun aSignIsTheRidersColourAndItsNameCanBeRead() {
         for (def in ColourTableGen.rows) for (theme in Theme.entries) {

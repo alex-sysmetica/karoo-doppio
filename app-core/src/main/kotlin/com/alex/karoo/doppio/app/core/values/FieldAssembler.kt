@@ -85,7 +85,8 @@ object FieldAssembler {
      * ([pours]), is the same placeholder as an unset Blend.
      *
      * [shown]: the cards with the side each auto-switch value is on. [readings]: a main and a
-     * second per card, in order. [units]: one per card, kept from one content to the next.
+     * second per card, in order. [units]: one per card, kept from one content to the next. Where
+     * the row has no room, the first card has the field's name on a stripe ([RowSign]).
      */
     fun special(
         slot: SpecialSlot,
@@ -105,20 +106,21 @@ object FieldAssembler {
                 live(pair, readings[2 * i], readings[2 * i + 1], on, units[i], detail)
             },
             meters = metersOf(config),
+            sign = signOf(ctx, RowSign.Look.STRIPE),
         )
     }
 
     /**
      * [special] with samples. [focus]: the card a page is about, the others are faint. [sign]: how
-     * the field says its name in a preview without room for the row. In small it has the short
-     * names, whatever the rider's choice: a long one would be too small to read.
+     * the field says its name where the row has no room. In small it has the short names, whatever
+     * the rider's choice: a long one would be too small to read.
      */
     fun specialSample(
         slot: SpecialSlot,
         config: SpecialConfig,
         ctx: AssembleCtx,
         focus: Int? = null,
-        sign: RowSign.Look? = null,
+        sign: RowSign.Look = RowSign.Look.STRIPE,
     ): FieldContent {
         val cards = cardsOf(config, config.cards, ctx)
             ?: return unset(ctx.names.special(slot.n), ctx, taps = false)
@@ -130,9 +132,12 @@ object FieldAssembler {
             },
             meters = metersOf(config),
             focus = focus,
-            sign = sign?.let { RowSign(ctx.fieldStrings[StringIds.TRIO].uppercase(), it) },
+            sign = signOf(ctx, sign),
         )
     }
+
+    private fun signOf(ctx: AssembleCtx, look: RowSign.Look) =
+        RowSign(ctx.fieldStrings[StringIds.TRIO].uppercase(), look)
 
     /** The blend's samples for a house blend, else the catalogue samples. */
     fun sample(slot: Slot, config: FieldConfig, ctx: AssembleCtx): FieldContent {

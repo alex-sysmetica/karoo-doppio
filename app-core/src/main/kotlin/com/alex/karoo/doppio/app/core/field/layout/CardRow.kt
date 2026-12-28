@@ -72,6 +72,10 @@ internal object CardRow {
      * The field of [w] × [h] with [cards]. [lines]: one between two cards, but none where the
      * rider has the Karoo's cards off and no field has a border. [focus]: the other cards are
      * faint.
+     *
+     * Its header band is the whole field. Where the Karoo makes the field lower between two
+     * frames, the picture then gets lower as one and stays as wide, so every number stays in its
+     * card. Cut at a band, the numbers would move to the right, away from their names.
      */
     fun plan(
         w: Int,
@@ -85,7 +89,7 @@ internal object CardRow {
         h = h,
         ops = if (lines) cards.drop(1).map { line(it.x, h, le) } else emptyList(),
         fit = cards.first().plan.fit,
-        headerBandPx = 0,
+        headerBandPx = h,
         cards = cards.mapIndexed { i, card ->
             card.copy(
                 plan = card.plan.copy(headerBandPx = 0),

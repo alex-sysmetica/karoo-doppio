@@ -1877,14 +1877,14 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
-    /** A cell without room for a row: the first card is the whole field. */
+    /** A cell without room for a row: the first card is the whole field, under the field's name. */
     @Test
     fun aNarrowCellShowsTheFirstCardAlone() = runTest {
         val rig = special(view = VIEW)
         rig.start()
         rig.send(ValueIds.SPEED, 10.0)
         advance(1_000)
-        assertEquals(listOf("SPEED, 36.0, --"), rig.cards())
+        assertEquals(listOf("TRIO", "SPEED, 36.0, --"), rig.cards())
         assertEquals(emptyList<Any>(), rig.sink.last.plan.cards)
         rig.assertHappy()
     }
@@ -1992,19 +1992,22 @@ class FieldSessionTest(private val measured: Measured) {
         list.assertHappy()
     }
 
-    /** Never on a ride, whatever the size of the cell, nor where the row has its room. */
+    /** On a ride the stripe stays, with and without data, and only where the row has no room. */
     @Test
-    fun aRidePageHasNoSign() = runTest {
-        val views = listOf(
-            VIEW, VIEW.copy(w = 236, h = 125), VIEW.copy(w = 240, h = 128, gridH = 12), WIDE,
-            WIDE.copy(preview = true),
+    fun aRidePageHasTheStripeWhereTheRowHasNoRoom() = runTest {
+        val narrow = listOf(
+            VIEW, VIEW.copy(w = 236, h = 125), VIEW.copy(w = 240, h = 128, gridH = 12),
         )
-        for (view in views) {
+        for (view in narrow + WIDE + WIDE.copy(preview = true)) {
             val rig = special(view = view)
+            val signs = if (view in narrow) listOf("TRIO") else emptyList()
             rig.start()
+            assertEquals("$view", signs, rig.sink.last.plan.signs())
             rig.send(ValueIds.SPEED, 10.0)
             advance(1_000)
-            assertEquals("$view", emptyList<String>(), rig.sink.last.plan.signs())
+            assertEquals("$view", signs, rig.sink.last.plan.signs())
+            if (view in narrow) assertEquals(emptyList<Any>(), rig.sink.last.plan.cards)
+            rig.assertHappy()
         }
     }
 

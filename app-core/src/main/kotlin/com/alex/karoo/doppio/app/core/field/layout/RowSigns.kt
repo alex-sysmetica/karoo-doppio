@@ -8,8 +8,11 @@ import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.FieldSpec
+import com.alex.karoo.doppio.app.core.field.FitKey
+import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PlacedCard
 import com.alex.karoo.doppio.app.core.field.RowSign
+import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.math.JsMath
@@ -20,12 +23,13 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * A row of cards in a preview without room for it, told by its name ([RowSign]): the first card
+ * A row of cards in a cell without room for it, told by its name ([RowSign]): the first card
  * under a stripe, or the whole row in small under a banner.
  */
 internal object RowSigns {
     // The stripe lies between the lines x + y = FROM and x + y = TO: it starts 32.5 px from the
-    // corner and is 27 px wide, clear of the card's round corner and of the main value.
+    // corner and is 27 px wide, clear of the card's round corner and of the main value. Only a
+    // number as long as 1000.0 reaches it in the lowest cells, and is drawn over it.
     private const val FROM = 46.0
     private const val TO = 84.0
 
@@ -47,7 +51,15 @@ internal object RowSigns {
      * the icons are, so they are left out. A name that would touch it takes its next short step,
      * and one that has none left gets smaller. A second value as wide as a zone with its bars gets
      * smaller too, where it would reach the stripe. The rest stands where it stands without the
-     * stripe, within a few pixels, so the field changes little when the rider drops it.
+     * stripe, within a few pixels, and the number is no larger.
+     *
+     * All of this is chosen for the card's texts with a 0 for every digit, and for the second
+     * value the card is fitted with ([fitSecond]): so nothing moves while a value counts, nor when
+     * it goes for a moment and comes back. One digit more can move the second value by a few
+     * pixels, as it does in every Header field.
+     *
+     * The header band is the whole card, as for a row of cards ([CardRow.plan]): cut at a band,
+     * the stripe would break in a cell that gets lower.
      */
     fun striped(
         sign: String,
@@ -56,36 +68,66 @@ internal object RowSigns {
         one: (FieldSpec) -> FieldPlan,
     ): FieldPlan {
         val values = card.content as FieldContent.Values
+        val still = still(values)
         val steps = listOf(values.name.full) + values.name.shorts
 
-        /** The card with its name's step [step], its second value [down] steps smaller. */
-        fun plan(down: Int, step: Int): FieldPlan {
+        /** The share of its native size the number has without the stripe: it never gets more. */
+        var most = 1.0
+
+        /** [of] with its name's step [step], its second value [down] steps smaller. */
+        fun plan(of: FieldContent.Values, down: Int, step: Int): FieldPlan {
             val name = FieldName(steps[step], steps.drop(step + 1))
-            val rules = SecondaryRules.smaller(card.style.secondaryRules, down)
+            val rules = SecondaryRules.smaller(card.style.secondaryRules, down, most)
             val plan = one(
                 card.copy(
-                    content = values.copy(name = name),
+                    content = of.copy(name = name),
                     style = card.style.copy(secondaryRules = rules),
                     tapIcon = null,
                 ),
             )
             return plan.copy(ops = plan.ops.filter { it !is DrawOp.Icon })
         }
-        fun named(down: Int): FieldPlan {
-            val plans = steps.indices.asSequence().map { plan(down, it) }
-            return plans.firstOrNull { it.ops.all { op -> clear(op, le) } }
-                ?: plan(down, steps.lastIndex).let { last ->
-                    last.copy(ops = last.ops.map { op -> shrunk(op, le) })
-                }
-        }
+
+        /** The longest step of the name that is clear, else its last. */
+        fun stepAt(down: Int): Int = steps.indices.firstOrNull { step ->
+            plan(still, down, step).ops.all { !isName(it, values) || clear(it, le) }
+        } ?: steps.lastIndex
+        // Half a pixel more, as the size is cut to a whole one.
+        most = (plan(still, 0, 0).fit.main + 0.5) / card.cell.m.valueSize
+        val whole = stepAt(0)
         val downs = 0..card.style.secondarySize - SecondarySize.MINUS_3.step
-        val plan = downs.asSequence().map(::named)
-            .firstOrNull { it.ops.all { op -> isName(op) || clear(op, le) } } ?: named(0)
-        return plan.copy(ops = stripe(sign, le) + plan.ops, headerBandPx = 0)
+        val (down, step) = downs.asSequence().map { it to if (it == 0) whole else stepAt(it) }
+            .firstOrNull { (down, step) ->
+                plan(still, down, step).ops.all { !isSecond(it) || clear(it, le) }
+            } ?: (0 to whole)
+        val plan = plan(values, down, step)
+        val ops = plan.ops.map { if (isName(it, values)) shrunk(it as DrawOp.Line, le) else it }
+        return plan.copy(ops = stripe(sign, le) + ops, headerBandPx = plan.h)
     }
 
-    /** Its colour does not tell: a name with no second value beside it has the number's. */
-    private fun isName(op: DrawOp) = op is DrawOp.Line && op.face == Face.LABEL
+    /** [values] as the card is fitted, with a 0 for every digit of its numbers. */
+    private fun still(values: FieldContent.Values): FieldContent.Values {
+        val main = values.main
+        val second = fitSecond(values)
+        return values.copy(
+            main = if (main is MainText.Text) main.copy(text = FitKey.shapeOf(main.text)) else main,
+            second = if (second is Second.Text) {
+                second.copy(text = FitKey.shapeOf(second.text))
+            } else {
+                second
+            },
+        )
+    }
+
+    /** The words in place of a number are in the name's face too: No Sensor. */
+    private fun isName(op: DrawOp, values: FieldContent.Values) =
+        op is DrawOp.Line && op.face == Face.LABEL &&
+            op.text != (values.main as? MainText.Words)?.text
+
+    /** A part of the second value: its texts, or its chip. */
+    private fun isSecond(op: DrawOp) =
+        if (op is DrawOp.Glyph) op.role != ColourRole.Text
+        else !(op is DrawOp.Line && op.face == Face.LABEL)
 
     private fun stripe(sign: String, le: LayoutEnv): List<DrawOp> {
         val rim = RIM * sqrt(2.0)
@@ -144,8 +186,8 @@ internal object RowSigns {
     }
 
     /** A name that reaches the stripe, as much smaller as it takes, its right end in its place. */
-    private fun shrunk(op: DrawOp, le: LayoutEnv): DrawOp {
-        if (op !is DrawOp.Line || !isName(op) || clear(op, le)) return op
+    private fun shrunk(op: DrawOp.Line, le: LayoutEnv): DrawOp.Line {
+        if (clear(op, le)) return op
         val box = le.metrics.text(op.face, op.size, op.text)
         val right = op.x + box.advance
         val share = (right + op.baseline - INK_FROM) / (box.advance + box.inkLeft + box.ascent)

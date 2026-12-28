@@ -12,7 +12,8 @@ import com.alex.karoo.doppio.app.core.model.IconId
  * [headerBandPx] is `ceil(B)`, with `B` the largest ink bottom among the header ops. It is 0 for
  * an unset tile, and when the main value's ink top is above `B`. A glyph's ink includes its
  * [DrawOp.Glyph.stroke]. A layout object writes 0, and `FieldEngine` replaces it in every plan it
- * returns. 0 means "do not split".
+ * returns. 0 means "do not split". A row of cards, or a card with the row's stripe over it, has
+ * its whole height: its picture never splits, and gets lower as one.
  *
  * [cards]: the cards of a specialty field (KE-201), each a plan of its own that is drawn after
  * [ops], from its [PlacedCard.x] on; empty for every other field. The field is one card to its

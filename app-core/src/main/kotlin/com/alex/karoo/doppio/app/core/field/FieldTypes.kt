@@ -76,7 +76,7 @@ sealed interface FieldContent {
      * [meters]: the cards whose zone has a bar per zone, by their number from 0, in place of
      * [FieldStyle.zoneMeter], which is for one field. [focus]: the one card the app shows in full,
      * the others faint; `null` on a ride page. [sign]: what tells the field by its name where the
-     * row has no room; `null` on a ride page and in the app.
+     * row has no room; `null`: nothing does, the first card is as any other field.
      */
     data class Cards(
         val cards: List<Values>,
@@ -103,12 +103,12 @@ sealed interface FieldContent {
 
 /**
  * How a row of cards says which field it is in a cell without room for the row, where its first
- * card alone looks like any other field: by its [name], as [look] has it. For the Karoo's previews
- * only. On a ride page the first card is all there is.
+ * card alone looks like any other field: by its [name], as [look] has it. On a ride page it also
+ * says that the field is made for a wider place.
  */
 data class RowSign(val name: String, val look: Look) {
     enum class Look {
-        /** In the page editor: the first card, with the name on a stripe across its corner. */
+        /** On a page, also in the editor: the first card, the name on a stripe over its corner. */
         STRIPE,
 
         /** In the list of fields: the whole row in small, with the name on a banner over it. */
@@ -119,11 +119,11 @@ data class RowSign(val name: String, val look: Look) {
             /**
              * The list of fields (SELECT DATA) shows every field in a view of 240 × 128 px (KOS
              * 1.674), and nothing else tells it from the editor. A half-width cell of a page is
-             * 236 or 238 px wide. One without the Karoo's cards may be as large as the list's: it
-             * then has the small row, which says as well which field it is.
+             * 236 or 238 px wide. One without the Karoo's cards may be as large as the list's: in
+             * the editor it then has the small row, which says as well which field it is.
              */
             fun of(view: ViewInfo): Look =
-                if (view.w == LIST_W && view.h == LIST_H) SMALL_ROW else STRIPE
+                if (view.preview && view.w == LIST_W && view.h == LIST_H) SMALL_ROW else STRIPE
 
             private const val LIST_W = 240
             private const val LIST_H = 128

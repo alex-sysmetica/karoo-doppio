@@ -90,9 +90,13 @@ interface SecondaryRules {
          */
         fun inCard(rules: SecondaryRules): SecondaryRules = InCard(rules)
 
-        /** [rules] with a second value [by] steps smaller, and the main at the rider's own step. */
-        fun smaller(rules: SecondaryRules, by: Int): SecondaryRules =
-            if (by == 0) rules else Smaller(rules, by)
+        /**
+         * [rules] with a second value [by] steps smaller, and the main at the rider's own step. It
+         * takes [most] of its native size at most: a main that makes room for the header would
+         * grow into what a smaller second value or a lower name leaves.
+         */
+        fun smaller(rules: SecondaryRules, by: Int, most: Double = 1.0): SecondaryRules =
+            if (by == 0 && most >= 1.0) rules else Smaller(rules, by, most)
     }
 
     private data class InCard(private val rules: SecondaryRules) : SecondaryRules by rules {
@@ -100,9 +104,14 @@ interface SecondaryRules {
         override val linesTogether: Boolean = true
     }
 
-    private data class Smaller(private val rules: SecondaryRules, private val by: Int) :
-        SecondaryRules by rules {
+    private data class Smaller(
+        private val rules: SecondaryRules,
+        private val by: Int,
+        private val most: Double,
+    ) : SecondaryRules by rules {
         override fun second(step: Int, s0: Int, sMax: Int): Int = rules.second(step - by, s0, sMax)
+
+        override fun mainShare(step: Int): Double = minOf(rules.mainShare(step), most)
     }
 
     /**

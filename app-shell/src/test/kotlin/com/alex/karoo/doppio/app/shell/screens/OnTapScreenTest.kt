@@ -193,7 +193,10 @@ class OnTapScreenTest {
         assertEquals("no switch under another choice", emptyList<Row>(), switch())
     }
 
-    /** Bell colour, KE-167: under the switch while it is on, Black first and picked at first. */
+    /**
+     * Bell colour, KE-167: under the switch while it is on, Text colour first and picked at
+     * first.
+     */
     @Test
     fun theSwitchBringsTheBellsColours() {
         val editor = FakeEditor(line.ui)
@@ -203,7 +206,7 @@ class OnTapScreenTest {
             .singleOrNull { it.id.id == "seg-bellColour" }
         assertEquals("no colour of a bell that does not show", null, strip())
         editor.field(Slot(1)) { it.copy(tapIcon = true) }
-        assertEquals(listOf("Black", "Grey", "Theme colour"), strip()?.options)
+        assertEquals(listOf("Text colour", "Grey", "Theme colour"), strip()?.options)
         assertEquals(0, strip()?.selected)
         fun press(id: String) = frame().stops.single { it.id.id == id }.press(ctx(editor))
         for ((k, colour) in TapIconColour.entries.withIndex().reversed()) {

@@ -507,7 +507,7 @@ object StringsEn : Strings {
             "style_zone_tint_help" to "Wear your colour, or blend in with the second value.",
             "sunrise" to "Sunrise",
             "sunset" to "Sunset",
-            "tap_bell_black" to "Black",
+            "tap_bell_black" to "Text colour",
             "tap_bell_colour" to "Bell colour",
             "tap_bell_grey" to "Grey",
             "tap_bell_icon" to "Show the bell",

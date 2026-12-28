@@ -494,7 +494,7 @@ object StringsUk : Strings {
             "style_zone_tint_help" to "Носи свій колір або злийся з другим значенням.",
             "sunrise" to "Схід сонця",
             "sunset" to "Захід сонця",
-            "tap_bell_black" to "Чорний",
+            "tap_bell_black" to "Колір тексту",
             "tap_bell_colour" to "Колір дзвінка",
             "tap_bell_grey" to "Сірий",
             "tap_bell_icon" to "Показати дзвінок",

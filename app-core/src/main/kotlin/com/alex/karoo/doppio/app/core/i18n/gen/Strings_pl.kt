@@ -496,7 +496,7 @@ object StringsPl : Strings {
             "style_zone_tint_help" to "Noś swój kolor albo wtop się w drugą wartość.",
             "sunrise" to "Wschód słońca",
             "sunset" to "Zachód słońca",
-            "tap_bell_black" to "Czarny",
+            "tap_bell_black" to "Kolor tekstu",
             "tap_bell_colour" to "Kolor dzwonka",
             "tap_bell_grey" to "Szary",
             "tap_bell_icon" to "Pokaż dzwonek",

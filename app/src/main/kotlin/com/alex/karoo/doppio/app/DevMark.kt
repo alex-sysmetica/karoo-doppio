@@ -31,8 +31,16 @@ data class DevMark(val branch: String, val stamp: String) {
 
         private val TICKET = Regex("KE-\\d+")
 
-        /** The mark of this build. `null`: it is not Doppio DEV. */
-        val ofThisBuild: DevMark? = DevMark(BuildConfig.BUILD_BRANCH, BuildConfig.BUILD_STAMP)
-            .takeIf { BuildConfig.DEV }
+        /**
+         * Whether the screens show it. A debug tool takes it away while it compares them with the
+         * recorded ones, which name the version there (`ScreenCheck`).
+         */
+        @Volatile
+        var shown: Boolean = true
+
+        /** The mark of this build. `null`: it is not Doppio DEV, or the mark is not [shown]. */
+        val ofThisBuild: DevMark?
+            get() = DevMark(BuildConfig.BUILD_BRANCH, BuildConfig.BUILD_STAMP)
+                .takeIf { BuildConfig.DEV && shown }
     }
 }

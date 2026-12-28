@@ -120,7 +120,7 @@ class SettingsCodecTest {
         )
     }
 
-    /** Cleared, the place holds no key of the field it had. */
+    /** Cleared, the place reads as a new one. */
     @Test
     fun aClearedPlaceReadsAsEmpty() {
         val kv = MapKeyValue("special.4" to """{"kind":"trio","main":"SPEED","main2":"CADENCE"}""")

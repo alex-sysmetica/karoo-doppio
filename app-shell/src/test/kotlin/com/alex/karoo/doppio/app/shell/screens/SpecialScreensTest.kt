@@ -170,8 +170,12 @@ class SpecialScreensTest {
         val made = editor.ui.specials
         assertTrue(made.all { it.pours(RecordCtx.catalogue) })
         assertEquals(3, made.take(3).toSet().size)
-        for (value in made.flatMap { it.cards }.flatMap { listOfNotNull(it.main, it.second) }) {
-            assertTrue(value.value, RecordCtx.catalogue.byId(value) != null)
+        fun offered(role: PickRole) = RecordCtx.catalogue.groups
+            .flatMap { RecordCtx.catalogue.inGroup(it.id, role) }.map { it.id }.toSet()
+        val (mains, seconds) = offered(PickRole.MAIN) to offered(PickRole.SECOND)
+        for (card in made.flatMap { it.cards }) {
+            assertTrue("$card", card.main in mains)
+            assertTrue("$card", card.second == null || card.second in seconds)
         }
         for (card in made.flatMap { it.cards }) assertTrue("$card", card.main != card.second)
     }
@@ -292,7 +296,7 @@ class SpecialScreensTest {
         }
     }
 
-    /** House blends, the pickers and On tap of a card change that card and nothing else. */
+    /** The value list and On tap of a card change that card and nothing else. */
     @Test
     fun thePagesOfACardChangeThatCardAlone() {
         val editor = FakeEditor(trio)
@@ -301,6 +305,8 @@ class SpecialScreensTest {
         val other = build(editor, pick).stops.map { it.id.id }.first { it.startsWith("v-") }
         press(editor, pick, other)
         val changed = editor.ui.specials[0].cards
+        assertTrue("${changed[1]}", changed[1].main != before.specials[0].cards[1].main)
+        assertEquals(before.specials[0].cards[1].copy(main = changed[1].main), changed[1])
         assertEquals(before.specials[0].cards[0], changed[0])
         assertEquals(before.specials[0].cards[2], changed[2])
         assertEquals(before.fields, editor.ui.fields)

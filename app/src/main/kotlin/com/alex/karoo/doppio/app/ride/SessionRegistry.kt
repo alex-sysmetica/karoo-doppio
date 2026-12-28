@@ -54,7 +54,7 @@ class SessionRegistry(private val maxPreviews: Int = MAX_PREVIEWS) {
 
 /**
  * The page editor's live previews kept at once: a data page holds a few fields and the field
- * picker shows one tile per Blend, fifteen.
+ * picker shows one tile per Blend and per specialty field, twenty.
  */
 const val MAX_PREVIEWS = 32
 

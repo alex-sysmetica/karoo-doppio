@@ -203,6 +203,14 @@ object StringsDe : Strings {
             "home_hint_sub" to "Sitzt noch im Café",
             "home_news_heading" to "Frisch aus der Rösterei",
             "home_news_heading_label" to "Frisch aus der Rösterei: Neuigkeiten",
+            "home_rider" to "Wer auf Start fährt",
+            "home_rider_card_gravel" to "Gravelbike",
+            "home_rider_card_road" to "Rennrad",
+            "home_rider_desc" to "Wähl, wer fährt, und das Rad dazu.",
+            "home_rider_gravel" to "Er, auf dem Gravelbike",
+            "home_rider_ponytail_gravel" to "Sie, auf dem Gravelbike",
+            "home_rider_ponytail_road" to "Sie, auf dem Rennrad",
+            "home_rider_road" to "Er, auf dem Rennrad",
             "home_settings_sub" to "Sprache, Updates und mehr",
             "howto_footer" to "Such Doppio in der Feldliste deines Karoo.",
             "howto_step_1" to "Öffne Profile, dann ein Profil und eine Datenseite.",
@@ -423,7 +431,7 @@ object StringsDe : Strings {
                 "Begrüßungsbild steht still.",
             "settings_setup_each_time_help" to "Doppio startet mit der Einrichtung.",
             "settings_setup_sub" to "Sprache, Farbe und Stil, noch einmal",
-            "settings_static_home_image_help" to "Der Radler auf Start steht still. Die Fahrt " +
+            "settings_static_home_image_help" to "Das Rad auf Start steht still. Die Fahrt " +
                 "läuft nur, solange Start zu sehen ist.",
             "settings_text_on_buttons_help" to "Wörter unter den Buttonsymbolen, wie auf der " +
                 "Kaffeekarte.",

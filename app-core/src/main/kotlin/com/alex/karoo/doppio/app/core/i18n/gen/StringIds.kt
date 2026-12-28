@@ -189,6 +189,14 @@ object StringIds {
     val HOME_HINT_SUB = StringId("home_hint_sub")
     val HOME_NEWS_HEADING = StringId("home_news_heading")
     val HOME_NEWS_HEADING_LABEL = StringId("home_news_heading_label")
+    val HOME_RIDER = StringId("home_rider")
+    val HOME_RIDER_CARD_GRAVEL = StringId("home_rider_card_gravel")
+    val HOME_RIDER_CARD_ROAD = StringId("home_rider_card_road")
+    val HOME_RIDER_DESC = StringId("home_rider_desc")
+    val HOME_RIDER_GRAVEL = StringId("home_rider_gravel")
+    val HOME_RIDER_PONYTAIL_GRAVEL = StringId("home_rider_ponytail_gravel")
+    val HOME_RIDER_PONYTAIL_ROAD = StringId("home_rider_ponytail_road")
+    val HOME_RIDER_ROAD = StringId("home_rider_road")
     val HOME_SETTINGS_SUB = StringId("home_settings_sub")
     val HOWTO_FOOTER = StringId("howto_footer")
     val HOWTO_STEP_1 = StringId("howto_step_1")
@@ -695,6 +703,14 @@ object StringIds {
         HOME_FIELDS_SUB_EMPTY,
         HOME_HINT_SUB,
         HOME_NEWS_HEADING,
+        HOME_RIDER,
+        HOME_RIDER_CARD_GRAVEL,
+        HOME_RIDER_CARD_ROAD,
+        HOME_RIDER_DESC,
+        HOME_RIDER_GRAVEL,
+        HOME_RIDER_PONYTAIL_GRAVEL,
+        HOME_RIDER_PONYTAIL_ROAD,
+        HOME_RIDER_ROAD,
         HOME_SETTINGS_SUB,
         HOWTO_FOOTER,
         HOWTO_STEP_1,

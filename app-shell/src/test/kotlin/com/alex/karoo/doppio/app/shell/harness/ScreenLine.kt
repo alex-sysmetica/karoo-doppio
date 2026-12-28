@@ -160,7 +160,13 @@ class Parts(
 )
 
 /** A picture place: its id, its tint and whether it may move. */
-data class PictureLine(val id: PictureId, val tint: ColourId?, val animated: Boolean)
+data class PictureLine(
+    val id: PictureId,
+    val tint: ColourId?,
+    val animated: Boolean,
+    /** Which one of a picture that comes in several; `null`, and not written, for any other. */
+    val version: String?,
+)
 
 /** One row of the zone examples. */
 data class ZoneRowLine(val kind: ZoneKind, val of: Int, val perLine: Int, val sizePx: Int)
@@ -297,6 +303,7 @@ private fun readElement(json: JsonElement, line: String): ElementLine = json.fie
                 PictureId(text("id")),
                 textOrNull("tint")?.let(::ColourId),
                 flag("animated"),
+                optional("version")?.asText("$at.picture.version"),
             )
         },
         scale = optional("scale")?.asDouble("$at.scale"),

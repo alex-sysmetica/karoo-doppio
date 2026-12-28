@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
@@ -19,17 +20,18 @@ import kotlin.math.roundToInt
 
 /**
  * The picture seam of the UI kit: a [PictureRef] drawn as a drawable of the app found by name.
- * With a tint: `pic_<name>_<tint>` first, then `pic_<name>`. Without one: `pic_<name>`. A missing
- * picture draws a plain box in its reserved place.
+ * With a tint: `pic_<name>_<tint>` first, then `pic_<name>`. Without one: `pic_<name>`. Before
+ * them all goes what the app's [PictureMaker] for that name puts together. A missing picture
+ * draws a plain box in its reserved place.
  *
  * A picture may exist in another look, a night for example: [inLook] gives the slots that look for
  * `pic_<name>_<look>` before the names above, so a picture the look has no version of shows its
  * plain one.
  *
  * It also holds the app's [PictureMotion]s, one per picture name. Build one for the app's life
- * and register the motions once: a motion keeps its place here while its view is gone, until
- * the stage of another picture, or of the same one in another look, is opened. Every look shares
- * the motions and the one stage. Main thread only.
+ * and register the makers and motions once: a motion keeps its place here while its view is gone,
+ * until the stage of another picture, or of the same one in another look, is opened. Every look
+ * shares the makers, the motions and the one stage. Main thread only.
  */
 class PictureSlots private constructor(
     private val shared: Shared,
@@ -39,6 +41,7 @@ class PictureSlots private constructor(
 
     private val resources get() = shared.resources
     private val stills get() = shared.stills
+    private val makers get() = shared.makers
     private val motions get() = shared.motions
     private val stages get() = shared.stages
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -53,17 +56,32 @@ class PictureSlots private constructor(
         motions[name] = motion
     }
 
+    /** Has [maker] put together the still of the picture [name]. */
+    fun register(name: String, maker: PictureMaker) {
+        makers[name] = maker
+    }
+
     /** The motion of the picture [name]; `null`: a still picture. */
     fun motion(name: String): PictureMotion? = motions[name]
 
-    /** The still of [picture], its tint's version first; `null` when the app has none. */
+    /** The still of [picture], the one in its tint first; `null` when the app has none. */
     fun drawable(picture: PictureRef): Drawable? {
-        val asked = Asked(picture, look)
-        stills[picture.name]?.takeIf { it.asked == asked }?.let { return it.drawable }
-        val drawable = names(picture).firstNotNullOfOrNull { resources.drawable(it) }
-        stills[picture.name] = Still(asked, drawable)
-        return drawable
+        val maker = makers[picture.name]
+        // A picture that moves is alone on its page.
+        val alone = picture.name in motions
+        return stills.get(Asked(picture, look), alone, maker?.let { { made(it, picture) } }) {
+            names(picture).firstNotNullOfOrNull { resources.drawable(it) }
+        }
     }
+
+    /** What [maker] puts together; `null` when a part is missing or does not open. */
+    private fun made(maker: PictureMaker, picture: PictureRef): Drawable? =
+        guarded(picture, "still") {
+            maker.make(Parts(moving = false), picture)?.let {
+                it.prepareToDraw()
+                BitmapDrawable(resources.resources, it)
+            }
+        }
 
     /**
      * Draws the still of [picture] to fill [box] with corners of [radius]; a missing one as a box
@@ -109,25 +127,35 @@ class PictureSlots private constructor(
     }
 
     /** The stage of [motion]; `null` when it does not open. Runs on the loader. */
-    private fun stage(motion: PictureMotion, picture: PictureRef): MotionStage? = try {
-        motion.open(parts, picture.tint)
-    } catch (e: Exception) {
-        // A broken or unreadable part leaves the picture still: it never breaks the screen.
-        Log.w(TAG, "The motion of the picture ${picture.name} did not open", e)
-        null
-    } catch (e: OutOfMemoryError) {
-        // So does a picture too large for the memory left.
-        Log.w(TAG, "The motion of the picture ${picture.name} did not fit in memory", e)
-        null
-    }
+    private fun stage(motion: PictureMotion, picture: PictureRef): MotionStage? =
+        guarded(picture, "motion") { motion.open(Parts(moving = true), picture) }
+
+    /** What [open] gives; `null` when it fails, with [what] of [picture] it was in the log. */
+    private inline fun <T : Any> guarded(picture: PictureRef, what: String, open: () -> T?): T? =
+        try {
+            open()
+        } catch (e: Exception) {
+            // A broken or unreadable part leaves the picture still: it never breaks the screen.
+            Log.w(TAG, "The $what of the picture ${picture.name} did not open", e)
+            null
+        } catch (e: OutOfMemoryError) {
+            // So does a picture too large for the memory left.
+            Log.w(TAG, "The $what of the picture ${picture.name} did not fit in memory", e)
+            null
+        }
 
     private fun names(picture: PictureRef): List<String> = PictureNames.of(
         listOfNotNull(picture.tint?.let { "${picture.name}_${it.name}" }, picture.name),
         look,
     )
 
-    /** The parts of a motion, each in the look where the look has it. */
-    private val parts = object : PictureParts {
+    /**
+     * The parts of a [moving] picture, or those a still is put together from, each in the look
+     * where the look has it.
+     */
+    private inner class Parts(private val moving: Boolean) : PictureParts {
+        override val look: String? get() = this@PictureSlots.look
+
         private fun id(name: String, find: (String) -> Int): Int =
             PictureNames.of(listOf(name), look).firstNotNullOfOrNull { found ->
                 find(found).takeIf { it != 0 }
@@ -141,8 +169,9 @@ class PictureSlots private constructor(
             return BitmapFactory.decodeResource(resources.resources, id, options)
                 ?.apply {
                     density = Bitmap.DENSITY_NONE
-                    // Its upload starts here, off the main thread, not on its first frame.
-                    prepareToDraw()
+                    // A moving picture's part is drawn on screen: its upload starts here, off the
+                    // main thread, not on its first frame. A still's is drawn into the still.
+                    if (moving) prepareToDraw()
                 }
         }
 
@@ -153,15 +182,11 @@ class PictureSlots private constructor(
         }
     }
 
-    /** A picture as a view asks for it: what it shows, and in which look. */
-    private data class Asked(val picture: PictureRef, val look: String?)
-
-    private class Still(val asked: Asked, val drawable: Drawable?)
-
     /** What the slots of every look have in common. */
     private class Shared(context: Context) {
         val resources = NamedResources(context)
-        val stills = HashMap<String, Still>()
+        val stills = StillKeeper<Drawable>()
+        val makers = HashMap<String, PictureMaker>()
         val motions = HashMap<String, PictureMotion>()
         val stages = StageKeeper<Asked>(
             loader = Executors.newSingleThreadExecutor { work ->

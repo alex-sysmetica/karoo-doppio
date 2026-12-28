@@ -33,12 +33,12 @@ import com.alex.karoo.doppio.ui.kit.Speak
 /**
  * The screen `settings`: one list of rows and two plain bands from the top, then the footer.
  *
- * Light or dark app (KE-176), the switch Update notices, Language, the row Accessibility (its
- * switches on a page of their own), the band Control Center with its switch and Card colour, then
- * the band About with Help build Doppio, Developer (its rows on a page of their own) and Licences.
- * A switch flips its setting and the page stays; a row opens its screen. The footer names the
- * version and the repository's short address. The page lies on grey, which shows over the first row
- * and round the footer; its rows are white by day.
+ * Light or dark app (KE-176), the switch Update notices, Language, Who rides on Home (KE-204), the
+ * row Accessibility (its switches on a page of their own), the band Control Center with its switch
+ * and Card colour, then the band About with Help build Doppio, Developer (its rows on a page of
+ * their own) and Licences. A switch flips its setting and the page stays; a row opens its screen.
+ * The footer names the version and the repository's short address. The page lies on grey, which
+ * shows over the first row and round the footer; its rows are white by day.
  */
 object SettingsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
@@ -74,6 +74,7 @@ object SettingsScreen : Screen<BuildCtx> {
                 ctx, "rLang", RowSlots.LANGUAGE, StringIds.LANGUAGE, language,
                 ctx.t.format(StringIds.SETTINGS_LANGUAGE_LABEL, language),
             ) { Outcome(go = Route(ScreenId.LANG_SET)) },
+            rider(ctx),
             // The Accessibility switches one level deeper, on their own page.
             nav(
                 ctx, "rAcc", RowSlots.ACCESSIBILITY, StringIds.ACCESSIBILITY,
@@ -107,6 +108,15 @@ object SettingsScreen : Screen<BuildCtx> {
             ctx, "rNight", RowSlots.NIGHT, StringIds.NIGHT_ROW, picked,
             ctx.texts.joinPeriod(ctx.t[StringIds.NIGHT_ROW], picked),
         ) { Outcome(go = Route(ScreenId.NIGHT_SET)) }
+    }
+
+    /** Who rides on Home: the pick is its second line, and its page offers the others. */
+    private fun rider(ctx: BuildCtx): PickerItem<BuildCtx> {
+        val rides = ctx.t[HomeRiderScreen.nameOf(ctx.ui.app.homeRider)]
+        return nav(
+            ctx, "rRider", RowSlots.RIDER, StringIds.HOME_RIDER, rides,
+            ctx.texts.joinPeriod(ctx.t[StringIds.HOME_RIDER], rides),
+        ) { Outcome(go = Route(ScreenId.HOME_RIDER)) }
     }
 
     /**

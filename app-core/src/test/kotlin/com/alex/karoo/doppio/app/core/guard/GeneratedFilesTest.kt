@@ -72,7 +72,8 @@ class GeneratedFilesTest {
         val names = Regex("`([\\w*]+\\.\\w+)`").findAll(section)
             .map { Regex(it.groupValues[1].replace(".", "\\.").replace("*", ".*")) }.toList()
         // The Home world's pictures and their table have no header that says so.
-        val home = root.resolve(RESOURCES).walk().filter { it.name.startsWith("pic_home_") }
+        val home = root.resolve(RESOURCES).walk()
+            .filter { it.name.startsWith("pic_home_") || it.name.startsWith("pic_look_") }
         val missing = (generatedFiles() + home.sorted())
             .filter { file -> names.none { it.matches(file.name) } }
         assertEquals("not in $GUIDE, \"$GUIDE_HEADING\"", emptyList<String>(), missing.map(::rel))

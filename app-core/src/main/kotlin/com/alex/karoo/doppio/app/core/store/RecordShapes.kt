@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.HomeRider
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.NightIdle
 import com.alex.karoo.doppio.app.core.model.NightMode
@@ -336,6 +337,9 @@ internal val appShape = RecordShape(
         },
         JsonKey("nightMode", enumOf<NightMode>(), AppSettings::nightMode) { copy(nightMode = it) },
         JsonKey("nightIdle", enumOf<NightIdle>(), AppSettings::nightIdle) { copy(nightIdle = it) },
+        JsonKey("homeRider", enumOf<HomeRider>(), AppSettings::homeRider) {
+            copy(homeRider = it)
+        },
     ),
 )
 

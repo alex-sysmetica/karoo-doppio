@@ -7,10 +7,10 @@ import com.alex.karoo.doppio.app.core.model.PictureId
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.gen.PictureIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.PictureCard
+import com.alex.karoo.doppio.app.shell.PictureCardGeometry
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.VoiceCard
-import com.alex.karoo.doppio.app.shell.VoiceGeometry
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
@@ -124,7 +124,7 @@ object VoiceScreen : Screen<BuildCtx> {
             Choice(PictureIds.VOICE_CAFE, both.cafe, mechanic = false),
             Choice(PictureIds.VOICE_MECHANIC, both.mechanic, mechanic = true),
         ).mapIndexed { i, choice -> card(i, choice, top, wizard) }
-        val h = cards.maxOf { VoiceGeometry.height(it.name, it.examples) }
+        val h = cards.maxOf(PictureCardGeometry::height)
         cards.forEach { put(it.copy(rect = it.rect.copy(h = h))) }
         y = top + h
         return y
@@ -136,12 +136,12 @@ object VoiceScreen : Screen<BuildCtx> {
         choice: Choice,
         top: Double,
         wizard: Boolean,
-    ): VoiceCard {
+    ): PictureCard {
         val id = ElementId(stopOf(choice.mechanic).id)
         val selected = ctx.ui.app.mechanicTexts == choice.mechanic
         val name = ctx.t[nameOf(choice.mechanic)]
         val says = EXAMPLES.map { ctx.t.format(StringIds.VOICE_EXAMPLE, choice.texts[it]) }
-        val width = VoiceGeometry.exampleWidth(CARD_W)
+        val width = PictureCardGeometry.exampleWidth(CARD_W)
         stop(
             Stop(
                 id = StopId(id.id),
@@ -160,12 +160,13 @@ object VoiceScreen : Screen<BuildCtx> {
                 },
             ),
         )
-        return VoiceCard(
+        return PictureCard(
             id = id,
             rect = RectPx(CARDS_X + i * (CARD_W + CARDS_GAP), top, CARD_W, 0.0),
             picture = choice.picture.ref(ctx.ui.style.colour),
+            pictureH = PICTURE_H,
             name = Lines.split(
-                name, TextStyle.CAPTION, VoiceGeometry.nameWidth(CARD_W), ctx.measure,
+                name, TextStyle.CAPTION, PictureCardGeometry.nameWidth(CARD_W), ctx.measure,
             ),
             examples = says.map { Lines.split(it, TextStyle.SMALL, width, ctx.measure) },
             selected = selected,
@@ -196,6 +197,9 @@ object VoiceScreen : Screen<BuildCtx> {
     private const val CARDS_GAP = 8.0
     private const val CARDS_Y = Dims.SETUP_CONTENT_Y + 6.0
     private const val CARD_W = 224.0
+
+    /** The height of the cards' pictures, as drawn in their files. */
+    private const val PICTURE_H = 228.0
 
     /** The note under the cards, on lines that end before the static pill's column. */
     private const val NOTE_GAP = 10.0

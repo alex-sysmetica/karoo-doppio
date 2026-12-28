@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.HomeRider
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
@@ -34,6 +35,7 @@ import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Picture
+import com.alex.karoo.doppio.ui.PictureRef
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.Screen
@@ -160,6 +162,12 @@ class HomeScreenTest {
         val inCobalt = ctxWith(ctx) { it.copy(colour = ColourIds.COBALT) }
         val cobalt = HomeScreen.build(HomeFieldChecks.measuredByLength(inCobalt))
         assertEquals(ColourIds.COBALT.ref(), (cobalt.at("ill") as Picture).picture.tint)
+        // Who rides, and on which bike, is the pick on Who rides on Home (KE-204).
+        for (rider in HomeRider.entries) {
+            val picked = line.ui.copy(app = line.ui.app.copy(homeRider = rider))
+            val shown = HomeScreen.build(line.ctx(FakeEditor(picked))).at("ill") as Picture
+            assertEquals(PictureRef("home", ColourIds.KAROO.ref(), rider.id), shown.picture)
+        }
         val still = line.ui.copy(app = line.ui.app.copy(animateExamples = false))
         assertFalse((HomeScreen.build(line.ctx(FakeEditor(still))).at("ill") as Picture).animated)
         // Static Home image alone stills the rider (KE-94); Reduce animation does not.

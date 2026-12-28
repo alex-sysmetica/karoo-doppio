@@ -190,6 +190,7 @@ enum class Bold(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
  * [nightMode] is the pick on Light or dark app?, in the setup and in Settings: when the app's own
  * pages are in night colours, Automatic until the rider picks another way; [nightIdle] is what
  * Automatic does while no ride is active ([NightRule], KE-176).
+ * [homeRider] is the pick on Settings › Who rides on Home (KE-204).
  */
 data class AppSettings(
     val language: Lang? = null,
@@ -209,7 +210,23 @@ data class AppSettings(
     val mechanicTexts: Boolean = false,
     val nightMode: NightMode = NightMode.AUTO,
     val nightIdle: NightIdle = NightIdle.SUNSET,
+    val homeRider: HomeRider = HomeRider.ROAD,
 )
+
+/**
+ * Who rides on Home, and on which bike (KE-204): the rider Home always had or the one with a
+ * ponytail, on a road or a gravel bike. [id] is the pick as it is stored, and as its pictures and
+ * their table name it.
+ */
+enum class HomeRider {
+    ROAD,
+    GRAVEL,
+    PONYTAIL_ROAD,
+    PONYTAIL_GRAVEL,
+    ;
+
+    val id: String get() = name.lowercase()
+}
 
 /**
  * The colour of Doppio's Control Center cards. The Karoo gives each kind of card a colour and an

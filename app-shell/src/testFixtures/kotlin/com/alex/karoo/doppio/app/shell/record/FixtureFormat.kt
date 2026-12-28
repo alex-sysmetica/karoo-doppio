@@ -162,20 +162,22 @@ object FixtureFormat {
         dir.listFiles()?.filter { it.name.endsWith(".gz") || it.name == STATES_FILE }
             ?.forEach { it.delete() }
         runs.forEach { run ->
-            gz(File(dir, screenFile(run.lang)), jsonl(head, run.lines))
-            gz(File(dir, textFile(run.lang)), run.text.toString() + "\n")
+            gz(File(dir, screenFile(run.lang)), listOf(head) + run.lines)
+            gz(File(dir, textFile(run.lang)), listOf(run.text))
         }
-        gz(File(dir, WALK_FILE), jsonl(head, runs.flatMap { it.walks }))
+        gz(File(dir, WALK_FILE), listOf(head) + runs.flatMap { it.walks })
         File(dir, STATES_FILE).writeText(states(runs).toString() + "\n")
     }
 
-    private fun jsonl(head: JsonElement, lines: List<JsonElement>): String =
-        (listOf(head) + lines).joinToString("") { "$it\n" }
-
-    /** Gzip without a time or a name in its header. */
-    private fun gz(file: File, text: String) {
+    /**
+     * A line for each of [lines], gzip without a time or a name in its header. One line after the
+     * other: a language's screens as one text do not fit in the memory an app has on the Karoo.
+     */
+    private fun gz(file: File, lines: List<JsonElement>) {
         val bytes = ByteArrayOutputStream()
-        GZIPOutputStream(bytes).use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        GZIPOutputStream(bytes).bufferedWriter(Charsets.UTF_8).use { out ->
+            for (line in lines) out.append(line.toString()).append('\n')
+        }
         file.writeBytes(bytes.toByteArray())
     }
 }

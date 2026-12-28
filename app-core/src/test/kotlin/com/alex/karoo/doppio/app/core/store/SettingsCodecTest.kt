@@ -21,6 +21,7 @@ import com.alex.karoo.doppio.app.core.model.ColourDef
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.HomeRider
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.NightIdle
 import com.alex.karoo.doppio.app.core.model.NightMode
@@ -235,7 +236,9 @@ class SettingsCodecTest {
 
     @Test
     fun everyEnumConstantIsReadAndWrittenAsItsStoredText() {
-        val ofOthers = setOf("CardColour", "TapIconColour", "ZoneDetail", "NightMode", "NightIdle")
+        val ofOthers = setOf(
+            "CardColour", "HomeRider", "TapIconColour", "ZoneDetail", "NightMode", "NightIdle",
+        )
         assertEquals(codec.enumTexts.keys, enumKeys.values.toSet() + ofOthers)
         for ((key, name) in enumKeys) {
             val texts = codec.enumTexts.getValue(name)
@@ -247,7 +250,19 @@ class SettingsCodecTest {
         }
     }
 
-    /** The app record's card colour (KE-113): blue, purple and back. */
+    /** Who rides on Home (KE-204): stored as its id, and a record without one reads road. */
+    @Test
+    fun theHomeRiderIsReadAndWrittenAsItsId() {
+        val kv = MapKeyValue("app" to "{}")
+        assertEquals(HomeRider.ROAD, codec.read(kv).snapshot.app.homeRider)
+        for (rider in HomeRider.entries.drop(1)) {
+            edit(kv) { copy(app = app.copy(homeRider = rider)) }
+            assertEquals("""{"homeRider":"${rider.id}"}""", kv.map["app"])
+            assertEquals(rider, codec.read(kv).snapshot.app.homeRider)
+        }
+    }
+
+    /** The card colour (KE-113): blue, purple and back. */
     @Test
     fun theCardColourIsReadAndWrittenAsItsStoredText() {
         val kv = MapKeyValue("app" to """{"cardColour":"blue"}""")
@@ -873,6 +888,7 @@ class SettingsCodecTest {
             "CardColour" to listOf("blue", "purple"),
             "NightMode" to listOf("auto", "light", "dark"),
             "NightIdle" to listOf("sunset", "light", "dark"),
+            "HomeRider" to listOf("road", "gravel", "ponytail_road", "ponytail_gravel"),
         ),
         codec.enumTexts,
     )

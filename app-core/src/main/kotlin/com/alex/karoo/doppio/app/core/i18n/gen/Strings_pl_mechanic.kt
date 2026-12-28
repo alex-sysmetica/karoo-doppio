@@ -211,6 +211,14 @@ object StringsPlMechanic : Strings {
             "home_hint_sub" to "Nie ma go jeszcze na żadnej",
             "home_news_heading" to "Co nowego",
             "home_news_heading_label" to "Co nowego",
+            "home_rider" to "Kto jedzie na Starcie",
+            "home_rider_card_gravel" to "Gravel",
+            "home_rider_card_road" to "Szosa",
+            "home_rider_desc" to "Wybierz, kto jedzie i na czym.",
+            "home_rider_gravel" to "On, na gravelu",
+            "home_rider_ponytail_gravel" to "Ona, na gravelu",
+            "home_rider_ponytail_road" to "Ona, na szosie",
+            "home_rider_road" to "On, na szosie",
             "home_settings_sub" to "Język, aktualizacje i więcej",
             "howto_footer" to "Szukaj Doppio na liście pól Karoo.",
             "howto_step_1" to "Otwórz Profiles, potem profil i stronę danych.",
@@ -423,7 +431,7 @@ object StringsPlMechanic : Strings {
             "settings_language_label" to "Język. {0}",
             "settings_language_sub_english_names" to "{0} · nazwy pól po angielsku",
             "settings_licences_sub" to "Informacje prawne",
-            "settings_longer_cities_help" to "Kolarz na Starcie przejeżdża przez wszystkie " +
+            "settings_longer_cities_help" to "Jazda na Starcie prowadzi przez wszystkie " +
                 "dzielnice każdego miasta.",
             "settings_reduce_animation_help" to "Strony zmieniają się bez ruchu, a obrazek " +
                 "powitalny stoi w miejscu.",

@@ -14,7 +14,7 @@ import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.NoticePreview
-import com.alex.karoo.doppio.app.shell.VoiceCard
+import com.alex.karoo.doppio.app.shell.PictureCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.ui.Callout
 import com.alex.karoo.doppio.ui.Card
@@ -83,7 +83,7 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
 }
 
 /** The types whose elements have a picture. */
-private val PICTURED = setOf("illus", "illus.r", "step", "voice", "night")
+private val PICTURED = setOf("illus", "illus.r", "step", "voice", "rider", "night")
 
 /** The types whose elements can have a tag. */
 private val TAGGED = setOf("row", "opt", "card", "democ")
@@ -167,8 +167,13 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
     is NoticePreview -> facts(
         "notice", caption, "notice" to Triple(colour, selected, cards),
     )
-    is VoiceCard -> facts(
-        "voice", name + examples.flatten(),
+    is PictureCard -> facts(
+        when (pictureH) {
+            VOICE_PICTURE_H -> "voice"
+            RIDER_PICTURE_H -> "rider"
+            else -> "a card with a picture $pictureH px high"
+        },
+        name + examples.flatten(),
         "selected" to selected, "picture" to picture.line(animated = false),
     )
     is NightCard -> facts(
@@ -199,7 +204,7 @@ private fun facts(type: String, text: List<String>, vararg more: Pair<String, An
     mapOf("type" to type, "text" to text) + more
 
 private fun PictureRef.line(animated: Boolean) =
-    PictureLine(PictureId(name), tint?.let { ColourId(it.name) }, animated)
+    PictureLine(PictureId(name), tint?.let { ColourId(it.name) }, animated, version)
 
 /** The example fields an element shows, in order. */
 internal fun Element.shots(): List<FieldShot> = when (this) {

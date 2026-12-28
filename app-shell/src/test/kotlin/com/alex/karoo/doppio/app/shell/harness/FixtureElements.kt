@@ -13,7 +13,7 @@ import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NightCard
-import com.alex.karoo.doppio.app.shell.VoiceCard
+import com.alex.karoo.doppio.app.shell.PictureCard
 import com.alex.karoo.doppio.app.shell.ZoneRowSpec
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.gen.QrMatrixGen
@@ -206,9 +206,10 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         }
         "notice" -> (e.notice ?: error("$where.${id.id} has no notice"))
             .copy(rect = rect, fixed = e.fixed, caption = e.text, spoken = spoken)
-        "voice" -> VoiceCard(
+        "voice", "rider" -> PictureCard(
             id, rect, e.fixed,
             picture = (e.picture ?: error("$where.${id.id} has no picture")).ref(),
+            pictureH = if (e.type == "voice") VOICE_PICTURE_H else RIDER_PICTURE_H,
             name = parts.title,
             examples = parts.lines,
             selected = flag(e.selected, "selected"),
@@ -238,8 +239,10 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
 internal const val PICTURE_RADIUS = LineWriter.PICTURE_RADIUS
 internal const val CARD_PREVIEW_W = LineWriter.CARD_PREVIEW_W
 internal const val DEMO_PREVIEW_W = LineWriter.DEMO_PREVIEW_W
+internal const val VOICE_PICTURE_H = LineWriter.VOICE_PICTURE_H
+internal const val RIDER_PICTURE_H = LineWriter.RIDER_PICTURE_H
 
-private fun PictureLine.ref() = PictureRef(id.value, tint?.ref())
+private fun PictureLine.ref() = PictureRef(id.value, tint?.ref(), version)
 
 private fun anyRole(icon: IconId) = IconLead(icon, ColourRole.SingleIcon)
 

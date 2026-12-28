@@ -4,7 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import com.alex.karoo.doppio.app.core.model.gen.PictureIds
-import com.alex.karoo.doppio.ui.ColourRef
+import com.alex.karoo.doppio.ui.PictureRef
 import com.alex.karoo.doppio.ui.android.MotionStage
 import com.alex.karoo.doppio.ui.android.PictureMotion
 import com.alex.karoo.doppio.ui.android.PictureParts
@@ -39,7 +39,7 @@ class WelcomeFloat : PictureMotion {
     /** The drift grows out of the still, so its first frames do not jump. */
     private fun lead(): Double = easeInOut(min(1.0, time / LEAD_SECONDS))
 
-    override fun open(parts: PictureParts, tint: ColourRef?): MotionStage? {
+    override fun open(parts: PictureParts, picture: PictureRef): MotionStage? {
         val ground = parts.bitmap("${NAME}_ground") ?: return null
         val props = PROPS.map { parts.bitmap("${NAME}_${it.name}") ?: return null }
         return Stage(ground, props)

@@ -463,6 +463,13 @@ class ShellController(
                 longCities = { config.app.value.longCities },
             )
             register(PictureIds.HOME.value, ride)
+            val stills = HomeStills()
+            register(PictureIds.HOME.value, stills)
+            register(PictureIds.HOME_CARD.value, stills)
+            val looks = LookStills()
+            register(PictureIds.LOOK_AUTO.value, looks)
+            register(PictureIds.LOOK_LIGHT.value, looks)
+            register(PictureIds.LOOK_DARK.value, looks)
         }.also { shared = it }
 
         /**

@@ -4,7 +4,9 @@ import android.graphics.Bitmap
 import com.alex.karoo.doppio.app.core.home.HomeFrame
 import com.alex.karoo.doppio.app.core.home.HomeSpec
 import com.alex.karoo.doppio.app.core.home.HomeWorld
+import com.alex.karoo.doppio.app.core.model.HomeRider
 import com.alex.karoo.doppio.ui.ColourRef
+import com.alex.karoo.doppio.ui.PictureRef
 import com.alex.karoo.doppio.ui.android.MotionDriver
 import com.alex.karoo.doppio.ui.android.PictureMotion
 import com.alex.karoo.doppio.ui.android.PictureParts
@@ -114,10 +116,36 @@ class StillFrameTest {
     @Test
     fun aMissingPartLeavesThePictureStill() {
         val parts = NoParts()
-        assertNull(WelcomeFloat().open(parts, null))
-        assertNull(HomeRide().open(parts, ColourRef("forest")))
-        assertEquals(listOf("welcome_ground", "home_rider_forest"), parts.asked)
-        assertNull("a ride with no colour", HomeRide().open(parts, null))
+        assertNull(WelcomeFloat().open(parts, PictureRef("welcome")))
+        assertNull(HomeRide().open(parts, FOREST))
+        assertNull(HomeStills().make(parts, FOREST))
+        assertEquals("no table, no rider", listOf("welcome_ground"), parts.asked)
+    }
+
+    /** The ride opens the sheet of the rider the picture names, and no other (KE-204). */
+    @Test
+    fun theRideAsksForTheRiderOfThePicture() {
+        for (rider in HomeRider.entries) {
+            val parts = NoParts(RIDERS)
+            assertNull(HomeRide().open(parts, FOREST.copy(version = rider.id)))
+            assertEquals(listOf("home_rider_${rider.id}"), parts.asked)
+        }
+        val parts = NoParts(RIDERS)
+        assertNull(HomeRide().open(parts, FOREST))
+        assertEquals("a picture that names nobody", listOf("home_rider_road"), parts.asked)
+    }
+
+    @Test
+    fun aRiderOrAColourNobodyKnowsLeavesThePictureStill() {
+        for (picture in listOf(
+            PictureRef("home"), PictureRef("home", ColourRef("plaid")),
+            FOREST.copy(version = "tandem"),
+        )) {
+            val parts = NoParts(RIDERS)
+            assertNull(HomeRide().open(parts, picture))
+            assertNull(HomeStills().make(parts, picture))
+            assertEquals("$picture", emptyList<String>(), parts.asked)
+        }
     }
 
     // How far each motion goes.
@@ -315,7 +343,7 @@ class StillFrameTest {
                 override fun advance(seconds: Double) {
                     moved += seconds
                 }
-                override fun open(parts: PictureParts, tint: ColourRef?) = null
+                override fun open(parts: PictureParts, picture: PictureRef) = null
             }
             val driver = driver(motion)
             var drawn = 0
@@ -336,20 +364,26 @@ class StillFrameTest {
         onScreen = true
     }
 
-    /** An app that has no part of any picture. */
-    private class NoParts : PictureParts {
+    /** An app that has no part of any picture, but the [texts] given. */
+    private class NoParts(private val texts: Map<String, String> = emptyMap()) : PictureParts {
         val asked = mutableListOf<String>()
+        override val look: String? = null
 
         override fun bitmap(name: String): Bitmap? {
             asked += name
             return null
         }
 
-        override fun text(name: String): String? = null
+        override fun text(name: String): String? = texts[name]
     }
 
     private companion object {
         const val SECOND = 1_000_000_000L
+
+        val FOREST = PictureRef("home", ColourRef("forest"))
+
+        val RIDERS =
+            mapOf("home_riders" to File("src/main/res/raw/pic_home_riders.json").readText())
 
         /** Of road: long enough for a first city and all its districts to pass. */
         const val SECONDS = 400

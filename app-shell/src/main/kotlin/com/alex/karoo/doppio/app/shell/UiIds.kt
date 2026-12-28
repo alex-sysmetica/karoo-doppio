@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.shell
 
 import com.alex.karoo.doppio.app.core.model.ColourId
+import com.alex.karoo.doppio.app.core.model.HomeRider
 import com.alex.karoo.doppio.app.core.model.IconSlot
 import com.alex.karoo.doppio.app.core.model.PictureId
 import com.alex.karoo.doppio.ui.ColourRef
@@ -22,6 +23,7 @@ object RowSlots {
     val PRESETS = IconSlot("row_presets")
     val NIGHT = IconSlot("row_night")
     val LANGUAGE = IconSlot("row_language")
+    val RIDER = IconSlot("row_rider")
     val ACCESSIBILITY = IconSlot("row_accessibility")
 
     /** The flask of Developer, and of a debug build's Debug inside it. */
@@ -50,6 +52,10 @@ fun IconSlot.ref(): IconRef = IconRef(value)
 
 /** The picture as the kit's picture name; a tinted picture passes the colour shown as [tint]. */
 fun PictureId.ref(tint: ColourId? = null): PictureRef = PictureRef(value, tint?.ref())
+
+/** The picture with [rider] on it, in the jersey of [colour] (KE-204). */
+fun PictureId.ref(colour: ColourId, rider: HomeRider): PictureRef =
+    PictureRef(value, colour.ref(), rider.id)
 
 /** The colour as the kit's colour name. */
 fun ColourId.ref(): ColourRef = ColourRef(value)

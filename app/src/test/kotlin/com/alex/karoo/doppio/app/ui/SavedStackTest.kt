@@ -293,7 +293,11 @@ class SavedStackTest {
                     if (frame is JsonNull && i == all.lastIndex) continue
                     val want = frame as? JsonObject
                     checkNotNull(want) { "$where: a frame must be an object, not $frame" }
-                    assertEquals(where, KEYS, want.keys.toList())
+                    // On a page about a specialty field its place, and its card, follow the role.
+                    val place = listOf("special", "card").filter { it in want }
+                    val role = KEYS.indexOf("role") + 1
+                    val keys = KEYS.take(role) + place + KEYS.drop(role)
+                    assertEquals(where, keys, want.keys.toList())
                     val line = DumpLine.of(frameOf(want), SavedStack.routeOf(want), saidOf(want))
                     assertEquals(where, want, line)
                     steps++

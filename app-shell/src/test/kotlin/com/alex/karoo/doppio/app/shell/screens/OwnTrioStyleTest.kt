@@ -279,12 +279,12 @@ class OwnTrioStyleTest {
         assertEquals(Highlight.SECONDARY, page.onTop().palette.highlight)
     }
 
-    /** The button at the end gives the shared style back, and is there only for one of its own. */
+    /** The first row gives the shared style back, and is there only for one of its own. */
     @Test
-    fun theWayBackIsAtTheEnd() {
+    fun theWayBackIsOnTop() {
         assertTrue("shared" !in Page().settings())
         val page = Page(own = StylePatch(colour = ColourIds.CHERRY))
-        assertEquals("shared", page.settings().last())
+        assertEquals(listOf("shared", "rCol"), page.settings().take(2))
         val said = Said(StringIds.SAID_SHARED_STYLE)
         val back = Outcome(focus = StopId("rCol"), scroll = 0, say = said)
         assertEquals(back, page.press("shared"))

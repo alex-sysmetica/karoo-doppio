@@ -130,8 +130,13 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
             title = parts.title, lines = parts.lines, version = parts.version,
             badge = parts.badge, more = parts.more, spoken = spoken,
         )
-        "row" -> Row(
-            id, rect, e.fixed, if (e.enabled) RowKind.NAV else RowKind.STATIC,
+        "row", "row.action" -> Row(
+            id, rect, e.fixed,
+            when {
+                e.type == "row.action" -> RowKind.ACTION
+                e.enabled -> RowKind.NAV
+                else -> RowKind.STATIC
+            },
             icon = null, swatch = e.swatch?.ref(), title = parts.title, sub = parts.sub,
             on = null, toggleWord = null, count = null, open = null, spoken = spoken,
             tag = tag(e),

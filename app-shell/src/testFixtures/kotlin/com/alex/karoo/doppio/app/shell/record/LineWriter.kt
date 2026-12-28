@@ -210,6 +210,7 @@ object LineWriter {
         is Card -> if (e.kind == CardKind.HINT) "hint" else "news"
         is Row -> when (e.kind) {
             RowKind.NAV, RowKind.STATIC -> "row"
+            RowKind.ACTION -> "row.action"
             RowKind.SWITCH -> "switch.srow"
             RowKind.SECTION -> "sect"
         }
@@ -255,7 +256,7 @@ object LineWriter {
         is Card -> listOfNotNull(e.version) + e.title + listOfNotNull(e.badge) +
             e.lines.flatten() + listOfNotNull(e.more)
         is Row -> when (e.kind) {
-            RowKind.NAV, RowKind.STATIC -> e.title + e.sub + words(e.tag)
+            RowKind.NAV, RowKind.STATIC, RowKind.ACTION -> e.title + e.sub + words(e.tag)
             RowKind.SWITCH -> e.title + e.sub + listOfNotNull(e.toggleWord)
             RowKind.SECTION -> e.title + e.sub + listOfNotNull(e.count)
         }
@@ -288,8 +289,8 @@ object LineWriter {
             is Picture -> put("picture", picture(e.picture, e.animated))
             is Step -> e.picture?.let { put("picture", picture(it, animated = false)) }
             is Row -> when (e.kind) {
-                RowKind.NAV, RowKind.STATIC -> {
-                    put("enabled", e.kind == RowKind.NAV)
+                RowKind.NAV, RowKind.STATIC, RowKind.ACTION -> {
+                    put("enabled", e.kind != RowKind.STATIC)
                     e.swatch?.let { put("swatch", it.name) }
                 }
                 RowKind.SWITCH -> {

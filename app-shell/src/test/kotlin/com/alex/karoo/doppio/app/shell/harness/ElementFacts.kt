@@ -59,7 +59,7 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
     put("type", type.removeSuffix(".onbp"))
     put("text", text)
     selected?.let { put("selected", it) }
-    if (type in setOf("opt", "row", "switch", "switch.srow")) put("enabled", enabled)
+    if (type in setOf("opt", "row", "row.action", "switch", "switch.srow")) put("enabled", enabled)
     on?.let { put("on", it) }
     if (type == "sect") put("open", open)
     if (type in PICTURED) put("picture", picture)
@@ -72,7 +72,7 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
     current?.let { put("current", it) }
     stripX?.let { put("stripX", it) }
     if (isPlainText(type)) put("align", align)
-    if (type == "sw" || type == "row") put("swatch", swatch)
+    if (type == "sw" || type == "row" || type == "row.action") put("swatch", swatch)
     if (rows.isNotEmpty()) put("rows", rows)
     drawnIcons?.let { put("drawnIcons", it) }
     if (type.startsWith("pillok")) put("isStatic", true)
@@ -194,9 +194,9 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
 }
 
 private fun Row.rowFacts(): Map<String, Any?> = when (kind) {
-    RowKind.NAV, RowKind.STATIC -> facts(
-        "row", title + sub + listOfNotNull(tag?.text),
-        "enabled" to (kind == RowKind.NAV), "swatch" to swatch?.let { ColourId(it.name) },
+    RowKind.NAV, RowKind.STATIC, RowKind.ACTION -> facts(
+        if (kind == RowKind.ACTION) "row.action" else "row", title + sub + listOfNotNull(tag?.text),
+        "enabled" to (kind != RowKind.STATIC), "swatch" to swatch?.let { ColourId(it.name) },
         "tagAt" to tag?.at,
     )
     RowKind.SWITCH -> facts(

@@ -31,19 +31,16 @@ import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import com.alex.karoo.doppio.ui.Element
-import com.alex.karoo.doppio.ui.Link
-import com.alex.karoo.doppio.ui.LinkButton
-import com.alex.karoo.doppio.ui.LinkLook
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Row
+import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Swatch
 import com.alex.karoo.doppio.ui.Text
-import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
@@ -203,7 +200,7 @@ class OwnStylePagesTest {
         val frame = page.frame
         val top = page["ex"] as Panel
         assertEquals(RectPx(0.0, Dims.BAR_H.toDouble(), 480.0, 150.0), top.rect)
-        assertEquals(top.rect.y + top.rect.h + 20, page["rPre"].rect.y, 0.0)
+        assertEquals(top.rect.y + top.rect.h + 20, page["shared"].rect.y, 0.0)
         val drawn = frame.elements.filterIsInstance<Panel>().map { (it.inner as Field).shot } +
             frame.elements.filterIsInstance<FieldOptionCard>().flatMap { it.fields }
         assertTrue("${drawn.size}", drawn.size > 10)
@@ -268,26 +265,26 @@ class OwnStylePagesTest {
         assertEquals(Route(ScreenId.COLOUR), all.press("rCol")?.go)
     }
 
-    /** The way back stands at the end, only while something is the Blend's own. */
+    /**
+     * The way back is the first row, right under the example, only while something is the Blend's
+     * own. The page does not start on it: ▲ goes there.
+     */
     @Test
-    fun theButtonAtTheEndGivesTheSharedStyleBack() {
-        assertTrue(Page(pair).frame.elements.none { it is Link })
+    fun theFirstRowGivesTheSharedStyleBack() {
+        assertTrue("shared" !in Page(pair).ids)
         val own = StylePatch(layout = Layout.HEADER, secondaryFont = SecondaryFont.NARROW)
         for ((config, first) in listOf(pair to "rPre", single to "rCol")) {
             val page = Page(config.copy(style = own))
-            assertEquals("shared", page.ids.last())
-            val button = page["shared"] as Link
-            assertEquals("Use the style of all fields", button.text)
-            assertEquals(LinkLook.BUTTON, button.look)
-            assertNull(button.mark)
-            val textW = page.ctx.measure.width(button.text, TextStyle.SUB)
-            assertEquals(LinkButton.plainWidth(textW), button.rect.w, 0.0)
-            assertEquals(480.0, 2 * button.rect.x + button.rect.w, 0.0)
-            val lowest = page.frame.elements.filterNot { it.fixed || it.id == button.id }
-                .maxOf { it.rect.y + it.rect.h }
-            assertTrue("$lowest under ${button.rect}", button.rect.y >= lowest + 20)
-            val stop = page.frame.stops.last()
-            assertEquals(PillWord.SELECT, stop.pill)
+            assertEquals(listOf("shared", first), page.ids.take(2))
+            assertEquals(StopId(first), page.frame.start)
+            val row = page["shared"] as Row
+            assertEquals(RowKind.ACTION, row.kind)
+            assertEquals(listOf("Use the style of all fields"), row.title)
+            assertEquals(480.0, row.rect.w, 0.0)
+            val example = page["ex"].rect
+            assertEquals(example.y + example.h + 20, row.rect.y, 0.0)
+            assertTrue("in sight", row.rect.y + row.rect.h < 400)
+            assertEquals(PillWord.SELECT, page.frame.stops.first().pill)
             val outcome = page.press("shared")
             assertEquals(StopId(first), outcome?.focus)
             // The page goes back to its top, where the field is in its new look.
@@ -295,7 +292,7 @@ class OwnStylePagesTest {
             assertEquals(Said(StringIds.SAID_SHARED_STYLE), outcome?.say)
             assertEquals(config, page.config)
             page.assertOnlyTheBlendChanged()
-            assertTrue(page.frame.elements.none { it is Link })
+            assertTrue("shared" !in page.ids)
         }
     }
 

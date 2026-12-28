@@ -124,7 +124,6 @@ object Samples {
     fun chip(ctx: BuildCtx, kind: ZoneKind, n: Int, of: Int, sizePx: Int): ChipShot = ChipShot(
         zone = Second.Zone(n, of, kind, ctx.names.zoneWord, icon = null, live = true),
         sizePx = sizePx,
-        meter = false,
         palette = palette(ctx),
     )
 

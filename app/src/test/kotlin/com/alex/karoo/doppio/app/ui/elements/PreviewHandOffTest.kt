@@ -228,7 +228,6 @@ class PreviewHandOffTest {
         val chip = ChipShot(
             Second.Zone(3, 7, ZoneKind.POWER, "Z", icon = null, live = true),
             sizePx = 30,
-            meter = true,
             palette = PALETTE,
         )
         assertFalse("a zone chip has no card", standsIn(chip, CardLook.CARD))
@@ -308,7 +307,7 @@ class PreviewHandOffTest {
             line = Line.BELOW,
             longNames = LongNames.SHORTEN,
             mainSize = MainSize.SAME,
-            zoneMeter = true,
+            zoneBar = true,
             dataIcons = true,
             lapAvgBar = false,
         )

@@ -105,7 +105,6 @@ object FieldAssembler {
                 val detail = config.cards[i].zoneDetail.onCard()
                 live(pair, readings[2 * i], readings[2 * i + 1], on, units[i], detail)
             },
-            meters = metersOf(config),
             sign = signOf(ctx, RowSign.Look.STRIPE),
         )
     }
@@ -130,7 +129,6 @@ object FieldAssembler {
             cards.mapIndexed { i, pair ->
                 sampled(config.cards[i], pair, on, config.cards[i].zoneDetail.onCard())
             },
-            meters = metersOf(config),
             focus = focus,
             sign = signOf(ctx, sign),
         )
@@ -201,9 +199,9 @@ object FieldAssembler {
      * then gives it the size of the others ([FieldStyle.ofAll]), read as Baseline reads it: the
      * others may be Header fields.
      *
-     * [detail]: the Blend's own choice of what stands beside a zone's number (KE-202). Its bars are
-     * part of the style the engine takes, its tenth of the content: give the same Blend to both. A
-     * Baseline field asked for both draws the tenth alone (`FieldEngine.placed`).
+     * [detail]: the Blend's own choice of what stands beside a zone's number (KE-202). Its bars,
+     * now one bar of zones ([FieldStyle.zoneBar]), are part of the style the engine takes, its
+     * tenth of the content: give the same Blend to both.
      */
     fun style(
         style: StyleSettings,
@@ -226,7 +224,7 @@ object FieldAssembler {
             line = style.secondaryLine,
             longNames = if (header) LongNames.SHORTEN else style.longNames,
             mainSize = if (header) MainSize.PER_FIELD else style.mainSize,
-            zoneMeter = detail.meter,
+            zoneBar = detail.meter,
             dataIcons = true,
             lapAvgBar = if (header) style.headerLapAvgBar else style.lapAvgBar,
             secondaryFont = if (header) style.secondaryFont else SecondaryFont.VALUE,
@@ -239,8 +237,7 @@ object FieldAssembler {
      * The style of a specialty field ([onCards], KE-201), where [style] is that of all Blends, or
      * for a field with settings of its own that style with them over it (KE-209), and [all] that of
      * all Blends. In a field so high that each card is a row of its own, a row is as a Blend there:
-     * it has [style] as it is ([FieldStyle.inRows]). Which card has a bar per zone is in its
-     * content ([FieldContent.Cards.meters]).
+     * it has [style] as it is ([FieldStyle.inRows]).
      */
     fun specialStyle(
         style: StyleSettings,
@@ -359,10 +356,6 @@ private fun cardsOf(
     if (!config.pours(ctx.catalogue)) return null
     return shown.map { pairOf(it, ctx.catalogue) ?: return null }
 }
-
-/** The cards of [config] with a bar per zone beside the zone's number. */
-private fun metersOf(config: SpecialConfig): Set<Int> =
-    config.cards.indices.filter { config.cards[it].zoneDetail.onCard().meter }.toSet()
 
 /** The names on the cards of a specialty field. */
 private class CardFieldNames(private val names: FieldNames, private val how: CardNames) :

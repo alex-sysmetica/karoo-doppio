@@ -468,7 +468,7 @@ class ValuePickerScreenTest {
             val shot = (panel.inner as Field).shot
             val zone = (shot.content as FieldContent.Values).second as Second.Zone
             assertEquals("$detail", detail.tenths, zone.tenth != null)
-            assertEquals("$detail", detail.meter, shot.style.zoneMeter)
+            assertEquals("$detail", detail.meter, shot.style.zoneBar)
         }
     }
 
@@ -565,7 +565,6 @@ class ValuePickerScreenTest {
             val content = inner.shot.content as FieldContent.Cards
             val zone = content.cards[1].second as Second.Zone
             assertEquals("$detail", detail.tenths, zone.tenth != null)
-            assertEquals("$detail", detail == ZoneDetail.METER, 1 in content.meters)
             val number = if (detail.tenths) "Z${zone.n}.${zone.tenth}" else "Z${zone.n}"
             assertTrue("$detail ${panel.spoken}", number in panel.spoken.toString())
         }

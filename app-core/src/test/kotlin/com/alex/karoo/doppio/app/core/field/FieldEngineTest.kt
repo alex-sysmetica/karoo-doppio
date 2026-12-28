@@ -38,7 +38,7 @@ class FieldEngineTest {
         line = Line.BELOW,
         longNames = LongNames.SHORTEN,
         mainSize = MainSize.PER_FIELD,
-        zoneMeter = true,
+        zoneBar = true,
         dataIcons = true,
         lapAvgBar = false,
     )
@@ -232,7 +232,8 @@ class FieldEngineTest {
             { engine.safePlan(spec(unset)) },
             { engine.sameMainSize(cell, style, FieldEnv(false)) },
             { engine.warm(listOf(cell), style, FieldEnv(false)) },
-            { engine.zoneChip(zone, 25, true) },
+            { engine.zoneChip(zone, 25) },
+            { engine.zoneBar(ZoneKind.HR, 5, 432, 32) },
             { engine.nameLines(cell, FieldName("SPEED", emptyList()), 1, LongNames.WRAP) },
         )
         calls.forEachIndexed { i, call ->
@@ -398,7 +399,7 @@ class FieldEngineTest {
             base.copy(env = FieldEnv(cardsOff = true)),
             base.copy(env = FieldEnv(false, extra = FieldExtra.WindDial(20.0))),
             base.copy(env = FieldEnv(false, align = Align.LEFT)),
-            base.copy(style = style.copy(zoneMeter = false)),
+            base.copy(style = style.copy(zoneBar = false)),
             base.copy(cell = engine.cell("238x126L")),
             base.copy(cell = engine.cell(ResolvedCell(cell.m, false, null))),
             base.copy(content = values(icons = listOf(IconIds.BOLT))),

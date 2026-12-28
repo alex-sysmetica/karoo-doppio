@@ -82,10 +82,10 @@ class PanelMappingTest {
         assertFalse(off.fieldStyle().lapAvgBar)
         assertFalse(off.style.headerLapAvgBar)
         assertFalse(off.style.lapAvgBar)
-        assertFalse(fresh.fieldStyle().zoneMeter)
-        assertTrue(set("Zone detail", "Meter").fieldStyle().zoneMeter)
+        assertFalse(fresh.fieldStyle().zoneBar)
+        assertTrue(set("Zone detail", "Meter").fieldStyle().zoneBar)
         assertEquals(ZoneDetail.BOTH, set("Zone detail", "Both", header).zoneDetail)
-        assertFalse(set("Zone detail", "Tenths").fieldStyle().zoneMeter)
+        assertFalse(set("Zone detail", "Tenths").fieldStyle().zoneBar)
         val secondary = set("Highlight", "Secondary")
         val muted = set("Main name and icon", "Muted", secondary).palette().mainTone
         assertEquals(MainTone.MUTED, muted)

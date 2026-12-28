@@ -193,7 +193,6 @@ object FixtureLoader {
             ChipCase(
                 zone = second(field.getValue("zone").jsonObject) as Second.Zone,
                 sizePx = field.int("sizePx"),
-                meter = o.getValue("style").jsonObject.bool("zoneMeter"),
             )
         } else {
             null
@@ -272,6 +271,8 @@ object FixtureLoader {
             second = o.orNull("second")?.let { second(it.jsonObject) },
             nameProbe = o.orNull("nameProbe")?.jsonObject
                 ?.let { NameProbe(it.text("main"), it.textOrNull("second")) },
+            widest = if ("widest" in o) o.text("widest") else null,
+            bar = o["bar"]?.jsonObject?.let(::bar),
         )
         "Unset" -> FieldContent.Unset(
             name = name(o),
@@ -280,6 +281,12 @@ object FixtureLoader {
             hintShort = o.text("hintShort"),
         )
         else -> throw IllegalArgumentException("no field $type")
+    }
+
+    private fun bar(o: JsonObject): ZoneBar {
+        fun spot(key: String) =
+            o[key]?.jsonObject?.let { ZoneSpot(n = it.int("n"), tenth = it.int("tenth")) }
+        return ZoneBar(o.enum<ZoneKind>("kind"), o.int("of"), spot("now"), spot("average"))
     }
 
     private fun name(o: JsonObject): FieldName =
@@ -304,7 +311,10 @@ object FixtureLoader {
             tenth = if ("tenth" in o) o.int("tenth") else null,
         )
         "Missing" -> Second.Missing(
-            icon(o), zone = "zone" in o, chip = o["chip"]?.let { second(it.jsonObject) as Second.Zone },
+            icon(o),
+            zone = "zone" in o,
+            chip = o["chip"]?.let { second(it.jsonObject) as Second.Zone },
+            zones = "zones" !in o,
         )
         "Held" -> Second.Held(second(o.getValue("last").jsonObject))
         else -> throw IllegalArgumentException("no second $type")
@@ -312,7 +322,10 @@ object FixtureLoader {
 
     private fun icon(o: JsonObject): IconId? = o.textOrNull("icon")?.let(::IconId)
 
-    /** A recorded style: its Secondary size is a step of the rider's rules, −3 … 3. */
+    /**
+     * A recorded style: its Secondary size is a step of the rider's rules, −3 … 3. The keys of the
+     * zone bar are there only where they are not Text's, On and On.
+     */
     private fun style(o: JsonObject) = FieldStyle(
         layout = o.enum<Layout>("layout"),
         iconOrder = o.enum<IconOrder>("iconOrder"),
@@ -322,7 +335,7 @@ object FixtureLoader {
         line = o.enum<Line>("line"),
         longNames = o.enum<LongNames>("longNames"),
         mainSize = o.enum<MainSize>("mainSize"),
-        zoneMeter = o.bool("zoneMeter"),
+        zoneBar = "zoneBar" in o,
         dataIcons = o.bool("dataIcons"),
         lapAvgBar = o.bool("lapAvgBar"),
         secondaryFit = o.enum<SecondaryFit>("secondaryFit"),
@@ -330,6 +343,8 @@ object FixtureLoader {
         secondaryRules = SecondaryRules.CURRENT,
         mainBold = o.int("mainBold"),
         secondBold = o.int("secondBold"),
+        zoneNumber = "zoneNumber" !in o,
+        averageBar = "averageBar" !in o,
     )
 
     private fun env(o: JsonObject) = FieldEnv(

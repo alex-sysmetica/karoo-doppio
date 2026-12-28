@@ -1,0 +1,232 @@
+package com.alex.karoo.doppio.app.core.field.layout
+
+import com.alex.karoo.doppio.app.core.field.CacheKey
+import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.DrawOp
+import com.alex.karoo.doppio.app.core.field.Face
+import com.alex.karoo.doppio.app.core.field.FieldStyle
+import com.alex.karoo.doppio.app.core.field.TextBox
+import com.alex.karoo.doppio.app.core.field.ZoneBar
+import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneSpot
+import com.alex.karoo.doppio.app.core.math.JsMath
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * Where the zones of a zone bar stand, in px of the cell (KE-206). The line up to the average is
+ * under it. [BarPlace] makes it from the cell and the style, never from the numbers.
+ */
+internal data class BarBox(val l: Double, val t: Double, val r: Double, val b: Double) {
+    val w: Double get() = r - l
+    val h: Double get() = b - t
+}
+
+/**
+ * How [zones] zones share a bar: equal parts, each [part] px wide, [gap] px apart. [caps]: how high
+ * the number of the rider's zone is, `null` where no part has room for one.
+ *
+ * All of it follows from the size of the bar alone: not from the zone, nor from whether there is
+ * one now, nor from the setting Zone number. So a part never moves.
+ */
+internal class BarGeometry private constructor(
+    val part: Double,
+    val gap: Double,
+    val caps: Double?,
+) {
+    val radius: Double get() = min(RADIUS, part / 3)
+
+    companion object {
+        /** The corners of a part, a third of its width at most. */
+        private const val RADIUS = 3.0
+
+        /** The number's height as a share of the bar's, and the px above and under it at least. */
+        private const val CAPS = 0.74
+        private const val CAPS_AIR = 3.0
+
+        /** No number is lower than this. */
+        private const val LEAST_CAPS = 11.0
+        private const val STEP = 0.5
+
+        /** The gap between two parts, the px a part has beside its number, its least height. */
+        private class Try(val gap: Double, val air: Double, val least: Double)
+
+        /** First the number gets lower, then the parts stand closer. */
+        private val TRIES = listOf(Try(gap = 3.0, air = 3.0, least = 13.0), Try(2.0, 2.0, 11.0))
+
+        fun of(w: Double, h: Double, zones: Int, le: LayoutEnv): BarGeometry {
+            fun part(gap: Double) = (w - (zones - 1) * gap) / zones
+            val em = BarNumber.widest(zones, le)
+            val most = min(max(LEAST_CAPS, JsMath.round(CAPS * h).toDouble()), h - CAPS_AIR)
+            for (t in TRIES) {
+                fun fits(caps: Double) = BarNumber.size(caps, le) * em + t.air <= part(t.gap)
+                var caps = most
+                while (caps > t.least && !fits(caps)) caps -= STEP
+                if (caps >= LEAST_CAPS && fits(caps)) return BarGeometry(part(t.gap), t.gap, caps)
+            }
+            val gap = TRIES.last().gap
+            return BarGeometry(part(gap), gap, caps = null)
+        }
+    }
+}
+
+/** The number of a zone in a bar, in the chip's face without its outline. */
+private object BarNumber {
+    /** The size [widest] is measured at. */
+    private const val EM = 100.0
+
+    /** The text size whose capitals, as tall as its digits, are [caps] px high. */
+    fun size(caps: Double, le: LayoutEnv): Double = caps / le.tokens.type.label.capsRatio
+
+    /**
+     * The widest number of [zones] zones in em: any of the ten digits, as often as the last zone's
+     * number has digits. So the parts are the same whichever zone it is.
+     */
+    fun widest(zones: Int, le: LayoutEnv): Double {
+        val digits = zones.toString().length
+        val texts = ('0'..'9').map { it.toString().repeat(digits) }
+        return inks(texts, EM, le).maxOf { it.inkWidth } / EM
+    }
+
+    /** The number [n] of [of], its ink in the middle of [x], [caps] px high on [baseline]. */
+    fun op(
+        n: Int,
+        of: Int,
+        x: Double,
+        baseline: Double,
+        caps: Double,
+        role: ColourRole,
+        le: LayoutEnv,
+    ): DrawOp {
+        val size = size(caps, le)
+        val ink = inks((1..of).map(Int::toString), size, le)[n - 1]
+        val middle = (ink.inkRight - ink.inkLeft) / 2
+        return DrawOp.Line(n.toString(), x - middle, baseline, size, Face.CHIP, role)
+    }
+
+    /** The ink of all [texts], measured at once: another zone then asks for nothing. */
+    private fun inks(texts: List<String>, size: Double, le: LayoutEnv): List<TextBox> =
+        le.cache.of(Key(le.metrics.id, texts, size)) {
+            texts.map { le.metrics.text(Face.CHIP, size, it) }
+        }
+
+    private data class Key(
+        override val metricsId: String,
+        val texts: List<String>,
+        val size: Double,
+    ) : CacheKey<List<TextBox>>
+}
+
+/**
+ * A zone bar as ops (KE-206): a part per zone. The zones behind the rider are filled, those above
+ * are empty. The rider's own is filled as far as the rider is through it, the rest of it dimmed,
+ * and has its number.
+ *
+ * The parts come first, then what the rider's own has more, then the line up to the average: so a
+ * bar has the same ops in the same order whichever zone it is.
+ */
+internal object BarDrawing {
+    /** The least fill of the rider's zone: px, or this share of a narrower part. */
+    private const val LEAST_FILL = 4.0
+    private const val LEAST_SHARE = 0.3
+
+    private const val TENTHS = 10
+
+    /** The edge of the rider's zone. */
+    private const val EDGE = 1.0
+
+    /** The line up to the average: this far under the zones, this high. */
+    private const val AVERAGE_GAP = 3.0
+    private const val AVERAGE_H = 4.0
+
+    /** The room that line takes under the zones, whether there is an average or not. */
+    const val FOOT: Double = AVERAGE_GAP + AVERAGE_H
+
+    /** [bar] in [box]. Without a number now every part is empty, at its place. */
+    fun ops(box: BarBox, bar: ZoneBar, style: FieldStyle, le: LayoutEnv): List<DrawOp> {
+        if (bar.of < 1) return emptyList()
+        val parts = Parts(box, bar.of, bar.kind, BarGeometry.of(box.w, box.h, bar.of, le))
+        val own = bar.now?.n?.coerceIn(1, bar.of) ?: 0
+        val zones = (1..bar.of).map { i ->
+            when {
+                i < own -> parts.filled(i)
+                i > own -> parts.box(i, ColourRole.ZoneOff)
+                else -> parts.box(i, ColourRole.ZoneRest(i, bar.of, bar.kind))
+            }
+        }
+        return zones + bar.now?.let { parts.own(own, it.tenth, style.zoneNumber, le) }.orEmpty() +
+            listOfNotNull(bar.average?.takeIf { style.averageBar }?.let(parts::upTo))
+    }
+
+    /** A bar with every zone filled and no number: an example of the zone colours. */
+    fun allFilled(box: BarBox, of: Int, kind: ZoneKind, le: LayoutEnv): List<DrawOp> {
+        val parts = Parts(box, of, kind, BarGeometry.of(box.w, box.h, of, le))
+        return (1..of).map(parts::filled)
+    }
+
+    private class Parts(
+        private val box: BarBox,
+        private val of: Int,
+        private val kind: ZoneKind,
+        private val parts: BarGeometry,
+    ) {
+        private fun left(i: Int): Double = box.l + (i - 1) * (parts.part + parts.gap)
+
+        fun box(i: Int, role: ColourRole): DrawOp.Box {
+            val l = left(i)
+            return DrawOp.Box(l, box.t, l + parts.part, box.b, parts.radius, role)
+        }
+
+        fun filled(i: Int): DrawOp.Box = box(i, ColourRole.ZoneFill(i, of, kind))
+
+        /**
+         * What the rider's zone has over its rest: the fill, [tenth] of ten through the zone, the
+         * edge and the number. The fill ends on a whole px, where a clip is sharp, and is never
+         * quite gone: 3.0 must not look like the end of 2.
+         */
+        fun own(i: Int, tenth: Int, number: Boolean, le: LayoutEnv): List<DrawOp> {
+            val fill = filled(i)
+            val through = parts.part * tenth.coerceIn(0, TENTHS) / TENTHS
+            val least = min(LEAST_FILL, LEAST_SHARE * parts.part)
+            val end = JsMath.round(fill.l + max(least, through)).toDouble()
+            val edge = EDGE / 2
+            return listOfNotNull(
+                if (tenth >= TENTHS || end >= fill.r) fill else fill.copy(upTo = end),
+                DrawOp.Box(
+                    l = fill.l + edge,
+                    t = fill.t + edge,
+                    r = fill.r - edge,
+                    b = fill.b - edge,
+                    radius = max(0.0, parts.radius - edge),
+                    role = ColourRole.ZoneEdge(i, of, kind),
+                    line = EDGE,
+                ),
+                parts.caps?.takeIf { number }?.let { caps ->
+                    BarNumber.op(
+                        n = i,
+                        of = of,
+                        x = (fill.l + fill.r) / 2,
+                        baseline = box.t + (box.h + caps) / 2,
+                        caps = caps,
+                        role = ColourRole.ZoneInk(i, of, kind),
+                        le = le,
+                    )
+                },
+            )
+        }
+
+        /** The line from the start of the bar to [average], at least a dot. */
+        fun upTo(average: ZoneSpot): DrawOp {
+            val through = parts.part * average.tenth.coerceIn(0, TENTHS) / TENTHS
+            val end = JsMath.round(left(average.n.coerceIn(1, of)) + through).toDouble()
+            return DrawOp.Box(
+                l = box.l,
+                t = box.b + AVERAGE_GAP,
+                r = max(box.l + AVERAGE_H, end),
+                b = box.b + FOOT,
+                radius = AVERAGE_H / 2,
+                role = ColourRole.ZoneAverage,
+            )
+        }
+    }
+}

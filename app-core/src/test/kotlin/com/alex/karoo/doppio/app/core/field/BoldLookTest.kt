@@ -102,7 +102,7 @@ class BoldLookTest {
         private val base = FieldStyle(
             layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST, secondarySize = 0,
             line = Line.BELOW, longNames = LongNames.SHORTEN,
-            mainSize = MainSize.PER_FIELD, zoneMeter = false, dataIcons = true,
+            mainSize = MainSize.PER_FIELD, zoneBar = false, dataIcons = true,
             lapAvgBar = false,
         )
 

@@ -12,13 +12,13 @@ import com.alex.karoo.doppio.app.shell.FieldProbe
 class FixtureFieldProbe(private val lang: Lang) : FieldProbe {
     private val probe get() = ScreenFixtures.probe(lang)
 
-    override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
+    override fun chipWidth(word: String, of: Int, sizePx: Int): Double =
         probe.chipWidth
             .firstOrNull {
-                it.word == word && it.of == of && it.sizePx == sizePx && it.meter == meter
+                it.word == word && it.of == of && it.sizePx == sizePx
             }
             ?.width
-            ?: miss("chipWidth(\"$word\", of $of, $sizePx px, meter $meter)")
+            ?: miss("chipWidth(\"$word\", of $of, $sizePx px)")
 
     override fun shownName(
         name: FieldName,

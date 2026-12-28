@@ -13,6 +13,8 @@ import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapIconColour
+import com.alex.karoo.doppio.app.core.field.ZoneBar
+import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.IconId
 import kotlinx.serialization.json.JsonArray
@@ -80,12 +82,13 @@ object ShotJson {
                         }
                     } ?: JsonNull,
                 )
+                c.widest?.let { put("widest", it) }
+                c.bar?.let { put("bar", bar(it)) }
             }
             is FieldContent.Cards -> {
                 put("type", "Cards")
                 put("cards", JsonArray(c.cards.map(::content)))
                 put("focus", c.focus)
-                put("meters", JsonArray(c.meters.sorted().map(::JsonPrimitive)))
                 c.sign?.let {
                     put("sign", it.name)
                     put("signLook", it.look.written)
@@ -111,10 +114,11 @@ object ShotJson {
                 nameProbe = orNull("nameProbe")?.jsonObject?.let {
                     NameProbe(it.text("main"), it.textOrNull("second"))
                 },
+                widest = textOrNull("widest"),
+                bar = orNull("bar")?.jsonObject?.let(::bar),
             )
             "Cards" -> FieldContent.Cards(
                 cards = getValue("cards").jsonArray.map { content(it) as FieldContent.Values },
-                meters = getValue("meters").jsonArray.map { it.jsonPrimitive.int }.toSet(),
                 focus = orNull("focus")?.jsonPrimitive?.int,
                 sign = textOrNull("sign")?.let { RowSign(it, enumOf(text("signLook"))) },
             )
@@ -132,6 +136,27 @@ object ShotJson {
         put("full", n.full)
         put("shorts", JsonArray(n.shorts.map(::JsonPrimitive)))
     }
+
+    private fun bar(b: ZoneBar): JsonObject = buildJsonObject {
+        put("kind", b.kind.written)
+        put("of", b.of)
+        b.now?.let { put("now", spot(it)) }
+        b.average?.let { put("average", spot(it)) }
+    }
+
+    private fun bar(o: JsonObject) = ZoneBar(
+        kind = enumOf(o.text("kind")),
+        of = o.int("of"),
+        now = o["now"]?.jsonObject?.let(::spot),
+        average = o["average"]?.jsonObject?.let(::spot),
+    )
+
+    private fun spot(s: ZoneSpot): JsonObject = buildJsonObject {
+        put("n", s.n)
+        put("tenth", s.tenth)
+    }
+
+    private fun spot(o: JsonObject) = ZoneSpot(o.int("n"), o.int("tenth"))
 
     private fun name(json: JsonElement) = with(json.jsonObject) {
         FieldName(text("full"), getValue("shorts").jsonArray.map { it.jsonPrimitive.content })
@@ -183,6 +208,7 @@ object ShotJson {
                 put("type", "Missing")
                 put("icon", s.icon?.value)
                 if (s.zone) put("zone", true)
+                if (!s.zones) put("zones", false)
             }
             is Second.Held -> {
                 put("type", "Held")
@@ -203,8 +229,9 @@ object ShotJson {
                 live = flag("live"),
                 tenth = if ("tenth" in this) int("tenth") else null,
             )
-            "Missing" ->
-                Second.Missing(textOrNull("icon")?.let(::IconId), zone = "zone" in this)
+            "Missing" -> Second.Missing(
+                textOrNull("icon")?.let(::IconId), zone = "zone" in this, zones = "zones" !in this,
+            )
             "Held" -> Second.Held(second(getValue("last")))
             else -> error("unknown second $type")
         }
@@ -219,7 +246,9 @@ object ShotJson {
             put("line", s.line.written)
             put("longNames", s.longNames.written)
             put("mainSize", s.mainSize.written)
-            put("zoneMeter", s.zoneMeter)
+            if (s.zoneBar) put("zoneBar", true)
+            if (!s.zoneNumber) put("zoneNumber", false)
+            if (!s.averageBar) put("averageBar", false)
             put("dataIcons", s.dataIcons)
             put("lapAvgBar", s.lapAvgBar)
             put("secondaryFit", s.secondaryFit.written)
@@ -237,7 +266,9 @@ object ShotJson {
         line = enumOf(o.text("line")),
         longNames = enumOf(o.text("longNames")),
         mainSize = enumOf(o.text("mainSize")),
-        zoneMeter = o.flag("zoneMeter"),
+        zoneBar = "zoneBar" in o,
+        zoneNumber = "zoneNumber" !in o,
+        averageBar = "averageBar" !in o,
         dataIcons = o.flag("dataIcons"),
         lapAvgBar = o.flag("lapAvgBar"),
         secondaryFit = enumOf(o.text("secondaryFit")),

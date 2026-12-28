@@ -1,0 +1,413 @@
+package com.alex.karoo.doppio.app.core.field
+
+import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
+import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
+import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
+import kotlin.math.abs
+import kotlin.math.max
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Where a zone bar stands (KE-206): it never changes its place or its size while numbers change,
+ * come or go, it costs the main value nothing, and it keeps clear of everything else. In every
+ * cell, in both styles and on both lines of Header, at every Secondary size, with the values bold
+ * and not, with the Karoo's cards on and off.
+ */
+class ZoneBarPlaceTest {
+    private val engine = FieldFixtures.engine(BoxRowsMetrics(NarrowOne))
+
+    // What a field shows.
+
+    private fun text(s: String) = MainText.Text(s, live = true)
+
+    private fun icon(kind: ZoneKind) =
+        if (kind == ZoneKind.HR) IconIds.HR_HEART else IconIds.BOLT
+
+    private fun average(kind: ZoneKind, s: String) = Second.Text(s, averageIcon(kind), live = true)
+
+    private fun averageIcon(kind: ZoneKind) =
+        if (kind == ZoneKind.HR) IconIds.AC_AVG_TIPS_HEART else IconIds.AC_AVG_TIPS_BOLT
+
+    private fun values(kind: ZoneKind, main: MainText, second: Second, bar: ZoneBar? = null) =
+        FieldContent.Values(
+            name = FieldName(if (kind == ZoneKind.HR) "HR" else "3S POWER", listOf("3S PWR")),
+            icons = listOf(icon(kind)),
+            main = main,
+            second = second,
+            nameProbe = PROBES.getValue(kind),
+            widest = WIDEST.getValue(kind),
+            bar = bar,
+        )
+
+    /** Heart rate or Power: a value, its average and the rider's zones. */
+    private fun valueBar(
+        kind: ZoneKind,
+        main: MainText,
+        second: Second,
+        now: ZoneSpot? = ZoneSpot(2, 6),
+        average: ZoneSpot? = ZoneSpot(2, 4),
+    ) = values(kind, main, second, ZoneBar(kind, ZONES.getValue(kind), now, average))
+
+    /** Every state of Heart rate or Power: the numbers, the zones, and each value without one. */
+    private fun valueBars(kind: ZoneKind): List<FieldContent.Values> {
+        val some = average(kind, "136")
+        val none = Second.Missing(averageIcon(kind))
+        val counting = MAINS.getValue(kind).flatMap { main ->
+            listOf("0", "71", "111", "208").map { valueBar(kind, text(main), average(kind, it)) }
+        }
+        val spots = (1..ZONES.getValue(kind)).flatMap { n ->
+            listOf(0, 9, 10).map { tenth ->
+                val spot = ZoneSpot(n, tenth)
+                valueBar(kind, text("142"), some, now = spot, average = spot)
+            }
+        }
+        val without = (WORDS.map { MainText.Words(it) } + MainText.Dashes).flatMap { main ->
+            listOf(some, none, Second.Held(some)).map { valueBar(kind, main, it, now = null) }
+        }
+        return counting + spots + without + listOf(none, Second.Held(some)).map {
+            valueBar(kind, text("142"), it, average = null)
+        }
+    }
+
+    private fun zone(kind: ZoneKind, n: Int = 2, tenth: Int? = 6, word: String = "ZONE") =
+        Second.Zone(n, ZONES.getValue(kind), kind, word, icon(kind), live = true, tenth = tenth)
+
+    /** Every state of a value beside a zone, but for words in place of the value. */
+    private fun zoneBars(kind: ZoneKind): List<FieldContent.Values> {
+        val zone = zone(kind)
+        val counting = MAINS.getValue(kind).map { values(kind, text(it), zone) }
+        val zones = (1..ZONES.getValue(kind)).flatMap { n ->
+            listOf(0, 9, null).map { values(kind, text("142"), zone(kind, n, it)) }
+        }
+        val polish = listOf(zone(kind, word = "STREFA"), zone, missing(zone), Second.Held(zone))
+        return counting + zones + polish.map { values(kind, text("142"), it) } +
+            values(kind, MainText.Dashes, zone)
+    }
+
+    private fun missing(zone: Second.Zone, zones: Boolean = true) =
+        Second.Missing(zone.icon, zone = true, chip = zone.copy(n = 1, tenth = null), zones = zones)
+
+    /** The same with words in place of the value. */
+    private fun zoneWords(kind: ZoneKind): List<FieldContent.Values> {
+        val zone = zone(kind)
+        return WORDS.flatMap { words ->
+            listOf(zone, missing(zone), Second.Held(zone)).map {
+                values(kind, MainText.Words(words), it)
+            }
+        }
+    }
+
+    // How it is drawn.
+
+    private fun styles(size: Int): List<FieldStyle> {
+        val baseline = baselineStyle.copy(secondarySize = size, zoneBar = true)
+        val looks = listOf(baseline, baseline.copy(mainSize = MainSize.SAME)) + Line.entries.map {
+            baseline.copy(layout = Layout.HEADER, line = it)
+        }
+        return looks + looks.map { it.copy(mainBold = 3, secondBold = 3) } +
+            looks.map { it.copy(averageBar = false) }
+    }
+
+    private fun plan(
+        key: String,
+        content: FieldContent,
+        style: FieldStyle,
+        cardsOff: Boolean = false,
+    ): FieldPlan = engine.plan(FieldSpec(engine.cell(key), content, style, FieldEnv(cardsOff)))
+
+    /** Runs [body] for every cell, style, kind and the cards on and off, at Secondary [sizes]. */
+    private fun everywhere(
+        sizes: IntRange = -3..3,
+        body: (at: String, key: String, style: FieldStyle, off: Boolean, kind: ZoneKind) -> Unit,
+    ) {
+        for (size in sizes) for (style in styles(size)) for (key in KEYS) {
+            for (off in listOf(false, true)) for (kind in ZoneKind.entries) {
+                val how = "${style.layout} ${style.line} $size ${style.mainSize} " +
+                    "bold=${style.mainBold} average=${style.averageBar} off=$off"
+                body("$key $kind $how", key, style, off, kind)
+            }
+        }
+    }
+
+    // The rules.
+
+    /** The rule of the ticket: one box for every number, for none, for every zone and average. */
+    @Test
+    fun theBarOfAValueNeverChangesItsPlaceOrItsSize() = everywhere { at, key, style, off, kind ->
+        val boxes = valueBars(kind).map { ZoneBars.box(plan(key, it, style, off)) }
+        assertNotNull("$at: no bar", boxes.first())
+        assertEquals(at, 1, boxes.distinct().size)
+    }
+
+    /**
+     * The same in place of a zone's chip. Words in the main's place leave it there at full width
+     * and in Header. In Baseline at half width they need its room: then it is there or it is not,
+     * but never another one.
+     */
+    @Test
+    fun theBarOfAZoneNeverChangesItsPlaceOrItsSize() = everywhere { at, key, style, off, kind ->
+        val boxes = zoneBars(kind).map { ZoneBars.box(plan(key, it, style, off)) }
+        assertNotNull("$at: no bar", boxes.first())
+        assertEquals(at, 1, boxes.distinct().size)
+        val besideWords = zoneWords(kind).map { ZoneBars.box(plan(key, it, style, off)) }
+        val mayGo = style.layout == Layout.BASELINE && key in HALF
+        for (box in besideWords) if (box != null || !mayGo) assertEquals(at, boxes.first(), box)
+    }
+
+    /** At half width words have a chip or "--" beside them, as without the bar, or nothing. */
+    @Test
+    fun wordsAtHalfWidthHaveNoBarOfASecondSize() {
+        val style = baselineStyle.copy(zoneBar = true)
+        for (key in HALF) for (kind in ZoneKind.entries) for (words in WORDS) {
+            val main = MainText.Words(words)
+            for (second in listOf(zone(kind, tenth = null), missing(zone(kind)))) {
+                val plan = plan(key, values(kind, main, second), style)
+                val chip = plan(key, values(kind, main, second), style.copy(zoneBar = false))
+                if (ZoneBars.box(plan) == null) assertEquals("$key $words", chip.ops, plan.ops)
+            }
+        }
+    }
+
+    /** The parts of all zones are equally wide and equally far apart, inside the cell. */
+    @Test
+    fun everyPartIsAsWideAsTheOthers() = everywhere(0..0) { at, key, style, off, kind ->
+        for (content in listOf(valueBars(kind).first(), zoneBars(kind).first())) {
+            val plan = plan(key, content, style, off)
+            val parts = ZoneBars.parts(plan)
+            assertEquals(at, ZONES.getValue(kind), parts.size)
+            for (part in parts) assertEquals(at, parts[0].r - parts[0].l, part.r - part.l, 1e-9)
+            val gaps = parts.zipWithNext { a, b -> b.l - a.r }
+            for (gap in gaps) assertEquals(at, gaps.first(), gap, 1e-9)
+            assertTrue(at, listOf(2.0, 3.0).any { abs(it - gaps.first()) < 1e-9 })
+            assertTrue(at, parts.first().l >= 9 && parts.last().r <= plan.w - 9 + 1e-9)
+        }
+    }
+
+    /**
+     * Nothing comes closer than 3 px to the bar, or to the room of the line under it. At the
+     * largest second value in Baseline the lowest full-width cells have no more room than that, and
+     * a whole px may take a part of it.
+     */
+    @Test
+    fun theBarKeepsClearOfEverythingElse() {
+        val least = HashMap<Pair<Layout, Int>, Double>()
+        everywhere { at, key, style, off, kind ->
+            for (content in valueBars(kind) + zoneBars(kind) + zoneWords(kind)) {
+                val plan = plan(key, content, style, off)
+                val box = ZoneBars.box(plan) ?: continue
+                val foot = if (content.bar != null && style.averageBar) 7 else 0
+                val (l, t, r, b) = box
+                val bar = Ink(l, t, r, b + foot)
+                for (op in plan.ops) {
+                    if (ZoneBars.role(op).isZone) continue
+                    val gap = bar.gap(inkOf(op) ?: continue)
+                    val tight = style.layout == Layout.BASELINE && style.secondarySize == 3
+                    assertTrue("$at ${content.main} $gap to $op", gap >= if (tight) 2.5 else 3.0)
+                    least.merge(style.layout to style.secondarySize, gap, ::minOf)
+                }
+            }
+        }
+        println("ZoneBarPlaceTest: the least px beside a bar $least")
+    }
+
+    /**
+     * A value with its zones has every other part where the pair without them has it: the bar only
+     * takes room that is free. The main is as large beside an average of one digit as beside one of
+     * three, so that a long number never reaches the bar.
+     */
+    @Test
+    fun theMainAndTheAverageStandAsWithoutTheBar() = everywhere { at, key, style, off, kind ->
+        for (main in MAINS.getValue(kind).map(::text) + MainText.Words("No Sensor")) {
+            val with = plan(key, valueBar(kind, main, average(kind, "136")), style, off)
+            val without = plan(key, values(kind, main, average(kind, "136")), style, off)
+            assertEquals(at, without.ops, with.ops.filterNot { ZoneBars.role(it).isZone })
+            assertEquals(at, without.fit, with.fit)
+            val short = plan(key, valueBar(kind, main, average(kind, "71")), style, off)
+            assertEquals(at, without.fit.main, short.fit.main)
+        }
+    }
+
+    /** Beside a zone's bar the main is as large as beside the English chip, and stands there. */
+    @Test
+    fun theMainStandsAsBesideTheChipOfAZone() = everywhere { at, key, style, off, kind ->
+        for (main in MAINS.getValue(kind).map(::text)) for (word in listOf("ZONE", "STREFA")) {
+            val bar = plan(key, values(kind, main, zone(kind, word = word)), style, off)
+            val chip = values(kind, main, zone(kind, tenth = null))
+            val text = plan(key, chip, style.copy(zoneBar = false), off)
+            fun others(plan: FieldPlan) = plan.ops.filterNot { ZoneBars.role(it).isZone }
+            assertEquals("$at $main $word", others(text), others(bar))
+            assertEquals("$word 2", bar.fit.secondText)
+        }
+    }
+
+    /**
+     * The number of the rider's zone is there where a part has room for it, and as large in every
+     * zone. Power in Baseline at half width keeps clear of four digits, and so has none, but for a
+     * main that Same for all makes smaller.
+     */
+    @Test
+    fun theNumberIsThereWhereItFits() = everywhere(0..0) { at, key, style, off, kind ->
+        val numbers = (1..ZONES.getValue(kind)).map {
+            val content = valueBar(kind, text("142"), average(kind, "136"), now = ZoneSpot(it, 5))
+            ZoneBars.number(plan(key, content, style, off))
+        }
+        val narrow = style.layout == Layout.BASELINE && key in HALF && kind == ZoneKind.POWER &&
+            style.mainSize == MainSize.PER_FIELD
+        if (narrow) {
+            assertEquals(at, listOf(null), numbers.distinct())
+        } else {
+            assertEquals(at, numbers.indices.map { "${it + 1}" }, numbers.map { it?.text })
+            assertEquals(at, 1, numbers.map { it?.size to it?.baseline }.distinct().size)
+        }
+        val off0 = valueBar(kind, text("142"), average(kind, "136"))
+        assertNull(at, ZoneBars.number(plan(key, off0, style.copy(zoneNumber = false), off)))
+    }
+
+    /** The line up to the average takes its room from the bar, and is there with an average. */
+    @Test
+    fun theLineOfTheAverageHasRoomOfItsOwn() = everywhere(0..0) { at, key, style, off, kind ->
+        val some = plan(key, valueBar(kind, text("142"), average(kind, "136")), style, off)
+        val missing = Second.Missing(averageIcon(kind))
+        val none = plan(key, valueBar(kind, text("142"), missing, average = null), style, off)
+        assertNull(at, ZoneBars.average(none))
+        val line = ZoneBars.average(some)
+        if (!style.averageBar) {
+            assertNull(at, line)
+        } else {
+            val (l, _, r, b) = checkNotNull(ZoneBars.box(some))
+            assertEquals(at, listOf(l, b + 3, b + 7), listOf(line!!.l, line.t, line.b))
+            assertTrue(at, line.r > l && line.r <= r)
+        }
+    }
+
+    /** A rider without such zones has "--", in the bar's look as in the chip's. */
+    @Test
+    fun withoutZonesInTheProfileThereIsNoBar() = everywhere(0..0) { at, key, style, off, kind ->
+        val content = values(kind, text("142"), missing(zone(kind), zones = false))
+        val plan = plan(key, content, style, off)
+        assertNull(at, ZoneBars.box(plan))
+        assertEquals(at, plan(key, content, style.copy(zoneBar = false), off).ops, plan.ops)
+        assertEquals("--", plan.fit.secondText)
+    }
+
+    /**
+     * Header: the picture is cut under the bar where the field gets lower. In Baseline the bar
+     * reaches below the top of the main digits, and the cut stays where it is without the bar.
+     */
+    @Test
+    fun theHeaderBandHoldsTheBarInHeaderAlone() = everywhere { at, key, style, off, kind ->
+        val pair = plan(key, values(kind, text("142"), average(kind, "136")), style, off)
+        val value = plan(key, valueBar(kind, text("142"), average(kind, "136")), style, off)
+        val zone = plan(key, values(kind, text("142"), zone(kind)), style, off)
+        if (style.layout == Layout.BASELINE) {
+            assertEquals(at, pair.headerBandPx, value.headerBandPx)
+        } else {
+            for (plan in listOf(value, zone)) {
+                val zones = plan.ops.filterIsInstance<DrawOp.Box>().filter { it.role.isZone }
+                if (plan.headerBandPx > 0) {
+                    assertTrue(at, plan.headerBandPx >= zones.maxOf { it.b })
+                }
+            }
+        }
+    }
+
+    /** The three cards of a row, one bar each: still, clear, and at the rider's own size. */
+    @Test
+    fun theBarsOfARowOfCardsKeepTheirPlaceToo() {
+        for (key in KEYS - HALF.toSet()) for (size in -3..3) for (line in Line.entries) {
+            val style = baselineStyle.copy(
+                layout = Layout.HEADER, zoneBar = true, secondarySize = size, line = line,
+            )
+            for (kind in ZoneKind.entries) {
+                val seen = (zoneBars(kind) + zoneWords(kind)).chunked(3).filter { it.size == 3 }
+                    .flatMap { plan(key, FieldContent.Cards(it), style).cards }
+                    .groupBy({ it.plan.w }, { ZoneBars.box(it.plan) })
+                for ((w, boxes) in seen) {
+                    assertEquals("$key $size $line $kind $w", 1, boxes.distinct().size)
+                    assertNotNull("$key $size $line $kind $w", boxes.first())
+                }
+            }
+        }
+    }
+
+    // The ink of an op, as far as the font of this test has one.
+
+    private class Ink(val l: Double, val t: Double, val r: Double, val b: Double) {
+        /** The px between the two, sideways or up and down, whichever is more. */
+        fun gap(o: Ink): Double = max(max(o.l - r, l - o.r), max(o.t - b, t - o.b))
+    }
+
+    private fun inkOf(op: DrawOp): Ink? = when (op) {
+        is DrawOp.Icon -> {
+            val scale = op.box / ICON_UNITS
+            val ink = checkNotNull(INK.of(op.id))
+            Ink(
+                l = op.x + ICON_INK_LEFT * scale,
+                t = op.y + ink.top * scale,
+                r = op.x + (INK.widthOf(op.id) ?: ICON_UNITS) * scale,
+                b = op.y + ink.bottom * scale,
+            )
+        }
+        is DrawOp.Glyph -> {
+            val box = NarrowOne.text(op.face, op.size, op.ch.toString())
+            val grow = op.stroke / 2
+            Ink(
+                op.x - box.inkLeft - grow, op.baseline - box.ascent - grow,
+                op.x + box.inkRight + grow, op.baseline + box.descent + grow,
+            )
+        }
+        is DrawOp.Line -> {
+            val box = NarrowOne.text(op.face, op.size, op.text)
+            Ink(
+                op.x - box.inkLeft, op.baseline - box.ascent, op.x + box.inkRight,
+                op.baseline + box.descent,
+            )
+        }
+        is DrawOp.Box -> Ink(op.l, op.t, op.r, op.b)
+        else -> null
+    }
+
+    /**
+     * Characters as tall and as wide as the Karoo's own, and a 1 with less ink than the other
+     * digits, as in every real face: what is placed by the ink of its digits would move here. A
+     * "g" in a label reaches down, so the words of a cell stand higher than its number.
+     */
+    private object NarrowOne : FieldMetrics by FakeMetrics {
+        override val id: String = "fake/narrow-one"
+
+        override fun text(face: Face, sizePx: Double, text: String): TextBox {
+            val em = if (face == Face.VALUE) 0.5 else 0.47
+            val one = text.isNotEmpty() && text.all { it == '1' }
+            return TextBox(
+                advance = text.length * em * sizePx,
+                inkLeft = (if (one) -0.1 else -0.03) * sizePx,
+                inkRight = (text.length * em - if (one) 0.12 else 0.03) * sizePx,
+                ascent = (if (face == Face.VALUE) 0.723 else 0.72) * sizePx,
+                descent = (if (face == Face.LABEL && 'g' in text) 0.22 else 0.012) * sizePx,
+            )
+        }
+    }
+
+    private companion object {
+        val KEYS = CellTableGen.all.map { it.key }
+        val HALF = CellTableGen.all.filter { it.labelLines >= 2 }.map { it.key }
+        val ZONES = mapOf(ZoneKind.HR to 5, ZoneKind.POWER to 7)
+        val PROBES = mapOf(
+            ZoneKind.HR to NameProbe("142", "136"), ZoneKind.POWER to NameProbe("245", "198"),
+        )
+        val WIDEST = mapOf(ZoneKind.HR to "000", ZoneKind.POWER to "0000")
+        val MAINS = mapOf(
+            ZoneKind.HR to listOf("0", "58", "111", "142", "188"),
+            ZoneKind.POWER to listOf("0", "88", "111", "245", "1084", "1111", "2000"),
+        )
+        val WORDS = listOf("No Sensor", "Searching...")
+        val INK = LegendInk(HeaderIconsGen, BaselineIconsGen, IconInkGen)
+        const val ICON_INK_LEFT = 4.0
+    }
+}

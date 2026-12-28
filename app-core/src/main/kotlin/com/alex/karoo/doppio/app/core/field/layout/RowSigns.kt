@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.SecondarySize
+import com.alex.karoo.doppio.app.core.field.isZone
 import com.alex.karoo.doppio.app.core.math.JsMath
 import kotlin.math.ceil
 import kotlin.math.hypot
@@ -49,8 +50,9 @@ internal object RowSigns {
     /**
      * The [card] with [sign] on a stripe across its top left corner, by [one]. The stripe is where
      * the icons are, so they are left out. A name that would touch it takes its next short step,
-     * and one that has none left gets smaller. A second value as wide as a zone with its bars gets
-     * smaller too, where it would reach the stripe. The rest stands where it stands without the
+     * and one that has none left gets smaller. A second value as wide as a zone with its tenth
+     * gets smaller too, where it would reach the stripe. A zone bar starts further right instead,
+     * so far that its corner is clear (KE-206). The rest stands where it stands without the
      * stripe, within a few pixels, and the number is no larger.
      *
      * All of this is chosen for the card's texts with a 0 for every digit, and for the second
@@ -74,10 +76,13 @@ internal object RowSigns {
         /** The share of its native size the number has without the stripe: it never gets more. */
         var most = 1.0
 
+        /** The widest a zone bar may be. */
+        var bar = card.style.secondaryRules.barMost
+
         /** [of] with its name's step [step], its second value [down] steps smaller. */
         fun plan(of: FieldContent.Values, down: Int, step: Int): FieldPlan {
             val name = FieldName(steps[step], steps.drop(step + 1))
-            val rules = SecondaryRules.smaller(card.style.secondaryRules, down, most)
+            val rules = SecondaryRules.smaller(card.style.secondaryRules, down, most, bar)
             val plan = one(
                 card.copy(
                     content = of.copy(name = name),
@@ -92,8 +97,14 @@ internal object RowSigns {
         fun stepAt(down: Int): Int = steps.indices.firstOrNull { step ->
             plan(still, down, step).ops.all { !isName(it, values) || clear(it, le) }
         } ?: steps.lastIndex
+        val free = plan(still, 0, 0)
         // Half a pixel more, as the size is cut to a whole one.
-        most = (plan(still, 0, 0).fit.main + 0.5) / card.cell.m.valueSize
+        most = (free.fit.main + 0.5) / card.cell.m.valueSize
+        // The top left corner of the bar's first part is what is nearest to the stripe.
+        val corner = free.ops.filterIsInstance<DrawOp.Box>().firstOrNull { it.role.isZone }
+        if (corner != null && card.style.zoneBar) {
+            bar = JsMath.floor(card.cell.inkRight - (INK_FROM - corner.t))
+        }
         val whole = stepAt(0)
         val downs = 0..card.style.secondarySize - SecondarySize.MINUS_3.step
         val (down, step) = downs.asSequence().map { it to if (it == 0) whole else stepAt(it) }

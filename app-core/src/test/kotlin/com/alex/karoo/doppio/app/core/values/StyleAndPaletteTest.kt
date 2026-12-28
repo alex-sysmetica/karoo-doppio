@@ -64,7 +64,7 @@ class StyleAndPaletteTest {
         // Header always shortens (KE-163), Wrap in [other].
         longNames = LongNames.SHORTEN,
         mainSize = MainSize.PER_FIELD,
-        zoneMeter = false,
+        zoneBar = false,
         dataIcons = true,
         // Header reads its own bar (KE-141), off in [other].
         lapAvgBar = false,
@@ -83,10 +83,10 @@ class StyleAndPaletteTest {
     @Test
     fun theZoneDetailOfTheFieldDecidesTheBars() {
         val bars = ZoneDetail.entries.filter {
-            FieldAssembler.style(global.copy(layout = Layout.HEADER), app, detail = it).zoneMeter
+            FieldAssembler.style(global.copy(layout = Layout.HEADER), app, detail = it).zoneBar
         }
         assertEquals(listOf(ZoneDetail.METER, ZoneDetail.BOTH), bars)
-        assertFalse(FieldAssembler.style(global, app).zoneMeter)
+        assertFalse(FieldAssembler.style(global, app).zoneBar)
     }
 
     /** The stored size is its step on the rider's ladder, −3 … 3. */

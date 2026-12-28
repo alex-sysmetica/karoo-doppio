@@ -177,7 +177,7 @@ data class UiState(
  */
 interface FieldProbe {
     /** The width of a zone chip that draws [word]. */
-    fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double
+    fun chipWidth(word: String, of: Int, sizePx: Int): Double
 
     /** The lines of [name] as the field shows it beside [icons] icons. */
     fun shownName(

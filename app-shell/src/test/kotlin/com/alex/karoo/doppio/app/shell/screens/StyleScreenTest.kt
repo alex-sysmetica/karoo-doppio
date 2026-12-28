@@ -675,7 +675,7 @@ class StyleScreenTest {
             assertTrue(row.chips.all { it.zone.of == row.of && it.zone.kind == row.kind })
             assertTrue(row.chips.all { it.sizePx == 25 && it.zone.word == "ZONE" })
             val w = ScreenFixtures.probe(line.lang).chipWidth.single {
-                it.word == "ZONE" && it.sizePx == 25 && it.of == row.of && !it.meter
+                it.word == "ZONE" && it.sizePx == 25 && it.of == row.of
             }.width
             assertEquals(maxOf(1, floor(440 / (w + 8)).toInt()), row.perLine)
         }
@@ -782,8 +782,8 @@ class StyleScreenTest {
     private class AnyMeter(line: ScreenLine) : FieldProbe {
         private val probe = FixtureFieldProbe(line.lang)
 
-        override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
-            probe.chipWidth(word, of, sizePx, meter = false)
+        override fun chipWidth(word: String, of: Int, sizePx: Int): Double =
+            probe.chipWidth(word, of, sizePx)
 
         override fun shownName(
             name: FieldName,

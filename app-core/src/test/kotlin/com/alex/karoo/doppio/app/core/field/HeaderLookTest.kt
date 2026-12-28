@@ -64,7 +64,7 @@ class HeaderLookTest {
                         layout = Layout.HEADER, iconOrder = IconOrder.MAIN_FIRST,
                         secondarySize = step, line = line,
                         longNames = LongNames.SHORTEN, mainSize = MainSize.PER_FIELD,
-                        zoneMeter = false, dataIcons = true,
+                        zoneBar = false, dataIcons = true,
                         lapAvgBar = false, secondaryFont = font,
                     ),
                 )

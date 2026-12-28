@@ -111,7 +111,7 @@ class SpecialContentTest {
         }
     }
 
-    /** Zone detail is the card's own (KE-202): its tenths, or its bars, and never both. */
+    /** Whether a zone has its tenth is the card's own (KE-202). */
     @Test
     fun whatStandsBesideAZoneIsTheCardsOwn() {
         fun zone(detail: ZoneDetail) =
@@ -127,11 +127,9 @@ class SpecialContentTest {
             live(zones, readings), FieldAssembler.specialSample(place, zones, assembleCtx()),
         )) {
             assertEquals(listOf(true, false, false), tenths(content))
-            assertEquals(setOf(1), (content as FieldContent.Cards).meters)
         }
         val both = live(zones.withCard(2) { zone(ZoneDetail.BOTH) }, readings)
         assertEquals(listOf(true, false, true), tenths(both))
-        assertEquals(setOf(1), (both as FieldContent.Cards).meters)
     }
 
     /** The rider's style, laid out as Header whatever theirs is, and theirs as it is in rows. */
@@ -144,7 +142,7 @@ class SpecialContentTest {
             FieldAssembler.style(header, AppSettings()), drawn.copy(inRows = null),
         )
         assertEquals(FieldAssembler.style(baseline, AppSettings()), drawn.inRows)
-        assertFalse(drawn.zoneMeter)
+        assertFalse(drawn.zoneBar)
         assertNull(FieldAssembler.specialStyle(header, AppSettings()).inRows)
     }
 

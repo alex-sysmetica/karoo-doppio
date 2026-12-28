@@ -260,41 +260,38 @@ class FieldRecorder(private val metrics: FieldMetrics) {
         )
     }
 
-    /** The lone zone chips: both kinds, every zone, the meter on and off, three sizes. */
+    /** The lone zone chips: both kinds, every zone, three sizes. */
     private fun chips(): List<JsonObject> = buildList {
         var i = 0
         listOf(ZoneKind.HR to 5, ZoneKind.POWER to 7).forEach { (kind, of) ->
             (1..of).forEach { n ->
-                listOf(true, false).forEach { meter ->
-                    CHIP_SIZES.forEach { size ->
-                        val zone = Second.Zone(n, of, kind, "ZONE", null, live = true)
-                        val plan = engine.zoneChip(zone, size, meter)
-                        val style = FieldCases.looks.first().style.copy(zoneMeter = meter)
-                        add(
-                            buildJsonObject {
-                                put("id", "chip.${kind.name.lowercase()}.$n-of-$of.$size" +
-                                    if (meter) "" else ".nometer")
-                                put("cell", JsonNull)
-                                put("style", FieldJson.style(style))
-                                put(
-                                    "field",
-                                    buildJsonObject {
-                                        put("type", "ZoneChip")
-                                        put("zone", FieldJson.second(zone))
-                                        put("sizePx", size)
-                                    },
-                                )
-                                put("env", FieldJson.env(FieldEnv(cardsOff = false)))
-                                val palette = FieldCases.palette(i, Theme.LIGHT)
-                                put("palette", FieldJson.palette(palette))
-                                put("w", plan.w)
-                                put("h", plan.h)
-                                put("headerBandPx", plan.headerBandPx)
-                                put("ops", ops(plan, i))
-                            },
-                        )
-                        i++
-                    }
+                CHIP_SIZES.forEach { size ->
+                    val zone = Second.Zone(n, of, kind, "ZONE", null, live = true)
+                    val plan = engine.zoneChip(zone, size)
+                    val style = FieldCases.looks.first().style.copy(zoneBar = false)
+                    add(
+                        buildJsonObject {
+                            put("id", "chip.${kind.name.lowercase()}.$n-of-$of.$size")
+                            put("cell", JsonNull)
+                            put("style", FieldJson.style(style))
+                            put(
+                                "field",
+                                buildJsonObject {
+                                    put("type", "ZoneChip")
+                                    put("zone", FieldJson.second(zone))
+                                    put("sizePx", size)
+                                },
+                            )
+                            put("env", FieldJson.env(FieldEnv(cardsOff = false)))
+                            val palette = FieldCases.palette(i, Theme.LIGHT)
+                            put("palette", FieldJson.palette(palette))
+                            put("w", plan.w)
+                            put("h", plan.h)
+                            put("headerBandPx", plan.headerBandPx)
+                            put("ops", ops(plan, i))
+                        },
+                    )
+                    i++
                 }
             }
         }
@@ -404,17 +401,25 @@ class FieldRecorder(private val metrics: FieldMetrics) {
             NameLayout.How.SHORT_SMALLER to "short, smaller",
         )
 
-        /** [content] with every digit of its texts, and its zone, set to [d]. */
+        /**
+         * [content] with every digit of its texts, its zone and how far through it, set to [d]; so
+         * are the two places in a bar of its own.
+         */
         fun digits(content: FieldContent, d: Int): FieldContent {
             val v = content as FieldContent.Values
             val to = { text: String -> text.replace(Regex("\\d"), d.toString()) }
             val main = (v.main as? MainText.Text)?.let { it.copy(text = to(it.text)) } ?: v.main
             val second = when (val s = v.second) {
                 is Second.Text -> s.copy(text = to(s.text))
-                is Second.Zone -> s.copy(n = d.coerceIn(1, s.of))
+                is Second.Zone ->
+                    s.copy(n = d.coerceIn(1, s.of), tenth = s.tenth?.let { d.coerceIn(0, 9) })
                 else -> s
             }
-            return v.copy(main = main, second = second)
+            fun spot(spot: ZoneSpot?, of: Int) = spot?.let { ZoneSpot(d.coerceIn(1, of), d) }
+            val bar = v.bar?.let {
+                it.copy(now = spot(it.now, it.of), average = spot(it.average, it.of))
+            }
+            return v.copy(main = main, second = second, bar = bar)
         }
 
         fun roleOf(op: DrawOp): ColourRole = when (op) {

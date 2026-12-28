@@ -170,6 +170,68 @@ class TapIconPlaceTest {
         return second - icons - (TapMark.ink.bottom - TapMark.ink.top) * scale - 2 * CLEAR
     }
 
+    /** Heart rate or Power (KE-206): the value, its average and a bar of the rider's zones. */
+    private fun withZones(name: String, now: ZoneSpot? = ZoneSpot(3, 5)) = FieldContent.Values(
+        name = FieldName(name, emptyList()),
+        icons = listOf(IconIds.BOLT),
+        main = if (now == null) MainText.Words("No Sensor") else MainText.Text("245", live = true),
+        second = Second.Text("198", IconIds.AC_AVG_TIPS_BOLT, live = true),
+        nameProbe = NameProbe("245", "198"),
+        widest = "0000",
+        bar = ZoneBar(ZoneKind.POWER, 7, now, average = ZoneSpot(2, 5)),
+    )
+
+    /**
+     * Baseline: the bar stands where the bell stood, so the bell is the third icon of the row, as
+     * far from the second as that is from the first, on their line, where the name leaves it room.
+     */
+    @Test
+    fun besideABarOfZonesItIsTheThirdIconOfTheRow() {
+        var without = 0
+        for (cell in CellTableGen.all) for (name in listOf("HR", "3S POWER", "10S POWER")) {
+            val at = "${cell.key} $name"
+            val plan = plan(withZones(name), Layout.BASELINE, cell.key)
+            val (first, second) = plan.ops.filterIsInstance<DrawOp.Icon>()
+            val x = second.x + (second.x - first.x)
+            val scale = first.box / ICON_UNITS
+            val label = plan.ops.first { it is DrawOp.Line } as DrawOp.Line
+            val bell = bell(plan)
+            if (label.x - (x + TapMark.ink.right * scale) < CLEAR) {
+                without++
+                assertNull(at, bell)
+                continue
+            }
+            assertEquals(at, x, bell!!.x, 1e-9)
+            fun middle(icon: DrawOp.Icon, ink: InkBox) =
+                icon.y + (ink.top + ink.bottom) / 2 * icon.box / ICON_UNITS
+            val own = InkBox(TapMark.ink.top, TapMark.ink.bottom)
+            assertEquals(at, middle(first, INK.shapeOf(first.id)!!), middle(bell, own), 1e-9)
+            // It keeps still without a number, and it moves nothing.
+            val words = plan(withZones(name, now = null), Layout.BASELINE, cell.key)
+            assertEquals(at, bell, bell(words))
+            val plain = plan(withZones(name), Layout.BASELINE, cell.key, icon = null)
+            assertEquals(at, plain.ops, plan.ops - bell)
+        }
+        assertTrue("no name takes its place", without > 0)
+    }
+
+    /** Without zones in the profile there is no bar, and in Header the corner is free as ever. */
+    @Test
+    fun withoutABarUnderTheIconsItStandsWhereItEverStood() {
+        val bar = withZones("HR")
+        for (cell in CellTableGen.all) {
+            val pair = bar.copy(bar = null)
+            val under = checkNotNull(bell(plan(pair, Layout.BASELINE, cell.key)))
+            val icons = plan(pair, Layout.BASELINE, cell.key).ops.filterIsInstance<DrawOp.Icon>()
+            assertEquals(cell.key, icons.first().x, under.x, 0.0)
+            assertTrue(cell.key, under.y > icons.first().y + under.box / 2)
+            assertEquals(
+                cell.key, bell(plan(pair, Layout.HEADER, cell.key)),
+                bell(plan(bar, Layout.HEADER, cell.key)),
+            )
+        }
+    }
+
     /** The colour is the icon's role and moves nothing. */
     @Test
     fun itsColourIsItsRole() {

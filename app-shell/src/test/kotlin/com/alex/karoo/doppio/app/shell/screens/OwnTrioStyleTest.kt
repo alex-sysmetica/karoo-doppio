@@ -325,7 +325,7 @@ class OwnTrioStyleTest {
     }
 
     private object Probe : FieldProbe {
-        override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
+        override fun chipWidth(word: String, of: Int, sizePx: Int): Double =
             word.length * sizePx * .5
 
         override fun shownName(

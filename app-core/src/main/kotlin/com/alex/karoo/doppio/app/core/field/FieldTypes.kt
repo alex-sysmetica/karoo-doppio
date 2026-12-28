@@ -64,8 +64,8 @@ sealed interface FieldContent {
     /**
      * A Blend with a main value. [second] `null`: a Single shot. [widest]: the widest text the main
      * can have, every digit a 0 ("0000"): a zone bar keeps clear of it from the start, so it never
-     * moves (KE-206); `null`: of the text it has. [bar]: the rider's zones beside a value and its
-     * average.
+     * moves (KE-206); `null`: of the text it has, beside a [bar] of three digits for heart rate and
+     * of four for power. [bar]: the rider's zones beside a value and its average, the [second].
      */
     data class Values(
         val name: FieldName,
@@ -81,14 +81,12 @@ sealed interface FieldContent {
      * A specialty field of cards (KE-201): each is a field of its own. Side by side, the left one
      * first, they are in the Header style; one under the other, in a high field, in the rider's
      * ([FieldStyle.inRows]). Where the cell has no room for a row, the first stands alone.
-     * [meters]: the cards whose zone has a bar per zone, by their number from 0, in place of
-     * [FieldStyle.zoneMeter], which is for one field. [focus]: the one card the app shows in full,
-     * the others faint; `null` on a ride page. [sign]: what tells the field by its name where the
-     * row has no room; `null`: nothing does, the first card is as any other field.
+     * One [FieldStyle] is for all of them. [focus]: the one card the app shows in full, the others
+     * faint; `null` on a ride page. [sign]: what tells the field by its name where the row has no
+     * room; `null`: nothing does, the first card is as any other field.
      */
     data class Cards(
         val cards: List<Values>,
-        val meters: Set<Int> = emptySet(),
         val focus: Int? = null,
         val sign: RowSign? = null,
     ) : FieldContent {
@@ -175,8 +173,9 @@ sealed interface Second {
 
     /**
      * Zone [n] of [of]. [word] is the chip's word, already in the field-names language. [tenth],
-     * 0 to 9: how far through the zone, drawn after the number ("ZONE 2.9", KE-202); `null`: the
-     * chip has the number alone.
+     * 0 to 9: how far through the zone. A chip has it after the number ("ZONE 2.9", KE-202);
+     * `null`: the number alone. A bar ([FieldStyle.zoneBar]) fills the zone's part as far; `null`:
+     * all of it.
      */
     data class Zone(
         val n: Int,
@@ -233,8 +232,10 @@ data class NameProbe(val main: String, val second: String?)
  * [mainBold] and [secondBold] are Bold main value and Bold second value, steps 0 (Off) to
  * [BoldStroke.MAX]: the outline round each glyph of the value ([BoldStroke]). A style with a step
  * outside them is not made, so a plan never fails on one.
- * [zoneMeter]: a zone chip has a bar per zone. A Baseline pair has no room for the bars and a
- * tenth: there a chip with [Second.Zone.tenth] is planned without them (`FieldEngine.placed`).
+ * [zoneBar]: a zone as the second value is a bar with a part per zone, in place of the chip with
+ * its word ([ZoneLook.BAR], KE-206). [zoneNumber]: the rider's zone has its number, in every bar.
+ * [averageBar]: the bar of a field of one value ([FieldContent.Values.bar]) has the line up to the
+ * average under it. It is not [lapAvgBar], which picks an icon.
  * [ofAll]: for a field with a style of its own (KE-199) under Main size Same for all, the style of
  * all fields, which gives the one main size; `null`: this style gives it.
  * [inRows]: for a row of cards, whose style this is where they stand side by side, their style
@@ -247,7 +248,7 @@ data class FieldStyle(
     val line: Line,
     val longNames: LongNames,
     val mainSize: MainSize,
-    val zoneMeter: Boolean,
+    val zoneBar: Boolean,
     val dataIcons: Boolean,
     val lapAvgBar: Boolean,
     val secondaryFit: SecondaryFit = SecondaryFit.COMPACT_SLASH,
@@ -255,6 +256,8 @@ data class FieldStyle(
     val secondaryRules: SecondaryRules = SecondaryRules.CURRENT,
     val mainBold: Int = 0,
     val secondBold: Int = 0,
+    val zoneNumber: Boolean = true,
+    val averageBar: Boolean = true,
     val ofAll: FieldStyle? = null,
     val inRows: FieldStyle? = null,
 ) {
@@ -444,7 +447,6 @@ data class FieldShot(
 data class ChipShot(
     val zone: Second.Zone,
     val sizePx: Int,
-    val meter: Boolean,
     val palette: PaletteSpec,
 ) : Shot
 

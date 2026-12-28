@@ -8,8 +8,12 @@ import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.RowSign
+import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneBar
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.ColourId
@@ -17,6 +21,7 @@ import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 
@@ -31,21 +36,41 @@ class ShotJsonTest {
         listOf(card("SPEED", "27.8"), card("HR", "142"), card("CADENCE", "88")),
     )
 
+    private val palette = PaletteSpec(
+        Theme.DARK, ColourId("blueberry"), Highlight.entries.last(), ZoneColours.entries.last(),
+        ZoneTint.entries.last(), MainTone.entries.last(),
+    )
+
     @Test
     fun aSpecialtyFieldReadsAsItWasWritten() {
         val style = FieldAssembler.specialStyle(StyleSettings(), AppSettings())
         assertNotNull(style.inRows)
-        val palette = PaletteSpec(
-            Theme.DARK, ColourId("blueberry"), Highlight.entries.last(), ZoneColours.entries.last(),
-            ZoneTint.entries.last(), MainTone.entries.last(),
-        )
         val shot = FieldShot(cards, style, palette)
         val shots = listOf(
             shot,
-            shot.copy(content = cards.copy(meters = setOf(0, 2), focus = 1), card = 1),
+            shot.copy(content = cards.copy(focus = 1), card = 1),
         ) + RowSign.Look.entries.map { look ->
             shot.copy(content = cards.copy(sign = RowSign("TRIO", look)))
         }
         for (one in shots) assertEquals(one, ShotJson.read(ShotJson.write(one)))
+    }
+
+    /** A field with a zone bar and its settings (KE-206); one without writes no key of them. */
+    @Test
+    fun aZoneBarReadsAsItWasWritten() {
+        val chips = FieldAssembler.style(StyleSettings(), AppSettings()).copy(zoneBar = false)
+        val style = chips.copy(zoneBar = true, zoneNumber = false, averageBar = false)
+        val plain = FieldShot(card("HR", "142"), chips, palette)
+        val spot = ZoneSpot(3, 9)
+        val missing = Second.Missing(IconId("hr_heart"), zone = true, zones = false)
+        val shots = listOf(
+            ZoneBar(ZoneKind.HR, 5, spot, ZoneSpot(2, 0)), ZoneBar(ZoneKind.POWER, 7, null, null),
+        ).map { FieldShot(card("HR", "142").copy(widest = "000", bar = it), style, palette) } +
+            FieldShot(card("HR", "142").copy(second = missing), style, palette) + plain
+        for (one in shots) assertEquals(one, ShotJson.read(ShotJson.write(one)))
+        val written = ShotJson.write(plain).toString()
+        for (key in listOf("widest", "bar", "zones", "zoneBar", "zoneNumber", "averageBar")) {
+            assertFalse(key, "\"$key\"" in written)
+        }
     }
 }

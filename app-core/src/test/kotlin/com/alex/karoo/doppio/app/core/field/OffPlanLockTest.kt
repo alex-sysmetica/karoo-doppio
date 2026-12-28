@@ -125,7 +125,7 @@ class OffPlanLockTest {
         val engine = FieldFixtures.engine(SlashMetrics)
         return buildList {
             for (zone in listOf(zone5, zone7)) for (size in listOf(18, 25, 40)) {
-                add(engine.zoneChip(zone, size, meter = false))
+                add(engine.zoneChip(zone, size))
             }
         }
     }
@@ -237,7 +237,7 @@ class OffPlanLockTest {
             val baseline = FieldStyle(
                 layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST, secondarySize = 0,
                 line = Line.BELOW, longNames = LongNames.SHORTEN,
-                mainSize = MainSize.PER_FIELD, zoneMeter = false, dataIcons = true,
+                mainSize = MainSize.PER_FIELD, zoneBar = false, dataIcons = true,
                 lapAvgBar = false,
             )
             val header = baseline.copy(layout = Layout.HEADER)

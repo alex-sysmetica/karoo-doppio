@@ -593,7 +593,7 @@ object StyleScreen : Screen<BuildCtx> {
         only: Set<ZoneKind>?,
     ) {
         val rows = ZONE_ROWS.filter { only == null || it.first in only }.map { (kind, of) ->
-            val w = ctx.fieldProbe.chipWidth(ctx.names.zoneWord, of, ZONE_PX, meter = false)
+            val w = ctx.fieldProbe.chipWidth(ctx.names.zoneWord, of, ZONE_PX)
             val name = if (kind == ZoneKind.HR) StringIds.HEART_RATE else StringIds.POWER
             ZoneRowSpec(
                 label = ctx.t.format(

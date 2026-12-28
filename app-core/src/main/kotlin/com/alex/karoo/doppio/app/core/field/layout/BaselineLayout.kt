@@ -149,6 +149,9 @@ internal object BaselineLayout : FieldLayout {
      * words have one size in every cell. Where long words leave it no room it is left out; its
      * icon stays. The room is judged with any digits ([placeInRoom]), so neither its size nor
      * whether it is there changes as it ticks (KE-155).
+     *
+     * A zone bar keeps its place and its size where the words leave it there. Where they do not,
+     * the zone is a chip or "--" as any second value: never a bar of a second size (KE-206).
      */
     fun planWords(
         spec: FieldSpec,
@@ -163,15 +166,19 @@ internal object BaselineLayout : FieldLayout {
         ).plan
         val fit = pair.fit
         val dashes = values.second is Second.Missing || values.second is Second.Held
-        val second = SecondNumber.of(fitSecond(values))?.takeIf { fit.second > 0 }
+        val second =
+            SecondNumber.of(fitSecond(values), spec.style.zoneBar)?.takeIf { fit.second > 0 }
         val right = words.x - spec.style.secondaryRules.baselineGap(fit.main, le.tokens)
         val placed = second?.let {
             val at = BaselineFit(fit.main, fit.second, fit.step, fit.sameSize)
-            placeInRoom(it, dashes, at, WORDS_FLOOR, right, words.baseline, spec, le)
+            val clear = words.x - BarPlace.WORDS_CLEAR
+            zoneBar(at, spec, numbers, le)?.takeIf { bar -> bar.right <= clear }
+                ?: placeInRoom(it, dashes, at, WORDS_FLOOR, right, words.baseline, spec, le)
         }
         val shown = if (placed == null) null else if (dashes) NO_NUMBER else fit.secondText
         return pair.copy(
-            ops = EmptyLayout.headerOps(pair.ops) + words + placed?.ops.orEmpty(),
+            ops = EmptyLayout.headerOps(pair.ops) + words + placed?.ops.orEmpty() +
+                valueBar(spec, numbers, le),
             fit = fit.copy(
                 main = 0,
                 second = placed?.size ?: 0,
@@ -205,7 +212,7 @@ internal object BaselineLayout : FieldLayout {
         val mainText = fitText(values)
         val fitted = fitted(layout, spec, values, mainText, le)
         val fit = fitted.fit
-        val second = SecondNumber.of(fitSecond(values))?.takeIf { fit.second > 0 }
+        val second = SecondNumber.of(fitSecond(values), style.zoneBar)?.takeIf { fit.second > 0 }
         val dashes = values.second is Second.Missing || values.second is Second.Held
         val rules = style.secondaryRules
         val dx = NameLines.inkDx(cell, rules, le)
@@ -239,12 +246,13 @@ internal object BaselineLayout : FieldLayout {
         val right = mainLeft - room
         val placed = second?.let {
             // The fit has room for the number. "--" can be wider: it alone gets smaller (KE-155).
-            val smaller =
-                if (dashes) placeInRoom(it, dashes, fit, 1, right, baseline, spec, le) else null
-            smaller ?: place(it, dashes, fit, right, baseline, style, le)
+            val own = zoneBar(fit, spec, values, le)
+                ?: if (dashes) placeInRoom(it, dashes, fit, 1, right, baseline, spec, le) else null
+            own ?: place(it, dashes, fit, right, baseline, style, le)
         }
 
-        val ops = headerOps + mainRun.ops(ColourRole.Text) + placed?.ops.orEmpty()
+        val ops = headerOps + mainRun.ops(ColourRole.Text) + placed?.ops.orEmpty() +
+            valueBar(spec, values, le)
         return PairRoom(
             plan = FieldPlan(
                 w = cell.m.w,
@@ -272,12 +280,36 @@ internal object BaselineLayout : FieldLayout {
         )
     }
 
+    /** The zone bar in place of the pair's second value, `null` where that is none. */
+    private fun zoneBar(
+        fit: BaselineFit,
+        spec: FieldSpec,
+        values: FieldContent.Values,
+        le: LayoutEnv,
+    ): PlacedSecond? {
+        val bar = BarPlace.ofZone(values.second, spec.style) ?: return null
+        val box = BarPlace.beside(spec, values, fitText(values), le) ?: return null
+        val ops = BarDrawing.ops(box, bar, spec.style, le)
+        return PlacedSecond(fit.second, ops, box.l, box.l, box.l, 0.0, right = box.r)
+    }
+
+    /** The bar of a pair's own zones, under its icons ([FieldContent.Values.bar]). */
+    private fun valueBar(
+        spec: FieldSpec,
+        values: FieldContent.Values,
+        le: LayoutEnv,
+    ): List<DrawOp> {
+        val bar = values.bar?.takeIf { values.second != null } ?: return emptyList()
+        val box = BarPlace.underIcons(spec, values, fitText(values), le) ?: return emptyList()
+        return BarDrawing.ops(box, bar, spec.style, le)
+    }
+
     /**
      * The sizes of [main] and [second] in [cell]: the first step of [BaselineFit] that gives both
      * room. A [second] without a number counts as none. Under Main size Same for all the steps
-     * run at the cell's one main size only. Of the style it reads the main size, the meter, the
-     * secondary fit, the Secondary size and font, Bold main value and Bold second value: a
-     * Header style gives the same fit.
+     * run at the cell's one main size only. Of the style it reads the main size, the secondary
+     * fit, the Secondary size and font, Bold main value and Bold second value: a Header style
+     * gives the same fit. A bar is no chip: give the second value as [BarPlace.sizeSecond] has it.
      */
     fun fit(
         cell: Cell,
@@ -308,9 +340,8 @@ internal object BaselineLayout : FieldLayout {
             le.metrics.id, cell.m, env.cardsOff, SameParts.of(style),
             style.ofAll?.let(SameParts::of),
         )
-        val widest = if (style.zoneMeter) style.copy(zoneMeter = false) else style
         fun fitAt(same: Int?, probe: Pair<String, Second?>) =
-            fitUnder(same, cell, probe.first, probe.second, widest, env, le)
+            fitUnder(same, cell, probe.first, probe.second, style, env, le)
         return le.cache.of(key) {
             val all = style.ofAll
             if (all == null) {
@@ -363,8 +394,8 @@ internal object BaselineLayout : FieldLayout {
         mainText: String,
         le: LayoutEnv,
     ): Fitted {
-        val fitted = fitSecond(values)
-        val second = SecondNumber.of(fitted)
+        val fitted = BarPlace.sizeSecond(values, spec.style)
+        val second = SecondNumber.of(fitted, spec.style.zoneBar)
         val key = FitKey.of<Fitted>(
             le, layout, spec, values, mainText, second?.text, second?.icon, second?.zone,
         )
@@ -415,7 +446,10 @@ internal object BaselineLayout : FieldLayout {
         is MainText.Words -> throw IllegalArgumentException("words are EmptyLayout's: $main")
     }
 
-    /** A second value that has a number. [text] is the chip's where [zone] is set. */
+    /**
+     * A second value that has a number. [text] is the chip's where [zone] is set; a bar has the
+     * text of the chip without its tenth, for whoever reads the field out.
+     */
     private class SecondNumber(
         val text: String,
         val live: Boolean,
@@ -424,10 +458,12 @@ internal object BaselineLayout : FieldLayout {
     ) {
         companion object {
             /** `null` without a number: [fitSecond] gives a missing or held one its stand-in. */
-            fun of(second: Second?): SecondNumber? = when (second) {
+            fun of(second: Second?, bar: Boolean = false): SecondNumber? = when (second) {
                 is Second.Text -> SecondNumber(second.text, second.live, second.icon, zone = null)
-                is Second.Zone ->
-                    SecondNumber(ChipGeometry.text(second), second.live, second.icon, second)
+                is Second.Zone -> {
+                    val zone = if (bar) second.copy(tenth = null) else second
+                    SecondNumber(ChipGeometry.text(zone), zone.live, zone.icon, zone)
+                }
                 is Second.Missing, is Second.Held, null -> null
             }
         }
@@ -436,7 +472,7 @@ internal object BaselineLayout : FieldLayout {
     /**
      * A second value of [size] px at its place: the left edges of its advance box and of its
      * ink, how far left its ink can start with any digits ([ValueRun.inkStart]), and the outline
-     * of its glyphs, 0.0 for a chip's.
+     * of its glyphs, 0.0 for a chip's. [right]: where it ends, of a bar.
      */
     private class PlacedSecond(
         val size: Int,
@@ -445,6 +481,7 @@ internal object BaselineLayout : FieldLayout {
         val inkLeft: Double,
         val leastInkLeft: Double,
         val stroke: Double,
+        val right: Double = 0.0,
     )
 
     /**
@@ -480,7 +517,7 @@ internal object BaselineLayout : FieldLayout {
         le: LayoutEnv,
     ): PlacedSecond {
         if (second.zone != null && !dashes) {
-            val chip = ChipGeometry.of(second.zone, fit.second, style.zoneMeter, le)
+            val chip = ChipGeometry.of(second.zone, fit.second, le)
             val at = chip.at(Anchor.RIGHT, right, baseline)
             val ops = ZoneChip.ops(second.zone, chip, at)
             return PlacedSecond(fit.second, ops, at.left, at.left, at.left, 0.0)
@@ -528,17 +565,25 @@ internal object BaselineLayout : FieldLayout {
     /**
      * How far a second value reaches up from its baseline at the cell's native size, in px: the
      * furthest of all that [style] can draw in [cell], a digit, the 'h' of a rate or a zone chip.
+     * [digitsOnly]: of a value that is never more than digits, as an average.
      */
-    fun secondReach(cell: Cell, style: FieldStyle, le: LayoutEnv): Double {
+    fun secondReach(
+        cell: Cell,
+        style: FieldStyle,
+        le: LayoutEnv,
+        digitsOnly: Boolean = false,
+    ): Double {
         val type = le.tokens.type
         val narrow = style.secondaryFont == SecondaryFont.NARROW
         val scale = if (narrow) type.number.digitHeight / type.label.capsRatio else 1.0
         val share = share(cell, style, le) * cell.m.valueSize
         val size = JsMath.floor(share * scale + WHOLE)
         val face = if (narrow) Face.LABEL else Face.VALUE
-        val text = listOf("0", "h").maxOf { le.metrics.text(face, size.toDouble(), it).ascent }
+        val texts = if (digitsOnly) listOf("0") else listOf("0", "h")
+        val text = texts.maxOf { le.metrics.text(face, size.toDouble(), it).ascent } +
+            BoldStroke.stroke(style.secondBold, size) / 2
         val chip = type.number.digitHeight * share
-        return max(text + BoldStroke.stroke(style.secondBold, size) / 2, chip)
+        return if (digitsOnly) text else max(text, chip)
     }
 
     /** How many px of the second value's face are as tall as one of the value face. */
@@ -650,7 +695,7 @@ internal object BaselineLayout : FieldLayout {
         /** A zone chip is wider than its text. */
         private fun em(text: String): Double =
             if (second.zone == null) ValueRun.em(text, le, compact = true, font)
-            else ChipGeometry.em(second.zone, style.zoneMeter, le)
+            else ChipGeometry.em(second.zone, le)
 
         /**
          * What stays clear on the left. The second value's ink never starts left of the line

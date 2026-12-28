@@ -75,7 +75,7 @@ class BaselineLookTest {
                     FieldStyle(
                         layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST,
                         secondarySize = step, line = Line.BELOW,
-                        longNames = LongNames.SHORTEN, mainSize = main, zoneMeter = false,
+                        longNames = LongNames.SHORTEN, mainSize = main, zoneBar = false,
                         dataIcons = true, lapAvgBar = false,
                         secondaryFont = font,
                     ),

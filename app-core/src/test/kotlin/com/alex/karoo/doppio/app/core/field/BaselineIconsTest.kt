@@ -37,7 +37,7 @@ class BaselineIconsTest {
         line = Line.BELOW,
         longNames = LongNames.SHORTEN,
         mainSize = MainSize.PER_FIELD,
-        zoneMeter = true,
+        zoneBar = false,
         dataIcons = true,
         lapAvgBar = true,
     )

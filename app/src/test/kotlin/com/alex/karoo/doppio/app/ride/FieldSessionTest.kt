@@ -1842,7 +1842,7 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
-    /** What stands beside a zone is the card's own choice (KE-202), and a new one is sent. */
+    /** Whether a zone has its tenth is the card's own choice (KE-202), and a new one is sent. */
     @Test
     fun eachCardDrawsItsOwnZoneDetail() = runTest {
         fun zone(detail: ZoneDetail) =
@@ -1858,14 +1858,11 @@ class FieldSessionTest(private val measured: Measured) {
         rig.send(ValueIds.HEART_RATE, 142.0)
         rig.send(ValueIds.HR_ZONE, zoneRaw(3) + 0.45)
         advance(1_000)
-        fun bars() = rig.sink.last.plan.cards.map { card ->
-            card.plan.ops.count { it is DrawOp.Box && it.role is ColourRole.ZoneInk }
-        }
         assertEquals(listOf("HR, 142, ZONE 3", "HR, 142, ZONE 3.4", "HR, 142, ZONE 3"), rig.cards())
-        assertEquals(listOf(0, 0, 5), bars())
-        rig.store.edit { special(PLACE) { it.withCard(0) { zone(ZoneDetail.METER) } } }
+        rig.store.edit { special(PLACE) { it.withCard(0) { zone(ZoneDetail.TENTHS) } } }
         advance(1_000)
-        assertEquals(listOf(5, 0, 5), bars())
+        val both = listOf("HR, 142, ZONE 3.4", "HR, 142, ZONE 3.4", "HR, 142, ZONE 3")
+        assertEquals(both, rig.cards())
         rig.assertHappy()
     }
 

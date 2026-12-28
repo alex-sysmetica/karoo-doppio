@@ -79,7 +79,6 @@ object FixtureFormat {
                             put("word", it.word)
                             put("of", it.of)
                             put("sizePx", it.sizePx)
-                            put("meter", it.meter)
                             put("width", it.width)
                         },
                     )

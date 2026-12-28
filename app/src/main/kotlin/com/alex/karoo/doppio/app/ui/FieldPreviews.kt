@@ -116,7 +116,7 @@ class FieldPreviews(
     private fun frameOf(shot: Shot): PreviewFrame = when (shot) {
         is FieldShot -> PreviewFrame(fieldPlan(shot), paletteOf(shot.palette))
         is ChipShot -> PreviewFrame(
-            engine.zoneChip(shot.zone, shot.sizePx, shot.meter),
+            engine.zoneChip(shot.zone, shot.sizePx),
             paletteOf(shot.palette),
         )
     }

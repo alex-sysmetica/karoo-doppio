@@ -226,6 +226,8 @@ internal fun shotFacts(shot: FieldShot): Map<String, Any?> {
             is FieldContent.Unset -> "the unset tile"
             is FieldContent.Cards -> "cards"
         },
+        "cards" to (content as? FieldContent.Cards),
+        "card" to shot.card,
         "emptyWords" to shot.emptyWords,
         "name" to values?.name,
         "icons" to values?.icons,

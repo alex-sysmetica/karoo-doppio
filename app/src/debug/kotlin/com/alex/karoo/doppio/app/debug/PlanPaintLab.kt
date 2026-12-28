@@ -430,8 +430,9 @@ object PlanPaintLab {
     }
 
     /**
-     * A card of a row at its place and at half its size, and a line that reads upwards at 45° from
-     * its origin: the ink of each must be where the plan says, to a pixel.
+     * A card of a row at its place and at half its size, one whose ink reaches past its edges, and
+     * a line that reads upwards at 45° from its origin: the ink of each must be where the plan
+     * says, to a pixel.
      */
     private fun cards(dir: File, painter: FieldPainter): String {
         dir.mkdirs()
@@ -446,6 +447,14 @@ object PlanPaintLab {
         check(at == listOf(35.0, 60.0, 75.0, 80.0)) { "a card at half its size inks $at" }
         placed.save(File(dir, "card-half-size.png"))
 
+        val past = plan(listOf(DrawOp.Box(-10.0, 20.0, 90.0, 60.0, 0.0, ColourRole.Text)))
+        val small = PlacedCard(30, past.copy(w = 80, h = 50), y = 50)
+        val cut = GlyphSheet(painter)
+        cut.draw(plan(emptyList(), listOf(small)), palette)
+        val left = cut.inkBox()
+        check(left == listOf(30.0, 70.0, 110.0, 100.0)) { "a card cut at its edges inks $left" }
+        cut.save(File(dir, "card-cut.png"))
+
         val turned = GlyphSheet(painter)
         val line = DrawOp.Line(
             "TRIO", 60.0, 180.0, 60.0, Face.CHIP, ColourRole.Text, turnDeg = -45.0,
@@ -456,7 +465,8 @@ object PlanPaintLab {
             "a line turned by -45° inks $l, $t, $r, $b"
         }
         turned.save(File(dir, "line-turned.png"))
-        return "Cards: one at half its size inks $at; a line turned by -45° inks $l, $t, $r, $b"
+        return "Cards: one at half its size inks $at, one cut at its edges $left; a line turned " +
+            "by -45° inks $l, $t, $r, $b"
     }
 
     private fun glyph(scaleY: Double, stroke: Double) = DrawOp.Glyph(

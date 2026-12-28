@@ -102,8 +102,8 @@ data class SpecialConfig(
 }
 
 /**
- * The style a specialty field is drawn in: that of all Blends, always laid out as Header, which
- * the cards are made for.
+ * The style of a specialty field's cards side by side: that of all Blends, always laid out as
+ * Header, which cards so narrow are made for.
  */
 fun StyleSettings.onCards(): StyleSettings = copy(layout = Layout.HEADER)
 

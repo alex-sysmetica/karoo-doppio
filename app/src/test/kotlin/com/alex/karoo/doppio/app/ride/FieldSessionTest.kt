@@ -1923,17 +1923,25 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
-    /** The rider's Baseline does not reach it, their colour and the rest of the style do. */
+    /**
+     * Side by side the cards are Header in every style: the rider's Baseline does not reach them,
+     * their colour and the rest of the style do. In a field high enough for rows it does.
+     */
     @Test
-    fun aTrioIsHeaderInEveryStyle() = runTest {
-        val rig = special()
-        rig.store.edit { style { it.copy(layout = Layout.BASELINE) } }
-        rig.start()
-        val baseline = rig.sink.last.plan
-        rig.store.edit { style { it.copy(layout = Layout.HEADER) } }
-        advance(1_000)
-        assertEquals(baseline, rig.sink.last.plan)
-        rig.assertHappy()
+    fun aTrioIsInTheRidersLayoutOnlyInRows() = runTest {
+        for ((view, rows) in listOf(WIDE to false, WIDE.copy(h = 642) to true)) {
+            val rig = special(view = view)
+            rig.store.edit { style { it.copy(layout = Layout.BASELINE) } }
+            rig.start()
+            val baseline = rig.sink.last.plan
+            assertEquals(3, rig.cards().size)
+            assertEquals(3, baseline.cards.size)
+            assertEquals(rows, baseline.cards.all { it.x == 0 })
+            rig.store.edit { style { it.copy(layout = Layout.HEADER) } }
+            advance(1_000)
+            assertEquals(rows, baseline != rig.sink.last.plan)
+            rig.assertHappy()
+        }
     }
 
     /** A failed assembly keeps the last content; before any there is the field's own name. */

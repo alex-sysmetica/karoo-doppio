@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.field.layout
 
 import com.alex.karoo.doppio.app.core.field.CellMetrics
+import com.alex.karoo.doppio.app.core.field.CellResolver
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FieldPlan
@@ -8,9 +9,10 @@ import com.alex.karoo.doppio.app.core.field.PlacedCard
 import com.alex.karoo.doppio.app.core.math.JsMath
 
 /**
- * Cards side by side in one full-width field (KE-201): where each stands, how large its numbers
- * are, and the lines between them. What is in a card is a field of its own, so the engine plans
- * it as any other.
+ * The cards of one full-width field (KE-201): where each stands, how large its numbers are, and
+ * the lines between them. What is in a card is a field of its own, so the engine plans it as any
+ * other. They stand side by side, and one under the other in a field as high as that many rows of
+ * a page, which the Karoo gives a field that is alone on its page or shares it with one more.
  *
  * To the Karoo the field is one card: it draws its fill behind the row and its border over it. So
  * the page can never show between two cards, and they share one line instead.
@@ -22,8 +24,8 @@ internal object CardRow {
     /** How strong the cards are drawn that are not in focus. */
     private const val FAINT = 0.35
 
-    /** One card's place in the row. */
-    data class Place(val x: Int, val cell: CellMetrics)
+    /** One card's place in the field: its left edge [x] and its top [y]. */
+    data class Place(val x: Int, val y: Int, val cell: CellMetrics)
 
     /**
      * The places of [count] cards in [cell], or `null` where the row has no room. Two neighbours
@@ -32,18 +34,42 @@ internal object CardRow {
      */
     fun places(cell: CellMetrics, count: Int, le: LayoutEnv): List<Place>? {
         if (cell.w < ROOM_FROM || count < 2) return null
-        val line = le.tokens.page.borderWidth
-        val like = like(cell, le)
-        val all = cell.w + (count - 1) * line
-        val side = JsMath.round(all / count.toDouble())
-        // The cards in the middle take what rounding leaves, so the row ends at the cell's edge.
-        val middle = all - (count - 1) * side
-        val widths = List(count) { i ->
-            if (count > 2 && i == 1 || count == 2 && i == 0) middle else side
+        if (stacked(cell, count, le)) {
+            val rows = parts(cell.h, count, le)
+            val (_, like) = rows.first()
+            return rows.map { (y, h) ->
+                Place(x = 0, y, CellResolver.part(cell, h, like, le.cells))
+            }
         }
-        var x = 0
-        return widths.map { w ->
-            Place(x, like.copy(key = "${w}x${cell.h}", w = w)).also { x += w - line }
+        val like = like(cell, le)
+        return parts(cell.w, count, le).map { (x, w) ->
+            Place(x, y = 0, like.copy(key = "${w}x${cell.h}", w = w))
+        }
+    }
+
+    /**
+     * Whether [count] cards stand one under the other in [cell]: each is then at least as high as
+     * the lowest full-width field of a page. Side by side they would have their names at the top
+     * of a high field and their numbers at the bottom, with nothing between.
+     */
+    fun stacked(cell: CellMetrics, count: Int, le: LayoutEnv): Boolean {
+        if (cell.w < ROOM_FROM || count < 2) return false
+        val lowest = le.cells.all.filter { it.w >= ROOM_FROM }.minOf { it.h }
+        return parts(cell.h, count, le).minOf { (_, h) -> h } >= lowest
+    }
+
+    /** [length] px in [count] equal parts that share the lines between them: start and length. */
+    private fun parts(length: Int, count: Int, le: LayoutEnv): List<Pair<Int, Int>> {
+        val line = le.tokens.page.borderWidth
+        val all = length + (count - 1) * line
+        val side = JsMath.round(all / count.toDouble())
+        // One in the middle takes what rounding leaves, so the last one ends at the field's edge.
+        val middle = all - (count - 1) * side
+        val odd = if (count > 2) 1 else 0
+        var at = 0
+        return List(count) { i ->
+            val part = if (i == odd) middle else side
+            (at to part).also { at += part - line }
         }
     }
 
@@ -87,7 +113,7 @@ internal object CardRow {
     ): FieldPlan = FieldPlan(
         w = w,
         h = h,
-        ops = if (lines) cards.drop(1).map { line(it.x, h, le) } else emptyList(),
+        ops = if (lines) cards.drop(1).map { line(it, w, h, le) } else emptyList(),
         fit = cards.first().plan.fit,
         headerBandPx = h,
         cards = cards.mapIndexed { i, card ->
@@ -98,13 +124,20 @@ internal object CardRow {
         },
     )
 
-    /** The line at the left edge [x] of a card, from the field's border to its border. */
-    private fun line(x: Int, h: Int, le: LayoutEnv) = DrawOp.Box(
-        l = x.toDouble(),
-        t = 0.0,
-        r = (x + le.tokens.page.borderWidth).toDouble(),
-        b = h.toDouble(),
-        radius = 0.0,
-        role = ColourRole.CardEdge,
-    )
+    /**
+     * The line between [card] and the one before it, at its top or at its left edge, from the
+     * field's border to its border.
+     */
+    private fun line(card: PlacedCard, w: Int, h: Int, le: LayoutEnv): DrawOp {
+        val line = le.tokens.page.borderWidth
+        val under = card.y > 0
+        return DrawOp.Box(
+            l = card.x.toDouble(),
+            t = card.y.toDouble(),
+            r = (if (under) w else card.x + line).toDouble(),
+            b = (if (under) card.y + line else h).toDouble(),
+            radius = 0.0,
+            role = ColourRole.CardEdge,
+        )
+    }
 }

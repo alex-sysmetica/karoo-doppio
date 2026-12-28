@@ -34,7 +34,7 @@ object Specials {
 
 /** The kinds of specialty field, in the order of the page that offers them. */
 object SpecialIds {
-    /** Three cards side by side in one full-width field. */
+    /** Three cards in one full-width field: side by side, or one under the other in a high one. */
     val TRIO = SpecialId("trio")
 
     val OFFERED: List<SpecialId> = listOf(TRIO)

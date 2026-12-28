@@ -76,6 +76,137 @@ class CardRowTest {
         }
     }
 
+    /**
+     * What the Karoo gives a field that is alone on its page, and the second one of two, seen on
+     * KOS 1.674, and as wide a field of the map page.
+     */
+    private val high = listOf(478 to 642, 478 to 405, 474 to 500)
+
+    private fun view(w: Int, h: Int, sp: Int = 96) =
+        ViewInfo(w, h, sp, gridW = 60, gridH = 60, boundaries = true, Align.RIGHT, preview = false)
+
+    private fun cell(view: ViewInfo) = engine.cell(CellResolver.resolve(view, CellTableGen))
+
+    private val baseline = style.copy(layout = Layout.BASELINE)
+
+    /** [content] in a field of [w] × [h], in Header side by side and in Baseline as rows. */
+    private fun highSpec(
+        w: Int,
+        h: Int,
+        content: FieldContent = FieldContent.Cards(cards),
+        env: FieldEnv = FieldEnv(cardsOff = false),
+    ) = FieldSpec(cell(view(w, h)), content, style.copy(inRows = baseline), env)
+
+    @Test
+    fun aHighFieldHasItsCardsOneUnderTheOther() {
+        val line = tokens.page.borderWidth
+        for ((w, h) in high) {
+            val plan = engine.plan(highSpec(w, h))
+            val at = "$w x $h"
+            assertEquals(at, w to h, plan.w to plan.h)
+            assertEquals(at, listOf(0, 0, 0), plan.cards.map { it.x })
+            assertEquals(at, listOf(w, w, w), plan.cards.map { it.plan.w })
+            val (a, b, c) = plan.cards
+            assertEquals(at, 0, a.y)
+            assertEquals(at, a.y + a.plan.h - line, b.y)
+            assertEquals(at, b.y + b.plan.h - line, c.y)
+            assertEquals(at, h, c.y + c.plan.h)
+            assertEquals(at, a.plan.h, c.plan.h)
+            assertTrue(at, kotlin.math.abs(a.plan.h - b.plan.h) <= 2)
+            val lines = plan.ops.map { it as DrawOp.Box }
+            assertEquals(at, List(2) { ColourRole.CardEdge }, lines.map { it.role })
+            assertEquals(at, listOf(b, c).map { it.y.toDouble() }, lines.map { it.t })
+            for (box in lines) {
+                assertEquals(at, line.toDouble(), box.b - box.t, 0.0)
+                assertEquals(at, 0.0 to w.toDouble(), box.l to box.r)
+            }
+            assertEquals(at, listOf("284", "246", "142"), plan.cards.map { digits(it.plan) })
+        }
+    }
+
+    /** The digits of the main value as drawn. */
+    private fun digits(plan: FieldPlan) = plan.ops.filterIsInstance<DrawOp.Glyph>()
+        .filter { it.role == ColourRole.Text }.joinToString("") { it.ch.toString() }
+
+    /** A row of a high field is a field of its size, in the style for rows, icons and all. */
+    @Test
+    fun aRowIsWhatAFieldOfItsSizeIs() {
+        // The Karoo's own text size for a field as high as the row.
+        val sizes = mapOf(642 to 90, 405 to 55, 500 to 76)
+        for ((w, h) in high) for (inRows in listOf(baseline, null)) {
+            val spec = highSpec(w, h)
+            val rows = engine.plan(spec.copy(style = style.copy(inRows = inRows))).cards
+            for ((row, content) in rows.zip(cards)) {
+                val own = cell(view(w, row.plan.h, sizes.getValue(h)))
+                val field = engine.plan(FieldSpec(own, content, inRows ?: style, spec.env))
+                assertEquals("$w x $h ${content.name}", field.ops, row.plan.ops)
+                assertTrue(row.plan.ops.any { it is DrawOp.Icon })
+            }
+        }
+    }
+
+    /** Rounding makes one row a pixel higher or lower, never its number larger or moved. */
+    @Test
+    fun theRowsOfAFieldAreAlikeAtEveryHeight() {
+        val same = FieldContent.Cards(List(3) { cards.first() })
+        for (w in listOf(474, 478)) for (h in 373..730) {
+            val rows = engine.plan(highSpec(w, h, same)).cards.map { it.plan }
+            val at = "$w x $h"
+            assertEquals(at, 1, rows.distinctBy { it.fit.main to it.fit.second }.size)
+            val digits = rows.map { row -> row.ops.first { it is DrawOp.Glyph } as DrawOp.Glyph }
+            val toBottom = rows.zip(digits) { row, digit -> row.h - digit.baseline }
+            assertTrue("$at $toBottom", toBottom.max() - toBottom.min() <= 1.0)
+        }
+    }
+
+    /** Three rows are for a field as high as three fields of a page: a lower one keeps its row. */
+    @Test
+    fun theCardsStandSideBySideInALowerField() {
+        fun plan(h: Int) = engine.plan(highSpec(478, h))
+        val lowest = CellTableGen.all.filter { it.w > 400 }.minOf { it.h }
+        val from = 3 * lowest - 2 * tokens.page.borderWidth
+        for (h in listOf(126, 228, 300, from - 1)) {
+            assertEquals("$h", listOf(0, 0, 0), plan(h).cards.map { it.y })
+            assertEquals("$h", listOf(h, h, h), plan(h).cards.map { it.plan.h })
+        }
+        assertEquals(listOf(lowest, lowest, lowest), plan(from).cards.map { it.plan.h })
+        for (key in full) {
+            val rows = engine.plan(spec(key).copy(style = style.copy(inRows = baseline)))
+            assertEquals(key, engine.plan(spec(key)), rows)
+        }
+    }
+
+    @Test
+    fun aHighFieldHasFaintRowsNoLinesAndASafePlanAsARowHas() {
+        val (w, h) = high.first()
+        val focused = engine.plan(highSpec(w, h, FieldContent.Cards(cards, focus = 1)))
+        assertEquals(listOf(true, false, true), focused.cards.map { it.alpha < 1 })
+        val off = engine.plan(highSpec(w, h, env = FieldEnv(cardsOff = true)))
+        assertEquals(emptyList<DrawOp>(), off.ops)
+        assertEquals(focused.cards.map { it.y }, off.cards.map { it.y })
+        val safe = engine.safePlan(highSpec(w, h))
+        assertEquals(focused.cards.map { it.y }, safe.cards.map { it.y })
+        val zone = zone(5, ZoneKind.HR)
+        val zones = FieldContent.Cards(listOf(zone, zone, zone), meters = setOf(1))
+        val rows = engine.plan(highSpec(w, h, zones)).cards
+        assertEquals(listOf(0, 5, 0), rows.map { bars(it.plan) })
+    }
+
+    /**
+     * The Karoo may make a field lower between two frames. The picture of a row then gets lower
+     * as one: a number that moved alone would leave its card.
+     */
+    @Test
+    fun thePictureOfARowIsNeverCut() {
+        val row = full.map { spec(it) } + high.map { (w, h) -> highSpec(w, h) }
+        for (spec in row) {
+            for (plan in listOf(engine.plan(spec), engine.safePlan(spec))) {
+                assertEquals("${spec.cell.m.key}", plan.h, plan.headerBandPx)
+                assertEquals(listOf(0, 0, 0), plan.cards.map { it.plan.headerBandPx })
+            }
+        }
+    }
+
     /** What the field is asked for in any other cell, and what it then draws. */
     @Test
     fun aCellWithoutRoomShowsTheFirstCardAsAField() {

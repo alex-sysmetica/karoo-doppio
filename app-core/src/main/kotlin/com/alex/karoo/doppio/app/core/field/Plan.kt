@@ -15,7 +15,7 @@ import com.alex.karoo.doppio.app.core.model.IconId
  * returns. 0 means "do not split". A row of cards, or a card with the row's stripe over it, has
  * its whole height: its picture never splits, and gets lower as one.
  *
- * [cards]: the cards of a specialty field (KE-201), each a plan of its own that is drawn after
+ * [cards]: the cards of a specialty field (KE-201), each a plan of its own that is drawn before
  * [ops], from its [PlacedCard.x] on; empty for every other field. The field is one card to its
  * host, as any other: [ops] has the lines between them.
  */
@@ -29,8 +29,9 @@ data class FieldPlan(
 )
 
 /**
- * One card of a row: its left edge [x] and its top [y] in px of the field, and what is drawn in
- * it, at [alpha] from 0 to 1 and [scale] times its size. [plan] alone is a field as any other.
+ * One card of a field: its left edge [x] and its top [y] in px of the field, and what is drawn in
+ * it, at [alpha] from 0 to 1 and [scale] times its size. [plan] alone is a field as any other: its
+ * ink ends at the card's edges, as a field's does where its picture ends.
  */
 data class PlacedCard(
     val x: Int,

@@ -71,8 +71,9 @@ sealed interface FieldContent {
     ) : FieldContent
 
     /**
-     * A specialty field of cards in a row (KE-201), the left one first: each is a field of its own,
-     * in the Header style. Where the cell has no room for the row, the first stands alone.
+     * A specialty field of cards (KE-201): each is a field of its own. Side by side, the left one
+     * first, they are in the Header style; one under the other, in a high field, in the rider's
+     * ([FieldStyle.inRows]). Where the cell has no room for a row, the first stands alone.
      * [meters]: the cards whose zone has a bar per zone, by their number from 0, in place of
      * [FieldStyle.zoneMeter], which is for one field. [focus]: the one card the app shows in full,
      * the others faint; `null` on a ride page. [sign]: what tells the field by its name where the
@@ -217,6 +218,8 @@ data class NameProbe(val main: String, val second: String?)
  * tenth: there a chip with [Second.Zone.tenth] is planned without them (`FieldEngine.placed`).
  * [ofAll]: for a field with a style of its own (KE-199) under Main size Same for all, the style of
  * all fields, which gives the one main size; `null`: this style gives it.
+ * [inRows]: for a row of cards, whose style this is where they stand side by side, their style
+ * where each is a row of its own (KE-201); `null`: the same.
  */
 data class FieldStyle(
     val layout: Layout,
@@ -234,6 +237,7 @@ data class FieldStyle(
     val mainBold: Int = 0,
     val secondBold: Int = 0,
     val ofAll: FieldStyle? = null,
+    val inRows: FieldStyle? = null,
 ) {
     init {
         require(mainBold in 0..BoldStroke.MAX && secondBold in 0..BoldStroke.MAX) {

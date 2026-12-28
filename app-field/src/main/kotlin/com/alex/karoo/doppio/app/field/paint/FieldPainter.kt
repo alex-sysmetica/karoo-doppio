@@ -36,16 +36,20 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
     private val path = Path()
     private val rect = RectF()
 
-    /** Paints [plan] and its cards, each colour role resolved through [palette]. */
+    /**
+     * Paints the cards of [plan] and then what is over them, each colour role resolved through
+     * [palette]. A card is cut at its edges: the foot of a '/' would reach the one below.
+     */
     fun draw(canvas: Canvas, plan: FieldPlan, palette: FieldPalette) {
-        drawOps(canvas, plan.ops) { palette.argb(it) }
         for (card in plan.cards) {
             val save = if (card.alpha < 1) layer(canvas, card) else canvas.save()
             canvas.translate(card.x.toFloat(), card.y.toFloat())
             canvas.scale(card.scale.f, card.scale.f)
+            canvas.clipRect(0f, 0f, card.plan.w.toFloat(), card.plan.h.toFloat())
             draw(canvas, card.plan, palette)
             canvas.restoreToCount(save)
         }
+        drawOps(canvas, plan.ops) { palette.argb(it) }
     }
 
     private fun FieldPalette.argb(role: ColourRole): Int = when (val fill = fill(role)) {

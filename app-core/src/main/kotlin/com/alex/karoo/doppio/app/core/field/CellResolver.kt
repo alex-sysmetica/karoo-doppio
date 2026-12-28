@@ -63,22 +63,38 @@ object CellResolver {
         val width = if (knownWidth) nearest else if (view.w >= FULL_FROM) FULL else HALF
         // A tie goes to the table's first row, where the Karoo shows its Key Button Icons.
         val row = candidates(width, view.textSizeSp, cells).minBy { abs(view.h - it.h) }
-        val moved = view.h - row.h
-        val knownHeight = abs(moved) <= NEAR
+        val knownHeight = abs(view.h - row.h) <= NEAR
         val exact = knownWidth && knownHeight
         return ResolvedCell(
-            metrics = row.copy(
-                w = view.w,
-                h = view.h,
-                // The digits keep their distance to the bottom edge. The empty text's place,
-                // emptyBottom, is counted from that edge already.
-                digitsBottom = if (knownHeight) row.digitsBottom else row.digitsBottom + moved,
-                derived = !exact,
-            ),
+            metrics = row.sized(view.w, view.h, knownHeight).copy(derived = !exact),
             exact = exact,
             note = if (exact) null else note(view, row),
         )
     }
+
+    /**
+     * The cell of a part of [cell], as wide and [h] px high (KE-201): what [resolve] finds for a
+     * field of that size at the Karoo's own text size. [like]: the height it is found by. It is
+     * one for all parts, which rounding makes a pixel higher or lower: so their numbers are as
+     * large as each other's.
+     */
+    internal fun part(cell: CellMetrics, h: Int, like: Int, cells: CellTable): CellMetrics {
+        val width = WIDTHS.minBy { abs(cell.w - it) }
+        val row = cells.all.filter { it.w == width && !it.key.endsWith(LARGE_LABELS) }
+            .ifEmpty { cells.all }
+            .minBy { abs(like - it.h) }
+        val knownHeight = abs(like - row.h) <= NEAR
+        val exact = abs(cell.w - width) <= NEAR && knownHeight
+        return row.sized(cell.w, h, knownHeight).copy(derived = !exact)
+    }
+
+    /** This row at [w] × [h] px. At no [knownHeight] its digits stay as far from the bottom. */
+    private fun CellMetrics.sized(w: Int, h: Int, knownHeight: Boolean) = copy(
+        w = w,
+        h = h,
+        // The empty text's place, emptyBottom, is counted from that edge already.
+        digitsBottom = if (knownHeight) digitsBottom else digitsBottom + h - this.h,
+    )
 
     /** The rows of [width] with the value size that [textSizeSp] stands for. */
     private fun candidates(width: Int, textSizeSp: Int, cells: CellTable): List<CellMetrics> {

@@ -822,7 +822,7 @@ class FieldSession(
 }
 
 /**
- * The spoken text of a frame. A row of cards says each of them, the left one first, and before
+ * The spoken text of a frame. A field of cards says each of them, the first one first, and before
  * them the name on its sign where [plan] has one. Of one field it is the name as drawn by [plan],
  * its lines joined by a space, then the shown texts as drawn, joined with ", ". For [content] with
  * values: the main text and the second value as the plan fitted it, none where it was dropped. For

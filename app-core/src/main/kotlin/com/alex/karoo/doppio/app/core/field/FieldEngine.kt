@@ -100,13 +100,16 @@ class FieldEngine(
 
     /**
      * [one] of [spec], or a row of cards with [one] of each ([CardRow]). A card's cell has the
-     * numbers of a half-width one, and no card has a tap icon: its number fills it. Where the row
-     * has no room the first card is the field, tap icon and all, or what the row's sign makes of
-     * it ([RowSigns]).
+     * numbers of a half-width one, and no card has a tap icon: its number fills it. Cards one
+     * under the other are fields as any other, each in the style and the cell of a row of the
+     * page. Where the row has no room the first card is the field, tap icon and all, or what the
+     * row's sign makes of it ([RowSigns]).
      */
     private fun each(spec: FieldSpec, one: (FieldSpec) -> FieldPlan): FieldPlan {
         val row = spec.content as? FieldContent.Cards ?: return one(spec)
-        fun style(card: Int) = spec.style.copy(zoneMeter = card in row.meters)
+        val stacked = CardRow.stacked(spec.cell.m, row.cards.size, le)
+        val own = if (stacked) spec.style.inRows ?: spec.style else spec.style
+        fun style(card: Int) = own.copy(zoneMeter = card in row.meters, inRows = null)
         val places = CardRow.places(spec.cell.m, row.cards.size, le) ?: run {
             val first = spec.copy(content = row.cards.first(), style = style(0))
             return when (row.sign?.look) {
@@ -115,13 +118,13 @@ class FieldEngine(
                 RowSign.Look.SMALL_ROW -> small(spec, row, row.sign.name, one)
             }
         }
-        val rules = SecondaryRules.inCard(spec.style.secondaryRules)
+        val rules = own.secondaryRules.let { if (stacked) it else SecondaryRules.inCard(it) }
         val cards = places.mapIndexed { i, place ->
             val card = spec.copy(
                 cell = Cells.of(place.cell, spec.cell.exact, le), content = row.cards[i],
                 style = style(i).copy(secondaryRules = rules), tapIcon = null,
             )
-            PlacedCard(place.x, inCard(card, one))
+            PlacedCard(place.x, inCard(card, one), y = place.y)
         }
         return CardRow.plan(
             spec.cell.m.w, spec.cell.m.h, cards, lines = !spec.env.cardsOff, focus = row.focus,

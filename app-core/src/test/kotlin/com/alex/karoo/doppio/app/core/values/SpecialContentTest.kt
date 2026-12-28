@@ -21,6 +21,7 @@ import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.withCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** The content of a specialty field (KE-201): a Trio's three cards, live and with samples. */
@@ -131,15 +132,17 @@ class SpecialContentTest {
         assertEquals(setOf(1), (both as FieldContent.Cards).meters)
     }
 
-    /** The rider's style, laid out as Header whatever theirs is. */
+    /** The rider's style, laid out as Header whatever theirs is, and theirs as it is in rows. */
     @Test
     fun theStyleIsTheRidersInHeader() {
-        val style = StyleSettings(layout = Layout.BASELINE)
-        val drawn = FieldAssembler.specialStyle(style, AppSettings())
+        val baseline = StyleSettings(layout = Layout.BASELINE)
+        val header = baseline.copy(layout = Layout.HEADER)
+        val drawn = FieldAssembler.specialStyle(baseline, AppSettings())
         assertEquals(
-            FieldAssembler.style(style.copy(layout = Layout.HEADER), AppSettings()),
-            drawn,
+            FieldAssembler.style(header, AppSettings()), drawn.copy(inRows = null),
         )
+        assertEquals(FieldAssembler.style(baseline, AppSettings()), drawn.inRows)
         assertFalse(drawn.zoneMeter)
+        assertNull(FieldAssembler.specialStyle(header, AppSettings()).inRows)
     }
 }

@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.SpecialSizes
 import com.alex.karoo.doppio.app.shell.Trio
 import com.alex.karoo.doppio.app.shell.blocks.PairShown
+import com.alex.karoo.doppio.app.shell.blocks.WIDE_BAND_H
 import com.alex.karoo.doppio.app.shell.blocks.pairRows
 import com.alex.karoo.doppio.app.shell.blocks.sizeStage
 import com.alex.karoo.doppio.app.shell.blocks.smallText
@@ -31,7 +32,7 @@ object SpecialCardScreen : Screen<BuildCtx> {
         return menuPage(ctx, ctx.texts.upper(title), top = Dims.BAR_H, exit = ctx.root) {
             val pair = PairShown(ctx, Cup.Card(slot, card))
             val shot = Samples.ofSpecial(ctx, slot, focus = card)
-            sizeStage(this, ctx, shot, SpecialSizes, PANEL_H, ctx.t[side.title], still = true)
+            sizeStage(this, ctx, shot, SpecialSizes, WIDE_BAND_H, ctx.t[side.title], still = true)
             rowList(this, pairRows(ctx, pair), gap = 0)
             if (card == 0) {
                 y += NOTE_GAP
@@ -40,9 +41,6 @@ object SpecialCardScreen : Screen<BuildCtx> {
             start = StopId("rMain")
         }.copy(onGrey = true)
     }
-
-    /** The field, 421 × 130, with as much paper over and under it as beside it. */
-    private const val PANEL_H = 188.0
 
     /** Over the note. */
     private const val NOTE_GAP = 16

@@ -33,15 +33,15 @@ import kotlin.math.max
  * With [wizard] the preview is a Baseline and a Header field side by side ([examplePair]) and a
  * pick moves the focus to `next`; else it is one field in the rider's style on the
  * drafting-paper panel, a band across the screen, with the page's line `desc` under it on the
- * paper ([PanelLine]), and the focus stays. On a Blend's own page (KE-199) the field is that
- * Blend's, and so is the colour.
+ * paper ([PanelLine]), and the focus stays. On the page of one field (KE-199, KE-209) it is that
+ * field, and the colour is its own.
  *
  * The page starts on the swatch of the stored colour ([Column.start]). A colour this build draws
  * but does not offer has no swatch: the page starts on the first one.
  */
 fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
     val ctx = col.ctx
-    val own = ctx.route.slot
+    val own = ownExample(ctx)
     val shown = ctx.style.colour
     val offered = ColourTableGen.rows.filter { it.offered }
     // A reserved colour is stored as it is but no list names it: it is spoken by its id.
@@ -61,8 +61,7 @@ fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
     } else {
         val desc = if (own == null) StringIds.COLOUR_DESC else StringIds.COLOUR_DESC_ONE
         val line = PanelLine(ctx, ctx.t[desc])
-        val shot = own?.let { Samples.ofSlot(ctx, it) }
-            ?: Samples.demo(ctx, DemoFieldsGen.of("${key}_pv"))
+        val shot = own?.shot ?: Samples.demo(ctx, DemoFieldsGen.of("${key}_pv"))
         val paper = RectPx(0.0, top, Dims.SCREEN_W.toDouble(), OVER_LINE_H)
         val panel = paper.copy(h = paper.h + line.room)
         col.put(
@@ -71,7 +70,7 @@ fun swatchGrid(col: Column<BuildCtx>, wizard: Boolean) {
                 rect = panel,
                 inner = centred(PREVIEW.id, paper, shot),
                 spoken = Speak.image(
-                    own?.let { exampleLabel(ctx, shot, it) }
+                    own?.spoken
                         ?: ctx.t.format(StringIds.COLOUR_EXAMPLE_LABEL, colourName),
                 ),
             ),

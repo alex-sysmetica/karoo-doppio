@@ -21,7 +21,10 @@ enum class FieldTag(private val mark: MarkId, private val word: StringId) {
      */
     AUTO_SWITCH(MarkIds.AUTO_SWITCH, StringIds.AUTO_SWITCH),
 
-    /** A Blend with a style of its own (KE-199): on its Style row and on the Fields page. */
+    /**
+     * A field with a style of its own (KE-199, KE-209): on its Style row, and of a Blend on the
+     * Fields page.
+     */
     CUSTOM_STYLE(MarkIds.PAINT, StringIds.CUSTOM_STYLE),
     ;
 

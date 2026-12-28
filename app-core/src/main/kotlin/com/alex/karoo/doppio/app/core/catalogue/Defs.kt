@@ -109,17 +109,23 @@ sealed interface SourceDef {
      * picks now. The field is then that value's own, with its name, icon and format. [first] is
      * the side of the previews and of a field that has no number yet; the row's own name, icon
      * and sample are its.
+     *
+     * With [AutoRule.POI_FIRST] a side may be an auto-switch value itself, one level deep: the
+     * field is then that one's side.
      */
     data class Auto(val first: ValueId, val second: ValueId, val rule: AutoRule) : SourceDef
 }
 
-/** How an auto-switch value picks its side. The rules are in `AutoPick`. */
+/** How an auto-switch value picks its side. The rules are in `AutoPick` and `NextStop`. */
 enum class AutoRule {
     /** The sunset or the sunrise, whichever comes first. */
     NEXT_EVENT,
 
     /** What is left to climb, until nearly all that is left is a descent. */
     CLIMB_FIRST,
+
+    /** The way to the next POI, and once the last one is reached the way to the destination. */
+    POI_FIRST,
 }
 
 /** A picker group or a blend category. [iconSlot] is `cat_<id>`. */

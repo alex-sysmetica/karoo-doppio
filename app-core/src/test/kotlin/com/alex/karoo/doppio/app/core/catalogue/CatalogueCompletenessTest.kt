@@ -43,10 +43,10 @@ class CatalogueCompletenessTest {
 
     @Test
     fun theCatalogueHoldsTheOfferedSet() {
-        assertEquals("offered values", 84, offered.size)
+        assertEquals("offered values", 86, offered.size)
         assertEquals("picker groups", 11, groups.size)
         assertEquals("blend categories", 9, categories.size)
-        assertEquals("house blends", 44, HouseBlendTableGen.rows.size)
+        assertEquals("house blends", 45, HouseBlendTableGen.rows.size)
     }
 
     @Test
@@ -73,7 +73,8 @@ class CatalogueCompletenessTest {
     /**
      * An auto-switch value (KE-184) is drawn as its first side until it has a number, so its row
      * says what that side's row says. Both sides are offered values of the same kind and group,
-     * and none of them is an auto-switch value.
+     * and none of them is an auto-switch value. Only [AutoRule.POI_FIRST] takes sides of two
+     * groups, and sides that switch themselves: one level deep, or no field could be drawn.
      */
     @Test
     fun anAutoSwitchValueIsItsFirstSide() {
@@ -82,7 +83,8 @@ class CatalogueCompletenessTest {
         assertEquals(
             listOf(
                 ValueIds.DOPPIO_AUTO_CLIMB_LEFT, ValueIds.DOPPIO_AUTO_SUN,
-                ValueIds.DOPPIO_AUTO_TIME_TO_SUN, ValueIds.DOPPIO_AUTO_CLIMB_TO_POI,
+                ValueIds.DOPPIO_AUTO_TIME_TO_SUN, ValueIds.DOPPIO_AUTO_TO_POI_OR_DEST,
+                ValueIds.DOPPIO_AUTO_CLIMB_TO_POI_OR_DEST, ValueIds.DOPPIO_AUTO_CLIMB_TO_POI,
             ),
             autos.map { it.id },
         )
@@ -95,8 +97,15 @@ class CatalogueCompletenessTest {
                 first.copy(id = row.id, name = row.name, source = source, trust = row.trust),
                 row,
             )
-            assertFalse("${row.id.value}: a side that switches", first.auto || second.auto)
-            val alike = listOf(ValueDef::group, ValueDef::format, ValueDef::unit, ValueDef::role)
+            val byStops = source.rule == AutoRule.POI_FIRST
+            for (side in listOf(first, second).filter { it.auto }) {
+                val inner = side.source as SourceDef.Auto
+                assertTrue("${row.id.value}: a side that switches", byStops)
+                val deeper = listOf(inner.first, inner.second).map(byId::getValue)
+                assertTrue("${row.id.value}: one level deep", deeper.none { it.auto })
+            }
+            val alike = listOf(ValueDef::format, ValueDef::unit, ValueDef::role) +
+                listOf(ValueDef::group).filterNot { byStops }
             for (field in alike) {
                 assertEquals("${row.id.value}: ${field.name}", field(first), field(second))
             }

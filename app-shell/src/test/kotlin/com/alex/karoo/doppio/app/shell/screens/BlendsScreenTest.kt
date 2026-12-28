@@ -118,9 +118,9 @@ class BlendsScreenTest {
     fun everyCardShowsItsBlendInAPreviewOf174WithAChevron() {
         val line = ScreenFixtures.line(en, "blends-1__fresh")
         val cards = BlendsScreen.build(line.ctx()).elements.filterIsInstance<FieldCard>()
-        assertEquals(44, cards.size)
+        assertEquals(45, cards.size)
         assertTrue(cards.all { it.previewW == 174 && it.chevron })
-        assertEquals((0..43).map { "b$it" }, cards.map { it.id.id })
+        assertEquals((0..44).map { "b$it" }, cards.map { it.id.id })
     }
 
     /** A card keeps its place in the whole list while a filter shows one category. */
@@ -136,12 +136,15 @@ class BlendsScreenTest {
 
     /** The first chip shows the blends that switch by themselves, each category under its band. */
     @Test
-    fun theFilterAutoSwitchShowsTheSixBlends() {
+    fun theFilterAutoSwitchShowsTheSevenBlends() {
         val line = ScreenFixtures.line(en, "blends-1__auto_filter")
         val ctx = line.ctx()
         val frame = BlendsScreen.build(ctx)
         val cards = frame.elements.filterIsInstance<FieldCard>()
-        assertEquals(listOf("b16", "b17", "b29", "b31", "b38", "b39"), cards.map { it.id.id })
+        assertEquals(
+            listOf("b16", "b17", "b27", "b30", "b32", "b39", "b40"),
+            cards.map { it.id.id },
+        )
         assertTrue(cards.all { it.tags == listOf(FieldTag.AUTO_SWITCH.below(ctx)) })
         val picked = frame.elements.filterIsInstance<Chip>().filter { it.picked }
         assertEquals(listOf("ca"), picked.map { it.id.id })
@@ -150,10 +153,10 @@ class BlendsScreenTest {
             .filter { group -> ctx.catalogue.blends.any { it.category == group.id && auto(it) } }
         assertEquals(names.map { it.iconSlot.ref() }, bands.map { it.icon })
         assertTrue(bands.all { it.open == null })
-        val spoken = frame.stops.single { it.id.id == "b38" }.spoken.label
+        val spoken = frame.stops.single { it.id.id == "b39" }.spoken.label
         assertTrue(spoken, "Sunset\u00A0/ sunrise, Auto-switch" in spoken)
         val all = BlendsScreen.build(ScreenFixtures.line(en, "blends-1__auto").ctx())
-        assertEquals(6, all.elements.filterIsInstance<FieldCard>().count { it.tags.isNotEmpty() })
+        assertEquals(7, all.elements.filterIsInstance<FieldCard>().count { it.tags.isNotEmpty() })
     }
 
     /**
@@ -165,11 +168,11 @@ class BlendsScreenTest {
         val line = ScreenFixtures.line(en, "blends-1__fresh")
         val plain = BlendsScreen.build(line.ctx())
         val expected = listOf(
-            Triple("c9", GroupIds.WORKOUT, listOf("h1", "b10", "h2", "b14", "h7", "b40")),
+            Triple("c9", GroupIds.WORKOUT, listOf("h1", "b10", "h2", "b14", "h7", "b41")),
             Triple(
                 "c10",
                 GroupIds.LAP,
-                listOf("h0", "b1", "b2", "h1", "b7", "b8", "h2", "b13", "h7", "b34", "b35"),
+                listOf("h0", "b1", "b2", "h1", "b7", "b8", "h2", "b13", "h7", "b35", "b36"),
             ),
         )
         for ((chip, group, list) in expected) {

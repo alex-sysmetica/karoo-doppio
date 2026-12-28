@@ -157,27 +157,54 @@ class ValuePickerScreenTest {
         val frame = ValuePickerScreen.build(line.ctx(view = ViewState(GroupIds.DISTANCE.value)))
         val list = frame.elements.filter { it is Option || it is Row }
         assertEquals(
-            listOf("v-5-0", "h7", "v-7-0", "v-7-1", "h10", "v-10-0", "v-10-1"),
+            listOf("v-5-0", "h7", "v-7-0", "v-7-1", "v-7-2", "h10", "v-10-0", "v-10-1"),
             list.map { it.id.id },
         )
         assertEquals(
-            listOf("Distance", "To destination", "To POI", "Lap distance", "Last lap distance"),
+            listOf(
+                "Distance", "To POI\u00A0/ destination", "To destination", "To POI",
+                "Lap distance", "Last lap distance",
+            ),
             list.filterIsInstance<Option>().map { it.name },
         )
         val bands = list.filterIsInstance<Row>()
         assertTrue(bands.all { it.kind == RowKind.SECTION && it.open == null })
         val groups = line.ctx().catalogue.groups
         assertEquals(listOf(groups[7], groups[10]).map { it.iconSlot.ref() }, bands.map { it.icon })
-        assertEquals(listOf("2 values", "2 values"), bands.map { it.count })
+        assertEquals(listOf("3 values", "2 values"), bands.map { it.count })
         assertEquals(
-            listOf("Navigation, 2 values", "Lap, 2 values"),
+            listOf("Navigation, 3 values", "Lap, 2 values"),
             bands.map { it.spoken?.label },
         )
         val stops = frame.stops.filterNot { it.inStrip }.map { it.id.id }
-        assertEquals(listOf("v-5-0", "v-7-0", "v-7-1", "v-10-0", "v-10-1"), stops)
+        assertEquals(listOf("v-5-0", "v-7-0", "v-7-1", "v-7-2", "v-10-0", "v-10-1"), stops)
         val spoken = frame.stops.single { it.id.id == "v-10-1" }.spoken
         assertEquals("option 2 of 2, Lap", spoken.position)
         assertNull(list.firstOrNull { it.id.id == "note" })
+    }
+
+    /**
+     * What is left to climb or to descend to the destination is found under Navigation too. Climb
+     * comes before Navigation, so Navigation's own values have a band then.
+     */
+    @Test
+    fun theNavigationFilterListsTheClimbLeftUnderItsBand() {
+        val line = ScreenFixtures.line(en, "pickValue-1-main__fresh")
+        val frame = ValuePickerScreen.build(line.ctx(view = ViewState(GroupIds.NAVIGATION.value)))
+        val list = frame.elements.filter { it is Option || it is Row }
+        val own = (0..10).map { "v-7-$it" }
+        val climb = listOf("v-4-0", "v-4-1", "v-4-2")
+        assertEquals(listOf("h4") + climb + "h7" + own, list.map { it.id.id })
+        assertEquals(
+            listOf(
+                "Climb\u00A0/ descend to destination", "Ascent remaining", "Descent remaining",
+                "To POI\u00A0/ destination",
+            ),
+            list.filterIsInstance<Option>().take(4).map { it.name },
+        )
+        val bands = list.filterIsInstance<Row>()
+        assertEquals(listOf("3 values", "11 values"), bands.map { it.count })
+        assertTrue(bands.all { it.kind == RowKind.SECTION && it.open == null })
     }
 
     /** Under a filter the page opens on the current value in another group's band. */
@@ -551,13 +578,17 @@ class ValuePickerScreenTest {
             val frame = build("pickValue-1-${role}__auto_filter")
             val list = frame.elements.filter { it is Option || it is Row }
             assertEquals(
-                listOf("h4", "v-4-0", "h6", "v-6-0", "v-6-1", "h7", "v-7-0"),
+                listOf(
+                    "h4", "v-4-0", "h6", "v-6-0", "v-6-1", "h7", "v-7-0", "v-7-1", "v-7-2",
+                ),
                 list.map { it.id.id },
             )
             val options = list.filterIsInstance<Option>()
             assertEquals(
                 listOf(
-                    "To climb\u00A0/ descend", "Sunset\u00A0/ sunrise", "To sunset\u00A0/ sunrise",
+                    "Climb\u00A0/ descend to destination", "Sunset\u00A0/ sunrise",
+                    "To sunset\u00A0/ sunrise", "To POI\u00A0/ destination",
+                    "Climb\u00A0/ descend to POI\u00A0/ destination",
                     "Climb\u00A0/ descend to POI",
                 ),
                 options.map { it.name },
@@ -586,7 +617,7 @@ class ValuePickerScreenTest {
     fun theTagIsOnTheValuesThatSwitchAlone() {
         val options = build("pickValue-1-main__fresh").elements.filterIsInstance<Option>()
         assertEquals(
-            listOf("v-4-7", "v-6-4", "v-6-5", "v-7-6"),
+            listOf("v-4-7", "v-6-4", "v-6-5", "v-7-0", "v-7-7", "v-7-8"),
             options.filter { it.tag != null }.map { it.id.id },
         )
     }
@@ -626,7 +657,7 @@ class ValuePickerScreenTest {
         val frame = ValuePickerScreen.build(ctx)
         val off = frame.elements.filterIsInstance<Option>().filter { !it.enabled }
         val (auto, itself) = off
-        assertEquals("To climb\u00A0/ descend", auto.name)
+        assertEquals("Climb\u00A0/ descend to destination", auto.name)
         assertEquals("Already on the field: Descent remaining", auto.sub.joinToString(" "))
         assertEquals("Already the main value", itself.sub.joinToString(" "))
         val stop = frame.stops.single { it.id.id == auto.id.id }

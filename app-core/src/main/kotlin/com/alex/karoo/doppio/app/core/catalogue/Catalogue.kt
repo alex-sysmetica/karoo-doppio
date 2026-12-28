@@ -27,8 +27,8 @@ interface Catalogue {
 
     /**
      * The values of the other picker groups that carry [group] as a tag and may fill [role]: what
-     * a filter chip shows after its own group. Table order keeps the values of one group together.
-     * Every auto-switch value has the tag of [autoSwitch].
+     * a filter chip shows beside its own group, each group in its place in [groups]. Table order
+     * keeps the values of one group together. Every auto-switch value has the tag of [autoSwitch].
      */
     fun tagged(group: GroupId, role: PickRole): List<ValueDef>
 
@@ -49,8 +49,14 @@ interface Catalogue {
     fun finds(filter: GroupDef, blend: HouseBlend): Boolean
 
     /**
+     * The values a field with [id] may show: the sides of an auto-switch value, and the sides of a
+     * side that is one itself, else [id] alone.
+     */
+    fun shownBy(id: ValueId): Set<ValueId>
+
+    /**
      * Whether [a] and [b] can show the same number, so that one field never takes both: they are
-     * one value, or one is an auto-switch value and the other one of its two sides.
+     * one value, or auto-switch values with a side in common, or one is a side of the other.
      */
     fun overlap(a: ValueId, b: ValueId): Boolean
 
@@ -94,10 +100,12 @@ class TableCatalogue(values: ValueTable, groups: GroupTable, blends: HouseBlendT
     }
 
     override fun overlap(a: ValueId, b: ValueId): Boolean =
-        a == b || b in sidesOf(a) || a in sidesOf(b)
+        a == b || shownBy(a).any { it in shownBy(b) }
 
-    private fun sidesOf(id: ValueId): List<ValueId> =
-        (byId(id)?.source as? SourceDef.Auto)?.let { listOf(it.first, it.second) }.orEmpty()
+    override fun shownBy(id: ValueId): Set<ValueId> = when (val from = byId(id)?.source) {
+        is SourceDef.Auto -> shownBy(from.first) + shownBy(from.second)
+        else -> setOf(id)
+    }
 
     override fun blendOf(main: ValueId?, second: ValueId?): HouseBlend? =
         blends.firstOrNull { it.main == main && it.second == second }

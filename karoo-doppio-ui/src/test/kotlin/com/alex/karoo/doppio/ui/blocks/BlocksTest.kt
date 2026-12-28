@@ -524,8 +524,8 @@ class BlocksTest {
 
     /**
      * Under a filter the sections keep their order: a section with tagged items before the
-     * filter's own shows its band and items first, and the filter's own items follow without a
-     * header.
+     * filter's own shows its band and items first, and the filter's own items follow under a band
+     * of their own: they would stand under the other section's heading without it.
      */
     @Test
     fun chipPickerWithAFilterKeepsTheSectionsInTheirOrder() {
@@ -539,11 +539,15 @@ class BlocksTest {
             closing = null, start = emptyList(), announce = { null },
         )
         val list = frame.elements.filter { it.id.id.matches(Regex("h\\d|v-.*")) }
-        assertEquals(listOf("h0", "v-0-0", "v-2-0", "v-2-1"), list.map { it.id.id })
-        val ys = list.take(3).map { it.rect.y }
-        // The band, 12 px, its item, 8 px and the section's tail, 4 px, then the own items.
-        assertEquals(listOf(166.0, 166.0 + 64 + 12, 166.0 + 64 + 12 + 84 + 8 + 4), ys)
-        assertNull((list[0] as Row).open)
+        assertEquals(listOf("h0", "v-0-0", "h2", "v-2-0", "v-2-1"), list.map { it.id.id })
+        val ys = list.take(4).map { it.rect.y }
+        // The band, 12 px, its item, 8 px and the section's tail, 4 px, then the own ones.
+        val own = 166.0 + 64 + 12 + 84 + 8 + 4
+        assertEquals(listOf(166.0, 166.0 + 64 + 12, own, own + 64 + 12), ys)
+        val bands = list.filterIsInstance<Row>()
+        assertTrue(bands.all { it.open == null })
+        assertEquals(listOf("1 item", "2 items"), bands.map { it.count })
+        assertEquals(Spoken("Hr, 2 items", null, SpokenRole.HEADING), bands[1].spoken)
         val stops = frame.stops.filterNot { it.inStrip }.map { it.id.id }
         assertEquals(listOf("v-0-0", "v-2-0", "v-2-1"), stops)
     }

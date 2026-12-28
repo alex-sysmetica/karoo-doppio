@@ -8,13 +8,18 @@ import com.alex.karoo.doppio.app.core.format.RawUnits
 /**
  * Which of its two values an auto-switch value shows now (KE-184), by [rule]. Pure: the numbers
  * come from the caller. It remembers what it showed ([keep]), so there is one for each auto-switch
- * value, and one caller at a time.
+ * value, and one caller at a time. Not for [AutoRule.POI_FIRST], which asks no numbers: that is
+ * [NextStop].
  *
  * With no number on either side the last side stays, and before any number it is the first one.
  * With a number on one side only, that side shows, and it is not remembered: the other one may
  * be about to come.
  */
 class AutoPick(private val rule: AutoRule) {
+    init {
+        require(rule != AutoRule.POI_FIRST) { "NextStop picks the side of $rule" }
+    }
+
     /** The side the rule chose from two numbers. */
     private var side: Side? = null
     private var first = 0.0

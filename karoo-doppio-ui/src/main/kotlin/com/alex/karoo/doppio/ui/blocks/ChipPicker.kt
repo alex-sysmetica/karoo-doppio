@@ -45,8 +45,9 @@ data class PickerBand<C>(val count: String, val items: List<PickerItem<C>>)
  *   and, while open, its [items] [itemGap] apart, then [closing]. An item's
  *   [PickerItem.under] follows it, in every list.
  * - With a filter: no [lead] and no [closing], and the sections keep their order. The filter's
- *   own section shows its [items] without a header; each other section with items in [tagged]
- *   shows a plain band (no stop, no fold mark) and those items; any other section is left out.
+ *   own section shows its [items]; each other section with items in [tagged] shows a plain band
+ *   (no stop, no fold mark) and those items; any other section is left out. The own section has
+ *   no header while it is the first, and a plain band too after another one.
  * - [extra] is one more filter, its chip in front of the others, with no section of its own: under
  *   it, the list is what [tagged] gives of each section. [after]: the same, after the others.
  * - ● on a chip filters to its section, ● on the picked chip or on ✕ shows all; either moves
@@ -186,18 +187,20 @@ fun <C> chipPicker(
         col.add(lead.element, leadGap)
         lead.stop?.let(col::stop)
     }
+    var hasBand = false
     sections.forEachIndexed { k, section ->
         val id = ElementId("h$k")
         val name = ui.texts.upper(section.name)
+        fun addBand(count: String) {
+            val spoken = Speak.band(ui, section.name, count)
+            col.add(header(id, section.icon, name, count, null, spoken, onGrey), Dims.SECTION_GAP)
+            hasBand = true
+        }
         when {
             filter != null && filter !== section -> {
                 val tags = tagged(filter, section)?.takeIf { it.items.isNotEmpty() }
                     ?: return@forEachIndexed
-                val spoken = Speak.band(ui, section.name, tags.count)
-                col.add(
-                    header(id, section.icon, name, tags.count, null, spoken, onGrey),
-                    Dims.SECTION_GAP,
-                )
+                addBand(tags.count)
                 addAll(tags.items)
             }
             filter == null -> {
@@ -225,7 +228,10 @@ fun <C> chipPicker(
                 if (!open) return@forEachIndexed
                 addAll(items(section))
             }
-            else -> addAll(items(section))
+            else -> {
+                if (hasBand) addBand(section.count)
+                addAll(items(section))
+            }
         }
         col.y += Dims.SECTION_TAIL
     }

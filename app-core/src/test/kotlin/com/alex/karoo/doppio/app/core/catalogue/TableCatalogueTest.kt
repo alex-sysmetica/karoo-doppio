@@ -114,16 +114,20 @@ class TableCatalogueTest {
                 ValueIds.CADENCE_LAP, ValueIds.MAX_CADENCE_LAP, ValueIds.AVERAGE_CADENCE_LAST_LAP,
             ),
             GroupIds.CLIMB to listOf(
-                ValueIds.DOPPIO_AUTO_CLIMB_TO_POI, ValueIds.DOPPIO_ASCENT_TO_POI,
-                ValueIds.DOPPIO_DESCENT_TO_POI,
+                ValueIds.DOPPIO_AUTO_CLIMB_TO_POI_OR_DEST, ValueIds.DOPPIO_AUTO_CLIMB_TO_POI,
+                ValueIds.DOPPIO_ASCENT_TO_POI, ValueIds.DOPPIO_DESCENT_TO_POI,
                 ValueIds.AVERAGE_VERTICAL_SPEED_LAP, ValueIds.ELEVATION_GAIN_LAP,
                 ValueIds.ELEVATION_LOSS_LAP, ValueIds.MIN_ELEVATION_LAP, ValueIds.MAX_ELEVATION_LAP,
                 ValueIds.AVERAGE_ELEVATION_LAP, ValueIds.ELEVATION_GAIN_LAST_LAP,
                 ValueIds.ELEVATION_LOSS_LAST_LAP,
             ),
             GroupIds.DISTANCE to listOf(
-                ValueIds.DISTANCE_TO_DESTINATION, ValueIds.DOPPIO_TO_POI, ValueIds.DISTANCE_LAP,
-                ValueIds.DISTANCE_LAP_LAST_LAP,
+                ValueIds.DOPPIO_AUTO_TO_POI_OR_DEST, ValueIds.DISTANCE_TO_DESTINATION,
+                ValueIds.DOPPIO_TO_POI, ValueIds.DISTANCE_LAP, ValueIds.DISTANCE_LAP_LAST_LAP,
+            ),
+            GroupIds.NAVIGATION to listOf(
+                ValueIds.DOPPIO_AUTO_CLIMB_LEFT, ValueIds.ELEVATION_REMAINING,
+                ValueIds.DESCENT_REMAINING,
             ),
             GroupIds.TIME to listOf(
                 ValueIds.DOPPIO_ETA_AT_TOP, ValueIds.TIME_TO_DESTINATION, ValueIds.TIME_OF_ARRIVAL,
@@ -153,7 +157,8 @@ class TableCatalogueTest {
         assertEquals(GroupTableGen.autoSwitch, chip)
         val autos = listOf(
             ValueIds.DOPPIO_AUTO_CLIMB_LEFT, ValueIds.DOPPIO_AUTO_SUN,
-            ValueIds.DOPPIO_AUTO_TIME_TO_SUN, ValueIds.DOPPIO_AUTO_CLIMB_TO_POI,
+            ValueIds.DOPPIO_AUTO_TIME_TO_SUN, ValueIds.DOPPIO_AUTO_TO_POI_OR_DEST,
+            ValueIds.DOPPIO_AUTO_CLIMB_TO_POI_OR_DEST, ValueIds.DOPPIO_AUTO_CLIMB_TO_POI,
         )
         for (role in PickRole.entries) {
             assertEquals("$role", autos, shipped.tagged(chip.id, role).map { it.id })
@@ -162,6 +167,7 @@ class TableCatalogueTest {
             listOf(
                 ValueIds.DOPPIO_AUTO_CLIMB_LEFT to ValueIds.ELEVATION_GAIN,
                 ValueIds.DOPPIO_AUTO_CLIMB_LEFT to ValueIds.DISTANCE_TO_TOP,
+                ValueIds.DOPPIO_AUTO_TO_POI_OR_DEST to ValueIds.DISTANCE,
                 ValueIds.DOPPIO_TO_POI to ValueIds.DOPPIO_AUTO_CLIMB_TO_POI,
                 ValueIds.DOPPIO_AUTO_CLIMB_TO_POI to ValueIds.DOPPIO_AUTO_CLIMB_LEFT,
                 ValueIds.TIME_OF_ARRIVAL to ValueIds.DOPPIO_AUTO_SUN,
@@ -181,8 +187,8 @@ class TableCatalogueTest {
         }
         assertEquals(
             mapOf(
-                GroupIds.WORKOUT to listOf(10, 14, 40),
-                GroupIds.LAP to listOf(1, 2, 7, 8, 13, 34, 35),
+                GroupIds.WORKOUT to listOf(10, 14, 41),
+                GroupIds.LAP to listOf(1, 2, 7, 8, 13, 35, 36),
             ),
             found,
         )
@@ -202,6 +208,30 @@ class TableCatalogueTest {
         assertFalse(shipped.overlap(ValueIds.SUNRISE, ValueIds.SUNSET))
         for (blend in shipped.blends) {
             assertFalse("$blend", shipped.overlap(blend.main, blend.second))
+        }
+    }
+
+    /** A side that switches itself counts with its own sides: the field may show any of them. */
+    @Test
+    fun anAutoSwitchValueOverlapsTheSidesOfItsSides() {
+        val climb = ValueIds.DOPPIO_AUTO_CLIMB_TO_POI_OR_DEST
+        val way = ValueIds.DOPPIO_AUTO_TO_POI_OR_DEST
+        val climbs = setOf(
+            ValueIds.DOPPIO_ASCENT_TO_POI, ValueIds.DOPPIO_DESCENT_TO_POI,
+            ValueIds.ELEVATION_REMAINING, ValueIds.DESCENT_REMAINING,
+        )
+        assertEquals(climbs, shipped.shownBy(climb))
+        val ways = setOf(ValueIds.DOPPIO_TO_POI, ValueIds.DISTANCE_TO_DESTINATION)
+        assertEquals(ways, shipped.shownBy(way))
+        assertEquals(setOf(ValueIds.SPEED), shipped.shownBy(ValueIds.SPEED))
+        val taken = mapOf(
+            climb to climbs + climb + ValueIds.DOPPIO_AUTO_CLIMB_TO_POI +
+                ValueIds.DOPPIO_AUTO_CLIMB_LEFT,
+            way to ways + way,
+        )
+        for ((id, others) in taken) for (row in shipped.values) {
+            assertEquals("$id ${row.id}", row.id in others, shipped.overlap(id, row.id))
+            assertEquals("${row.id} $id", row.id in others, shipped.overlap(row.id, id))
         }
     }
 

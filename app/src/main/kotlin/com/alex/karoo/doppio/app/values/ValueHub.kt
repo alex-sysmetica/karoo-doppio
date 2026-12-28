@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.values.Hold
 import com.alex.karoo.doppio.app.core.values.LapGate
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
+import com.alex.karoo.doppio.app.core.values.NextStop
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.core.values.StreamSample
@@ -23,6 +24,7 @@ import com.alex.karoo.doppio.app.core.values.derived.BootTime
 import com.alex.karoo.doppio.app.core.values.derived.DerivedCalc
 import com.alex.karoo.doppio.app.core.values.derived.DerivedInputs
 import com.alex.karoo.doppio.app.core.values.derived.DerivedTable
+import com.alex.karoo.doppio.app.core.values.derived.PoiCalcs
 import com.alex.karoo.doppio.app.karoo.KarooLink
 import com.alex.karoo.doppio.app.karoo.StreamHub
 import com.alex.karoo.doppio.app.ride.RideLog
@@ -85,7 +87,7 @@ data class ShownReading(val id: ValueId, val reading: Reading)
  *   is not IDLE: before the first ride event the link says IDLE because it knows nothing, and
  *   the stored memory of a ride that goes on would be removed.
  * - An auto-switch value (`SourceDef.Auto`) has no reading of its own: [shown] says which of its
- *   two values shows now, with that value's reading ([AutoPick]).
+ *   two values shows now, with that value's reading ([AutoPick], [NextStop]).
  *
  * A failure while a value takes an event, in its calculation or in the store of the ride memory,
  * leaves it with no data until the next event, and goes to [log] once per value. It never ends
@@ -113,6 +115,9 @@ class ValueHub(
      * sends it again when the next navigation starts.
      */
     @Volatile private var lastLeft: Double? = null
+
+    /** How far it was to the end of the last route, for the fields that are opened later. */
+    @Volatile private var lastTrueLeft: TrueLeft? = null
 
     /** The way back the rider is on, and the distance to the end when it was worked out. */
     @Volatile private var firstOfWayBack: Pair<NavSnapshot.WayBack, Double>? = null
@@ -147,7 +152,13 @@ class ValueHub(
     fun shown(id: ValueId): Flow<ShownReading> {
         val auto = catalogue.byId(id)?.source as? SourceDef.Auto
             ?: return reading(id).map { ShownReading(id, it) }
-        return autos.getOrPut(id) { sidesOf(auto).shared() }
+        return autos.getOrPut(id) {
+            val sides = when (auto.rule) {
+                AutoRule.NEXT_EVENT, AutoRule.CLIMB_FIRST -> sidesOf(auto)
+                AutoRule.POI_FIRST -> stopsOf(auto)
+            }
+            sides.shared()
+        }
     }
 
     private fun <T> Flow<T>.shared(): Flow<T> = distinctUntilChanged().shareIn(
@@ -156,7 +167,10 @@ class ValueHub(
         replay = 1,
     )
 
-    /** Counts the starts and ends of rides: at each, an auto-switch value forgets its side. */
+    /**
+     * Counts the starts and ends of rides: at each, a value that turns by [AutoPick] forgets its
+     * side. Those of [nextStop] go by [rideStarts].
+     */
     private val rideEdges by lazy {
         link.ride.map { it == RidePhase.IDLE }.distinctUntilChanged().drop(1)
             .scan(0) { edges, _ -> edges + 1 }
@@ -218,35 +232,101 @@ class ValueHub(
     }
 
     /**
-     * [ids]: the value ids of every stored Blend. Keeps open the inputs of each pinned derived
-     * value whose calculation keeps a memory; an empty set closes them.
+     * What the rider comes to next, for every value of [AutoRule.POI_FIRST]: one rule and one place
+     * on the route for all of them, so two such values in one field turn at the same moment.
+     */
+    private val nextStop: Flow<NextStop.Side> by lazy {
+        val row = requireNotNull(catalogue.byId(ValueIds.DOPPIO_TO_POI))
+        val stop = NextStop()
+        var rides = rideStarts.value
+        val places = loopOf(row, { DerivedState(row, PoiCalcs.PLACE) }) { state ->
+            state.nav to (state.reading as? Reading.Live)?.value
+        }
+        combine(places, rideStarts) { (nav, alongM), starts ->
+            if (starts != rides) stop.startAnew()
+            rides = starts
+            stop.take(nav, alongM)
+        }.shared()
+    }
+
+    /**
+     * Counts the starts of rides. The end of one is none: the rider still stands at the finish, and
+     * the ride can end before the navigation does.
+     */
+    private val rideStarts by lazy {
+        link.ride.map { it == RidePhase.IDLE }.distinctUntilChanged().drop(1)
+            .scan(0) { starts, isIdle -> if (isIdle) starts else starts + 1 }
+            .stateIn(scope, SharingStarted.Eagerly, 0)
+    }
+
+    /**
+     * The sides of [auto], which turns by [nextStop]. A side may be an auto-switch value itself, so
+     * what goes out is what that side shows, with its own id.
+     *
+     * A side can lose its number a moment before the other one is on, and the other one's number
+     * can come a moment after. So both wait [SETTLE_MS]: a field never says `--` in between.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun stopsOf(auto: SourceDef.Auto): Flow<ShownReading> = channelFlow {
+        var on: NextStop.Side? = null
+        var had = false
+        combine(shown(auto.first), shown(auto.second), nextStop, ::Triple)
+            .collectLatest { (toPoi, toDestination, side) ->
+                val now = if (side == NextStop.Side.POI) toPoi else toDestination
+                val has = now.reading.hadNumber()
+                if (had && !has || on != null && side != on) delay(SETTLE_MS)
+                on = side
+                had = has
+                send(now)
+            }
+    }.conflate()
+
+    /**
+     * [ids]: the value ids of every stored Blend. Keeps open the inputs of each pinned value that
+     * remembers the ride: a derived one whose calculation keeps a memory, and one that turns by
+     * [nextStop], which follows the rider along the route on every page. An empty set closes them.
      */
     fun pin(ids: Set<ValueId>) {
-        val wanted = ids.filterTo(HashSet(), ::keepsMemory)
+        val wanted = ids.filterTo(HashSet()) { keepsMemory(it) || turnsByStops(it) }
         synchronized(pins) {
             for (id in pins.keys - wanted) pins.remove(id)?.cancel()
-            for (id in wanted - pins.keys) pins[id] = scope.launch { reading(id).collect() }
+            for (id in wanted - pins.keys) {
+                val kept = if (turnsByStops(id)) nextStop else reading(id)
+                pins[id] = scope.launch { kept.collect() }
+            }
         }
     }
+
+    private fun turnsByStops(id: ValueId): Boolean =
+        (catalogue.byId(id)?.source as? SourceDef.Auto)?.rule == AutoRule.POI_FIRST
 
     private fun keepsMemory(id: ValueId): Boolean {
         val source = catalogue.byId(id)?.source as? SourceDef.Derived ?: return false
         return DerivedTable.of(source.calc).keepsMemory
     }
 
+    private fun readingsOf(def: ValueDef): Flow<Reading> =
+        loopOf(def, { stateOf(def) }) { it.reading }
+
+    private fun stateOf(def: ValueDef): ValueState = when (val source = def.source) {
+        is SourceDef.Stream -> StreamState(def, source.typeId, source.fieldId, null)
+        is SourceDef.StreamPair -> StreamState(def, source.typeId, source.aId, source.bId)
+        is SourceDef.ZoneStream -> StreamState(def, source.typeId, source.fieldId, null)
+        is SourceDef.Derived -> DerivedState(def, DerivedTable.of(source.calc))
+        is SourceDef.Auto -> error("${def.id.value} has no reading of its own")
+    }
+
     /**
-     * The readings of [def]. Every input, the ride and the timer reach one loop, so the state of
-     * the value is only ever changed in one place. The loop never waits for a reader: a slow
-     * one gets the newest reading.
+     * What [say] makes of the state [make] builds for [def]. Every input, the ride and the timer
+     * reach one loop, so the state is only ever changed in one place. The loop never waits for a
+     * reader: a slow one gets the newest word.
      */
-    private fun readingsOf(def: ValueDef): Flow<Reading> = channelFlow {
-        val state = when (val source = def.source) {
-            is SourceDef.Stream -> StreamState(def, source.typeId, source.fieldId, null)
-            is SourceDef.StreamPair -> StreamState(def, source.typeId, source.aId, source.bId)
-            is SourceDef.ZoneStream -> StreamState(def, source.typeId, source.fieldId, null)
-            is SourceDef.Derived -> DerivedState(def, DerivedTable.of(source.calc))
-            is SourceDef.Auto -> error("${def.id.value} has no reading of its own")
-        }
+    private fun <T> loopOf(
+        def: ValueDef,
+        make: () -> ValueState,
+        say: (ValueState) -> T,
+    ): Flow<T> = channelFlow {
+        val state = make()
         val events = Channel<Event>(Channel.UNLIMITED)
         for (typeId in state.typeIds) {
             launch { link.stream(typeId).collect { events.send(Event.Sample(typeId, it)) } }
@@ -254,7 +334,7 @@ class ValueHub(
         launch { link.ride.collect { events.send(Event.Ride(it)) } }
         if (state.readsNav) launch { link.nav.collect { events.send(Event.Nav(it)) } }
         // At once: a session has a first frame also when no input ever says anything.
-        send(NOT_YET)
+        send(say(state))
         var timer: Job? = null
         for (event in events) {
             try {
@@ -270,7 +350,7 @@ class ValueHub(
                     events.send(Event.Deadline)
                 }
             }
-            send(state.reading)
+            send(say(state))
         }
     }.conflate()
 
@@ -310,7 +390,7 @@ class ValueHub(
         /** The reading as the streams and the ride make it. */
         protected abstract val current: Reading
 
-        protected var nav = link.nav.value
+        var nav = link.nav.value
             private set
 
         /**
@@ -353,8 +433,9 @@ class ValueHub(
             if (event is Event.Nav) {
                 val ended = nav.kind != NavKind.IDLE && event.nav.kind == NavKind.IDLE
                 val isNew = event.nav.kind != NavKind.IDLE && !event.nav.leadsWhere(nav)
+                val before = nav
                 nav = event.nav
-                if (isNew) navigationStarted()
+                if (isNew) navigationStarted(before)
                 if (nav.kind != NavKind.IDLE) routeEnded = false
                 if (ended && def.gate == Gate.ROUTE && def.id !in KEPT_AFTER_ROUTE) {
                     routeEnded = true
@@ -380,8 +461,11 @@ class ValueHub(
 
         protected abstract fun update(event: Event, nowMs: Long)
 
-        /** The rider starts to navigate, or changes to another route or destination. */
-        protected open fun navigationStarted() = Unit
+        /**
+         * The rider starts to navigate, or changes to another route or destination. [before]: the
+         * navigation until now.
+         */
+        protected open fun navigationStarted(before: NavSnapshot) = Unit
 
         /** No number any more, as if none had come: what is drawn now can be wrong. */
         abstract fun forget()
@@ -452,7 +536,7 @@ class ValueHub(
          * What the rider rides from here on is not of the way the last number was for. The Karoo
          * sends that number again before it works out the new way ([WayLeft]).
          */
-        override fun navigationStarted() {
+        override fun navigationStarted(before: NavSnapshot) {
             ofWay = null
             ofOldWay = prev is Reading.Live
         }
@@ -588,7 +672,7 @@ class ValueHub(
         override val helpers = typeIds - inputIds
         override val readsNav = true
         private val samples = HashMap<String, StreamSample>()
-        private val wayLeft = calc.wayLeft?.let { WayLeft(it, lastLeft) }
+        private val wayLeft = calc.wayLeft?.let { WayLeft(it, lastLeft, lastTrueLeft) }
         private var prev: Reading = NOT_YET
 
         /** The inputs of the last number the calculation gave, and the ride's distance of them. */
@@ -602,10 +686,11 @@ class ValueHub(
 
         override fun deadline(): Long? = hold.deadline(prev)
 
-        override fun navigationStarted() {
+        override fun navigationStarted(before: NavSnapshot) {
             if (wayLeft == null) return
             dropLast()
-            wayLeft.startAnew()
+            wayLeft.startAnew(before, nav, steadyMs())
+            if (wayLeft.trueLeft == null) lastTrueLeft = null
             samples.computeIfPresent(wayLeft.source.typeId) { _, last -> wayLeft.cleaned(last) }
         }
 
@@ -632,6 +717,7 @@ class ValueHub(
 
         override fun rideStarted(nowMs: Long) {
             prev = NOT_YET
+            wayLeft?.rideStarted()
         }
 
         override fun forget() {
@@ -643,11 +729,16 @@ class ValueHub(
                 is Event.Sample -> {
                     val isLeft = event.typeId == wayLeft?.source?.typeId
                     val starting = wayLeft?.starting == true
-                    val sample = if (isLeft) wayLeft.take(event.sample, nav) else event.sample
+                    val sample = if (isLeft) {
+                        wayLeft.take(event.sample, nav, steadyMs(), ridden?.rideM)
+                    } else {
+                        event.sample
+                    }
                     if (starting && wayLeft?.inGap == true) dropLast()
                     if (event.typeId in inputIds) samples[event.typeId] = sample
                     ridden?.take(event.typeId, sample)
                     wayLeft?.last?.let { lastLeft = it }
+                    wayLeft?.trueLeft?.let { lastTrueLeft = it }
                 }
                 is Event.Ride, is Event.Nav, Event.Deadline -> Unit
             }
@@ -731,7 +822,8 @@ class ValueHub(
         private var lastM: Double? = null
 
         /** The distance of the ride now, and when [lastM] came. */
-        private var rideM: Double? = null
+        var rideM: Double? = null
+            private set
         var fromM: Double? = null
             private set
 
@@ -772,6 +864,27 @@ class ValueHub(
     }
 
     /**
+     * The last distance to the end of the route [way] that can be true: [m] at [atMs] of
+     * [steadyMs], when the distance of the ride was [rideM].
+     */
+    private data class TrueLeft(
+        val way: NavSnapshot,
+        val m: Double,
+        val atMs: Long,
+        val rideM: Double?,
+    ) {
+        /** What is left of it once the ride's distance is [nowM]. */
+        fun at(nowM: Double?): Double {
+            val since = if (nowM == null || rideM == null) 0.0 else nowM - rideM
+            return (m - since.coerceAtLeast(0.0)).coerceAtLeast(0.0)
+        }
+
+        /** Whether the rider had the time to ride [leftM] by [nowMs]. */
+        fun canBeRidden(leftM: Double, nowMs: Long): Boolean =
+            leftM <= (nowMs - atMs) / MS_PER_S.toDouble() * FASTEST_M_PER_S
+    }
+
+    /**
      * The input of a value that belongs to one navigation: how far it is to the end. When a new one
      * starts, the Karoo goes on with the number of the one before: for a second while the rider
      * moves, and until they move on when they stand. Or it sends its last one again, however old.
@@ -785,14 +898,37 @@ class ValueHub(
      * An old number that no value of this kind saw before is not known by its size, and is read as
      * the new one until the Karoo works out the way. It must not be gone on from then ([starting]).
      * A value that is first shown after the start does not know of it, and reads the old one too.
+     *
+     * On a loop the start is the end as well, and the Karoo can take the one for the other: it
+     * says that nothing is left while the rider stands at the start, for as long as they stand
+     * there (KE-210). An end that nobody can have ridden to since the last distance ([believed]),
+     * or that is the first word on a route that starts, is not believed: the last distance goes
+     * on, less what the rider rode since, or the whole route is left.
      */
-    private class WayLeft(val source: SourceDef.Stream, lastBefore: Double?) {
+    private class WayLeft(
+        val source: SourceDef.Stream,
+        lastBefore: Double?,
+        trueLeftBefore: TrueLeft?,
+    ) {
         /**
          * The last number that came while the rider navigated: at first the one from before this
          * value was shown.
          */
         var last: Double? = lastBefore
             private set
+
+        /** The last distance on a route that can be true. */
+        var trueLeft: TrueLeft? = trueLeftBefore
+            private set
+
+        /** This value saw the navigation or a ride start: its first word is about the start. */
+        private var sawStart = false
+
+        /** What was handed out for the last number, when that was not believed. */
+        private var made: Double? = null
+
+        /** [made] of the navigation before. */
+        private var oldMade: Double? = null
 
         /** The last number of the navigation before, until the Karoo says anything else. */
         private var old: Double? = null
@@ -817,16 +953,43 @@ class ValueHub(
         var first: Double? = null
             private set
 
-        /** Another navigation starts. */
-        fun startAnew() {
+        /** Another navigation starts at [nowMs]: [now], after [before]. */
+        fun startAnew(before: NavSnapshot, now: NavSnapshot, nowMs: Long) {
             old = last.takeUnless { inGap }
             starting = !inGap
             startM = null
             first = null
+            oldMade = made
+            made = null
+            // To a place on the way the route is only left for a while.
+            if (now.onTheWay) return
+            sawStart = !before.onTheWay || !canBeAtTheEnd(now, nowMs)
+            trueLeft = null
         }
 
-        /** The next [sample] of the Karoo, [cleaned]. */
-        fun take(sample: StreamSample, nav: NavSnapshot): StreamSample {
+        /**
+         * Whether the rider can be at the end of the route [way] when it comes back after a place
+         * on the way: they had the time to ride there, or nobody knows how far it was.
+         */
+        private fun canBeAtTheEnd(way: NavSnapshot, nowMs: Long): Boolean {
+            val left = trueLeft ?: return true
+            return left.way.leadsWhere(way) && left.canBeRidden(left.m, nowMs)
+        }
+
+        /** A ride starts. On a route that was ridden to its end, the rider is at its start. */
+        fun rideStarted() {
+            if ((trueLeft?.m ?: return) > FAR_FROM_END) return
+            trueLeft = null
+            sawStart = true
+        }
+
+        /** The next [sample] of the Karoo, [cleaned], at [nowMs] and [rideM] of the ride. */
+        fun take(
+            sample: StreamSample,
+            nav: NavSnapshot,
+            nowMs: Long,
+            rideM: Double?,
+        ): StreamSample {
             val number = (sample as? StreamSample.Streaming)?.values?.get(source.fieldId)
             if (number == null) {
                 inGap = sample is StreamSample.Streaming
@@ -845,16 +1008,44 @@ class ValueHub(
                 startM = from
                 starting = abs(number - from) < OLD_WAY
             }
-            if (inGap) first = number
+            val left = believed(number, nav, nowMs, rideM)
+            made = left.takeIf { it != number }
+            if (inGap) first = left
             inGap = false
-            return sample
+            // While it can still be one of the navigation before, nothing goes on from it.
+            if (nav.kind == NavKind.ROUTE && !starting) {
+                trueLeft = TrueLeft(nav, left, nowMs, rideM)
+            }
+            if (made == null) return sample
+            return StreamSample.Streaming(sample.values + (source.fieldId to left))
+        }
+
+        /**
+         * [number], or what is really left when it says the end of the route and cannot be true.
+         * The last metres are none either after such an end, and at the start of the route: a rider
+         * who moves about at the start of a loop is on its last street too.
+         */
+        private fun believed(
+            number: Double,
+            nav: NavSnapshot,
+            nowMs: Long,
+            rideM: Double?,
+        ): Double {
+            val routeM = nav.routeDistanceM
+            if (nav.kind != NavKind.ROUTE || routeM == null) return number
+            val before = trueLeft?.takeIf { it.way.leadsWhere(nav) }
+            val isAtStart = made != null || before != null && routeM - before.m < FAR_FROM_END
+            if (number > (if (isAtStart) FAR_FROM_END else AT_END)) return number
+            val left = before?.at(rideM) ?: routeM.takeIf { sawStart } ?: return number
+            val isTooFast = before?.canBeRidden(left, nowMs) != true
+            return if (left > FAR_FROM_END && isTooFast) left else number
         }
 
         /** [sample], or a point without the number when that is of the navigation before. */
         fun cleaned(sample: StreamSample): StreamSample {
             if (sample !is StreamSample.Streaming) return sample
             val number = sample.values[source.fieldId]
-            if (number == null || !isOld(number)) return sample
+            if (number == null || !isOld(number) && number != oldMade) return sample
             return StreamSample.Streaming(sample.values - source.fieldId)
         }
 
@@ -884,6 +1075,15 @@ class ValueHub(
          * rider rides until the Karoo works out the new way.
          */
         const val OLD_WAY = 200.0
+
+        /** With no more than this left, in m, the Karoo says that the rider is at the end. */
+        const val AT_END = 50.0
+
+        /** With more than this left, in m, the end does not come from one moment to the next. */
+        const val FAR_FROM_END = 1_000.0
+
+        /** Faster than anybody rides or drives along a route. */
+        const val FASTEST_M_PER_S = 40.0
 
         /**
          * How long a value goes on while a part of its inputs is late, in ms: twice the longest

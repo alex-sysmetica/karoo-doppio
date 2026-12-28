@@ -62,7 +62,7 @@ class Intro2ScreenTest {
         )
         assertEquals(Samples.ofBlend(ctx, blend), c1.field)
         assertEquals(
-            "House blend, To climb\u00A0/ descend with To top. " +
+            "House blend, Climb\u00A0/ descend to destination with To top. " +
                 "Climb or descent left, and this climb\u2019s top",
             c1.spoken?.label,
         )

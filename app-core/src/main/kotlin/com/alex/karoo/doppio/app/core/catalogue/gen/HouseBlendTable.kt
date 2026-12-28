@@ -225,6 +225,14 @@ object HouseBlendTableGen : HouseBlendTable {
         ),
         HouseBlend(
             category = GroupIds.POI,
+            main = ValueIds.DOPPIO_AUTO_TO_POI_OR_DEST,
+            second = ValueIds.DISTANCE,
+            line = StringIds.DESC_TO_STOP_OR_FINISH_AND_DONE,
+            mainSample = Sample.Text("12.4"),
+            secondSample = Sample.Text("42.7"),
+        ),
+        HouseBlend(
+            category = GroupIds.POI,
             main = ValueIds.DOPPIO_TO_POI,
             second = ValueIds.DOPPIO_ETA_AT_POI,
             line = StringIds.DESC_NEXT_STOP_AND_WHEN,

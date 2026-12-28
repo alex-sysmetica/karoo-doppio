@@ -156,10 +156,11 @@ interface ValueTable {
     val rows: List<ValueDef>
 }
 
-/** The picker groups, the blend categories and the filter of both. Read through `Catalogue`. */
+/** The picker groups, the blend categories and the other filters. Read through `Catalogue`. */
 interface GroupTable {
     val groups: List<GroupDef>
     val blendCategories: List<GroupDef>
+    val blendFilters: List<GroupDef>
     val autoSwitch: GroupDef
 }
 

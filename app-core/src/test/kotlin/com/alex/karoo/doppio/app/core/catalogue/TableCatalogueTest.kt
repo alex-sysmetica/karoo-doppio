@@ -171,6 +171,26 @@ class TableCatalogueTest {
         )
     }
 
+    /** The filters Workout and Lap find the blends with a value of that picker group. */
+    @Test
+    fun theFiltersOfTheBlendsFindTheirGroups() {
+        assertEquals(listOf(GroupIds.WORKOUT, GroupIds.LAP), shipped.blendFilters.map { it.id })
+        val found = shipped.blendFilters.associate { filter ->
+            filter.id to shipped.blends.withIndex()
+                .filter { shipped.finds(filter, it.value) }.map { it.index }
+        }
+        assertEquals(
+            mapOf(
+                GroupIds.WORKOUT to listOf(10, 14, 40),
+                GroupIds.LAP to listOf(1, 2, 7, 8, 13, 34, 35),
+            ),
+            found,
+        )
+        for (category in shipped.blendCategories) {
+            assertTrue(shipped.blends.none { shipped.finds(category, it) })
+        }
+    }
+
     /** One field takes no auto-switch value beside one of its two sides, whichever is first. */
     @Test
     fun anAutoSwitchValueOverlapsItsTwoSides() {

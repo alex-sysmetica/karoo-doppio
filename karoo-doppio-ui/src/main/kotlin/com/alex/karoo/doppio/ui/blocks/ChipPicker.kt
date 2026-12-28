@@ -48,7 +48,7 @@ data class PickerBand<C>(val count: String, val items: List<PickerItem<C>>)
  *   own section shows its [items] without a header; each other section with items in [tagged]
  *   shows a plain band (no stop, no fold mark) and those items; any other section is left out.
  * - [extra] is one more filter, its chip in front of the others, with no section of its own: under
- *   it, the list is what [tagged] gives of each section.
+ *   it, the list is what [tagged] gives of each section. [after]: the same, after the others.
  * - ● on a chip filters to its section, ● on the picked chip or on ✕ shows all; either moves
  *   the strip so the chip stays whole and says [announce] (`null` for all). ● on a header folds
  *   or opens it and says [announceFold] with the section's state after the press.
@@ -78,13 +78,14 @@ fun <C> chipPicker(
     announceFold: (section: PickerSection, open: Boolean) -> Announcement? = { _, _ -> null },
     onGrey: Boolean = false,
     extra: PickerSection? = null,
+    after: List<PickerSection> = emptyList(),
 ): ScreenFrame<C> {
-    val chips = listOfNotNull(extra) + sections
+    val chips = listOfNotNull(extra) + sections + after
     val f = chips.indexOfFirst { it.id == view.filter }
     val filter = chips.getOrNull(f)
     val strip = Strip(chips.size, f, view.stripScroll)
 
-    /** The id of chip [k] of the strip: a section's by its place among the sections. */
+    /** The id of chip [k] of the strip: by its place among the sections and [after]. */
     fun chipId(k: Int): StopId {
         val section = if (extra == null) k else k - 1
         return if (section < 0) EXTRA_CHIP else StopId("c$section")
@@ -156,10 +157,10 @@ fun <C> chipPicker(
             ),
         )
         val firstItem = {
-            val shown = if (section === extra) {
-                sections.flatMap { tagged(section, it)?.items.orEmpty() }
-            } else {
+            val shown = if (section in sections) {
                 items(section)
+            } else {
+                sections.flatMap { tagged(section, it)?.items.orEmpty() }
             }
             shown.firstNotNullOfOrNull { it.stop?.id } ?: chipId(k)
         }

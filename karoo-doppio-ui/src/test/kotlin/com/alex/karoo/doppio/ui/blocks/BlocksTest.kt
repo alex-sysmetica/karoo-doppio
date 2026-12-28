@@ -587,6 +587,34 @@ class BlocksTest {
         assertEquals(StopId("ca"), back.focus)
     }
 
+    /** Filters after the sections: their chips go on in the count, and they have no section. */
+    @Test
+    fun chipPickerWithFiltersAfterTheSections() {
+        val lap = PickerSection("lap", "Lap", IconRef("cat_lap"), "")
+        val auto = PickerSection("auto", "Auto", IconRef("cat_auto"), "")
+        fun page(view: ViewState) = chipPicker(
+            ui, "MAIN VALUE", view, sections, lead = null, leadGap = 16,
+            items = { s -> (0..1).map { item("v-${sections.indexOf(s)}-$it") } }, itemGap = 8,
+            tagged = { filter, other ->
+                PickerBand("1 item", listOf(item("v-${sections.indexOf(other)}-1")))
+                    .takeIf { filter == lap && other.id != "speed" }
+            },
+            closing = null, start = emptyList(), announce = { null }, extra = auto,
+            after = listOf(lap),
+        )
+        val all = page(ViewState())
+        val chips = all.elements.filterIsInstance<Chip>()
+        assertEquals(listOf("ca", "c0", "c1", "c2", "c3"), chips.map { it.id.id })
+        assertEquals("no section of its own", 3, all.elements.count { it.id.id.startsWith("h") })
+        val chip = all.stops.single { it.id.id == "c3" }
+        assertEquals(Spoken("Lap", null, SpokenRole.BUTTON, "category 5 of 5"), chip.spoken)
+        val pick = chip.press(Unit)!!
+        assertEquals("lap", pick.view?.filter)
+        assertEquals("the first item it finds", StopId("v-1-1"), pick.focus)
+        val list = page(pick.view!!).elements.filter { it.id.id.matches(Regex("h\\d|v-.*")) }
+        assertEquals(listOf("h1", "v-1-1", "h2", "v-2-1"), list.map { it.id.id })
+    }
+
     /** The strip scroll is clamped to the strip; a chip's press moves the strip to keep it in. */
     @Test
     fun theStripScrollIsClampedAndFollowsThePickedChip() {

@@ -35,8 +35,18 @@ interface Catalogue {
     val blends: List<HouseBlend>
     val blendCategories: List<GroupDef>
 
+    /** The filters of the blends after their categories: picker groups, and no blend's category. */
+    val blendFilters: List<GroupDef>
+
     /** Whether [blend] holds an auto-switch value: what the filter [autoSwitch] shows of them. */
     fun isAuto(blend: HouseBlend): Boolean
+
+    /**
+     * Whether [filter] finds [blend] in the category it is in: [autoSwitch] finds it by [isAuto],
+     * one of [blendFilters] when either of its two values is in that picker group. A category
+     * finds no blend of another one.
+     */
+    fun finds(filter: GroupDef, blend: HouseBlend): Boolean
 
     /**
      * Whether [a] and [b] can show the same number, so that one field never takes both: they are
@@ -75,6 +85,13 @@ class TableCatalogue(values: ValueTable, groups: GroupTable, blends: HouseBlendT
     override val blendCategories: List<GroupDef> = groups.blendCategories
     override fun isAuto(blend: HouseBlend): Boolean =
         listOf(blend.main, blend.second).any { byId(it)?.auto == true }
+
+    override val blendFilters: List<GroupDef> = groups.blendFilters
+    override fun finds(filter: GroupDef, blend: HouseBlend): Boolean = when (filter) {
+        autoSwitch -> isAuto(blend)
+        in blendFilters -> listOf(blend.main, blend.second).any { byId(it)?.group == filter.id }
+        else -> false
+    }
 
     override fun overlap(a: ValueId, b: ValueId): Boolean =
         a == b || b in sidesOf(a) || a in sidesOf(b)

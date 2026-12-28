@@ -319,10 +319,10 @@ class DoppioBlocksTest {
                 tagged = { filter, g ->
                     ctx.catalogue.blends.withIndex()
                         .filter { it.value.category == g.id }
-                        .filter { filter.id == ctx.catalogue.autoSwitch.id }
-                        .filter { ctx.catalogue.isAuto(it.value) }
+                        .filter { ctx.catalogue.finds(filter, it.value) }
                         .map { item("b${it.index}") }
                 },
+                filters = ctx.catalogue.blendFilters,
                 closing = null, start = listOf(line.start),
             )
         } else {

@@ -271,6 +271,9 @@ class CatalogueCompletenessTest {
         val used = groups + categories + GroupTableGen.autoSwitch
         assertEquals(used.map { it.id }.toSet(), groupIds.toSet())
         assertFalse("a filter with a section", GroupTableGen.autoSwitch in groups + categories)
+        val filters = GroupTableGen.blendFilters
+        assertTrue("a filter of the blends that is no group", groups.containsAll(filters))
+        assertTrue("a filter that is a category", filters.none { it in categories })
     }
 
     @Test

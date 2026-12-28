@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
@@ -54,6 +55,7 @@ import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.Segmented
 import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextMeasure
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TitleBar
@@ -73,6 +75,9 @@ import kotlin.math.abs
 class ZoneFieldScreensTest {
     private val empty = RecordPlan.state("fresh").ui
     private val trio = RecordPlan.state("trio").ui.specials.first()
+
+    /** The settings of the zones, in the order of the page. */
+    private val zones = listOf("zn", "ab", "zc", "zt")
 
     /** The records with [places] as the specialty fields and the style [shared] of all Blends. */
     private inner class Pages(
@@ -264,10 +269,10 @@ class ZoneFieldScreensTest {
     // Their own page.
 
     @Test
-    fun thePageOfHeartRateHasItsFieldStyleOnTapAndClear() {
+    fun thePageOfHeartRateHasItsFieldStyleOnTapZonesAndClear() {
         val pages = Pages(heart())
         val frame = pages.build(page(1))
-        assertEquals(listOf("rStyle", "rTap", "clear"), frame.settings())
+        assertEquals(listOf("rStyle", "rTap") + zones + "clear", frame.settings())
         assertEquals(StopId("rStyle"), frame.start)
         val stage = (frame["ex"] as Panel).inner as FieldStage
         assertEquals("the first of a Blend's sizes", FieldSizes.keys.first(), stage.shot.cellKey)
@@ -299,7 +304,7 @@ class ZoneFieldScreensTest {
         val ringing = power().withCard(0) { it.copy(tap = TapIds.RING_BELL, bellVolume = 2) }
         val pages = Pages(heart(), ringing)
         val frame = pages.build(page(2))
-        assertEquals(listOf("span", "rStyle", "rTap", "clear"), frame.settings())
+        assertEquals(listOf("span", "rStyle", "rTap") + zones + "clear", frame.settings())
         assertEquals(StopId("span"), frame.start)
         assertEquals(1, (frame["seg-span"] as Segmented).selected)
         assertEquals("Power. 3 seconds", frame.stops.first().spoken.label)
@@ -322,30 +327,46 @@ class ZoneFieldScreensTest {
         }
     }
 
-    // Their own style.
+    // Their zones and their own style.
 
     /**
-     * All a pair has, in the rider's layout, then Zone number and Average bar. The look of their
-     * zones is no choice, whatever the others have.
+     * The settings of the zones are on the field's own page: Zone number, Average bar, Zone colours
+     * and Zone tint, with its zones under them. The look is no choice, whatever the others have.
      */
     @Test
-    fun theirStyleHasNoZoneLookAndAnAverageBar() {
-        val zones = listOf("zn", "ab", "zc", "zt")
+    fun theirPageHasTheSettingsOfTheirZones() {
+        for (field in listOf(heart(), power())) for (look in ZoneLook.entries) {
+            for (layout in Layout.entries) {
+                val shared = StyleSettings(layout = layout, zoneLook = look)
+                val frame = Pages(field, shared = shared).build(page(1))
+                assertEquals("$layout $look", zones + "clear", frame.settings().takeLast(5))
+                assertEquals(listOf("Zones"), (frame["h-zones"] as Text).lines)
+                val bars = (frame["zx"] as ZoneRows).rows.single()
+                assertEquals(field.kind == SpecialIds.HEART_RATE, bars.kind == ZoneKind.HR)
+                assertTrue(bars.bar != null && bars.chips.isEmpty())
+            }
+        }
+        val karoo = StyleSettings(zoneColours = ZoneColours.KAROO)
+        val untinted = Pages(heart(), shared = karoo).build(page(1)).settings()
+        assertEquals("the Karoo's colours take no tint", zones - "zt" + "clear", untinted.drop(2))
+    }
+
+    /** Their Style page has all a pair has, in the rider's layout, and nothing of the zones. */
+    @Test
+    fun theirStyleHasNothingOfTheZones() {
         val rows = mapOf(
             Layout.BASELINE to listOf("rPre", "rCol", "hl", "sty", "io", "ss", "bm", "bs"),
             Layout.HEADER to listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "sf", "bm", "bs"),
         )
         for (field in listOf(heart(), power())) for (look in ZoneLook.entries) {
-            for ((layout, before) in rows) {
+            for ((layout, all) in rows) {
                 val shared = StyleSettings(layout = layout, zoneLook = look)
                 val frame = Pages(field, shared = shared).build(page(1, ScreenId.STYLE))
-                assertEquals("$layout $look", before + zones, frame.settings())
+                assertEquals("$layout $look", all, frame.settings())
                 assertEquals(StopId("rPre"), frame.start)
                 assertEquals(layout, frame.onTop().style.layout)
                 assertTrue(frame.onTop().style.zoneBar)
-                val bars = (frame["zx"] as ZoneRows).rows.single()
-                assertEquals(field.kind == SpecialIds.HEART_RATE, bars.kind == ZoneKind.HR)
-                assertTrue(bars.bar != null && bars.chips.isEmpty())
+                assertTrue(frame.elements.none { it.id.id == "zx" || it.id.id == "h-zones" })
             }
         }
     }
@@ -356,16 +377,17 @@ class ZoneFieldScreensTest {
         for (look in ZoneLook.entries) {
             val pages = Pages(heart(), heart(), shared = StyleSettings(zoneLook = look))
             val style = page(2, ScreenId.STYLE)
-            pages.press(style, "zn-0")
+            pages.press(page(2), "zn-0")
             assertEquals("$look", StylePatch(zoneNumber = false), pages.field(2).style)
-            pages.press(style, "ab-0")
+            pages.press(page(2), "ab-0")
             pages.press(style, "sty-1")
             val own = pages.field(2).style
             assertEquals(false to false, own?.zoneNumber to own?.averageBar)
             assertEquals(Layout.HEADER, own?.layout)
             assertNull("never the look", own?.zoneLook)
             pages.assertOnly(2)
-            for (id in listOf("sty-0", "ab-1", "zn-1")) pages.press(style, id)
+            pages.press(style, "sty-0")
+            for (id in listOf("ab-1", "zn-1")) pages.press(page(2), id)
             assertNull(pages.field(2).style)
         }
     }
@@ -376,7 +398,7 @@ class ZoneFieldScreensTest {
         val owns = listOf(null, StylePatch(highlight = Highlight.SECONDARY, zoneNumber = false))
         val fields = listOf(::heart, ::power)
         for (layout in Layout.entries) for (own in owns) for (field in fields) {
-            for (screen in listOf(ScreenId.STYLE, ScreenId.PRESETS)) {
+            for (screen in listOf(ScreenId.SPECIAL, ScreenId.STYLE, ScreenId.PRESETS)) {
                 val shared = StyleSettings(layout = layout, zoneLook = ZoneLook.TEXT)
                 val cards = Pages(field(own), shared = shared).build(page(1, screen)).elements
                     .filterIsInstance<FieldOptionCard>()
@@ -400,7 +422,7 @@ class ZoneFieldScreensTest {
     fun theNumbersCardsDrawACellItFitsIn() {
         fun cell(field: SpecialConfig, layout: Layout): Set<Pair<String, Int>> {
             val shared = StyleSettings(layout = layout)
-            val frame = Pages(field, shared = shared).build(page(1, ScreenId.STYLE))
+            val frame = Pages(field, shared = shared).build(page(1))
             return listOf("zn-0", "zn-1").map { id ->
                 val card = frame[id] as FieldOptionCard
                 val field = card.fieldW * card.scale
@@ -413,7 +435,7 @@ class ZoneFieldScreensTest {
         assertEquals(wide, cell(power(), Layout.BASELINE))
         assertEquals(usual, cell(power(), Layout.HEADER))
         for (layout in Layout.entries) assertEquals(usual, cell(heart(), layout))
-        val others = Pages(power()).build(page(1, ScreenId.STYLE)).elements
+        val others = Pages(power()).build(page(1)).elements
             .filterIsInstance<FieldOptionCard>().filter { !it.id.id.startsWith("zn-") }
         assertEquals(setOf(PreviewCell.KEY), others.map { it.fields.single().cellKey }.toSet())
     }
@@ -438,14 +460,35 @@ class ZoneFieldScreensTest {
         pages.assertOnly(2)
     }
 
+    /**
+     * The way back takes what the Style page has. The settings of the zones, which the rider does
+     * not see there, stay as they are.
+     */
     @Test
     fun theWayBackGivesTheSharedStyleBack() {
-        val pages = Pages(power(StylePatch(averageBar = false)))
-        val style = page(1, ScreenId.STYLE)
-        assertEquals(listOf("shared", "rPre"), pages.build(style).settings().take(2))
-        assertEquals(StopId("rPre"), pages.press(style, "shared")?.focus)
-        assertNull(pages.field(1).style)
-        assertTrue("shared" !in pages.build(style).settings())
+        val red = StylePatch(colour = ColourIds.CHERRY)
+        val ofZones = StylePatch(averageBar = false, zoneColours = ZoneColours.ONE)
+        val both = ofZones.copy(colour = ColourIds.CHERRY)
+        for ((own, left) in listOf(red to null, both to ofZones)) {
+            val pages = Pages(power(own))
+            val style = page(1, ScreenId.STYLE)
+            assertEquals(listOf("shared", "rPre"), pages.build(style).settings().take(2))
+            assertEquals(StopId("rPre"), pages.press(style, "shared")?.focus)
+            assertEquals(left, pages.field(1).style)
+            assertTrue("shared" !in pages.build(style).settings())
+        }
+    }
+
+    /** Zones of its own are no style of its own: no tag, and no way back on the Style page. */
+    @Test
+    fun zonesOfItsOwnAreNoCustomStyle() {
+        val pages = Pages(heart(StylePatch(averageBar = false, zoneNumber = false)))
+        val row = pages.build(page(1))["rStyle"] as Row
+        assertNull(row.tag)
+        assertEquals(listOf("Same as all fields"), row.sub)
+        val card = pages.build(Route(ScreenId.SPECIALS))["s0"] as FieldCard
+        assertEquals(emptyList<Any>(), card.tags)
+        assertTrue("shared" !in pages.build(page(1, ScreenId.STYLE)).settings())
     }
 
     // The ride through the zones.
@@ -529,8 +572,9 @@ class ZoneFieldScreensTest {
         assertEquals("the field itself", "HR", frame.onTop().values.name.full)
         assertNull(pages.press(onTap(1), "bellColour-2"))
         assertEquals(TapIconColour.COLOUR, pages.field(1).cards.first().tapIconColour)
-        val marked = pages.build(page(1)).elements.flatMap { it.shots() }.single()
-        assertEquals("on its page too", TapIcon(TapMark.BELL, TapIconColour.COLOUR), marked.tapIcon)
+        val marked = pages.build(page(1)).elements.flatMap { it.shots() }.map { it.tapIcon }
+        val bell = TapIcon(TapMark.BELL, TapIconColour.COLOUR)
+        assertEquals("on every example of its page", setOf(bell), marked.toSet())
         pages.press(onTap(1), "bellIcon")
         assertNull(pages.build(onTap(1)).onTop().tapIcon)
         assertTrue("bellColour" !in pages.build(onTap(1)).settings())
@@ -553,9 +597,9 @@ class ZoneFieldScreensTest {
     }
 
     /**
-     * With Average bar off no example of a Style page has the line under its zones but the card On,
-     * whatever the rest of the style is and wherever it was switched off: for all fields or for
-     * this one.
+     * With Average bar off no example has the line under its zones but the card On, on the field's
+     * page and on a Style page, whatever the rest of the style is and wherever it was switched off:
+     * for all fields or for this one.
      */
     @Test
     fun withoutAnAverageBarNoExampleHasOne() {
@@ -567,7 +611,7 @@ class ZoneFieldScreensTest {
                 )
                 val own = off.takeIf { !shared }
                 val pages = Pages(heart(own), power(own), shared = all)
-                val routes = listOf(page(1, ScreenId.STYLE), page(2, ScreenId.STYLE)) +
+                val routes = (1..2).flatMap { listOf(page(it), page(it, ScreenId.STYLE)) } +
                     listOfNotNull(Route(ScreenId.STYLE).takeIf { shared })
                 for (route in routes) for (element in pages.build(route).elements) {
                     val bars = element.shots()

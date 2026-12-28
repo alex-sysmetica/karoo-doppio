@@ -12,8 +12,30 @@ import com.alex.karoo.doppio.app.core.field.ZoneLook
 /** Whether the Blend has a setting of its own: the pages call its style custom then. */
 val FieldConfig.hasOwnStyle: Boolean get() = style.isOwn
 
-/** The same of a specialty field. */
-val SpecialConfig.hasOwnStyle: Boolean get() = style.isOwn
+/**
+ * The same of a specialty field. The zones of a field of one value are no part of its style here:
+ * their settings are on the field's own page, not on its Style page (KE-206).
+ */
+val SpecialConfig.hasOwnStyle: Boolean
+    get() = (if (zoneKind == null) style else style?.withZonesOf(StylePatch())).isOwn
+
+/**
+ * This field with the style of all Blends again: nothing its Style page has is its own any more. A
+ * field of one value keeps the settings of its zones ([hasOwnStyle]).
+ */
+fun SpecialConfig.withSharedStyle(): SpecialConfig {
+    val zones = style?.takeIf { zoneKind != null }?.let { StylePatch().withZonesOf(it) }
+    return copy(style = zones?.takeIf { it.isOwn })
+}
+
+/** These settings with those of the zones as [other] has them. */
+private fun StylePatch.withZonesOf(other: StylePatch): StylePatch = copy(
+    zoneColours = other.zoneColours,
+    zoneTint = other.zoneTint,
+    zoneLook = other.zoneLook,
+    zoneNumber = other.zoneNumber,
+    averageBar = other.averageBar,
+)
 
 private val StylePatch?.isOwn: Boolean get() = this != null && this != StylePatch()
 

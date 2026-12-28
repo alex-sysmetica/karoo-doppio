@@ -73,6 +73,32 @@ class OwnStyleTest {
         assertTrue(FieldConfig(style = StylePatch(headerLapAvgBar = false)).hasOwnStyle)
     }
 
+    /**
+     * The zones of a field of one value are no part of its Style page (KE-206): alone they are no
+     * style of its own, and the way back to the style of all Blends leaves them. A Trio has all its
+     * settings there.
+     */
+    @Test
+    fun theZonesOfAFieldOfOneValueAreNoStyleOfItsOwn() {
+        val zones = StylePatch(
+            zoneColours = ZoneColours.ONE, zoneTint = ZoneTint.ALWAYS_COLOUR, zoneNumber = false,
+            averageBar = false,
+        )
+        val both = zones.copy(layout = Layout.HEADER, secondaryFont = SecondaryFont.NARROW)
+        for (kind in SpecialIds.OFFERED) {
+            fun field(style: StylePatch?) = SpecialConfig(kind, style = style)
+            val alone = field(zones).zoneKind != null
+            assertEquals(kind.value, !alone, field(zones).hasOwnStyle)
+            assertTrue(kind.value, field(both).hasOwnStyle)
+            assertFalse(kind.value, field(null).hasOwnStyle)
+            val left = field(zones.takeIf { alone })
+            assertEquals(kind.value, left, field(both).withSharedStyle())
+            assertEquals(kind.value, left, left.withSharedStyle())
+            val header = field(StylePatch(layout = Layout.HEADER))
+            assertEquals(kind.value, field(null), header.withSharedStyle())
+        }
+    }
+
     @Test
     fun aChangeWritesOnlyWhatItMoves() {
         val red = change(null) { it.copy(colour = CHERRY) }

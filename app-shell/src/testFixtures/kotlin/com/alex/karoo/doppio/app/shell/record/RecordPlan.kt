@@ -811,15 +811,15 @@ object RecordPlan {
         // Clear goes back to the list; opened again, the place asks
         Walk(
             "heart_rate", true, "fresh", Route(ScreenId.SPECIALS),
-            listOf(down, select, down, select) + times(2, down) + listOf(select, select, back),
+            listOf(down, select, down, select) + times(6, down) + listOf(select, select, back),
             ScreenId.SPECIALS,
         ),
         // Power, the third card: ● lands on its strip, goes in and picks the power of now; then
-        // its Style, Average bar off on it, and back page by page
+        // its Style and back, Average bar off on its own page, and back to the list
         Walk(
             "power", false, "fresh", Route(ScreenId.SPECIALS),
-            listOf(down, select, down, down, select, select, up, select, down, select) +
-                listOf(tap("ab"), up, select, back, down, back),
+            listOf(down, select, down, down, select, select, up, select, down, select, back) +
+                listOf(tap("ab"), up, select, down, back),
             ScreenId.SPECIALS,
         ),
         // Zone look in the setup: a new look keeps the ring, the one picked goes on to Next

@@ -61,13 +61,20 @@ class Cell internal constructor(
 
 /** What a field shows. */
 sealed interface FieldContent {
-    /** A Blend with a main value. [second] `null`: a Single shot. */
+    /**
+     * A Blend with a main value. [second] `null`: a Single shot. [widest]: the widest text the main
+     * can have, every digit a 0 ("0000"): a zone bar keeps clear of it from the start, so it never
+     * moves (KE-206); `null`: of the text it has. [bar]: the rider's zones beside a value and its
+     * average.
+     */
     data class Values(
         val name: FieldName,
         val icons: List<IconId>,
         val main: MainText,
         val second: Second?,
         val nameProbe: NameProbe? = null,
+        val widest: String? = null,
+        val bar: ZoneBar? = null,
     ) : FieldContent
 
     /**
@@ -186,12 +193,14 @@ sealed interface Second {
      * value is a zone, so both draw the icon its [Zone] has (KE-141, KE-150): it does not change
      * when the data arrives. [chip]: a zone's is fitted as the chip it will have, in the rider's
      * count of zones, so the main keeps its size when the zone arrives (KE-155); it is never
-     * drawn. `null`: fitted as "--".
+     * drawn. `null`: fitted as "--". [zones]: the rider has such zones, so a zone bar stays with
+     * every part empty (KE-206).
      */
     data class Missing(
         val icon: IconId?,
         val zone: Boolean = false,
         val chip: Zone? = null,
+        val zones: Boolean = true,
     ) : Second
 
     /**
@@ -200,6 +209,16 @@ sealed interface Second {
      */
     data class Held(val last: Second) : Second
 }
+
+/** Zone [n] from 1 and how far through it, in tenths: 0 to 9, and 10 over the end of the last. */
+data class ZoneSpot(val n: Int, val tenth: Int)
+
+/**
+ * The zone bar of a field of one value (KE-206): a part for each of the [of] zones. [now]: where
+ * the main value stands, `null` without a number: every part is empty. [average]: where the second
+ * value stands, `null` before the first. The bar's place and size follow from neither.
+ */
+data class ZoneBar(val kind: ZoneKind, val of: Int, val now: ZoneSpot?, val average: ZoneSpot?)
 
 /** The texts the shared name is picked with. `null` [second]: the live texts. */
 data class NameProbe(val main: String, val second: String?)
@@ -268,6 +287,12 @@ enum class MainSize { SAME, PER_FIELD }
 
 /** Which part takes the rider's colour. Part of [PaletteSpec], never of [FieldStyle]. */
 enum class Highlight { MAIN, SECONDARY }
+
+/**
+ * How a field shows a zone (KE-206): its number ("ZONE 2"), also with how far through it the rider
+ * is ("ZONE 2.9"), or a bar with a part per zone. [BAR] is the stored default.
+ */
+enum class ZoneLook { TEXT, TENTHS, BAR }
 
 /** How zone chips are filled. Part of [PaletteSpec]. */
 enum class ZoneColours { SHADES, ONE, KAROO }

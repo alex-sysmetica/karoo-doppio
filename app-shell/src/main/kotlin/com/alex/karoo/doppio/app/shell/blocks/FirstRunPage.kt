@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.asksNight
 import com.alex.karoo.doppio.app.shell.asksVoice
 import com.alex.karoo.doppio.app.shell.endSetup
 import com.alex.karoo.doppio.ui.Destination
@@ -25,11 +26,11 @@ import com.alex.karoo.doppio.ui.kit.Column
 /**
  * The scaffold of the first-run pages, over the kit's [introPage]: the page dots from the screen
  * (the introduction's four pages, the setup's seven to ten ([setupDots]), none on `welcome`,
- * `nightNew` and `voiceNew`), the Skip pill of [skip], the [version] name unless `null`, the back
- * pill unless [back] is `false` (with the exit mark when [exit]: it closes the app), and [next] in
- * the tone of its page: `PICTURE` on `welcome`, `ACCENT` on `done`, `voiceNew` and the last
- * `nightNew`, which go to Home, else `ACTION`. `welcome` never shows the focus ring. The page's
- * title and everything else are its own [body].
+ * `langNew`, `nightNew` and `voiceNew`), the Skip pill of [skip], the [version] name unless
+ * `null`, the back pill unless [back] is `false` (with the exit mark when [exit]: it closes the
+ * app), and [next] in the tone of its page: `PICTURE` on `welcome`, `ACCENT` on `done`, `voiceNew`
+ * and a `langNew` or `nightNew` that nothing follows, which go to Home, else `ACTION`. `welcome`
+ * never shows the focus ring. The page's title and everything else are its own [body].
  */
 fun firstRunPage(
     ctx: BuildCtx,
@@ -51,6 +52,8 @@ fun firstRunPage(
     val tone = when (screen) {
         ScreenId.WELCOME -> PillTone.PICTURE
         ScreenId.DONE, ScreenId.VOICE_NEW -> PillTone.ACCENT
+        ScreenId.LANG_NEW ->
+            if (ctx.asksNight || ctx.asksVoice) PillTone.ACTION else PillTone.ACCENT
         ScreenId.NIGHT_NEW -> if (ctx.asksVoice) PillTone.ACTION else PillTone.ACCENT
         else -> PillTone.ACTION
     }

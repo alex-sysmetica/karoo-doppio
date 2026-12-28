@@ -32,6 +32,7 @@ import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.shell.Route
@@ -280,6 +281,13 @@ object RecordPlan {
             "english",
             fresh.copy(app = fresh.app.copy(language = LANGS.first())),
             only(ScreenId.LANG, ScreenId.LANG_SET),
+        ),
+        // French picked after the update by a rider who had English (KE-205)
+        State(
+            "picked_french",
+            fresh.copy(app = fresh.app.copy(language = LangIds.FR)),
+            only(ScreenId.LANG_NEW),
+            view = ViewState(before = LangIds.EN.value),
         ),
         State(
             "filled",
@@ -720,6 +728,12 @@ object RecordPlan {
             times(3, down) + listOf(select, select, down, select, select),
             ScreenId.ACCESSIBILITY,
             voiced = times(4, down) + listOf(select, select, down, select, select),
+        ),
+        // From the top row, as French and Italian have a row less: the second row picked, then the
+        // first, which the next page then speaks
+        Walk(
+            "new_languages", true, "fresh", Route(ScreenId.LANG_NEW),
+            listOf(up, up, down, select, up, up, up, select, select), ScreenId.NIGHT_NEW,
         ),
         // Into the strip of Automatic and out with the last option; then a dark app, whose pick
         // folds the strip and goes on to Next, How should Doppio talk?, its Home, and Home (KE-176)

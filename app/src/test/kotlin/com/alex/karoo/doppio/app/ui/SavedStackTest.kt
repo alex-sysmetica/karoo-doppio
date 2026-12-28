@@ -79,7 +79,7 @@ class SavedStackTest {
             val role = PickRole.MAIN.takeIf { screen == ScreenId.PICK_VALUE }
             val special = SpecialSlot(5).takeIf { screen in WITH_SPECIAL }
             val card = 2.takeIf { screen == ScreenId.SPECIAL_CARD }
-            val view = ViewState("power", setOf("cadence"), stripScroll = 7, example = "478x200")
+            val view = ViewState("power", setOf("cadence"), 7, example = "478x200", before = "en")
             val state = ShellState(
                 listOf(
                     Entry(Route(ScreenId.HOME), focus = StopId("rStyle")),

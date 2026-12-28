@@ -28,6 +28,7 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.WalkFrame
 import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.app.shell.record.RecordPlan
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Card
 import com.alex.karoo.doppio.ui.CardKind
@@ -251,7 +252,7 @@ class HomeScreenTest {
     /** The walk `pill` stays on Home, Fields and One field: replayed over the real screens. */
     @Test
     fun theWalkPillPassesOverTheRealScreens() {
-        assertEquals(5, HomeFieldChecks.replay("pill"))
+        assertEquals(RecordPlan.LANGS.size, HomeFieldChecks.replay("pill"))
     }
 
     private fun styleRow(change: (StyleSettings) -> StyleSettings): Row =

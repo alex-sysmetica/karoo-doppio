@@ -14,9 +14,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The first-run pages on the recorded widths, in English: each fits one screen, its content above
- * the bottom pills. The faint version stays between the
- * pills on a page that fits, and follows the content on a page that scrolls.
+ * The first-run pages on the recorded widths, in English: each but the language list fits one
+ * screen, its content above the bottom pills. The faint version stays between the pills.
  */
 class FirstRunFitTest {
     @Test
@@ -25,16 +24,13 @@ class FirstRunFitTest {
         assertEquals(line.where, Dims.SCREEN_H, frame.contentHeight)
     }
 
+    /** On every page between the pills; where the page scrolls, over a blur (KE-205). */
     @Test
-    fun theVersionFollowsTheContentOnlyOnAPageThatScrolls() = eachLine(FIRST_RUN) { line, frame ->
+    fun theVersionStaysAndOnlyAPageThatScrollsBlursItsEdges() = eachLine(FIRST_RUN) { line, frame ->
         val version = frame.elements.single { it.id.id == VERSION }
-        if (frame.contentHeight > Dims.SCREEN_H) {
-            assertFalse(line.where, version.fixed)
-            assertEquals(line.where, frame.bottom() + Dims.VER_UNDER, version.rect.y, 0.0)
-        } else {
-            assertTrue(line.where, version.fixed)
-            assertEquals(line.where, Dims.VER_Y.toDouble(), version.rect.y, 0.0)
-        }
+        assertTrue(line.where, version.fixed)
+        assertEquals(line.where, Dims.VER_Y.toDouble(), version.rect.y, 0.0)
+        assertEquals(line.where, frame.contentHeight > Dims.SCREEN_H, frame.blursEdges)
     }
 
     private fun eachLine(
@@ -46,15 +42,14 @@ class FirstRunFitTest {
         lines.forEach { check(it, Screens.screen(it.route).build(it.ctx())) }
     }
 
-    /** The bottom of the content that scrolls, the version left out. */
-    private fun ScreenFrame<BuildCtx>.bottom(): Double = elements
-        .filter { !it.fixed && it.id.id != VERSION }
-        .maxOf { it.rect.y + it.rect.h }
+    /** The bottom of the content that scrolls. */
+    private fun ScreenFrame<BuildCtx>.bottom(): Double =
+        elements.filter { !it.fixed }.maxOf { it.rect.y + it.rect.h }
 
     private companion object {
         const val VERSION = "appver"
 
-        /** The pages with the version between the pills: two have it on top. */
+        /** The pages with the version between the pills: the others have it over their heading. */
         val FIRST_RUN = setOf(
             ScreenId.WELCOME,
             ScreenId.INTRO1,
@@ -71,12 +66,12 @@ class FirstRunFitTest {
             ScreenId.DONE,
         )
 
-        val ALL = FIRST_RUN + ScreenId.NIGHT_NEW + ScreenId.VOICE_NEW
+        val ALL = FIRST_RUN + ScreenId.LANG_NEW + ScreenId.NIGHT_NEW + ScreenId.VOICE_NEW
 
         /**
-         * The pages that scroll in English: none. The language step fits since its rows are one
-         * line and its help runs beside the Next pill (KE-105).
+         * The pages that scroll in English: the language step, since it lists seven languages
+         * (KE-205).
          */
-        val SCROLLING = emptySet<ScreenId>()
+        val SCROLLING = setOf(ScreenId.LANG)
     }
 }

@@ -21,6 +21,7 @@ import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
+import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.core.values.Why
 
@@ -59,9 +60,9 @@ object Panel {
     /** The offered rider colours, Karoo first; the reserved ones stay out. */
     val COLOURS: List<ColourId> = ColourTableGen.rows.filter { it.offered }.map { it.id }
 
-    /** The five languages, as the Language row lists them. */
-    val LANGUAGES: List<Lang> = listOf(LangIds.EN, LangIds.DE, LangIds.PL, LangIds.UK, LangIds.JA)
-    val LANGUAGE_NAMES = listOf("English", "Deutsch", "Polski", "Українська", "日本語")
+    /** The languages, as the Language row lists them. */
+    val LANGUAGES: List<Lang> = LanguageTableGen.rows.map { it.id }
+    val LANGUAGE_NAMES = LanguageTableGen.rows.map { it.nativeName }
 
     /** Secondary size's steps −3 … 3, as the design names them. */
     val SIZE_NAMES = listOf("−3", "−2", "−1", "Default", "+1", "+2", "+3")

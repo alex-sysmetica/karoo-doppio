@@ -31,6 +31,9 @@ class Column<C>(val ui: UiCtx, y: Int) {
     /** The stop that has focus on a fresh entry; `null`: the first stop. */
     var start: StopId? = null
 
+    /** Where the focus starts to show the end of the page ([ScreenFrame.endStop]). */
+    var endStop: StopId? = null
+
     private val placed = mutableListOf<Element>()
     private val keyStops = mutableListOf<Stop<C>>()
     private val touchOnly = mutableListOf<TouchTarget<C>>()
@@ -118,8 +121,7 @@ class Column<C>(val ui: UiCtx, y: Int) {
      * The frame of the page: its id is [UiCtx.screen]; the static Next stop goes last; body texts
      * and steps grow first ([growBody]); the content height is the screen's height, or [bottom]
      * plus the tail under it, whichever is more; the page has a bar when a [TitleBar] is among
-     * the elements. [bottom]: by default the lowest element that scrolls; a page that puts an
-     * element into the tail passes the bottom of the rest.
+     * the elements. [bottom]: by default the lowest element that scrolls.
      */
     fun frame(
         start: StopId? = this.start,
@@ -128,6 +130,7 @@ class Column<C>(val ui: UiCtx, y: Int) {
         centreStart: Boolean = false,
         bottom: Double? = null,
         showsRing: Boolean = true,
+        blursEdges: Boolean = false,
     ): ScreenFrame<C> {
         growBody()
         val order = keyStops.filterNot { it.isNext } + keyStops.filter { it.isNext }
@@ -143,6 +146,8 @@ class Column<C>(val ui: UiCtx, y: Int) {
             touch = touchOnly.toList(),
             centreStart = centreStart,
             showsRing = showsRing,
+            blursEdges = blursEdges,
+            endStop = endStop,
         )
     }
 

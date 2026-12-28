@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenLine
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.app.shell.record.RecordPlan
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Row
@@ -92,7 +93,7 @@ class ZonesScreenTest {
     /** Zone tint, tapped while greyed, says why; a key press never lands on it. */
     @Test
     fun theGreyedZoneTintWalkPassesOverTheRealScreen() {
-        assertEquals(5, replayWalks("greyed_zone_tint"))
+        assertEquals(RecordPlan.LANGS.size, replayWalks("greyed_zone_tint"))
     }
 
     private fun assertGreyed(style: StyleSettings) {

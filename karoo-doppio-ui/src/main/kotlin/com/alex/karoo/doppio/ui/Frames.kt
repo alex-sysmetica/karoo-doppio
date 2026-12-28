@@ -53,6 +53,10 @@ interface UiCtx {
  * down, read on a `go` to this frame only. [showsRing] `false`: the page never shows the focus
  * ring, as the Karoo's own pages whose only stops are pills (rule 25). [onGrey]: the page lies
  * on the light grey the Karoo has under the white cards of its own lists (KE-146).
+ * [blursEdges]: the page scrolls under a blur at the top of the screen, down to `Dims.HEAD_H`, and
+ * at its foot, from `Dims.FOOT_Y`; what stays in place there lies over it (KE-205). There the
+ * focus on the first stop that scrolls shows the page from its top, and from [endStop] on, by
+ * default the last stop that scrolls, down to its end.
  */
 data class ScreenFrame<C>(
     val id: String,
@@ -67,6 +71,8 @@ data class ScreenFrame<C>(
     val centreStart: Boolean = false,
     val showsRing: Boolean = true,
     val onGrey: Boolean = false,
+    val blursEdges: Boolean = false,
+    val endStop: StopId? = null,
 )
 
 /** The part of a stop that sits on its element as a whole, with other stops inside it. */

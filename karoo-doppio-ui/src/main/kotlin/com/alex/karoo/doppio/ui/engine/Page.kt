@@ -114,6 +114,29 @@ internal class Page<C>(val ctx: C, val frame: ScreenFrame<C>) {
     }
 
     /**
+     * The page scroll for the focus on [stop], from [scroll]: the one that keeps it whole
+     * ([scrollFor]). On a page with blurred edges ([ScreenFrame.blursEdges]) the first stop that
+     * scrolls shows the page from its top, and one from [ScreenFrame.endStop] on down to its
+     * end: what stands over and under the stops, a heading or a help text, is no stop itself, so
+     * the keys would leave it in the blur (KE-205). Only while the stop itself stays whole there.
+     */
+    fun focusScroll(stop: Stop<C>, scroll: Int): Int {
+        val rect = rectOf(stop)
+        val kept = scrollFor(rect, scroll)
+        if (!frame.blursEdges) return kept
+        val scrolling = order.filter { it.within == null && !element(it).fixed }
+        val at = scrolling.indexOfFirst { it.id == (stop.within ?: stop.id) }
+        val end = scrolling.indexOfFirst { it.id == frame.endStop }
+            .takeIf { it >= 0 } ?: scrolling.lastIndex
+        val to = when {
+            at == 0 -> 0
+            at >= end -> maxScroll
+            else -> return kept
+        }
+        return if (scrollFor(rect, to) == to) to else kept
+    }
+
+    /**
      * Whether the rider sees all of [stop] at [scroll] (rule 27): a fixed element always, any
      * other stop from the top limit, without its margin, down to the pills' top `Dims.PILL_Y`.
      * Looser than the band of [scrollFor], which keeps a focus 16 px under the top limit and

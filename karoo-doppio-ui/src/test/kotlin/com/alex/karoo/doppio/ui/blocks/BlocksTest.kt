@@ -30,6 +30,7 @@ import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.VersionLabel
 import com.alex.karoo.doppio.ui.ViewState
 import com.alex.karoo.doppio.ui.Announcement
+import com.alex.karoo.doppio.ui.engine.EngineDims
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Speak
@@ -109,6 +110,7 @@ class BlocksTest {
         val dots = byId.getValue("dots") as Dots
         // Centred on the Skip pill's row (KE-93): 10 + (52 - 30) / 2.
         assertEquals(RectPx(24.0, 21.0, 170.0, 30.0), dots.rect)
+        assertTrue("the dots stay at the top (KE-205)", dots.fixed)
         assertEquals(Spoken("Setup, page 2 of 7", null, SpokenRole.TEXT), dots.spoken)
         // The Skip pill's room: the pill is drawn at its right, 150 wide or as its word needs.
         assertEquals(RectPx(278.0, 10.0, 190.0, 52.0), (byId.getValue("skip") as SkipPill).rect)
@@ -186,38 +188,48 @@ class BlocksTest {
         val ver = frame.elements.first { it.id.id == "appver" }
         assertEquals(RectPx(140.0, 752.0, 200.0, 24.0), ver.rect)
         assertTrue(ver.fixed)
+        assertFalse(frame.blursEdges)
+        assertNull(frame.topInset)
         assertEquals(800, frame.contentHeight)
     }
 
     /**
-     * A first-run page that scrolls: the version follows the content, [Dims.VER_UNDER] under it,
-     * in the tail; the content height counts from the content, so at the end of the scroll it
-     * rests at 752.
+     * A first-run page that scrolls: the dots and the version stay where they are, and the page
+     * goes under a blur at both ends (KE-205). A focused element is never in a blur: the page
+     * scrolls it 16 px clear of the top inset, where the head ends, and over the foot.
      */
     @Test
-    fun theVersionFollowsTheContentOnAPageThatScrolls() {
-        val frame = introPage<Unit>(ui, null, null, NextPill("Go", MarkIds.NEXT) { null }, "1.0.0",
-            start = null) {
+    fun theDotsAndTheVersionStayAndTheEdgesBlurOnAPageThatScrolls() {
+        val frame = introPage<Unit>(
+            ui, PageDots(7, 1, "Setup"), null, NextPill("Go", MarkIds.NEXT) { null }, "1.0.0",
+            start = null,
+        ) {
             add(text("h", 700.0, TextStyle.H2))
         }
         val ver = frame.elements.first { it.id.id == "appver" }
-        assertEquals(RectPx(140.0, 772.0 + Dims.VER_UNDER, 200.0, 24.0), ver.rect)
-        assertFalse(ver.fixed)
+        assertEquals(RectPx(140.0, 752.0, 200.0, 24.0), ver.rect)
+        assertTrue(ver.fixed)
+        assertTrue(frame.elements.first { it is Dots }.fixed)
+        assertTrue(frame.blursEdges)
+        assertEquals(Dims.HEAD_H, checkNotNull(frame.topInset) + EngineDims.FOCUS_MARGIN)
         assertEquals(772 + 136, frame.contentHeight)
-        assertEquals(752.0, ver.rect.y - (frame.contentHeight - 800), 0.0)
+        assertEquals(Dims.BOTTOM, Dims.FOOT_Y)
+        assertEquals(800, Dims.FOOT_Y + Dims.FOOT_H)
     }
 
-    /** A body text that grows past 664 makes the page scroll, and the version follows it. */
+    /** A body text that grows past 664 makes the page scroll, and its edges blur. */
     @Test
-    fun aBodyTextThatGrowsDecidesWhereTheVersionGoes() {
-        val frame = introPage<Unit>(ui, null, null, NextPill("Go", MarkIds.NEXT) { null }, "1.0.0",
-            start = null) {
+    fun aBodyTextThatGrowsDecidesWhetherTheEdgesBlur() {
+        fun page(lines: List<String>) = introPage<Unit>(
+            ui, null, null, NextPill("Go", MarkIds.NEXT) { null }, "1.0.0", start = null,
+        ) {
             put(Text(ElementId("p"), RectPx(24.0, 574.0, 432.0, 66.0), style = TextStyle.BODY,
-                lines = listOf("a", "b", "c")))
+                lines = lines))
         }
-        assertEquals(100.0, frame.elements.first { it.id.id == "p" }.rect.h, 0.0)
-        val version = frame.elements.first { it.id.id == "appver" }
-        assertEquals(674.0 + Dims.VER_UNDER, version.rect.y, 0.0)
+        val grown = page(listOf("a", "b", "c"))
+        assertEquals(100.0, grown.elements.first { it.id.id == "p" }.rect.h, 0.0)
+        assertTrue(grown.blursEdges)
+        assertFalse(page(listOf("a")).blursEdges)
     }
 
     /**

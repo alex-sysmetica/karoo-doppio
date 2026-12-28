@@ -23,6 +23,7 @@ import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.app.shell.record.RecordPlan
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.ElementId
@@ -393,7 +394,7 @@ class FieldScreenTest {
     /** The walk `past_the_end` stays on One field: replayed over the real screen. */
     @Test
     fun theWalkPastTheEndPassesOverTheRealScreen() {
-        assertEquals(5, HomeFieldChecks.replay("past_the_end"))
+        assertEquals(RecordPlan.LANGS.size, HomeFieldChecks.replay("past_the_end"))
     }
 
     /** On tap is a live row: the choice stored as its line, and ● opens the picker (KE-38). */

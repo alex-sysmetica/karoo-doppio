@@ -484,6 +484,7 @@ object LineWriter {
         put("folded", texts(v.folded.sorted()))
         put("stripScroll", v.stripScroll)
         v.example?.let { put("example", it) }
+        v.before?.let { put("before", it) }
     }
 
     fun said(s: Said): JsonObject = buildJsonObject {

@@ -6,8 +6,8 @@
 #
 #   1. Builds the debug app, a Doppio DEV (./gradlew :app:assembleDebug), and installs it on the one
 #      device: adb refuses when it sees several and ANDROID_SERIAL names none.
-#   2. Starts the field lab's mode `screens` (RecordLab: every screen of the record plan in five
-#      languages, with the device's own text measure and field probe; the default) or `field`
+#   2. Starts the field lab's mode `screens` (RecordLab: every screen of the record plan in every
+#      language, with the device's own text measure and field probe; the default) or `field`
 #      (FieldRecordLab: the field case table through the field engine on the device's metrics),
 #      and waits for its DONE or FAILED.
 #   3. Pulls files/lab/record/<mode>/ into <out-folder>, which it empties of fixture files

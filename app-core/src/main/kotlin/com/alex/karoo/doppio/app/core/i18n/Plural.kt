@@ -17,7 +17,7 @@ import kotlin.math.abs
  * | `pl`, `uk` | one, few, many (other is for fractions, which no count has) |
  * | `ja` | other |
  *
- * A language outside the five follows English, as `StringTables` answers it. The languages
+ * Any other language follows English, as `StringTables` answers it. The languages
  * are the string tables' own [Lang] values, so no language tag is typed here.
  */
 object Plural {

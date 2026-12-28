@@ -24,9 +24,10 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * The string tables: every shipped and spoken id has a value in five languages, the placeholder
- * sets of a template are equal in all five, the plural forms are complete, and the English-only
- * ids are listed on every run and fail with `doppio.strictStrings=true`.
+ * The string tables: every shipped and spoken id has a value in every language, the
+ * placeholder sets of a template are equal in all, the plural forms are complete, and the
+ * English-only ids and the languages without texts of their own ([StringTables.standIns]) are
+ * listed on every run and fail with `doppio.strictStrings=true`.
  */
 class StringTablesTest {
     private val rows: Map<Lang, StringRows> =
@@ -50,7 +51,7 @@ class StringTablesTest {
         Regex("""\{\d\}""").findAll(text).map { it.value }.toSet()
 
     @Test
-    fun everyShippedAndSpokenIdHasAValueInFiveLanguages() {
+    fun everyShippedAndSpokenIdHasAValueInEveryLanguage() {
         val missing = mutableListOf<String>()
         for (lang in StringTables.langs) {
             val table = StringTables.strings(lang)
@@ -60,7 +61,7 @@ class StringTablesTest {
             }
         }
         assertTrue("no text: $missing", missing.isEmpty())
-        assertEquals(5, StringTables.langs.size)
+        assertEquals(7, StringTables.langs.size)
     }
 
     @Test
@@ -164,7 +165,7 @@ class StringTablesTest {
     }
 
     @Test
-    fun theSettingsFooterHasZeroAndOneInAllFive() {
+    fun theSettingsFooterHasZeroAndOneInEveryLanguage() {
         for (lang in StringTables.langs) {
             val footer = StringTables.strings(lang)[StringIds.SETTINGS_FOOTER]
             assertEquals(lang.value, setOf("{0}", "{1}"), placeholders(footer))
@@ -179,7 +180,9 @@ class StringTablesTest {
 
     @Test
     fun pluralFormsAreComplete() {
-        assertEquals("every table is here", rows.size + mechanics.size, tables.size)
+        // A stand-in has no table of its own: it answers with the English rows.
+        val own = StringTables.langs - StringTables.standIns.toSet()
+        assertEquals("every table is here", 2 * own.size, tables.size)
         val lacking = mutableListOf<String>()
         for ((table, r) in tables) {
             val categories = (0..1000).map { Plural.category(r.lang, it) }.toSet()
@@ -240,6 +243,16 @@ class StringTablesTest {
         println("StringTablesTest: ${ids.size} id(s) in English only: ${ids.joinToString()}")
         if (System.getProperty("doppio.strictStrings") == "true" && ids.isNotEmpty()) {
             fail("doppio.strictStrings=true: these ids ship in English only: ${ids.joinToString()}")
+        }
+    }
+
+    /** A language the app offers in English words only: fine for a trial, never for a release. */
+    @Test
+    fun languagesWithoutTextsAreListedAndFailWhenStrict() {
+        val langs = StringTables.standIns.map { it.value }
+        println("StringTablesTest: ${langs.size} language(s) without texts: $langs")
+        if (System.getProperty("doppio.strictStrings") == "true" && langs.isNotEmpty()) {
+            fail("doppio.strictStrings=true: no texts of their own yet: $langs")
         }
     }
 }

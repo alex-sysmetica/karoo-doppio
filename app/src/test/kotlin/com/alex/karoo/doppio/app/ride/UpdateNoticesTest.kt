@@ -71,9 +71,9 @@ class UpdateNoticesTest {
     }
 
     @Test
-    fun aKarooLanguageOutsideTheFiveGivesEnglish() {
+    fun aKarooLanguageTheAppLacksGivesEnglish() {
         pick(null)
-        for (tag in listOf("fr-FR", "es", "zh-Hans-CN", "", "und")) {
+        for (tag in listOf("pt-BR", "es", "zh-Hans-CN", "", "und")) {
             locale.system.value = tag
             assertEquals(tag, tagged(Lang("en")), tagged.texts("1.1.0", "1.0.0"))
         }

@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.shell.blocks
 
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.LanguageDef
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -28,61 +29,32 @@ import com.alex.karoo.doppio.ui.kit.Speak
 import kotlin.math.ceil
 
 /**
- * The language list of `lang` and `langSet`: the five languages `L0` … `L4` through the kit's
+ * The language list of `lang` and `langSet`: the languages `L0` … through the kit's
  * [optionList], the switch Field names in English `sEn` and its help `sEnH`.
  *
  * The picked language is the one the app speaks now. A pick of another applies at once; with
  * [wizard] the focus moves to `next`, else it stays. While English is picked, `sEn` is greyed and
  * no stop, and a tap on it says why.
+ *
+ * The focus on the last language already shows the end of the page, whether `sEn` is a stop or
+ * not: its help is not one, and after the languages the keys of `lang` go to its Next (KE-205).
  */
 fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
     val ctx = col.ctx
     val current = ctx.t.lang
     val rows = LanguageTableGen.rows
+    col.endStop = StopId("L${rows.lastIndex}")
     optionList(
         col,
         rows.mapIndexed { i, def ->
-            val id = ElementId("L$i")
             val selected = def.id == current
-            val name = ctx.t[def.name]
-            // One line, never two (KE-105): the native name, and on its line at the right,
-            // before the tick, its name in the app language in small text, left out where the
-            // two would not fit side by side.
-            val title = listOf(def.nativeName)
-            val room = SUB_W - ctx.measure.width(def.nativeName, TextStyle.TITLE) - ASIDE_GAP
-            val fits = ctx.measure.width(name, TextStyle.SMALL) <= room
-            val sub = if (selected || !fits) emptyList() else listOf(name)
-            PickerItem(
-                Option(
-                    id = id,
-                    rect = Column.rect(Heights.option(1, 0, OPTION_H), x = EDGE, w = EDGE_W),
-                    variant = OptionVariant.LANGUAGE,
-                    title = title,
-                    sub = sub,
-                    lead = null,
-                    flag = def.flagSlot.ref(),
-                    sample = emptyList(),
-                    selected = selected,
-                    enabled = true,
-                ),
-                Stop(
-                    id = StopId(id.id),
-                    element = id,
-                    pill = if (selected) null else PillWord.SELECT,
-                    spoken = Speak.option(
-                        ctx,
-                        if (selected) def.nativeName else ctx.texts.joinComma(def.nativeName, name),
-                        selected,
-                        ctx.texts.positionLanguage(i + 1, rows.size),
-                    ),
-                    press = { c ->
-                        if (!selected) c.editor.app { it.copy(language = def.id) }
-                        if (wizard) Outcome(focus = NEXT) else null
-                    },
-                ),
-            )
+            val at = ctx.texts.positionLanguage(i + 1, rows.size)
+            languageItem(ctx, "L$i", def, selected, at) { c ->
+                if (!selected) c.editor.app { it.copy(language = def.id) }
+                if (wizard) Outcome(focus = NEXT) else null
+            }
         },
-        GAP,
+        LANGUAGE_GAP,
     )
 
     val english = current == LangIds.EN
@@ -160,6 +132,52 @@ fun languageList(col: Column<BuildCtx>, wizard: Boolean) {
 }
 
 /**
+ * The row [id] of the language [def]: its flag and one line, never two (KE-105). The line is its
+ * own name for itself, and at the right, before the tick, its name in the app language in small
+ * text; that one is left out on the [selected] row, and where the two would not fit side by side.
+ * [at] is the row's place in the list, as the talker says it.
+ */
+internal fun languageItem(
+    ctx: BuildCtx,
+    id: String,
+    def: LanguageDef,
+    selected: Boolean,
+    at: String,
+    press: (BuildCtx) -> Outcome?,
+): PickerItem<BuildCtx> {
+    val title = def.nativeName
+    val name = ctx.t[def.name]
+    val room = SUB_W - ctx.measure.width(title, TextStyle.TITLE) - ASIDE_GAP
+    val aside = !selected && ctx.measure.width(name, TextStyle.SMALL) <= room
+    return PickerItem(
+        Option(
+            id = ElementId(id),
+            rect = Column.rect(Heights.option(1, 0, OPTION_H), x = EDGE, w = EDGE_W),
+            variant = OptionVariant.LANGUAGE,
+            title = listOf(title),
+            sub = if (aside) listOf(name) else emptyList(),
+            lead = null,
+            flag = def.flagSlot.ref(),
+            sample = emptyList(),
+            selected = selected,
+            enabled = true,
+        ),
+        Stop(
+            id = StopId(id),
+            element = ElementId(id),
+            pill = if (selected) null else PillWord.SELECT,
+            spoken = Speak.option(
+                ctx,
+                if (selected) title else ctx.texts.joinComma(title, name),
+                selected,
+                at,
+            ),
+            press = press,
+        ),
+    )
+}
+
+/**
  * [text]'s lines in body text from [top]: [HELP_W] wide while a line ends above the Next pill's
  * top, then [BESIDE_NEXT_W], short of the pill and its ring.
  */
@@ -191,7 +209,7 @@ private const val EDGE_W = Dims.SCREEN_W - 2 * EDGE
  * tick's place), and the least room between the two.
  */
 private const val OPTION_H = 72
-private const val GAP = 8
+internal const val LANGUAGE_GAP = 8
 private const val SUB_W = 312.0
 private const val ASIDE_GAP = 16.0
 

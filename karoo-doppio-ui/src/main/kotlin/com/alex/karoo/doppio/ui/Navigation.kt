@@ -17,13 +17,15 @@ interface Announcement
  * scroll of the chip strip in px. [filter] and [folded] hold the app's category ids as strings.
  * A fresh entry starts with no filter, every section open and the strip at 0. [example]: what
  * the page's example shows, on a page where the rider changes it, in the app's own words; `null`
- * as the page opens it.
+ * as the page opens it. [before]: what the rider had before the first pick on a page that offers
+ * it back after a pick (KE-205), in the app's own words; `null` until then.
  */
 data class ViewState(
     val filter: String? = null,
     val folded: Set<String> = emptySet(),
     val stripScroll: Int = 0,
     val example: String? = null,
+    val before: String? = null,
 )
 
 /**

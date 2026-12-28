@@ -56,8 +56,9 @@ class ScreenTargetsTest {
     }
 
     @Test
-    fun theLanguagesAreTheFiveOrThoseNamed() {
-        assertEquals(listOf("en", "de", "pl", "uk", "ja"), ScreenTargets.LANGS.map { it.value })
+    fun theLanguagesAreAllOrThoseNamed() {
+        val all = listOf("en", "de", "fr", "it", "pl", "uk", "ja")
+        assertEquals(all, ScreenTargets.LANGS.map { it.value })
         assertEquals(ScreenTargets.LANGS, ScreenTargets.langs(null))
         assertEquals(listOf(LangIds.JA, LangIds.UK), ScreenTargets.langs("ja, uk,ja"))
         assertNull(ScreenTargets.langs("ja,xx"))

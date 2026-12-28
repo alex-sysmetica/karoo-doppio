@@ -20,7 +20,8 @@ class CoverageTest {
 
     @Test
     fun everyLanguageHasStringsFieldNamesAndAPluralRule() {
-        assertEquals(listOf("en", "de", "pl", "uk", "ja"), StringTables.langs.map { it.value })
+        val all = listOf("en", "de", "pl", "uk", "ja", "fr", "it")
+        assertEquals(all, StringTables.langs.map { it.value })
         for (lang in StringTables.langs) {
             val strings = StringTables.strings(lang)
             val names = StringTables.fieldNames(lang)
@@ -36,8 +37,8 @@ class CoverageTest {
     }
 
     @Test
-    fun aLangOutsideTheFiveGetsEnglish() {
-        val other = Lang("fr")
+    fun aLangTheTablesLackGetsEnglish() {
+        val other = Lang("es")
         assertSame(StringsEn, StringTables.strings(other))
         assertSame(StringTables.fieldNames(Lang("en")), StringTables.fieldNames(other))
         assertEquals(FieldNameChars.of(Lang("en")), FieldNameChars.of(other))

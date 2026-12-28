@@ -24,7 +24,8 @@ import com.alex.karoo.doppio.app.core.model.ValueId
  * - [needs]: what the value needs before its first number; it picks the word the field shows
  *   when the value never had a number this ride.
  * - [restsAtZero]: the value is 0 while the Karoo says its stream is idle, and its zero is a bare
- *   `0`, both as the Karoo's own field shows it. Only for a value that was seen to do so there.
+ *   `0`. The speed was seen to do both on the Karoo's own field; power and cadence follow it. Only
+ *   for a value that is 0 when the rider stops: never the heart rate.
  */
 data class ValueDef(
     val id: ValueId,

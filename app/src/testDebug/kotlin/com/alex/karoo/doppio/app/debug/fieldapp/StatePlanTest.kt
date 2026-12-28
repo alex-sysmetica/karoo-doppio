@@ -40,8 +40,9 @@ class StatePlanTest {
         val searching = "data stops: Searching... "
         val zero = "data stops: 0 while the rider stands, else Searching... "
         assertTrue("data stops: keeps its last number " in StatePlan.caption(kept, ctx))
-        assertTrue(searching in StatePlan.caption(ValueIds.POWER, ctx))
+        assertTrue(searching in StatePlan.caption(ValueIds.HEART_RATE, ctx))
         assertTrue(zero in StatePlan.caption(ValueIds.SPEED, ctx))
+        assertTrue(zero in StatePlan.caption(ValueIds.POWER, ctx))
     }
 
     @Test

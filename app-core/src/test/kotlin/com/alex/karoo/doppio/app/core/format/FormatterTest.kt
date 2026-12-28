@@ -39,6 +39,14 @@ class FormatterTest {
         assertEquals("10.0", text(ValueIds.SPEED, 10 / 3.6, metric))
     }
 
+    @Test
+    fun aRiderWhoDoesNotPedalHasABareZero() {
+        assertEquals("0", text(ValueIds.POWER, 0.0, metric))
+        assertEquals("0", text(ValueIds.CADENCE, 0.0, metric))
+        assertEquals("0", text(ValueIds.POWER_TO_WEIGHT, 0.0, metric))
+        assertEquals("0.1", text(ValueIds.POWER_TO_WEIGHT, 0.1, metric))
+    }
+
     /** The rider's profile has no unit for speed. */
     @Test
     fun speedFollowsTheUnitOfDistance() {

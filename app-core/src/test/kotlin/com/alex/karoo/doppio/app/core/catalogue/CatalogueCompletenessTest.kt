@@ -178,13 +178,24 @@ class CatalogueCompletenessTest {
         }
     }
 
-    /** The one value whose silent stream was seen as 0 on the Karoo's own field. */
+    /** What a rider who stops no longer makes. A heart beats on, and a zone has no 0. */
     @Test
-    fun speedAloneRestsAtZero() {
-        val row = ValueTableGen.rows.single { it.restsAtZero }
-        assertEquals(ValueIds.SPEED, row.id)
-        assertTrue("a stream of one number", row.source is SourceDef.Stream)
-        assertFalse("0 is its number, so there is none to keep", row.keepsLast)
+    fun speedPowerAndCadenceRestAtZero() {
+        val rows = ValueTableGen.rows.filter { it.restsAtZero }
+        val expected = setOf(
+            ValueIds.SPEED,
+            ValueIds.POWER,
+            ValueIds.SMOOTHED_3S_AVERAGE_POWER,
+            ValueIds.SMOOTHED_10S_AVERAGE_POWER,
+            ValueIds.POWER_TO_WEIGHT,
+            ValueIds.CADENCE,
+        )
+        assertEquals(expected, rows.map { it.id }.toSet())
+        for (row in rows) {
+            val where = row.id.value
+            assertTrue("$where: a stream of one number", row.source is SourceDef.Stream)
+            assertFalse("$where: 0 is its number, so there is none to keep", row.keepsLast)
+        }
     }
 
     @Test

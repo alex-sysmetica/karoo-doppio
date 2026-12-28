@@ -41,6 +41,7 @@ class StateTableTest {
         assertMain(text("198"), ValueIds.AVERAGE_POWER, Reading.Live(198.0))
         assertMain(text("4/8"), ValueIds.WORKOUT_INTERVAL_COUNT, Reading.Live(4.0, extra = 8.0))
         assertMain(text("0"), ValueIds.SPEED, Reading.Live(0.0))
+        assertMain(text("0"), ValueIds.POWER, Reading.Live(0.0))
     }
 
     @Test

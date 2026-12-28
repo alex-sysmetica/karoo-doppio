@@ -173,7 +173,7 @@ object StringsIt : Strings {
             "field_names_in_english_label" to "Lascia i nomi dei campi in inglese",
             "field_no_gps_signal" to "Senza GPS",
             "field_no_laps_yet" to "Nessun lap",
-            "field_no_route" to "Senza percorso",
+            "field_no_route" to "No percorso",
             "field_no_sensor" to "Senza sensore",
             "field_searching" to "Ricerca...",
             "field_resize_hint" to "Tocca il campo per vedere altre misure",

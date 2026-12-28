@@ -124,6 +124,10 @@ private object BarNumber {
  *
  * The parts come first, then what the rider's own has more, then the line up to the average: so a
  * bar has the same ops in the same order whichever zone it is.
+ *
+ * An example on its way through the zones ([ZoneBar.through]) has no such steps: the fill is as
+ * wide as the number is through the zone, from nothing to all of it, and at the end of a zone its
+ * number and its edge go while those of the next one come.
  */
 internal object BarDrawing {
     /** The least fill of the rider's zone: px, or this share of a narrower part. */
@@ -131,6 +135,15 @@ internal object BarDrawing {
     private const val LEAST_SHARE = 0.3
 
     private const val TENTHS = 10
+
+    /**
+     * [ZoneBar.through]: the share of a zone in which it comes, and goes, at each end. One or two
+     * steps of the example: a zone is there at once, only without a hard cut.
+     */
+    private const val COMES = 0.08
+
+    /** The share of a zone at each end in which two zones share the number between them. */
+    private const val SHARED = COMES / 2
 
     /** The edge of the rider's zone. */
     private const val EDGE = 1.0
@@ -147,14 +160,20 @@ internal object BarDrawing {
         if (bar.of < 1) return emptyList()
         val parts = Parts(box, bar.of, bar.kind, BarGeometry.of(box.w, box.h, bar.of, le))
         val own = bar.now?.n?.coerceIn(1, bar.of) ?: 0
+        val through = bar.through?.coerceIn(0.0, 1.0)
         val zones = (1..bar.of).map { i ->
             when {
                 i < own -> parts.filled(i)
-                i > own -> parts.box(i, ColourRole.ZoneOff)
+                i > own || through != null -> parts.box(i, ColourRole.ZoneOff)
                 else -> parts.box(i, ColourRole.ZoneRest(i, bar.of, bar.kind))
             }
         }
-        return zones + bar.now?.let { parts.own(own, it.tenth, style.zoneNumber, le) }.orEmpty() +
+        val more = when {
+            bar.now == null -> emptyList()
+            through != null -> parts.onTheWay(own, through, style.zoneNumber, le)
+            else -> parts.own(own, bar.now.tenth, style.zoneNumber, le)
+        }
+        return zones + more +
             listOfNotNull(bar.average?.takeIf { style.averageBar }?.let(parts::upTo))
     }
 
@@ -189,29 +208,75 @@ internal object BarDrawing {
             val through = parts.part * tenth.coerceIn(0, TENTHS) / TENTHS
             val least = min(LEAST_FILL, LEAST_SHARE * parts.part)
             val end = JsMath.round(fill.l + max(least, through)).toDouble()
-            val edge = EDGE / 2
             return listOfNotNull(
                 if (tenth >= TENTHS || end >= fill.r) fill else fill.copy(upTo = end),
-                DrawOp.Box(
-                    l = fill.l + edge,
-                    t = fill.t + edge,
-                    r = fill.r - edge,
-                    b = fill.b - edge,
-                    radius = max(0.0, parts.radius - edge),
-                    role = ColourRole.ZoneEdge(i, of, kind),
-                    line = EDGE,
-                ),
-                parts.caps?.takeIf { number }?.let { caps ->
-                    BarNumber.op(
-                        n = i,
-                        of = of,
-                        x = (fill.l + fill.r) / 2,
-                        baseline = box.t + (box.h + caps) / 2,
-                        caps = caps,
-                        role = ColourRole.ZoneInk(i, of, kind),
-                        le = le,
-                    )
-                },
+                edge(i, ColourRole.ZoneEdge(i, of, kind)),
+                if (number) number(i, ColourRole.ZoneInk(i, of, kind), le) else null,
+            )
+        }
+
+        /**
+         * The same [through] of the zone, without a step: the rest of the zone comes at its start,
+         * the edge also goes at its end, but not at the end of the last zone, and the number is
+         * shared with the zone next to it on both sides of where they meet.
+         */
+        fun onTheWay(i: Int, through: Double, number: Boolean, le: LayoutEnv): List<DrawOp> {
+            val left = 1 - through
+            val comes = if (i == 1) 1.0 else through / COMES
+            val goes = if (i == of) 1.0 else left / COMES
+            val fill = filled(i)
+            val end = JsMath.round(fill.l + parts.part * through).toDouble()
+            // Of the numbers of the zone before, of this one and of the one after.
+            val before = 0.5 - through / (2 * SHARED)
+            val after = 0.5 - left / (2 * SHARED)
+            val own = 1 - max(0.0, if (i == 1) 0.0 else before) -
+                max(0.0, if (i == of) 0.0 else after)
+            val numbers = listOf(i - 1 to before, i to own, i + 1 to after)
+                .filter { number && it.first in 1..of }
+            return listOfNotNull(
+                faded(ColourRole.ZoneRest(i, of, kind), comes)?.let { box(i, it) },
+                fill.copy(upTo = end.takeIf { it < fill.r }).takeIf { end > fill.l },
+                faded(ColourRole.ZoneEdge(i, of, kind), min(comes, goes))?.let { edge(i, it) },
+            ) + numbers.mapNotNull { (n, share) ->
+                faded(ColourRole.ZoneInk(n, of, kind), share)?.let { number(n, it, le) }
+            }
+        }
+
+        /** [role] as far as it is there: all of it from 1 on, nothing at 0. */
+        private fun faded(role: ColourRole, share: Double): ColourRole? {
+            val percent = JsMath.round(share * 100).toInt()
+            return when {
+                percent <= 0 -> null
+                percent >= 100 -> role
+                else -> ColourRole.Faded(role, percent)
+            }
+        }
+
+        private fun edge(i: Int, role: ColourRole): DrawOp.Box {
+            val part = box(i, role)
+            val edge = EDGE / 2
+            return DrawOp.Box(
+                l = part.l + edge,
+                t = part.t + edge,
+                r = part.r - edge,
+                b = part.b - edge,
+                radius = max(0.0, parts.radius - edge),
+                role = role,
+                line = EDGE,
+            )
+        }
+
+        /** The number of zone [i] in its part; `null` where no part has room for one. */
+        private fun number(i: Int, role: ColourRole, le: LayoutEnv): DrawOp? {
+            val caps = parts.caps ?: return null
+            return BarNumber.op(
+                n = i,
+                of = of,
+                x = left(i) + parts.part / 2,
+                baseline = box.t + (box.h + caps) / 2,
+                caps = caps,
+                role = role,
+                le = le,
             )
         }
 

@@ -3,12 +3,15 @@ package com.alex.karoo.doppio.app.shell
 import com.alex.karoo.doppio.app.core.field.BarShot
 import com.alex.karoo.doppio.app.core.field.ChipShot
 import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.values.RideStep
+import com.alex.karoo.doppio.app.core.values.ZoneRides
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.RectPx
@@ -29,7 +32,7 @@ import kotlin.math.ceil
  * scaled as a whole. [rotationDeg]: the turn of the drawing about the rect's centre. [shadow]: the
  * soft shadow of a card on the drafting paper, round the card, scaled and turned with it. Also
  * the inner element of a `Panel`, which draws that shadow itself: there it stays `false`. [loop]:
- * what it shows in turn in place of [shot], from which it starts.
+ * what it shows in turn in place of [shot].
  */
 data class Field(
     override val id: ElementId,
@@ -68,16 +71,22 @@ data class FieldStage(
 }
 
 /**
- * One field as it changes on a ride (KE-206): the [frames] one after the other with hard cuts, each
- * for [frameMs], and from the first again. The first is the field as it stands still.
+ * The field [still] as it changes on a ride (KE-206): at each of [steps] in turn, for [frameMs],
+ * and from the first again. The steps are so small that its bar flows ([ZoneRides]). A frame is
+ * made when it is asked for: a page keeps none.
  */
-data class FieldLoop(val frames: List<FieldShot>, val frameMs: Int) {
+data class FieldLoop(val still: FieldShot, val steps: List<RideStep>, val frameMs: Int) {
     init {
-        require(frames.isNotEmpty() && frameMs > 0) { "FieldLoop: nothing to show" }
+        require(steps.isNotEmpty() && frameMs > 0) { "FieldLoop: nothing to show" }
+        require(still.content is FieldContent.Values) { "FieldLoop: a field of one value" }
     }
 
+    /** The field at step [i]. */
+    fun frame(i: Int): FieldShot =
+        still.copy(content = ZoneRides.at(still.content as FieldContent.Values, steps[i]))
+
     /** The same ride in the cell [key]. */
-    fun at(key: String): FieldLoop = copy(frames = frames.map { it.copy(cellKey = key) })
+    fun at(key: String): FieldLoop = copy(still = still.copy(cellKey = key))
 }
 
 /**

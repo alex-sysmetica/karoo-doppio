@@ -297,6 +297,26 @@ class ZoneBarPlaceTest {
         }
     }
 
+    /** An example that rides through the zones stands as the field does, and its bar as well. */
+    @Test
+    fun onTheWayEveryPartKeepsItsPlace() = everywhere { at, key, style, off, kind ->
+        for (main in MAINS.getValue(kind)) {
+            val field = valueBar(kind, text(main), average(kind, "136"))
+            val still = plan(key, field, style, off)
+            for (through in listOf(0.0, 0.05, 0.5, 0.95, 1.0)) {
+                val rides = field.copy(bar = field.bar?.copy(through = through))
+                val moving = plan(key, rides, style, off)
+                fun others(plan: FieldPlan) = plan.ops.filterNot { ZoneBars.role(it).isZone }
+                assertEquals("$at $through", others(still), others(moving))
+                assertEquals("$at $through", still.fit, moving.fit)
+                fun parts(plan: FieldPlan) = plan.ops.filterIsInstance<DrawOp.Box>()
+                    .filter { it.role.isZone && it.line == 0.0 }
+                    .map { listOf(it.l, it.t, it.r, it.b) }
+                assertEquals("$at $through", parts(still).toSet(), parts(moving).toSet())
+            }
+        }
+    }
+
     /** Beside a zone's bar the main is as large as beside the English chip, and stands there. */
     @Test
     fun theMainStandsAsBesideTheChipOfAZone() = everywhere { at, key, style, off, kind ->

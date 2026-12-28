@@ -216,8 +216,18 @@ data class ZoneSpot(val n: Int, val tenth: Int)
  * The zone bar of a field of one value (KE-206): a part for each of the [of] zones. [now]: where
  * the main value stands, `null` without a number: every part is empty. [average]: where the second
  * value stands, `null` before the first. The bar's place and size follow from neither.
+ *
+ * [through]: of the app's example that rides through the zones alone, never of a field on a ride:
+ * how far the main value is through the zone of [now], 0 to 1. The bar then fills evenly in place
+ * of by tenths, and one zone hands over to the next softly.
  */
-data class ZoneBar(val kind: ZoneKind, val of: Int, val now: ZoneSpot?, val average: ZoneSpot?)
+data class ZoneBar(
+    val kind: ZoneKind,
+    val of: Int,
+    val now: ZoneSpot?,
+    val average: ZoneSpot?,
+    val through: Double? = null,
+)
 
 /** The texts the shared name is picked with. `null` [second]: the live texts. */
 data class NameProbe(val main: String, val second: String?)

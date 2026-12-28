@@ -132,8 +132,7 @@ object FieldAssembler {
     /**
      * [special] with samples. [focus]: the card a page is about, the others are faint. [sign]: how
      * the field says its name where the row has no room. In small it has the short names, whatever
-     * the rider's choice: a long one would be too small to read. [look]: as in [special]. [main]:
-     * the number of a field of one value in place of its sample.
+     * the rider's choice: a long one would be too small to read. [look]: as in [special].
      */
     fun specialSample(
         slot: SpecialSlot,
@@ -142,16 +141,14 @@ object FieldAssembler {
         focus: Int? = null,
         sign: RowSign.Look = RowSign.Look.STRIPE,
         look: ZoneLook = ZoneLook.TEXT,
-        main: String? = null,
     ): FieldContent {
         val cards = cardsOf(config, config.shown, ctx)
             ?: return unset(ctx.names.special(slot.n), ctx, taps = false)
         val zones = config.zoneKind
         if (zones != null) {
             val pair = cards.first()
-            val values = sampled(config.shown.first(), pair, ctx, look)
-            val shown = main?.let { values.copy(main = MainText.Text(it, live = true)) } ?: values
-            return shown.withZones(zones, SAMPLE_LIMITS, pair, ctx)
+            return sampled(config.shown.first(), pair, ctx, look)
+                .withZones(zones, SAMPLE_LIMITS, pair, ctx)
         }
         val names = if (sign == RowSign.Look.SMALL_ROW) CardNames.SHORT else config.names
         val on = ctx.copy(names = CardFieldNames(ctx.names, names))
@@ -332,7 +329,7 @@ private val NOT_YET = Reading.NoData(Why.NOT_YET)
 private val SAMPLE_ZONES = ZoneCounts(hr = 5, power = 7)
 
 /** The limits of the [SAMPLE_ZONES], made up. */
-private val SAMPLE_LIMITS = ZoneLimits(
+internal val SAMPLE_LIMITS = ZoneLimits(
     hr = listOf(0..124, 125..151, 152..165, 166..178, 179..205),
     power = listOf(0..150, 151..206, 207..247, 248..288, 289..329, 330..412, 413..600),
 )

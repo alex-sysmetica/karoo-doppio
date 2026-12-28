@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.core.field
 import com.alex.karoo.doppio.app.core.field.layout.BarBox
 import com.alex.karoo.doppio.app.core.field.layout.BarDrawing
 import com.alex.karoo.doppio.app.core.field.layout.BarGeometry
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -73,6 +74,65 @@ class ZoneBarDrawingTest {
         // A part narrower than 13 px keeps a third of itself at least, not 4 px.
         val narrow = boxes(draw(ZoneSpot(1, 0), box = seven, of = 7)).first { it.upTo != null }
         assertEquals(12.0, narrow.upTo!!, 0.0)
+    }
+
+    /** What there is to see of the bar of an example [zones] zones into its ride, by name. */
+    private fun onTheWay(zones: Double): Map<String, Double> {
+        val n = minOf(zones.toInt(), 4) + 1
+        val bar = ZoneBar(ZoneKind.HR, 5, ZoneSpot(n, 0), ZoneSpot(2, 4), through = zones - (n - 1))
+        val seen = HashMap<String, Double>()
+        val ops = BarDrawing.ops(five, bar, style, le)
+        for (op in ops) {
+            val role = ZoneBars.role(op)
+            val share = if (role is ColourRole.Faded) role.percent / 100.0 else 1.0
+            when (val of = if (role is ColourRole.Faded) role.role else role) {
+                is ColourRole.ZoneFill -> {
+                    val part = op as DrawOp.Box
+                    seen["fill ${of.n}"] = ((part.upTo ?: part.r) - part.l) / (part.r - part.l)
+                }
+                is ColourRole.ZoneRest -> seen["rest ${of.n}"] = share
+                is ColourRole.ZoneEdge -> seen["edge ${of.n}"] = share
+                is ColourRole.ZoneInk -> seen["number ${of.n}"] = share
+                else -> Unit
+            }
+        }
+        // Under a full part its rest is not to be seen.
+        val full = seen["fill $n"] ?: 0.0
+        seen["rest $n"]?.let { seen["rest $n"] = it * (1 - full) }
+        return seen
+    }
+
+    /**
+     * An example that rides through the zones ([ZoneBar.through]) has no jump, from one zone to the
+     * next neither: in fifty steps a zone no fill grows by more than a px, and nothing comes or
+     * goes at once. But it does so quickly: a tenth into a zone all of it is there, and a tenth
+     * before its end nothing of the next one is.
+     */
+    @Test
+    fun onTheWayOneZoneHandsOverToTheNextSoftly() {
+        val ride = (0..250).map { onTheWay(it / 50.0) }
+        for ((i, pair) in ride.zipWithNext().withIndex()) {
+            val (a, b) = pair
+            for (what in a.keys + b.keys) {
+                val step = abs((a[what] ?: 0.0) - (b[what] ?: 0.0))
+                val most = if (what.startsWith("fill")) 0.051 else 0.26
+                assertTrue("$what at $i: $step", step <= most)
+            }
+        }
+        for (zone in 1..3) {
+            val start = onTheWay(zone + 0.1)
+            assertEquals(1.0 to null, start["number ${zone + 1}"] to start["number $zone"])
+            assertEquals(1.0, start["edge ${zone + 1}"])
+            val end = onTheWay(zone + 0.9)
+            assertEquals(1.0 to null, end["number ${zone + 1}"] to end["number ${zone + 2}"])
+        }
+        val inside = onTheWay(2.5)
+        val whole = listOf("fill 1", "fill 2", "edge 3", "number 3").associateWith { 1.0 }
+        assertEquals(whole + mapOf("fill 3" to 0.5, "rest 3" to 0.5), inside)
+        val between = onTheWay(2.0)
+        assertEquals(0.5 to 0.5, between["number 2"] to between["number 3"])
+        assertEquals("the last zone keeps its number", 1.0, onTheWay(5.0)["number 5"]!!, 0.0)
+        assertEquals("and the first", 1.0, onTheWay(0.0)["number 1"]!!, 0.0)
     }
 
     /** One bar has the same ops in the same order in every zone: a tick never adds one. */

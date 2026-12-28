@@ -67,11 +67,23 @@ class FieldPalette private constructor(
         ColourRole.ZoneOff -> Fill.Solid(zones.off)
         // The grey as it is under both Highlights: the line must not pass for a zone.
         ColourRole.ZoneAverage -> unsetInk
+        is ColourRole.Faded -> faded(fill(role.role), role.percent)
+    }
+
+    /** [fill] with [percent] of its alpha. */
+    private fun faded(fill: Fill, percent: Int): Fill = when (fill) {
+        is Fill.Solid -> {
+            val alpha = (fill.argb ushr ALPHA_SHIFT) * percent / 100
+            Fill.Solid(alpha shl ALPHA_SHIFT or (fill.argb and RGB))
+        }
     }
 
     companion object {
         /** The default of the style's colour. */
         private val KAROO = ColourId("karoo")
+
+        private const val ALPHA_SHIFT = 24
+        private const val RGB = 0xFFFFFF
 
         /**
          * The palette of [spec]. A colour that [colours] does not know is drawn as the default,

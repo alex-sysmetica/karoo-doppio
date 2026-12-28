@@ -35,4 +35,15 @@ object ZoneRule {
         val tenth = if (width <= 0 || through <= 0) 0 else through * 10 / width
         return ZoneSpot(at + 1, tenth.coerceAtMost(9).toInt())
     }
+
+    /**
+     * How far [shown] is from the start of its zone to the start of the next one, 0 to 1: without a
+     * step from zone to zone, for an example that rides through them ([ZoneRides]).
+     */
+    fun through(shown: Int, zones: List<IntRange>): Double {
+        val at = spot(shown, zones).n - 1
+        val from = zones[at].first
+        val to = zones.getOrNull(at + 1)?.first ?: (zones[at].last + 1)
+        return if (to <= from) 0.0 else ((shown - from).toDouble() / (to - from)).coerceIn(0.0, 1.0)
+    }
 }

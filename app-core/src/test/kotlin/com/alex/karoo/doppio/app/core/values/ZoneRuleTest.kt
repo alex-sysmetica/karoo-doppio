@@ -11,6 +11,17 @@ import org.junit.Test
 class ZoneRuleTest {
     private val hr = listOf(0..119, 120..149, 150..164, 165..179, 180..199)
 
+    /** From the start of a zone to the start of the next, so there is no step between the two. */
+    @Test
+    fun theWayThroughAZoneEndsWhereTheNextOneStarts() {
+        assertEquals(0.0, ZoneRule.through(120, hr), 0.0)
+        assertEquals(0.5, ZoneRule.through(135, hr), 0.0)
+        assertEquals(29 / 30.0, ZoneRule.through(149, hr), 1e-9)
+        assertEquals(1.0, ZoneRule.through(230, hr), 0.0)
+        assertEquals(0.0, ZoneRule.through(-5, hr), 0.0)
+        assertEquals("a zone of nothing", 0.0, ZoneRule.through(7, listOf(7..6)), 0.0)
+    }
+
     @Test
     fun aZoneStartsAtItsLowestNumberAndEndsAtItsHighest() {
         for ((i, zone) in hr.withIndex()) {

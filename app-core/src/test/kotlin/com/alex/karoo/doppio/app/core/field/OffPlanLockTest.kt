@@ -204,6 +204,7 @@ class OffPlanLockTest {
         is ColourRole.ZoneEdge -> s("ZoneEdge").n(role.n).n(role.of).s(role.kind.name)
         ColourRole.ZoneOff -> s("ZoneOff")
         ColourRole.ZoneAverage -> s("ZoneAverage")
+        is ColourRole.Faded -> s("Faded").n(role.percent).role(role.role)
     }
 
     /** A number to the last bit: `Double.toString` reads back to the same double, −0.0 too. */

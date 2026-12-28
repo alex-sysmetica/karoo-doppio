@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.view.View
 import android.widget.FrameLayout
+import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Shot
 import com.alex.karoo.doppio.app.core.field.Theme
@@ -32,10 +33,13 @@ import com.alex.karoo.doppio.app.field.view.FieldView as FieldHost
 @SuppressLint("ViewConstructor")
 class FieldView(context: Context, fieldDeps: FieldDeps) : ElementView<Field>(context) {
     private val slot = PreviewSlot(fieldDeps, context) { invalidate() }
-    private val clock = LoopClock(this, fieldDeps.previews) { show() }
+    private val clock = LoopClock(this, fieldDeps.previews) { step() }
     private var bone = 0
     private val shadow = CardShadow(FieldTokensGen.page.cornerRadius.toFloat())
     private var field: Field? = null
+
+    /** The frame of its loop it was last asked to show. */
+    private var frame: FieldShot? = null
 
     /** The corner of a ride page's cell, at the field's scale. */
     override var cardRadius: Float? = null
@@ -61,10 +65,15 @@ class FieldView(context: Context, fieldDeps: FieldDeps) : ElementView<Field>(con
     /** The field, or the frame of now of its loop. */
     private fun show() {
         val e = field ?: return
-        val shot = clock.now ?: e.shot
+        frame = clock.now
         slot.show(
-            shot, CardLook.CARD, e.scale.toFloat(), e.rotationDeg.toFloat(), bone = bone,
+            frame ?: e.shot, CardLook.CARD, e.scale.toFloat(), e.rotationDeg.toFloat(), bone = bone,
         )
+    }
+
+    /** The next frame. One that was asked for already keeps its place among those that wait. */
+    private fun step() {
+        if (clock.now != frame) show()
     }
 
     override fun onVisibilityAggregated(isVisible: Boolean) {

@@ -204,6 +204,13 @@ sealed interface ColourRole {
 
     /** The line under a zone bar, up to the average: grey under both Highlights. */
     data object ZoneAverage : ColourRole
+
+    /** [role] on its way in or out, [percent] of it there ([ZoneBar.through]). */
+    data class Faded(val role: ColourRole, val percent: Int) : ColourRole {
+        init {
+            require(percent in 1..99) { "Faded: $percent %" }
+        }
+    }
 }
 
 /** Whether the role is of a zone, on a chip or in a bar. */
@@ -211,7 +218,7 @@ internal val ColourRole.isZone: Boolean
     get() = this is ColourRole.ZoneFill || this is ColourRole.ZoneRim ||
         this is ColourRole.ZoneInk || this is ColourRole.ZoneRest ||
         this is ColourRole.ZoneEdge || this == ColourRole.ZoneOff ||
-        this == ColourRole.ZoneAverage
+        this == ColourRole.ZoneAverage || this is ColourRole.Faded && role.isZone
 
 /**
  * What a role resolves to. Only [Solid] exists in 1.0.0; a gradient case is reserved. Readers

@@ -67,7 +67,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
 
 /**
  * Heart rate and Power, the specialty fields of one value (KE-206): the pages that offer them,
@@ -527,9 +526,9 @@ class ZoneFieldScreensTest {
     }
 
     /**
-     * On the drafting paper of their page and of On tap both ride through every zone, up to the top
-     * one and down to the first, from the field as it stands still. Only the number and its zone
-     * change, and the way back to the start is no larger than any other step.
+     * On the drafting paper of their page and of On tap both ride through every zone, from the
+     * first one up to the top and back. It is the field that stands there, and only its number and
+     * its zone change (`ZoneRides`).
      */
     @Test
     fun theirExampleRidesThroughEveryZone() {
@@ -542,18 +541,19 @@ class ZoneFieldScreensTest {
                 val frame = pages.build(route)
                 val loop = checkNotNull(frame.loop()) { "$route stands still" }
                 val inner = (frame["ex"] as Panel).inner
-                assertEquals((inner as? FieldStage)?.shot ?: (inner as Field).shot, loop.frames[0])
-                val bars = loop.frames.map { checkNotNull(it.values.bar) }
-                val spots = bars.map { checkNotNull(it.now) }
-                assertEquals((1..zones).toSet(), spots.map { it.n }.toSet())
-                assertEquals("the average stays", 1, bars.map { it.average }.distinct().size)
-                val same = loop.frames.map { shot ->
-                    shot.copy(content = shot.values.copy(main = MainText.Dashes, bar = null))
+                val shot = (inner as? FieldStage)?.shot ?: (inner as Field).shot
+                assertEquals(shot, loop.still)
+                val frames = loop.steps.indices.map(loop::frame)
+                val bars = frames.map { checkNotNull(it.values.bar) }
+                val spots = bars.map { checkNotNull(it.now).n }
+                assertEquals("it starts in the first zone", 1, spots.first())
+                assertEquals((1..zones).toSet(), spots.toSet())
+                assertTrue(bars.all { it.average == shot.values.bar?.average && it.of == zones })
+                val same = frames.map {
+                    val still = it.values.copy(main = shot.values.main, bar = shot.values.bar)
+                    it.copy(content = still)
                 }
-                assertEquals("nothing else changes", 1, same.distinct().size)
-                for ((a, b) in (spots + spots[0]).zipWithNext()) {
-                    assertTrue("$route: $a to $b", abs(a.n - b.n) <= 1)
-                }
+                assertEquals("nothing else changes", setOf(shot), same.toSet())
             }
         }
     }
@@ -566,10 +566,16 @@ class ZoneFieldScreensTest {
         val ctx = pages.ctx(page(1), ViewState(example = "478x148"))
         val frame = Screens.screen(page(1)).build(ctx)
         val loop = checkNotNull(frame.loop())
-        assertTrue(loop.frames.all { it.cellKey == "478x148" && it.palette.theme == Theme.DARK })
-        assertTrue(loop.frames.none { it.style.averageBar })
-        assertTrue(loop.frames.all { it.style.layout == Layout.HEADER })
+        val moving = loop.frame(1)
+        assertEquals("478x148" to Theme.DARK, moving.cellKey to moving.palette.theme)
+        assertEquals(false to Layout.HEADER, moving.style.averageBar to moving.style.layout)
     }
+
+    /** The same page while the system's animations are off, which no setting of Doppio says. */
+    private fun BuildCtx.withoutAnimations() = BuildCtx(
+        ui, route, view, t, valueNames, names, measure, fieldProbe, catalogue,
+        env.copy(animate = false), root, editor, texts, debug, voices,
+    )
 
     /** Style's examples stand still, as every example with Reduce animation; so does a Trio. */
     @Test
@@ -580,6 +586,10 @@ class ZoneFieldScreensTest {
         assertNotNull(pages.build(onTap).loop())
         assertNull(pages.build(page(1, ScreenId.STYLE)).loop())
         assertNull(pages.build(page(2)).loop())
+        for (route in listOf(page(1), onTap)) {
+            val off = pages.ctx(route).withoutAnimations()
+            assertNull("the system's animations off", Screens.screen(route).build(off).loop())
+        }
         pages.editor.app { it.copy(reduceAnimation = true) }
         for (route in listOf(page(1), onTap)) assertNull(pages.build(route).loop())
     }

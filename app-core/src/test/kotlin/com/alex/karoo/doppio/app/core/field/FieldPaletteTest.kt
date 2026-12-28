@@ -493,6 +493,23 @@ class FieldPaletteTest {
         }
     }
 
+    /** A colour on its way in or out is the same colour, as far as it is there. */
+    @Test
+    fun aFadedRoleHasLessOfTheSameColour() {
+        for (theme in Theme.entries) {
+            val palette = palette(theme, ColourIds.COBALT)
+            val rest = ColourRole.ZoneRest(2, 5, ZoneKind.HR)
+            val whole = (palette.fill(rest) as Fill.Solid).argb
+            val half = (palette.fill(ColourRole.Faded(rest, 50)) as Fill.Solid).argb
+            assertEquals(0xFF, whole ushr 24)
+            assertEquals(0x7F, half ushr 24)
+            assertEquals(whole and 0xFFFFFF, half and 0xFFFFFF)
+        }
+        val none = ColourRole.ZoneEdge(2, 5, ZoneKind.HR)
+        val dark = palette(Theme.DARK, ColourIds.COBALT)
+        assertEquals(Fill.Solid(0), dark.fill(ColourRole.Faded(none, 50)))
+    }
+
     /** The empty zones and the line of the average are grey, whatever the rider picks. */
     @Test
     fun theEmptyZonesAndTheAverageAreGreyUnderEverySetting() {

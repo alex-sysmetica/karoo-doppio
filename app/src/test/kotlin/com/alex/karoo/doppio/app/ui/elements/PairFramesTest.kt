@@ -14,7 +14,6 @@ import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
-import com.alex.karoo.doppio.app.shell.FieldLoop
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.ZoneLoop
 import com.alex.karoo.doppio.ui.ElementId
@@ -87,17 +86,6 @@ class PairFramesTest {
     }
 
     /** A shot that stands for frame [n] of [side]: an empty cup with its own words. */
-    /** A ride (KE-206): each frame for its time, then from the first again. */
-    @Test
-    fun aRideShowsEachFrameForItsTime() {
-        val ride = FieldLoop(hr, frameMs = 800)
-        val shown = mapOf(0L to 0, 799L to 0, 800L to 1, 3_999L to 4, 4_000L to 0, 40_800L to 1)
-        for ((ms, frame) in shown) assertEquals("$ms", frame, LoopFrames.at(ride, ms))
-        for ((ms, left) in mapOf(0L to 800L, 1L to 799L, 799L to 1L, 800L to 800L)) {
-            assertEquals("$ms", left, LoopFrames.untilNext(ride, ms))
-        }
-    }
-
     private fun frame(side: String, n: Int) = FieldShot(
         content = null,
         style = STYLE,

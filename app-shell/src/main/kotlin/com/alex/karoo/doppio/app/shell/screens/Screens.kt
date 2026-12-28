@@ -39,6 +39,9 @@ object Screens : ScreenRegistry<BuildCtx> {
         ScreenId.FIELD -> FieldScreen
         ScreenId.BLENDS -> BlendsScreen
         ScreenId.PICK_VALUE -> ValuePickerScreen
+        ScreenId.SPECIALS -> SpecialsScreen
+        ScreenId.SPECIAL -> SpecialScreen
+        ScreenId.SPECIAL_CARD -> SpecialCardScreen
         ScreenId.STYLE -> StyleScreen
         ScreenId.PRESETS -> PresetsScreen
         ScreenId.COLOUR -> ColourScreen

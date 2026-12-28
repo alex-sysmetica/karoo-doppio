@@ -1,7 +1,9 @@
 package com.alex.karoo.doppio.app.ride
 
 import android.content.Context
+import com.alex.karoo.doppio.app.core.model.FieldPlace
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.log.DebugLog
 import com.alex.karoo.doppio.kit.RideLogFile
 import java.util.concurrent.Executors
@@ -44,41 +46,51 @@ class FileRideLog(context: Context, private val debug: DebugLog) : RideLog {
 
     override val recording: Int get() = debug.recording
 
-    override fun count(slot: Slot?, c: Counter) = counts.count(slot, c)
+    override fun count(slot: FieldPlace?, c: Counter) = counts.count(slot, c)
 
     private companion object {
         const val COUNTERS_EVERY_MS = 60_000L
     }
 }
 
+/** A field in a log line: `slot=3` for Blend 3, `special=2` for specialty field 2. */
+internal val FieldPlace?.logged: String
+    get() = when (this) {
+        null -> "slot=-"
+        is Slot -> "slot=$n"
+        is SpecialSlot -> "special=$n"
+    }
+
 /**
- * The counts of a ride log, per slot and [Counter], with no `Context`. `null` is the slot of a
- * count that belongs to no slot. Any thread.
+ * The counts of a ride log, per field and [Counter], with no `Context`. `null` is the field of a
+ * count that belongs to none. Any thread.
  */
 class RideCounts {
-    private val totals = HashMap<Slot?, IntArray>()
-    private val changed = HashSet<Slot?>()
+    private val totals = HashMap<FieldPlace?, IntArray>()
+    private val changed = HashSet<FieldPlace?>()
 
     @Synchronized
-    fun count(slot: Slot?, c: Counter) {
+    fun count(slot: FieldPlace?, c: Counter) {
         totals.getOrPut(slot) { IntArray(Counter.entries.size) }[c.ordinal]++
         changed += slot
     }
 
     /**
-     * One line per slot whose counts changed since the last call, its totals so far:
+     * One line per field whose counts changed since the last call, its totals so far:
      * `counters slot=<n or -> <NAME>=<total> …`, the counters that are not zero, in [Counter]
-     * order. The slots in their order, the one of no slot last.
+     * order. The Blends in their order, then the specialty fields, the counts of no field last.
      */
     @Synchronized
     fun lines(): List<String> {
-        val slots = changed.sortedBy { it?.n ?: Int.MAX_VALUE }
+        val slots = changed.sortedWith(
+            compareBy({ if (it == null) 2 else if (it is SpecialSlot) 1 else 0 }, { it?.n }),
+        )
         changed.clear()
         return slots.map { slot ->
             val row = totals.getValue(slot)
             val parts = Counter.entries.filter { row[it.ordinal] > 0 }
                 .joinToString(" ") { "${it.name}=${row[it.ordinal]}" }
-            "counters slot=${slot?.n ?: "-"} $parts"
+            "counters ${slot.logged} $parts"
         }
     }
 }

@@ -190,6 +190,42 @@ class FieldPaletteTest {
         }
     }
 
+    /** The sign of a Trio (KE-201) has the rider's colour in every style. */
+    @Test
+    fun aSignIsTheRidersColourAndItsNameCanBeRead() {
+        for (def in ColourTableGen.rows) for (theme in Theme.entries) {
+            val palettes = Highlight.entries.flatMap { highlight ->
+                MainTone.entries.map { palette(theme, def.id, highlight, tone = it) }
+            }
+            val at = "${def.id.value} $theme"
+            val rider = if (theme == Theme.LIGHT) def.light else def.dark
+            assertEquals(at, listOf(rider), palettes.map { it.hex(ColourRole.Sign) }.distinct())
+            for (palette in palettes) {
+                val (sign, rim, ink) =
+                    listOf(ColourRole.Sign, ColourRole.SignRim, ColourRole.SignInk)
+                        .map { argb(palette.hex(it)) }
+                assertTrue("$at ${contrast(sign, ink)}", contrast(sign, ink) >= 4.5)
+                assertEquals(at, mix(sign, BLACK, 0.22), rim)
+                assertTrue(at, ink == BLACK || ink == WHITE)
+            }
+        }
+    }
+
+    /** The hills beside a sign are its colour, paler: the sign is seen first, they are seen. */
+    @Test
+    fun theHillsStayBehindTheSign() {
+        for (def in ColourTableGen.rows) for (theme in Theme.entries) {
+            val palette = palette(theme, def.id)
+            val (sign, hills, cell) =
+                listOf(ColourRole.Sign, ColourRole.SignHills, ColourRole.Cell)
+                    .map { argb(palette.hex(it)) }
+            val at = "${def.id.value} $theme"
+            assertEquals(at, mix(sign, cell, 0.6), hills)
+            assertTrue(at, contrast(hills, cell) < contrast(sign, cell))
+            assertTrue("$at ${contrast(hills, cell)}", contrast(hills, cell) >= 1.15)
+        }
+    }
+
     /**
      * A stored colour this build does not know is read as Karoo, the colour of the hex values
      * above, before it gets here. The palette does the same, so no field fails over a colour.

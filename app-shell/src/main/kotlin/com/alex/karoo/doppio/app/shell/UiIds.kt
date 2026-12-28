@@ -14,12 +14,20 @@ import com.alex.karoo.doppio.ui.PictureRef
  */
 object RowSlots {
     val FIELDS = IconSlot("row_fields")
+
+    /** Specialty fields: a page with a row of three cells and a mountain graph under it. */
+    val SPECIALS = IconSlot("row_special")
     val STYLE = IconSlot("row_style")
     val SETTINGS = IconSlot("row_settings")
     val HOUSE_BLEND = IconSlot("row_house_blend")
     val MAIN_VALUE = IconSlot("row_main_value")
     val SECOND_VALUE = IconSlot("row_second_value")
     val ON_TAP = IconSlot("row_on_tap")
+
+    /** The cards of a Trio: a field of three cells with that one filled. */
+    val CARD_LEFT = IconSlot("row_card_left")
+    val CARD_MIDDLE = IconSlot("row_card_middle")
+    val CARD_RIGHT = IconSlot("row_card_right")
     val PRESETS = IconSlot("row_presets")
     val NIGHT = IconSlot("row_night")
     val LANGUAGE = IconSlot("row_language")

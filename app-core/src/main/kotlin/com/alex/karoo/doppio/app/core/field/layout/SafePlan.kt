@@ -28,6 +28,7 @@ internal object SafePlan : FieldLayout {
         when (val content = spec.content) {
             is FieldContent.Unset -> unset(spec, le)
             is FieldContent.Values -> alone(spec, content, le)
+            is FieldContent.Cards -> throw IllegalArgumentException("SafePlan plans one card")
         }
 
     /** The tile's name has no short form: under Shorten it is fitted as Best fit does. */

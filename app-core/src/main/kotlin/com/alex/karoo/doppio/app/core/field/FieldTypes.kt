@@ -71,6 +71,26 @@ sealed interface FieldContent {
     ) : FieldContent
 
     /**
+     * A specialty field of cards (KE-201): each is a field of its own. Side by side, the left one
+     * first, they are in the Header style; one under the other, in a high field, in the rider's
+     * ([FieldStyle.inRows]). Where the cell has no room for a row, the first stands alone.
+     * [meters]: the cards whose zone has a bar per zone, by their number from 0, in place of
+     * [FieldStyle.zoneMeter], which is for one field. [focus]: the one card the app shows in full,
+     * the others faint; `null` on a ride page. [sign]: what tells the field by its name where the
+     * row has no room; `null`: nothing does, the first card is as any other field.
+     */
+    data class Cards(
+        val cards: List<Values>,
+        val meters: Set<Int> = emptySet(),
+        val focus: Int? = null,
+        val sign: RowSign? = null,
+    ) : FieldContent {
+        init {
+            require(cards.isNotEmpty()) { "FieldContent.Cards: no card" }
+        }
+    }
+
+    /**
      * A Blend without a main, on a ride page and in the Karoo's editor: the unset tile.
      * [glyph] is `IconId("dp_glyph")`; [hint] and [hintShort] are the hint pair.
      */
@@ -80,6 +100,36 @@ sealed interface FieldContent {
         val hint: String,
         val hintShort: String,
     ) : FieldContent
+}
+
+/**
+ * How a row of cards says which field it is in a cell without room for the row, where its first
+ * card alone looks like any other field: by its [name], as [look] has it. On a ride page it also
+ * says that the field is made for a wider place.
+ */
+data class RowSign(val name: String, val look: Look) {
+    enum class Look {
+        /** On a page, also in the editor: the first card, the name on a stripe over its corner. */
+        STRIPE,
+
+        /** In the list of fields: the whole row in small, with the name on a banner over it. */
+        SMALL_ROW,
+        ;
+
+        companion object {
+            /**
+             * The list of fields (SELECT DATA) shows every field in a view of 240 × 128 px (KOS
+             * 1.674), and nothing else tells it from the editor. A half-width cell of a page is
+             * 236 or 238 px wide. One without the Karoo's cards may be as large as the list's: in
+             * the editor it then has the small row, which says as well which field it is.
+             */
+            fun of(view: ViewInfo): Look =
+                if (view.preview && view.w == LIST_W && view.h == LIST_H) SMALL_ROW else STRIPE
+
+            private const val LIST_W = 240
+            private const val LIST_H = 128
+        }
+    }
 }
 
 /** A header name as the table holds it: the full name and its short steps, longest first. */
@@ -168,6 +218,8 @@ data class NameProbe(val main: String, val second: String?)
  * tenth: there a chip with [Second.Zone.tenth] is planned without them (`FieldEngine.placed`).
  * [ofAll]: for a field with a style of its own (KE-199) under Main size Same for all, the style of
  * all fields, which gives the one main size; `null`: this style gives it.
+ * [inRows]: for a row of cards, whose style this is where they stand side by side, their style
+ * where each is a row of its own (KE-201); `null`: the same.
  */
 data class FieldStyle(
     val layout: Layout,
@@ -185,6 +237,7 @@ data class FieldStyle(
     val mainBold: Int = 0,
     val secondBold: Int = 0,
     val ofAll: FieldStyle? = null,
+    val inRows: FieldStyle? = null,
 ) {
     init {
         require(mainBold in 0..BoldStroke.MAX && secondBold in 0..BoldStroke.MAX) {
@@ -348,7 +401,8 @@ sealed interface Shot
  * One field as an element of a screen shows it. [content] `null`: the app's empty cup, with
  * [emptyWords]; no plan is made. The rider's Bold main value and Bold second value travel in
  * [style] (`FieldStyle.mainBold`, `FieldStyle.secondBold`), so the plan draws them. [tapIcon]: the
- * field's tap icon ([TapMark]).
+ * field's tap icon ([TapMark]). [card]: of a row of cards ([FieldContent.Cards]), the only one
+ * that is shown, by its place from 0.
  */
 data class FieldShot(
     val content: FieldContent?,
@@ -358,6 +412,7 @@ data class FieldShot(
     val extra: FieldExtra? = null,
     val emptyWords: String? = null,
     val tapIcon: TapIcon? = null,
+    val card: Int? = null,
 ) : Shot
 
 /** One zone chip alone. */
@@ -373,4 +428,12 @@ object PreviewCell {
     const val KEY = "238x126"
     const val W = 238
     const val H = 126
+}
+
+/** The cell the app shows a specialty field in, and the width of one of its three cards there. */
+object SpecialCell {
+    const val KEY = "478x148"
+    const val W = 478
+    const val H = 148
+    const val CARD_W = 160
 }

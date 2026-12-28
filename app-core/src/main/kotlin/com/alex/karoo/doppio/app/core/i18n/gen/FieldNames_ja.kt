@@ -109,9 +109,46 @@ object FieldNamesJa : FieldNames {
             "zone" to FieldName("ゾーン", emptyList()),
         ),
         blendTemplate = "ブレンド{0}",
+        specialTemplate = "スペシャルティ{0}",
+        cards = mapOf(
+            "avg_cadence" to "平均",
+            "avg_hr" to "平均",
+            "avg_power" to "平均",
+            "avg_speed" to "平均",
+            "climb_height" to "標高差",
+            "descent_remaining" to "残り下降",
+            "descent_to_poi" to "POI下降",
+            "eta" to "到着",
+            "lap_ascent" to "L登坂",
+            "lap_descent" to "L下降",
+            "lap_distance" to "L距離",
+            "lap_max_cadence" to "L最大",
+            "lap_max_elevation" to "L最高",
+            "lap_max_hr" to "L最大",
+            "lap_max_power" to "L最大",
+            "lap_max_speed" to "L最高",
+            "lap_min_elevation" to "L最低",
+            "lap_number" to "L番号",
+            "lap_vam" to "L VAM",
+            "lap_w_kg" to "L W/KG",
+            "last_lap_ascent" to "前登坂",
+            "last_lap_descent" to "前下降",
+            "last_lap_np" to "前NP",
+            "last_lap_time" to "前LAP",
+            "max_power" to "最大",
+            "max_speed" to "最高速",
+            "power_10s" to "10秒W",
+            "power_3s" to "3秒W",
+            "target_hr" to "目標",
+            "target_power" to "目標W",
+        ),
     )
 
     override fun name(id: FieldNameId): FieldName = rows.name(id)
 
+    override fun card(id: FieldNameId): FieldName = rows.card(id)
+
     override fun blend(n: Int): String = rows.blend(n)
+
+    override fun special(n: Int): String = rows.special(n)
 }

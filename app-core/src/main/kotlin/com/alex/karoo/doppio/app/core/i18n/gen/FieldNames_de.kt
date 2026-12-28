@@ -144,9 +144,61 @@ object FieldNamesDe : FieldNames {
             "zone" to FieldName("ZONE", emptyList()),
         ),
         blendTemplate = "BLEND {0}",
+        specialTemplate = "SPECIALTY {0}",
+        cards = mapOf(
+            "ascent_to_poi" to "HM POI",
+            "avg_power" to "Ø-WATT",
+            "avg_speed" to "Ø-V",
+            "battery_left" to "REICHT",
+            "cadence" to "TF",
+            "climb_height" to "ANST.",
+            "descent_to_poi" to "TM POI",
+            "distance" to "DIST.",
+            "eta" to "ANK.",
+            "eta_at_poi" to "POI AN",
+            "eta_at_top" to "TOP AN",
+            "grade" to "STEIG.",
+            "grade_to_top" to "TOP %",
+            "height_to_top" to "HM TOP",
+            "interval_left" to "REST",
+            "lap_ascent" to "HM RD",
+            "lap_avg_cadence" to "TF RD",
+            "lap_avg_hr" to "HF RD",
+            "lap_avg_power" to "W RD",
+            "lap_avg_speed" to "V RD",
+            "lap_descent" to "TM RD",
+            "lap_distance" to "DIST RD",
+            "lap_max_cadence" to "MAX RD",
+            "lap_max_elevation" to "MAX RD",
+            "lap_max_hr" to "MAX RD",
+            "lap_max_power" to "MAX RD",
+            "lap_max_speed" to "MAX RD",
+            "lap_min_elevation" to "MIN RD",
+            "lap_np" to "NP RD",
+            "lap_vam" to "VAM RD",
+            "lap_w_kg" to "W/KG RD",
+            "last_lap_cadence" to "TF LR",
+            "last_lap_distance" to "DIST LR",
+            "last_lap_np" to "NP LR",
+            "last_lap_speed" to "V LR",
+            "power" to "WATT",
+            "power_10s" to "10S W",
+            "power_3s" to "3S W",
+            "ride_time" to "ZEIT",
+            "speed" to "TEMPO",
+            "sunrise" to "AUFG.",
+            "sunset" to "UNTERG.",
+            "target_power" to "ZIEL W",
+            "time_to_dest" to "ZIEL IN",
+            "time_to_top" to "TOP IN",
+        ),
     )
 
     override fun name(id: FieldNameId): FieldName = rows.name(id)
 
+    override fun card(id: FieldNameId): FieldName = rows.card(id)
+
     override fun blend(n: Int): String = rows.blend(n)
+
+    override fun special(n: Int): String = rows.special(n)
 }

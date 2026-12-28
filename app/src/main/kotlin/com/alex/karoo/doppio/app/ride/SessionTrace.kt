@@ -21,6 +21,7 @@ import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.FieldPlace
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.values.Reading
 import java.util.concurrent.atomic.AtomicInteger
@@ -50,8 +51,9 @@ enum class End {
  * The lines one [FieldSession] writes to the debug log, through [RideLog.d]: its view, whether it
  * is on screen, each change of its readings, each new frame, each failure and its end.
  *
- * Every line has the session's number and its Blend, `s=17 slot=3`: one Blend can stand on
- * several pages, and the Karoo can start a view before it stops the one it replaces.
+ * Every line has the session's number and its field, `s=17 slot=3` for a Blend and `s=17 special=2`
+ * for a specialty field, whose cards are told one after the other: one field can stand on several
+ * pages, and the Karoo can start a view before it stops the one it replaces.
  *
  * Only changes are written. A recording that starts while the session runs begins with the view,
  * the readings and the frame on screen, at the latest with the next resend, so it holds the
@@ -70,32 +72,30 @@ enum class End {
  */
 class SessionTrace(
     private val log: RideLog,
-    private val slot: Int,
+    slot: FieldPlace,
     private val view: ViewInfo,
     private val cell: String,
     private val cellExact: Boolean,
     private val now: () -> Long,
 ) {
-    private val who = "s=${numbers.incrementAndGet()} slot=$slot"
+    private val who = "s=${numbers.incrementAndGet()} ${slot.logged}"
 
     /** The recording that has this session's state, 0 for none. */
     private var told = 0
 
     // The last inputs and the last frame, kept while nothing is recorded too: a new recording
     // begins with them.
-    private var cfg: FieldConfig? = null
-    private var mainNow: Reading? = null
-    private var secondNow: Reading? = null
+    private var cards: List<FieldConfig>? = null
+    private var readings: List<Reading?> = emptyList()
     private var visible = false
     private var drawn: Drawn? = null
 
-    /** The Blend has, or had, a private value: how many frames went out stays unsaid. */
+    /** The field has, or had, a private value: how many frames went out stays unsaid. */
     private var hid = false
 
     // What the last lines said.
     private var shown: Boolean? = null
-    private var main: String? = null
-    private var second: String? = null
+    private val said = HashMap<String, String>()
     private var frame: Frame? = null
     private var name: String? = null
     private val failures = HashMap<String, Int>()
@@ -125,7 +125,7 @@ class SessionTrace(
 
     /** A frame that went out, as the session has it. */
     private class Drawn(
-        val cfg: FieldConfig,
+        val cards: List<FieldConfig>,
         val content: FieldContent,
         val style: FieldStyle,
         val palette: PaletteSpec,
@@ -145,14 +145,16 @@ class SessionTrace(
     @Synchronized
     fun stoodIn() = quietly { if (recording()) log.d { "view.standin $who" } }
 
-    /** The two readings as they came, and whether the view is on screen. */
+    /**
+     * The [readings] as they came, a main and a second per card of [cards], and whether the view is
+     * on screen. A Blend is one card.
+     */
     @Synchronized
-    fun inputs(cfg: FieldConfig, main: Reading?, second: Reading?, visible: Boolean) = quietly {
-        this.cfg = cfg
-        mainNow = main
-        secondNow = second
+    fun inputs(cards: List<FieldConfig>, readings: List<Reading?>, visible: Boolean) = quietly {
+        this.cards = cards
+        this.readings = readings
         this.visible = visible
-        hid = hid || hides(cfg)
+        hid = hid || cards.any(::hides)
         if (recording()) {
             tellInputs()
             val since = now() - stepAt
@@ -164,11 +166,11 @@ class SessionTrace(
     }
 
     /**
-     * The Blend has a [PRIVATE] value now. Its frames are not counted either: a length of time
+     * The field has a [PRIVATE] value now. Its frames are not counted either: a length of time
      * changes once a minute, and each second once it is under the hour.
      */
     val hides: Boolean
-        @Synchronized get() = cfg?.let(::hides) == true
+        @Synchronized get() = cards?.any(::hides) == true
 
     // A frame's way, step by step. The times are read while nothing is recorded too: they cost
     // less than asking.
@@ -215,12 +217,12 @@ class SessionTrace(
 
     /**
      * A new frame has gone out. It is written when it looks different from the last one written,
-     * with what changed. [cfg] is the Blend [content] was made from: after a failed assembly the
-     * one before.
+     * with what changed. [cards] are what [content] was made from: after a failed assembly the ones
+     * before.
      */
     @Synchronized
     fun drew(
-        cfg: FieldConfig,
+        cards: List<FieldConfig>,
         content: FieldContent,
         style: FieldStyle,
         palette: PaletteSpec,
@@ -228,27 +230,29 @@ class SessionTrace(
         tap: FieldTap?,
         plan: FieldPlan,
     ) = quietly {
-        drawn = Drawn(cfg, content, style, palette, safe, tap, plan)
+        drawn = Drawn(cards, content, style, palette, safe, tap, plan)
         if (recording()) tellDrawn()
     }
 
     private fun tellDrawn() {
         val drawn = drawn ?: return
         val next = drawn.run {
-            // The safe plan has no tap icon.
-            val tapIcon = TapMark.of(cfg).takeIf { !safe }
+            // The safe plan has no tap icon, and neither has a card.
+            val tapIcon = cards.singleOrNull()?.let(TapMark::of).takeIf { !safe }
             val colours = palette.copy(theme = Theme.LIGHT)
-            Frame(hidden(cfg, content), style, colours, safe, tap, tapIcon)
+            Frame(hidden(cards, content), style, colours, safe, tap, tapIcon)
         }
         val last = frame
         if (next == last) return
         frame = next
-        val cfg = drawn.cfg
-        val fit = drawn.plan.fit
-        val hides = hides(cfg)
+        val cards = drawn.cards
+        // One fit per card drawn: the first alone where the row has no room.
+        val fits = drawn.plan.cards.map { it.plan.fit }.ifEmpty { listOf(drawn.plan.fit) }
+        val hides = cards.any(::hides)
         // How long the name is, and how large the values are, follows the length of their texts.
-        val named = fit.name.replace('\n', '/')
-            .takeIf { cfg.main !in SWITCHING && (name == null || !hides && it != name) }
+        val named = fits.joinToString(" | ") { it.name.replace('\n', '/') }.takeIf {
+            cards.none { card -> card.main in SWITCHING } && (name == null || !hides && it != name)
+        }
         if (named != null) name = named
         log.d {
             buildString {
@@ -257,9 +261,11 @@ class SessionTrace(
                 if (hides) {
                     append(" fit=private")
                 } else {
-                    val second = fit.secondText?.let(::quoted) ?: "none"
-                    if (cfg.second != null) append(" drawn=$second")
-                    append(" fit=${fit.main}/${fit.second}")
+                    if (cards.any { it.second != null }) {
+                        val seconds = fits.map { it.secondText?.let(::quoted) ?: "none" }
+                        append(" drawn=${seconds.joinToString(" | ")}")
+                    }
+                    append(" fit=${fits.joinToString("|") { "${it.main}/${it.second}" }}")
                 }
                 if (named != null) append(" name=\"$named\"")
                 if (next.safe) append(" safe=true")
@@ -303,8 +309,7 @@ class SessionTrace(
     private fun tellState() {
         told = log.recording
         shown = null
-        main = null
-        second = null
+        said.clear()
         frame = null
         name = null
         failures.clear()
@@ -319,13 +324,17 @@ class SessionTrace(
 
     /** What is new of the last inputs: on or off screen, and each reading. */
     private fun tellInputs() {
-        val cfg = cfg ?: return
+        val cards = cards ?: return
         if (visible != shown) {
             shown = visible
             log.d { "view.visible $who $visible" }
         }
-        main = reading("main", cfg.main, mainNow, main)
-        second = reading("second", cfg.second, secondNow, second)
+        cards.forEachIndexed { i, card ->
+            // As the record's keys are named: main and second, then main2 and second2.
+            val n = if (i == 0) "" else "${i + 1}"
+            reading("main$n", card.main, readings.getOrNull(2 * i))
+            reading("second$n", card.second, readings.getOrNull(2 * i + 1))
+        }
     }
 
     private inline fun quietly(block: () -> Unit) {
@@ -344,15 +353,14 @@ class SessionTrace(
 
     private fun took(): Long = now() - stepAt
 
-    /** Writes [id]'s reading when it is not what [before] said. Returns what it says now. */
-    private fun reading(role: String, id: ValueId?, reading: Reading?, before: String?): String {
+    /** Writes [id]'s reading when it is not what the last line of its [role] said. */
+    private fun reading(role: String, id: ValueId?, reading: Reading?) {
         val apart = wordApart(id, reading)
         val state = "${id?.value ?: "-"} ${apart ?: state(reading)}"
-        if (state != before) {
+        if (said.put(role, state) != state) {
             // The raw number once, when a value begins: its unit is the Karoo's word against ours.
             log.d { "reading $who $role=$state${if (apart == null) raw(id, reading) else ""}" }
         }
-        return state
     }
 
     companion object {
@@ -431,8 +439,15 @@ class SessionTrace(
          * [content] with one word for each private value, and without the name and the icon of a
          * value that switches. No data stays what it is, but for a value of the sun.
          */
-        private fun hidden(cfg: FieldConfig, content: FieldContent): FieldContent {
-            if (content !is FieldContent.Values) return content
+        private fun hidden(cards: List<FieldConfig>, content: FieldContent): FieldContent =
+            when (content) {
+                is FieldContent.Unset -> content
+                is FieldContent.Values -> hidden(cards.first(), content)
+                is FieldContent.Cards ->
+                    content.copy(cards = cards.zip(content.cards) { cfg, c -> hidden(cfg, c) })
+            }
+
+        private fun hidden(cfg: FieldConfig, content: FieldContent.Values): FieldContent.Values {
             val switches = cfg.main in SWITCHING
             val second = content.second?.let {
                 if (cfg.second in SUN) {
@@ -531,6 +546,7 @@ class SessionTrace(
                 val second = content.second?.let { " second=${text(it)}" }.orEmpty()
                 "main=${text(content.main)}$second"
             }
+            is FieldContent.Cards -> content.cards.joinToString(" | ", transform = ::texts)
         }
 
         private fun text(main: MainText): String = when (main) {

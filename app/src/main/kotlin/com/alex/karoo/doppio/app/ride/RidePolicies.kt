@@ -51,9 +51,9 @@ enum class ShortRow { SPLIT_FIT_END, DRAW_SHORT }
 enum class OwnStream { STREAMING_EMPTY, NONE, NOT_AVAILABLE }
 
 /**
- * What a view in the Karoo's page editor gets. [STILL]: a still frame of the samples, drawn again
- * when the field's look changes (a colour picked in Doppio meanwhile), until the Karoo stops the
- * view as the editor closes. [LOOP]: the normal loop.
+ * What a view in the Karoo's page editor or its list of fields gets. [STILL]: a still frame of
+ * the samples, drawn again when the field's look changes (a colour picked in Doppio meanwhile),
+ * until the Karoo stops the view as the page closes. [LOOP]: the normal loop.
  */
 enum class Preview { STILL, LOOP }
 

@@ -150,9 +150,48 @@ object FieldNamesPl : FieldNames {
             "zone" to FieldName("STREFA", emptyList()),
         ),
         blendTemplate = "BLEND {0}",
+        specialTemplate = "SPECIALTY {0}",
+        cards = mapOf(
+            "ascent_to_poi" to "WZN. POI",
+            "avg_hr" to "ŚR. TĘT.",
+            "avg_speed" to "V ŚR.",
+            "cadence" to "KAD.",
+            "climb_height" to "PODJ.",
+            "descent_remaining" to "POZ. ZJ.",
+            "descent_to_poi" to "ZJ. POI",
+            "distance" to "DYST.",
+            "elevation" to "WYS.",
+            "eta" to "W CELU",
+            "grade_to_top" to "ŚR. %",
+            "height_to_top" to "W GÓRĘ",
+            "interval" to "INT.",
+            "lap_ascent" to "WZN OKR",
+            "lap_avg_speed" to "V OKR.",
+            "lap_distance" to "DYS. OKR",
+            "lap_max_cadence" to "MAX OKR",
+            "lap_max_elevation" to "MAX OKR",
+            "lap_max_hr" to "MAX OKR",
+            "lap_max_power" to "MAX OKR",
+            "lap_max_speed" to "MAX OKR",
+            "lap_min_elevation" to "MIN OKR",
+            "lap_vam" to "VAM OKR",
+            "last_lap_ascent" to "WZN OST",
+            "last_lap_cadence" to "KAD OST",
+            "last_lap_distance" to "DYS. OST",
+            "last_lap_speed" to "V OST.",
+            "max_power" to "MOC MAX",
+            "speed" to "PRĘDK.",
+            "target_power" to "CEL W",
+            "time_of_day" to "GODZ.",
+            "time_to_poi" to "POI ZA",
+        ),
     )
 
     override fun name(id: FieldNameId): FieldName = rows.name(id)
 
+    override fun card(id: FieldNameId): FieldName = rows.card(id)
+
     override fun blend(n: Int): String = rows.blend(n)
+
+    override fun special(n: Int): String = rows.special(n)
 }

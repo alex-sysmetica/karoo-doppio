@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourDef
 import com.alex.karoo.doppio.app.core.model.ColourId
@@ -61,7 +62,7 @@ class StoreFixtureTest {
                 FieldConfig(),
                 FieldConfig(),
                 FieldConfig(ValueId("SUNRISE"), ValueId("doppio:DRAIN")),
-            ),
+            ) + List(5) { FieldConfig() },
             read.snapshot.fields,
         )
         assertEquals(
@@ -115,7 +116,7 @@ class StoreFixtureTest {
             listOf(
                 FieldConfig(ValueId("LAP_SPEED"), ValueId("AVERAGE_SPEED")),
                 FieldConfig(ValueId("POWER")),
-            ) + List(8) { FieldConfig() },
+            ) + List(13) { FieldConfig() },
             read.snapshot.fields,
         )
         assertEquals(
@@ -154,7 +155,7 @@ class StoreFixtureTest {
         assertEquals(emptyList<String>(), read.corrupt)
         assertEquals(
             listOf(FieldConfig(ValueId("AVERAGE_HR"), ValueId("MAX_HR_LAP"))) +
-                List(9) { FieldConfig() },
+                List(14) { FieldConfig() },
             read.snapshot.fields,
         )
         assertEquals(
@@ -199,7 +200,7 @@ class StoreFixtureTest {
             ) + List(6) { FieldConfig() } +
                 FieldConfig(
                     ValueId("doppio:AUTO_CLIMB_TO_POI"), ValueId("doppio:AUTO_CLIMB_LEFT"),
-                ),
+                ) + List(5) { FieldConfig() },
             read.snapshot.fields,
         )
         assertEquals(
@@ -245,7 +246,7 @@ class StoreFixtureTest {
                     tap = TapIds.RING_BELL, bellVolume = 3,
                     style = StylePatch(colour = ColourId("karoo")),
                 ),
-            ) + List(6) { FieldConfig() },
+            ) + List(Blends.COUNT - 4) { FieldConfig() },
             read.snapshot.fields,
         )
         assertEquals(

@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.core.guard
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupTableGen
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
@@ -31,7 +32,8 @@ import org.junit.Test
  * - From the symbols of `:app-core`: `value`, `colour`, `preset`, `lang`, `picture` (the
  *   constants of the tables), `group` and `category` (the group table), the `file`, `key`
  *   and `enum` lines of `doppio` and `doppio_runtime` ([SettingsCodec]), `tap` (the On tap
- *   choices a [FieldConfig] stores, [TapIds.OFFERED]).
+ *   choices a [FieldConfig] stores, [TapIds.OFFERED]), `special` (the kinds of specialty field,
+ *   [SpecialIds.OFFERED]).
  * - From the repository read as text, as `:app-core` has no `BuildConfig` and no ride kit:
  *   `application` (`app/build.gradle.kts`), `extension` and `type` (`gradle.properties`),
  *   `action` (the update card's, from the ride kit's `UpdateNames.kt`, and each action the app's
@@ -144,7 +146,8 @@ class FrozenIdsTest {
             "$PROPERTIES has no $name"
         }
         val typePrefix = property("doppio.typePrefix")
-        val types = (1..property("doppio.fieldCount").toInt()).map { "$typePrefix$it" }
+        val types = (1..property("doppio.fieldCount").toInt()).map { "$typePrefix$it" } +
+            (1..property("doppio.specialCount").toInt()).map { "${typePrefix}special-$it" }
         val release = File(ROOT, RELEASE_MANIFEST).readText()
         val assets = constants(release, "\\w+_ASSET", RELEASE_MANIFEST)
         return mapOf(
@@ -166,6 +169,7 @@ class FrozenIdsTest {
             "lang" to constantsOf(LangIds),
             "picture" to constantsOf(PictureIds),
             "tap" to TapIds.OFFERED.map { it.value }.toSet(),
+            "special" to SpecialIds.OFFERED.map { it.value }.toSet(),
         )
     }
 
@@ -192,7 +196,7 @@ class FrozenIdsTest {
 
         val FAMILIES = setOf(
             "action", "application", "asset", "category", "colour", "enum", "extension", "file",
-            "group", "key", "lang", "picture", "preset", "tap", "type", "value",
+            "group", "key", "lang", "picture", "preset", "special", "tap", "type", "value",
         )
 
         /** The repository root: the test runs in the module's folder. */

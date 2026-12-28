@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.field.layout.BaselineLayout
+import com.alex.karoo.doppio.app.core.field.layout.CardRow
 import com.alex.karoo.doppio.app.core.field.layout.Cells
 import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
 import com.alex.karoo.doppio.app.core.field.layout.FieldLayout
@@ -10,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.layout.HeaderOptions
 import com.alex.karoo.doppio.app.core.field.layout.LayoutEnv
 import com.alex.karoo.doppio.app.core.field.layout.NameLines
 import com.alex.karoo.doppio.app.core.field.layout.NameMode
+import com.alex.karoo.doppio.app.core.field.layout.RowSigns
 import com.alex.karoo.doppio.app.core.field.layout.SafePlan
 import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.field.layout.TapIconPlace
@@ -84,14 +86,93 @@ class FieldEngine(
         Cells.of(resolved.metrics, resolved.exact, le)
     }
 
+    /**
+     * Whether a row of cards ([FieldContent.Cards]) has room in the cell of [resolved]. Where it
+     * has none, a field on a ride page draws its first card alone. Never throws.
+     */
+    fun hasRoomForRow(resolved: ResolvedCell): Boolean = CardRow.hasRoom(resolved.metrics)
+
     /** May throw. Memoised by text shape. */
-    fun plan(spec: FieldSpec): FieldPlan = call {
-        val shown = yielded(spec)
-        plan(shown, layoutFor(shown))
-    }
+    fun plan(spec: FieldSpec): FieldPlan = call { each(spec, ::planned) }
 
     /** Never throws: the name on one line by Best fit, the main alone at its alone size. */
-    fun safePlan(spec: FieldSpec): FieldPlan = call { plan(spec, SafePlan) }
+    fun safePlan(spec: FieldSpec): FieldPlan = call {
+        // Without its sign: a failure there must not cost the field its values.
+        val row = spec.content as? FieldContent.Cards
+        each(if (row == null) spec else spec.copy(content = row.copy(sign = null))) {
+            plan(it, SafePlan)
+        }
+    }
+
+    /**
+     * [one] of [spec], or a row of cards with [one] of each ([CardRow]). A card's cell has the
+     * numbers of a half-width one, and no card has a tap icon: its number fills it. Cards one
+     * under the other are fields as any other, each in the style and the cell of a row of the
+     * page. Where the row has no room the first card is the field, tap icon and all, or what the
+     * row's sign makes of it ([RowSigns]).
+     */
+    private fun each(spec: FieldSpec, one: (FieldSpec) -> FieldPlan): FieldPlan {
+        val row = spec.content as? FieldContent.Cards ?: return one(spec)
+        val stacked = CardRow.stacked(spec.cell.m, row.cards.size, le)
+        val own = if (stacked) spec.style.inRows ?: spec.style else spec.style
+        fun style(card: Int) = own.copy(zoneMeter = card in row.meters, inRows = null)
+        val places = CardRow.places(spec.cell.m, row.cards.size, le) ?: run {
+            val first = spec.copy(content = row.cards.first(), style = style(0))
+            return when (row.sign?.look) {
+                null -> one(first)
+                RowSign.Look.STRIPE -> RowSigns.striped(row.sign.name, first, le, one)
+                RowSign.Look.SMALL_ROW -> small(spec, row, row.sign.name, one)
+            }
+        }
+        val slash = row.cards.any { hasSlash(it.second) }
+        val rules =
+            own.secondaryRules.let { if (stacked) it else SecondaryRules.inCard(it, slash) }
+        val cards = places.mapIndexed { i, place ->
+            val card = spec.copy(
+                cell = Cells.of(place.cell, spec.cell.exact, le), content = row.cards[i],
+                style = style(i).copy(secondaryRules = rules), tapIcon = null,
+            )
+            PlacedCard(place.x, inCard(card, one), y = place.y)
+        }
+        return CardRow.plan(
+            spec.cell.m.w, spec.cell.m.h, cards, lines = !spec.env.cardsOff, focus = row.focus,
+            le = le,
+        )
+    }
+
+    /** Whether [second] is fitted as a text with a "/": a held one still is as its last. */
+    private fun hasSlash(second: Second?): Boolean = when (second) {
+        is Second.Text -> '/' in second.text
+        is Second.Held -> hasSlash(second.last)
+        is Second.Zone, is Second.Missing, null -> false
+    }
+
+    /** The [row] as the app shows it, in small under its [name]. */
+    private fun small(
+        spec: FieldSpec,
+        row: FieldContent.Cards,
+        name: String,
+        one: (FieldSpec) -> FieldPlan,
+    ): FieldPlan {
+        val cell = Cells.of(checkNotNull(cells.byKey(SpecialCell.KEY)), spec.cell.exact, le)
+        val whole = spec.copy(cell = cell, content = row.copy(sign = null), tapIcon = null)
+        return RowSigns.small(spec.cell.m, name, each(whole, one), le)
+    }
+
+    /**
+     * [one] of a [card] of a row. A zone gets smaller to keep the bars the rider chose for it.
+     * Where they have no room at the smallest size either they go, and the number stays.
+     */
+    private fun inCard(card: FieldSpec, one: (FieldSpec) -> FieldPlan): FieldPlan {
+        val plan = one(card)
+        if (!card.style.zoneMeter || plan.fit.secondText != null) return plan
+        return one(card.copy(style = card.style.copy(zoneMeter = false)))
+    }
+
+    private fun planned(spec: FieldSpec): FieldPlan {
+        val shown = yielded(spec)
+        return plan(shown, layoutFor(shown))
+    }
 
     /**
      * The one main size of [cell] under Main size Same for all. Baseline only: a Header style
@@ -145,6 +226,7 @@ class FieldEngine(
         val values = when (val content = spec.content) {
             is FieldContent.Unset -> return EmptyLayout
             is FieldContent.Values -> content
+            is FieldContent.Cards -> throw IllegalArgumentException("each card has its own layout")
         }
         val header = spec.style.layout == Layout.HEADER
         val second = values.second
@@ -227,6 +309,7 @@ class FieldEngine(
                 icons = content.icons.map { place(it, style, header) },
                 second = content.second?.let { placed(it, style, header) },
             )
+            is FieldContent.Cards -> throw IllegalArgumentException("each card is placed alone")
         }
 
     private fun placed(second: Second, style: FieldStyle, header: Boolean): Second = when (second) {

@@ -15,11 +15,13 @@ import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FakeMetrics
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.FieldMetrics
+import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.Fill
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.FixtureMetrics
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
@@ -39,12 +41,19 @@ import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.FieldPlace
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialId
+import com.alex.karoo.doppio.app.core.model.SpecialIds
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
+import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
@@ -77,6 +86,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
@@ -1737,6 +1747,349 @@ class FieldSessionTest(private val measured: Measured) {
         assertEquals(found.toSet() - open, SessionTrace.PRIVATE)
     }
 
+    // A specialty field (KE-201).
+
+    /**
+     * A rig of specialty field 2 with [config], in the full-width cell [view]. The recorded
+     * measurements hold no card of a row, so these cases run over [Measured.FAKE] alone.
+     */
+    private fun TestScope.special(
+        config: SpecialConfig = TRIO,
+        view: ViewInfo = WIDE,
+        policies: RidePolicies = AT_ONCE,
+    ): Rig {
+        assumeTrue("no recorded card", measured == Measured.FAKE)
+        return Rig(this, FieldConfig(), view, policies, null, measured, PLACE).apply {
+            store.edit { special(PLACE) { config } }
+        }
+    }
+
+    /** One line of the main and the second value of each card, as the field is spoken. */
+    private fun Rig.cards(): List<String> = sink.last.description.split(". ")
+
+    @Test
+    fun aTrioDrawsAndSaysItsThreeCards() = runTest {
+        val rig = special()
+        rig.start()
+        assertEquals(listOf("SPEED, --, --", "HR, --", "CAD, --"), rig.cards())
+        rig.send(ValueIds.SPEED, 10.0)
+        rig.send(ValueIds.AVERAGE_SPEED, 5.0)
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.CADENCE, 88.0)
+        advance(1_000)
+        assertEquals(listOf("SPEED, 36.0, 18.0", "HR, 142", "CAD, 88"), rig.cards())
+        assertEquals(3, rig.sink.last.plan.cards.size)
+        assertEquals(rig.sink.frames.size, rig.log.count(Counter.FRAME, PLACE))
+        assertEquals(0, rig.log.count(Counter.FRAME, Slot(2)))
+        rig.assertHappy()
+    }
+
+    /** Its first frame waits for the numbers of all its cards, and a silent one holds it once. */
+    @Test
+    fun theFirstFrameOfATrioWaitsForAllItsNumbers() = runTest {
+        val rig = special(policies = RidePolicies())
+        rig.start()
+        advance(60)
+        rig.send(ValueIds.SPEED, 10.0)
+        rig.send(ValueIds.AVERAGE_SPEED, 5.0)
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(40)
+        assertEquals("a card has no number yet", emptyList<Long>(), rig.sink.times)
+        rig.send(ValueIds.CADENCE, 88.0)
+        assertEquals(listOf(100L), rig.sink.times)
+        assertEquals(listOf("SPEED, 36.0, 18.0", "HR, 142", "CAD, 88"), rig.cards())
+
+        // Another value in one card waits for its number, another tap for nothing.
+        advance(3_000)
+        val frames = rig.sink.frames.size
+        rig.store.edit { special(PLACE) { it.withCard(2) { FieldConfig(ValueIds.AVERAGE_HR) } } }
+        advance(100)
+        assertEquals(frames, rig.sink.frames.size)
+        advance(150)
+        assertEquals(frames + 1, rig.sink.frames.size)
+        advance(2_000)
+        rig.store.edit { special(PLACE) { it.withCard(0) { c -> c.copy(tap = TapIds.RING_BELL) } } }
+        runCurrent()
+        assertEquals(testScheduler.currentTime, rig.sink.times.last())
+        rig.assertHappy()
+    }
+
+    /** What stands beside a zone is the card's own choice (KE-202), and a new one is sent. */
+    @Test
+    fun eachCardDrawsItsOwnZoneDetail() = runTest {
+        fun zone(detail: ZoneDetail) =
+            FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE, zoneDetail = detail)
+        val config = SpecialConfig(
+            SpecialIds.TRIO,
+            listOf(ZoneDetail.NONE, ZoneDetail.TENTHS, ZoneDetail.METER).map(::zone),
+        )
+        val rig = special(config)
+        // The smallest size: a tenth fits in the wide letters of the fake font.
+        rig.store.edit { style { it.copy(secondarySize = SecondarySize.MINUS_3) } }
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.HR_ZONE, zoneRaw(3) + 0.45)
+        advance(1_000)
+        fun bars() = rig.sink.last.plan.cards.map { card ->
+            card.plan.ops.count { it is DrawOp.Box && it.role is ColourRole.ZoneInk }
+        }
+        assertEquals(listOf("HR, 142, ZONE 3", "HR, 142, ZONE 3.4", "HR, 142, ZONE 3"), rig.cards())
+        assertEquals(listOf(0, 0, 5), bars())
+        rig.store.edit { special(PLACE) { it.withCard(0) { zone(ZoneDetail.METER) } } }
+        advance(1_000)
+        assertEquals(listOf(5, 0, 5), bars())
+        rig.assertHappy()
+    }
+
+    /** The Karoo's own header stays over a late one: no shapes are drawn for a row of cards. */
+    @Test
+    fun aLateTrioHasNoStandIn() = runTest {
+        val rig = special()
+        rig.lane.busy = true
+        rig.start()
+        advance(5_000)
+        assertTrue(rig.sink.standIns.isEmpty())
+        assertTrue(rig.sink.frames.isEmpty())
+        rig.lane.busy = false
+        runCurrent()
+        assertEquals(3, rig.sink.last.plan.cards.size)
+        rig.assertHappy()
+    }
+
+    /** The main value of any card leads: a second value alone waits, as in a Blend. */
+    @Test
+    fun aMainValueOfAnyCardGoesOutAtOnceAndASecondWaits() = runTest {
+        val rig = special()
+        rig.start()
+        rig.send(ValueIds.CADENCE, 88.0)
+        rig.send(ValueIds.AVERAGE_SPEED, 6.0)
+        advance(3_000)
+        rig.send(ValueIds.CADENCE, 90.0)
+        val sent = rig.sink.frames.size
+        assertEquals("CAD, 90", rig.cards()[2])
+        advance(2_000)
+        rig.send(ValueIds.AVERAGE_SPEED, 5.0)
+        advance(500)
+        assertEquals("not yet", sent, rig.sink.frames.size)
+        advance(500)
+        assertEquals(sent + 1, rig.sink.frames.size)
+        assertEquals("SPEED, --, 18.0", rig.cards()[0])
+        rig.assertHappy()
+    }
+
+    /** A cell without room for a row: the first card is the whole field, under the field's name. */
+    @Test
+    fun aNarrowCellShowsTheFirstCardAlone() = runTest {
+        val rig = special(view = VIEW)
+        rig.start()
+        rig.send(ValueIds.SPEED, 10.0)
+        advance(1_000)
+        assertEquals(listOf("TRIO", "SPEED, 36.0, --"), rig.cards())
+        assertEquals(emptyList<Any>(), rig.sink.last.plan.cards)
+        rig.assertHappy()
+    }
+
+    /** The cards nobody sees hold nothing up there, and no change of theirs sends the field. */
+    @Test
+    fun aNarrowCellReadsItsFirstCardAlone() = runTest {
+        val rig = special(view = VIEW, policies = RidePolicies())
+        rig.start()
+        advance(60)
+        rig.send(ValueIds.SPEED, 10.0)
+        rig.send(ValueIds.AVERAGE_SPEED, 5.0)
+        assertEquals("not for the other cards' numbers", listOf(60L), rig.sink.times)
+        advance(2_000)
+        val sent = rig.sink.frames.size
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.CADENCE, 88.0)
+        advance(100)
+        assertEquals("the same picture again", sent, rig.sink.frames.size)
+        rig.send(ValueIds.SPEED, 11.0)
+        assertEquals("at once", testScheduler.currentTime, rig.sink.times.last())
+        assertEquals(listOf("TRIO", "SPEED, 39.6, 18.0"), rig.cards())
+        rig.assertHappy()
+    }
+
+    @Test
+    fun anEmptyPlaceSaysItsNameAndATapOpensItsPage() = runTest {
+        for (config in listOf(SpecialConfig(), TRIO.copy(kind = SpecialId("dial")))) {
+            val rig = special(config)
+            rig.start()
+            assertTrue(rig.cards()[0], rig.cards()[0].startsWith("SPECIALTY 2, "))
+            assertEquals(PageLink.SPECIAL, (rig.sink.last.tap as TapTarget).link)
+            assertEquals(PLACE, (rig.sink.last.tap as TapTarget).slot)
+            rig.assertHappy()
+        }
+    }
+
+    /** On tap is the field's: kept in the first card, and no card shows an icon of it. */
+    @Test
+    fun aTapOnATrioDoesWhatItsFirstCardHolds() = runTest {
+        val bell = TRIO.withCard(0) {
+            it.copy(tap = TapIds.RING_BELL, bellVolume = 3, tapIcon = true)
+        }
+        val rig = special(bell)
+        rig.start()
+        assertEquals(RingBell(3), rig.sink.last.tap)
+        val icons = rig.sink.last.plan.cards.map { card ->
+            card.plan.ops.count { it is DrawOp.Icon }
+        }
+        assertEquals("the icons of the values alone", listOf(2, 1, 1), icons)
+        rig.store.edit { special(PLACE) { it.withCard(0) { c -> c.copy(tap = TapIds.NONE) } } }
+        advance(1_000)
+        assertNull(rig.sink.last.tap)
+        rig.store.edit { special(PLACE) { it.withCard(1) { c -> c.copy(tap = TapIds.RING_BELL) } } }
+        advance(1_000)
+        assertNull("a tap in another card is none", rig.sink.last.tap)
+        rig.assertHappy()
+    }
+
+    /**
+     * Side by side the cards are Header in every style: the rider's Baseline does not reach them,
+     * their colour and the rest of the style do. In a field high enough for rows it does.
+     */
+    @Test
+    fun aTrioIsInTheRidersLayoutOnlyInRows() = runTest {
+        for ((view, rows) in listOf(WIDE to false, WIDE.copy(h = 642) to true)) {
+            val rig = special(view = view)
+            rig.store.edit { style { it.copy(layout = Layout.BASELINE) } }
+            rig.start()
+            val baseline = rig.sink.last.plan
+            assertEquals(3, rig.cards().size)
+            assertEquals(3, baseline.cards.size)
+            assertEquals(rows, baseline.cards.all { it.x == 0 })
+            rig.store.edit { style { it.copy(layout = Layout.HEADER) } }
+            advance(1_000)
+            assertEquals(rows, baseline != rig.sink.last.plan)
+            rig.assertHappy()
+        }
+    }
+
+    /** A failed assembly keeps the last content; before any there is the field's own name. */
+    @Test
+    fun aFailedTrioIsNeverBlank() = runTest {
+        val rig = special()
+        rig.catalogue.fail = true
+        rig.start()
+        assertEquals("SPECIALTY 2, --", rig.sink.last.description)
+        rig.catalogue.fail = false
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(1_000)
+        assertEquals("HR, 142", rig.cards()[1])
+        rig.catalogue.fail = true
+        rig.send(ValueIds.HEART_RATE, 143.0)
+        advance(1_000)
+        assertEquals("HR, 142", rig.cards()[1])
+        rig.assertNoBlank()
+    }
+
+    @Test
+    fun aPreviewOfATrioShowsItsSamples() = runTest {
+        val rig = special(view = WIDE.copy(preview = true))
+        rig.start()
+        assertEquals(3, rig.cards().size)
+        assertTrue(rig.sink.last.description, "--" !in rig.sink.last.description)
+        assertNull(rig.sink.last.tap)
+    }
+
+    private fun FieldPlan.signs(): List<String> = ops.filterIsInstance<DrawOp.Line>()
+        .filter { it.role == ColourRole.SignInk }.map { it.text }
+
+    /**
+     * The Karoo's page editor and its list of fields say which field a Trio is where the row has
+     * no room: a stripe over its first card there, the whole row in small here.
+     */
+    @Test
+    fun aPreviewWithoutRoomForTheRowSaysWhichFieldItIs() = runTest {
+        val editor = special(view = VIEW.copy(w = 236, h = 125, preview = true))
+        editor.start()
+        assertEquals(listOf("TRIO"), editor.sink.last.plan.signs())
+        assertEquals(emptyList<Any>(), editor.sink.last.plan.cards)
+        assertEquals("TRIO", editor.cards()[0])
+        assertTrue(editor.cards()[1], editor.cards()[1].startsWith("SPEED, "))
+        assertEquals(2, editor.cards().size)
+        editor.assertHappy()
+
+        val list = special(view = VIEW.copy(w = 240, h = 128, gridH = 12, preview = true))
+        list.start()
+        assertEquals(listOf("TRIO"), list.sink.last.plan.signs())
+        assertEquals(3, list.sink.last.plan.cards.size)
+        assertEquals(240 to 128, list.sink.last.plan.let { it.w to it.h })
+        assertEquals("TRIO", list.cards()[0])
+        assertEquals(4, list.cards().size)
+        assertNull(list.sink.last.tap)
+        list.assertHappy()
+    }
+
+    /** On a ride the stripe stays, with and without data, and only where the row has no room. */
+    @Test
+    fun aRidePageHasTheStripeWhereTheRowHasNoRoom() = runTest {
+        val narrow = listOf(
+            VIEW, VIEW.copy(w = 236, h = 125), VIEW.copy(w = 240, h = 128, gridH = 12),
+        )
+        for (view in narrow + WIDE + WIDE.copy(preview = true)) {
+            val rig = special(view = view)
+            val signs = if (view in narrow) listOf("TRIO") else emptyList()
+            rig.start()
+            assertEquals("$view", signs, rig.sink.last.plan.signs())
+            rig.send(ValueIds.SPEED, 10.0)
+            advance(1_000)
+            assertEquals("$view", signs, rig.sink.last.plan.signs())
+            if (view in narrow) assertEquals(emptyList<Any>(), rig.sink.last.plan.cards)
+            rig.assertHappy()
+        }
+    }
+
+    /** The log names the field and each card's readings, by the keys the record has. */
+    @Test
+    fun theDebugLogTellsEveryCard() = runTest {
+        val rig = special()
+        rig.log.recording = 1
+        rig.start()
+        rig.send(ValueIds.CADENCE, 88.0)
+        advance(1_000)
+        val said = rig.said()
+        assertTrue("$said", said.all { " special=2" in it && "slot=" !in it })
+        for (role in listOf(" main=", " second=", " main2=", " main3=")) {
+            assertTrue("$role in $said", said.any { it.startsWith("reading ") && role in it })
+        }
+        assertTrue("no second value", said.any { it.endsWith(" second2=- -") })
+    }
+
+    /** One private card and the whole field's texts and its number of frames stay out. */
+    @Test
+    fun aPrivateCardKeepsTheFieldsTextsOut() = runTest {
+        val rig = special(TRIO.withCard(1) { FieldConfig(ValueIds.DISTANCE_TO_DESTINATION) })
+        rig.log.recording = 1
+        rig.start()
+        rig.send(ValueIds.DISTANCE_TO_DESTINATION, 81_234.5)
+        advance(2_000)
+        assertTrue(rig.cards()[1], "81" in rig.cards()[1])
+        val said = rig.said()
+        assertTrue("$said", said.none { "81" in it })
+        assertEquals(0, rig.log.count(Counter.FRAME, PLACE))
+        rig.session.close()
+        assertTrue(rig.said().last(), rig.said().last().endsWith(" frames=private"))
+    }
+
+    /** Another place's record, or a Blend's, is not this field's: it sends nothing. */
+    @Test
+    fun aChangeOfAnotherFieldSendsNothing() = runTest {
+        val rig = special()
+        rig.start()
+        advance(2_000)
+        val sent = rig.sink.frames.size
+        rig.store.edit {
+            special(SpecialSlot(1)) { TRIO }
+            field(Slot(2)) { HR_PAIR }
+        }
+        advance(2_000)
+        assertEquals(sent, rig.sink.frames.size)
+        rig.store.edit { special(PLACE) { it.withCard(2) { HR_PAIR } } }
+        advance(1_000)
+        assertEquals("HR, --, --", rig.cards()[2])
+    }
+
     // The rig.
 
     private class Rig(
@@ -1746,6 +2099,7 @@ class FieldSessionTest(private val measured: Measured) {
         policies: RidePolicies,
         display: DisplaySource?,
         measured: Measured,
+        slot: FieldPlace = Slot(1),
     ) {
         val link = FakeKarooLink().apply { profile.value = PROFILE }
         val log = RecordingLog()
@@ -1763,7 +2117,7 @@ class FieldSessionTest(private val measured: Measured) {
         val closed: Boolean get() = closes > 0
 
         val session = FieldSession(
-            slot = Slot(1),
+            slot = slot,
             view = view,
             sink = sink,
             deps = SessionDeps(
@@ -1870,6 +2224,20 @@ class FieldSessionTest(private val measured: Measured) {
             boundaries = true,
             align = Align.RIGHT,
             preview = false,
+        )
+
+        /** The full-width cell of 148 px, where a specialty field shows all its cards. */
+        val WIDE = VIEW.copy(w = 478, h = 148, gridW = 60, gridH = 17)
+
+        val PLACE = SpecialSlot(2)
+
+        val TRIO = SpecialConfig(
+            SpecialIds.TRIO,
+            listOf(
+                FieldConfig(main = ValueIds.SPEED, second = ValueIds.AVERAGE_SPEED),
+                FieldConfig(main = ValueIds.HEART_RATE),
+                FieldConfig(main = ValueIds.CADENCE),
+            ),
         )
 
         val HR_PAIR = FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.AVERAGE_HR)

@@ -261,8 +261,12 @@ class BoldLookTest {
             when (op) {
                 is DrawOp.Glyph -> append("|G ").s(op.ch.toString()).d(op.x).d(op.baseline)
                     .d(op.size).role(op.role).d(op.scaleY).s(op.face.name).d(op.stroke)
-                is DrawOp.Line -> append("|L ").s(op.text).d(op.x).d(op.baseline).d(op.size)
-                    .s(op.face.name).role(op.role).d(op.outline)
+                is DrawOp.Line -> {
+                    append("|L ").s(op.text).d(op.x).d(op.baseline).d(op.size)
+                        .s(op.face.name).role(op.role).d(op.outline)
+                    // Printed only when it is not 0, so every hash pinned before it still holds.
+                    if (op.turnDeg != 0.0) append("t ").d(op.turnDeg)
+                }
                 is DrawOp.Box -> append("|B ").d(op.l).d(op.t).d(op.r).d(op.b).d(op.radius)
                     .role(op.role).d(op.alpha)
                 is DrawOp.Poly -> append("|Y ").ds(op.pts).role(op.role)
@@ -284,6 +288,11 @@ class BoldLookTest {
             is ColourRole.TapIcon -> s("TapIcon").s(role.colour.name)
             ColourRole.Secondary -> s("Secondary")
             ColourRole.Cell -> s("Cell")
+            ColourRole.CardEdge -> s("CardEdge")
+            ColourRole.Sign -> s("Sign")
+            ColourRole.SignRim -> s("SignRim")
+            ColourRole.SignInk -> s("SignInk")
+            ColourRole.SignHills -> s("SignHills")
             ColourRole.DialTrack -> s("DialTrack")
             ColourRole.UnsetInk -> s("UnsetInk")
             is ColourRole.ZoneFill -> s("ZoneFill").n(role.n).n(role.of).s(role.kind.name)

@@ -9,7 +9,7 @@ import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.RingBell
 import com.alex.karoo.doppio.app.TapTarget
-import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.FieldPlace
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.IconPaths
 import com.alex.karoo.doppio.app.field.paint.FieldBitmaps
@@ -35,7 +35,7 @@ class RideFieldHost(
     fonts: FontBook,
     icons: IconPaths,
     private val log: RideLog,
-    private val slot: Slot,
+    private val slot: FieldPlace,
 ) : FrameSink {
     private val lane = Dispatchers.IO.limitedParallelism(1)
     private val painter = FieldPainter(fonts, icons)
@@ -58,7 +58,7 @@ class RideFieldHost(
         if (!bytesWritten) {
             bytesWritten = true
             log.i(
-                "frame.bytes slot=${slot.n} view=${field.width}x${field.height} " +
+                "frame.bytes ${slot.logged} view=${field.width}x${field.height} " +
                     "bytes=${field.allocationByteCount}",
             )
         }
@@ -99,9 +99,9 @@ class RideFieldHost(
             val asked = SystemClock.elapsedRealtime()
             emitter.onNext(UpdateGraphicConfig(showHeader = false))
             karooHeader = false
-            log.d { "view.header slot=${slot.n} took=${SystemClock.elapsedRealtime() - asked}" }
+            log.d { "view.header ${slot.logged} took=${SystemClock.elapsedRealtime() - asked}" }
         } catch (e: Exception) {
-            log.w("view.config slot=${slot.n} ${e.message}")
+            log.w("view.config ${slot.logged} ${e.message}")
         }
     }
 
@@ -118,15 +118,15 @@ class RideFieldHost(
     }
 
     /**
-     * Opens [tap]'s page alone (KE-38): the app's own action, a new task, the Blend and the
-     * field's size in its extras and the mark that a tap, not a card, sent it. One per target
+     * Opens [tap]'s page alone (KE-38): the app's own action, a new task, the field's number and
+     * its size in its extras and the mark that a tap, not a card, sent it. One per target
      * ([TapTarget.requestCode]), as extras do not tell pending intents apart.
      */
     private fun pageOf(tap: TapTarget): PendingIntent {
         val intent = Intent(tap.link.action(context.packageName))
             .setPackage(context.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            .putExtra(PageLink.EXTRA_SLOT, tap.slot.n)
+            .putExtra(PageLink.EXTRA_SLOT, tap.number)
             .putExtra(PageLink.EXTRA_CELL, tap.cell)
             .putExtra(PageLink.EXTRA_TAPPED, true)
         return PendingIntent.getActivity(context, tap.requestCode, intent, FLAGS)

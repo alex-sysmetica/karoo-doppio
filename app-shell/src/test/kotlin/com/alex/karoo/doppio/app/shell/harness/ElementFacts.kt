@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.PictureCard
+import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.ui.Callout
 import com.alex.karoo.doppio.ui.Card
@@ -163,6 +164,7 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
         title + sub + tags.map { it.text },
         "selected" to selected, "tagAt" to tags.firstOrNull()?.at,
     )
+    is WideFieldCard -> facts("card.wide", title + sub)
     is KeyTabs -> facts("keytabs", emptyList(), "tabs" to Tabs(up, down))
     is NoticePreview -> facts(
         "notice", caption, "notice" to Triple(colour, selected, cards),
@@ -213,6 +215,7 @@ internal fun Element.shots(): List<FieldShot> = when (this) {
     is FieldPair -> listOf(a, b)
     is FieldOptionCard -> fields
     is FieldCard -> listOf(field)
+    is WideFieldCard -> listOf(field)
     is Panel -> inner?.shots().orEmpty()
     else -> emptyList()
 }
@@ -226,7 +229,10 @@ internal fun shotFacts(shot: FieldShot): Map<String, Any?> {
             null -> "the empty cup"
             is FieldContent.Values -> "values"
             is FieldContent.Unset -> "the unset tile"
+            is FieldContent.Cards -> "cards"
         },
+        "cards" to (content as? FieldContent.Cards),
+        "card" to shot.card,
         "emptyWords" to shot.emptyWords,
         "name" to values?.name,
         "icons" to values?.icons,

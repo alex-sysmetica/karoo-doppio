@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.karoo
 
+import com.alex.karoo.doppio.app.core.model.FieldPlace
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
@@ -543,7 +544,7 @@ class StreamHubTest {
 
     /** The counts and the error lines, in order. */
     private class CountingLog : RideLog {
-        val counts = mutableListOf<Pair<Slot?, Counter>>()
+        val counts = mutableListOf<Pair<FieldPlace?, Counter>>()
         val errors = mutableListOf<String>()
         val details = mutableListOf<String>()
         override var recording = 0
@@ -563,7 +564,7 @@ class StreamHubTest {
         }
 
         @Synchronized
-        override fun count(slot: Slot?, c: Counter) {
+        override fun count(slot: FieldPlace?, c: Counter) {
             counts += slot to c
         }
     }

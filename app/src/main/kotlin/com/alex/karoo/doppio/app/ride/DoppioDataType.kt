@@ -6,7 +6,9 @@ import com.alex.karoo.doppio.app.AppGraph
 import com.alex.karoo.doppio.app.BuildConfig
 import com.alex.karoo.doppio.app.core.field.Align
 import com.alex.karoo.doppio.app.core.field.ViewInfo
+import com.alex.karoo.doppio.app.core.model.FieldPlace
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.field.AndroidFieldMetrics
 import io.hammerhead.karooext.extension.DataTypeImpl
 import io.hammerhead.karooext.internal.Emitter
@@ -17,18 +19,18 @@ import io.hammerhead.karooext.models.ViewConfig
 import kotlinx.coroutines.launch
 
 /**
- * One Blend: the data type of [slot]. One object serves every placed copy of its Blend, so the
- * state of a copy lives in its [FieldSession], never here. The only code that reads the SDK's
- * [ViewConfig].
+ * One field of the app, a Blend or a specialty field: the data type of [slot]. One object serves
+ * every placed copy of its field, so the state of a copy lives in its [FieldSession], never here.
+ * The only code that reads the SDK's [ViewConfig].
  *
  * Its calls come on a binder thread and return at once: the work starts in [registry]'s scope.
  */
-class BlendDataType(
+class DoppioDataType(
     extension: String,
-    val slot: Slot,
+    val slot: FieldPlace,
     private val graph: AppGraph,
     private val registry: SessionRegistry,
-) : DataTypeImpl(extension, BuildConfig.TYPE_PREFIX + slot.n) {
+) : DataTypeImpl(extension, typeIdOf(slot)) {
 
     /** The field's values never travel here: the view draws them. What it emits is a policy. */
     override fun startStream(emitter: Emitter<StreamState>) {
@@ -41,7 +43,7 @@ class BlendDataType(
         try {
             emitter.onNext(state)
         } catch (e: Exception) {
-            graph.log.w("stream.state slot=${slot.n} ${e.message}")
+            graph.log.w("stream.state ${slot.logged} ${e.message}")
         }
     }
 
@@ -91,6 +93,12 @@ class BlendDataType(
         PageSource {
         override fun visible(typeId: String, view: ViewInfo) = source.visible(dataTypeId, view)
     }
+}
+
+/** The permanent type id of a field, as `extension_info.template.xml` names it. */
+internal fun typeIdOf(slot: FieldPlace): String = BuildConfig.TYPE_PREFIX + when (slot) {
+    is Slot -> "${slot.n}"
+    is SpecialSlot -> "special-${slot.n}"
 }
 
 /** What the Karoo says about one view, without an SDK type. */

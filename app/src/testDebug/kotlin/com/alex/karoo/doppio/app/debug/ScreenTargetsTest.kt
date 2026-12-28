@@ -1,11 +1,16 @@
 package com.alex.karoo.doppio.app.debug
 
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialIds
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
+import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.shell.UiState
 import com.alex.karoo.doppio.app.shell.harness.StateJson
 import com.alex.karoo.doppio.app.store.ConfigStore
@@ -125,7 +130,10 @@ class ScreenTargetsTest {
     fun everyStoredRecordIsReplaced() {
         val config = ConfigStore(MemoryKeyValue(), newestRelease = "1.0.0")
         config.edit {
-            (1..10).forEach { field(Slot(it)) { busy } }
+            (1..Blends.COUNT).forEach { field(Slot(it)) { busy } }
+            (1..Specials.COUNT).forEach { n ->
+                special(SpecialSlot(n)) { it.copy(kind = SpecialIds.TRIO).withCard(0) { busy } }
+            }
             style { it.copy(layout = Layout.HEADER) }
             app { it.copy(language = LangIds.PL, buttonText = true) }
             state { it.copy(introDone = true, kitSeen = true) }
@@ -133,7 +141,7 @@ class ScreenTargetsTest {
         val ui = ScreenTargets.pin(filled, LangIds.JA)
         config.edit { ScreenTargets.write(this, ui) }
         assertEquals(ui, UiState(config.fields.value, config.style.value, config.app.value,
-            config.state.value))
+            config.state.value, config.specials.value))
         // What's new stays unseen, as the recording has it, until the process starts again.
         assertNull(config.state.value.whatsNewSeen)
     }
@@ -146,7 +154,7 @@ class ScreenTargetsTest {
 
     /** States in the form of `states.json`: `fresh`, `filled`, and `bad`, refused by the store. */
     private fun states(): String {
-        val badUi = """{"fields":[],"style":{},"app":{},"state":{}}"""
+        val badUi = """{"fields":[],"specials":[],"style":{},"app":{},"state":{}}"""
         return """{"fresh":{"ui":${StateJson.write(fresh)},"routes":{""" +
             """"settings":{"route":$SETTINGS,"view":$VIEW},""" +
             """"pickValue":{"route":$NO_ROLE,"view":$VIEW}}},""" +

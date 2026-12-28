@@ -22,6 +22,8 @@ import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.NightNow
 import com.alex.karoo.doppio.app.core.model.NightRule
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.PictureIds
@@ -251,7 +253,7 @@ class ShellController(
             launch { graph.config.style.collect { previews.warm() } }
             val config = graph.config
             merge(
-                config.fields, config.style, config.app, config.state,
+                config.fields, config.specials, config.style, config.app, config.state,
                 graph.locale.system, graph.night.turns,
             ).collect { refreshIfStale() }
         }
@@ -286,6 +288,9 @@ class ShellController(
     override fun field(slot: Slot, f: (FieldConfig) -> FieldConfig) =
         graph.config.edit { field(slot, f) }
 
+    override fun special(slot: SpecialSlot, f: (SpecialConfig) -> SpecialConfig) =
+        graph.config.edit { special(slot, f) }
+
     override fun style(f: (StyleSettings) -> StyleSettings) = graph.config.edit { style(f) }
 
     override fun app(f: (AppSettings) -> AppSettings) = graph.config.edit { app(f) }
@@ -295,7 +300,7 @@ class ShellController(
     /**
      * The context of [entry]: the stores as they are now, its route and picker view, the two
      * languages, the colour its page wears, and [root], whether the engine builds it at the
-     * bottom of the stack. The four records are read one after the other on the main thread; an
+     * bottom of the stack. The records are read one after the other on the main thread; an
      * edit from another thread in between is caught by the next `Refresh`.
      */
     private fun ctx(entry: Entry, root: Boolean): BuildCtx {
@@ -347,6 +352,7 @@ class ShellController(
             style = config.style.value,
             app = config.app.value,
             state = config.state.value,
+            specials = config.specials.value,
         )
         return Read(
             ui,
@@ -419,8 +425,8 @@ class ShellController(
     internal data class Built(val read: Read, val env: Env)
 
     /**
-     * The four records, the Karoo's language tag and its time zone, and the two languages they
-     * give; [night]: what the pages' look can hang on.
+     * The records, the Karoo's language tag and its time zone, and the two languages they give;
+     * [night]: what the pages' look can hang on.
      */
     internal data class Read(
         val ui: UiState,
@@ -447,7 +453,9 @@ class ShellController(
         private fun where(state: ShellState): String {
             val top = state.stack.last()
             val route = top.route as Route
-            val parts = listOfNotNull(route.screen.id, route.slot?.n, route.role)
+            val parts = listOfNotNull(
+                route.screen.id, route.slot?.n, route.special?.n, route.card, route.role,
+            )
             return "${parts.joinToString("/")} focus=${top.focus?.id ?: "-"} " +
                 "depth=${state.stack.size}"
         }

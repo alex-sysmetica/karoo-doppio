@@ -31,7 +31,7 @@ import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
- * The screen `fields`: the ten Blends, one card each, `f0` for Blend 1. A card shows the Blend's
+ * The screen `fields`: the Blends, one card each, `f0` for Blend 1. A card shows the Blend's
  * field with its samples, its pair of value names and its number, and under them every tag of the
  * Blend ([FieldTag]): it holds an auto-switch value, it has a style of its own. It opens the Blend.
  *

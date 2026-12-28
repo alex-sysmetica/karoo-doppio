@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.shell.harness
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -44,6 +45,8 @@ data class WalkFrame(
     val screen: ScreenId,
     val slot: Slot?,
     val role: PickRole?,
+    val special: SpecialSlot?,
+    val card: Int?,
     val focus: StopId?,
     val ring: Boolean,
     val scroll: Int,
@@ -95,6 +98,9 @@ private fun readFrame(json: JsonElement, at: String): WalkFrame = json.fields(at
         screen = readScreenId(text("screen"), "$at.screen"),
         slot = intOrNull("slot")?.let(::Slot),
         role = enumOrNull("role"),
+        // Written only on a page about a specialty field.
+        special = if (has("special")) SpecialSlot(int("special")) else null,
+        card = if (has("card")) int("card") else null,
         focus = textOrNull("focus")?.let(::StopId),
         ring = flag("ring"),
         scroll = int("scroll"),

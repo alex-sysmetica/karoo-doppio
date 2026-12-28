@@ -125,9 +125,52 @@ object FieldNamesEn : FieldNames {
             "zone" to FieldName("ZONE", emptyList()),
         ),
         blendTemplate = "BLEND {0}",
+        specialTemplate = "SPECIALTY {0}",
+        cards = mapOf(
+            "ascent" to "ASC",
+            "ascent_remaining" to "REM ASC",
+            "avg_cadence" to "AVG",
+            "avg_power" to "AVG",
+            "avg_speed" to "AVG",
+            "battery" to "BATT",
+            "battery_left" to "LASTS",
+            "cadence" to "CAD",
+            "descent_remaining" to "REM DSC",
+            "descent_to_poi" to "POI DSC",
+            "distance" to "DIST",
+            "grade_to_top" to "TOP %",
+            "height_to_top" to "TOP ASC",
+            "interval" to "INT",
+            "lap_ascent" to "L ASC",
+            "lap_avg_elevation" to "L ELEV",
+            "lap_descent" to "L DESC",
+            "lap_distance" to "L DIST",
+            "lap_max_cadence" to "L MAX",
+            "lap_max_elevation" to "L MAX",
+            "lap_max_hr" to "L MAX",
+            "lap_max_power" to "L MAX",
+            "lap_max_speed" to "L MAX",
+            "lap_min_elevation" to "L MIN",
+            "lap_time" to "LAP",
+            "lap_vam" to "L VAM",
+            "lap_w_kg" to "L W/KG",
+            "max_power" to "MAX",
+            "max_speed" to "MAX",
+            "power_3s" to "3S PWR",
+            "ride_time" to "TIME",
+            "target_power" to "TGT W",
+            "time_of_day" to "CLOCK",
+            "time_to_dest" to "DEST IN",
+            "time_to_sunrise" to "LIGHT IN",
+            "time_to_sunset" to "DARK IN",
+        ),
     )
 
     override fun name(id: FieldNameId): FieldName = rows.name(id)
 
+    override fun card(id: FieldNameId): FieldName = rows.card(id)
+
     override fun blend(n: Int): String = rows.blend(n)
+
+    override fun special(n: Int): String = rows.special(n)
 }

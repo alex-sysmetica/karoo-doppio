@@ -27,13 +27,34 @@ import kotlinx.serialization.json.jsonObject
  * `headerBandPx`, `ops`, and the fit as `out`, with the keys of `fits.jsonl.gz`.
  */
 object PlanJson {
-    fun encode(plan: FieldPlan): String = buildJsonObject {
+    fun encode(plan: FieldPlan): String = encoded(plan).toString()
+
+    private fun encoded(plan: FieldPlan): JsonObject = buildJsonObject {
         put("w", plan.w)
         put("h", plan.h)
         put("headerBandPx", plan.headerBandPx)
         put("ops", buildJsonArray { plan.ops.forEach { add(encode(it)) } })
         put("out", encode(plan.fit))
-    }.toString()
+        // Only a specialty field has cards: any other plan stays as it was recorded.
+        if (plan.cards.isNotEmpty()) {
+            put(
+                "cards",
+                buildJsonArray {
+                    plan.cards.forEach { card ->
+                        add(
+                            buildJsonObject {
+                                put("x", card.x)
+                                if (card.alpha < 1) put("alpha", card.alpha)
+                                if (card.y != 0) put("y", card.y)
+                                if (card.scale != 1.0) put("scale", card.scale)
+                                put("plan", encoded(card.plan))
+                            },
+                        )
+                    }
+                },
+            )
+        }
+    }
 
     /** The ops of a JSON array in the schema above. An op's `hex` is left out. */
     fun decodeOps(json: String): List<DrawOp> = decodeOps(Json.parseToJsonElement(json).jsonArray)
@@ -77,6 +98,8 @@ object PlanJson {
                 put("size", op.size)
                 put("face", JsonPrimitive(op.face.name.lowercase()))
                 put("outline", op.outline)
+                // Upright is the default: only a turned line says so.
+                if (op.turnDeg != 0.0) put("turnDeg", op.turnDeg)
                 put("role", encode(op.role))
             }
             is DrawOp.Box -> {
@@ -143,6 +166,7 @@ object PlanJson {
                 face = o.enum<Face>("face"),
                 role = role,
                 outline = o.num("outline"),
+                turnDeg = if ("turnDeg" in o) o.num("turnDeg") else 0.0,
             )
             "Box" -> DrawOp.Box(
                 l = o.num("l"),
@@ -187,6 +211,11 @@ object PlanJson {
         "TapIconColour" to ColourRole.TapIcon(TapIconColour.COLOUR),
         "Secondary" to ColourRole.Secondary,
         "Cell" to ColourRole.Cell,
+        "CardEdge" to ColourRole.CardEdge,
+        "Sign" to ColourRole.Sign,
+        "SignRim" to ColourRole.SignRim,
+        "SignInk" to ColourRole.SignInk,
+        "SignHills" to ColourRole.SignHills,
         "DialTrack" to ColourRole.DialTrack,
         "UnsetInk" to ColourRole.UnsetInk,
     )

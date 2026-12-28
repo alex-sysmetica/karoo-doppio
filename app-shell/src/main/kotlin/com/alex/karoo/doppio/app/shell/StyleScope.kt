@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.core.model.onCards
 import com.alex.karoo.doppio.app.core.model.withOwn
 import com.alex.karoo.doppio.app.core.values.StyleReach
 
@@ -21,8 +22,9 @@ import com.alex.karoo.doppio.app.core.values.StyleReach
 fun BuildCtx.styleOf(slot: Slot?): StyleSettings =
     ui.style.withOwn(slot?.let { ui.fields[it.n - 1].style })
 
-/** The style this page is about. */
-val BuildCtx.style: StyleSettings get() = styleOf(route.slot)
+/** The style this page is about, for a page of a specialty field that of its cards (KE-201). */
+val BuildCtx.style: StyleSettings
+    get() = if (route.special == null) styleOf(route.slot) else ui.style.onCards()
 
 /** Writes [change] to the style this page is about: a Blend keeps only what is its own. */
 fun BuildCtx.restyle(change: (StyleSettings) -> StyleSettings) {

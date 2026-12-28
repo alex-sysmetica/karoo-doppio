@@ -104,13 +104,13 @@ internal class PreviewSlot(
             }
 
             override fun skeleton(
-                bones: List<FieldSkeleton.Bone>,
+                skeleton: FieldSkeleton.Card,
                 theme: Theme,
                 scale: Float,
                 rotationDeg: Float,
             ) {
-                host.showSkeleton(bones, bone, theme, scale, rotationDeg)
-                shown(PreviewCell.W, PreviewCell.H, scale, rotationDeg)
+                host.showSkeleton(skeleton, bone, theme, scale, rotationDeg)
+                shown(skeleton.w, skeleton.h, scale, rotationDeg)
             }
 
             override fun cup(words: String, card: CardLook, theme: Theme, scale: Float) {

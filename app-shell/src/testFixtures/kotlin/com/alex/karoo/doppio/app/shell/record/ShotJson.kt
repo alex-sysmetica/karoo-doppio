@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.NameProbe
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.TapIcon
@@ -45,6 +46,7 @@ object ShotJson {
             put("tapIcon", it.id.value)
             put("tapIconColour", it.colour.written)
         }
+        shot.card?.let { put("card", it) }
     }
 
     fun read(json: JsonElement): FieldShot = with(json.jsonObject) {
@@ -57,6 +59,7 @@ object ShotJson {
             emptyWords = textOrNull("emptyWords"),
             tapIcon = textOrNull("tapIcon")
                 ?.let { TapIcon(IconId(it), enumOf<TapIconColour>(text("tapIconColour"))) },
+            card = orNull("card")?.jsonPrimitive?.int,
         )
     }
 
@@ -78,6 +81,16 @@ object ShotJson {
                     } ?: JsonNull,
                 )
             }
+            is FieldContent.Cards -> {
+                put("type", "Cards")
+                put("cards", JsonArray(c.cards.map(::content)))
+                put("focus", c.focus)
+                put("meters", JsonArray(c.meters.sorted().map(::JsonPrimitive)))
+                c.sign?.let {
+                    put("sign", it.name)
+                    put("signLook", it.look.written)
+                }
+            }
             is FieldContent.Unset -> {
                 put("type", "Unset")
                 put("name", name(c.name))
@@ -98,6 +111,12 @@ object ShotJson {
                 nameProbe = orNull("nameProbe")?.jsonObject?.let {
                     NameProbe(it.text("main"), it.textOrNull("second"))
                 },
+            )
+            "Cards" -> FieldContent.Cards(
+                cards = getValue("cards").jsonArray.map { content(it) as FieldContent.Values },
+                meters = getValue("meters").jsonArray.map { it.jsonPrimitive.int }.toSet(),
+                focus = orNull("focus")?.jsonPrimitive?.int,
+                sign = textOrNull("sign")?.let { RowSign(it, enumOf(text("signLook"))) },
             )
             "Unset" -> FieldContent.Unset(
                 name = name(getValue("name")),
@@ -207,10 +226,11 @@ object ShotJson {
             put("secondaryFont", s.secondaryFont.written)
             put("mainBold", s.mainBold)
             put("secondBold", s.secondBold)
+            s.inRows?.let { put("inRows", style(it)) }
         }
     }
 
-    private fun style(o: JsonObject) = FieldStyle(
+    private fun style(o: JsonObject): FieldStyle = FieldStyle(
         layout = enumOf(o.text("layout")),
         iconOrder = enumOf(o.text("iconOrder")),
         secondarySize = o.int("secondarySize"),
@@ -224,6 +244,7 @@ object ShotJson {
         secondaryFont = enumOf(o.text("secondaryFont")),
         mainBold = o.int("mainBold"),
         secondBold = o.int("secondBold"),
+        inRows = o["inRows"]?.let { style(it.jsonObject) },
     )
 
     private fun palette(p: PaletteSpec) = buildJsonObject {

@@ -174,6 +174,7 @@ internal class Diff {
                 same("$at.size", e.size, a.size)
                 same("$at.face", e.face, a.face)
                 near("$at.outline", e.outline, a.outline)
+                near("$at.turnDeg", e.turnDeg, a.turnDeg)
                 same("$at.role", e.role, a.role)
             }
             e is DrawOp.Box && a is DrawOp.Box -> {

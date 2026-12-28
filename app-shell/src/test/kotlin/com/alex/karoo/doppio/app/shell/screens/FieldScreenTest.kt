@@ -102,7 +102,7 @@ class FieldScreenTest {
     fun aTapOnThePanelStepsThroughTheSizes() {
         val line = ScreenFixtures.line(en, "field-1__filled")
         var view = line.view
-        val shown = FieldSizes.KEYS.map {
+        val shown = FieldSizes.keys.map {
             val ctx = line.ctx(view = view)
             val frame = FieldScreen.build(ctx)
             val stage = (frame.at("ex") as Panel).inner as FieldStage
@@ -117,8 +117,8 @@ class FieldScreenTest {
             assertEquals(next.shot.copy(cellKey = stage.shot.cellKey), stage.shot)
             stage.shot.cellKey
         }
-        assertEquals(FieldSizes.KEYS, shown)
-        assertEquals(FieldSizes.KEYS.first(), view.example)
+        assertEquals(FieldSizes.keys, shown)
+        assertEquals(FieldSizes.keys.first(), view.example)
     }
 
     /**
@@ -198,7 +198,7 @@ class FieldScreenTest {
             val scale = FieldSizes.scaleOf(it.key)
             assertTrue(it.key, it.w * scale <= stage.w - 20 && it.h * scale <= stage.h - 20)
         }
-        val wide = FieldSizes.KEYS.filter { it.startsWith("47") }
+        val wide = FieldSizes.keys.filter { it.startsWith("47") }
         assertEquals(1, wide.map(FieldSizes::scaleOf).toSet().size)
     }
 

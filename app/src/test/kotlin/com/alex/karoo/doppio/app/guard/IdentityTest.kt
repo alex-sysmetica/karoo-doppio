@@ -2,12 +2,13 @@ package com.alex.karoo.doppio.app.guard
 
 import com.alex.karoo.doppio.app.BuildConfig
 import com.alex.karoo.doppio.app.core.model.Blends
+import com.alex.karoo.doppio.app.core.model.Specials
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The Android side's field count is the one `:app-core` knows: one type id per Blend. A probe
- * build registers its own ids, and it has three fields.
+ * The Android side's field counts are the ones `:app-core` knows: one type id per Blend and per
+ * specialty field. A probe build registers its own ids, and it has three fields, all Blends.
  */
 class IdentityTest {
     @Test
@@ -17,6 +18,12 @@ class IdentityTest {
         } else {
             assertEquals("BuildConfig.FIELD_COUNT", Blends.COUNT, BuildConfig.FIELD_COUNT)
         }
+    }
+
+    @Test
+    fun theSpecialCountIsThePlacesCountAndNoneInAProbeBuild() {
+        val places = if (BuildConfig.BUILD_TYPE == PROBE) 0 else Specials.COUNT
+        assertEquals("BuildConfig.SPECIAL_COUNT", places, BuildConfig.SPECIAL_COUNT)
     }
 
     private companion object {

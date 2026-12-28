@@ -71,7 +71,7 @@ import kotlin.math.floor
 import kotlin.math.max
 
 /**
- * The screen `style`: one style for all ten Blends, on one long page under the title bar. With a
+ * The screen `style`: one style for all Blends, on one long page under the title bar. With a
  * Blend in its route it is that Blend's own (KE-199): the Blend's field stands on top and on every
  * card, only the settings that change it are there ([StyleReach]), Main size never: Same for all
  * is a choice for all Blends, and this one keeps to it too (`FieldStyle.ofAll`). What the rider

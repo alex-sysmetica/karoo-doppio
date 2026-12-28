@@ -65,9 +65,65 @@ interface SecondaryRules {
      */
     val linesAlike: Boolean
 
+    /**
+     * Header: whether the two lines of the header stay together at the top, however much room the
+     * main leaves under them: below the name the second value is level with its icon, above it the
+     * name is right under. Off, the lower line sits evenly between the upper one and the main.
+     */
+    val linesTogether: Boolean
+
+    /**
+     * Header, where [linesTogether] is on: the text whose foot a name under a second value keeps
+     * clear of, the same for every card of a row. Off, it is the second value's own.
+     */
+    val foot: String
+
+    /**
+     * Header: the smallest step a second value without room comes down to before it is dropped. A
+     * rider's own step under it is the only one tried.
+     */
+    val leastStep: Int
+
     companion object {
         /** The rider's rules, −3 … 3 ([SecondarySize]). */
         val CURRENT: SecondaryRules = Current
+
+        /**
+         * [rules] in a card of a row (KE-201), a third narrower than the narrowest cell: a second
+         * value comes down to the smallest size there is, so what fits a field is not lost here.
+         * A main is as large as its digits have room, so in a high row each leaves another gap:
+         * the headers stay together at the top, and the cards of a row have them level. A "/"
+         * reaches under the line: [slash] says that a card of the row has one, and then every name
+         * under a second value makes room for it.
+         */
+        fun inCard(rules: SecondaryRules, slash: Boolean = false): SecondaryRules =
+            InCard(rules, if (slash) "/" else "0")
+
+        /**
+         * [rules] with a second value [by] steps smaller, and the main at the rider's own step. It
+         * takes [most] of its native size at most: a main that makes room for the header would
+         * grow into what a smaller second value or a lower name leaves.
+         */
+        fun smaller(rules: SecondaryRules, by: Int, most: Double = 1.0): SecondaryRules =
+            if (by == 0 && most >= 1.0) rules else Smaller(rules, by, most)
+    }
+
+    private data class InCard(
+        private val rules: SecondaryRules,
+        override val foot: String,
+    ) : SecondaryRules by rules {
+        override val leastStep: Int = SecondarySize.entries.minOf { it.step }
+        override val linesTogether: Boolean = true
+    }
+
+    private data class Smaller(
+        private val rules: SecondaryRules,
+        private val by: Int,
+        private val most: Double,
+    ) : SecondaryRules by rules {
+        override fun second(step: Int, s0: Int, sMax: Int): Int = rules.second(step - by, s0, sMax)
+
+        override fun mainShare(step: Int): Double = minOf(rules.mainShare(step), most)
     }
 
     /**
@@ -155,6 +211,11 @@ interface SecondaryRules {
          * only Secondary size does. Below the name the gap is as above it.
          */
         override val linesAlike: Boolean = true
+
+        override val linesTogether: Boolean = false
+        override val foot: String = "0"
+
+        override val leastStep: Int = 0
     }
 }
 

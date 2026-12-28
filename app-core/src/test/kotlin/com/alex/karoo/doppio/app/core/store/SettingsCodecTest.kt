@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.CardColour
+import com.alex.karoo.doppio.app.core.model.CardNames
 import com.alex.karoo.doppio.app.core.model.ColourDef
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
@@ -26,6 +27,10 @@ import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.NightIdle
 import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialId
+import com.alex.karoo.doppio.app.core.model.SpecialIds
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapId
@@ -46,6 +51,91 @@ class SettingsCodecTest {
 
     /** An absent record. */
     private val fresh = codec.read(MapKeyValue()).snapshot
+
+    /** The file of a rider with ten Blends (KE-200): each stays, and the new ones are empty. */
+    @Test
+    fun tenBlendsStayAsTheyAreAndTheNewOnesAreEmpty() {
+        val stored = (1..10).map {
+            "field.$it" to """{"main":"SPEED","bellVolume":${it % 8 + 1}}"""
+        }
+        val old = codec.read(MapKeyValue(*stored.toTypedArray())).snapshot
+        assertEquals(
+            (1..10).map { FieldConfig(main = ValueId("SPEED"), bellVolume = it % 8 + 1) } +
+                List(5) { FieldConfig() },
+            old.fields,
+        )
+        val fields = old.fields.toMutableList().also { it[14] = FieldConfig(main = ValueId("HR")) }
+        assertEquals(setOf("field.15"), codec.merge(old, old.copy(fields = fields)).changed)
+    }
+
+    // A specialty field (KE-201).
+
+    /** Its three cards are in one record: the left one's keys are named as a Blend's. */
+    @Test
+    fun aTrioIsReadAndWrittenUnderItsKeys() {
+        val trio = SpecialConfig(
+            kind = SpecialIds.TRIO,
+            cards = listOf(
+                FieldConfig(SPEED, AVERAGE, TapIds.RING_BELL, bellVolume = 3),
+                FieldConfig(ValueId("SMOOTHED_3S_AVERAGE_POWER")),
+                FieldConfig(
+                    ValueId("HEART_RATE"), ValueId("HR_ZONE"), zoneDetail = ZoneDetail.METER,
+                ),
+            ),
+            names = CardNames.SMALLER,
+        )
+        val kv = MapKeyValue()
+        assertEquals(setOf("special.2"), edit(kv) { copy(specials = specials.with(2, trio)) })
+        assertEquals(
+            """{"kind":"trio","main":"SPEED","second":"AVERAGE_SPEED",""" +
+                """"main2":"SMOOTHED_3S_AVERAGE_POWER","main3":"HEART_RATE",""" +
+                """"second3":"HR_ZONE","zoneDetail3":"meter","names":"smaller",""" +
+                """"tap":"ring_bell","bellVolume":3}""",
+            kv.map["special.2"],
+        )
+        val read = codec.read(kv).snapshot.specials
+        assertEquals(trio, read[1])
+        assertEquals(List(Specials.COUNT - 1) { SpecialConfig() }, read - trio)
+    }
+
+    @Test
+    fun anAbsentPlaceIsEmpty() {
+        assertEquals(List(Specials.COUNT) { SpecialConfig() }, fresh.specials)
+        assertNull(fresh.specials.first().kind)
+        assertEquals(CardNames.SHORT, fresh.specials.first().names)
+    }
+
+    /** A kind of a later build: read as it is, so the place draws as empty, and kept. */
+    @Test
+    fun aKindThisBuildLacksIsKept() {
+        val kv = MapKeyValue("special.1" to """{"kind":"dial","main":"SPEED","needle":7}""")
+        val read = codec.read(kv)
+        assertEquals(emptyList<String>(), read.corrupt)
+        assertEquals(SpecialId("dial"), read.snapshot.specials[0].kind)
+        edit(kv) {
+            copy(specials = specials.with(1, specials[0].copy(names = CardNames.SMALLER)))
+        }
+        assertEquals(
+            """{"kind":"dial","main":"SPEED","needle":7,"names":"smaller"}""",
+            kv.map["special.1"],
+        )
+    }
+
+    /** Cleared, the place reads as a new one. */
+    @Test
+    fun aClearedPlaceReadsAsEmpty() {
+        val kv = MapKeyValue("special.4" to """{"kind":"trio","main":"SPEED","main2":"CADENCE"}""")
+        edit(kv) { copy(specials = specials.with(4, SpecialConfig())) }
+        assertEquals(SpecialConfig(), codec.read(kv).snapshot.specials[3])
+    }
+
+    @Test
+    fun aDamagedPlaceIsReportedAndTheOthersStay() {
+        val kv = MapKeyValue("special.1" to "{", "special.2" to """{"kind":"trio"}""")
+        val read = codec.read(kv)
+        assertEquals(listOf("special.1"), read.corrupt)
+        assertEquals(SpecialIds.TRIO, read.snapshot.specials[1].kind)
+    }
 
     // Absent records and absent keys.
 
@@ -237,7 +327,8 @@ class SettingsCodecTest {
     @Test
     fun everyEnumConstantIsReadAndWrittenAsItsStoredText() {
         val ofOthers = setOf(
-            "CardColour", "HomeRider", "TapIconColour", "ZoneDetail", "NightMode", "NightIdle",
+            "CardColour", "HomeRider", "TapIconColour", "ZoneDetail", "CardNames", "NightMode",
+            "NightIdle",
         )
         assertEquals(codec.enumTexts.keys, enumKeys.values.toSet() + ofOthers)
         for ((key, name) in enumKeys) {
@@ -833,13 +924,16 @@ class SettingsCodecTest {
             listOf("field.$n") +
                 fieldKeys.map { "field.$n.$it" }
         }
+        val specials = (1..Specials.COUNT).flatMap { n ->
+            listOf("special.$n") + specialKeys.map { "special.$n.$it" }
+        }
         val rest = listOf("style", "app", "state").flatMap { key ->
             listOf(key) + recordProperties.getValue(key).map { "$key.$it" }
         }
         val ride = listOf("ride") + properties<RideMemory>().map { "ride.$it" }
         val place = listOf("place", "place.lat", "place.lng", "place.zone")
         assertEquals(
-            (listOf("schema") + fields + rest).map { "doppio/$it" } +
+            (listOf("schema") + fields + specials + rest).map { "doppio/$it" } +
                 (ride + place).map { "doppio_runtime/$it" },
             codec.keys,
         )
@@ -872,6 +966,7 @@ class SettingsCodecTest {
         mapOf(
             "TapIconColour" to listOf("text", "grey", "colour"),
             "ZoneDetail" to listOf("none", "tenths", "meter", "both"),
+            "CardNames" to listOf("short", "smaller"),
             "Layout" to listOf("baseline", "header"),
             "IconOrder" to listOf("main_first", "secondary_first"),
             "SecondarySize" to
@@ -906,6 +1001,9 @@ class SettingsCodecTest {
     private fun List<FieldConfig>.replace(slot: Slot, config: FieldConfig): List<FieldConfig> =
         mapIndexed { i, old -> if (i == slot.n - 1) config else old }
 
+    private fun List<SpecialConfig>.with(n: Int, config: SpecialConfig): List<SpecialConfig> =
+        mapIndexed { i, old -> if (i == n - 1) config else old }
+
     /** The style keys that hold an enum, each with the enum's name. */
     private val enumKeys: Map<String, String> = StyleSettings::class.java.declaredFields
         .filter { it.type.isEnum }.associate { it.name to it.type.simpleName }
@@ -913,6 +1011,12 @@ class SettingsCodecTest {
     /** The stored keys of a Blend, in order. */
     private val fieldKeys = listOf(
         "main", "second", "tap", "tapIcon", "tapIconColour", "bellVolume", "zoneDetail", "style",
+    )
+
+    /** The stored keys of a specialty field, in order (KE-201). */
+    private val specialKeys = listOf(
+        "kind", "main", "second", "zoneDetail", "main2", "second2", "zoneDetail2", "main3",
+        "second3", "zoneDetail3", "names", "tap", "bellVolume",
     )
 
     private val recordProperties: Map<String, List<String>> = mapOf(

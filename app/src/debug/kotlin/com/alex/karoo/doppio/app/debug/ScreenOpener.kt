@@ -20,7 +20,7 @@ import timber.log.Timber
  * emulator (KE-37). The extra `mode` picks what it does: `open` (the default), `check`, `walk`,
  * `textfit` ([TextFitAudit]).
  *
- * Every mode but `textfit` replaces every stored record (the ten Blends, style, app settings,
+ * Every mode but `textfit` replaces every stored record (the Blends, style, app settings,
  * state) without asking, and turns the Debug page's switch to remember the first run: those are
  * tools for the emulator, never for a rider's Karoo.
  *

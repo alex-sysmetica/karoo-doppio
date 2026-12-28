@@ -5,6 +5,8 @@ import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import org.junit.Assert.assertEquals
@@ -74,19 +76,48 @@ class TapTargetsTest {
         }
     }
 
-    /** Every page, Blend and size has a request code of its own: none opens another's page. */
+    /** A specialty field opens its own page, by its own link, with its number (KE-201). */
+    @Test
+    fun aSpecialtyFieldOpensItsOwnPage() {
+        val special = SpecialSlot(3)
+        val open = blend(TapIds.OPEN_BLEND)
+        assertEquals(
+            TapTarget(PageLink.SPECIAL, special, CELL),
+            TapTargets.of(open, special, false, unset = false, CELL),
+        )
+        assertEquals(
+            TapTarget(PageLink.SPECIAL, special),
+            TapTargets.of(FieldConfig(), special, false, unset = true, CELL),
+        )
+        assertEquals(
+            RingBell(open.bellVolume),
+            TapTargets.of(blend(TapIds.RING_BELL), special, false, unset = false, CELL),
+        )
+    }
+
+    /**
+     * Every page, field and size has a request code of its own: none opens another's page. Any
+     * other page than its own opens alike from every specialty field.
+     */
     @Test
     fun noTwoTargetsShareARequestCode() {
         val cells = listOf(null) + CellTableGen.all.map { it.key }
         val targets = PageLink.entries.flatMap { link ->
             (1..Blends.COUNT).flatMap { n -> cells.map { TapTarget(link, Slot(n), it) } }
         }
-        assertEquals(targets.size, targets.map { it.requestCode }.toSet().size)
+        val specials = (1..Specials.COUNT).flatMap { n ->
+            cells.map { TapTarget(PageLink.SPECIAL, SpecialSlot(n), it) }
+        } + listOf(PageLink.FIELDS, PageLink.STYLE).map { TapTarget(it, SpecialSlot(2)) }
+        val all = targets.filter { it.link != PageLink.SPECIAL } + specials
+        assertEquals(all.size, all.map { it.requestCode }.toSet().size)
     }
 
     @Test
-    fun onlyTheBlendLinkHasNoCard() {
-        assertEquals(listOf(PageLink.BLEND), PageLink.entries.filter { it.page == null })
+    fun onlyTheFieldLinksHaveNoCard() {
+        assertEquals(
+            listOf(PageLink.BLEND, PageLink.SPECIAL),
+            PageLink.entries.filter { it.page == null },
+        )
     }
 
     private fun blend(tap: TapId) = FieldConfig(tap = tap)

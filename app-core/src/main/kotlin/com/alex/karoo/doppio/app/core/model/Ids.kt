@@ -4,11 +4,41 @@ package com.alex.karoo.doppio.app.core.model
 // Ids are lower_snake strings, except value ids, which keep the SDK constant names.
 // Call sites construct an id as ColourId("karoo") and read it as id.value.
 
+/** One field of the app on a ride page, a Blend or a specialty field: the number of its kind. */
+sealed interface FieldPlace {
+    val n: Int
+}
+
 /** One of the Blends, numbered from 1. Storage keys and type ids use [n]: `field.<n>`. */
-@JvmInline value class Slot(val n: Int)
+@JvmInline value class Slot(override val n: Int) : FieldPlace
 
 /** The number of Blends as `:app-core` sees it. It may grow, never shrink. */
-object Blends { const val COUNT = 10 }
+object Blends { const val COUNT = 15 }
+
+/**
+ * One of the places for a specialty field, numbered from 1. Storage keys and type ids use [n]:
+ * `special.<n>`.
+ */
+@JvmInline value class SpecialSlot(override val n: Int) : FieldPlace
+
+/** The places for specialty fields (KE-201). [COUNT] may grow, never shrink. */
+object Specials {
+    const val COUNT = 5
+
+    /** The cards of a [SpecialIds.TRIO]. */
+    const val CARDS = 3
+}
+
+/** A kind of specialty field: one of [SpecialIds.OFFERED]. */
+@JvmInline value class SpecialId(val value: String)
+
+/** The kinds of specialty field, in the order of the page that offers them. */
+object SpecialIds {
+    /** Three cards in one full-width field: side by side, or one under the other in a high one. */
+    val TRIO = SpecialId("trio")
+
+    val OFFERED: List<SpecialId> = listOf(TRIO)
+}
 
 /** An app text. The lookup is `Strings[id]`. */
 @JvmInline value class StringId(val value: String)

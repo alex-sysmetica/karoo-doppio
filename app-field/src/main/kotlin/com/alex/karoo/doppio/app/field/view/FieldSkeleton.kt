@@ -1,6 +1,8 @@
 package com.alex.karoo.doppio.app.field.view
 
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.SpecialCell
 
 /**
  * The skeleton a field's card shows while its preview is still being planned: stand-in C of
@@ -13,12 +15,43 @@ import com.alex.karoo.doppio.app.core.field.Layout
  *   second value under it, and the main value below them. The second value stands on the right
  *   (KE-99).
  *
+ * A row of three cards (KE-201) has a skeleton of its own ([row]): the parts of Header for each,
+ * and the lines between them, in the cell the app shows a specialty field in. One of its cards
+ * alone, as the settings of a card show it, has that card's part ([rowCard]).
+ *
  * No motion: a still card costs no battery. The shapes are in the card's own pixels, before the
  * view's scale. Plain Kotlin, so a JVM test reaches it.
  */
 object FieldSkeleton {
     /** One grey shape: its box at [x], [y], [w] × [h] in the cell's px, its corner radius [r]. */
     data class Bone(val x: Float, val y: Float, val w: Float, val h: Float, val r: Float)
+
+    /** A field's card of [w] × [h] with its [bones], and the left edges of the [lines] in it. */
+    data class Card(
+        val w: Int,
+        val h: Int,
+        val bones: List<Bone>,
+        val lines: List<Int> = emptyList(),
+    )
+
+    /** The card of a field in the preview cell, with its [bones]. */
+    fun card(bones: List<Bone>): Card = Card(PreviewCell.W, PreviewCell.H, bones)
+
+    /**
+     * The card of a specialty field with a card in it for each of [seconds]: whether that one has
+     * a second value. Without [icons] (Data icons off) none has an icon.
+     */
+    fun row(seconds: List<Boolean>, icons: Boolean): Card {
+        val step = (SpecialCell.W - SpecialCell.CARD_W) / (seconds.size - 1)
+        val bones = seconds.flatMapIndexed { i, second ->
+            drawn(ROW_CARD, second, icons).map { it.copy(x = it.x + i * step) }
+        }
+        return Card(SpecialCell.W, SpecialCell.H, bones, List(seconds.size - 1) { (it + 1) * step })
+    }
+
+    /** One card of a specialty field on its own, with or without a [second] value and [icons]. */
+    fun rowCard(second: Boolean, icons: Boolean): Card =
+        Card(SpecialCell.CARD_W, SpecialCell.H, drawn(ROW_CARD, second, icons))
 
     /** The shapes of a field in [layout]. */
     fun bones(layout: Layout): List<Bone> = when (layout) {
@@ -31,7 +64,10 @@ object FieldSkeleton {
      * shot) no second value and no second icon; without [icons] (Data icons off) no icon.
      */
     fun bones(layout: Layout, second: Boolean, icons: Boolean): List<Bone> =
-        bones(layout).filterIndexed { i, _ ->
+        drawn(bones(layout), second, icons)
+
+    private fun drawn(bones: List<Bone>, second: Boolean, icons: Boolean): List<Bone> =
+        bones.filterIndexed { i, _ ->
             (icons || i != MAIN_ICON && i != SECOND_ICON) &&
                 (second || i != SECOND_ICON && i != SECOND_VALUE)
         }
@@ -56,5 +92,14 @@ object FieldSkeleton {
         Bone(x = 150f, y = 14f, w = 79f, h = 14f, r = 7f),
         Bone(x = 168f, y = 38f, w = 61f, h = 24f, r = 7f),
         Bone(x = 120f, y = 72f, w = 108f, h = 46f, r = 12f),
+    )
+
+    /** A card of a row: main icon, second icon, name, second value, main value. */
+    val ROW_CARD: List<Bone> = listOf(
+        Bone(x = 12f, y = 12f, w = 20f, h = 20f, r = 5f),
+        Bone(x = 12f, y = 44f, w = 20f, h = 20f, r = 5f),
+        Bone(x = 80f, y = 16f, w = 70f, h = 14f, r = 7f),
+        Bone(x = 92f, y = 43f, w = 58f, h = 24f, r = 7f),
+        Bone(x = 42f, y = 82f, w = 108f, h = 56f, r = 12f),
     )
 }

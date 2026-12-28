@@ -198,6 +198,8 @@ object StringIds {
     val HOME_RIDER_PONYTAIL_ROAD = StringId("home_rider_ponytail_road")
     val HOME_RIDER_ROAD = StringId("home_rider_road")
     val HOME_SETTINGS_SUB = StringId("home_settings_sub")
+    val HOME_SPECIALS_SUB = StringId("home_specials_sub")
+    val HOME_SPECIALS_SUB_EMPTY = StringId("home_specials_sub_empty")
     val HOWTO_FOOTER = StringId("howto_footer")
     val HOWTO_STEP_1 = StringId("howto_step_1")
     val HOWTO_STEP_2 = StringId("howto_step_2")
@@ -365,6 +367,8 @@ object StringIds {
     val SAID_SHARED_STYLE = StringId("said_shared_style")
     val SAID_SHOWING_ALL = StringId("said_showing_all")
     val SAID_SHOWING_ONE = StringId("said_showing_one")
+    val SAID_TRIO_KEPT = StringId("said_trio_kept")
+    val SAID_TRIO_POURED = StringId("said_trio_poured")
     val SAID_UNAVAILABLE_IN_FIELD = StringId("said_unavailable_in_field")
     val SAID_UNAVAILABLE_OTHER_VALUE = StringId("said_unavailable_other_value")
     val SAID_ZONE_TINT_UNAVAILABLE = StringId("said_zone_tint_unavailable")
@@ -428,6 +432,10 @@ object StringIds {
     val SKIP_INTRO_LABEL = StringId("skip_intro_label")
     val SKIP_SETUP = StringId("skip_setup")
     val SKIP_SETUP_LABEL = StringId("skip_setup_label")
+    val SPECIAL_PICK_INTRO = StringId("special_pick_intro")
+    val SPECIALS_INTRO = StringId("specials_intro")
+    val SPECIALTY_FIELDS = StringId("specialty_fields")
+    val SPECIALTY_N = StringId("specialty_n")
     val SPEED = StringId("speed")
     val STATE_COLLAPSED = StringId("state_collapsed")
     val STATE_EXPANDED = StringId("state_expanded")
@@ -495,6 +503,21 @@ object StringIds {
     val TONE_MUTED = StringId("tone_muted")
     val TOP_BUTTON_ARROWS = StringId("top_button_arrows")
     val TOTAL_TIME = StringId("total_time")
+    val TRIO = StringId("trio")
+    val TRIO_ALONE_NOTE = StringId("trio_alone_note")
+    val TRIO_BLENDS_INTRO = StringId("trio_blends_intro")
+    val TRIO_LEFT = StringId("trio_left")
+    val TRIO_LEFT_SHORT = StringId("trio_left_short")
+    val TRIO_MIDDLE = StringId("trio_middle")
+    val TRIO_MIDDLE_SHORT = StringId("trio_middle_short")
+    val TRIO_N = StringId("trio_n")
+    val TRIO_NAMES_HELP = StringId("trio_names_help")
+    val TRIO_NAMES_SHORT = StringId("trio_names_short")
+    val TRIO_NAMES_SMALLER = StringId("trio_names_smaller")
+    val TRIO_RIGHT = StringId("trio_right")
+    val TRIO_RIGHT_SHORT = StringId("trio_right_short")
+    val TRIO_SUB = StringId("trio_sub")
+    val TRIO_VALUES = StringId("trio_values")
     val TRIP = StringId("trip")
     val TURN_OFF = StringId("turn_off")
     val TURN_ON = StringId("turn_on")
@@ -712,6 +735,8 @@ object StringIds {
         HOME_RIDER_PONYTAIL_ROAD,
         HOME_RIDER_ROAD,
         HOME_SETTINGS_SUB,
+        HOME_SPECIALS_SUB,
+        HOME_SPECIALS_SUB_EMPTY,
         HOWTO_FOOTER,
         HOWTO_STEP_1,
         HOWTO_STEP_2,
@@ -847,6 +872,8 @@ object StringIds {
         RELEASE_1_0_0_TAGLINE,
         RIDE_TIME,
         ROW_HOUSE_BLEND,
+        SAID_TRIO_KEPT,
+        SAID_TRIO_POURED,
         SAME_FOR_ALL,
         SECOND_VALUE,
         SECONDARY,
@@ -898,6 +925,10 @@ object StringIds {
         SIZE_DEFAULT,
         SKIP,
         SKIP_SETUP,
+        SPECIAL_PICK_INTRO,
+        SPECIALS_INTRO,
+        SPECIALTY_FIELDS,
+        SPECIALTY_N,
         SPEED,
         STATIC_HOME_IMAGE,
         STYLE,
@@ -948,6 +979,21 @@ object StringIds {
         TONE_MUTED,
         TOP_BUTTON_ARROWS,
         TOTAL_TIME,
+        TRIO,
+        TRIO_ALONE_NOTE,
+        TRIO_BLENDS_INTRO,
+        TRIO_LEFT,
+        TRIO_LEFT_SHORT,
+        TRIO_MIDDLE,
+        TRIO_MIDDLE_SHORT,
+        TRIO_N,
+        TRIO_NAMES_HELP,
+        TRIO_NAMES_SHORT,
+        TRIO_NAMES_SMALLER,
+        TRIO_RIGHT,
+        TRIO_RIGHT_SHORT,
+        TRIO_SUB,
+        TRIO_VALUES,
         TRIP,
         TURN_OFF,
         TURN_ON,

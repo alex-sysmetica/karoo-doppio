@@ -435,11 +435,11 @@ class ScreenParityRunnerTest {
         val stops = page.stops.take(2)
         assertEquals(
             emptyList<Mismatch>(),
-            ScreenParity.compareStops(line, setOf("rFields", "rStyle"), stops),
+            ScreenParity.compareStops(line, setOf("rFields", "rSpecials"), stops),
         )
         assertEquals(
             listOf("frame.stops"),
-            ScreenParity.compareStops(line, setOf("rFields", "rStyle", "hint"), stops).places(),
+            ScreenParity.compareStops(line, setOf("rFields", "rSpecials", "hint"), stops).places(),
         )
         val example = ScreenFixtures.line(en, "intro1__fresh")
         val f = example.element("fa").f.single()

@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.CardColour
+import com.alex.karoo.doppio.app.core.model.CardNames
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.HomeRider
@@ -21,6 +22,10 @@ import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialIds
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
@@ -40,8 +45,8 @@ import com.alex.karoo.doppio.ui.ViewState
  * What a recording holds: the stored states, the screens each one is recorded on and with which
  * routes, and the walks. Test data of the recorder, read by no app code.
  *
- * A line's id is `<screen>[-<slot>[-<role>]]__<state>` ([lineId]). Every state is recorded in
- * every language of [LANGS] unless it names its own.
+ * A line's id is `<screen>[-<slot>[-<card>][-<role>]]__<state>` ([lineId]). Every state is recorded
+ * in every language of [LANGS] unless it names its own.
  */
 object RecordPlan {
     /** The languages of a recording, English first. */
@@ -127,6 +132,40 @@ object RecordPlan {
             FieldConfig(ValueId("HEART_RATE"), ValueId(zone), zoneDetail = detail),
         ) + filledFields.drop(1),
         style = filled.style.copy(layout = layout),
+    )
+
+    /**
+     * `trio`: two specialty fields with an empty place between them. The first is one of single
+     * and paired cards with a zone and its bars, the second has long names, in a smaller text, a
+     * zone with its tenths, and rings.
+     */
+    private val trio: UiState = filled.copy(
+        specials = listOf(
+            SpecialConfig(
+                SpecialIds.TRIO,
+                listOf(
+                    FieldConfig(ValueId("SPEED"), ValueId("AVERAGE_SPEED")),
+                    FieldConfig(
+                        ValueId("HEART_RATE"), ValueId("HR_ZONE"), zoneDetail = ZoneDetail.METER,
+                    ),
+                    FieldConfig(ValueId("CADENCE")),
+                ),
+            ),
+            SpecialConfig(),
+            SpecialConfig(
+                SpecialIds.TRIO,
+                listOf(
+                    FieldConfig(ValueId("ELEVATION_REMAINING"), ValueId("ELEVATION_GAIN"))
+                        .ringing(),
+                    FieldConfig(
+                        ValueId("SMOOTHED_3S_AVERAGE_POWER"), ValueId("POWER_ZONE"),
+                        zoneDetail = ZoneDetail.TENTHS,
+                    ),
+                    FieldConfig(ValueId("DISTANCE"), ValueId("DISTANCE_TO_DESTINATION")),
+                ),
+                names = CardNames.SMALLER,
+            ),
+        ).let { it + fresh.specials.drop(it.size) },
     )
 
     private fun only(vararg ids: ScreenId) = Screens.Only(ids.toList())
@@ -234,6 +273,15 @@ object RecordPlan {
             filled,
             only(ScreenId.BLENDS, ScreenId.PICK_VALUE),
             view = ViewState(folded = setOf("speed")),
+        ),
+        // The specialty fields (KE-201): the list, a field's page, a card's, and its pickers
+        State(
+            TRIO,
+            trio,
+            only(
+                ScreenId.HOME, ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.SPECIAL_CARD,
+                ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP,
+            ),
         ),
         State(
             "news",
@@ -385,9 +433,26 @@ object RecordPlan {
      * Blend and both roles in `filled`, and both roles with the field names in English, in
      * Header, whose icons are its own, beside an auto-switch value, whose sides are taken, and with
      * a zone, whose detail is on the second value's page. In `own_style` the style pages are those
-     * of its five Blends, not of all fields.
+     * of its five Blends, not of all fields. In `trio` the same pages are those of the middle card
+     * of a specialty field.
      */
     fun routes(state: String, screen: ScreenId): List<Route> {
+        val first = SpecialSlot(1)
+        if (state == TRIO) {
+            when (screen) {
+                ScreenId.SPECIAL -> return (1..3).map { Route(screen, special = SpecialSlot(it)) }
+                ScreenId.SPECIAL_CARD ->
+                    return List(Specials.CARDS) { Route(screen, special = first, card = it) }
+                ScreenId.BLENDS -> return listOf(Route(screen, special = first, card = 1))
+                ScreenId.PICK_VALUE -> return PickRole.entries.map {
+                    Route(screen, role = it, special = first, card = 1)
+                } + Route(screen, role = PickRole.SECOND, special = SpecialSlot(3), card = 1)
+                ScreenId.ON_TAP -> return listOf(1, 3).map {
+                    Route(screen, special = SpecialSlot(it), card = 0)
+                }
+                else -> Unit
+            }
+        }
         val slots = when (state) {
             "filled" -> (1..4).map(::Slot)
             OWN_STYLE -> (1..5).map(::Slot)
@@ -401,20 +466,25 @@ object RecordPlan {
                     .map { Route(screen, Slot(1), it) }
             ScreenId.STYLE, ScreenId.PRESETS, ScreenId.COLOUR ->
                 if (state == OWN_STYLE) slots.map { Route(screen, it) } else listOf(Route(screen))
+            ScreenId.SPECIAL -> listOf(Route(screen, special = first))
+            ScreenId.SPECIAL_CARD -> listOf(Route(screen, special = first, card = 0))
             else -> listOf(Route(screen))
         }
     }
 
     private const val OWN_STYLE = "own_style"
 
+    private const val TRIO = "trio"
+
     private val BOTH_ROLES = setOf(
         "filled", "fields_en", "header_bar_off", "auto", "auto_filter", "zone_both", "zone_tenths",
     )
 
-    /** `home__fresh`, `field-2__filled`, `pickValue-1-second__filled`. */
+    /** `home__fresh`, `field-2__filled`, `pickValue-1-second__filled`, `specialCard-1-0__trio`. */
     fun lineId(state: String, route: Route): String =
-        listOfNotNull(route.screen.id, route.slot?.n, route.role?.written).joinToString("-") +
-            "__$state"
+        listOfNotNull(
+            route.screen.id, route.slot?.n ?: route.special?.n, route.card, route.role?.written,
+        ).joinToString("-") + "__$state"
 
     /**
      * One walk: from a one-entry stack at [route] in the records of [state], the ring hidden,
@@ -584,7 +654,8 @@ object RecordPlan {
         ),
         Walk(
             "tap_pill", false, "filled", Route(ScreenId.HOME),
-            listOf(down, down, ShellEvent.TapPill, down, ShellEvent.TapPill, back), ScreenId.STYLE,
+            times(3, down) + listOf(ShellEvent.TapPill, down, ShellEvent.TapPill, back),
+            ScreenId.STYLE,
         ),
         // The Header path of the setup from Presets on: no Main size page, no Long names page
         Walk(
@@ -616,6 +687,13 @@ object RecordPlan {
             times(3, down) + listOf(select, down, select, down, down, select, back, back) +
                 listOf(select, tap("shared"), down, back),
             ScreenId.FIELD,
+        ),
+        // From an empty place: ● pours a Trio and the page becomes its own, ● on its left card, on
+        // that card's main value, and back page by page
+        Walk(
+            "trio", true, "fresh", Route(ScreenId.SPECIALS),
+            listOf(down, select, down, select, select, down, select, back, back, back),
+            ScreenId.SPECIALS,
         ),
         Walk(
             "card_colour", true, "fresh", Route(ScreenId.SETTINGS),

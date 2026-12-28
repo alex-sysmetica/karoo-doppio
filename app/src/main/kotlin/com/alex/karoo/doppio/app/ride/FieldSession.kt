@@ -581,10 +581,14 @@ class FieldSession(
             val change = changeOf(a, seenHidden)
             when (val next = rhythm.next(now(), change)) {
                 NextSend.Now -> {
-                    val sent = if (change == Change.NOTHING) resend() else sendLatest(a, seenHidden)
+                    val sent = if (change == Change.NOTHING) {
+                        resend()
+                    } else {
+                        sendLatest(a, seenHidden, change)
+                    }
                     when (sent) {
                         // The rhythm was told of the send: it says when to try again.
-                        Sent.SENT, Sent.FAILED_AFTER_STAMP -> Unit
+                        Sent.SENT, Sent.SAME, Sent.FAILED_AFTER_STAMP -> Unit
                         // Nothing reached the SDK's gate: wait for a change or the idle mark.
                         Sent.NOT_STAMPED -> withTimeoutOrNull(deps.policies.pacing.idleMs) {
                             updates.receive()
@@ -639,7 +643,11 @@ class FieldSession(
     }
 
     /** How a send ended. */
-    private enum class Sent { SENT, FAILED_AFTER_STAMP, NOT_STAMPED }
+    /**
+     * [SAME]: only a second value changed, and nothing of it shows, as a tenth of a zone that moves
+     * no px or has no bar beside words (KE-206). The frame would only hold the next number back.
+     */
+    private enum class Sent { SENT, SAME, FAILED_AFTER_STAMP, NOT_STAMPED }
 
     /** The idle resend: the last frame again, nothing planned. `null`: there is none. */
     private suspend fun resend(): Sent? {
@@ -652,8 +660,15 @@ class FieldSession(
      * good frame stays; with none sent yet, one transparent frame goes out. The session tries
      * again at the next change: a blank is never what it settles on.
      */
-    private suspend fun sendLatest(a: Assembled, seenHidden: Int): Sent {
+    private suspend fun sendLatest(a: Assembled, seenHidden: Int, change: Change): Sent {
         val frame = frameOf(a) ?: return if (anySent) Sent.NOT_STAMPED else deliver(blank())
+        val last = lastFrame
+        if (change == Change.SECOND_VALUE && last != null &&
+            frame.plan == last.plan && frame.description == last.description
+        ) {
+            sent = a
+            return Sent.SAME
+        }
         return deliver(frame).also {
             if (it == Sent.SENT) {
                 sent = a

@@ -69,6 +69,7 @@ import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.ZoneCounts
 import com.alex.karoo.doppio.app.core.values.ZoneLimits
+import com.alex.karoo.doppio.app.core.values.ZoneRule
 import com.alex.karoo.doppio.app.karoo.FakeKarooLink
 import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
@@ -1591,23 +1592,84 @@ class FieldSessionTest(private val measured: Measured) {
      */
     @Test
     fun aPrivateValueIsNeitherWrittenNorSeenToChange() = runTest {
-        val rig = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.HR_ZONE))
-        rig.store.edit { style { it.copy(zoneLook = ZoneLook.TEXT) } }
-        rig.log.recording = 1
+        // The recorded measurements hold the tenths of the examples alone.
+        val looks = if (measured == Measured.FAKE) ZoneLook.entries else listOf(ZoneLook.TEXT)
+        for (look in looks) {
+            val rig = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.HR_ZONE))
+            rig.store.edit { style { it.copy(zoneLook = look) } }
+            rig.log.recording = 1
+            rig.start()
+            rig.send(ValueIds.HEART_RATE, 142.0)
+            rig.send(ValueIds.HR_ZONE, zoneRaw(3))
+            advance(3_000)
+            val lines = rig.log.details.size
+            val sent = rig.sink.last.description
+            rig.send(ValueIds.HR_ZONE, zoneRaw(3) + 0.5)
+            advance(3_000)
+            rig.send(ValueIds.HR_ZONE, zoneRaw(4))
+            advance(3_000)
+            assertNotEquals(sent, rig.sink.last.description)
+            assertEquals("$look", lines, rig.log.details.size)
+            val said = rig.said()
+            assertTrue("$said", "reading slot=1 second=HR_ZONE Live raw=private" in said)
+            val last = "why=content main=private second=private fit=private tap=-"
+            assertTrue("$said", said.last().contains(last))
+        }
+    }
+
+    /**
+     * Two riders with the same heart rate and other zones leave the same lines at the same times:
+     * a new zone makes a frame, and that holds the next number back (KE-206).
+     */
+    @Test
+    fun theTimesOfTheLinesSayNothingOfAZone() = runTest {
+        assumeTrue("no recorded tenths", measured == Measured.FAKE)
+        for (look in ZoneLook.entries) {
+            val logs = listOf(PROFILE, OTHER_ZONES).map { profile ->
+                val rig = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.HR_ZONE))
+                rig.link.profile.value = profile
+                rig.store.edit { style { it.copy(zoneLook = look) } }
+                rig.log.recording = 1
+                val from = testScheduler.currentTime
+                rig.log.clock = { testScheduler.currentTime - from }
+                rig.start()
+                for (beats in 120..170) {
+                    rig.send(ValueIds.HEART_RATE, beats.toDouble())
+                    advance(20)
+                    val spot = ZoneRule.spot(beats, profile.limits.hr)
+                    rig.send(ValueIds.HR_ZONE, zoneRaw(spot.n) + spot.tenth / 10.0)
+                    advance(980)
+                }
+                assertTrue("$look", rig.sink.frames.size > 30)
+                rig.said().zip(rig.log.detailTimes)
+            }
+            assertEquals("$look", logs[0], logs[1])
+            assertTrue("$look: ${logs[0]}", logs[0].isNotEmpty())
+        }
+    }
+
+    /**
+     * Beside words the zone has no room for its bar, nor its chip for a tenth: a tenth that shows
+     * nowhere sends no frame, which would only hold the next number back (KE-206).
+     */
+    @Test
+    fun aTenthThatShowsNowhereSendsNoFrame() = runTest {
+        assumeTrue("no recorded tenths", measured == Measured.FAKE)
+        val rig = rig(FieldConfig(main = ValueIds.POWER, second = ValueIds.HR_ZONE))
         rig.start()
-        rig.send(ValueIds.HEART_RATE, 142.0)
-        rig.send(ValueIds.HR_ZONE, zoneRaw(3))
-        advance(3_000)
-        val lines = rig.log.details.size
-        val sent = rig.sink.last.description
-        rig.send(ValueIds.HR_ZONE, zoneRaw(4))
-        advance(3_000)
-        assertNotEquals(sent, rig.sink.last.description)
-        assertEquals(lines, rig.log.details.size)
-        val said = rig.said()
-        assertTrue("$said", "reading slot=1 second=HR_ZONE Live raw=private" in said)
-        val last = "why=content main=\"142\" second=private fit=private tap=-"
-        assertTrue("$said", said.last().contains(last))
+        rig.link.send(typeOf(ValueIds.POWER), StreamSample.NotAvailable)
+        rig.send(ValueIds.HR_ZONE, zoneRaw(3) + 0.1)
+        advance(1_500)
+        val before = rig.sink.frames.size
+        for (tenth in 2..5) {
+            rig.send(ValueIds.HR_ZONE, zoneRaw(3) + tenth / 10.0)
+            advance(1_000)
+        }
+        assertTrue("the resend alone", rig.sink.frames.size - before <= 1)
+        val frames = rig.sink.frames.size
+        rig.send(ValueIds.POWER, 245.0)
+        assertEquals("the number goes out at once", frames + 1, rig.sink.frames.size)
+        rig.assertHappy()
     }
 
     /**

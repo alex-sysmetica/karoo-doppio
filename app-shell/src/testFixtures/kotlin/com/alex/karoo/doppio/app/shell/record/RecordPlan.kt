@@ -31,6 +31,7 @@ import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
+import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.UiState
@@ -168,7 +169,10 @@ object RecordPlan {
         ).let { it + fresh.specials.drop(it.size) },
     )
 
-    /** `trio_style`: `trio` with a style of its own on each of the two fields (KE-209). */
+    /**
+     * `trio_style`: `trio` with a style of its own on each of the two fields (KE-209), the second
+     * with a value that switches by itself too, so that its card has both tags (KE-211).
+     */
     private val trioStyle: UiState = trio.copy(
         specials = trio.specials.mapIndexed { i, special ->
             when (i) {
@@ -178,7 +182,11 @@ object RecordPlan {
                         secondaryLine = Line.ABOVE,
                     ),
                 )
-                2 -> special.copy(style = StylePatch(zoneColours = ZoneColours.ONE))
+                2 -> special.copy(style = StylePatch(zoneColours = ZoneColours.ONE)).withCard(2) {
+                    FieldConfig(
+                        ValueId("doppio:AUTO_CLIMB_LEFT"), ValueId("doppio:AUTO_TIME_TO_SUN"),
+                    )
+                }
                 else -> special
             }
         },

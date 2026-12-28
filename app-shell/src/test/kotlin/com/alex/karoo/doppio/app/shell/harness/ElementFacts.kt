@@ -164,7 +164,9 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
         title + sub + tags.map { it.text },
         "selected" to selected, "tagAt" to tags.firstOrNull()?.at,
     )
-    is WideFieldCard -> facts("card.wide", title + sub)
+    is WideFieldCard -> facts(
+        "card.wide", title + sub + tags.map { it.text }, "tagAt" to tags.firstOrNull()?.at,
+    )
     is KeyTabs -> facts("keytabs", emptyList(), "tabs" to Tabs(up, down))
     is NoticePreview -> facts(
         "notice", caption, "notice" to Triple(colour, selected, cards),

@@ -172,6 +172,7 @@ object LineWriter {
         is WideFieldCard -> buildJsonObject {
             put("title", texts(e.title))
             put("sub", texts(e.sub))
+            if (e.tags.isNotEmpty()) put("tags", texts(e.tags.map { it.text }))
         }
         is PictureCard -> buildJsonObject {
             put("title", texts(e.name))
@@ -266,7 +267,7 @@ object LineWriter {
         is PictureCard -> e.name + e.examples.flatten()
         is NightCard -> e.name + e.line + e.label
         is FieldCard -> e.title + e.sub + e.tags.map { it.text }
-        is WideFieldCard -> e.title + e.sub
+        is WideFieldCard -> e.title + e.sub + e.tags.map { it.text }
         is ZoneRows -> e.rows.map { it.label }
         else -> emptyList()
     }
@@ -276,6 +277,7 @@ object LineWriter {
     private fun JsonObjectBuilder.more(e: Element) {
         val tag = (e as? Row)?.tag ?: (e as? Option)?.tag
             ?: (e as? FieldCard)?.tags?.firstOrNull()
+            ?: (e as? WideFieldCard)?.tags?.firstOrNull()
         tag?.let { put("tagAt", it.at.written) }
         when (e) {
             is Text -> if (e.align != TextAlign.START) put("align", e.align.written)

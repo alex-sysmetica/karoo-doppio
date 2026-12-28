@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.shell.blocks
 
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.ui.MarkId
@@ -11,20 +12,17 @@ import com.alex.karoo.doppio.ui.TagAt
 import com.alex.karoo.doppio.ui.TextStyle
 
 /**
- * The tags of a Blend and of its values, each in the rider's theme colour. In this order they
- * stand under one another on a card of the Fields page.
+ * The tags of a field and of its values, each in the rider's theme colour. In this order they
+ * stand under one another on a card of Fields and of Specialty fields.
  */
 enum class FieldTag(private val mark: MarkId, private val word: StringId) {
     /**
-     * A value that switches by itself (KE-184): in the lists of values, on the page of a Blend, on
-     * the house blends and on the Fields page.
+     * A value that switches by itself (KE-184): in the lists of values, on the page of a Blend and
+     * of a Trio's card, on the house blends, and on the card of the field that has it.
      */
     AUTO_SWITCH(MarkIds.AUTO_SWITCH, StringIds.AUTO_SWITCH),
 
-    /**
-     * A field with a style of its own (KE-199, KE-209): on its Style row, and of a Blend on the
-     * Fields page.
-     */
+    /** A field with a style of its own (KE-199, KE-209): on its Style row and on its card. */
     CUSTOM_STYLE(MarkIds.PAINT, StringIds.CUSTOM_STYLE),
     ;
 
@@ -48,6 +46,18 @@ enum class FieldTag(private val mark: MarkId, private val word: StringId) {
     fun spoken(ctx: BuildCtx, text: String): String = ctx.texts.joinComma(text, ctx.t[word])
 
     companion object {
+        /**
+         * The tags on the card of a field that shows [values] and has a style of its [own] or not,
+         * in their order.
+         */
+        fun ofField(ctx: BuildCtx, values: List<FieldConfig>, own: Boolean): List<FieldTag> {
+            val all = values.flatMap { listOfNotNull(it.main, it.second) }
+            return listOfNotNull(
+                all.firstNotNullOfOrNull { of(ctx.catalogue.byId(it)) },
+                CUSTOM_STYLE.takeIf { own },
+            )
+        }
+
         /** The tag of [value]: [AUTO_SWITCH] for one that switches by itself, else none. */
         fun of(value: ValueDef?): FieldTag? = AUTO_SWITCH.takeIf { value?.auto == true }
 

@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.ui.Entry
@@ -36,6 +37,20 @@ class IconStartTest {
             val on = stack(page, Route(ScreenId.PICK_VALUE, Slot(3), PickRole.MAIN))
             assertEquals("$link", listOf(ScreenId.HOME), opens(on))
         }
+    }
+
+    /**
+     * Clear on a specialty field's page that a tap opened leaves the list alone (KE-206). Home
+     * cannot be reached from there either, and not from a place the rider opens on it.
+     */
+    @Test
+    fun overTheListThatClearLeavesItOpensHome() {
+        val list = Route(ScreenId.SPECIALS)
+        val place = Route(ScreenId.SPECIAL, special = SpecialSlot(2))
+        assertEquals(listOf(ScreenId.HOME), opens(stack(list)))
+        assertEquals(listOf(ScreenId.HOME), opens(stack(list, place)))
+        assertEquals(listOf(ScreenId.WELCOME), opens(stack(list), AppState()))
+        assertNull(opens(stack(Route(ScreenId.HOME), list, place)))
     }
 
     /** A tap opens its page before the first run is done too: the icon then begins that run. */

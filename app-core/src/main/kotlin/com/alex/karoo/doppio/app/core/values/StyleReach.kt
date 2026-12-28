@@ -27,7 +27,8 @@ import com.alex.karoo.doppio.app.core.model.known
  *   chip of a zone has its own.
  * - [zones]: the kinds of zone its second values are of. With one the zone settings are there.
  * - [bar]: it always is a zone bar over its average (KE-206), a specialty field of one value. So it
- *   has no Zone look to pick, and it alone has an Average bar.
+ *   has no Zone look to pick, and it alone has an Average bar. Its zone settings are on the page of
+ *   the field itself, not on its Style page.
  * - [longNames]: its name is too long for a narrow field, so Long names decides how it is drawn.
  * - [lapAvgBar]: it has an icon of a lap average, the only ones with a bar.
  *

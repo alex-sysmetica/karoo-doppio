@@ -797,7 +797,7 @@ object RecordPlan {
         // that card's main value, and back page by page
         Walk(
             "trio", true, "fresh", Route(ScreenId.SPECIALS),
-            listOf(down, select, down, select, select, down, select, back, back, back),
+            listOf(down, select, select, select, down, select, back, back, back),
             ScreenId.SPECIALS,
         ),
         // A Trio's Style row (KE-209), as own_style
@@ -819,7 +819,7 @@ object RecordPlan {
         Walk(
             "power", false, "fresh", Route(ScreenId.SPECIALS),
             listOf(down, select, down, down, select, select, up, select, down, select, back) +
-                listOf(tap("ab"), up, select, down, back),
+                listOf(tap("ab"), up, up, select, down, back),
             ScreenId.SPECIALS,
         ),
         // Zone look in the setup: a new look keeps the ring, the one picked goes on to Next

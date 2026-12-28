@@ -19,14 +19,21 @@ val FieldConfig.hasOwnStyle: Boolean get() = style.isOwn
 val SpecialConfig.hasOwnStyle: Boolean
     get() = (if (zoneKind == null) style else style?.withZonesOf(StylePatch())).isOwn
 
+/** Whether a field of one value has a setting of its zones that is its own ([hasOwnStyle]). */
+val SpecialConfig.hasOwnZones: Boolean get() = ownZones() != null
+
 /**
  * This field with the style of all Blends again: nothing its Style page has is its own any more. A
  * field of one value keeps the settings of its zones ([hasOwnStyle]).
  */
-fun SpecialConfig.withSharedStyle(): SpecialConfig {
-    val zones = style?.takeIf { zoneKind != null }?.let { StylePatch().withZonesOf(it) }
-    return copy(style = zones?.takeIf { it.isOwn })
-}
+fun SpecialConfig.withSharedStyle(): SpecialConfig = copy(style = ownZones())
+
+private fun SpecialConfig.ownZones(): StylePatch? =
+    style?.takeIf { zoneKind != null }?.zonesAlone()
+
+/** The settings of the zones alone; `null` when none is there. */
+private fun StylePatch.zonesAlone(): StylePatch? =
+    StylePatch().withZonesOf(this).takeIf { it.isOwn }
 
 /** These settings with those of the zones as [other] has them. */
 private fun StylePatch.withZonesOf(other: StylePatch): StylePatch = copy(
@@ -77,10 +84,14 @@ object OwnStyle {
      * - Back at the layout of [shared], the Secondary font is that of [shared] too: a new layout
      *   starts a font, and the way back must not leave it behind.
      * - Once the Blend draws as [shared] does, nothing is its own: `null`.
+     *
+     * With [zonesApart], for a field whose zones are no part of its Style page (`hasOwnStyle`), the
+     * last rule is about the rest of the style, and the zones stay as the rider set them.
      */
     fun changed(
         shared: StyleSettings,
         own: StylePatch?,
+        zonesApart: Boolean = false,
         change: (StyleSettings) -> StyleSettings,
     ): StylePatch? {
         val before = shared.withOwn(own)
@@ -113,16 +124,22 @@ object OwnStyle {
             zoneNumber = kept(StylePatch::zoneNumber, StyleSettings::zoneNumber),
             averageBar = kept(StylePatch::averageBar, StyleSettings::averageBar),
         )
-        return now.backFrom(before, after, shared).orNone(shared)
+        return now.backFrom(before, after, shared).orNone(shared, zonesApart)
     }
 
     /**
      * [own] after a pick of the preset [id]. The Blend keeps all of the preset's own settings,
      * also those [shared] has the same value for: the preset stays the Blend's when the style of
      * all Blends changes. A pick of the preset [shared] itself matches gives them back. No preset
-     * has a font, but the way back to the layout of [shared] takes it along, as in [changed].
+     * has a font, but the way back to the layout of [shared] takes it along, as in [changed], and
+     * [zonesApart] is as there.
      */
-    fun poured(shared: StyleSettings, own: StylePatch?, id: PresetId): StylePatch? {
+    fun poured(
+        shared: StyleSettings,
+        own: StylePatch?,
+        id: PresetId,
+        zonesApart: Boolean = false,
+    ): StylePatch? {
         val before = shared.withOwn(own)
         val after = Presets.apply(before, id)
         if (after == before) return own
@@ -130,13 +147,13 @@ object OwnStyle {
         if (Presets.apply(shared, id) == shared) {
             return was
                 .copy(layout = null, highlight = null, iconOrder = null, secondaryLine = null)
-                .orNone(shared)
+                .orNone(shared, zonesApart)
         }
         val laid = was.copy(layout = after.layout, highlight = after.highlight)
         return when (after.layout) {
             Layout.HEADER -> laid.copy(secondaryLine = after.secondaryLine)
             Layout.BASELINE -> laid.copy(iconOrder = after.iconOrder)
-        }.orNone(shared)
+        }.orNone(shared, zonesApart)
     }
 
     /** Without the font a layout started, once [after] is back at the layout of [shared]. */
@@ -149,9 +166,15 @@ object OwnStyle {
         return if (back) copy(secondaryFont = null) else this
     }
 
-    /** `null` when a Blend with these settings draws as [shared] does. */
-    private fun StylePatch.orNone(shared: StyleSettings): StylePatch? =
-        takeIf { shared.withOwn(it).drawn() != shared.drawn() }
+    /**
+     * `null` when a Blend with these settings draws as [shared] does. With [zonesApart] the zones
+     * are all that is left when the rest draws as [shared] does.
+     */
+    private fun StylePatch.orNone(shared: StyleSettings, zonesApart: Boolean): StylePatch? {
+        val asked = if (zonesApart) withZonesOf(StylePatch()) else this
+        val differs = shared.withOwn(asked).drawn() != shared.drawn()
+        return if (differs) this else takeIf { zonesApart }?.zonesAlone()
+    }
 
     /**
      * This style with every setting the others leave without effect at its default: two styles

@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
+import com.alex.karoo.doppio.app.core.model.hasOwnZones
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 
@@ -39,8 +40,10 @@ enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenI
      * The page a start opens, for the Blend [slot] a tap on a ride field came from; 0 from a card.
      * The Style page of a Blend with a style of its own is that Blend's (KE-199): the shared one
      * would not change the field the rider tapped. [special] is the place of a specialty field the
-     * tap came from, whose Style page is its own in the same way (KE-209). [BLEND] opens nothing
-     * without a Blend, and [SPECIAL], where [slot] is the place, nothing without a place.
+     * tap came from, whose Style page is its own in the same way (KE-209); with nothing but zones
+     * of its own the field's page opens, which has their settings and the way to Style (KE-206).
+     * [BLEND] opens nothing without a Blend, and [SPECIAL], where [slot] is the place, nothing
+     * without a place.
      */
     fun route(
         slot: Int,
@@ -51,11 +54,16 @@ enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenI
         val blend = slot.takeIf { it in 1..Blends.COUNT }?.let(::Slot)
         return when (this) {
             FIELDS -> Route(screen)
-            STYLE -> Route(
-                screen,
-                blend?.takeIf { fields[it.n - 1].hasOwnStyle },
-                special = placeOf(special)?.takeIf { specials[it.n - 1].hasOwnStyle },
-            )
+            STYLE -> {
+                val place = placeOf(special)
+                val field = place?.let { specials[it.n - 1] }
+                when {
+                    field == null -> Route(screen, blend?.takeIf { fields[it.n - 1].hasOwnStyle })
+                    field.hasOwnStyle -> Route(screen, special = place)
+                    field.hasOwnZones -> Route(ScreenId.SPECIAL, special = place)
+                    else -> Route(screen)
+                }
+            }
             BLEND -> blend?.let { Route(screen, it) }
             SPECIAL -> placeOf(slot)?.let { Route(screen, special = it) }
         }

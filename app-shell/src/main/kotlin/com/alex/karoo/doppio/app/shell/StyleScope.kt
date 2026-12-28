@@ -45,24 +45,31 @@ private fun BuildCtx.sharedBy(slot: SpecialSlot): StyleSettings =
 
 private fun BuildCtx.kindOf(slot: SpecialSlot): SpecialId? = ui.specials[slot.n - 1].kind
 
+/**
+ * Whether the zones of the field in the route are no part of its Style page: those of Heart rate
+ * and of Power, whose settings are on the field's own page (KE-206).
+ */
+private val BuildCtx.zonesApart: Boolean
+    get() = route.special?.let { ui.specials[it.n - 1].zoneKind } != null
+
 /** Writes [change] to the style this page is about: a field keeps only what is its own. */
 fun BuildCtx.restyle(change: (StyleSettings) -> StyleSettings) =
-    write(change) { shared, own -> OwnStyle.changed(shared, own, change) }
+    write(change) { shared, own -> OwnStyle.changed(shared, own, zonesApart, change) }
 
 /** Pours the preset [id] into the style this page is about. */
 fun BuildCtx.pour(id: PresetId) =
-    write({ Presets.apply(it, id) }) { shared, own -> OwnStyle.poured(shared, own, id) }
+    write({ Presets.apply(it, id) }) { shared, own -> OwnStyle.poured(shared, own, id, zonesApart) }
 
 /**
  * The style this page would be about after [change]: what its card draws, so that a card always
  * shows what a press on it gives, a font the way back takes along included.
  */
 internal fun BuildCtx.restyled(change: (StyleSettings) -> StyleSettings): StyleSettings =
-    after(change) { shared, own -> OwnStyle.changed(shared, own, change) }
+    after(change) { shared, own -> OwnStyle.changed(shared, own, zonesApart, change) }
 
 /** The style this page would be about after a pick of the preset [id], for its card. */
 internal fun BuildCtx.poured(id: PresetId): StyleSettings =
-    after({ Presets.apply(it, id) }) { shared, own -> OwnStyle.poured(shared, own, id) }
+    after({ Presets.apply(it, id) }) { shared, own -> OwnStyle.poured(shared, own, id, zonesApart) }
 
 /**
  * Writes an edit to the style this page is about: [all] to that of all Blends, or for one field

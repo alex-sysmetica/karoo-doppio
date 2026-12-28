@@ -68,11 +68,11 @@ import kotlin.math.ceil
  * ([shareAgain]) is then the first row, right under the example.
  *
  * With a Trio in its route it is that field's own (KE-209), one style for all its cards. Each
- * option draws one of them, the first that shows the setting ([cardOf]). Presets, Layout and Icon
- * order are not there: the cards are always laid out as Header, and in a field so high that they
- * are rows the layout is that of all Blends. The page of Heart rate and of Power is as a Blend's
- * without the section Zones, which is on the page of the field itself (KE-206): the way back leaves
- * those settings as they are.
+ * option draws one of them, the first that shows the setting ([styleChoice]). Presets, Layout and
+ * Icon order are not there: the cards are always laid out as Header, and in a field so high that
+ * they are rows the layout is that of all Blends. The page of Heart rate and of Power is as a
+ * Blend's without the section Zones, which is on the page of the field itself (KE-206): the way
+ * back leaves those settings as they are.
  *
  * The Presets row, then the sections Colours (the Colour row, Highlight), Style (Layout, then
  * Secondary line for Header, or Icon order for Baseline; no Secondary side, KE-99), Font (Long

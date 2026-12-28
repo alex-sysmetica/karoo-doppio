@@ -145,9 +145,9 @@ class OwnStyleTest {
         assertNull(change(away, ::baseline))
         // From a Header whose font the rider set to Value, to Baseline and back.
         val mine = shared.copy(layout = Layout.HEADER, secondaryFont = SecondaryFont.VALUE)
-        val plain = OwnStyle.changed(mine, null, ::baseline)
+        val plain = OwnStyle.changed(mine, null, change = ::baseline)
         assertEquals(StylePatch(layout = Layout.BASELINE), plain)
-        assertNull(OwnStyle.changed(mine, plain, ::header))
+        assertNull(OwnStyle.changed(mine, plain, change = ::header))
     }
 
     /** A setting that the others leave without effect does not make a style custom by itself. */
@@ -269,7 +269,7 @@ class OwnStyleTest {
     }
 
     private fun change(own: StylePatch?, f: (StyleSettings) -> StyleSettings): StylePatch? =
-        OwnStyle.changed(shared, own, f)
+        OwnStyle.changed(shared, own, change = f)
 
     private companion object {
         val CHERRY = ColourId("cherry")

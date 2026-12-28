@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneLook
+import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -476,6 +477,32 @@ class ZoneFieldScreensTest {
             assertEquals(StopId("rPre"), pages.press(style, "shared")?.focus)
             assertEquals(left, pages.field(1).style)
             assertTrue("shared" !in pages.build(style).settings())
+        }
+    }
+
+    /**
+     * A look around the Style page and back leaves no style behind, also with zones of its own: a
+     * setting that only shows under the other layout or highlight is gone with it. The zones stay,
+     * Zone tint too, which is not to be seen while the second value is highlighted.
+     */
+    @Test
+    fun aWayThroughTheStylePageAndBackLeavesTheZonesAlone() {
+        val style = page(1, ScreenId.STYLE)
+        val preset = page(1, ScreenId.PRESETS)
+        val ways = listOf(
+            listOf(style to "sty-1", style to "sl-1", style to "sty-0"),
+            listOf(style to "hl-1", style to "mt-1", style to "hl-0"),
+            listOf(preset to "p1", style to "sl-1", style to "sty-0", style to "hl-0"),
+            listOf(style to "sty-1", style to "hl-1", preset to "p0"),
+        )
+        val ofZones = StylePatch(zoneNumber = false, zoneTint = ZoneTint.FOLLOW_HIGHLIGHT)
+        for (own in listOf(null, ofZones)) for (way in ways) {
+            for (field in listOf(heart(own), power(own))) {
+                val pages = Pages(field)
+                for ((at, id) in way) pages.press(at, id)
+                assertEquals("${way.map { it.second }}", own, pages.field(1).style)
+                assertTrue("shared" !in pages.build(style).settings())
+            }
         }
     }
 

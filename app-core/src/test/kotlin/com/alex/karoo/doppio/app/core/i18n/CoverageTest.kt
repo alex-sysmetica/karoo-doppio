@@ -12,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /** Every language has strings, field names and a plural rule, and characters for the field. */
 class CoverageTest {
@@ -80,8 +81,8 @@ class CoverageTest {
 
     /**
      * Exactly what the field can draw: names and short steps, the cards' short names, every Blend
-     * and specialty field (the templates' text and 0 to 9), the zone word, the two hint pairs and
-     * the five no-data words. No other text.
+     * and specialty field (the templates' text and 0 to 9), the zone word, the sign of a specialty
+     * field in capitals, the two hint pairs and the five no-data words. No other text.
      */
     @Test
     fun fieldNameCharsHoldExactlyWhatTheFieldDraws() {
@@ -99,6 +100,7 @@ class CoverageTest {
                 for (n in 1..Specials.COUNT) append(names.special(n))
                 for (n in 1..Blends.COUNT) append(names.blend(n))
                 append(names.zoneWord)
+                append(strings[StringIds.TRIO].uppercase(Locale.ROOT))
                 for (id in FIELD_WORDS) append(strings[id])
             }
             val have = chars.codePoints().toArray().toSet()

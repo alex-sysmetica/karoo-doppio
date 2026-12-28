@@ -96,8 +96,11 @@ class UnknownValueTest {
         override fun tagged(group: GroupId, role: PickRole): List<ValueDef> = emptyList()
         override val blends: List<HouseBlend> = emptyList()
         override val blendCategories: List<GroupDef> = emptyList()
+        override val blendFilters: List<GroupDef> = emptyList()
         override val autoSwitch = GroupTableGen.autoSwitch
         override fun isAuto(blend: HouseBlend): Boolean = false
+        override fun finds(filter: GroupDef, blend: HouseBlend): Boolean = false
+        override fun shownBy(id: ValueId): Set<ValueId> = setOf(id)
         override fun overlap(a: ValueId, b: ValueId): Boolean = a == b
         override fun blendOf(main: ValueId?, second: ValueId?): HouseBlend? = null
     }

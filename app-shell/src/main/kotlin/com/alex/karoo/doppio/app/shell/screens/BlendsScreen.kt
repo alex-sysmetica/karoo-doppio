@@ -38,7 +38,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * Each blend is a card `b<k>`, `k` its place in the whole blend list, also while a filter shows
  * one category. The card shows the blend as a field, in the style of the Blend being filled, with
  * its two value names and its line, and the tag [FieldTag.AUTO_SWITCH] when a value of it switches
- * by itself. The filter Auto-switch shows those blends, each category under its band. The card of
+ * by itself. The filter Auto-switch shows those blends, each category under its band, and Workout
+ * and Lap, the last two chips, show the blends with a value of that group. The card of
  * the Blend's current pair is selected, and the page opens on it, else on its section header, else
  * on `b0`.
  *
@@ -72,9 +73,9 @@ object BlendsScreen : Screen<BuildCtx> {
             itemGap = CARD_GAP,
             tagged = { filter, category ->
                 val list = byCategory[category.id].orEmpty()
-                val auto = filter == catalogue.autoSwitch
-                cards(category, if (auto) list.filter { catalogue.isAuto(it.value) } else listOf())
+                cards(category, list.filter { catalogue.finds(filter, it.value) })
             },
+            filters = catalogue.blendFilters,
             closing = null,
             start = listOf(
                 cur?.let { StopId("b$it") },

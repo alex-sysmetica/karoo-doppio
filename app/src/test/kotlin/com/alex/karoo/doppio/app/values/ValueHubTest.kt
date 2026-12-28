@@ -1222,7 +1222,7 @@ class ValueHubTest {
             ValueIds.DOPPIO_AUTO_CLIMB_LEFT,
         )
         val ways = ValueTableGen.rows.filter { it.gate == Gate.ROUTE }.map { it.id } - left
-        assertEquals(9, ways.size)
+        assertEquals(11, ways.size)
         val kept = left + ValueIds.DISTANCE_TO_TOP + ValueIds.ELEVATION_TO_TOP
         val seen = (ways + kept).associateWith { watch(hub, it) }
         val endOfStreams = {
@@ -1245,6 +1245,8 @@ class ValueHubTest {
             ends.first()()
             runCurrent()
             ends.last()()
+            // An auto-switch value waits a moment before it says that its number is gone.
+            advanceTimeBy(150)
             runCurrent()
             for (id in ways) assertEquals("$id", NO_ROUTE, seen.getValue(id).last())
             for (id in kept) {

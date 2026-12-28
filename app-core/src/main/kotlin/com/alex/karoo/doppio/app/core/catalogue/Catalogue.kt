@@ -27,20 +27,36 @@ interface Catalogue {
 
     /**
      * The values of the other picker groups that carry [group] as a tag and may fill [role]: what
-     * a filter chip shows after its own group. Table order keeps the values of one group together.
-     * Every auto-switch value has the tag of [autoSwitch].
+     * a filter chip shows beside its own group, each group in its place in [groups]. Table order
+     * keeps the values of one group together. Every auto-switch value has the tag of [autoSwitch].
      */
     fun tagged(group: GroupId, role: PickRole): List<ValueDef>
 
     val blends: List<HouseBlend>
     val blendCategories: List<GroupDef>
 
+    /** The filters of the blends after their categories: picker groups, and no blend's category. */
+    val blendFilters: List<GroupDef>
+
     /** Whether [blend] holds an auto-switch value: what the filter [autoSwitch] shows of them. */
     fun isAuto(blend: HouseBlend): Boolean
 
     /**
+     * Whether [filter] finds [blend] in the category it is in: [autoSwitch] finds it by [isAuto],
+     * one of [blendFilters] when either of its two values is in that picker group. A category
+     * finds no blend of another one.
+     */
+    fun finds(filter: GroupDef, blend: HouseBlend): Boolean
+
+    /**
+     * The values a field with [id] may show: the sides of an auto-switch value, and the sides of a
+     * side that is one itself, else [id] alone.
+     */
+    fun shownBy(id: ValueId): Set<ValueId>
+
+    /**
      * Whether [a] and [b] can show the same number, so that one field never takes both: they are
-     * one value, or one is an auto-switch value and the other one of its two sides.
+     * one value, or auto-switch values with a side in common, or one is a side of the other.
      */
     fun overlap(a: ValueId, b: ValueId): Boolean
 
@@ -76,11 +92,20 @@ class TableCatalogue(values: ValueTable, groups: GroupTable, blends: HouseBlendT
     override fun isAuto(blend: HouseBlend): Boolean =
         listOf(blend.main, blend.second).any { byId(it)?.auto == true }
 
-    override fun overlap(a: ValueId, b: ValueId): Boolean =
-        a == b || b in sidesOf(a) || a in sidesOf(b)
+    override val blendFilters: List<GroupDef> = groups.blendFilters
+    override fun finds(filter: GroupDef, blend: HouseBlend): Boolean = when (filter) {
+        autoSwitch -> isAuto(blend)
+        in blendFilters -> listOf(blend.main, blend.second).any { byId(it)?.group == filter.id }
+        else -> false
+    }
 
-    private fun sidesOf(id: ValueId): List<ValueId> =
-        (byId(id)?.source as? SourceDef.Auto)?.let { listOf(it.first, it.second) }.orEmpty()
+    override fun overlap(a: ValueId, b: ValueId): Boolean =
+        a == b || shownBy(a).any { it in shownBy(b) }
+
+    override fun shownBy(id: ValueId): Set<ValueId> = when (val from = byId(id)?.source) {
+        is SourceDef.Auto -> shownBy(from.first) + shownBy(from.second)
+        else -> setOf(id)
+    }
 
     override fun blendOf(main: ValueId?, second: ValueId?): HouseBlend? =
         blends.firstOrNull { it.main == main && it.second == second }

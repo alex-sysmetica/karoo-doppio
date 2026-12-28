@@ -1267,6 +1267,32 @@ class FieldSessionTest(private val measured: Measured) {
     }
 
     /**
+     * Two values can turn at one moment, a few ms apart. No frame goes out in between: it would
+     * stand for a second, with one value of before and one of after (KE-210).
+     */
+    @Test
+    fun twoValuesThatTurnTogetherTurnInOneFrame() = runTest {
+        val rig = rig(
+            FieldConfig(ValueIds.DOPPIO_AUTO_CLIMB_LEFT, ValueIds.DOPPIO_AUTO_TIME_TO_SUN),
+        )
+        rig.start()
+        rig.send(ValueIds.ELEVATION_REMAINING, 640.0)
+        rig.send(ValueIds.DESCENT_REMAINING, 600.0)
+        rig.send(ValueIds.TIME_TO_SUNSET, 7_200_000.0)
+        rig.send(ValueIds.TIME_TO_SUNRISE, 36_000_000.0)
+        advance(3_000)
+        assertEquals("TO CLIMB, 640, 2:00", rig.sink.last.description)
+        val frames = rig.sink.frames.size
+
+        rig.send(ValueIds.ELEVATION_REMAINING, 58.0)
+        advance(20)
+        rig.send(ValueIds.TIME_TO_SUNSET, 80_000_000.0)
+        advance(160)
+        assertEquals(frames + 1, rig.sink.frames.size)
+        assertEquals("DESC LEFT, 600, 10:00", rig.sink.last.description)
+    }
+
+    /**
      * A Karoo in English in Poland makes the app Polish while no language is picked, and keeps
      * the field names in the Karoo's English until the rider switches them off; a picked language
      * stays wherever the Karoo is (KE-112).

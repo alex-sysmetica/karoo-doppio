@@ -13,9 +13,11 @@ object StringIds {
     val ASCENT_TO_POI = StringId("ascent_to_poi")
     val AUTO_CLIMB_LEFT = StringId("auto_climb_left")
     val AUTO_CLIMB_TO_POI = StringId("auto_climb_to_poi")
+    val AUTO_CLIMB_TO_POI_OR_DEST = StringId("auto_climb_to_poi_or_dest")
     val AUTO_SUN = StringId("auto_sun")
     val AUTO_SWITCH = StringId("auto_switch")
     val AUTO_TIME_TO_SUN = StringId("auto_time_to_sun")
+    val AUTO_TO_POI_OR_DEST = StringId("auto_to_poi_or_dest")
     val AVG_CADENCE = StringId("avg_cadence")
     val AVG_HR = StringId("avg_hr")
     val AVG_POWER = StringId("avg_power")
@@ -121,6 +123,7 @@ object StringIds {
     val DESC_TO_CLIMB_AND_CLIMBED = StringId("desc_to_climb_and_climbed")
     val DESC_TO_RIDE_AND_DONE = StringId("desc_to_ride_and_done")
     val DESC_TO_RIDE_AND_WHEN = StringId("desc_to_ride_and_when")
+    val DESC_TO_STOP_OR_FINISH_AND_DONE = StringId("desc_to_stop_or_finish_and_done")
     val DESC_UP_AND_DOWN_TO_NEXT_STOP = StringId("desc_up_and_down_to_next_stop")
     val DESC_WHERE_AND_CLIMBED = StringId("desc_where_and_climbed")
     val DESC_WORKOUT_REP = StringId("desc_workout_rep")
@@ -565,9 +568,11 @@ object StringIds {
         ASCENT_TO_POI,
         AUTO_CLIMB_LEFT,
         AUTO_CLIMB_TO_POI,
+        AUTO_CLIMB_TO_POI_OR_DEST,
         AUTO_SUN,
         AUTO_SWITCH,
         AUTO_TIME_TO_SUN,
+        AUTO_TO_POI_OR_DEST,
         AVG_CADENCE,
         AVG_HR,
         AVG_POWER,
@@ -670,6 +675,7 @@ object StringIds {
         DESC_TO_CLIMB_AND_CLIMBED,
         DESC_TO_RIDE_AND_DONE,
         DESC_TO_RIDE_AND_WHEN,
+        DESC_TO_STOP_OR_FINISH_AND_DONE,
         DESC_UP_AND_DOWN_TO_NEXT_STOP,
         DESC_WHERE_AND_CLIMBED,
         DESC_WORKOUT_REP,

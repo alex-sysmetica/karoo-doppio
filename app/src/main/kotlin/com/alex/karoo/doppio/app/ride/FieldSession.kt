@@ -243,8 +243,13 @@ class FieldSession(
             coroutineScope {
                 val updates = Channel<Unit>(Channel.CONFLATED)
                 launch {
-                    inputs().collect { inputs ->
+                    var on: Inputs? = null
+                    inputs().collectLatest { inputs ->
                         if (!inputs.visible) hidden++
+                        // Two values that turn together come one after the other, and a frame
+                        // between them would stand for a second (KE-210).
+                        if (on?.turnsTo(inputs) == true) delay(TURN_MS)
+                        on = inputs
                         // The field's own values: the side of an auto-switch one is not said.
                         trace.inputs(
                             inputs.record.cards, inputs.readings.map { it?.reading },
@@ -326,6 +331,9 @@ class FieldSession(
                 second = readings.getOrNull(2 * i + 1)?.id ?: card.second,
             )
         }
+
+        /** Whether [next] is the same field with an auto-switch value on another side. */
+        fun turnsTo(next: Inputs): Boolean = record == next.record && shown != next.shown
     }
 
     /**
@@ -813,6 +821,12 @@ class FieldSession(
 
         /** The SDK's own gate, in ms: it drops an update closer than this to the last one. */
         const val SDK_GATE_MS = 900L
+
+        /**
+         * How long a side that turned waits for the other values of its field. They turn within a
+         * few ms of each other, on threads of their own.
+         */
+        const val TURN_MS = 50L
 
         /** How long a still frame waits for a debug log that was just turned on. */
         const val TELL_MS = 1_000L

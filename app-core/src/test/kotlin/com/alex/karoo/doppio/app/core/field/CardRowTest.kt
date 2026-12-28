@@ -385,6 +385,37 @@ class CardRowTest {
         }
     }
 
+    /**
+     * A "/" reaches under the line, so the name under it comes down, and the names of the other
+     * cards with it. While the value is held ("--") nothing moves.
+     */
+    @Test
+    fun aSlashBringsEveryNameOfItsRowDown() {
+        for (style in listOf(style, style.copy(mainBold = 3, secondBold = 3))) {
+            for (key in full) for (step in -3..3) for (text in listOf("4/8", "-9%/h")) {
+                val slash = power("245", text)
+                val held = slash.copy(second = Second.Held(slash.second!!))
+                for ((a, b) in mixed.zipWithNext()) {
+                    fun fits(card: FieldContent.Values) = withRows.plan(
+                        spec(key, FieldContent.Cards(listOf(a, card, b)))
+                            .copy(style = style.copy(secondarySize = step, line = Line.ABOVE)),
+                    ).cards.map { it.plan.fit }
+                    val row = fits(slash)
+                    val at = "$key $step ${a.name} $text ${b.name}"
+                    assertEquals(at, text, row[1].secondText)
+                    for ((size, alike) in row.groupBy { it.second }) {
+                        val tops = alike.map { it.labelTop }.distinct()
+                        assertEquals("$at at $size", 1, tops.size)
+                        // The fake font's "/" reaches 0.3 of its size down.
+                        val foot = alike.first().secondBaseline!! + 0.3 * size
+                        assertTrue("$at at $size", tops.single()!! > foot)
+                    }
+                    assertEquals(at, row.map { it.labelTop }, fits(held).map { it.labelTop })
+                }
+            }
+        }
+    }
+
     /** The room a high row adds is over the number, not in the header (KE-201). */
     @Test
     fun theHeaderIsTheSameInEveryHighRow() {

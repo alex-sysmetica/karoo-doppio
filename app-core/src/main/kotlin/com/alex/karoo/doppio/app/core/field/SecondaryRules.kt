@@ -73,6 +73,12 @@ interface SecondaryRules {
     val linesTogether: Boolean
 
     /**
+     * Header, where [linesTogether] is on: the text whose foot a name under a second value keeps
+     * clear of, the same for every card of a row. Off, it is the second value's own.
+     */
+    val foot: String
+
+    /**
      * Header: the smallest step a second value without room comes down to before it is dropped. A
      * rider's own step under it is the only one tried.
      */
@@ -86,9 +92,12 @@ interface SecondaryRules {
          * [rules] in a card of a row (KE-201), a third narrower than the narrowest cell: a second
          * value comes down to the smallest size there is, so what fits a field is not lost here.
          * A main is as large as its digits have room, so in a high row each leaves another gap:
-         * the headers stay together at the top, and the cards of a row have them level.
+         * the headers stay together at the top, and the cards of a row have them level. A "/"
+         * reaches under the line: [slash] says that a card of the row has one, and then every name
+         * under a second value makes room for it.
          */
-        fun inCard(rules: SecondaryRules): SecondaryRules = InCard(rules)
+        fun inCard(rules: SecondaryRules, slash: Boolean = false): SecondaryRules =
+            InCard(rules, if (slash) "/" else "0")
 
         /**
          * [rules] with a second value [by] steps smaller, and the main at the rider's own step. It
@@ -99,7 +108,10 @@ interface SecondaryRules {
             if (by == 0 && most >= 1.0) rules else Smaller(rules, by, most)
     }
 
-    private data class InCard(private val rules: SecondaryRules) : SecondaryRules by rules {
+    private data class InCard(
+        private val rules: SecondaryRules,
+        override val foot: String,
+    ) : SecondaryRules by rules {
         override val leastStep: Int = SecondarySize.entries.minOf { it.step }
         override val linesTogether: Boolean = true
     }
@@ -201,6 +213,7 @@ interface SecondaryRules {
         override val linesAlike: Boolean = true
 
         override val linesTogether: Boolean = false
+        override val foot: String = "0"
 
         override val leastStep: Int = 0
     }

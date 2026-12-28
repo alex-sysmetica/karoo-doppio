@@ -124,7 +124,9 @@ class FieldEngine(
                 RowSign.Look.SMALL_ROW -> small(spec, row, row.sign.name, one)
             }
         }
-        val rules = own.secondaryRules.let { if (stacked) it else SecondaryRules.inCard(it) }
+        val slash = row.cards.any { hasSlash(it.second) }
+        val rules =
+            own.secondaryRules.let { if (stacked) it else SecondaryRules.inCard(it, slash) }
         val cards = places.mapIndexed { i, place ->
             val card = spec.copy(
                 cell = Cells.of(place.cell, spec.cell.exact, le), content = row.cards[i],
@@ -136,6 +138,13 @@ class FieldEngine(
             spec.cell.m.w, spec.cell.m.h, cards, lines = !spec.env.cardsOff, focus = row.focus,
             le = le,
         )
+    }
+
+    /** Whether [second] is fitted as a text with a "/": a held one still is as its last. */
+    private fun hasSlash(second: Second?): Boolean = when (second) {
+        is Second.Text -> '/' in second.text
+        is Second.Held -> hasSlash(second.last)
+        is Second.Zone, is Second.Missing, null -> false
     }
 
     /** The [row] as the app shows it, in small under its [name]. */

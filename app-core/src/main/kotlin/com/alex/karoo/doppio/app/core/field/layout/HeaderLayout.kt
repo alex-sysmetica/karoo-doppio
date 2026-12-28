@@ -875,12 +875,13 @@ internal object HeaderLayout : FieldLayout {
          */
         private fun nameTop(t: Try, baseline: Int, iconY: Double): Int {
             val k = row.iconBox / ICON_UNITS
-            // A chip ends on its line, but where the lines stay together it takes a digit's room.
+            // A chip ends on its line. Where the lines stay together every second value takes the
+            // room of the row's lowest foot, so no name is off the next card's.
             val bottom = if (t.chip != null && !rules.linesTogether) {
                 baseline.toDouble()
             } else {
                 val size = if (t.chip != null) t.valueSize else t.size
-                val text = if (t.chip != null) "0" else t.text
+                val text = if (rules.linesTogether) rules.foot else t.text
                 val descent =
                     le.metrics.text(ValueRun.face(t.font), size.toDouble(), text).descent
                 baseline + max(0.0, descent) + BoldStroke.stroke(style.secondBold, size) / 2

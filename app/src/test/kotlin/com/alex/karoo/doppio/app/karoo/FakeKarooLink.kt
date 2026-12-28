@@ -32,6 +32,10 @@ class FakeKarooLink : KarooLink {
         check(streamOf(typeId).tryEmit(sample)) { "FakeKarooLink: a collector of $typeId lags" }
     }
 
+    /** The types of the streams somebody collects at this moment. */
+    val open: Set<String>
+        get() = streams.filterValues { it.subscriptionCount.value > 0 }.keys.toSet()
+
     /** [acquire] minus [release]. */
     @get:Synchronized
     var acquired: Int = 0

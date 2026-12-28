@@ -2,7 +2,10 @@ package com.alex.karoo.doppio.app.core.field
 
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.shown
+import com.alex.karoo.doppio.app.core.model.zoneKind
 
 /**
  * The small icon a ride field shows for its tap (KE-167): the bell of Ring the bell, while the
@@ -28,4 +31,11 @@ object TapMark {
         } else {
             null
         }
+
+    /**
+     * The icon of a specialty field: a field of one value has that of its tap, as a Blend has
+     * (KE-206). A card of a Trio has no room for one.
+     */
+    fun of(config: SpecialConfig): TapIcon? =
+        if (config.zoneKind == null) null else of(config.shown.single())
 }

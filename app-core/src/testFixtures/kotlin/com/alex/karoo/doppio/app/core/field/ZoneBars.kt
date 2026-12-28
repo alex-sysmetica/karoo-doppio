@@ -1,7 +1,7 @@
 package com.alex.karoo.doppio.app.core.field
 
 /** Reads a zone bar out of a plan, for the tests of it (KE-206). */
-internal object ZoneBars {
+object ZoneBars {
     /** Every op of a bar in [plan], its number among them; none of a chip. */
     fun ops(plan: FieldPlan): List<DrawOp> {
         val zone = plan.ops.filter { role(it).isZone }

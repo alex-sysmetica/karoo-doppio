@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.ride
 
 import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.TapTargets
+import com.alex.karoo.doppio.app.core.catalogue.SourceDef
 import com.alex.karoo.doppio.app.core.catalogue.UnitFamily
 import com.alex.karoo.doppio.app.core.field.Align
 import com.alex.karoo.doppio.app.core.field.Cell
@@ -45,6 +46,7 @@ import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.core.model.withOwn
+import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.PairUnit
@@ -415,7 +417,7 @@ class FieldSession(
         val kinds: List<Any?>,
         val visible: Boolean,
         val error: Throwable?,
-        /** False while one of its values has not said anything yet. */
+        /** False while one of its values has not said anything yet, or its zones are not known. */
         val ready: Boolean = true,
         /** The record its content is of: not that of [facts] when the last good one stands in. */
         val of: Record = facts.record,
@@ -463,15 +465,16 @@ class FieldSession(
                 app = a.app,
                 clock24h = deps.policies.clock24h.on(deps.locale),
                 zone = deps.locale.zone(),
+                limits = a.profile?.limits,
             )
             val content = contentOf(inputs, readings, ctx, look.zoneLook, sample)
             lastGood = Good(record, content)
             val key = Key(content, style, palette, tap = tapOn(content), tapIcon = tapIcon(record))
             val kinds = inputs.shown.flatMap { listOf(it.main, it.second) }
                 .zip(readings, ::kind)
-            Assembled(
-                key, facts, kinds, inputs.visible, error = null, ready = NOT_YET !in readings,
-            )
+            val ready = NOT_YET !in readings &&
+                (a.profile != null || !hasZoneBar(inputs, look.zoneLook))
+            Assembled(key, facts, kinds, inputs.visible, error = null, ready)
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
@@ -524,9 +527,26 @@ class FieldSession(
         is SpecialSlot -> names.special(slot.n)
     }
 
-    /** A card of a specialty field has no room for the icon of its tap. */
-    private fun tapIcon(record: Record): TapIcon? =
-        (record as? Record.OfBlend)?.let { TapMark.of(it.cfg) }
+    private fun tapIcon(record: Record): TapIcon? = when (record) {
+        is Record.OfBlend -> TapMark.of(record.cfg)
+        is Record.OfSpecial -> TapMark.of(record.cfg)
+    }
+
+    /**
+     * Whether the field draws a zone bar (KE-206): one of a field of one value, or a zone beside a
+     * number under the [look] Zone bar. A card that is not drawn has no reading.
+     *
+     * The bar's zones are the profile's, so the first frame waits for that as it waits for a
+     * number: a bar never comes later than the numbers, nor does it come empty and go for a rider
+     * who has no zones.
+     */
+    private fun hasZoneBar(inputs: Inputs, look: ZoneLook): Boolean {
+        val read = inputs.readings.mapNotNull { it?.id }
+        val ofOneValue = (inputs.record as? Record.OfSpecial)?.cfg?.zoneKind != null
+        if (ofOneValue) return read.isNotEmpty()
+        return look == ZoneLook.BAR &&
+            read.any { deps.catalogue.byId(it)?.source is SourceDef.ZoneStream }
+    }
 
     /**
      * Before the Karoo has sent the profile, a value with a unit has no number yet: its units are
@@ -607,9 +627,14 @@ class FieldSession(
         }
     }
 
+    /**
+     * What goes out at once when it changes: all but the second values, and all but the end of the
+     * average's line under a zone bar, which moves with one (KE-206).
+     */
     private fun mainPart(content: FieldContent): Any = when (content) {
         is FieldContent.Unset -> content
-        is FieldContent.Values -> content.copy(second = null)
+        is FieldContent.Values ->
+            content.copy(second = null, bar = content.bar?.copy(average = null))
         is FieldContent.Cards -> content.cards.map { it.copy(second = null) }
     }
 

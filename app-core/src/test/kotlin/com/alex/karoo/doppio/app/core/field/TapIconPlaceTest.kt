@@ -5,8 +5,11 @@ import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
+import com.alex.karoo.doppio.app.core.model.withCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -274,6 +277,18 @@ class TapIconPlaceTest {
         }
         val black = FieldConfig(tap = TapIds.RING_BELL, tapIcon = true)
         assertEquals(TapIconColour.TEXT, TapMark.of(black)?.colour)
+    }
+
+    /** A field of one value has the bell of its first card (KE-206), a Trio has none. */
+    @Test
+    fun ofTheSpecialtyFieldsOnlyOneOfASingleValueHasTheBell() {
+        val bell = FieldConfig(tap = TapIds.RING_BELL, tapIcon = true)
+        for (kind in SpecialIds.OFFERED + null) {
+            val config = SpecialConfig(kind).withCard(0) { bell }
+            val expected = TapMark.of(bell).takeIf { kind != null && kind != SpecialIds.TRIO }
+            assertEquals("$kind", expected, TapMark.of(config))
+            assertNull("$kind", TapMark.of(SpecialConfig(kind).withCard(1) { bell }))
+        }
     }
 
     /** Characters as tall, as deep and as wide as the Karoo's own. */

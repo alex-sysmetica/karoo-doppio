@@ -87,14 +87,18 @@ class ZoneFieldScreensTest {
         )
         val editor = FakeEditor(before)
 
-        fun ctx(route: Route, view: ViewState = ViewState()): BuildCtx = RecordCtx.build(
-            Lang(lang), editor, route, view, false, Measure, { Probe }, "",
+        fun ctx(
+            route: Route,
+            view: ViewState = ViewState(),
+            root: Boolean = false,
+        ): BuildCtx = RecordCtx.build(
+            Lang(lang), editor, route, view, root, Measure, { Probe }, "",
         )
 
         fun build(route: Route): ScreenFrame<BuildCtx> = Screens.screen(route).build(ctx(route))
 
-        fun press(route: Route, id: String): Outcome? {
-            val ctx = ctx(route)
+        fun press(route: Route, id: String, root: Boolean = false): Outcome? {
+            val ctx = ctx(route, root = root)
             val frame = Screens.screen(route).build(ctx)
             return frame.stops.single { it.id.id == id }.press(ctx)
         }
@@ -165,18 +169,25 @@ class ZoneFieldScreensTest {
 
     private fun List<String>.joined() = listOf(joinToString(" "))
 
-    /** Clear asks again, with the ring on the kind that was there, not always on the Trio. */
+    /**
+     * Clear goes back to the list, where the place is an empty cup, and not on to the page that
+     * asks for another field. Opened alone, by a tap on the ride, the list takes the page's place.
+     */
     @Test
-    fun clearGoesBackToTheKindThatWasThere() {
-        for ((config, kind) in listOf(heart() to "heart_rate", power() to "power")) {
+    fun clearGoesBackToTheList() {
+        val said = Said(StringIds.SAID_CLEARED)
+        for (config in listOf(heart(), power(), trio)) {
             val pages = Pages(trio, config)
-            val outcome = pages.press(page(2), "clear")
-            assertEquals(StopId("k-$kind"), outcome?.focus)
-            assertEquals(0, outcome?.scroll)
-            assertEquals(Said(StringIds.SAID_CLEARED), outcome?.say)
+            assertEquals(Outcome(pop = 1, say = said), pages.press(page(2), "clear"))
             assertEquals(SpecialConfig(), pages.field(2))
             pages.assertOnly(2)
-            assertTrue(pages.build(page(2)).stops.any { it.id == outcome?.focus })
+            val card = pages.build(Route(ScreenId.SPECIALS))["s1"] as FieldCard
+            assertNull("an empty cup", card.field.content)
+
+            val alone = Pages(trio, config)
+            val list = Outcome(reset = Route(ScreenId.SPECIALS), say = said)
+            assertEquals(list, alone.press(page(2), "clear", root = true))
+            assertEquals(SpecialConfig(), alone.field(2))
         }
     }
 

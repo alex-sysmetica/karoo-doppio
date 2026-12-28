@@ -61,10 +61,10 @@ import com.alex.karoo.doppio.ui.kit.Dims
  * with a field that is ready to ride with, and the page becomes that field's.
  *
  * A Trio's page has its field on the drafting panel, a row for each card, Style, On tap, the
- * setting Long names, and Clear, after which the page asks again. That of Heart rate and of Power
- * (KE-206) has the field in the sizes of a Blend, Style, On tap and Clear, and Power's, over them,
- * the strip `span`: whether it shows the power of now or its average over 3 or 10 seconds. Opened
- * alone, by a tap on the field, the page's back pill closes Doppio.
+ * setting Long names, and Clear, which goes back to the list of the places. That of Heart rate and
+ * of Power (KE-206) has the field in the sizes of a Blend, Style, On tap and Clear, and Power's,
+ * over them, the strip `span`: whether it shows the power of now or its average over 3 or 10
+ * seconds. Opened alone, by a tap on the field, the page's back pill closes Doppio.
  */
 object SpecialScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -126,7 +126,7 @@ object SpecialScreen : Screen<BuildCtx> {
             )
             rowList(this, listOf(style, tapRow(ctx, Cup.Card(slot, 0))), gap = 0)
             y += AFTER_ROWS
-            clearPill(this, ctx, cleared(kind)) { c ->
+            clearPill(this, ctx, toList(ctx)) { c ->
                 c.editor.special(slot) { SpecialConfig() }
             }
             start = firstOf(kind)
@@ -173,7 +173,7 @@ object SpecialScreen : Screen<BuildCtx> {
             rowList(this, cards + style + tapRow(ctx, Cup.Card(slot, 0)), gap = 0)
             y += AFTER_ROWS
             names(this, ctx, slot, config)
-            clearPill(this, ctx, cleared(SpecialIds.TRIO)) { c ->
+            clearPill(this, ctx, toList(ctx)) { c ->
                 c.editor.special(slot) { SpecialConfig() }
             }
             start = firstOf(SpecialIds.TRIO)
@@ -242,8 +242,13 @@ object SpecialScreen : Screen<BuildCtx> {
     /** The card of [kind] on the page that asks. */
     private fun cardOf(kind: SpecialId) = StopId("k-${kind.value}")
 
-    /** After Clear the page asks again, with the ring on the kind that was there. */
-    private fun cleared(kind: SpecialId) = Outcome(focus = cardOf(kind), scroll = 0)
+    /**
+     * After Clear the rider is on the list again, where the place is an empty cup (KE-206): who
+     * clears a field does not mean to pick another. Opened alone the page has no list under it, and
+     * the list takes its place.
+     */
+    private fun toList(ctx: BuildCtx): Outcome =
+        if (ctx.root) Outcome(reset = Route(ScreenId.SPECIALS)) else Outcome(pop = 1)
 
     /** The first stop of the page of a field of [kind]. */
     private fun firstOf(kind: SpecialId): StopId = when (kind) {

@@ -275,14 +275,13 @@ class SpecialScreensTest {
         }
     }
 
-    /** After Clear the page asks again, with the ring on its first field; the others stay. */
+    /** Clear empties the place alone and goes back to the list; opened again, the page asks. */
     @Test
-    fun clearEmptiesThePlaceAndAsksAgain() {
+    fun clearEmptiesThePlaceAndGoesBack() {
         val editor = FakeEditor(trio)
         val cleared = press(editor, place(1), "clear")
-        assertEquals(StopId("k-trio"), cleared?.focus)
-        assertEquals(0, cleared?.scroll)
-        assertNull("it stays on the page", cleared?.go)
+        assertEquals(1, cleared?.pop)
+        assertNull(cleared?.go)
         assertEquals(SpecialConfig(), editor.ui.specials[0])
         assertEquals(trio.specials.drop(1), editor.ui.specials.drop(1))
         assertEquals(KINDS, build(editor, place(1)).stops.map { it.id.id })

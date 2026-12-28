@@ -808,10 +808,10 @@ object RecordPlan {
             ScreenId.SPECIAL,
         ),
         // Heart rate from an empty place (KE-206): past the Trio's card, ● makes its page, whose
-        // Clear asks again with the ring on its card
+        // Clear goes back to the list; opened again, the place asks
         Walk(
             "heart_rate", true, "fresh", Route(ScreenId.SPECIALS),
-            listOf(down, select, down, select) + times(2, down) + listOf(select, back),
+            listOf(down, select, down, select) + times(2, down) + listOf(select, select, back),
             ScreenId.SPECIALS,
         ),
         // Power, the third card: ● lands on its strip, goes in and picks the power of now; then

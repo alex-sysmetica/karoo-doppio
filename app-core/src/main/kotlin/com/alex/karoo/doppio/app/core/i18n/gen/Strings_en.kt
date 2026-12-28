@@ -566,7 +566,7 @@ object StringsEn : Strings {
             "trio_right" to "Right card",
             "trio_right_short" to "Right",
             "trio_sub" to "Three values side by side",
-            "trio_values" to "{0}\u00a0• {1}\u00a0• {2}",
+            "trio_values" to "{0}\u00a0· {1}\u00a0· {2}",
             "trip" to "Trip",
             "turn_off" to "Turn off",
             "turn_on" to "Turn on",

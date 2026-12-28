@@ -553,7 +553,7 @@ object StringsUk : Strings {
             "trio_right" to "Права картка",
             "trio_right_short" to "Права",
             "trio_sub" to "Три значення поруч",
-            "trio_values" to "{0}\u00a0• {1}\u00a0• {2}",
+            "trio_values" to "{0}\u00a0· {1}\u00a0· {2}",
             "trip" to "Маршрут",
             "turn_off" to "Вимкнути",
             "turn_on" to "Увімкнути",

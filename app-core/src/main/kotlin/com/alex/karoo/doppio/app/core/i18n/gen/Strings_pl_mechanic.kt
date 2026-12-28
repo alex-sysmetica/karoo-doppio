@@ -566,7 +566,7 @@ object StringsPlMechanic : Strings {
             "trio_right" to "Prawa karta",
             "trio_right_short" to "Prawa",
             "trio_sub" to "Trzy wartości obok siebie",
-            "trio_values" to "{0}\u00a0• {1}\u00a0• {2}",
+            "trio_values" to "{0}\u00a0· {1}\u00a0· {2}",
             "trip" to "Trasa",
             "turn_off" to "Wyłącz",
             "turn_on" to "Włącz",

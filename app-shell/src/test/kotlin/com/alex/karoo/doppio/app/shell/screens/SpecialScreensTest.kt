@@ -5,10 +5,12 @@ import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.CardNames
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
@@ -123,7 +125,7 @@ class SpecialScreensTest {
         assertEquals(listOf("s0", "s2"), wide.map { it.id.id })
         assertEquals(listOf("Trio 1", "Trio 2"), wide.map { it.title.joinToString(" ") })
         val sub = frame.sub("s0").replace('\u00a0', ' ')
-        assertEquals("Speed • Heart rate • Cadence", sub)
+        assertEquals("Speed · Heart rate · Cadence", sub)
         assertFalse("Specialty 1" in frame.stops.first().spoken.toString())
         assertEquals("the empty place between", "s1", frame.stops[1].id.id)
     }
@@ -345,10 +347,22 @@ class SpecialScreensTest {
     }
 
     @Test
-    fun aValueKeepsItsNameInTheListWithANoBreakSpaceBeforeTheBullet() {
+    fun aValueKeepsItsNameInTheListWithANoBreakSpaceBeforeTheDot() {
         val sub = build(FakeEditor(trio), Route(ScreenId.SPECIALS)).sub("s0")
-        assertEquals(2, sub.count { it == '•' })
-        assertNull("a bullet starts no line", Regex(" •").find(sub))
+        assertEquals(2, sub.count { it == '·' })
+        assertNull("a dot starts no line", Regex(" ·").find(sub))
+    }
+
+    /** Every example on these pages is in the theme of the page, the empty cup too (KE-176). */
+    @Test
+    fun theExamplesAreDarkOnAPageInNightColours() {
+        val routes = listOf(Route(ScreenId.SPECIALS), place(1), place(2), card(1))
+        val looks = mapOf(NightMode.LIGHT to Theme.LIGHT, NightMode.DARK to Theme.DARK)
+        for ((mode, theme) in looks) for (route in routes) {
+            val editor = FakeEditor(trio.copy(app = trio.app.copy(nightMode = mode)))
+            val shots = build(editor, route).elements.flatMap { it.shots() }
+            assertEquals("$route", setOf(theme), shots.map { it.palette.theme }.toSet())
+        }
     }
 
     private object Measure : TextMeasure {

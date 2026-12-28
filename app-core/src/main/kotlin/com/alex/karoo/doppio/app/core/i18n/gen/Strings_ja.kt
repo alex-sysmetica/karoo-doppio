@@ -518,7 +518,7 @@ object StringsJa : Strings {
             "trio_right" to "右のカード",
             "trio_right_short" to "右",
             "trio_sub" to "3つの値を横に並べて",
-            "trio_values" to "{0}\u00a0• {1}\u00a0• {2}",
+            "trio_values" to "{0}\u00a0· {1}\u00a0· {2}",
             "trip" to "トリップ",
             "turn_off" to "オフにする",
             "turn_on" to "オンにする",

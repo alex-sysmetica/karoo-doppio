@@ -568,7 +568,7 @@ object StringsDeMechanic : Strings {
             "trio_right" to "Rechte Karte",
             "trio_right_short" to "Rechts",
             "trio_sub" to "Drei Werte nebeneinander",
-            "trio_values" to "{0}\u00a0• {1}\u00a0• {2}",
+            "trio_values" to "{0}\u00a0· {1}\u00a0· {2}",
             "trip" to "Strecke",
             "turn_off" to "Ausschalten",
             "turn_on" to "Einschalten",

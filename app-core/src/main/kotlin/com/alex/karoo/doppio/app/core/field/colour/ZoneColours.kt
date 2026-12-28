@@ -8,7 +8,7 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /**
- * The colours of a zone chip.
+ * The colours of a zone, on a chip and in a zone bar.
  *
  * - Shades: zone 1 is the nearest step to [page], the top zone is [base] itself. Where zone 1
  *   starts depends on the page and on [base] ([start], KE-206).
@@ -55,9 +55,39 @@ internal class ZoneChipColours(
     /** The chip's edge: its fill, a little darker. */
     fun rim(n: Int, of: Int): Int = mix(fill(n, of), BLACK, edgeDarken)
 
-    /** The chip's word and its meter bars. */
+    /** The chip's word, and the number in a bar. */
     fun ink(n: Int, of: Int): Int =
         if (mode != ZoneColours.KAROO && blackReads) BLACK else inkOn(fill(n, of))
+
+    /** A zone still to come: a grey between the page and every fill (KE-206). */
+    val off: Int = if (page == WHITE) OFF_ON_WHITE else OFF_ON_BLACK
+
+    /** The edge round the rider's zone in a bar. On black the zone stands out without one. */
+    fun edge(n: Int, of: Int): Int = if (page == WHITE) rim(n, of) else TRANSPARENT
+
+    /**
+     * What is still to come of zone [n]: its fill, dimmed towards the page until the two can be
+     * told apart, as far as the number still reads on both and the zone stays apart from the page.
+     * Where no shade does all of it, the number gives way on black, and on white the pale rest.
+     */
+    fun rest(n: Int, of: Int): Int {
+        val fill = fill(n, of)
+        val fills = luminance(fill)
+        val inks = luminance(ink(n, of))
+        val pages = luminance(page)
+        val fromPage = if (page == WHITE) REST_FROM_WHITE else REST_FROM_BLACK
+        val shades = (MOST_IN_REST downTo LEAST_IN_REST).asSequence()
+            .map { mix(page, fill, it / 100.0) }.map { it to luminance(it) }
+        for ((apart, reads) in REST_STEPS) {
+            shades.takeWhile { (_, y) -> ratio(inks, y) >= reads && ratio(y, pages) >= fromPage }
+                .firstOrNull { (_, y) -> ratio(fills, y) >= apart }
+                ?.let { return it.first }
+        }
+        val least = mix(page, fill, LEAST_IN_REST / 100.0)
+        if (page == WHITE) return least
+        val some = shades.firstOrNull { (_, y) -> ratio(fills, y) >= REST_LEAST_APART }
+        return some?.first ?: least
+    }
 
     private fun startOnWhite(): Double = if (base == grey) GREY_ON_WHITE else ON_WHITE
 
@@ -92,6 +122,25 @@ internal class ZoneChipColours(
         /** The least contrast between black and a colour that still takes black labels. */
         const val DARKEST_FOR_BLACK = 2.9
 
+        /** A zone still to come, and none (KE-206). */
+        const val OFF_ON_WHITE = 0xFFD2D2D2.toInt()
+        const val OFF_ON_BLACK = 0xFF3D3D3D.toInt()
+        const val TRANSPARENT = 0
+
+        /** How much of a zone's fill is in its rest, in percent: from the most down. */
+        const val MOST_IN_REST = 95
+        const val LEAST_IN_REST = 20
+
+        /** The contrast of the fill with the rest, and that of the number on it: the first wins. */
+        val REST_STEPS = listOf(1.6 to 3.0, 1.35 to 2.7)
+
+        /** The contrast of the fill with the rest where the number cannot read on it. */
+        const val REST_LEAST_APART = 1.3
+
+        /** The least contrast of the rest with the page. */
+        const val REST_FROM_BLACK = 2.3
+        const val REST_FROM_WHITE = 1.12
+
         /** The entry of a rider with all seven of the Karoo's zones. */
         const val ALL_ZONES = "7"
     }
@@ -112,11 +161,10 @@ internal fun mix(from: Int, to: Int, share: Double): Int =
     }
 
 /** The contrast ratio of two colours, 1 to 21, as WCAG has it. */
-internal fun contrast(a: Int, b: Int): Double {
-    val x = luminance(a)
-    val y = luminance(b)
-    return (max(x, y) + 0.05) / (min(x, y) + 0.05)
-}
+internal fun contrast(a: Int, b: Int): Double = ratio(luminance(a), luminance(b))
+
+/** The same of two luminances. */
+private fun ratio(x: Double, y: Double): Double = (max(x, y) + 0.05) / (min(x, y) + 0.05)
 
 /** Black or white, whichever reads better on [fill]. */
 internal fun inkOn(fill: Int): Int =

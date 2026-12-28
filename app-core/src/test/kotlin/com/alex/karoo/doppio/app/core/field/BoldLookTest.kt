@@ -298,6 +298,10 @@ class BoldLookTest {
             is ColourRole.ZoneFill -> s("ZoneFill").n(role.n).n(role.of).s(role.kind.name)
             is ColourRole.ZoneRim -> s("ZoneRim").n(role.n).n(role.of).s(role.kind.name)
             is ColourRole.ZoneInk -> s("ZoneInk").n(role.n).n(role.of).s(role.kind.name)
+            is ColourRole.ZoneRest -> s("ZoneRest").n(role.n).n(role.of).s(role.kind.name)
+            is ColourRole.ZoneEdge -> s("ZoneEdge").n(role.n).n(role.of).s(role.kind.name)
+            ColourRole.ZoneOff -> s("ZoneOff")
+            ColourRole.ZoneAverage -> s("ZoneAverage")
         }
 
         /** A number to the last bit: `Double.toString` reads back to the same double, −0.0 too. */

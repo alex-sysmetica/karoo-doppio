@@ -44,8 +44,8 @@ import org.junit.Test
  *
  * The text that is hashed prints the fields of [FieldPlan], [FitInfo] and each [DrawOp] that
  * exist now, one by one, each number as [Double.toString] gives it, so a field added later with
- * a default of 0 does not change it. A glyph's stroke and a line's turn, added since, are printed
- * only when they are not 0. A failure names the cells that changed.
+ * a default of 0 does not change it. A glyph's stroke, a line's turn and a box's cut and outline,
+ * added since, are printed only when they are set. A failure names the cells that changed.
  */
 class OffPlanLockTest {
     @Test
@@ -166,8 +166,12 @@ class OffPlanLockTest {
                     .s(op.face.name).role(op.role).d(op.outline)
                 if (op.turnDeg != 0.0) append("t ").d(op.turnDeg)
             }
-            is DrawOp.Box -> append("|B ").d(op.l).d(op.t).d(op.r).d(op.b).d(op.radius)
-                .role(op.role).d(op.alpha)
+            is DrawOp.Box -> {
+                append("|B ").d(op.l).d(op.t).d(op.r).d(op.b).d(op.radius)
+                    .role(op.role).d(op.alpha)
+                if (op.upTo != null) append("u ").d(op.upTo)
+                if (op.line != 0.0) append("o ").d(op.line)
+            }
             is DrawOp.Poly -> append("|Y ").ds(op.pts).role(op.role)
             is DrawOp.Icon -> append("|I ").s(op.id.value).d(op.x).d(op.y).d(op.box)
                 .role(op.role)
@@ -196,6 +200,10 @@ class OffPlanLockTest {
         is ColourRole.ZoneFill -> s("ZoneFill").n(role.n).n(role.of).s(role.kind.name)
         is ColourRole.ZoneRim -> s("ZoneRim").n(role.n).n(role.of).s(role.kind.name)
         is ColourRole.ZoneInk -> s("ZoneInk").n(role.n).n(role.of).s(role.kind.name)
+        is ColourRole.ZoneRest -> s("ZoneRest").n(role.n).n(role.of).s(role.kind.name)
+        is ColourRole.ZoneEdge -> s("ZoneEdge").n(role.n).n(role.of).s(role.kind.name)
+        ColourRole.ZoneOff -> s("ZoneOff")
+        ColourRole.ZoneAverage -> s("ZoneAverage")
     }
 
     /** A number to the last bit: `Double.toString` reads back to the same double, −0.0 too. */

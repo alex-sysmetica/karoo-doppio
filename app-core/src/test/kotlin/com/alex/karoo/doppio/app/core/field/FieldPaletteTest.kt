@@ -449,6 +449,95 @@ class FieldPaletteTest {
         }
     }
 
+    // The zone bar (KE-206).
+
+    /** What is still to come of each of [of] zones. */
+    private fun FieldPalette.rests(of: Int = 5): List<String> =
+        (1..of).map { hex(ColourRole.ZoneRest(it, of, ZoneKind.HR)) }
+
+    @Test
+    fun theRestOfTheRidersZoneIsItsColourDimmed() {
+        val follow = ZoneTint.FOLLOW_HIGHLIGHT
+        val light = mapOf(
+            palette(Theme.LIGHT) to listOf("#F2F9F6", "#CBE9DB", "#BEE3D3", "#90D0B4", "#67BE98"),
+            palette(Theme.LIGHT, ColourIds.NOIR) to
+                listOf("#E7E7E7", "#B1B1B1", "#7D7D7D", "#4D4D4D", "#333333"),
+            palette(Theme.LIGHT, ColourIds.COBALT) to
+                listOf("#E5EDF9", "#CCDCF4", "#98B8E9", "#6697DE", "#3B78D5"),
+            palette(Theme.LIGHT, tint = follow) to
+                listOf("#C7C7C7", "#C0C0C0", "#B9B9B9", "#B2B2B2", "#ABABAB"),
+        )
+        val dark = mapOf(
+            palette(Theme.DARK) to listOf("#196F4C", "#1B7752", "#1F8A5F", "#239E6C", "#28B17A"),
+            palette(Theme.DARK, ColourIds.NOIR) to
+                listOf("#747474", "#8C8C8C", "#A1A1A1", "#B6B6B6", "#CCCCCC"),
+            palette(Theme.DARK, ColourIds.COBALT) to
+                listOf("#1F4089", "#244A9D", "#2751AD", "#2C5BC2", "#2B59BD"),
+            palette(Theme.DARK, tint = follow) to
+                listOf("#616161", "#636363", "#707070", "#7C7C7C", "#898989"),
+        )
+        for ((palette, rests) in light + dark) assertEquals(rests, palette.rests())
+    }
+
+    /** On white the edge is the chip's rim; on black the zone stands out without one. */
+    @Test
+    fun theEdgeOfTheRidersZoneIsOnWhiteAlone() {
+        for (colour in listOf(ColourIds.KAROO, ColourIds.NOIR, ColourIds.COBALT)) {
+            for (mode in ZoneColours.entries) for (n in 1..7) {
+                val edge = ColourRole.ZoneEdge(n, 7, ZoneKind.POWER)
+                val rim = ColourRole.ZoneRim(n, 7, ZoneKind.POWER)
+                val light = palette(Theme.LIGHT, colour, zones = mode)
+                assertEquals(light.hex(rim), light.hex(edge))
+                assertEquals(Fill.Solid(0), palette(Theme.DARK, colour, zones = mode).fill(edge))
+            }
+        }
+    }
+
+    /** The empty zones and the line of the average are grey, whatever the rider picks. */
+    @Test
+    fun theEmptyZonesAndTheAverageAreGreyUnderEverySetting() {
+        for (colour in startsOnBlack.keys) for (highlight in Highlight.entries) {
+            for (mode in ZoneColours.entries) for (tint in ZoneTint.entries) {
+                val light = palette(Theme.LIGHT, colour, highlight, mode, tint)
+                val dark = palette(Theme.DARK, colour, highlight, mode, tint)
+                assertEquals("#D2D2D2", light.hex(ColourRole.ZoneOff))
+                assertEquals("#3D3D3D", dark.hex(ColourRole.ZoneOff))
+                assertEquals("#858585", light.hex(ColourRole.ZoneAverage))
+                assertEquals("#B0B0B0", dark.hex(ColourRole.ZoneAverage))
+            }
+        }
+    }
+
+    /**
+     * In every colour the fill and the rest of a zone can be told apart, the number reads on both
+     * and the rest is no part of the page. The dark colours on black, whose number is faint on the
+     * fill already, are the least of it.
+     */
+    @Test
+    fun theNumberReadsOnTheRestAndTheRestIsNotTheFill() {
+        val colours = startsOnBlack.keys
+        val tints = colours.map { it to ZoneTint.ALWAYS_COLOUR } +
+            (ColourIds.KAROO to ZoneTint.FOLLOW_HIGHLIGHT)
+        val ways = Theme.entries.flatMap { theme -> ZoneColours.entries.map { theme to it } }
+        for ((colour, tint) in tints) for ((theme, mode) in ways) {
+            val palette = palette(theme, colour, zones = mode, tint = tint)
+            val page = if (theme == Theme.LIGHT) WHITE else BLACK
+            for (of in 3..7) for (n in 1..of) {
+                val (fill, rest, ink) = listOf(
+                    ColourRole.ZoneFill(n, of, ZoneKind.HR),
+                    ColourRole.ZoneRest(n, of, ZoneKind.HR),
+                    ColourRole.ZoneInk(n, of, ZoneKind.HR),
+                ).map { argb(palette.hex(it)) }
+                val at = "$colour $tint $theme $mode $n of $of"
+                val apart = contrast(fill, rest)
+                assertTrue("$at apart $apart", apart >= if (page == WHITE) 1.1 else 1.3)
+                val reads = contrast(ink, rest)
+                assertTrue("$at reads $reads", reads >= if (page == WHITE) 3.0 else 2.1)
+                assertTrue("$at page", contrast(rest, page) >= if (page == WHITE) 1.03 else 2.1)
+            }
+        }
+    }
+
     // The arithmetic.
 
     @Test

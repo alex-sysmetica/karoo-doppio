@@ -271,6 +271,13 @@ object RecordPlan {
             only(ScreenId.BLENDS, ScreenId.PICK_VALUE),
             view = ViewState(filter = "auto_switch"),
         ),
+        // House blends under one of its last two filters, which have no section
+        State(
+            "lap_filter",
+            filled,
+            only(ScreenId.BLENDS),
+            view = ViewState(filter = "lap"),
+        ),
         // A style of the Blend's own (KE-199), and its pages
         State(
             OWN_STYLE,
@@ -614,7 +621,7 @@ object RecordPlan {
         ),
         Walk(
             "tabs", true, "arrows_on", Route(ScreenId.BLENDS, Slot(1)),
-            listOf(down, up, up) + times(8, down) + listOf(down, up, up, down), ScreenId.BLENDS,
+            listOf(down, up, up) + times(10, down) + listOf(down, up, up, down), ScreenId.BLENDS,
         ),
         // ● on Top button arrows shows the tabs in the same step, ● again takes them away; the
         // same for Text on buttons

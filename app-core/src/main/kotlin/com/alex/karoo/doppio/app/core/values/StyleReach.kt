@@ -29,7 +29,7 @@ import com.alex.karoo.doppio.app.core.model.known
  * - [longNames]: its name is too long for a narrow field, so Long names decides how it is drawn.
  * - [lapAvgBar]: it has an icon of a lap average, the only ones with a bar.
  *
- * An auto-switch value counts with both its sides: either may be on the field.
+ * An auto-switch value counts with all its sides: any of them may be on the field.
  */
 data class StyleReach(
     val layout: Boolean = false,
@@ -83,11 +83,8 @@ data class StyleReach(
             )
         }
 
-        /** The values the field may show: the two sides of an auto-switch value, else itself. */
+        /** The values the field may show: the sides of an auto-switch value, else itself. */
         private fun ValueDef.sides(catalogue: Catalogue): List<ValueDef> =
-            when (val from = source) {
-                is SourceDef.Auto -> listOf(from.first, from.second).mapNotNull(catalogue::byId)
-                else -> listOf(this)
-            }
+            catalogue.shownBy(id).mapNotNull(catalogue::byId)
     }
 }

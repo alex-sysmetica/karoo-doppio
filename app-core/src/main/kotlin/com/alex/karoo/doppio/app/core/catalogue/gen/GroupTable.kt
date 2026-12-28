@@ -117,4 +117,7 @@ object GroupTableGen : GroupTable {
             iconSlot = IconSlot("cat_battery"),
         ),
     )
+
+    override val blendFilters: List<GroupDef> =
+        groups.filter { it.id == GroupIds.WORKOUT || it.id == GroupIds.LAP }
 }

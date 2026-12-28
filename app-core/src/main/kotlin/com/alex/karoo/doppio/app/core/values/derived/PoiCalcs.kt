@@ -104,6 +104,29 @@ object PoiCalcs {
     }
 
     /**
+     * Where the rider is on the route, in m along it: off the route, where the way back meets it.
+     * No value of the catalogue: `NextStop` turns the auto-switch values by it. It has no number
+     * while the place is not known: in a gap, and off the route while nobody knows where the way
+     * back leads. At the end of the route the Karoo has no distance any more.
+     */
+    val PLACE: DerivedCalc = object : DerivedCalc {
+        override val inputs: List<SourceDef.Stream> = listOf(toDestination.stream)
+        override val wayLeft: SourceDef.Stream = toDestination.stream
+
+        override fun compute(i: DerivedInputs): Reading =
+            placeM(i)?.let { Reading.Live(it) } ?: Reading.NoData(Why.NOT_YET)
+
+        private fun placeM(i: DerivedInputs): Double? {
+            if (i.nav.kind != NavKind.ROUTE) return null
+            if (isOver(i)) return i.nav.routeDistanceM
+            val place = placeOnRoute(i) ?: return null
+            return place.rejoinM ?: place.riderM.takeIf { place.isOnRoute || i.nav.wayBack != null }
+        }
+
+        override fun isOver(i: DerivedInputs): Boolean = isAtTheEnd(i)
+    }
+
+    /**
      * The sum of the rises ([up]) or of the drops of [profile] from [fromM] to [toM], both
      * distances along the route, with the elevation at each end on the line between its two
      * points. `null` when the profile does not cover both ends.
@@ -211,13 +234,25 @@ object PoiCalcs {
     private fun wayOnRoute(i: DerivedInputs): Way? {
         val nav = i.nav
         if (nav.reversed) return null
-        val routeM = nav.routeDistanceM ?: return null
-        val onRoute = toDestination.raw(i, DerivedSdkIds.FIELD_ON_ROUTE) ?: return null
-        val riderM = RIDER_DISTANCE_M(routeM, leftM(i) ?: return null)
-        val routeFromM = (if (onRoute <= 0) rejoinM(i, routeM, riderM) else null) ?: riderM
+        val place = placeOnRoute(i) ?: return null
+        val routeFromM = place.rejoinM ?: place.riderM
         // A POI that the way back leaves out is behind the rider, as one that was passed.
         val poiM = nextPoi(nav.poiDistancesM, routeFromM)?.coerceAtLeast(routeFromM) ?: return null
-        return Way(poiM - riderM, routeFromM, poiM)
+        return Way(poiM - place.riderM, routeFromM, poiM)
+    }
+
+    /**
+     * The rider's distance along the route, as [RIDER_DISTANCE_M] counts it. [rejoinM]: off the
+     * route, where the way back meets it, `null` when that is not known.
+     */
+    private class Place(val riderM: Double, val isOnRoute: Boolean, val rejoinM: Double?)
+
+    private fun placeOnRoute(i: DerivedInputs): Place? {
+        val routeM = i.nav.routeDistanceM ?: return null
+        val onRoute = toDestination.raw(i, DerivedSdkIds.FIELD_ON_ROUTE) ?: return null
+        val riderM = RIDER_DISTANCE_M(routeM, leftM(i) ?: return null)
+        val isOnRoute = onRoute > 0
+        return Place(riderM, isOnRoute, if (isOnRoute) null else rejoinM(i, routeM, riderM))
     }
 
     /**
@@ -269,6 +304,10 @@ object PoiCalcs {
     /** What [DerivedSdkIds.FIELD_NAVIGATION_STATE] holds, as a Karoo sends it. */
     private const val STATE_ROUTE = 0.0
     private const val STATE_DESTINATION = 1.0
+
+    /** The rider is there: the Karoo has no distance any more, and still navigates. */
+    private fun isAtTheEnd(i: DerivedInputs): Boolean = i.nav.kind != NavKind.IDLE &&
+        i.samples[toDestination.stream.typeId] == StreamSample.NotAvailable
 
     /**
      * A calculation that reads [from], and answers what [answer] makes of the way to the POI.
@@ -323,8 +362,6 @@ object PoiCalcs {
                 ?.takeIf { it.isFinite() }
                 ?.let { Reading.Live(it) }
 
-        /** The rider is there: the Karoo has no distance any more, and still navigates. */
-        override fun isOver(i: DerivedInputs): Boolean = i.nav.kind != NavKind.IDLE &&
-            i.samples[toDestination.stream.typeId] == StreamSample.NotAvailable
+        override fun isOver(i: DerivedInputs): Boolean = isAtTheEnd(i)
     }
 }

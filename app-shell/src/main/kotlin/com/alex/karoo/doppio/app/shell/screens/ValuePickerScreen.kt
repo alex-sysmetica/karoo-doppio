@@ -65,12 +65,13 @@ import kotlin.math.floor
  * - Each value is an option `v-<g>-<j>`: `g` the group's place in the whole group list, `j` the
  *   option's place among the options shown for this role. It shows the value's icon as the field
  *   draws it in this role, its name and its sample. The other role's value is unavailable, and
- *   so is an auto-switch value beside one of its two sides (`Catalogue.overlap`): it stays a
+ *   so is an auto-switch value beside a value it may show (`Catalogue.overlap`): it stays a
  *   stop, says why in its second line, and ● only says it again. An auto-switch value has its
  *   tag ([FieldTag]) after its sample.
  * - Under a filter, the groups keep their order: the filter's own group, and each other group's
  *   values tagged with it under that group's plain band; there `j` counts within the band. The
- *   filter Auto-switch has no group of its own, only the bands.
+ *   own group has a band too when another one stands before it. The filter Auto-switch has no
+ *   group of its own, only the bands.
  * - For the second value, Single shot `none` comes first, selected while the Blend has no second
  *   value. For the main value, the page ends with a note that zones are second values only.
  * - The page opens on Single shot while there is no second value, else on the current value, else

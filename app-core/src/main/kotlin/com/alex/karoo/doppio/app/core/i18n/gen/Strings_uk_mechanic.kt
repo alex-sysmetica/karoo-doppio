@@ -230,8 +230,8 @@ object StringsUkMechanic : Strings {
             "intro1_header_label" to "Угорі: згори, під назвою",
             "intro1_header_sub" to "згори, під назвою",
             "intro1_heading" to "Два значення разом",
-            "intro2_body" to "Doppio додає в Karoo десять полів. Для кожного обери готову пару " +
-                "або склади свою.",
+            "intro2_body" to "Doppio додає в Karoo п’ятнадцять полів. Для кожного обери готову " +
+                "пару або склади свою.",
             "intro2_example_your_own_label" to "Приклад: своя пара, ще не налаштовано",
             "intro2_footer" to "Поля можна налаштувати згодом: Головна\u00A0›\u00A0Поля.",
             "intro2_heading" to "Готова пара чи своя",

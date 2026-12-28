@@ -236,7 +236,7 @@ object StringsPlMechanic : Strings {
             "intro1_header_label" to "U góry: nad wartością, pod nazwą",
             "intro1_header_sub" to "nad wartością, pod nazwą",
             "intro1_heading" to "Główna i druga wartość",
-            "intro2_body" to "Doppio dodaje do Karoo dziesięć pól, które ustawisz po swojemu. " +
+            "intro2_body" to "Doppio dodaje do Karoo piętnaście pól, które ustawisz po swojemu. " +
                 "Wybierz gotową parę albo stwórz własną.",
             "intro2_example_your_own_label" to "Przykład: własne pole, jeszcze nieustawione",
             "intro2_footer" to "Pola ustawisz później: Start › Pola.",

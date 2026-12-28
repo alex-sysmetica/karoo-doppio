@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringsPl
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsPlMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsUk
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsUkMechanic
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StringId
 import org.junit.Assert.assertEquals
@@ -20,6 +21,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.util.Locale
 
 /**
  * The string tables: every shipped and spoken id has a value in five languages, the placeholder
@@ -111,6 +113,21 @@ class StringTablesTest {
             }
         }
         assertTrue("$problems", problems.isEmpty())
+    }
+
+    /** The introduction says how many Blends there are, in every language and both voices. */
+    @Test
+    fun theIntroductionCountsTheBlends() {
+        assertEquals("the words below are for this count", 15, Blends.COUNT)
+        val words = mapOf(
+            "en" to "fifteen", "de" to "fünfzehn", "pl" to "piętnaście", "uk" to "п’ятнадцять",
+            "ja" to "15",
+        )
+        val tables = StringTables.langs.map { it to StringTables.strings(it) } + mechanics.toList()
+        for ((lang, table) in tables) {
+            val text = table[StringIds.INTRO2_BODY].lowercase(Locale.ROOT)
+            assertTrue("${lang.value}: $text", words.getValue(lang.value) in text)
+        }
     }
 
     /**

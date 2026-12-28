@@ -233,8 +233,8 @@ object StringsDeMechanic : Strings {
             "intro1_header_label" to "Oben: direkt unter dem Namen",
             "intro1_header_sub" to "direkt unter dem Namen",
             "intro1_heading" to "Hauptwert + zweiter Wert",
-            "intro2_body" to "Zehn Felder für deinen Karoo, alle frei belegbar. Nimm ein " +
-                "fertiges Paar oder wähl beide Werte selbst.",
+            "intro2_body" to "Fünfzehn Felder für deinen Karoo, alle frei belegbar. Nimm " +
+                "ein fertiges Paar oder wähl beide Werte selbst.",
             "intro2_example_your_own_label" to "Beispiel: dein eigenes Feld, noch nicht belegt",
             "intro2_footer" to "Deine Felder richtest du später ein: Start › Felder.",
             "intro2_heading" to "Fertige oder eigene Paare",

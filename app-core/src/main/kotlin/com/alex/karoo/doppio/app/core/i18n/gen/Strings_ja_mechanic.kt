@@ -224,7 +224,7 @@ object StringsJaMechanic : Strings {
             "intro1_header_label" to "ヘッダー：上段、名前の下",
             "intro1_header_sub" to "上段、名前の下",
             "intro1_heading" to "メインの値とサブの値",
-            "intro2_body" to "DoppioはKarooに10個のフィールドを追加します。どれも自由に設定できます。" +
+            "intro2_body" to "DoppioはKarooに15個のフィールドを追加します。どれも自由に設定できます。" +
                 "おすすめの組み合わせを使うか、自分で値を選びましょう。",
             "intro2_example_your_own_label" to "例：カスタムのフィールド、未設定",
             "intro2_footer" to "フィールドは「ホーム › フィールド」であとから設定できます。",

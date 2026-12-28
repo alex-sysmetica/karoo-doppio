@@ -107,6 +107,39 @@ class PreviewHandOffTest {
         assertEquals(listOf("field power CARD 0.7 -3.0", "field speed CARD 0.7 -3.0"), drawn)
     }
 
+    /** A page that turned dark while the rider was away has no light card on it (KE-176). */
+    @Test
+    fun aPictureOfTheOtherThemeGivesWayToTheSkeletonUntilTheNextIsPlanned() {
+        lane.kept[FIELD] = "power"
+        slot.show(FIELD, CardLook.CARD, SCALE, TURN)
+        val dark = FIELD.copy(palette = PALETTE.copy(theme = Theme.DARK))
+        slot.show(dark, CardLook.CARD, SCALE, TURN)
+        lane.answer(dark, "power at night")
+        slot.show(OTHER.copy(palette = dark.palette), CardLook.CARD, SCALE, TURN)
+        assertEquals(
+            listOf(
+                "field power CARD 0.7 -3.0",
+                "skeleton HEADER 0.7 -3.0",
+                "field power at night CARD 0.7 -3.0",
+            ),
+            drawn,
+        )
+        assertEquals(listOf(Theme.DARK), themes)
+    }
+
+    @Test
+    fun aKeptFrameOfTheOtherThemeNeedsNoSkeleton() {
+        val dark = FIELD.copy(palette = PALETTE.copy(theme = Theme.DARK))
+        lane.kept[FIELD] = "power"
+        lane.kept[dark] = "power at night"
+        slot.show(FIELD, CardLook.CARD, SCALE, TURN)
+        slot.show(dark, CardLook.CARD, SCALE, TURN)
+        assertEquals(
+            listOf("field power CARD 0.7 -3.0", "field power at night CARD 0.7 -3.0"),
+            drawn,
+        )
+    }
+
     @Test
     fun afterTheEmptyCupANewFieldKeepsTheCupUntilPlanned() {
         slot.show(CUP, CardLook.CARD, SCALE, TURN)

@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.ui
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -143,7 +144,8 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
-        log.d { "ui.start" }
+        // Without animators the pages and the pictures stand still, and nothing else says why.
+        log.d { "ui.start animators=${ValueAnimator.areAnimatorsEnabled()}" }
         controller?.watch()
     }
 

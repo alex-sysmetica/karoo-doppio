@@ -50,8 +50,9 @@ class FieldPreviews(
     private val log: RideLog? = null,
 ) {
     /**
-     * Whether a frame asked for from now on may get its line in the debug log. Not while the pages
-     * turn dark or light (KE-176): by sunset, that is a time the log leaves out.
+     * Whether a frame asked for from now on may get its line in the debug log. Not after the pages
+     * turned dark or light (KE-176), until the rider does something: a turn may be the sunset, a
+     * time the log leaves out.
      */
     var logs = true
 

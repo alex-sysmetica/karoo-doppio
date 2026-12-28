@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.ui.elements
 
+import com.alex.karoo.doppio.app.core.field.ChipShot
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PreviewCell
@@ -17,6 +18,8 @@ import com.alex.karoo.doppio.app.ui.Cancellable
  * - a field still being planned leaves the last picture in place until its frame comes. Where no
  *   picture was shown yet, its card's skeleton stands in meanwhile ([standsIn]; KE-101, stand-in
  *   C), so a card never sits as a white gap and the field comes into a frame already in place.
+ *   So it does when that picture is of the other theme: no light card stays on a page that turned
+ *   dark (KE-176).
  *
  * Plain Kotlin, so a JVM test reaches it: [request] plans a shot, [face] draws. [F] is the frame
  * a plan gives.
@@ -45,8 +48,8 @@ internal class PreviewHandOff<F>(
     private var shot: Shot? = null
     private var pending: Cancellable? = null
 
-    /** Whether a picture, a field or the cup, was shown. The skeleton is none. */
-    private var pictured = false
+    /** The theme of the picture, a field or the cup, that was shown. The skeleton is none. */
+    private var pictured: Theme? = null
 
     /** Shows [shot] on [card], scaled by [scale] and turned by [rotationDeg] about the centre. */
     fun show(shot: Shot, card: CardLook, scale: Float, rotationDeg: Float) {
@@ -54,18 +57,19 @@ internal class PreviewHandOff<F>(
         this.shot = shot
         if (shot is FieldShot && shot.content == null) {
             face.cup(shot.emptyWords.orEmpty(), card, shot.palette.theme, scale)
-            pictured = true
+            pictured = shot.palette.theme
             return
         }
         pending = request(shot) { frame ->
             if (this.shot !== shot) return@request
             pending = null
             face.field(frame, card, scale, rotationDeg)
-            pictured = true
+            pictured = shot.theme
         }
         val field = shot as? FieldShot ?: return
-        if (!pictured && standsIn(field, card)) {
-            face.skeleton(skeletonOf(field), field.palette.theme, scale, rotationDeg)
+        if (pictured != field.theme && standsIn(field, card)) {
+            face.skeleton(skeletonOf(field), field.theme, scale, rotationDeg)
+            pictured = null
         }
     }
 
@@ -75,6 +79,13 @@ internal class PreviewHandOff<F>(
         pending = null
     }
 }
+
+/** The theme [this] is drawn in. */
+private val Shot.theme: Theme
+    get() = when (this) {
+        is FieldShot -> palette.theme
+        is ChipShot -> palette.theme
+    }
 
 /**
  * The skeleton's shapes for [shot]: its layout's, without the parts it does not draw, a Single

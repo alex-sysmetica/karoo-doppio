@@ -205,10 +205,10 @@ class ShellController(
         val turned = look.night != night
         if (shownTexts != null && (texts != shownTexts || turned) && fades) host.fadeNextFrame()
         shownTexts = texts
-        // The examples are drawn again in the other look: their lines would tell when it turned.
-        previews.logs = !turned
+        // The examples are drawn again in the other look, some only after others are shown: until
+        // the rider's next event their lines would tell when it turned.
+        if (turned) previews.logs = false else if (!stale) previews.logs = true
         host.show(reduced.frame, dressed, still = !fades)
-        previews.logs = true
         reduced.effects.forEach(::run)
     }
 

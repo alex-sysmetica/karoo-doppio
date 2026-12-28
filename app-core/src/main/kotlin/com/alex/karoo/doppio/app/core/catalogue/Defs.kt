@@ -144,7 +144,10 @@ data class HouseBlend(
     val secondSample: Sample,
 )
 
-/** One example field of the app, as data. Turned into content by `FieldAssembler.demo`. */
+/**
+ * One example field of the app, as data. Turned into content by `FieldAssembler.demo`. [zone]: the
+ * second value is this zone, and [zoneTenth] says how far through it, 0 to 9 (KE-206).
+ */
 data class DemoField(
     val label: FieldNameId,
     val main: ValueId?,
@@ -155,6 +158,7 @@ data class DemoField(
     val secondText: String?,
     val zone: Int?,
     val extra: FieldExtra?,
+    val zoneTenth: Int = 9,
 )
 
 /** Every value row, offered or not. Read through `Catalogue`. */

@@ -189,7 +189,7 @@ object FieldAssembler {
             val kind = requireNotNull(def?.zoneKind) {
                 "FieldAssembler: the example ${d.label.value} has a zone and no zone value"
             }
-            zoneSample(Sample.Zone(n), kind, d.secondIcon, ctx, look)
+            zoneSample(Sample.Zone(n, d.zoneTenth), kind, d.secondIcon, ctx, look)
         }
         return FieldContent.Values(
             name = ctx.names.name(d.label),

@@ -95,7 +95,7 @@ class ZoneLookScopeTest {
         for (look in ZoneLook.entries) {
             val ctx = ctx(editor(StyleSettings(zoneLook = look)), Route(ScreenId.FIELD, Slot(1)))
             val said = exampleLabel(ctx, Samples.ofSlot(ctx, Slot(1)), Slot(1))
-            val number = if (look == ZoneLook.TENTHS) "Z2.9" else "Z2"
+            val number = if (look == ZoneLook.TENTHS) "Z2.6" else "Z2"
             assertEquals(said, number, Regex("Z[0-9.]+").find(said)?.value)
         }
     }

@@ -123,10 +123,45 @@ object FixtureFormat {
         put("shorts", JsonArray(n.shorts.map(::JsonPrimitive)))
     }
 
-    /** `states.json`: each state once, with its records and the route and view of its screens. */
-    fun states(runs: List<ScreenRecorder.Run>): JsonObject {
-        val lines = runs.flatMap { it.lines }
-        return buildJsonObject {
+    /** What a language run came to: its lines and its walks. */
+    class Count(val lang: Lang, val lines: Int, val walks: Int)
+
+    /**
+     * Writes a whole recording into [dir], which it empties of fixture files first. Each run is
+     * written before the next one is taken from [runs], and only its walks and its routes are
+     * kept: the screens of all languages together do not fit in the memory an app has.
+     */
+    fun write(dir: File, head: JsonObject, runs: Sequence<ScreenRecorder.Run>): List<Count> {
+        dir.mkdirs()
+        dir.listFiles()?.filter { it.name.endsWith(".gz") || it.name == STATES_FILE }
+            ?.forEach { it.delete() }
+        val walks = mutableListOf<JsonObject>()
+        val places = mutableMapOf<Pair<JsonElement, JsonElement>, JsonObject>()
+        val counts = runs.map { run ->
+            gz(File(dir, screenFile(run.lang)), listOf(head) + run.lines)
+            gz(File(dir, textFile(run.lang)), listOf(run.text))
+            walks += run.walks
+            run.lines.forEach { line ->
+                places.getOrPut(line.getValue("state") to line.getValue("screen")) {
+                    buildJsonObject {
+                        put("route", line.getValue("route"))
+                        put("view", line.getValue("view"))
+                    }
+                }
+            }
+            Count(run.lang, run.lines.size, run.walks.size)
+        }.toList()
+        gz(File(dir, WALK_FILE), listOf(head) + walks)
+        File(dir, STATES_FILE).writeText(states(places).toString() + "\n")
+        return counts
+    }
+
+    /**
+     * `states.json`: each state once, with its records and the route and view of its screens.
+     * [places] holds these by state and screen, from the first line that shows them.
+     */
+    private fun states(places: Map<Pair<JsonElement, JsonElement>, JsonObject>): JsonObject =
+        buildJsonObject {
             RecordPlan.STATES.forEach { state ->
                 put(
                     state.id,
@@ -136,17 +171,8 @@ object FixtureFormat {
                             "routes",
                             buildJsonObject {
                                 ScreenId.entries.forEach { screen ->
-                                    val first = lines.firstOrNull {
-                                        it["state"] == JsonPrimitive(state.id) &&
-                                            it["screen"] == JsonPrimitive(screen.id)
-                                    } ?: return@forEach
-                                    put(
-                                        screen.id,
-                                        buildJsonObject {
-                                            put("route", first.getValue("route"))
-                                            put("view", first.getValue("view"))
-                                        },
-                                    )
+                                    places[JsonPrimitive(state.id) to JsonPrimitive(screen.id)]
+                                        ?.let { put(screen.id, it) }
                                 }
                             },
                         )
@@ -154,20 +180,6 @@ object FixtureFormat {
                 )
             }
         }
-    }
-
-    /** Writes a whole recording into [dir], which it empties of fixture files first. */
-    fun write(dir: File, head: JsonObject, runs: List<ScreenRecorder.Run>) {
-        dir.mkdirs()
-        dir.listFiles()?.filter { it.name.endsWith(".gz") || it.name == STATES_FILE }
-            ?.forEach { it.delete() }
-        runs.forEach { run ->
-            gz(File(dir, screenFile(run.lang)), listOf(head) + run.lines)
-            gz(File(dir, textFile(run.lang)), listOf(run.text))
-        }
-        gz(File(dir, WALK_FILE), listOf(head) + runs.flatMap { it.walks })
-        File(dir, STATES_FILE).writeText(states(runs).toString() + "\n")
-    }
 
     /**
      * A line for each of [lines], gzip without a time or a name in its header. One line after the

@@ -64,7 +64,8 @@ enum class End {
  * beside the time or another value. An auto-switch value is written by its own id, never by the
  * side it is on, nor by the state of that side: the moment it turns is the sunset, or a place on
  * the route (KE-184). A value of the sun is one word in every state, without data too: its stream
- * changes what it says at the sunset.
+ * changes what it says at the sunset. Nor is the zone bar of a heart rate or a power written, nor
+ * that it moved: the zone beside the number would tell the zone's limit (KE-206).
  *
  * [now] is the session's clock: a test's lines have its virtual time. Several threads call it:
  * the session's collector, its send loop, its stand-in and whoever closes it. It never throws:
@@ -467,6 +468,7 @@ class SessionTrace(
                 second = if (cfg.second in SWITCHING) second?.let(::plain) else second,
                 // The texts the name was picked with: no part of what the field shows.
                 nameProbe = null,
+                bar = null,
             )
         }
 

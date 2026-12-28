@@ -67,6 +67,7 @@ class DebugWatch(
                     "set special=${i + 1} kind=${field.kind?.value ?: "-"} $cards " +
                         "names=${field.names} tap=${field.cards.first().tap.value}" +
                         volume(field.cards.first()).orEmpty() +
+                        TapMark.of(field)?.let { " bell=${it.colour}" }.orEmpty() +
                         ownStyle(field.style)
                 }
             },

@@ -18,7 +18,12 @@ import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.NavSnapshot.WayBack
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
+import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
 import com.alex.karoo.doppio.app.core.values.RidePhase
+import com.alex.karoo.doppio.app.core.values.UnitPrefs
+import com.alex.karoo.doppio.app.core.values.UnitSystem
+import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import com.alex.karoo.doppio.app.core.values.ZoneLimits
 import com.alex.karoo.doppio.app.karoo.FakeKarooLink
 import com.alex.karoo.doppio.app.ride.FakeDisplay
 import com.alex.karoo.doppio.app.ride.FakeLocale
@@ -159,6 +164,49 @@ class DebugWatchTest {
         val off = "set field=3 main=SPEED second=- tap=ring_bell"
         val lines = listOf("$off volume=6", "$off volume=6 bell=TEXT", "$off volume=3")
         assertEquals(lines, log.details)
+    }
+
+    /** Of the kinds of specialty field only one of a single value shows a bell (KE-206). */
+    @Test
+    fun aSpecialtyFieldsLineSaysWhetherItsBellIsOn() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val pair = FieldConfig(
+            ValueIds.HEART_RATE, ValueIds.AVERAGE_HR, TapIds.RING_BELL, tapIcon = true,
+        )
+        for (kind in listOf(SpecialIds.HEART_RATE, SpecialIds.TRIO)) {
+            store.edit {
+                special(SpecialSlot(2)) { SpecialConfig(kind, listOf(pair, pair, pair)) }
+            }
+            runCurrent()
+        }
+        val (rate, trio) = log.details
+        assertEquals(
+            "set special=2 kind=heart_rate HEART_RATE+AVERAGE_HR names=SHORT tap=ring_bell " +
+                "volume=6 bell=TEXT",
+            rate,
+        )
+        assertTrue(trio, trio.endsWith(" tap=ring_bell volume=6"))
+    }
+
+    /** The limits of the zones are the rider's own (KE-206): the log has how many there are. */
+    @Test
+    fun theLimitsOfTheZonesStayOut() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val metric = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)
+        val limits = ZoneLimits(hr = listOf(0..77, 78..88, 89..99), power = listOf(0..555))
+        val profile = ProfileSnapshot(metric, ZoneCounts(hr = 3, power = 1), limits)
+        link.profile.value = profile
+        runCurrent()
+        val line = "profile distance=METRIC elevation=METRIC hrZones=3 powerZones=1"
+        assertEquals(listOf(line), log.details)
+        assertTrue(line in watch.lines())
+        // Other limits, as many zones: nothing to say.
+        link.profile.value = profile.copy(limits = limits.copy(power = listOf(0..444)))
+        runCurrent()
+        assertEquals(1, log.details.size)
+        assertTrue("$profile", listOf("77", "88", "99", "555").none { it in "$profile" })
     }
 
     /** How a zone looks is a setting of the style (KE-206), and so of one field's own style. */

@@ -2555,12 +2555,14 @@ class FieldSessionTest(private val measured: Measured) {
                 HEART_RATE.withCard(0) { it.copy(tap = TapIds.RING_BELL, bellVolume = 3) }, view,
             )
             fun bell() = rig.sink.last.plan.ops.any { it is DrawOp.Icon && it.id == TapMark.BELL }
+            rig.log.recording = 1
             rig.start()
             assertFalse(bell())
             if (!view.preview) assertEquals(RingBell(3), rig.sink.last.tap)
             rig.store.edit { special(PLACE) { it.withCard(0) { c -> c.copy(tapIcon = true) } } }
             advance(1_000)
             assertTrue(bell())
+            assertTrue(rig.said().last(), " bell=TEXT " in rig.said().last())
             rig.assertHappy()
         }
     }
@@ -2581,6 +2583,42 @@ class FieldSessionTest(private val measured: Measured) {
             assertEquals(emptySet<String>(), rig.link.open)
             assertNull(rig.sink.last.tap)
             rig.assertHappy()
+        }
+    }
+
+    /**
+     * A zone beside its number marks the zone's limit. So the log says nothing of the bar: two
+     * riders with other zones leave the same lines, and new zones leave none.
+     */
+    @Test
+    fun theZoneOfANumberIsInNoLine() = runTest {
+        for ((config, number) in listOf(HEART_RATE to 142.0, POWER to 245.0)) {
+            val rigs = listOf(PROFILE, OTHER_ZONES).map { profile ->
+                val rig = special(config).apply { link.profile.value = profile }
+                rig.log.recording = 1
+                rig.start()
+                for (step in 0..40 step 10) {
+                    rig.send(config.main, number + step)
+                    rig.send(config.average, number - step)
+                    advance(2_000)
+                }
+                rig.send(config.main, number)
+                advance(2_000)
+                rig
+            }
+            val (mine, others) = rigs
+            assertNotEquals(mine.sink.last.plan.ops, others.sink.last.plan.ops)
+            val said = mine.said()
+            assertEquals(said, others.said())
+            assertTrue("$said", said.count { it.startsWith("frame ") } > 5)
+            assertTrue("$said", said.none { "zone" in it.lowercase() })
+
+            val lines = mine.log.details.size
+            val frames = mine.sink.frames.size
+            mine.link.profile.value = OTHER_ZONES
+            advance(2_000)
+            assertEquals(frames + 1, mine.sink.frames.size)
+            assertEquals("${mine.said()}", lines, mine.log.details.size)
         }
     }
 

@@ -296,7 +296,20 @@ object Panel {
             "Zones", "Zone number", listOf("Off", "On"),
             { if (it.style.zoneNumber) 1 else 0 },
             { s, i -> s.copy(style = s.style.copy(zoneNumber = i == 1)) },
-            shown = { it.style.zoneLook == ZoneLook.BAR },
+            shown = { it.style.zoneLook == ZoneLook.BAR || it.view.special },
+        ),
+        PanelRow(
+            "Zones", "Heart rate, Power", listOf("Blend", "Specialty field"),
+            { if (it.view.special) 1 else 0 },
+            { s, i -> s.copy(view = s.view.copy(special = i == 1)) },
+            shown = { s -> s.view.special || s.slots.any { StatePlan.specialOf(it) != null } },
+            note = "Specialty field: heart rate or power with its average has the bar of its zones",
+        ),
+        PanelRow(
+            "Zones", "Average bar", listOf("Off", "On"),
+            { if (it.style.averageBar) 1 else 0 },
+            { s, i -> s.copy(style = s.style.copy(averageBar = i == 1)) },
+            shown = { it.view.special },
         ),
         // Icons: each style's own lap average bar (KE-141).
         PanelRow(

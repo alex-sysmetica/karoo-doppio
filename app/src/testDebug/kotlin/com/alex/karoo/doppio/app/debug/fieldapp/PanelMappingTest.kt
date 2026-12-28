@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
@@ -89,6 +90,16 @@ class PanelMappingTest {
         assertTrue(set("Zone look", "Zone bar", tenths).fieldStyle().zoneBar)
         assertFalse(set("Zone number", "Off").style.zoneNumber)
         assertFalse(row("Zone number").shown(tenths))
+        // The first field is heart rate with its average: a specialty field shows it too (KE-206).
+        assertTrue(row("Heart rate, Power").shown(fresh))
+        assertFalse(row("Average bar").shown(fresh))
+        val special = set("Heart rate, Power", "Specialty field", tenths)
+        assertTrue(special.view.special)
+        assertTrue(row("Zone number").shown(special))
+        assertTrue(row("Average bar").shown(special))
+        assertFalse(set("Average bar", "Off", special).fieldStyle().averageBar)
+        val speed = fresh.copy(slots = listOf(SlotPick(ValueIds.SPEED, ValueIds.AVERAGE_SPEED)))
+        assertFalse(row("Heart rate, Power").shown(speed))
         val secondary = set("Highlight", "Secondary")
         val muted = set("Main name and icon", "Muted", secondary).palette().mainTone
         assertEquals(MainTone.MUTED, muted)

@@ -9,8 +9,14 @@ import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialIds
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.ZoneFields
+import com.alex.karoo.doppio.app.core.model.withCard
+import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.Reading
@@ -31,19 +37,26 @@ object StatePlan {
 
     /**
      * The field of [pick] in [slot]: the samples, with each side in its state. [look]: how a zone
-     * looks.
+     * looks. [special]: a pair that a specialty field of one value shows is that field, with the
+     * bar of its zones (KE-206).
      */
     fun content(
         slot: Slot,
         pick: SlotPick,
         ctx: AssembleCtx,
         look: ZoneLook = ZoneLook.TEXT,
+        special: Boolean = false,
     ): FieldContent {
         if (pick.mainState == MainState.UNSET) {
             return FieldAssembler.content(slot, FieldConfig(), null, null, ctx)
         }
         val config = FieldConfig(main = pick.main, second = pick.second)
-        val sample = FieldAssembler.sample(slot, config, ctx, look)
+        val field = if (special) specialOf(pick) else null
+        val sample = if (field == null) {
+            FieldAssembler.sample(slot, config, ctx, look)
+        } else {
+            FieldAssembler.specialSample(PLACE, field, ctx)
+        }
         val main = mainReading(pick, ctx.catalogue)
         val second = secondReading(pick, ctx.catalogue)
         if (sample !is FieldContent.Values || main == null && second == null) return sample
@@ -54,8 +67,26 @@ object StatePlan {
         return sample.copy(
             main = if (main != null) read.main else sample.main,
             second = if (second != null) read.second else sample.second,
+            // No state has a number, so its side has no place in the zones.
+            bar = sample.bar?.let {
+                it.copy(
+                    now = it.now.takeIf { main == null },
+                    average = it.average.takeIf { second == null },
+                )
+            },
         )
     }
+
+    /** The specialty field of one value that shows the pair of [pick]; `null` where none does. */
+    fun specialOf(pick: SlotPick): SpecialConfig? {
+        val pair = FieldConfig(main = pick.main, second = pick.second)
+        return listOf(SpecialIds.HEART_RATE, SpecialIds.POWER)
+            .map { SpecialConfig(it).withCard(0) { pair } }
+            .firstOrNull { ZoneFields.has(checkNotNull(it.zoneKind), pair) }
+    }
+
+    /** Only an unset field says which place it is in. */
+    private val PLACE = SpecialSlot(1)
 
     /** The main's reading in its state; `null`: its sample, as live. */
     fun mainReading(pick: SlotPick, catalogue: Catalogue): Reading? = when (pick.mainState) {

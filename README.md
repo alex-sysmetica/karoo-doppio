@@ -215,7 +215,7 @@ You set it all up on the Karoo itself, in an app that looks and works like the r
 
 ## 🚲 Set it up
 
-With pictures, and an example for a long day: [Set up your first field, step by step](https://doppiocycling.com/blog/set-up-data-fields).
+With pictures, and an example for a long day: [Set up your first data field, step by step](https://doppiocycling.com/blog/set-up-data-fields).
 
 ### Put a field on a ride page
 

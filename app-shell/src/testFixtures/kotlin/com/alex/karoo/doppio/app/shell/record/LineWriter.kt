@@ -370,6 +370,11 @@ object LineWriter {
                                 put("of", row.of)
                                 put("perLine", row.perLine)
                                 put("sizePx", e.sizePx)
+                                // One bar in place of the chips (KE-206).
+                                row.bar?.let {
+                                    put("barW", it.w)
+                                    put("barH", it.h)
+                                }
                             },
                         )
                     }

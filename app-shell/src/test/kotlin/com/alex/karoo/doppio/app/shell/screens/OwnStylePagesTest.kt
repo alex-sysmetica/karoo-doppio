@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -183,9 +184,12 @@ class OwnStylePagesTest {
     fun aBlendWithAZoneHasTheZonesOfItsKind() {
         val page = Page(zone, StyleSettings(layout = Layout.HEADER))
         assertEquals(
-            listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "bm", "zc", "zt"),
+            listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "bm", "zl", "zn", "zc", "zt"),
             page.settings(),
         )
+        // No bar, no number to switch off; and no Blend has a bar under an average (KE-206).
+        val text = Page(zone, StyleSettings(zoneLook = ZoneLook.TEXT)).settings()
+        assertEquals(listOf("zl", "zc", "zt"), text.filter { it.startsWith("z") || it == "ab" })
         val rows = (page["zx"] as ZoneRows).rows
         assertEquals(listOf(ZoneKind.POWER), rows.map { it.kind })
         val heart = Page(FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE))

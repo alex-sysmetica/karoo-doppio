@@ -3,8 +3,10 @@ package com.alex.karoo.doppio.app.shell.screens
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
@@ -39,7 +41,8 @@ import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
  * The screen `setupZones`, Zones, the last step before All set: a heart-rate and a power example,
- * then Zone colours as a segmented control and the switch Zone tint. The page fits one screen.
+ * then Zone colours and Zone look (KE-206) as segmented controls, and the switch Zone tint. The
+ * page fits one screen: a strip's name is on one line in every language.
  *
  * While examples may move, both examples climb from zone 1 to their top zone in one cycle;
  * else they hold the still frame. They follow every change at once: a new choice applies and
@@ -67,27 +70,43 @@ object ZonesScreen : Screen<BuildCtx> {
             )
             y = CONTROLS_Y
             colours(this, ctx, style)
+            looks(this, ctx, style)
             zoneTint(this, ctx, style)
         }
     }
 
-    /** Zone colours. A new choice keeps the focus; the choice already picked moves it to Next. */
-    private fun colours(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) {
-        val current = ZONE_COLOURS.indexOf(style.zoneColours)
-        optionStrip(
-            col,
-            StripIds(name = "l-$KEY", box = "seg-$KEY", stops = KEY),
-            name = ctx.t[StringIds.ZONE_COLOURS],
-            words = ZONE_COLOURS.map { ctx.t[wordOf(it)] },
-            current = current,
-            gapAfter = AFTER_COLOURS,
-        ) { c, k ->
-            if (k == current) {
-                Outcome(focus = NEXT)
-            } else {
-                c.editor.style { it.copy(zoneColours = ZONE_COLOURS[k]) }
-                null
-            }
+    private fun colours(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = strip(
+        col, ctx, KEY, StringIds.ZONE_COLOURS, ZONE_COLOURS.map { ctx.t[wordOf(it)] },
+        current = ZONE_COLOURS.indexOf(style.zoneColours),
+    ) { k -> copy(zoneColours = ZONE_COLOURS[k]) }
+
+    /** Zone look, as on Style: both examples show their zone the way it says. */
+    private fun looks(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = strip(
+        col, ctx, LOOK_KEY, StringIds.ZONE_LOOK, ZONE_LOOKS.map { ctx.t[wordOf(it)] },
+        current = ZONE_LOOKS.indexOf(style.zoneLook),
+    ) { k -> copy(zoneLook = ZONE_LOOKS[k]) }
+
+    /**
+     * The strip [key] of the setting [name]. A new choice keeps the focus and writes [pick] of its
+     * place; the choice already picked moves the focus to Next.
+     */
+    private fun strip(
+        col: Column<BuildCtx>,
+        ctx: BuildCtx,
+        key: String,
+        name: StringId,
+        words: List<String>,
+        current: Int,
+        pick: StyleSettings.(Int) -> StyleSettings,
+    ) = optionStrip(
+        col, StripIds(name = "l-$key", box = "seg-$key", stops = key), ctx.t[name], words, current,
+        gapAfter = AFTER_STRIP,
+    ) { c, k ->
+        if (k == current) {
+            Outcome(focus = NEXT)
+        } else {
+            c.editor.style { it.pick(k) }
+            null
         }
     }
 
@@ -141,11 +160,20 @@ object ZonesScreen : Screen<BuildCtx> {
         ZoneColours.KAROO -> StringIds.COLOUR_KAROO
     }
 
-    /** The options of Zone colours, in their order on the control. */
-    private val ZONE_COLOURS = listOf(ZoneColours.SHADES, ZoneColours.ONE, ZoneColours.KAROO)
+    /** The word of a zone look. */
+    private fun wordOf(look: ZoneLook) = when (look) {
+        ZoneLook.TEXT -> StringIds.ZONE_LOOK_TEXT
+        ZoneLook.TENTHS -> StringIds.ZONE_LOOK_TENTHS
+        ZoneLook.BAR -> StringIds.ZONE_LOOK_BAR
+    }
 
-    /** The control's key: its label `l-zc`, its box `seg-zc`, its options `zc-0` … */
+    /** The options of the two strips, in their order on them. */
+    private val ZONE_COLOURS = listOf(ZoneColours.SHADES, ZoneColours.ONE, ZoneColours.KAROO)
+    private val ZONE_LOOKS = listOf(ZoneLook.TEXT, ZoneLook.TENTHS, ZoneLook.BAR)
+
+    /** A strip's key: its label `l-zc`, its box `seg-zc`, its options `zc-0` … */
     private const val KEY = "zc"
+    private const val LOOK_KEY = "zl"
 
     /** The example's rows in the demo fields: `_a` and `_b`, and `_z<n>` for zone n. */
     private const val EXAMPLE = "setupZones_pv"
@@ -159,6 +187,6 @@ object ZonesScreen : Screen<BuildCtx> {
      */
     private const val CONTROLS_Y = (Dims.SETUP_CONTENT_Y + EXAMPLE_PAIR_H + 8).toDouble()
 
-    /** Under Zone colours, over the switches. */
-    private const val AFTER_COLOURS = 12
+    /** Under a strip, over the next one or the switch. */
+    private const val AFTER_STRIP = 12
 }

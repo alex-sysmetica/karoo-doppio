@@ -55,6 +55,17 @@ class ZonesScreenTest {
         assertEquals(loop, pair.loop)
     }
 
+    /** On the recorded widths, in every language and voice there is a recording of (KE-206). */
+    @Test
+    fun thePageFitsOneScreenInEveryLanguageAndVoice() {
+        val lines = ScreenFixtures.langs.flatMap { ScreenFixtures.lines(it) }
+            .filter { it.screen == ScreenId.SETUP_ZONES }
+        assertTrue("both voices", lines.map { it.ui.app.mechanicTexts }.toSet().size == 2)
+        for (line in lines) {
+            ZoneLookPagesTest.assertFits(line.where, Screens.screen(line.route).build(line.ctx()))
+        }
+    }
+
     @Test
     fun zoneTintIsGreyedWithTheKarooZoneColoursAlone() =
         assertGreyed(fresh().ui.style.copy(zoneColours = ZoneColours.KAROO))

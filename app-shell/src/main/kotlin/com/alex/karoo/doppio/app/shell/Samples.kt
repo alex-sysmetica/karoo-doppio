@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.shell
 
 import com.alex.karoo.doppio.app.core.catalogue.DemoField
 import com.alex.karoo.doppio.app.core.catalogue.HouseBlend
+import com.alex.karoo.doppio.app.core.field.BarShot
 import com.alex.karoo.doppio.app.core.field.ChipShot
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
@@ -16,6 +17,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
@@ -95,6 +97,16 @@ object Samples {
     )
 
     /**
+     * The specialty field Heart rate as an example of the settings of a zone bar, whatever the
+     * rider's fields are (KE-206): in the style the page is about ([BuildCtx.style]) with [patch]
+     * over it. It alone shows all of them, the average's bar too.
+     */
+    fun zoneField(ctx: BuildCtx, patch: StylePatch? = null): FieldShot = special(
+        ctx, SpecialSlot(1), Specialty.fresh(ctx, SpecialIds.HEART_RATE),
+        style = ctx.style.withOwn(patch),
+    )
+
+    /**
      * A house blend with the blend's own samples, for its card: as a pick of it draws, for a card
      * of a specialty field in the style of its cards.
      */
@@ -133,6 +145,13 @@ object Samples {
         sizePx = sizePx,
         palette = palette(ctx),
     )
+
+    /**
+     * One zone bar of [of] zones of [kind] alone, [w] × [h] px, every zone filled (KE-206): an
+     * example of the zone colours, as [chip].
+     */
+    fun bar(ctx: BuildCtx, kind: ZoneKind, of: Int, w: Int, h: Int): BarShot =
+        BarShot(kind, of, w, h, palette(ctx))
 
     /** The empty cup in [style]: the page's palette, the words Empty cup. */
     fun emptyCup(ctx: BuildCtx, style: StyleSettings = ctx.style): FieldShot = FieldShot(

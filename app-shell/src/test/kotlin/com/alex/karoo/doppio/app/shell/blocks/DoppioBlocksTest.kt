@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.shell.blocks
 
 import com.alex.karoo.doppio.app.core.catalogue.GroupDef
+import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.PickRole
@@ -18,6 +19,7 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenLine
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.StateJson
 import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.RectPx
@@ -267,8 +269,7 @@ class DoppioBlocksTest {
                         )
                     },
                     columns = cards.count { it.rect.y == cards.first().rect.y },
-                    // The options of a Trio's own style draw one of its cards (KE-209).
-                    look = if (ctx.route.special == null) OptionLook.PREVIEW else OptionLook.CARD,
+                    look = lookOf(replayed.elements.getValue(cards.first().id.id)),
                 )
                 val ids = listOf("l-$key", "d-$key") + cards.map { it.id.id }
                 val bottom = cards.maxOf { it.rect.y + it.rect.h }
@@ -279,6 +280,19 @@ class DoppioBlocksTest {
                         ?.let { differ(line, "d-$key", "the column's y after", it, col.y) },
                 )
             }
+        }
+    }
+
+    /**
+     * How the options of a setting draw their field: a Trio one of its cards (KE-209), Zone number
+     * of a bar with power zones the full-width cell (KE-206), any other the cell of a preview.
+     */
+    private fun lookOf(option: Element): OptionLook {
+        val shot = (option as FieldOptionCard).fields.first()
+        return when {
+            shot.card != null -> OptionLook.CARD
+            shot.cellKey == SpecialCell.KEY -> OptionLook.WIDE
+            else -> OptionLook.PREVIEW
         }
     }
 

@@ -9,9 +9,11 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
@@ -39,6 +41,7 @@ import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.WideFieldCard
+import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.shots
 import com.alex.karoo.doppio.app.shell.record.RecordCtx
@@ -294,10 +297,56 @@ class ZoneFieldScreensTest {
 
     // Their own style.
 
+    /**
+     * All a pair has, in the rider's layout, then Zone number and Average bar. The look of their
+     * zones is no choice, whatever the others have.
+     */
+    @Test
+    fun theirStyleHasNoZoneLookAndAnAverageBar() {
+        val zones = listOf("zn", "ab", "zc", "zt")
+        val rows = mapOf(
+            Layout.BASELINE to listOf("rPre", "rCol", "hl", "sty", "io", "ss", "bm", "bs"),
+            Layout.HEADER to listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "sf", "bm", "bs"),
+        )
+        for (field in listOf(heart(), power())) for (look in ZoneLook.entries) {
+            for ((layout, before) in rows) {
+                val shared = StyleSettings(layout = layout, zoneLook = look)
+                val frame = Pages(field, shared = shared).build(page(1, ScreenId.STYLE))
+                assertEquals("$layout $look", before + zones, frame.settings())
+                assertEquals(StopId("rPre"), frame.start)
+                assertEquals(layout, frame.onTop().style.layout)
+                assertTrue(frame.onTop().style.zoneBar)
+                val bars = (frame["zx"] as ZoneRows).rows.single()
+                assertEquals(field.kind == SpecialIds.HEART_RATE, bars.kind == ZoneKind.HR)
+                assertTrue(bars.bar != null && bars.chips.isEmpty())
+            }
+        }
+    }
+
+    /** Each pick is the field's own, also while the zones of all Blends are a text. */
+    @Test
+    fun aPickIsThisFieldsAlone() {
+        for (look in ZoneLook.entries) {
+            val pages = Pages(heart(), heart(), shared = StyleSettings(zoneLook = look))
+            val style = page(2, ScreenId.STYLE)
+            pages.press(style, "zn-0")
+            assertEquals("$look", StylePatch(zoneNumber = false), pages.field(2).style)
+            pages.press(style, "ab-0")
+            pages.press(style, "sty-1")
+            val own = pages.field(2).style
+            assertEquals(false to false, own?.zoneNumber to own?.averageBar)
+            assertEquals(Layout.HEADER, own?.layout)
+            assertNull("never the look", own?.zoneLook)
+            pages.assertOnly(2)
+            for (id in listOf("sty-0", "ab-1", "zn-1")) pages.press(style, id)
+            assertNull(pages.field(2).style)
+        }
+    }
+
     /** Whatever a card draws, a press on it gives. */
     @Test
     fun aCardDrawsWhatItsPickGives() {
-        val owns = listOf(null, StylePatch(highlight = Highlight.SECONDARY))
+        val owns = listOf(null, StylePatch(highlight = Highlight.SECONDARY, zoneNumber = false))
         val fields = listOf(::heart, ::power)
         for (layout in Layout.entries) for (own in owns) for (field in fields) {
             for (screen in listOf(ScreenId.STYLE, ScreenId.PRESETS)) {
@@ -314,6 +363,32 @@ class ZoneFieldScreensTest {
                 }
             }
         }
+    }
+
+    /**
+     * Power has no room for a number in a half-width field of Baseline, where every preview is: its
+     * two cards draw the full-width cell. Heart rate, and Power in Header, have it in a preview.
+     */
+    @Test
+    fun theNumbersCardsDrawACellItFitsIn() {
+        fun cell(field: SpecialConfig, layout: Layout): Set<Pair<String, Int>> {
+            val shared = StyleSettings(layout = layout)
+            val frame = Pages(field, shared = shared).build(page(1, ScreenId.STYLE))
+            return listOf("zn-0", "zn-1").map { id ->
+                val card = frame[id] as FieldOptionCard
+                val field = card.fieldW * card.scale
+                assertTrue("$field in ${card.rect.w}", field <= card.rect.w - 24)
+                frame.option(id).cellKey to card.fieldW
+            }.toSet()
+        }
+        val wide = setOf(SpecialCell.KEY to SpecialCell.W)
+        val usual = setOf(PreviewCell.KEY to PreviewCell.W)
+        assertEquals(wide, cell(power(), Layout.BASELINE))
+        assertEquals(usual, cell(power(), Layout.HEADER))
+        for (layout in Layout.entries) assertEquals(usual, cell(heart(), layout))
+        val others = Pages(power()).build(page(1, ScreenId.STYLE)).elements
+            .filterIsInstance<FieldOptionCard>().filter { !it.id.id.startsWith("zn-") }
+        assertEquals(setOf(PreviewCell.KEY), others.map { it.fields.single().cellKey }.toSet())
     }
 
     /** The pages under Style draw the field itself, and a pick on them is its alone. */
@@ -373,6 +448,26 @@ class ZoneFieldScreensTest {
         assertTrue(cards.settings().none { it == "bellIcon" || it == "bellColour" })
         assertTrue(cards.elements.none { it is Panel })
         assertNull(pages.build(page(2)).elements.flatMap { it.shots() }.first().tapIcon)
+    }
+
+    // Night, and a place that is no field any more.
+
+    /** Every example on these pages is in the theme of the page (KE-176). */
+    @Test
+    fun theExamplesAreDarkOnAPageInNightColours() {
+        val routes = listOf(Route(ScreenId.SPECIALS), page(1), page(2), page(3)) +
+            listOf(ScreenId.STYLE, ScreenId.PRESETS, ScreenId.COLOUR).map { page(2, it) }
+        val looks = mapOf(NightMode.LIGHT to Theme.LIGHT, NightMode.DARK to Theme.DARK)
+        for ((mode, theme) in looks) {
+            val pages = Pages(heart(), power(), night = mode)
+            for (route in routes) {
+                val elements = pages.build(route).elements
+                val themes = elements.flatMap { it.shots() }.map { it.palette.theme } +
+                    elements.filterIsInstance<ZoneRows>().flatMap { it.rows }
+                        .mapNotNull { it.bar?.palette?.theme }
+                assertEquals("$route", setOf(theme), themes.toSet())
+            }
+        }
     }
 
     /** A record with a pair its kind cannot have asks as an empty place, and stays as it is. */

@@ -14,6 +14,7 @@ import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.PictureCard
+import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.ZoneRowSpec
 import com.alex.karoo.doppio.app.shell.ZoneRows
@@ -232,7 +233,8 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         "zones" -> ZoneRows(
             id, rect, e.fixed,
             rows = e.rows.mapIndexed { i, row ->
-                ZoneRowSpec(e.text[i], row.kind, row.of, row.perLine, chips = emptyList())
+                val bar = row.bar?.let { (w, h) -> Samples.bar(ctx, row.kind, row.of, w, h) }
+                ZoneRowSpec(e.text[i], row.kind, row.of, row.perLine, chips = emptyList(), bar)
             },
             sizePx = e.rows.first().sizePx,
             spoken = spoken,

@@ -194,6 +194,9 @@ class ScreenParityRunnerTest {
         element("style__fresh", "zx", "rows") {
             (it as ZoneRows).copy(rows = it.rows.map { row -> row.copy(perLine = 3) })
         }
+        element("style__fresh", "zx", "rows") {
+            (it as ZoneRows).copy(rows = it.rows.map { row -> row.copy(bar = null) })
+        }
         element("style__fresh", "hl-0", "type") {
             (it as FieldOptionCard).copy(tickAt = TickAt.CORNER)
         }

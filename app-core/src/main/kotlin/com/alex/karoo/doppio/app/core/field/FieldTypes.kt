@@ -450,6 +450,18 @@ data class ChipShot(
     val palette: PaletteSpec,
 ) : Shot
 
+/**
+ * One zone bar alone, [w] × [h] px, every one of its [of] parts filled and without a number: an
+ * example of the zone colours (KE-206).
+ */
+data class BarShot(
+    val kind: ZoneKind,
+    val of: Int,
+    val w: Int,
+    val h: Int,
+    val palette: PaletteSpec,
+) : Shot
+
 /** The cell every in-app preview uses. */
 object PreviewCell {
     const val KEY = "238x126"
@@ -457,7 +469,10 @@ object PreviewCell {
     const val H = 126
 }
 
-/** The cell the app shows a specialty field in, and the width of one of its three cards there. */
+/**
+ * The cell the app shows a Trio in, and the width of one of its three cards there. A field of one
+ * value is shown in [PreviewCell], and in this one where it needs the width (KE-206).
+ */
 object SpecialCell {
     const val KEY = "478x148"
     const val W = 478

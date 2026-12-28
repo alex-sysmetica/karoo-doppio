@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.ui.elements
 
+import com.alex.karoo.doppio.app.core.field.BarShot
 import com.alex.karoo.doppio.app.core.field.ChipShot
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
@@ -231,6 +232,8 @@ class PreviewHandOffTest {
             palette = PALETTE,
         )
         assertFalse("a zone chip has no card", standsIn(chip, CardLook.CARD))
+        val bar = BarShot(ZoneKind.POWER, of = 7, w = 432, h = 32, palette = PALETTE)
+        assertFalse("nor has a zone bar", standsIn(bar, CardLook.CARD))
     }
 
     /** Requests answered by hand; a [kept] frame answers at once, as the previews' cache does. */

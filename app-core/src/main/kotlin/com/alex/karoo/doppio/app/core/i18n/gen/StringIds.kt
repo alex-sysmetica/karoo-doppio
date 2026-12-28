@@ -18,6 +18,7 @@ object StringIds {
     val AUTO_SWITCH = StringId("auto_switch")
     val AUTO_TIME_TO_SUN = StringId("auto_time_to_sun")
     val AUTO_TO_POI_OR_DEST = StringId("auto_to_poi_or_dest")
+    val AVERAGE_BAR = StringId("average_bar")
     val AVG_CADENCE = StringId("avg_cadence")
     val AVG_HR = StringId("avg_hr")
     val AVG_POWER = StringId("avg_power")
@@ -458,6 +459,7 @@ object StringIds {
     val STATE_UNAVAILABLE_OTHER_VALUE = StringId("state_unavailable_other_value")
     val STATIC_HOME_IMAGE = StringId("static_home_image")
     val STYLE = StringId("style")
+    val STYLE_AVERAGE_BAR_HELP = StringId("style_average_bar_help")
     val STYLE_BOLD_EXAMPLE_LABEL = StringId("style_bold_example_label")
     val STYLE_COLOUR_LABEL = StringId("style_colour_label")
     val STYLE_HIGHLIGHT_HELP = StringId("style_highlight_help")
@@ -473,6 +475,8 @@ object StringIds {
     val STYLE_SECONDARY_SIZE_HELP = StringId("style_secondary_size_help")
     val STYLE_ZONE_COLOURS_HELP = StringId("style_zone_colours_help")
     val STYLE_ZONE_EXAMPLES_LABEL = StringId("style_zone_examples_label")
+    val STYLE_ZONE_LOOK_HELP = StringId("style_zone_look_help")
+    val STYLE_ZONE_NUMBER_HELP = StringId("style_zone_number_help")
     val STYLE_ZONE_TINT_HELP = StringId("style_zone_tint_help")
     val SUNRISE = StringId("sunrise")
     val SUNSET = StringId("sunset")
@@ -553,6 +557,11 @@ object StringIds {
     val WORKOUT = StringId("workout")
     val YOUR_OWN = StringId("your_own")
     val ZONE_COLOURS = StringId("zone_colours")
+    val ZONE_LOOK = StringId("zone_look")
+    val ZONE_LOOK_BAR = StringId("zone_look_bar")
+    val ZONE_LOOK_TENTHS = StringId("zone_look_tenths")
+    val ZONE_LOOK_TEXT = StringId("zone_look_text")
+    val ZONE_NUMBER = StringId("zone_number")
     val ZONE_TINT = StringId("zone_tint")
     val ZONES = StringId("zones")
 
@@ -572,6 +581,7 @@ object StringIds {
         AUTO_SWITCH,
         AUTO_TIME_TO_SUN,
         AUTO_TO_POI_OR_DEST,
+        AVERAGE_BAR,
         AVG_CADENCE,
         AVG_HR,
         AVG_POWER,
@@ -943,6 +953,7 @@ object StringIds {
         SPEED,
         STATIC_HOME_IMAGE,
         STYLE,
+        STYLE_AVERAGE_BAR_HELP,
         STYLE_HIGHLIGHT_HELP,
         STYLE_ICON_ORDER_HELP,
         STYLE_LAYOUT_HELP,
@@ -953,6 +964,8 @@ object StringIds {
         STYLE_SECONDARY_LINE_HELP,
         STYLE_SECONDARY_SIZE_HELP,
         STYLE_ZONE_COLOURS_HELP,
+        STYLE_ZONE_LOOK_HELP,
+        STYLE_ZONE_NUMBER_HELP,
         STYLE_ZONE_TINT_HELP,
         SUNRISE,
         SUNSET,
@@ -1031,6 +1044,11 @@ object StringIds {
         WORKOUT,
         YOUR_OWN,
         ZONE_COLOURS,
+        ZONE_LOOK,
+        ZONE_LOOK_BAR,
+        ZONE_LOOK_TENTHS,
+        ZONE_LOOK_TEXT,
+        ZONE_NUMBER,
         ZONE_TINT,
         ZONES,
     )

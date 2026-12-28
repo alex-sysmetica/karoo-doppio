@@ -356,6 +356,12 @@ object RecordPlan {
                 ScreenId.PRESETS, ScreenId.COLOUR, ScreenId.ON_TAP,
             ),
         ),
+        // The bar without its number, and without the average's bar
+        State(
+            "zone_bare",
+            style { it.copy(zoneNumber = false, averageBar = false) },
+            only(ScreenId.STYLE, ScreenId.SETUP_ZONES),
+        ),
         State(
             "news",
             filled.copy(state = filled.state.copy(whatsNewSeen = NEWS_SEEN)),
@@ -807,6 +813,19 @@ object RecordPlan {
             "heart_rate", true, "fresh", Route(ScreenId.SPECIALS),
             listOf(down, select, down, select) + times(2, down) + listOf(select, back),
             ScreenId.SPECIALS,
+        ),
+        // Power, the third card: ● lands on its strip, goes in and picks the power of now; then
+        // its Style, Average bar off on it, and back page by page
+        Walk(
+            "power", false, "fresh", Route(ScreenId.SPECIALS),
+            listOf(down, select, down, down, select, select, up, select, down, select) +
+                listOf(tap("ab"), up, select, back, down, back),
+            ScreenId.SPECIALS,
+        ),
+        // Zone look in the setup: a new look keeps the ring, the one picked goes on to Next
+        Walk(
+            "zone_look", true, "fresh", Route(ScreenId.SETUP_ZONES),
+            times(5, down) + listOf(select, select), ScreenId.SETUP_ZONES,
         ),
         Walk(
             "card_colour", true, "fresh", Route(ScreenId.SETTINGS),

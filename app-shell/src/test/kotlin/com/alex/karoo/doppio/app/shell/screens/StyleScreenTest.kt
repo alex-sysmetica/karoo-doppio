@@ -16,8 +16,10 @@ import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -69,8 +71,8 @@ import org.junit.Test
  * the focus order of both layouts, Zone tint left out by each of its two reasons, the Presets row
  * without a match, a colour without a name, the Layout that starts the Secondary font, the two
  * strips of Secondary size and Secondary font with their example and its demo row, the two bold
- * strips with theirs, each strip one stop with its options inside, the patch of
- * every card, and the zone examples, each its number alone (KE-202).
+ * strips with theirs, each strip one stop with its options inside, the patch of every card, and the
+ * zone examples, as bars and as chips with the number alone (KE-202, KE-206).
  *
  * A page built in a style that no line holds may lay out texts the run never measured, so the
  * tests of what no line holds build it with widths of their own ([AnyText]) and check what does
@@ -297,7 +299,8 @@ class StyleScreenTest {
     /**
      * No setting offers two options that draw one and the same field, in either layout and
      * whatever the settings the page leaves out hold: every option of a setting, written by its ●,
-     * gives a field style or a palette of its own.
+     * gives a field style or a palette of its own, or another text: Tenths is Text with one more
+     * digit (KE-206).
      */
     @Test
     fun everyOptionOfASettingDrawsAFieldOfItsOwn() {
@@ -310,15 +313,20 @@ class StyleScreenTest {
                         mainSize = MainSize.SAME,
                         highlight = highlight,
                     )
-                    val settings = build(style).stops
+                    val frame = build(style)
+                    val settings = frame.stops
                         .filter { it.within != null }
                         .groupBy({ it.within!!.id }, { it.id.id })
                     assertTrue(settings.toString(), settings.size > 5)
                     settings.forEach { (setting, options) ->
                         val drawn = options.map { option ->
                             val after = pressed(style, option)
-                            FieldAssembler.style(after, AppSettings()) to
-                                FieldAssembler.palette(after, Theme.LIGHT)
+                            val card = frame.elements.firstOrNull { it.id.id == option }
+                            Triple(
+                                FieldAssembler.style(after, AppSettings()),
+                                FieldAssembler.palette(after, Theme.LIGHT),
+                                (card as? FieldOptionCard)?.fields?.map { it.content },
+                            )
                         }
                         val where = "$layout, $names, $highlight: $setting $options"
                         assertEquals(where, options.size, drawn.toSet().size)
@@ -404,7 +412,7 @@ class StyleScreenTest {
     fun theKeysPassEachSettingInOneStep() {
         fun wholes(layout: Layout) = build(StyleSettings(layout = layout)).stops
             .filter { it.within == null }.map { it.id.id }
-        val last = listOf("bm", "bs", "zc", "zt", "lb")
+        val last = listOf("bm", "bs", "zl", "zn", "ab", "zc", "zt", "lb")
         assertEquals(
             listOf("rPre", "rCol", "hl", "sty", "io", "ln", "ms", "ss") + last,
             wholes(Layout.BASELINE),
@@ -423,7 +431,7 @@ class StyleScreenTest {
     @Test
     fun theCardsOfASettingAreInsideOneStop() {
         val frame = build(StyleSettings(zoneColours = ZoneColours.KAROO))
-        val keys = listOf("hl", "sty", "io", "ln", "ms", "zc", "lb")
+        val keys = listOf("hl", "sty", "io", "ln", "ms", "zl", "zn", "ab", "zc", "lb")
         keys.forEach { key ->
             val cards = frame.stops.filter { it.within == StopId(key) }
             val rects = cards.map { frame.element(it.element.id).rect }
@@ -438,6 +446,9 @@ class StyleScreenTest {
         }
         assertGoesInside(frame, "zc", 2, "Zone colours. Karoo", element = "box-zc")
         assertGoesInside(frame, "sty", 0, "Layout. Baseline", element = "box-sty")
+        assertGoesInside(frame, "zl", 2, "Zone look. Zone bar", element = "box-zl")
+        assertGoesInside(frame, "zn", 1, "Zone number. On", element = "box-zn")
+        assertGoesInside(frame, "ab", 1, "Average bar. On", element = "box-ab")
     }
 
     /** One example over both strips, in the rider's own style, centred on the paper at 95 %. */
@@ -497,6 +508,9 @@ class StyleScreenTest {
             "io-1" to { it.style.iconOrder },
             "ln-1" to { it.style.longNames },
             "ms-1" to { it.style.mainSize },
+            "zl-0" to { it.style.zoneBar },
+            "zn-0" to { it.style.zoneNumber },
+            "ab-0" to { it.style.averageBar },
             "zc-2" to { it.palette.zoneColours },
             "zt-0" to { it.palette.zoneTint },
             "lb-1" to { it.style.lapAvgBar },
@@ -506,6 +520,9 @@ class StyleScreenTest {
             "io-1" to IconOrder.SECONDARY_FIRST,
             "ln-1" to LongNames.WRAP,
             "ms-1" to MainSize.SAME,
+            "zl-0" to false,
+            "zn-0" to false,
+            "ab-0" to false,
             "zc-2" to ZoneColours.KAROO,
             "zt-0" to ZoneTint.FOLLOW_HIGHLIGHT,
             "lb-1" to true,
@@ -566,6 +583,11 @@ class StyleScreenTest {
             "io-1" to start.copy(iconOrder = IconOrder.SECONDARY_FIRST),
             "ln-1" to start.copy(longNames = LongNames.WRAP),
             "ms-1" to start.copy(mainSize = MainSize.SAME),
+            "zl-0" to start.copy(zoneLook = ZoneLook.TEXT),
+            "zl-1" to start.copy(zoneLook = ZoneLook.TENTHS),
+            "zl-2" to start,
+            "zn-0" to start.copy(zoneNumber = false),
+            "ab-0" to start.copy(averageBar = false),
             "zc-1" to start.copy(zoneColours = ZoneColours.ONE),
             "zt-0" to start.copy(zoneTint = ZoneTint.FOLLOW_HIGHLIGHT),
             "lb-1" to start.copy(lapAvgBar = true),
@@ -601,8 +623,25 @@ class StyleScreenTest {
     }
 
     /**
+     * Three cards in a row have 90 px for a caption, less than some words: no word of Zone look is
+     * broken in its middle in any language, on the recorded widths (KE-206).
+     */
+    @Test
+    fun noWordOfZoneLookIsBroken() {
+        for (lang in ScreenFixtures.langs) for (state in listOf("fresh", "mechanic")) {
+            val line = ScreenFixtures.line(lang, "style__$state")
+            val frame = StyleScreen.build(line.ctx())
+            val words = with(StringIds) { listOf(ZONE_LOOK_TEXT, ZONE_LOOK_TENTHS, ZONE_LOOK_BAR) }
+            words.forEachIndexed { k, id ->
+                val caption = (frame.element("zl-$k") as FieldOptionCard).caption
+                assertEquals(line.where, line.ctx().t[id], caption.joinToString(" "))
+            }
+        }
+    }
+
+    /**
      * A zone row's label is small text on a line of 28 px, 1.2 times its size as the other one-line
-     * texts; its chips start 6 px under it.
+     * texts; its chips start 6 px under it, its bar 8.
      */
     @Test
     fun aZoneRowsLabelIsSmallTextOverItsChips() {
@@ -611,12 +650,10 @@ class StyleScreenTest {
         assertEquals(TextStyle.CAPTION.pitch, ZoneRows.LABEL_PITCH, 0.0)
         assertEquals(28.0, ZoneRows.LABEL_LINE, 0.0)
         assertEquals(34.0, ZoneRows.CHIPS_DOWN, 0.0)
+        assertEquals(36.0, ZoneRows.BAR_DOWN, 0.0)
     }
 
-    /**
-     * The kind in the field-names language, the count and the template in the app's. The chips
-     * per line and the height come from the width the field answers for a chip without bars.
-     */
+    /** The kind in the field-names language, the count and the template in the app's. */
     @Test
     fun theZoneExamplesTakeTheKindInTheFieldNamesLanguage() {
         val line = ScreenFixtures.line(Lang("de"), "style__fields_en")
@@ -639,6 +676,15 @@ class StyleScreenTest {
         assertEquals(drawn.spoken, zx.spoken)
     }
 
+    /** Zones shown as a text have a chip each, in both looks that are a text (KE-206). */
+    @Test
+    fun theZoneExamplesOfATextAreChips() {
+        for (id in listOf("style__zone_text", "style__zone_tenths")) {
+            val zx = zoneExamples(ScreenFixtures.line(Lang("en"), id))
+            assertTrue(id, zx.rows.all { it.bar == null && it.chips.size == it.of })
+        }
+    }
+
     /** The headings of the five sections carry their own spoken text; none is a stop. */
     @Test
     fun theFiveHeadingsAreSpokenAsHeadings() {
@@ -658,8 +704,9 @@ class StyleScreenTest {
     }
 
     /**
-     * `zx` built from [line] with the line's own chip answers only, so a question with the bars
-     * fails. Its rows, chips, height and no stop, against the line.
+     * `zx` built from [line] with the line's own chip answers only. Its rows, its chips or bars,
+     * its height and no stop, against the line. The chips per line and the height come from the
+     * width the field answers for a chip.
      */
     private fun zoneExamples(line: ScreenLine): ZoneRows {
         val frame = StyleScreen.build(ctxOf(line, line.ui.style, probe = null))
@@ -670,6 +717,19 @@ class StyleScreenTest {
         assertEquals(drawn.rows.map { it.kind to it.of }, zx.rows.map { it.kind to it.of })
         assertEquals(drawn.rows.map { it.perLine }, zx.rows.map { it.perLine })
         assertEquals(drawn.rect.h, zx.rect.h, 0.0)
+        assertTrue(frame.stops.none { it.element == zx.id })
+        if (line.ui.style.zoneLook == ZoneLook.BAR) {
+            for (row in zx.rows) {
+                assertEquals(emptyList<Any>(), row.chips)
+                val bar = checkNotNull(row.bar)
+                assertEquals(row.kind to row.of, bar.kind to bar.of)
+                assertEquals(432 to 32, bar.w to bar.h)
+                assertEquals(line.ui.style.colour, bar.palette.colour)
+            }
+            // 88 px from one row to the next, and the last ends with its bar.
+            assertEquals(2 * 88.0 - 20, zx.rect.h, 0.0)
+            return zx
+        }
         zx.rows.forEach { row ->
             assertEquals((1..row.of).toList(), row.chips.map { it.zone.n })
             assertTrue(row.chips.all { it.zone.of == row.of && it.zone.kind == row.kind })
@@ -684,7 +744,6 @@ class StyleScreenTest {
             ZoneRows.CHIPS_DOWN + ceil(it.of / it.perLine.toDouble()) * (chipH + 8)
         } + 8
         assertEquals(ceil(h), zx.rect.h, 0.0)
-        assertTrue(frame.stops.none { it.element == zx.id })
         return zx
     }
 
@@ -810,7 +869,7 @@ class StyleScreenTest {
         val FONT = cards("ln") + cards("ms") + listOf("ss") + (0..6).map { "ss-$it" } +
             listOf("sf", "sf-0", "sf-1") +
             listOf("bm", "bs").flatMap { key -> listOf(key) + (0..3).map { "$key-$it" } }
-        val ZONES = cards("zc", 3) + cards("zt")
+        val ZONES = cards("zl", 3) + cards("zn") + cards("ab") + cards("zc", 3) + cards("zt")
 
         /** The Icons section of both styles: Lap average bar alone (KE-145). */
         val ICONS = cards("lb")
@@ -830,7 +889,10 @@ class StyleScreenTest {
         /** Baseline's Font section: Secondary size only, as Baseline has no font to pick. */
         val BASELINE_FONT = FONT - setOf("sf", "sf-0", "sf-1")
         val BASELINE_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-sf", "d-sf", "seg-sf")
-        val ZONE_ELEMENTS = listOf("h-zones", "l-zc", "zc-0", "l-zt", "zt-0", "zx")
+        val ZONE_ELEMENTS = listOf(
+            "h-zones", "l-zl", "zl-0", "l-zn", "zn-0", "l-ab", "ab-0", "l-zc", "zc-0", "l-zt",
+            "zt-0", "zx",
+        )
         val ICON_ELEMENTS = listOf("h-icons", "l-lb", "lb-0")
 
         /** The real `style` and no other page: a walk that leaves it fails here. */

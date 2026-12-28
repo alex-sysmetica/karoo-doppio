@@ -186,7 +186,9 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
     )
     is ZoneRows -> facts(
         "zones", rows.map { it.label },
-        "rows" to rows.map { ZoneRowLine(it.kind, it.of, it.perLine, sizePx) },
+        "rows" to rows.map { row ->
+            ZoneRowLine(row.kind, row.of, row.perLine, sizePx, row.bar?.let { it.w to it.h })
+        },
     )
     else -> facts(this::class.java.simpleName, emptyList())
 }

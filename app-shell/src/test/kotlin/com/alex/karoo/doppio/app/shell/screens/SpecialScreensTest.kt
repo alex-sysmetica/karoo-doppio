@@ -28,6 +28,7 @@ import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
+import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.shots
 import com.alex.karoo.doppio.app.shell.record.RecordCtx
@@ -63,7 +64,8 @@ class SpecialScreensTest {
         route: Route,
         root: Boolean = false,
         view: ViewState = ViewState(),
-    ): BuildCtx = RecordCtx.build(EN, editor, route, view, root, Measure, { Probe }, "")
+        lang: Lang = EN,
+    ): BuildCtx = RecordCtx.build(lang, editor, route, view, root, Measure, { Probe }, "")
 
     private fun build(editor: FakeEditor, route: Route): ScreenFrame<BuildCtx> =
         ctx(editor, route).let { Screens.screen(route).build(it) }
@@ -238,6 +240,26 @@ class SpecialScreensTest {
         val names = shots.map { (it.content as FieldContent.Cards).cards[it.card!!].name }
         assertEquals(1, names.map { it.full }.toSet().size)
         assertTrue(names[0].shorts.isNotEmpty() && names[1].shorts.isEmpty())
+    }
+
+    /** While no card has a long name the two options show an example that has one, everywhere. */
+    @Test
+    fun longNamesShowsTwoNamesInEveryLanguage() {
+        for (lang in ScreenFixtures.langs) {
+            val cards = ctx(FakeEditor(trio), place(1), lang = lang).let { ctx ->
+                val short = ctx.catalogue.values.first {
+                    it.offered && ctx.names.card(it.fieldName).shorts.isEmpty()
+                }
+                List(Specials.CARDS) { FieldConfig(short.id) }
+            }
+            val short = SpecialConfig(SpecialIds.TRIO, cards)
+            val editor = FakeEditor(trio.copy(specials = listOf(short) + trio.specials.drop(1)))
+            val page = Screens.screen(place(1)).build(ctx(editor, place(1), lang = lang))
+            val names = page.elements.flatMap { it.shots() }.filter { it.card != null }
+                .map { (it.content as FieldContent.Cards).cards[it.card!!].name }
+            assertEquals(lang.value, 2, names.size)
+            assertTrue(lang.value, names[0].shorts.isNotEmpty() && names[1].shorts.isEmpty())
+        }
     }
 
     /** After Clear the page asks again, with the ring on its first field; the others stay. */

@@ -154,7 +154,7 @@ object SpecialScreen : Screen<BuildCtx> {
     private val TRIO = StopId("k-trio")
 
     /** The card that shows Long names while no card of the field has a long one. */
-    private val LONG_NAME = FieldConfig(ValueIds.ELEVATION_GAIN, ValueIds.ELEVATION_REMAINING)
+    private val LONG_NAME = FieldConfig(ValueIds.ELEVATION_REMAINING, ValueIds.ELEVATION_GAIN)
 
     /** The column's top on the page that asks, as on every list. */
     private const val LIST_TOP = 72

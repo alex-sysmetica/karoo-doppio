@@ -142,4 +142,18 @@ class ShownGuardTest {
         assertEquals("b", guard.built)
         assertSame(rebuilt, guard.shownFor(ShellEvent.Press(Key.UP), rebuilt) { "b" })
     }
+
+    /** The moment the sun or the Karoo's theme turns a page says where the Karoo is (KE-176). */
+    @Test
+    fun aFrameThatIsStaleLeavesNoLineInTheLog() {
+        assertFalse(isLogged(ShellEvent.Refresh, stale = true))
+        assertTrue(isLogged(ShellEvent.Refresh, stale = false))
+    }
+
+    @Test
+    fun theRidersEventsAreLoggedButForTheDrags() {
+        assertTrue(isLogged(ShellEvent.Press(Key.DOWN), stale = false))
+        assertFalse(isLogged(ShellEvent.PageDrag(dy = 12), stale = false))
+        assertFalse(isLogged(ShellEvent.StripDrag(start = 0, dx = 40), stale = false))
+    }
 }

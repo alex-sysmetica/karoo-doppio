@@ -177,7 +177,10 @@ class ShellController(
      * (KE-115): a long page then follows the finger as smoothly as it glides after ▲ ▼. A strip
      * drag and ▲ ▼ read it the same way, and build once only when they move the chip strip.
      */
-    fun send(event: ShellEvent) {
+    fun send(event: ShellEvent) = send(event, stale = false)
+
+    /** [stale]: no event of the rider, but a frame that no longer holds ([refreshIfStale]). */
+    private fun send(event: ShellEvent, stale: Boolean) {
         if (activity.isFinishing) return
         val before = state
         // The route, the view and the root are the state's, which only an event changes.
@@ -186,8 +189,7 @@ class ShellController(
         state = reduced.state
         frame = reduced.frame
         guard.showing(reduced.frame.screen, shown)
-        // A drag comes once per animation frame: too many to write.
-        if (event !is ShellEvent.PageDrag && event !is ShellEvent.StripDrag) {
+        if (isLogged(event, stale)) {
             graph.log.d { "ui.event $event ${where(before)} -> ${where(reduced.state)}" }
         }
         if (event != ShellEvent.Refresh) {
@@ -200,10 +202,13 @@ class ShellController(
         val texts = built.appLang to built.ui.app.mechanicTexts
         val night = look.night
         val dressed = dressed(built)
-        val changed = shownTexts != null && (texts != shownTexts || look.night != night)
-        if (changed && fades) host.fadeNextFrame()
+        val turned = look.night != night
+        if (shownTexts != null && (texts != shownTexts || turned) && fades) host.fadeNextFrame()
         shownTexts = texts
-        host.show(reduced.frame, dressed)
+        // The examples are drawn again in the other look: their lines would tell when it turned.
+        previews.logs = !turned
+        host.show(reduced.frame, dressed, still = !fades)
+        previews.logs = true
         reduced.effects.forEach(::run)
     }
 
@@ -254,7 +259,9 @@ class ShellController(
 
     /** Builds the frame on screen again when it was built from anything else than is so now. */
     private fun refreshIfStale() {
-        if (guard.stale { read().let { Built(it, env(it)) } }) send(ShellEvent.Refresh)
+        if (guard.stale { read().let { Built(it, env(it)) } }) {
+            send(ShellEvent.Refresh, stale = true)
+        }
     }
 
     fun unwatch() {

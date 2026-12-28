@@ -24,7 +24,8 @@ object Sun {
     /**
      * Whether the sun is down at [epochMs] for a Karoo in [zone]. The place is the one of the last
      * ride while the Karoo is still in that ride's zone: after a flight it would be hours off.
-     * Else it is the zone's own city, up to an hour off at the edges of a wide zone.
+     * Else it is the zone's own city: about an hour off at the edges of most zones, some hours
+     * at the far edge of a very wide one, and more in the far north.
      */
     fun isDown(epochMs: Long, zone: ZoneId, last: LastPlace?): Boolean {
         val place = last?.takeIf { it.zone == zone.id }?.place

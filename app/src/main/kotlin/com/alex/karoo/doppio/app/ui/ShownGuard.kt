@@ -41,3 +41,12 @@ internal class ShownGuard<B : Any> {
         if (screen !== shown) built = lastRead
     }
 }
+
+/**
+ * Whether the debug log gets a line for [event]. Not for a drag, which comes once per animation
+ * frame. And not for the `Refresh` of a [stale] frame: what changed has a line of its own, and
+ * where it has none it is the sun or the Karoo's theme (KE-176), whose time says where the
+ * Karoo is.
+ */
+internal fun isLogged(event: ShellEvent, stale: Boolean): Boolean =
+    !stale && event !is ShellEvent.PageDrag && event !is ShellEvent.StripDrag

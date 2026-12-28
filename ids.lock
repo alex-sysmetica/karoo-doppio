@@ -394,6 +394,7 @@ key doppio/state.introDone
 key doppio/state.kitSeen
 key doppio/state.nightAsked
 key doppio/state.seenOnRide
+key doppio/state.updateSeen
 key doppio/state.voiceAsked
 key doppio/state.whatsNewSeen
 key doppio/style
@@ -477,6 +478,7 @@ picture voice_cafe
 picture voice_mechanic
 picture welcome
 picture whats_new_1_0_0
+picture whats_new_1_1_0
 preset baseline
 preset baseline_second_colour
 preset baseline_second_first

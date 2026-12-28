@@ -20,6 +20,7 @@ object Screens : ScreenRegistry<BuildCtx> {
         ScreenId.INTRO3 -> Intro3Screen
         ScreenId.INTRO4 -> Intro4Screen
         ScreenId.LANG -> LanguageScreen
+        ScreenId.UPDATE_NEW -> UpdateScreen
         ScreenId.LANG_NEW -> NewLanguagesScreen
         ScreenId.NIGHT -> NightScreen
         ScreenId.NIGHT_NEW -> NightScreen
@@ -34,6 +35,12 @@ object Screens : ScreenRegistry<BuildCtx> {
         ScreenId.SETUP_SIZE -> MainSizeScreen
         ScreenId.SETUP_FONT -> FontScreen
         ScreenId.SETUP_ZONES -> ZonesScreen
+        ScreenId.ZONES_NEW -> ZonesScreen
+        ScreenId.SWITCH_NEW -> NewSwitchScreen
+        ScreenId.SPECIALS_NEW -> NewSpecialsScreen
+        ScreenId.HEART_RATE_NEW -> NewHeartRateScreen
+        ScreenId.POWER_NEW -> NewPowerScreen
+        ScreenId.TRIO_NEW -> NewTrioScreen
         ScreenId.DONE -> HowToScreen
         ScreenId.HOME -> HomeScreen
         ScreenId.FIELDS -> FieldsScreen

@@ -87,7 +87,7 @@ class StoreFixtureTest {
                 zoneColours = ZoneColours.KAROO,
                 zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
                 lapAvgBar = true,
-                zoneLook = ZoneLook.TEXT,
+                zoneLook = ZoneLook.BAR,
             ),
             read.snapshot.style,
         )
@@ -135,7 +135,7 @@ class StoreFixtureTest {
                 // The record holds Same for all and Default, no longer the defaults (KE-105).
                 mainSize = MainSize.SAME,
                 mainTone = MainTone.DEFAULT,
-                zoneLook = ZoneLook.TEXT,
+                zoneLook = ZoneLook.BAR,
             ),
             read.snapshot.style,
         )
@@ -174,7 +174,7 @@ class StoreFixtureTest {
                 lapAvgBar = true,
                 mainBold = Bold.PLUS_1,
                 headerLapAvgBar = false,
-                zoneLook = ZoneLook.TEXT,
+                zoneLook = ZoneLook.BAR,
             ),
             read.snapshot.style,
         )
@@ -218,7 +218,7 @@ class StoreFixtureTest {
                 layout = Layout.HEADER,
                 secondaryFont = SecondaryFont.NARROW,
                 colour = ColourId("forest"),
-                zoneLook = ZoneLook.TEXT,
+                zoneLook = ZoneLook.BAR,
             ),
             read.snapshot.style,
         )

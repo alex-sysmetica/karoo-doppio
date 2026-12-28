@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.ZoneLoop
 import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_PAIR_H
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
@@ -23,6 +24,7 @@ import com.alex.karoo.doppio.app.shell.blocks.ctx
 import com.alex.karoo.doppio.app.shell.blocks.examplePair
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.blocks.fixedText
+import com.alex.karoo.doppio.app.shell.blocks.newInEyebrow
 import com.alex.karoo.doppio.app.shell.blocks.optionStrip
 import com.alex.karoo.doppio.app.shell.blocks.setupHeading
 import com.alex.karoo.doppio.app.shell.blocks.switchRow
@@ -40,7 +42,8 @@ import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
- * The screen `setupZones`, Zones, the last step before All set: a heart-rate and a power example,
+ * The screen `setupZones`, Zones, the last step before All set, and `zonesNew`, the same page among
+ * the [UpdatePages], as zones look new since 1.1.0 (KE-214): a heart-rate and a power example,
  * then Zone colours and Zone look (KE-206) as segmented controls, and the switch Zone tint. The
  * page fits one screen: a strip's name is on one line in every language.
  *
@@ -54,13 +57,26 @@ import com.alex.karoo.doppio.ui.kit.Dims
 object ZonesScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
         val style = ctx.ui.style
-        val next = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) {
-            Outcome(go = Route(ScreenId.DONE))
+        val update = ctx.route.screen == ScreenId.ZONES_NEW
+        val next = if (update) {
+            UpdatePages.next(ctx)
+        } else {
+            NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) {
+                Outcome(go = Route(ScreenId.DONE))
+            }
         }
-        val start = StopId("$KEY-${ZONE_COLOURS.indexOf(style.zoneColours)}")
-        return firstRunPage(ctx, SkipKind.SETUP, next, start) {
+        return firstRunPage(
+            ctx,
+            skip = SkipKind.SETUP.takeUnless { update },
+            next = next,
+            start = StopId("$KEY-${ZONE_COLOURS.indexOf(style.zoneColours)}"),
+            back = !update || !ctx.root,
+            version = ctx.env.versionName.takeUnless { update },
+        ) {
+            if (update) newInEyebrow()
+            val desc = if (update) StringIds.ZONES_NEW_DESC else StringIds.SETUP_ZONES_DESC
             setupHeading(ctx.t[StringIds.SETUP_ZONES_HEADING])
-            fixedText("desc", SETUP_DESC, TextStyle.SMALL, ctx.t[StringIds.SETUP_ZONES_DESC])
+            fixedText("desc", SETUP_DESC, TextStyle.SMALL, ctx.t[desc])
             examplePair(
                 a = Samples.demo(ctx, DemoFieldsGen.of("${EXAMPLE}_a")),
                 b = Samples.demo(ctx, DemoFieldsGen.of("${EXAMPLE}_b")),

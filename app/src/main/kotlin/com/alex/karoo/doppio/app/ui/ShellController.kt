@@ -40,6 +40,7 @@ import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.ShellTexts
 import com.alex.karoo.doppio.app.shell.UiState
+import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.ownColour
 import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.PrefsKeyValue
@@ -72,8 +73,7 @@ import timber.log.Timber
  * [ShellEngine.reduce], shows the frame on [host] and runs the effects. It is the [Editor] a
  * press writes through, over `ConfigStore.edit`. Main thread only.
  *
- * [start] is the stack to open with; `null` opens on `home` once the introduction is done, or
- * once on `nightNew` (KE-176) or `voiceNew` (KE-189), else on `welcome`. Nothing shows until the
+ * [start] is the stack to open with; `null` opens on what [launch] says. Nothing shows until the
  * first [send], `ShellEvent.Refresh`.
  *
  * Each context ([ctx]) reads the stores at the moment the engine asks, so the frame after a press
@@ -492,16 +492,15 @@ class ShellController(
 
         /**
          * The stack Doppio opens with: `welcome` until the introduction is done, then `home`. A
-         * rider who is set up and was not asked yet gets a page first, alone: Light or dark app?
-         * after the update that brought it (KE-176), whose Next goes on to the other, and How
-         * should Doppio talk? (KE-189) after the update that brought [voices], both voices of the
-         * app language, or after a change to a language that has them. `null`: it has one, so
-         * there is nothing to ask.
+         * rider who is set up gets the pages after the update once, before Home ([UpdatePages],
+         * KE-214). One of them, How should Doppio talk? (KE-189), also comes alone, after a change
+         * that brought [voices], both voices of the app language. `null`: it has one, so there is
+         * nothing to ask.
          */
         internal fun launch(state: AppState, voices: Voices?): ShellState {
             val screen = when {
                 !state.introDone -> ScreenId.WELCOME
-                !state.nightAsked -> ScreenId.NIGHT_NEW
+                state.updateSeen != UpdatePages.VERSION -> UpdatePages.ALL.first()
                 voices != null && !state.voiceAsked -> ScreenId.VOICE_NEW
                 else -> ScreenId.HOME
             }
@@ -522,18 +521,22 @@ class ShellController(
             return launch(state, voices)
         }
 
-        /** Settings › Developer has both parts on: a cold start begins the first run again. */
-        internal fun firstRunAgain(app: AppSettings): Boolean =
-            app.tourEachTime && app.setupEachTime
+        /**
+         * Settings › Developer has both parts on: a cold start begins the first run again, once the
+         * rider has gone through the pages after an update.
+         */
+        internal fun firstRunAgain(app: AppSettings, state: AppState): Boolean =
+            app.tourEachTime && app.setupEachTime && state.updateSeen == UpdatePages.VERSION
 
         /**
          * The part of the first run that a cold start opens for a rider who is set up, by the
          * switches of Settings › Developer: the welcome tour or the welcome setup alone. `null`
          * with no switch on, and where [launch] opens the first run whole: while it is not done,
-         * and with both on ([firstRunAgain]).
+         * and with both on ([firstRunAgain]). The pages after an update go first too (KE-214).
          */
         internal fun part(app: AppSettings, state: AppState): ShellState? = when {
-            !state.introDone || firstRunAgain(app) -> null
+            !state.introDone || state.updateSeen != UpdatePages.VERSION -> null
+            firstRunAgain(app, state) -> null
             app.tourEachTime -> ScreenId.WELCOME
             app.setupEachTime -> ScreenId.LANG
             else -> null

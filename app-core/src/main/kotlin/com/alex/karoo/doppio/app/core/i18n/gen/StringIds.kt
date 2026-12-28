@@ -193,6 +193,8 @@ object StringIds {
     val HEADER_ABOVE_THE_NAME = StringId("header_above_the_name")
     val HEADER_SECOND_IN_COLOUR = StringId("header_second_in_colour")
     val HEART_RATE = StringId("heart_rate")
+    val HEART_RATE_NEW_BODY = StringId("heart_rate_new_body")
+    val HEART_RATE_NEW_NOTE = StringId("heart_rate_new_note")
     val HEIGHT_TO_TOP = StringId("height_to_top")
     val HELP_BUILD_DOPPIO = StringId("help_build_doppio")
     val HIGHLIGHT = StringId("highlight")
@@ -357,6 +359,7 @@ object StringIds {
     val POWER = StringId("power")
     val POWER_10S = StringId("power_10s")
     val POWER_3S = StringId("power_3s")
+    val POWER_NEW_BODY = StringId("power_new_body")
     val POWER_ZONE = StringId("power_zone")
     val PRESET_BASELINE_DESC = StringId("preset_baseline_desc")
     val PRESET_BASELINE_SECOND_FIRST_DESC = StringId("preset_baseline_second_first_desc")
@@ -462,6 +465,9 @@ object StringIds {
     val SKIP_INTRO_LABEL = StringId("skip_intro_label")
     val SKIP_SETUP = StringId("skip_setup")
     val SKIP_SETUP_LABEL = StringId("skip_setup_label")
+    val SPECIALS_NEW_BODY = StringId("specials_new_body")
+    val SPECIALS_NEW_HEADING = StringId("specials_new_heading")
+    val SPECIALS_NEW_NOTE = StringId("specials_new_note")
     val SPECIAL_NAME_N = StringId("special_name_n")
     val SPECIAL_PICK_INTRO = StringId("special_pick_intro")
     val SPECIAL_POWER_HELP = StringId("special_power_help")
@@ -511,6 +517,9 @@ object StringIds {
     val STYLE_ZONE_TINT_HELP = StringId("style_zone_tint_help")
     val SUNRISE = StringId("sunrise")
     val SUNSET = StringId("sunset")
+    val SWITCH_NEW_BODY = StringId("switch_new_body")
+    val SWITCH_NEW_HEADING = StringId("switch_new_heading")
+    val SWITCH_NEW_NOTE = StringId("switch_new_note")
     val TAP_BEEP = StringId("tap_beep")
     val TAP_BEEP_SHOT_HELP = StringId("tap_beep_shot_help")
     val TAP_BEEP_VIDEO_HELP = StringId("tap_beep_video_help")
@@ -580,6 +589,8 @@ object StringIds {
     val TRIO_NAMES_SMALLER = StringId("trio_names_smaller")
     val TRIO_NEXT_STOP = StringId("trio_next_stop")
     val TRIO_NO_POWER = StringId("trio_no_power")
+    val TRIO_NEW_BODY = StringId("trio_new_body")
+    val TRIO_NEW_NOTE = StringId("trio_new_note")
     val TRIO_RIGHT = StringId("trio_right")
     val TRIO_RIGHT_SHORT = StringId("trio_right_short")
     val TRIO_ROUTE = StringId("trio_route")
@@ -593,6 +604,12 @@ object StringIds {
     val UKRAINIAN = StringId("ukrainian")
     val UPDATE_ACTION = StringId("update_action")
     val UPDATE_HEADER = StringId("update_header")
+    val UPDATE_HEADING = StringId("update_heading")
+    val UPDATE_ITEM_FIXES = StringId("update_item_fixes")
+    val UPDATE_ITEM_SETTINGS = StringId("update_item_settings")
+    val UPDATE_ITEM_SPECIALS = StringId("update_item_specials")
+    val UPDATE_ITEM_SWITCH = StringId("update_item_switch")
+    val UPDATE_NOTES = StringId("update_notes")
     val UPDATE_NOTICES = StringId("update_notices")
     val UPDATE_TEXT = StringId("update_text")
     val USE_SHARED_STYLE = StringId("use_shared_style")
@@ -616,6 +633,7 @@ object StringIds {
     val ZONE_BAR_COLOUR = StringId("zone_bar_colour")
     val ZONE_BAR_EACH = StringId("zone_bar_each")
     val ZONE_BAR_YOURS = StringId("zone_bar_yours")
+    val ZONES_NEW_DESC = StringId("zones_new_desc")
     val ZONE_COLOURS = StringId("zone_colours")
     val ZONE_LOOK = StringId("zone_look")
     val ZONE_LOOK_BAR = StringId("zone_look_bar")
@@ -805,6 +823,8 @@ object StringIds {
         HEADER_ABOVE_THE_NAME,
         HEADER_SECOND_IN_COLOUR,
         HEART_RATE,
+        HEART_RATE_NEW_BODY,
+        HEART_RATE_NEW_NOTE,
         HEIGHT_TO_TOP,
         HELP_BUILD_DOPPIO,
         HIGHLIGHT,
@@ -946,6 +966,7 @@ object StringIds {
         POWER,
         POWER_10S,
         POWER_3S,
+        POWER_NEW_BODY,
         POWER_ZONE,
         PRESET_BASELINE_DESC,
         PRESET_BASELINE_SECOND_FIRST_DESC,
@@ -1028,6 +1049,9 @@ object StringIds {
         SIZE_DEFAULT,
         SKIP,
         SKIP_SETUP,
+        SPECIALS_NEW_BODY,
+        SPECIALS_NEW_HEADING,
+        SPECIALS_NEW_NOTE,
         SPECIAL_NAME_N,
         SPECIAL_PICK_INTRO,
         SPECIAL_POWER_HELP,
@@ -1062,6 +1086,9 @@ object StringIds {
         STYLE_ZONE_TINT_HELP,
         SUNRISE,
         SUNSET,
+        SWITCH_NEW_BODY,
+        SWITCH_NEW_HEADING,
+        SWITCH_NEW_NOTE,
         TAP_BEEP,
         TAP_BEEP_SHOT_HELP,
         TAP_BEEP_VIDEO_HELP,
@@ -1129,6 +1156,8 @@ object StringIds {
         TRIO_NAMES_SMALLER,
         TRIO_NEXT_STOP,
         TRIO_NO_POWER,
+        TRIO_NEW_BODY,
+        TRIO_NEW_NOTE,
         TRIO_RIGHT,
         TRIO_RIGHT_SHORT,
         TRIO_ROUTE,
@@ -1142,6 +1171,12 @@ object StringIds {
         UKRAINIAN,
         UPDATE_ACTION,
         UPDATE_HEADER,
+        UPDATE_HEADING,
+        UPDATE_ITEM_FIXES,
+        UPDATE_ITEM_SETTINGS,
+        UPDATE_ITEM_SPECIALS,
+        UPDATE_ITEM_SWITCH,
+        UPDATE_NOTES,
         UPDATE_NOTICES,
         UPDATE_TEXT,
         USE_SHARED_STYLE,
@@ -1165,6 +1200,7 @@ object StringIds {
         ZONE_BAR_COLOUR,
         ZONE_BAR_EACH,
         ZONE_BAR_YOURS,
+        ZONES_NEW_DESC,
         ZONE_COLOURS,
         ZONE_LOOK,
         ZONE_LOOK_BAR,

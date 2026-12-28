@@ -210,6 +210,9 @@ object StringsUkMechanic : Strings {
             "header_above_the_name" to "Угорі, над назвою",
             "header_second_in_colour" to "Угорі, друге в кольорі",
             "heart_rate" to "Пульс",
+            "heart_rate_new_body" to "Пульс, його середнє й твоя зона в одному полі. Що більше " +
+                "зусилля, то повніша шкала.",
+            "heart_rate_new_note" to "Мале число показує твоє середнє.",
             "height_to_top" to "Висота до вершини",
             "help_build_doppio" to "Долучайся до Doppio",
             "highlight" to "Виділення",
@@ -386,6 +389,8 @@ object StringsUkMechanic : Strings {
             "power" to "Потужність",
             "power_10s" to "Потужність 10 с",
             "power_3s" to "Потужність 3 с",
+            "power_new_body" to "Те саме для потужності: зараз або в середньому за 3 чи " +
+                "10\u00A0секунд.",
             "power_zone" to "Зона потужності",
             "preset_baseline_desc" to "Друге значення поруч з основним; колір на основному",
             "preset_baseline_second_first_desc" to "Друге значення в кольорі, його значок першим",
@@ -514,6 +519,10 @@ object StringsUkMechanic : Strings {
             "special_zone_values" to "Середнє, зони",
             "specials_intro" to "Усі п’ять налаштуй під себе. У списку Karoo це Specialty від 1 " +
                 "до 5.",
+            "specials_new_body" to "П’ять додаткових полів, які вміють більше, ніж бленд. " +
+                "Налаштуй їх тут: Головна\u00A0› Спеціальні\u00A0поля.",
+            "specials_new_heading" to "Спеціальні поля",
+            "specials_new_note" to "А блендів тепер п’ятнадцять, а не десять.",
             "specialty_cup" to "Порожньо",
             "specialty_fields" to "Спеціальні поля",
             "specialty_n" to "Спешелті {0}",
@@ -560,6 +569,10 @@ object StringsUkMechanic : Strings {
             "style_zone_tint_help" to "Зони у твоєму кольорі або в\u00A0кольорі другого значення.",
             "sunrise" to "Схід сонця",
             "sunset" to "Захід сонця",
+            "switch_new_body" to "Підйом чи спуск, захід чи схід сонця: поле показує те, що " +
+                "важливо зараз.",
+            "switch_new_heading" to "Поля, що змінюються",
+            "switch_new_note" to "Деякі готові пари вже це роблять. У списках шукай таку позначку:",
             "tap_beep" to "Сигнал",
             "tap_beep_shot_help" to "Короткий сигнал скаже, що все збережено.",
             "tap_beep_video_help" to "Короткий сигнал на початку та після збереження.",
@@ -631,6 +644,9 @@ object StringsUkMechanic : Strings {
             "trio_names_help" to "Коли назва не вміщається на картці.",
             "trio_names_short" to "Коротка назва",
             "trio_names_smaller" to "Менший текст",
+            "trio_new_body" to "Три картки в одному широкому полі, на кожній два значення. Усі " +
+                "обираєш ти.",
+            "trio_new_note" to "Налаштуй своє перше: Головна\u00A0›\u00A0Спеціальні\u00A0поля.",
             "trio_next_stop" to "Наступна зупинка",
             "trio_no_power" to "Без датчика потужності",
             "trio_right" to "Права картка",
@@ -646,6 +662,13 @@ object StringsUkMechanic : Strings {
             "ukrainian" to "Українська",
             "update_action" to "Переглянути",
             "update_header" to "Є оновлення",
+            "update_heading" to "Вітаємо з оновленням",
+            "update_item_fixes" to "Помилки виправлено, болти підтягнуто",
+            "update_item_settings" to "Новий вигляд зон, темна тема, новий тон розмови й дві " +
+                "нові мови",
+            "update_item_specials" to "Нові спеціальні поля: пульс, потужність і тріо",
+            "update_item_switch" to "Поля, що змінюються самі",
+            "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Сповіщення про оновлення",
             "update_text" to "Зараз версія {0}. Торкнись «Переглянути», щоб побачити нову.",
             "use_shared_style" to "Узяти типовий стиль",
@@ -657,7 +680,7 @@ object StringsUkMechanic : Strings {
             "voice_heading" to "Як має говорити Doppio?",
             "voice_later" to "Зміниш потім: Налаштування\u00A0› Спеціальні\u00A0можливості.",
             "voice_mechanic" to "Механік",
-            "voice_new" to "Нове у версії {0}",
+            "voice_new" to "Нове в {0}",
             "voice_row" to "Як говорить Doppio",
             "w_kg" to "Вт/кг",
             "welcome_body" to "Від тих, хто сам їздить із Karoo, щоб твій умів більше. Налаштуєш " +
@@ -680,6 +703,7 @@ object StringsUkMechanic : Strings {
             "zone_number_colour" to "Колір номерів",
             "zone_tint" to "Тон зон",
             "zones" to "Зони",
+            "zones_new_desc" to "Зони мають новий вигляд. Обери свій.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

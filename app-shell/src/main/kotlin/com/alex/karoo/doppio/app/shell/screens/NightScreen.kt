@@ -11,7 +11,7 @@ import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.NightGeometry
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.asksVoice
+import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
@@ -46,16 +46,12 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * its card, while it is picked, also holds a strip with what the app does without one.
  *
  * - `night` is the setup's page after the colour.
- * - `nightNew` asks a rider who is set up already, once, at the first start after the update that
- *   brought the night. It stands alone, as `voiceNew` does: an eyebrow with the version in place
- *   of the dots, no Skip, and no back pill unless it came after `langNew` (KE-205). Its pill goes
- *   on to How should Doppio talk? where that is still to be asked, else to Home. ◀ closes Doppio,
- *   or goes back to that page. Doppio asks again at the next start.
+ * - `nightNew` is one of the [UpdatePages], for a rider who is set up already: an eyebrow with the
+ *   version in place of the dots, and no Skip.
  * - `nightSet` is its Settings twin under a title bar. The page stays on a pick.
  *
  * On the first two a pick of a light or of a dark app moves the focus to the static pill. A pick
- * of Automatic leaves it, as the strip under it is new, and ● once more goes on. Next and Home
- * mark the question as asked, whichever card is picked, and so does a pick in Settings.
+ * of Automatic leaves it, as the strip under it is new, and ● once more goes on.
  */
 object NightScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
@@ -74,29 +70,21 @@ object NightScreen : Screen<BuildCtx> {
 
     private fun setup(ctx: BuildCtx): ScreenFrame<BuildCtx> {
         val next = NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) { c ->
-            c.asked()
             Outcome(go = Route(if (c.voices != null) ScreenId.VOICE else ScreenId.SETUP1))
         }
         return firstRunPage(ctx, SkipKind.SETUP, next, start = startOf(ctx)) { question() }
     }
 
-    private fun afterUpdate(ctx: BuildCtx): ScreenFrame<BuildCtx> {
-        val next = if (ctx.asksVoice) {
-            NextPill<BuildCtx>(ctx.t[StringIds.NEXT], MarkIds.NEXT) { c ->
-                c.asked()
-                Outcome(go = Route(ScreenId.VOICE_NEW))
-            }
-        } else {
-            NextPill(ctx.t[StringIds.HOME], MarkIds.HOME) { c ->
-                c.asked()
-                Outcome(reset = Route(ScreenId.HOME))
-            }
-        }
-        val start = startOf(ctx)
-        return firstRunPage(ctx, skip = null, next, start, back = !ctx.root, version = null) {
-            newInEyebrow()
-            question()
-        }
+    private fun afterUpdate(ctx: BuildCtx): ScreenFrame<BuildCtx> = firstRunPage(
+        ctx,
+        skip = null,
+        next = UpdatePages.next(ctx),
+        start = startOf(ctx),
+        back = !ctx.root,
+        version = null,
+    ) {
+        newInEyebrow()
+        question()
     }
 
     private fun settings(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -106,8 +94,6 @@ object NightScreen : Screen<BuildCtx> {
             start = startOf(ctx)
         }
     }
-
-    private fun BuildCtx.asked() = editor.state { it.copy(nightAsked = true) }
 
     /** The heading and its line, and the cards. */
     private fun Column<BuildCtx>.question() {
@@ -161,7 +147,6 @@ object NightScreen : Screen<BuildCtx> {
                 ),
                 press = { c ->
                     c.editor.app { it.copy(nightMode = mode) }
-                    if (!wizard) c.asked()
                     val goesOn = selected || mode != NightMode.AUTO
                     if (wizard && goesOn) Outcome(focus = NEXT) else null
                 },
@@ -175,7 +160,6 @@ object NightScreen : Screen<BuildCtx> {
                 rect = NightGeometry.strip(card.rect, label.size),
             ) { c, k ->
                 c.editor.app { it.copy(nightIdle = NightIdle.entries[k]) }
-                if (!wizard) c.asked()
             }
         }
     }

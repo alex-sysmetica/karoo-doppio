@@ -216,6 +216,9 @@ object StringsFrMechanic : Strings {
             "header_above_the_name" to "Header, au-dessus du nom",
             "header_second_in_colour" to "Header, 2e valeur en couleur",
             "heart_rate" to "Fréq. cardiaque",
+            "heart_rate_new_body" to "Ta fréquence cardiaque, sa moyenne et ta zone dans un seul " +
+                "champ. Plus l’effort est dur, plus la jauge se remplit.",
+            "heart_rate_new_note" to "Le petit chiffre, c’est ta moyenne.",
             "height_to_top" to "D+ jusqu’au sommet",
             "help_build_doppio" to "Contribuer à Doppio",
             "highlight" to "Mise en avant",
@@ -394,6 +397,8 @@ object StringsFrMechanic : Strings {
             "power" to "Puissance",
             "power_10s" to "Puissance 10\u00A0s",
             "power_3s" to "Puissance 3\u00A0s",
+            "power_new_body" to "Pareil pour la puissance\u00A0: en direct, ou en moyenne sur 3 " +
+                "ou 10\u00A0secondes.",
             "power_zone" to "Zone de puissance",
             "preset_baseline_desc" to "Deuxième valeur à côté de la principale\u00A0; couleur " +
                 "sur la principale",
@@ -528,6 +533,10 @@ object StringsFrMechanic : Strings {
             "special_zone_sub" to "Avec sa moyenne et tes zones",
             "special_zone_values" to "Moyenne, zones",
             "specials_intro" to "Les cinq sont à toi. Le Karoo les appelle Specialty 1 à 5.",
+            "specials_new_body" to "Cinq nouveaux champs, plus complets qu’un Blend. À " +
+                "configurer dans Accueil\u00A0› Champs\u00A0spéciaux.",
+            "specials_new_heading" to "Champs spéciaux",
+            "specials_new_note" to "Et il y a maintenant quinze champs Blend au lieu de dix.",
             "specialty_cup" to "Vide",
             "specialty_fields" to "Champs spéciaux",
             "specialty_n" to "Specialty {0}",
@@ -577,6 +586,11 @@ object StringsFrMechanic : Strings {
             "style_zone_tint_help" to "Zones dans ta couleur, ou dans celle de la deuxième valeur.",
             "sunrise" to "Lever du soleil",
             "sunset" to "Coucher du soleil",
+            "switch_new_body" to "Montée ou descente, coucher ou lever du soleil\u00A0: le champ " +
+                "affiche ce qui compte à cet instant.",
+            "switch_new_heading" to "Des champs qui basculent",
+            "switch_new_note" to "Certains duos tout prêts le font déjà. Dans les listes, repère " +
+                "cette pastille\u00A0:",
             "tap_beep" to "Bip",
             "tap_beep_shot_help" to "Un petit bip te dit que c’est enregistré.",
             "tap_beep_video_help" to "Un petit bip au début et à la sauvegarde.",
@@ -650,6 +664,9 @@ object StringsFrMechanic : Strings {
             "trio_names_help" to "Quand un nom est trop long pour sa case.",
             "trio_names_short" to "Nom court",
             "trio_names_smaller" to "Texte plus petit",
+            "trio_new_body" to "Trois cases dans un champ large, deux valeurs dans chacune. Tu " +
+                "les choisis toutes.",
+            "trio_new_note" to "Configure un Trio dans Accueil\u00A0›\u00A0Champs\u00A0spéciaux.",
             "trio_next_stop" to "Prochain arrêt",
             "trio_no_power" to "Sans capteur de puissance",
             "trio_right" to "Case de droite",
@@ -666,6 +683,14 @@ object StringsFrMechanic : Strings {
             "ukrainian" to "Ukrainien",
             "update_action" to "Voir",
             "update_header" to "Nouvelle version",
+            "update_heading" to "La mise à jour est là",
+            "update_item_fixes" to "Bugs corrigés, boulons resserrés",
+            "update_item_settings" to "Un nouveau look des zones, une appli sombre, un nouveau " +
+                "ton et deux nouvelles langues",
+            "update_item_specials" to "Nouveaux champs spéciaux\u00A0: fréquence cardiaque, " +
+                "puissance et Trio",
+            "update_item_switch" to "Des champs qui basculent tout seuls",
+            "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Avis de mise à jour",
             "update_text" to "La version {0} est installée. Touche «\u00A0Voir\u00A0» pour la " +
                 "nouvelle.",
@@ -678,7 +703,7 @@ object StringsFrMechanic : Strings {
             "voice_heading" to "Quel ton pour Doppio\u00A0?",
             "voice_later" to "Tu pourras en changer dans Réglages\u00A0›\u00A0Accessibilité.",
             "voice_mechanic" to "Mécano",
-            "voice_new" to "Nouveau dans la {0}",
+            "voice_new" to "Nouveautés {0}",
             "voice_row" to "Le ton de Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Fait par des cyclistes qui roulent avec un Karoo, pour t’aider à " +
@@ -701,6 +726,7 @@ object StringsFrMechanic : Strings {
             "zone_number_colour" to "Couleur des chiffres",
             "zone_tint" to "Teinte des zones",
             "zones" to "Zones",
+            "zones_new_desc" to "Nouveau look des zones. Choisis le tien.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

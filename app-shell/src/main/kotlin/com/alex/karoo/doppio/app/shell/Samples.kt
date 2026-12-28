@@ -182,6 +182,12 @@ object Samples {
         ctx.style,
     )
 
+    /** A Blend's field of [config] with its samples, whatever the rider's fields are (KE-214). */
+    fun ofPair(ctx: BuildCtx, config: FieldConfig): FieldShot {
+        val content = FieldAssembler.sample(Slot(1), config, assemble(ctx), ctx.style.zoneLook)
+        return shot(ctx, content, ctx.style)
+    }
+
     /**
      * One example field of the design. [patch] forces style values; everything it does not name
      * follows the style the page is about ([BuildCtx.style]), the look of a zone too.

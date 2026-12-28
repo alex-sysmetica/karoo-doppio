@@ -598,6 +598,35 @@ data class Step(
 }
 
 /**
+ * A mark of the kit with a text after it, or alone (KE-214): a line of a list, the arrows between
+ * two things, or a [Tag] on its own. [lines]: split in [TextStyle.BODY]; a tag has one, in
+ * [Tag.STYLE], and an arrow none.
+ */
+data class MarkText(
+    override val id: ElementId,
+    override val rect: RectPx,
+    override val fixed: Boolean = false,
+    val mark: MarkId,
+    val look: MarkLook,
+    val lines: List<String> = emptyList(),
+    override val spoken: Spoken? = null,
+) : Element {
+    override fun at(rect: RectPx): Element = copy(rect = rect)
+
+    companion object {
+        /** The disc in front of a line of a list, and where the line's text starts. */
+        const val DISC = 28.0
+        const val TEXT_X = DISC + 14
+    }
+}
+
+/**
+ * How a [MarkText] looks, its mark always in the accent colour: [LIST] on a disc before the first
+ * of the lines, [ALONE] in the middle of its rect, [TAG] in the outline of a tag.
+ */
+enum class MarkLook { LIST, ALONE, TAG }
+
+/**
  * A card on a home page: the hint card or the news card. A stop. [title]: a hint card's title
  * lines, already split at its text column, or a news card's tag line, one line. [lines]: one list
  * per item, each holding that item's split lines. [version], [badge] and [more] are set on a news

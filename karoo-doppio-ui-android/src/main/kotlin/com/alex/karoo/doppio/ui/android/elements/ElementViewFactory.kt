@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.KeyTabs
 import com.alex.karoo.doppio.ui.Link
+import com.alex.karoo.doppio.ui.MarkText
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionGroup
 import com.alex.karoo.doppio.ui.Panel
@@ -78,7 +79,7 @@ class ElementViewFactory {
     }
 
     companion object {
-        /** A registry with the views of the kit's 23 element types. */
+        /** A registry with the views of the kit's 24 element types. */
         fun withKitViews(): ElementViewFactory = ElementViewFactory().apply {
             register(TitleBar::class.java) { c, _ -> TitleBarView(c) }
             register(Pill::class.java) { c, _ -> PillView(c) }
@@ -100,6 +101,7 @@ class ElementViewFactory {
             register(Tape::class.java) { c, _ -> TapeView(c) }
             register(Callout::class.java) { c, _ -> CalloutView(c) }
             register(Step::class.java) { c, _ -> StepView(c) }
+            register(MarkText::class.java) { c, _ -> MarkTextView(c) }
             register(Card::class.java) { c, _ -> CardView(c) }
             register(Qr::class.java) { c, _ -> QrView(c) }
             register(Link::class.java) { c, _ -> LinkView(c) }

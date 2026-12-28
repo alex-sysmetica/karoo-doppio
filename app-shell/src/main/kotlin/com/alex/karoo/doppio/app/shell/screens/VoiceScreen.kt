@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.shell.PictureCard
 import com.alex.karoo.doppio.app.shell.PictureCardGeometry
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
@@ -47,11 +48,10 @@ import com.alex.karoo.doppio.ui.kit.Speak
  *
  * - `voice` is the setup's page after Light or dark app?, in a language with both voices. Its
  *   pictures wear the rider's colour.
- * - `voiceNew` asks a rider who is set up already, once, at the first start after the update that
- *   brought the voices to their language. It stands alone: an eyebrow with the version in place of
- *   the dots, no Skip, and no back pill unless it came after another page of the update; its
- *   Home pill goes on to Home. ◀ closes Doppio, or goes back to that page. Doppio asks again at
- *   the next start.
+ * - `voiceNew` is one of the [UpdatePages], for a rider who is set up already: an eyebrow with the
+ *   version in place of the dots, and no Skip. It also stands alone, at the first start after the
+ *   rider's language got both voices: then its pill goes Home, and ◀ closes Doppio, which asks
+ *   again at the next start.
  * - `voiceSet` is its Settings twin under a title bar, from the row How Doppio talks in
  *   Settings › Accessibility. The page stays on a pick, as Language does.
  *
@@ -76,10 +76,7 @@ object VoiceScreen : Screen<BuildCtx> {
     private fun afterUpdate(ctx: BuildCtx): ScreenFrame<BuildCtx> = firstRunPage(
         ctx,
         skip = null,
-        next = NextPill(ctx.t[StringIds.HOME], MarkIds.HOME) { c ->
-            c.asked()
-            Outcome(reset = Route(ScreenId.HOME))
-        },
+        next = UpdatePages.next(ctx) { c -> c.asked() },
         start = startOf(ctx),
         back = !ctx.root,
         version = null,

@@ -102,7 +102,7 @@ class MainActivity : Activity() {
         if (savedInstanceState == null && start == null) {
             val app = graph.config.app.value
             val debug = BuildConfig.DEBUG && !DebugTools(applicationContext).rememberFirstRun
-            if (debug || ShellController.firstRunAgain(app)) {
+            if (debug || ShellController.firstRunAgain(app, graph.config.state.value)) {
                 graph.config.edit { state { it.copy(introDone = false, kitSeen = false) } }
             }
             start = if (debug) {

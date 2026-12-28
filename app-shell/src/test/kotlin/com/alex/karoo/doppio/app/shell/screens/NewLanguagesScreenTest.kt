@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
@@ -30,9 +31,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Two new languages (KE-205), the page after an update that nothing opens yet: against its
- * fixture lines; what its rows say, before a pick and after one; what a pick stores; and where
- * its static pill goes.
+ * Two new languages (KE-205), one of the pages after an update: against its fixture lines; what
+ * its rows say, before a pick and after one; what a pick stores; and where its static pill goes.
  */
 class NewLanguagesScreenTest {
     @Test
@@ -58,33 +58,16 @@ class NewLanguagesScreenTest {
         }
     }
 
-    /** Next alone changes nothing, and goes on to the first page that is still to be asked. */
+    /** Next alone changes nothing, and goes on to the next page. */
     @Test
-    fun nextKeepsTheLanguageAndGoesOnToWhatIsStillToBeAsked() {
-        val pages = mapOf(
-            (false to false) to ScreenId.NIGHT_NEW,
-            (false to true) to ScreenId.NIGHT_NEW,
-            (true to false) to ScreenId.VOICE_NEW,
-        )
-        for ((asked, screen) in pages) {
-            val (frame, ctx) = page(LangIds.EN, nightAsked = asked.first, voiceAsked = asked.second)
-            val before = ctx.stored
-            assertEquals(Outcome(go = Route(screen)), frame.stop("next").press(ctx))
-            assertEquals(before, ctx.stored)
-            val next = frame.element("next") as Pill
-            assertEquals(MarkIds.NEXT, next.icon)
-            assertEquals(PillTone.ACTION, next.tone)
-        }
-    }
-
-    /** A rider who was asked both already goes Home from here. */
-    @Test
-    fun withNothingLeftToAskThePillGoesHome() {
-        val (frame, ctx) = page(LangIds.EN, nightAsked = true, voiceAsked = true)
-        assertEquals(Outcome(reset = Route(ScreenId.HOME)), frame.stop("next").press(ctx))
+    fun nextKeepsTheLanguageAndGoesOn() {
+        val (frame, ctx) = page(LangIds.EN)
+        val before = ctx.stored
+        assertEquals(Outcome(go = Route(ScreenId.ZONES_NEW)), frame.stop("next").press(ctx))
+        assertEquals(before, ctx.stored)
         val next = frame.element("next") as Pill
-        assertEquals(MarkIds.HOME, next.icon)
-        assertEquals(PillTone.ACCENT, next.tone)
+        assertEquals(MarkIds.NEXT, next.icon)
+        assertEquals(PillTone.ACTION, next.tone)
     }
 
     /**
@@ -113,22 +96,34 @@ class NewLanguagesScreenTest {
         }
     }
 
-    /** A rider who has one of them already sees the two alone. */
+    /**
+     * A rider in a new language, on a Karoo that speaks it, or back on the page after a pick made
+     * by mistake: the way back is the Karoo's language, else English.
+     */
     @Test
-    fun aNewLanguageIsNotOfferedTwice() {
-        val (frame, _) = page(LangIds.IT)
-        assertEquals(ROWS + "next", frame.stops.map { it.id.id })
-        assertEquals(StopId("new-it"), frame.start)
-        assertTrue(frame.row("new-it").selected)
+    fun inANewLanguageTheWayBackIsTheKaroosLanguageOrEnglish() {
+        for ((karoo, had) in listOf(null to "English", LangIds.IT to "English", PL to "Polski")) {
+            val (_, own) = page(LangIds.IT)
+            val ctx = own.with(env = own.env.copy(systemLang = karoo))
+            val frame = NewLanguagesScreen.build(ctx)
+            assertEquals(listOf("had") + ROWS + "next", frame.stops.map { it.id.id })
+            assertEquals(StopId("new-it"), frame.start)
+            assertTrue(frame.row("new-it").selected)
+            assertEquals(listOf(had), frame.row("had").title)
+            frame.stop("had").press(ctx)
+            assertEquals(karoo?.takeIf { it == PL } ?: LangIds.EN, ctx.stored.app.language)
+        }
     }
 
+    /** An eyebrow in place of the dots, and no Skip; ◀ goes back to the page before. */
     @Test
-    fun thePageStandsAlone() {
-        val (frame, ctx) = page(LangIds.EN)
-        assertEquals(listOf("New in ${ctx.env.versionName}"), (frame.element("step") as Text).lines)
+    fun thePageHasTheVersionsLineAndNoSkip() {
+        val (frame, _) = page(LangIds.EN)
+        val eyebrow = (frame.element("step") as Text).lines
+        assertEquals(listOf("New in ${UpdatePages.VERSION}"), eyebrow)
         assertTrue(frame.elements.none { it is Dots || it is VersionLabel })
-        assertTrue(frame.elements.none { it.id.id in setOf("skip", "back") })
-        assertNull(frame.onBack)
+        assertTrue(frame.elements.none { it.id.id == "skip" })
+        assertEquals(MarkIds.BACK, (frame.element("back") as Pill).icon)
     }
 
     /**
@@ -153,12 +148,9 @@ class NewLanguagesScreenTest {
     private fun page(
         lang: Lang,
         view: ViewState = ViewState(),
-        nightAsked: Boolean = false,
-        voiceAsked: Boolean = false,
     ): Pair<ScreenFrame<BuildCtx>, BuildCtx> {
         val line = ScreenFixtures.line(lang, "${ScreenId.LANG_NEW.id}__fresh")
-        val state = line.ui.state.copy(nightAsked = nightAsked, voiceAsked = voiceAsked)
-        val own = line.ctx(FakeEditor(line.ui.copy(state = state)), view = view)
+        val own = line.ctx(FakeEditor(line.ui), view = view, root = false)
         val ctx = HomeFieldChecks.measuredByLength(own, PX)
         return NewLanguagesScreen.build(ctx) to ctx
     }
@@ -172,6 +164,7 @@ class NewLanguagesScreenTest {
 
     private companion object {
         val ROWS = listOf("new-fr", "new-it")
+        val PL = Lang("pl")
 
         /** The width of a character: about the small text's on the Karoo. */
         const val PX = 9.0

@@ -210,6 +210,9 @@ object StringsFr : Strings {
             "header_above_the_name" to "Header, au-dessus du nom",
             "header_second_in_colour" to "Header, 2e valeur en couleur",
             "heart_rate" to "Fréq. cardiaque",
+            "heart_rate_new_body" to "Ta fréquence cardiaque, sa moyenne et ta zone d’un seul " +
+                "coup d’œil. Plus tu te donnes, plus la jauge se remplit.",
+            "heart_rate_new_note" to "Le petit chiffre, c’est ta moyenne.",
             "height_to_top" to "D+ jusqu’au sommet",
             "help_build_doppio" to "Contribuer à Doppio",
             "highlight" to "Mise en avant",
@@ -388,6 +391,8 @@ object StringsFr : Strings {
             "power" to "Puissance",
             "power_10s" to "Puissance 10\u00A0s",
             "power_3s" to "Puissance 3\u00A0s",
+            "power_new_body" to "Pareil pour tes jambes. Ta puissance en direct, ou plus calme, " +
+                "sur 3 ou 10\u00A0secondes.",
             "power_zone" to "Zone de puissance",
             "preset_baseline_desc" to "Deuxième valeur à côté de la principale\u00A0; couleur " +
                 "sur la principale",
@@ -526,6 +531,11 @@ object StringsFr : Strings {
             "specials_intro" to "Les cinq tasses sont à toi. Mets un champ dans chacune, à ton " +
                 "goût.",
             "specialty_cup" to "Tasse Specialty",
+            "specials_new_body" to "Cinq nouveaux champs, plus riches qu’un blend. Retrouve-les " +
+                "dans Accueil\u00A0› Champs\u00A0Specialty.",
+            "specials_new_heading" to "Au menu du jour",
+            "specials_new_note" to "Et il y a maintenant de la place pour quinze blends au lieu " +
+                "de dix.",
             "specialty_fields" to "Champs Specialty",
             "specialty_n" to "Specialty {0}",
             "speed" to "Vitesse",
@@ -571,6 +581,11 @@ object StringsFr : Strings {
             "style_zone_tint_help" to "Raccord avec ta couleur, ou avec la deuxième valeur.",
             "sunrise" to "Lever du soleil",
             "sunset" to "Coucher du soleil",
+            "switch_new_body" to "Montée ou descente, coucher ou lever du soleil\u00A0: le champ " +
+                "affiche ce qui compte à cet instant.",
+            "switch_new_heading" to "Ça bascule tout seul",
+            "switch_new_note" to "Certains blends maison le font déjà. Dans les listes, repère " +
+                "cette pastille\u00A0:",
             "tap_beep" to "Bip",
             "tap_beep_shot_help" to "Un petit bip te dit que c’est enregistré.",
             "tap_beep_video_help" to "Un petit bip au début et à la sauvegarde.",
@@ -642,6 +657,9 @@ object StringsFr : Strings {
             "trio_names_help" to "Quand un nom déborde de sa case.",
             "trio_names_short" to "Nom court",
             "trio_names_smaller" to "Texte plus petit",
+            "trio_new_body" to "Trois cases dans un champ large, deux valeurs dans chacune. " +
+                "Mélange-les à ton goût.",
+            "trio_new_note" to "Sers-toi un Trio dans Accueil\u00A0›\u00A0Champs\u00A0Specialty.",
             "trio_next_stop" to "Prochain arrêt",
             "trio_no_power" to "Sans capteur de puissance",
             "trio_right" to "Case de droite",
@@ -657,6 +675,14 @@ object StringsFr : Strings {
             "ukrainian" to "Ukrainien",
             "update_action" to "Voir",
             "update_header" to "Nouvelle version",
+            "update_heading" to "La mise à jour est là",
+            "update_item_fixes" to "Bugs corrigés, comptoir astiqué",
+            "update_item_settings" to "Un nouveau look des zones, une appli sombre, un nouveau " +
+                "ton et deux nouvelles langues",
+            "update_item_specials" to "Nouveaux champs Specialty\u00A0: fréquence cardiaque, " +
+                "puissance et Trio",
+            "update_item_switch" to "Des champs qui basculent tout seuls",
+            "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Avis de mise à jour",
             "update_text" to "La version {0} est installée. Touche «\u00A0Voir\u00A0» pour la " +
                 "nouvelle.",
@@ -669,7 +695,7 @@ object StringsFr : Strings {
             "voice_heading" to "Quel ton pour Doppio\u00A0?",
             "voice_later" to "Tu pourras en changer dans Réglages\u00A0›\u00A0Accessibilité.",
             "voice_mechanic" to "Mécano",
-            "voice_new" to "Nouveau dans la {0}",
+            "voice_new" to "Nouveautés {0}",
             "voice_row" to "Le ton de Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Fait par des habitués du Karoo, pour en tirer encore plus. La " +
@@ -692,6 +718,7 @@ object StringsFr : Strings {
             "zone_number_colour" to "Couleur des chiffres",
             "zone_tint" to "Teinte des zones",
             "zones" to "Zones",
+            "zones_new_desc" to "Nouveau look des zones. Choisis le tien.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

@@ -2,6 +2,8 @@ package com.alex.karoo.doppio.app.shell.blocks
 
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.UpdatePages
+import com.alex.karoo.doppio.app.shell.updating
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Spoken
@@ -66,7 +68,8 @@ fun Column<BuildCtx>.grownText(id: String, text: String, rect: RectPx): Double {
  * where the dots of a setup page are.
  */
 fun Column<BuildCtx>.newInEyebrow() {
-    val text = ctx.t.format(StringIds.VOICE_NEW, ctx.env.versionName)
+    val version = if (ctx.updating) UpdatePages.VERSION else ctx.env.versionName
+    val text = ctx.t.format(StringIds.VOICE_NEW, version)
     fixedText("step", EYEBROW, TextStyle.EYEBROW, text, Speak.text(text))
 }
 

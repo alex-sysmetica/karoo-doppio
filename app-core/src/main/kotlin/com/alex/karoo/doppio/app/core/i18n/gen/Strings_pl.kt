@@ -205,6 +205,9 @@ object StringsPl : Strings {
             "header_above_the_name" to "U góry, nad nazwą",
             "header_second_in_colour" to "U góry, druga w kolorze",
             "heart_rate" to "Tętno",
+            "heart_rate_new_body" to "Tętno, jego średnia i twoja strefa jednym rzutem oka. Im " +
+                "więcej z siebie dajesz, tym pełniejszy pasek.",
+            "heart_rate_new_note" to "Mała liczba to twoja średnia.",
             "height_to_top" to "Wys. do szczytu",
             "help_build_doppio" to "Dołącz do Doppio",
             "highlight" to "Wyróżnienie",
@@ -381,6 +384,8 @@ object StringsPl : Strings {
             "power" to "Moc",
             "power_10s" to "Moc 10 s",
             "power_3s" to "Moc 3 s",
+            "power_new_body" to "To samo dla nóg. Moc chwilowa albo spokojniejsza, z 3 lub " +
+                "10\u00A0sekund.",
             "power_zone" to "Strefa mocy",
             "preset_baseline_desc" to "Druga wartość obok głównej; kolor na głównej",
             "preset_baseline_second_first_desc" to "Druga wartość w kolorze, jej ikona pierwsza",
@@ -513,6 +518,10 @@ object StringsPl : Strings {
             "specials_intro" to "Cała piątka jest twoja. Do każdej wybierz pole i ustaw je po " +
                 "swojemu.",
             "specialty_cup" to "Kubek specialty",
+            "specials_new_body" to "Pięć dodatkowych pól, które potrafią więcej niż blend. " +
+                "Znajdziesz je tutaj: Start\u00A0› Pola\u00A0specialty.",
+            "specials_new_heading" to "Dziś polecamy",
+            "specials_new_note" to "A blendów zmieści się teraz piętnaście, nie dziesięć.",
             "specialty_fields" to "Pola specialty",
             "specialty_n" to "Specialty {0}",
             "speed" to "Prędkość",
@@ -558,6 +567,11 @@ object StringsPl : Strings {
             "style_zone_tint_help" to "Noś swój kolor albo wtop się w drugą wartość.",
             "sunrise" to "Wschód słońca",
             "sunset" to "Zachód słońca",
+            "switch_new_body" to "Podjazd czy zjazd, zachód czy wschód słońca: pole pokazuje to, " +
+                "co się teraz liczy.",
+            "switch_new_heading" to "Zmienia się samo",
+            "switch_new_note" to "Niektóre blendy firmowe już to potrafią. Na listach szukaj tej " +
+                "etykiety:",
             "tap_beep" to "Sygnał",
             "tap_beep_shot_help" to "Krótki sygnał mówi, że wszystko jest zapisane.",
             "tap_beep_video_help" to "Krótki sygnał na początku i po zapisaniu.",
@@ -629,6 +643,9 @@ object StringsPl : Strings {
             "trio_names_help" to "Gdy nazwa nie mieści się na karcie.",
             "trio_names_short" to "Krótka nazwa",
             "trio_names_smaller" to "Mniejszy tekst",
+            "trio_new_body" to "Trzy karty w jednym szerokim polu, na każdej dwie wartości. " +
+                "Mieszaj je, jak lubisz.",
+            "trio_new_note" to "Nalej sobie pierwsze: Start\u00A0›\u00A0Pola\u00A0specialty.",
             "trio_next_stop" to "Następny postój",
             "trio_no_power" to "Bez pomiaru mocy",
             "trio_right" to "Prawa karta",
@@ -644,6 +661,12 @@ object StringsPl : Strings {
             "ukrainian" to "Ukraiński",
             "update_action" to "Zobacz",
             "update_header" to "Jest aktualizacja",
+            "update_heading" to "Witaj w nowej wersji",
+            "update_item_fixes" to "Błędy naprawione, lada wytarta",
+            "update_item_settings" to "Nowy wygląd stref, ciemny motyw, nowy ton i dwa nowe języki",
+            "update_item_specials" to "Nowe pola specialty: tętno, moc i Trio",
+            "update_item_switch" to "Pola, które zmieniają się same",
+            "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Powiadomienia",
             "update_text" to "Masz wersję {0}. Dotknij Zobacz, aby przejść do nowej.",
             "use_shared_style" to "Użyj stylu domyślnego",
@@ -678,6 +701,7 @@ object StringsPl : Strings {
             "zone_number_colour" to "Kolor numerów",
             "zone_tint" to "Zabarwienie stref",
             "zones" to "Strefy",
+            "zones_new_desc" to "Strefy mają nowy wygląd. Wybierz swój.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

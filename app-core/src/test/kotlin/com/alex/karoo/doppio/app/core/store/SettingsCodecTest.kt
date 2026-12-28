@@ -464,7 +464,9 @@ class SettingsCodecTest {
         val app = codec.app("""{"updateNotices":false}""")!!
         assertEquals(NightMode.AUTO, app.nightMode)
         assertEquals(NightIdle.SUNSET, app.nightIdle)
-        assertEquals(false, codec.state("""{"introDone":true}""")!!.nightAsked)
+        val state = codec.state("""{"introDone":true}""")!!
+        assertEquals(false, state.nightAsked)
+        assertEquals("the pages of KE-214 are to come", null, state.updateSeen)
         val kv = MapKeyValue("app" to """{"nightMode":"dusk"}""")
         assertEquals(NightMode.AUTO, codec.read(kv).snapshot.app.nightMode)
         edit(kv) { copy(app = app.copy(updateNotices = false)) }

@@ -8,9 +8,9 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.asksNight
-import com.alex.karoo.doppio.app.shell.asksVoice
+import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.endSetup
+import com.alex.karoo.doppio.app.shell.endUpdate
 import com.alex.karoo.doppio.ui.Destination
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.PillTone
@@ -25,12 +25,12 @@ import com.alex.karoo.doppio.ui.kit.Column
 
 /**
  * The scaffold of the first-run pages, over the kit's [introPage]: the page dots from the screen
- * (the introduction's four pages, the setup's seven to ten ([setupDots]), none on `welcome`,
- * `langNew`, `nightNew` and `voiceNew`), the Skip pill of [skip], the [version] name unless
- * `null`, the back pill unless [back] is `false` (with the exit mark when [exit]: it closes the
- * app), and [next] in the tone of its page: `PICTURE` on `welcome`, `ACCENT` on `done`, `voiceNew`
- * and a `langNew` or `nightNew` that nothing follows, which go to Home, else `ACTION`. `welcome`
- * never shows the focus ring. The page's title and everything else are its own [body].
+ * (the introduction's four pages, the setup's seven to ten ([setupDots]), none on `welcome` and on
+ * the pages after an update), the Skip pill of [skip], the [version] name unless `null`, the back
+ * pill unless [back] is `false` (with the exit mark when [exit]: it closes the app), and [next] in
+ * the tone of its page: `PICTURE` on `welcome`, `ACCENT` on `done` and on a page after an update
+ * that goes to Home ([UpdatePages]), else `ACTION`. `welcome` never shows the focus ring. The
+ * page's title and everything else are its own [body].
  */
 fun firstRunPage(
     ctx: BuildCtx,
@@ -51,10 +51,9 @@ fun firstRunPage(
     }
     val tone = when (screen) {
         ScreenId.WELCOME -> PillTone.PICTURE
-        ScreenId.DONE, ScreenId.VOICE_NEW -> PillTone.ACCENT
-        ScreenId.LANG_NEW ->
-            if (ctx.asksNight || ctx.asksVoice) PillTone.ACTION else PillTone.ACCENT
-        ScreenId.NIGHT_NEW -> if (ctx.asksVoice) PillTone.ACTION else PillTone.ACCENT
+        ScreenId.DONE -> PillTone.ACCENT
+        in UpdatePages.ALL ->
+            if (UpdatePages.after(ctx) != null) PillTone.ACTION else PillTone.ACCENT
         else -> PillTone.ACTION
     }
     return introPage(
@@ -76,9 +75,10 @@ fun firstRunPage(
 /**
  * Which Skip pill a first-run page shows. [INTRO]: Skip, which leaves the introduction
  * ([leaveIntroduction]); its pill says where to, Setup or Home. [SETUP]: Skip setup, which marks
- * the first run done and resets to `home`; its pill says Home.
+ * the first run done and resets to `home`; its pill says Home. [UPDATE]: Skip, which ends the pages
+ * after an update and resets to `home`, its pill says Home too.
  */
-enum class SkipKind { INTRO, SETUP }
+enum class SkipKind { INTRO, SETUP, UPDATE }
 
 private fun introSkip(ctx: BuildCtx, kind: SkipKind): IntroSkip<BuildCtx> = when (kind) {
     SkipKind.INTRO -> IntroSkip(
@@ -93,6 +93,14 @@ private fun introSkip(ctx: BuildCtx, kind: SkipKind): IntroSkip<BuildCtx> = when
         spoken = ctx.t[StringIds.SKIP_SETUP_LABEL],
         press = { c ->
             c.endSetup()
+            Outcome(reset = Route(ScreenId.HOME))
+        },
+    )
+    SkipKind.UPDATE -> IntroSkip(
+        word = ctx.t[StringIds.SKIP],
+        pill = PillWord.HOME,
+        press = { c ->
+            c.endUpdate()
             Outcome(reset = Route(ScreenId.HOME))
         },
     )

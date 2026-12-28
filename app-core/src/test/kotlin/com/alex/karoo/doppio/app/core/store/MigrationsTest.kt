@@ -164,7 +164,7 @@ class MigrationsTest {
         Migrations.run(1, kv)
         assertEquals(
             """{"layout":"header","secondarySize":"plus_2","secondarySide":"right",""" +
-                """"zoneLook":"text"}""",
+                """"zoneLook":"bar"}""",
             kv.map["style"],
         )
     }
@@ -242,7 +242,7 @@ class MigrationsTest {
         )
         Migrations.run(1, kv)
         assertEquals(
-            """{"secondarySize":"default","secondarySide":"right","zoneLook":"text"}""",
+            """{"secondarySize":"default","secondarySide":"right","zoneLook":"bar"}""",
             kv.map["style"],
         )
     }
@@ -518,9 +518,9 @@ class MigrationsTest {
         assertEquals(bare.dropLast(1) + ""","style":{"zoneLook":"bar"}}""", kv.map["special.2"])
     }
 
-    /** Text for all, also where no style was stored: as a zone picked before the step started. */
+    /** The bar, also where no style was stored: as a new install, no field of theirs changes. */
     @Test
-    fun aRiderWithoutAZoneGetsText() {
+    fun aRiderWithoutAZoneGetsTheBar() {
         val files = listOf(
             mapOf("schema" to 6), mapOf("state" to """{"introDone":true}"""),
             mapOf("field.1" to """{"main":"SPEED","second":"CADENCE","zoneDetail":"meter"}"""),
@@ -533,7 +533,7 @@ class MigrationsTest {
             Migrations.zoneLookStep(kv)
             val before = (file["style"] as String?).orEmpty().removeSuffix("}")
             val style = if (before.isEmpty()) "{" else "$before,"
-            assertEquals("$file", """$style"zoneLook":"text"}""", kv.map["style"])
+            assertEquals("$file", """$style"zoneLook":"bar"}""", kv.map["style"])
             assertEquals(file.keys + "style", kv.map.keys)
             assertEquals(emptyList<String>(), kv.keysWith("zoneDetail"))
         }
@@ -620,7 +620,7 @@ class MigrationsTest {
 
     /**
      * The store of 1.0.0 (schema 4), which had one switch for the bars of all zones: on, or never
-     * touched, is the bar now, and off is Text. A rider without a zone gets Text either way.
+     * touched, is the bar now, and off is Text. A rider without a zone gets the bar either way.
      */
     @Test
     fun aStoreOfTheFirstReleaseKeepsHowItsZonesLook() {
@@ -635,7 +635,7 @@ class MigrationsTest {
                 "style" to """{"layout":"header"$switch,"lapAvgBar":false}""",
                 "state" to """{"introDone":true}""",
             )
-            for ((second, now) in listOf("HR_ZONE" to look, "CADENCE" to "text")) {
+            for ((second, now) in listOf("HR_ZONE" to look, "CADENCE" to "bar")) {
                 val kv = file(second)
                 Migrations.run(4, kv)
                 val style = """{"layout":"header","lapAvgBar":false,"zoneLook":"$now"}"""

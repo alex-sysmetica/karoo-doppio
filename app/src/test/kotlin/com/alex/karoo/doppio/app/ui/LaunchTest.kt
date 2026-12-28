@@ -6,52 +6,52 @@ import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.UpdatePages
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 /**
  * What Doppio opens with: `welcome` until the introduction is done, then Home; and between the
- * two, once each, for a rider who is set up already: Light or dark app? (KE-176), then How should
- * Doppio talk? in a language with both voices (KE-189).
+ * two, once, for a rider who is set up already, the pages after the update (KE-214), or How should
+ * Doppio talk? alone in a language that got both voices later (KE-189).
  */
 class LaunchTest {
     private val both = StringTables.voices(Lang("en"))
     private val setUp = AppState(introDone = true)
+    private val seen = setUp.copy(updateSeen = UpdatePages.VERSION)
 
     private fun opens(state: AppState, voices: Voices?): List<ScreenId> =
         ShellController.launch(state, voices).stack.map { (it.route as Route).screen }
 
     @Test
-    fun aFreshInstallStartsOnWelcomeWhoseSetupAsksBoth() {
+    fun aFreshInstallStartsOnWelcome() {
         assertEquals(listOf(ScreenId.WELCOME), opens(AppState(), both))
         assertEquals(listOf(ScreenId.WELCOME), opens(AppState(), null))
     }
 
+    /** Those pages ask for the voice too, so it is not asked before them, nor after. */
     @Test
-    fun theFirstStartAfterTheUpdateAsksForTheNightAlone() {
+    fun theFirstStartAfterTheUpdateOpensItsPages() {
+        val before = listOf(
+            setUp, setUp.copy(voiceAsked = true), setUp.copy(nightAsked = true),
+            setUp.copy(updateSeen = "1.0.9"),
+        )
         for (voices in listOf(both, null)) {
-            assertEquals(listOf(ScreenId.NIGHT_NEW), opens(setUp, voices))
-            assertEquals(listOf(ScreenId.NIGHT_NEW), opens(setUp.copy(voiceAsked = true), voices))
+            before.forEach { assertEquals(listOf(ScreenId.UPDATE_NEW), opens(it, voices)) }
         }
     }
 
-    /** Doppio was closed between the two pages: the next start asks the second one. */
     @Test
-    fun theVoiceIsAskedAfterTheNight() {
-        assertNotNull(both)
-        assertEquals(listOf(ScreenId.VOICE_NEW), opens(setUp.copy(nightAsked = true), both))
-    }
-
-    @Test
-    fun onceAskedDoppioOpensOnHome() {
-        val asked = setUp.copy(nightAsked = true, voiceAsked = true)
-        assertEquals(listOf(ScreenId.HOME), opens(asked, both))
+    fun onceThroughDoppioOpensOnHome() {
+        assertEquals(listOf(ScreenId.HOME), opens(seen.copy(voiceAsked = true), both))
     }
 
     /** They are asked how Doppio talks later, once their language has both. */
     @Test
-    fun aLanguageWithOneVoiceAsksForNoVoice() {
-        assertEquals(listOf(ScreenId.HOME), opens(setUp.copy(nightAsked = true), null))
+    fun theVoiceIsAskedAloneOnceTheLanguageHasBoth() {
+        assertNotNull(both)
+        assertEquals(listOf(ScreenId.HOME), opens(seen, null))
+        assertEquals(listOf(ScreenId.VOICE_NEW), opens(seen, both))
     }
 }

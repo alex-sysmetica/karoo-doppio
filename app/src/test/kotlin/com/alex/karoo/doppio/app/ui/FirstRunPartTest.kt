@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.UpdatePages
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -12,7 +13,7 @@ import org.junit.Test
 
 /** What a cold start opens by the two switches Show each time of Settings › Developer (KE-161). */
 class FirstRunPartTest {
-    private val setUp = AppState(introDone = true)
+    private val setUp = AppState(introDone = true, updateSeen = UpdatePages.VERSION)
     private val both = AppSettings(tourEachTime = true, setupEachTime = true)
 
     private fun opens(app: AppSettings, state: AppState = setUp): ScreenId? =
@@ -33,10 +34,10 @@ class FirstRunPartTest {
     @Test
     fun bothSwitchesBeginTheFirstRunAgain() {
         assertNull(opens(both))
-        assertTrue(ShellController.firstRunAgain(both))
-        assertFalse(ShellController.firstRunAgain(AppSettings()))
-        assertFalse(ShellController.firstRunAgain(AppSettings(tourEachTime = true)))
-        assertFalse(ShellController.firstRunAgain(AppSettings(setupEachTime = true)))
+        assertTrue(ShellController.firstRunAgain(both, setUp))
+        assertFalse(ShellController.firstRunAgain(AppSettings(), setUp))
+        assertFalse(ShellController.firstRunAgain(AppSettings(tourEachTime = true), setUp))
+        assertFalse(ShellController.firstRunAgain(AppSettings(setupEachTime = true), setUp))
     }
 
     /** The first run that is not done opens whole, at Welcome, whatever the switches say. */
@@ -44,6 +45,17 @@ class FirstRunPartTest {
     fun theFirstRunItselfIsNoPart() {
         for (app in listOf(both, AppSettings(setupEachTime = true))) {
             assertNull(opens(app, AppState()))
+        }
+    }
+
+    /** The pages after an update come first, whatever the switches say, which then wait. */
+    @Test
+    fun thePagesAfterAnUpdateGoBeforeAPart() {
+        val before = AppState(introDone = true)
+        val tour = AppSettings(tourEachTime = true)
+        for (app in listOf(both, tour, AppSettings(setupEachTime = true))) {
+            assertNull(opens(app, before))
+            assertFalse(ShellController.firstRunAgain(app, before))
         }
     }
 }

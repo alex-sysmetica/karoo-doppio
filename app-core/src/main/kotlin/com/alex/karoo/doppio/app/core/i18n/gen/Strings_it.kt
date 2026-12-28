@@ -208,6 +208,9 @@ object StringsIt : Strings {
             "header_above_the_name" to "Header, sopra il nome",
             "header_second_in_colour" to "Header, secondo colorato",
             "heart_rate" to "Frequenza cardiaca",
+            "heart_rate_new_body" to "La frequenza cardiaca, la sua media e la tua zona a colpo " +
+                "d’occhio. Più ci dai dentro, più la barra si riempie.",
+            "heart_rate_new_note" to "Il numero piccolo è la tua media.",
             "height_to_top" to "Dislivello alla cima",
             "help_build_doppio" to "Contribuisci a Doppio",
             "highlight" to "In evidenza",
@@ -385,6 +388,8 @@ object StringsIt : Strings {
             "power" to "Potenza",
             "power_10s" to "Potenza 10\u00A0s",
             "power_3s" to "Potenza 3\u00A0s",
+            "power_new_body" to "Lo stesso per le gambe. Scegli la potenza di adesso, o quella " +
+                "più calma su 3 o 10\u00A0secondi.",
             "power_zone" to "Zona potenza",
             "preset_baseline_desc" to "Secondo valore accanto al principale; colore sul principale",
             "preset_baseline_second_first_desc" to "Secondo valore colorato, la sua icona davanti",
@@ -523,6 +528,10 @@ object StringsIt : Strings {
             "specials_intro" to "Cinque tazzine tutte tue. Scegli un campo per ognuna, e fallo " +
                 "tuo.",
             "specialty_cup" to "Tazzina specialty",
+            "specials_new_body" to "Cinque nuovi campi, più ricchi di un blend. Li trovi in " +
+                "Home\u00A0› Campi\u00A0specialty.",
+            "specials_new_heading" to "Le specialità del giorno",
+            "specials_new_note" to "E ora i blend sono quindici, non dieci.",
             "specialty_fields" to "Campi specialty",
             "specialty_n" to "Specialty {0}",
             "speed" to "Velocità",
@@ -568,6 +577,11 @@ object StringsIt : Strings {
             "style_zone_tint_help" to "Col tuo colore addosso, o in tinta col secondo valore.",
             "sunrise" to "Alba",
             "sunset" to "Tramonto",
+            "switch_new_body" to "Salita o discesa, tramonto o alba: il campo mostra quello che " +
+                "conta adesso.",
+            "switch_new_heading" to "Cambia da sé",
+            "switch_new_note" to "Alcuni blend della casa lo fanno già. Negli elenchi cerca " +
+                "questa etichetta:",
             "tap_beep" to "Bip",
             "tap_beep_shot_help" to "Un breve bip ti avvisa che lo screenshot è salvato.",
             "tap_beep_video_help" to "Un breve bip all’inizio e uno al salvataggio.",
@@ -640,6 +654,9 @@ object StringsIt : Strings {
             "trio_names_help" to "Quando un nome non sta più nel suo riquadro.",
             "trio_names_short" to "Nome breve",
             "trio_names_smaller" to "Testo più piccolo",
+            "trio_new_body" to "Tre riquadri in un campo largo, due valori in ognuno. Mescolali " +
+                "come ti piace.",
+            "trio_new_note" to "Versa un Trio da Home\u00A0›\u00A0Campi\u00A0specialty.",
             "trio_next_stop" to "Prossima tappa",
             "trio_no_power" to "Senza misuratore di potenza",
             "trio_right" to "Riquadro destro",
@@ -655,6 +672,13 @@ object StringsIt : Strings {
             "ukrainian" to "Ucraino",
             "update_action" to "Vedi",
             "update_header" to "Aggiornamento",
+            "update_heading" to "Ecco l’aggiornamento",
+            "update_item_fixes" to "Bug corretti, banco tirato a lucido",
+            "update_item_settings" to "Un nuovo look per le zone, un’app scura, un nuovo modo di " +
+                "parlare e due nuove lingue",
+            "update_item_specials" to "Nuovi campi specialty: frequenza cardiaca, potenza e Trio",
+            "update_item_switch" to "Campi che cambiano da soli",
+            "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Avvisi di aggiornamento",
             "update_text" to "È installata la versione {0}. Tocca Vedi per quella nuova.",
             "use_shared_style" to "Usa lo stile predefinito",
@@ -666,7 +690,7 @@ object StringsIt : Strings {
             "voice_heading" to "Come parla Doppio?",
             "voice_later" to "Puoi cambiare dopo in Impostazioni\u00A0›\u00A0Accessibilità.",
             "voice_mechanic" to "Meccanico",
-            "voice_new" to "Novità della {0}",
+            "voice_new" to "Novità {0}",
             "voice_row" to "Come parla Doppio",
             "w_kg" to "W/kg",
             "welcome_body" to "Fatto da chi pedala con il Karoo, perché il tuo ti dia ancora di " +
@@ -689,6 +713,7 @@ object StringsIt : Strings {
             "zone_number_colour" to "Colore dei numeri",
             "zone_tint" to "Tinta delle zone",
             "zones" to "Zone",
+            "zones_new_desc" to "Nuovo look per le zone. Scegli il tuo.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

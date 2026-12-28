@@ -211,6 +211,9 @@ object StringsDeMechanic : Strings {
             "header_above_the_name" to "Oben, über dem Namen",
             "header_second_in_colour" to "Oben, zweiter farbig",
             "heart_rate" to "Herzfrequenz",
+            "heart_rate_new_body" to "Deine Herzfrequenz, ihr Schnitt und deine Zone in einem " +
+                "Feld. Je härter du fährst, desto voller der Balken.",
+            "heart_rate_new_note" to "Die kleine Zahl ist dein Schnitt.",
             "height_to_top" to "Höhenmeter bis Gipfel",
             "help_build_doppio" to "Doppio mitbauen",
             "highlight" to "Hervorhebung",
@@ -388,6 +391,8 @@ object StringsDeMechanic : Strings {
             "power" to "Leistung",
             "power_10s" to "10s‑Leistung",
             "power_3s" to "3s‑Leistung",
+            "power_new_body" to "Das Gleiche für die Leistung: jetzt oder im Schnitt über 3 oder " +
+                "10\u00A0Sekunden.",
             "power_zone" to "Leistungszone",
             "preset_baseline_desc" to "Zweiter Wert neben dem Hauptwert; Farbe auf dem Hauptwert",
             "preset_baseline_second_first_desc" to "Zweiter Wert farbig, sein Symbol vorn",
@@ -519,6 +524,10 @@ object StringsDeMechanic : Strings {
             "special_zone_values" to "Schnitt, Zonen",
             "specials_intro" to "Alle fünf sind frei belegbar. Der Karoo listet sie als " +
                 "Specialty 1 bis 5.",
+            "specials_new_body" to "Fünf Extrafelder, die mehr können als ein Blend. Du richtest " +
+                "sie hier ein: Start\u00A0› Spezialfelder.",
+            "specials_new_heading" to "Spezialfelder",
+            "specials_new_note" to "Und es gibt jetzt fünfzehn Blends, nicht mehr zehn.",
             "specialty_cup" to "Leer",
             "specialty_fields" to "Spezialfelder",
             "specialty_n" to "Specialty {0}",
@@ -568,6 +577,11 @@ object StringsDeMechanic : Strings {
             "style_zone_tint_help" to "Zonen in deiner Farbe oder in der Farbe des zweiten Werts.",
             "sunrise" to "Sonnenaufgang",
             "sunset" to "Sonnenuntergang",
+            "switch_new_body" to "Anstieg oder Abfahrt, Sonnenuntergang oder Sonnenaufgang: Das " +
+                "Feld zeigt, was gerade zählt.",
+            "switch_new_heading" to "Felder, die wechseln",
+            "switch_new_note" to "Einige fertige Paare können das schon. Achte in den Listen auf " +
+                "dieses Zeichen:",
             "tap_beep" to "Signalton",
             "tap_beep_shot_help" to "Ein kurzer Ton sagt dir, dass alles gespeichert ist.",
             "tap_beep_video_help" to "Ein kurzer Ton beim Start und beim Speichern.",
@@ -641,6 +655,9 @@ object StringsDeMechanic : Strings {
             "trio_names_help" to "Wenn ein Name nicht auf seine Karte passt.",
             "trio_names_short" to "Kurzer Name",
             "trio_names_smaller" to "Kleinere Schrift",
+            "trio_new_body" to "Drei Karten in einem breiten Feld, zwei Werte auf jeder. Alle " +
+                "frei wählbar.",
+            "trio_new_note" to "Richte dein erstes ein: Start\u00A0›\u00A0Spezialfelder.",
             "trio_next_stop" to "Nächster Stopp",
             "trio_no_power" to "Ohne Wattmesser",
             "trio_right" to "Rechte Karte",
@@ -656,6 +673,13 @@ object StringsDeMechanic : Strings {
             "ukrainian" to "Ukrainisch",
             "update_action" to "Ansehen",
             "update_header" to "Update verfügbar",
+            "update_heading" to "Willkommen zum Update",
+            "update_item_fixes" to "Fehler behoben, Schrauben nachgezogen",
+            "update_item_settings" to "Neuer Look für Zonen, dunkle App, neue Art zu reden, zwei " +
+                "neue Sprachen",
+            "update_item_specials" to "Neue Spezialfelder: Herzfrequenz, Leistung und Trio",
+            "update_item_switch" to "Felder, die von selbst wechseln",
+            "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Update-Hinweise",
             "update_text" to "Version {0} ist installiert. Tipp auf „Ansehen“ für die neue.",
             "use_shared_style" to "Standardstil verwenden",
@@ -690,6 +714,7 @@ object StringsDeMechanic : Strings {
             "zone_number_colour" to "Farbe der Nummern",
             "zone_tint" to "Zonentönung",
             "zones" to "Zonen",
+            "zones_new_desc" to "Zonen im neuen Look. Wähl deinen.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

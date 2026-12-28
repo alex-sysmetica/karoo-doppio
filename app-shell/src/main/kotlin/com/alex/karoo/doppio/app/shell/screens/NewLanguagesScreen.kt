@@ -6,10 +6,7 @@ import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.core.model.gen.PictureIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
-import com.alex.karoo.doppio.app.shell.Route
-import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.asksNight
-import com.alex.karoo.doppio.app.shell.asksVoice
+import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.blocks.LANGUAGE_GAP
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
@@ -20,47 +17,43 @@ import com.alex.karoo.doppio.app.shell.blocks.languageItem
 import com.alex.karoo.doppio.app.shell.blocks.newInEyebrow
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.ElementId
-import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Picture
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.TextStyle
-import com.alex.karoo.doppio.ui.blocks.NextPill
 import com.alex.karoo.doppio.ui.blocks.optionList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
- * The screen `langNew`, Two new languages (KE-205): tells a rider who is set up already, after
- * the update that brought them, that Doppio speaks French and Italian, and offers both. It stands
- * alone, as `voiceNew` does: an eyebrow with the version in place of the dots, no Skip and no back
- * pill.
+ * The screen `langNew`, Two new languages (KE-205), one of the [UpdatePages]: tells a rider who is
+ * set up already that Doppio speaks French and Italian, and offers both. An eyebrow with the
+ * version is in place of the dots, and there is no Skip.
  *
  * - The picture is two riders in black, one with the French and one with the Italian flag on the
  *   sleeve. It is the same in every theme colour.
- * - Its rows are the language the rider has, which is ticked and has the focus, and under it the
- *   new ones. So Next alone keeps everything as it is.
+ * - Its rows are the language the rider had and under it the new ones; the one in effect is ticked
+ *   and has the focus. So Next alone keeps everything as it is.
  * - A pick applies at once, as on Language: the page then speaks the new language, and the focus
  *   moves to the static pill. The row of the language the rider had stays first, so that a pick
  *   made by mistake can be taken back. The page remembers that language in its view
- *   ([com.alex.karoo.doppio.ui.ViewState.before]) from the first pick on.
- * - The static pill goes on to Light or dark app? or to How should Doppio talk?, the first of them
- *   that is still to be asked, else to Home.
- *
- * **Nothing opens this page yet**: no start asks for it, and nothing stores that it was shown.
+ *   ([com.alex.karoo.doppio.ui.ViewState.before]) from the first pick on. A rider who left the page
+ *   and came back to it in a new language, or whose Karoo speaks one, has the Karoo's language
+ *   there, or English ([own]).
  */
 object NewLanguagesScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
         val now = ctx.t.lang
-        val had = LanguageTableGen.rows.firstOrNull { it.id.value == ctx.view.before }?.id ?: now
+        val before = LanguageTableGen.rows.firstOrNull { it.id.value == ctx.view.before }
+        val had = before?.id ?: own(ctx)
         return firstRunPage(
             ctx,
             skip = null,
-            next = next(ctx),
+            next = UpdatePages.next(ctx),
             start = stopOf(now),
-            back = false,
+            back = !ctx.root,
             version = null,
         ) {
             newInEyebrow()
@@ -82,9 +75,13 @@ object NewLanguagesScreen : Screen<BuildCtx> {
         }
     }
 
-    /** The language the rider [had], unless it is a new one itself, and the new languages. */
+    /** The language in effect, or one the rider may have had before it, while it is a new one. */
+    private fun own(ctx: BuildCtx): Lang =
+        listOfNotNull(ctx.t.lang, ctx.env.systemLang).firstOrNull { it !in NEW } ?: LangIds.EN
+
+    /** The language the rider [had], and the new ones. */
     private fun Column<BuildCtx>.rows(ctx: BuildCtx, now: Lang, had: Lang) {
-        val offered = listOf(had).filter { it !in NEW } + NEW
+        val offered = listOf(had) + NEW
         optionList(
             this,
             offered.mapIndexed { i, lang ->
@@ -97,19 +94,6 @@ object NewLanguagesScreen : Screen<BuildCtx> {
             },
             LANGUAGE_GAP,
         )
-    }
-
-    private fun next(ctx: BuildCtx): NextPill<BuildCtx> {
-        val page = when {
-            ctx.asksNight -> ScreenId.NIGHT_NEW
-            ctx.asksVoice -> ScreenId.VOICE_NEW
-            else -> null
-        }
-        return if (page != null) {
-            NextPill(ctx.t[StringIds.NEXT], MarkIds.NEXT) { Outcome(go = Route(page)) }
-        } else {
-            NextPill(ctx.t[StringIds.HOME], MarkIds.HOME) { Outcome(reset = Route(ScreenId.HOME)) }
-        }
     }
 
     private fun stopOf(lang: Lang) = StopId(if (lang in NEW) "new-${lang.value}" else "had")

@@ -212,6 +212,9 @@ object StringsEnMechanic : Strings {
             "header_above_the_name" to "Header, above the name",
             "header_second_in_colour" to "Header, second in colour",
             "heart_rate" to "Heart rate",
+            "heart_rate_new_body" to "Your heart rate, its average and your zone in one field. " +
+                "The bar fills up as you go harder.",
+            "heart_rate_new_note" to "The small number is your average.",
             "height_to_top" to "Height to top",
             "help_build_doppio" to "Help build Doppio",
             "highlight" to "Highlight",
@@ -348,8 +351,8 @@ object StringsEnMechanic : Strings {
             "night_desc" to "You can change it later in Settings.",
             "night_heading" to "Light or dark app?",
             "night_idle" to "When no ride is active",
-            "night_idle_dark" to "Always dark",
-            "night_idle_light" to "Always light",
+            "night_idle_dark" to "Dark",
+            "night_idle_light" to "Light",
             "night_idle_sunset" to "Dark at night",
             "night_light" to "Always light",
             "night_row" to "Light or dark app",
@@ -389,6 +392,8 @@ object StringsEnMechanic : Strings {
             "power" to "Power",
             "power_10s" to "10s power",
             "power_3s" to "3s power",
+            "power_new_body" to "The same for power: as it is now, or averaged over 3 or " +
+                "10\u00A0seconds.",
             "power_zone" to "Power zone",
             "preset_baseline_desc" to "Second value beside the main one; colour on the main value",
             "preset_baseline_second_first_desc" to "Second value in colour, its icon first",
@@ -525,6 +530,10 @@ object StringsEnMechanic : Strings {
             "specials_intro" to "All five are yours to set up. The Karoo lists them as Specialty " +
                 "1 to 5.",
             "specialty_cup" to "Empty",
+            "specials_new_body" to "Five extra fields that do more than a Blend. Set them up on " +
+                "Home, in Special fields.",
+            "specials_new_heading" to "Special fields",
+            "specials_new_note" to "And there are fifteen Blends now, not ten.",
             "specialty_fields" to "Special fields",
             "specialty_n" to "Specialty {0}",
             "speed" to "Speed",
@@ -571,6 +580,11 @@ object StringsEnMechanic : Strings {
             "style_zone_tint_help" to "Zones in your colour, or in the second value’s colour.",
             "sunrise" to "Sunrise",
             "sunset" to "Sunset",
+            "switch_new_body" to "Climb or descent, sunset or sunrise: the field shows the one " +
+                "that counts right now.",
+            "switch_new_heading" to "Fields that switch",
+            "switch_new_note" to "Some ready-made pairs already do it. In the lists, look for " +
+                "this tag:",
             "tap_beep" to "Beep",
             "tap_beep_shot_help" to "A short beep tells you it is saved.",
             "tap_beep_video_help" to "A short beep when it starts and when it is saved.",
@@ -642,6 +656,9 @@ object StringsEnMechanic : Strings {
             "trio_names_help" to "When a name is too long for its card.",
             "trio_names_short" to "Short name",
             "trio_names_smaller" to "Smaller text",
+            "trio_new_body" to "Three cards in one wide field, two values on each. You choose " +
+                "them all.",
+            "trio_new_note" to "Set up your first one in Home\u00A0›\u00A0Special\u00A0fields.",
             "trio_next_stop" to "Next stop",
             "trio_no_power" to "Without a power meter",
             "trio_right" to "Right card",
@@ -657,6 +674,13 @@ object StringsEnMechanic : Strings {
             "ukrainian" to "Ukrainian",
             "update_action" to "View",
             "update_header" to "Update available",
+            "update_heading" to "Welcome to the update",
+            "update_item_fixes" to "Bugs fixed, bolts tightened",
+            "update_item_settings" to "A new look for zones, a dark app, a new way to talk, and " +
+                "two new languages",
+            "update_item_specials" to "New special fields: heart rate, power and Trio",
+            "update_item_switch" to "Fields that switch by themselves",
+            "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Update notices",
             "update_text" to "Version {0} is installed. Tap View for the new one.",
             "use_shared_style" to "Use the default style",
@@ -691,6 +715,7 @@ object StringsEnMechanic : Strings {
             "zone_number_colour" to "Colour of numbers",
             "zone_tint" to "Zone tint",
             "zones" to "Zones",
+            "zones_new_desc" to "Zones have a new look. Pick yours.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

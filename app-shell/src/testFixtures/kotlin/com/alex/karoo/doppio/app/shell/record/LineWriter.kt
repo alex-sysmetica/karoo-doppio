@@ -29,6 +29,7 @@ import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.KeyTabs
 import com.alex.karoo.doppio.ui.Link
+import com.alex.karoo.doppio.ui.MarkText
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionGroup
 import com.alex.karoo.doppio.ui.Outcome
@@ -201,6 +202,7 @@ object LineWriter {
         is Qr -> "illus.r.qr"
         is Callout -> "callout"
         is Step -> "step"
+        is MarkText -> "mark.${e.look.name.lowercase()}"
         is Card -> if (e.kind == CardKind.HINT) "hint" else "news"
         is Row -> when (e.kind) {
             RowKind.NAV, RowKind.STATIC -> "row"
@@ -246,6 +248,7 @@ object LineWriter {
         is Tape -> listOf(e.text)
         is Callout -> listOf(e.title) + e.sub
         is Step -> listOf(e.n.toString()) + e.lines
+        is MarkText -> e.lines
         is Card -> listOfNotNull(e.version) + e.title + listOfNotNull(e.badge) +
             e.lines.flatten() + listOfNotNull(e.more)
         is Row -> when (e.kind) {

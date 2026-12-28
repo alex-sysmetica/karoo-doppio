@@ -206,6 +206,9 @@ object StringsDe : Strings {
             "header_above_the_name" to "Oben, über dem Namen",
             "header_second_in_colour" to "Oben, zweiter farbig",
             "heart_rate" to "Herzfrequenz",
+            "heart_rate_new_body" to "Deine Herzfrequenz, ihr Schnitt und deine Zone auf einen " +
+                "Blick. Je mehr du gibst, desto voller der Balken.",
+            "heart_rate_new_note" to "Die kleine Zahl ist dein Schnitt.",
             "height_to_top" to "Höhenmeter bis Gipfel",
             "help_build_doppio" to "Doppio mitbauen",
             "highlight" to "Hervorhebung",
@@ -383,6 +386,8 @@ object StringsDe : Strings {
             "power" to "Leistung",
             "power_10s" to "10s‑Leistung",
             "power_3s" to "3s‑Leistung",
+            "power_new_body" to "Das Gleiche für deine Beine. Nimm die aktuelle Leistung oder " +
+                "die ruhigere über 3 oder 10\u00A0Sekunden.",
             "power_zone" to "Leistungszone",
             "preset_baseline_desc" to "Zweiter Wert neben dem Hauptwert; Farbe auf dem Hauptwert",
             "preset_baseline_second_first_desc" to "Zweiter Wert farbig, sein Symbol vorn",
@@ -516,6 +521,10 @@ object StringsDe : Strings {
             "specials_intro" to "Alle fünf gehören dir. Such für jede ein Feld aus und mach es " +
                 "zu deinem.",
             "specialty_cup" to "Specialty-Tasse",
+            "specials_new_body" to "Fünf Extrafelder, die mehr können als ein Blend. Du findest " +
+                "sie hier: Start\u00A0› Specialty-Felder.",
+            "specials_new_heading" to "Heute auf der Karte",
+            "specials_new_note" to "Und jetzt ist Platz für fünfzehn Blends, nicht nur für zehn.",
             "specialty_fields" to "Specialty-Felder",
             "specialty_n" to "Specialty {0}",
             "speed" to "Geschwindigkeit",
@@ -560,6 +569,11 @@ object StringsDe : Strings {
             "style_zone_tint_help" to "Trag deine Farbe, oder schwimm mit dem zweiten Wert mit.",
             "sunrise" to "Sonnenaufgang",
             "sunset" to "Sonnenuntergang",
+            "switch_new_body" to "Anstieg oder Abfahrt, Sonnenuntergang oder Sonnenaufgang: Das " +
+                "Feld zeigt, was gerade zählt.",
+            "switch_new_heading" to "Es wechselt von selbst",
+            "switch_new_note" to "Einige Haus-Blends können das schon. Achte in den Listen auf " +
+                "dieses Zeichen:",
             "tap_beep" to "Signalton",
             "tap_beep_shot_help" to "Ein kurzer Ton sagt dir, dass alles gespeichert ist.",
             "tap_beep_video_help" to "Ein kurzer Ton beim Start und beim Speichern.",
@@ -632,6 +646,9 @@ object StringsDe : Strings {
             "trio_names_help" to "Wenn ein Name nicht auf seine Karte passt.",
             "trio_names_short" to "Kurzer Name",
             "trio_names_smaller" to "Kleinere Schrift",
+            "trio_new_body" to "Drei Karten in einem breiten Feld, zwei Werte auf jeder. Misch " +
+                "sie, wie du magst.",
+            "trio_new_note" to "Schenk dir dein erstes ein: Start\u00A0›\u00A0Specialty-Felder.",
             "trio_next_stop" to "Nächster Stopp",
             "trio_no_power" to "Ohne Wattmesser",
             "trio_right" to "Rechte Karte",
@@ -647,6 +664,13 @@ object StringsDe : Strings {
             "ukrainian" to "Ukrainisch",
             "update_action" to "Ansehen",
             "update_header" to "Update verfügbar",
+            "update_heading" to "Willkommen zum Update",
+            "update_item_fixes" to "Fehler behoben, Tresen gewischt",
+            "update_item_settings" to "Neuer Look für Zonen, dunkle App, neue Art zu reden, zwei " +
+                "neue Sprachen",
+            "update_item_specials" to "Neue Specialty-Felder: Herzfrequenz, Leistung und Trio",
+            "update_item_switch" to "Felder, die von selbst wechseln",
+            "update_notes" to "{0} • Mechanic notes",
             "update_notices" to "Update-Hinweise",
             "update_text" to "Version {0} ist installiert. Tipp auf „Ansehen“ für die neue.",
             "use_shared_style" to "Standardstil verwenden",
@@ -681,6 +705,7 @@ object StringsDe : Strings {
             "zone_number_colour" to "Farbe der Nummern",
             "zone_tint" to "Zonentönung",
             "zones" to "Zonen",
+            "zones_new_desc" to "Zonen im neuen Look. Wähl deinen.",
         ),
         plurals = mapOf(
             "n_blends" to mapOf(

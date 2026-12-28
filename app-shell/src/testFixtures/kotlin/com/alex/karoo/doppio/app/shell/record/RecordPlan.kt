@@ -38,6 +38,7 @@ import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.UiState
+import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.harness.StateJson
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Key
@@ -410,7 +411,9 @@ object RecordPlan {
             },
             only(
                 ScreenId.TINT, ScreenId.COLOUR, ScreenId.STYLE, ScreenId.PRESETS,
-                ScreenId.PICK_VALUE, ScreenId.SETUP_ZONES,
+                ScreenId.PICK_VALUE, ScreenId.SETUP_ZONES, ScreenId.UPDATE_NEW,
+                ScreenId.ZONES_NEW, ScreenId.HEART_RATE_NEW, ScreenId.POWER_NEW,
+                ScreenId.TRIO_NEW,
             ),
         ),
         State(
@@ -497,20 +500,30 @@ object RecordPlan {
             "night",
             filled.copy(
                 app = filled.app.copy(nightMode = NightMode.DARK),
-                state = filled.state.copy(nightAsked = true),
                 specials = zoneFields.specials,
             ),
             only(
                 ScreenId.HOME, ScreenId.SETTINGS, ScreenId.FIELDS, ScreenId.STYLE,
                 ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.NIGHT, ScreenId.NIGHT_NEW,
-                ScreenId.NIGHT_SET, ScreenId.HOME_RIDER,
+                ScreenId.NIGHT_SET, ScreenId.HOME_RIDER, ScreenId.UPDATE_NEW, ScreenId.SWITCH_NEW,
+                ScreenId.SPECIALS_NEW, ScreenId.HEART_RATE_NEW, ScreenId.POWER_NEW,
+                ScreenId.TRIO_NEW, ScreenId.VOICE_NEW, ScreenId.LANG_NEW, ScreenId.ZONES_NEW,
             ),
         ),
-        // Asked how Doppio talks before: Light or dark app? goes on to Home (KE-176)
+        // Through with the pages after the update: How should Doppio talk? stands alone (KE-214)
         State(
-            "voice_asked",
-            fresh.copy(state = fresh.state.copy(introDone = true, voiceAsked = true)),
-            only(ScreenId.NIGHT_NEW),
+            "updated",
+            fresh.copy(
+                state = fresh.state.copy(introDone = true, updateSeen = UpdatePages.VERSION),
+            ),
+            only(ScreenId.VOICE_NEW),
+        ),
+        // The power of now on the example of Power (KE-214)
+        State(
+            "power_now",
+            filled,
+            only(ScreenId.POWER_NEW),
+            view = ViewState(example = "0"),
         ),
         State(
             "tap_set",
@@ -729,19 +742,34 @@ object RecordPlan {
             ScreenId.ACCESSIBILITY,
             voiced = times(4, down) + listOf(select, select, down, select, select),
         ),
-        // From the top row, as French and Italian have a row less: the second row picked, then the
-        // first, which the next page then speaks
+        // ● alone through the ten pages after the update, which changes nothing, then Home (KE-214)
+        Walk(
+            "update_pages", true, "fresh", Route(ScreenId.UPDATE_NEW), times(10, select),
+            ScreenId.HOME,
+        ),
+        // One page on and back; the first page is the whole stack, so ◀ closes Doppio
+        Walk(
+            "update_back", true, "fresh", Route(ScreenId.UPDATE_NEW),
+            listOf(select, back, back), null,
+        ),
+        // On the power's page: now picked, then 10 seconds, and Skip over the last page to Home
+        Walk(
+            "update_skip", true, "fresh", Route(ScreenId.SPECIALS_NEW),
+            listOf(select, select, up, up, up, select, down, down, select) + times(4, up) + select,
+            ScreenId.HOME,
+        ),
+        // From the top row, as the ring starts lower in French and Italian: the second row picked,
+        // then the first, which the next page then speaks
         Walk(
             "new_languages", true, "fresh", Route(ScreenId.LANG_NEW),
-            listOf(up, up, down, select, up, up, up, select, select), ScreenId.NIGHT_NEW,
+            listOf(up, up, down, select, up, up, up, select, select), ScreenId.ZONES_NEW,
         ),
         // Into the strip of Automatic and out with the last option; then a dark app, whose pick
-        // folds the strip and goes on to Next, How should Doppio talk?, its Home, and Home (KE-176)
+        // folds the strip and goes on to Next, then How should Doppio talk? and the languages
         Walk(
             "night", true, "fresh", Route(ScreenId.NIGHT_NEW),
-            listOf(down, down, select, down, down, select, down, down, select, select) +
-                times(2, select),
-            ScreenId.HOME,
+            listOf(down, down, select, down, down, select, down, down, select, select, select),
+            ScreenId.LANG_NEW,
         ),
         // Its page in Settings: a pick stays there, Automatic opens its strip again
         Walk(
@@ -755,10 +783,11 @@ object RecordPlan {
             times(4, down) + listOf(select, down, down, select, up, select, back),
             ScreenId.SETTINGS,
         ),
-        // The voice picked, then the other one, which Home then talks in; Next is under the ring
+        // The voice picked, then the other one, which the next page then talks in; Next is under
+        // the ring
         Walk(
             "voice", true, "fresh", Route(ScreenId.VOICE_NEW),
-            listOf(down, down, select, up, up, select, up, select, select), ScreenId.HOME,
+            listOf(down, down, select, up, up, select, up, select, select), ScreenId.LANG_NEW,
         ),
         // Its page in Settings: a pick stays there; opened alone, so ◀ leaves
         Walk(

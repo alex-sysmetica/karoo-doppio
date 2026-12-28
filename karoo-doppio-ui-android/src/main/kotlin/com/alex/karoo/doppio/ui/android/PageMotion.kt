@@ -12,9 +12,9 @@ import android.view.animation.PathInterpolator
 import androidx.core.graphics.withTranslation
 import com.alex.karoo.doppio.ui.Dots
 import com.alex.karoo.doppio.ui.ElementId
+import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.android.elements.DotsView
 import com.alex.karoo.doppio.ui.ShellFrame
-import com.alex.karoo.doppio.ui.VersionLabel
 import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.motion.PageTurn
 
@@ -25,8 +25,9 @@ import com.alex.karoo.doppio.ui.motion.PageTurn
  *   forward to the left, back to the right. The dots stay where they are and their pill stretches
  *   to the next dot ([DotsView][com.alex.karoo.doppio.ui.android.elements.DotsView]), a dot
  *   that the group adds or takes away dropping in or rising out as it goes.
- * - Two other first-run pages (Welcome and the first page of a group, say): the same slide,
- *   the new page's dots coming in with it. A zoom looks bad there.
+ * - Two other first-run pages (Welcome and the first page of a group, say), or two of the pages
+ *   after an update, which have no dots (KE-214): the same slide, the new page's dots, if any,
+ *   coming in with it. A zoom looks bad there.
  * - Any other new page: it zooms in from the centre and fades in over the old one. Back to the
  *   page shown before: the page that leaves zooms out and fades over the one it uncovers.
  * - The pills are not part of it: they are on the host's [PillLayer], over the page that leaves
@@ -97,7 +98,7 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
                 leaving = fromAt,
                 fresh = fresh,
             )
-            old.isFirstRun() && next.isFirstRun() ->
+            old.isInRow() && next.isInRow() ->
                 Plan(Kind.PAGER, forward = !back, fresh = fresh)
             else -> Plan(Kind.ZOOM, forward = !back)
         }
@@ -276,8 +277,9 @@ private fun ShellFrame<*>.dots(): Dots? = screen.elements.firstOrNull { it is Do
 private fun ShellFrame<*>.fixedIds(): Set<ElementId> =
     screen.elements.filter { it.fixed }.map { it.id }.toSet()
 
-/** A first-run page: only those show the version between their bottom pills. */
-private fun ShellFrame<*>.isFirstRun(): Boolean = screen.elements.any { it is VersionLabel }
+/** A page of a row that a static Next pill leads through: of the first run, or after an update. */
+private fun ShellFrame<*>.isInRow(): Boolean =
+    screen.elements.any { it is Pill && it.isStatic }
 
 /** Scales from the middle of the screen, whatever the view's own place. */
 private fun View.zoom(scale: Float, alpha: Float) {

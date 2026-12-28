@@ -17,6 +17,13 @@ class PluralTest {
         check("de", "other one other other other other other other")
     }
 
+    /** Zero is one of them in French. */
+    @Test
+    fun french() = check("fr", "one one other other other other other other")
+
+    @Test
+    fun italian() = check("it", "other one other other other other other other")
+
     @Test
     fun polish() = check("pl", "many one few many many many few many")
 

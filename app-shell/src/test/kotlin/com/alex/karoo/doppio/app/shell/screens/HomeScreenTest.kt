@@ -55,14 +55,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `home` against the fixture in every recorded state and five languages, its walk over the real
+ * `home` against the fixture in every recorded state and language, its walk over the real
  * screens, and what no fixture line holds: the row icons, the news card's parts, ◀, the Style
  * row's layout and colour, and a Blend whose value this build does not know.
  */
 class HomeScreenTest {
     private val en = Lang("en")
 
-    /** Five states in five languages: a state lost from every language fails here too. */
+    /** Five states in every language: a state lost from every language fails here too. */
     @Test
     fun everyLineOfHomeIsTheScreen() {
         val recorded = ScreenFixtures.lines().count { it.screen == ScreenId.HOME }
@@ -366,7 +366,7 @@ internal object HomeFieldChecks {
     }
 
     /**
-     * Compares [screen] with every line of [id] in the five languages through the screen parity
+     * Compares [screen] with every line of [id] in every language through the screen parity
      * runner, what each stop's ● does included, and fails with every difference. Prints the
      * lines compared per state and language. Returns how many lines were compared.
      */

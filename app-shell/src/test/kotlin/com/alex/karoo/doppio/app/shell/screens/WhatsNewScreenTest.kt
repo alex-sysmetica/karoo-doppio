@@ -17,7 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * `whatsnew`: the page equals its fixture lines in every recorded state and five languages, and
+ * `whatsnew`: the page equals its fixture lines in every recorded state and language, and
  * each release is a block, newest first, its bullets split at their line breaks.
  */
 class WhatsNewScreenTest {

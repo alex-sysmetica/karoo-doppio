@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.CardPage
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
 import io.hammerhead.karooext.models.SystemNotification
@@ -29,7 +30,7 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DrawerCardsTest {
-    private val five = listOf("en", "de", "pl", "uk", "ja").map(::Lang)
+    private val langs = LanguageTableGen.rows.map { it.id }
     private val config = ConfigStore(MemoryKeyValue(), "1.0.0")
     private val locale = FakeLocale()
     private val texts = DrawerCardTexts(config, locale, StringTables::strings, PKG)
@@ -76,7 +77,7 @@ class DrawerCardsTest {
 
     @Test
     fun theIdsAreTheSameInEveryLanguageAndNotTheUpdateCards() {
-        val ids = five.map { lang -> texts.cards(CardLook(lang, CardColour.BLUE)).map { it.id } }
+        val ids = langs.map { lang -> texts.cards(CardLook(lang, CardColour.BLUE)).map { it.id } }
             .distinct()
         assertEquals(1, ids.size)
         assertEquals(2, ids.single().toSet().size)
@@ -85,7 +86,7 @@ class DrawerCardsTest {
 
     @Test
     fun eachLanguageTakesItsOwnTable() {
-        for (lang in five) {
+        for (lang in langs) {
             val table = StringTables.strings(lang)
             val cards = texts.cards(CardLook(lang, CardColour.BLUE))
             val pages = listOf(CardPage.STYLE, CardPage.FIELDS)

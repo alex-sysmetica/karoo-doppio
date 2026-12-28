@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PluralId
 import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
 import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
@@ -35,7 +36,7 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class UpdateNoticesTest {
-    private val five = listOf("en", "de", "pl", "uk", "ja").map(::Lang)
+    private val langs = LanguageTableGen.rows.map { it.id }
     private val config = ConfigStore(MemoryKeyValue(), "1.0.0")
     private val locale = FixedLocale("en-US")
 
@@ -50,7 +51,7 @@ class UpdateNoticesTest {
     @Test
     fun thePickedLanguageWinsOverTheKaroos() {
         locale.system.value = "ja-JP"
-        for (lang in five.filter { it.value != "ja" }) {
+        for (lang in langs.filter { it.value != "ja" }) {
             pick(lang)
             assertEquals(tagged(lang), tagged.texts("1.1.0", "1.0.0"))
         }
@@ -62,7 +63,7 @@ class UpdateNoticesTest {
     @Test
     fun noPickFollowsTheKaroosLanguage() {
         pick(null)
-        for (lang in five) {
+        for (lang in langs) {
             for (tag in listOf(lang.value, "${lang.value}-XX", "${lang.value.uppercase()}_XX")) {
                 locale.system.value = tag
                 assertEquals(tag, tagged(lang), tagged.texts("1.1.0", "1.0.0"))
@@ -93,7 +94,7 @@ class UpdateNoticesTest {
     @Test
     fun theVersionsLandInTheirTextsInEveryLanguage() {
         locale.system.value = "en-US"
-        for (lang in five) {
+        for (lang in langs) {
             pick(lang)
             val table = StringTables.strings(lang)
             val card = real.texts("1.10.2", "1.9.0")
@@ -118,7 +119,7 @@ class UpdateNoticesTest {
 
     @Test
     fun theMessageIsTheAppNameASpaceAndTheLatestVersion() {
-        for (lang in five) {
+        for (lang in langs) {
             pick(lang)
             assertEquals("Doppio 1.1.0", real.texts("1.1.0", "1.0.0").message)
             assertEquals("Doppio 2.0.0-rc1", tagged.texts("2.0.0-rc1", "1.0.0").message)

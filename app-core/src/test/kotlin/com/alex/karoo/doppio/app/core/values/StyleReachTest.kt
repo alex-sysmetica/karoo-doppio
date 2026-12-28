@@ -32,7 +32,6 @@ import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.FieldConfig
-import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
@@ -170,19 +169,20 @@ class StyleReachTest {
     @Test
     fun longNamesIsOfferedWhereItShows() {
         val wrap: (StyleSettings) -> StyleSettings = { it.copy(longNames = LongNames.WRAP) }
-        for (lang in listOf("en", "de", "pl", "uk", "ja")) {
-            val names = StringTables.fieldNames(Lang(lang))
+        for (lang in StringTables.langs) {
+            val names = StringTables.fieldNames(lang)
             val configs = mains.flatMap {
                 listOf(FieldConfig(main = it), FieldConfig(main = it, second = other(it)))
             }
             val (long, short) = configs.partition { reach(it, names).longNames }
             for (config in short) {
-                assertEquals("$lang $config", emptyList<String>(), words(config, names, wrap))
+                val drawn = words(config, names, wrap)
+                assertEquals("${lang.value} $config", emptyList<String>(), drawn)
             }
             for (config in long.filterNot(::switches)) {
-                assertTrue("$lang $config", words(config, names, wrap).isNotEmpty())
+                assertTrue("${lang.value} $config", words(config, names, wrap).isNotEmpty())
             }
-            assertTrue("$lang: ${long.size} long, ${short.size} short", long.isNotEmpty())
+            assertTrue("${lang.value}: ${long.size} long, ${short.size} short", long.isNotEmpty())
         }
     }
 

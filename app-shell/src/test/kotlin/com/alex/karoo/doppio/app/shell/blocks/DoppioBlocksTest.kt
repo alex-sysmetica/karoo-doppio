@@ -42,7 +42,7 @@ import org.junit.Test
 /**
  * Doppio's blocks against the fixture: each block, built inside the context of a line, gives the
  * same elements and stops as that part of the line, on every screen and state that uses it, in the
- * five languages. Through them the kit's blocks they lay out with are proven on the fixtures too.
+ * languages. Through them the kit's blocks they lay out with are proven on the fixtures too.
  */
 class DoppioBlocksTest {
     @Test

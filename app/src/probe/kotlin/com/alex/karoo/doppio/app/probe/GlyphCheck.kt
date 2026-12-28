@@ -30,7 +30,7 @@ object GlyphCheck {
     /** Added to the catalogue samples: the characters of the value formats. */
     private const val EXTRA = "%/h-"
 
-    /** The 12-hour marks of the five languages, checked whole and per character. */
+    /** The 12-hour marks of the languages, checked whole and per character. */
     private val MARKS = listOf("A", "M", "P", "дп", "пп", "午前", "午後")
 
     /** The text size of the advance and ink dump, in px. */

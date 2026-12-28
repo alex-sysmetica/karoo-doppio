@@ -41,8 +41,8 @@ import java.time.ZoneOffset
  *   −3 … +3, Secondary font, the bolds.
  * - [PLAN_FIELDS]: the fields whose plans (ops and colours) are recorded too, with their digits
  *   replaced 0 … 9 under two looks, and, under Header, a held second value.
- * - [names]: every field name in five languages, in a cell of each label size.
- * - [words]: the field's own words in five languages. Only their measurements are recorded.
+ * - [names]: every field name in every language, in a cell of each label size.
+ * - [words]: the field's own words in every language. Only their measurements are recorded.
  */
 object FieldCases {
     val catalogue: Catalogue = TableCatalogue(ValueTableGen, GroupTableGen, HouseBlendTableGen)

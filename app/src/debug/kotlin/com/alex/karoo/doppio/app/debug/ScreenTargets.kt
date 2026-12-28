@@ -72,7 +72,7 @@ internal object ScreenTargets {
     fun lang(value: String?): Lang? = LANGS.firstOrNull { it.value == value }
 
     /**
-     * The languages a comma-separated [value] names, all five for `null`; `null` when one of them
+     * The languages a comma-separated [value] names, all for `null`; `null` when one of them
      * is no language.
      */
     fun langs(value: String?): List<Lang>? {

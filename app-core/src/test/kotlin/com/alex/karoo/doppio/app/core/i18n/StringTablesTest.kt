@@ -6,6 +6,10 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringsDe
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsDeMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsEn
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsEnMechanic
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsFr
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsFrMechanic
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsIt
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsItMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsJa
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsJaMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsPl
@@ -26,13 +30,13 @@ import java.util.Locale
 /**
  * The string tables: every shipped and spoken id has a value in every language, the
  * placeholder sets of a template are equal in all, the plural forms are complete, and the
- * English-only ids and the languages without texts of their own ([StringTables.standIns]) are
- * listed on every run and fail with `doppio.strictStrings=true`.
+ * English-only ids are listed on every run and fail with `doppio.strictStrings=true`.
  */
 class StringTablesTest {
-    private val rows: Map<Lang, StringRows> =
-        listOf(StringsEn.rows, StringsDe.rows, StringsPl.rows, StringsUk.rows, StringsJa.rows)
-            .associateBy { it.lang }
+    private val rows: Map<Lang, StringRows> = listOf(
+        StringsEn.rows, StringsDe.rows, StringsFr.rows, StringsIt.rows, StringsPl.rows,
+        StringsUk.rows, StringsJa.rows,
+    ).associateBy { it.lang }
 
     /** The mechanic's tables, in the languages that have one (KE-189). */
     private val mechanics: Map<Lang, Strings> = StringTables.langs
@@ -43,8 +47,9 @@ class StringTablesTest {
      * only in the rows: [Strings.plural] takes the form "other" in its place.
      */
     private val tables: Map<String, StringRows> = rows.mapKeys { it.key.value } + listOf(
-        StringsEnMechanic.rows, StringsDeMechanic.rows, StringsPlMechanic.rows,
-        StringsUkMechanic.rows, StringsJaMechanic.rows,
+        StringsEnMechanic.rows, StringsDeMechanic.rows, StringsFrMechanic.rows,
+        StringsItMechanic.rows, StringsPlMechanic.rows, StringsUkMechanic.rows,
+        StringsJaMechanic.rows,
     ).associateBy { "${it.lang.value} mechanic" }
 
     private fun placeholders(text: String): Set<String> =
@@ -121,8 +126,8 @@ class StringTablesTest {
     fun theIntroductionCountsTheBlends() {
         assertEquals("the words below are for this count", 15, Blends.COUNT)
         val words = mapOf(
-            "en" to "fifteen", "de" to "fünfzehn", "pl" to "piętnaście", "uk" to "п’ятнадцять",
-            "ja" to "15",
+            "en" to "fifteen", "de" to "fünfzehn", "fr" to "quinze", "it" to "quindici",
+            "pl" to "piętnaście", "uk" to "п’ятнадцять", "ja" to "15",
         )
         val tables = StringTables.langs.map { it to StringTables.strings(it) } + mechanics.toList()
         for ((lang, table) in tables) {
@@ -180,9 +185,7 @@ class StringTablesTest {
 
     @Test
     fun pluralFormsAreComplete() {
-        // A stand-in has no table of its own: it answers with the English rows.
-        val own = StringTables.langs - StringTables.standIns.toSet()
-        assertEquals("every table is here", 2 * own.size, tables.size)
+        assertEquals("every table is here", 2 * StringTables.langs.size, tables.size)
         val lacking = mutableListOf<String>()
         for ((table, r) in tables) {
             val categories = (0..1000).map { Plural.category(r.lang, it) }.toSet()
@@ -243,16 +246,6 @@ class StringTablesTest {
         println("StringTablesTest: ${ids.size} id(s) in English only: ${ids.joinToString()}")
         if (System.getProperty("doppio.strictStrings") == "true" && ids.isNotEmpty()) {
             fail("doppio.strictStrings=true: these ids ship in English only: ${ids.joinToString()}")
-        }
-    }
-
-    /** A language the app offers in English words only: fine for a trial, never for a release. */
-    @Test
-    fun languagesWithoutTextsAreListedAndFailWhenStrict() {
-        val langs = StringTables.standIns.map { it.value }
-        println("StringTablesTest: ${langs.size} language(s) without texts: $langs")
-        if (System.getProperty("doppio.strictStrings") == "true" && langs.isNotEmpty()) {
-            fail("doppio.strictStrings=true: no texts of their own yet: $langs")
         }
     }
 }

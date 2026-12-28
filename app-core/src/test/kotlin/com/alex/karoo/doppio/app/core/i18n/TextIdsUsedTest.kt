@@ -9,14 +9,14 @@ import org.junit.Test
 
 /**
  * Every text of the string tables is used (KE-163): an id that no main source names keeps rows in
- * five languages which no rider can see, and someone goes on translating them.
+ * several languages which no rider can see, and someone goes on translating them.
  *
  * A use is the constant, `StringIds.X` or `PluralIds.X`, or the id in quotes, `StringId("x")`,
  * as the value, preset, language, colour and release tables write it. The `i18n/gen` tables
  * themselves do not count, and neither do tests and debug sources.
  *
- * A failure names the ids: delete each from its list and its constant, and its row from the five
- * tables. The files read are not inputs of this test task, so Gradle may skip it as up to date:
+ * A failure names the ids: delete each from its list and its constant, and its row from every
+ * table. The files read are not inputs of this test task, so Gradle may skip it as up to date:
  * run it with `--rerun`, as the local check does.
  */
 class TextIdsUsedTest {

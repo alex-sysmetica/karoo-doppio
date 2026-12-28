@@ -2,6 +2,8 @@ package com.alex.karoo.doppio.app.core.i18n
 
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNamesDe
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNamesEn
+import com.alex.karoo.doppio.app.core.i18n.gen.FieldNamesFr
+import com.alex.karoo.doppio.app.core.i18n.gen.FieldNamesIt
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNamesJa
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNamesPl
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNamesUk
@@ -9,6 +11,10 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringsDe
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsDeMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsEn
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsEnMechanic
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsFr
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsFrMechanic
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsIt
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsItMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsJa
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsJaMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsPl
@@ -16,7 +22,6 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringsPlMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsUk
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsUkMechanic
 import com.alex.karoo.doppio.app.core.model.Lang
-import com.alex.karoo.doppio.app.core.model.gen.LangIds
 
 /**
  * The two voices of one language: the barista's in [cafe], Doppio's own, and the
@@ -29,33 +34,23 @@ data class Voices(val cafe: Strings, val mechanic: Strings)
  * [LangRule] never returns one.
  */
 object StringTables {
-    /**
-     * The languages the app offers and has no texts for yet (KE-205): each answers with the
-     * English ones under its own name. A release is refused while one is left here
-     * (`StringTablesTest` with `doppio.strictStrings`).
-     */
-    internal val standIns: List<Lang> = listOf(LangIds.FR, LangIds.IT)
-
-    private val stringsByLang: Map<Lang, Strings> = (
-        listOf(StringsEn, StringsDe, StringsPl, StringsUk, StringsJa) +
-            standIns.map { EnglishStrings(it, StringsEn) }
-        ).associateBy { it.lang }
+    private val stringsByLang: Map<Lang, Strings> =
+        listOf(StringsEn, StringsDe, StringsFr, StringsIt, StringsPl, StringsUk, StringsJa)
+            .associateBy { it.lang }
 
     /**
      * The mechanic's texts, by language: all have them (KE-193). A language without them here
      * has one voice, the café: the app then neither asks for a voice nor shows its row.
      */
-    private val mechanicByLang: Map<Lang, Strings> = (
-        listOf(
-            StringsEnMechanic, StringsDeMechanic, StringsPlMechanic, StringsUkMechanic,
-            StringsJaMechanic,
-        ) + standIns.map { EnglishStrings(it, StringsEnMechanic) }
-        ).associateBy { it.lang }
+    private val mechanicByLang: Map<Lang, Strings> = listOf(
+        StringsEnMechanic, StringsDeMechanic, StringsFrMechanic, StringsItMechanic,
+        StringsPlMechanic, StringsUkMechanic, StringsJaMechanic,
+    ).associateBy { it.lang }
 
-    private val fieldNamesByLang: Map<Lang, FieldNames> = (
-        listOf(FieldNamesEn, FieldNamesDe, FieldNamesPl, FieldNamesUk, FieldNamesJa) +
-            standIns.map(::EnglishFieldNames)
-        ).associateBy { it.lang }
+    private val fieldNamesByLang: Map<Lang, FieldNames> = listOf(
+        FieldNamesEn, FieldNamesDe, FieldNamesFr, FieldNamesIt, FieldNamesPl, FieldNamesUk,
+        FieldNamesJa,
+    ).associateBy { it.lang }
 
     /** The languages of the tables, English first: the languages [LangRule] knows. */
     internal val langs: List<Lang> = stringsByLang.keys.toList()
@@ -77,9 +72,3 @@ object StringTables {
 
     fun fieldNames(lang: Lang): FieldNames = fieldNamesByLang[lang] ?: FieldNamesEn
 }
-
-/** The English texts of [from] under the name of [lang]: a stand-in ([StringTables.standIns]). */
-private class EnglishStrings(override val lang: Lang, from: Strings) : Strings by from
-
-/** The English field names under the name of [lang]: a stand-in ([StringTables.standIns]). */
-private class EnglishFieldNames(override val lang: Lang) : FieldNames by FieldNamesEn

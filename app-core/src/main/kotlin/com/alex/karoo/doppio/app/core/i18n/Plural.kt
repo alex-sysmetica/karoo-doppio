@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.core.i18n
 
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsFr
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsJa
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsPl
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsUk
@@ -13,7 +14,8 @@ import kotlin.math.abs
  *
  * | Languages | Categories |
  * |---|---|
- * | `en`, `de` | one, other |
+ * | `en`, `de`, `it` | one, other |
+ * | `fr` | one (0 is one of them), other |
  * | `pl`, `uk` | one, few, many (other is for fractions, which no count has) |
  * | `ja` | other |
  *
@@ -32,6 +34,7 @@ object Plural {
         val mod100 = i % 100
         return when (lang) {
             StringsJa.lang -> OTHER
+            StringsFr.lang -> if (i <= 1L) ONE else OTHER
             StringsPl.lang -> when {
                 i == 1L -> ONE
                 mod10 in 2L..4L && mod100 !in 12L..14L -> FEW

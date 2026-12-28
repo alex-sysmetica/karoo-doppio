@@ -43,7 +43,7 @@ import kotlinx.serialization.json.put
  *   Header (`held`), and Baseline's main size under Same for all per cell (`same`).
  * - `plans.jsonl.gz`: the plans of [FieldCases.PLAN_FIELDS], the fields without data and the
  *   extras, each with the hex of every op in both themes; and the lone zone chips.
- * - `names.jsonl.gz`: every name in five languages, in a cell of each label size, beside 0, 1 or
+ * - `names.jsonl.gz`: every name in every language, in a cell of each label size, beside 0, 1 or
  *   2 icons, each way of Long names, as Baseline and as Header lay it out.
  *
  * Plain Kotlin: the debug app runs it; a JVM test runs it on stand-in metrics.

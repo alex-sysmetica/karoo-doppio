@@ -20,7 +20,7 @@ class CoverageTest {
 
     @Test
     fun everyLanguageHasStringsFieldNamesAndAPluralRule() {
-        val all = listOf("en", "de", "pl", "uk", "ja", "fr", "it")
+        val all = listOf("en", "de", "fr", "it", "pl", "uk", "ja")
         assertEquals(all, StringTables.langs.map { it.value })
         for (lang in StringTables.langs) {
             val strings = StringTables.strings(lang)

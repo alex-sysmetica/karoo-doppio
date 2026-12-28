@@ -9,7 +9,7 @@
 
 *Doppio* is Italian for double, and how you order two shots of espresso in one cup.
 
-[Download](#-download) · [What it does](#-two-numbers-one-field) · [House blends](#-house-blends-each-with-a-reason) · [Set it up](#-set-it-up) · [What's next](#-whats-next) · [Help build it](#-help-build-doppio)
+[doppiocycling.com](https://doppiocycling.com) · [Download](#-download) · [What it does](#-two-numbers-one-field) · [House blends](#-house-blends-each-with-a-reason) · [Set it up](#-set-it-up) · [What's next](#-whats-next) · [Help build it](#-help-build-doppio)
 
 <br>
 
@@ -215,6 +215,8 @@ You set it all up on the Karoo itself, in an app that looks and works like the r
 
 ## 🚲 Set it up
 
+With pictures, and an example for a long day: [Set up your first field, step by step](https://doppiocycling.com/blog/set-up-data-fields).
+
 ### Put a field on a ride page
 
 1. On the Karoo, open Profiles, then a profile and a data page.
@@ -227,6 +229,8 @@ You set it all up on the Karoo itself, in an app that looks and works like the r
 2. Go to Fields.
 3. Pick the field you added.
 4. Pour a house blend, or choose a main value and a second one.
+
+In a hurry? Tap the empty field on your ride page. It opens its own page in Doppio.
 
 ### Update or remove
 

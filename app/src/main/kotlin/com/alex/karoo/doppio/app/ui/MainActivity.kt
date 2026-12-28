@@ -69,12 +69,13 @@ import timber.log.Timber
  * - A [PageLink] action opens its page alone: the stack becomes that one entry, so ◀ closes
  *   Doppio and the rider is back where they were (KE-113). It comes from a Control Center card's
  *   Open, or from a tap on a ride field (KE-38), which carries [PageLink.EXTRA_TAPPED], its number
- *   in [PageLink.EXTRA_SLOT] ([PageLink.route] says which page that opens), and for Open this
- *   field the field's size in [PageLink.EXTRA_CELL]. Before the first run is done a card opens
- *   nothing of its own: the app starts, or stays, as from its icon; a ride field's tap opens its
- *   page all the same (KE-119). A card's start asks for the cards again (`AppGraph.cardsAgain`),
- *   as the Karoo removed the one that was tapped; a tap's leaves them as they are. A later start
- *   from the app's icon opens Home over such a page, not the page again (KE-163).
+ *   in [PageLink.EXTRA_SLOT] or [PageLink.EXTRA_SPECIAL] ([PageLink.route] says which page that
+ *   opens), and for Open this field the field's size in [PageLink.EXTRA_CELL]. Before the first
+ *   run is done a card opens nothing of its own: the app starts, or stays, as from its icon; a
+ *   ride field's tap opens its page all the same (KE-119). A card's start asks for the cards again
+ *   (`AppGraph.cardsAgain`), as the Karoo removed the one that was tapped; a tap's leaves them as
+ *   they are. A later start from the app's icon opens Home over such a page, not the page again
+ *   (KE-163).
  * - In a debug build only, the extras [EXTRA_ROUTE] and [EXTRA_VIEW] open a screen directly: the
  *   stack becomes one entry for the route, with that picker view, focus on the frame's start
  *   stop, scroll 0, the ring hidden and `moved` false.
@@ -221,12 +222,18 @@ class MainActivity : Activity() {
             if (!tapped) graph.cardsAgain.ask()
             val introDone = graph.config.state.value.introDone
             val slot = intent.getIntExtra(PageLink.EXTRA_SLOT, 0)
+            val special = intent.getIntExtra(PageLink.EXTRA_SPECIAL, 0)
             // After a tap the first run still comes at the next start from the launcher.
             val opens = PageLink.opensNow(tapped, introDone)
-            log.d { "ui.link $link slot=$slot tapped=$tapped introDone=$introDone opens=$opens" }
+            log.d {
+                "ui.link $link slot=$slot special=$special tapped=$tapped " +
+                    "introDone=$introDone opens=$opens"
+            }
             if (!opens) return null
             val cell = intent.getStringExtra(PageLink.EXTRA_CELL)
-            return linked(link, link.route(slot, graph.config.fields.value), cell)
+            val config = graph.config
+            val route = link.route(slot, config.fields.value, special, config.specials.value)
+            return linked(link, route, cell)
         }
         if (BuildConfig.DEBUG) {
             val route = intent.getStringExtra(EXTRA_ROUTE) ?: return null

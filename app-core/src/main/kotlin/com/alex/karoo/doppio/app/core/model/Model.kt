@@ -89,12 +89,14 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
  * [kind] absent: an empty place. [cards]: what each card shows, [Specials.CARDS] of them, the left
  * one first. The left card stands alone where the field has no room for all, so the field's On tap
  * and Bell volume are kept in it; the others have none, and no card has an icon of its tap.
- * [names]: what a name becomes that is too long for its card.
+ * [names]: what a name becomes that is too long for its card. [style]: the settings of the style
+ * that are this field's own, for all its cards (KE-209).
  */
 data class SpecialConfig(
     val kind: SpecialId? = null,
     val cards: List<FieldConfig> = List(Specials.CARDS) { FieldConfig() },
     val names: CardNames = CardNames.SHORT,
+    val style: StylePatch? = null,
 ) {
     init {
         require(cards.size == Specials.CARDS) { "SpecialConfig: ${cards.size} cards" }
@@ -102,8 +104,8 @@ data class SpecialConfig(
 }
 
 /**
- * The style of a specialty field's cards side by side: that of all Blends, always laid out as
- * Header, which cards so narrow are made for.
+ * This style as the cards of a specialty field have it side by side: always laid out as Header,
+ * which cards so narrow are made for.
  */
 fun StyleSettings.onCards(): StyleSettings = copy(layout = Layout.HEADER)
 
@@ -164,10 +166,11 @@ data class StyleSettings(
 )
 
 /**
- * The style settings one Blend has of its own ([FieldConfig.style], KE-199): every field of
- * [StyleSettings], nullable. `null` follows the style of all Blends. `OwnStyle` makes one from the
- * rider's changes, `withOwn` lays it over the style, and the codec stores it under the same key
- * names as [StyleSettings]: a new field goes into all three.
+ * The style settings one field has of its own ([FieldConfig.style], KE-199, and
+ * [SpecialConfig.style], KE-209): every field of [StyleSettings], nullable. `null` follows the
+ * style of all Blends. `OwnStyle` makes one from the rider's changes, `withOwn` lays it over the
+ * style, and the codec stores it under the same key names as [StyleSettings]: a new field goes into
+ * all three.
  */
 data class StylePatch(
     val layout: Layout? = null,

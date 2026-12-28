@@ -1,9 +1,11 @@
 package com.alex.karoo.doppio.app
 
+import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
@@ -72,6 +74,30 @@ class PageLinkTest {
         // Blend 3 has a style of its own, and a tap on specialty field 3 does not open it.
         val style = TapTarget(PageLink.STYLE, place)
         assertEquals(Route(ScreenId.STYLE), style.link.at(style.number))
+    }
+
+    /** The same for a specialty field with a style of its own (KE-209). */
+    @Test
+    fun aTapOnATrioOpensTheStyleThatChangesIt() {
+        val fields = List(Blends.COUNT) {
+            FieldConfig(ValueId("SPEED"), style = StylePatch(layout = Layout.HEADER))
+        }
+        val own = SpecialConfig(style = StylePatch(highlight = Highlight.SECONDARY))
+        val specials = List(Specials.COUNT) { if (it == 1) own else SpecialConfig() }
+        for (n in 1..Specials.COUNT) {
+            val tap = TapTarget(PageLink.STYLE, SpecialSlot(n))
+            assertEquals(
+                Route(ScreenId.STYLE, special = SpecialSlot(n).takeIf { n == 2 }),
+                tap.link.route(tap.number, fields, tap.special, specials),
+            )
+        }
+        // No other tap carries a place, and a number that is none opens the shared page.
+        assertEquals(0, TapTarget(PageLink.STYLE, Slot(2)).special)
+        assertEquals(0, TapTarget(PageLink.SPECIAL, SpecialSlot(2)).special)
+        assertEquals(0, TapTarget(PageLink.FIELDS, SpecialSlot(2)).special)
+        for (n in listOf(-1, 0, Specials.COUNT + 1)) {
+            assertEquals(Route(ScreenId.STYLE), PageLink.STYLE.route(0, fields, n, specials))
+        }
     }
 
     private companion object {

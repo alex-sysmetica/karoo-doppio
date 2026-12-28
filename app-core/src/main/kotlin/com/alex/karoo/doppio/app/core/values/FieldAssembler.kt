@@ -236,14 +236,19 @@ object FieldAssembler {
     }
 
     /**
-     * The style of a specialty field ([onCards], KE-201), where [style] is that of all Blends. In
-     * a field so high that each card is a row of its own, a row is as a Blend there: it has
-     * [style] as it is ([FieldStyle.inRows]). Which card has a bar per zone is in its content
-     * ([FieldContent.Cards.meters]).
+     * The style of a specialty field ([onCards], KE-201), where [style] is that of all Blends, or
+     * for a field with settings of its own that style with them over it (KE-209), and [all] that of
+     * all Blends. In a field so high that each card is a row of its own, a row is as a Blend there:
+     * it has [style] as it is ([FieldStyle.inRows]). Which card has a bar per zone is in its
+     * content ([FieldContent.Cards.meters]).
      */
-    fun specialStyle(style: StyleSettings, app: AppSettings): FieldStyle {
+    fun specialStyle(
+        style: StyleSettings,
+        app: AppSettings,
+        all: StyleSettings = style,
+    ): FieldStyle {
         val cards = style(style.onCards(), app)
-        return cards.copy(inRows = style(style, app).takeIf { it != cards })
+        return cards.copy(inRows = style(style, app, all).takeIf { it != cards })
     }
 
     /** The colours of [style], as [FieldAssembler.style] gives the rest of it. */

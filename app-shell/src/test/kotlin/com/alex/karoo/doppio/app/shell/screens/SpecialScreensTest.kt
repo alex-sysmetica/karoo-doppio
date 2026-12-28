@@ -193,12 +193,13 @@ class SpecialScreensTest {
     // A Trio's page.
 
     @Test
-    fun aTriosPageHasARowForEachCardOnTapLongNamesAndClear() {
+    fun aTriosPageHasARowForEachCardStyleOnTapLongNamesAndClear() {
         val editor = FakeEditor(trio)
         val frame = build(editor, place(1))
         assertEquals("TRIO 1", title(frame))
         assertEquals(
-            listOf("rCard0", "rCard1", "rCard2", "rTap", "names", "names-0", "names-1", "clear"),
+            listOf("rCard0", "rCard1", "rCard2", "rStyle", "rTap") +
+                listOf("names", "names-0", "names-1", "clear"),
             frame.stops.map { it.id.id },
         )
         for (i in 0..2) assertEquals(Outcome(go = card(i)), press(editor, place(1), "rCard$i"))

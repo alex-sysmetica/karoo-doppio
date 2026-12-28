@@ -11,10 +11,11 @@ import com.alex.karoo.doppio.ui.Destination
 /**
  * Where a stack entry points: a screen and its arguments. [slot]: the Blend that `field`,
  * `blends`, `pickValue` and `onTap` read or write; `style`, `presets` and `colour` with one are
- * that Blend's own, without one those of all Blends (KE-199). [role]: which value `pickValue`
- * fills. [special]: the specialty field a page is about in place of a Blend, and [card] the one of
- * its cards, from 0, that `specialCard`, `blends` and `pickValue` are for (KE-201). The app pushes
- * only routes, so `Screens` and the controller cast an entry's route back to [Route].
+ * that Blend's own, without one those of all Blends (KE-199). `style` and `colour` with a
+ * [special] are that specialty field's (KE-209). [role]: which value `pickValue` fills.
+ * [special]: the specialty field a page is about in place of a Blend, and [card] the one of its
+ * cards, from 0, that `specialCard`, `blends` and `pickValue` are for (KE-201). The app pushes only
+ * routes, so `Screens` and the controller cast an entry's route back to [Route].
  */
 data class Route(
     val screen: ScreenId,

@@ -23,10 +23,9 @@ import com.alex.karoo.doppio.ui.kit.Dims
 /**
  * The screens `tint` and `colour`: the example and the twelve colours, through [swatchGrid].
  * `tint` is the setup's Match your kit, with a Baseline and a Header field side by side; its Next
- * goes on to `night`. `colour` is its
- * Settings twin: from the title bar down one band of the drafting paper, with one field in the
- * rider's own style and the page's line under it; with a Blend in its route it is that Blend's own
- * colour (KE-199).
+ * goes on to `night`. `colour` is its Settings twin: from the title bar down one band of the
+ * drafting paper, with one field in the rider's own style and the page's line under it; with a
+ * Blend or a specialty field in its route it is that field's own colour (KE-199, KE-209).
  *
  * Both start on the swatch of the stored colour. A colour this build draws but does not offer
  * has no swatch: the page starts on the first one. The block sets it.

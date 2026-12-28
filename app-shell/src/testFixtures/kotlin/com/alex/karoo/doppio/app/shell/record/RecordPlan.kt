@@ -168,6 +168,22 @@ object RecordPlan {
         ).let { it + fresh.specials.drop(it.size) },
     )
 
+    /** `trio_style`: `trio` with a style of its own on each of the two fields (KE-209). */
+    private val trioStyle: UiState = trio.copy(
+        specials = trio.specials.mapIndexed { i, special ->
+            when (i) {
+                0 -> special.copy(
+                    style = StylePatch(
+                        colour = ColourId("cherry"), highlight = Highlight.SECONDARY,
+                        secondaryLine = Line.ABOVE,
+                    ),
+                )
+                2 -> special.copy(style = StylePatch(zoneColours = ZoneColours.ONE))
+                else -> special
+            }
+        },
+    )
+
     private fun only(vararg ids: ScreenId) = Screens.Only(ids.toList())
 
     private fun style(f: (com.alex.karoo.doppio.app.core.model.StyleSettings) ->
@@ -281,6 +297,15 @@ object RecordPlan {
             only(
                 ScreenId.HOME, ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.SPECIAL_CARD,
                 ScreenId.BLENDS, ScreenId.PICK_VALUE, ScreenId.ON_TAP,
+            ),
+        ),
+        // A style of a Trio's own (KE-209), and its pages
+        State(
+            TRIO_STYLE,
+            trioStyle,
+            only(
+                ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.STYLE, ScreenId.COLOUR,
+                ScreenId.BLENDS,
             ),
         ),
         State(
@@ -434,7 +459,7 @@ object RecordPlan {
      * Header, whose icons are its own, beside an auto-switch value, whose sides are taken, and with
      * a zone, whose detail is on the second value's page. In `own_style` the style pages are those
      * of its five Blends, not of all fields. In `trio` the same pages are those of the middle card
-     * of a specialty field.
+     * of a specialty field, and in `trio_style` the style pages those of its two fields.
      */
     fun routes(state: String, screen: ScreenId): List<Route> {
         val first = SpecialSlot(1)
@@ -450,6 +475,15 @@ object RecordPlan {
                 ScreenId.ON_TAP -> return listOf(1, 3).map {
                     Route(screen, special = SpecialSlot(it), card = 0)
                 }
+                else -> Unit
+            }
+        }
+        if (state == TRIO_STYLE) {
+            val both = listOf(first, SpecialSlot(3))
+            when (screen) {
+                ScreenId.SPECIAL, ScreenId.STYLE -> return both.map { Route(screen, special = it) }
+                ScreenId.COLOUR -> return listOf(Route(screen, special = first))
+                ScreenId.BLENDS -> return listOf(Route(screen, special = first, card = 1))
                 else -> Unit
             }
         }
@@ -475,6 +509,8 @@ object RecordPlan {
     private const val OWN_STYLE = "own_style"
 
     private const val TRIO = "trio"
+
+    private const val TRIO_STYLE = "trio_style"
 
     private val BOTH_ROLES = setOf(
         "filled", "fields_en", "header_bar_off", "auto", "auto_filter", "zone_both", "zone_tenths",
@@ -694,6 +730,13 @@ object RecordPlan {
             "trio", true, "fresh", Route(ScreenId.SPECIALS),
             listOf(down, select, down, select, select, down, select, back, back, back),
             ScreenId.SPECIALS,
+        ),
+        // A Trio's Style row (KE-209), as own_style
+        Walk(
+            "trio_style", false, "trio", Route(ScreenId.SPECIAL, special = SpecialSlot(1)),
+            times(4, down) + listOf(select, select, down, select, back, back) +
+                listOf(select, tap("shared"), down, back),
+            ScreenId.SPECIAL,
         ),
         Walk(
             "card_colour", true, "fresh", Route(ScreenId.SETTINGS),

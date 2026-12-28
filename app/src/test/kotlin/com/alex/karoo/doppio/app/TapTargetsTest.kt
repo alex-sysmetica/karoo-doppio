@@ -96,8 +96,8 @@ class TapTargetsTest {
     }
 
     /**
-     * Every page, field and size has a request code of its own: none opens another's page. Any
-     * other page than its own opens alike from every specialty field.
+     * Every page, field and size has a request code of its own: none opens another's page. From a
+     * specialty field Style may be its own, and the list of Blends opens alike from every one.
      */
     @Test
     fun noTwoTargetsShareARequestCode() {
@@ -107,7 +107,8 @@ class TapTargetsTest {
         }
         val specials = (1..Specials.COUNT).flatMap { n ->
             cells.map { TapTarget(PageLink.SPECIAL, SpecialSlot(n), it) }
-        } + listOf(PageLink.FIELDS, PageLink.STYLE).map { TapTarget(it, SpecialSlot(2)) }
+        } + (1..Specials.COUNT).map { TapTarget(PageLink.STYLE, SpecialSlot(it)) } +
+            TapTarget(PageLink.FIELDS, SpecialSlot(2))
         val all = targets.filter { it.link != PageLink.SPECIAL } + specials
         assertEquals(all.size, all.map { it.requestCode }.toSet().size)
     }

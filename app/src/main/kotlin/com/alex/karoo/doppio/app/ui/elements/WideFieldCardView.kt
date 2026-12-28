@@ -14,15 +14,17 @@ import com.alex.karoo.doppio.ui.android.elements.ElementView
 import com.alex.karoo.doppio.ui.android.elements.FocusLook
 import com.alex.karoo.doppio.ui.android.elements.MarkSlot
 import com.alex.karoo.doppio.ui.android.elements.Marks
+import com.alex.karoo.doppio.ui.android.elements.TagMark
 import com.alex.karoo.doppio.ui.android.elements.UiDeps
 import com.alex.karoo.doppio.ui.android.elements.speakOrHide
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import kotlin.math.floor
 
 /**
  * The view of [WideFieldCard] (KE-201), on the look of a list's card: the full-width field at the
- * top, the title lines and the second lines under it, and the chevron at the right in the middle
- * of the texts. The lines come split: the card is as high as they need.
+ * top, the title lines, the second lines and the tags under it, and the chevron at the right in
+ * the middle of these. The lines come split: the card is as high as they need.
  *
  * The registry makes the view with the field deps; no layout file inflates it.
  */
@@ -33,6 +35,7 @@ class WideFieldCardView(context: Context, fieldDeps: FieldDeps) :
     private val slot = PreviewSlot(fieldDeps, context) {}
     private val title = TextPen()
     private val sub = TextPen()
+    private var tags = emptyList<TagMark>()
     private var card: WideFieldCard? = null
     private var deps: UiDeps? = null
 
@@ -53,6 +56,8 @@ class WideFieldCardView(context: Context, fieldDeps: FieldDeps) :
         val palette = deps.palette
         title.set(deps.fonts, TextStyle.TITLE, palette.text)
         sub.set(deps.fonts, TextStyle.SUB, chrome.subColour(palette, selected = false))
+        if (tags.size != e.tags.size) tags = e.tags.map { TagMark() }
+        tags.forEachIndexed { i, mark -> mark.bind(e.tags[i], deps) }
         val scale = WideFieldCard.SCALE.toFloat()
         slot.host.layoutParams = childParams(WideFieldCard.FIELD_W.toFloat(), SpecialCell.H * scale)
         slot.show(e.field, CardLook.CARD, scale, bone = palette.fill)
@@ -76,6 +81,8 @@ class WideFieldCardView(context: Context, fieldDeps: FieldDeps) :
             sub.draw(canvas, line, PAD, top, 0f, SUB_PITCH)
             top += SUB_PITCH
         }
+        tags.forEachIndexed { i, tag -> tag.draw(canvas, PAD, top + i * TAG_PITCH + TAG_LINE / 2) }
+        top += Heights.tags(tags.size).toFloat()
         val x = w - PAD - CHEVRON_W / 2
         // On a whole px, so that the mark stays sharp.
         val y = floor((texts.toFloat() + top) / 2)
@@ -88,6 +95,10 @@ class WideFieldCardView(context: Context, fieldDeps: FieldDeps) :
         const val RING = CardChrome.LIST_RADIUS.toInt() + Dims.RING_GAP + Dims.RING
         val TITLE_PITCH = TextStyle.TITLE.pitchPx.toFloat()
         val SUB_PITCH = TextStyle.SUB.pitchPx.toFloat()
+
+        /** A tag under the lines, with the room round it, and from one to the next. */
+        const val TAG_LINE = Heights.TAG_LINE.toFloat()
+        const val TAG_PITCH = Heights.TAG_PITCH.toFloat()
 
         /** The chevron's column at the right: narrower than its mark's slot. */
         const val CHEVRON_W = 12f

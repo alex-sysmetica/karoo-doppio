@@ -92,11 +92,7 @@ object FieldsScreen : Screen<BuildCtx> {
     /** The tags of a Blend that pours, in their order. An empty cup has none. */
     private fun tagsOf(ctx: BuildCtx, config: FieldConfig): List<FieldTag> {
         if (!config.pours(ctx.catalogue)) return emptyList()
-        val values = listOfNotNull(config.main, config.second).map(ctx.catalogue::byId)
-        return listOfNotNull(
-            values.firstNotNullOfOrNull(FieldTag::of),
-            FieldTag.CUSTOM_STYLE.takeIf { config.hasOwnStyle },
-        )
+        return FieldTag.ofField(ctx, listOf(config), config.hasOwnStyle)
     }
 
     /** Both value names, the main's name alone for a single shot, or Empty cup. */

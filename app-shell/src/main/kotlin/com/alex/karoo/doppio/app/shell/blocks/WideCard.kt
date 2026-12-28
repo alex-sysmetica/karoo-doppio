@@ -17,7 +17,9 @@ import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
-/** The card [id] with the full-width [field] over [title] and [sub]; ● answers with [press]. */
+/**
+ * The card [id] with the full-width [field] over [title], [sub] and [tags]; ● answers with [press].
+ */
 internal fun wideFieldCard(
     col: Column<BuildCtx>,
     ctx: BuildCtx,
@@ -25,6 +27,7 @@ internal fun wideFieldCard(
     field: FieldShot,
     title: String,
     sub: String,
+    tags: List<FieldTag> = emptyList(),
     press: (BuildCtx) -> Outcome?,
 ) {
     val titleLines = Lines.split(title, TextStyle.TITLE, WideFieldCard.TEXT_W, ctx.measure)
@@ -33,18 +36,20 @@ internal fun wideFieldCard(
     col.add(
         WideFieldCard(
             id = element,
-            rect = Column.listRect(WideFieldCard.height(titleLines.size, subLines.size)),
+            rect = Column.listRect(WideFieldCard.height(titleLines.size, subLines.size, tags.size)),
             field = field,
             title = titleLines,
             sub = subLines,
+            tags = tags.map { it.below(ctx) },
         ),
     )
+    val label = tags.fold(ctx.texts.joinPeriod(title, sub)) { said, tag -> tag.spoken(ctx, said) }
     col.stop(
         Stop(
             id = StopId(id),
             element = element,
             pill = PillWord.OPEN,
-            spoken = Speak.button(ctx.texts.joinPeriod(title, sub)),
+            spoken = Speak.button(label),
             press = press,
         ),
     )

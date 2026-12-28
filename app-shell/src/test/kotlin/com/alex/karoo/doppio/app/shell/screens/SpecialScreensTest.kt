@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
@@ -8,6 +9,7 @@ import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.CardNames
+import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.NightMode
@@ -18,7 +20,9 @@ import com.alex.karoo.doppio.app.core.model.SpecialId
 import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
@@ -39,10 +43,12 @@ import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.Pill
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.TagAt
 import com.alex.karoo.doppio.ui.TextMeasure
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.ViewState
+import com.alex.karoo.doppio.ui.kit.Heights
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -373,6 +379,40 @@ class SpecialScreensTest {
             }
             assertEquals("$route", listOf(MarkIds.EXIT, MarkIds.BACK), icons)
         }
+    }
+
+    /**
+     * The tags of a Trio (KE-211), as of a Blend on Fields: Auto-switch once, whichever card and
+     * whichever of its two values switches by itself, and Custom style. The card grows by them.
+     */
+    @Test
+    fun aTriosCardHasItsTags() {
+        val auto = ValueId("doppio:AUTO_SUN")
+        val speed = FieldConfig(ValueIds.SPEED, ValueIds.AVERAGE_SPEED)
+        val own = StylePatch(colour = ColourId("cherry"))
+        fun of(vararg cards: FieldConfig, style: StylePatch? = null) =
+            SpecialConfig(SpecialIds.TRIO, cards.toList(), style = style)
+        val fields = listOf(
+            of(speed, speed, speed),
+            of(speed, speed.copy(second = auto), FieldConfig(auto)),
+            of(speed, speed, speed, style = own),
+            of(FieldConfig(auto), speed, speed, style = own),
+            of(speed, speed, speed, style = StylePatch()),
+        )
+        val frame = build(FakeEditor(trio.copy(specials = fields)), Route(ScreenId.SPECIALS))
+        val cards = frame.elements.filterIsInstance<WideFieldCard>()
+        val (switch, custom) = listOf("Auto-switch", "Custom style").map(::listOf)
+        val expected = listOf(emptyList(), switch, custom, switch + custom, emptyList())
+        assertEquals(expected, cards.map { card -> card.tags.map { it.text } })
+        assertTrue(cards.flatMap { it.tags }.all { it.at == TagAt.BELOW })
+        for ((card, tags) in cards.zip(expected)) {
+            val height = WideFieldCard.height(card.title.size, card.sub.size, tags.size)
+            assertEquals(height, card.rect.h, 0.0)
+            assertEquals(cards[0].rect.h + Heights.tags(tags.size), card.rect.h, 1.0)
+        }
+        val said = frame.stops.take(fields.size).map { it.spoken.label }
+        assertTrue(said[3], said[3].endsWith("Auto-switch, Custom style"))
+        assertFalse(said[0], "Auto-switch" in said[0] || "Custom style" in said[0])
     }
 
     @Test

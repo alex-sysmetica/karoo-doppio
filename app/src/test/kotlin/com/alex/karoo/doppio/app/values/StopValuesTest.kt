@@ -101,6 +101,20 @@ class StopValuesTest {
         }
     }
 
+    /** The climb left comes by a stream of its own: its next number does not hold the turn up. */
+    @Test
+    fun aNumberThatComesMeanwhileDoesNotHoldTheTurnUp() = runTest {
+        start(ROUTE)
+        val seen = watch(hub())
+        left(60_000.0)
+        sendLeft(47_000.0)
+        advanceTimeBy(60)
+        send(ValueIds.ELEVATION_REMAINING, 445.0)
+        advanceTimeBy(45)
+        runCurrent()
+        assertShows(seen, TO_DEST to 47_000.0, CLIMB_LEFT to 445.0)
+    }
+
     /** The climb is an auto-switch value itself: what goes out is the side it is on. */
     @Test
     fun theClimbShowsTheDescentWithItsOwnId() = runTest {
@@ -318,13 +332,15 @@ class StopValuesTest {
     @Test
     fun aLoopThatComesBackAfterAFewMinutesIsWhole() = runTest {
         val near = LOOP.copy(poiDistancesM = listOf(5_000.0))
+        // So short that the rider could have ridden all of it meanwhile.
+        val short = near.copy(routeDistanceM = 30_000.0)
         val between = listOf(PLACE.copy(onTheWay = true), NO_WAY)
-        for (other in between) for (loop in listOf(LOOP, near)) {
+        for (other in between) for (loop in listOf(LOOP, near, short)) {
             start(loop)
             val hub = hub()
             val seen = watch(hub)
             send(ValueIds.DISTANCE, riddenM)
-            left(80_000.0)
+            left(requireNotNull(loop.routeDistanceM))
             left(0.0)
             link.nav.value = other
             left(null)
@@ -413,7 +429,7 @@ class StopValuesTest {
         start(LOOP)
         val fixed = watchReading(hub(), TO_POI)
         left(80_000.0)
-        for (m in listOf(65.0, 30.0, 0.0, 45.0, 65.0, 300.0, 30.0, 0.0)) {
+        for (m in listOf(30.0, 0.0, 45.0, 65.0, 300.0, 30.0, 0.0)) {
             left(m)
             assertEquals("$m left", Reading.Live(15_000.0), fixed.last())
         }

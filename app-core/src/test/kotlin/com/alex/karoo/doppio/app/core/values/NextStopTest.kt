@@ -107,6 +107,10 @@ class NextStopTest {
         assertEquals("the way home", DESTINATION, cutShort.take(home, 79_500.0))
         val toStart = ROUTE.copy(wayBack = NavSnapshot.WayBack(300.0, listOf(0.0, 80_000.0)))
         assertEquals("but not at a loop's start", POI, NextStop().take(toStart, 79_900.0))
+        val again = NextStop()
+        again.take(ROUTE, 3_000.0)
+        again.take(NONE, null)
+        assertEquals("nor when it is loaded again there", POI, again.take(toStart, 79_900.0))
     }
 
     /** `NotAvailable` puts the rider at the end: true only in the last stretch of the route. */

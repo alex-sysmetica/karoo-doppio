@@ -264,20 +264,27 @@ class ValueHub(
      * what goes out is what that side shows, with its own id.
      *
      * A side can lose its number a moment before the other one is on, and the other one's number
-     * can come a moment after. So both wait [SETTLE_MS]: a field never says `--` in between.
+     * can come a moment after. So both wait [SETTLE_MS]: a field never says `--` in between. A
+     * reading that comes meanwhile does not begin the wait anew, or two values of one field would
+     * turn apart.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun stopsOf(auto: SourceDef.Auto): Flow<ShownReading> = channelFlow {
         var on: NextStop.Side? = null
         var had = false
+        var waitsFromMs: Long? = null
         combine(shown(auto.first), shown(auto.second), nextStop, ::Triple)
             .collectLatest { (toPoi, toDestination, side) ->
-                val now = if (side == NextStop.Side.POI) toPoi else toDestination
-                val has = now.reading.hadNumber()
-                if (had && !has || on != null && side != on) delay(SETTLE_MS)
+                val shows = if (side == NextStop.Side.POI) toPoi else toDestination
+                val has = shows.reading.hadNumber()
+                if (had && !has || on != null && side != on) {
+                    val fromMs = waitsFromMs ?: steadyMs().also { waitsFromMs = it }
+                    delay(fromMs + SETTLE_MS - steadyMs())
+                }
+                waitsFromMs = null
                 on = side
                 had = has
-                send(now)
+                send(shows)
             }
     }.conflate()
 
@@ -969,11 +976,13 @@ class ValueHub(
 
         /**
          * Whether the rider can be at the end of the route [way] when it comes back after a place
-         * on the way: they had the time to ride there, or nobody knows how far it was.
+         * on the way: they had left its start and had the time to ride there, or nobody knows how
+         * far it was.
          */
         private fun canBeAtTheEnd(way: NavSnapshot, nowMs: Long): Boolean {
             val left = trueLeft ?: return true
-            return left.way.leadsWhere(way) && left.canBeRidden(left.m, nowMs)
+            val hadLeftTheStart = (way.routeDistanceM ?: 0.0) - left.m > FAR_FROM_END
+            return hadLeftTheStart && left.way.leadsWhere(way) && left.canBeRidden(left.m, nowMs)
         }
 
         /** A ride starts. On a route that was ridden to its end, the rider is at its start. */
@@ -1022,8 +1031,8 @@ class ValueHub(
 
         /**
          * [number], or what is really left when it says the end of the route and cannot be true.
-         * The last metres are none either after such an end, and at the start of the route: a rider
-         * who moves about at the start of a loop is on its last street too.
+         * The last metres are none either after such an end: a rider who moves about at the start
+         * of a loop is on its last street too.
          */
         private fun believed(
             number: Double,
@@ -1032,10 +1041,9 @@ class ValueHub(
             rideM: Double?,
         ): Double {
             val routeM = nav.routeDistanceM
-            if (nav.kind != NavKind.ROUTE || routeM == null) return number
+            val endM = if (made == null) AT_END else FAR_FROM_END
+            if (nav.kind != NavKind.ROUTE || routeM == null || number > endM) return number
             val before = trueLeft?.takeIf { it.way.leadsWhere(nav) }
-            val isAtStart = made != null || before != null && routeM - before.m < FAR_FROM_END
-            if (number > (if (isAtStart) FAR_FROM_END else AT_END)) return number
             val left = before?.at(rideM) ?: routeM.takeIf { sawStart } ?: return number
             val isTooFast = before?.canBeRidden(left, nowMs) != true
             return if (left > FAR_FROM_END && isTooFast) left else number

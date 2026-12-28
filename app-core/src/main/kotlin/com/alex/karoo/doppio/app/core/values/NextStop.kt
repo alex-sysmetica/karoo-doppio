@@ -33,6 +33,9 @@ class NextStop {
     /** The rider's last place on [route] that counted, in m along it. */
     private var placeM: Double? = null
 
+    /** The rider was more than [END_M] along the route since it started. */
+    private var hasLeft = false
+
     /** The nearest of the places that lie far on and do not count yet. */
     private var farM: Double? = null
 
@@ -63,6 +66,7 @@ class NextStop {
     private fun starts(nav: NavSnapshot) {
         side = Side.POI
         farM = null
+        hasLeft = false
         if (nav.kind != NavKind.ROUTE) return
         val isSame = route?.leadsWhere(nav) == true
         route = nav
@@ -91,6 +95,7 @@ class NextStop {
         }
         farM = null
         placeM = alongM
+        if (alongM > END_M) hasLeft = true
         return true
     }
 
@@ -101,7 +106,6 @@ class NextStop {
      */
     private fun isFar(alongM: Double, nav: NavSnapshot): Boolean {
         val routeM = nav.routeDistanceM ?: return true
-        val hasLeft = (placeM ?: 0.0) > END_M
         if (nav.wayBack != null && (hasLeft || alongM < routeM - END_M)) return false
         val limitM = if (alongM >= routeM) min(END_M, routeM / 2) else routeM / 2
         return alongM - (placeM ?: 0.0) > limitM

@@ -88,7 +88,7 @@ import kotlin.math.ceil
  * setting that does not apply is left out and is no stop: Zone tint changes the
  * chips only with Shades or One colour and Highlight on the main value.
  *
- * A new Layout also starts the Secondary font, as a preset does ([layoutChoice]).
+ * A new Layout also starts the Secondary font ([layoutChoice]).
  */
 object StyleScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {

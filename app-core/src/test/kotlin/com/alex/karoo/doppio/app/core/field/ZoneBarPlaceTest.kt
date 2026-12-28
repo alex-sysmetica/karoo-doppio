@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.catalogue.Role
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
+import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.field.layout.BarPlace
@@ -11,6 +12,7 @@ import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
 import com.alex.karoo.doppio.app.core.format.WidestText
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.math.JsMath
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
@@ -145,6 +147,11 @@ class ZoneBarPlaceTest {
         }
     }
 
+    /** The bar is too narrow for a number in each of its parts: that of power at half width. */
+    private fun narrow(key: String, style: FieldStyle, kind: ZoneKind): Boolean =
+        style.layout == Layout.BASELINE && key in HALF && kind == ZoneKind.POWER &&
+            style.mainSize == MainSize.PER_FIELD
+
     // The rules.
 
     /** The rule of the ticket: one box for every number, for none, for every zone and average. */
@@ -238,14 +245,30 @@ class ZoneBarPlaceTest {
         }
     }
 
-    /** The parts of all zones are equally wide and equally far apart, inside the cell. */
+    /**
+     * The parts of all zones are equally wide and equally far apart, inside the cell. In a narrow
+     * bar the rider's own is wider, in every zone by as much, and the others are equal.
+     */
     @Test
-    fun everyPartIsAsWideAsTheOthers() = everywhere(0..0) { at, key, style, off, kind ->
+    fun everyPartButTheRidersIsAsWideAsTheOthers() = everywhere(0..0) { at, key, style, off, kind ->
+        val wider = (1..ZONES.getValue(kind)).map { zone ->
+            val now = ZoneSpot(zone, 5)
+            val content = valueBar(kind, text("142"), average(kind, "136"), now = now)
+            val parts = ZoneBars.parts(plan(key, content, style, off)).map { it.r - it.l }
+            val others = parts.filterIndexed { i, _ -> i != zone - 1 }
+            for (part in others) assertEquals(at, others[0], part, 1e-9)
+            parts[zone - 1] - others[0]
+        }
+        for (more in wider) assertEquals(at, wider[0], more, 1e-9)
+        // In the lowest cell the bar is low, and so is the number a zone is widened for.
+        if (narrow(key, style, kind)) assertTrue("$at $wider", wider[0] > 3)
+        else assertEquals(at, 0.0, wider[0], 1e-9)
         for (content in listOf(valueBars(kind).first(), zoneBars(kind).first())) {
             val plan = plan(key, content, style, off)
             val parts = ZoneBars.parts(plan)
             assertEquals(at, ZONES.getValue(kind), parts.size)
-            for (part in parts) assertEquals(at, parts[0].r - parts[0].l, part.r - part.l, 1e-9)
+            val least = parts.minOf { it.r - it.l }
+            assertTrue("$at: a part of $least", least >= 5)
             val gaps = parts.zipWithNext { a, b -> b.l - a.r }
             for (gap in gaps) assertEquals(at, gaps.first(), gap, 1e-9)
             assertTrue(at, listOf(2.0, 3.0).any { abs(it - gaps.first()) < 1e-9 })
@@ -309,10 +332,7 @@ class ZoneBarPlaceTest {
                 fun others(plan: FieldPlan) = plan.ops.filterNot { ZoneBars.role(it).isZone }
                 assertEquals("$at $through", others(still), others(moving))
                 assertEquals("$at $through", still.fit, moving.fit)
-                fun parts(plan: FieldPlan) = plan.ops.filterIsInstance<DrawOp.Box>()
-                    .filter { it.role.isZone && it.line == 0.0 }
-                    .map { listOf(it.l, it.t, it.r, it.b) }
-                assertEquals("$at $through", parts(still).toSet(), parts(moving).toSet())
+                assertEquals("$at $through", ZoneBars.box(still), ZoneBars.box(moving))
             }
         }
     }
@@ -331,9 +351,9 @@ class ZoneBarPlaceTest {
     }
 
     /**
-     * The number of the rider's zone is there where a part has room for it, and as large in every
-     * zone. Power in Baseline at half width keeps clear of four digits, and so has none, but for a
-     * main that Same for all makes smaller.
+     * The number of the rider's zone is there in every cell, and as large in every zone. Power in
+     * Baseline at half width keeps clear of four digits: there the rider's zone is wider for it,
+     * about as wide as one of heart rate, and the number as high as in any bar of that height.
      */
     @Test
     fun theNumberIsThereWhereItFits() = everywhere(0..0) { at, key, style, off, kind ->
@@ -341,13 +361,14 @@ class ZoneBarPlaceTest {
             val content = valueBar(kind, text("142"), average(kind, "136"), now = ZoneSpot(it, 5))
             ZoneBars.number(plan(key, content, style, off))
         }
-        val narrow = style.layout == Layout.BASELINE && key in HALF && kind == ZoneKind.POWER &&
-            style.mainSize == MainSize.PER_FIELD
-        if (narrow) {
-            assertEquals(at, listOf(null), numbers.distinct())
-        } else {
-            assertEquals(at, numbers.indices.map { "${it + 1}" }, numbers.map { it?.text })
-            assertEquals(at, 1, numbers.map { it?.size to it?.baseline }.distinct().size)
+        assertEquals(at, numbers.indices.map { "${it + 1}" }, numbers.map { it?.text })
+        assertEquals(at, 1, numbers.map { it?.size to it?.baseline }.distinct().size)
+        if (narrow(key, style, kind)) {
+            val content = valueBar(kind, text("142"), average(kind, "136"))
+            val (_, t, _, b) = checkNotNull(ZoneBars.box(plan(key, content, style, off)))
+            val caps = checkNotNull(numbers[0]).size * FieldTokensGen.type.label.capsRatio
+            val most = JsMath.round(0.74 * (b - t)).toDouble()
+            assertEquals("$at: as high as in any bar", most, caps, 1e-9)
         }
         val off0 = valueBar(kind, text("142"), average(kind, "136"))
         assertNull(at, ZoneBars.number(plan(key, off0, style.copy(zoneNumber = false), off)))

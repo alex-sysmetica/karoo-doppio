@@ -13,9 +13,9 @@ import com.alex.karoo.doppio.ui.kit.Column
  * Layout, Baseline or Header, of the style the page is about: on the Style pages, and for Heart
  * rate and Power on the page of the field (KE-206).
  *
- * A new layout also starts the Secondary font, as a preset does: Header at the name's narrow face,
- * Baseline at the main's. The layout already set keeps the rider's font, and each card draws the
- * font its pick gives.
+ * A new layout also starts the Secondary font: Header at the name's narrow face, Baseline at the
+ * main's. The layout already set keeps the rider's font, and each card draws the font its pick
+ * gives.
  */
 internal fun layoutChoice(col: Column<BuildCtx>, ctx: BuildCtx) {
     val style = ctx.style
@@ -28,8 +28,8 @@ internal fun layoutChoice(col: Column<BuildCtx>, ctx: BuildCtx) {
 }
 
 /**
- * The Secondary font a pick of [layout] starts, as its presets do: Header the name's narrow
- * face, Baseline the main's. `null` for the layout [style] has: it keeps the rider's font.
+ * The Secondary font a pick of [layout] starts: Header the name's narrow face, Baseline the main's.
+ * `null` for the layout [style] has: it keeps the rider's font.
  */
 private fun fontOf(style: StyleSettings, layout: Layout): SecondaryFont? = when {
     layout == style.layout -> null

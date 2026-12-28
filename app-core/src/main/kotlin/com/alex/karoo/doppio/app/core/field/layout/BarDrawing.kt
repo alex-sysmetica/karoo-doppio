@@ -23,22 +23,31 @@ internal data class BarBox(val l: Double, val t: Double, val r: Double, val b: D
 }
 
 /**
- * How [zones] zones share a bar: equal parts, each [part] px wide, [gap] px apart. [caps]: how high
- * the number of the rider's zone is, `null` where no part has room for one.
+ * How the zones share a bar: equal parts, [part] px wide and [gap] px apart, where each has room
+ * for its number. [caps]: how high the number of the rider's zone is, `null` where there is none.
  *
- * All of it follows from the size of the bar alone: not from the zone, nor from whether there is
- * one now, nor from the setting Zone number. So a part never moves.
+ * Where equal parts are too narrow for a number, the rider's zone is wider, [own] px, and the
+ * others share what is left: the seven zones of power in a field of half width. Its parts move
+ * then when the rider comes into another zone. The bar itself does not, and nothing in it follows
+ * from the setting Zone number.
  */
 internal class BarGeometry private constructor(
     val part: Double,
     val gap: Double,
     val caps: Double?,
+    val own: Double = part,
 ) {
-    val radius: Double get() = min(RADIUS, part / 3)
+    /**
+     * The width of a zone with this [share] of the rider: 1 for the one the rider is in, 0 for any
+     * other. The shares of all zones make 1, so the bar is always as wide.
+     */
+    fun width(share: Double): Double = part + (own - part) * share
 
     companion object {
         /** The corners of a part, a third of its width at most. */
         private const val RADIUS = 3.0
+
+        fun radius(width: Double): Double = min(RADIUS, width / 3)
 
         /** The number's height as a share of the bar's, and the px above and under it at least. */
         private const val CAPS = 0.74
@@ -54,6 +63,9 @@ internal class BarGeometry private constructor(
         /** First the number gets lower, then the parts stand closer. */
         private val TRIES = listOf(Try(gap = 3.0, air = 3.0, least = 13.0), Try(2.0, 2.0, 11.0))
 
+        /** The least width of the other zones beside a wider one. */
+        private const val LEAST_OTHER = 5.0
+
         fun of(w: Double, h: Double, zones: Int, le: LayoutEnv): BarGeometry {
             fun part(gap: Double) = (w - (zones - 1) * gap) / zones
             val em = BarNumber.widest(zones, le)
@@ -64,8 +76,17 @@ internal class BarGeometry private constructor(
                 while (caps > t.least && !fits(caps)) caps -= STEP
                 if (caps >= LEAST_CAPS && fits(caps)) return BarGeometry(part(t.gap), t.gap, caps)
             }
-            val gap = TRIES.last().gap
-            return BarGeometry(part(gap), gap, caps = null)
+            val last = TRIES.last()
+            val equal = part(last.gap)
+            fun own(caps: Double) = BarNumber.size(caps, le) * em + last.air
+            fun other(caps: Double) = (w - (zones - 1) * last.gap - own(caps)) / (zones - 1)
+            var caps = most
+            while (caps > LEAST_CAPS && other(caps) < LEAST_OTHER) caps -= STEP
+            return if (zones > 1 && caps >= LEAST_CAPS && other(caps) >= LEAST_OTHER) {
+                BarGeometry(other(caps), last.gap, caps, own(caps))
+            } else {
+                BarGeometry(equal, last.gap, caps = null)
+            }
         }
     }
 }
@@ -158,9 +179,15 @@ internal object BarDrawing {
     /** [bar] in [box]. Without a number now every part is empty, at its place. */
     fun ops(box: BarBox, bar: ZoneBar, style: FieldStyle, le: LayoutEnv): List<DrawOp> {
         if (bar.of < 1) return emptyList()
-        val parts = Parts(box, bar.of, bar.kind, BarGeometry.of(box.w, box.h, bar.of, le))
         val own = bar.now?.n?.coerceIn(1, bar.of) ?: 0
         val through = bar.through?.coerceIn(0.0, 1.0)
+        val shares = when {
+            own == 0 -> Shares.equal(bar.of)
+            through != null -> Shares.onTheWay(own, bar.of, through)
+            else -> Shares.of(own, bar.of)
+        }
+        val geometry = BarGeometry.of(box.w, box.h, bar.of, le)
+        val parts = Parts(box, bar.of, bar.kind, geometry, shares)
         val zones = (1..bar.of).map { i ->
             when {
                 i < own -> parts.filled(i)
@@ -179,8 +206,34 @@ internal object BarDrawing {
 
     /** A bar with every zone filled and no number: an example of the zone colours. */
     fun allFilled(box: BarBox, of: Int, kind: ZoneKind, le: LayoutEnv): List<DrawOp> {
-        val parts = Parts(box, of, kind, BarGeometry.of(box.w, box.h, of, le))
+        val geometry = BarGeometry.of(box.w, box.h, of, le)
+        val parts = Parts(box, of, kind, geometry, Shares.equal(of))
         return (1..of).map(parts::filled)
+    }
+
+    /**
+     * How much of the rider each zone has, first to last, 1 in all: all of it the zone the rider is
+     * in. Such a zone has the number and, in a narrow bar, more width.
+     */
+    private object Shares {
+        fun of(own: Int, zones: Int): List<Double> = List(zones) { if (it + 1 == own) 1.0 else 0.0 }
+
+        /** Nobody is in any. */
+        fun equal(zones: Int): List<Double> = List(zones) { 1.0 / zones }
+
+        /** [through] the zone [own], shared with the zone next to it on both sides of a border. */
+        fun onTheWay(own: Int, zones: Int, through: Double): List<Double> {
+            val before = if (own == 1) 0.0 else max(0.0, 0.5 - through / (2 * SHARED))
+            val after = if (own == zones) 0.0 else max(0.0, 0.5 - (1 - through) / (2 * SHARED))
+            return List(zones) {
+                when (it + 1) {
+                    own - 1 -> before
+                    own -> 1 - before - after
+                    own + 1 -> after
+                    else -> 0.0
+                }
+            }
+        }
     }
 
     private class Parts(
@@ -188,12 +241,19 @@ internal object BarDrawing {
         private val of: Int,
         private val kind: ZoneKind,
         private val parts: BarGeometry,
+        private val shares: List<Double>,
     ) {
-        private fun left(i: Int): Double = box.l + (i - 1) * (parts.part + parts.gap)
+        private fun width(i: Int): Double = parts.width(shares[i - 1])
+
+        private fun left(i: Int): Double =
+            box.l + (i - 1) * parts.gap + (1 until i).sumOf { width(it) }
 
         fun box(i: Int, role: ColourRole): DrawOp.Box {
             val l = left(i)
-            return DrawOp.Box(l, box.t, l + parts.part, box.b, parts.radius, role)
+            val w = width(i)
+            // The last one ends with the bar, to the last bit, whichever zone is the wider one.
+            val r = if (i == of) box.r else l + w
+            return DrawOp.Box(l, box.t, r, box.b, BarGeometry.radius(w), role)
         }
 
         fun filled(i: Int): DrawOp.Box = box(i, ColourRole.ZoneFill(i, of, kind))
@@ -205,8 +265,8 @@ internal object BarDrawing {
          */
         fun own(i: Int, tenth: Int, number: Boolean, le: LayoutEnv): List<DrawOp> {
             val fill = filled(i)
-            val through = parts.part * tenth.coerceIn(0, TENTHS) / TENTHS
-            val least = min(LEAST_FILL, LEAST_SHARE * parts.part)
+            val through = width(i) * tenth.coerceIn(0, TENTHS) / TENTHS
+            val least = min(LEAST_FILL, LEAST_SHARE * width(i))
             val end = JsMath.round(fill.l + max(least, through)).toDouble()
             return listOfNotNull(
                 if (tenth >= TENTHS || end >= fill.r) fill else fill.copy(upTo = end),
@@ -225,20 +285,13 @@ internal object BarDrawing {
             val comes = if (i == 1) 1.0 else through / COMES
             val goes = if (i == of) 1.0 else left / COMES
             val fill = filled(i)
-            val end = JsMath.round(fill.l + parts.part * through).toDouble()
-            // Of the numbers of the zone before, of this one and of the one after.
-            val before = 0.5 - through / (2 * SHARED)
-            val after = 0.5 - left / (2 * SHARED)
-            val own = 1 - max(0.0, if (i == 1) 0.0 else before) -
-                max(0.0, if (i == of) 0.0 else after)
-            val numbers = listOf(i - 1 to before, i to own, i + 1 to after)
-                .filter { number && it.first in 1..of }
+            val end = JsMath.round(fill.l + width(i) * through).toDouble()
             return listOfNotNull(
                 faded(ColourRole.ZoneRest(i, of, kind), comes)?.let { box(i, it) },
                 fill.copy(upTo = end.takeIf { it < fill.r }).takeIf { end > fill.l },
                 faded(ColourRole.ZoneEdge(i, of, kind), min(comes, goes))?.let { edge(i, it) },
-            ) + numbers.mapNotNull { (n, share) ->
-                faded(ColourRole.ZoneInk(n, of, kind), share)?.let { number(n, it, le) }
+            ) + (1..of).filter { number }.mapNotNull { n ->
+                faded(ColourRole.ZoneInk(n, of, kind), shares[n - 1])?.let { number(n, it, le) }
             }
         }
 
@@ -260,7 +313,7 @@ internal object BarDrawing {
                 t = part.t + edge,
                 r = part.r - edge,
                 b = part.b - edge,
-                radius = max(0.0, parts.radius - edge),
+                radius = max(0.0, part.radius - edge),
                 role = role,
                 line = EDGE,
             )
@@ -272,7 +325,7 @@ internal object BarDrawing {
             return BarNumber.op(
                 n = i,
                 of = of,
-                x = left(i) + parts.part / 2,
+                x = left(i) + width(i) / 2,
                 baseline = box.t + (box.h + caps) / 2,
                 caps = caps,
                 role = role,
@@ -282,8 +335,9 @@ internal object BarDrawing {
 
         /** The line from the start of the bar to [average], at least a dot. */
         fun upTo(average: ZoneSpot): DrawOp {
-            val through = parts.part * average.tenth.coerceIn(0, TENTHS) / TENTHS
-            val end = JsMath.round(left(average.n.coerceIn(1, of)) + through).toDouble()
+            val n = average.n.coerceIn(1, of)
+            val through = width(n) * average.tenth.coerceIn(0, TENTHS) / TENTHS
+            val end = JsMath.round(left(n) + through).toDouble()
             return DrawOp.Box(
                 l = box.l,
                 t = box.b + AVERAGE_GAP,

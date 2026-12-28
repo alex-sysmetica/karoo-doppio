@@ -2,7 +2,6 @@ package com.alex.karoo.doppio.app.shell.blocks
 
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
-import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
@@ -32,7 +31,7 @@ import kotlin.math.max
  * more make three, unless [columns] says otherwise. [demoRow] names a choice's demo row when
  * the setting has none of its own, and [example] draws another field in place of the rows. On
  * the page of one field every option draws that field, as [write] would leave it: of a Trio the
- * first card [on] which the setting shows. [wide]: in the full-width cell.
+ * first card [on] which the setting shows.
  */
 internal fun <T> styleChoice(
     col: Column<BuildCtx>,
@@ -47,7 +46,6 @@ internal fun <T> styleChoice(
     columns: Int = if (choices.size == 2) 2 else 3,
     demoRow: (Int) -> String = { k -> "style_$key-$k" },
     example: ((StylePatch) -> FieldShot)? = null,
-    wide: Boolean = false,
     on: (StyleReach) -> Boolean = { it.second },
     write: (StyleSettings, T) -> StyleSettings,
 ) {
@@ -58,17 +56,14 @@ internal fun <T> styleChoice(
         }
         SettingOption(
             id = StopId("$key-$k"),
-            fields = if (wide) fields.map { it.copy(cellKey = SpecialCell.KEY) } else fields,
+            fields = fields,
             caption = ctx.t[caption],
             selected = value == current,
             pick = { c -> c.restyle { write(it, value) } },
         )
     }
-    val look = when {
-        wide -> OptionLook.WIDE
-        options.first().fields.first().card != null -> OptionLook.CARD
-        else -> OptionLook.PREVIEW
-    }
+    val card = options.first().fields.first().card
+    val look = if (card != null) OptionLook.CARD else OptionLook.PREVIEW
     settingBlock(col, key, name, help, options, columns, look)
 }
 

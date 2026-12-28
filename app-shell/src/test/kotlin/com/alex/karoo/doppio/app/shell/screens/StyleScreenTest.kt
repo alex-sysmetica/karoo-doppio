@@ -231,7 +231,7 @@ class StyleScreenTest {
         assertEquals(Route(ScreenId.COLOUR), go)
     }
 
-    /** A new layout starts the font as its presets do; the layout already set keeps the rider's. */
+    /** A new layout starts the font; the layout already set keeps the rider's. */
     @Test
     fun aNewLayoutStartsTheSecondaryFontAndTheCurrentOneKeepsIt() {
         assertEquals(

@@ -418,30 +418,18 @@ class ZoneFieldScreensTest {
         }
     }
 
-    /**
-     * Power has no room for a number in a half-width field of Baseline, where every preview is: its
-     * two cards draw the full-width cell. Heart rate, and Power in Header, have it in a preview.
-     */
+    /** Every card draws the field in the cell of a preview: a zone's number has room there too. */
     @Test
-    fun theNumbersCardsDrawACellItFitsIn() {
-        fun cell(field: SpecialConfig, layout: Layout): Set<Pair<String, Int>> {
-            val shared = StyleSettings(layout = layout)
-            val frame = Pages(field, shared = shared).build(page(1))
-            return listOf("zn-0", "zn-1").map { id ->
-                val card = frame[id] as FieldOptionCard
-                val field = card.fieldW * card.scale
-                assertTrue("$field in ${card.rect.w}", field <= card.rect.w - 24)
-                frame.option(id).cellKey to card.fieldW
-            }.toSet()
+    fun everyCardDrawsThePreviewCell() {
+        for (layout in Layout.entries) for (field in listOf(heart(), power())) {
+            val pages = Pages(field, shared = StyleSettings(layout = layout))
+            for (screen in listOf(ScreenId.SPECIAL, ScreenId.STYLE)) {
+                val cards = pages.build(page(1, screen)).elements
+                    .filterIsInstance<FieldOptionCard>()
+                val cells = cards.map { it.fields.single().cellKey to it.fieldW }
+                assertEquals(setOf(PreviewCell.KEY to PreviewCell.W), cells.toSet())
+            }
         }
-        val wide = setOf(SpecialCell.KEY to SpecialCell.W)
-        val usual = setOf(PreviewCell.KEY to PreviewCell.W)
-        assertEquals(wide, cell(power(), Layout.BASELINE))
-        assertEquals(usual, cell(power(), Layout.HEADER))
-        for (layout in Layout.entries) assertEquals(usual, cell(heart(), layout))
-        val others = Pages(power()).build(page(1)).elements
-            .filterIsInstance<FieldOptionCard>().filter { !it.id.id.startsWith("zn-") }
-        assertEquals(setOf(PreviewCell.KEY), others.map { it.fields.single().cellKey }.toSet())
     }
 
     /** The pages under Style draw the field itself, and a pick on them is its alone. */

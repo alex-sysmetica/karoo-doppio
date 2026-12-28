@@ -48,7 +48,7 @@ internal fun zoneSettings(
         sectionHeading(col, ctx, "zones", StringIds.ZONES)
         zoneLook(col, ctx, style)
     }
-    if (reach == null || bar) zoneNumber(col, ctx, style, reach)
+    if (reach == null || bar) zoneNumber(col, ctx, style)
     if (reach == null || reach.bar) averageBar(col, ctx, style)
     styleChoice(
         col, ctx, "zc", StringIds.ZONE_COLOURS, StringIds.STYLE_ZONE_COLOURS_HELP,
@@ -89,30 +89,16 @@ private fun zoneLook(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings)
     on = { it.zones.isNotEmpty() },
 ) { s, v -> s.copy(zoneLook = v) }
 
-/**
- * Zone number, in every bar: On first, the default. In Baseline the bar of power zones is too
- * narrow for it in the cell of the previews, so a field with one draws both options in the
- * full-width cell.
- */
-private fun zoneNumber(
-    col: Column<BuildCtx>,
-    ctx: BuildCtx,
-    style: StyleSettings,
-    reach: StyleReach?,
-) {
-    val narrow = style.layout == Layout.BASELINE && reach != null &&
-        ZoneKind.POWER in reach.zones
-    styleChoice(
-        col, ctx, "zn", StringIds.ZONE_NUMBER, StringIds.STYLE_ZONE_NUMBER_HELP,
-        listOf(true to StringIds.ON, false to StringIds.OFF),
-        style.zoneNumber,
-        { StylePatch(zoneNumber = it) },
-        // A Blend with a zone, or while that is a text a field that is a bar all the same.
-        example = if (style.zoneLook == ZoneLook.BAR) null else zoneField(ctx),
-        wide = narrow,
-        on = { it.zones.isNotEmpty() },
-    ) { s, v -> s.copy(zoneNumber = v) }
-}
+/** Zone number, in every bar: On first, the default. */
+private fun zoneNumber(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
+    col, ctx, "zn", StringIds.ZONE_NUMBER, StringIds.STYLE_ZONE_NUMBER_HELP,
+    listOf(true to StringIds.ON, false to StringIds.OFF),
+    style.zoneNumber,
+    { StylePatch(zoneNumber = it) },
+    // A Blend with a zone, or while that is a text a field that is a bar all the same.
+    example = if (style.zoneLook == ZoneLook.BAR) null else zoneField(ctx),
+    on = { it.zones.isNotEmpty() },
+) { s, v -> s.copy(zoneNumber = v) }
 
 /**
  * Average bar, under the zones of Heart rate and Power: no Blend has a bar and an average. Off

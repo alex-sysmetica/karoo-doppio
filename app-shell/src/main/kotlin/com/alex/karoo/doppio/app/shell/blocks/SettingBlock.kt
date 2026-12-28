@@ -162,9 +162,6 @@ class OptionLook(val w: Int, val h: Int, val maxScale: Double) {
 
         /** One card of a Trio, 140 px wide. */
         val CARD = OptionLook(SpecialCell.CARD_W, SpecialCell.H, 140.0 / SpecialCell.CARD_W)
-
-        /** A field in the full-width cell of a specialty field, for what needs its room. */
-        val WIDE = OptionLook(SpecialCell.W, SpecialCell.H, 0.7)
     }
 }
 

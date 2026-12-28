@@ -181,21 +181,28 @@ class ZoneBarDrawingTest {
 
     /**
      * The number is three quarters of the bar's height where its part is wide enough, then lower,
-     * down to 13 px, then the parts stand closer and it goes down to 11. Under that there is none.
+     * down to 13 px, then the parts stand closer and it goes down to 11. Under that the rider's
+     * zone gets wider, as long as the others keep 5 px. Only then there is none.
      */
     @Test
     fun theNumberGetsLowerBeforeItGoes() {
         fun of(w: Double, h: Double, zones: Int) = BarGeometry.of(w, h, zones, le)
         assertEquals(18.0 to 3.0, of(200.0, 24.0, 5).let { it.caps to it.gap })
         assertEquals(21.0 to 3.0, of(200.0, 28.0, 5).let { it.caps to it.gap })
-        val sizes = (57..200).map { w -> of(w.toDouble(), 24.0, 7) }
+        val sizes = (40..200).map { w -> of(w.toDouble(), 24.0, 7) }
         val first = sizes.indexOfFirst { it.caps != null }
         assertTrue("$first", first > 0)
         assertTrue("a wider bar has one too", sizes.drop(first).all { it.caps != null })
         assertTrue(sizes.any { it.gap == 2.0 && it.caps != null && it.caps < 13 })
         for (size in sizes) if (size.gap == 3.0) assertTrue("$size", size.caps!! >= 13)
-        assertNull(sizes.first().caps)
-        assertEquals(2.0, sizes.first().gap, 0.0)
+        assertEquals(null to 2.0, sizes.first().let { it.caps to it.gap })
+        val wider = sizes.drop(first).takeWhile { it.own > it.part }
+        assertTrue("${wider.size}", wider.size > 10)
+        assertTrue(wider.all { it.part >= 5 && it.gap == 2.0 })
+        assertTrue("then all are equal", sizes.drop(first + wider.size).all { it.own == it.part })
+        for ((w, size) in (40..200).zip(sizes)) {
+            assertEquals("$w", w.toDouble(), 6 * (size.part + size.gap) + size.own, 1e-9)
+        }
         // Three px over and under it are its least: a bar of 13 px has no room for 11.
         assertNull(of(200.0, 13.0, 5).caps)
         assertEquals(11.0, of(200.0, 14.0, 5).caps!!, 0.0)

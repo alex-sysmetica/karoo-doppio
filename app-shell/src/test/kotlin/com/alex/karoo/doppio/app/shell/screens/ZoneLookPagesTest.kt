@@ -155,10 +155,6 @@ class ZoneLookPagesTest {
             assertEquals(StylePatch(zoneLook = ZoneLook.BAR), editor.ui.fields[0].style)
             assertEquals(ZoneLook.TEXT, editor.ui.style.zoneLook)
             assertEquals(listOf("zl", "zn", "zc", "zt"), zones())
-            val number = build(editor, route)
-            // A bar of seven parts has room for the number at full width alone (KE-206).
-            val wide = zone == ValueIds.POWER_ZONE
-            assertEquals(wide, number.card("zn-1").cellKey != number.card("zl-0").cellKey)
             press(editor, route, "zl-1")
             assertNull(editor.ui.fields[0].style)
         }

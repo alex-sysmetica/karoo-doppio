@@ -1,7 +1,6 @@
 package com.alex.karoo.doppio.app.shell.blocks
 
 import com.alex.karoo.doppio.app.core.catalogue.GroupDef
-import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.PickRole
@@ -284,16 +283,12 @@ class DoppioBlocksTest {
     }
 
     /**
-     * How the options of a setting draw their field: a Trio one of its cards (KE-209), Zone number
-     * of a bar with power zones the full-width cell (KE-206), any other the cell of a preview.
+     * How the options of a setting draw their field: a Trio one of its cards (KE-209), any other
+     * the cell of a preview.
      */
     private fun lookOf(option: Element): OptionLook {
         val shot = (option as FieldOptionCard).fields.first()
-        return when {
-            shot.card != null -> OptionLook.CARD
-            shot.cellKey == SpecialCell.KEY -> OptionLook.WIDE
-            else -> OptionLook.PREVIEW
-        }
+        return if (shot.card != null) OptionLook.CARD else OptionLook.PREVIEW
     }
 
     private fun differ(line: ScreenLine, id: String, field: String, expected: Any?, got: Any?) =

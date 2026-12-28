@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Stand-in for the one-colour glyph: one plain shape, black where the Karoo does not tint it. -->
+<!-- The icon of every Blend for the Karoo. When a ride page opens, the Karoo makes the cells
+     first and asks Doppio for its views later: until then it draws this icon and the field's
+     name by itself. So this is a tile that waits for the icons, as large as one of them: the
+     Karoo gives it the room of one icon (KE-198).
+     Only for Android 8, where the Karoo paints it in its green, whatever its colour is.
+     drawable-v28 has the grey one. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
   android:width="24dp"
   android:height="24dp"
@@ -7,5 +12,5 @@
   android:viewportHeight="24">
   <path
     android:fillColor="#000000"
-    android:pathData="M4,4h16v16h-16z" />
+    android:pathData="M7,1.5h10a5.5,5.5 0,0 1,5.5 5.5v10a5.5,5.5 0,0 1,-5.5 5.5h-10a5.5,5.5 0,0 1,-5.5 -5.5v-10a5.5,5.5 0,0 1,5.5 -5.5z" />
 </vector>

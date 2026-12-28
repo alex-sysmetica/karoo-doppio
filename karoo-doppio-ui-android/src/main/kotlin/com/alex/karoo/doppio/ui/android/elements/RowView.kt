@@ -21,7 +21,7 @@ import kotlin.math.roundToInt
  * edge to edge: rows stack without a gap, so two lines fall on each other.
  *
  * The focus is a fill of the whole row, which the host draws under this view. A focused row is
- * `isActivated`: it then draws no ground of its own, and its grey words and marks turn darker.
+ * `isActivated`: it then draws no ground of its own, and its grey words and marks turn stronger.
  */
 class RowView(context: Context) : ElementView<Row>(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -52,7 +52,7 @@ class RowView(context: Context) : ElementView<Row>(context) {
         dress(row ?: return, deps ?: return)
     }
 
-    /** Takes the texts in their colours: darker greys on the focus fill. */
+    /** Takes the texts in their colours: stronger greys on the focus fill. */
     private fun dress(row: Row, deps: UiDeps) {
         val palette = deps.palette
         when (row.kind) {

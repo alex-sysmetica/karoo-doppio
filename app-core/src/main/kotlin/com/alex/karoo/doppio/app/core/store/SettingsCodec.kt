@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.sun.LastPlace
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -50,7 +51,8 @@ class LoadedRide(val ride: RideMemory?, val raw: JsonObject?, val corrupt: Boole
  *   language are read as stored, known or not.
  * - A write merges into the record's raw object only the keys whose decoded value the edit
  *   changed. So an unknown key, and the text behind a key that reads as its default, stay until
- *   the rider changes that key.
+ *   the rider changes that key. The same holds inside a Blend's own style, the object under
+ *   `style` of a field record (KE-199); once a Blend has none, its whole object goes.
  * - A text that is no JSON object is corrupt: the record reads as its defaults and its key is
  *   reported. The codec copies nothing and logs nothing: the stores do.
  *
@@ -58,10 +60,12 @@ class LoadedRide(val ride: RideMemory?, val raw: JsonObject?, val corrupt: Boole
  */
 class SettingsCodec(colours: ColourTable) {
     private val styleShape = styleShape(colours)
+    private val fieldShape = fieldShape(colours)
 
     /**
      * Every key the codec reads and writes, as `<file>/<key>` and `<file>/<key>.<jsonKey>`.
-     * A reserved key it only keeps (`style` of a field record) is not among them.
+     * The keys inside a field record's `style` are those of the record `style`, and not listed
+     * again.
      */
     val keys: List<String> = buildList {
         fun <R> record(file: String, key: String, shape: RecordShape<R>) {
@@ -74,6 +78,7 @@ class SettingsCodec(colours: ColourTable) {
         record(FILE, APP_KEY, appShape)
         record(FILE, STATE_KEY, stateShape)
         record(RUNTIME_FILE, RIDE_KEY, rideShape)
+        record(RUNTIME_FILE, PLACE_KEY, placeShape)
     }
 
     /** The stored text of every constant of every enum a record stores, by the enum's name. */
@@ -146,6 +151,7 @@ class SettingsCodec(colours: ColourTable) {
         const val APP_KEY = "app"
         const val STATE_KEY = "state"
         const val RIDE_KEY = "ride"
+        const val PLACE_KEY = "place"
 
         /** The key of one Blend's record. */
         fun fieldKey(slot: Slot): String = "field.${slot.n}"
@@ -163,6 +169,19 @@ class SettingsCodec(colours: ColourTable) {
             val base = raw ?: EMPTY
             return rideShape.merge(base, old, new) ?: base
         }
+
+        /**
+         * Decodes the record [PLACE_KEY] of the file [RUNTIME_FILE]. It never throws: a record
+         * that is not whole is no place, and the next ride writes another.
+         */
+        fun readPlace(kv: KeyValue): LastPlace? {
+            val raw = kv.string(PLACE_KEY)?.let(::parse) ?: return null
+            return placeShape.takeIf { shape -> shape.keys.all { it.reads(raw) } }?.decode(raw)
+        }
+
+        /** The text to store for [place]: the record holds nothing else. */
+        fun placeText(place: LastPlace): String =
+            requireNotNull(placeShape.merge(EMPTY, null, place)).toString()
 
         internal val slots = (1..Blends.COUNT).map(::Slot)
 

@@ -19,15 +19,18 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
 // and the stored text of an enum constant is name.lowercase() (MAIN_FIRST -> main_first).
 
 /**
- * One Blend, stored under `field.<n>`: its pair, its On tap choice and its reserved per-field
- * style override.
+ * One Blend, stored under `field.<n>`: its pair, its On tap choice and the style settings that are
+ * its own.
  *
  * [main] absent: an empty cup. [second] absent with a main: a Single shot. [tap]: what a tap on
  * the field on a ride page does, one of [TapIds.OFFERED]; while the field shows its placeholder,
  * a tap opens the Blend's page instead (KE-119). [tapIcon]: whether the field shows the icon of
  * its tap, which only Ring the bell has (`TapMark`); [tapIconColour]: that icon's colour.
  * [bellVolume]: how loud Ring the bell rings, a step of [BellVolume] (KE-196). The three stay
- * stored under another [tap]. [style] is never written in 1.0.0 and never decoded.
+ * stored under another [tap]. [zoneDetail]: what a zone as the second value shows beside its
+ * number (KE-202); it stays stored under another [second], and a new pick of a zone puts it back
+ * to None. [style]: the settings this Blend has its own value for, over the
+ * style of all Blends (`withOwn`, KE-199); `null`, as in every record of 1.0.0, when it has none.
  */
 data class FieldConfig(
     val main: ValueId? = null,
@@ -36,6 +39,7 @@ data class FieldConfig(
     val tapIcon: Boolean = false,
     val tapIconColour: TapIconColour = TapIconColour.TEXT,
     val bellVolume: Int = BellVolume.DEFAULT,
+    val zoneDetail: ZoneDetail = ZoneDetail.NONE,
     val style: StylePatch? = null,
 )
 
@@ -48,6 +52,31 @@ object BellVolume {
     const val DEFAULT = 6
 }
 
+/**
+ * What stands beside the number of a zone (KE-202): nothing ("ZONE 2"), how far through the zone
+ * the rider is ([tenths], "ZONE 2.9"), a bar per zone ([meter]), or both. The order is the order on
+ * the page. Stored by its name, as every enum.
+ */
+enum class ZoneDetail(val tenths: Boolean, val meter: Boolean) {
+    NONE(tenths = false, meter = false),
+    TENTHS(tenths = true, meter = false),
+    METER(tenths = false, meter = true),
+    BOTH(tenths = true, meter = true),
+    ;
+
+    /**
+     * What a field of [layout] shows of this choice. Beside a Baseline main there is no room for
+     * [BOTH], so it shows its tenths there; the choice stays stored, for a way back to Header.
+     */
+    fun on(layout: Layout): ZoneDetail =
+        if (this == BOTH && layout == Layout.BASELINE) TENTHS else this
+
+    companion object {
+        /** The choices a field of [layout] has. */
+        fun of(layout: Layout): List<ZoneDetail> = entries.filter { it.on(layout) == it }
+    }
+}
+
 /** The one test of an empty cup: no main value. A second value without a main stays empty. */
 val FieldConfig.isEmpty: Boolean get() = main == null
 
@@ -56,11 +85,14 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
     listOfNotNull(main, second).all { catalogue.byId(it) != null }
 
 /**
- * One style for all Blends, stored under `style`. No preset is stored: it is derived.
+ * One style for all Blends, stored under `style`; a Blend may have its own value for any setting
+ * ([StylePatch]). No preset is stored: it is derived.
  * [lapAvgBar] is Baseline's setting of Style › Icons, off by default. Header has a lap average bar
  * of its own, [headerLapAvgBar], on by default (KE-141): a stored [lapAvgBar] stays Baseline's. No
  * preset writes either. The stored key `markPlace`, where a value icon's marks stood, is retired:
  * every mark has one place (KE-145), and the schema 4 step of `Migrations` deletes it.
+ * The stored key `zoneMeter`, whether every zone had its bars, is retired too: each Blend has a
+ * [ZoneDetail] of its own (KE-202), and the schema 6 step of `Migrations` moves it there.
  * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either. It
  * starts at Muted (KE-105).
  * No preset writes [secondaryFont] or [mainSize] (`Presets`).
@@ -87,7 +119,6 @@ data class StyleSettings(
     val highlight: Highlight = Highlight.MAIN,
     val zoneColours: ZoneColours = ZoneColours.SHADES,
     val zoneTint: ZoneTint = ZoneTint.ALWAYS_COLOUR,
-    val zoneMeter: Boolean = true,
     val lapAvgBar: Boolean = false,
     val mainTone: MainTone = MainTone.MUTED,
     val mainBold: Bold = Bold.OFF,
@@ -96,8 +127,10 @@ data class StyleSettings(
 )
 
 /**
- * A per-field override of the style: every field of [StyleSettings], nullable. `null` takes
- * the global value. Reserved: the type of [FieldConfig.style], never written in 1.0.0.
+ * The style settings one Blend has of its own ([FieldConfig.style], KE-199): every field of
+ * [StyleSettings], nullable. `null` follows the style of all Blends. `OwnStyle` makes one from the
+ * rider's changes, `withOwn` lays it over the style, and the codec stores it under the same key
+ * names as [StyleSettings]: a new field goes into all three.
  */
 data class StylePatch(
     val layout: Layout? = null,
@@ -111,7 +144,6 @@ data class StylePatch(
     val highlight: Highlight? = null,
     val zoneColours: ZoneColours? = null,
     val zoneTint: ZoneTint? = null,
-    val zoneMeter: Boolean? = null,
     val lapAvgBar: Boolean? = null,
     val mainTone: MainTone? = null,
     val mainBold: Bold? = null,
@@ -154,6 +186,10 @@ enum class Bold(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
  * [mechanicTexts] is the pick on How should Doppio talk?, and in Settings › Accessibility › How
  * Doppio talks: the app's texts in plain words, in place of the Italian café's, in a language
  * that has them (`StringTables.voices`, KE-189).
+ *
+ * [nightMode] is the pick on Light or dark app?, in the setup and in Settings: when the app's own
+ * pages are in night colours, Automatic until the rider picks another way; [nightIdle] is what
+ * Automatic does while no ride is active ([NightRule], KE-176).
  */
 data class AppSettings(
     val language: Lang? = null,
@@ -171,6 +207,8 @@ data class AppSettings(
     val debugLogs: Boolean = false,
     val longCities: Boolean = false,
     val mechanicTexts: Boolean = false,
+    val nightMode: NightMode = NightMode.AUTO,
+    val nightIdle: NightIdle = NightIdle.SUNSET,
 )
 
 /**
@@ -187,6 +225,7 @@ enum class CardColour { BLUE, PURPLE }
  * opened its page once (KE-113). Kept for the records that hold it: nothing reads or sets it
  * since the cards always carry the line saying what a tap does. [voiceAsked]: the rider has been
  * asked how Doppio talks, in the setup or after an update, and is not asked again (KE-189).
+ * [nightAsked]: the same for Light or dark app? (KE-176).
  */
 data class AppState(
     val introDone: Boolean = false,
@@ -195,6 +234,7 @@ data class AppState(
     val kitSeen: Boolean = false,
     val cardHelpSeen: Boolean = false,
     val voiceAsked: Boolean = false,
+    val nightAsked: Boolean = false,
 )
 
 /** Which value of a field a picker fills. */

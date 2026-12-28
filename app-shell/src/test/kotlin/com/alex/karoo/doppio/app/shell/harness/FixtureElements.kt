@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
+import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.VoiceCard
 import com.alex.karoo.doppio.app.shell.ZoneRowSpec
 import com.alex.karoo.doppio.app.shell.ZoneRows
@@ -183,7 +184,7 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         "card", "democ" -> FieldCard(
             id, rect, e.fixed, shots.single(), title = parts.title, sub = parts.sub,
             chevron = false, previewW = if (e.type == "card") CARD_PREVIEW_W else DEMO_PREVIEW_W,
-            selected = e.selected == true, spoken = spoken, tag = tag(e),
+            selected = e.selected == true, spoken = spoken, tags = tags(e),
         )
         "sw" -> Swatch(
             id, rect, e.fixed, (e.swatch ?: error("$where.${id.id} has no swatch")).ref(),
@@ -210,6 +211,15 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
             picture = (e.picture ?: error("$where.${id.id} has no picture")).ref(),
             name = parts.title,
             examples = parts.lines,
+            selected = flag(e.selected, "selected"),
+            spoken = spoken,
+        )
+        "night" -> NightCard(
+            id, rect, e.fixed,
+            picture = (e.picture ?: error("$where.${id.id} has no picture")).ref(),
+            name = parts.title,
+            line = parts.sub,
+            label = parts.lines.single(),
             selected = flag(e.selected, "selected"),
             spoken = spoken,
         )
@@ -245,3 +255,8 @@ private fun innerOf(e: ElementLine, shots: List<FieldShot>, ctx: BuildCtx): Elem
 /** The tag of [e], from its word and its place; the mark is no fact of a line. */
 private fun tag(e: ElementLine): Tag? =
     e.tagAt?.let { Tag(MarkIds.AUTO_SWITCH, checkNotNull(e.parts?.tag) { "no word: ${e.id}" }, it) }
+
+/** The tags of the card [e], from their words and their place. */
+private fun tags(e: ElementLine): List<Tag> = e.parts?.tags.orEmpty().map {
+    Tag(MarkIds.AUTO_SWITCH, it, checkNotNull(e.tagAt) { "no place: ${e.id}" })
+}

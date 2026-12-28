@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.SystemClock
 import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.RingBell
@@ -15,7 +16,9 @@ import com.alex.karoo.doppio.app.field.paint.FieldBitmaps
 import com.alex.karoo.doppio.app.field.paint.FieldPainter
 import com.alex.karoo.doppio.kit.CellViews
 import io.hammerhead.karooext.internal.ViewEmitter
+import io.hammerhead.karooext.models.UpdateGraphicConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -41,6 +44,9 @@ class RideFieldHost(
     private var bitmap: Bitmap? = null
     private var bytesWritten = false
 
+    /** Whether the Karoo still draws its own header over the field. Only the lane touches it. */
+    private var karooHeader = true
+
     /**
      * The tap's intent, asked for again only when the target changes: each ask is a call to the
      * system's process, and a frame goes out up to once a second. Only the lane touches it.
@@ -48,13 +54,7 @@ class RideFieldHost(
     private val taps = LastMade(::intentOf)
 
     override suspend fun send(frame: FieldFrame, stamp: () -> Unit) = withContext(lane) {
-        val field = if (REUSE_BITMAP) {
-            FieldBitmaps.render(frame.plan, frame.palette, painter, into = bitmap).also {
-                bitmap = it
-            }
-        } else {
-            FieldBitmaps.render(frame.plan, frame.palette, painter)
-        }
+        val field = paint(frame)
         if (!bytesWritten) {
             bytesWritten = true
             log.i(
@@ -66,8 +66,49 @@ class RideFieldHost(
         val views = CellViews.of(
             context.packageName, field, frame.plan.headerBandPx, frame.description, click,
         )
+        takeHeader()
         stamp()
         emitter.updateView(views)
+    }
+
+    /** While [frame] waits it leaves the lane free: a frame that comes meanwhile goes first. */
+    override suspend fun standIn(stamp: () -> Unit, frame: suspend () -> FieldFrame?) =
+        withContext(lane) {
+            val made = frame() ?: return@withContext
+            val views = CellViews.of(
+                context.packageName, paint(made), made.plan.headerBandPx, made.description,
+            )
+            ensureActive()
+            takeHeader()
+            stamp()
+            emitter.updateStandIn(views)
+        }
+
+    /**
+     * Has the Karoo take its own header away: its icon and the name of the field. Not before the
+     * field's first picture is ready to go, as the cell is empty without either, and the Karoo
+     * can hold what it shows for more than half a second while a page opens (KE-198).
+     *
+     * Before the stamp, never between it and the picture: this call waits for the Karoo too, and
+     * the SDK counts its gate from the picture. A stamp that is earlier by that wait would let
+     * the next frame go too soon, and the SDK drops such a frame without a word.
+     */
+    private fun takeHeader() {
+        if (!karooHeader) return
+        try {
+            val asked = SystemClock.elapsedRealtime()
+            emitter.onNext(UpdateGraphicConfig(showHeader = false))
+            karooHeader = false
+            log.d { "view.header slot=${slot.n} took=${SystemClock.elapsedRealtime() - asked}" }
+        } catch (e: Exception) {
+            log.w("view.config slot=${slot.n} ${e.message}")
+        }
+    }
+
+    private fun paint(frame: FieldFrame): Bitmap = if (REUSE_BITMAP) {
+        FieldBitmaps.render(frame.plan, frame.palette, painter, into = bitmap).also { bitmap = it }
+    } else {
+        FieldBitmaps.render(frame.plan, frame.palette, painter)
     }
 
     /** What the Karoo sends at a tap on the field. Immutable, as the Karoo's Android 12 asks. */

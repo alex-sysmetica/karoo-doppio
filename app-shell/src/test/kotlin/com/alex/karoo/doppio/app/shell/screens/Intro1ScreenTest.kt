@@ -147,7 +147,6 @@ class Intro1ScreenTest {
             highlight = colours.highlight,
             zoneColours = ZoneColours.KAROO,
             zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
-            zoneMeter = false,
             lapAvgBar = true,
             mainTone = MainTone.DEFAULT,
             mainBold = Bold.PLUS_2,

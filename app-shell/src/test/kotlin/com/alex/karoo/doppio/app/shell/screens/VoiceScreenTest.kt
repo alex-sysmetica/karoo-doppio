@@ -124,6 +124,17 @@ class VoiceScreenTest {
         assertTrue(ctx.stored.state.voiceAsked)
     }
 
+    /** After Light or dark app? the page has that one under it, so it has a back pill (KE-176). */
+    @Test
+    fun afterTheNightPageItGoesBackToIt() {
+        val editor = FakeEditor(ScreenFixtures.line(EN, "voiceNew__fresh").ui)
+        val line = ScreenFixtures.line(EN, "voiceNew__fresh")
+        val ctx = HomeFieldChecks.measuredByLength(line.ctx(editor, root = false), PX)
+        val frame = VoiceScreen.build(ctx)
+        assertEquals(MarkIds.BACK, (frame.element("back") as Pill).icon)
+        assertEquals(Outcome(reset = Route(ScreenId.HOME)), frame.stop("next").press(ctx))
+    }
+
     /**
      * Skip setup counts as asked where the setup has the page. In a language with one voice the
      * rider is asked once it has two.
@@ -152,6 +163,26 @@ class VoiceScreenTest {
                 val last = frame.elements.firstOrNull { it.id.id == "note" } ?: cards[0]
                 assertTrue("$px px", last.rect.y + last.rect.h <= Dims.BOTTOM)
                 assertEquals(Dims.SCREEN_H, frame.contentHeight)
+            }
+        }
+    }
+
+    /**
+     * The same with each language's own texts and their recorded widths, in either voice: an
+     * example and the note under the cards take two lines at most (KE-193).
+     */
+    @Test
+    fun thePageFitsTheScreenInEveryLanguage() {
+        for (lang in ScreenFixtures.langs) {
+            for (screen in PAGES) {
+                for (state in listOf("fresh", "mechanic")) {
+                    val line = ScreenFixtures.line(lang, "${screen.id}__$state")
+                    val frame = VoiceScreen.build(line.ctx())
+                    val texts = listOf("cafe", "mechanic").flatMap { frame.card(it).examples } +
+                        frame.elements.filter { it.id.id == "note" }.map { (it as Text).lines }
+                    texts.forEach { assertTrue("${line.where}: $it", it.size <= 2) }
+                    assertEquals(line.where, Dims.SCREEN_H, frame.contentHeight)
+                }
             }
         }
     }

@@ -57,7 +57,6 @@ class RawUnitsTest {
     /** A new row of a unit that its format does not tell needs a line in RawUnits. */
     @Test
     fun theTrustOfARowAgreesWithItsRawUnit() {
-        val stated = setOf(RawUnits.VAM, RawUnits.POWER_TO_WEIGHT)
         for (row in ValueTableGen.rows) {
             val where = "${row.id.value} (${row.trust})"
             val unit = RawUnits.of(row)
@@ -66,7 +65,7 @@ class RawUnitsTest {
                     assertSame("$where: ${unit.name}", RawUnits.AS_IT_IS, unit)
                     assertEquals("$where: shown unconverted", UnitFamily.NONE, row.unit)
                 }
-                Trust.SDK -> assertTrue("$where: ${unit.name}", unit in stated)
+                Trust.SDK -> assertTrue("$where: ${unit.name}", unit == RawUnits.POWER_TO_WEIGHT)
                 Trust.REPORTED -> assertNotEquals("$where has no unit", RawUnits.AS_IT_IS, unit)
                 Trust.DEVICE -> Unit
             }
@@ -81,10 +80,17 @@ class RawUnitsTest {
         }
     }
 
+    /** 0.25 m up in a second are 900 m in an hour. */
+    @Test
+    fun aRawClimbingSpeedIsInMetresPerSecond() {
+        assertEquals(900.0, RawUnits.VAM.toBase(0.25), 1e-9)
+        assertEquals(0.25, RawUnits.VAM.toRaw(900.0), 1e-12)
+    }
+
     @Test
     fun everyOtherRawNumberIsInItsBaseUnit() {
         for (unit in listOf(
-            RawUnits.SPEED, RawUnits.DISTANCE, RawUnits.ELEVATION, RawUnits.VAM, RawUnits.GRADE,
+            RawUnits.SPEED, RawUnits.DISTANCE, RawUnits.ELEVATION, RawUnits.GRADE,
             RawUnits.BATTERY, RawUnits.DRAIN, RawUnits.POWER_TO_WEIGHT, RawUnits.ZONE,
             RawUnits.AS_IT_IS,
         )) {

@@ -17,7 +17,8 @@ as the text of its Licences screen.
   `assets/licences/Apache-2.0.txt`. The parts below under the Apache License 2.0 share that text.
 - Source: https://github.com/hammerheadnav/karoo-ext (tag 1.1.9).
 - Changed: two files, each with a notice that says so. The view gate of `internal/Emitter.kt`
-  reads a monotonic clock instead of the wall clock. `KarooSystemService.kt` goes on when the
+  reads a monotonic clock instead of the wall clock, and a view can be shown ahead of the first
+  one that the gate counts. `KarooSystemService.kt` goes on when the
   Karoo's service dies while all listeners are registered at a connection or removed at a
   disconnect.
 

@@ -156,6 +156,7 @@ class Parts(
     val badge: String?,
     val more: String?,
     val tag: String?,
+    val tags: List<String>,
 )
 
 /** A picture place: its id, its tint and whether it may move. */
@@ -207,6 +208,7 @@ data class OutcomeLine(
 class ProbeLine(
     val chipWidth: List<ChipWidth>,
     val shownName: List<ShownName>,
+    val longNamesShow: List<LongNamesShow>,
 ) {
     class ChipWidth(
         val word: String,
@@ -224,8 +226,10 @@ class ProbeLine(
         val lines: List<String>,
     )
 
+    class LongNamesShow(val name: FieldName, val icons: Int, val show: Boolean)
+
     companion object {
-        val NONE = ProbeLine(emptyList(), emptyList())
+        val NONE = ProbeLine(emptyList(), emptyList(), emptyList())
     }
 }
 
@@ -331,6 +335,8 @@ private fun readElement(json: JsonElement, line: String): ElementLine = json.fie
                 badge = optional("badge")?.takeUnless { it is JsonNull }?.asText("$at.parts.badge"),
                 more = optional("more")?.takeUnless { it is JsonNull }?.asText("$at.parts.more"),
                 tag = optional("tag")?.asText("$at.parts.tag"),
+                tags = optional("tags")?.asList("$at.parts").orEmpty()
+                    .map { it.asText("$at.parts.tags") },
             )
         },
         tagAt = optional("tagAt")?.asEnum<TagAt>("$at.tagAt"),
@@ -413,6 +419,13 @@ internal fun readProbe(json: JsonElement, at: String): ProbeLine = json.fields(a
                 enum("longNames"),
                 text("cellKey"),
                 texts("lines"),
+            )
+        },
+        longNamesShow = answers("longNamesShow") {
+            ProbeLine.LongNamesShow(
+                readName(value("name"), "$at.longNamesShow.name"),
+                int("icons"),
+                flag("show"),
             )
         },
     )

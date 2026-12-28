@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
  * view: its own ground is under the parts.
  *
  * The focused part is `isActivated` while the ring shows. Two looks need it: a row draws no
- * ground of its own then and turns its grey words darker, and a card with a tick on its corner
+ * ground of its own then and turns its grey words stronger, and a card with a tick on its corner
  * rings the tick. Android hands `isActivated` on to the views inside the part.
  *
  * The ring keeps its full colour round a faded view, such as an unavailable option, so the focus

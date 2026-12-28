@@ -64,8 +64,9 @@ class CatalogueSdkTest {
     @Test
     fun theIdsWithoutARowAreTheSdks() {
         assertEquals(fields["ON_ROUTE"], DerivedSdkIds.FIELD_ON_ROUTE)
+        assertEquals(fields["NAVIGATION_STATE"], DerivedSdkIds.FIELD_NAVIGATION_STATE)
         assertEquals(types["CLIMB"], DerivedSdkIds.TYPE_CLIMB)
-        assertEquals(fields["CLIMB_ELEVATION"], DerivedSdkIds.FIELD_CLIMB_ELEVATION)
+        assertEquals(fields["ELEVATION_FROM_BOTTOM"], DerivedSdkIds.FIELD_ELEVATION_FROM_BOTTOM)
     }
 
     /** The value id, the type id and the field ids of every row that reads a stream. */

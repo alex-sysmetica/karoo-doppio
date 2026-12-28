@@ -3,10 +3,15 @@ package com.alex.karoo.doppio.app.core.i18n
 import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsDe
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsDeMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsEn
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsEnMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsJa
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsJaMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsPl
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsPlMechanic
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsUk
+import com.alex.karoo.doppio.app.core.i18n.gen.StringsUkMechanic
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StringId
 import org.junit.Assert.assertEquals
@@ -29,6 +34,15 @@ class StringTablesTest {
     /** The mechanic's tables, in the languages that have one (KE-189). */
     private val mechanics: Map<Lang, Strings> = StringTables.langs
         .mapNotNull { lang -> StringTables.voices(lang)?.let { lang to it.mechanic } }.toMap()
+
+    /**
+     * Every table by its name, the café's and the mechanic's. A plural form that is missing shows
+     * only in the rows: [Strings.plural] takes the form "other" in its place.
+     */
+    private val tables: Map<String, StringRows> = rows.mapKeys { it.key.value } + listOf(
+        StringsEnMechanic.rows, StringsDeMechanic.rows, StringsPlMechanic.rows,
+        StringsUkMechanic.rows, StringsJaMechanic.rows,
+    ).associateBy { "${it.lang.value} mechanic" }
 
     private fun placeholders(text: String): Set<String> =
         Regex("""\{\d\}""").findAll(text).map { it.value }.toSet()
@@ -76,7 +90,7 @@ class StringTablesTest {
      */
     @Test
     fun theMechanicHasATextWhereverTheCafeHasOne() {
-        assertTrue("English has both voices", Lang("en") in mechanics)
+        assertEquals("every language has both voices", StringTables.langs.toSet(), mechanics.keys)
         val problems = mutableListOf<String>()
         for ((lang, mechanic) in mechanics) {
             val cafe = StringTables.strings(lang)
@@ -97,6 +111,25 @@ class StringTablesTest {
             }
         }
         assertTrue("$problems", problems.isEmpty())
+    }
+
+    /**
+     * The page that asks for the voice shows its own texts in whichever voice is in use, so they
+     * are the same in both; what each card quotes differs (KE-193).
+     */
+    @Test
+    fun theVoicePageSaysTheSameInBothVoicesAndQuotesTwoThatDiffer() {
+        val page = (StringIds.SHIPS + StringIds.SPOKEN).filter { it.value.startsWith("voice_") }
+        assertEquals(8, page.size)
+        for ((lang, mechanic) in mechanics) {
+            val cafe = StringTables.strings(lang)
+            for (id in page + StringIds.SETTINGS_ACCESSIBILITY_SUB) {
+                assertEquals("${lang.value} ${id.value}", cafe[id], mechanic[id])
+            }
+            for (id in listOf(StringIds.SETUP1_HEADING, StringIds.HOME_NEWS_HEADING)) {
+                assertNotEquals("${lang.value} ${id.value}", cafe[id], mechanic[id])
+            }
+        }
     }
 
     /** The mechanic's texts on request, where the language has them; else the café's. */
@@ -129,16 +162,17 @@ class StringTablesTest {
 
     @Test
     fun pluralFormsAreComplete() {
+        assertEquals("every table is here", rows.size + mechanics.size, tables.size)
         val lacking = mutableListOf<String>()
-        for ((lang, r) in rows) {
-            val categories = (0..1000).map { Plural.category(lang, it) }.toSet()
+        for ((table, r) in tables) {
+            val categories = (0..1000).map { Plural.category(r.lang, it) }.toSet()
             for (id in PluralIds.SHIPS + PluralIds.SPOKEN) {
                 val forms = r.plurals[id.value]
                 if (forms == null) {
-                    lacking += "${lang.value} ${id.value}: no forms"
+                    lacking += "$table ${id.value}: no forms"
                     continue
                 }
-                for (c in categories) if (c !in forms) lacking += "${lang.value} ${id.value}: $c"
+                for (c in categories) if (c !in forms) lacking += "$table ${id.value}: $c"
             }
         }
         assertTrue("plural forms missing: $lacking", lacking.isEmpty())
@@ -147,10 +181,10 @@ class StringTablesTest {
     @Test
     fun everyPluralFormHoldsTheCount() {
         val lacking = mutableListOf<String>()
-        for ((lang, r) in rows) {
+        for ((table, r) in tables) {
             for ((id, forms) in r.plurals) {
                 for ((category, form) in forms) {
-                    if ("{n}" !in form) lacking += "${lang.value} $id $category: $form"
+                    if ("{n}" !in form) lacking += "$table $id $category: $form"
                 }
             }
         }

@@ -49,6 +49,13 @@ class FieldPreviews(
     lane: CoroutineDispatcher,
     private val log: RideLog? = null,
 ) {
+    /**
+     * Whether a frame asked for from now on may get its line in the debug log. Not after the pages
+     * turned dark or light (KE-176), until the rider does something: a turn may be the sunset, a
+     * time the log leaves out.
+     */
+    var logs = true
+
     private val cache = PreviewCache<Shot, PreviewFrame>(CACHED_FRAMES)
 
     /** The cells the shots plan in, by key: used on the lane only. */
@@ -68,10 +75,11 @@ class FieldPreviews(
             return NOTHING
         }
         val asked = SystemClock.elapsedRealtime()
+        val logged = logs
         return queue.ask(
             plan = {
                 val began = SystemClock.elapsedRealtime()
-                frameOf(shot).also { slow(shot, asked, began) }
+                frameOf(shot).also { if (logged) slow(shot, asked, began) }
             },
             onReady = { frame ->
                 cache[shot] = frame

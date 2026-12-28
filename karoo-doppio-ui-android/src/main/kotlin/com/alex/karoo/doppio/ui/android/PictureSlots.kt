@@ -22,22 +22,31 @@ import kotlin.math.roundToInt
  * With a tint: `pic_<name>_<tint>` first, then `pic_<name>`. Without one: `pic_<name>`. A missing
  * picture draws a plain box in its reserved place.
  *
+ * A picture may exist in another look, a night for example: [inLook] gives the slots that look for
+ * `pic_<name>_<look>` before the names above, so a picture the look has no version of shows its
+ * plain one.
+ *
  * It also holds the app's [PictureMotion]s, one per picture name. Build one for the app's life
  * and register the motions once: a motion keeps its place here while its view is gone, until
- * the stage of another picture is opened. Main thread only.
+ * the stage of another picture, or of the same one in another look, is opened. Every look shares
+ * the motions and the one stage. Main thread only.
  */
-class PictureSlots(context: Context) {
-    private val resources = NamedResources(context)
-    private val stills = HashMap<String, Still>()
-    private val motions = HashMap<String, PictureMotion>()
+class PictureSlots private constructor(
+    private val shared: Shared,
+    private val look: String?,
+) {
+    constructor(context: Context) : this(Shared(context), null)
+
+    private val resources get() = shared.resources
+    private val stills get() = shared.stills
+    private val motions get() = shared.motions
+    private val stages get() = shared.stages
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val clip = Path()
-    private val stages = StageKeeper(
-        loader = Executors.newSingleThreadExecutor { work ->
-            Thread(work, "pictures").apply { isDaemon = true }
-        },
-        main = Handler(Looper.getMainLooper()).let { main -> Executor { main.post(it) } },
-    )
+
+    /** The same pictures in [look]; the slots themselves when they are in it already. */
+    fun inLook(look: String?): PictureSlots =
+        if (look == this.look) this else PictureSlots(shared, look)
 
     /** Gives the picture [name] its motion. A picture with none stands still. */
     fun register(name: String, motion: PictureMotion) {
@@ -49,9 +58,10 @@ class PictureSlots(context: Context) {
 
     /** The still of [picture], its tint's version first; `null` when the app has none. */
     fun drawable(picture: PictureRef): Drawable? {
-        stills[picture.name]?.takeIf { it.picture == picture }?.let { return it.drawable }
+        val asked = Asked(picture, look)
+        stills[picture.name]?.takeIf { it.asked == asked }?.let { return it.drawable }
         val drawable = names(picture).firstNotNullOfOrNull { resources.drawable(it) }
-        stills[picture.name] = Still(picture, drawable)
+        stills[picture.name] = Still(asked, drawable)
         return drawable
     }
 
@@ -94,7 +104,8 @@ class PictureSlots(context: Context) {
      */
     fun open(picture: PictureRef, ready: (MotionStage?) -> Unit) {
         val motion = motions[picture.name] ?: return ready(null)
-        stages.open(picture, motion.stale, motion::restart, { stage(motion, picture) }, ready)
+        val asked = Asked(picture, look)
+        stages.open(asked, motion.stale, motion::restart, { stage(motion, picture) }, ready)
     }
 
     /** The stage of [motion]; `null` when it does not open. Runs on the loader. */
@@ -110,14 +121,20 @@ class PictureSlots(context: Context) {
         null
     }
 
-    private fun names(picture: PictureRef): List<String> = listOfNotNull(
-        picture.tint?.let { "pic_${picture.name}_${it.name}" },
-        "pic_${picture.name}",
+    private fun names(picture: PictureRef): List<String> = PictureNames.of(
+        listOfNotNull(picture.tint?.let { "${picture.name}_${it.name}" }, picture.name),
+        look,
     )
 
+    /** The parts of a motion, each in the look where the look has it. */
     private val parts = object : PictureParts {
+        private fun id(name: String, find: (String) -> Int): Int =
+            PictureNames.of(listOf(name), look).firstNotNullOfOrNull { found ->
+                find(found).takeIf { it != 0 }
+            } ?: 0
+
         override fun bitmap(name: String): Bitmap? {
-            val id = resources.drawableId("pic_$name")
+            val id = id(name, resources::drawableId)
             if (id == 0) return null
             val options = BitmapFactory.Options().apply { inScaled = false }
             // No density: a canvas then draws it pixel for pixel, whatever its own density.
@@ -130,13 +147,29 @@ class PictureSlots(context: Context) {
         }
 
         override fun text(name: String): String? {
-            val id = resources.rawId("pic_$name")
+            val id = id(name, resources::rawId)
             if (id == 0) return null
             return resources.resources.openRawResource(id).bufferedReader().use { it.readText() }
         }
     }
 
-    private class Still(val picture: PictureRef, val drawable: Drawable?)
+    /** A picture as a view asks for it: what it shows, and in which look. */
+    private data class Asked(val picture: PictureRef, val look: String?)
+
+    private class Still(val asked: Asked, val drawable: Drawable?)
+
+    /** What the slots of every look have in common. */
+    private class Shared(context: Context) {
+        val resources = NamedResources(context)
+        val stills = HashMap<String, Still>()
+        val motions = HashMap<String, PictureMotion>()
+        val stages = StageKeeper<Asked>(
+            loader = Executors.newSingleThreadExecutor { work ->
+                Thread(work, "pictures").apply { isDaemon = true }
+            },
+            main = Handler(Looper.getMainLooper()).let { main -> Executor { main.post(it) } },
+        )
+    }
 
     companion object {
         /** The ground of an action pill in tone `PICTURE`, over the role `pillPicture`. */
@@ -144,4 +177,15 @@ class PictureSlots(context: Context) {
 
         private const val TAG = "PictureSlots"
     }
+}
+
+/** The drawables a picture or a part of one may be, in the order they are looked for. */
+internal object PictureNames {
+    /**
+     * [names], the most special first, with the ending of [look], then as they are: so a look's own
+     * version always goes before a plain one.
+     */
+    fun of(names: List<String>, look: String?): List<String> =
+        (if (look == null) emptyList() else names.map { "pic_${it}_$look" }) +
+            names.map { "pic_$it" }
 }

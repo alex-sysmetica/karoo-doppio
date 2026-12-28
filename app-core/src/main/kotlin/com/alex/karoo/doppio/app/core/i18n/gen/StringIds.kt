@@ -67,6 +67,7 @@ object StringIds {
     val COLOUR_CHERRY = StringId("colour_cherry")
     val COLOUR_COBALT = StringId("colour_cobalt")
     val COLOUR_DESC = StringId("colour_desc")
+    val COLOUR_DESC_ONE = StringId("colour_desc_one")
     val COLOUR_DOPPIO = StringId("colour_doppio")
     val COLOUR_EXAMPLE_LABEL = StringId("colour_example_label")
     val COLOUR_FOREST = StringId("colour_forest")
@@ -85,6 +86,7 @@ object StringIds {
     val CONTRIB_STEP_1 = StringId("contrib_step_1")
     val CONTRIB_STEP_2 = StringId("contrib_step_2")
     val CONTROL_CENTER = StringId("control_center")
+    val CUSTOM_STYLE = StringId("custom_style")
     val DESC_CLIMB_TOP_AND_WHEN = StringId("desc_climb_top_and_when")
     val DESC_CLIMBING_AND_DESCENDING_LEFT = StringId("desc_climbing_and_descending_left")
     val DESC_CLIMBING_LEFT_AND_TOP = StringId("desc_climbing_left_and_top")
@@ -281,6 +283,18 @@ object StringIds {
     val NAVIGATION = StringId("navigation")
     val NEWS_ALL_UPDATES = StringId("news_all_updates")
     val NEXT = StringId("next")
+    val NIGHT_ALWAYS_SUB = StringId("night_always_sub")
+    val NIGHT_AUTO = StringId("night_auto")
+    val NIGHT_AUTO_SUB = StringId("night_auto_sub")
+    val NIGHT_DARK = StringId("night_dark")
+    val NIGHT_DESC = StringId("night_desc")
+    val NIGHT_HEADING = StringId("night_heading")
+    val NIGHT_IDLE = StringId("night_idle")
+    val NIGHT_IDLE_DARK = StringId("night_idle_dark")
+    val NIGHT_IDLE_LIGHT = StringId("night_idle_light")
+    val NIGHT_IDLE_SUNSET = StringId("night_idle_sunset")
+    val NIGHT_LIGHT = StringId("night_light")
+    val NIGHT_ROW = StringId("night_row")
     val OFF = StringId("off")
     val ON = StringId("on")
     val ON_TAP = StringId("on_tap")
@@ -340,6 +354,7 @@ object StringIds {
     val SAID_KEPT = StringId("said_kept")
     val SAID_LANGUAGE_ALREADY_ENGLISH = StringId("said_language_already_english")
     val SAID_POURED = StringId("said_poured")
+    val SAID_SHARED_STYLE = StringId("said_shared_style")
     val SAID_SHOWING_ALL = StringId("said_showing_all")
     val SAID_SHOWING_ONE = StringId("said_showing_one")
     val SAID_UNAVAILABLE_IN_FIELD = StringId("said_unavailable_in_field")
@@ -427,6 +442,7 @@ object StringIds {
     val STYLE_MAIN_SIZE_HELP = StringId("style_main_size_help")
     val STYLE_MAIN_TONE_HELP = StringId("style_main_tone_help")
     val STYLE_PRESETS_LABEL = StringId("style_presets_label")
+    val STYLE_SAME = StringId("style_same")
     val STYLE_SECONDARY_EXAMPLE_LABEL = StringId("style_secondary_example_label")
     val STYLE_SECONDARY_LINE_HELP = StringId("style_secondary_line_help")
     val STYLE_SECONDARY_SIZE_HELP = StringId("style_secondary_size_help")
@@ -479,6 +495,7 @@ object StringIds {
     val UPDATE_HEADER = StringId("update_header")
     val UPDATE_NOTICES = StringId("update_notices")
     val UPDATE_TEXT = StringId("update_text")
+    val USE_SHARED_STYLE = StringId("use_shared_style")
     val VAM = StringId("vam")
     val VERSION_LINE = StringId("version_line")
     val VOICE_CAFE = StringId("voice_cafe")
@@ -497,8 +514,12 @@ object StringIds {
     val WORKOUT = StringId("workout")
     val YOUR_OWN = StringId("your_own")
     val ZONE_COLOURS = StringId("zone_colours")
-    val ZONE_METER = StringId("zone_meter")
-    val ZONE_METER_HELP = StringId("zone_meter_help")
+    val ZONE_DETAIL = StringId("zone_detail")
+    val ZONE_DETAIL_BOTH = StringId("zone_detail_both")
+    val ZONE_DETAIL_HELP = StringId("zone_detail_help")
+    val ZONE_DETAIL_METER = StringId("zone_detail_meter")
+    val ZONE_DETAIL_NONE = StringId("zone_detail_none")
+    val ZONE_DETAIL_TENTHS = StringId("zone_detail_tenths")
     val ZONE_TINT = StringId("zone_tint")
     val ZONES = StringId("zones")
 
@@ -566,6 +587,7 @@ object StringIds {
         COLOUR_CHERRY,
         COLOUR_COBALT,
         COLOUR_DESC,
+        COLOUR_DESC_ONE,
         COLOUR_DOPPIO,
         COLOUR_FOREST,
         COLOUR_HONEY,
@@ -582,6 +604,7 @@ object StringIds {
         CONTRIB_STEP_1,
         CONTRIB_STEP_2,
         CONTROL_CENTER,
+        CUSTOM_STYLE,
         DESC_CLIMB_TOP_AND_WHEN,
         DESC_CLIMBING_AND_DESCENDING_LEFT,
         DESC_CLIMBING_LEFT_AND_TOP,
@@ -753,6 +776,18 @@ object StringIds {
         NAVIGATION,
         NEWS_ALL_UPDATES,
         NEXT,
+        NIGHT_ALWAYS_SUB,
+        NIGHT_AUTO,
+        NIGHT_AUTO_SUB,
+        NIGHT_DARK,
+        NIGHT_DESC,
+        NIGHT_HEADING,
+        NIGHT_IDLE,
+        NIGHT_IDLE_DARK,
+        NIGHT_IDLE_LIGHT,
+        NIGHT_IDLE_SUNSET,
+        NIGHT_LIGHT,
+        NIGHT_ROW,
         OFF,
         ON,
         ON_TAP,
@@ -856,6 +891,7 @@ object StringIds {
         STYLE_LONG_NAMES_HELP,
         STYLE_MAIN_SIZE_HELP,
         STYLE_MAIN_TONE_HELP,
+        STYLE_SAME,
         STYLE_SECONDARY_LINE_HELP,
         STYLE_SECONDARY_SIZE_HELP,
         STYLE_ZONE_COLOURS_HELP,
@@ -904,6 +940,7 @@ object StringIds {
         UPDATE_HEADER,
         UPDATE_NOTICES,
         UPDATE_TEXT,
+        USE_SHARED_STYLE,
         VAM,
         VERSION_LINE,
         VOICE_CAFE,
@@ -922,8 +959,12 @@ object StringIds {
         WORKOUT,
         YOUR_OWN,
         ZONE_COLOURS,
-        ZONE_METER,
-        ZONE_METER_HELP,
+        ZONE_DETAIL,
+        ZONE_DETAIL_BOTH,
+        ZONE_DETAIL_HELP,
+        ZONE_DETAIL_METER,
+        ZONE_DETAIL_NONE,
+        ZONE_DETAIL_TENTHS,
         ZONE_TINT,
         ZONES,
     )
@@ -973,6 +1014,7 @@ object StringIds {
         SAID_KEPT,
         SAID_LANGUAGE_ALREADY_ENGLISH,
         SAID_POURED,
+        SAID_SHARED_STYLE,
         SAID_SHOWING_ALL,
         SAID_SHOWING_ONE,
         SAID_UNAVAILABLE_IN_FIELD,

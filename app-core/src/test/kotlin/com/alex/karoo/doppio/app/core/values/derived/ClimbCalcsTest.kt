@@ -29,16 +29,20 @@ class ClimbCalcsTest {
     private val elevation = stream(ValueIds.ELEVATION_TO_TOP)
     private val speed = stream(ValueIds.AVERAGE_SPEED)
     private val clock = stream(ValueIds.CLOCK_TIME)
-    private val climb =
-        SourceDef.Stream(DerivedSdkIds.TYPE_CLIMB, DerivedSdkIds.FIELD_CLIMB_ELEVATION)
 
-    /** 133 m up over 1.8 km, at 5 m/s, at 17:00, on a climb of 210 m. */
+    /** The climb's own stream: what is below the rider and what is above. */
+    private val below =
+        SourceDef.Stream(DerivedSdkIds.TYPE_CLIMB, DerivedSdkIds.FIELD_ELEVATION_FROM_BOTTOM)
+    private val above = SourceDef.Stream(DerivedSdkIds.TYPE_CLIMB, elevation.fieldId)
+
+    /** 133 m up over 1.8 km, at 5 m/s, at 17:00, 77 m above the bottom: a climb of 210 m. */
     private val onAClimb = mapOf(
         distance to 1_800.0,
         elevation to 133.0,
         speed to 5.0,
         clock to FIVE_PM,
-        climb to 210.0,
+        below to 77.0,
+        above to 133.0,
     )
 
     private val calcs = mapOf(
@@ -77,25 +81,32 @@ class ClimbCalcsTest {
 
     // CLIMB HEIGHT
 
+    /** The whole climb: it stays the same while the rider climbs it. */
     @Test
-    fun theHeightPassesUnchanged() {
-        for (metres in listOf(210.0, 133.7, 0.0)) {
-            val reading = ClimbCalcs.CLIMB_HEIGHT.compute(inputs(onAClimb + (climb to metres)))
-            assertEquals(Reading.Live(metres), reading)
+    fun theHeightIsWhatIsBelowAndWhatIsAbove() {
+        for (metres in listOf(0.0, 77.0, 133.7, 210.0)) {
+            val at = onAClimb + mapOf(below to metres, above to 210.0 - metres)
+            assertEquals(210.0, number(ClimbCalcs.CLIMB_HEIGHT.compute(inputs(at))), 1e-9)
         }
         val reading = ClimbCalcs.CLIMB_HEIGHT.compute(inputs(onAClimb))
         assertEquals("210", text(ValueIds.DOPPIO_CLIMB_HEIGHT, reading))
     }
 
-    /** The climb's point holds other numbers before the height, and may lack it. */
+    /** The climb's point has the rider's own height too, under a name that sounds right. */
     @Test
-    fun theHeightIsReadByItsKey() {
-        val others = mapOf(distance.fieldId to 1_800.0, elevation.fieldId to 133.0)
-        val point = StreamSample.Streaming(others + (climb.fieldId to 210.0))
-        val samples = mapOf(climb.typeId to point)
-        assertEquals(Reading.Live(210.0), ClimbCalcs.CLIMB_HEIGHT.compute(raw(samples)))
-        val without = mapOf(climb.typeId to StreamSample.Streaming(others))
-        assertEquals(OFF_CLIMB, ClimbCalcs.CLIMB_HEIGHT.compute(raw(without)))
+    fun theHeightIsReadByItsKeys() {
+        val point = mapOf(
+            distance.fieldId to 1_800.0,
+            "FIELD_CLIMB_ELEVATION_ID" to 1_240.0,
+            below.fieldId to 77.0,
+            above.fieldId to 133.0,
+        )
+        fun height(values: Map<String, Double>) = ClimbCalcs.CLIMB_HEIGHT.compute(
+            raw(mapOf(DerivedSdkIds.TYPE_CLIMB to StreamSample.Streaming(values))),
+        )
+        assertEquals(Reading.Live(210.0), height(point))
+        assertEquals(OFF_CLIMB, height(point - below.fieldId))
+        assertEquals(OFF_CLIMB, height(point - above.fieldId))
     }
 
     // TIME TO TOP
@@ -212,7 +223,9 @@ class ClimbCalcsTest {
             -1.0, -0.0, 0.0, Double.MIN_VALUE, 49.9, 50.0, 1_800.0, Double.MAX_VALUE, null,
         )
         for (a in numbers) for (b in numbers) for (c in numbers) for (d in numbers) {
-            val given = mapOf(distance to a, elevation to b, speed to c, clock to d, climb to d)
+            val given = mapOf(
+                distance to a, elevation to b, speed to c, clock to d, below to d, above to b,
+            )
             val point = inputs(given.mapNotNull { (key, n) -> n?.let { key to it } }.toMap())
             for ((id, calc) in calcs) {
                 val reading = calc.compute(point)
@@ -225,7 +238,7 @@ class ClimbCalcsTest {
     @Test
     fun eachValueReadsItsStreams() {
         assertEquals(listOf(elevation, distance), ClimbCalcs.GRADE_TO_TOP.inputs)
-        assertEquals(listOf(climb), ClimbCalcs.CLIMB_HEIGHT.inputs)
+        assertEquals(listOf(below, above), ClimbCalcs.CLIMB_HEIGHT.inputs)
         assertEquals(listOf(distance, speed), ClimbCalcs.TIME_TO_TOP.inputs)
         assertEquals(listOf(clock, distance, speed), ClimbCalcs.ETA_AT_TOP.inputs)
         assertEquals(ValueIds.AVERAGE_SPEED, ClimbCalcs.SPEED_MODEL)
@@ -271,7 +284,10 @@ class ClimbCalcsTest {
         ClimbCalcs.ETA_AT_TOP.compute(inputs(numbers))
 
     private fun inputs(numbers: Map<SourceDef.Stream, Double>): DerivedInputs =
-        raw(numbers.entries.associate { (stream, n) -> stream.typeId to point(stream, n) })
+        raw(
+            numbers.entries.groupBy({ it.key.typeId }) { it.key.fieldId to it.value }
+                .mapValues { (_, keys) -> StreamSample.Streaming(keys.toMap()) },
+        )
 
     private fun raw(samples: Map<String, StreamSample>) = DerivedInputs(
         samples = samples,

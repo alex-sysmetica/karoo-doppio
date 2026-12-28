@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.asksVoice
 import com.alex.karoo.doppio.app.shell.endSetup
 import com.alex.karoo.doppio.ui.Destination
 import com.alex.karoo.doppio.ui.Outcome
@@ -23,12 +24,12 @@ import com.alex.karoo.doppio.ui.kit.Column
 
 /**
  * The scaffold of the first-run pages, over the kit's [introPage]: the page dots from the screen
- * (the introduction's four pages, the setup's six to nine ([setupDots]), none on `welcome` and
- * `voiceNew`), the Skip pill of [skip], the [version] name unless `null`, the back pill unless
- * [back] is `false` (with the exit mark when [exit]: it closes the app), and [next] in the tone
- * of its page: `PICTURE` on `welcome`, `ACCENT` on `done` and `voiceNew`, which go to Home, else
- * `ACTION`. `welcome` never shows the focus ring. The page's title and everything else are its
- * own [body].
+ * (the introduction's four pages, the setup's seven to ten ([setupDots]), none on `welcome`,
+ * `nightNew` and `voiceNew`), the Skip pill of [skip], the [version] name unless `null`, the back
+ * pill unless [back] is `false` (with the exit mark when [exit]: it closes the app), and [next] in
+ * the tone of its page: `PICTURE` on `welcome`, `ACCENT` on `done`, `voiceNew` and the last
+ * `nightNew`, which go to Home, else `ACTION`. `welcome` never shows the focus ring. The page's
+ * title and everything else are its own [body].
  */
 fun firstRunPage(
     ctx: BuildCtx,
@@ -50,6 +51,7 @@ fun firstRunPage(
     val tone = when (screen) {
         ScreenId.WELCOME -> PillTone.PICTURE
         ScreenId.DONE, ScreenId.VOICE_NEW -> PillTone.ACCENT
+        ScreenId.NIGHT_NEW -> if (ctx.asksVoice) PillTone.ACTION else PillTone.ACCENT
         else -> PillTone.ACTION
     }
     return introPage(
@@ -126,15 +128,16 @@ private val INTRODUCTION = setOf(
 private val INTRO_PAGES = listOf(ScreenId.INTRO1, ScreenId.INTRO2, ScreenId.INTRO3, ScreenId.INTRO4)
 
 /**
- * The setup's pages, from the language to All set. How should Doppio talk? comes after the
- * colour, which its pictures wear, in a language with both voices only (KE-189). After Which
- * cup is yours? a Baseline style asks Main size, the second value's page and When a name runs
- * long; a Header style only the second value's page, which then also holds the main's bold
- * ([BASELINE_PAGES]).
+ * The setup's pages, from the language to All set. Light or dark app? comes after the colour,
+ * which its pictures wear (KE-176), then, in a language with both voices only, How should Doppio
+ * talk? (KE-189). After Which cup is yours? a Baseline style asks Main size, the second value's
+ * page and When a name runs long; a Header style only the second value's page, which then also
+ * holds the main's bold ([BASELINE_PAGES]).
  */
 private val SETUP_PAGES = listOf(
     ScreenId.LANG,
     ScreenId.TINT,
+    ScreenId.NIGHT,
     ScreenId.VOICE,
     ScreenId.SETUP1,
     ScreenId.SETUP_SIZE,
@@ -151,10 +154,11 @@ private val SETUP_PAGES = listOf(
 val BASELINE_PAGES = setOf(ScreenId.SETUP_SIZE, ScreenId.SETUP2)
 
 /** The pages before Which cup is yours?: their dots never count [BASELINE_PAGES]. */
-private val BEFORE_THE_CUP = setOf(ScreenId.LANG, ScreenId.TINT, ScreenId.VOICE)
+private val BEFORE_THE_CUP =
+    setOf(ScreenId.LANG, ScreenId.TINT, ScreenId.NIGHT, ScreenId.VOICE)
 
 /**
- * The setup's dots on [screen]: six, one more in a language with both voices (KE-189), whose dot
+ * The setup's dots on [screen]: seven, one more in a language with both voices (KE-189), whose dot
  * drops in and out with the language picked, and two more for [BASELINE_PAGES] from Which cup is
  * yours? on while the style is Baseline (KE-105). Until the cup the setup leaves those two out;
  * there, with Baseline ticked, they drop in, and a Header pick takes them out. A page that not

@@ -10,7 +10,8 @@ import com.alex.karoo.doppio.app.core.field.Line
 
 /**
  * One colour of the Style colour list. [name] is `null` for a colour no list offers.
- * [dark] serves the ride field: the app is light only. A gradient row carries its first stop.
+ * [dark] serves whatever stands on black: a ride field in the Karoo's dark appearance, and the
+ * app's own pages in night mode (KE-176). A gradient row carries its first stop.
  */
 data class ColourDef(
     val id: ColourId,

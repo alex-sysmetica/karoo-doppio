@@ -18,6 +18,7 @@ import com.alex.karoo.doppio.app.shell.blocks.ctx
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
 import com.alex.karoo.doppio.app.shell.blocks.fixedText
 import com.alex.karoo.doppio.app.shell.blocks.grownText
+import com.alex.karoo.doppio.app.shell.blocks.newInEyebrow
 import com.alex.karoo.doppio.app.shell.blocks.setupHeading
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.ElementId
@@ -44,13 +45,13 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * from its own table, so an example always says what the app then says. A pick is stored at once
  * and moves the focus to the static pill, where the page has one.
  *
- * - `voice` is the setup's page after the colour, which its pictures wear, in a language with
- *   both voices.
+ * - `voice` is the setup's page after Light or dark app?, in a language with both voices. Its
+ *   pictures wear the rider's colour.
  * - `voiceNew` asks a rider who is set up already, once, at the first start after the update that
  *   brought the voices to their language. It stands alone: an eyebrow with the version in place of
- *   the dots, no Skip and no back pill; its Home pill goes on to Home. ◀ closes Doppio, which
- *   then asks at the next start.
- *
+ *   the dots, no Skip, and no back pill unless it came after `nightNew` (KE-176); its Home pill
+ *   goes on to Home. ◀ closes Doppio, or goes back to that page. Doppio asks again at the next
+ *   start.
  * - `voiceSet` is its Settings twin under a title bar, from the row How Doppio talks in
  *   Settings › Accessibility. The page stays on a pick, as Language does.
  *
@@ -80,11 +81,10 @@ object VoiceScreen : Screen<BuildCtx> {
             Outcome(reset = Route(ScreenId.HOME))
         },
         start = startOf(ctx),
-        back = false,
+        back = !ctx.root,
         version = null,
     ) {
-        val eyebrow = ctx.t.format(StringIds.VOICE_NEW, ctx.env.versionName)
-        fixedText("step", EYEBROW, TextStyle.EYEBROW, eyebrow, Speak.text(eyebrow))
+        newInEyebrow()
         voices()
     }
 
@@ -205,7 +205,4 @@ object VoiceScreen : Screen<BuildCtx> {
     private val SET_DESC =
         RectPx(Dims.COL_X.toDouble(), 72.0, Dims.COL_W.toDouble(), Heights.text(TextStyle.SMALL, 1))
     private const val SET_CARDS_GAP = 10.0
-
-    /** `voiceNew`: the version's line, where the dots of a setup page are. */
-    private val EYEBROW = introRect(21.0, Heights.text(TextStyle.EYEBROW, 1))
 }

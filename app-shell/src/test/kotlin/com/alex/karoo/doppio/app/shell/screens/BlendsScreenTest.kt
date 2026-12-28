@@ -4,20 +4,21 @@ import com.alex.karoo.doppio.app.core.catalogue.GroupDef
 import com.alex.karoo.doppio.app.core.catalogue.HouseBlend
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
-import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapId
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.blocks.AutoTag
+import com.alex.karoo.doppio.app.shell.blocks.FieldTag
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.FixtureMiss
 import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
@@ -141,7 +142,7 @@ class BlendsScreenTest {
         val frame = BlendsScreen.build(ctx)
         val cards = frame.elements.filterIsInstance<FieldCard>()
         assertEquals(listOf("b16", "b17", "b29", "b31", "b38", "b39"), cards.map { it.id.id })
-        assertTrue(cards.all { it.tag == AutoTag.below(ctx) })
+        assertTrue(cards.all { it.tags == listOf(FieldTag.AUTO_SWITCH.below(ctx)) })
         val picked = frame.elements.filterIsInstance<Chip>().filter { it.picked }
         assertEquals(listOf("ca"), picked.map { it.id.id })
         val bands = frame.elements.filterIsInstance<Row>()
@@ -152,7 +153,7 @@ class BlendsScreenTest {
         val spoken = frame.stops.single { it.id.id == "b38" }.spoken.label
         assertTrue(spoken, "Sunset\u00A0/ sunrise, Auto-switch" in spoken)
         val all = BlendsScreen.build(ScreenFixtures.line(en, "blends-1__auto").ctx())
-        assertEquals(6, all.elements.filterIsInstance<FieldCard>().count { it.tag != null })
+        assertEquals(6, all.elements.filterIsInstance<FieldCard>().count { it.tags.isNotEmpty() })
     }
 
     private fun auto(blend: HouseBlend) =
@@ -177,6 +178,25 @@ class BlendsScreenTest {
             editor.ui.fields[0],
         )
         assertEquals(start.fields.drop(1), editor.ui.fields.drop(1))
+    }
+
+    /** A house blend with a zone starts with the zone's number alone (KE-202). */
+    @Test
+    fun aHouseBlendWithAZoneStartsWithNoZoneDetail() {
+        val line = ScreenFixtures.line(en, "blends-1__fresh")
+        val before = FieldConfig(
+            ValueIds.HEART_RATE, ValueIds.POWER_ZONE, zoneDetail = ZoneDetail.BOTH,
+        )
+        val editor = FakeEditor(
+            line.ui.copy(fields = listOf(before) + line.ui.fields.drop(1)),
+        )
+        val ctx = line.ctx(editor)
+        val zones = ctx.catalogue.blends.withIndex()
+            .filter { (_, blend) -> blend.second in setOf(ValueIds.HR_ZONE, ValueIds.POWER_ZONE) }
+        assertTrue(zones.isNotEmpty())
+        val (k, blend) = zones.first()
+        BlendsScreen.build(ctx).stops.single { it.id.id == "b$k" }.press(ctx)
+        assertEquals(FieldConfig(blend.main, blend.second), editor.ui.fields[0])
     }
 
     /** A pour writes the Blend of the route and no other. */

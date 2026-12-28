@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.blocks
 
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.RectPx
@@ -8,6 +9,7 @@ import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 import kotlin.math.ceil
@@ -58,6 +60,19 @@ fun Column<BuildCtx>.grownText(id: String, text: String, rect: RectPx): Double {
     put(Text(ElementId(id), rect.copy(h = h), style = TextStyle.SMALL, lines = lines))
     return rect.y + h
 }
+
+/**
+ * The version's line, `step`, on a page that asks a rider who is set up already after an update:
+ * where the dots of a setup page are.
+ */
+fun Column<BuildCtx>.newInEyebrow() {
+    val text = ctx.t.format(StringIds.VOICE_NEW, ctx.env.versionName)
+    fixedText("step", EYEBROW, TextStyle.EYEBROW, text, Speak.text(text))
+}
+
+private val EYEBROW = RectPx(
+    Dims.COL_X.toDouble(), 21.0, Dims.COL_W.toDouble(), Heights.text(TextStyle.EYEBROW, 1),
+)
 
 /**
  * A setup page's line under the heading: 26 high at y 114. The content starts under it at

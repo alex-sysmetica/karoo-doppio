@@ -145,6 +145,10 @@ internal object HeaderLayout : FieldLayout {
         val fitText = if (main is MainText.Text) main.text else values.nameProbe?.main ?: NO_NUMBER
         val field = Field.of(values, fitText)
         val fit = fitted(spec, values, field, le)
+        // A chip with a tenth and bars goes without its bars before it is dropped (KE-202).
+        if (fit.second == null && spec.style.zoneMeter && field.zone?.tenth != null) {
+            return plan(spec.copy(style = spec.style.copy(zoneMeter = false)), le)
+        }
         val cell = spec.cell
 
         val mainOps = when (main) {

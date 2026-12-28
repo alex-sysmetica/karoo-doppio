@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.core.home
 import com.alex.karoo.doppio.app.core.home.HomeWorldParityTest.Companion.sha256
 import com.alex.karoo.doppio.app.core.home.gen.HomeWorldGen
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -43,6 +44,27 @@ class HomeFrameParityTest {
         val a = lines(frame.visible(9000.0))
         frame.visible(9100.25)
         assertEquals(a, lines(frame.visible(9000.0)))
+    }
+
+    /** At night pieces beside the picture join the list, for their light; the rest stays as is. */
+    @Test
+    fun aFrameThatReachesFurtherHasTheSameItemsInTheSameOrder() {
+        var more = 0
+        for (seed in 1..3) {
+            val w = HomeWorld(HomeSpec.shipped, seed)
+            val frame = HomeFrame(w)
+            val wide = HomeFrame(w, 60)
+            for (road in 0..10 * 60 * 200 step 50) {
+                w.advance(road.toDouble(), Int.MAX_VALUE)
+                val day = lines(frame.visible(road.toDouble()))
+                val night = lines(wide.visible(road.toDouble()))
+                val known = day.toSet()
+                assertEquals("seed $seed at $road", day, night.filter { it in known })
+                assertTrue("${night.size} draws", night.size <= 80)
+                more += night.size - day.size
+            }
+        }
+        assertTrue("nothing joins", more > 0)
     }
 
     companion object {

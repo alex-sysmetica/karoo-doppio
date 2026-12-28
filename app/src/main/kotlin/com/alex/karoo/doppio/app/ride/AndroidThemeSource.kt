@@ -9,9 +9,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Light or dark for the ride field, from the night bit of the process's `uiMode`: the Karoo sets
+ * The Karoo's light or dark, from the night bit of the process's `uiMode`: the Karoo sets
  * Android's night mode by its In-Ride Appearance. [app] tells each change of the configuration,
- * and [reread] reads it again at each frame, which also catches a change that was not told.
+ * and [reread] reads it again, which also catches a change that was not told.
  */
 class AndroidThemeSource(private val app: Application) : ThemeSource {
     private val state = MutableStateFlow(themeOf(app.resources.configuration))

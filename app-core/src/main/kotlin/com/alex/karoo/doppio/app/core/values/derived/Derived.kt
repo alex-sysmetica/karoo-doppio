@@ -9,8 +9,8 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 
 /**
  * One value Doppio works out. [inputs] are the streams it needs; the caller opens and collects
- * them and calls [compute]. A calculation never subscribes itself. [compute] and [memory] are
- * pure.
+ * them and calls [compute]. A calculation never subscribes itself. [compute], [isGap], [isLate],
+ * [goOn], [isOver] and [memory] are pure.
  */
 interface DerivedCalc {
     val inputs: List<SourceDef.Stream>
@@ -20,25 +20,59 @@ interface DerivedCalc {
 
     fun compute(i: DerivedInputs): Reading
 
+    /**
+     * True when an input streams without its number, and the number is known to come back. The
+     * caller then asks [goOn]. Without an answer it keeps the last one for as long as it keeps a
+     * stream's own.
+     */
+    fun isGap(i: DerivedInputs): Boolean = false
+
+    /**
+     * True when all numbers are there, and another part of the inputs is on its way, or never
+     * comes. The caller takes that for a gap too, but only for some seconds.
+     */
+    fun isLate(i: DerivedInputs): Boolean = false
+
+    /**
+     * The answer in a gap, when the rider rode [riddenM] metres since [last]: the inputs of the
+     * last answer. [i] is what the inputs say now. `null` when it can say nothing.
+     */
+    fun goOn(last: DerivedInputs, i: DerivedInputs, riddenM: Double): Reading? = null
+
+    /**
+     * True when an input that stopped is no gap but the end: the last answer is over with it, and
+     * the caller asks [compute] instead of keeping it.
+     */
+    fun isOver(i: DerivedInputs): Boolean = false
+
+    /**
+     * The input whose number belongs to what the rider navigates now, as the distance to its end
+     * does. The caller hands out none of its numbers that are of the navigation before.
+     */
+    val wayLeft: SourceDef.Stream? get() = null
+
     /** The ride memory the calculation wants stored. */
     fun memory(i: DerivedInputs): RideMemory? = i.memory
 }
 
 /**
  * The SDK ids of the inputs that no catalogue row carries, each copied from the vendored
- * `DataType.kt` with its line: `DataType.Field.ON_ROUTE`, `DataType.Type.CLIMB` and
- * `DataType.Field.CLIMB_ELEVATION`.
+ * `DataType.kt` with its line: `DataType.Field.ON_ROUTE`, `DataType.Field.NAVIGATION_STATE`,
+ * `DataType.Type.CLIMB` and `DataType.Field.ELEVATION_FROM_BOTTOM`.
  */
 object DerivedSdkIds {
     const val FIELD_ON_ROUTE = "FIELD_ON_ROUTE_ID" // DataType.kt:1331
+    const val FIELD_NAVIGATION_STATE = "FIELD_NAVIGATION_STATE_ID" // DataType.kt:1341
     const val TYPE_CLIMB = "TYPE_CLIMB_ID" // DataType.kt:772
-    const val FIELD_CLIMB_ELEVATION = "FIELD_CLIMB_ELEVATION_ID" // DataType.kt:1369
+    const val FIELD_ELEVATION_FROM_BOTTOM = "FIELD_ELEVATION_FROM_BOTTOM_ID" // DataType.kt:1367
 }
 
 /**
  * Everything a calculation may read. [samples] is keyed by `SourceDef.Stream.typeId`: inputs of
  * one type share one entry. [nowMs] is wall-clock time, the clock of [RideMemory.wallMs].
- * [sinceBoot] is `null` when the device does not say which start it is in.
+ * [sinceBoot] is `null` when the device does not say which start it is in. [firstLeft] is the
+ * number of [DerivedCalc.wayLeft] that the Karoo gave when it had worked out the way back the rider
+ * is on, `null` when nobody saw it.
  */
 data class DerivedInputs(
     val samples: Map<String, StreamSample>,
@@ -47,6 +81,7 @@ data class DerivedInputs(
     val memory: RideMemory?,
     val nowMs: Long,
     val sinceBoot: BootTime?,
+    val firstLeft: Double? = null,
 )
 
 /**
@@ -90,8 +125,11 @@ object DerivedTable {
 }
 
 /**
- * What the battery values remember of the ride's start, so a restart keeps the value. [boot] and
- * [upMs] are the [BootTime] it was taken at, `null` when that was not known.
+ * What the battery values remember of the ride, so a restart keeps the value. [batteryPct] and
+ * [rideTimeMs] are where the loss is counted from. [boot] and [upMs] are the [BootTime] that was
+ * taken at, `null` when it was not known. [firstPct] and [firstRideMs] are the level the battery
+ * changed to first and the ride's time then, [stepPct] and [stepRideMs] those of its last change:
+ * `null` before it changed, and the first two also when nobody saw the first change.
  */
 data class RideMemory(
     val batteryPct: Double,
@@ -99,4 +137,8 @@ data class RideMemory(
     val wallMs: Long,
     val boot: Long? = null,
     val upMs: Long? = null,
+    val firstPct: Double? = null,
+    val firstRideMs: Long? = null,
+    val stepPct: Double? = null,
+    val stepRideMs: Long? = null,
 )

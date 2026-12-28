@@ -18,7 +18,8 @@ import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
  * The [FieldMetrics] of the device and the emulator: real fonts measured on Skia, with the paint
  * flags a field is painted with. Every answer is kept by its query.
  *
- * It owns paints, a path and an [InkRowProbe], so it belongs to one thread. One per engine.
+ * It owns paints, a path and an [InkRowProbe], so it belongs to one thread: one per engine, and one
+ * of its own for the stand-in of a late field, which must not wait for the engine's thread.
  */
 class AndroidFieldMetrics(fonts: FontBook, icons: IconPaths) : FieldMetrics {
     override val standIn: Boolean = fonts.standIn

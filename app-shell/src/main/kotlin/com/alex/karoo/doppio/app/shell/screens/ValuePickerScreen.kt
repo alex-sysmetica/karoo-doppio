@@ -1,12 +1,11 @@
 package com.alex.karoo.doppio.app.shell.screens
 
-import com.alex.karoo.doppio.app.core.catalogue.GroupDef
 import com.alex.karoo.doppio.app.core.catalogue.FormatId
+import com.alex.karoo.doppio.app.core.catalogue.GroupDef
 import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.Layout
-import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
@@ -19,14 +18,26 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
-import com.alex.karoo.doppio.app.core.values.FieldAssembler
+import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
+import com.alex.karoo.doppio.app.core.model.isEmpty
+import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.Said
-import com.alex.karoo.doppio.app.shell.blocks.AutoTag
+import com.alex.karoo.doppio.app.shell.Samples
+import com.alex.karoo.doppio.app.shell.blocks.FieldTag
+import com.alex.karoo.doppio.app.shell.blocks.SETTING_HELP_GAP
+import com.alex.karoo.doppio.app.shell.blocks.SETTING_LABEL_GAP
 import com.alex.karoo.doppio.app.shell.blocks.categoryPicker
+import com.alex.karoo.doppio.app.shell.blocks.exampleBand
+import com.alex.karoo.doppio.app.shell.blocks.exampleLabel
+import com.alex.karoo.doppio.app.shell.blocks.greyStrip
+import com.alex.karoo.doppio.app.shell.blocks.settingHelp
+import com.alex.karoo.doppio.app.shell.blocks.settingLabel
+import com.alex.karoo.doppio.app.shell.style
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionVariant
@@ -58,7 +69,7 @@ import kotlin.math.floor
  *   draws it in this role, its name and its sample. The other role's value is unavailable, and
  *   so is an auto-switch value beside one of its two sides (`Catalogue.overlap`): it stays a
  *   stop, says why in its second line, and ● only says it again. An auto-switch value has its
- *   tag ([AutoTag]) after its sample.
+ *   tag ([FieldTag]) after its sample.
  * - Under a filter, the groups keep their order: the filter's own group, and each other group's
  *   values tagged with it under that group's plain band; there `j` counts within the band. The
  *   filter Auto-switch has no group of its own, only the bands.
@@ -68,7 +79,9 @@ import kotlin.math.floor
  *   on its section header, else on `v-0-0`.
  *
  * ● on a value writes it and goes back; ● on the current one goes back; ● on Single shot clears
- * the second value and goes back.
+ * the second value and goes back. Only a new pick of a zone stays: it opens Zone detail right
+ * under the zone ([Page.zoneDetail], KE-202), where a zone picked earlier has it too, and goes to
+ * its strip, with the zone and all under it on the screen.
  */
 object ValuePickerScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -134,8 +147,8 @@ object ValuePickerScreen : Screen<BuildCtx> {
         /** The current value, when the picker offers it. */
         val currentDef: ValueDef? = current?.let { ctx.catalogue.byId(it) }?.takeIf { it.offered }
 
-        private val style = ctx.ui.style
-        private val palette = FieldAssembler.palette(style, Theme.LIGHT)
+        private val style = ctx.style
+        private val palette = Samples.palette(ctx)
         private val ink = if (role == PickRole.MAIN) ColourRole.MainIcon else ColourRole.Secondary
 
         /** The options of [values], the items of [group], group [g] of the whole list. */
@@ -166,11 +179,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
             val icons = if (role == PickRole.MAIN) value.icons else listOfNotNull(value.secondIcon)
             val titleLines = Lines.split(title, TextStyle.TITLE, SUB_W_ICON, ctx.measure)
             val subLines = Lines.split(sub, TextStyle.SUB, SUB_W_ICON, ctx.measure)
-            val tag = if (value.auto) {
-                AutoTag.beside(ctx, subLines, TagAt.SUB, SUB_W_ICON)
-            } else {
-                null
-            }
+            val tag = FieldTag.of(value)?.beside(ctx, subLines, TagAt.SUB, SUB_W_ICON)
             val height = Heights.listOption(titleLines.size, subLines.size, tag)
             val rect = Column.listRect(height)
             return PickerItem(
@@ -199,7 +208,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
                     pill = if (taken) null else PillWord.SELECT,
                     spoken = Speak.option(
                         ctx,
-                        AutoTag.spoken(ctx, value, title),
+                        FieldTag.spoken(ctx, value, title),
                         selected,
                         position,
                         state = when {
@@ -226,6 +235,14 @@ object ValuePickerScreen : Screen<BuildCtx> {
                                 ),
                             )
                             selected -> Outcome(pop = 1)
+                            role == PickRole.SECOND && value.isZone -> {
+                                c.editor.field(slot) {
+                                    it.copy(second = value.id, zoneDetail = ZoneDetail.NONE)
+                                }
+                                // From the top, so that the strip comes in at the bottom with the
+                                // zone over it, also where the other zone's strip was just closed.
+                                Outcome(focus = StopId(DETAIL), scroll = 0)
+                            }
                             else -> {
                                 c.editor.field(slot) {
                                     if (role == PickRole.MAIN) {
@@ -239,8 +256,49 @@ object ValuePickerScreen : Screen<BuildCtx> {
                         }
                     },
                 ),
+                under = if (selected && value.isZone) ::zoneDetail else null,
             )
         }
+
+        /**
+         * Zone detail (`FieldConfig.zoneDetail`), under the zone that is picked: the Blend's own
+         * field on its band, the setting's name, a line on what it is and its strip. The strip has
+         * the choices of the field's layout: Both is Header's alone, and a Blend that has it stored
+         * shows Tenths on Baseline ([ZoneDetail.on]). ● stores a choice, the page stays and the
+         * example follows.
+         */
+        private fun zoneDetail(col: Column<BuildCtx>) {
+            col.y += DETAIL_TOP
+            // An empty Blend has no field to show.
+            if (!field.isEmpty && field.known(ctx.catalogue)) {
+                val shot = Samples.ofSlot(ctx, slot)
+                exampleBand(col, "zdEx", shot, exampleLabel(ctx, shot, slot), DETAIL_BAND_GAP)
+            }
+            val name = ctx.t[StringIds.ZONE_DETAIL]
+            settingLabel(col, ctx, "l-zoneDetail", name, SETTING_HELP_GAP)
+            settingHelp(
+                col, ctx, "d-zoneDetail", StringIds.ZONE_DETAIL_HELP, gapAfter = SETTING_LABEL_GAP,
+            )
+            val choices = ZoneDetail.of(style.layout)
+            val current = choices.indexOf(field.zoneDetail.on(style.layout))
+            greyStrip(
+                col, ctx, DETAIL, name,
+                words = choices.map { ctx.t[wordOf(it)] },
+                current = current,
+                gapAfter = DETAIL_TAIL,
+            ) { c, k ->
+                if (k != current) c.editor.field(slot) { it.copy(zoneDetail = choices[k]) }
+            }
+        }
+
+        private fun wordOf(detail: ZoneDetail): StringId = when (detail) {
+            ZoneDetail.NONE -> StringIds.ZONE_DETAIL_NONE
+            ZoneDetail.TENTHS -> StringIds.ZONE_DETAIL_TENTHS
+            ZoneDetail.METER -> StringIds.ZONE_DETAIL_METER
+            ZoneDetail.BOTH -> StringIds.ZONE_DETAIL_BOTH
+        }
+
+        private val ValueDef.isZone: Boolean get() = format == FormatId.ZONE
 
         /** Single shot: the Blend without a second value. */
         fun single(): PickerItem<BuildCtx> {
@@ -286,7 +344,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
         }
 
         /**
-         * The drawing the field draws for [icon] of [value] in the rider's style, with the
+         * The drawing the field draws for [icon] of [value] in the Blend's style, with the
          * style's lap average bar. Baseline: its own drawing, its marks above and below the shape
          * (KE-145). Header: its own legend drawing (KE-141). In both a zone has its own icon.
          */
@@ -353,6 +411,17 @@ object ValuePickerScreen : Screen<BuildCtx> {
     )
 
     private val SINGLE = StopId("none")
+
+    /** The strip of Zone detail, a stop as a whole. */
+    private const val DETAIL = "zoneDetail"
+
+    /**
+     * Zone detail: the room over its band beside the option's own gap, between the band and the
+     * setting's name, and under the strip.
+     */
+    private const val DETAIL_TOP = 4
+    private const val DETAIL_BAND_GAP = 12
+    private const val DETAIL_TAIL = 20
 
     /** The gap between two options, and the gap after Single shot. */
     private const val OPTION_GAP = Dims.LIST_GAP

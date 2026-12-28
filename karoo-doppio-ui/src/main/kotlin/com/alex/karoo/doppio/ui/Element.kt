@@ -632,7 +632,8 @@ data class Qr(
 
 /**
  * A text link that is a stop, drawn as [look]. [mark]: for [LinkLook.BUTTON], the mark before
- * the word. [outline]: for [LinkLook.BUTTON], the pill's outline at all times.
+ * the word, `null` for a word alone. [outline]: for [LinkLook.BUTTON], the pill's outline at all
+ * times.
  */
 data class Link(
     override val id: ElementId,
@@ -649,22 +650,26 @@ data class Link(
 
 /**
  * How a [Link] looks. [PLAIN]: its word in the middle, in the link colour, no ground; the ring
- * shows it is a button only while it has the focus. [BUTTON]: a pill holding [Link.mark] and the
- * word, drawn as a row's icon and second line, in colours the focus never changes; the focus
- * rings the pill ([LinkButton]).
+ * shows it is a button only while it has the focus. [BUTTON]: a pill holding [Link.mark], if it
+ * has one, and the word, drawn as a row's icon and second line, in colours the focus never
+ * changes; the focus rings the pill ([LinkButton]).
  */
 enum class LinkLook { PLAIN, BUTTON }
 
 /**
  * The inside of a [LinkLook.BUTTON] link, in px from its left edge: the mark's middle at [MARK_X]
  * (its ink 22 px in), the word from [TEXT_X], 12 px after the mark's ink, and [END] after the
- * word.
+ * word. Without a mark the word has [PLAIN_PAD] on either side.
  */
 object LinkButton {
     const val MARK_X = 35.0
     const val TEXT_X = 60.0
     const val END = 24.0
+    const val PLAIN_PAD = 44.0
 
-    /** The width of a button whose word is [textW] wide. */
+    /** The width of a button with a mark whose word is [textW] wide. */
     fun width(textW: Double): Double = TEXT_X + textW + END
+
+    /** The width of a button without a mark whose word is [textW] wide. */
+    fun plainWidth(textW: Double): Double = 2 * PLAIN_PAD + textW
 }

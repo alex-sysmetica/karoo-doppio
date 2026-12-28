@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.field.layout.TapIconPlace
 import com.alex.karoo.doppio.app.core.field.layout.WindDial
 import com.alex.karoo.doppio.app.core.field.layout.ZoneChip
+import com.alex.karoo.doppio.app.core.field.layout.fitSecond
 import com.alex.karoo.doppio.app.core.math.JsMath
 import com.alex.karoo.doppio.app.core.model.IconId
 import java.util.concurrent.atomic.AtomicBoolean
@@ -186,17 +187,28 @@ class FieldEngine(
      *
      * A Header style comes at Main size Per field: Header has no Same for all. The wind dial and
      * the gear ladder get the style as it is: their pair is a Baseline pair in every style.
+     *
+     * A Baseline pair has no room for a zone's tenth and its bars: the tenth stays (KE-202).
      */
     internal fun placed(spec: FieldSpec, layout: FieldLayout): FieldSpec {
         val extra = spec.env.extra
         val used = layout === WindDial || layout === GearLadder
         val header = spec.style.layout == Layout.HEADER && !used
+        val style = when {
+            header -> spec.style.copy(mainSize = MainSize.PER_FIELD)
+            spec.style.zoneMeter && spec.content.hasTenth -> spec.style.copy(zoneMeter = false)
+            else -> spec.style
+        }
         return spec.copy(
             content = placed(spec.content, spec.style, header),
-            style = if (header) spec.style.copy(mainSize = MainSize.PER_FIELD) else spec.style,
+            style = style,
             env = if (extra == null || used) spec.env else spec.env.copy(extra = null),
         )
     }
+
+    /** Whether the zone the pair is fitted with, drawn or not, has a tenth. */
+    private val FieldContent.hasTenth: Boolean
+        get() = this is FieldContent.Values && (fitSecond(this) as? Second.Zone)?.tenth != null
 
     private fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv): Int {
         require(style.layout == Layout.BASELINE) {

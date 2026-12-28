@@ -74,6 +74,9 @@ object MarkIds {
     /** ⇄ Something that switches by itself: the mark of a [Tag]. */
     val AUTO_SWITCH = MarkId("auto_switch")
 
+    /** A paint roller: something with a look of its own, the mark of a [Tag]. */
+    val PAINT = MarkId("paint")
+
     /** ‹•› Change: go inside a row of options, where ▲ ▼ move sideways. */
     val CHANGE = MarkId("change")
 

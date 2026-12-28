@@ -52,7 +52,7 @@ class UnknownValueTest {
         val store = ConfigStore(kv, "1.0.0")
         store.edit {
             field(Slot(3)) { it.copy(second = ValueId("CADENCE")) }
-            style { it.copy(zoneMeter = false) }
+            style { it.copy(headerLapAvgBar = false) }
             app { it.copy(dataIcons = false) }
             state { it.copy(introDone = true) }
         }

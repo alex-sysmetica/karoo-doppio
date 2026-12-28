@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -12,6 +13,7 @@ import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.blocks.FieldTag
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.PillWord
@@ -30,7 +32,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * The screen `fields`: the ten Blends, one card each, `f0` for Blend 1. A card shows the Blend's
- * field with its samples, its pair of value names and its number, and opens the Blend.
+ * field with its samples, its pair of value names and its number, and under them every tag of the
+ * Blend ([FieldTag]): it holds an auto-switch value, it has a style of its own. It opens the Blend.
  *
  * A Blend without a main value, or with a value this build does not know, is an empty cup.
  */
@@ -58,16 +61,20 @@ object FieldsScreen : Screen<BuildCtx> {
         val sub = ctx.t.format(StringIds.BLEND_N, slot.n)
         val titleLines = Lines.split(title, TextStyle.TITLE, FieldCard.LIST_TEXT_W, ctx.measure)
         val subLines = Lines.split(sub, TextStyle.SUB, FieldCard.LIST_TEXT_W, ctx.measure)
+        val tags = tagsOf(ctx, config)
+        val named = ctx.t.format(StringIds.FIELDS_CARD_LABEL, slot.n, title)
+        val label = tags.fold(named) { said, tag -> tag.spoken(ctx, said) }
         col.add(
             FieldCard(
                 id = id,
-                rect = Column.listRect(Heights.card(titleLines.size, subLines.size)),
+                rect = Column.listRect(Heights.card(titleLines.size, subLines.size, tags.size)),
                 field = Samples.ofSlot(ctx, slot),
                 title = titleLines,
                 sub = subLines,
                 chevron = true,
                 previewW = FieldCard.LIST_PREVIEW_W,
                 selected = false,
+                tags = tags.map { it.below(ctx) },
             ),
             GAP,
         )
@@ -76,9 +83,19 @@ object FieldsScreen : Screen<BuildCtx> {
                 id = StopId(id.id),
                 element = id,
                 pill = PillWord.OPEN,
-                spoken = Speak.button(ctx.t.format(StringIds.FIELDS_CARD_LABEL, slot.n, title)),
+                spoken = Speak.button(label),
                 press = { Outcome(go = Route(ScreenId.FIELD, slot = slot)) },
             ),
+        )
+    }
+
+    /** The tags of a Blend that pours, in their order. An empty cup has none. */
+    private fun tagsOf(ctx: BuildCtx, config: FieldConfig): List<FieldTag> {
+        if (!config.pours(ctx.catalogue)) return emptyList()
+        val values = listOfNotNull(config.main, config.second).map(ctx.catalogue::byId)
+        return listOfNotNull(
+            values.firstNotNullOfOrNull(FieldTag::of),
+            FieldTag.CUSTOM_STYLE.takeIf { config.hasOwnStyle },
         )
     }
 

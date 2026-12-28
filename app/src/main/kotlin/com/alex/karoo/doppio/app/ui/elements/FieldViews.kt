@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.IconLeads
+import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.VoiceCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
@@ -21,8 +22,9 @@ import com.alex.karoo.doppio.ui.android.elements.ElementViewFactory
 class FieldDeps(val previews: FieldPreviews, val book: FontBook, val paths: IconPaths)
 
 /**
- * Registers the views of the app's seven field elements on the kit's view registry, and the
- * Card colour page's preview of the Control Center cards.
+ * Registers the views of the app's seven field elements on the kit's view registry, the Card
+ * colour page's preview of the Control Center cards, and the picture cards of How should Doppio
+ * talk? and Light or dark app?
  */
 object FieldViews {
     /** Each view is made with [deps]. A registry takes each element type once. */
@@ -36,5 +38,6 @@ object FieldViews {
         factory.register(IconLeads::class.java) { c, _ -> IconLeadsView(c, deps) }
         factory.register(NoticePreview::class.java) { c, _ -> NoticePreviewView(c) }
         factory.register(VoiceCard::class.java) { c, _ -> VoiceCardView(c) }
+        factory.register(NightCard::class.java) { c, _ -> NightCardView(c) }
     }
 }

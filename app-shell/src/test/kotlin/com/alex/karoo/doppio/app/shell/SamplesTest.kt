@@ -32,6 +32,7 @@ import com.alex.karoo.doppio.app.shell.harness.ScreenLine
 import com.alex.karoo.doppio.app.shell.harness.ScreenParity
 import com.alex.karoo.doppio.app.shell.harness.ctx
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -51,6 +52,17 @@ class SamplesTest {
         assertEquals(emptyList<Any>(), ScreenParity.compareExample(line, "c2", recorded, shot))
         assertEquals(ctx.t[StringIds.EMPTY_CUP], shot.emptyWords)
         assertEquals(Theme.LIGHT, shot.palette.theme)
+    }
+
+    /** On a page in night colours every example field is in the dark theme (KE-176). */
+    @Test
+    fun theExampleFieldsOfANightPageAreDark() {
+        val line = ScreenFixtures.line(Lang("en"), "fields__night")
+        val ctx = line.ctx()
+        assertEquals(Theme.DARK, Samples.palette(ctx).theme)
+        assertEquals(Theme.DARK, Samples.ofSlot(ctx, Slot(1)).palette.theme)
+        val recorded = line.elements.flatMap { it.f }
+        assertEquals(setOf(Theme.DARK), recorded.map { it.palette.theme }.toSet())
     }
 
     /** In 12 hours a clock sample is what the formatter gives, whatever its mark is. */
@@ -92,12 +104,13 @@ class SamplesTest {
     }
 
     @Test
-    fun aZoneChipTakesTheMeterAndTheWordOfTheRider() {
+    fun aZoneChipIsItsNumberAloneInTheWordOfTheRider() {
         val line = ScreenFixtures.line(Lang("de"), "style__fresh")
         val ctx = line.ctx()
         val chip = Samples.chip(ctx, ZoneKind.POWER, 3, 7, 25)
         assertEquals(Second.Zone(3, 7, ZoneKind.POWER, ctx.names.zoneWord, null, true), chip.zone)
-        assertEquals(ctx.ui.style.zoneMeter, chip.meter)
+        // What stands beside the number is a choice of each Blend (KE-202), not of the style.
+        assertFalse(chip.meter)
         assertEquals(25, chip.sizePx)
         assertEquals(Theme.LIGHT, chip.palette.theme)
     }

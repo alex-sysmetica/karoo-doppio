@@ -7,9 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The rules of `verifyApk` that read one manifest element: the release's permission rule (only
- * the app's own signature permission), and `android:exported` and `android:process` given as a
- * resource reference.
+ * The rules of `verifyApk` that read one element: the release's permission rule (only the app's
+ * own signature permission), `android:exported` and `android:process` given as a resource
+ * reference, and the animated picture of an icon.
  */
 class VerifyApkTest {
     private val app = "com.alex.karoo.doppio"
@@ -147,7 +147,55 @@ class VerifyApkTest {
         assertEquals("@0x7f0a0001", service.attr(ANDROID_PROCESS, "process"))
     }
 
+    /** A WebP of these chunks, each with one byte of data and the byte that pads it. */
+    private fun webp(vararg chunks: String): ByteArray =
+        "RIFF----WEBP".toByteArray() +
+            chunks.map { it.toByteArray() + byteArrayOf(1, 0, 0, 0, 7, 0) }
+                .fold(ByteArray(0), ByteArray::plus)
+
+    private fun animated(src: Int?) = XmlElement(
+        "animated-image",
+        listOfNotNull(src?.let { XmlAttribute("src", ANDROID_SRC, TYPE_REFERENCE, it, null) }),
+        emptyList(),
+    )
+
+    @Test
+    fun countsTheFramesOfAnAnimatedWebp() {
+        assertEquals(2, webpFrames(webp("VP8X", "ANIM", "ANMF", "ANMF")))
+        assertEquals(1, webpFrames(webp("VP8X", "ANIM", "ANMF")))
+        assertEquals(0, webpFrames(webp("VP8L")))
+        assertEquals(0, webpFrames("GIF89a and more".toByteArray()))
+        assertEquals(0, webpFrames(ByteArray(0)))
+    }
+
+    /** A frame that is cut off is no frame, and a size that cannot be ends the count. */
+    @Test
+    fun countsNoFrameThatIsNotWhole() {
+        val cut = webp("ANMF", "ANMF").dropLast(2).toByteArray()
+        assertEquals(1, webpFrames(cut))
+        val huge = "RIFF----WEBPANMF".toByteArray() + byteArrayOf(-1, -1, -1, 0x7F)
+        assertEquals(0, webpFrames(huge))
+    }
+
+    @Test
+    fun failsAnAnimatedIconWithoutTwoFramesInEveryConfiguration() {
+        val two = webp("VP8X", "ANIM", "ANMF", "ANMF")
+        val one = webp("VP8X", "ANIM", "ANMF")
+        assertNull(iconProblem(animated(7)) { listOf(two) })
+        assertNotNull(iconProblem(animated(7)) { listOf(one) })
+        assertNotNull(iconProblem(animated(7)) { listOf(two, one) })
+        assertNotNull(iconProblem(animated(7)) { emptyList() })
+        assertNotNull(iconProblem(animated(null)) { listOf(two) })
+    }
+
+    @Test
+    fun readsNoPictureOfAnotherIcon() {
+        val vector = XmlElement("vector", emptyList(), emptyList())
+        assertNull(iconProblem(vector) { error("not to be read") })
+    }
+
     private companion object {
+        const val ANDROID_SRC = 0x01010119
         const val ANDROID_NAME = 0x01010003
         const val ANDROID_PROTECTION_LEVEL = 0x01010009
         const val ANDROID_EXPORTED = 0x01010010

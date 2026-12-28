@@ -98,7 +98,7 @@ class GalleryActivity : Activity() {
     private fun emptyCup(fonts: FontBook): Bitmap {
         val words = StringTables.strings(LangIds.EN)[StringIds.EMPTY_CUP]
         val view = FieldView(this, fonts, FieldIconPaths)
-        view.showEmptyCup(words, CardLook.CARD, 1f)
+        view.showEmptyCup(words, CardLook.CARD, Theme.LIGHT, 1f)
         val w = PreviewCell.W
         val h = PreviewCell.H
         view.measure(

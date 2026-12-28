@@ -1,0 +1,10 @@
+{
+  "schema": 5,
+  "field.1": "{\"main\":\"HEART_RATE\",\"second\":\"HR_ZONE\"}",
+  "field.2": "{\"main\":\"POWER\",\"second\":\"POWER_ZONE\",\"style\":{\"layout\":\"header\",\"zoneMeter\":true}}",
+  "field.3": "{\"main\":\"SPEED\",\"second\":\"CADENCE\",\"style\":{\"zoneMeter\":true}}",
+  "field.4": "{\"main\":\"POWER\",\"second\":\"HR_ZONE\",\"tap\":\"ring_bell\",\"bellVolume\":3,\"style\":{\"colour\":\"karoo\"}}",
+  "style": "{\"layout\":\"baseline\",\"colour\":\"forest\",\"zoneColours\":\"shades\",\"zoneMeter\":false,\"lapAvgBar\":true}",
+  "app": "{\"language\":\"uk\"}",
+  "state": "{\"introDone\":true,\"seenOnRide\":true,\"whatsNewSeen\":\"1.0.0\",\"kitSeen\":true}"
+}

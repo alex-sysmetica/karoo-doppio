@@ -7,6 +7,7 @@ import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.ui.ElementId
@@ -82,10 +83,18 @@ internal fun exampleLabel(
     )
 }
 
-/** What a second value shows, as the design says it: a zone as `Z` and its number. */
+/** The spoken text of [shot], the example of Blend [slot]. */
+internal fun exampleLabel(ctx: BuildCtx, shot: FieldShot, slot: Slot): String {
+    val config = ctx.ui.fields[slot.n - 1]
+    return exampleLabel(
+        ctx, shot, config.main?.let(ctx.catalogue::byId), config.second?.let(ctx.catalogue::byId),
+    )
+}
+
+/** What a second value shows, as the design says it: a zone as `Z` and its number, `Z2.9`. */
 private fun sampleOf(second: Second?): String = when (second) {
     is Second.Text -> second.text
-    is Second.Zone -> "$ZONE_MARK${second.n}"
+    is Second.Zone -> "$ZONE_MARK${second.n}${second.tenth?.let { ".$it" }.orEmpty()}"
     else -> ""
 }
 

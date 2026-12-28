@@ -7,14 +7,16 @@ import com.alex.karoo.doppio.ui.ColourRef
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.android.UiPalette
 import com.alex.karoo.doppio.ui.android.colourOf
+import java.io.File
+import kotlin.math.pow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Every palette role has its decided value, and the colour shown sets `accent`, `onAccent` and
- * what is drawn in them, and nothing else.
+ * Every palette role has its decided value by day and at night, and the colour shown sets
+ * `accent`, `onAccent` and what is drawn in them or on them, and nothing else.
  */
 class AppPaletteTest {
 
@@ -115,8 +117,118 @@ class AppPaletteTest {
         assertNotEquals("a title takes the colour", palette.accent, palette.colourOf(TextStyle.H1))
     }
 
-    private fun assertRoles(colour: ColourId, roles: List<Pair<String, String>>) {
-        val palette = AppPalette.of(colour)
+    @Test
+    fun everyRoleHasItsDecidedValueAtNight() {
+        assertRoles(ColourIds.DOPPIO, NIGHT_ROLES + NIGHT_DOPPIO_ROLES, night = true)
+        val listed = (NIGHT_ROLES + NIGHT_DOPPIO_ROLES).map { it.first }
+        assertEquals(rolesOfTheInterface(), listed.sorted())
+        for (colour in offered()) assertRoles(colour, NIGHT_ROLES, night = true)
+    }
+
+    /** The night is grey, red, green and blue the same, but in the rider's colour. */
+    @Test
+    fun theNightHasNoColourButTheRiders() {
+        val palette = AppPalette.of(ColourIds.DOPPIO, night = true)
+        for ((role, _) in NIGHT_ROLES) {
+            val (r, g, b) = channels(valueOf(palette, role))
+            assertTrue("$role is ${hex(valueOf(palette, role))}", r == g && g == b)
+        }
+    }
+
+    /** A selected card keeps the fill of the others at night: a line takes the fill's place. */
+    @Test
+    fun atNightALineAndNotAFillMarksTheSelected() {
+        val day = AppPalette.of(ColourIds.DOPPIO)
+        val night = AppPalette.of(ColourIds.DOPPIO, night = true)
+        assertEquals(night.page, night.selectedFill)
+        assertEquals(night.selectedLine, night.swatchLine)
+        assertTrue(contrast(night.selectedLine, night.line) >= SEEN)
+        // The focus has a grey of its own, so a focused card does not look like a selected one.
+        assertNotEquals(night.selectedLine, night.ring)
+        assertEquals("by day a swatch has no line", 0, day.swatchLine)
+    }
+
+    /** The main button stands out more than the back pill, by day and at night. */
+    @Test
+    fun theMainButtonStandsOutMost() {
+        for (night in listOf(false, true)) {
+            val palette = AppPalette.of(ColourIds.DOPPIO, night)
+            for (ground in listOf(palette.page, palette.greyGround)) {
+                val main = contrast(palette.action, ground)
+                assertTrue("night $night", main > contrast(palette.pill, ground))
+            }
+        }
+    }
+
+    /** The rider's colour in its tone for black, and black on it, which reads better on each. */
+    @Test
+    fun atNightTheColourIsItsDarkTone() {
+        for (colour in offered()) {
+            val palette = AppPalette.of(colour, night = true)
+            val dark = "#FF" + checkNotNull(ColourTableGen.byId(colour)).dark.removePrefix("#")
+            assertEquals(colour.value, dark, hex(palette.accent))
+            assertEquals(colour.value, dark, hex(palette.swatch(ColourRef(colour.value))))
+            assertEquals(colour.value, palette.accent, palette.toggleOn)
+            assertEquals(colour.value, "#FF000000", hex(palette.onAccent))
+        }
+    }
+
+    /** What is read at night has 4.5 to 1 on every ground it stands on, a mark or an edge 3. */
+    @Test
+    fun atNightEveryTextIsReadAndEveryMarkIsSeen() {
+        for (colour in offered()) {
+            val palette = AppPalette.of(colour, night = true)
+            fun weaker(pairs: List<Pair<String, List<String>>>, least: Double) =
+                pairs.flatMap { (ink, grounds) -> grounds.map { ink to it } }
+                    .filter { (a, b) ->
+                        contrast(valueOf(palette, a), valueOf(palette, b)) < least
+                    }
+            val none = emptyList<Pair<String, String>>()
+            assertEquals(none, weaker(NIGHT_TEXT, READ))
+            assertEquals(none, weaker(NIGHT_MARKS, SEEN))
+            // The names of the two columns of presets, in bold: Cobalt has a little less than 4.5.
+            assertTrue(colour.value, contrast(palette.accent, palette.page) >= READ_BOLD)
+            // The tape's words and a switch that is on, whatever the colour.
+            assertTrue(colour.value, contrast(palette.tapeText, palette.tapeLabel) >= READ)
+            assertTrue(colour.value, contrast(palette.toggleOn, palette.page) >= SEEN)
+            // White on a light colour, as by day: its place tells more than its contrast.
+            assertTrue(colour.value, contrast(palette.toggleKnob, palette.toggleOn) >= KNOB)
+        }
+    }
+
+    /**
+     * Where the app starts dark, the window the system draws meanwhile has the page's own colour.
+     * While Automatic looks as the Karoo's ride pages do, it is the system's own ground.
+     */
+    @Test
+    fun atNightTheStartingWindowIsTheNightsPage() {
+        val styles = File("src/main/res/values/styles.xml").readText()
+        val named = Regex("""<color name="night_page">(#[0-9A-F]{6})</color>""").find(styles)
+        val page = hex(AppPalette.of(ColourIds.KAROO, night = true).page)
+        assertEquals(page, "#FF" + named?.groupValues?.get(1)?.removePrefix("#"))
+    }
+
+    private fun contrast(a: Int, b: Int): Double {
+        val (light, dark) = listOf(a, b).map(::luminance).sortedDescending()
+        return (light + 0.05) / (dark + 0.05)
+    }
+
+    private fun luminance(argb: Int): Double {
+        val (r, g, b) = channels(argb).map { channel ->
+            val v = channel / 255.0
+            if (v <= 0.03928) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
+        }
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+
+    private fun channels(argb: Int) = listOf(argb shr 16, argb shr 8, argb).map { it and 0xFF }
+
+    private fun assertRoles(
+        colour: ColourId,
+        roles: List<Pair<String, String>>,
+        night: Boolean = false,
+    ) {
+        val palette = AppPalette.of(colour, night)
         for ((role, value) in roles) {
             assertEquals("$role in ${colour.value}", value, hex(valueOf(palette, role)))
         }
@@ -187,6 +299,7 @@ class AppPaletteTest {
             "foldMark" to "#FF000000",
             "tickLine" to "#FF8F8F8F",
             "tickFill" to "#FFFFFFFF",
+            "swatchLine" to "#00000000",
             "swatchGap" to "#FFFFFFFF",
             "swatchRing" to "#FF8F8F8F",
             "sample" to "#FF444444",
@@ -215,5 +328,126 @@ class AppPaletteTest {
             "tapeLabel" to "#FFF1E8E2",
             "toggleOn" to "#FF9B5D31",
         )
+
+        /** The same roles at night, and the tape's label, which the colour does not set then. */
+        val NIGHT_ROLES = listOf(
+            "page" to "#FF1A1A1A",
+            "greyGround" to "#FF000000",
+            "text" to "#FFFFFFFF",
+            "muted" to "#FFBCBCBC",
+            "line" to "#FF484848",
+            "fill" to "#FF2E2E2E",
+            "fill2" to "#FF484848",
+            "selectedFill" to "#FF1A1A1A",
+            "selectedLine" to "#FFFFFFFF",
+            "ring" to "#FFBCBCBC",
+            "pill" to "#FF636363",
+            "onPill" to "#FFFFFFFF",
+            "action" to "#FFFFFFFF",
+            "onAction" to "#FF000000",
+            "divider" to "#FF363636",
+            "focusFill" to "#FF636363",
+            "panel" to "#FF1E1E1E",
+            "panelLine" to "#FF333333",
+            "panelLineFine" to "#FF282828",
+            "panelBorder" to "#FF5E5E5E",
+            "tapeLight" to "#00000000",
+            "qrDark" to "#FF000000",
+            "qrLight" to "#FFE4E4E4",
+            "mutedOnGrey" to "#FFE0E0E0",
+            "chevron" to "#FFBCBCBC",
+            "rowIcon" to "#FFFFFFFF",
+            "badge" to "#FFFFFFFF",
+            "onBadge" to "#FF000000",
+            "link" to "#FFFFFFFF",
+            "version" to "#FFBCBCBC",
+            "dot" to "#FF7F7F7F",
+            "dotOn" to "#FFFFFFFF",
+            "calloutArrow" to "#FFBCBCBC",
+            "chip" to "#FF636363",
+            "chipPicked" to "#FFFFFFFF",
+            "chipIcon" to "#FFFFFFFF",
+            "onChipPicked" to "#FF000000",
+            "sectionBand" to "#FF000000",
+            "sectionIcon" to "#FFFFFFFF",
+            "foldMark" to "#FFFFFFFF",
+            "tickLine" to "#FF7D7D7D",
+            "tickFill" to "#FF1A1A1A",
+            "swatchLine" to "#FFFFFFFF",
+            "swatchGap" to "#FF1A1A1A",
+            "swatchRing" to "#FF7D7D7D",
+            "sample" to "#FFBCBCBC",
+            "unavailableSub" to "#FFBCBCBC",
+            "cellShadow" to "#99000000",
+            "segText" to "#FFE0E0E0",
+            "segSelectedFill" to "#FFFFFFFF",
+            "segSelectedText" to "#FF000000",
+            "toggleOff" to "#FF7D7D7D",
+            "toggleKnobShadow" to "#4D000000",
+            "toggleLabel" to "#FFBCBCBC",
+            "newsText" to "#FFE0E0E0",
+            "tabText" to "#FFFFFFFF",
+            "tabIdle" to "#FFE0E0E0",
+            "pillPicture" to "#FFFFFFFF",
+            "onPillPicture" to "#FF000000",
+            "tapeLabel" to "#FF000000",
+        )
+
+        /** The roles the rider's colour sets at night, for the colour Doppio. */
+        val NIGHT_DOPPIO_ROLES = listOf(
+            "accent" to "#FFD89264",
+            "onAccent" to "#FF000000",
+            "tapeDark" to "#FFD89264",
+            "tapeText" to "#FFD89264",
+            "toggleOn" to "#FFD89264",
+            "toggleKnob" to "#FFFFFFFF",
+        )
+
+        /**
+         * What is read at night, on each ground it stands on, and what is only seen: the marks,
+         * the ring, the main buttons, a picked segment and the lines of the controls. The back
+         * pill and a chip have less than that on their ground: the mark on them is what is seen,
+         * and it is among the texts or the marks here.
+         */
+        val NIGHT_TEXT = listOf(
+            "text" to listOf("page", "greyGround", "selectedFill", "focusFill", "sectionBand"),
+            "muted" to listOf("page", "greyGround", "panel", "panelLine", "fill"),
+            "mutedOnGrey" to listOf("selectedFill", "focusFill", "sectionBand", "page"),
+            "newsText" to listOf("page"),
+            "sample" to listOf("page", "selectedFill"),
+            "link" to listOf("page", "greyGround", "fill2"),
+            "onBadge" to listOf("badge"),
+            "onPill" to listOf("pill"),
+            "onAction" to listOf("action"),
+            "onPillPicture" to listOf("pillPicture"),
+            "segText" to listOf("fill", "page"),
+            "segSelectedText" to listOf("segSelectedFill"),
+            "tabText" to listOf("pill"),
+            "tabIdle" to listOf("pill"),
+        )
+        val NIGHT_MARKS = listOf(
+            "ring" to listOf("page", "greyGround", "panel", "line", "selectedFill"),
+            "chevron" to listOf("page", "selectedFill"),
+            "rowIcon" to listOf("page", "selectedFill", "focusFill"),
+            "chipIcon" to listOf("chip"),
+            "onChipPicked" to listOf("chipPicked"),
+            "calloutArrow" to listOf("page"),
+            "dot" to listOf("page"),
+            "action" to listOf("page", "greyGround"),
+            "pillPicture" to listOf("page"),
+            "tickLine" to listOf("page", "tickFill"),
+            "segSelectedFill" to listOf("fill", "page"),
+            "swatchLine" to listOf("greyGround", "page"),
+            "swatchRing" to listOf("page", "greyGround"),
+            "toggleOff" to listOf("page"),
+            "toggleKnob" to listOf("toggleOff"),
+            "selectedLine" to listOf("page", "greyGround", "selectedFill"),
+            "badge" to listOf("page"),
+            "qrDark" to listOf("qrLight"),
+        )
+        const val READ = 4.5
+        const val READ_BOLD = 4.4
+        const val SEEN = 3.0
+        const val KNOB = 1.5
     }
 }

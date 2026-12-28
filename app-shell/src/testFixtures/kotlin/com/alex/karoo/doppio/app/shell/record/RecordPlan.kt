@@ -811,7 +811,7 @@ object RecordPlan {
         // Clear goes back to the list; opened again, the place asks
         Walk(
             "heart_rate", true, "fresh", Route(ScreenId.SPECIALS),
-            listOf(down, select, down, select) + times(6, down) + listOf(select, select, back),
+            listOf(down, select, down, select) + times(7, down) + listOf(select, select, back),
             ScreenId.SPECIALS,
         ),
         // Power, the third card: ● lands on its strip, goes in and picks the power of now; then

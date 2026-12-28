@@ -31,6 +31,7 @@ import com.alex.karoo.doppio.app.shell.blocks.OwnExample
 import com.alex.karoo.doppio.app.shell.blocks.boldWords
 import com.alex.karoo.doppio.app.shell.blocks.exampleBand
 import com.alex.karoo.doppio.app.shell.blocks.greyStrip
+import com.alex.karoo.doppio.app.shell.blocks.layoutChoice
 import com.alex.karoo.doppio.app.shell.blocks.navItem
 import com.alex.karoo.doppio.app.shell.blocks.ownExample
 import com.alex.karoo.doppio.app.shell.blocks.sectionHeading
@@ -71,8 +72,9 @@ import kotlin.math.ceil
  * option draws one of them, the first that shows the setting ([styleChoice]). Presets, Layout and
  * Icon order are not there: the cards are always laid out as Header, and in a field so high that
  * they are rows the layout is that of all Blends. The page of Heart rate and of Power is as a
- * Blend's without the section Zones, which is on the page of the field itself (KE-206): the way
- * back leaves those settings as they are.
+ * Blend's without Layout and the section Zones, which are on the page of the field itself (KE-206).
+ * The way back leaves the settings of the zones as they are. The layout goes back with the rest: a
+ * preset sets it too, and the Style row names it.
  *
  * The Presets row, then the sections Colours (the Colour row, Highlight), Style (Layout, then
  * Secondary line for Header, or Icon order for Baseline; no Secondary side, KE-99), Font (Long
@@ -86,9 +88,7 @@ import kotlin.math.ceil
  * setting that does not apply is left out and is no stop: Zone tint changes the
  * chips only with Shades or One colour and Highlight on the main value.
  *
- * A new Layout also starts the Secondary font, as a preset does: Header at the name's narrow face,
- * Baseline at the main's. The Layout already set keeps the rider's font, and each Layout card draws
- * the font its pick gives.
+ * A new Layout also starts the Secondary font, as a preset does ([layoutChoice]).
  */
 object StyleScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -135,7 +135,8 @@ object StyleScreen : Screen<BuildCtx> {
         sectionHeading(this, ctx, "col", StringIds.COLOURS)
         colour(this, ctx, style)
         if (pair) highlight(this, ctx, style)
-        if (pair) layout(this, ctx, style, pick = layouts)
+        // That of Heart rate and of Power is on the field's own page.
+        if (pair) layout(this, ctx, style, pick = layouts && reach?.bar != true)
         sectionHeading(this, ctx, "font", StringIds.FONT)
         // Long names and Main size: Baseline only. Header always shortens a long name, as a
         // wrapped one leaves Above name without effect (KE-163). Its main is as large as its
@@ -182,8 +183,8 @@ object StyleScreen : Screen<BuildCtx> {
     }
 
     /**
-     * Layout, then Header's Secondary line or Baseline's Icon order. Without a layout to [pick]
-     * the field is laid out as Header.
+     * Layout, then Header's Secondary line or Baseline's Icon order. There is no Layout to [pick]
+     * for a Trio, which is laid out as Header, and for a field that has it on its own page.
      */
     private fun layout(
         col: Column<BuildCtx>,
@@ -193,12 +194,7 @@ object StyleScreen : Screen<BuildCtx> {
     ) {
         sectionHeading(col, ctx, "style", StringIds.STYLE)
         if (pick) {
-            styleChoice(
-                col, ctx, "sty", StringIds.LAYOUT, StringIds.STYLE_LAYOUT_HELP,
-                listOf(Layout.BASELINE to StringIds.BASELINE, Layout.HEADER to StringIds.HEADER),
-                style.layout,
-                { StylePatch(layout = it, secondaryFont = fontOf(style, it)) },
-            ) { s, v -> s.copy(layout = v, secondaryFont = fontOf(s, v) ?: s.secondaryFont) }
+            layoutChoice(col, ctx)
         }
         // No Secondary side: Header's second value always stands on the right (KE-99).
         if (style.layout == Layout.HEADER) {
@@ -466,16 +462,6 @@ object StyleScreen : Screen<BuildCtx> {
         pick: (StyleSettings, Int) -> StyleSettings,
     ) = greyStrip(col, ctx, key, name, words, current, gapAfter) { c, k ->
         c.restyle { pick(it, k) }
-    }
-
-    /**
-     * The Secondary font a pick of [layout] starts, as its presets do: Header the name's narrow
-     * face, Baseline the main's. `null` for the layout [style] has: it keeps the rider's font.
-     */
-    private fun fontOf(style: StyleSettings, layout: Layout): SecondaryFont? = when {
-        layout == style.layout -> null
-        layout == Layout.HEADER -> SecondaryFont.NARROW
-        else -> SecondaryFont.VALUE
     }
 
     /** The two rows on top. */

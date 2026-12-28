@@ -33,6 +33,7 @@ import com.alex.karoo.doppio.app.shell.blocks.clearPill
 import com.alex.karoo.doppio.app.shell.blocks.exampleLabel
 import com.alex.karoo.doppio.app.shell.blocks.fieldCard
 import com.alex.karoo.doppio.app.shell.blocks.greyStrip
+import com.alex.karoo.doppio.app.shell.blocks.layoutChoice
 import com.alex.karoo.doppio.app.shell.blocks.openRow
 import com.alex.karoo.doppio.app.shell.blocks.settingBlock
 import com.alex.karoo.doppio.app.shell.blocks.settingHelp
@@ -64,10 +65,10 @@ import com.alex.karoo.doppio.ui.kit.Dims
  *
  * A Trio's page has its field on the drafting panel, a row for each card, Style, On tap, the
  * setting Long names, and Clear, which goes back to the list of the places. That of Heart rate and
- * of Power (KE-206) has the field in the sizes of a Blend, Style, On tap, the settings of its zones
- * ([zoneSettings]) and Clear, and Power's, over them, the strip `span`: whether it shows the power
- * of now or its average over 3 or 10 seconds. Opened alone, by a tap on the field, the page's back
- * pill closes Doppio.
+ * of Power (KE-206) has the field in the sizes of a Blend, Style, On tap, Layout ([layoutChoice]),
+ * the settings of its zones ([zoneSettings]) and Clear, and Power's, over them, the strip `span`:
+ * whether it shows the power of now or its average over 3 or 10 seconds. Opened alone, by a tap on
+ * the field, the page's back pill closes Doppio.
  */
 object SpecialScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -129,6 +130,7 @@ object SpecialScreen : Screen<BuildCtx> {
             )
             rowList(this, listOf(style, tapRow(ctx, Cup.Card(slot, 0))), gap = 0)
             y += AFTER_ROWS
+            layoutChoice(this, ctx)
             zoneSettings(this, ctx, ctx.reachOf(slot))
             clearPill(this, ctx, toList(ctx)) { c ->
                 c.editor.special(slot) { SpecialConfig() }
@@ -270,7 +272,7 @@ object SpecialScreen : Screen<BuildCtx> {
     /** The column's top on the page that asks, as on every list. */
     private const val LIST_TOP = 72
 
-    /** Under On tap, over Long names or Zone number. */
+    /** Under On tap, over Long names or Layout. */
     private const val AFTER_ROWS = 24
 
     /** Over the name of Power's strip, and under the strip. */

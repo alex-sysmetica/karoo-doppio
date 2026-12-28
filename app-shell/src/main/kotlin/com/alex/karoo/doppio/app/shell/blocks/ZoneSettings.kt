@@ -34,8 +34,8 @@ import kotlin.math.max
  * each, so Zone number and Average bar always change something there. The page of one field has
  * what changes that field: Zone number while its zone is a bar, Average bar for a bar with an
  * average, and no Zone look for a field that is a bar in any case ([StyleReach.bar]). Such a field
- * has the section on its own page, under Style and On tap, where it is the only one and has no
- * title. Any other has it on its Style page. A pick is written to the style the page is about.
+ * has the section on its own page, under Layout, without a title. Any other has it on its Style
+ * page. A pick is written to the style the page is about.
  */
 internal fun zoneSettings(
     col: Column<BuildCtx>,

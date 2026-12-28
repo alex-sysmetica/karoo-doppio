@@ -510,7 +510,7 @@ object StringsPlMechanic : Strings {
             "tap_bell_grey" to "Szary",
             "tap_bell_icon" to "Pokaż dzwonek",
             "tap_bell_icon_help" to "Mały dzwonek na polu pokazuje, gdzie dotknąć.",
-            "tap_bell_theme" to "Kolor motywu",
+            "tap_bell_theme" to "Twój kolor",
             "tap_bell_volume" to "Głośność dzwonka",
             "tap_bell_volume_help" to "Głośniejszy dzwonek dzwoni wyżej i dłużej.",
             "tap_none" to "Brak",

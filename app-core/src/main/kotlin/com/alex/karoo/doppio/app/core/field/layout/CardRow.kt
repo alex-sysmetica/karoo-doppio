@@ -24,6 +24,9 @@ internal object CardRow {
     /** How strong the cards are drawn that are not in focus. */
     private const val FAINT = 0.35
 
+    /** Whether a row of cards has room in [cell]. */
+    fun hasRoom(cell: CellMetrics): Boolean = cell.w >= ROOM_FROM
+
     /** One card's place in the field: its left edge [x] and its top [y]. */
     data class Place(val x: Int, val y: Int, val cell: CellMetrics)
 
@@ -33,7 +36,7 @@ internal object CardRow {
      * far from it as those of a field are from its own border.
      */
     fun places(cell: CellMetrics, count: Int, le: LayoutEnv): List<Place>? {
-        if (cell.w < ROOM_FROM || count < 2) return null
+        if (!hasRoom(cell) || count < 2) return null
         if (stacked(cell, count, le)) {
             val rows = parts(cell.h, count, le)
             val (_, like) = rows.first()
@@ -53,8 +56,8 @@ internal object CardRow {
      * of a high field and their numbers at the bottom, with nothing between.
      */
     fun stacked(cell: CellMetrics, count: Int, le: LayoutEnv): Boolean {
-        if (cell.w < ROOM_FROM || count < 2) return false
-        val lowest = le.cells.all.filter { it.w >= ROOM_FROM }.minOf { it.h }
+        if (!hasRoom(cell) || count < 2) return false
+        val lowest = le.cells.all.filter(::hasRoom).minOf { it.h }
         return parts(cell.h, count, le).minOf { (_, h) -> h } >= lowest
     }
 

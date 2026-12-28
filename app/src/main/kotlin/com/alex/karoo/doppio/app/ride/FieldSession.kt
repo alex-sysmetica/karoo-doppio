@@ -327,12 +327,18 @@ class FieldSession(
      * settings, the profile, the theme, the language, the time zone and the clock setting, and the
      * page. The theme, the zone and the clock setting are triggers only: the assembly reads them
      * again.
+     *
+     * Where a specialty field has no room for its row, only its first card is drawn, so only that
+     * card's values are read. The others would hold up its first frame, and each change of them
+     * would send the same picture again and hold back the next number (KE-201).
      */
     private fun inputs(): Flow<Inputs> {
         val ambient = ambient()
         val visible = deps.page.visible(BOUND_TYPE_ID, view)
         return record().flatMapLatest { record ->
-            val readings = record.values.map(::reading)
+            val alone = record is Record.OfSpecial && !deps.engine.hasRoomForRow(resolved)
+            val read = if (alone) VALUES_PER_CARD else record.values.size
+            val readings = record.values.mapIndexed { i, id -> reading(id.takeIf { i < read }) }
             combine(ambient, combine(readings) { it.toList() }, visible) { a, r, v ->
                 Inputs(record, a, r, v)
             }
@@ -795,6 +801,9 @@ class FieldSession(
     private companion object {
         /** `DoppioDataType` binds the page source to the data type id: it ignores this one. */
         const val BOUND_TYPE_ID = ""
+
+        /** A main and a second. */
+        const val VALUES_PER_CARD = 2
 
         /** The SDK's own gate, in ms: it drops an update closer than this to the last one. */
         const val SDK_GATE_MS = 900L

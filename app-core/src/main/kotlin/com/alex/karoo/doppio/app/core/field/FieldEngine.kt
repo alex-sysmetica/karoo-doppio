@@ -86,6 +86,12 @@ class FieldEngine(
         Cells.of(resolved.metrics, resolved.exact, le)
     }
 
+    /**
+     * Whether a row of cards ([FieldContent.Cards]) has room in the cell of [resolved]. Where it
+     * has none, a field on a ride page draws its first card alone. Never throws.
+     */
+    fun hasRoomForRow(resolved: ResolvedCell): Boolean = CardRow.hasRoom(resolved.metrics)
+
     /** May throw. Memoised by text shape. */
     fun plan(spec: FieldSpec): FieldPlan = call { each(spec, ::planned) }
 

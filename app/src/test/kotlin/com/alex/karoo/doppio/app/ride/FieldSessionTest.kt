@@ -1889,6 +1889,27 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
+    /** The cards nobody sees hold nothing up there, and no change of theirs sends the field. */
+    @Test
+    fun aNarrowCellReadsItsFirstCardAlone() = runTest {
+        val rig = special(view = VIEW, policies = RidePolicies())
+        rig.start()
+        advance(60)
+        rig.send(ValueIds.SPEED, 10.0)
+        rig.send(ValueIds.AVERAGE_SPEED, 5.0)
+        assertEquals("not for the other cards' numbers", listOf(60L), rig.sink.times)
+        advance(2_000)
+        val sent = rig.sink.frames.size
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.CADENCE, 88.0)
+        advance(100)
+        assertEquals("the same picture again", sent, rig.sink.frames.size)
+        rig.send(ValueIds.SPEED, 11.0)
+        assertEquals("at once", testScheduler.currentTime, rig.sink.times.last())
+        assertEquals(listOf("TRIO", "SPEED, 39.6, 18.0"), rig.cards())
+        rig.assertHappy()
+    }
+
     @Test
     fun anEmptyPlaceSaysItsNameAndATapOpensItsPage() = runTest {
         for (config in listOf(SpecialConfig(), TRIO.copy(kind = SpecialId("dial")))) {

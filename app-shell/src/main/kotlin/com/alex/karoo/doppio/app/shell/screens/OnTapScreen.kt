@@ -1,7 +1,11 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.field.FieldContent
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -150,7 +154,11 @@ object OnTapScreen : Screen<BuildCtx> {
         val spoken = exampleLabel(
             ctx, shot, main?.let(ctx.catalogue::byId), second?.let(ctx.catalogue::byId),
         )
-        exampleBand(col, "ex", shot, spoken, BAND_GAP)
+        // In Baseline the bar of the power zones can leave the bell no room at half width.
+        val narrow = shot.style.layout == Layout.BASELINE &&
+            (shot.content as? FieldContent.Values)?.bar?.kind == ZoneKind.POWER
+        val drawn = if (narrow) shot.copy(cellKey = SpecialCell.KEY) else shot
+        exampleBand(col, "ex", drawn, spoken, BAND_GAP)
     }
 
     private fun wordOf(colour: TapIconColour): StringId = when (colour) {

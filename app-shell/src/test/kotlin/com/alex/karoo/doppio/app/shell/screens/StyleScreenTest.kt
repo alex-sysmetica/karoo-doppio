@@ -1,7 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
-import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
@@ -29,7 +28,6 @@ import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
-import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -37,7 +35,6 @@ import com.alex.karoo.doppio.app.shell.UiState
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
-import com.alex.karoo.doppio.app.shell.harness.FixtureFieldProbe
 import com.alex.karoo.doppio.app.shell.harness.FixtureWalk
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ScreenLine
@@ -709,7 +706,7 @@ class StyleScreenTest {
      * width the field answers for a chip.
      */
     private fun zoneExamples(line: ScreenLine): ZoneRows {
-        val frame = StyleScreen.build(ctxOf(line, line.ui.style, probe = null))
+        val frame = StyleScreen.build(ctxOf(line, line.ui.style))
         val zx = frame.element("zx") as ZoneRows
         val drawn = line.elements.single { it.id == zx.id }
         assertEquals(25, zx.sizePx)
@@ -812,21 +809,17 @@ class StyleScreenTest {
 
     private fun uiOf(style: StyleSettings): UiState = fresh().ui.copy(style = style)
 
-    /**
-     * The context of [line] with [style], text widths of its own, and the line's chip widths
-     * with or without bars ([probe] `null`: the line's own answers only).
-     */
+    /** The context of [line] with [style] and text widths of its own. */
     private fun ctxOf(
         line: ScreenLine,
         style: StyleSettings,
         editor: FakeEditor = FakeEditor(line.ui.copy(style = style)),
-        probe: FieldProbe? = AnyMeter(line),
         measure: TextMeasure = AnyText,
     ): BuildCtx {
         val c = line.ctx(editor)
         return BuildCtx(
             ui = c.ui, route = c.route, view = c.view, t = c.t, valueNames = c.valueNames,
-            names = c.names, measure = measure, fieldProbe = probe ?: c.fieldProbe,
+            names = c.names, measure = measure, fieldProbe = c.fieldProbe,
             catalogue = c.catalogue, env = c.env, root = c.root, editor = c.editor, texts = c.texts,
         )
     }
@@ -835,24 +828,6 @@ class StyleScreenTest {
     private object AnyText : TextMeasure {
         override fun width(text: String, style: TextStyle): Double =
             text.length * style.sizePx * 0.5
-    }
-
-    /** The line's widths of a chip without bars, asked with them too. */
-    private class AnyMeter(line: ScreenLine) : FieldProbe {
-        private val probe = FixtureFieldProbe(line.lang)
-
-        override fun chipWidth(word: String, of: Int, sizePx: Int): Double =
-            probe.chipWidth(word, of, sizePx)
-
-        override fun shownName(
-            name: FieldName,
-            icons: Int,
-            longNames: LongNames,
-            cellKey: String,
-        ): List<String> = probe.shownName(name, icons, longNames, cellKey)
-
-        override fun longNamesShow(name: FieldName, icons: Int): Boolean =
-            probe.longNamesShow(name, icons)
     }
 
     private companion object {

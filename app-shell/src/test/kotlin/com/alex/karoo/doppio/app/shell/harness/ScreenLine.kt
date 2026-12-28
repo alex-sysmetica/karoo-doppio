@@ -421,8 +421,6 @@ internal fun readProbe(json: JsonElement, at: String): ProbeLine = json.fields(a
         optional(key)?.asList("$at.$key").orEmpty().map { it.fields("$at.$key", read) }
     ProbeLine(
         chipWidth = answers("chipWidth") {
-            // In a recording from before KE-206, always false: a chip of a page never had bars.
-            optional("meter")
             ProbeLine.ChipWidth(
                 text("word"),
                 int("of"),

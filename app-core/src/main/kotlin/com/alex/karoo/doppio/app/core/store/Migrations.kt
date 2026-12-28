@@ -165,12 +165,12 @@ object Migrations {
     /**
      * Schema 6 to 7: what stood beside a zone's number was a choice of each Blend and of each card
      * of a specialty field, `zoneDetail`. It is now a setting of the style, Zone look (KE-206):
-     * none is Text, tenths stay Tenths, meter and both are the Zone bar. All Blends take the look
-     * most fields with a zone have, and every other field with one keeps its look as its own, so no
-     * Blend changes. With as many of each it is the bar, then Tenths ([LOOKS]). A specialty field
-     * counts as one, and has the look of its first card with a zone for all its cards. A rider
-     * without any zone gets Text, as a zone picked before the step started. The old keys go in the
-     * same write, and are never reused.
+     * none is Text, tenths stay Tenths, meter and both are the Zone bar. Both loses its tenths, in
+     * Baseline too, where there was no room for its bars. All Blends take the look most fields with
+     * a zone have, and every other field with one keeps its look as its own. With as many of each
+     * it is the bar, then Tenths ([LOOKS]). A specialty field counts as one, and has the look of
+     * its first card with a zone for all its cards. A rider without any zone gets Text, as a zone
+     * picked before the step started. The old keys go in the same write, and are never reused.
      *
      * An empty file is a new install: it stays empty, and Zone look starts at its default. In any
      * other the style gets the look also where it is the default, as it says that the step has run:

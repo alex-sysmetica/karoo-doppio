@@ -59,7 +59,8 @@ import io.hammerhead.karooext.models.ViewConfig
  * | 10 | ELEVATION_GRADE, VERTICAL_SPEED | a point without the key, then live |
  *
  * `zones` shows two specialty fields (KE-206), place 1 of the kind `heart_rate` and place 2 of
- * `power`: a number that moves through the zones, its average, one over 1000 W, and none.
+ * `power` with `--es main POWER`: a number that moves through the zones, its average, one over
+ * 1000 W, which the averages of 3 and 10 seconds do not reach, and none.
  *
  * The run lives in the process, not in the activity: a configuration change (`cmd uimode night`)
  * recreates the activity, which shows the latest frames again and goes on.

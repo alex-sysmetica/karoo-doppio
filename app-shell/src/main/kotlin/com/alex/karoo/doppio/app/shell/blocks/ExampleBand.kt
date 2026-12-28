@@ -28,7 +28,7 @@ import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * One example field [shot] on a band of drafting paper across the screen, the panel [id], 150 px
- * high, for a whole Trio [WIDE_BAND_H]: Style's example over its strips, On tap's field
+ * high, for a full-width field [WIDE_BAND_H]: Style's example over its strips, On tap's field
  * with its bell. No stop; [spoken] is what it says. The column moves down by the band and
  * [gapAfter].
  */
@@ -39,7 +39,7 @@ internal fun exampleBand(
     spoken: String,
     gapAfter: Int,
 ) {
-    val wide = shot.content is FieldContent.Cards && shot.card == null
+    val wide = shot.cellKey == SpecialCell.KEY && shot.card == null
     val h = if (wide) WIDE_BAND_H else BAND_H
     val panel = RectPx(0.0, col.y, Dims.SCREEN_W.toDouble(), h)
     col.put(
@@ -55,11 +55,11 @@ internal fun exampleBand(
 
 /**
  * The field [shot] at [Dims.EXAMPLE_SCALE], centred on the [paper]: the inner element of the
- * panel [id]. One card of a Trio ([FieldShot.card]) is as high as a Blend's field, and
- * the whole field is as large as on its own page.
+ * panel [id]. One card of a Trio ([FieldShot.card]) is as high as a Blend's field, and a
+ * full-width field is as large as a Trio on its own page.
  */
 internal fun centred(id: String, paper: RectPx, shot: FieldShot): Field {
-    val row = shot.content is FieldContent.Cards
+    val row = shot.cellKey == SpecialCell.KEY
     val card = shot.card != null
     val scale = when {
         card -> PreviewCell.H * Dims.EXAMPLE_SCALE / SpecialCell.H

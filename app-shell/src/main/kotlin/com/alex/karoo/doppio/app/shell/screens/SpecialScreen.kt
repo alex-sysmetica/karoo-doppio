@@ -92,7 +92,8 @@ object SpecialScreen : Screen<BuildCtx> {
                 }
                 if (fresh.zoneKind == null) {
                     wideFieldCard(
-                        this, ctx, cardOf(kind).id, shot, name, ctx.t[StringIds.TRIO_SUB], press,
+                        this, ctx, cardOf(kind).id, shot, name, ctx.t[StringIds.TRIO_SUB],
+                        press = press,
                     )
                 } else {
                     fieldCard(

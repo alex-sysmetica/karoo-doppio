@@ -109,7 +109,6 @@ class SamplesTest {
         val ctx = line.ctx()
         val chip = Samples.chip(ctx, ZoneKind.POWER, 3, 7, 25)
         assertEquals(Second.Zone(3, 7, ZoneKind.POWER, ctx.names.zoneWord, null, true), chip.zone)
-        // What stands beside the number is a choice of each Blend (KE-202), not of the style.
         assertEquals(25, chip.sizePx)
         assertEquals(Theme.LIGHT, chip.palette.theme)
     }

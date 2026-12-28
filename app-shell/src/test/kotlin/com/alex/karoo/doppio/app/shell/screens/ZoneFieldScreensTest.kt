@@ -220,6 +220,19 @@ class ZoneFieldScreensTest {
         assertEquals("Heart rate. Average, zones", said)
     }
 
+    /** A card says that its field has a style of its own, as a Trio's does (KE-211). */
+    @Test
+    fun aFieldWithAStyleOfItsOwnHasItsTag() {
+        val own = heart().copy(style = StylePatch(colour = ColourIds.CHERRY))
+        val list = Pages(own, heart()).build(Route(ScreenId.SPECIALS))
+        val (tagged, plain) = listOf("s0", "s1").map { list[it] as FieldCard }
+        assertEquals(listOf("Custom style"), tagged.tags.map { it.text })
+        assertEquals(emptyList<Any>(), plain.tags)
+        assertTrue(tagged.rect.h > plain.rect.h)
+        val said = list.stops.single { it.id.id == "s0" }.spoken.label
+        assertTrue(said, said.endsWith("Custom style"))
+    }
+
     /** Polish has a form of its own for three seconds and one for ten. */
     @Test
     fun theSecondsAreInTheFormTheirLanguageNeeds() {
@@ -442,6 +455,16 @@ class ZoneFieldScreensTest {
         pages.press(onTap(1), "bellIcon")
         assertNull(pages.build(onTap(1)).onTop().tapIcon)
         assertTrue("bellColour" !in pages.build(onTap(1)).settings())
+
+        // In Baseline a half-width Power field may have no room for the bell: its example is wide.
+        val cells = Layout.entries.associateWith { layout ->
+            val field = Pages(power(), shared = StyleSettings(layout = layout))
+            field.press(onTap(1), "tap-ring_bell")
+            field.build(onTap(1)).onTop().cellKey
+        }
+        val narrow = mapOf(Layout.BASELINE to SpecialCell.KEY, Layout.HEADER to PreviewCell.KEY)
+        assertEquals(narrow, cells)
+        assertEquals(PreviewCell.KEY, frame.onTop().cellKey)
 
         val cards = pages.build(onTap(2))
         assertTrue("bellVolume" in cards.settings())

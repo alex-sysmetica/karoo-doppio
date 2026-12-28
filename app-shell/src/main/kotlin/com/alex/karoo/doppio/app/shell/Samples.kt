@@ -93,7 +93,7 @@ object Samples {
         style = FieldAssembler.specialStyle(style, ctx.ui.app, all = ctx.ui.style, config.kind),
         palette = palette(ctx, style),
         cellKey = if (config.zoneKind == null) SpecialCell.KEY else PreviewCell.KEY,
-        tapIcon = if (config.zoneKind == null) null else TapMark.of(config.cards.first()),
+        tapIcon = TapMark.of(config),
     )
 
     /**

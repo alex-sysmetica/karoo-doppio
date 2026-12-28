@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.gen.PresetIds
 import com.alex.karoo.doppio.app.core.model.gen.PresetTableGen
@@ -37,6 +38,9 @@ class PresetsTest {
         lapAvgBar = true,
         mainBold = Bold.PLUS_2,
         secondBold = Bold.PLUS_3,
+        zoneLook = ZoneLook.TENTHS,
+        zoneNumber = false,
+        averageBar = false,
     )
 
     /** A spread of start styles: the defaults, the rider's, and each preset's own. */
@@ -65,15 +69,18 @@ class PresetsTest {
         }
     }
 
-    /** Lap average bar is Style › Icons' own: no preset writes either style's. */
+    /** Lap average bar is Style › Icons' own, and how a zone looks Style › Zones': no preset's. */
     @Test
-    fun applyNeverWritesTheLapAverageBars() {
+    fun applyNeverWritesTheLapAverageBarsNorTheZones() {
         presets.forEach { p ->
             starts.forEach { s ->
                 val after = Presets.apply(s, p.id)
                 assertEquals(s.lapAvgBar, after.lapAvgBar)
                 assertEquals(s.headerLapAvgBar, after.headerLapAvgBar)
                 assertEquals(s.zoneTint, after.zoneTint)
+                assertEquals(s.zoneLook, after.zoneLook)
+                assertEquals(s.zoneNumber, after.zoneNumber)
+                assertEquals(s.averageBar, after.averageBar)
                 assertEquals(s.secondarySize, after.secondarySize)
             }
         }

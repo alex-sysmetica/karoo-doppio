@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.gen.PresetTableGen
 import org.junit.Assert.assertEquals
@@ -43,6 +44,9 @@ class OwnStyleTest {
         mainBold = Bold.PLUS_1,
         secondBold = Bold.PLUS_3,
         headerLapAvgBar = false,
+        zoneLook = ZoneLook.TENTHS,
+        zoneNumber = false,
+        averageBar = false,
     )
 
     @Test
@@ -140,6 +144,41 @@ class OwnStyleTest {
         // With something else of its own it keeps the setting for the way back.
         val red = above.copy(colour = CHERRY)
         assertEquals(red.copy(layout = null), change(red) { it.copy(layout = Layout.BASELINE) })
+    }
+
+    /**
+     * Zone number is a setting of the Zone bar alone (KE-206): it stays with something else of the
+     * field's own, for the way back, and by itself it is no style. A field that is always a bar
+     * keeps it under any Zone look of all Blends.
+     */
+    @Test
+    fun aZoneNumberCountsOnlyInAZoneBar() {
+        val off = change(null) { it.copy(zoneNumber = false) }
+        assertEquals(StylePatch(zoneNumber = false), off)
+        val text = change(off) { it.copy(zoneLook = ZoneLook.TEXT) }
+        assertEquals(StylePatch(zoneLook = ZoneLook.TEXT, zoneNumber = false), text)
+
+        val plain = shared.copy(zoneLook = ZoneLook.TEXT)
+        val bar = OwnStyle.changed(plain, null) { it.copy(zoneLook = ZoneLook.BAR) }
+        val bare = OwnStyle.changed(plain, bar) { it.copy(zoneNumber = false) }
+        assertEquals(StylePatch(zoneLook = ZoneLook.BAR, zoneNumber = false), bare)
+        assertNull(OwnStyle.changed(plain, bare) { it.copy(zoneLook = ZoneLook.TEXT) })
+
+        for (kind in listOf(SpecialIds.HEART_RATE, SpecialIds.POWER)) {
+            val own = OwnStyle.changed(plain.asSpecial(kind), null) { it.copy(zoneNumber = false) }
+            assertEquals(StylePatch(zoneNumber = false), own)
+        }
+    }
+
+    /** Average bar is a setting of the fields of one value, under every look (KE-206). */
+    @Test
+    fun anAverageBarOfItsOwnCounts() {
+        for (look in ZoneLook.entries) {
+            val all = shared.copy(zoneLook = look).asSpecial(SpecialIds.POWER)
+            val own = OwnStyle.changed(all, null) { it.copy(averageBar = false) }
+            assertEquals(StylePatch(averageBar = false), own)
+            assertNull(OwnStyle.changed(all, own) { it.copy(averageBar = true) })
+        }
     }
 
     /** All of a preset's settings are the Blend's then, whatever the style of all Blends has. */

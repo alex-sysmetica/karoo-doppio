@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.i18n.Strings
 import com.alex.karoo.doppio.app.core.model.AppSettings
@@ -65,8 +66,13 @@ internal fun contentOf(
     second: Reading? = null,
     ctx: AssembleCtx = assembleCtx(),
     unit: PairUnit = PairUnit(),
+    look: ZoneLook = ZoneLook.TEXT,
 ): FieldContent.Values =
-    FieldAssembler.content(slot, config, main, second, ctx, unit = unit) as FieldContent.Values
+    FieldAssembler.content(slot, config, main, second, ctx, unit = unit, look = look)
+        as FieldContent.Values
 
-internal fun sampleOf(config: FieldConfig, ctx: AssembleCtx = assembleCtx()): FieldContent.Values =
-    FieldAssembler.sample(slot, config, ctx) as FieldContent.Values
+internal fun sampleOf(
+    config: FieldConfig,
+    ctx: AssembleCtx = assembleCtx(),
+    look: ZoneLook = ZoneLook.TEXT,
+): FieldContent.Values = FieldAssembler.sample(slot, config, ctx, look) as FieldContent.Values

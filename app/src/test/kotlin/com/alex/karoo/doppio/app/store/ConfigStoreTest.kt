@@ -122,6 +122,7 @@ class ConfigStoreTest {
     @Test
     fun aColdReadGivesTheStoredRecords() {
         val kv = MemoryKeyValue(
+            "schema" to 7,
             "field.7" to """{"main":"SPEED","second":"CADENCE"}""",
             "style" to """{"layout":"header","lapAvgBar":true}""",
             "app" to """{"language":"pl"}""",
@@ -144,7 +145,7 @@ class ConfigStoreTest {
             val kv = MemoryKeyValue("style" to """{"colour":"${row.id.value}"}""")
             assertEquals(row.id, ConfigStore(kv, RELEASE).style.value.colour)
         }
-        val kv = MemoryKeyValue("style" to """{"colour":"oat_milk"}""")
+        val kv = MemoryKeyValue("schema" to 7, "style" to """{"colour":"oat_milk"}""")
         assertEquals(StyleSettings(), ConfigStore(kv, RELEASE).style.value)
     }
 
@@ -219,7 +220,7 @@ class ConfigStoreTest {
 
     @Test
     fun anUnknownKeySurvivesAnEdit() {
-        val kv = MemoryKeyValue("style" to """{"colourMode":"custom"}""")
+        val kv = MemoryKeyValue("schema" to 7, "style" to """{"colourMode":"custom"}""")
         ConfigStore(kv, RELEASE).edit { style { it.copy(headerLapAvgBar = false) } }
         assertEquals("""{"colourMode":"custom","headerLapAvgBar":false}""", kv.values["style"])
     }

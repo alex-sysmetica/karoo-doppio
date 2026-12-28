@@ -42,8 +42,7 @@ data class PickerBand<C>(val count: String, val items: List<PickerItem<C>>)
  * chip before them while a filter is set), and the list under it.
  *
  * - Without a filter: [lead] with [leadGap] after it, then per section a header row that folds it
- *   and, while open, its [items] [itemGap] apart, then [closing]. An item's
- *   [PickerItem.under] follows it, in every list.
+ *   and, while open, its [items] [itemGap] apart, then [closing].
  * - With a filter: no [lead] and no [closing], and the sections keep their order. The filter's
  *   own section shows its [items]; each other section with items in [tagged] shows a plain band
  *   (no stop, no fold mark) and those items; any other section is left out. The own section has
@@ -180,7 +179,6 @@ fun <C> chipPicker(
     fun addAll(list: List<PickerItem<C>>) = list.forEach { item ->
         col.add(item.element, itemGap)
         item.stop?.let(col::stop)
-        item.under?.invoke(col)
     }
 
     if (f < 0 && lead != null) {

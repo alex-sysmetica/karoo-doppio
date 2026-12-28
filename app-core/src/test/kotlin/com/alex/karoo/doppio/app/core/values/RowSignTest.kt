@@ -28,6 +28,7 @@ import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.TextBox
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.field.ZoneBars
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.AppSettings
@@ -39,7 +40,6 @@ import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -72,8 +72,9 @@ class RowSignTest {
         lang: String = "en",
     ): FieldContent.Cards {
         val look = sign ?: RowSign.Look.STRIPE
-        val content = FieldAssembler.specialSample(SpecialSlot(1), config, ctx(lang), sign = look)
-            as FieldContent.Cards
+        val content = FieldAssembler.specialSample(
+            SpecialSlot(1), config, ctx(lang), sign = look, look = ZoneLook.BAR,
+        ) as FieldContent.Cards
         return if (sign == null) content.copy(sign = null) else content
     }
 
@@ -86,6 +87,7 @@ class RowSignTest {
     ) = FieldAssembler.special(
         SpecialSlot(1), trio(card, card, card), List(3) { card },
         List(3) { listOf(main, second) }.flatten(), ctx(lang), List(3) { PairUnit() },
+        look = ZoneLook.BAR,
     ) as FieldContent.Cards
 
     private fun spec(
@@ -225,7 +227,7 @@ class RowSignTest {
     /** A second value that is not there yet, or goes for a moment, keeps the place of its own. */
     @Test
     fun nothingMovesWhenTheSecondValueComesOrGoes() {
-        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE, zoneDetail = ZoneDetail.TENTHS)
+        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE)
         val there = Reading.Live(5.4)
         val states = listOf(there, Reading.Held(there, Reading.Searching, null), Reading.NoSensor)
         for (lang in listOf("en", "pl")) for (line in Line.entries) for (key in narrow) {
@@ -337,7 +339,7 @@ class RowSignTest {
         var plans = 0
         val mains = shipped.values.filter { it.role != Role.SECOND_ONLY }.map { it.id }
         for ((how, lang) in names) for (main in mains) for (second in seconds) {
-            val card = FieldConfig(main, second, zoneDetail = ZoneDetail.TENTHS)
+            val card = FieldConfig(main, second)
             val content = content(trio(card, card, card, names = how), RowSign.Look.STRIPE, lang)
             for (key in narrow) for (style in styles) {
                 val plan = engine.plan(spec(key, content, style))
@@ -442,7 +444,7 @@ class RowSignTest {
     /** A second value that gives way to the stripe gives the number no room to grow. */
     @Test
     fun theNumberKeepsItsSizeWhenTheSecondValueGetsSmaller() {
-        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE, zoneDetail = ZoneDetail.TENTHS)
+        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE)
         val style = StyleSettings(
             secondaryLine = Line.ABOVE, secondarySize = SecondarySize.PLUS_3,
         )

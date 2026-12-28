@@ -49,6 +49,8 @@ class ShotJsonTest {
         val shots = listOf(
             shot,
             shot.copy(content = cards.copy(focus = 1), card = 1),
+            // The room beside a zone bar (KE-206).
+            shot.copy(content = card("HR", "142").copy(widest = "000")),
         ) + RowSign.Look.entries.map { look ->
             shot.copy(content = cards.copy(sign = RowSign("TRIO", look)))
         }

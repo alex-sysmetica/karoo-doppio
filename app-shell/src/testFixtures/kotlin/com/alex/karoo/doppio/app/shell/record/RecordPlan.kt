@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.Bold
@@ -29,7 +30,6 @@ import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.shell.Route
@@ -118,7 +118,9 @@ object RecordPlan {
                 style = StylePatch(layout = Layout.HEADER, colour = ColourId("cherry")),
             ),
             filledFields[1].copy(style = StylePatch(colour = ColourId("cobalt"))),
-            filledFields[2].copy(style = StylePatch(zoneColours = ZoneColours.ONE)),
+            filledFields[2].copy(
+                style = StylePatch(zoneColours = ZoneColours.ONE, zoneLook = ZoneLook.TENTHS),
+            ),
             FieldConfig(
                 ValueId("doppio:AUTO_CLIMB_LEFT"), ValueId("doppio:AUTO_TIME_TO_SUN"),
                 style = StylePatch(highlight = Highlight.SECONDARY),
@@ -127,18 +129,16 @@ object RecordPlan {
         ) + filledFields.drop(5),
     )
 
-    /** Blend 1 with a zone and [detail] beside its number (KE-202), every field in [layout]. */
-    private fun zoneDetail(detail: ZoneDetail, layout: Layout, zone: String): UiState = filled.copy(
-        fields = listOf(
-            FieldConfig(ValueId("HEART_RATE"), ValueId(zone), zoneDetail = detail),
-        ) + filledFields.drop(1),
-        style = filled.style.copy(layout = layout),
+    /** Blend 1 with a zone, every field in [layout] and with a zone that looks so (KE-206). */
+    private fun zoneLook(look: ZoneLook, layout: Layout, zone: String): UiState = filled.copy(
+        fields = listOf(FieldConfig(ValueId("HEART_RATE"), ValueId(zone))) + filledFields.drop(1),
+        style = filled.style.copy(layout = layout, zoneLook = look),
     )
 
     /**
      * `trio`: two specialty fields with an empty place between them. The first is one of single
-     * and paired cards with a zone and its bars, the second has long names, in a smaller text, a
-     * zone with its tenths, and rings.
+     * and paired cards with a zone, the second has long names, in a smaller text, a zone too, and
+     * rings.
      */
     private val trio: UiState = filled.copy(
         specials = listOf(
@@ -146,9 +146,7 @@ object RecordPlan {
                 SpecialIds.TRIO,
                 listOf(
                     FieldConfig(ValueId("SPEED"), ValueId("AVERAGE_SPEED")),
-                    FieldConfig(
-                        ValueId("HEART_RATE"), ValueId("HR_ZONE"), zoneDetail = ZoneDetail.METER,
-                    ),
+                    FieldConfig(ValueId("HEART_RATE"), ValueId("HR_ZONE")),
                     FieldConfig(ValueId("CADENCE")),
                 ),
             ),
@@ -158,10 +156,7 @@ object RecordPlan {
                 listOf(
                     FieldConfig(ValueId("ELEVATION_REMAINING"), ValueId("ELEVATION_GAIN"))
                         .ringing(),
-                    FieldConfig(
-                        ValueId("SMOOTHED_3S_AVERAGE_POWER"), ValueId("POWER_ZONE"),
-                        zoneDetail = ZoneDetail.TENTHS,
-                    ),
+                    FieldConfig(ValueId("SMOOTHED_3S_AVERAGE_POWER"), ValueId("POWER_ZONE")),
                     FieldConfig(ValueId("DISTANCE"), ValueId("DISTANCE_TO_DESTINATION")),
                 ),
                 names = CardNames.SMALLER,
@@ -182,7 +177,9 @@ object RecordPlan {
                         secondaryLine = Line.ABOVE,
                     ),
                 )
-                2 -> special.copy(style = StylePatch(zoneColours = ZoneColours.ONE)).withCard(2) {
+                2 -> special.copy(
+                    style = StylePatch(zoneColours = ZoneColours.ONE, zoneLook = ZoneLook.TENTHS),
+                ).withCard(2) {
                     FieldConfig(
                         ValueId("doppio:AUTO_CLIMB_LEFT"), ValueId("doppio:AUTO_TIME_TO_SUN"),
                     )
@@ -287,17 +284,16 @@ object RecordPlan {
                 ScreenId.PICK_VALUE,
             ),
         ),
-        // A zone and what stands beside its number (KE-202): four choices in Header, three in
-        // Baseline
+        // The two looks of a zone that no new rider has (KE-206), one per layout
         State(
-            "zone_both",
-            zoneDetail(ZoneDetail.BOTH, Layout.HEADER, "HR_ZONE"),
-            only(ScreenId.FIELD, ScreenId.PICK_VALUE),
+            "zone_text",
+            zoneLook(ZoneLook.TEXT, Layout.HEADER, "HR_ZONE"),
+            Screens.Only(listOf(ScreenId.STYLE, ScreenId.SETUP_ZONES) + FIELD_SCREENS),
         ),
         State(
             "zone_tenths",
-            zoneDetail(ZoneDetail.TENTHS, Layout.BASELINE, "POWER_ZONE"),
-            only(ScreenId.FIELD, ScreenId.PICK_VALUE),
+            zoneLook(ZoneLook.TENTHS, Layout.BASELINE, "POWER_ZONE"),
+            Screens.Only(listOf(ScreenId.STYLE, ScreenId.SETUP_ZONES) + FIELD_SCREENS),
         ),
         State(
             "folded",
@@ -471,10 +467,10 @@ object RecordPlan {
     /**
      * The routes a state opens a screen with: Blend 1 and its main value, but every kind of
      * Blend and both roles in `filled`, and both roles with the field names in English, in
-     * Header, whose icons are its own, beside an auto-switch value, whose sides are taken, and with
-     * a zone, whose detail is on the second value's page. In `own_style` the style pages are those
-     * of its five Blends, not of all fields. In `trio` the same pages are those of the middle card
-     * of a specialty field, and in `trio_style` the style pages those of its two fields.
+     * Header, whose icons are its own, and beside an auto-switch value, whose sides are taken. In
+     * `own_style` the style pages are those of its five Blends, not of all fields. In `trio` the
+     * same pages are those of the middle card of a specialty field, and in `trio_style` the style
+     * pages those of its two fields.
      */
     fun routes(state: String, screen: ScreenId): List<Route> {
         val first = SpecialSlot(1)
@@ -528,7 +524,7 @@ object RecordPlan {
     private const val TRIO_STYLE = "trio_style"
 
     private val BOTH_ROLES = setOf(
-        "filled", "fields_en", "header_bar_off", "auto", "auto_filter", "zone_both", "zone_tenths",
+        "filled", "fields_en", "header_bar_off", "auto", "auto_filter",
     )
 
     /** `home__fresh`, `field-2__filled`, `pickValue-1-second__filled`, `specialCard-1-0__trio`. */

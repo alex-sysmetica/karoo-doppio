@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.log
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -12,7 +13,6 @@ import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
@@ -93,9 +93,7 @@ class DebugWatchTest {
                     listOf(
                         FieldConfig(ValueIds.SPEED, ValueIds.AVERAGE_SPEED, TapIds.RING_BELL),
                         FieldConfig(ValueIds.CADENCE),
-                        FieldConfig(
-                            ValueIds.HEART_RATE, ValueIds.HR_ZONE, zoneDetail = ZoneDetail.METER,
-                        ),
+                        FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE),
                     ),
                 )
             }
@@ -106,8 +104,20 @@ class DebugWatchTest {
             log.details[0],
             log.details[0].startsWith(
                 "set special=2 kind=trio SPEED+AVERAGE_SPEED CADENCE+- HEART_RATE+HR_ZONE " +
-                    "detail=meter names=SHORT tap=ring_bell",
+                    "names=SHORT tap=ring_bell",
             ),
+        )
+        // One of a single value has no other cards (KE-206).
+        store.edit {
+            special(SpecialSlot(2)) {
+                val pair = FieldConfig(ValueIds.POWER, ValueIds.AVERAGE_POWER)
+                SpecialConfig(SpecialIds.POWER, listOf(pair, FieldConfig(), FieldConfig()))
+            }
+        }
+        runCurrent()
+        val tap = FieldConfig().tap.value
+        assertEquals(
+            "set special=2 kind=power POWER+AVERAGE_POWER names=SHORT tap=$tap", log.details[1],
         )
     }
 
@@ -151,25 +161,21 @@ class DebugWatchTest {
         assertEquals(lines, log.details)
     }
 
-    /** What stands beside the number of a zone (KE-202), and nothing without a zone. */
+    /** How a zone looks is a setting of the style (KE-206), and so of one field's own style. */
     @Test
-    fun aBlendsLineSaysWhatStandsBesideItsZone() = runTest {
+    fun theLookOfAZoneIsInTheLinesOfTheStyles() = runTest {
         backgroundScope.launch { watch.run(watch.snapshot()) }
         runCurrent()
-        val zone = FieldConfig(main = ValueIds.SPEED, second = ValueIds.HR_ZONE)
-        val both = zone.copy(zoneDetail = ZoneDetail.BOTH)
-        for (field in listOf(zone, both, both.copy(second = ValueIds.CADENCE))) {
-            store.edit { field(Slot(3)) { field } }
-            runCurrent()
-        }
-        val set = "set field=3 main=SPEED second="
-        val tap = "tap=${FieldConfig().tap.value}"
+        store.edit { style { it.copy(zoneLook = ZoneLook.TENTHS) } }
+        runCurrent()
+        assertTrue(log.details[0], "zoneLook=TENTHS, zoneNumber=true" in log.details[0])
+        val own = StylePatch(zoneLook = ZoneLook.BAR, zoneNumber = false)
+        store.edit { field(Slot(3)) { FieldConfig(ValueIds.SPEED, ValueIds.HR_ZONE, style = own) } }
+        runCurrent()
+        val tap = FieldConfig().tap.value
         assertEquals(
-            listOf(
-                "${set}HR_ZONE $tap detail=none", "${set}HR_ZONE $tap detail=both",
-                "${set}CADENCE $tap",
-            ),
-            log.details,
+            "set field=3 main=SPEED second=HR_ZONE tap=$tap own=[zoneLook=BAR,zoneNumber=false]",
+            log.details[1],
         )
     }
 

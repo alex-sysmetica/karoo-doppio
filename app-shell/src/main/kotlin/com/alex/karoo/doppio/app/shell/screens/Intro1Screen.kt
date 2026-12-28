@@ -145,6 +145,9 @@ object Intro1Screen : Screen<BuildCtx> {
             mainBold = mainBold,
             secondBold = secondBold,
             headerLapAvgBar = headerLapAvgBar,
+            zoneLook = zoneLook,
+            zoneNumber = zoneNumber,
+            averageBar = averageBar,
         )
     }
 

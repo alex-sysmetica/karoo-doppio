@@ -111,7 +111,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         val value = state.fill ?: state.focused.main
         val slot = Slot(state.focus + 1)
         val fill = StatePlan.fill(value, state.focused, ctx.catalogue).map { tile ->
-            val content = StatePlan.content(slot, tile.pick, ctx, state.zoneDetail)
+            val content = StatePlan.content(slot, tile.pick, ctx, state.style.zoneLook)
             shot(state, state.boardCell, content, tile.title, "")
         }
         return PageShots(board(state), fill, StatePlan.caption(value, ctx))
@@ -121,7 +121,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         val ctx = context.assemble(state)
         return state.slots.mapIndexed { i, pick ->
             val title = "Blend ${i + 1} · ${pick.main.value} / ${pick.second?.value ?: "None"}"
-            val content = StatePlan.content(Slot(i + 1), pick, ctx, state.zoneDetail)
+            val content = StatePlan.content(Slot(i + 1), pick, ctx, state.style.zoneLook)
             shot(state, state.boardCell, content, title, "")
         }
     }
@@ -129,7 +129,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
     private fun sizes(state: FieldAppState): PageShots {
         val ctx = context.assemble(state)
         val slot = Slot(state.focus + 1)
-        val focused = StatePlan.content(slot, state.focused, ctx, state.zoneDetail)
+        val focused = StatePlan.content(slot, state.focused, ctx, state.style.zoneLook)
         val pair = (focused as? FieldContent.Values)?.second != null
         val sizes = PageTable.sizes(state.view.keyIcons).map { key ->
             val cell = requireNotNull(CellTableGen.byKey(key)) { "no cell $key" }
@@ -150,7 +150,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
                         i - 1 < others.size -> {
                             val at = others[i - 1]
                             StatePlan.content(
-                                Slot(at + 1), state.slots[at], ctx, state.zoneDetail,
+                                Slot(at + 1), state.slots[at], ctx, state.style.zoneLook,
                             )
                         }
                         else -> DASHES
@@ -176,7 +176,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
             app = AppSettings(language = null, fieldNamesEnglish = true),
         )
         val content = StatePlan.content(
-            Slot(1), example.pick, context.assemble(state), state.zoneDetail,
+            Slot(1), example.pick, context.assemble(state), state.style.zoneLook,
         )
         val shot = shot(state, ICON_CELL, content, icon.value, "")
         check(shot.error == null) { "${shot.error}" }
@@ -216,7 +216,7 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         val ctx = context.assemble(state)
         return picks.mapNotNull { pick ->
             val check = runCatching {
-                val content = StatePlan.content(Slot(1), pick, ctx, state.zoneDetail)
+                val content = StatePlan.content(Slot(1), pick, ctx, state.style.zoneLook)
                 val spec = FieldSpec(engine.cell(key), content, state.fieldStyle(), state.env())
                 check(engine.plan(spec), key, state)
             }.getOrDefault(BlendCheck.OFF)

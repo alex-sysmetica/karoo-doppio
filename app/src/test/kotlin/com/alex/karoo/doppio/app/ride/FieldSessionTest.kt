@@ -29,6 +29,7 @@ import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.field.WaitingPlan
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
@@ -54,7 +55,6 @@ import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.NavKind
@@ -861,6 +861,7 @@ class FieldSessionTest(private val measured: Measured) {
 
         // HR has no unit: it shows. Without zones the zone is missing: "--" in its place.
         val zone = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.HR_ZONE))
+        zone.store.edit { style { it.copy(zoneLook = ZoneLook.TEXT) } }
         zone.link.profile.value = null
         zone.start()
         zone.send(ValueIds.HEART_RATE, 142.0)
@@ -1587,6 +1588,7 @@ class FieldSessionTest(private val measured: Measured) {
     @Test
     fun aPrivateValueIsNeitherWrittenNorSeenToChange() = runTest {
         val rig = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.HR_ZONE))
+        rig.store.edit { style { it.copy(zoneLook = ZoneLook.TEXT) } }
         rig.log.recording = 1
         rig.start()
         rig.send(ValueIds.HEART_RATE, 142.0)
@@ -1842,28 +1844,58 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
-    /** Whether a zone has its tenth is the card's own choice (KE-202), and a new one is sent. */
+    /** Zone look is that of the Trio (KE-206), on each card with a zone, and a new one is sent. */
     @Test
-    fun eachCardDrawsItsOwnZoneDetail() = runTest {
-        fun zone(detail: ZoneDetail) =
-            FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE, zoneDetail = detail)
-        val config = SpecialConfig(
-            SpecialIds.TRIO,
-            listOf(ZoneDetail.NONE, ZoneDetail.TENTHS, ZoneDetail.METER).map(::zone),
-        )
-        val rig = special(config)
-        // The smallest size: a tenth fits in the wide letters of the fake font.
-        rig.store.edit { style { it.copy(secondarySize = SecondarySize.MINUS_3) } }
+    fun everyCardHasTheZoneLookOfTheTrio() = runTest {
+        val zone = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        val cadence = FieldConfig(ValueIds.CADENCE)
+        val rig = special(SpecialConfig(SpecialIds.TRIO, listOf(zone, cadence, zone)))
+        fun look(all: ZoneLook, own: ZoneLook?) {
+            rig.store.edit {
+                // The smallest size: a tenth fits in the wide letters of the fake font.
+                style { it.copy(secondarySize = SecondarySize.MINUS_3, zoneLook = all) }
+                special(PLACE) { it.copy(style = own?.let { look -> StylePatch(zoneLook = look) }) }
+            }
+            advance(1_000)
+        }
+        look(ZoneLook.TEXT, own = null)
         rig.start()
         rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.CADENCE, 88.0)
         rig.send(ValueIds.HR_ZONE, zoneRaw(3) + 0.45)
         advance(1_000)
-        assertEquals(listOf("HR, 142, ZONE 3", "HR, 142, ZONE 3.4", "HR, 142, ZONE 3"), rig.cards())
-        rig.store.edit { special(PLACE) { it.withCard(0) { zone(ZoneDetail.TENTHS) } } }
-        advance(1_000)
-        val both = listOf("HR, 142, ZONE 3.4", "HR, 142, ZONE 3.4", "HR, 142, ZONE 3")
-        assertEquals(both, rig.cards())
+        assertEquals(listOf("HR, 142, ZONE 3", "CAD, 88", "HR, 142, ZONE 3"), rig.cards())
+        val text = rig.sink.last.plan.cards.map { it.plan }
+        look(ZoneLook.TEXT, own = ZoneLook.TENTHS)
+        assertEquals(listOf("HR, 142, ZONE 3.4", "CAD, 88", "HR, 142, ZONE 3.4"), rig.cards())
+        look(ZoneLook.BAR, own = null)
+        val bar = rig.sink.last.plan.cards.map { it.plan }
+        assertEquals(listOf(true, false, true), text.zip(bar) { was, now -> was.ops != now.ops })
         rig.assertHappy()
+    }
+
+    /**
+     * How far through the zone the rider is moves the tenth and the fill of the bar, and nothing
+     * under Text: there a beat inside the zone sends no frame (KE-206).
+     */
+    @Test
+    fun underTextAZoneSendsNoFrameUntilItsNumberChanges() = runTest {
+        // The recorded measurements hold the tenths of the examples alone.
+        val looks = if (measured == Measured.FAKE) ZoneLook.entries else listOf(ZoneLook.TEXT)
+        for (look in looks) {
+            val rig = rig(FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE))
+            rig.store.edit { style { it.copy(zoneLook = look) } }
+            rig.start()
+            rig.send(ValueIds.HEART_RATE, 142.0)
+            rig.send(ValueIds.HR_ZONE, zoneRaw(3) + 0.1)
+            advance(1_000)
+            val before = rig.sink.frames.size
+            rig.send(ValueIds.HR_ZONE, zoneRaw(3) + 0.6)
+            advance(1_000)
+            val sent = if (look == ZoneLook.TEXT) 0 else 1
+            assertEquals("$look", before + sent, rig.sink.frames.size)
+            rig.assertHappy()
+        }
     }
 
     /** The Karoo's own header stays over a late one: no shapes are drawn for a row of cards. */

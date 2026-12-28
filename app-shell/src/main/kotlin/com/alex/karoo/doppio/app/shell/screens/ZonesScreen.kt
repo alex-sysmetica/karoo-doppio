@@ -40,7 +40,6 @@ import com.alex.karoo.doppio.ui.kit.Dims
 /**
  * The screen `setupZones`, Zones, the last step before All set: a heart-rate and a power example,
  * then Zone colours as a segmented control and the switch Zone tint. The page fits one screen.
- * What stands beside a zone's number is each Blend's own choice, on its value list (KE-202).
  *
  * While examples may move, both examples climb from zone 1 to their top zone in one cycle;
  * else they hold the still frame. They follow every change at once: a new choice applies and

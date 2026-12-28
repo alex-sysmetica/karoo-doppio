@@ -82,6 +82,7 @@ object ShotJson {
                         }
                     } ?: JsonNull,
                 )
+                // Beside a zone bar alone (KE-206).
                 c.widest?.let { put("widest", it) }
                 c.bar?.let { put("bar", bar(it)) }
             }

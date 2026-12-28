@@ -11,13 +11,13 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.core.values.Why
@@ -288,9 +288,15 @@ object Panel {
             },
         ),
         PanelRow(
-            "Zones", "Zone detail", listOf("None", "Tenths", "Meter", "Both"),
-            { it.zoneDetail.ordinal },
-            { s, i -> s.copy(zoneDetail = ZoneDetail.entries[i]) },
+            "Zones", "Zone look", listOf("Text", "Tenths", "Zone bar"),
+            { it.style.zoneLook.ordinal },
+            { s, i -> s.copy(style = s.style.copy(zoneLook = ZoneLook.entries[i])) },
+        ),
+        PanelRow(
+            "Zones", "Zone number", listOf("Off", "On"),
+            { if (it.style.zoneNumber) 1 else 0 },
+            { s, i -> s.copy(style = s.style.copy(zoneNumber = i == 1)) },
+            shown = { it.style.zoneLook == ZoneLook.BAR },
         ),
         // Icons: each style's own lap average bar (KE-141).
         PanelRow(

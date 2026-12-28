@@ -202,8 +202,7 @@ object FieldCases {
         val config = FieldConfig(ValueId(main), ValueId(zone))
         val words = ctx.copy(names = StringTables.fieldNames(Lang(lang)))
         val id = "${slug(main)}.${slug(zone)}.tenth.$lang"
-        val sample = FieldAssembler.sample(Slot(1), config, words) as FieldContent.Values
-        Field(id, sample.copy(second = (sample.second as Second.Zone).copy(tenth = 6)))
+        Field(id, FieldAssembler.sample(Slot(1), config, words, ZoneLook.TENTHS))
     }
 
     /**
@@ -243,15 +242,15 @@ object FieldCases {
     val fields: List<Field> =
         blends + singles + noData + unset + extras + zoneTenths + zoneBars
 
-    /** A look whose zones are bars, unless [bar] is off: then they are chips. */
+    /** A look whose zones are bars, unless [zones] says otherwise. */
     private fun look(
         tag: String,
         style: StyleSettings,
         cardsOff: Boolean = false,
-        bar: Boolean = true,
+        zones: ZoneLook = ZoneLook.BAR,
     ) = Look(
         tag,
-        FieldAssembler.style(style, AppSettings()).copy(zoneBar = bar),
+        FieldAssembler.style(style.copy(zoneLook = zones), AppSettings()),
         FieldEnv(cardsOff = cardsOff),
     )
 
@@ -270,7 +269,7 @@ object FieldCases {
         add(look("b-same-off", B.copy(mainSize = MainSize.SAME), cardsOff = true))
         add(look("b-fit-wrap", B.copy(longNames = LongNames.WRAP)))
         add(look("b-fit-sec1st", B.copy(iconOrder = IconOrder.SECONDARY_FIRST)))
-        add(look("b-fit-text", B, bar = false))
+        add(look("b-fit-text", B, zones = ZoneLook.TEXT))
         add(look("b-fit", B).bare("b-fit-bare"))
         add(look("b-fit-lapbar", B.copy(lapAvgBar = true)))
         add(look("b-fit-s-3", B.copy(secondarySize = SecondarySize.MINUS_3)))
@@ -285,7 +284,7 @@ object FieldCases {
         add(look("hb0-wrap", H.copy(longNames = LongNames.WRAP)))
         add(look("hb0-narrow", H.copy(secondaryFont = SecondaryFont.NARROW)))
         add(look("hb0-bold", H.copy(mainBold = Bold.PLUS_3, secondBold = Bold.PLUS_3)))
-        add(look("hb0-text", H, bar = false))
+        add(look("hb0-text", H, zones = ZoneLook.TEXT))
         add(look("hb0", H).bare("hb0-bare"))
         add(look("hb0-off", H, cardsOff = true))
     }

@@ -9,12 +9,13 @@ import com.alex.karoo.doppio.app.core.model.OwnStyle
 import com.alex.karoo.doppio.app.core.model.PresetId
 import com.alex.karoo.doppio.app.core.model.Presets
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialId
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.asSpecial
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
-import com.alex.karoo.doppio.app.core.model.onCards
 import com.alex.karoo.doppio.app.core.model.withOwn
 import com.alex.karoo.doppio.app.core.values.StyleReach
 
@@ -27,13 +28,19 @@ import com.alex.karoo.doppio.app.core.values.StyleReach
 fun BuildCtx.styleOf(slot: Slot?): StyleSettings =
     ui.style.withOwn(slot?.let { ui.fields[it.n - 1].style })
 
-/** The style the specialty field of [slot] draws. Its cards have it laid out as Header. */
+/** The style the specialty field of [slot] draws, before its kind has its say ([asSpecial]). */
 fun BuildCtx.styleOf(slot: SpecialSlot): StyleSettings =
     ui.style.withOwn(ui.specials[slot.n - 1].style)
 
-/** The style this page is about, for a page of a specialty field that of its cards (KE-201). */
+/** The style this page is about, for a page of a specialty field as its kind has it (KE-201). */
 val BuildCtx.style: StyleSettings
-    get() = route.special?.let { styleOf(it).onCards() } ?: styleOf(route.slot)
+    get() = route.special?.let { styleOf(it).asSpecial(kindOf(it)) } ?: styleOf(route.slot)
+
+/** The style of all Blends as the specialty field in [slot] follows it. */
+private fun BuildCtx.sharedBy(slot: SpecialSlot): StyleSettings =
+    ui.style.asSpecial(kindOf(slot))
+
+private fun BuildCtx.kindOf(slot: SpecialSlot): SpecialId? = ui.specials[slot.n - 1].kind
 
 /** Writes [change] to the style this page is about: a field keeps only what is its own. */
 fun BuildCtx.restyle(change: (StyleSettings) -> StyleSettings) =
@@ -56,10 +63,10 @@ internal fun BuildCtx.poured(id: PresetId): StyleSettings =
 
 /**
  * Writes an edit to the style this page is about: [all] to that of all Blends, or for one field
- * [own], which takes the style the field follows and its own settings and gives its new ones. The
- * cards of a specialty field follow the style of all Blends laid out as they are
- * ([StyleSettings.onCards]), so that a setting of Header is the field's own also while all Blends
- * are laid out as Baseline.
+ * [own], which takes the style the field follows and its own settings and gives its new ones. A
+ * specialty field follows the style of all Blends as its kind has it ([asSpecial]). So a setting
+ * of Header is a Trio's own also while all Blends are laid out as Baseline, and Zone number is
+ * that of a field that is always a bar also while theirs show a zone as text (KE-206).
  */
 private fun BuildCtx.write(
     all: (StyleSettings) -> StyleSettings,
@@ -69,7 +76,7 @@ private fun BuildCtx.write(
     val special = route.special
     when {
         special != null ->
-            editor.special(special) { it.copy(style = own(ui.style.onCards(), it.style)) }
+            editor.special(special) { it.copy(style = own(sharedBy(special), it.style)) }
         slot != null -> editor.field(slot) { it.copy(style = own(ui.style, it.style)) }
         else -> editor.style(all)
     }
@@ -82,7 +89,7 @@ private fun BuildCtx.after(
 ): StyleSettings {
     val slot = route.slot
     val special = route.special
-    val shared = if (special == null) ui.style else ui.style.onCards()
+    val shared = if (special == null) ui.style else sharedBy(special)
     val mine = when {
         special != null -> ui.specials[special.n - 1].style
         slot != null -> ui.fields[slot.n - 1].style

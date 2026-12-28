@@ -548,12 +548,6 @@ object StringIds {
     val WORKOUT = StringId("workout")
     val YOUR_OWN = StringId("your_own")
     val ZONE_COLOURS = StringId("zone_colours")
-    val ZONE_DETAIL = StringId("zone_detail")
-    val ZONE_DETAIL_BOTH = StringId("zone_detail_both")
-    val ZONE_DETAIL_HELP = StringId("zone_detail_help")
-    val ZONE_DETAIL_METER = StringId("zone_detail_meter")
-    val ZONE_DETAIL_NONE = StringId("zone_detail_none")
-    val ZONE_DETAIL_TENTHS = StringId("zone_detail_tenths")
     val ZONE_TINT = StringId("zone_tint")
     val ZONES = StringId("zones")
 
@@ -1027,12 +1021,6 @@ object StringIds {
         WORKOUT,
         YOUR_OWN,
         ZONE_COLOURS,
-        ZONE_DETAIL,
-        ZONE_DETAIL_BOTH,
-        ZONE_DETAIL_HELP,
-        ZONE_DETAIL_METER,
-        ZONE_DETAIL_NONE,
-        ZONE_DETAIL_TENTHS,
         ZONE_TINT,
         ZONES,
     )

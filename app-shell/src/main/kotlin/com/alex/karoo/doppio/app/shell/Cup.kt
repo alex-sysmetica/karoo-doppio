@@ -1,12 +1,10 @@
 package com.alex.karoo.doppio.app.shell
 
 import com.alex.karoo.doppio.app.core.field.FieldShot
-import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.core.model.pours
@@ -27,9 +25,6 @@ internal sealed interface Cup {
     /** Its field alone with samples, or `null` where it has none to show yet. */
     fun shot(ctx: BuildCtx): FieldShot?
 
-    /** What its field shows of [detail] in [layout] (KE-202): there may be no room for both. */
-    fun shows(detail: ZoneDetail, layout: Layout): ZoneDetail
-
     /** The page [screen] for the same pair. */
     fun route(screen: ScreenId, role: PickRole? = null): Route
 
@@ -44,8 +39,6 @@ internal sealed interface Cup {
             return Samples.ofSlot(ctx, slot)
         }
 
-        override fun shows(detail: ZoneDetail, layout: Layout) = detail.on(layout)
-
         override fun route(screen: ScreenId, role: PickRole?) = Route(screen, slot, role)
     }
 
@@ -59,8 +52,6 @@ internal sealed interface Cup {
             if (!ctx.ui.specials[slot.n - 1].pours(ctx.catalogue)) return null
             return Samples.ofSpecial(ctx, slot).copy(card = card)
         }
-
-        override fun shows(detail: ZoneDetail, layout: Layout) = detail.onCard()
 
         override fun route(screen: ScreenId, role: PickRole?) =
             Route(screen, role = role, special = slot, card = card)

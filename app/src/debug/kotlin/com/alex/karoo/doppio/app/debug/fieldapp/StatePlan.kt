@@ -5,12 +5,12 @@ import com.alex.karoo.doppio.app.core.catalogue.Gate
 import com.alex.karoo.doppio.app.core.catalogue.Need
 import com.alex.karoo.doppio.app.core.catalogue.Role
 import com.alex.karoo.doppio.app.core.field.FieldContent
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.ValueId
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.Reading
@@ -30,24 +30,26 @@ object StatePlan {
     val STOPPED: Reading = Reading.Stopped(Reading.NoData(Why.NOT_YET))
 
     /**
-     * The field of [pick] in [slot]: the samples, with each side in its state. [detail]: what a
-     * zone shows beside its number.
+     * The field of [pick] in [slot]: the samples, with each side in its state. [look]: how a zone
+     * looks.
      */
     fun content(
         slot: Slot,
         pick: SlotPick,
         ctx: AssembleCtx,
-        detail: ZoneDetail = ZoneDetail.NONE,
+        look: ZoneLook = ZoneLook.TEXT,
     ): FieldContent {
         if (pick.mainState == MainState.UNSET) {
             return FieldAssembler.content(slot, FieldConfig(), null, null, ctx)
         }
-        val config = FieldConfig(main = pick.main, second = pick.second, zoneDetail = detail)
-        val sample = FieldAssembler.sample(slot, config, ctx)
+        val config = FieldConfig(main = pick.main, second = pick.second)
+        val sample = FieldAssembler.sample(slot, config, ctx, look)
         val main = mainReading(pick, ctx.catalogue)
         val second = secondReading(pick, ctx.catalogue)
         if (sample !is FieldContent.Values || main == null && second == null) return sample
-        val read = FieldAssembler.content(slot, config, main ?: UNUSED, second ?: UNUSED, ctx)
+        val read = FieldAssembler.content(
+            slot, config, main ?: UNUSED, second ?: UNUSED, ctx, look = look,
+        )
         if (read !is FieldContent.Values) return read
         return sample.copy(
             main = if (main != null) read.main else sample.main,

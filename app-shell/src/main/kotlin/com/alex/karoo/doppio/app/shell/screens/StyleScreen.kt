@@ -90,8 +90,7 @@ import kotlin.math.max
  * Secondary line for Header, or Icon order for Baseline; no Secondary side, KE-99), Font (Long
  * names and Main size for Baseline, then Secondary size and Secondary font as two segmented strips
  * under one example field, and Bold main value and Bold second value under another), Zones (Zone
- * colours, Zone tint, the zone examples; what stands beside a zone's number is each Blend's own
- * choice, on its value list, KE-202) and Icons (Lap average bar). The focus follows the page.
+ * colours, Zone tint, the zone examples) and Icons (Lap average bar). The focus follows the page.
  *
  * Every other setting is a row of option cards, each drawing the field with that one option and the
  * rider's other settings. A row of cards and a strip are one stop each for ▲ ▼ (rule 28, KE-118,

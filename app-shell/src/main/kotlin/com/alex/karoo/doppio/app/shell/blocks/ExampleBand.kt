@@ -103,7 +103,8 @@ internal fun exampleLabel(
         mainName,
         mainText,
         ctx.valueNames[second.name],
-        sampleOf(values.second),
+        // A zone bar shows how far through the zone the rider is, and no number for it.
+        sampleOf(values.second, tenths = !shot.style.zoneBar),
     )
 }
 
@@ -143,10 +144,16 @@ internal fun ownExample(ctx: BuildCtx): OwnExample? {
     }
 }
 
-/** What a second value shows, as the design says it: a zone as `Z` and its number, `Z2.9`. */
-private fun sampleOf(second: Second?): String = when (second) {
+/**
+ * What a second value shows, as the design says it: a zone as `Z` and its number, `Z2.9` where the
+ * field shows [tenths].
+ */
+private fun sampleOf(second: Second?, tenths: Boolean): String = when (second) {
     is Second.Text -> second.text
-    is Second.Zone -> "$ZONE_MARK${second.n}${second.tenth?.let { ".$it" }.orEmpty()}"
+    is Second.Zone -> {
+        val tenth = second.tenth?.takeIf { tenths }?.let { ".$it" }.orEmpty()
+        "$ZONE_MARK${second.n}$tenth"
+    }
     else -> ""
 }
 

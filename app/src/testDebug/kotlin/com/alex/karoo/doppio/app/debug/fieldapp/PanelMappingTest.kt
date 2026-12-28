@@ -10,10 +10,10 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.StyleSettings
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.core.values.Why
 import org.junit.Assert.assertEquals
@@ -82,10 +82,13 @@ class PanelMappingTest {
         assertFalse(off.fieldStyle().lapAvgBar)
         assertFalse(off.style.headerLapAvgBar)
         assertFalse(off.style.lapAvgBar)
-        assertFalse(fresh.fieldStyle().zoneBar)
-        assertTrue(set("Zone detail", "Meter").fieldStyle().zoneBar)
-        assertEquals(ZoneDetail.BOTH, set("Zone detail", "Both", header).zoneDetail)
-        assertFalse(set("Zone detail", "Tenths").fieldStyle().zoneBar)
+        assertTrue(fresh.fieldStyle().zoneBar)
+        assertEquals(ZoneLook.TEXT, set("Zone look", "Text").style.zoneLook)
+        val tenths = set("Zone look", "Tenths")
+        assertFalse(tenths.fieldStyle().zoneBar)
+        assertTrue(set("Zone look", "Zone bar", tenths).fieldStyle().zoneBar)
+        assertFalse(set("Zone number", "Off").style.zoneNumber)
+        assertFalse(row("Zone number").shown(tenths))
         val secondary = set("Highlight", "Secondary")
         val muted = set("Main name and icon", "Muted", secondary).palette().mainTone
         assertEquals(MainTone.MUTED, muted)

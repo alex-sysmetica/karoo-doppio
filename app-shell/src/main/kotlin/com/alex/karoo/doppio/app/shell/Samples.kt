@@ -18,7 +18,6 @@ import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.core.model.pours
@@ -44,7 +43,7 @@ object Samples {
      * The rider's field of Blend [slot] with its samples and its tap icon. An empty Blend, or one
      * that holds a value this build does not know, is the empty cup; the record is not rewritten.
      * It is in the Blend's own style (KE-199), or in [style]: on a card what a pick would give it
-     * ([BuildCtx.restyled], [BuildCtx.poured]). A zone shows the Blend's own detail (KE-202).
+     * ([BuildCtx.restyled], [BuildCtx.poured]).
      */
     fun ofSlot(
         ctx: BuildCtx,
@@ -53,9 +52,8 @@ object Samples {
     ): FieldShot {
         val config = ctx.ui.fields[slot.n - 1]
         if (config.isEmpty || !config.known(ctx.catalogue)) return emptyCup(ctx, style)
-        val content = FieldAssembler.sample(slot, config, assemble(ctx))
-        return shot(ctx, content, style, config.zoneDetail)
-            .copy(tapIcon = TapMark.of(config))
+        val content = FieldAssembler.sample(slot, config, assemble(ctx), style.zoneLook)
+        return shot(ctx, content, style).copy(tapIcon = TapMark.of(config))
     }
 
     /**
@@ -84,8 +82,10 @@ object Samples {
         focus: Int? = null,
         style: StyleSettings = ctx.ui.style.withOwn(config.style),
     ): FieldShot = FieldShot(
-        content = FieldAssembler.specialSample(slot, config, assemble(ctx), focus),
-        style = FieldAssembler.specialStyle(style, ctx.ui.app, all = ctx.ui.style),
+        content = FieldAssembler.specialSample(
+            slot, config, assemble(ctx), focus, look = style.zoneLook,
+        ),
+        style = FieldAssembler.specialStyle(style, ctx.ui.app, all = ctx.ui.style, config.kind),
         palette = palette(ctx, style),
         cellKey = SpecialCell.KEY,
     )
@@ -100,21 +100,24 @@ object Samples {
             ctx.route.slot ?: Slot(1),
             FieldConfig(main = blend.main, second = blend.second),
             assemble(ctx),
+            ctx.style.zoneLook,
         ),
         ctx.style,
     )
 
     /**
      * One example field of the design. [patch] forces style values; everything it does not name
-     * follows the style the page is about ([BuildCtx.style]). A zone has its number alone, as a
-     * newly picked one does.
+     * follows the style the page is about ([BuildCtx.style]), the look of a zone too.
      */
-    fun demo(ctx: BuildCtx, d: DemoField, patch: StylePatch? = null): FieldShot = FieldShot(
-        content = FieldAssembler.demo(d, assemble(ctx)),
-        style = FieldAssembler.style(ctx.style.withOwn(patch), ctx.ui.app),
-        palette = palette(ctx, ctx.style.withOwn(patch)),
-        extra = d.extra,
-    )
+    fun demo(ctx: BuildCtx, d: DemoField, patch: StylePatch? = null): FieldShot {
+        val style = ctx.style.withOwn(patch)
+        return FieldShot(
+            content = FieldAssembler.demo(d, assemble(ctx), style.zoneLook),
+            style = FieldAssembler.style(style, ctx.ui.app),
+            palette = palette(ctx, style),
+            extra = d.extra,
+        )
+    }
 
     /**
      * Zone chip [n] of [of] of [kind] alone, at [sizePx], with its number alone: an example of the
@@ -140,10 +143,9 @@ object Samples {
         ctx: BuildCtx,
         content: FieldContent,
         style: StyleSettings,
-        detail: ZoneDetail = ZoneDetail.NONE,
     ) = FieldShot(
         content = content,
-        style = FieldAssembler.style(style, ctx.ui.app, all = ctx.ui.style, detail = detail),
+        style = FieldAssembler.style(style, ctx.ui.app, all = ctx.ui.style),
         palette = palette(ctx, style),
     )
 

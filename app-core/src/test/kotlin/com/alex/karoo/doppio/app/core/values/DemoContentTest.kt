@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.NameProbe
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
@@ -76,6 +77,28 @@ class DemoContentTest {
             Second.Zone(3, 5, ZoneKind.HR, "zOnE", IconIds.HR_HEART, live = true),
             demo(hr, none).second,
         )
+    }
+
+    /** Under a Zone look (KE-206) an example is as a Blend: a tenth, and room for a bar. */
+    @Test
+    fun aZoneOfAnExampleFollowsTheZoneLook() {
+        val hr = speed.copy(
+            main = ValueIds.HEART_RATE, second = ValueIds.HR_ZONE, secondIcon = IconIds.HR_HEART,
+            mainText = "171", secondText = null, zone = 4,
+        )
+        val seen = ZoneLook.entries.associateWith { look ->
+            val values = FieldAssembler.demo(hr, assembleCtx(), look) as FieldContent.Values
+            (values.second as Second.Zone).tenth to values.widest
+        }
+        assertEquals(
+            mapOf(
+                ZoneLook.TEXT to (null to null), ZoneLook.TENTHS to (9 to null),
+                ZoneLook.BAR to (9 to "000"),
+            ),
+            seen,
+        )
+        val pair = FieldAssembler.demo(speed, assembleCtx(), ZoneLook.BAR) as FieldContent.Values
+        assertEquals(demo(speed), pair)
     }
 
     /** A zone without a zone value has no count. The table is wrong, and its tests show it. */

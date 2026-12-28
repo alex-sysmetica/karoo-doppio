@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.core.model
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 
 // A Blend with a style of its own (KE-199): the style of all Blends, StyleSettings, with the few
 // settings the rider changed for this one Blend, StylePatch, over it. A specialty field has one in
@@ -37,6 +38,9 @@ fun StyleSettings.withOwn(own: StylePatch?): StyleSettings = if (own == null) {
         mainBold = own.mainBold ?: mainBold,
         secondBold = own.secondBold ?: secondBold,
         headerLapAvgBar = own.headerLapAvgBar ?: headerLapAvgBar,
+        zoneLook = own.zoneLook ?: zoneLook,
+        zoneNumber = own.zoneNumber ?: zoneNumber,
+        averageBar = own.averageBar ?: averageBar,
     )
 }
 
@@ -83,6 +87,9 @@ object OwnStyle {
             mainBold = kept(StylePatch::mainBold, StyleSettings::mainBold),
             secondBold = kept(StylePatch::secondBold, StyleSettings::secondBold),
             headerLapAvgBar = kept(StylePatch::headerLapAvgBar, StyleSettings::headerLapAvgBar),
+            zoneLook = kept(StylePatch::zoneLook, StyleSettings::zoneLook),
+            zoneNumber = kept(StylePatch::zoneNumber, StyleSettings::zoneNumber),
+            averageBar = kept(StylePatch::averageBar, StyleSettings::averageBar),
         )
         return now.backFrom(before, after, shared).orNone(shared)
     }
@@ -149,6 +156,7 @@ object OwnStyle {
         return ofLayout.copy(
             mainTone = if (onMain) FRESH.mainTone else mainTone,
             zoneTint = if (tinted) zoneTint else FRESH.zoneTint,
+            zoneNumber = if (zoneLook == ZoneLook.BAR) zoneNumber else FRESH.zoneNumber,
         )
     }
 

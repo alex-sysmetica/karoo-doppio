@@ -23,6 +23,7 @@ import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.field.WaitingPlan
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
@@ -42,6 +43,7 @@ import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
+import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.core.model.withOwn
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
@@ -296,7 +298,7 @@ class FieldSession(
         val system: String,
     )
 
-    /** The record of the field. [cards]: a Blend is its own one card. */
+    /** The record of the field. [cards]: those it shows; a Blend is its own one card. */
     private sealed interface Record {
         val cards: List<FieldConfig>
 
@@ -312,7 +314,7 @@ class FieldSession(
         }
 
         data class OfSpecial(val cfg: SpecialConfig) : Record {
-            override val cards get() = cfg.cards
+            override val cards get() = cfg.shown
             override val style get() = cfg.style
         }
     }
@@ -439,9 +441,9 @@ class FieldSession(
         // The field's own settings over the style of all Blends (KE-199, KE-209).
         val look = a.style.withOwn(record.style)
         val style = when (record) {
-            is Record.OfBlend ->
-                FieldAssembler.style(look, a.app, all = a.style, detail = record.cfg.zoneDetail)
-            is Record.OfSpecial -> FieldAssembler.specialStyle(look, a.app, all = a.style)
+            is Record.OfBlend -> FieldAssembler.style(look, a.app, all = a.style)
+            is Record.OfSpecial ->
+                FieldAssembler.specialStyle(look, a.app, all = a.style, record.cfg.kind)
         }
         val palette = FieldAssembler.palette(look, theme)
         val facts = Facts(record, a.style, a.app, a.profile, theme, a.system, lang)
@@ -462,7 +464,7 @@ class FieldSession(
                 clock24h = deps.policies.clock24h.on(deps.locale),
                 zone = deps.locale.zone(),
             )
-            val content = contentOf(inputs, readings, ctx, sample)
+            val content = contentOf(inputs, readings, ctx, look.zoneLook, sample)
             lastGood = Good(record, content)
             val key = Key(content, style, palette, tap = tapOn(content), tapIcon = tapIcon(record))
             val kinds = inputs.shown.flatMap { listOf(it.main, it.second) }
@@ -491,22 +493,26 @@ class FieldSession(
         inputs: Inputs,
         readings: List<Reading?>,
         ctx: AssembleCtx,
+        look: ZoneLook,
         sample: Boolean,
     ): FieldContent = when (slot) {
         is Slot -> if (sample) {
-            FieldAssembler.sample(slot, inputs.record.cards.single(), ctx)
+            FieldAssembler.sample(slot, inputs.record.cards.single(), ctx, look)
         } else {
             FieldAssembler.content(
                 slot, inputs.shown.single(), readings[0], readings[1], ctx, view.preview, units[0],
+                look,
             )
         }
         is SpecialSlot -> {
             val config = (inputs.record as Record.OfSpecial).cfg
             if (sample) {
-                FieldAssembler.specialSample(slot, config, ctx, sign = RowSign.Look.of(view))
+                FieldAssembler.specialSample(
+                    slot, config, ctx, sign = RowSign.Look.of(view), look = look,
+                )
             } else {
                 FieldAssembler.special(
-                    slot, config, inputs.shown, readings, ctx, units, view.preview,
+                    slot, config, inputs.shown, readings, ctx, units, view.preview, look,
                 )
             }
         }

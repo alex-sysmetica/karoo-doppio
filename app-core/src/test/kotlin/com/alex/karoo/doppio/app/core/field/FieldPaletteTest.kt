@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.colour.WHITE
 import com.alex.karoo.doppio.app.core.field.colour.ZoneChipColours
 import com.alex.karoo.doppio.app.core.field.colour.argb
 import com.alex.karoo.doppio.app.core.field.colour.contrast
+import com.alex.karoo.doppio.app.core.field.colour.inkOn
 import com.alex.karoo.doppio.app.core.field.colour.mix
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.model.ColourId
@@ -258,25 +259,25 @@ class FieldPaletteTest {
         "#129A5E #0E7849 #000000",
     )
     private val karooDark = listOf(
-        "#0E3F2B #0B3122 #FFFFFF",
-        "#176747 #125037 #FFFFFF",
-        "#208F63 #19704D #000000",
-        "#29B87E #209062 #000000",
+        "#1E865C #176948 #000000",
+        "#239D6C #1B7A54 #000000",
+        "#28B37B #1F8C60 #000000",
+        "#2DCA8B #239E6C #000000",
         "#32E09A #27AF78 #000000",
     )
     private val greyLight = listOf(
-        "#DDDDDD #ACACAC #000000",
-        "#C7C7C7 #9B9B9B #000000",
-        "#B1B1B1 #8A8A8A #000000",
-        "#9B9B9B #797979 #000000",
+        "#9D9D9D #7A7A7A #000000",
+        "#979797 #767676 #000000",
+        "#919191 #717171 #000000",
+        "#8B8B8B #6C6C6C #000000",
         "#858585 #686868 #000000",
     )
 
     private val greyDark = listOf(
-        "#313131 #262626 #FFFFFF",
-        "#515151 #3F3F3F #FFFFFF",
-        "#717171 #585858 #FFFFFF",
-        "#909090 #707070 #000000",
+        "#767676 #5C5C5C #000000",
+        "#848484 #676767 #000000",
+        "#939393 #737373 #000000",
+        "#A1A1A1 #7E7E7E #000000",
         "#B0B0B0 #898989 #000000",
     )
 
@@ -289,6 +290,64 @@ class FieldPaletteTest {
                 val dark = palette(Theme.DARK, highlight = highlight)
                 assertEquals(karooLight, light.zones(5, kind))
                 assertEquals(karooDark, dark.zones(5, kind))
+            }
+        }
+    }
+
+    /** Zone 1 of every colour on black, its fill as a share of the colour (KE-206). */
+    private val startsOnBlack = mapOf(
+        ColourIds.KAROO to "#1E865C",
+        ColourIds.NOIR to "#999999",
+        ColourIds.MINT to "#048289",
+        ColourIds.FOREST to "#627E43",
+        ColourIds.BLUEBERRY to "#4379A5",
+        ColourIds.COBALT to "#2750AB",
+        ColourIds.LAVENDER to "#6F4BAB",
+        ColourIds.RASPBERRY to "#AB376D",
+        ColourIds.CHERRY to "#AB303A",
+        ColourIds.PUMPKIN to "#B55E12",
+        ColourIds.HONEY to "#997406",
+        ColourIds.DOPPIO to "#9C6948",
+    )
+
+    /**
+     * On black zone 1 has 60 percent of the colour, or as much as its black label needs. The four
+     * colours that would need more than 75 have 67: their zones differ, their label is fainter.
+     */
+    @Test
+    fun onBlackEveryColourStartsWhereItsLabelReads() {
+        val fainter = setOf(
+            ColourIds.COBALT,
+            ColourIds.LAVENDER,
+            ColourIds.RASPBERRY,
+            ColourIds.CHERRY,
+        )
+        val offered = ColourTableGen.rows.filter { it.offered }.map { it.id }
+        assertEquals(offered.toSet(), startsOnBlack.keys)
+        for ((colour, first) in startsOnBlack) {
+            val fill = palette(Theme.DARK, colour).hex(ColourRole.ZoneFill(1, 5, ZoneKind.HR))
+            assertEquals(colour.value, first, fill)
+            val reads = contrast(argb(fill), BLACK)
+            assertEquals("$colour $reads", colour !in fainter, reads >= 4.5)
+            assertTrue("$colour $reads", reads >= 2.8)
+        }
+    }
+
+    /**
+     * The label is black in every zone, on black and on white. Noir's zones on white are nearly
+     * black themselves: there it is black or white, whichever reads better.
+     */
+    @Test
+    fun theLabelIsBlackInEveryZone() {
+        val modes = listOf(ZoneColours.SHADES, ZoneColours.ONE)
+        for (colour in startsOnBlack.keys) for (theme in Theme.entries) for (mode in modes) {
+            for (of in 1..7) for (n in 1..of) {
+                val palette = palette(theme, colour, zones = mode)
+                val fill = argb(palette.hex(ColourRole.ZoneFill(n, of, ZoneKind.POWER)))
+                val noirOnWhite = colour == ColourIds.NOIR && theme == Theme.LIGHT
+                val expected = if (noirOnWhite) inkOn(fill) else BLACK
+                val ink = argb(palette.hex(ColourRole.ZoneInk(n, of, ZoneKind.POWER)))
+                assertEquals("$colour $theme $mode $n of $of", expected, ink)
             }
         }
     }

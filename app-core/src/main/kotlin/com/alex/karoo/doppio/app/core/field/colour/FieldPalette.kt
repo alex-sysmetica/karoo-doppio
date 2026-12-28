@@ -103,6 +103,7 @@ class FieldPalette private constructor(
                         ZoneTint.FOLLOW_HIGHLIGHT -> secondary
                     },
                     page = if (light) WHITE else BLACK,
+                    grey = grey,
                     tokens = tokens,
                 ),
             )

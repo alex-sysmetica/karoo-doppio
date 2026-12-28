@@ -75,6 +75,8 @@ class StyleAndPaletteTest {
         secondaryFont = SecondaryFont.NARROW,
         mainBold = 2,
         secondBold = 3,
+        zoneNumber = false,
+        averageBar = false,
     )
 
     @Test

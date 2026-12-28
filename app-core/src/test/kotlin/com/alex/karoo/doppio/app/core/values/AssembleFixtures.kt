@@ -56,7 +56,14 @@ internal fun assembleCtx(
     names: FieldNames = TestNames,
     strings: Strings = TestStrings,
     catalogue: Catalogue = shipped,
-) = AssembleCtx(units, zones, names, strings, catalogue, AppSettings(), clock24h, zone)
+    limits: ZoneLimits? = LIMITS,
+) = AssembleCtx(units, zones, names, strings, catalogue, AppSettings(), clock24h, zone, limits)
+
+/** Made-up limits of five and seven zones. */
+internal val LIMITS = ZoneLimits(
+    hr = listOf(0..119, 120..149, 150..164, 165..179, 180..199),
+    power = listOf(0..149, 150..199, 200..249, 250..299, 300..349, 350..449, 450..649),
+)
 
 internal fun row(id: ValueId): ValueDef = checkNotNull(shipped.byId(id)) { "no row ${id.value}" }
 

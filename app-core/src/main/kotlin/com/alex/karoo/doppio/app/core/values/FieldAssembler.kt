@@ -20,8 +20,10 @@ import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneBar
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneLook
+import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.format.Formatter
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.format.Shown
@@ -112,9 +114,11 @@ object FieldAssembler {
     ): FieldContent {
         val cards = cardsOf(config, shown, ctx)
             ?: return unset(ctx.names.special(slot.n), ctx, taps = !preview)
-        if (config.zoneKind != null) {
+        val zones = config.zoneKind
+        if (zones != null) {
             val pair = cards.first()
-            return live(pair, readings[0], readings[1], ctx, units[0], look).besideABar(pair, ctx)
+            val values = live(pair, readings[0], readings[1], ctx, units[0], look)
+            return values.withZones(zones, ctx.limits, pair, ctx)
         }
         val on = ctx.copy(names = CardFieldNames(ctx.names, config.names))
         return FieldContent.Cards(
@@ -140,9 +144,11 @@ object FieldAssembler {
     ): FieldContent {
         val cards = cardsOf(config, config.shown, ctx)
             ?: return unset(ctx.names.special(slot.n), ctx, taps = false)
-        if (config.zoneKind != null) {
+        val zones = config.zoneKind
+        if (zones != null) {
             val pair = cards.first()
-            return sampled(config.shown.first(), pair, ctx, look).besideABar(pair, ctx)
+            val values = sampled(config.shown.first(), pair, ctx, look)
+            return values.withZones(zones, SAMPLE_LIMITS, pair, ctx)
         }
         val names = if (sign == RowSign.Look.SMALL_ROW) CardNames.SHORT else config.names
         val on = ctx.copy(names = CardFieldNames(ctx.names, names))
@@ -302,7 +308,8 @@ object FieldAssembler {
  * Everything [FieldAssembler] needs beside the field's record and its readings. [names] and
  * [fieldStrings] are in the field-names language: never pass the app-language strings as
  * [fieldStrings]. [clock24h] `true`: clock values in 24 h. [zone]: the rider's time zone, in
- * which a clock value shows its time of day.
+ * which a clock value shows its time of day. [limits]: those of the rider's zones; `null` while the
+ * Karoo has not sent the profile, when nobody knows whether there are any (KE-206).
  */
 data class AssembleCtx(
     val units: UnitPrefs,
@@ -313,12 +320,19 @@ data class AssembleCtx(
     val app: AppSettings,
     val clock24h: Boolean,
     val zone: ZoneId,
+    val limits: ZoneLimits? = null,
 )
 
 private val NOT_YET = Reading.NoData(Why.NOT_YET)
 
 /** The zones a sample counts in, whatever the rider's profile has. */
 private val SAMPLE_ZONES = ZoneCounts(hr = 5, power = 7)
+
+/** The limits of the [SAMPLE_ZONES], made up. */
+private val SAMPLE_LIMITS = ZoneLimits(
+    hr = listOf(0..124, 125..151, 152..165, 166..178, 179..205),
+    power = listOf(0..150, 151..206, 207..247, 248..288, 289..329, 330..412, 413..600),
+)
 
 /** The catalogue rows of a Blend. [second] `null`: a Single shot. */
 private class ValuePair(val main: ValueDef, val second: ValueDef?) {
@@ -455,6 +469,33 @@ private fun FieldContent.Values.besideABar(
     pair: ValuePair,
     ctx: AssembleCtx,
 ): FieldContent.Values = copy(widest = WidestText.of(pair.main, ctx.units))
+
+/**
+ * These values with the bar of the rider's zones [kind] (KE-206): where the number stands, and
+ * where the average does, both read as they are shown. While a value has no number its place is
+ * empty. Before the profile is there the bar has the zones of a sample, empty, so that it does not
+ * come later than the numbers. Without zones in the profile they stay as they are.
+ */
+private fun FieldContent.Values.withZones(
+    kind: ZoneKind,
+    limits: ZoneLimits?,
+    pair: ValuePair,
+    ctx: AssembleCtx,
+): FieldContent.Values {
+    val zones = limits?.of(kind)
+    if (zones != null && !ZoneRule.usable(zones)) return this
+    fun spot(text: String?): ZoneSpot? {
+        val shown = text?.toIntOrNull() ?: return null
+        return zones?.let { ZoneRule.spot(shown, it) }
+    }
+    val bar = ZoneBar(
+        kind = kind,
+        of = zones?.size ?: SAMPLE_ZONES.of(kind),
+        now = spot((main as? MainText.Text)?.text),
+        average = spot((second as? Second.Text)?.text),
+    )
+    return besideABar(pair, ctx).copy(bar = bar)
+}
 
 private fun probeText(sample: Sample, ctx: AssembleCtx): String = when (sample) {
     is Sample.Text -> sample.text
@@ -648,7 +689,8 @@ private fun missingZone(
     val count = if (own >= 1) own else SAMPLE_ZONES.of(kind)
     val tenth = if (look.hasTenth) 0 else null
     val chip = Second.Zone(1, count, kind, ctx.names.zoneWord, icon, live = true, tenth = tenth)
-    return Second.Missing(icon, zone = true, chip = chip, zones = own >= 1)
+    val zones = ctx.limits == null || own >= 1
+    return Second.Missing(icon, zone = true, chip = chip, zones = zones)
 }
 
 private fun ZoneCounts.of(kind: ZoneKind): Int = when (kind) {

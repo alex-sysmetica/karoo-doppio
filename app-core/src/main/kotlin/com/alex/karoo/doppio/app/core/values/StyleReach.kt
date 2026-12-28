@@ -26,6 +26,8 @@ import com.alex.karoo.doppio.app.core.model.known
  * - [text]: it has a second value that is no zone. Only that has a font and a weight to pick: the
  *   chip of a zone has its own.
  * - [zones]: the kinds of zone its second values are of. With one the zone settings are there.
+ * - [bar]: it always is a zone bar over its average (KE-206), a specialty field of one value. So it
+ *   has no Zone look to pick, and it alone has an Average bar.
  * - [longNames]: its name is too long for a narrow field, so Long names decides how it is drawn.
  * - [lapAvgBar]: it has an icon of a lap average, the only ones with a bar.
  *
@@ -36,6 +38,7 @@ data class StyleReach(
     val second: Boolean = false,
     val text: Boolean = false,
     val zones: Set<ZoneKind> = emptySet(),
+    val bar: Boolean = false,
     val longNames: Boolean = false,
     val lapAvgBar: Boolean = false,
 ) {
@@ -50,6 +53,10 @@ data class StyleReach(
             zones = cards.flatMap { it.zones }.toSet(),
             lapAvgBar = cards.any { it.lapAvgBar },
         )
+
+        /** Of a specialty field of one value, whose pair has this [reach], in the zones [kind]. */
+        fun ofZones(reach: StyleReach, kind: ZoneKind): StyleReach =
+            reach.copy(zones = setOf(kind), bar = true)
 
         /**
          * `null` for an empty Blend, or one with a value this build does not know. [longNames]

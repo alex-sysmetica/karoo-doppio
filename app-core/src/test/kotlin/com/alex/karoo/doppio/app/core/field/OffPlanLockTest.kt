@@ -338,27 +338,29 @@ class OffPlanLockTest {
          * smaller where it was dropped.
          * Re-pinned by KE-206 on the same engine, with a zone chip as Text draws it: its small bars
          * go, and the chip stays as it is here.
+         * Then again, as Same for all measures its zone with a tenth in place of the bars: a main
+         * is as large as before or larger, by up to 8 px at Secondary size +3.
          */
         val PINNED: Map<String, String> = mapOf(
             "478x200" to "8d52fd17c1e84543",
-            "478x190" to "5cce1b6f2716bb15",
-            "478x148" to "b8651f0d3a940620",
-            "238x148" to "7d9ab1078ede754f",
+            "478x190" to "cde2a72aa2e28b35",
+            "478x148" to "688b763d8243908d",
+            "238x148" to "7d9dd6500da0710d",
             "238x126" to "2ddf26f2a461454d",
             "238x126L" to "76981e52b619ae34",
             "236x125" to "fa4ed7040aa9622b",
-            "474x167" to "2dd2961fa43e0727",
+            "474x167" to "19c41a55e047738b",
             "474x125" to "e07f8a548c3cb68f",
             "478x126" to "13abc47f60699a15",
             "478x228" to "fc695e1dbeceb518",
-            "478x216" to "a7553a1adf7e799a",
-            "478x168" to "6cb3cd4211a33594",
+            "478x216" to "07b7af92a58dd861",
+            "478x168" to "d9f88c84d539c889",
             "478x142" to "6d0eb5d6289a77c5",
-            "238x168" to "a818f72bc3482595",
+            "238x168" to "f1956870360d8c44",
             "238x142" to "d79ba15b30524102",
             "238x142L" to "af287252251a1e9f",
             "236x141" to "2d6dbdce5f1e2d84",
-            "474x188" to "dba946d475ceb684",
+            "474x188" to "c2c8a7704d64aa82",
             "474x141" to "bc47732ef3350934",
             "chips" to "87238e550432369e",
         )

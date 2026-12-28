@@ -151,27 +151,29 @@ class BaselineLookTest {
          * nothing else moved. 478x126 is new with KE-188.
          * Re-pinned by KE-206 on the same engine, with a zone chip as Text draws it: its small bars
          * go, and the chip stays as it is here.
+         * Then again, as Same for all measures its zone with a tenth in place of the bars: a main
+         * is as large as before or larger, by up to 8 px at Secondary size +3.
          */
         val APPROVED: Map<String, String> = mapOf(
             "478x200" to "b4258a5feffef364",
             "478x190" to "ed909ed852144a41",
-            "478x148" to "8f61bbcaeb9c699c",
+            "478x148" to "cdf31f697b21fff0",
             "238x148" to "4e415c11789abcdd",
             "238x126" to "76d17f65cd98f75d",
             "238x126L" to "f80e8ebe4377f916",
             "236x125" to "d10d0b516648d1a5",
-            "474x167" to "6e050356a06bcd9f",
+            "474x167" to "3031f5acec54b3b5",
             "474x125" to "765a7c6be3947037",
             "478x126" to "68dc26c32d88b4e2",
             "478x228" to "bd6fb825bff95261",
             "478x216" to "4068b398cbee785d",
-            "478x168" to "a475b28f85d19279",
+            "478x168" to "c77f38161d164707",
             "478x142" to "1c70333a2b8ea26a",
             "238x168" to "d4fd2ecc1573aee4",
             "238x142" to "0773892790824cfc",
             "238x142L" to "bc56b31e054feb6f",
             "236x141" to "d63398d279f918bc",
-            "474x188" to "e9a1593c6ee4a5fc",
+            "474x188" to "774a4ba196732e1a",
             "474x141" to "bf4c05e6ffb2b14e",
         )
     }

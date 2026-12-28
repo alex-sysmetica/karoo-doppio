@@ -430,27 +430,29 @@ class BoldLookTest {
          * smaller where it was dropped.
          * Re-pinned by KE-206 on the same engine, with a zone chip as Text draws it: its small bars
          * go, and the chip stays as it is here.
+         * Then again, as Same for all measures its zone with a tenth in place of the bars: a main
+         * is as large as before or larger, by up to 8 px at Secondary size +3.
          */
         val PINNED: Map<String, String> = mapOf(
             "478x200" to "56c31d2a0f2f53e7",
-            "478x190" to "4c57f5c192145c9b",
-            "478x148" to "7d61581d44708629",
-            "238x148" to "5fd6a84bffd9b971",
+            "478x190" to "a8430e5749f97bea",
+            "478x148" to "1575881c99022c1b",
+            "238x148" to "168ec72ea9c23d2a",
             "238x126" to "1e9e8ece6b0b49df",
-            "238x126L" to "6492d171225fa850",
+            "238x126L" to "3071d307f2646438",
             "236x125" to "b25ba62dced9dc6f",
-            "474x167" to "4a30ed224ab9dbd0",
+            "474x167" to "b42180b234045739",
             "474x125" to "1f1f22f0ac74cbdc",
             "478x126" to "6a86b237b426303b",
             "478x228" to "579a2ca1a681e745",
-            "478x216" to "ce822063b8c43012",
-            "478x168" to "b4d144b8d13b4ea9",
+            "478x216" to "2d3aad769f90b56a",
+            "478x168" to "9b0dffb12247dd9a",
             "478x142" to "e81f15d91bf6ad78",
-            "238x168" to "cde377f0e1a93321",
+            "238x168" to "2ef41ce0686b03f2",
             "238x142" to "e77f9a73eed69704",
-            "238x142L" to "4f55dc873d7e3c40",
+            "238x142L" to "60da9b859d58cc4d",
             "236x141" to "c267c1dedfe3aa5e",
-            "474x188" to "00b71a68a10df289",
+            "474x188" to "0522eafb5efe0b80",
             "474x141" to "b33fc1bc7a14b9be",
         )
     }

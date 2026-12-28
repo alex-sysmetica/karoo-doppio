@@ -124,6 +124,7 @@ internal object BaselineLayout : FieldLayout {
             word = NameRules.SAME_PROBE_ZONE_WORD,
             icon = null,
             live = true,
+            tenth = 9,
         ),
     )
 
@@ -299,15 +300,15 @@ internal object BaselineLayout : FieldLayout {
      * bolder one would then lose its place is the main smaller, by as little as keeps it. The
      * probes decide that, never the field's own numbers, so a tick does not change the size.
      *
-     * The probe's zone chip always has its bars, the widest a chip gets here: each field has its
-     * own zone detail (KE-202), and the size must not tell them apart.
+     * The probe's zone chip always has a tenth, the widest a chip gets: a field may have a Zone
+     * look of its own (KE-206), and the size must not tell them apart.
      */
     fun sameMain(cell: Cell, style: FieldStyle, env: FieldEnv, le: LayoutEnv): Int {
         val key = SameKey(
             le.metrics.id, cell.m, env.cardsOff, SameParts.of(style),
             style.ofAll?.let(SameParts::of),
         )
-        val widest = if (style.zoneMeter) style else style.copy(zoneMeter = true)
+        val widest = if (style.zoneMeter) style.copy(zoneMeter = false) else style
         fun fitAt(same: Int?, probe: Pair<String, Second?>) =
             fitUnder(same, cell, probe.first, probe.second, widest, env, le)
         return le.cache.of(key) {

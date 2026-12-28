@@ -191,6 +191,20 @@ class DebugWatchTest {
         assertEquals("$set own=[headerLapAvgBar=false]", log.details[2])
     }
 
+    /** The same for a specialty field (KE-209), at the end of its line. */
+    @Test
+    fun aTriosLineHasTheStyleThatIsItsOwn() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        for (style in listOf(StylePatch(colour = ColourId("cherry")), null)) {
+            store.edit { special(SpecialSlot(2)) { SpecialConfig(SpecialIds.TRIO, style = style) } }
+            runCurrent()
+        }
+        val (own, shared) = log.details
+        assertTrue(own, own.startsWith("$shared own=[colour=") && "cherry" in own)
+        assertTrue(shared, shared.startsWith("set special=2 kind=trio "))
+    }
+
     /** The head of the file may be read before the change or after it: the line comes anyway. */
     @Test
     fun aChangeSinceTheSnapshotIsWritten() = runTest {

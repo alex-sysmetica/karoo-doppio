@@ -36,6 +36,7 @@ import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
@@ -294,15 +295,20 @@ class FieldSession(
     private sealed interface Record {
         val cards: List<FieldConfig>
 
+        /** The settings of the style that are the field's own. */
+        val style: StylePatch?
+
         /** The values it shows, a main and a second per card. */
         val values: List<ValueId?> get() = cards.flatMap { listOf(it.main, it.second) }
 
         data class OfBlend(val cfg: FieldConfig) : Record {
             override val cards = listOf(cfg)
+            override val style get() = cfg.style
         }
 
         data class OfSpecial(val cfg: SpecialConfig) : Record {
             override val cards get() = cfg.cards
+            override val style get() = cfg.style
         }
     }
 
@@ -422,12 +428,12 @@ class FieldSession(
         val record = inputs.record
         // A specialty field keeps its On tap and its Bell volume in the first card.
         val first = record.cards.first()
-        // The Blend's own settings over the style of all Blends (KE-199).
-        val look = if (record is Record.OfBlend) a.style.withOwn(record.cfg.style) else a.style
+        // The field's own settings over the style of all Blends (KE-199, KE-209).
+        val look = a.style.withOwn(record.style)
         val style = when (record) {
             is Record.OfBlend ->
                 FieldAssembler.style(look, a.app, all = a.style, detail = record.cfg.zoneDetail)
-            is Record.OfSpecial -> FieldAssembler.specialStyle(look, a.app)
+            is Record.OfSpecial -> FieldAssembler.specialStyle(look, a.app, all = a.style)
         }
         val palette = FieldAssembler.palette(look, theme)
         val facts = Facts(record, a.style, a.app, a.profile, theme, a.system, lang)

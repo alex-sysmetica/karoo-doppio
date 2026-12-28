@@ -5,10 +5,16 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 
 // A Blend with a style of its own (KE-199): the style of all Blends, StyleSettings, with the few
-// settings the rider changed for this one Blend, StylePatch, over it. Pure.
+// settings the rider changed for this one Blend, StylePatch, over it. A specialty field has one in
+// the same way (KE-209). Pure.
 
 /** Whether the Blend has a setting of its own: the pages call its style custom then. */
-val FieldConfig.hasOwnStyle: Boolean get() = style != null && style != StylePatch()
+val FieldConfig.hasOwnStyle: Boolean get() = style.isOwn
+
+/** The same of a specialty field. */
+val SpecialConfig.hasOwnStyle: Boolean get() = style.isOwn
+
+private val StylePatch?.isOwn: Boolean get() = this != null && this != StylePatch()
 
 /** This style with every setting [own] holds in its place: what a Blend with [own] draws. */
 fun StyleSettings.withOwn(own: StylePatch?): StyleSettings = if (own == null) {

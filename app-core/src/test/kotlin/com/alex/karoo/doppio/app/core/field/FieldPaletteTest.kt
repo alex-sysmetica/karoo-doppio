@@ -109,13 +109,25 @@ class FieldPaletteTest {
                 ColourRole.MainIcon to "#32E09A",
                 ColourRole.SingleIcon to "#32E09A",
                 ColourRole.IdleIcon to "#FFFFFF",
-                ColourRole.Secondary to "#7D7D7D",
+                ColourRole.Secondary to "#B0B0B0",
                 ColourRole.Cell to "#000000",
                 ColourRole.DialTrack to "#383838",
-                ColourRole.UnsetInk to "#7D7D7D",
+                ColourRole.UnsetInk to "#B0B0B0",
             ),
             plainHex(palette(Theme.DARK)),
         )
+    }
+
+    /**
+     * In the dark theme the grey reads through sunglasses, and still stands apart from the white
+     * main value (KE-195).
+     */
+    @Test
+    fun theDarkGreyIsBrightButNotWhite() {
+        val grey = argb(FieldTokensGen.colors.dark.secondary)
+        assertEquals(9.68, contrast(grey, argb(FieldTokensGen.colors.dark.cell)), 0.01)
+        assertEquals(2.17, contrast(grey, argb(FieldTokensGen.colors.dark.text)), 0.01)
+        assertEquals(argb(ColourTableGen.byId(ColourIds.MOKA_POT)!!.dark), grey)
     }
 
     /** The bell's three colours (KE-167): the same under both Highlights and both tones. */
@@ -126,7 +138,7 @@ class FieldPaletteTest {
                 palette(theme, highlight = highlight, tone = tone).hex(ColourRole.TapIcon(it))
             }
             assertEquals(listOf("#000000", "#858585", "#129A5E"), colours(Theme.LIGHT))
-            assertEquals(listOf("#FFFFFF", "#7D7D7D", "#32E09A"), colours(Theme.DARK))
+            assertEquals(listOf("#FFFFFF", "#B0B0B0", "#32E09A"), colours(Theme.DARK))
         }
     }
 
@@ -155,7 +167,7 @@ class FieldPaletteTest {
                 ColourRole.Secondary to "#32E09A",
                 ColourRole.Cell to "#000000",
                 ColourRole.DialTrack to "#383838",
-                ColourRole.UnsetInk to "#7D7D7D",
+                ColourRole.UnsetInk to "#B0B0B0",
             ),
             plainHex(palette(Theme.DARK, highlight = Highlight.SECONDARY)),
         )
@@ -224,13 +236,12 @@ class FieldPaletteTest {
         "#858585 #686868 #000000",
     )
 
-    /** Zone 2 is 125 - 67.5: a half, which goes up. */
     private val greyDark = listOf(
-        "#232323 #1B1B1B #FFFFFF",
-        "#3A3A3A #2D2D2D #FFFFFF",
-        "#505050 #3E3E3E #FFFFFF",
-        "#676767 #505050 #FFFFFF",
-        "#7D7D7D #626262 #000000",
+        "#313131 #262626 #FFFFFF",
+        "#515151 #3F3F3F #FFFFFF",
+        "#717171 #585858 #FFFFFF",
+        "#909090 #707070 #000000",
+        "#B0B0B0 #898989 #000000",
     )
 
     /** Zone 1 is the step nearest to the page, the top zone the colour itself. */

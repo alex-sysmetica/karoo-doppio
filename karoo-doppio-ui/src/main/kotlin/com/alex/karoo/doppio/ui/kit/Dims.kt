@@ -154,6 +154,9 @@ object Dims {
     const val FOOT_Y = BOTTOM
     const val FOOT_H = SCREEN_H - FOOT_Y
 
+    /** From here down the page in the foot is too soft to read, so a tap there presses nothing. */
+    const val FOOT_BLIND_Y = FOOT_Y + FOOT_H / 2
+
     /** The top of a text page's body, under its title bar. */
     const val TEXT_TOP = 76
 

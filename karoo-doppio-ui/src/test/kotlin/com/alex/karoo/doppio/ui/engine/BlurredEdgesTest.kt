@@ -4,8 +4,10 @@ import com.alex.karoo.doppio.ui.Key
 import com.alex.karoo.doppio.ui.Key.DOWN
 import com.alex.karoo.doppio.ui.Key.UP
 import com.alex.karoo.doppio.ui.ShellEvent
+import com.alex.karoo.doppio.ui.hidesAt
 import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
@@ -89,6 +91,24 @@ class BlurredEdgesTest {
         )
         rig.open("long", ring = true)
         assertEquals(listOf("b" to 96), rig.walk(DOWN))
+    }
+
+    /** A tap that just misses Skip must not pick the row that lies unreadable behind it. */
+    @Test
+    fun aTapWhereThePageCannotBeReadMeansNothing() {
+        for (blurs in listOf(true, false)) {
+            val rig = Rig("list" to { list(blurs) })
+            rig.open("list", ring = true)
+            rig.walk(DOWN)
+            val page = rig.last.frame.screen
+            assertFalse("at rest the heading is sharp", page.hidesAt(10, scroll = 0))
+            assertEquals(blurs, page.hidesAt(Dims.HEAD_H - 1, scroll = 1))
+            assertFalse(page.hidesAt(Dims.HEAD_H, scroll = 1))
+            for (scroll in listOf(0, 1)) {
+                assertFalse(page.hidesAt(Dims.FOOT_BLIND_Y - 1, scroll))
+                assertEquals(blurs, page.hidesAt(Dims.FOOT_BLIND_Y, scroll))
+            }
+        }
     }
 
     /** After a finger drag the key lands on what the rider sees, and the rule holds there too. */

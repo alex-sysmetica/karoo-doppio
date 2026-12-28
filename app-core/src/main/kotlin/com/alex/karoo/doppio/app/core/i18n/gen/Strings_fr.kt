@@ -242,7 +242,7 @@ object StringsFr : Strings {
             "intro2_body" to "Doppio ajoute quinze champs à ton Karoo. À toi de les " +
                 "remplir\u00A0: sers-toi un blend maison ou compose le tien.",
             "intro2_example_your_own_label" to "Exemple\u00A0: ton propre champ, une tasse vide",
-            "intro2_footer" to "Tu te serviras plus tard, dans Accueil\u00A0› Champs.",
+            "intro2_footer" to "Tu te serviras plus tard, dans Accueil\u00A0›\u00A0Champs.",
             "intro2_heading" to "Blends maison ou perso",
             "intro2_house_blend_sub" to "Un duo qu’on a choisi",
             "intro2_your_own_sub" to "Tu choisis les deux valeurs",

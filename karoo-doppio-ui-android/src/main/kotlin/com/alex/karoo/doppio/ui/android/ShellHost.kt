@@ -34,6 +34,7 @@ import com.alex.karoo.doppio.ui.android.elements.UiDeps
 import com.alex.karoo.doppio.ui.android.elements.bindAny
 import com.alex.karoo.doppio.ui.android.elements.speak
 import com.alex.karoo.doppio.ui.engine.EngineDims
+import com.alex.karoo.doppio.ui.hidesAt
 import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.motion.PageTurn
 import com.alex.karoo.doppio.ui.motion.PillBar
@@ -207,8 +208,12 @@ class ShellHost(
     override fun onDescendantInvalidated(child: View, target: View) {
         super.onDescendantInvalidated(child, target)
         if (child !== page || frame?.screen?.blursEdges != true) return
-        for (edge in edges) if (target === page) edge.invalidate() else edge.pageChanged()
+        val same = target === page || aiming
+        for (edge in edges) if (same) edge.invalidate() else edge.pageChanged()
     }
+
+    /** The ring moves: what a view then draws anew is no change of the page. */
+    private var aiming = false
 
     /** Draws the screen as it is now, the page at its scroll and the chrome over it. */
     internal fun drawPages(canvas: Canvas) {
@@ -260,7 +265,9 @@ class ShellHost(
         val stop = frame.screen.stops.firstOrNull { frame.ring && it.id == frame.focus }
         val part = stop?.let { frame.screen.partOf(it.id) } ?: 0
         val onPage = stop?.let { page.view(it.element) }
+        aiming = true
         page.ring.aim(onPage, part, deps.palette, still, followed = frame.anchored)
+        aiming = false
         chrome.ring.aim(stop?.let { chrome.view(it.element) }, part, deps.palette, still)
         pills.ring.aim(stop?.let { pills.view(it.element) }, part, deps.palette, still)
     }
@@ -281,14 +288,17 @@ class ShellHost(
 
     /**
      * What a tap at ([x], [y]) means. What stays in place is over the page, and the pills over
-     * that: a tap on one never reaches what is under it.
+     * that: a tap on one never reaches what is under it. Nor does one where the blurred edge of
+     * the page cannot be read (KE-205).
      */
     private fun pressAt(x: Int, y: Int): ShellEvent? {
-        // A pill's tap area past its look holds only while nothing has scrolled up beside it.
-        val reach = page.scrollY == 0
+        val screen = frame?.screen
+        // A pill's tap area past its look holds while nothing that can be pressed is beside it.
+        val reach = page.scrollY == 0 || screen?.blursEdges == true
         return when {
             pills.covers(x, y, reach) -> pills.pressAt(x, y, reach)
             chrome.covers(x, y) -> chrome.pressAt(x, y)
+            screen?.hidesAt(y, page.scrollY) == true -> null
             else -> page.pressAt(x, y + page.scrollY)
         }
     }

@@ -83,7 +83,7 @@ internal class EdgeBlur(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    /** The page's views changed, more than their scroll: the blur is made again when it is drawn. */
+    /** The page's views changed, more than their scroll: the blur is made again when drawn. */
     fun pageChanged() {
         stale = true
         invalidate()
@@ -180,7 +180,7 @@ internal class EdgeBlur(
         bakedAt = SystemClock.uptimeMillis()
     }
 
-    /** This picture at [times] / [by] of its size: two by two px become one, or one becomes four. */
+    /** This picture at [times] / [by] of its size: two by two px become one, or one four. */
     private fun Bitmap.scaled(times: Int, by: Int): Bitmap {
         val to = createBitmap(max(1, width * times / by), max(1, height * times / by))
         val whole = RectF(0f, 0f, to.width.toFloat(), to.height.toFloat())

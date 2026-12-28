@@ -95,7 +95,8 @@ internal class PillLayer(
     /**
      * Whether a pill is at ([x], [y]): the page and the chrome under it are out of a finger's
      * reach there. [reach]: with the tap areas past the pills' looks (Skip's), only while the
-     * page is not scrolled, so no content scrolled up beside a pill is ever pressed as it.
+     * page is not scrolled or blurs its edges, so no content scrolled up beside a pill is ever
+     * pressed as it.
      */
     fun covers(x: Int, y: Int, reach: Boolean): Boolean = shown.any { it.isAt(x, y, reach = reach) }
 

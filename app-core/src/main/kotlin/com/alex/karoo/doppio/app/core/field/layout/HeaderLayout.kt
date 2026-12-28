@@ -136,6 +136,9 @@ internal object HeaderLayout : FieldLayout {
     /** The clear rows the moved words keep from the card's border. */
     private const val BORDER_CLEAR = 2
 
+    /** The narrowest main, so the largest. */
+    private const val ONE_DIGIT = "0"
+
     override fun plan(spec: FieldSpec, le: LayoutEnv): FieldPlan {
         val values = spec.content
         val second = (values as? FieldContent.Values)?.second
@@ -167,7 +170,14 @@ internal object HeaderLayout : FieldLayout {
                 bold = RunBold.main(spec.style, fit.main),
             )
         }
-        val placed = fit.second?.let { inRidersFont(it, field, second, spec.style, le) }
+        // A main with more digits can be smaller, and the line under the name then stands lower. A
+        // zone bar stands where it does under the largest main, one digit (KE-206).
+        val line = if (field.bar == null || fit.second == null) {
+            fit.second
+        } else {
+            fitted(spec, values, Field.of(values, ONE_DIGIT, spec.style), le).second
+        }
+        val placed = line?.let { inRidersFont(it, field, second, spec.style, le) }
         val shown = placed?.let { shown(field, second, it) }
         val bar = values.bar?.takeIf { placed != null }
         val ops = headerOps(cell, values, fit, spec.style, le) + mainOps +

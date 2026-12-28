@@ -19,7 +19,7 @@ object WidestText {
     /** The shape of [def] in the rider's [units]. `null` for a zone, which is no main value. */
     fun of(def: ValueDef, units: UnitPrefs): String? = when (def.format) {
         FormatId.INT -> whole(def, units)
-        FormatId.DEC_1 -> tenths(def)
+        FormatId.DEC_1 -> tenths(def, units)
         FormatId.DEC_2 -> "00.00"
         // From 10 minutes to an hour, and from 10 hours on.
         FormatId.DURATION, FormatId.CLOCK -> "00:00"
@@ -43,12 +43,15 @@ object WidestText {
         }
     }
 
-    private fun tenths(def: ValueDef): String = when {
+    private fun tenths(def: ValueDef, units: UnitPrefs): String = when {
         // A ride of 100 km or miles is a usual one.
         def.unit == UnitFamily.DISTANCE -> "000.0"
+        // A fast descent goes over 100 km/h, and the bar must not move there. No ride's does 100
+        // miles an hour.
+        def.unit == UnitFamily.SPEED && units.distance == UnitSystem.METRIC -> "000.0"
         // A descent of 10 percent and more, with its minus.
         def.id in GRADES -> "-00.0"
-        // Speeds: 100 km/h is no ride's. Watts per kilogram: a sprint has over 10.
+        // Miles an hour. Watts per kilogram: a sprint has over 10.
         else -> "00.0"
     }
 

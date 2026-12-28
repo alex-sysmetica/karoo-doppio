@@ -75,7 +75,7 @@ class BaselineLayoutTest {
 
     // The one main size of a cell.
 
-    /** Every recorded Baseline size: each cell, with and without the cards and the meter. */
+    /** Every recorded Baseline size: each cell, with and without the cards. */
     @Test
     fun theOneMainSizeIsAsRecorded() = FieldFixtures.read(FieldFixtures.FITS) { gz ->
         val engine = FieldFixtures.engine()
@@ -92,8 +92,8 @@ class BaselineLayoutTest {
     }
 
     /**
-     * A Header field may ask the same fit: only the main size, the meter, the fit and the
-     * Secondary size and font count.
+     * A Header field may ask the same fit: only the main size, the fit and the Secondary size and
+     * font count.
      */
     @Test
     fun theFitDoesNotReadTheLayout() {

@@ -35,13 +35,14 @@ class WidestTextTest {
         assertEquals(mains.size, SHAPES.values.sumOf { it.size })
     }
 
-    /** A height has one digit more in feet, and nothing else changes with the units. */
+    /** A height has one digit more in feet, and a speed one fewer in miles an hour. */
     @Test
-    fun onlyAHeightIsWiderInTheOtherUnits() {
+    fun onlyAHeightAndASpeedAreAsWideAsTheirUnits() {
         for (def in ValueTableGen.rows) {
             val expected = when (val shape = WidestText.of(def, metric)) {
                 "0000" -> if (def.id in WATTS) shape else "00000"
                 "-0000" -> "-00000"
+                "000.0" -> if (def.id in SPEEDS) "00.0" else shape
                 else -> shape
             }
             assertEquals(def.id.value, expected, WidestText.of(def, imperial))
@@ -69,7 +70,7 @@ class WidestTextTest {
         }
         val ride = mapOf(
             ValueIds.HEART_RATE to 199.0, ValueIds.CADENCE to 142.0, ValueIds.POWER to 1_384.0,
-            ValueIds.SMOOTHED_10S_AVERAGE_POWER to 1_021.0, ValueIds.SPEED to 27.7,
+            ValueIds.SMOOTHED_10S_AVERAGE_POWER to 1_021.0, ValueIds.SPEED to 30.2,
             ValueIds.DISTANCE to 312_400.0, ValueIds.ELEVATION_GRADE to -14.2,
             ValueIds.ELEVATION_GAIN to 4_210.0, ValueIds.VERTICAL_SPEED to -1.4,
             ValueIds.POWER_TO_WEIGHT to 14.6, ValueIds.BATTERY_PERCENT to 100.0,
@@ -112,6 +113,11 @@ class WidestTextTest {
             ValueIds.NORMALIZED_POWER_LAST_LAP,
         )
 
+        val SPEEDS = setOf(
+            ValueIds.SPEED, ValueIds.AVERAGE_SPEED, ValueIds.MAX_SPEED, ValueIds.AVERAGE_SPEED_LAP,
+            ValueIds.MAX_SPEED_LAP, ValueIds.AVERAGE_SPEED_LAST_LAP,
+        )
+
         val SHAPES: Map<String, Set<ValueId>> = mapOf(
             "000" to setOf(
                 ValueIds.HEART_RATE, ValueIds.AVERAGE_HR, ValueIds.WORKOUT_HEART_RATE_TARGET,
@@ -132,13 +138,11 @@ class WidestTextTest {
             ),
             "-0000" to setOf(ValueIds.VERTICAL_SPEED, ValueIds.AVERAGE_VERTICAL_SPEED_LAP),
             "00.0" to setOf(
-                ValueIds.SPEED, ValueIds.AVERAGE_SPEED, ValueIds.MAX_SPEED,
-                ValueIds.AVERAGE_SPEED_LAP, ValueIds.MAX_SPEED_LAP,
-                ValueIds.AVERAGE_SPEED_LAST_LAP, ValueIds.POWER_TO_WEIGHT,
-                ValueIds.POWER_TO_WEIGHT_LAP, ValueIds.POWER_TO_WEIGHT_LAST_LAP,
+                ValueIds.POWER_TO_WEIGHT, ValueIds.POWER_TO_WEIGHT_LAP,
+                ValueIds.POWER_TO_WEIGHT_LAST_LAP,
             ),
             "-00.0" to setOf(ValueIds.ELEVATION_GRADE, ValueIds.DOPPIO_GRADE_TO_TOP),
-            "000.0" to setOf(
+            "000.0" to SPEEDS + setOf(
                 ValueIds.DISTANCE, ValueIds.DISTANCE_TO_TOP, ValueIds.DISTANCE_TO_DESTINATION,
                 ValueIds.DOPPIO_TO_POI, ValueIds.DISTANCE_LAP, ValueIds.DISTANCE_LAP_LAST_LAP,
             ),

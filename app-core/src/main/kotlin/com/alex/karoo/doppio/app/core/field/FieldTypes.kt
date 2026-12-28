@@ -64,8 +64,8 @@ sealed interface FieldContent {
     /**
      * A Blend with a main value. [second] `null`: a Single shot. [widest]: the widest text the main
      * can have, every digit a 0 ("0000"): a zone bar keeps clear of it from the start, so it never
-     * moves (KE-206); `null`: of the text it has, beside a [bar] of three digits for heart rate and
-     * of four for power. [bar]: the rider's zones beside a value and its average, the [second].
+     * moves (KE-206); `null`: of the text it has. [bar]: the rider's zones beside a value and its
+     * average, the [second]. It goes with a [widest].
      */
     data class Values(
         val name: FieldName,

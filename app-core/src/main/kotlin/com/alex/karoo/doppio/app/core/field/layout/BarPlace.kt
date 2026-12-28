@@ -11,7 +11,6 @@ import com.alex.karoo.doppio.app.core.field.ICON_UNITS
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.ZoneBar
-import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.field.iconDrop
 import com.alex.karoo.doppio.app.core.math.JsMath
@@ -39,11 +38,11 @@ internal object BarPlace {
     private const val BESIDE_MOST_H = 40.0
 
     /**
-     * [beside], full width: how wide words in the main's place may be, "No GPS Signal" and "Brak
-     * czujnika" among them, so that the bar stays beside them too. They have one size in every
-     * cell. At half width they need its room, and there it goes.
+     * [beside], full width: how wide words in the main's place may be, so that the bar stays beside
+     * them too. The widest of all languages is the Ukrainian "Без маршруту". They have one size in
+     * every cell. At half width they need its room, and there it goes.
      */
-    private const val WORDS_W = 210
+    const val WORDS_W: Int = 220
 
     /** [beside]: the clear px between the bar and those words, at least. */
     const val WORDS_CLEAR: Int = 3
@@ -111,8 +110,8 @@ internal object BarPlace {
     /**
      * Baseline, in place of a zone's chip: it ends as far before the widest main as a second value
      * does, at full width before any words in its place too, on the same line, and is as high as
-     * the chip. [main]: the text the main is fitted with. `null` where neither it nor the widest
-     * leaves the second value any room.
+     * the chip. [main]: the text the main is fitted with. `null` where it leaves the second value
+     * no room.
      */
     fun beside(
         spec: FieldSpec,
@@ -141,8 +140,11 @@ internal object BarPlace {
                 b = b,
             )
         }
-        // A text so wide that it leaves the second value no room gives it no bar to keep.
-        return box(widest(values, main, le)) ?: box(main)
+        // Where the widest text leaves the second value no room, the widest that does places the
+        // bar for all that are no wider, never the text there is now. One that is has no bar, and
+        // no chip would have the room either.
+        val most = widest(values, main, le)
+        return (0..max(0, most.length - main.length)).firstNotNullOfOrNull { box(most.drop(it)) }
     }
 
     /**
@@ -242,11 +244,7 @@ internal object BarPlace {
 
     /** The widest text the main of [values] can have, or [main] where that is wider still. */
     private fun widest(values: FieldContent.Values, main: String, le: LayoutEnv): String {
-        val most = values.widest ?: when (values.bar?.kind) {
-            ZoneKind.HR -> "000"
-            ZoneKind.POWER -> "0000"
-            null -> main
-        }
+        val most = values.widest ?: main
         return if (ValueRun.em(main, le) > ValueRun.em(most, le)) main else most
     }
 

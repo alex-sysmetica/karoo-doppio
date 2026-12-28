@@ -1,10 +1,20 @@
 package com.alex.karoo.doppio.app.core.field
 
+import com.alex.karoo.doppio.app.core.catalogue.Role
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
+import com.alex.karoo.doppio.app.core.field.layout.BarPlace
+import com.alex.karoo.doppio.app.core.field.layout.EmptyLayout
+import com.alex.karoo.doppio.app.core.format.WidestText
+import com.alex.karoo.doppio.app.core.i18n.StringTables
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
+import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
+import com.alex.karoo.doppio.app.core.values.UnitPrefs
+import com.alex.karoo.doppio.app.core.values.UnitSystem
 import kotlin.math.abs
 import kotlin.math.max
 import org.junit.Assert.assertEquals
@@ -158,6 +168,60 @@ class ZoneBarPlaceTest {
         val besideWords = zoneWords(kind).map { ZoneBars.box(plan(key, it, style, off)) }
         val mayGo = style.layout == Layout.BASELINE && key in HALF
         for (box in besideWords) if (box != null || !mayGo) assertEquals(at, boxes.first(), box)
+    }
+
+    /**
+     * Beside a value of any shape of the catalogue the bar has one place, which no number of the
+     * value changes, and it is there wherever a chip has room. A main size that all fields share,
+     * and cards that are off, leave a wide value no room for either.
+     */
+    @Test
+    fun besideAValueOfAnyShapeTheBarHasOnePlace() {
+        val units = listOf(UnitSystem.METRIC, UnitSystem.IMPERIAL).map { UnitPrefs(it, it) }
+        val shapes = ValueTableGen.rows.filter { it.role != Role.SECOND_ONLY }
+            .flatMap { def -> units.mapNotNull { WidestText.of(def, it) } }.toSet()
+        assertTrue("$shapes", shapes.size > 10)
+        for (size in listOf(-2, 0, 3)) everywhere(size..size) { at, key, style, off, kind ->
+            if (kind != ZoneKind.HR || !style.averageBar) return@everywhere
+            for (shape in shapes) {
+                val numbers = shape.indices.map(shape::drop).filter { it.first() in "0-" }
+                val boxes = numbers.map { number ->
+                    val content = values(kind, text(number.replace('0', '8')), zone(kind))
+                        .copy(widest = shape)
+                    val bar = ZoneBars.box(plan(key, content, style, off))
+                    val chip = content.copy(second = zone(kind, tenth = null))
+                    val room = plan(key, chip, style.copy(zoneBar = false), off).fit.secondText
+                    assertEquals("$at $number of $shape", room != null, bar != null)
+                    bar
+                }
+                assertTrue("$at $shape: $boxes", boxes.filterNotNull().distinct().size <= 1)
+            }
+        }
+    }
+
+    /** The words that stand in the main's place are narrow enough for the bar at full width. */
+    @Test
+    fun theWordsOfEveryLanguageLeaveTheBarItsPlace() {
+        val metrics = FieldFixtures.metrics()
+        val size = EmptyLayout.wordsSize(FieldFixtures.layoutEnv())
+        for (lang in LanguageTableGen.rows.map { it.id }) {
+            val strings = StringTables.strings(lang)
+            for (id in WORD_IDS) {
+                val wide = metrics.text(Face.LABEL, size, strings[id]).advance
+                assertTrue("$lang ${strings[id]}: $wide px", wide <= BarPlace.WORDS_W)
+            }
+        }
+    }
+
+    /** A chip with its tenth has room everywhere too, also with the longest word for a zone. */
+    @Test
+    fun aChipWithATenthIsNeverLost() = everywhere { at, key, style, off, kind ->
+        for (word in listOf("ZONE", "STREFA")) {
+            val chip = values(kind, text("142"), zone(kind, word = word))
+            val plan = plan(key, chip, style.copy(zoneBar = false), off)
+            val texts = plan.ops.filterIsInstance<DrawOp.Line>().map { it.text }
+            assertTrue("$at $word", "$word 2.6" in texts)
+        }
     }
 
     /** At half width words have a chip or "--" beside them, as without the bar, or nothing. */
@@ -407,6 +471,10 @@ class ZoneBarPlaceTest {
             ZoneKind.POWER to listOf("0", "88", "111", "245", "1084", "1111", "2000"),
         )
         val WORDS = listOf("No Sensor", "Searching...")
+        val WORD_IDS = listOf(
+            StringIds.FIELD_NO_SENSOR, StringIds.FIELD_SEARCHING, StringIds.FIELD_NO_ROUTE,
+            StringIds.FIELD_NO_GPS_SIGNAL, StringIds.FIELD_NO_LAPS_YET,
+        )
         val INK = LegendInk(HeaderIconsGen, BaselineIconsGen, IconInkGen)
         const val ICON_INK_LEFT = 4.0
     }

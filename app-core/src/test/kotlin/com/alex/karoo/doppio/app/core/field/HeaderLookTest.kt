@@ -133,28 +133,30 @@ class HeaderLookTest {
          * minutes. No rule of the look changed.
          * Re-pinned by KE-171: a name keeps 12 px from the icons, so the tight ones are smaller,
          * and Header's gaps follow. 478x126 is new with KE-188.
+         * Re-pinned by KE-207: in the lower full-width cells a second value with a "/" gets
+         * smaller where it was dropped.
          */
         val APPROVED: Map<String, String> = mapOf(
             "478x200" to "01ff96b8ec1c75ca",
             "478x190" to "d431449b0dbd6249",
-            "478x148" to "d7987f117b97ea4b",
+            "478x148" to "9bdb0f439035f290",
             "238x148" to "b69d17aee2f5dda6",
             "238x126" to "bf843c3e7d15cc93",
             "238x126L" to "37ce861cd4f2a5e7",
             "236x125" to "92639b8307cc0f39",
-            "474x167" to "095e3aca39814a61",
-            "474x125" to "d71a3143e27ec6a5",
-            "478x126" to "dd7f2247c69fa57f",
+            "474x167" to "578c916977701062",
+            "474x125" to "c48acf75655f30ee",
+            "478x126" to "e5e5095f558f396c",
             "478x228" to "b3f1f678b48413a3",
             "478x216" to "24dc003f65cba406",
-            "478x168" to "52908b270a5dbe3c",
-            "478x142" to "061644c6505b0533",
+            "478x168" to "5f7513ba1176bdd4",
+            "478x142" to "c12a2111c423eff0",
             "238x168" to "046e6aadf7b7ba5d",
             "238x142" to "63249cd8f14d54f5",
             "238x142L" to "fe1b0bfd7d4c5644",
             "236x141" to "30e0e456c528559e",
-            "474x188" to "93a075f489465a40",
-            "474x141" to "56fa6b4dadec7782",
+            "474x188" to "216deb215a669786",
+            "474x141" to "bbd072512cf5d124",
         )
     }
 }

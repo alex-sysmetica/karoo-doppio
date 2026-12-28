@@ -334,28 +334,30 @@ class OffPlanLockTest {
          * both in hours and minutes. No rule of the look changed.
          * Re-pinned by KE-171: a name keeps 12 px from the icons, so the tight ones are smaller,
          * and Header's gaps follow. 478x126 is new with KE-188.
+         * Re-pinned by KE-207: in the lower full-width cells a second value with a "/" gets
+         * smaller where it was dropped.
          */
         val PINNED: Map<String, String> = mapOf(
             "478x200" to "124fef6fdef6a92a",
             "478x190" to "8f25cfad05a43810",
-            "478x148" to "e57817fb3ff4f161",
+            "478x148" to "5f19c4d3c42a15ba",
             "238x148" to "67e0b071e089c955",
             "238x126" to "7c02fdd92785fd7b",
             "238x126L" to "356d8cde509802d0",
             "236x125" to "c768c603004f0b67",
-            "474x167" to "9e75a92bb406dd91",
-            "474x125" to "526e486eeaa55e42",
-            "478x126" to "01a5c1222cad39a2",
+            "474x167" to "ec662757238ae735",
+            "474x125" to "a2d9b9632675fd44",
+            "478x126" to "d820c89f5f356890",
             "478x228" to "66c2d5219af20132",
             "478x216" to "c62cc532898ca5be",
-            "478x168" to "bfa5b7da31fc17bb",
-            "478x142" to "6c4dd4696d7871a5",
+            "478x168" to "faf8ad2dbf0c2bcb",
+            "478x142" to "8de0bd89c1d84977",
             "238x168" to "c0f531bcecc17eb4",
             "238x142" to "6b4bf5081d72a0ff",
             "238x142L" to "8dce2f7e1e85ed28",
             "236x141" to "750076ee8a19596d",
-            "474x188" to "b824c079a00cf175",
-            "474x141" to "eb61d9b56c364c91",
+            "474x188" to "88edf8d5b73bc21b",
+            "474x141" to "a45cb2afa6d943ad",
             "chips" to "72fdd91710bf09fa",
         )
     }

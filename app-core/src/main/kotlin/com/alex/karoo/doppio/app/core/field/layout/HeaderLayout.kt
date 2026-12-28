@@ -409,6 +409,9 @@ internal object HeaderLayout : FieldLayout {
      * size at that step, and the field's own line is fitted at both ([Fitter.fitAt]), so the
      * second value finds its place against the main it is drawn with. Where a line drops the
      * second value the mains are shared alone.
+     *
+     * Where a line keeps a "/" only under the least step ([keptUnder]), each line keeps its own
+     * fit (KE-207): the other one has room for a larger second value.
      */
     private fun alike(
         spec: FieldSpec,
@@ -422,6 +425,7 @@ internal object HeaderLayout : FieldLayout {
             fittedOn(spec.copy(style = styleOf(it)), values, f, le)
         }
         val own = fits.getValue(style.line)
+        if (fits.values.any { keptUnder(it, style) }) return own
         if (fits.values.any { it.second == null }) {
             val least = fits.values.minOf { it.main }
             return if (least < own.main) own.copy(main = least) else own
@@ -439,6 +443,17 @@ internal object HeaderLayout : FieldLayout {
         val mine = shared.getValue(style.line)
         return if (least < mine.main) mine.copy(main = least) else mine
     }
+
+    /**
+     * How many sizes a second value comes down from the rider's own to
+     * [SecondaryRules.leastStep]: none where the rider's own is that size or a smaller one.
+     */
+    private fun leastDown(style: FieldStyle): Int =
+        style.secondarySize - min(style.secondarySize, style.secondaryRules.leastStep)
+
+    /** Whether [fit] keeps its second value at a size under the least step of [style]. */
+    private fun keptUnder(fit: HeaderFit, style: FieldStyle): Boolean =
+        fit.second != null && fit.stepDown > leastDown(style)
 
     /** The fit of [field] in [spec]'s own style alone, kept per [FitKey]. */
     private fun fittedOn(
@@ -492,6 +507,11 @@ internal object HeaderLayout : FieldLayout {
             noOverflow = mode != NameMode.WRAP, legends = legendsOf(f),
         )
 
+        /** Whether [f]'s second value has a glyph that reaches below its line. No chip has one. */
+        private fun reachesUnder(f: Field): Boolean =
+            f.zone == null &&
+                f.second.orEmpty().any { ValueRun.descends(it, le, style.secondaryFont) }
+
         /** The capitals' tops of the header's two lines. Full width has no second name line. */
         private val lines: List<Int> = row.capsTop2
             ?: listOf(row.capsTop1, row.capsTop1 + JsMath.round(row.labelSize * FULL_PITCH))
@@ -501,7 +521,9 @@ internal object HeaderLayout : FieldLayout {
          * fit unless it puts the second value beside the main's top; there, and at full width,
          * the main makes room for the header, never under [FULL_FLOOR] times the second value,
          * which first steps down a size at a time, never below [SecondaryRules.leastStep] or the
-         * rider's own step under it, then loses its decimals, then drops with its icon.
+         * rider's own step under it, then loses its decimals, then drops with its icon. A text
+         * that reaches under its line, one with a "/", takes room from the main that no other
+         * does: it comes down to the smallest size there is before it is dropped (KE-207).
          */
         fun fitC(f: Field, step: Int): HeaderFit {
             val plain = fitOne(f, step, step, own = false)
@@ -510,9 +532,11 @@ internal object HeaderLayout : FieldLayout {
             if (half && !plain.beside && !lost) return plain
             val r = if (half) fitOne(f, step, step, own = true) else plain
             val txt = f.second ?: NO_NUMBER
-            // The tries, from the rider's own size down to the least, or that size alone below it.
-            val last = step - min(step, rules.leastStep)
-            val tries = arrayOfNulls<HeaderFit>(last + 1)
+            // The tries, from the rider's own size down to the least, or that size alone below it,
+            // and from there to the smallest.
+            val last = leastDown(style)
+            val smallest = max(last, step - SecondaryRules.SMALLEST)
+            val tries = arrayOfNulls<HeaderFit>(smallest + 1)
             tries[0] = r
             fun at(i: Int): HeaderFit =
                 tries[i] ?: fitOne(f, step, step - i, half).also { tries[i] = it }
@@ -520,10 +544,11 @@ internal object HeaderLayout : FieldLayout {
                 val s = q.second ?: return false
                 return q.main >= FULL_FLOOR * s.valueSize
             }
-            fun first(test: (HeaderFit) -> Boolean): Int =
-                (0..last).firstOrNull { test(at(it)) } ?: -1
-            var i = first { ok(it) && it.second?.text == txt }
-            if (i < 0) i = first(::ok)
+            fun first(downs: IntRange): Int =
+                downs.firstOrNull { ok(at(it)) && at(it).second?.text == txt }
+                    ?: downs.firstOrNull { ok(at(it)) } ?: -1
+            var i = first(0..last)
+            if (i < 0 && reachesUnder(f)) i = first(last + 1..smallest)
             if (i > 0) return at(i).copy(stepDown = i)
             if (i == 0) return r
             // Dropped: the name on the first line, the main as it would be without the second.

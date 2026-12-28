@@ -134,7 +134,7 @@ class WidestTextTest {
                 ValueIds.ELEVATION_GAIN_LAP, ValueIds.ELEVATION_LOSS_LAP,
                 ValueIds.MIN_ELEVATION_LAP, ValueIds.MAX_ELEVATION_LAP,
                 ValueIds.AVERAGE_ELEVATION_LAP, ValueIds.ELEVATION_GAIN_LAST_LAP,
-                ValueIds.ELEVATION_LOSS_LAST_LAP,
+                ValueIds.ELEVATION_LOSS_LAST_LAP, ValueIds.DOPPIO_AUTO_CLIMB_TO_POI_OR_DEST,
             ),
             "-0000" to setOf(ValueIds.VERTICAL_SPEED, ValueIds.AVERAGE_VERTICAL_SPEED_LAP),
             "00.0" to setOf(
@@ -145,6 +145,7 @@ class WidestTextTest {
             "000.0" to SPEEDS + setOf(
                 ValueIds.DISTANCE, ValueIds.DISTANCE_TO_TOP, ValueIds.DISTANCE_TO_DESTINATION,
                 ValueIds.DOPPIO_TO_POI, ValueIds.DISTANCE_LAP, ValueIds.DISTANCE_LAP_LAST_LAP,
+                ValueIds.DOPPIO_AUTO_TO_POI_OR_DEST,
             ),
             "00:00" to setOf(
                 ValueIds.DOPPIO_TIME_TO_TOP, ValueIds.DOPPIO_ETA_AT_TOP, ValueIds.ELAPSED_TIME,

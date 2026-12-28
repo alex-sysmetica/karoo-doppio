@@ -17,13 +17,11 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.PickRole
-import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.ZoneDetail
-import com.alex.karoo.doppio.app.core.model.isEmpty
-import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Cup
 import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.Said
@@ -61,8 +59,8 @@ import kotlin.math.floor
 
 /**
  * The screen `pickValue`, the value picker: the catalogue's values in their picker groups on one
- * picker page, for the main or the second value (`ctx.route.role`) of the Blend of
- * `ctx.route.slot`.
+ * picker page, for the main or the second value (`ctx.route.role`) of the Blend, or of the card of
+ * a specialty field, that its route names ([Cup]).
  *
  * - Each value is an option `v-<g>-<j>`: `g` the group's place in the whole group list, `j` the
  *   option's place among the options shown for this role. It shows the value's icon as the field
@@ -138,9 +136,9 @@ object ValuePickerScreen : Screen<BuildCtx> {
 
     /** What every option of one build shares: the Blend, the role, the values it holds. */
     private class Page(val ctx: BuildCtx) {
-        val slot: Slot = requireNotNull(ctx.route.slot) { "pickValue opened without a Blend" }
+        private val cup = Cup.of(ctx.route)
         val role: PickRole = requireNotNull(ctx.route.role) { "pickValue opened without a role" }
-        val field: FieldConfig = ctx.ui.fields[slot.n - 1]
+        val field: FieldConfig = cup.of(ctx.ui)
         private val current = if (role == PickRole.MAIN) field.main else field.second
         private val other = if (role == PickRole.MAIN) field.second else field.main
 
@@ -236,7 +234,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
                             )
                             selected -> Outcome(pop = 1)
                             role == PickRole.SECOND && value.isZone -> {
-                                c.editor.field(slot) {
+                                cup.edit(c.editor) {
                                     it.copy(second = value.id, zoneDetail = ZoneDetail.NONE)
                                 }
                                 // From the top, so that the strip comes in at the bottom with the
@@ -244,7 +242,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
                                 Outcome(focus = StopId(DETAIL), scroll = 0)
                             }
                             else -> {
-                                c.editor.field(slot) {
+                                cup.edit(c.editor) {
                                     if (role == PickRole.MAIN) {
                                         it.copy(main = value.id)
                                     } else {
@@ -262,32 +260,30 @@ object ValuePickerScreen : Screen<BuildCtx> {
 
         /**
          * Zone detail (`FieldConfig.zoneDetail`), under the zone that is picked: the Blend's own
-         * field on its band, the setting's name, a line on what it is and its strip. The strip has
-         * the choices of the field's layout: Both is Header's alone, and a Blend that has it stored
-         * shows Tenths on Baseline ([ZoneDetail.on]). ● stores a choice, the page stays and the
-         * example follows.
+         * field on its band, or the card of the specialty field, the setting's name, a line on what
+         * it is and its strip. The strip has the choices the field has room for ([Cup.shows]): Both
+         * is a Header Blend's alone, and one that has it stored shows Tenths elsewhere. ● stores a
+         * choice, the page stays and the example follows.
          */
         private fun zoneDetail(col: Column<BuildCtx>) {
             col.y += DETAIL_TOP
-            // An empty Blend has no field to show.
-            if (!field.isEmpty && field.known(ctx.catalogue)) {
-                val shot = Samples.ofSlot(ctx, slot)
-                exampleBand(col, "zdEx", shot, exampleLabel(ctx, shot, slot), DETAIL_BAND_GAP)
+            cup.shot(ctx)?.let {
+                exampleBand(col, "zdEx", it, exampleLabel(ctx, it, field), DETAIL_BAND_GAP)
             }
             val name = ctx.t[StringIds.ZONE_DETAIL]
             settingLabel(col, ctx, "l-zoneDetail", name, SETTING_HELP_GAP)
             settingHelp(
                 col, ctx, "d-zoneDetail", StringIds.ZONE_DETAIL_HELP, gapAfter = SETTING_LABEL_GAP,
             )
-            val choices = ZoneDetail.of(style.layout)
-            val current = choices.indexOf(field.zoneDetail.on(style.layout))
+            val choices = ZoneDetail.entries.filter { cup.shows(it, style.layout) == it }
+            val current = choices.indexOf(cup.shows(field.zoneDetail, style.layout))
             greyStrip(
                 col, ctx, DETAIL, name,
                 words = choices.map { ctx.t[wordOf(it)] },
                 current = current,
                 gapAfter = DETAIL_TAIL,
             ) { c, k ->
-                if (k != current) c.editor.field(slot) { it.copy(zoneDetail = choices[k]) }
+                if (k != current) cup.edit(c.editor) { it.copy(zoneDetail = choices[k]) }
             }
         }
 
@@ -336,7 +332,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
                         position = null,
                     ),
                     press = { c ->
-                        if (!selected) c.editor.field(slot) { it.copy(second = null) }
+                        if (!selected) cup.edit(c.editor) { it.copy(second = null) }
                         Outcome(pop = 1)
                     },
                 ),
@@ -344,7 +340,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
         }
 
         /**
-         * The drawing the field draws for [icon] of [value] in the Blend's style, with the
+         * The drawing the field draws for [icon] of [value] in the field's style, with the
          * style's lap average bar. Baseline: its own drawing, its marks above and below the shape
          * (KE-145). Header: its own legend drawing (KE-141). In both a zone has its own icon.
          */

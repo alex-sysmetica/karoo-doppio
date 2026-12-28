@@ -35,8 +35,11 @@ internal object TestNames : FieldNames {
     override val lang = Lang("en")
     override fun name(id: FieldNameId): FieldName =
         FieldName("Name Of ${id.value}", listOf("Short ${id.value}"))
+    override fun card(id: FieldNameId): FieldName =
+        FieldName("Name Of ${id.value}", listOf("Short ${id.value}", "Card ${id.value}"))
     override val zoneWord = "zOnE"
     override fun blend(n: Int): String = "Blend No. $n"
+    override fun special(n: Int): String = "Specialty No. $n"
 }
 
 internal val shipped: Catalogue =

@@ -4,12 +4,15 @@ import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameChars
 import com.alex.karoo.doppio.app.core.i18n.gen.FieldNameIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsEn
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.FieldNameId
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.Specials
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 /** Every language has strings, field names and a plural rule, and characters for the field. */
 class CoverageTest {
@@ -27,6 +30,7 @@ class CoverageTest {
             assertTrue(lang.value, FieldNameIds.SHIPS.all { names.name(it).full.isNotBlank() })
             assertTrue(lang.value, names.zoneWord.isNotBlank())
             assertTrue(lang.value, "7" in names.blend(7) && "{0}" !in names.blend(7))
+            assertTrue(lang.value, "4" in names.special(4) && "{0}" !in names.special(4))
             assertTrue(lang.value, (0..200).all { Plural.category(lang, it) in categories })
         }
     }
@@ -55,8 +59,30 @@ class CoverageTest {
     }
 
     /**
-     * Exactly what the field can draw: names and short steps, Blend 1 to 10 (the template's text
-     * and 0 to 9), the zone word, the two hint pairs and the five no-data words. No other text.
+     * A card's short name is the last step of the name on a card, after the steps that are longer:
+     * each step takes less room than the one before (KE-201).
+     */
+    @Test
+    fun aCardNameGetsShorterStepByStep() {
+        for (lang in StringTables.langs) {
+            val names = StringTables.fieldNames(lang)
+            for (id in FieldNameIds.SHIPS) {
+                val name = names.name(id)
+                val card = names.card(id)
+                val where = "${lang.value} ${id.value}"
+                assertEquals(where, name.full, card.full)
+                assertTrue(where, card.shorts.isNotEmpty() || name.shorts.isEmpty())
+                val own = card.shorts.lastOrNull().takeIf { it != name.shorts.lastOrNull() }
+                val before = (listOf(card.full) + card.shorts).dropLast(1)
+                if (own != null) assertTrue(where, before.all { it.length > own.length })
+            }
+        }
+    }
+
+    /**
+     * Exactly what the field can draw: names and short steps, the cards' short names, every Blend
+     * and specialty field (the templates' text and 0 to 9), the zone word, the sign of a specialty
+     * field in capitals, the two hint pairs and the five no-data words. No other text.
      */
     @Test
     fun fieldNameCharsHoldExactlyWhatTheFieldDraws() {
@@ -69,9 +95,12 @@ class CoverageTest {
                     val name = names.name(id)
                     append(name.full)
                     name.shorts.forEach(::append)
+                    names.card(id).shorts.forEach(::append)
                 }
-                for (n in 1..10) append(names.blend(n))
+                for (n in 1..Specials.COUNT) append(names.special(n))
+                for (n in 1..Blends.COUNT) append(names.blend(n))
                 append(names.zoneWord)
+                append(strings[StringIds.TRIO].uppercase(Locale.ROOT))
                 for (id in FIELD_WORDS) append(strings[id])
             }
             val have = chars.codePoints().toArray().toSet()

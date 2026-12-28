@@ -85,27 +85,27 @@ class HomeScreenTest {
     }
 
     /**
-     * The content is 1164 high with the hint card and 1040 without while every row is 103 and
+     * The content is 1267 high with the hint card and 1143 without while every row is 103 and
      * the card 104 high, as in the design; a row or the card that grows with its lines makes it
      * as much longer, and the cards follow the rows.
      */
     @Test
-    fun theContentIs1164HighWithTheHintCardAnd1040Without() {
+    fun theContentIs1267HighWithTheHintCardAnd1143Without() {
         val fresh = build("home__fresh")
         val filled = build("home__filled")
         assertTrue(fresh.has("hint"))
         assertFalse(filled.has("hint"))
-        assertEquals(1164 + fresh.grown(), fresh.contentHeight.toDouble(), 0.0)
-        assertEquals(1040 + filled.grown(), filled.contentHeight.toDouble(), 0.0)
+        assertEquals(1267 + fresh.grown(), fresh.contentHeight.toDouble(), 0.0)
+        assertEquals(1143 + filled.grown(), filled.contentHeight.toDouble(), 0.0)
         assertTheCardsFollowTheRows(fresh)
         assertTheCardsFollowTheRows(filled)
     }
 
     /**
      * One row component (rule 2b): the second lines are written to fit one line, but a row still
-     * grows with a text that does not. At 13.5 px a character the second line of Settings,
-     * "Language, updates and more", takes two lines in 339.8 px. Its row is 133 high, and the hint
-     * card, the heading and the news move down 30.
+     * grows with a text that does not. At 13.5 px a character the second lines of Settings,
+     * "Language, updates and more", and of Fields while every cup is empty take two lines in
+     * 339.8 px. Such a row is 133 high, and the hint card, the heading and the news move down 30.
      */
     @Test
     fun aRowWhoseSecondLineWrapsMovesTheCardsDown() {
@@ -114,11 +114,12 @@ class HomeScreenTest {
         assertEquals(listOf("Settings"), settings.title)
         assertEquals(2, settings.sub.size)
         assertEquals(133.0, settings.rect.h, 0.0)
-        assertEquals(690.0, fresh.at("hint").rect.y, 0.0)
-        assertEquals(1194, fresh.contentHeight)
+        assertEquals(133.0, fresh.at("rFields").rect.h, 0.0)
+        assertEquals(823.0, fresh.at("hint").rect.y, 0.0)
+        assertEquals(1327, fresh.contentHeight)
         assertTheCardsFollowTheRows(fresh)
         val filled = HomeScreen.build(byLength("home__filled", WIDE))
-        assertEquals(1070, filled.contentHeight)
+        assertEquals(1173, filled.contentHeight)
         assertTheCardsFollowTheRows(filled)
     }
 
@@ -232,11 +233,11 @@ class HomeScreenTest {
         val line = ScreenFixtures.line(en, "home__filled")
         val ui = HomeFieldChecks.withBlend(line.ui, 5, FieldConfig(main = UNKNOWN))
         val row = HomeScreen.build(line.ctx(FakeEditor(ui))).at("rFields") as Row
-        assertEquals(listOf("3 of 10 ready to pour"), row.sub)
+        assertEquals(listOf("3 of 15 ready to pour"), row.sub)
         val fresh = ScreenFixtures.line(en, "home__fresh")
         val alone = HomeFieldChecks.withBlend(fresh.ui, 1, FieldConfig(ValueId("SPEED"), UNKNOWN))
         val empty = HomeScreen.build(fresh.ctx(FakeEditor(alone))).at("rFields") as Row
-        assertEquals(listOf("Ten empty cups to fill"), empty.sub)
+        assertEquals(listOf("Fifteen empty cups to fill"), empty.sub)
     }
 
     /** The walk `pill` stays on Home, Fields and One field: replayed over the real screens. */
@@ -292,11 +293,11 @@ class HomeScreenTest {
     }
 
     private companion object {
-        /** A character's width at which Settings' second line wraps, and no other text does. */
+        /** A character's width at which the second lines of Settings and Fields wrap alone. */
         const val WIDE = 13.5
 
-        /** Fields, Style and Settings. */
-        val ROWS = listOf("rFields", "rStyle", "rSettings")
+        /** Fields, Specialty fields, Style and Settings. */
+        val ROWS = listOf("rFields", "rSpecials", "rStyle", "rSettings")
 
         /** The cards 11 px under the rows; the news heading 20 px under the hint card. */
         const val ROWS_TO_CARDS = 11.0

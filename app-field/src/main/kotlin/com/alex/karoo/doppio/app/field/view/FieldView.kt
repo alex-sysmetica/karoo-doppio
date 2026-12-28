@@ -48,20 +48,19 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
     }
 
     /**
-     * Shows the skeleton of a field still being planned: the field's card at the preview cell's
-     * size, in the cell colour of [theme] and edged as [show] draws it, with [bones] in grey
-     * [bone] where the icons, the name and the values will stand ([FieldSkeleton]). Scaled by
-     * [scale] and turned by [rotationDeg] about the centre, as the field will be, so the field
-     * comes into a frame already in place.
+     * Shows the skeleton of a field still being planned: its [card], in the cell colour of [theme]
+     * and edged as [show] draws it, with its shapes in grey [bone] where the icons, the name and
+     * the values will stand ([FieldSkeleton]). Scaled by [scale] and turned by [rotationDeg] about
+     * the centre, as the field will be, so the field comes into a frame already in place.
      */
     fun showSkeleton(
-        bones: List<FieldSkeleton.Bone>,
+        card: FieldSkeleton.Card,
         bone: Int,
         theme: Theme,
         scale: Float,
         rotationDeg: Float = 0f,
     ) {
-        shown = Shown.Skeleton(bones, bone, theme, scale, rotationDeg)
+        shown = Shown.Skeleton(card, bone, theme, scale, rotationDeg)
         invalidate()
     }
 
@@ -106,11 +105,17 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
         canvas.drawRoundRect(rect, radius, radius, edged(BORDER))
     }
 
-    /** The skeleton: the card of the preview cell, then its grey shapes. */
+    /** The skeleton: the card, the lines in it, then its grey shapes. */
     private fun skeleton(canvas: Canvas, skeleton: Shown.Skeleton) {
-        card(canvas, PreviewCell.W, PreviewCell.H, cell(skeleton.theme))
+        val card = skeleton.card
+        card(canvas, card.w, card.h, cell(skeleton.theme))
+        val line = filled(BORDER)
+        for (x in card.lines) {
+            val right = x + FieldTokensGen.page.borderWidth
+            canvas.drawRect(x.toFloat(), 0f, right.toFloat(), card.h.toFloat(), line)
+        }
         val paint = filled(skeleton.bone)
-        for (bone in skeleton.bones) {
+        for (bone in card.bones) {
             rect.set(bone.x, bone.y, bone.x + bone.w, bone.y + bone.h)
             canvas.drawRoundRect(rect, bone.r, bone.r, paint)
         }
@@ -182,7 +187,7 @@ class FieldView(context: Context, fonts: FontBook, icons: IconPaths) : View(cont
         ) : Shown
 
         data class Skeleton(
-            val bones: List<FieldSkeleton.Bone>,
+            val card: FieldSkeleton.Card,
             val bone: Int,
             val theme: Theme,
             override val scale: Float,

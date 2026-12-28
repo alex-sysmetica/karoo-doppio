@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.Shot
+import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
@@ -71,7 +72,7 @@ class PreviewHandOffTest {
         val values = FIELD.content as FieldContent.Values
         val single = FIELD.copy(content = values.copy(second = null))
         assertEquals(
-            FieldSkeleton.HEADER.filterIndexed { i, _ -> i != 1 && i != 3 },
+            FieldSkeleton.card(FieldSkeleton.HEADER.filterIndexed { i, _ -> i != 1 && i != 3 }),
             skeletonOf(single),
         )
     }
@@ -79,7 +80,40 @@ class PreviewHandOffTest {
     @Test
     fun withDataIconsOffTheSkeletonHasNoIcons() {
         val bare = FIELD.copy(style = STYLE.copy(dataIcons = false))
-        assertEquals(FieldSkeleton.HEADER.drop(2), skeletonOf(bare))
+        assertEquals(FieldSkeleton.card(FieldSkeleton.HEADER.drop(2)), skeletonOf(bare))
+    }
+
+    /** A specialty field (KE-201): a part for each card, a single value's without a second. */
+    @Test
+    fun aRowOfCardsHasASkeletonOfItsOwn() {
+        val values = FIELD.content as FieldContent.Values
+        val row = FIELD.copy(
+            content = FieldContent.Cards(listOf(values, values.copy(second = null), values)),
+            cellKey = SpecialCell.KEY,
+        )
+        assertTrue(standsIn(row, CardLook.CARD))
+        assertEquals(FieldSkeleton.row(listOf(true, false, true), icons = true), skeletonOf(row))
+        assertFalse("another cell", standsIn(row.copy(cellKey = "478x200"), CardLook.CARD))
+    }
+
+    /** One card of a specialty field alone, as Long names shows it: its own part, no lines. */
+    @Test
+    fun oneCardOfARowHasTheSkeletonOfThatCard() {
+        val values = FIELD.content as FieldContent.Values
+        val row = FieldContent.Cards(listOf(values, values.copy(second = null), values))
+        val first = FIELD.copy(content = row, cellKey = SpecialCell.KEY, card = 0)
+        assertTrue(standsIn(first, CardLook.CARD))
+        assertEquals(FieldSkeleton.rowCard(second = true, icons = true), skeletonOf(first))
+        assertEquals(
+            FieldSkeleton.rowCard(second = false, icons = true),
+            skeletonOf(first.copy(card = 1)),
+        )
+        lane.kept[first] = "by day"
+        slot.show(first, CardLook.CARD, SCALE, TURN)
+        val dark = first.copy(palette = PALETTE.copy(theme = Theme.DARK))
+        slot.show(dark, CardLook.CARD, SCALE, TURN)
+        assertEquals(listOf("field by day CARD 0.7 -3.0", "skeleton 5 bones 0.7 -3.0"), drawn)
+        assertEquals(listOf(Theme.DARK), themes)
     }
 
     @Test
@@ -234,12 +268,13 @@ class PreviewHandOffTest {
         }
 
         override fun skeleton(
-            bones: List<FieldSkeleton.Bone>,
+            skeleton: FieldSkeleton.Card,
             theme: Theme,
             scale: Float,
             rotationDeg: Float,
         ) {
             themes += theme
+            val bones = skeleton.bones
             val name = when (bones) {
                 FieldSkeleton.HEADER -> "HEADER"
                 FieldSkeleton.BASELINE -> "BASELINE"

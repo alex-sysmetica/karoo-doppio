@@ -4,6 +4,8 @@ import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.store.Editor
@@ -17,7 +19,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import timber.log.Timber
 
 /**
- * The store of the app's settings: the ten Blends, the style, the app's settings and its state.
+ * The store of the app's settings: the Blends, the specialty fields, the style, the app's settings
+ * and its state.
  * It loads on first read. [edit] is the only way to write, one writer at a time.
  * [newestRelease] is the version of the newest release.
  *
@@ -41,6 +44,11 @@ class ConfigStore(private val kv: KeyValue, private val newestRelease: String) {
     val fields: StateFlow<List<FieldConfig>> get() = views.fields.flow
 
     fun field(slot: Slot): StateFlow<FieldConfig> = views.slots[slot.n - 1].flow
+
+    /** One entry per place for a specialty field, in order. */
+    val specials: StateFlow<List<SpecialConfig>> get() = views.specials.flow
+
+    fun special(slot: SpecialSlot): StateFlow<SpecialConfig> = views.specialSlots[slot.n - 1].flow
 
     val style: StateFlow<StyleSettings> get() = views.style.flow
     val app: StateFlow<AppSettings> get() = views.app.flow
@@ -101,13 +109,17 @@ class ConfigStore(private val kv: KeyValue, private val newestRelease: String) {
         val snapshot = MutableStateFlow(first)
         val fields = View(snapshot) { it.fields }
         val slots = first.fields.indices.map { i -> View(snapshot) { it.fields[i] } }
+        val specials = View(snapshot) { it.specials }
+        val specialSlots =
+            first.specials.indices.map { i -> View(snapshot) { it.specials[i] } }
         val style = View(snapshot) { it.style }
         val app = View(snapshot) { it.app }
         val state = View(snapshot) { it.state }
 
         fun set(next: Snapshot) {
             snapshot.value = next
-            (slots + listOf(fields, style, app, state)).forEach { it.update() }
+            (slots + specialSlots + listOf(fields, specials, style, app, state))
+                .forEach { it.update() }
         }
     }
 
@@ -131,6 +143,12 @@ class ConfigStore(private val kv: KeyValue, private val newestRelease: String) {
             val fields = snapshot.fields.toMutableList()
             fields[slot.n - 1] = f(fields[slot.n - 1])
             snapshot = snapshot.copy(fields = fields)
+        }
+
+        override fun special(slot: SpecialSlot, f: (SpecialConfig) -> SpecialConfig) {
+            val specials = snapshot.specials.toMutableList()
+            specials[slot.n - 1] = f(specials[slot.n - 1])
+            snapshot = snapshot.copy(specials = specials)
         }
 
         override fun style(f: (StyleSettings) -> StyleSettings) {

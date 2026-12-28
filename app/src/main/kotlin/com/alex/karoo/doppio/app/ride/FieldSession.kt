@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.catalogue.UnitFamily
 import com.alex.karoo.doppio.app.core.field.Align
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.CellResolver
+import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldEnv
@@ -16,6 +17,7 @@ import com.alex.karoo.doppio.app.core.field.FieldStyle
 import com.alex.karoo.doppio.app.core.field.FitInfo
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
@@ -24,11 +26,16 @@ import com.alex.karoo.doppio.app.core.field.WaitingPlan
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.FieldPlace
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
@@ -65,6 +72,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -73,10 +81,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * The life of one placed cell: one session per `startView`. No Android type and no SDK type.
  *
- * It resolves the cell of [view], watches the Blend's record of [slot], the style, the app
- * settings, the two readings, the profile, the theme, the language and the page, assembles each
- * new snapshot at once and sends a frame through [sink] when its frame key changed, paced by its
- * own [SendRhythm]. Plans run on [SessionDeps.lane]; [sink] paints and sends on its own lane.
+ * It resolves the cell of [view], watches the record of [slot], a Blend's or a specialty field's,
+ * the style, the app settings, the readings of its values, the profile, the theme, the language and
+ * the page, assembles each new snapshot at once and sends a frame through [sink] when its frame key
+ * changed, paced by its own [SendRhythm]. Plans run on [SessionDeps.lane]; [sink] paints and sends
+ * on its own lane.
  *
  * [deps]' `page` is already bound to the session's data type id. [now] is the rhythm's clock,
  * one that never steps back. [onClose] runs once, when the session closes, whoever closes it.
@@ -90,7 +99,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FieldSession(
-    private val slot: Slot,
+    private val slot: FieldPlace,
     private val view: ViewInfo,
     private val sink: FrameSink,
     private val deps: SessionDeps,
@@ -108,7 +117,7 @@ class FieldSession(
     private val env = FieldEnv(cardsOff = !view.boundaries, align = view.align)
     private val resolved = CellResolver.resolve(view, CellTableGen)
     private val trace = SessionTrace(
-        deps.log, slot.n, view, resolved.metrics.key, cellExact = resolved.exact, now,
+        deps.log, slot, view, resolved.metrics.key, cellExact = resolved.exact, now,
     )
 
     /** Made on the lane by the first plan. */
@@ -122,8 +131,8 @@ class FieldSession(
     /** How often the view was seen off screen. A change since the last frame is a hard change. */
     @Volatile private var hidden = 0
 
-    /** The collector's: the unit a pair of durations is in, from one snapshot to the next. */
-    private val unit = PairUnit()
+    /** The collector's, one per card: the unit its pair of durations is in, kept from the last. */
+    private val units = List(Specials.CARDS) { PairUnit() }
 
     // The send loop's own state.
     private var sent: Assembled? = null
@@ -135,8 +144,8 @@ class FieldSession(
     private var lastAccepted: Long? = null
     private val safeMessages = HashSet<String>()
 
-    /** The Blend that waits for its first numbers, and since when. */
-    private var waiting: Pair<FieldConfig, Long>? = null
+    /** The record that waits for its first numbers, and since when. */
+    private var waiting: Pair<Record, Long>? = null
 
     /** Starts the session in [scope]. A failure that nothing caught is logged, never thrown. */
     fun start(scope: CoroutineScope) {
@@ -196,10 +205,12 @@ class FieldSession(
 
     /**
      * The Blend's name and shapes in its style as it is now, its own settings over that of all
-     * Blends (KE-199). `null`: it has no values to wait for,
-     * or one that this build does not know, and will be drawn as unset.
+     * Blends (KE-199). `null`: it has no values to wait for, or one that this build does not know,
+     * and will be drawn as unset. Nor has a specialty field shapes: the Karoo's own header stays
+     * over it until its first frame (KE-201).
      */
     private fun waitingFrame(): FieldFrame? {
+        val slot = slot as? Slot ?: return null
         val cfg = deps.config.field(slot).value
         if (cfg.isEmpty || !cfg.known(deps.catalogue)) return null
         val all = deps.config.style.value
@@ -233,9 +244,9 @@ class FieldSession(
                 launch {
                     inputs().collect { inputs ->
                         if (!inputs.visible) hidden++
-                        // The Blend's own values: the side of an auto-switch one is not said.
+                        // The field's own values: the side of an auto-switch one is not said.
                         trace.inputs(
-                            inputs.cfg, inputs.main?.reading, inputs.second?.reading,
+                            inputs.record.cards, inputs.readings.map { it?.reading },
                             inputs.visible,
                         )
                         latest = assemble(inputs, sample = false)
@@ -261,7 +272,7 @@ class FieldSession(
             deps.log.count(slot, Counter.CELL_APPROX)
         }
         if (view.align != Align.RIGHT) {
-            deps.log.w("view.align slot=${slot.n} align=${view.align} drawn=RIGHT")
+            deps.log.w("view.align ${slot.logged} align=${view.align} drawn=RIGHT")
         }
     }
 
@@ -279,31 +290,64 @@ class FieldSession(
         val system: String,
     )
 
+    /** The record of the field. [cards]: a Blend is its own one card. */
+    private sealed interface Record {
+        val cards: List<FieldConfig>
+
+        /** The values it shows, a main and a second per card. */
+        val values: List<ValueId?> get() = cards.flatMap { listOf(it.main, it.second) }
+
+        data class OfBlend(val cfg: FieldConfig) : Record {
+            override val cards = listOf(cfg)
+        }
+
+        data class OfSpecial(val cfg: SpecialConfig) : Record {
+            override val cards get() = cfg.cards
+        }
+    }
+
+    /** [readings]: a main and a second per card of [record], in order. */
     private class Inputs(
-        val cfg: FieldConfig,
+        val record: Record,
         val ambient: Ambient,
-        val main: ShownReading?,
-        val second: ShownReading?,
+        val readings: List<ShownReading?>,
         val visible: Boolean,
     ) {
-        /** [cfg] with the side each auto-switch value is on: what the field is drawn as now. */
-        val shown: FieldConfig =
-            cfg.copy(main = main?.id ?: cfg.main, second = second?.id ?: cfg.second)
+        /** The cards with the side each auto-switch value is on: what is drawn as now. */
+        val shown: List<FieldConfig> = record.cards.mapIndexed { i, card ->
+            card.copy(
+                main = readings.getOrNull(2 * i)?.id ?: card.main,
+                second = readings.getOrNull(2 * i + 1)?.id ?: card.second,
+            )
+        }
     }
 
     /**
-     * The record, and with each record its two reading flows, the style, the app settings, the
-     * profile, the theme, the language, the time zone and the clock setting, and the page. The
-     * theme, the zone and the clock setting are triggers only: the assembly reads them again.
+     * The record, and with each record the reading flows of its values, the style, the app
+     * settings, the profile, the theme, the language, the time zone and the clock setting, and the
+     * page. The theme, the zone and the clock setting are triggers only: the assembly reads them
+     * again.
+     *
+     * Where a specialty field has no room for its row, only its first card is drawn, so only that
+     * card's values are read. The others would hold up its first frame, and each change of them
+     * would send the same picture again and hold back the next number (KE-201).
      */
     private fun inputs(): Flow<Inputs> {
         val ambient = ambient()
         val visible = deps.page.visible(BOUND_TYPE_ID, view)
-        return deps.config.field(slot).flatMapLatest { cfg ->
-            combine(ambient, reading(cfg.main), reading(cfg.second), visible) { a, m, s, v ->
-                Inputs(cfg, a, m, s, v)
+        return record().flatMapLatest { record ->
+            val alone = record is Record.OfSpecial && !deps.engine.hasRoomForRow(resolved)
+            val read = if (alone) VALUES_PER_CARD else record.values.size
+            val readings = record.values.mapIndexed { i, id -> reading(id.takeIf { i < read }) }
+            combine(ambient, combine(readings) { it.toList() }, visible) { a, r, v ->
+                Inputs(record, a, r, v)
             }
         }
+    }
+
+    private fun record(): Flow<Record> = when (slot) {
+        is Slot -> deps.config.field(slot).map(Record::OfBlend)
+        is SpecialSlot -> deps.config.special(slot).map(Record::OfSpecial)
     }
 
     /** The style, the app settings, the profile, the language, and the triggers. */
@@ -321,7 +365,7 @@ class FieldSession(
 
     /** What changes the frame hard when it changes. */
     private data class Facts(
-        val cfg: FieldConfig,
+        val record: Record,
         val style: StyleSettings,
         val app: AppSettings,
         val profile: ProfileSnapshot?,
@@ -346,19 +390,19 @@ class FieldSession(
     )
 
     /** The last content whose assembly did not fail, and the record it was made from. */
-    private class Good(val cfg: FieldConfig, val content: FieldContent)
+    private class Good(val record: Record, val content: FieldContent)
 
     private class Assembled(
         val key: Key,
         val facts: Facts,
-        val mainKind: Any?,
-        val secondKind: Any?,
+        /** The kind of each reading. */
+        val kinds: List<Any?>,
         val visible: Boolean,
         val error: Throwable?,
         /** False while one of its values has not said anything yet. */
         val ready: Boolean = true,
         /** The record its content is of: not that of [facts] when the last good one stands in. */
-        val of: FieldConfig = facts.cfg,
+        val of: Record = facts.record,
     ) {
         val content: FieldContent get() = key.content
         val style: FieldStyle get() = key.style
@@ -367,27 +411,33 @@ class FieldSession(
 
     /**
      * One snapshot as content, style and palette. Pure and cheap, so each snapshot is assembled
-     * at once. A failed assembly keeps the shape: its content is the last good one, else
-     * `BLEND n` with `--`, and [Assembled.error] says the safe plan must draw it.
+     * at once. A failed assembly keeps the shape: its content is the last good one, else the
+     * field's own name with `--`, and [Assembled.error] says the safe plan must draw it.
      */
     private fun assemble(inputs: Inputs, sample: Boolean): Assembled {
         val a = inputs.ambient
         val theme = deps.theme.reread()
         val lang = LangRule.field(a.app, a.system, deps.locale.zone().id)
         val names = deps.fieldNames(lang)
+        val record = inputs.record
+        // A specialty field keeps its On tap and its Bell volume in the first card.
+        val first = record.cards.first()
         // The Blend's own settings over the style of all Blends (KE-199).
-        val look = a.style.withOwn(inputs.cfg.style)
-        val style = FieldAssembler.style(look, a.app, all = a.style, detail = inputs.cfg.zoneDetail)
+        val look = if (record is Record.OfBlend) a.style.withOwn(record.cfg.style) else a.style
+        val style = when (record) {
+            is Record.OfBlend ->
+                FieldAssembler.style(look, a.app, all = a.style, detail = record.cfg.zoneDetail)
+            is Record.OfSpecial -> FieldAssembler.specialStyle(look, a.app)
+        }
         val palette = FieldAssembler.palette(look, theme)
-        val facts = Facts(inputs.cfg, a.style, a.app, a.profile, theme, a.system, lang)
-        // By what is drawn: the placeholder opens its Blend (KE-119).
+        val facts = Facts(record, a.style, a.app, a.profile, theme, a.system, lang)
+        // By what is drawn: the placeholder opens its own page (KE-119).
         fun tapOn(content: FieldContent): FieldTap? = TapTargets.of(
-            inputs.cfg, slot, view.preview, unset = content is FieldContent.Unset,
+            first, slot, view.preview, unset = content is FieldContent.Unset,
             cell = resolved.metrics.key,
         )
         return try {
-            val main = beforeProfile(inputs.main, a.profile)
-            val second = beforeProfile(inputs.second, a.profile)
+            val readings = inputs.readings.map { beforeProfile(it, a.profile) }
             val ctx = AssembleCtx(
                 units = a.profile?.units ?: NO_PROFILE_UNITS,
                 zones = a.profile?.zones ?: NO_PROFILE_ZONES,
@@ -398,33 +448,65 @@ class FieldSession(
                 clock24h = deps.policies.clock24h.on(deps.locale),
                 zone = deps.locale.zone(),
             )
-            val content = if (sample) {
-                FieldAssembler.sample(slot, inputs.cfg, ctx)
-            } else {
-                FieldAssembler.content(slot, inputs.shown, main, second, ctx, view.preview, unit)
-            }
-            lastGood = Good(inputs.cfg, content)
-            val key = Key(
-                content, style, palette, tap = tapOn(content), tapIcon = TapMark.of(inputs.cfg),
-            )
+            val content = contentOf(inputs, readings, ctx, sample)
+            lastGood = Good(record, content)
+            val key = Key(content, style, palette, tap = tapOn(content), tapIcon = tapIcon(record))
+            val kinds = inputs.shown.flatMap { listOf(it.main, it.second) }
+                .zip(readings, ::kind)
             Assembled(
-                key, facts, kind(inputs.shown.main, main), kind(inputs.shown.second, second),
-                inputs.visible, error = null, ready = main != NOT_YET && second != NOT_YET,
+                key, facts, kinds, inputs.visible, error = null, ready = NOT_YET !in readings,
             )
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
             val good = lastGood
             val content = good?.content ?: FieldContent.Values(
-                name = FieldName(names.blend(slot.n), emptyList()),
+                name = FieldName(ownName(names), emptyList()),
                 icons = emptyList(),
                 main = MainText.Dashes,
                 second = null,
             )
             val key = Key(content, style, palette, failed = true, tap = tapOn(content))
-            Assembled(key, facts, FAILED, FAILED, inputs.visible, t, of = good?.cfg ?: inputs.cfg)
+            Assembled(
+                key, facts, listOf(FAILED), inputs.visible, t, of = good?.record ?: record,
+            )
         }
     }
+
+    private fun contentOf(
+        inputs: Inputs,
+        readings: List<Reading?>,
+        ctx: AssembleCtx,
+        sample: Boolean,
+    ): FieldContent = when (slot) {
+        is Slot -> if (sample) {
+            FieldAssembler.sample(slot, inputs.record.cards.single(), ctx)
+        } else {
+            FieldAssembler.content(
+                slot, inputs.shown.single(), readings[0], readings[1], ctx, view.preview, units[0],
+            )
+        }
+        is SpecialSlot -> {
+            val config = (inputs.record as Record.OfSpecial).cfg
+            if (sample) {
+                FieldAssembler.specialSample(slot, config, ctx, sign = RowSign.Look.of(view))
+            } else {
+                FieldAssembler.special(
+                    slot, config, inputs.shown, readings, ctx, units, view.preview,
+                )
+            }
+        }
+    }
+
+    /** `BLEND 3`, `SPECIALTY 2`. */
+    private fun ownName(names: FieldNames): String = when (slot) {
+        is Slot -> names.blend(slot.n)
+        is SpecialSlot -> names.special(slot.n)
+    }
+
+    /** A card of a specialty field has no room for the icon of its tap. */
+    private fun tapIcon(record: Record): TapIcon? =
+        (record as? Record.OfBlend)?.let { TapMark.of(it.cfg) }
 
     /**
      * Before the Karoo has sent the profile, a value with a unit has no number yet: its units are
@@ -477,19 +559,18 @@ class FieldSession(
     }
 
     /**
-     * How long [a] still waits for its numbers: a Blend that is not on the field yet, or whose
-     * values were just changed. The field keeps what it shows meanwhile. The time runs from the
-     * first look at that Blend, so a value that stays silent holds it up once.
+     * How long [a] still waits for its numbers: a field that is not on the page yet, or whose
+     * values were just changed. It keeps what it shows meanwhile. The time runs from the first
+     * look at that record, so a value that stays silent holds it up once.
      */
     private fun firstWait(a: Assembled): Long {
-        val cfg = a.facts.cfg
-        val shown = sent?.facts?.cfg
-        if (a.ready || shown != null && shown.main == cfg.main && shown.second == cfg.second) {
+        val record = a.facts.record
+        if (a.ready || sent?.facts?.record?.values == record.values) {
             waiting = null
             return 0
         }
-        val since = waiting?.takeIf { (of, _) -> of == cfg }?.second
-            ?: now().also { waiting = cfg to it }
+        val since = waiting?.takeIf { (of, _) -> of == record }?.second
+            ?: now().also { waiting = record to it }
         return since + deps.policies.firstWaitMs - now()
     }
 
@@ -498,8 +579,7 @@ class FieldSession(
         val last = sent ?: return Change.LOOK
         if (seenHidden != hiddenAtSend) return Change.LOOK
         if (a.key == last.key) return Change.NOTHING
-        val kinds = a.mainKind != last.mainKind || a.secondKind != last.secondKind
-        if (a.facts != last.facts || kinds) return Change.LOOK
+        if (a.facts != last.facts || a.kinds != last.kinds) return Change.LOOK
         return if (mainPart(a.content) != mainPart(last.content)) {
             Change.MAIN_VALUE
         } else {
@@ -510,6 +590,7 @@ class FieldSession(
     private fun mainPart(content: FieldContent): Any = when (content) {
         is FieldContent.Unset -> content
         is FieldContent.Values -> content.copy(second = null)
+        is FieldContent.Cards -> content.cards.map { it.copy(second = null) }
     }
 
     /** How a send ended. */
@@ -591,7 +672,7 @@ class FieldSession(
 
     /** [frame], drawn from [a], went out: the debug log gets it when it looks different. */
     private fun drew(a: Assembled, frame: FieldFrame) = trace.drew(
-        a.of, a.content, a.style, a.palette, frame.safe, a.key.tap, frame.plan,
+        a.of.cards, a.content, a.style, a.palette, frame.safe, a.key.tap, frame.plan,
     )
 
     // Plans.
@@ -655,7 +736,7 @@ class FieldSession(
         deps.log.count(slot, Counter.SAFE_PLAN)
         trace.failed(failed, t)
         val message = t.toString()
-        if (safeMessages.add(message)) deps.log.w("field.safe slot=${slot.n} $message")
+        if (safeMessages.add(message)) deps.log.w("field.safe ${slot.logged} $message")
     }
 
     /**
@@ -665,7 +746,7 @@ class FieldSession(
     private fun blank(): FieldFrame {
         if (!blankWritten) {
             blankWritten = true
-            deps.log.e("field.blank slot=${slot.n}")
+            deps.log.e("field.blank ${slot.logged}")
             deps.log.count(slot, Counter.BLANK)
         }
         return FieldFrame(
@@ -678,16 +759,18 @@ class FieldSession(
     // The preview.
 
     /**
-     * A still frame of the Blend's samples, or the unset tile, and a new one each time its look
-     * changes: the Blend's record, the style, the app settings, the profile, the theme or the
+     * A still frame of the field's samples, or the unset tile, and a new one each time its look
+     * changes: the field's record, the style, the app settings, the profile, the theme or the
      * language. No readings, no page, no idle resend. The Karoo keeps a page editor's views
      * while the rider is away in Doppio and stops them when the editor closes (device check
      * KE-106), so the session lives until then: a colour picked meanwhile reaches the field.
      */
     private suspend fun stills() {
         var shown: Key? = null
-        deps.config.field(slot)
-            .combine(ambient()) { cfg, a -> Inputs(cfg, a, null, null, visible = true) }
+        record()
+            .combine(ambient()) { record, a ->
+                Inputs(record, a, record.cards.flatMap { listOf(null, null) }, visible = true)
+            }
             .collectLatest { inputs ->
                 val a = assemble(inputs, sample = true)
                 if (a.key == shown) {
@@ -716,8 +799,11 @@ class FieldSession(
     }
 
     private companion object {
-        /** `BlendDataType` binds the page source to the data type id: it ignores this one. */
+        /** `DoppioDataType` binds the page source to the data type id: it ignores this one. */
         const val BOUND_TYPE_ID = ""
+
+        /** A main and a second. */
+        const val VALUES_PER_CARD = 2
 
         /** The SDK's own gate, in ms: it drops an update closer than this to the last one. */
         const val SDK_GATE_MS = 900L
@@ -745,12 +831,24 @@ class FieldSession(
 }
 
 /**
- * The spoken text of a frame: the name as drawn by [plan], its lines joined by a space, then the
- * shown texts as drawn, joined with ", ". For [content] with values: the main text and the second
- * value as the plan fitted it, none where it was dropped. For the unset tile: its hint lines.
- * Data: no new copy.
+ * The spoken text of a frame. A field of cards says each of them, the first one first, and before
+ * them the name on its sign where [plan] has one. Of one field it is the name as drawn by [plan],
+ * its lines joined by a space, then the shown texts as drawn, joined with ", ". For [content] with
+ * values: the main text and the second value as the plan fitted it, none where it was dropped. For
+ * the unset tile: its hint lines. Data: no new copy.
  */
 internal fun spoken(plan: FieldPlan, content: FieldContent): String {
+    if (content is FieldContent.Cards) {
+        val sign = plan.ops.filterIsInstance<DrawOp.Line>()
+            .filter { it.role == ColourRole.SignInk }.map { it.text }
+        // Where the row has no room, the first card is the field.
+        val cards = if (plan.cards.isEmpty()) {
+            listOf(spoken(plan, content.cards.first()))
+        } else {
+            plan.cards.zip(content.cards) { card, values -> spoken(card.plan, values) }
+        }
+        return (sign + cards).joinToString(". ")
+    }
     val name = plan.fit.name.split('\n').filter { it.isNotBlank() }
     val shown = when (content) {
         is FieldContent.Values -> listOfNotNull(mainText(content.main), plan.fit.secondText)
@@ -759,6 +857,7 @@ internal fun spoken(plan: FieldPlan, content: FieldContent): String {
             name.forEach { lines.remove(it) }
             listOf(lines.joinToString(" "))
         }
+        is FieldContent.Cards -> emptyList()
     }
     return (listOf(name.joinToString(" ")) + shown).filter { it.isNotEmpty() }.joinToString(", ")
 }

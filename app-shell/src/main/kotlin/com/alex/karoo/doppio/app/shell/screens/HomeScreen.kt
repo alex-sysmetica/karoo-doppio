@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.IconSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.gen.PictureIds
+import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
@@ -41,9 +42,9 @@ import com.alex.karoo.doppio.ui.kit.back
  * back pill and ◀ leave Doppio (KE-95: the page feels odd without the pill).
  *
  * Under the picture of the rider in the rider's colour, the app's name and its version; the rows
- * Fields, Style and Settings; the hint card while Doppio has not been on a ride page yet; then
- * the news card of the newest release, with its NEW badge while that release is unread. The page
- * lies on grey, its rows and the news card are white by day (KE-146).
+ * Fields, Specialty fields, Style and Settings; the hint card while Doppio has not been on a ride
+ * page yet; then the news card of the newest release, with its NEW badge while that release is
+ * unread. The page lies on grey, its rows and the news card are white by day (KE-146).
  */
 object HomeScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -84,6 +85,10 @@ object HomeScreen : Screen<BuildCtx> {
                 row(
                     ctx, "rFields", RowSlots.FIELDS, StringIds.FIELDS,
                     fieldsSub(ctx), ScreenId.FIELDS,
+                ),
+                row(
+                    ctx, "rSpecials", RowSlots.SPECIALS, StringIds.SPECIALTY_FIELDS,
+                    specialsSub(ctx), ScreenId.SPECIALS,
                 ),
                 row(
                     ctx, "rStyle", RowSlots.STYLE, StringIds.STYLE,
@@ -216,6 +221,16 @@ object HomeScreen : Screen<BuildCtx> {
             ctx.t.format(StringIds.HOME_FIELDS_SUB, ready)
         }
     }
+
+    /** How many of the places for specialty fields show one, counted as Fields counts. */
+    private fun specialsSub(ctx: BuildCtx): String {
+        val ready = ctx.ui.specials.count { it.pours(ctx.catalogue) }
+        return if (ready == 0) {
+            ctx.t[StringIds.HOME_SPECIALS_SUB_EMPTY]
+        } else {
+            ctx.t.format(StringIds.HOME_SPECIALS_SUB, ready)
+        }
+    }
 }
 
 /** The picture across the top. */
@@ -236,10 +251,10 @@ private const val VER_W = 126.0
 private const val VER_H = 30.0
 private const val VER_SIZE = 18.0
 
-/** The three rows from y 340, one under the other. */
+/** The four rows from y 340, one under the other. */
 private const val ROWS_Y = 340
 
-/** The cards 11 px under the rows: from y 660 while the three rows are 103 high. */
+/** The cards 11 px under the rows: from y 763 while the four rows are 103 high. */
 private const val CARDS_GAP = 11
 
 /**

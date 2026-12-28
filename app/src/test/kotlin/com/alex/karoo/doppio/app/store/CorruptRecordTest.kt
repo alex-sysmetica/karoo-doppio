@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -49,7 +50,7 @@ class CorruptRecordTest {
         assertEquals("", kv.values["field.1.bad"])
         assertEquals("7", kv.values["field.2.bad"])
         assertEquals(BAD, kv.values["app.bad"])
-        assertEquals(List(10) { FieldConfig() }, store.fields.value)
+        assertEquals(List(Blends.COUNT) { FieldConfig() }, store.fields.value)
         assertEquals(AppSettings(), store.app.value)
         assertEquals(Layout.HEADER, store.style.value.layout)
     }

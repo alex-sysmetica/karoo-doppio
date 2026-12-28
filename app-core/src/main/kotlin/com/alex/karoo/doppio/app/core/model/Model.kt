@@ -68,13 +68,12 @@ enum class ZoneDetail(val tenths: Boolean, val meter: Boolean) {
      * What a field of [layout] shows of this choice. Beside a Baseline main there is no room for
      * [BOTH], so it shows its tenths there; the choice stays stored, for a way back to Header.
      */
-    fun on(layout: Layout): ZoneDetail =
-        if (this == BOTH && layout == Layout.BASELINE) TENTHS else this
+    fun on(layout: Layout): ZoneDetail = if (layout == Layout.BASELINE) onOne() else this
 
-    companion object {
-        /** The choices a field of [layout] has. */
-        fun of(layout: Layout): List<ZoneDetail> = entries.filter { it.on(layout) == it }
-    }
+    /** What a card of a specialty field shows of it (KE-201), which has room for one as well. */
+    fun onCard(): ZoneDetail = onOne()
+
+    private fun onOne(): ZoneDetail = if (this == BOTH) TENTHS else this
 }
 
 /** The one test of an empty cup: no main value. A second value without a main stays empty. */
@@ -83,6 +82,44 @@ val FieldConfig.isEmpty: Boolean get() = main == null
 /** False when a stored value id is not in this build's catalogue. Such a field draws as unset. */
 fun FieldConfig.known(catalogue: Catalogue): Boolean =
     listOfNotNull(main, second).all { catalogue.byId(it) != null }
+
+/**
+ * One specialty field, stored under `special.<n>` (KE-201).
+ *
+ * [kind] absent: an empty place. [cards]: what each card shows, [Specials.CARDS] of them, the left
+ * one first. The left card stands alone where the field has no room for all, so the field's On tap
+ * and Bell volume are kept in it; the others have none, and no card has an icon of its tap.
+ * [names]: what a name becomes that is too long for its card.
+ */
+data class SpecialConfig(
+    val kind: SpecialId? = null,
+    val cards: List<FieldConfig> = List(Specials.CARDS) { FieldConfig() },
+    val names: CardNames = CardNames.SHORT,
+) {
+    init {
+        require(cards.size == Specials.CARDS) { "SpecialConfig: ${cards.size} cards" }
+    }
+}
+
+/**
+ * The style of a specialty field's cards side by side: that of all Blends, always laid out as
+ * Header, which cards so narrow are made for.
+ */
+fun StyleSettings.onCards(): StyleSettings = copy(layout = Layout.HEADER)
+
+/** A name too long for its card: a short one of its own, or the whole name in smaller text. */
+enum class CardNames { SHORT, SMALLER }
+
+/** [f] put in place of card [i]. */
+inline fun SpecialConfig.withCard(i: Int, f: (FieldConfig) -> FieldConfig): SpecialConfig =
+    copy(cards = cards.mapIndexed { n, card -> if (n == i) f(card) else card })
+
+/**
+ * Whether the place shows its field: a kind this build has, and a value it knows in each card.
+ * Any other draws as empty, and its record is not rewritten.
+ */
+fun SpecialConfig.pours(catalogue: Catalogue): Boolean =
+    kind in SpecialIds.OFFERED && cards.none { it.isEmpty || !it.known(catalogue) }
 
 /**
  * One style for all Blends, stored under `style`; a Blend may have its own value for any setting

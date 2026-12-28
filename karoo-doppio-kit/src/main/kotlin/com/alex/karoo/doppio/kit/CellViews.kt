@@ -11,7 +11,8 @@ import android.widget.RemoteViews
  * The top rows of the picture, the strip, always show at their own height. All rows below them,
  * the body, scale together into whatever the cell has left, bottom right corner on bottom right
  * corner. In a cell of the picture's size that is the picture, pixel for pixel; in a lower one,
- * and a cell may get lower between two frames, only the body is smaller.
+ * and a cell may get lower between two frames, only the body is smaller. A strip as high as the
+ * picture gets as low as the cell instead, from side to side: a picture that stays in one piece.
  *
  * The strip's height is its picture's own (`wrap_content`), so no call newer than the first
  * Android these apps run on is needed. Both pictures carry no density: the host's never scales

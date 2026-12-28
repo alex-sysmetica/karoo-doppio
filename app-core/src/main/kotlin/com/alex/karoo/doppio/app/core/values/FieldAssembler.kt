@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.NameProbe
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.Theme
@@ -27,15 +28,21 @@ import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.i18n.Strings
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.CardNames
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.FieldNameId
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
+import com.alex.karoo.doppio.app.core.model.onCards
+import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.values.PairUnit.Length
 import java.time.ZoneId
 
@@ -48,7 +55,8 @@ import java.time.ZoneId
  *   [MainText.Words], [Second.Missing] or [Second.Held], and the icons stay.
  * - Two durations in one Blend are written in the same unit ([PairUnit]), live and as samples.
  * - Names, `BLEND n` and the zone word come from [AssembleCtx.names], the field's own words from
- *   [AssembleCtx.fieldStrings], each as its table holds it: no case changes.
+ *   [AssembleCtx.fieldStrings], each as its table holds it: no case changes. Only the name on a
+ *   [RowSign] is put in capitals here, as the names of the values are: the app writes it "Trio".
  */
 object FieldAssembler {
     /**
@@ -66,31 +74,76 @@ object FieldAssembler {
         preview: Boolean = false,
         unit: PairUnit = PairUnit(),
     ): FieldContent {
-        val pair = pairOf(config, ctx.catalogue) ?: return unset(slot, ctx, taps = !preview)
-        val hours = pair.inHours(unit, lengthOf(pair.main, main), lengthOf(pair.second, second))
-        return values(
-            pair,
-            mainOf(pair.main, main ?: NOT_YET, ctx, hours),
-            pair.second?.let { secondOf(it, second ?: NOT_YET, ctx, hours, config.zoneDetail) },
-            ctx,
+        val pair = pairOf(config, ctx.catalogue)
+            ?: return unset(ctx.names.blend(slot.n), ctx, taps = !preview)
+        return live(pair, main, second, ctx, unit, config.zoneDetail)
+    }
+
+    /**
+     * The live specialty field (KE-201): each card as a Blend of its own, under the name it has on
+     * a card ([SpecialConfig.names]). An empty place, or one this build cannot draw whole
+     * ([pours]), is the same placeholder as an unset Blend.
+     *
+     * [shown]: the cards with the side each auto-switch value is on. [readings]: a main and a
+     * second per card, in order. [units]: one per card, kept from one content to the next. Where
+     * the row has no room, the first card has the field's name on a stripe ([RowSign]).
+     */
+    fun special(
+        slot: SpecialSlot,
+        config: SpecialConfig,
+        shown: List<FieldConfig>,
+        readings: List<Reading?>,
+        ctx: AssembleCtx,
+        units: List<PairUnit>,
+        preview: Boolean = false,
+    ): FieldContent {
+        val cards = cardsOf(config, shown, ctx)
+            ?: return unset(ctx.names.special(slot.n), ctx, taps = !preview)
+        val on = ctx.copy(names = CardFieldNames(ctx.names, config.names))
+        return FieldContent.Cards(
+            cards.mapIndexed { i, pair ->
+                val detail = config.cards[i].zoneDetail.onCard()
+                live(pair, readings[2 * i], readings[2 * i + 1], on, units[i], detail)
+            },
+            meters = metersOf(config),
+            sign = signOf(ctx, RowSign.Look.STRIPE),
         )
     }
 
+    /**
+     * [special] with samples. [focus]: the card a page is about, the others are faint. [sign]: how
+     * the field says its name where the row has no room. In small it has the short names, whatever
+     * the rider's choice: a long one would be too small to read.
+     */
+    fun specialSample(
+        slot: SpecialSlot,
+        config: SpecialConfig,
+        ctx: AssembleCtx,
+        focus: Int? = null,
+        sign: RowSign.Look = RowSign.Look.STRIPE,
+    ): FieldContent {
+        val cards = cardsOf(config, config.cards, ctx)
+            ?: return unset(ctx.names.special(slot.n), ctx, taps = false)
+        val names = if (sign == RowSign.Look.SMALL_ROW) CardNames.SHORT else config.names
+        val on = ctx.copy(names = CardFieldNames(ctx.names, names))
+        return FieldContent.Cards(
+            cards.mapIndexed { i, pair ->
+                sampled(config.cards[i], pair, on, config.cards[i].zoneDetail.onCard())
+            },
+            meters = metersOf(config),
+            focus = focus,
+            sign = signOf(ctx, sign),
+        )
+    }
+
+    private fun signOf(ctx: AssembleCtx, look: RowSign.Look) =
+        RowSign(ctx.fieldStrings[StringIds.TRIO].uppercase(), look)
+
     /** The blend's samples for a house blend, else the catalogue samples. */
     fun sample(slot: Slot, config: FieldConfig, ctx: AssembleCtx): FieldContent {
-        val pair = pairOf(config, ctx.catalogue) ?: return unset(slot, ctx, taps = false)
-        val blend = ctx.catalogue.blendOf(config.main, config.second)
-        val main = blend?.mainSample ?: pair.main.sample
-        val second = blend?.secondSample ?: pair.second?.sample
-        val hours = pair.inHours(PairUnit(), lengthOf(main), lengthOf(second))
-        return values(
-            pair,
-            mainSample(pair.main, main, ctx, hours),
-            pair.second?.let {
-                secondSample(it, second ?: it.sample, ctx, hours, config.zoneDetail)
-            },
-            ctx,
-        )
+        val pair = pairOf(config, ctx.catalogue)
+            ?: return unset(ctx.names.blend(slot.n), ctx, taps = false)
+        return sampled(config, pair, ctx, config.zoneDetail)
     }
 
     /**
@@ -182,6 +235,17 @@ object FieldAssembler {
         )
     }
 
+    /**
+     * The style of a specialty field ([onCards], KE-201), where [style] is that of all Blends. In
+     * a field so high that each card is a row of its own, a row is as a Blend there: it has
+     * [style] as it is ([FieldStyle.inRows]). Which card has a bar per zone is in its content
+     * ([FieldContent.Cards.meters]).
+     */
+    fun specialStyle(style: StyleSettings, app: AppSettings): FieldStyle {
+        val cards = style(style.onCards(), app)
+        return cards.copy(inRows = style(style, app).takeIf { it != cards })
+    }
+
     /** The colours of [style], as [FieldAssembler.style] gives the rest of it. */
     fun palette(style: StyleSettings, theme: Theme): PaletteSpec = PaletteSpec(
         theme = theme,
@@ -245,6 +309,66 @@ private fun lengthOf(def: ValueDef?, reading: Reading?): Length {
 private fun lengthOf(sample: Sample?): Length =
     (sample as? Sample.Duration)?.let { Length.Of(it.seconds) } ?: Length.None
 
+private fun live(
+    pair: ValuePair,
+    main: Reading?,
+    second: Reading?,
+    ctx: AssembleCtx,
+    unit: PairUnit,
+    detail: ZoneDetail,
+): FieldContent.Values {
+    val hours = pair.inHours(unit, lengthOf(pair.main, main), lengthOf(pair.second, second))
+    return values(
+        pair,
+        mainOf(pair.main, main ?: NOT_YET, ctx, hours),
+        pair.second?.let { secondOf(it, second ?: NOT_YET, ctx, hours, detail) },
+        ctx,
+    )
+}
+
+/** The samples of [config], the house blend's own where it is one. */
+private fun sampled(
+    config: FieldConfig,
+    pair: ValuePair,
+    ctx: AssembleCtx,
+    detail: ZoneDetail,
+): FieldContent.Values {
+    val blend = ctx.catalogue.blendOf(config.main, config.second)
+    val main = blend?.mainSample ?: pair.main.sample
+    val second = blend?.secondSample ?: pair.second?.sample
+    val hours = pair.inHours(PairUnit(), lengthOf(main), lengthOf(second))
+    return values(
+        pair,
+        mainSample(pair.main, main, ctx, hours),
+        pair.second?.let { secondSample(it, second ?: it.sample, ctx, hours, detail) },
+        ctx,
+    )
+}
+
+/** The catalogue rows of each card of [shown], or `null` where the place shows no field. */
+private fun cardsOf(
+    config: SpecialConfig,
+    shown: List<FieldConfig>,
+    ctx: AssembleCtx,
+): List<ValuePair>? {
+    if (!config.pours(ctx.catalogue)) return null
+    return shown.map { pairOf(it, ctx.catalogue) ?: return null }
+}
+
+/** The cards of [config] with a bar per zone beside the zone's number. */
+private fun metersOf(config: SpecialConfig): Set<Int> =
+    config.cards.indices.filter { config.cards[it].zoneDetail.onCard().meter }.toSet()
+
+/** The names on the cards of a specialty field. */
+private class CardFieldNames(private val names: FieldNames, private val how: CardNames) :
+    FieldNames by names {
+    override fun name(id: FieldNameId): FieldName = when (how) {
+        CardNames.SHORT -> names.card(id)
+        // No short step: Header draws a name that has none in the size that fits.
+        CardNames.SMALLER -> FieldName(names.name(id).full, emptyList())
+    }
+}
+
 /** `null`: the Blend is unset. */
 private fun pairOf(config: FieldConfig, catalogue: Catalogue): ValuePair? {
     if (config.isEmpty || !config.known(catalogue)) return null
@@ -252,9 +376,9 @@ private fun pairOf(config: FieldConfig, catalogue: Catalogue): ValuePair? {
     return ValuePair(main, config.second?.let(catalogue::byId))
 }
 
-/** The placeholder. [taps]: a tap on the field opens its Blend, and the hint says so. */
-private fun unset(slot: Slot, ctx: AssembleCtx, taps: Boolean): FieldContent = FieldContent.Unset(
-    name = FieldName(ctx.names.blend(slot.n), shorts = emptyList()),
+/** The placeholder. [taps]: a tap on the field opens its page, and the hint says so. */
+private fun unset(name: String, ctx: AssembleCtx, taps: Boolean): FieldContent = FieldContent.Unset(
+    name = FieldName(name, shorts = emptyList()),
     glyph = IconIds.DP_GLYPH,
     hint = ctx.fieldStrings[if (taps) StringIds.FIELD_HINT_TAP else StringIds.FIELD_HINT],
     hintShort = ctx.fieldStrings[
@@ -271,7 +395,7 @@ private fun values(
     main: MainText,
     second: Second?,
     ctx: AssembleCtx,
-): FieldContent = FieldContent.Values(
+): FieldContent.Values = FieldContent.Values(
     name = ctx.names.name(pair.main.fieldName),
     icons = pair.main.icons,
     main = main,

@@ -5,11 +5,11 @@ import com.alex.karoo.doppio.app.core.catalogue.HouseBlend
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
-import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Cup
 import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
@@ -33,7 +33,7 @@ import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * The screen `blends`, House blends: the catalogue's house blends in their categories on one
- * picker page, for the Blend of `ctx.route.slot`.
+ * picker page, for the Blend or the card of a specialty field its route names ([Cup]).
  *
  * Each blend is a card `b<k>`, `k` its place in the whole blend list, also while a filter shows
  * one category. The card shows the blend as a field, in the style of the Blend being filled, with
@@ -47,8 +47,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
  */
 object BlendsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
-        val slot = requireNotNull(ctx.route.slot) { "blends opened without a Blend" }
-        val field = ctx.ui.fields[slot.n - 1]
+        val cup = Cup.of(ctx.route)
+        val field = cup.of(ctx.ui)
         val catalogue = ctx.catalogue
         val categories = catalogue.blendCategories
         val current = catalogue.blendOf(field.main, field.second)
@@ -59,14 +59,14 @@ object BlendsScreen : Screen<BuildCtx> {
 
         fun cards(category: GroupDef, list: List<IndexedValue<HouseBlend>>) =
             list.mapIndexed { j, (k, blend) ->
-                card(ctx, slot, blend, k, k == cur, category, j, list.size)
+                card(ctx, cup, blend, k, k == cur, category, j, list.size)
             }
         return categoryPicker(
             ctx = ctx,
             bar = StringIds.BAR_HOUSE_BLENDS,
             categories = categories,
             noun = PluralIds.N_BLENDS,
-            lead = PickerItem(intro(ctx, slot), stop = null),
+            lead = PickerItem(intro(ctx, cup), stop = null),
             leadGap = INTRO_GAP,
             items = { category -> cards(category, byCategory[category.id].orEmpty()) },
             itemGap = CARD_GAP,
@@ -85,13 +85,16 @@ object BlendsScreen : Screen<BuildCtx> {
         )
     }
 
-    /** The text in front of the sections: it names the Blend being filled. No stop. */
-    private fun intro(ctx: BuildCtx, slot: Slot) = Text(
+    /** The text in front of the sections: it names what is being filled. No stop. */
+    private fun intro(ctx: BuildCtx, cup: Cup) = Text(
         id = ElementId("intro"),
         rect = Column.rect(INTRO_H),
         style = TextStyle.SMALL,
         lines = Lines.split(
-            ctx.t.format(StringIds.BLENDS_INTRO, slot.n),
+            when (cup) {
+                is Cup.Blend -> ctx.t.format(StringIds.BLENDS_INTRO, cup.slot.n)
+                is Cup.Card -> ctx.t[StringIds.TRIO_BLENDS_INTRO]
+            },
             TextStyle.SMALL,
             Dims.COL_W.toDouble(),
             ctx.measure,
@@ -104,7 +107,7 @@ object BlendsScreen : Screen<BuildCtx> {
      */
     private fun card(
         ctx: BuildCtx,
-        slot: Slot,
+        cup: Cup,
         blend: HouseBlend,
         k: Int,
         selected: Boolean,
@@ -131,7 +134,6 @@ object BlendsScreen : Screen<BuildCtx> {
             FieldTag.spoken(ctx, valueOf(ctx, blend.second), second),
             line,
         )
-        val said = listOf(Arg.Value(blend.main), Arg.Value(blend.second), Arg.Num(slot.n))
         return PickerItem(
             FieldCard(
                 id = id,
@@ -155,10 +157,8 @@ object BlendsScreen : Screen<BuildCtx> {
                     ctx.texts.positionOptionGroup(j + 1, n, ctx.t[category.name]),
                 ),
                 press = { c ->
-                    if (selected) {
-                        Outcome(pop = 1, say = Said(StringIds.SAID_KEPT, said))
-                    } else {
-                        c.editor.field(slot) {
+                    if (!selected) {
+                        cup.edit(c.editor) {
                             // A new zone starts with its number alone (KE-202).
                             it.copy(
                                 main = blend.main,
@@ -166,11 +166,24 @@ object BlendsScreen : Screen<BuildCtx> {
                                 zoneDetail = ZoneDetail.NONE,
                             )
                         }
-                        Outcome(pop = 1, say = Said(StringIds.SAID_POURED, said))
                     }
+                    Outcome(pop = 1, say = said(cup, blend, kept = selected))
                 },
             ),
         )
+    }
+
+    /** What a press says: the pair, and the Blend or the card it is in now. */
+    private fun said(cup: Cup, blend: HouseBlend, kept: Boolean): Said {
+        val pair = listOf(Arg.Value(blend.main), Arg.Value(blend.second))
+        return when (cup) {
+            is Cup.Blend -> Said(
+                if (kept) StringIds.SAID_KEPT else StringIds.SAID_POURED,
+                pair + Arg.Num(cup.slot.n),
+            )
+            is Cup.Card ->
+                Said(if (kept) StringIds.SAID_TRIO_KEPT else StringIds.SAID_TRIO_POURED, pair)
+        }
     }
 
     /** A value's name by the value-name rule. A house blend holds offered values only. */

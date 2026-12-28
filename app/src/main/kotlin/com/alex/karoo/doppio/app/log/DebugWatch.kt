@@ -60,6 +60,17 @@ class DebugWatch(
                         ownStyle(field)
                 }
             },
+            Part(config.specials) {
+                config.specials.value.mapIndexed { i, field ->
+                    val cards = field.cards.joinToString(" ") { card ->
+                        "${card.main?.value ?: "-"}+${card.second?.value ?: "-"}" +
+                            zoneDetail(card).orEmpty()
+                    }
+                    "set special=${i + 1} kind=${field.kind?.value ?: "-"} $cards " +
+                        "names=${field.names} tap=${field.cards.first().tap.value}" +
+                        volume(field.cards.first()).orEmpty()
+                }
+            },
             Part(config.style) { listOf("set ${config.style.value}") },
             Part(config.app) { listOf("set ${config.app.value}") },
             Part(config.state) { listOf("set ${config.state.value}") },

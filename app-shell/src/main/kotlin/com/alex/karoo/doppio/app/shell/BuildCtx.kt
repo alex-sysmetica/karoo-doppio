@@ -14,6 +14,8 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.NightNow
 import com.alex.karoo.doppio.app.core.model.NightRule
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.store.Editor
 import com.alex.karoo.doppio.ui.KitTexts
@@ -28,7 +30,7 @@ import com.alex.karoo.doppio.ui.ViewState
  * Everything a screen and a press may read: the app's context of the UI kit. Filled for one
  * stack entry; in tests the harness fills it from a fixture line.
  *
- * [ui]: the four store records. [route], [view]: the route and the picker view state of the
+ * [ui]: the store's records. [route], [view]: the route and the picker view state of the
  * entry being built. [t]: the app's texts in the app language. [valueNames]: the table value
  * names come from; English while Field names in English is on, else the app language. [names]:
  * the field names in the field-names language. [catalogue]: values, groups, house blends. [env]:
@@ -157,12 +159,16 @@ data class Env(
     val karooEnglish: Boolean = false,
 )
 
-/** The four stored records as one value: the ten Blends (Blend 1 first), style, app, state. */
+/**
+ * The stored records as one value: the Blends (Blend 1 first), style, app, state, and the places
+ * for specialty fields (the first one first).
+ */
 data class UiState(
     val fields: List<FieldConfig>,
     val style: StyleSettings,
     val app: AppSettings,
     val state: AppState,
+    val specials: List<SpecialConfig> = List(Specials.COUNT) { SpecialConfig() },
 )
 
 /**

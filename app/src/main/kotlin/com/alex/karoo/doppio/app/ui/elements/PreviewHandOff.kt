@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Shot
+import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.field.view.FieldSkeleton
@@ -33,9 +34,9 @@ internal class PreviewHandOff<F>(
         /** The planned field [frame] on [card], scaled and turned. */
         fun field(frame: F, card: CardLook, scale: Float, rotationDeg: Float)
 
-        /** The skeleton of a field still being planned in [theme], its [bones]. */
+        /** The [skeleton] of a field still being planned in [theme], scaled and turned. */
         fun skeleton(
-            bones: List<FieldSkeleton.Bone>,
+            skeleton: FieldSkeleton.Card,
             theme: Theme,
             scale: Float,
             rotationDeg: Float,
@@ -88,23 +89,36 @@ private val Shot.theme: Theme
     }
 
 /**
- * The skeleton's shapes for [shot]: its layout's, without the parts it does not draw, a Single
- * shot's second value and its icon, and the icons when Data icons is off.
+ * The skeleton for [shot]: its layout's shapes, or those of a row of cards or of one of them,
+ * without the parts it does not draw, a Single shot's second value and its icon, and the icons
+ * when Data icons is off.
  */
-internal fun skeletonOf(shot: FieldShot): List<FieldSkeleton.Bone> {
-    val values = shot.content as? FieldContent.Values
-    return FieldSkeleton.bones(
-        shot.style.layout,
-        second = values == null || values.second != null,
-        icons = shot.style.dataIcons,
-    )
+internal fun skeletonOf(shot: FieldShot): FieldSkeleton.Card {
+    val icons = shot.style.dataIcons
+    val content = shot.content
+    if (content is FieldContent.Cards) {
+        val seconds = content.cards.map { it.second != null }
+        val alone = shot.card?.let(seconds::getOrNull)
+        return if (alone == null) {
+            FieldSkeleton.row(seconds, icons)
+        } else {
+            FieldSkeleton.rowCard(alone, icons)
+        }
+    }
+    val second = content !is FieldContent.Values || content.second != null
+    return FieldSkeleton.card(FieldSkeleton.bones(shot.style.layout, second, icons))
 }
 
 /**
  * Whether [shot] on [card] has a skeleton while it is being planned: a field with a plan, on its
- * card, in the preview cell the skeleton is drawn for. The empty cup needs no plan, and a zone
- * chip has no card.
+ * card, in the cell the skeleton is drawn for: the preview cell, or a specialty field's. The
+ * empty cup needs no plan, and a zone chip has no card.
  */
-internal fun standsIn(shot: Shot, card: CardLook): Boolean =
-    card == CardLook.CARD && shot is FieldShot && shot.content != null &&
-        shot.cellKey == PreviewCell.KEY
+internal fun standsIn(shot: Shot, card: CardLook): Boolean {
+    if (card != CardLook.CARD || shot !is FieldShot) return false
+    return when (shot.content) {
+        null -> false
+        is FieldContent.Cards -> shot.cellKey == SpecialCell.KEY
+        else -> shot.cellKey == PreviewCell.KEY
+    }
+}

@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -42,14 +43,14 @@ class FieldsScreenTest {
         assertEquals(recorded, HomeFieldChecks.parity(ScreenId.FIELDS, FieldsScreen))
     }
 
-    /** Ten cards, Blend 1 first, each with a chevron and a preview of 174 px; ● opens it. */
+    /** Fifteen cards, Blend 1 first, each with a chevron and a preview of 174 px; ● opens it. */
     @Test
     fun everyBlendHasACardThatOpensIt() {
         val line = ScreenFixtures.line(en, "fields__filled")
         val ctx = line.ctx()
         val frame = FieldsScreen.build(ctx)
         val cards = frame.elements.filterIsInstance<FieldCard>()
-        assertEquals((0 until 10).map { "f$it" }, cards.map { it.id.id })
+        assertEquals((0 until Blends.COUNT).map { "f$it" }, cards.map { it.id.id })
         assertTrue(cards.all { it.chevron && it.previewW == 174 && !it.selected })
         assertEquals(StopId("f0"), frame.start)
         frame.stops.forEachIndexed { i, stop ->
@@ -143,7 +144,7 @@ class FieldsScreenTest {
         assertNotNull(ctx.catalogue.blendOf(house.main, house.second))
         val frame = FieldsScreen.build(HomeFieldChecks.measuredByLength(ctx))
         val cards = frame.elements.filterIsInstance<FieldCard>()
-        assertEquals((1..10).map { listOf("Blend $it") }, cards.map { it.sub })
+        assertEquals((1..15).map { listOf("Blend $it") }, cards.map { it.sub })
         assertEquals("Blend 1. Speed + Avg speed", frame.stops.first().spoken.label)
     }
 

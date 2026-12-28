@@ -293,7 +293,7 @@ class FixtureFilesTest {
             ),
             StateJson.differing(line.ui, after.ui),
         )
-        assertThrows(IllegalArgumentException::class.java) { editor.field(Slot(11)) { it } }
+        assertThrows(IllegalArgumentException::class.java) { editor.field(Slot(16)) { it } }
     }
 
     /** Only what the recorded press changed is written, so it also fits another state. */

@@ -18,9 +18,15 @@ import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.Fill
 import com.alex.karoo.doppio.app.core.field.FitInfo
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
+import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.field.MainTone
+import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.PlacedCard
 import com.alex.karoo.doppio.app.core.field.PlanCase
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
@@ -30,6 +36,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringsJa
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsPl
 import com.alex.karoo.doppio.app.core.i18n.gen.StringsUk
 import com.alex.karoo.doppio.app.core.model.IconId
+import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.BaselineIconIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
@@ -56,9 +63,9 @@ import kotlin.math.max
  *
  * - `<case id>__<light|dark>.png`: each line in both themes, at the plan's size, on the theme's
  *   `Cell` colour, then the plan. Named as the reference PNGs they are compared with.
- * - `marks/`: the icon checks and the glyph strokes no recorded plan holds (see [marks] and
- *   [strokes]), as PNGs for the eye. They are no plan case, so they sit below the folder the
- *   comparison reads.
+ * - `marks/`: the icon checks, the glyph strokes and the placed cards no recorded plan holds (see
+ *   [marks], [strokes] and [cards]), as PNGs for the eye. They are no plan case, so they sit below
+ *   the folder the comparison reads.
  * - `DONE` with what it painted and checked, or `FAILED` with the error.
  *
  * Every plan is also rendered through [FieldBitmaps] into a bitmap reused per size, and that
@@ -127,12 +134,14 @@ object PlanPaintLab {
         check(count > 0) { "$PLANS holds no plan" }
         val marks = marks(File(outDir, MARKS))
         val strokes = strokes(File(outDir, MARKS), painter)
+        val cards = cards(File(outDir, MARKS), painter)
         val views = ViewChecks(context, fonts, File(outDir, VIEWS)).run(previews)
         return listOf(
             "$count PNGs, each line of $PLANS in both themes ($unset of them unset tiles)",
             bitmaps.summary(),
             marks,
             strokes,
+            cards,
             views,
         ).joinToString("\n")
     }
@@ -420,6 +429,46 @@ object PlanPaintLab {
         return "Strokes: " + found.joinToString("; ")
     }
 
+    /**
+     * A card of a row at its place and at half its size, one whose ink reaches past its edges, and
+     * a line that reads upwards at 45° from its origin: the ink of each must be where the plan
+     * says, to a pixel.
+     */
+    private fun cards(dir: File, painter: FieldPainter): String {
+        dir.mkdirs()
+        val palette = FieldPalette.of(LAB_PALETTE, ColourTableGen, FieldTokensGen)
+        fun plan(ops: List<DrawOp>, cards: List<PlacedCard> = emptyList()) =
+            FieldPlan(GLYPH_SHEET, GLYPH_SHEET, ops, NO_FIT, 0, cards)
+
+        val box = plan(listOf(DrawOp.Box(10.0, 20.0, 90.0, 60.0, 0.0, ColourRole.Text)))
+        val placed = GlyphSheet(painter)
+        placed.draw(plan(emptyList(), listOf(PlacedCard(30, box, y = 50, scale = 0.5))), palette)
+        val at = placed.inkBox()
+        check(at == listOf(35.0, 60.0, 75.0, 80.0)) { "a card at half its size inks $at" }
+        placed.save(File(dir, "card-half-size.png"))
+
+        val past = plan(listOf(DrawOp.Box(-10.0, 20.0, 90.0, 60.0, 0.0, ColourRole.Text)))
+        val small = PlacedCard(30, past.copy(w = 80, h = 50), y = 50)
+        val cut = GlyphSheet(painter)
+        cut.draw(plan(emptyList(), listOf(small)), palette)
+        val left = cut.inkBox()
+        check(left == listOf(30.0, 70.0, 110.0, 100.0)) { "a card cut at its edges inks $left" }
+        cut.save(File(dir, "card-cut.png"))
+
+        val turned = GlyphSheet(painter)
+        val line = DrawOp.Line(
+            "TRIO", 60.0, 180.0, 60.0, Face.CHIP, ColourRole.Text, turnDeg = -45.0,
+        )
+        turned.draw(plan(listOf(line)), palette)
+        val (l, t, r, b) = turned.inkBox()
+        check(t < 180 - 60 && r > 60 + 60 && l < 60 && b <= 181) {
+            "a line turned by -45° inks $l, $t, $r, $b"
+        }
+        turned.save(File(dir, "line-turned.png"))
+        return "Cards: one at half its size inks $at, one cut at its edges $left; a line turned " +
+            "by -45° inks $l, $t, $r, $b"
+    }
+
     private fun glyph(scaleY: Double, stroke: Double) = DrawOp.Glyph(
         GLYPH, GLYPH_X, GLYPH_BASELINE, GLYPH_SIZE, ColourRole.Text, scaleY, stroke = stroke,
     )
@@ -431,6 +480,11 @@ object PlanPaintLab {
         fun draw(ops: List<DrawOp>) {
             bitmap.eraseColor(Color.TRANSPARENT)
             painter.drawOps(Canvas(bitmap), ops) { INK }
+        }
+
+        fun draw(plan: FieldPlan, palette: FieldPalette) {
+            bitmap.eraseColor(Color.TRANSPARENT)
+            painter.draw(Canvas(bitmap), plan, palette)
         }
 
         /** The inked pixels' box: left, top, right, bottom, the last two one past the ink. */
@@ -535,6 +589,11 @@ object PlanPaintLab {
         secondBaseline = null,
         labelTop = null,
         iconY = null,
+    )
+
+    private val LAB_PALETTE = PaletteSpec(
+        Theme.LIGHT, ColourIds.KAROO, Highlight.MAIN, ZoneColours.SHADES, ZoneTint.ALWAYS_COLOUR,
+        MainTone.DEFAULT,
     )
 
     private const val MS = 1000.0

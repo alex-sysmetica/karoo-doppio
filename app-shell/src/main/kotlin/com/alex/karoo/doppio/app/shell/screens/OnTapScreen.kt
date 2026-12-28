@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Cup
 import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.TapIcons
@@ -48,7 +49,7 @@ import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
- * The screen `onTap`, a Blend's On tap, opened by the On tap row of its page (KE-38): the five
+ * The screen `onTap`, a field's On tap, opened by the On tap row of its page (KE-38): the five
  * choices of [TapIds.OFFERED], None first, the one stored with the tick. ● stores a choice and
  * goes back to the Blend, as a value picker does; only a new pick of Ring the bell stays: it turns
  * the field's bell on and brings its example and its settings ([bell], KE-167). The page lies on
@@ -57,21 +58,27 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * bottom say what a tap on the field does and that it costs the field the Karoo's long-press
  * during a ride, which None keeps.
  *
+ * A specialty field has the page too (KE-201): its first card keeps the choice. No card has a bell
+ * icon, so of the bell's settings it has Bell volume alone.
+ *
  * A tap text this build does not know reads as None ([TapIds.OFFERED]), so one of the five is
  * always ticked.
  */
 object OnTapScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
-        val slot = requireNotNull(ctx.route.slot) { "The screen onTap needs a slot" }
-        val stored = ctx.ui.fields[slot.n - 1].tap
+        val cup = Cup.of(ctx.route)
+        val stored = cup.of(ctx.ui).tap
         val current = stored.takeIf { it in TapIds.OFFERED } ?: TapIds.NONE
         val title = ctx.t[StringIds.ON_TAP]
         return menuPage(ctx, ctx.texts.upper(title), top = Dims.TEXT_TOP, exit = ctx.root) {
             val items = TapIds.OFFERED.mapIndexed { k, tap ->
-                item(ctx, slot, tap, tap == current, k, title)
+                item(ctx, cup, tap, tap == current, k, title)
             }
             optionList(this, items, gap = OPTION_GAP)
-            if (current == TapIds.RING_BELL) bell(this, ctx, slot)
+            if (current == TapIds.RING_BELL) {
+                if (cup is Cup.Blend) bell(this, ctx, cup)
+                volume(this, ctx, cup)
+            }
             moreActions(this, ctx)
             // The More actions card leaves an option's gap after it too.
             y += HELP_GAP - OPTION_GAP
@@ -84,41 +91,39 @@ object OnTapScreen : Screen<BuildCtx> {
     /**
      * The field's bell, under the options while Ring the bell is the choice: the example field
      * ([example]), the switch Show the bell (`FieldConfig.tapIcon`), while it is on Bell colour
-     * with its strip (`FieldConfig.tapIconColour`), and Bell volume ([volume]). ● stores each, the
-     * page stays and the example follows.
+     * with its strip (`FieldConfig.tapIconColour`). ● stores each, the page stays and the example
+     * follows. Bell volume ([volume]) comes after them.
      */
-    private fun bell(col: Column<BuildCtx>, ctx: BuildCtx, slot: Slot) {
-        example(col, ctx, slot)
-        val config = ctx.ui.fields[slot.n - 1]
+    private fun bell(col: Column<BuildCtx>, ctx: BuildCtx, cup: Cup.Blend) {
+        example(col, ctx, cup.slot)
+        val config = cup.of(ctx.ui)
         val row = switchItem(
             ctx, "bellIcon", ctx.t[StringIds.TAP_BELL_ICON], ctx.t[StringIds.TAP_BELL_ICON_HELP],
             on = config.tapIcon,
-        ) { c -> c.editor.field(slot) { it.copy(tapIcon = !it.tapIcon) } }
+        ) { c -> cup.edit(c.editor) { it.copy(tapIcon = !it.tapIcon) } }
         rowList(col, listOf(row), gap = OPTION_GAP, toggleWords = false)
-        if (config.tapIcon) colour(col, ctx, slot)
-        volume(col, ctx, slot)
+        if (config.tapIcon) colour(col, ctx, cup)
     }
 
     /** Bell colour: its name over its strip. */
-    private fun colour(col: Column<BuildCtx>, ctx: BuildCtx, slot: Slot) {
-        val config = ctx.ui.fields[slot.n - 1]
+    private fun colour(col: Column<BuildCtx>, ctx: BuildCtx, cup: Cup) {
         val name = ctx.t[StringIds.TAP_BELL_COLOUR]
         settingLabel(col, ctx, "l-bellColour", name, SETTING_LABEL_GAP)
         val colours = TapIconColour.entries
         greyStrip(
             col, ctx, "bellColour", name,
             words = colours.map { ctx.t[wordOf(it)] },
-            current = colours.indexOf(config.tapIconColour),
+            current = colours.indexOf(cup.of(ctx.ui).tapIconColour),
             gapAfter = STRIP_GAP,
-        ) { c, k -> c.editor.field(slot) { it.copy(tapIconColour = colours[k]) } }
+        ) { c, k -> cup.edit(c.editor) { it.copy(tapIconColour = colours[k]) } }
     }
 
     /**
      * Bell volume (`FieldConfig.bellVolume`, KE-196): its name, a line that says what a step
-     * changes, and a strip of the eight steps of [BellVolume]. It stands with the switch off too: the
-     * bell rings without its icon. A pick makes no sound.
+     * changes, and a strip of the eight steps of [BellVolume]. It stands with the switch off too:
+     * the bell rings without its icon. A pick makes no sound.
      */
-    private fun volume(col: Column<BuildCtx>, ctx: BuildCtx, slot: Slot) {
+    private fun volume(col: Column<BuildCtx>, ctx: BuildCtx, cup: Cup) {
         val name = ctx.t[StringIds.TAP_BELL_VOLUME]
         settingLabel(col, ctx, "l-bellVolume", name, SETTING_HELP_GAP)
         settingHelp(
@@ -128,9 +133,9 @@ object OnTapScreen : Screen<BuildCtx> {
         greyStrip(
             col, ctx, "bellVolume", name,
             words = steps.map { it.toString() },
-            current = steps.indexOf(ctx.ui.fields[slot.n - 1].bellVolume),
+            current = steps.indexOf(cup.of(ctx.ui).bellVolume),
             gapAfter = STRIP_GAP,
-        ) { c, k -> c.editor.field(slot) { it.copy(bellVolume = steps[k]) } }
+        ) { c, k -> cup.edit(c.editor) { it.copy(bellVolume = steps[k]) } }
     }
 
     /**
@@ -215,7 +220,7 @@ object OnTapScreen : Screen<BuildCtx> {
 
     private fun item(
         ctx: BuildCtx,
-        slot: Slot,
+        cup: Cup,
         tap: TapId,
         selected: Boolean,
         k: Int,
@@ -250,7 +255,7 @@ object OnTapScreen : Screen<BuildCtx> {
                     ctx.texts.positionOptionIn(k + 1, TapIds.OFFERED.size, title),
                 ),
                 press = { c ->
-                    if (!selected) c.editor.field(slot) { it.picked(tap) }
+                    if (!selected) cup.edit(c.editor) { it.picked(tap) }
                     when {
                         tap == TapIds.RING_BELL && !selected -> null
                         c.root -> Outcome(leave = true)

@@ -12,7 +12,12 @@ import com.alex.karoo.doppio.app.core.model.IconId
  * [headerBandPx] is `ceil(B)`, with `B` the largest ink bottom among the header ops. It is 0 for
  * an unset tile, and when the main value's ink top is above `B`. A glyph's ink includes its
  * [DrawOp.Glyph.stroke]. A layout object writes 0, and `FieldEngine` replaces it in every plan it
- * returns. 0 means "do not split".
+ * returns. 0 means "do not split". A row of cards, or a card with the row's stripe over it, has
+ * its whole height: its picture never splits, and gets lower as one.
+ *
+ * [cards]: the cards of a specialty field (KE-201), each a plan of its own that is drawn before
+ * [ops], from its [PlacedCard.x] on; empty for every other field. The field is one card to its
+ * host, as any other: [ops] has the lines between them.
  */
 data class FieldPlan(
     val w: Int,
@@ -20,6 +25,20 @@ data class FieldPlan(
     val ops: List<DrawOp>,
     val fit: FitInfo,
     val headerBandPx: Int,
+    val cards: List<PlacedCard> = emptyList(),
+)
+
+/**
+ * One card of a field: its left edge [x] and its top [y] in px of the field, and what is drawn in
+ * it, at [alpha] from 0 to 1 and [scale] times its size. [plan] alone is a field as any other: its
+ * ink ends at the card's edges, as a field's does where its picture ends.
+ */
+data class PlacedCard(
+    val x: Int,
+    val plan: FieldPlan,
+    val alpha: Double = 1.0,
+    val y: Int = 0,
+    val scale: Double = 1.0,
 )
 
 /**
@@ -50,7 +69,8 @@ data class FieldPlan(
  *   `stroke × scaleY / 2` above and below; its advance stays. 0 is a plain fill.
  * - [DrawOp.Line] is a run of text in a label face. It is not the style enum
  *   `com.alex.karoo.doppio.app.core.field.Line`. [DrawOp.Line.outline] is the stroke that
- *   makes a chip's bold heavier.
+ *   makes a chip's bold heavier. [DrawOp.Line.turnDeg] turns it about its own origin, clockwise
+ *   on screen.
  * - [Box.alpha] below 1 dims a box (the meter bars above the current zone).
  * - [Icon] is the icon [Icon.id] in a square of [Icon.box] px with its top-left corner at
  *   ([Icon.x], [Icon.y]).
@@ -76,6 +96,7 @@ sealed interface DrawOp {
         val face: Face,
         val role: ColourRole,
         val outline: Double = 0.0,
+        val turnDeg: Double = 0.0,
     ) : DrawOp
 
     data class Box(
@@ -88,7 +109,7 @@ sealed interface DrawOp {
         val alpha: Double = 1.0,
     ) : DrawOp
 
-    /** The compact slash. */
+    /** The compact slash, and the slanted shapes of a [RowSign]. */
     data class Poly(val pts: List<Double>, val role: ColourRole) : DrawOp
 
     data class Icon(
@@ -139,6 +160,21 @@ sealed interface ColourRole {
     data object Secondary : ColourRole
 
     data object Cell : ColourRole
+
+    /** The line between two cards of a row ([FieldPlan.cards]): the colour of a card's border. */
+    data object CardEdge : ColourRole
+
+    /** The stripe or the banner of a [RowSign]: the rider's colour. */
+    data object Sign : ColourRole
+
+    /** The edge of a [RowSign]'s stripe, a little darker, as a zone chip's. */
+    data object SignRim : ColourRole
+
+    /** The name on a [RowSign]. */
+    data object SignInk : ColourRole
+
+    /** The mountains behind a [RowSign]'s banner, under their ridge, which is [Sign]. */
+    data object SignHills : ColourRole
 
     data object DialTrack : ColourRole
 

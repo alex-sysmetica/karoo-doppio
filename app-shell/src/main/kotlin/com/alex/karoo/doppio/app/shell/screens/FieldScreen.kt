@@ -1,48 +1,35 @@
 package com.alex.karoo.doppio.app.shell.screens
 
-import com.alex.karoo.doppio.app.core.catalogue.ValueDef
-import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
-import com.alex.karoo.doppio.app.core.model.IconSlot
-import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
-import com.alex.karoo.doppio.app.core.model.StringId
-import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.model.isEmpty
-import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Cup
 import com.alex.karoo.doppio.app.shell.FieldSizes
-import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.RowSlots
-import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.FieldTag
-import com.alex.karoo.doppio.app.shell.blocks.PanelLine
-import com.alex.karoo.doppio.app.shell.blocks.buttonLink
+import com.alex.karoo.doppio.app.shell.blocks.PairShown
+import com.alex.karoo.doppio.app.shell.blocks.STAGE_H
+import com.alex.karoo.doppio.app.shell.blocks.clearPill
 import com.alex.karoo.doppio.app.shell.blocks.exampleLabel
-import com.alex.karoo.doppio.app.shell.blocks.navItem
+import com.alex.karoo.doppio.app.shell.blocks.openRow
+import com.alex.karoo.doppio.app.shell.blocks.pairRows
+import com.alex.karoo.doppio.app.shell.blocks.sizeStage
+import com.alex.karoo.doppio.app.shell.blocks.tapRow
 import com.alex.karoo.doppio.app.shell.inShort
-import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.app.shell.styleOf
-import com.alex.karoo.doppio.ui.ElementId
-import com.alex.karoo.doppio.ui.MarkIds
-import com.alex.karoo.doppio.ui.Outcome
-import com.alex.karoo.doppio.ui.Panel
-import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
-import com.alex.karoo.doppio.ui.TouchTarget
 import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.blocks.rowList
-import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
-import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * The screen `field`: one Blend, the slot of its route. Its field on the drafting panel, at the
@@ -59,153 +46,24 @@ import com.alex.karoo.doppio.ui.kit.Speak
 object FieldScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
         val slot = requireNotNull(ctx.route.slot) { "The screen field needs a slot" }
-        val config = ctx.ui.fields[slot.n - 1]
-        val known = config.known(ctx.catalogue)
-        val main = config.main?.takeIf { known }?.let(ctx.catalogue::byId)
-        val second = config.second?.takeIf { known }?.let(ctx.catalogue::byId)
+        val pair = PairShown(ctx, Cup.Blend(slot))
         val title = ctx.t.format(StringIds.BAR_BLEND_N, slot.n)
         return menuPage(ctx, title, top = TOP, exit = ctx.root) {
-            example(this, ctx, slot, main, second)
-            rowList(
-                this,
-                listOfNotNull(
-                    blendRow(ctx, slot, main, second),
-                    mainRow(ctx, slot, main),
-                    secondRow(ctx, slot, main, second),
-                    if (main == null) null else styleRow(ctx, slot, config),
-                    tapRow(ctx, slot, config.tap),
-                ),
-                gap = 0,
-            )
+            val config = pair.cup.of(ctx.ui)
+            val shot = Samples.ofSlot(ctx, slot)
+            val spoken = exampleLabel(ctx, shot, pair.main, pair.second)
+            sizeStage(this, ctx, shot, FieldSizes, STAGE_H, spoken)
+            val style = if (pair.main == null) null else styleRow(ctx, slot, config)
+            val rows = pairRows(ctx, pair) + listOfNotNull(style, tapRow(ctx, pair.cup))
+            rowList(this, rows, gap = 0)
             y += AFTER_TAP
-            if (!config.isEmpty) clear(this, ctx, slot)
-            start = StopId(if (main == null) "rBlend" else "rMain")
+            if (!config.isEmpty) {
+                // The style of its own goes with it.
+                clearPill(this, ctx) { c -> c.editor.field(slot) { FieldConfig() } }
+            }
+            start = StopId(if (pair.main == null) "rBlend" else "rMain")
         }.copy(onGrey = true)
     }
-
-    /**
-     * The Blend's field in the middle of the drafting panel, or the empty cup. A tap on the panel
-     * shows the field at its next size ([FieldSizes]), which the page forgets when the rider goes
-     * back; a line at the panel's bottom says so. The empty cup has one size, no tap and no line.
-     */
-    private fun example(
-        col: Column<BuildCtx>,
-        ctx: BuildCtx,
-        slot: Slot,
-        main: ValueDef?,
-        second: ValueDef?,
-    ) {
-        val shot = Samples.ofSlot(ctx, slot)
-        val steps = shot.content != null
-        val key = if (steps) FieldSizes.known(ctx.view.example) else shot.cellKey
-        val panel = Column.rect(PANEL_H, x = 0.0, w = Dims.SCREEN_W.toDouble())
-        val id = ElementId("ex")
-        // The largest field ends 10 px over the line's box.
-        val hint = if (steps) PanelLine(ctx, ctx.t[StringIds.FIELD_RESIZE_HINT]) else null
-        col.add(
-            Panel(
-                id = id,
-                rect = panel,
-                // The column moves the panel to its place, and it with it.
-                inner = FieldStage(
-                    id = ElementId("${id.id}.inner"),
-                    rect = panel.copy(h = PANEL_H - (hint?.room ?: 0.0)),
-                    shot = shot.copy(cellKey = key),
-                    next = shot.copy(cellKey = FieldSizes.after(key)).takeIf { steps },
-                    scale = FieldSizes.scaleOf(key),
-                    animated = !ctx.ui.app.reduceAnimation,
-                ),
-                spoken = Speak.image(exampleLabel(ctx, shot, main, second)),
-                shadow = false,
-            ),
-            AFTER_PANEL,
-        )
-        if (hint == null) return
-        col.put(hint.on(panel.copy(y = TOP.toDouble()), "exHint"))
-        col.touch(
-            TouchTarget(id) { c ->
-                Outcome(view = c.view.copy(example = FieldSizes.after(key)))
-            },
-        )
-    }
-
-    /** House blend: the pair's category and line when it is one, else Pour a ready pair. */
-    private fun blendRow(
-        ctx: BuildCtx,
-        slot: Slot,
-        main: ValueDef?,
-        second: ValueDef?,
-    ): PickerItem<BuildCtx> {
-        val blend = main?.let { ctx.catalogue.blendOf(it.id, second?.id) }
-        val sub: String
-        val spoken: String
-        if (blend == null) {
-            sub = ctx.t[StringIds.FIELD_HOUSE_BLEND_SUB]
-            spoken = ctx.t[StringIds.FIELD_HOUSE_BLEND_LABEL_EMPTY]
-        } else {
-            val category =
-                ctx.t[ctx.catalogue.blendCategories.first { it.id == blend.category }.name]
-            val line = ctx.t[blend.line]
-            sub = ctx.t.format(StringIds.JOIN_DOT, category, line)
-            spoken = ctx.t.format(StringIds.FIELD_HOUSE_BLEND_LABEL, category, line)
-        }
-        return row(
-            ctx, "rBlend", RowSlots.HOUSE_BLEND, StringIds.ROW_HOUSE_BLEND, sub, spoken,
-            Route(ScreenId.BLENDS, slot = slot),
-        )
-    }
-
-    /** Main value: the value's name, else Empty. An auto-switch value has its tag. */
-    private fun mainRow(ctx: BuildCtx, slot: Slot, main: ValueDef?): PickerItem<BuildCtx> {
-        val sub = main?.let { ctx.valueNames[it.name] } ?: ctx.t[StringIds.EMPTY]
-        val said = main?.let { FieldTag.spoken(ctx, it, sub) } ?: sub
-        return row(
-            ctx, "rMain", RowSlots.MAIN_VALUE, StringIds.MAIN_VALUE, sub,
-            ctx.t.format(StringIds.FIELD_MAIN_LABEL, said),
-            Route(ScreenId.PICK_VALUE, slot = slot, role = PickRole.MAIN),
-            tag = FieldTag.of(main),
-        )
-    }
-
-    /**
-     * Second value: the value's name, else Single shot after a main value, else Empty. An
-     * auto-switch value has its tag.
-     */
-    private fun secondRow(
-        ctx: BuildCtx,
-        slot: Slot,
-        main: ValueDef?,
-        second: ValueDef?,
-    ): PickerItem<BuildCtx> {
-        val (sub, said) = when {
-            second != null ->
-                ctx.valueNames[second.name].let { it to FieldTag.spoken(ctx, second, it) }
-            main != null ->
-                ctx.t[StringIds.SINGLE_SHOT] to ctx.t[StringIds.FIELD_SECOND_SINGLE_LABEL]
-            else -> ctx.t[StringIds.EMPTY].let { it to it }
-        }
-        return row(
-            ctx, "rSec", RowSlots.SECOND_VALUE, StringIds.SECOND_VALUE, sub,
-            ctx.t.format(StringIds.FIELD_SECOND_LABEL, said),
-            Route(ScreenId.PICK_VALUE, slot = slot, role = PickRole.SECOND),
-            tag = FieldTag.of(second),
-        )
-    }
-
-    /** A row that opens [to]. */
-    private fun row(
-        ctx: BuildCtx,
-        id: String,
-        icon: IconSlot,
-        title: StringId,
-        sub: String,
-        spoken: String,
-        to: Route,
-        tag: FieldTag? = null,
-    ): PickerItem<BuildCtx> =
-        navItem(ctx, id, ctx.t[title], sub.ifEmpty { null }, spoken, icon.ref(), tag = tag) {
-            Outcome(go = to)
-        }
 
     /**
      * Style (KE-199): Same as all fields, or for a Blend with a style of its own its layout and its
@@ -220,45 +78,17 @@ object FieldScreen : Screen<BuildCtx> {
         val sub = if (tag == null) ctx.t[StringIds.STYLE_SAME] else
             ctx.inShort(ctx.styleOf(slot), single = config.second == null)
         val title = ctx.t[StringIds.STYLE]
-        return row(
+        return openRow(
             ctx, "rStyle", RowSlots.STYLE, StringIds.STYLE, sub,
             ctx.texts.joinPeriod(tag?.spoken(ctx, title) ?: title, sub),
             Route(ScreenId.STYLE, slot = slot),
             tag = tag,
         )
     }
-
-    /** On tap: the choice stored, which opens the On tap picker (KE-38). */
-    private fun tapRow(ctx: BuildCtx, slot: Slot, tap: TapId): PickerItem<BuildCtx> {
-        val sub = ctx.t[OnTapScreen.nameOf(tap)]
-        return row(
-            ctx, "rTap", RowSlots.ON_TAP, StringIds.ON_TAP, sub,
-            ctx.texts.joinPeriod(ctx.t[StringIds.ON_TAP], sub),
-            Route(ScreenId.ON_TAP, slot = slot),
-        )
-    }
-
-    /**
-     * Clear: empties the Blend, its style with it, stays, and says so. Gone after it, so the focus
-     * falls back. A pill with the bin and its word ([buttonLink]), a look chosen on the Karoo
-     * itself.
-     */
-    private fun clear(col: Column<BuildCtx>, ctx: BuildCtx, slot: Slot) {
-        val text = ctx.t[StringIds.CLEAR_THIS_FIELD]
-        buttonLink(col, "clear", text, PillWord.CLEAR, MarkIds.BIN) { c ->
-            c.editor.field(slot) { FieldConfig() }
-            Outcome(say = Said(StringIds.SAID_CLEARED))
-        }
-    }
 }
 
-/**
- * The drafting panel fills the page from the title bar to the line over the first row, which is
- * 2 px high, and from side to side (KE-146).
- */
+/** The drafting panel starts right under the title bar. */
 private const val TOP = Dims.BAR_H
-private const val PANEL_H = 232.0
-private const val AFTER_PANEL = 2
 
 /** Under On tap, over Clear: 24 px (was 16). */
 private const val AFTER_TAP = 24

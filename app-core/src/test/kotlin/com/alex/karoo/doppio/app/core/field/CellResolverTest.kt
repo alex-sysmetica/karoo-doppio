@@ -13,7 +13,7 @@ import org.junit.Test
  *
  * The text sizes of the table follow the reported rule. The views logged on a Karoo are cases
  * here: [theViewsLoggedOnAKarooKeepTheNumberClearOfTheName] and
- * [theHalfWidthViewOfThePageEditorIsExact].
+ * [theViewOfTheListOfFieldsIsExact].
  */
 class CellResolverTest {
     private fun view(
@@ -95,9 +95,9 @@ class CellResolverTest {
         assertExact("236x125", 233, 125, 46)
     }
 
-    /** The view of a half-width field that a Karoo's page editor reported. */
+    /** The view a Karoo's list of fields reported. */
     @Test
-    fun theHalfWidthViewOfThePageEditorIsExact() {
+    fun theViewOfTheListOfFieldsIsExact() {
         assertExact("238x126", 240, 128, 46)
     }
 

@@ -4,6 +4,8 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.shell.Route
@@ -58,12 +60,18 @@ class PageLinkTest {
         val fields = List(Blends.COUNT) { if (it == 2) own else FieldConfig(ValueId("SPEED")) }
         fun PageLink.at(slot: Int) = route(slot, fields)
         assertEquals(Route(ScreenId.STYLE, Slot(3)), PageLink.STYLE.at(3))
-        for (slot in listOf(0, 1, 4, 11, -1)) {
+        for (slot in listOf(0, 1, 4, Blends.COUNT + 1, -1)) {
             assertEquals("$slot", Route(ScreenId.STYLE), PageLink.STYLE.at(slot))
         }
         for (slot in listOf(0, 3)) assertEquals(Route(ScreenId.FIELDS), PageLink.FIELDS.at(slot))
         assertEquals(Route(ScreenId.FIELD, Slot(3)), PageLink.BLEND.at(3))
-        for (slot in listOf(0, 11)) assertNull(PageLink.BLEND.at(slot))
+        for (slot in listOf(0, Blends.COUNT + 1)) assertNull(PageLink.BLEND.at(slot))
+        val place = SpecialSlot(3)
+        assertEquals(Route(ScreenId.SPECIAL, special = place), PageLink.SPECIAL.at(place.n))
+        for (n in listOf(0, Specials.COUNT + 1)) assertNull(PageLink.SPECIAL.at(n))
+        // Blend 3 has a style of its own, and a tap on specialty field 3 does not open it.
+        val style = TapTarget(PageLink.STYLE, place)
+        assertEquals(Route(ScreenId.STYLE), style.link.at(style.number))
     }
 
     private companion object {

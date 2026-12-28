@@ -18,7 +18,7 @@ import com.alex.karoo.doppio.app.store.ConfigStore
  *   -a com.alex.karoo.doppio.debug.SEED --ei slot 1 --es main SPEED --es second AVERAGE_SPEED
  * ```
  *
- * `slot` 1 to 10; no `second`: a single shot; no `main`: the Blend is cleared. It replaces the
+ * `slot` from 1; no `second`: a single shot; no `main`: the Blend is cleared. It replaces the
  * stored record without asking.
  */
 class SeedReceiver : BroadcastReceiver() {

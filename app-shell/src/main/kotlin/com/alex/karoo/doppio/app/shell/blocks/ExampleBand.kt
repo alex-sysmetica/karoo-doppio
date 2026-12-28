@@ -6,7 +6,9 @@ import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
@@ -43,16 +45,18 @@ internal fun exampleBand(
 
 /**
  * The field [shot] at [Dims.EXAMPLE_SCALE], centred on the [paper]: the inner element of the
- * panel [id].
+ * panel [id]. One card of a specialty field ([FieldShot.card]) is as high as a Blend's field.
  */
 internal fun centred(id: String, paper: RectPx, shot: FieldShot): Field {
-    val w = PreviewCell.W * Dims.EXAMPLE_SCALE
     val h = PreviewCell.H * Dims.EXAMPLE_SCALE
+    val card = shot.card != null
+    val scale = if (card) h / SpecialCell.H else Dims.EXAMPLE_SCALE
+    val w = (if (card) SpecialCell.CARD_W else PreviewCell.W) * scale
     return Field(
         id = ElementId("$id.inner"),
         rect = RectPx(paper.x + (paper.w - w) / 2, paper.y + (paper.h - h) / 2, w, h),
         shot = shot,
-        scale = Dims.EXAMPLE_SCALE,
+        scale = scale,
         rotationDeg = 0.0,
     )
 }
@@ -67,7 +71,9 @@ internal fun exampleLabel(
     main: ValueDef?,
     second: ValueDef?,
 ): String {
-    val values = shot.content as? FieldContent.Values
+    val content = shot.content
+    val values = (content as? FieldContent.Cards)?.cards?.getOrNull(shot.card ?: 0)
+        ?: content as? FieldContent.Values
     if (values == null || main == null) return ctx.t[StringIds.FIELD_EXAMPLE_EMPTY_LABEL]
     val mainName = ctx.valueNames[main.name]
     val mainText = (values.main as? MainText.Text)?.text.orEmpty()
@@ -84,12 +90,14 @@ internal fun exampleLabel(
 }
 
 /** The spoken text of [shot], the example of Blend [slot]. */
-internal fun exampleLabel(ctx: BuildCtx, shot: FieldShot, slot: Slot): String {
-    val config = ctx.ui.fields[slot.n - 1]
-    return exampleLabel(
+internal fun exampleLabel(ctx: BuildCtx, shot: FieldShot, slot: Slot): String =
+    exampleLabel(ctx, shot, ctx.ui.fields[slot.n - 1])
+
+/** The spoken text of [shot], the example of the pair [config]. */
+internal fun exampleLabel(ctx: BuildCtx, shot: FieldShot, config: FieldConfig): String =
+    exampleLabel(
         ctx, shot, config.main?.let(ctx.catalogue::byId), config.second?.let(ctx.catalogue::byId),
     )
-}
 
 /** What a second value shows, as the design says it: a zone as `Z` and its number, `Z2.9`. */
 private fun sampleOf(second: Second?): String = when (second) {

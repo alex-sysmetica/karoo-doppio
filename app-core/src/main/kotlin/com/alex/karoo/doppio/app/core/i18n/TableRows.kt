@@ -47,17 +47,29 @@ internal class StringRows(
 }
 
 /**
- * The rows of one `FieldNames` table: the names by id, as the table holds them, and
- * the Blend template of the language. A name with no row throws, as in [StringRows].
+ * The rows of one `FieldNames` table: the names by id, as the table holds them, the short names
+ * of the [cards] of a specialty field, for the names that need one, and the templates of a
+ * Blend's and a specialty field's own name. A name with no row throws, as in [StringRows].
  */
 internal class FieldNameRows(
     val lang: Lang,
     val names: Map<String, FieldName>,
     val blendTemplate: String,
+    val specialTemplate: String,
+    val cards: Map<String, String>,
 ) {
     fun name(id: FieldNameId): FieldName =
         names[id.value]
             ?: throw NoSuchElementException("No field name ${id.value} in ${lang.value}")
+
+    /** [name] with the card's short name as its last step, after the ones longer than it. */
+    fun card(id: FieldNameId): FieldName {
+        val name = name(id)
+        val card = cards[id.value] ?: return name
+        return FieldName(name.full, name.shorts.takeWhile { it.length > card.length } + card)
+    }
+
+    fun special(n: Int): String = specialTemplate.replace(SLOT, n.toString())
 
     fun blend(n: Int): String = blendTemplate.replace(SLOT, n.toString())
 

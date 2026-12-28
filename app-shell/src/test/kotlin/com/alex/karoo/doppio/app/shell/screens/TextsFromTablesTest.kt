@@ -88,7 +88,7 @@ class TextsFromTablesTest {
     fun aWordOfItsOwnIsFoundAndANameIsNot() {
         assertTrue(hasAWord("Off"))
         assertTrue(hasAWord("$M$M$M: Example field"))
-        listOf("$M$M$M 27.8", "+1", "−3", "Karoo", "Українська", "DOPPIO $M", "Z3", "Z2.9")
+        listOf("$M$M$M 27.8", "+1", "−3", "Karoo", "Українська", "DOPPIO $M", "Z3", "Z2.9", "Z2")
             .forEach { assertTrue(it, !hasAWord(it)) }
     }
 
@@ -133,8 +133,11 @@ class TextsFromTablesTest {
         override val lang: Lang get() = of.lang
         override fun name(id: FieldNameId): FieldName =
             of.name(id).let { FieldName(mark(it.full), it.shorts.map(::mark)) }
+        override fun card(id: FieldNameId): FieldName =
+            of.card(id).let { FieldName(mark(it.full), it.shorts.map(::mark)) }
         override val zoneWord: String get() = mark(of.zoneWord)
         override fun blend(n: Int): String = mark(of.blend(n))
+        override fun special(n: Int): String = mark(of.special(n))
     }
 
     private object Measure : TextMeasure {
@@ -167,7 +170,7 @@ class TextsFromTablesTest {
          * What no language translates: the two products, each language's own name, the start of
          * the repository's address, and in a value's sample the unit `%/h` and a zone's sign.
          */
-        val NAMES = listOf("Karoo", "Doppio", "%/h", "Z3", "Z2.9") +
+        val NAMES = listOf("Karoo", "Doppio", "%/h", "Z3", "Z2.9", "Z2") +
             AppInfoGen.shortUrl.substringBeforeLast("karoo") +
             LanguageTableGen.rows.map { it.nativeName }
 

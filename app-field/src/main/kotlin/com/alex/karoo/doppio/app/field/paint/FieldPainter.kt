@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.Face
 import com.alex.karoo.doppio.app.core.field.FieldPlan
 import com.alex.karoo.doppio.app.core.field.Fill
+import com.alex.karoo.doppio.app.core.field.PlacedCard
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.field.FontBook
 import com.alex.karoo.doppio.app.field.IconPaths
@@ -35,13 +36,33 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
     private val path = Path()
     private val rect = RectF()
 
-    /** Paints [plan], each colour role resolved through [palette]. */
-    fun draw(canvas: Canvas, plan: FieldPlan, palette: FieldPalette) =
-        drawOps(canvas, plan.ops) { role ->
-            when (val fill = palette.fill(role)) {
-                is Fill.Solid -> fill.argb
-            }
+    /**
+     * Paints the cards of [plan] and then what is over them, each colour role resolved through
+     * [palette]. A card is cut at its edges: the foot of a '/' would reach the one below.
+     */
+    fun draw(canvas: Canvas, plan: FieldPlan, palette: FieldPalette) {
+        for (card in plan.cards) {
+            val save = if (card.alpha < 1) layer(canvas, card) else canvas.save()
+            canvas.translate(card.x.toFloat(), card.y.toFloat())
+            canvas.scale(card.scale.f, card.scale.f)
+            canvas.clipRect(0f, 0f, card.plan.w.toFloat(), card.plan.h.toFloat())
+            draw(canvas, card.plan, palette)
+            canvas.restoreToCount(save)
         }
+        drawOps(canvas, plan.ops) { palette.argb(it) }
+    }
+
+    private fun FieldPalette.argb(role: ColourRole): Int = when (val fill = fill(role)) {
+        is Fill.Solid -> fill.argb
+    }
+
+    /** A layer for a faint [card]: what is drawn in it is laid down as one, at the card's alpha. */
+    private fun layer(canvas: Canvas, card: PlacedCard): Int {
+        val x = card.x.toFloat()
+        val y = card.y.toFloat()
+        rect.set(x, y, x + (card.plan.w * card.scale).f, y + (card.plan.h * card.scale).f)
+        return canvas.saveLayerAlpha(rect, (card.alpha * 255).roundToInt())
+    }
 
     /** Paints [ops], each colour role resolved through [argb]: for a caller with no palette. */
     fun drawOps(canvas: Canvas, ops: List<DrawOp>, argb: (ColourRole) -> Int) {
@@ -80,15 +101,22 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
         canvas.restoreToCount(save)
     }
 
-    /** A text in a label face. An outline strokes the same text again, with round joins. */
+    /**
+     * A text in a label face, turned by [DrawOp.Line.turnDeg] about its origin. An outline strokes
+     * the same text again, with round joins.
+     */
     private fun line(canvas: Canvas, op: DrawOp.Line, argb: Int) {
+        val save = canvas.save()
+        if (op.turnDeg != 0.0) canvas.rotate(op.turnDeg.f, op.x.f, op.baseline.f)
         val paint = text(op.face, op.size, argb, 0.0)
         canvas.drawText(op.text, op.x.f, op.baseline.f, paint)
-        if (op.outline <= 0.0) return
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = op.outline.f
-        paint.strokeJoin = Paint.Join.ROUND
-        canvas.drawText(op.text, op.x.f, op.baseline.f, paint)
+        if (op.outline > 0.0) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = op.outline.f
+            paint.strokeJoin = Paint.Join.ROUND
+            canvas.drawText(op.text, op.x.f, op.baseline.f, paint)
+        }
+        canvas.restoreToCount(save)
     }
 
     /**

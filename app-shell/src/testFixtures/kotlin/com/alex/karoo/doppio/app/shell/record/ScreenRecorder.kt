@@ -196,6 +196,8 @@ class ScreenRecorder(
                                     put("screen", frame.screen.id)
                                     put("slot", top.slot?.n)
                                     put("role", top.role?.written)
+                                    top.special?.let { put("special", it.n) }
+                                    top.card?.let { put("card", it) }
                                     put("focus", frame.focus?.id)
                                     put("ring", frame.ring)
                                     put("scroll", frame.scroll)

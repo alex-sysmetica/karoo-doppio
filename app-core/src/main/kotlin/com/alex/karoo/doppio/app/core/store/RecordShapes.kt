@@ -17,18 +17,23 @@ import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.CardColour
+import com.alex.karoo.doppio.app.core.model.CardNames
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.NightIdle
 import com.alex.karoo.doppio.app.core.model.NightMode
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialId
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.ZoneDetail
+import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.core.sun.LastPlace
 import com.alex.karoo.doppio.app.core.sun.Place
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
@@ -191,6 +196,51 @@ internal fun fieldShape(colours: ColourTable) = RecordShape(
         },
         ObjectKey("style", ownStyleShape(colours), FieldConfig::style) { copy(style = it) },
     ),
+)
+
+/** The kind of a specialty field is kept whether this build has it or not. */
+private val specialId =
+    JsonType({ json -> json.text?.let(::SpecialId) }, { JsonPrimitive(it.value) })
+
+/**
+ * The left card's keys are named as a Blend's, the others' with the card's number. The field's On
+ * tap and Bell volume are the left card's ([SpecialConfig]).
+ */
+internal val specialShape = RecordShape(
+    SpecialConfig(),
+    buildList {
+        add(JsonKey("kind", specialId, SpecialConfig::kind) { copy(kind = it) })
+        for (i in 0 until Specials.CARDS) {
+            val n = if (i == 0) "" else "${i + 1}"
+            add(
+                JsonKey("main$n", valueId, { r: SpecialConfig -> r.cards[i].main }) { id ->
+                    withCard(i) { it.copy(main = id) }
+                },
+            )
+            add(
+                JsonKey("second$n", valueId, { r: SpecialConfig -> r.cards[i].second }) { id ->
+                    withCard(i) { it.copy(second = id) }
+                },
+            )
+            add(
+                JsonKey(
+                    "zoneDetail$n", enumOf<ZoneDetail>(),
+                    { r: SpecialConfig -> r.cards[i].zoneDetail },
+                ) { detail -> withCard(i) { it.copy(zoneDetail = detail) } },
+            )
+        }
+        add(JsonKey("names", enumOf<CardNames>(), SpecialConfig::names) { copy(names = it) })
+        add(
+            JsonKey("tap", tapId, { r: SpecialConfig -> r.cards[0].tap }) { tap ->
+                withCard(0) { it.copy(tap = tap) }
+            },
+        )
+        add(
+            JsonKey("bellVolume", bellVolume, { r: SpecialConfig -> r.cards[0].bellVolume }) { v ->
+                withCard(0) { it.copy(bellVolume = v) }
+            },
+        )
+    },
 )
 
 /** The style of all Blends, the record `style`. */

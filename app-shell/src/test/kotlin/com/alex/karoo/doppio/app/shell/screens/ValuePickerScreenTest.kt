@@ -7,7 +7,9 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.place
@@ -19,6 +21,9 @@ import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialIds
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
@@ -462,6 +467,81 @@ class ValuePickerScreenTest {
         // An empty Blend has the choice and no example of itself.
         val empty = ZonePage(FieldConfig(second = ValueIds.HR_ZONE))
         assertEquals(DETAIL - "zdEx", empty.ids.filter { it in DETAIL })
+    }
+
+    // The same page for a card of a specialty field (KE-201).
+
+    /** Picks for the middle card of specialty field 1, whose middle card is [field]. */
+    private inner class CardPage(field: FieldConfig, layout: Layout = Layout.HEADER) {
+        private val line = ScreenFixtures.line(en, "pickValue-1-second__filled")
+        private val place = SpecialSlot(1)
+        private val route =
+            Route(ScreenId.PICK_VALUE, role = PickRole.SECOND, special = place, card = 1)
+        private val beside = FieldConfig(ValueIds.SPEED)
+        val before = line.ui.copy(style = line.ui.style.copy(layout = layout)).let { ui ->
+            val trio = SpecialConfig(SpecialIds.TRIO, listOf(beside, field, beside))
+            ui.copy(specials = listOf(trio) + ui.specials.drop(1))
+        }
+        val editor = FakeEditor(before)
+        val cards: List<FieldConfig> get() = editor.ui.specials[0].cards
+        private val ctx: BuildCtx get() = HomeFieldChecks.measuredByLength(line.ctx(editor, route))
+        val frame: ScreenFrame<BuildCtx> get() = ValuePickerScreen.build(ctx)
+        val strip: Segmented
+            get() = frame.elements.single { it.id.id == "seg-zoneDetail" } as Segmented
+
+        fun press(id: String): Outcome? = frame.stops.single { it.id.id == id }.press(ctx)
+
+        fun stopOf(name: String): String = frame.elements.filterIsInstance<Option>()
+            .first { it.name == name }.id.id
+    }
+
+    /** A card has no room for both: the same three choices in every style, each its own. */
+    @Test
+    fun aCardOffersNoneTenthsAndMeter() {
+        val zone = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        for (layout in Layout.entries) {
+            val page = CardPage(zone, layout)
+            assertEquals(listOf("None", "Tenths", "Meter"), page.strip.options)
+            for ((k, detail) in ZoneDetail.entries.take(3).withIndex()) {
+                assertNull(page.press("zoneDetail-$k"))
+                assertEquals(k, page.strip.selected)
+                assertEquals(zone.copy(zoneDetail = detail), page.cards[1])
+                assertEquals("the others stay", page.before.specials[0].cards[0], page.cards[0])
+            }
+            assertEquals("no Blend changes", page.before.fields, page.editor.ui.fields)
+        }
+        val both = CardPage(zone.copy(zoneDetail = ZoneDetail.BOTH))
+        assertEquals("shown as its tenths", 1, both.strip.selected)
+    }
+
+    /** A zone just picked for a card asks the same: the page stays, with nothing beside it. */
+    @Test
+    fun aZoneJustPickedForACardOpensItsDetail() {
+        val page = CardPage(FieldConfig(ValueIds.POWER, zoneDetail = ZoneDetail.METER))
+        val picked = Outcome(focus = StopId("zoneDetail"), scroll = 0)
+        assertEquals(picked, page.press(page.stopOf("Power zone")))
+        assertEquals(FieldConfig(ValueIds.POWER, ValueIds.POWER_ZONE), page.cards[1])
+        assertEquals(1, page.press(page.stopOf("Power zone"))?.pop)
+    }
+
+    /** The example over the strip is that card alone, as high as a Blend's field. */
+    @Test
+    fun theExampleOfACardIsTheCard() {
+        for (detail in ZoneDetail.entries) {
+            val field = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE, zoneDetail = detail)
+            val panel = CardPage(field).frame.elements.single { it.id.id == "zdEx" } as Panel
+            val inner = panel.inner as Field
+            assertEquals(1, inner.shot.card)
+            assertEquals(PreviewCell.H * Dims.EXAMPLE_SCALE, inner.rect.h, 0.01)
+            assertEquals(SpecialCell.CARD_W * inner.scale, inner.rect.w, 0.01)
+            assertTrue(inner.rect.y >= panel.rect.y)
+            val content = inner.shot.content as FieldContent.Cards
+            val zone = content.cards[1].second as Second.Zone
+            assertEquals("$detail", detail.tenths, zone.tenth != null)
+            assertEquals("$detail", detail == ZoneDetail.METER, 1 in content.meters)
+            val number = if (detail.tenths) "Z${zone.n}.${zone.tenth}" else "Z${zone.n}"
+            assertTrue("$detail ${panel.spoken}", number in panel.spoken.toString())
+        }
     }
 
     /** The first chip shows every value that switches, under the bands of their groups. */

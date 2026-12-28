@@ -5,6 +5,9 @@ import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.store.Editor
@@ -18,9 +21,9 @@ import kotlinx.serialization.json.buildJsonObject
 
 /**
  * The [UiState] JSON of a fixture, written and read by the store's own codec ([SettingsCodec]):
- * `{fields: [ten records], style, app, state}`, each record holding only the keys whose value
- * differs from a new rider's, as the store would write them over an empty file. So a fixture
- * knows every key the store knows, and no other.
+ * `{fields: [one record per Blend], specials: [one per specialty field], style, app, state}`, each
+ * record holding only the keys whose value differs from a new rider's, as the store would write
+ * them over an empty file. So a fixture knows every key the store knows, and no other.
  *
  * Read strictly, unlike a stored record: a key the codec does not know, a value it cannot read,
  * and a missing record throw.
@@ -38,13 +41,15 @@ object StateJson {
 
     private val freshSnapshot = snapshot(FRESH)
 
-    /** The four records of [ui], each with only the keys that differ from [FRESH]. */
+    /** The records of [ui], each with only the keys that differ from [FRESH]. */
     fun write(ui: UiState): JsonObject {
         val raw = codec.merge(freshSnapshot, snapshot(ui)).snapshot.raw
         fun record(key: String) = raw[key] ?: JsonObject(emptyMap())
         return buildJsonObject {
             val fields = (1..Blends.COUNT).map { record(SettingsCodec.fieldKey(Slot(it))) }
             put(FIELDS, JsonArray(fields))
+            val specials = (1..Specials.COUNT).map { SettingsCodec.specialKey(SpecialSlot(it)) }
+            put(SPECIALS, JsonArray(specials.map(::record)))
             put(STYLE, record(SettingsCodec.STYLE_KEY))
             put(APP, record(SettingsCodec.APP_KEY))
             put(STATE, record(SettingsCodec.STATE_KEY))
@@ -53,19 +58,25 @@ object StateJson {
 
     fun read(json: JsonElement, where: String = "ui"): UiState {
         val o = json as? JsonObject ?: error("$where is no object")
-        check(o.keys == setOf(FIELDS, STYLE, APP, STATE)) { "$where holds the keys ${o.keys}" }
+        check(o.keys == setOf(FIELDS, SPECIALS, STYLE, APP, STATE)) {
+            "$where holds the keys ${o.keys}"
+        }
         fun <R> record(key: String, at: String, read: (String) -> R?): R {
             val text = (o.getValue(key) as? JsonObject ?: error("$at is no object")).toString()
             return read(text) ?: error("$at cannot be read: $text")
         }
-        val fields = (o.getValue(FIELDS) as? JsonArray ?: error("$where.fields is no list"))
-        check(fields.size == Blends.COUNT) { "$where holds ${fields.size} Blends" }
-        val ui = UiState(
-            fields = fields.mapIndexed { i, field ->
-                val at = "$where.fields[${i + 1}]"
-                codec.field((field as? JsonObject ?: error("$at is no object")).toString())
+        fun <R> records(key: String, count: Int, read: (String) -> R?): List<R> {
+            val list = o.getValue(key) as? JsonArray ?: error("$where.$key is no list")
+            check(list.size == count) { "$where holds ${list.size} $key, not $count" }
+            return list.mapIndexed { i, field ->
+                val at = "$where.$key[${i + 1}]"
+                read((field as? JsonObject ?: error("$at is no object")).toString())
                     ?: error("$at cannot be read")
-            },
+            }
+        }
+        val ui = UiState(
+            fields = records(FIELDS, Blends.COUNT, codec::field),
+            specials = records(SPECIALS, Specials.COUNT, codec::special),
             style = record(STYLE, "$where.style", codec::style),
             app = record(APP, "$where.app", codec::app),
             state = record(STATE, "$where.state", codec::state),
@@ -76,13 +87,15 @@ object StateJson {
     }
 
     /**
-     * Every key of the four records that differs from [FRESH], with its stored value as a text:
+     * Every key of the records that differs from [FRESH], with its stored value as a text:
      * `style.layout` to `"header"`. A key that is not there holds a new rider's value.
      */
     fun keys(ui: UiState): Map<String, String?> = buildMap {
         val json = write(ui)
-        (json.getValue(FIELDS) as JsonArray).forEachIndexed { i, field ->
-            (field as JsonObject).forEach { (k, v) -> put("fields[${i + 1}].$k", v.toString()) }
+        listOf(FIELDS, SPECIALS).forEach { list ->
+            (json.getValue(list) as JsonArray).forEachIndexed { i, field ->
+                (field as JsonObject).forEach { (k, v) -> put("$list[${i + 1}].$k", v.toString()) }
+            }
         }
         listOf(STYLE, APP, STATE).forEach { record ->
             (json.getValue(record) as JsonObject).forEach { (k, v) ->
@@ -109,6 +122,11 @@ object StateJson {
         before.fields.indices.filter { before.fields[it] != after.fields[it] }.forEach { i ->
             editor.field(Slot(i + 1)) {
                 moved(it, before.fields[i], after.fields[i], ::fieldJson, codec::field)
+            }
+        }
+        before.specials.indices.filter { before.specials[it] != after.specials[it] }.forEach { i ->
+            editor.special(SpecialSlot(i + 1)) {
+                moved(it, before.specials[i], after.specials[i], ::specialJson, codec::special)
             }
         }
         if (before.style != after.style) {
@@ -142,15 +160,21 @@ object StateJson {
         write(FRESH.copy(fields = listOf(r) + FRESH.fields.drop(1)))
             .getValue(FIELDS).let { (it as JsonArray).first() as JsonObject }
 
+    private fun specialJson(r: SpecialConfig) =
+        write(FRESH.copy(specials = listOf(r) + FRESH.specials.drop(1)))
+            .getValue(SPECIALS).let { (it as JsonArray).first() as JsonObject }
+
     private fun styleJson(r: StyleSettings) =
         write(FRESH.copy(style = r)).getValue(STYLE) as JsonObject
     private fun appJson(r: AppSettings) = write(FRESH.copy(app = r)).getValue(APP) as JsonObject
     private fun stateJson(r: AppState) =
         write(FRESH.copy(state = r)).getValue(STATE) as JsonObject
 
-    private fun snapshot(ui: UiState) = Snapshot(ui.fields, ui.style, ui.app, ui.state, emptyMap())
+    private fun snapshot(ui: UiState) =
+        Snapshot(ui.fields, ui.style, ui.app, ui.state, emptyMap(), ui.specials)
 
     private const val FIELDS = "fields"
+    private const val SPECIALS = "specials"
     private const val STYLE = "style"
     private const val APP = "app"
     private const val STATE = "state"

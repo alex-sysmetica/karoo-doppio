@@ -144,9 +144,58 @@ object FieldNamesUk : FieldNames {
             "zone" to FieldName("ЗОНА", emptyList()),
         ),
         blendTemplate = "БЛЕНД {0}",
+        specialTemplate = "СПЕШЕЛТІ {0}",
+        cards = mapOf(
+            "ascent_to_poi" to "НАБ. POI",
+            "avg_cadence" to "СЕР.",
+            "avg_hr" to "СЕР.",
+            "avg_speed" to "СЕР.",
+            "battery_left" to "ЗАПАС",
+            "descent_remaining" to "ЩЕ ВНИЗ",
+            "descent_to_poi" to "СП. POI",
+            "dist_to_top" to "ВЕРШ.",
+            "distance" to "ВІДСТ.",
+            "eta" to "ПРИБ.",
+            "eta_at_poi" to "НА POI",
+            "eta_at_top" to "НА ВЕРШ.",
+            "grade_to_top" to "СЕР. %",
+            "height_to_top" to "ВГОРУ",
+            "interval" to "ІНТ.",
+            "interval_left" to "ЗАЛИШ.",
+            "lap_ascent" to "НАБ. К.",
+            "lap_avg_cadence" to "КАД. К.",
+            "lap_avg_elevation" to "ВИС. К.",
+            "lap_avg_hr" to "ЧСС К.",
+            "lap_avg_speed" to "ШВ. К.",
+            "lap_descent" to "СП. К.",
+            "lap_distance" to "ВІД. К.",
+            "lap_max_cadence" to "ПІК К.",
+            "lap_max_elevation" to "ПІК К.",
+            "lap_max_hr" to "ПІК К.",
+            "lap_max_power" to "ПІК К.",
+            "lap_max_speed" to "ПІК К.",
+            "lap_min_elevation" to "МІН. К.",
+            "lap_np" to "NP К.",
+            "lap_time" to "КОЛО",
+            "lap_vam" to "VAM К.",
+            "last_lap_hr" to "ЧСС ОСТ.",
+            "max_power" to "МАКС.",
+            "max_speed" to "МАКС.",
+            "power" to "ВАТИ",
+            "power_3s" to "ВТ 3С",
+            "target_hr" to "ЦІЛЬ",
+            "time_of_day" to "ЧАС",
+            "time_to_dest" to "ФІН. ЗА",
+            "time_to_poi" to "POI ЗА",
+            "time_to_sunrise" to "ДО СХ.",
+        ),
     )
 
     override fun name(id: FieldNameId): FieldName = rows.name(id)
 
+    override fun card(id: FieldNameId): FieldName = rows.card(id)
+
     override fun blend(n: Int): String = rows.blend(n)
+
+    override fun special(n: Int): String = rows.special(n)
 }

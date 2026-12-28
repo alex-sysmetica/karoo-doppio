@@ -10,7 +10,7 @@ import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.NoticePreview
-import com.alex.karoo.doppio.app.shell.VoiceCard
+import com.alex.karoo.doppio.app.shell.PictureCard
 import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.ui.FieldPreviews
@@ -39,7 +39,7 @@ object FieldViews {
         factory.register(ZoneRows::class.java) { c, _ -> ZoneRowsView(c, deps) }
         factory.register(IconLeads::class.java) { c, _ -> IconLeadsView(c, deps) }
         factory.register(NoticePreview::class.java) { c, _ -> NoticePreviewView(c) }
-        factory.register(VoiceCard::class.java) { c, _ -> VoiceCardView(c) }
         factory.register(NightCard::class.java) { c, _ -> NightCardView(c) }
+        factory.register(PictureCard::class.java) { c, _ -> PictureCardView(c) }
     }
 }

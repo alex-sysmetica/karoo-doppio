@@ -26,6 +26,7 @@ object Screens : ScreenRegistry<BuildCtx> {
         ScreenId.VOICE -> VoiceScreen
         ScreenId.VOICE_NEW -> VoiceScreen
         ScreenId.VOICE_SET -> VoiceScreen
+        ScreenId.HOME_RIDER -> HomeRiderScreen
         ScreenId.TINT -> ColourScreen
         ScreenId.SETUP2 -> LongNamesScreen
         ScreenId.SETUP1 -> PresetsScreen

@@ -2,7 +2,7 @@ package com.alex.karoo.doppio.ui.android
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import com.alex.karoo.doppio.ui.ColourRef
+import com.alex.karoo.doppio.ui.PictureRef
 
 /**
  * How one picture moves. The app supplies one per moving picture and registers it with
@@ -33,11 +33,11 @@ interface PictureMotion {
     val stale: Boolean get() = false
 
     /**
-     * Opens what the motion draws with, in the colour [tint] of a tinted picture. `null` when a
-     * part is missing: the picture then stands still. Runs off the main thread, so it reads
-     * nothing that [advance] changes.
+     * Opens what the motion draws [picture] with, in its colour and version. `null` when a part
+     * is missing: the picture then stands still. Runs off the main thread, so it reads nothing
+     * that [advance] changes.
      */
-    fun open(parts: PictureParts, tint: ColourRef?): MotionStage?
+    fun open(parts: PictureParts, picture: PictureRef): MotionStage?
 }
 
 /** A motion's opened parts, ready to draw. Main thread only. */
@@ -50,8 +50,21 @@ interface MotionStage {
     fun draw(canvas: Canvas)
 }
 
-/** The parts of a moving picture, found by name among the app's resources. */
+/**
+ * Puts the still of a picture together from parts, where a file for each of its colours and
+ * versions would take too much room. The app supplies one per such picture and registers it with
+ * [PictureSlots.register].
+ */
+fun interface PictureMaker {
+    /** The still of [picture]; `null` when a part is missing. Main thread. */
+    fun make(parts: PictureParts, picture: PictureRef): Bitmap?
+}
+
+/** The parts of a picture, found by name among the app's resources, in one look. */
 interface PictureParts {
+    /** The look the parts are in ([PictureSlots.inLook]); `null`: the plain one. */
+    val look: String?
+
     /** The drawable `pic_<name>` in its own pixels; `null` when it is missing. */
     fun bitmap(name: String): Bitmap?
 

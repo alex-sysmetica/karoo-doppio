@@ -15,7 +15,7 @@ import com.alex.karoo.doppio.app.core.home.HomeFrame
 import com.alex.karoo.doppio.app.core.home.HomeSpec
 import com.alex.karoo.doppio.app.core.home.HomeWorld
 import com.alex.karoo.doppio.app.core.model.gen.PictureIds
-import com.alex.karoo.doppio.ui.ColourRef
+import com.alex.karoo.doppio.ui.PictureRef
 import com.alex.karoo.doppio.ui.android.MotionStage
 import com.alex.karoo.doppio.ui.android.PictureMotion
 import com.alex.karoo.doppio.ui.android.PictureParts
@@ -33,8 +33,9 @@ import kotlin.random.Random
  * seed. The ride starts there again whenever its parts are opened again, as for another colour.
  *
  * Register it under `PictureIds.HOME`, once a process. Its parts are `pic_home_ground`, as large as
- * the picture, the pages and their table, the raw resource `pic_home_art` ([HomeArt]), and
- * `pic_home_rider_<colour>` per rider colour; only the shown colour's rider is opened.
+ * the picture, the pages and their table, the raw resource `pic_home_art` ([HomeArt]), and the
+ * riders' ([HomeRiders]): only the one who rides is opened. The still is put together by
+ * [HomeStills].
  *
  * At night the parts are the night's, and the table names what only the night draws: the light a
  * city leaves in the sky behind it, and the bike's lights in `pic_home_lights`, the beam in front
@@ -132,10 +133,15 @@ class HomeRide(
         Log.w(TAG, "The Home ride stopped", e)
     }
 
-    override fun open(parts: PictureParts, tint: ColourRef?): MotionStage? {
-        val colour = tint?.name ?: return null
-        val rider = parts.bitmap("${NAME}_rider_$colour") ?: return null
+    override fun open(parts: PictureParts, picture: PictureRef): MotionStage? {
+        val colour = picture.tint?.name ?: return null
+        val riders = HomeRiders.parse(parts.text(HomeRiders.NAME) ?: return null)
+        val who = riders.of(picture.version) ?: return null
+        val tones = riders.tones(colour) ?: return null
+        val bodies = parts.bitmap(who.bodies) ?: return null
+        val jerseys = parts.bitmap(who.jerseys) ?: return null
         val art = HomeArt.parse(parts.text("${NAME}_art") ?: return null)
+        val rider = RiderPen(bodies, jerseys, riders.cell, riders.jersey, tones)
         val ground = parts.bitmap("${NAME}_ground") ?: return null
         val night = art.night?.let { Night(it, parts.bitmap("${NAME}_lights") ?: return null) }
         val pages = art.pages.map {
@@ -178,7 +184,7 @@ class HomeRide(
         val pages: List<Bitmap?>,
         val packs: HomePacks<Bitmap>,
         val ground: Bitmap,
-        val rider: Bitmap,
+        val rider: RiderPen,
         val night: Night?,
     ) : MotionStage {
         private val frame = HomeFrame(world, night?.art?.reach ?: 0)
@@ -357,11 +363,7 @@ class HomeRide(
             night?.drawUnder(canvas)
             val r = art.rider
             val f = (turn * r.frames).toInt() % r.frames
-            val ax = f % r.cols * r.w
-            val ay = f / r.cols * r.h
-            from.set(ax, ay, ax + r.w, ay + r.h)
-            to.set(x, foot - r.h, x + r.w, foot)
-            canvas.drawBitmap(rider, from, to, paint)
+            rider.draw(canvas, f % r.cols, f / r.cols, x, foot - r.h)
             night?.drawOver(canvas)
         }
     }

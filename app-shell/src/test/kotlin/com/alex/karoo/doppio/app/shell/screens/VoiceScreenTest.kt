@@ -3,9 +3,9 @@ package com.alex.karoo.doppio.app.shell.screens
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.PictureCard
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.VoiceCard
 import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
@@ -231,7 +231,7 @@ class VoiceScreenTest {
     /** The records as the presses left them. */
     private val BuildCtx.stored get() = (editor as FakeEditor).ui
 
-    private fun ScreenFrame<BuildCtx>.card(id: String) = element(id) as VoiceCard
+    private fun ScreenFrame<BuildCtx>.card(id: String) = element(id) as PictureCard
 
     private fun ScreenFrame<BuildCtx>.stop(id: String) = stops.single { it.id == StopId(id) }
 

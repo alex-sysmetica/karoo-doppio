@@ -41,6 +41,10 @@ enum CardNames.short
 enum CardNames.smaller
 enum Highlight.main
 enum Highlight.secondary
+enum HomeRider.gravel
+enum HomeRider.ponytail_gravel
+enum HomeRider.ponytail_road
+enum HomeRider.road
 enum IconOrder.main_first
 enum IconOrder.secondary_first
 enum Layout.baseline
@@ -109,6 +113,7 @@ key doppio/app.controlCenterCards
 key doppio/app.dataIcons
 key doppio/app.debugLogs
 key doppio/app.fieldNamesEnglish
+key doppio/app.homeRider
 key doppio/app.language
 key doppio/app.longCities
 key doppio/app.mechanicTexts
@@ -387,6 +392,7 @@ lang pl
 lang uk
 picture all_set
 picture home
+picture home_card
 picture look_auto
 picture look_dark
 picture look_light

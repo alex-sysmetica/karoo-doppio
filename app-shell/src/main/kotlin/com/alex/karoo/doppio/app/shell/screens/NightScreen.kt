@@ -139,7 +139,7 @@ object NightScreen : Screen<BuildCtx> {
             NightCard(
                 id = id,
                 rect = Column.listRect(NightGeometry.height(label.size)),
-                picture = pictureOf(mode).ref(ctx.ui.style.colour),
+                picture = pictureOf(mode).ref(ctx.ui.style.colour, ctx.ui.app.homeRider),
                 name = Lines.split(name, TextStyle.TITLE, width, ctx.measure),
                 line = split(line, NightGeometry.lineWidth(CARD_W)),
                 label = label,

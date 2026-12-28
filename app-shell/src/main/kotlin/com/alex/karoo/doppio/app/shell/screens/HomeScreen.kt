@@ -41,10 +41,11 @@ import com.alex.karoo.doppio.ui.kit.back
  * The screen `home`, where the app opens after the first run. No title bar and no Close pill; the
  * back pill and ◀ leave Doppio (KE-95: the page feels odd without the pill).
  *
- * Under the picture of the rider in the rider's colour, the app's name and its version; the rows
- * Fields, Specialty fields, Style and Settings; the hint card while Doppio has not been on a ride
- * page yet; then the news card of the newest release, with its NEW badge while that release is
- * unread. The page lies on grey, its rows and the news card are white by day (KE-146).
+ * Under the picture of the rider picked on Who rides on Home (KE-204), in the rider's colour, the
+ * app's name and its version; the rows Fields, Specialty fields, Style and Settings; the hint card
+ * while Doppio has not been on a ride page yet; then the news card of the newest release, with its
+ * NEW badge while that release is unread. The page lies on grey, its rows and the news card are
+ * white by day (KE-146).
  */
 object HomeScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -53,7 +54,7 @@ object HomeScreen : Screen<BuildCtx> {
             Picture(
                 id = ElementId("ill"),
                 rect = RectPx(0.0, 0.0, Dims.SCREEN_W.toDouble(), PICTURE_H),
-                picture = PictureIds.HOME.ref(ctx.ui.style.colour),
+                picture = PictureIds.HOME.ref(ctx.ui.style.colour, ctx.ui.app.homeRider),
                 radius = 0,
                 animated = ctx.env.animateHome,
             ),

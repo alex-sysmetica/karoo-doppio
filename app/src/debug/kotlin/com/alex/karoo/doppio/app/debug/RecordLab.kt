@@ -56,10 +56,10 @@ object RecordLab {
             val notices = context.assets.open(NOTICES).bufferedReader().use { it.readText() }
             val head = FixtureFormat.head(device(), fontHashes(context), notices)
             val runs = ScreenRecorder({ measure }, { probe }, notices, head).record()
-            FixtureFormat.write(dir, head, runs)
+            val counts = FixtureFormat.write(dir, head, runs)
             val seconds = (SystemClock.elapsedRealtime() - started) / MS_PER_S
-            val text = runs.joinToString("\n") {
-                "${it.lang.value}: ${it.lines.size} lines, ${it.walks.size} walks"
+            val text = counts.joinToString("\n") {
+                "${it.lang.value}: ${it.lines} lines, ${it.walks} walks"
             } + "\n${device()}\nin $seconds s"
             File(dir, DONE).writeText(text + "\n")
             "$DONE\n$text"

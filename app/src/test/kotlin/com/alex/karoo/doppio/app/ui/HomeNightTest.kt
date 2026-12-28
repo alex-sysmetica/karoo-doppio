@@ -62,21 +62,23 @@ class HomeNightTest {
         }
     }
 
+    /** The riders' own pictures and their table: `PictureFilesTest`. */
     @Test
-    fun everyColourHasItsNight() {
-        val riders = File(DRAWN).list().orEmpty().mapNotNull { RIDER.matchEntire(it) }
-            .map { it.groupValues[1] }
-        assertEquals(12, riders.size)
-        for (colour in riders) {
-            val sheet = File(DRAWN, "pic_home_rider_${colour}_night.webp")
-            assertEquals(colour, size(File(DRAWN, "pic_home_rider_$colour.webp")), size(sheet))
-            val still = File("src/main/res/drawable", "pic_home_${colour}_night.xml").readText()
-            val layers = LAYER.findAll(still).map { it.groupValues[1] }.toList()
-            assertEquals(listOf("pic_home_still_night", "pic_home_front_${colour}_night"), layers)
-            for (l in layers) assertEquals(l, 480 to 250, size(File(DRAWN, "$l.webp")))
-        }
+    fun theGroundIsAsLargeAsByDay() {
         val ground = size(File(DRAWN, "pic_home_ground.webp"))
         assertEquals(ground, size(File(DRAWN, "pic_home_ground_night.webp")))
+    }
+
+    /**
+     * The red light over a rider lies within the rider's cell: the riders who stand still have it
+     * in their pictures, which end there.
+     */
+    @Test
+    fun theRedOverTheRiderLiesInTheRidersCell() {
+        val red = NIGHT.night!!.over
+        val r = NIGHT.rider
+        assertTrue(red.left >= r.x && red.left + red.w <= r.x + r.w)
+        assertTrue(red.top >= r.y && red.top + red.h <= r.y + r.h)
     }
 
     /** The bike does not move on the picture: the night's rider stands where the day's does. */
@@ -176,8 +178,6 @@ class HomeNightTest {
         val OTHERS = setOf("ground", "marks", "rider", "land", "cityGround")
         const val DRAWN = "src/main/res/drawable-nodpi"
         const val GLOW = "city-glow"
-        val RIDER = Regex("pic_home_rider_([a-z]+)\\.webp")
-        val LAYER = Regex("@drawable/([a-z0-9_]+)")
         val PIECES = HomeSpec.shipped.pieces.associateBy { it.key }
         val DAY = table("pic_home_art")
         val NIGHT = table("pic_home_art_night")

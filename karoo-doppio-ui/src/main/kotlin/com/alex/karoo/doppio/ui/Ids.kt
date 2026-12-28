@@ -19,10 +19,15 @@ package com.alex.karoo.doppio.ui
 
 /**
  * A picture place by its resource name: `pic_<name>`, or first `pic_<name>_<tint>` when [tint]
- * is set. `null` [tint]: an untinted picture. A data class, because a value class holds one
- * property.
+ * is set. `null` [tint]: an untinted picture. [version]: which one of a picture that comes in
+ * several, such as who is on it; `null` for every other. Only a picture the app draws or puts
+ * together itself has versions. A data class, because a value class holds one property.
  */
-data class PictureRef(val name: String, val tint: ColourRef? = null)
+data class PictureRef(
+    val name: String,
+    val tint: ColourRef? = null,
+    val version: String? = null,
+)
 
 /** A named colour of a swatch, resolved by the app's `UiPalette.swatch`. */
 @JvmInline value class ColourRef(val name: String)

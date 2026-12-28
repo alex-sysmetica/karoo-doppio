@@ -72,7 +72,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theRowsAreNineAndTheBandsTwoInTheOrderBelow() {
+    fun theRowsAreTenAndTheBandsTwoInTheOrderBelow() {
         // Light or dark app comes first (KE-176), then Update notices. The rows of Accessibility
         // and of Developer are on pages of their own, each opened by a row. What's new opens from
         // Home's news card alone. A band Control Center (KE-113) holds Show in Control Center and
@@ -81,14 +81,15 @@ class SettingsScreenTest {
         val rows = frame.elements.filterIsInstance<Row>()
         assertEquals(
             listOf(
-                "rNight", "sUpd", "rLang", "rAcc", "hCards", "sCards", "rCards", "hAbout",
-                "rHelp", "rDev", "rLic",
+                "rNight", "sUpd", "rLang", "rRider", "rAcc", "hCards", "sCards", "rCards",
+                "hAbout", "rHelp", "rDev", "rLic",
             ),
             rows.map { it.id.id },
         )
         assertEquals(
             listOf(
-                "rNight", "sUpd", "rLang", "rAcc", "sCards", "rCards", "rHelp", "rDev", "rLic",
+                "rNight", "sUpd", "rLang", "rRider", "rAcc", "sCards", "rCards", "rHelp", "rDev",
+                "rLic",
             ),
             frame.stops.map { it.id.id },
         )
@@ -271,6 +272,7 @@ class SettingsScreenTest {
         mapOf(
             "rNight" to RowSlots.NIGHT,
             "rLang" to RowSlots.LANGUAGE,
+            "rRider" to RowSlots.RIDER,
             "rAcc" to RowSlots.ACCESSIBILITY,
             "rDev" to RowSlots.DEBUG,
             "rHelp" to RowSlots.HELP,

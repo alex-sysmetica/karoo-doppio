@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.CardNames
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.HomeRider
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.PickRole
@@ -389,7 +390,7 @@ object RecordPlan {
             ),
             only(
                 ScreenId.HOME, ScreenId.SETTINGS, ScreenId.FIELDS, ScreenId.STYLE,
-                ScreenId.NIGHT, ScreenId.NIGHT_NEW, ScreenId.NIGHT_SET,
+                ScreenId.NIGHT, ScreenId.NIGHT_NEW, ScreenId.NIGHT_SET, ScreenId.HOME_RIDER,
             ),
         ),
         // Asked how Doppio talks before: Light or dark app? goes on to Home (KE-176)
@@ -416,7 +417,14 @@ object RecordPlan {
             ),
             only(ScreenId.FIELD, ScreenId.ON_TAP),
         ),
-    )
+    ) + HomeRider.entries.drop(1).map { rider ->
+        // Each other rider on Home (KE-204), where the pick is made and named, and where it shows
+        State(
+            "rider_${rider.id}",
+            fresh.copy(app = fresh.app.copy(homeRider = rider)),
+            only(ScreenId.HOME, ScreenId.SETTINGS, ScreenId.HOME_RIDER, ScreenId.NIGHT),
+        )
+    }
 
     fun state(id: String): State = STATES.firstOrNull { it.id == id } ?: error("no state $id")
 
@@ -543,13 +551,13 @@ object RecordPlan {
         // ends on Home, as the rider is set up
         Walk(
             "show_tour", true, "intro_again", Route(ScreenId.SETTINGS),
-            times(8, down) + listOf(select, down, down, select, select, up, up, select),
+            times(9, down) + listOf(select, down, down, select, select, up, up, select),
             ScreenId.HOME,
         ),
         // Settings › Developer › Welcome setup › Show now, then ◀: the page is under it
         Walk(
             "show_setup", true, "intro_again", Route(ScreenId.SETTINGS),
-            times(8, down) + listOf(select) + times(4, down) + listOf(select, back),
+            times(9, down) + listOf(select) + times(4, down) + listOf(select, back),
             ScreenId.DEVELOPER,
         ),
         Walk(
@@ -584,6 +592,13 @@ object RecordPlan {
         Walk(
             "night_set", true, "fresh", Route(ScreenId.NIGHT_SET),
             listOf(down, down, down, select, up, select, down, select, back, back), null,
+        ),
+        // Two riders picked one after the other, each pick staying on the page; ◀ goes back to the
+        // row, which names the last
+        Walk(
+            "home_rider", true, "fresh", Route(ScreenId.SETTINGS),
+            times(4, down) + listOf(select, down, down, select, up, select, back),
+            ScreenId.SETTINGS,
         ),
         // The voice picked, then the other one, which Home then talks in; Next is under the ring
         Walk(
@@ -682,7 +697,7 @@ object RecordPlan {
         ),
         Walk(
             "card_colour", true, "fresh", Route(ScreenId.SETTINGS),
-            times(6, down) + listOf(select, down, select, back), ScreenId.SETTINGS,
+            times(7, down) + listOf(select, down, select, back), ScreenId.SETTINGS,
         ),
     )
 }

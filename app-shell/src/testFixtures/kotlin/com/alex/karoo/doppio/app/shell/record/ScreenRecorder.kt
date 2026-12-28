@@ -52,8 +52,11 @@ class ScreenRecorder(
         val text: JsonObject,
     )
 
-    /** The whole recording, every language of [RecordPlan.LANGS] in order. */
-    fun record(): List<Run> = RecordPlan.LANGS.map(::record)
+    /**
+     * The whole recording, every language of [RecordPlan.LANGS] in order. A language is recorded
+     * when it is asked for, so that one can be written and let go before the next.
+     */
+    fun record(): Sequence<Run> = RecordPlan.LANGS.asSequence().map(::record)
 
     fun record(lang: Lang): Run {
         val widths = RecordingTextMeasure(measure(lang))

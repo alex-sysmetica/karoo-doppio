@@ -201,6 +201,14 @@ object StringsPl : Strings {
             "home_hint_sub" to "Jeszcze nie wyszło z kawiarni",
             "home_news_heading" to "Prosto z palarni",
             "home_news_heading_label" to "Prosto z palarni: co nowego",
+            "home_rider" to "Kto jedzie na Starcie",
+            "home_rider_card_gravel" to "Gravel",
+            "home_rider_card_road" to "Szosa",
+            "home_rider_desc" to "Wybierz, kto jedzie i na czym.",
+            "home_rider_gravel" to "On, na gravelu",
+            "home_rider_ponytail_gravel" to "Ona, na gravelu",
+            "home_rider_ponytail_road" to "Ona, na szosie",
+            "home_rider_road" to "On, na szosie",
             "home_settings_sub" to "Język, aktualizacje i więcej",
             "home_specials_sub" to "Gotowe do nalania: {0} z 5",
             "home_specials_sub_empty" to "Pięć pustych filiżanek",
@@ -423,7 +431,7 @@ object StringsPl : Strings {
                 "powitalny stoi w miejscu.",
             "settings_setup_each_time_help" to "Doppio zaczyna od konfiguracji.",
             "settings_setup_sub" to "Język, kolor i styl jeszcze raz",
-            "settings_static_home_image_help" to "Kolarz na Starcie stoi w miejscu. Jazda rusza " +
+            "settings_static_home_image_help" to "Rower na Starcie stoi w miejscu. Jazda rusza " +
                 "się tylko wtedy, gdy Start jest na ekranie.",
             "settings_text_on_buttons_help" to "Podpisy pod ikonami przycisków, jak w menu " +
                 "kawiarni.",

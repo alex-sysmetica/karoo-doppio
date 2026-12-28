@@ -11,11 +11,11 @@ import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.NoticePreview
+import com.alex.karoo.doppio.app.shell.PictureCard
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.UiState
-import com.alex.karoo.doppio.app.shell.VoiceCard
 import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
@@ -102,6 +102,10 @@ object LineWriter {
     const val CARD_PREVIEW_W = FieldCard.LIST_PREVIEW_W
     const val DEMO_PREVIEW_W = 190
 
+    /** The height of the picture on a card of a voice, and on one of a rider on Home. */
+    const val VOICE_PICTURE_H = 228.0
+    const val RIDER_PICTURE_H = 190.0
+
     /** The elements of a frame, a segmented control's options after its box. */
     fun elements(frame: ScreenFrame<BuildCtx>): JsonArray = buildJsonArray {
         frame.elements.forEach { e ->
@@ -169,9 +173,9 @@ object LineWriter {
             put("title", texts(e.title))
             put("sub", texts(e.sub))
         }
-        is VoiceCard -> buildJsonObject {
+        is PictureCard -> buildJsonObject {
             put("title", texts(e.name))
-            put("lines", JsonArray(e.examples.map(::texts)))
+            if (e.examples.isNotEmpty()) put("lines", JsonArray(e.examples.map(::texts)))
         }
         is NightCard -> buildJsonObject {
             put("title", texts(e.name))
@@ -228,8 +232,12 @@ object LineWriter {
         is ZoneRows -> "zones"
         is KeyTabs -> "keytabs"
         is NoticePreview -> "notice"
-        is VoiceCard -> "voice"
         is NightCard -> "night"
+        is PictureCard -> when (e.pictureH) {
+            VOICE_PICTURE_H -> "voice"
+            RIDER_PICTURE_H -> "rider"
+            else -> error("${e.id.id}: no word for a card with a picture ${e.pictureH} px high")
+        }
         else -> error("${e.id.id}: no fixture word for ${e::class.java.simpleName}")
     }
 
@@ -255,7 +263,7 @@ object LineWriter {
         is Swatch -> listOf(e.name)
         is FieldOptionCard -> e.caption
         is NoticePreview -> e.caption
-        is VoiceCard -> e.name + e.examples.flatten()
+        is PictureCard -> e.name + e.examples.flatten()
         is NightCard -> e.name + e.line + e.label
         is FieldCard -> e.title + e.sub + e.tags.map { it.text }
         is WideFieldCard -> e.title + e.sub
@@ -342,7 +350,7 @@ object LineWriter {
                 put("f", shots(listOf(e.field)))
             }
             is WideFieldCard -> put("f", shots(listOf(e.field)))
-            is VoiceCard -> {
+            is PictureCard -> {
                 put("selected", e.selected)
                 put("picture", picture(e.picture, animated = false))
             }
@@ -564,6 +572,7 @@ object LineWriter {
         put("id", p.name)
         put("tint", p.tint?.name)
         put("animated", animated)
+        p.version?.let { put("version", it) }
     }
 
     private fun shots(shots: List<FieldShot>): JsonArray = JsonArray(shots.map(ShotJson::write))

@@ -203,7 +203,10 @@ data class WideFieldCard(
         const val TEXTS_DOWN = 10.0
         const val LINES_GAP = 2.0
 
-        /** Under the second lines: 2 px less than round the field, as the letters end higher. */
+        /**
+         * Under the second lines and the tags: 2 px less than round the field, as the letters end
+         * higher. A tag has the room of a line round it ([Heights.TAG_LINE]).
+         */
         private const val BOTTOM = Dims.LIST_PAD - 2
 
         /** The card's height with [titleLines] and [subLines] lines and [tags] tags under them. */

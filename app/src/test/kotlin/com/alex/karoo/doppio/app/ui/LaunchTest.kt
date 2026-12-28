@@ -12,36 +12,46 @@ import org.junit.Test
 
 /**
  * What Doppio opens with: `welcome` until the introduction is done, then Home; and between the
- * two, once, How should Doppio talk? for a rider who is set up already, in a language with both
- * voices (KE-189).
+ * two, once each, for a rider who is set up already: Light or dark app? (KE-176), then How should
+ * Doppio talk? in a language with both voices (KE-189).
  */
 class LaunchTest {
     private val both = StringTables.voices(Lang("en"))
+    private val setUp = AppState(introDone = true)
 
     private fun opens(state: AppState, voices: Voices?): List<ScreenId> =
         ShellController.launch(state, voices).stack.map { (it.route as Route).screen }
 
     @Test
-    fun aFreshInstallStartsOnWelcomeWhoseSetupAsksForTheVoice() {
+    fun aFreshInstallStartsOnWelcomeWhoseSetupAsksBoth() {
         assertEquals(listOf(ScreenId.WELCOME), opens(AppState(), both))
         assertEquals(listOf(ScreenId.WELCOME), opens(AppState(), null))
     }
 
     @Test
-    fun theFirstStartAfterTheUpdateAsksForTheVoiceAlone() {
+    fun theFirstStartAfterTheUpdateAsksForTheNightAlone() {
+        for (voices in listOf(both, null)) {
+            assertEquals(listOf(ScreenId.NIGHT_NEW), opens(setUp, voices))
+            assertEquals(listOf(ScreenId.NIGHT_NEW), opens(setUp.copy(voiceAsked = true), voices))
+        }
+    }
+
+    /** Doppio was closed between the two pages: the next start asks the second one. */
+    @Test
+    fun theVoiceIsAskedAfterTheNight() {
         assertNotNull(both)
-        assertEquals(listOf(ScreenId.VOICE_NEW), opens(AppState(introDone = true), both))
+        assertEquals(listOf(ScreenId.VOICE_NEW), opens(setUp.copy(nightAsked = true), both))
     }
 
     @Test
     fun onceAskedDoppioOpensOnHome() {
-        val asked = AppState(introDone = true, voiceAsked = true)
+        val asked = setUp.copy(nightAsked = true, voiceAsked = true)
         assertEquals(listOf(ScreenId.HOME), opens(asked, both))
     }
 
-    /** They are asked later, once their language has both. */
+    /** They are asked how Doppio talks later, once their language has both. */
     @Test
-    fun aLanguageWithOneVoiceAsksNothing() {
-        assertEquals(listOf(ScreenId.HOME), opens(AppState(introDone = true), null))
+    fun aLanguageWithOneVoiceAsksForNoVoice() {
+        assertEquals(listOf(ScreenId.HOME), opens(setUp.copy(nightAsked = true), null))
     }
 }

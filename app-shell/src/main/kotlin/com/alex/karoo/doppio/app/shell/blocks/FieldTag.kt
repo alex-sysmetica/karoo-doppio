@@ -1,0 +1,55 @@
+package com.alex.karoo.doppio.app.shell.blocks
+
+import com.alex.karoo.doppio.app.core.catalogue.ValueDef
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.ui.MarkId
+import com.alex.karoo.doppio.ui.MarkIds
+import com.alex.karoo.doppio.ui.Tag
+import com.alex.karoo.doppio.ui.TagAt
+import com.alex.karoo.doppio.ui.TextStyle
+
+/**
+ * The tags of a Blend and of its values, each in the rider's theme colour. In this order they
+ * stand under one another on a card of the Fields page.
+ */
+enum class FieldTag(private val mark: MarkId, private val word: StringId) {
+    /**
+     * A value that switches by itself (KE-184): in the lists of values, on the page of a Blend, on
+     * the house blends and on the Fields page.
+     */
+    AUTO_SWITCH(MarkIds.AUTO_SWITCH, StringIds.AUTO_SWITCH),
+
+    /** A Blend with a style of its own (KE-199): on its Style row and on the Fields page. */
+    CUSTOM_STYLE(MarkIds.PAINT, StringIds.CUSTOM_STYLE),
+    ;
+
+    /**
+     * The tag [at] the title or the second line, after the last of its [lines], when the line, the
+     * gap and the tag fit in [room]; else under every line.
+     */
+    fun beside(ctx: BuildCtx, lines: List<String>, at: TagAt, room: Double): Tag {
+        val style = if (at == TagAt.TITLE) TextStyle.TITLE else TextStyle.SUB
+        val text = ctx.t[word]
+        val line = lines.lastOrNull()?.let { ctx.measure.width(it, style) } ?: 0.0
+        val tag = Tag.width(ctx.measure.width(text, Tag.STYLE))
+        val fits = line + Tag.GAP + tag <= room
+        return Tag(mark, text, if (fits) at else TagAt.BELOW)
+    }
+
+    /** The tag under every line of a card. */
+    fun below(ctx: BuildCtx): Tag = Tag(mark, ctx.t[word], TagAt.BELOW)
+
+    /** [text] as a screen reader says it: with the tag's word after it. */
+    fun spoken(ctx: BuildCtx, text: String): String = ctx.texts.joinComma(text, ctx.t[word])
+
+    companion object {
+        /** The tag of [value]: [AUTO_SWITCH] for one that switches by itself, else none. */
+        fun of(value: ValueDef?): FieldTag? = AUTO_SWITCH.takeIf { value?.auto == true }
+
+        /** [name], the name of [value], as a screen reader says it. */
+        fun spoken(ctx: BuildCtx, value: ValueDef, name: String): String =
+            of(value)?.spoken(ctx, name) ?: name
+    }
+}

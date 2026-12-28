@@ -302,6 +302,7 @@ internal fun BuildCtx.with(
 internal val SetupScreens = ScreenRegistry<BuildCtx> { route ->
     when (val screen = (route as Route).screen) {
         ScreenId.LANG, ScreenId.LANG_SET -> LanguageScreen
+        ScreenId.NIGHT -> NightScreen
         ScreenId.VOICE -> VoiceScreen
         ScreenId.TINT, ScreenId.COLOUR -> ColourScreen
         ScreenId.SETUP2 -> LongNamesScreen

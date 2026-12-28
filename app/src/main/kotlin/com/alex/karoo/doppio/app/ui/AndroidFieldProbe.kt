@@ -35,6 +35,18 @@ class AndroidFieldProbe(private val engine: FieldEngine) : FieldProbe {
         val lines = engine.nameLines(engine.cell(cellKey), name, icons, longNames)
         return NameSample.lines(name, lines)
     }
+
+    /** By the lines as the field breaks them: a name without a space can break in its middle. */
+    override fun longNamesShow(name: FieldName, icons: Int): Boolean {
+        val cell = engine.cell(TIGHTEST_CELL)
+        fun lines(longNames: LongNames) = engine.nameLines(cell, name, icons, longNames)
+        return lines(LongNames.WRAP) != lines(LongNames.SHORTEN)
+    }
+
+    private companion object {
+        /** A half-width cell with the tall name: no name changes in another cell but not here. */
+        const val TIGHTEST_CELL = "238x148"
+    }
 }
 
 /** The rules of a name's sample on a page, apart from the engine. Plain Kotlin. */

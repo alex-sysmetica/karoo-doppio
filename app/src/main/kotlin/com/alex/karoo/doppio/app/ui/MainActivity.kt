@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.ui
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -64,9 +65,9 @@ import timber.log.Timber
  *   follow.
  * - A [PageLink] action opens its page alone: the stack becomes that one entry, so ◀ closes
  *   Doppio and the rider is back where they were (KE-113). It comes from a Control Center card's
- *   Open, or from a tap on a ride field (KE-38), which carries [PageLink.EXTRA_TAPPED], and for
- *   Open this field the Blend in [PageLink.EXTRA_SLOT] and the field's size in
- *   [PageLink.EXTRA_CELL]. Before the first run is done a card opens
+ *   Open, or from a tap on a ride field (KE-38), which carries [PageLink.EXTRA_TAPPED], its Blend
+ *   in [PageLink.EXTRA_SLOT] ([PageLink.route] says which page that opens), and for Open this
+ *   field the field's size in [PageLink.EXTRA_CELL]. Before the first run is done a card opens
  *   nothing of its own: the app starts, or stays, as from its icon; a ride field's tap opens its
  *   page all the same (KE-119). A card's start asks for the cards again (`AppGraph.cardsAgain`),
  *   as the Karoo removed the one that was tapped; a tap's leaves them as they are. A later start
@@ -143,7 +144,8 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
-        log.d { "ui.start" }
+        // Without animators the pages and the pictures stand still, and nothing else says why.
+        log.d { "ui.start animators=${ValueAnimator.areAnimatorsEnabled()}" }
         controller?.watch()
     }
 
@@ -221,7 +223,7 @@ class MainActivity : Activity() {
             log.d { "ui.link $link slot=$slot tapped=$tapped introDone=$introDone opens=$opens" }
             if (!opens) return null
             val cell = intent.getStringExtra(PageLink.EXTRA_CELL)
-            return linked(link, slot, cell)
+            return linked(link, link.route(slot, graph.config.fields.value), cell)
         }
         if (BuildConfig.DEBUG) {
             val route = intent.getStringExtra(EXTRA_ROUTE) ?: return null
@@ -280,19 +282,11 @@ class MainActivity : Activity() {
     }
 
     /**
-     * [link]'s page alone, [slot]'s for a Blend: ◀ there closes Doppio. [cell]: the size of the
-     * ride field a tap came from, at which a Blend's page opens its example (KE-146).
+     * [link]'s page [route] alone: ◀ there closes Doppio. [cell]: the size of the ride field a tap
+     * came from, at which a Blend's page opens its example (KE-146).
      */
-    private fun linked(link: PageLink, slot: Int, cell: String?): ShellState? {
-        val route = when (link) {
-            PageLink.FIELDS, PageLink.STYLE -> Route(link.screen)
-            // Open this field: its page, for the Blend the tap came from; none without one.
-            PageLink.BLEND -> if (slot in 1..Blends.COUNT) {
-                Route(link.screen, slot = Slot(slot))
-            } else {
-                return null
-            }
-        }
+    private fun linked(link: PageLink, route: Route?, cell: String?): ShellState? {
+        if (route == null) return null
         // The intent is anyone's: only a size the engine has is taken.
         val example = cell?.takeIf { link == PageLink.BLEND }?.let(FieldSizes::known)
         return ShellState(listOf(Entry(route, view = ViewState(example = example))))
@@ -319,6 +313,7 @@ class MainActivity : Activity() {
         internal val SETUP_PAGES = listOf(
             ScreenId.LANG,
             ScreenId.TINT,
+            ScreenId.NIGHT,
             ScreenId.VOICE,
             ScreenId.SETUP1,
             ScreenId.SETUP_SIZE,

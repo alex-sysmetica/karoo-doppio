@@ -301,6 +301,7 @@ object FixtureLoader {
             word = o.text("word"),
             icon = icon(o),
             live = o.bool("live"),
+            tenth = if ("tenth" in o) o.int("tenth") else null,
         )
         "Missing" -> Second.Missing(
             icon(o), zone = "zone" in o, chip = o["chip"]?.let { second(it.jsonObject) as Second.Zone },

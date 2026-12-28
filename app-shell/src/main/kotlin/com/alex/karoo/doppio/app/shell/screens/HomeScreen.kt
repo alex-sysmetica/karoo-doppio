@@ -1,10 +1,8 @@
 package com.alex.karoo.doppio.app.shell.screens
 
-import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.IconSlot
 import com.alex.karoo.doppio.app.core.model.StringId
-import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.PictureIds
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
@@ -12,6 +10,7 @@ import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.blocks.navItem
 import com.alex.karoo.doppio.app.shell.gen.ReleasesGen
+import com.alex.karoo.doppio.app.shell.inShort
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Card
 import com.alex.karoo.doppio.ui.CardKind
@@ -44,7 +43,7 @@ import com.alex.karoo.doppio.ui.kit.back
  * Under the picture of the rider in the rider's colour, the app's name and its version; the rows
  * Fields, Style and Settings; the hint card while Doppio has not been on a ride page yet; then
  * the news card of the newest release, with its NEW badge while that release is unread. The page
- * lies on grey, its rows and the news card are white (KE-146).
+ * lies on grey, its rows and the news card are white by day (KE-146).
  */
 object HomeScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -88,7 +87,7 @@ object HomeScreen : Screen<BuildCtx> {
                 ),
                 row(
                     ctx, "rStyle", RowSlots.STYLE, StringIds.STYLE,
-                    styleSub(ctx), ScreenId.STYLE,
+                    ctx.inShort(ctx.ui.style), ScreenId.STYLE,
                 ),
                 row(
                     ctx, "rSettings", RowSlots.SETTINGS, StringIds.SETTINGS,
@@ -216,23 +215,6 @@ object HomeScreen : Screen<BuildCtx> {
         } else {
             ctx.t.format(StringIds.HOME_FIELDS_SUB, ready)
         }
-    }
-
-    /**
-     * The style in short, on one line: its layout, Baseline or Header, and the colour's name. The
-     * preset it matches is the Style page's to name. A colour without a name (one only a later
-     * build offers) leaves its name out.
-     */
-    private fun styleSub(ctx: BuildCtx): String {
-        val style = ctx.ui.style
-        val layout = ctx.t[
-            when (style.layout) {
-                Layout.BASELINE -> StringIds.BASELINE
-                Layout.HEADER -> StringIds.HEADER
-            },
-        ]
-        val colour = ColourTableGen.byId(style.colour)?.name?.let { ctx.t[it] }
-        return if (colour == null) layout else ctx.t.format(StringIds.JOIN_DOT, layout, colour)
     }
 }
 

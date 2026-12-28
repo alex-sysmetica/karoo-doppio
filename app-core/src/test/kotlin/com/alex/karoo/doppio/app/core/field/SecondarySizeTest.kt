@@ -233,6 +233,45 @@ class SecondarySizeTest {
         assertTrue("$mains", mains.first() > mains.last())
     }
 
+    /**
+     * A field with a style of its own keeps to the one main size of all the others (KE-199): its
+     * second value takes the room that is left, and gives none of its place away.
+     */
+    @Test
+    fun theOneMainSizeIsThatOfAllFieldsAlsoForAStyleOfItsOwn() {
+        val all = baselineStyle.copy(mainSize = MainSize.SAME, secondarySize = 0)
+        for (cell in listOf("238x126", "238x148", "478x148", "478x200").map(engine::cell)) {
+            val one = engine.sameMainSize(cell, all, env)
+            val styles = steps.map { all.copy(secondarySize = it) }
+            for (own in styles + all.copy(zoneMeter = !all.zoneMeter)) {
+                val size = engine.sameMainSize(cell, own.copy(ofAll = all), env)
+                assertEquals("${cell.m.key} $own", one, size)
+            }
+        }
+    }
+
+    /** The main gives way only where the second value would go, and as little as that takes. */
+    @Test
+    fun theOneMainSizeNeverCostsTheSecondValueItsPlace() {
+        val small = baselineStyle.copy(mainSize = MainSize.SAME, secondarySize = -3)
+        val pairs = listOf("88:88" to text("88:88"), "888" to text("-8%/h"))
+        for (key in listOf("238x126", "238x148", "478x148")) {
+            for (step in steps) {
+                val own = small.copy(secondarySize = step)
+                val held = own.copy(ofAll = small)
+                assertTrue(
+                    engine.sameMainSize(engine.cell(key), held, env) <=
+                        engine.sameMainSize(engine.cell(key), small, env),
+                )
+                for ((main, second) in pairs) {
+                    fun kept(style: FieldStyle) = BaselineLayout
+                        .fit(engine.cell(key), main, second, style, env, le).second > 0
+                    if (kept(own)) assertTrue("$key $step $main", kept(held))
+                }
+            }
+        }
+    }
+
     private companion object {
         /** The px a short value on the right starts past the spot just after its icon, at least. */
         const val MIN_SHIFT = 20.0

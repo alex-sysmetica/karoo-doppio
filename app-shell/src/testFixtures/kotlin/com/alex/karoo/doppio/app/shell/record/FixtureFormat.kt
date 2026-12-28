@@ -102,6 +102,20 @@ object FixtureFormat {
                 }
             },
         )
+        put(
+            "longNamesShow",
+            buildJsonArray {
+                answers.filterIsInstance<ProbeAnswer.LongNamesShow>().forEach {
+                    add(
+                        buildJsonObject {
+                            put("name", name(it.name))
+                            put("icons", it.icons)
+                            put("show", it.show)
+                        },
+                    )
+                }
+            },
+        )
     }
 
     private fun name(n: FieldName) = buildJsonObject {

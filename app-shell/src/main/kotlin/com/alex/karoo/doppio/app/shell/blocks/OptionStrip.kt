@@ -91,9 +91,42 @@ internal fun greyStrip(
     gapAfter: Int,
     pick: (BuildCtx, Int) -> Unit,
 ) {
-    val box = ElementId("seg-$key")
     val rect = Column.listRect(Dims.SEG_H.toDouble())
-    col.add(segmented(ctx, box, rect, words, current, onGrey = true), gapAfter)
+    col.add(segmented(ctx, stripBox(key), rect, words, current, onGrey = true), gapAfter)
+    stripStops(col, ctx, key, name, words, current, pick)
+}
+
+/**
+ * A [greyStrip] at [rect], in a card the page has placed already (KE-176). The column stays where
+ * it is: the card has the strip's room.
+ */
+internal fun greyStripAt(
+    col: Column<BuildCtx>,
+    ctx: BuildCtx,
+    key: String,
+    name: String,
+    words: List<String>,
+    current: Int,
+    rect: RectPx,
+    pick: (BuildCtx, Int) -> Unit,
+) {
+    col.put(segmented(ctx, stripBox(key), rect, words, current, onGrey = true))
+    stripStops(col, ctx, key, name, words, current, pick)
+}
+
+private fun stripBox(key: String) = ElementId("seg-$key")
+
+/** The stops of a [greyStrip]: the one on it as a whole, and inside it one per option. */
+private fun stripStops(
+    col: Column<BuildCtx>,
+    ctx: BuildCtx,
+    key: String,
+    name: String,
+    words: List<String>,
+    current: Int,
+    pick: (BuildCtx, Int) -> Unit,
+) {
+    val box = stripBox(key)
     val whole = StopId(key)
     col.stop(
         Stop(

@@ -12,6 +12,8 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.NightMode
+import com.alex.karoo.doppio.app.core.model.NightNow
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.AppInfoGen
@@ -70,26 +72,42 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theRowsAreEightAndTheBandsTwoInTheOrderBelow() {
-        // Update notices comes first. The rows of Accessibility and of Developer are on pages of
-        // their own, each opened by a row. What's new opens from Home's news card alone. A band
-        // Control Center (KE-113) holds Show in Control Center and the row Card colour, above
-        // About, where Developer is before Licences.
+    fun theRowsAreNineAndTheBandsTwoInTheOrderBelow() {
+        // Light or dark app comes first (KE-176), then Update notices. The rows of Accessibility
+        // and of Developer are on pages of their own, each opened by a row. What's new opens from
+        // Home's news card alone. A band Control Center (KE-113) holds Show in Control Center and
+        // the row Card colour, above About, where Developer is before Licences.
         val frame = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS))
         val rows = frame.elements.filterIsInstance<Row>()
         assertEquals(
             listOf(
-                "sUpd", "rLang", "rAcc", "hCards", "sCards", "rCards", "hAbout", "rHelp", "rDev",
-                "rLic",
+                "rNight", "sUpd", "rLang", "rAcc", "hCards", "sCards", "rCards", "hAbout",
+                "rHelp", "rDev", "rLic",
             ),
             rows.map { it.id.id },
         )
         assertEquals(
-            listOf("sUpd", "rLang", "rAcc", "sCards", "rCards", "rHelp", "rDev", "rLic"),
+            listOf(
+                "rNight", "sUpd", "rLang", "rAcc", "sCards", "rCards", "rHelp", "rDev", "rLic",
+            ),
             frame.stops.map { it.id.id },
         )
-        assertEquals("sUpd", frame.start?.id)
+        assertEquals("rNight", frame.start?.id)
         rows.zipWithNext().forEach { (a, b) -> assertEquals(a.rect.y + a.rect.h, b.rect.y, 0.0) }
+    }
+
+    /** Light or dark app names the way in use, Automatic for a new rider (KE-176). */
+    @Test
+    fun lightOrDarkAppNamesTheWayInUse() {
+        val names = listOf("Automatic", "Always light", "Always dark")
+        for ((mode, name) in NightMode.entries.zip(names)) {
+            val ui = SettingsAndTextPages.ui().let { it.copy(app = it.app.copy(nightMode = mode)) }
+            val ctx = SettingsAndTextPages.ctx(ScreenId.SETTINGS, FakeEditor(ui))
+            val row = SettingsScreen.build(ctx).elements.filterIsInstance<Row>().first()
+            assertEquals(listOf("Light or dark app"), row.title)
+            assertEquals(listOf(name), row.sub)
+        }
+        assertEquals(NightMode.AUTO, SettingsAndTextPages.ui().app.nightMode)
     }
 
     /** Show in Control Center is off for a new rider, and ● turns it on (KE-113). */
@@ -251,6 +269,7 @@ class SettingsScreenTest {
         val rows = SettingsScreen.build(SettingsAndTextPages.ctx(ScreenId.SETTINGS)).elements
             .filterIsInstance<Row>().associateBy { it.id.id }
         mapOf(
+            "rNight" to RowSlots.NIGHT,
             "rLang" to RowSlots.LANGUAGE,
             "rAcc" to RowSlots.ACCESSIBILITY,
             "rDev" to RowSlots.DEBUG,
@@ -348,6 +367,7 @@ class SettingsScreenTest {
     @Test
     fun theOtherRowsOpenTheirScreensAndWriteNothing() {
         mapOf(
+            "rNight" to ScreenId.NIGHT_SET,
             "rLang" to ScreenId.LANG_SET,
             "rDev" to ScreenId.DEVELOPER,
             "rHelp" to ScreenId.CONTRIB,
@@ -516,6 +536,7 @@ internal object SettingsAndTextPages {
             animate = true,
             clock24h = true,
             karooEnglish = karooEnglish,
+            night = NightNow(),
         ),
         root = root,
         editor = editor,
@@ -604,6 +625,9 @@ internal object SettingsAndTextPages {
             longNames: LongNames,
             cellKey: String,
         ): List<String> = error("no field on this page")
+
+        override fun longNamesShow(name: FieldName, icons: Int): Boolean =
+            error("no field on this page")
     }
 
     /**

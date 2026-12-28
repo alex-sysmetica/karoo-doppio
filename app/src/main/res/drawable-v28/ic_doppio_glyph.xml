@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tile of drawable/ic_doppio_glyph.xml in grey. The Karoo tints the icon of a field in its
+     green, and a vector or a plain picture takes the tint. An animated image takes none, so it
+     keeps its grey (KE-198). It never moves: its two frames are the same.
+     Never a picture of one frame: Android refuses that, and the Karoo's ride app stops at each
+     start. verifyApk looks. So webpmux made it and not img2webp, which drops an equal frame.
+     The picture is #808080 at 48 %: on a white card and on a black one that is the grey of the
+     shapes a Blend shows next (WaitingPlan). -->
+<animated-image xmlns:android="http://schemas.android.com/apk/res/android"
+  android:autoStart="false"
+  android:src="@drawable/doppio_waiting" />

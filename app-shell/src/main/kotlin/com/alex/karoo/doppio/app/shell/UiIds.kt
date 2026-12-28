@@ -20,6 +20,7 @@ object RowSlots {
     val SECOND_VALUE = IconSlot("row_second_value")
     val ON_TAP = IconSlot("row_on_tap")
     val PRESETS = IconSlot("row_presets")
+    val NIGHT = IconSlot("row_night")
     val LANGUAGE = IconSlot("row_language")
     val ACCESSIBILITY = IconSlot("row_accessibility")
 

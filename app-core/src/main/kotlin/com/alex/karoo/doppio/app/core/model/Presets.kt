@@ -4,7 +4,7 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.model.gen.PresetTableGen
 
 /**
- * Applies one style preset to the global style, and finds the preset a style matches. Pure.
+ * Applies one style preset to a style, and finds the preset a style matches. Pure.
  *
  * A preset's own keys: a Baseline preset's layout, Highlight and Icon order; a Header preset's
  * layout, Highlight and Secondary line. Every other key of the style stays as the rider set it.

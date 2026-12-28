@@ -140,7 +140,6 @@ object Intro1Screen : Screen<BuildCtx> {
             mainSize = mainSize,
             zoneColours = zoneColours,
             zoneTint = zoneTint,
-            zoneMeter = zoneMeter,
             lapAvgBar = lapAvgBar,
             mainTone = mainTone,
             mainBold = mainBold,

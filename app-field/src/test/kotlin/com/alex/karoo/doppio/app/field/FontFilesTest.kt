@@ -84,8 +84,9 @@ class FontFilesTest {
 
     /**
      * The words the app draws in the mono face, as they are and in capitals, in every language of
-     * the table: the eyebrow on `done`, the On / Off word, the NEW badge, the tape's words and the
-     * empty cup (KE-32). Else the device draws them in the system's fallback font.
+     * the table and in both voices: the eyebrow on `done`, the On / Off word, the NEW badge, the
+     * tape's words and the empty cup (KE-32). Else the device draws them in the system's fallback
+     * font.
      */
     @Test
     fun theMonoChainsCoverEveryMonoWord() {
@@ -100,11 +101,14 @@ class FontFilesTest {
         PlexChains.WEIGHTS.forEach { weight ->
             val chain = PlexChains.of(PlexFamily.MONO, weight).links.map { ttf(it.file) }
             LanguageTableGen.rows.map { it.id }.forEach { lang ->
-                ids.forEach { id ->
-                    val text = StringTables.strings(lang)[id]
-                    val missing = (text + text.uppercase(Locale.ROOT))
-                        .filter { ch -> chain.none { it.covers(ch) } }
-                    assertEquals("${lang.value} ${id.value} at $weight", "", missing)
+                listOf(false, true).forEach { mechanic ->
+                    val strings = StringTables.strings(lang, mechanic)
+                    ids.forEach { id ->
+                        val missing = (strings[id] + strings[id].uppercase(Locale.ROOT))
+                            .filter { ch -> chain.none { it.covers(ch) } }
+                        val where = "${lang.value} ${id.value}, mechanic $mechanic, at $weight"
+                        assertEquals(where, "", missing)
+                    }
                 }
             }
         }

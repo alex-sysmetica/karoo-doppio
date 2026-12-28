@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.FrameLayout
 import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Shot
+import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.field.view.FieldSkeleton
@@ -104,15 +105,16 @@ internal class PreviewSlot(
 
             override fun skeleton(
                 bones: List<FieldSkeleton.Bone>,
+                theme: Theme,
                 scale: Float,
                 rotationDeg: Float,
             ) {
-                host.showSkeleton(bones, bone, scale, rotationDeg)
+                host.showSkeleton(bones, bone, theme, scale, rotationDeg)
                 shown(PreviewCell.W, PreviewCell.H, scale, rotationDeg)
             }
 
-            override fun cup(words: String, card: CardLook, scale: Float) {
-                host.showEmptyCup(words, card, scale)
+            override fun cup(words: String, card: CardLook, theme: Theme, scale: Float) {
+                host.showEmptyCup(words, card, theme, scale)
                 shown(PreviewCell.W, PreviewCell.H, scale, 0f)
             }
         },

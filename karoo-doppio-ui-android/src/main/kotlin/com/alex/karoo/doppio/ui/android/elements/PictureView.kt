@@ -132,13 +132,17 @@ class PictureView(context: Context) : ElementView<Picture>(context) {
         Choreographer.getInstance().postFrameCallback(tick)
     }
 
-    /** Asks for the motion's parts, once per picture. Until they are there the still shows. */
+    /**
+     * Asks for the motion's parts, once per picture and look. Until they are there the still
+     * shows. Parts that come after the look turned are the other look's: they are not taken.
+     */
     private fun open() {
         val wanted = picture ?: return
         if (asked) return
         asked = true
-        pictures?.open(wanted) { opened ->
-            if (asked && wanted == picture) {
+        val from = pictures ?: return
+        from.open(wanted) { opened ->
+            if (asked && wanted == picture && from === pictures) {
                 stage = opened
                 invalidate()
                 if (opened != null) look()

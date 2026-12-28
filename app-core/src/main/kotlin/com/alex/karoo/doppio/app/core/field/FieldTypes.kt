@@ -116,7 +116,11 @@ sealed interface MainText {
 sealed interface Second {
     data class Text(val text: String, val icon: IconId?, val live: Boolean) : Second
 
-    /** Zone [n] of [of]. [word] is the chip's word, already in the field-names language. */
+    /**
+     * Zone [n] of [of]. [word] is the chip's word, already in the field-names language. [tenth],
+     * 0 to 9: how far through the zone, drawn after the number ("ZONE 2.9", KE-202); `null`: the
+     * chip has the number alone.
+     */
     data class Zone(
         val n: Int,
         val of: Int,
@@ -124,6 +128,7 @@ sealed interface Second {
         val word: String,
         val icon: IconId?,
         val live: Boolean,
+        val tenth: Int? = null,
     ) : Second
 
     /**
@@ -159,6 +164,10 @@ data class NameProbe(val main: String, val second: String?)
  * [mainBold] and [secondBold] are Bold main value and Bold second value, steps 0 (Off) to
  * [BoldStroke.MAX]: the outline round each glyph of the value ([BoldStroke]). A style with a step
  * outside them is not made, so a plan never fails on one.
+ * [zoneMeter]: a zone chip has a bar per zone. A Baseline pair has no room for the bars and a
+ * tenth: there a chip with [Second.Zone.tenth] is planned without them (`FieldEngine.placed`).
+ * [ofAll]: for a field with a style of its own (KE-199) under Main size Same for all, the style of
+ * all fields, which gives the one main size; `null`: this style gives it.
  */
 data class FieldStyle(
     val layout: Layout,
@@ -175,6 +184,7 @@ data class FieldStyle(
     val secondaryRules: SecondaryRules = SecondaryRules.CURRENT,
     val mainBold: Int = 0,
     val secondBold: Int = 0,
+    val ofAll: FieldStyle? = null,
 ) {
     init {
         require(mainBold in 0..BoldStroke.MAX && secondBold in 0..BoldStroke.MAX) {

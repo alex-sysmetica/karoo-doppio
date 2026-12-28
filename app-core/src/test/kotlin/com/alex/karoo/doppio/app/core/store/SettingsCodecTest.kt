@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
+import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.CardColour
@@ -21,11 +22,18 @@ import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightIdle
+import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
+import com.alex.karoo.doppio.app.core.model.hasOwnStyle
+import com.alex.karoo.doppio.app.core.sun.LastPlace
+import com.alex.karoo.doppio.app.core.sun.Place
 import com.alex.karoo.doppio.app.core.values.derived.RideMemory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -57,7 +65,6 @@ class SettingsCodecTest {
                 highlight = Highlight.MAIN,
                 zoneColours = ZoneColours.SHADES,
                 zoneTint = ZoneTint.ALWAYS_COLOUR,
-                zoneMeter = true,
                 lapAvgBar = false,
             ),
             fresh.style,
@@ -106,7 +113,7 @@ class SettingsCodecTest {
 
     @Test
     fun aStyleRecordOfABuildWithoutZoneTintReadsAlwaysColour() =
-        assertEquals(ZoneTint.ALWAYS_COLOUR, codec.style("""{"zoneMeter":false}""")?.zoneTint)
+        assertEquals(ZoneTint.ALWAYS_COLOUR, codec.style("""{"headerLapAvgBar":false}""")?.zoneTint)
 
     /**
      * An added key with its default: a record from before Main name and icon reads Muted, the
@@ -114,7 +121,7 @@ class SettingsCodecTest {
      */
     @Test
     fun aStyleRecordOfABuildWithoutMainToneReadsMuted() =
-        assertEquals(MainTone.MUTED, codec.style("""{"zoneMeter":false}""")?.mainTone)
+        assertEquals(MainTone.MUTED, codec.style("""{"headerLapAvgBar":false}""")?.mainTone)
 
     /**
      * An added key with its default: a record from before Bold main value and Bold second value
@@ -122,14 +129,14 @@ class SettingsCodecTest {
      */
     @Test
     fun aStyleRecordOfABuildWithoutBoldReadsOff() {
-        val style = codec.style("""{"zoneMeter":false}""")!!
+        val style = codec.style("""{"headerLapAvgBar":false}""")!!
         assertEquals(Bold.OFF, style.mainBold)
         assertEquals(Bold.OFF, style.secondBold)
     }
 
     @Test
     fun aStyleRecordOfABuildWithoutLapAvgBarReadsOff() =
-        assertEquals(false, codec.style("""{"zoneMeter":false}""")?.lapAvgBar)
+        assertEquals(false, codec.style("""{"headerLapAvgBar":false}""")?.lapAvgBar)
 
     /**
      * Header's own lap average bar (KE-141) is a new key with a default: a record of an earlier
@@ -162,7 +169,7 @@ class SettingsCodecTest {
 
     @Test
     fun aJsonNullUnderAKeyThatIsNeverNullReadsAsItsDefault() {
-        val style = codec.style("""{"layout":null,"secondarySize":null,"zoneMeter":null}""")
+        val style = codec.style("""{"layout":null,"secondarySize":null,"headerLapAvgBar":null}""")
         assertEquals(StyleSettings(), style)
         assertEquals(TapId("none"), codec.field("""{"tap":null}""")!!.tap)
     }
@@ -179,7 +186,7 @@ class SettingsCodecTest {
             """"secondarySize":"plus_3","secondaryFont":"narrow",""" +
             """"secondaryLine":"above","longNames":"wrap",""" +
             """"mainSize":"same","colour":"mint","highlight":"secondary",""" +
-            """"zoneColours":"one","zoneTint":"follow_highlight","zoneMeter":false,""" +
+            """"zoneColours":"one","zoneTint":"follow_highlight",""" +
             """"lapAvgBar":true,"mainBold":"plus_2",""" +
             """"secondBold":"plus_3","headerLapAvgBar":false}"""
         val expected = fresh.copy(
@@ -196,7 +203,6 @@ class SettingsCodecTest {
                 highlight = Highlight.SECONDARY,
                 zoneColours = ZoneColours.ONE,
                 zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
-                zoneMeter = false,
                 lapAvgBar = true,
                 mainBold = Bold.PLUS_2,
                 secondBold = Bold.PLUS_3,
@@ -229,7 +235,8 @@ class SettingsCodecTest {
 
     @Test
     fun everyEnumConstantIsReadAndWrittenAsItsStoredText() {
-        assertEquals(codec.enumTexts.keys, enumKeys.values.toSet() + "CardColour" + "TapIconColour")
+        val ofOthers = setOf("CardColour", "TapIconColour", "ZoneDetail", "NightMode", "NightIdle")
+        assertEquals(codec.enumTexts.keys, enumKeys.values.toSet() + ofOthers)
         for ((key, name) in enumKeys) {
             val texts = codec.enumTexts.getValue(name)
             for (from in texts) for (to in texts - from) {
@@ -240,7 +247,7 @@ class SettingsCodecTest {
         }
     }
 
-    /** The app record's one enum, the card colour (KE-113): blue, purple and back. */
+    /** The app record's card colour (KE-113): blue, purple and back. */
     @Test
     fun theCardColourIsReadAndWrittenAsItsStoredText() {
         val kv = MapKeyValue("app" to """{"cardColour":"blue"}""")
@@ -253,6 +260,57 @@ class SettingsCodecTest {
     @Test
     fun anAppRecordWithoutACardColourReadsBlue() =
         assertEquals(CardColour.BLUE, codec.app("{}")?.cardColour)
+
+    /** Light or dark app? (KE-176), there and back, the default too once the rider picked it. */
+    @Test
+    fun lightOrDarkIsReadAndWrittenAsItsStoredText() {
+        val kv = MapKeyValue("app" to """{"nightMode":"light"}""")
+        for (mode in listOf(NightMode.DARK, NightMode.AUTO, NightMode.LIGHT)) {
+            edit(kv) { copy(app = app.copy(nightMode = mode)) }
+            assertEquals("""{"nightMode":"${mode.name.lowercase()}"}""", kv.map["app"])
+            assertEquals(mode, codec.read(kv).snapshot.app.nightMode)
+        }
+        val idle = MapKeyValue("app" to """{"nightIdle":"light"}""")
+        for (way in listOf(NightIdle.DARK, NightIdle.SUNSET, NightIdle.LIGHT)) {
+            edit(idle) { copy(app = app.copy(nightIdle = way)) }
+            assertEquals("""{"nightIdle":"${way.name.lowercase()}"}""", idle.map["app"])
+            assertEquals(way, codec.read(idle).snapshot.app.nightIdle)
+        }
+    }
+
+    /**
+     * A record of a build before Light or dark app? is Automatic, and its rider was not asked. A
+     * way that only a later build has reads as the default too, and stays stored.
+     */
+    @Test
+    fun aRecordWithoutLightOrDarkOrWithAnUnknownWayIsAutomatic() {
+        val app = codec.app("""{"updateNotices":false}""")!!
+        assertEquals(NightMode.AUTO, app.nightMode)
+        assertEquals(NightIdle.SUNSET, app.nightIdle)
+        assertEquals(false, codec.state("""{"introDone":true}""")!!.nightAsked)
+        val kv = MapKeyValue("app" to """{"nightMode":"dusk"}""")
+        assertEquals(NightMode.AUTO, codec.read(kv).snapshot.app.nightMode)
+        edit(kv) { copy(app = app.copy(updateNotices = false)) }
+        assertEquals("""{"nightMode":"dusk","updateNotices":false}""", kv.map["app"])
+    }
+
+    /** Where the last ride was: whole degrees and the zone, or nothing at all. */
+    @Test
+    fun theLastPlaceIsThereAndBackAndABrokenOneIsNone() {
+        val place = LastPlace(Place(lat = -34, lng = 151), "Australia/Sydney")
+        val text = SettingsCodec.placeText(place)
+        assertEquals("""{"lat":-34,"lng":151,"zone":"Australia/Sydney"}""", text)
+        assertEquals(place, SettingsCodec.readPlace(MapKeyValue("place" to text)))
+        val broken = listOf(
+            "", "[]", "{}", """{"lat":52,"lng":21}""",
+            """{"lat":91,"lng":21,"zone":"Europe/Oslo"}""",
+            """{"lat":52,"lng":181,"zone":"Europe/Oslo"}""",
+        )
+        for (bad in broken) {
+            assertEquals(bad, null, SettingsCodec.readPlace(MapKeyValue("place" to bad)))
+        }
+        assertEquals(null, SettingsCodec.readPlace(MapKeyValue()))
+    }
 
     // What this build does not know.
 
@@ -267,9 +325,9 @@ class SettingsCodecTest {
             val read = codec.read(kv)
             assertEquals(StyleSettings(layout = Layout.HEADER), read.snapshot.style)
             assertEquals(emptyList<String>(), read.corrupt)
-            edit(kv) { copy(style = style.copy(zoneMeter = false)) }
+            edit(kv) { copy(style = style.copy(headerLapAvgBar = false)) }
             assertEquals(
-                """{"layout":"header","secondarySide":"$side","zoneMeter":false}""",
+                """{"layout":"header","secondarySide":"$side","headerLapAvgBar":false}""",
                 kv.map.getValue("style"),
             )
         }
@@ -286,7 +344,7 @@ class SettingsCodecTest {
         edit(kv) {
             copy(
                 fields = fields.replace(Slot(1), FieldConfig(main = AVERAGE)),
-                style = style.copy(zoneMeter = false),
+                style = style.copy(headerLapAvgBar = false),
                 app = app.copy(dataIcons = false),
                 state = state.copy(kitSeen = true),
             )
@@ -296,7 +354,7 @@ class SettingsCodecTest {
                 "field.1" to """{"main":"AVERAGE_SPEED",""" +
                     """"swapWith":{"slot":2,"ids":["a",null,1.50]}}""",
                 "style" to """{"secondaryFit":"smaller","colourMode":"custom",""" +
-                    """"layout":"header","zoneMeter":false}""",
+                    """"layout":"header","headerLapAvgBar":false}""",
                 "app" to """{"beta":true,"dataIcons":false}""",
                 "state" to """{"tours":3,"kitSeen":true}""",
             ),
@@ -333,10 +391,10 @@ class SettingsCodecTest {
     fun anUnknownColourIdReadsAsKarooAndKeepsItsText() {
         val kv = MapKeyValue("style" to """{"colour":"oat_milk"}""")
         assertEquals(ColourId("karoo"), codec.read(kv).snapshot.style.colour)
-        edit(kv) { copy(style = style.copy(zoneMeter = false)) }
-        assertEquals("""{"colour":"oat_milk","zoneMeter":false}""", kv.map["style"])
+        edit(kv) { copy(style = style.copy(headerLapAvgBar = false)) }
+        assertEquals("""{"colour":"oat_milk","headerLapAvgBar":false}""", kv.map["style"])
         edit(kv) { copy(style = style.copy(colour = MINT)) }
-        assertEquals("""{"colour":"mint","zoneMeter":false}""", kv.map["style"])
+        assertEquals("""{"colour":"mint","headerLapAvgBar":false}""", kv.map["style"])
     }
 
     @Test
@@ -367,15 +425,126 @@ class SettingsCodecTest {
         }
     }
 
+    // A Blend's own style (KE-199): the object `style` of a field record.
+
+    /** Every setting, each on its own and all at once, is written under its name and read back. */
     @Test
-    fun aStoredStyleOfAFieldIsNeverDecodedAndStays() {
-        val kv = MapKeyValue("field.1" to """{"main":"SPEED","style":{"layout":"header"}}""")
-        assertEquals(FieldConfig(main = SPEED), codec.read(kv).snapshot.fields[0])
-        edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(second = AVERAGE))) }
+    fun aBlendsOwnStyleIsWrittenAndReadBack() {
+        for (own in listOf(StylePatch(), OWN) + oneByOne) {
+            val kv = MapKeyValue()
+            edit(kv) { copy(fields = fields.replace(Slot(3), PAIR.copy(style = own))) }
+            assertEquals(PAIR.copy(style = own), codec.read(kv).snapshot.fields[2])
+        }
+        val kv = MapKeyValue()
+        val own = StylePatch(layout = Layout.HEADER, colour = MINT, headerLapAvgBar = false)
+        edit(kv) { copy(fields = fields.replace(Slot(3), FieldConfig(SPEED, style = own))) }
         assertEquals(
-            """{"main":"SPEED","style":{"layout":"header"},"second":"AVERAGE_SPEED"}""",
-            kv.map["field.1"],
+            """{"main":"SPEED","style":{"layout":"header","colour":"mint",""" +
+                """"headerLapAvgBar":false}}""",
+            kv.map["field.3"],
         )
+    }
+
+    /** A setting that follows the style again leaves the object, the last one takes it along. */
+    @Test
+    fun aSettingThatIsNoLongerTheBlendsOwnLeavesTheRecord() {
+        val kv = MapKeyValue(
+            "field.1" to """{"main":"SPEED","style":{"layout":"header","colour":"mint"}}""",
+        )
+        fun own(own: StylePatch?) =
+            edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(style = own))) }
+        assertEquals(setOf("field.1"), own(StylePatch(colour = MINT)))
+        assertEquals("""{"main":"SPEED","style":{"colour":"mint"}}""", kv.map["field.1"])
+        assertEquals(emptySet<String>(), own(StylePatch(colour = MINT)))
+        own(null)
+        assertEquals("""{"main":"SPEED"}""", kv.map["field.1"])
+    }
+
+    /** Zone detail (KE-202) is a key of each Blend: absent is None, and None is not written. */
+    @Test
+    fun theZoneDetailOfABlendIsReadAndWrittenByItsName() {
+        val names = listOf("none", "tenths", "meter", "both")
+        assertEquals(names, ZoneDetail.entries.map { it.name.lowercase() })
+        for (detail in ZoneDetail.entries) {
+            val kv = MapKeyValue()
+            val zone = FieldConfig(SPEED, ValueId("HR_ZONE"), zoneDetail = detail)
+            edit(kv) { copy(fields = fields.replace(Slot(2), zone)) }
+            val key = if (detail == ZoneDetail.NONE) "" else {
+                ""","zoneDetail":"${detail.name.lowercase()}""""
+            }
+            assertEquals("""{"main":"SPEED","second":"HR_ZONE"$key}""", kv.map["field.2"])
+            assertEquals(zone, codec.read(kv).snapshot.fields[1])
+        }
+    }
+
+    /** A choice of a later build reads as None and keeps its text. */
+    @Test
+    fun anUnknownZoneDetailReadsAsNoneAndKeepsItsText() {
+        val kv = MapKeyValue("field.1" to """{"second":"HR_ZONE","zoneDetail":"clock"}""")
+        val read = codec.read(kv)
+        assertEquals(ZoneDetail.NONE, read.snapshot.fields[0].zoneDetail)
+        assertEquals(emptyList<String>(), read.corrupt)
+        edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(main = SPEED))) }
+        val after = """{"second":"HR_ZONE","zoneDetail":"clock","main":"SPEED"}"""
+        assertEquals(after, kv.map["field.1"])
+    }
+
+    /** What a later build stored in the object stays, as it does in every record. */
+    @Test
+    fun whatThisBuildDoesNotKnowInABlendsOwnStyleStays() {
+        val kv = MapKeyValue(
+            "field.1" to """{"main":"SPEED","style":{"glow":"soft","layout":"sideways",""" +
+                """"colour":"plaid","headerLapAvgBar":"no","highlight":"secondary"}}""",
+        )
+        val read = codec.read(kv)
+        assertEquals(StylePatch(highlight = Highlight.SECONDARY), read.snapshot.fields[0].style)
+        assertEquals(emptyList<String>(), read.corrupt)
+        edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(second = AVERAGE))) }
+        val style = """"style":{"glow":"soft","layout":"sideways","colour":"plaid",""" +
+            """"headerLapAvgBar":"no","highlight":"secondary"}"""
+        assertEquals("""{"main":"SPEED",$style,"second":"AVERAGE_SPEED"}""", kv.map["field.1"])
+        val next = StylePatch(colour = MINT, highlight = Highlight.SECONDARY)
+        edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(style = next))) }
+        val after = style.replace("plaid", "mint")
+        assertEquals("""{"main":"SPEED",$after,"second":"AVERAGE_SPEED"}""", kv.map["field.1"])
+    }
+
+    /** Anything but an object is no style: it reads as none, and the next one replaces it. */
+    @Test
+    fun aStyleOfABlendThatIsNoObjectReadsAsNone() {
+        for (bad in listOf("\"header\"", "7", "null", "[]", "true")) {
+            val kv = MapKeyValue("field.1" to """{"main":"SPEED","style":$bad}""")
+            assertEquals(bad, FieldConfig(SPEED), codec.read(kv).snapshot.fields[0])
+            edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(second = AVERAGE))) }
+            val kept = """{"main":"SPEED","style":$bad,"second":"AVERAGE_SPEED"}"""
+            assertEquals(kept, kv.map["field.1"])
+            val own = StylePatch(colour = MINT)
+            edit(kv) { copy(fields = fields.replace(Slot(1), fields[0].copy(style = own))) }
+            val now = """{"main":"SPEED","style":{"colour":"mint"},"second":"AVERAGE_SPEED"}"""
+            assertEquals(now, kv.map["field.1"])
+        }
+        val empty = codec.read(MapKeyValue("field.1" to """{"main":"SPEED","style":{}}"""))
+        assertEquals(StylePatch(), empty.snapshot.fields[0].style)
+        assertEquals(false, empty.snapshot.fields[0].hasOwnStyle)
+    }
+
+    /** A cleared Blend keeps nothing: its own style goes with its values. */
+    @Test
+    fun aClearedBlendHasNoStyleOfItsOwn() {
+        val kv = MapKeyValue(
+            "field.1" to """{"main":"SPEED","tap":"open_blend","style":{"colour":"mint"}}""",
+        )
+        edit(kv) { copy(fields = fields.replace(Slot(1), FieldConfig())) }
+        assertEquals("""{}""", kv.map["field.1"]?.let { (it as String).replace(TAP_NONE, "") })
+        assertEquals(FieldConfig(), codec.read(kv).snapshot.fields[0])
+    }
+
+    /** The Blend's object and the record of all Blends hold a setting under the same name. */
+    @Test
+    fun aBlendsOwnStyleHasTheKeysOfTheStyleOfAllBlends() {
+        assertEquals(properties<StyleSettings>(), properties<StylePatch>())
+        assertEquals(properties<StyleSettings>(), ownStyleShape(Colours).keys.map { it.name })
+        assertEquals(properties<StyleSettings>(), styleShape(Colours).keys.map { it.name })
     }
 
     @Test
@@ -391,7 +560,7 @@ class SettingsCodecTest {
         val kv = MapKeyValue(
             "field.1" to """{"main":7,"second":["CADENCE"],"tap":{}}""",
             "style" to """{"layout":2,"secondarySize":"6","secondaryFont":1,""" +
-                """"colour":true,"zoneMeter":"false"}""",
+                """"colour":true,"headerLapAvgBar":"false"}""",
             "app" to """{"language":1,"updateNotices":0,"dataIcons":"false"}""",
             "state" to """{"introDone":1,"whatsNewSeen":1.0}""",
         )
@@ -430,10 +599,11 @@ class SettingsCodecTest {
 
     @Test
     fun aKeyReadAsAFallbackKeepsItsTextWhenAnotherKeyIsEdited() {
-        val kv = MapKeyValue("style" to """{"secondarySize":9,"zoneMeter":"on","layout":[]}""")
+        val record = """{"secondarySize":9,"headerLapAvgBar":"on","layout":[]}"""
+        val kv = MapKeyValue("style" to record)
         edit(kv) { copy(style = style.copy(mainSize = MainSize.SAME)) }
         assertEquals(
-            """{"secondarySize":9,"zoneMeter":"on","layout":[],"mainSize":"same"}""",
+            """{"secondarySize":9,"headerLapAvgBar":"on","layout":[],"mainSize":"same"}""",
             kv.map["style"],
         )
     }
@@ -548,11 +718,15 @@ class SettingsCodecTest {
 
     @Test
     fun theRideMemoryIsReadAndWrittenUnderItsKeys() {
-        val memory = RideMemory(87.5, 5_400_000, 1_795_000_000_000, boot = 12, upMs = 90_000)
+        val memory = RideMemory(
+            87.5, 5_400_000, 1_795_000_000_000, boot = 12, upMs = 90_000, firstPct = 86.0,
+            firstRideMs = 5_500_000, stepPct = 81.0, stepRideMs = 7_200_000,
+        )
         val text = SettingsCodec.mergeRide(null, null, memory).toString()
         assertEquals(
             """{"batteryPct":87.5,"rideTimeMs":5400000,"wallMs":1795000000000,""" +
-                """"boot":12,"upMs":90000}""",
+                """"boot":12,"upMs":90000,"firstPct":86.0,"firstRideMs":5500000,""" +
+                """"stepPct":81.0,"stepRideMs":7200000}""",
             text,
         )
         val read = SettingsCodec.readRide(MapKeyValue("ride" to text))
@@ -568,6 +742,20 @@ class SettingsCodecTest {
         assertEquals(RideMemory(87.5, rideTimeMs = 1, wallMs = 2), read.ride)
         assertEquals(false, read.corrupt)
         assertEquals(text, SettingsCodec.mergeRide(null, null, read.ride!!).toString())
+    }
+
+    /** Counting starts again: no step of the count before it stays behind. */
+    @Test
+    fun aMemoryWithoutAStepTakesTheOldStepAway() {
+        val old = RideMemory(
+            87.0, 0, 0, firstPct = 86.0, firstRideMs = 2, stepPct = 81.0, stepRideMs = 5,
+        )
+        val raw = SettingsCodec.mergeRide(null, null, old)
+        val new = RideMemory(95.0, 6, 0)
+        assertEquals(
+            """{"batteryPct":95.0,"rideTimeMs":6,"wallMs":0}""",
+            SettingsCodec.mergeRide(raw, old, new).toString(),
+        )
     }
 
     @Test
@@ -628,17 +816,30 @@ class SettingsCodecTest {
     fun theKeyListHoldsEveryKeyOfBothFiles() {
         val fields = (1..Blends.COUNT).flatMap { n ->
             listOf("field.$n") +
-                listOf("main", "second", "tap", "tapIcon", "tapIconColour").map { "field.$n.$it" }
+                fieldKeys.map { "field.$n.$it" }
         }
         val rest = listOf("style", "app", "state").flatMap { key ->
             listOf(key) + recordProperties.getValue(key).map { "$key.$it" }
         }
         val ride = listOf("ride") + properties<RideMemory>().map { "ride.$it" }
+        val place = listOf("place", "place.lat", "place.lng", "place.zone")
         assertEquals(
             (listOf("schema") + fields + rest).map { "doppio/$it" } +
-                ride.map { "doppio_runtime/$it" },
+                (ride + place).map { "doppio_runtime/$it" },
             codec.keys,
         )
+    }
+
+    /** Bell volume (KE-196): one of its steps is kept, everything else reads as the default. */
+    @Test
+    fun aBellVolumeIsOneOfItsSteps() {
+        fun read(volume: String) = codec
+            .read(MapKeyValue("field.1" to """{"tap":"ring_bell","bellVolume":$volume}"""))
+            .snapshot.fields[0].bellVolume
+        for (step in BellVolume.STEPS) assertEquals(step, read("$step"))
+        for (bad in listOf("0", "9", "-3", "2.5", "\"3\"", "true", "null")) {
+            assertEquals(bad, BellVolume.DEFAULT, read(bad))
+        }
     }
 
     /** The JSON keys are the property names, so a property without a key is never stored. */
@@ -648,16 +849,14 @@ class SettingsCodecTest {
             val stored = codec.keys.filter { it.startsWith("doppio/$key.") }
             assertEquals(names.map { "doppio/$key.$it" }, stored)
         }
-        assertEquals(
-            listOf("main", "second", "tap", "tapIcon", "tapIconColour", "style"),
-            properties<FieldConfig>(),
-        )
+        assertEquals(fieldKeys, properties<FieldConfig>())
     }
 
     @Test
     fun theEnumTextsAreTheLowerCaseNamesOfEveryConstant() = assertEquals(
         mapOf(
             "TapIconColour" to listOf("text", "grey", "colour"),
+            "ZoneDetail" to listOf("none", "tenths", "meter", "both"),
             "Layout" to listOf("baseline", "header"),
             "IconOrder" to listOf("main_first", "secondary_first"),
             "SecondarySize" to
@@ -672,6 +871,8 @@ class SettingsCodecTest {
             "MainTone" to listOf("default", "muted"),
             "Bold" to listOf("off", "plus_1", "plus_2", "plus_3"),
             "CardColour" to listOf("blue", "purple"),
+            "NightMode" to listOf("auto", "light", "dark"),
+            "NightIdle" to listOf("sunset", "light", "dark"),
         ),
         codec.enumTexts,
     )
@@ -692,6 +893,11 @@ class SettingsCodecTest {
     /** The style keys that hold an enum, each with the enum's name. */
     private val enumKeys: Map<String, String> = StyleSettings::class.java.declaredFields
         .filter { it.type.isEnum }.associate { it.name to it.type.simpleName }
+
+    /** The stored keys of a Blend, in order. */
+    private val fieldKeys = listOf(
+        "main", "second", "tap", "tapIcon", "tapIconColour", "bellVolume", "zoneDetail", "style",
+    )
 
     private val recordProperties: Map<String, List<String>> = mapOf(
         "style" to properties<StyleSettings>(),
@@ -728,6 +934,49 @@ class SettingsCodecTest {
         val AVERAGE = ValueId("AVERAGE_SPEED")
         val PAIR = FieldConfig(SPEED, AVERAGE)
         val MINT = ColourId("mint")
+        const val TAP_NONE = """"tap":"none""""
+
+        /** Every style setting, each at another value than a fresh one's. */
+        val OWN = StylePatch(
+            layout = Layout.HEADER,
+            iconOrder = IconOrder.SECONDARY_FIRST,
+            secondarySize = SecondarySize.PLUS_2,
+            secondaryFont = SecondaryFont.NARROW,
+            secondaryLine = Line.ABOVE,
+            longNames = LongNames.WRAP,
+            mainSize = MainSize.SAME,
+            colour = MINT,
+            highlight = Highlight.SECONDARY,
+            zoneColours = ZoneColours.ONE,
+            zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
+            lapAvgBar = true,
+            mainTone = MainTone.DEFAULT,
+            mainBold = Bold.PLUS_1,
+            secondBold = Bold.PLUS_3,
+            headerLapAvgBar = false,
+        )
+
+        /** [OWN] key by key: each with one setting of it and nothing else. */
+        val oneByOne: List<StylePatch> = with(OWN) {
+            listOf(
+                StylePatch(layout = layout),
+                StylePatch(iconOrder = iconOrder),
+                StylePatch(secondarySize = secondarySize),
+                StylePatch(secondaryFont = secondaryFont),
+                StylePatch(secondaryLine = secondaryLine),
+                StylePatch(longNames = longNames),
+                StylePatch(mainSize = mainSize),
+                StylePatch(colour = colour),
+                StylePatch(highlight = highlight),
+                StylePatch(zoneColours = zoneColours),
+                StylePatch(zoneTint = zoneTint),
+                StylePatch(lapAvgBar = lapAvgBar),
+                StylePatch(mainTone = mainTone),
+                StylePatch(mainBold = mainBold),
+                StylePatch(secondBold = secondBold),
+                StylePatch(headerLapAvgBar = headerLapAvgBar),
+            )
+        }
 
         fun colour(id: ColourId) = ColourDef(id, null, "#000000", "#FFFFFF", offered = true)
     }

@@ -70,7 +70,7 @@ import org.junit.Test
  * without a match, a colour without a name, the Layout that starts the Secondary font, the two
  * strips of Secondary size and Secondary font with their example and its demo row, the two bold
  * strips with theirs, each strip one stop with its options inside, the patch of
- * every card, and the zone examples with the meter on and off.
+ * every card, and the zone examples, each its number alone (KE-202).
  *
  * A page built in a style that no line holds may lay out texts the run never measured, so the
  * tests of what no line holds build it with widths of their own ([AnyText]) and check what does
@@ -404,7 +404,7 @@ class StyleScreenTest {
     fun theKeysPassEachSettingInOneStep() {
         fun wholes(layout: Layout) = build(StyleSettings(layout = layout)).stops
             .filter { it.within == null }.map { it.id.id }
-        val last = listOf("bm", "bs", "zc", "zt", "zm", "lb")
+        val last = listOf("bm", "bs", "zc", "zt", "lb")
         assertEquals(
             listOf("rPre", "rCol", "hl", "sty", "io", "ln", "ms", "ss") + last,
             wholes(Layout.BASELINE),
@@ -423,7 +423,7 @@ class StyleScreenTest {
     @Test
     fun theCardsOfASettingAreInsideOneStop() {
         val frame = build(StyleSettings(zoneColours = ZoneColours.KAROO))
-        val keys = listOf("hl", "sty", "io", "ln", "ms", "zc", "zm", "lb")
+        val keys = listOf("hl", "sty", "io", "ln", "ms", "zc", "lb")
         keys.forEach { key ->
             val cards = frame.stops.filter { it.within == StopId(key) }
             val rects = cards.map { frame.element(it.element.id).rect }
@@ -499,7 +499,6 @@ class StyleScreenTest {
             "ms-1" to { it.style.mainSize },
             "zc-2" to { it.palette.zoneColours },
             "zt-0" to { it.palette.zoneTint },
-            "zm-0" to { it.style.zoneMeter },
             "lb-1" to { it.style.lapAvgBar },
         )
         val expected = mapOf(
@@ -509,7 +508,6 @@ class StyleScreenTest {
             "ms-1" to MainSize.SAME,
             "zc-2" to ZoneColours.KAROO,
             "zt-0" to ZoneTint.FOLLOW_HIGHLIGHT,
-            "zm-0" to false,
             "lb-1" to true,
         )
         checks.forEach { (id, of) ->
@@ -570,7 +568,6 @@ class StyleScreenTest {
             "ms-1" to start.copy(mainSize = MainSize.SAME),
             "zc-1" to start.copy(zoneColours = ZoneColours.ONE),
             "zt-0" to start.copy(zoneTint = ZoneTint.FOLLOW_HIGHLIGHT),
-            "zm-0" to start.copy(zoneMeter = false),
             "lb-1" to start.copy(lapAvgBar = true),
             "hl-0" to start,
         )
@@ -618,13 +615,12 @@ class StyleScreenTest {
 
     /**
      * The kind in the field-names language, the count and the template in the app's. The chips
-     * per line and the height come from the chip's width the field answers, with the meter on.
+     * per line and the height come from the width the field answers for a chip without bars.
      */
     @Test
     fun theZoneExamplesTakeTheKindInTheFieldNamesLanguage() {
         val line = ScreenFixtures.line(Lang("de"), "style__fields_en")
         assertEquals(true, line.ui.app.fieldNamesEnglish)
-        assertTrue(line.ui.style.zoneMeter)
         val zx = zoneExamples(line)
         assertEquals(listOf("Heart rate · 5 Zonen", "Power · 7 Zonen"), zx.rows.map { it.label })
         assertEquals(
@@ -633,14 +629,10 @@ class StyleScreenTest {
         )
     }
 
-    /**
-     * With Zone meter off the field is asked for the chip without its meter, which is narrower:
-     * more chips share a line. The labels and the spoken text are the line's own.
-     */
+    /** In another colour the labels and the spoken text are the line's own. */
     @Test
-    fun theZoneExamplesAskTheChipWithTheMeterPicked() {
+    fun theZoneExamplesOfAnotherColourAreTheLinesOwn() {
         val line = ScreenFixtures.line(Lang("en"), "style__colour")
-        assertFalse(line.ui.style.zoneMeter)
         val zx = zoneExamples(line)
         val drawn = line.elements.single { it.id == zx.id }
         assertEquals(drawn.text, zx.rows.map { it.label })
@@ -666,8 +658,8 @@ class StyleScreenTest {
     }
 
     /**
-     * `zx` built from [line] with the line's own chip answers only, so a question with another
-     * meter than the line's fails. Its rows, chips, height and no stop, against the line.
+     * `zx` built from [line] with the line's own chip answers only, so a question with the bars
+     * fails. Its rows, chips, height and no stop, against the line.
      */
     private fun zoneExamples(line: ScreenLine): ZoneRows {
         val frame = StyleScreen.build(ctxOf(line, line.ui.style, probe = null))
@@ -678,13 +670,12 @@ class StyleScreenTest {
         assertEquals(drawn.rows.map { it.kind to it.of }, zx.rows.map { it.kind to it.of })
         assertEquals(drawn.rows.map { it.perLine }, zx.rows.map { it.perLine })
         assertEquals(drawn.rect.h, zx.rect.h, 0.0)
-        val meter = line.ui.style.zoneMeter
         zx.rows.forEach { row ->
             assertEquals((1..row.of).toList(), row.chips.map { it.zone.n })
             assertTrue(row.chips.all { it.zone.of == row.of && it.zone.kind == row.kind })
             assertTrue(row.chips.all { it.sizePx == 25 && it.zone.word == "ZONE" })
             val w = ScreenFixtures.probe(line.lang).chipWidth.single {
-                it.word == "ZONE" && it.sizePx == 25 && it.of == row.of && it.meter == meter
+                it.word == "ZONE" && it.sizePx == 25 && it.of == row.of && !it.meter
             }.width
             assertEquals(maxOf(1, floor(440 / (w + 8)).toInt()), row.perLine)
         }
@@ -764,7 +755,7 @@ class StyleScreenTest {
 
     /**
      * The context of [line] with [style], text widths of its own, and the line's chip widths
-     * whatever the meter ([probe] `null`: the line's own answers only).
+     * with or without bars ([probe] `null`: the line's own answers only).
      */
     private fun ctxOf(
         line: ScreenLine,
@@ -787,12 +778,12 @@ class StyleScreenTest {
             text.length * style.sizePx * 0.5
     }
 
-    /** The line's chip widths with the meter on, asked with it off too. */
+    /** The line's widths of a chip without bars, asked with them too. */
     private class AnyMeter(line: ScreenLine) : FieldProbe {
         private val probe = FixtureFieldProbe(line.lang)
 
         override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
-            probe.chipWidth(word, of, sizePx, meter = true)
+            probe.chipWidth(word, of, sizePx, meter = false)
 
         override fun shownName(
             name: FieldName,
@@ -800,6 +791,9 @@ class StyleScreenTest {
             longNames: LongNames,
             cellKey: String,
         ): List<String> = probe.shownName(name, icons, longNames, cellKey)
+
+        override fun longNamesShow(name: FieldName, icons: Int): Boolean =
+            probe.longNamesShow(name, icons)
     }
 
     private companion object {
@@ -816,7 +810,7 @@ class StyleScreenTest {
         val FONT = cards("ln") + cards("ms") + listOf("ss") + (0..6).map { "ss-$it" } +
             listOf("sf", "sf-0", "sf-1") +
             listOf("bm", "bs").flatMap { key -> listOf(key) + (0..3).map { "$key-$it" } }
-        val ZONES = cards("zc", 3) + cards("zt") + cards("zm")
+        val ZONES = cards("zc", 3) + cards("zt")
 
         /** The Icons section of both styles: Lap average bar alone (KE-145). */
         val ICONS = cards("lb")
@@ -836,7 +830,7 @@ class StyleScreenTest {
         /** Baseline's Font section: Secondary size only, as Baseline has no font to pick. */
         val BASELINE_FONT = FONT - setOf("sf", "sf-0", "sf-1")
         val BASELINE_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-sf", "d-sf", "seg-sf")
-        val ZONE_ELEMENTS = listOf("h-zones", "l-zc", "zc-0", "l-zt", "zt-0", "zx", "l-zm", "zm-0")
+        val ZONE_ELEMENTS = listOf("h-zones", "l-zc", "zc-0", "l-zt", "zt-0", "zx")
         val ICON_ELEMENTS = listOf("h-icons", "l-lb", "lb-0")
 
         /** The real `style` and no other page: a walk that leaves it fails here. */

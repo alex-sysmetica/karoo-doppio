@@ -60,7 +60,7 @@ class CardChrome {
         canvas.drawRoundRect(box, LIST_RADIUS - half, LIST_RADIUS - half, paint)
     }
 
-    /** The colour of a card's grey words: darker on the selected fill. */
+    /** The colour of a card's grey words: stronger on a selected card. */
     fun subColour(palette: UiPalette, selected: Boolean): Int =
         if (selected) palette.mutedOnGrey else palette.muted
 

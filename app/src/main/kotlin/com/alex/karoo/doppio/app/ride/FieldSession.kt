@@ -20,6 +20,7 @@ import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
+import com.alex.karoo.doppio.app.core.field.WaitingPlan
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
@@ -31,6 +32,9 @@ import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.core.model.isEmpty
+import com.alex.karoo.doppio.app.core.model.known
+import com.alex.karoo.doppio.app.core.model.withOwn
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.PairUnit
@@ -47,6 +51,7 @@ import com.alex.karoo.doppio.kit.SendRhythm
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -57,8 +62,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -73,6 +80,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * [deps]' `page` is already bound to the session's data type id. [now] is the rhythm's clock,
  * one that never steps back. [onClose] runs once, when the session closes, whoever closes it.
+ *
+ * A first frame that is late has a stand-in: the Karoo's own name of the field and grey shapes
+ * ([WaitingPlan]).
  *
  * A field never blanks: a failed assembly or plan falls back to the safe plan, a failed paint or
  * send keeps the last good frame, and only when nothing was sent yet and the safe plan fails too
@@ -90,6 +100,9 @@ class FieldSession(
     private val closed = AtomicBoolean(false)
 
     @Volatile private var job: Job? = null
+
+    /** The stand-in's: apart from [job], so it does not queue behind what makes that one late. */
+    @Volatile private var standIn: Job? = null
 
     private val rhythm = with(deps.policies.pacing) { SendRhythm(minGapMs, idleMs, secondLagMs) }
     private val env = FieldEnv(cardsOff = !view.boundaries, align = view.align)
@@ -122,15 +135,25 @@ class FieldSession(
     private var lastAccepted: Long? = null
     private val safeMessages = HashSet<String>()
 
+    /** The Blend that waits for its first numbers, and since when. */
+    private var waiting: Pair<FieldConfig, Long>? = null
+
     /** Starts the session in [scope]. A failure that nothing caught is logged, never thrown. */
     fun start(scope: CoroutineScope) {
         if (closed.get()) return
+        // It goes over to the sink's lane at once: neither the caller nor the scope's threads,
+        // which every field that opens now keeps busy, have a part in it.
+        standIn = scope.launch(uncaught(deps.log), CoroutineStart.UNDISPATCHED) { standIn() }
         val started = scope.launch(uncaught(deps.log)) { run() }
         job = started
         // A scope that has ended never runs the job: the session closes, at once or when the
         // job ends without having closed it.
         started.invokeOnCompletion { close(End.JOB) }
-        if (closed.get() || started.isCancelled) started.cancel().also { close(End.JOB) }
+        if (closed.get() || started.isCancelled) {
+            started.cancel()
+            standIn?.cancel()
+            close(End.JOB)
+        }
     }
 
     /**
@@ -141,7 +164,60 @@ class FieldSession(
         if (!closed.compareAndSet(false, true)) return
         trace.ended(by)
         job?.cancel()
+        standIn?.cancel()
         onClose(this)
+    }
+
+    /**
+     * A ride field that is on screen for `standInAfterMs` with no frame shows its name and grey
+     * shapes until its first one comes (KE-198). A field on another page shows none: the Karoo
+     * starts the fields of all pages at once, and their shapes would be in the way of the page on
+     * screen. Until the Karoo has told which page is open, each field counts as on screen, as for
+     * its frames ([RidePolicies.drawWhenPageUnknown]).
+     *
+     * Not a frame: neither the rhythm nor the SDK's gate counts it, and [deliver] cancels it. A
+     * failure costs the stand-in and nothing else.
+     */
+    private suspend fun standIn() {
+        if (view.preview) return
+        try {
+            sink.standIn(trace::stoodIn) {
+                deps.page.visible(BOUND_TYPE_ID, view)
+                    .mapLatest { on -> on.also { if (on) delay(deps.policies.standInAfterMs) } }
+                    .first { it }
+                waitingFrame()
+            }
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            trace.failed("standIn", t)
+        }
+    }
+
+    /**
+     * The Blend's name and shapes in its style as it is now, its own settings over that of all
+     * Blends (KE-199). `null`: it has no values to wait for,
+     * or one that this build does not know, and will be drawn as unset.
+     */
+    private fun waitingFrame(): FieldFrame? {
+        val cfg = deps.config.field(slot).value
+        if (cfg.isEmpty || !cfg.known(deps.catalogue)) return null
+        val all = deps.config.style.value
+        val look = all.withOwn(cfg.style)
+        return FieldFrame(
+            plan = WaitingPlan.of(
+                resolved.metrics,
+                FieldAssembler.style(look, deps.config.app.value, all = all),
+                second = cfg.second != null,
+                name = hostName(slot),
+                metrics = deps.standInMetrics(),
+                tokens = FieldTokensGen,
+            ),
+            palette = FieldPalette.of(
+                FieldAssembler.palette(look, deps.theme.reread()), ColourTableGen, FieldTokensGen,
+            ),
+            description = "",
+        )
     }
 
     private suspend fun run() {
@@ -180,7 +256,7 @@ class FieldSession(
     /** Step 1: the lines of a cell that is not exact, and of an alignment that is not designed. */
     private fun writeCellLines() {
         val note = resolved.note
-        if (note != null || view.w in UNCHECKED_WIDTHS) {
+        if (note != null || resolved.metrics.key in UNCHECKED) {
             deps.log.w("cell.approx ${note ?: exactNote()}")
             deps.log.count(slot, Counter.CELL_APPROX)
         }
@@ -279,6 +355,8 @@ class FieldSession(
         val secondKind: Any?,
         val visible: Boolean,
         val error: Throwable?,
+        /** False while one of its values has not said anything yet. */
+        val ready: Boolean = true,
         /** The record its content is of: not that of [facts] when the last good one stands in. */
         val of: FieldConfig = facts.cfg,
     ) {
@@ -297,12 +375,14 @@ class FieldSession(
         val theme = deps.theme.reread()
         val lang = LangRule.field(a.app, a.system, deps.locale.zone().id)
         val names = deps.fieldNames(lang)
-        val style = FieldAssembler.style(a.style, a.app, inputs.cfg.style)
-        val palette = FieldAssembler.palette(a.style, theme)
+        // The Blend's own settings over the style of all Blends (KE-199).
+        val look = a.style.withOwn(inputs.cfg.style)
+        val style = FieldAssembler.style(look, a.app, all = a.style, detail = inputs.cfg.zoneDetail)
+        val palette = FieldAssembler.palette(look, theme)
         val facts = Facts(inputs.cfg, a.style, a.app, a.profile, theme, a.system, lang)
         // By what is drawn: the placeholder opens its Blend (KE-119).
         fun tapOn(content: FieldContent): FieldTap? = TapTargets.of(
-            inputs.cfg.tap, slot, view.preview, unset = content is FieldContent.Unset,
+            inputs.cfg, slot, view.preview, unset = content is FieldContent.Unset,
             cell = resolved.metrics.key,
         )
         return try {
@@ -329,7 +409,7 @@ class FieldSession(
             )
             Assembled(
                 key, facts, kind(inputs.shown.main, main), kind(inputs.shown.second, second),
-                inputs.visible, error = null,
+                inputs.visible, error = null, ready = main != NOT_YET && second != NOT_YET,
             )
         } catch (c: CancellationException) {
             throw c
@@ -366,7 +446,13 @@ class FieldSession(
         while (!closed.get()) {
             val a = latest
             if (a == null || !a.visible) {
+                waiting = null
                 updates.receive()
+                continue
+            }
+            val wait = firstWait(a)
+            if (wait > 0) {
+                withTimeoutOrNull(wait) { updates.receive() }
                 continue
             }
             val seenHidden = hidden
@@ -388,6 +474,23 @@ class FieldSession(
                 NextSend.OnChange -> updates.receive()
             }
         }
+    }
+
+    /**
+     * How long [a] still waits for its numbers: a Blend that is not on the field yet, or whose
+     * values were just changed. The field keeps what it shows meanwhile. The time runs from the
+     * first look at that Blend, so a value that stays silent holds it up once.
+     */
+    private fun firstWait(a: Assembled): Long {
+        val cfg = a.facts.cfg
+        val shown = sent?.facts?.cfg
+        if (a.ready || shown != null && shown.main == cfg.main && shown.second == cfg.second) {
+            waiting = null
+            return 0
+        }
+        val since = waiting?.takeIf { (of, _) -> of == cfg }?.second
+            ?: now().also { waiting = cfg to it }
+        return since + deps.policies.firstWaitMs - now()
     }
 
     /** What changed since the last frame that went out. */
@@ -441,6 +544,8 @@ class FieldSession(
      */
     private suspend fun deliver(frame: FieldFrame): Sent {
         var stamped = false
+        // The sink's lane is the frame's from here on.
+        standIn?.cancel()
         trace.paints()
         try {
             sink.send(frame) {
@@ -564,7 +669,7 @@ class FieldSession(
             deps.log.count(slot, Counter.BLANK)
         }
         return FieldFrame(
-            plan = FieldPlan(view.w, view.h, emptyList(), BLANK_FIT, headerBandPx = 0),
+            plan = FieldPlan(view.w, view.h, emptyList(), FitInfo.NONE, headerBandPx = 0),
             palette = FieldPalette.of(BLANK_PALETTE, ColourTableGen, FieldTokensGen),
             description = "",
         )
@@ -620,8 +725,8 @@ class FieldSession(
         /** How long a still frame waits for a debug log that was just turned on. */
         const val TELL_MS = 1_000L
 
-        /** Widths whose cells no device check has confirmed yet (S2). */
-        val UNCHECKED_WIDTHS = setOf(474, 236)
+        /** Cells of the table that no Karoo has shown yet (S2). */
+        val UNCHECKED = setOf("236x141", "474x125", "474x141", "474x167", "474x188")
 
         val NOT_YET = Reading.NoData(Why.NOT_YET)
         val NO_PROFILE_UNITS = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)
@@ -629,21 +734,6 @@ class FieldSession(
 
         /** The reading kind of a failed assembly. */
         val FAILED = Any()
-
-        val BLANK_FIT = FitInfo(
-            main = 0,
-            second = 0,
-            secondText = null,
-            step = 0,
-            stepDown = 0,
-            name = "",
-            nameSize = 0.0,
-            sameSize = null,
-            cellExact = false,
-            secondBaseline = null,
-            labelTop = null,
-            iconY = null,
-        )
 
         /** A plan with no ops paints nothing: any palette will do. The stored default's. */
         val BLANK_PALETTE = StyleSettings().let {
@@ -672,6 +762,12 @@ internal fun spoken(plan: FieldPlan, content: FieldContent): String {
     }
     return (listOf(name.joinToString(" ")) + shown).filter { it.isNotEmpty() }.joinToString(", ")
 }
+
+/**
+ * What the Karoo writes over a field until it has a picture: the display name of [slot]'s data
+ * type (`host_blend_<n>`, English in every language) in capitals.
+ */
+internal fun hostName(slot: Slot): String = "BLEND ${slot.n}"
 
 private fun mainText(main: MainText): String = when (main) {
     is MainText.Text -> main.text

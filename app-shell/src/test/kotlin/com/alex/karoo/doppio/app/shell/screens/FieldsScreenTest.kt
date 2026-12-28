@@ -1,8 +1,10 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
@@ -11,9 +13,12 @@ import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.TagAt
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -140,6 +145,42 @@ class FieldsScreenTest {
         val cards = frame.elements.filterIsInstance<FieldCard>()
         assertEquals((1..10).map { listOf("Blend $it") }, cards.map { it.sub })
         assertEquals("Blend 1. Speed + Avg speed", frame.stops.first().spoken.label)
+    }
+
+    /**
+     * Every tag of a Blend stands on its card, one under the other: it switches by itself, then
+     * its style is custom (KE-199). The card grows by a line for each, and says them.
+     */
+    @Test
+    fun aCardShowsEveryTagOfItsBlend() {
+        val line = ScreenFixtures.line(en, "fields__fresh")
+        val auto = FieldConfig(ValueId("doppio:AUTO_SUN"))
+        val own = StylePatch(colour = ColourId("cherry"))
+        val speed = FieldConfig(ValueId("SPEED"))
+        val fields = listOf(
+            speed, auto, speed.copy(style = own), auto.copy(style = own),
+            FieldConfig(style = own), speed.copy(style = StylePatch()),
+        )
+        val ui = line.ui.copy(fields = fields + line.ui.fields.drop(fields.size))
+        val ctx = HomeFieldChecks.measuredByLength(line.ctx(FakeEditor(ui)))
+        val frame = FieldsScreen.build(ctx)
+        val cards = frame.elements.filterIsInstance<FieldCard>()
+        val none = emptyList<String>()
+        val one = listOf("Auto-switch")
+        val custom = listOf("Custom style")
+        // An empty cup has no tag, and a style with nothing in it is none.
+        assertEquals(
+            listOf(none, one, custom, one + custom, none, none),
+            cards.take(fields.size).map { card -> card.tags.map { it.text } },
+        )
+        assertTrue(cards.flatMap { it.tags }.all { it.at == TagAt.BELOW })
+        assertEquals(MarkIds.PAINT, cards[2].tags.single().mark)
+        for ((card, tags) in cards.take(fields.size).zip(listOf(0, 1, 1, 2, 0, 0))) {
+            assertEquals(Heights.card(card.title.size, card.sub.size, tags), card.rect.h, 0.0)
+        }
+        val said = frame.stops[3].spoken.label
+        assertTrue(said, said.endsWith("Auto-switch, Custom style"))
+        assertEquals("Blend 1. Speed", frame.stops[0].spoken.label)
     }
 
     private fun ScreenFrame<BuildCtx>.card(id: String): FieldCard =

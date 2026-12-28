@@ -17,10 +17,13 @@ import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
@@ -96,6 +99,33 @@ object RecordPlan {
             FieldConfig(ValueId("doppio:AUTO_CLIMB_LEFT"), ValueId("doppio:AUTO_TIME_TO_SUN")),
             FieldConfig(ValueId("TIME_OF_ARRIVAL"), ValueId("doppio:AUTO_SUN")),
         ) + filledFields.drop(2),
+    )
+
+    /**
+     * Four Blends with a style of their own (KE-199): a pair, a single, a pair with a zone and one
+     * that switches by itself too; the fifth is a pair in the style of all fields.
+     */
+    private val ownStyle: UiState = filled.copy(
+        fields = listOf(
+            filledFields[0].copy(
+                style = StylePatch(layout = Layout.HEADER, colour = ColourId("cherry")),
+            ),
+            filledFields[1].copy(style = StylePatch(colour = ColourId("cobalt"))),
+            filledFields[2].copy(style = StylePatch(zoneColours = ZoneColours.ONE)),
+            FieldConfig(
+                ValueId("doppio:AUTO_CLIMB_LEFT"), ValueId("doppio:AUTO_TIME_TO_SUN"),
+                style = StylePatch(highlight = Highlight.SECONDARY),
+            ),
+            FieldConfig(ValueId("AVERAGE_SPEED_LAP"), ValueId("AVERAGE_SPEED")),
+        ) + filledFields.drop(5),
+    )
+
+    /** Blend 1 with a zone and [detail] beside its number (KE-202), every field in [layout]. */
+    private fun zoneDetail(detail: ZoneDetail, layout: Layout, zone: String): UiState = filled.copy(
+        fields = listOf(
+            FieldConfig(ValueId("HEART_RATE"), ValueId(zone), zoneDetail = detail),
+        ) + filledFields.drop(1),
+        style = filled.style.copy(layout = layout),
     )
 
     private fun only(vararg ids: ScreenId) = Screens.Only(ids.toList())
@@ -177,6 +207,27 @@ object RecordPlan {
             only(ScreenId.BLENDS, ScreenId.PICK_VALUE),
             view = ViewState(filter = "auto_switch"),
         ),
+        // A style of the Blend's own (KE-199), and its pages
+        State(
+            OWN_STYLE,
+            ownStyle,
+            only(
+                ScreenId.FIELDS, ScreenId.FIELD, ScreenId.STYLE, ScreenId.PRESETS, ScreenId.COLOUR,
+                ScreenId.PICK_VALUE,
+            ),
+        ),
+        // A zone and what stands beside its number (KE-202): four choices in Header, three in
+        // Baseline
+        State(
+            "zone_both",
+            zoneDetail(ZoneDetail.BOTH, Layout.HEADER, "HR_ZONE"),
+            only(ScreenId.FIELD, ScreenId.PICK_VALUE),
+        ),
+        State(
+            "zone_tenths",
+            zoneDetail(ZoneDetail.TENTHS, Layout.BASELINE, "POWER_ZONE"),
+            only(ScreenId.FIELD, ScreenId.PICK_VALUE),
+        ),
         State(
             "folded",
             filled,
@@ -195,7 +246,6 @@ object RecordPlan {
                     colour = ColourId("cobalt"),
                     highlight = Highlight.SECONDARY,
                     zoneColours = ZoneColours.KAROO,
-                    zoneMeter = false,
                 )
             },
             only(
@@ -284,6 +334,23 @@ object RecordPlan {
             only(ScreenId.SETTINGS, ScreenId.CARD_COLOUR),
         ),
         State(
+            "night",
+            filled.copy(
+                app = filled.app.copy(nightMode = NightMode.DARK),
+                state = filled.state.copy(nightAsked = true),
+            ),
+            only(
+                ScreenId.HOME, ScreenId.SETTINGS, ScreenId.FIELDS, ScreenId.STYLE,
+                ScreenId.NIGHT, ScreenId.NIGHT_NEW, ScreenId.NIGHT_SET,
+            ),
+        ),
+        // Asked how Doppio talks before: Light or dark app? goes on to Home (KE-176)
+        State(
+            "voice_asked",
+            fresh.copy(state = fresh.state.copy(introDone = true, voiceAsked = true)),
+            only(ScreenId.NIGHT_NEW),
+        ),
+        State(
             "tap_set",
             filled.copy(
                 fields = filled.fields.mapIndexed { i, f ->
@@ -308,21 +375,33 @@ object RecordPlan {
     /**
      * The routes a state opens a screen with: Blend 1 and its main value, but every kind of
      * Blend and both roles in `filled`, and both roles with the field names in English, in
-     * Header, whose icons are its own, and beside an auto-switch value, whose sides are taken.
+     * Header, whose icons are its own, beside an auto-switch value, whose sides are taken, and with
+     * a zone, whose detail is on the second value's page. In `own_style` the style pages are those
+     * of its five Blends, not of all fields.
      */
     fun routes(state: String, screen: ScreenId): List<Route> {
-        val slots = if (state == "filled") (1..4).map(::Slot) else listOf(Slot(1))
+        val slots = when (state) {
+            "filled" -> (1..4).map(::Slot)
+            OWN_STYLE -> (1..5).map(::Slot)
+            else -> listOf(Slot(1))
+        }
         return when (screen) {
             ScreenId.FIELD, ScreenId.ON_TAP -> slots.map { Route(screen, it) }
             ScreenId.BLENDS -> slots.map { Route(screen, it) }
             ScreenId.PICK_VALUE ->
                 (if (state in BOTH_ROLES) PickRole.entries else listOf(PickRole.MAIN))
                     .map { Route(screen, Slot(1), it) }
+            ScreenId.STYLE, ScreenId.PRESETS, ScreenId.COLOUR ->
+                if (state == OWN_STYLE) slots.map { Route(screen, it) } else listOf(Route(screen))
             else -> listOf(Route(screen))
         }
     }
 
-    private val BOTH_ROLES = setOf("filled", "fields_en", "header_bar_off", "auto", "auto_filter")
+    private const val OWN_STYLE = "own_style"
+
+    private val BOTH_ROLES = setOf(
+        "filled", "fields_en", "header_bar_off", "auto", "auto_filter", "zone_both", "zone_tenths",
+    )
 
     /** `home__fresh`, `field-2__filled`, `pickValue-1-second__filled`. */
     fun lineId(state: String, route: Route): String =
@@ -373,17 +452,17 @@ object RecordPlan {
             times(2, down, select, select) + select
 
     val WALKS: List<Walk> = listOf(
-        // ● alone: Let's roll, Next × 4, Next on the seven setup pages of Baseline's path (eight
+        // ● alone: Let's roll, Next × 4, Next on the eight setup pages of Baseline's path (nine
         // with the voices), Home
         Walk(
             "first_run", true, "fresh", Route(ScreenId.WELCOME),
-            times(13, select), ScreenId.HOME, voiced = times(14, select),
+            times(14, select), ScreenId.HOME, voiced = times(15, select),
         ),
         // On each setup page ▼ shows the ring, ● picks the choice and moves to Next, ● goes on;
         // Font takes ▼ to its Next; All set goes home. Baseline's path
         Walk(
             "first_run_picks", true, "fresh", Route(ScreenId.WELCOME),
-            firstRunPicks(4), ScreenId.HOME, voiced = firstRunPicks(5),
+            firstRunPicks(5), ScreenId.HOME, voiced = firstRunPicks(6),
         ),
         // Skip drops the introduction: Language is the whole stack, so ◀ closes Doppio
         Walk(
@@ -394,13 +473,13 @@ object RecordPlan {
         // ends on Home, as the rider is set up
         Walk(
             "show_tour", true, "intro_again", Route(ScreenId.SETTINGS),
-            times(7, down) + listOf(select, down, down, select, select, up, up, select),
+            times(8, down) + listOf(select, down, down, select, select, up, up, select),
             ScreenId.HOME,
         ),
         // Settings › Developer › Welcome setup › Show now, then ◀: the page is under it
         Walk(
             "show_setup", true, "intro_again", Route(ScreenId.SETTINGS),
-            times(7, down) + listOf(select) + times(4, down) + listOf(select, back),
+            times(8, down) + listOf(select) + times(4, down) + listOf(select, back),
             ScreenId.DEVELOPER,
         ),
         Walk(
@@ -422,6 +501,19 @@ object RecordPlan {
             times(3, down) + listOf(select, select, down, select, select),
             ScreenId.ACCESSIBILITY,
             voiced = times(4, down) + listOf(select, select, down, select, select),
+        ),
+        // Into the strip of Automatic and out with the last option; then a dark app, whose pick
+        // folds the strip and goes on to Next, How should Doppio talk?, its Home, and Home (KE-176)
+        Walk(
+            "night", true, "fresh", Route(ScreenId.NIGHT_NEW),
+            listOf(down, down, select, down, down, select, down, down, select, select) +
+                times(2, select),
+            ScreenId.HOME,
+        ),
+        // Its page in Settings: a pick stays there, Automatic opens its strip again
+        Walk(
+            "night_set", true, "fresh", Route(ScreenId.NIGHT_SET),
+            listOf(down, down, down, select, up, select, down, select, back, back), null,
         ),
         // The voice picked, then the other one, which Home then talks in; Next is under the ring
         Walk(
@@ -500,11 +592,19 @@ object RecordPlan {
         // Blend 1's On tap row opens its picker; a pick goes back to the Blend
         Walk(
             "on_tap", true, "filled", Route(ScreenId.FIELD, Slot(1)),
-            times(3, down) + listOf(select, down, down, select, back), null,
+            times(4, down) + listOf(select, down, down, select, back), null,
+        ),
+        // Blend 1's Style row (KE-199): a colour of its own, back on the Blend, in again, then the
+        // button at the end of the page, a tap, gives the shared style back
+        Walk(
+            "own_style", false, "filled", Route(ScreenId.FIELD, Slot(1)),
+            times(3, down) + listOf(select, down, select, down, down, select, back, back) +
+                listOf(select, tap("shared"), down, back),
+            ScreenId.FIELD,
         ),
         Walk(
             "card_colour", true, "fresh", Route(ScreenId.SETTINGS),
-            times(5, down) + listOf(select, down, select, back), ScreenId.SETTINGS,
+            times(6, down) + listOf(select, down, select, back), ScreenId.SETTINGS,
         ),
     )
 }

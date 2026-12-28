@@ -142,7 +142,10 @@ class LayoutPartsTest {
             if (at < 0) return@forEach
             val zone = (plan.case.content as FieldContent.Values).second as Second.Zone
             val rim = plan.ops[at] as DrawOp.Box
-            val meter = plan.case.style.zoneMeter
+            // Beside a tenth the bars are there where they have room (KE-202, `ZoneDetailTest`).
+            val meter = plan.case.style.zoneMeter && (zone.tenth == null || plan.ops.any {
+                it is DrawOp.Box && it.role is ColourRole.ZoneInk
+            })
             val size = (rim.b - rim.t) / le.tokens.type.number.digitHeight
             val chip = ChipGeometry.of(zone, Math.round(size).toInt(), meter, le)
             val place = chip.at(Anchor.INK_LEFT, rim.l, rim.b)

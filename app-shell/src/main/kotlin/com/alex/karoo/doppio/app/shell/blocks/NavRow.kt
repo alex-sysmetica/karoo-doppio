@@ -24,8 +24,8 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * A row across the screen that opens something, for the kit's [rowList]: [title], the second line
  * [sub] under it (`null`: none), with [icon] or the colour tile [swatch] in front, or neither.
  * [label] is what a screen reader says, and ● answers with [press]. The row is a row's height, or
- * as high as its title and its line need ([Heights.row]). [auto]: the row names an auto-switch
- * value, so it has the tag, after its title where it fits.
+ * as high as its title and its line need ([Heights.row]). [tag] stands after its title where it
+ * fits, else under its lines.
  */
 fun navItem(
     ctx: BuildCtx,
@@ -35,19 +35,19 @@ fun navItem(
     label: String,
     icon: IconRef? = null,
     swatch: ColourRef? = null,
-    auto: Boolean = false,
+    tag: FieldTag? = null,
     press: (BuildCtx) -> Outcome?,
 ): PickerItem<BuildCtx> {
     val titleLines = Lines.split(title, TextStyle.TITLE, Dims.ROW_SUB_W, ctx.measure)
     val subLines =
         sub?.let { Lines.split(it, TextStyle.SUB, Dims.ROW_SUB_W, ctx.measure) }.orEmpty()
-    val tag = if (auto) AutoTag.beside(ctx, titleLines, TagAt.TITLE, TAG_ROOM) else null
+    val drawn = tag?.beside(ctx, titleLines, TagAt.TITLE, TAG_ROOM)
     val element = ElementId(id)
     return PickerItem(
         Row(
             id = element,
             rect = Column.rect(
-                Heights.row(titleLines.size, subLines.size, tag),
+                Heights.row(titleLines.size, subLines.size, drawn),
                 x = 0.0,
                 w = Dims.SCREEN_W.toDouble(),
             ),
@@ -60,7 +60,7 @@ fun navItem(
             toggleWord = null,
             count = null,
             open = null,
-            tag = tag,
+            tag = drawn,
         ),
         Stop(
             id = StopId(id),

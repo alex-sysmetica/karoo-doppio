@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.TapId
+import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -19,25 +20,22 @@ import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.blocks.AutoTag
+import com.alex.karoo.doppio.app.shell.blocks.FieldTag
 import com.alex.karoo.doppio.app.shell.blocks.PanelLine
+import com.alex.karoo.doppio.app.shell.blocks.buttonLink
 import com.alex.karoo.doppio.app.shell.blocks.exampleLabel
 import com.alex.karoo.doppio.app.shell.blocks.navItem
+import com.alex.karoo.doppio.app.shell.inShort
 import com.alex.karoo.doppio.app.shell.ref
+import com.alex.karoo.doppio.app.shell.styleOf
 import com.alex.karoo.doppio.ui.ElementId
-import com.alex.karoo.doppio.ui.Link
-import com.alex.karoo.doppio.ui.LinkButton
-import com.alex.karoo.doppio.ui.LinkLook
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.PillWord
-import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
-import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
-import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TouchTarget
 import com.alex.karoo.doppio.ui.blocks.PickerItem
 import com.alex.karoo.doppio.ui.blocks.menuPage
@@ -49,13 +47,14 @@ import com.alex.karoo.doppio.ui.kit.Speak
 /**
  * The screen `field`: one Blend, the slot of its route. Its field on the drafting panel, at the
  * Karoo's own size first and at its other sizes after a tap; the rows House blend, Main value,
- * Second value and On tap, each opening its picker; and Clear while a main value is stored.
+ * Second value, Style and On tap, each opening its page; and Clear while a main value is stored.
  * Opened alone (a tap on the field set to Open this Blend), its back pill closes Doppio and draws
  * the exit mark.
  *
  * A Blend without a main value, or with a value this build does not know, is an empty cup: the
- * panel shows the empty cup and both value rows say Empty. A second value without a main shows
- * on its row all the same. The record is never rewritten here, but by Clear or a picker.
+ * panel shows the empty cup, both value rows say Empty and there is no Style row. A second value
+ * without a main shows on its row all the same. The record is never rewritten here, but by Clear
+ * or a picker.
  */
 object FieldScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -69,10 +68,11 @@ object FieldScreen : Screen<BuildCtx> {
             example(this, ctx, slot, main, second)
             rowList(
                 this,
-                listOf(
+                listOfNotNull(
                     blendRow(ctx, slot, main, second),
                     mainRow(ctx, slot, main),
                     secondRow(ctx, slot, main, second),
+                    if (main == null) null else styleRow(ctx, slot, config),
                     tapRow(ctx, slot, config.tap),
                 ),
                 gap = 0,
@@ -158,12 +158,12 @@ object FieldScreen : Screen<BuildCtx> {
     /** Main value: the value's name, else Empty. An auto-switch value has its tag. */
     private fun mainRow(ctx: BuildCtx, slot: Slot, main: ValueDef?): PickerItem<BuildCtx> {
         val sub = main?.let { ctx.valueNames[it.name] } ?: ctx.t[StringIds.EMPTY]
-        val said = main?.let { AutoTag.spoken(ctx, it, sub) } ?: sub
+        val said = main?.let { FieldTag.spoken(ctx, it, sub) } ?: sub
         return row(
             ctx, "rMain", RowSlots.MAIN_VALUE, StringIds.MAIN_VALUE, sub,
             ctx.t.format(StringIds.FIELD_MAIN_LABEL, said),
             Route(ScreenId.PICK_VALUE, slot = slot, role = PickRole.MAIN),
-            auto = main?.auto == true,
+            tag = FieldTag.of(main),
         )
     }
 
@@ -179,7 +179,7 @@ object FieldScreen : Screen<BuildCtx> {
     ): PickerItem<BuildCtx> {
         val (sub, said) = when {
             second != null ->
-                ctx.valueNames[second.name].let { it to AutoTag.spoken(ctx, second, it) }
+                ctx.valueNames[second.name].let { it to FieldTag.spoken(ctx, second, it) }
             main != null ->
                 ctx.t[StringIds.SINGLE_SHOT] to ctx.t[StringIds.FIELD_SECOND_SINGLE_LABEL]
             else -> ctx.t[StringIds.EMPTY].let { it to it }
@@ -188,7 +188,7 @@ object FieldScreen : Screen<BuildCtx> {
             ctx, "rSec", RowSlots.SECOND_VALUE, StringIds.SECOND_VALUE, sub,
             ctx.t.format(StringIds.FIELD_SECOND_LABEL, said),
             Route(ScreenId.PICK_VALUE, slot = slot, role = PickRole.SECOND),
-            auto = second?.auto == true,
+            tag = FieldTag.of(second),
         )
     }
 
@@ -201,11 +201,32 @@ object FieldScreen : Screen<BuildCtx> {
         sub: String,
         spoken: String,
         to: Route,
-        auto: Boolean = false,
+        tag: FieldTag? = null,
     ): PickerItem<BuildCtx> =
-        navItem(ctx, id, ctx.t[title], sub.ifEmpty { null }, spoken, icon.ref(), auto = auto) {
+        navItem(ctx, id, ctx.t[title], sub.ifEmpty { null }, spoken, icon.ref(), tag = tag) {
             Outcome(go = to)
         }
+
+    /**
+     * Style (KE-199): Same as all fields, or for a Blend with a style of its own its layout and its
+     * colour (a single shot's colour alone), with the tag. It opens the Blend's own Style page.
+     */
+    private fun styleRow(
+        ctx: BuildCtx,
+        slot: Slot,
+        config: FieldConfig,
+    ): PickerItem<BuildCtx> {
+        val tag = FieldTag.CUSTOM_STYLE.takeIf { config.hasOwnStyle }
+        val sub = if (tag == null) ctx.t[StringIds.STYLE_SAME] else
+            ctx.inShort(ctx.styleOf(slot), single = config.second == null)
+        val title = ctx.t[StringIds.STYLE]
+        return row(
+            ctx, "rStyle", RowSlots.STYLE, StringIds.STYLE, sub,
+            ctx.texts.joinPeriod(tag?.spoken(ctx, title) ?: title, sub),
+            Route(ScreenId.STYLE, slot = slot),
+            tag = tag,
+        )
+    }
 
     /** On tap: the choice stored, which opens the On tap picker (KE-38). */
     private fun tapRow(ctx: BuildCtx, slot: Slot, tap: TapId): PickerItem<BuildCtx> {
@@ -218,31 +239,16 @@ object FieldScreen : Screen<BuildCtx> {
     }
 
     /**
-     * Clear: empties the Blend, stays, and says so. Gone after it, so the focus falls back. A
-     * centred, outlined pill with the bin and its word, both as a row's icon and second line, a
-     * look chosen on the Karoo itself.
+     * Clear: empties the Blend, its style with it, stays, and says so. Gone after it, so the focus
+     * falls back. A pill with the bin and its word ([buttonLink]), a look chosen on the Karoo
+     * itself.
      */
     private fun clear(col: Column<BuildCtx>, ctx: BuildCtx, slot: Slot) {
-        val id = ElementId("clear")
         val text = ctx.t[StringIds.CLEAR_THIS_FIELD]
-        val w = LinkButton.width(ctx.measure.width(text, TextStyle.SUB))
-        val link = Link(
-            id, RectPx((Dims.SCREEN_W - w) / 2, 0.0, w, CLEAR_H), text = text,
-            look = LinkLook.BUTTON, mark = MarkIds.BIN,
-        )
-        col.add(link)
-        col.stop(
-            Stop(
-                id = StopId(id.id),
-                element = id,
-                pill = PillWord.CLEAR,
-                spoken = Speak.button(text),
-                press = { c ->
-                    c.editor.field(slot) { FieldConfig() }
-                    Outcome(say = Said(StringIds.SAID_CLEARED))
-                },
-            ),
-        )
+        buttonLink(col, "clear", text, PillWord.CLEAR, MarkIds.BIN) { c ->
+            c.editor.field(slot) { FieldConfig() }
+            Outcome(say = Said(StringIds.SAID_CLEARED))
+        }
     }
 }
 
@@ -256,6 +262,3 @@ private const val AFTER_PANEL = 2
 
 /** Under On tap, over Clear: 24 px (was 16). */
 private const val AFTER_TAP = 24
-
-/** Clear: 60 high, centred, as wide as its bin and word ([LinkButton]). */
-private const val CLEAR_H = 60.0

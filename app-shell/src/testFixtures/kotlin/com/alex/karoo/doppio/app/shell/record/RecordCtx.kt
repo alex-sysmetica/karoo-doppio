@@ -9,6 +9,7 @@ import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.ColourId
+import com.alex.karoo.doppio.app.core.model.NightNow
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.shell.BuildCtx
@@ -84,6 +85,7 @@ object RecordCtx {
         notices = notices,
         animate = !ui.app.reduceAnimation,
         clock24h = true,
+        night = NightNow(),
         animateHome = ui.app.animateExamples,
     )
 

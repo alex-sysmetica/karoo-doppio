@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.ride
 
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.field.FieldEngine
+import com.alex.karoo.doppio.app.core.field.FieldMetrics
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.i18n.Strings
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -16,7 +17,8 @@ import kotlinx.coroutines.CoroutineDispatcher
  *
  * [engine] is the graph's ride engine, never the main thread's, and [lane] the lane its plans
  * run on. [page] is already bound to the session's data type id. [strings] and [fieldNames]
- * are the graph's two lookups.
+ * are the graph's two lookups. [standInMetrics] makes the measurements of one stand-in, on the
+ * thread that asks: those of [engine] belong to [lane], which is busy when a field is late.
  */
 class SessionDeps(
     val config: ConfigStore,
@@ -32,4 +34,5 @@ class SessionDeps(
     val lane: CoroutineDispatcher,
     val strings: (Lang) -> Strings,
     val fieldNames: (Lang) -> FieldNames,
+    val standInMetrics: () -> FieldMetrics,
 )

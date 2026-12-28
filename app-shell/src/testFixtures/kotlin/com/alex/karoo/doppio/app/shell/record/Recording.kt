@@ -40,6 +40,8 @@ sealed interface ProbeAnswer {
         val cellKey: String,
         val lines: List<String>,
     ) : ProbeAnswer
+
+    data class LongNamesShow(val name: FieldName, val icons: Int, val show: Boolean) : ProbeAnswer
 }
 
 /**
@@ -65,5 +67,10 @@ class ProbeAnswers {
         ): List<String> = inner.shownName(name, icons, longNames, cellKey).also {
             kept += ProbeAnswer.ShownName(name, icons, longNames, cellKey, it)
         }
+
+        override fun longNamesShow(name: FieldName, icons: Int): Boolean =
+            inner.longNamesShow(name, icons).also {
+                kept += ProbeAnswer.LongNamesShow(name, icons, it)
+            }
     }
 }

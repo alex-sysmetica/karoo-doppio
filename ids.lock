@@ -53,6 +53,12 @@ enum MainTone.muted
 enum MarkPlace.bottom # reserved: retired by KE-145 (every mark has one place), never reused
 enum MarkPlace.per_category # reserved: retired by KE-145 (every mark has one place), never reused
 enum MarkPlace.top # reserved: retired by KE-145 (every mark has one place), never reused
+enum NightIdle.dark
+enum NightIdle.light
+enum NightIdle.sunset
+enum NightMode.auto
+enum NightMode.dark
+enum NightMode.light
 enum SecondaryFont.narrow
 enum SecondaryFont.value
 enum SecondarySize.default
@@ -70,6 +76,10 @@ enum TapIconColour.text
 enum ZoneColours.karoo
 enum ZoneColours.one
 enum ZoneColours.shades
+enum ZoneDetail.both
+enum ZoneDetail.meter
+enum ZoneDetail.none
+enum ZoneDetail.tenths
 enum ZoneTint.always_colour
 enum ZoneTint.follow_highlight
 extension doppio
@@ -99,86 +109,109 @@ key doppio/app.fieldNamesEnglish
 key doppio/app.language
 key doppio/app.longCities
 key doppio/app.mechanicTexts
+key doppio/app.nightIdle
+key doppio/app.nightMode
 key doppio/app.reduceAnimation
 key doppio/app.setupEachTime
 key doppio/app.topButtonArrows
 key doppio/app.tourEachTime
 key doppio/app.updateNotices
 key doppio/field.1
+key doppio/field.1.bellVolume
 key doppio/field.1.main
 key doppio/field.1.second
-key doppio/field.1.style # reserved: a per-field style
+key doppio/field.1.style
 key doppio/field.1.tap
 key doppio/field.1.tapIcon
 key doppio/field.1.tapIconColour
+key doppio/field.1.zoneDetail
 key doppio/field.10
+key doppio/field.10.bellVolume
 key doppio/field.10.main
 key doppio/field.10.second
-key doppio/field.10.style # reserved: a per-field style
+key doppio/field.10.style
 key doppio/field.10.tap
 key doppio/field.10.tapIcon
 key doppio/field.10.tapIconColour
+key doppio/field.10.zoneDetail
 key doppio/field.2
+key doppio/field.2.bellVolume
 key doppio/field.2.main
 key doppio/field.2.second
-key doppio/field.2.style # reserved: a per-field style
+key doppio/field.2.style
 key doppio/field.2.tap
 key doppio/field.2.tapIcon
 key doppio/field.2.tapIconColour
+key doppio/field.2.zoneDetail
 key doppio/field.3
+key doppio/field.3.bellVolume
 key doppio/field.3.main
 key doppio/field.3.second
-key doppio/field.3.style # reserved: a per-field style
+key doppio/field.3.style
 key doppio/field.3.tap
 key doppio/field.3.tapIcon
 key doppio/field.3.tapIconColour
+key doppio/field.3.zoneDetail
 key doppio/field.4
+key doppio/field.4.bellVolume
 key doppio/field.4.main
 key doppio/field.4.second
-key doppio/field.4.style # reserved: a per-field style
+key doppio/field.4.style
 key doppio/field.4.tap
 key doppio/field.4.tapIcon
 key doppio/field.4.tapIconColour
+key doppio/field.4.zoneDetail
 key doppio/field.5
+key doppio/field.5.bellVolume
 key doppio/field.5.main
 key doppio/field.5.second
-key doppio/field.5.style # reserved: a per-field style
+key doppio/field.5.style
 key doppio/field.5.tap
 key doppio/field.5.tapIcon
 key doppio/field.5.tapIconColour
+key doppio/field.5.zoneDetail
 key doppio/field.6
+key doppio/field.6.bellVolume
 key doppio/field.6.main
 key doppio/field.6.second
-key doppio/field.6.style # reserved: a per-field style
+key doppio/field.6.style
 key doppio/field.6.tap
 key doppio/field.6.tapIcon
 key doppio/field.6.tapIconColour
+key doppio/field.6.zoneDetail
 key doppio/field.7
+key doppio/field.7.bellVolume
 key doppio/field.7.main
 key doppio/field.7.second
-key doppio/field.7.style # reserved: a per-field style
+key doppio/field.7.style
 key doppio/field.7.tap
 key doppio/field.7.tapIcon
 key doppio/field.7.tapIconColour
+key doppio/field.7.zoneDetail
 key doppio/field.8
+key doppio/field.8.bellVolume
 key doppio/field.8.main
 key doppio/field.8.second
-key doppio/field.8.style # reserved: a per-field style
+key doppio/field.8.style
 key doppio/field.8.tap
 key doppio/field.8.tapIcon
 key doppio/field.8.tapIconColour
+key doppio/field.8.zoneDetail
 key doppio/field.9
+key doppio/field.9.bellVolume
 key doppio/field.9.main
 key doppio/field.9.second
-key doppio/field.9.style # reserved: a per-field style
+key doppio/field.9.style
 key doppio/field.9.tap
 key doppio/field.9.tapIcon
 key doppio/field.9.tapIconColour
+key doppio/field.9.zoneDetail
 key doppio/schema
 key doppio/state
 key doppio/state.cardHelpSeen
 key doppio/state.introDone
 key doppio/state.kitSeen
+key doppio/state.nightAsked
 key doppio/state.seenOnRide
 key doppio/state.voiceAsked
 key doppio/state.whatsNewSeen
@@ -208,12 +241,20 @@ key doppio/style.secondarySide # reserved: retired by KE-114 (Header has no side
 key doppio/style.secondarySize
 key doppio/style.singleFields # reserved: a style setting for later
 key doppio/style.zoneColours
-key doppio/style.zoneMeter
+key doppio/style.zoneMeter # reserved: retired by KE-202 (each Blend has its zone detail), never reused
 key doppio/style.zoneTint
+key doppio_runtime/place
+key doppio_runtime/place.lat
+key doppio_runtime/place.lng
+key doppio_runtime/place.zone
 key doppio_runtime/ride
 key doppio_runtime/ride.batteryPct
 key doppio_runtime/ride.boot
+key doppio_runtime/ride.firstPct
+key doppio_runtime/ride.firstRideMs
 key doppio_runtime/ride.rideTimeMs
+key doppio_runtime/ride.stepPct
+key doppio_runtime/ride.stepRideMs
 key doppio_runtime/ride.upMs
 key doppio_runtime/ride.wallMs
 key doppio_runtime/same # reserved: a stored Same-for-all result
@@ -228,6 +269,9 @@ lang pl
 lang uk
 picture all_set
 picture home
+picture look_auto
+picture look_dark
+picture look_light
 picture menu_a
 picture menu_b
 picture step_1

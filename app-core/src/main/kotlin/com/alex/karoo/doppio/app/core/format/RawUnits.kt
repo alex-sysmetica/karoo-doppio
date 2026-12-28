@@ -36,8 +36,11 @@ object RawUnits {
     /** Elevations, ascents, descents and heights. Base: m. */
     val ELEVATION = RawUnit("m", perBase = 1.0)
 
-    /** Base: m/h. */
-    val VAM = RawUnit("m/h", perBase = 1.0)
+    /**
+     * Base: m/h. The Karoo sends metres per second, whatever the SDK's text says: measured on a
+     * ride against the height it recorded (KE-186).
+     */
+    val VAM = RawUnit("m/s", perBase = 1.0 / SECONDS_PER_HOUR)
 
     /** Base: percent, 100 for as many metres up as along. */
     val GRADE = RawUnit("percent", perBase = 1.0)
@@ -60,7 +63,10 @@ object RawUnits {
      */
     val CLOCK = RawUnit("ms since 1970-01-01 00:00 UTC", perBase = 1_000.0)
 
-    /** A zone number, the first zone being [ZONE_BASE]. */
+    /**
+     * A zone number, the first zone being [ZONE_BASE]. It comes with a fraction: 2.9 is the end of
+     * the second zone.
+     */
     val ZONE = RawUnit("zone number", perBase = 1.0)
 
     /** Watts, beats and turns per minute, counts: shown as they come. */

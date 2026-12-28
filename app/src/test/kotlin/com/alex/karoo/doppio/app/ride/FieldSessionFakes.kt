@@ -12,6 +12,9 @@ import com.alex.karoo.doppio.app.core.field.ViewInfo
 import com.alex.karoo.doppio.app.core.model.Slot
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,15 +25,20 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /**
  * A [FrameSink] that records each frame that went out and each stamp, with the time of [clock].
  * [throwBefore] makes the next sends throw before the stamp (a paint failure), [throwAfter]
- * after it (a send failure). [paintMs] and [sendMs]: how long each takes.
+ * after it (a send failure). [paintMs] and [sendMs]: how long each takes. [standIns] has each
+ * stand-in that was shown, whatever came before it: that none comes late is the session's part.
+ * [standInMs]: how long its paint takes. [throwStandIn] fails it.
  */
 class FakeSink(private val clock: () -> Long) : FrameSink {
     val frames = mutableListOf<Sent>()
     val stamps = mutableListOf<Long>()
+    val standIns = mutableListOf<Sent>()
     var throwBefore = 0
     var throwAfter = 0
+    var throwStandIn = false
     var paintMs = 0L
     var sendMs = 0L
+    var standInMs = 0L
 
     class Sent(val at: Long, val frame: FieldFrame)
 
@@ -50,9 +58,34 @@ class FakeSink(private val clock: () -> Long) : FrameSink {
         frames += Sent(clock(), frame)
     }
 
+    override suspend fun standIn(stamp: () -> Unit, frame: suspend () -> FieldFrame?) {
+        val made = frame() ?: return
+        if (throwStandIn) throw IllegalStateException("stand-in failed")
+        delay(standInMs)
+        stamp()
+        standIns += Sent(clock(), made)
+    }
+
     val times: List<Long> get() = frames.map { it.at }
 
     val last: FieldFrame get() = frames.last().frame
+}
+
+/** A plan lane that is [busy] with the plans of other fields: it takes this one's up after them. */
+class BusyLane(private val lane: CoroutineDispatcher) : CoroutineDispatcher() {
+    private val waiting = mutableListOf<Pair<CoroutineContext, Runnable>>()
+
+    var busy = false
+        set(value) {
+            field = value
+            if (value) return
+            waiting.forEach { (context, block) -> lane.dispatch(context, block) }
+            waiting.clear()
+        }
+
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+        if (busy) waiting += context to block else lane.dispatch(context, block)
+    }
 }
 
 class FakeTheme : ThemeSource {

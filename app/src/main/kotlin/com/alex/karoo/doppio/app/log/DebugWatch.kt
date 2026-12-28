@@ -2,6 +2,10 @@ package com.alex.karoo.doppio.app.log
 
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.i18n.LangRule
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
 import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
@@ -15,6 +19,7 @@ import java.time.Instant
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
@@ -49,7 +54,10 @@ class DebugWatch(
                 config.fields.value.mapIndexed { i, field ->
                     "set field=${i + 1} main=${field.main?.value ?: "-"} " +
                         "second=${field.second?.value ?: "-"} tap=${field.tap.value}" +
-                        TapMark.of(field)?.let { " bell=${it.colour}" }.orEmpty()
+                        zoneDetail(field).orEmpty() +
+                        volume(field).orEmpty() +
+                        TapMark.of(field)?.let { " bell=${it.colour}" }.orEmpty() +
+                        ownStyle(field)
                 }
             },
             Part(config.style) { listOf("set ${config.style.value}") },
@@ -60,7 +68,9 @@ class DebugWatch(
             Part(link.nav) { listOf(nav(link.nav.value)) },
             Part(link.page) { listOf(page(link.page.value, ownTypes)) },
             Part(display.on) { listOf("display ${if (display.on.value) "on" else "off"}") },
-            Part(theme.theme) { listOf("theme ${theme.theme.value}") },
+            // In the head only. A Karoo that turns dark by itself does so at sunset, and the time
+            // of a sunset says where the ride is.
+            Part(emptyFlow()) { listOf("theme ${theme.theme.value}") },
             // Summer time starts and ends with no word from Android: read the zone again.
             Part(merge(locale.system, locale.timeChanges, config.app, everyMinute())) {
                 listOf(language())
@@ -116,6 +126,23 @@ class DebugWatch(
     internal companion object {
         private const val MINUTE_MS = 60_000L
 
+        /** What stands beside the number of a zone (KE-202), `null` without a zone. */
+        private fun zoneDetail(field: FieldConfig): String? =
+            " detail=${field.zoneDetail.name.lowercase()}".takeIf { field.second in ZONES }
+
+        private val ZONES = setOf(ValueIds.HR_ZONE, ValueIds.POWER_ZONE)
+
+        /** How loud a tap rings the bell, `null` under another On tap. */
+        private fun volume(field: FieldConfig): String? =
+            " volume=${field.bellVolume}".takeIf { field.tap == TapIds.RING_BELL }
+
+        /** The style settings that are the Blend's own (KE-199), and nothing without one. */
+        private fun ownStyle(field: FieldConfig): String {
+            if (!field.hasOwnStyle) return ""
+            val all = field.style.toString().substringAfter('(').removeSuffix(")").split(", ")
+            return all.filterNot { it.endsWith("=null") }.joinToString(",", " own=[", "]")
+        }
+
         fun profile(profile: ProfileSnapshot?): String = if (profile == null) {
             "profile none"
         } else {
@@ -126,7 +153,8 @@ class DebugWatch(
         fun nav(nav: NavSnapshot): String =
             "nav ${nav.kind} distance=${known(nav.routeDistanceM != null)} " +
                 "reversed=${nav.reversed} pois=${nav.poiDistancesM.size} " +
-                "profile=${known(nav.routeElevation.isNotEmpty())}"
+                "profile=${known(nav.routeElevation.isNotEmpty())} " +
+                "rejoin=${known(nav.wayBack != null)} onTheWay=${nav.onTheWay}"
 
         fun page(page: PageSnapshot?, ownTypes: String): String {
             if (page == null) return "page unknown"

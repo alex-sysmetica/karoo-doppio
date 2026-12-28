@@ -40,9 +40,12 @@ import com.alex.karoo.doppio.app.ride.DisplaySource
 import com.alex.karoo.doppio.app.ride.FileRideLog
 import com.alex.karoo.doppio.app.ride.KarooPageSource
 import com.alex.karoo.doppio.app.ride.LocaleSource
+import com.alex.karoo.doppio.app.ride.NightSource
 import com.alex.karoo.doppio.app.ride.PageSource
+import com.alex.karoo.doppio.app.ride.PlaceKeeper
 import com.alex.karoo.doppio.app.ride.RideLog
 import com.alex.karoo.doppio.app.ride.RidePolicies
+import com.alex.karoo.doppio.app.ride.SessionTrace
 import com.alex.karoo.doppio.app.ride.ThemeSource
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.gen.ReleasesGen
@@ -115,7 +118,8 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
 
     override val port: KarooPort = port ?: SdkKarooPort(app, log)
 
-    override val link: KarooLink = LiveKarooLink(this.port, scope, log)
+    override val link: KarooLink =
+        LiveKarooLink(this.port, scope, log, untold = SessionTrace.SUN_STREAMS)
 
     override val values: ValueHub = ValueHub(
         link,
@@ -136,6 +140,9 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
     override val page: PageSource = KarooPageSource(link, policies, display)
 
     override val locale: LocaleSource = AndroidLocaleSource(app)
+
+    override val night: NightSource =
+        NightSource(theme, link.ride, locale, place = { runtime.place }, System::currentTimeMillis)
 
     override val fieldLane: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
 
@@ -170,6 +177,10 @@ class RealAppGraph(app: Application, port: KarooPort?) : AppGraph {
                 if (before != null) watch.run(before)
             }
         }
+    }
+
+    init {
+        scope.launch { PlaceKeeper(link, config.app, locale, runtime).run() }
     }
 
     private fun recordsLogs(): Boolean = config.app.value.debugLogs

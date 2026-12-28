@@ -3,15 +3,17 @@ package com.alex.karoo.doppio.app
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.CardPage
+import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
-import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.hasOwnStyle
+import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 
 /**
  * A page of the app that opens straight from outside it, by the intent action
  * `<package name>.<suffix>`: the Control Center cards ask for them (`ride.DrawerCards`), and so
- * does a tap on a ride field ([TapTargets], KE-38). [BLEND] carries the Blend in [EXTRA_SLOT].
+ * does a tap on a ride field ([TapTargets], KE-38), which carries its Blend in [EXTRA_SLOT].
  * `MainActivity` opens the page alone, the bottom of its stack, so ◀ closes Doppio and the rider
  * is back where they were (KE-113). [page] gives a card's texts; [BLEND] has no card. [screen]:
  * the page's screen, which no other start puts at the bottom of a stack.
@@ -28,8 +30,22 @@ enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenI
     /** The intent action of this page for the app [packageName]. */
     fun action(packageName: String): String = "$packageName.$suffix"
 
+    /**
+     * The page a start opens, for the Blend [slot] a tap on a ride field came from; 0 from a card.
+     * The Style page of a Blend with a style of its own is that Blend's (KE-199): the shared one
+     * would not change the field the rider tapped. [BLEND] opens nothing without a Blend.
+     */
+    fun route(slot: Int, fields: List<FieldConfig>): Route? {
+        val blend = slot.takeIf { it in 1..Blends.COUNT }?.let(::Slot)
+        return when (this) {
+            FIELDS -> Route(screen)
+            STYLE -> Route(screen, blend?.takeIf { fields[it.n - 1].hasOwnStyle })
+            BLEND -> blend?.let { Route(screen, it) }
+        }
+    }
+
     companion object {
-        /** The Blend [BLEND] opens, 1 to 10, as an int extra. */
+        /** The Blend a tapped ride field shows, 1 to 10, as an int extra. */
         const val EXTRA_SLOT = "doppio.slot"
 
         /** The key of the cell the tapped ride field has, for [BLEND]: its page shows that size. */
@@ -56,12 +72,13 @@ enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenI
 /** What a tap on a ride field does: opens a page ([TapTarget]) or rings the bell ([RingBell]). */
 sealed interface FieldTap
 
-/** Rings the Karoo's beeper (`ride.BellReceiver`), the same from every field (KE-167). */
-data object RingBell : FieldTap
+/** Rings the Karoo's beeper (`ride.BellReceiver`, KE-167) at the Blend's [volume] (KE-196). */
+data class RingBell(val volume: Int) : FieldTap
 
 /**
- * What a tap on a ride field opens: [link], and for [PageLink.BLEND] the Blend [slot] and the key
- * of the field's [cell]; `null` for another page, and for a placeholder, which has no sizes.
+ * What a tap on a ride field opens: [link] for the Blend [slot] ([PageLink.route]), and for
+ * [PageLink.BLEND] the key of the field's [cell]; `null` for another page, and for a placeholder,
+ * which has no sizes.
  */
 data class TapTarget(
     val link: PageLink,
@@ -83,18 +100,24 @@ data class TapTarget(
 /**
  * The tap of a ride field (KE-38). None, and the profile editor's preview, have no target: such a
  * field takes no tap, so the Karoo's own long-press stays. An [unset] field, the placeholder of
- * an empty Blend, always opens its Blend, whatever [tap] says, until a value is picked (KE-119).
+ * an empty Blend, always opens its Blend, whatever its tap, until a value is picked (KE-119).
  * [cell]: the key of the cell the field has.
  */
 object TapTargets {
-    fun of(tap: TapId, slot: Slot, preview: Boolean, unset: Boolean, cell: String): FieldTap? {
+    fun of(
+        config: FieldConfig,
+        slot: Slot,
+        preview: Boolean,
+        unset: Boolean,
+        cell: String,
+    ): FieldTap? {
         if (preview) return null
         if (unset) return TapTarget(PageLink.BLEND, slot)
-        val link = when (tap) {
+        val link = when (config.tap) {
             TapIds.OPEN_BLEND -> PageLink.BLEND
             TapIds.OPEN_FIELDS -> PageLink.FIELDS
             TapIds.OPEN_STYLE -> PageLink.STYLE
-            TapIds.RING_BELL -> return RingBell
+            TapIds.RING_BELL -> return RingBell(config.bellVolume)
             else -> return null
         }
         return TapTarget(link, slot, cell.takeIf { link == PageLink.BLEND })

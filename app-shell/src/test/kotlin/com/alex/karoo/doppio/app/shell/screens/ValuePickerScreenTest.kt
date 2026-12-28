@@ -5,7 +5,9 @@ import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.ColourRole
+import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.place
@@ -17,14 +19,17 @@ import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.BaselineIconIds
 import com.alex.karoo.doppio.app.core.model.gen.HeaderIconIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
@@ -39,10 +44,13 @@ import com.alex.karoo.doppio.ui.Entry
 import com.alex.karoo.doppio.ui.Key
 import com.alex.karoo.doppio.ui.Option
 import com.alex.karoo.doppio.ui.OptionVariant
+import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.Row
 import com.alex.karoo.doppio.ui.RowKind
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.ScreenRegistry
+import com.alex.karoo.doppio.ui.Segmented
 import com.alex.karoo.doppio.ui.ShellEvent
 import com.alex.karoo.doppio.ui.ShellFrame
 import com.alex.karoo.doppio.ui.ShellState
@@ -319,6 +327,143 @@ class ValuePickerScreenTest {
         assertEquals(zones, second.map { it.name }.filter { it in zones }.toSet())
     }
 
+    // Zone detail (KE-202).
+
+    /** Picks [zone] on the page of Blend 1, which is [field] in [layout], and stays there. */
+    private inner class ZonePage(
+        field: FieldConfig,
+        layout: Layout = Layout.HEADER,
+        private val slot: Slot = Slot(1),
+    ) {
+        private val line = ScreenFixtures.line(en, "pickValue-1-second__filled")
+        private val route = Route(ScreenId.PICK_VALUE, slot, PickRole.SECOND)
+        val before = line.ui.withBlend1(field).run { copy(style = style.copy(layout = layout)) }
+        val editor = FakeEditor(before)
+        val config: FieldConfig get() = editor.ui.fields[slot.n - 1]
+        private val ctx: BuildCtx get() = HomeFieldChecks.measuredByLength(line.ctx(editor, route))
+        val frame: ScreenFrame<BuildCtx> get() = ValuePickerScreen.build(ctx)
+        val ids: List<String> get() = frame.elements.map { it.id.id }
+
+        /** The row of the value [name], also where more than one group lists it. */
+        fun stopOf(name: String): String = frame.elements.filterIsInstance<Option>()
+            .first { it.name == name }.id.id
+
+        fun press(id: String): Outcome? = frame.stops.single { it.id.id == id }.press(ctx)
+
+        /** The page after a tap on the value [name], which stood [at] px down the screen. */
+        fun tapped(name: String, at: Int): ShellFrame<BuildCtx> {
+            val y = frame.elements.first { it.id.id == stopOf(name) }.rect.y.toInt()
+            val from = ShellState(listOf(Entry(route, scroll = maxOf(0, y - at))))
+            val engine = ShellEngine<BuildCtx>(ScreenRegistry { ValuePickerScreen })
+            return engine.reduce(from, ShellEvent.Tap(StopId(stopOf(name))), { entry, root ->
+                HomeFieldChecks.measuredByLength(
+                    line.ctx(editor, entry.route as Route, entry.view, root),
+                )
+            }).frame
+        }
+
+        val strip: Segmented
+            get() = frame.elements.single { it.id.id == "seg-zoneDetail" } as Segmented
+    }
+
+    /** A zone just picked is stored with nothing beside it, and the page stays to ask. */
+    @Test
+    fun aZoneJustPickedStartsWithNoneAndThePageStays() {
+        val zones = listOf("HR zone" to ValueIds.HR_ZONE, "Power zone" to ValueIds.POWER_ZONE)
+        for ((name, id) in zones) {
+            val page = ZonePage(FieldConfig(ValueIds.SPEED, zoneDetail = ZoneDetail.BOTH))
+            assertTrue(page.ids.none { it in DETAIL })
+            val picked = Outcome(focus = StopId("zoneDetail"), scroll = 0)
+            assertEquals(picked, page.press(page.stopOf(name)))
+            assertEquals(FieldConfig(ValueIds.SPEED, id), page.config)
+            assertEquals(ZoneDetail.NONE, page.config.zoneDetail)
+            // Right under the zone, before the next value.
+            val at = page.ids.indexOf(page.stopOf(name))
+            assertEquals(DETAIL, page.ids.filter { it in DETAIL })
+            assertTrue(page.ids.indexOf("zdEx") > at)
+            assertEquals("the zone picked now goes back", 1, page.press(page.stopOf(name))?.pop)
+        }
+    }
+
+    /**
+     * Wherever a zone is tapped, the zone and all that opens under it are on the screen after it,
+     * also when the other zone was picked and closes above or below.
+     */
+    @Test
+    fun aZoneJustPickedIsOnTheScreenWithItsDetail() {
+        val zones = mapOf("HR zone" to ValueIds.HR_ZONE, "Power zone" to ValueIds.POWER_ZONE)
+        for (name in zones.keys) for (at in listOf(130, 350, 590)) {
+            for (before in listOf(null, ValueIds.CADENCE) + (zones - name).values) {
+                val page = ZonePage(FieldConfig(ValueIds.SPEED, before))
+                val shown = page.tapped(name, at)
+                val case = "$name at $at after ${before?.value}"
+                assertEquals(case, zones[name], page.config.second)
+                assertEquals(case, StopId("zoneDetail"), shown.focus)
+                val top = shown.screen.topInset ?: EngineDims.BAR_H
+                for (id in listOf(page.stopOf(name)) + DETAIL) {
+                    val rect = shown.screen.elements.single { it.id.id == id }.rect
+                    val y = rect.y - shown.scroll
+                    assertTrue("$case: $id at $y", y >= top && y + rect.h <= Dims.PILL_Y)
+                }
+            }
+        }
+    }
+
+    /** Header has four choices, Baseline no Both, and each is the Blend's alone. */
+    @Test
+    fun theChoicesOfTheStripAreThoseOfTheLayout() {
+        val zone = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        val names = listOf("None", "Tenths", "Meter", "Both")
+        for ((layout, words) in mapOf(Layout.HEADER to names, Layout.BASELINE to names.take(3))) {
+            val page = ZonePage(zone, layout)
+            assertEquals(words, page.strip.options)
+            for ((k, detail) in ZoneDetail.entries.take(words.size).withIndex()) {
+                assertNull(page.press("zoneDetail-$k"))
+                assertEquals(page.before.withBlend1(zone.copy(zoneDetail = detail)), page.editor.ui)
+            }
+        }
+        // The layout of the Blend's own style decides, not that of all Blends (KE-199).
+        val own = zone.copy(style = StylePatch(layout = Layout.BASELINE))
+        assertEquals(names.take(3), ZonePage(own).strip.options)
+    }
+
+    /** The example over the strip is the Blend, with what the strip says. */
+    @Test
+    fun theExampleOfZoneDetailFollowsTheStrip() {
+        for (detail in ZoneDetail.entries) {
+            val field = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE, zoneDetail = detail)
+            val panel = ZonePage(field).frame.elements.single { it.id.id == "zdEx" } as Panel
+            val shot = (panel.inner as Field).shot
+            val zone = (shot.content as FieldContent.Values).second as Second.Zone
+            assertEquals("$detail", detail.tenths, zone.tenth != null)
+            assertEquals("$detail", detail.meter, shot.style.zoneMeter)
+        }
+    }
+
+    /** Both stays stored through Baseline, which shows Tenths, and comes back with Header. */
+    @Test
+    fun bothShowsAsTenthsOnBaselineAndStaysStored() {
+        val field = FieldConfig(
+            ValueIds.HEART_RATE, ValueIds.HR_ZONE, zoneDetail = ZoneDetail.BOTH,
+        )
+        val page = ZonePage(field, Layout.BASELINE)
+        assertEquals(1, page.strip.selected)
+        page.press("zoneDetail-1")
+        assertEquals("a press on the choice shown writes nothing", page.before, page.editor.ui)
+        page.press("zoneDetail-2")
+        assertEquals(ZoneDetail.METER, page.config.zoneDetail)
+    }
+
+    /** No Zone detail without a zone, beside the main value, or on a page of no zone picked. */
+    @Test
+    fun onlyAPickedZoneHasAZoneDetail() {
+        val none = ZonePage(FieldConfig(ValueIds.SPEED, ValueIds.CADENCE))
+        assertTrue(none.ids.none { it in DETAIL })
+        // An empty Blend has the choice and no example of itself.
+        val empty = ZonePage(FieldConfig(second = ValueIds.HR_ZONE))
+        assertEquals(DETAIL - "zdEx", empty.ids.filter { it in DETAIL })
+    }
+
     /** The first chip shows every value that switches, under the bands of their groups. */
     @Test
     fun theFilterAutoSwitchShowsItsValuesUnderTheirBands() {
@@ -465,6 +610,11 @@ class ValuePickerScreenTest {
             val expected = if (clock24h) "19:42" else "7:42"
             assertEquals(expected, options.first { it.name == sunset }.sub.single())
         }
+    }
+
+    private companion object {
+        /** What Zone detail adds under the zone that is picked, in its order. */
+        val DETAIL = listOf("zdEx", "l-zoneDetail", "d-zoneDetail", "seg-zoneDetail")
     }
 
     /** 10 px a character: a width for every text. */

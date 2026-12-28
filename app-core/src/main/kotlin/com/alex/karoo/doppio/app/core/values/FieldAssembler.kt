@@ -31,8 +31,8 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StringId
-import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
@@ -71,7 +71,7 @@ object FieldAssembler {
         return values(
             pair,
             mainOf(pair.main, main ?: NOT_YET, ctx, hours),
-            pair.second?.let { secondOf(it, second ?: NOT_YET, ctx, hours) },
+            pair.second?.let { secondOf(it, second ?: NOT_YET, ctx, hours, config.zoneDetail) },
             ctx,
         )
     }
@@ -86,7 +86,9 @@ object FieldAssembler {
         return values(
             pair,
             mainSample(pair.main, main, ctx, hours),
-            pair.second?.let { secondSample(it, second ?: it.sample, ctx, hours) },
+            pair.second?.let {
+                secondSample(it, second ?: it.sample, ctx, hours, config.zoneDetail)
+            },
             ctx,
         )
     }
@@ -94,15 +96,20 @@ object FieldAssembler {
     /**
      * One example field of the app: its label, icons and texts as they are, also where a value is
      * none of the catalogue's. A zone draws as a zone sample, and its second value says which
-     * zones. [DemoField.extra] is no content: it goes into the shot.
+     * zones, [detail] what stands beside its number. [DemoField.extra] is no content: it goes into
+     * the shot.
      */
-    fun demo(d: DemoField, ctx: AssembleCtx): FieldContent {
+    fun demo(
+        d: DemoField,
+        ctx: AssembleCtx,
+        detail: ZoneDetail = ZoneDetail.NONE,
+    ): FieldContent {
         val zone = d.zone?.let { n ->
             val def = d.second?.let(ctx.catalogue::byId)
             val kind = requireNotNull(def?.zoneKind) {
                 "FieldAssembler: the example ${d.label.value} has a zone and no zone value"
             }
-            zone(n, kind, SAMPLE_ZONES, d.secondIcon, ctx)
+            zoneSample(Sample.Zone(n), kind, d.secondIcon, ctx, detail)
         }
         return FieldContent.Values(
             name = ctx.names.name(d.label),
@@ -114,8 +121,9 @@ object FieldAssembler {
     }
 
     /**
-     * The global style, then the override on top, key by key. The icons are always on: Data icons
-     * is not offered, so [AppSettings.dataIcons] is not read. Secondary font is Header's alone:
+     * [style] as the engine takes it: the style of all Blends, or for a Blend with settings of its
+     * own that style with them over it (`withOwn`, KE-199). The icons are always on: Data icons is
+     * not offered, so [AppSettings.dataIcons] is not read. Secondary font is Header's alone:
      * Baseline always draws the second value in the Value font, whatever is stored.
      *
      * Main size is Baseline's only: a Header field is always Per field, whatever the rider's Main
@@ -135,41 +143,46 @@ object FieldAssembler {
      * Icons: each style has its own lap average bar (KE-141), Header's
      * [StyleSettings.headerLapAvgBar] and Baseline's [StyleSettings.lapAvgBar]. Every mark of a
      * value icon stands at its one place (KE-145), so no setting says where.
+     *
+     * [all]: the style of all Blends, for a Blend with settings of its own. Main size Same for all
+     * then gives it the size of the others ([FieldStyle.ofAll]), read as Baseline reads it: the
+     * others may be Header fields.
+     *
+     * [detail]: the Blend's own choice of what stands beside a zone's number (KE-202). Its bars are
+     * part of the style the engine takes, its tenth of the content: give the same Blend to both. A
+     * Baseline field asked for both draws the tenth alone (`FieldEngine.placed`).
      */
-    fun style(style: StyleSettings, app: AppSettings, override: StylePatch? = null): FieldStyle {
-        val layout = override?.layout ?: style.layout
+    fun style(
+        style: StyleSettings,
+        app: AppSettings,
+        all: StyleSettings = style,
+        detail: ZoneDetail = ZoneDetail.NONE,
+    ): FieldStyle {
+        val own = plain(style, detail)
+        if (own.mainSize != MainSize.SAME) return own
+        val others = plain(all.copy(layout = style.layout), detail)
+        return own.copy(ofAll = others.takeIf { it != own })
+    }
+
+    private fun plain(style: StyleSettings, detail: ZoneDetail): FieldStyle {
+        val header = style.layout == Layout.HEADER
         return FieldStyle(
-            layout = layout,
-            iconOrder = override?.iconOrder ?: style.iconOrder,
-            secondarySize = (override?.secondarySize ?: style.secondarySize).step,
-            line = override?.secondaryLine ?: style.secondaryLine,
-            longNames = if (layout == Layout.HEADER) {
-                LongNames.SHORTEN
-            } else {
-                override?.longNames ?: style.longNames
-            },
-            mainSize = if (layout == Layout.HEADER) {
-                MainSize.PER_FIELD
-            } else {
-                override?.mainSize ?: style.mainSize
-            },
-            zoneMeter = override?.zoneMeter ?: style.zoneMeter,
+            layout = style.layout,
+            iconOrder = style.iconOrder,
+            secondarySize = style.secondarySize.step,
+            line = style.secondaryLine,
+            longNames = if (header) LongNames.SHORTEN else style.longNames,
+            mainSize = if (header) MainSize.PER_FIELD else style.mainSize,
+            zoneMeter = detail.meter,
             dataIcons = true,
-            lapAvgBar = if (layout == Layout.HEADER) {
-                override?.headerLapAvgBar ?: style.headerLapAvgBar
-            } else {
-                override?.lapAvgBar ?: style.lapAvgBar
-            },
-            secondaryFont = if (layout == Layout.BASELINE) {
-                SecondaryFont.VALUE
-            } else {
-                override?.secondaryFont ?: style.secondaryFont
-            },
-            mainBold = (override?.mainBold ?: style.mainBold).step,
-            secondBold = (override?.secondBold ?: style.secondBold).step,
+            lapAvgBar = if (header) style.headerLapAvgBar else style.lapAvgBar,
+            secondaryFont = if (header) style.secondaryFont else SecondaryFont.VALUE,
+            mainBold = style.mainBold.step,
+            secondBold = style.secondBold.step,
         )
     }
 
+    /** The colours of [style], as [FieldAssembler.style] gives the rest of it. */
     fun palette(style: StyleSettings, theme: Theme): PaletteSpec = PaletteSpec(
         theme = theme,
         colour = style.colour,
@@ -351,14 +364,16 @@ private fun secondOf(
     reading: Reading,
     ctx: AssembleCtx,
     hours: Boolean,
+    detail: ZoneDetail,
 ): Second = when (reading) {
-    is Reading.Live -> secondNumber(def, reading, ctx, hours)
+    is Reading.Live -> secondNumber(def, reading, ctx, hours, detail)
     is Reading.Held -> {
-        val last = secondNumber(def, reading.last, ctx, hours)
+        val last = secondNumber(def, reading.last, ctx, hours, detail)
         if (def.keepsLast || last is Second.Missing) last else Second.Held(last)
     }
     is Reading.Stopped, Reading.Searching, Reading.NoSensor, is Reading.NoData ->
-        def.zoneKind?.let { missingZone(it, def.secondIcon, ctx) } ?: Second.Missing(def.secondIcon)
+        def.zoneKind?.let { missingZone(it, def.secondIcon, ctx, detail) }
+            ?: Second.Missing(def.secondIcon)
 }
 
 private fun secondNumber(
@@ -366,9 +381,10 @@ private fun secondNumber(
     live: Reading.Live,
     ctx: AssembleCtx,
     hours: Boolean,
+    detail: ZoneDetail,
 ): Second = when (val shown = shownOf(def, live, ctx, hours)) {
     is Shown.Text -> Second.Text(shown.text, def.secondIcon, live = true)
-    is Shown.Zone -> zone(shown.n, shown.kind, ctx.zones, def.secondIcon, ctx)
+    is Shown.Zone -> zone(shown, ctx.zones, def.secondIcon, ctx, detail)
 }
 
 private fun secondSample(
@@ -376,6 +392,7 @@ private fun secondSample(
     sample: Sample,
     ctx: AssembleCtx,
     hours: Boolean,
+    detail: ZoneDetail,
 ): Second = when (sample) {
     is Sample.Text -> Second.Text(sampleText(def, sample, ctx), def.secondIcon, live = true)
     is Sample.Duration -> Second.Text(
@@ -387,9 +404,17 @@ private fun secondSample(
         val kind = requireNotNull(def.zoneKind) {
             "FieldAssembler: ${def.id.value} has a zone sample and no zone stream"
         }
-        zone(sample.n, kind, SAMPLE_ZONES, def.secondIcon, ctx)
+        zoneSample(sample, kind, def.secondIcon, ctx, detail)
     }
 }
+
+private fun zoneSample(
+    sample: Sample.Zone,
+    kind: ZoneKind,
+    icon: IconId?,
+    ctx: AssembleCtx,
+    detail: ZoneDetail,
+): Second = zone(Shown.Zone(sample.n, sample.tenth, kind), SAMPLE_ZONES, icon, ctx, detail)
 
 /** Samples are written in 24 h. The format decides, not the text: only a clock value turns. */
 private fun sampleText(def: ValueDef, sample: Sample.Text, ctx: AssembleCtx): String =
@@ -399,23 +424,45 @@ private fun sampleText(def: ValueDef, sample: Sample.Text, ctx: AssembleCtx): St
         sample.text
     }
 
-/** Zone [n] of the rider's zones, clamped to them. Without zones of its kind it is missing. */
+/**
+ * The zone [shown] of the rider's zones, clamped to them: under the first it is at the first one's
+ * start, over the last at the last one's end. Without zones of its kind it is missing.
+ */
 private fun zone(
-    n: Int,
-    kind: ZoneKind,
+    shown: Shown.Zone,
     zones: ZoneCounts,
     icon: IconId?,
     ctx: AssembleCtx,
+    detail: ZoneDetail,
 ): Second {
-    val count = zones.of(kind)
-    if (count < 1) return missingZone(kind, icon, ctx)
-    return Second.Zone(n.coerceIn(1, count), count, kind, ctx.names.zoneWord, icon, live = true)
+    val count = zones.of(shown.kind)
+    if (count < 1) return missingZone(shown.kind, icon, ctx, detail)
+    val tenth = when {
+        shown.n < 1 -> 0
+        shown.n > count -> 9
+        else -> shown.tenth
+    }
+    return Second.Zone(
+        n = shown.n.coerceIn(1, count),
+        of = count,
+        kind = shown.kind,
+        word = ctx.names.zoneWord,
+        icon = icon,
+        live = true,
+        tenth = tenth.takeIf { detail.tenths },
+    )
 }
 
 /** A missing zone and the chip it will have: of the rider's zones, or of a sample's without any. */
-private fun missingZone(kind: ZoneKind, icon: IconId?, ctx: AssembleCtx): Second.Missing {
+private fun missingZone(
+    kind: ZoneKind,
+    icon: IconId?,
+    ctx: AssembleCtx,
+    detail: ZoneDetail,
+): Second.Missing {
     val count = ctx.zones.of(kind).takeIf { it >= 1 } ?: SAMPLE_ZONES.of(kind)
-    val chip = Second.Zone(1, count, kind, ctx.names.zoneWord, icon, live = true)
+    val tenth = if (detail.tenths) 0 else null
+    val chip = Second.Zone(1, count, kind, ctx.names.zoneWord, icon, live = true, tenth = tenth)
     return Second.Missing(icon, zone = true, chip = chip)
 }
 

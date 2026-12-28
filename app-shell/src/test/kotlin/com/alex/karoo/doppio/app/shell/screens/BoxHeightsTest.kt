@@ -107,7 +107,7 @@ class BoxHeightsTest {
     private fun Element.height(): Double = when (this) {
         is Row -> Heights.row(title.size, sub.size, tag)
         is SwitchBox -> Heights.switchBox(title.size)
-        is FieldCard -> Heights.card(title.size, sub.size, tag)
+        is FieldCard -> Heights.card(title.size, sub.size, tags.size)
         is Card -> Heights.hint(title.size, lines.sumOf { it.size })
         else -> error("no box: $id")
     }

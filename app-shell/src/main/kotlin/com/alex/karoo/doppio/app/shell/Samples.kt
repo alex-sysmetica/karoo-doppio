@@ -15,8 +15,10 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
+import com.alex.karoo.doppio.app.core.model.withOwn
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
@@ -26,8 +28,8 @@ import java.time.ZoneOffset
 
 /**
  * What a screen shows of a field: the one place a screen gets a shot. Every shot goes through
- * [FieldAssembler], in the rider's style and in the light palette (the app has one theme), at
- * the preview cell. Pure.
+ * [FieldAssembler], in the style the page is about ([BuildCtx.style]) and in the palette of the
+ * page it stands on (light, or dark at night), at the preview cell. Pure.
  *
  * Samples are fixed texts, so they count in metric units and in the zones of the examples:
  * 5 heart-rate zones and 7 power zones. Names and the field's own words are in the field-names
@@ -37,15 +39,22 @@ object Samples {
     /**
      * The rider's field of Blend [slot] with its samples and its tap icon. An empty Blend, or one
      * that holds a value this build does not know, is the empty cup; the record is not rewritten.
+     * It is in the Blend's own style (KE-199), or in [style]: on a card what a pick would give it
+     * ([BuildCtx.restyled], [BuildCtx.poured]). A zone shows the Blend's own detail (KE-202).
      */
-    fun ofSlot(ctx: BuildCtx, slot: Slot): FieldShot {
+    fun ofSlot(
+        ctx: BuildCtx,
+        slot: Slot,
+        style: StyleSettings = ctx.styleOf(slot),
+    ): FieldShot {
         val config = ctx.ui.fields[slot.n - 1]
-        if (config.isEmpty || !config.known(ctx.catalogue)) return emptyCup(ctx)
-        return shot(ctx, FieldAssembler.sample(slot, config, assemble(ctx)))
+        if (config.isEmpty || !config.known(ctx.catalogue)) return emptyCup(ctx, style)
+        val content = FieldAssembler.sample(slot, config, assemble(ctx))
+        return shot(ctx, content, style, config.zoneDetail)
             .copy(tapIcon = TapMark.of(config))
     }
 
-    /** A house blend with the blend's own samples, for its card. */
+    /** A house blend with the blend's own samples, for its card: as a pick of it draws. */
     fun ofBlend(ctx: BuildCtx, blend: HouseBlend): FieldShot = shot(
         ctx,
         FieldAssembler.sample(
@@ -53,48 +62,56 @@ object Samples {
             FieldConfig(main = blend.main, second = blend.second),
             assemble(ctx),
         ),
+        ctx.style,
     )
 
     /**
      * One example field of the design. [patch] forces style values; everything it does not name
-     * follows the rider's style. Its colour keys go into the palette, its other keys into the
-     * field's style.
+     * follows the style the page is about ([BuildCtx.style]). A zone has its number alone, as a
+     * newly picked one does.
      */
     fun demo(ctx: BuildCtx, d: DemoField, patch: StylePatch? = null): FieldShot = FieldShot(
         content = FieldAssembler.demo(d, assemble(ctx)),
-        style = FieldAssembler.style(ctx.ui.style, ctx.ui.app, patch),
-        palette = light(ctx.ui.style.patched(patch)),
+        style = FieldAssembler.style(ctx.style.withOwn(patch), ctx.ui.app),
+        palette = palette(ctx, ctx.style.withOwn(patch)),
         extra = d.extra,
     )
 
     /**
-     * Zone chip [n] of [of] of [kind] alone, at [sizePx]: the meter from the rider's style, the
-     * zone word of the field-names language, the light palette.
+     * Zone chip [n] of [of] of [kind] alone, at [sizePx], with its number alone: an example of the
+     * zone colours of the style the page is about ([BuildCtx.style]), in the page's palette, with
+     * the zone word of the field-names language.
      */
     fun chip(ctx: BuildCtx, kind: ZoneKind, n: Int, of: Int, sizePx: Int): ChipShot = ChipShot(
         zone = Second.Zone(n, of, kind, ctx.names.zoneWord, icon = null, live = true),
         sizePx = sizePx,
-        meter = ctx.ui.style.zoneMeter,
-        palette = light(ctx.ui.style),
+        meter = false,
+        palette = palette(ctx),
     )
 
-    /** The empty cup of no Blend: the rider's style, the light palette, the words Empty cup. */
-    fun emptyCup(ctx: BuildCtx): FieldShot = FieldShot(
+    /** The empty cup in [style]: the page's palette, the words Empty cup. */
+    fun emptyCup(ctx: BuildCtx, style: StyleSettings = ctx.style): FieldShot = FieldShot(
         content = null,
-        style = FieldAssembler.style(ctx.ui.style, ctx.ui.app),
-        palette = light(ctx.ui.style),
+        style = FieldAssembler.style(style, ctx.ui.app),
+        palette = palette(ctx, style),
         emptyWords = ctx.t[StringIds.EMPTY_CUP],
     )
 
-    private fun shot(ctx: BuildCtx, content: FieldContent) =
-        FieldShot(
-            content = content,
-            style = FieldAssembler.style(ctx.ui.style, ctx.ui.app),
-            palette = light(ctx.ui.style),
-        )
+    /** A Blend's field: under Main size Same for all it is as large as those of all Blends. */
+    private fun shot(
+        ctx: BuildCtx,
+        content: FieldContent,
+        style: StyleSettings,
+        detail: ZoneDetail = ZoneDetail.NONE,
+    ) = FieldShot(
+        content = content,
+        style = FieldAssembler.style(style, ctx.ui.app, all = ctx.ui.style, detail = detail),
+        palette = palette(ctx, style),
+    )
 
-    private fun light(style: StyleSettings): PaletteSpec =
-        FieldAssembler.palette(style, Theme.LIGHT)
+    /** The colours of a field in [style] on a page of [ctx]: dark at night, as on the ride. */
+    fun palette(ctx: BuildCtx, style: StyleSettings = ctx.style): PaletteSpec =
+        FieldAssembler.palette(style, if (ctx.night) Theme.DARK else Theme.LIGHT)
 
     private fun assemble(ctx: BuildCtx) = AssembleCtx(
         units = METRIC,
@@ -106,19 +123,6 @@ object Samples {
         clock24h = ctx.env.clock24h,
         zone = SAMPLE_TIME_ZONE,
     )
-
-    /** The style with the patch's colour keys, the keys the palette reads. */
-    private fun StyleSettings.patched(patch: StylePatch?): StyleSettings = if (patch == null) {
-        this
-    } else {
-        copy(
-            colour = patch.colour ?: colour,
-            highlight = patch.highlight ?: highlight,
-            zoneColours = patch.zoneColours ?: zoneColours,
-            zoneTint = patch.zoneTint ?: zoneTint,
-            mainTone = patch.mainTone ?: mainTone,
-        )
-    }
 
     private val METRIC = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)
 

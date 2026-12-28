@@ -15,13 +15,16 @@ import com.alex.karoo.doppio.app.core.field.DrawOp
 import com.alex.karoo.doppio.app.core.field.FakeMetrics
 import com.alex.karoo.doppio.app.core.field.FieldEngine
 import com.alex.karoo.doppio.app.core.field.FieldMetrics
+import com.alex.karoo.doppio.app.core.field.Fill
 import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.FixtureMetrics
 import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ViewInfo
+import com.alex.karoo.doppio.app.core.field.WaitingPlan
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
@@ -31,15 +34,23 @@ import com.alex.karoo.doppio.app.core.field.gen.IconInkGen
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.AppSettings
+import com.alex.karoo.doppio.app.core.model.BellVolume
+import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StylePatch
+import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.values.FieldAssembler
+import com.alex.karoo.doppio.app.core.values.NavKind
+import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
 import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
+import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
@@ -49,6 +60,7 @@ import com.alex.karoo.doppio.app.store.ConfigStore
 import com.alex.karoo.doppio.app.store.MemoryKeyValue
 import com.alex.karoo.doppio.app.store.RuntimeStore
 import com.alex.karoo.doppio.app.values.ValueHub
+import java.io.File
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -94,6 +106,178 @@ class FieldSessionTest(private val measured: Measured) {
         abstract fun metrics(): FieldMetrics
     }
 
+    // The stand-in of a late first frame (KE-198).
+
+    @Test
+    fun aFieldThatIsOnTimeShowsNoStandIn() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        advance(5_000)
+        assertEquals(emptyList<Long>(), rig.sink.standIns.map { it.at })
+        rig.assertHappy()
+    }
+
+    @Test
+    fun aLateFieldShowsItsNameAndGreyShapesAndItsFirstFrameDoesNotWaitForThem() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.log.recording = 1
+        rig.lane.busy = true
+        rig.start()
+        advance(STAND_IN_MS - 1)
+        assertTrue(rig.sink.standIns.isEmpty())
+        advance(1)
+        val standIn = rig.sink.standIns.single()
+        assertEquals(STAND_IN_MS, standIn.at)
+        val (names, shapes) = standIn.frame.plan.ops.partition { it is DrawOp.Line }
+        assertEquals("BLEND 1", (names.single() as DrawOp.Line).text)
+        assertTrue(shapes.all { it is DrawOp.Box && it.role == ColourRole.Text })
+        assertTrue(standIn.frame.plan.headerBandPx > 0)
+        assertEquals("", standIn.frame.description)
+        assertNull(standIn.frame.tap)
+        assertEquals(1, rig.log.details.count { "view.standin" in it })
+
+        advance(10)
+        rig.lane.busy = false
+        runCurrent()
+        assertEquals(listOf(STAND_IN_MS + 10), rig.sink.times)
+        advance(5_000)
+        assertEquals(1, rig.sink.standIns.size)
+        assertEquals(0, rig.log.count(Counter.TOO_SOON))
+        assertEquals(rig.sink.frames.size, rig.log.count(Counter.FRAME))
+        rig.assertHappy()
+    }
+
+    @Test
+    fun aFrameThatIsReadyDropsAStandInThatIsStillPainted() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.sink.standInMs = 20
+        rig.lane.busy = true
+        rig.start()
+        advance(STAND_IN_MS + 10)
+        rig.lane.busy = false
+        runCurrent()
+        advance(5_000)
+        assertEquals(STAND_IN_MS + 10, rig.sink.times.first())
+        assertTrue(rig.sink.standIns.isEmpty())
+        rig.assertHappy()
+    }
+
+    /** The Karoo starts the fields of all pages at once: only those on screen may draw. */
+    @Test
+    fun aFieldOfAnotherPageHasNoStandInUntilItsPageIsOnScreen() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.page.shown.value = false
+        rig.lane.busy = true
+        rig.start()
+        advance(5_000)
+        assertTrue(rig.sink.standIns.isEmpty())
+
+        // A page that is only passed by shows none either.
+        rig.page.shown.value = true
+        advance(STAND_IN_MS - 1)
+        rig.page.shown.value = false
+        advance(5_000)
+        assertTrue(rig.sink.standIns.isEmpty())
+
+        // What it shows is the Blend of now, not of the start.
+        rig.store.edit { field(Slot(1)) { it.copy(second = null) } }
+        rig.page.shown.value = true
+        advance(STAND_IN_MS)
+        // The name, an icon and two digits.
+        assertEquals(4, rig.sink.standIns.single().frame.plan.ops.size)
+        rig.lane.busy = false
+        runCurrent()
+        assertEquals(1, rig.sink.frames.size)
+        rig.assertHappy()
+    }
+
+    @Test
+    fun theStandInHasTheShapesOfTheBlendsStyleInTheThemeOfNow() = runTest {
+        for (second in listOf(ValueIds.AVERAGE_HR, null)) for (layout in Layout.entries) {
+            val cfg = FieldConfig(main = ValueIds.HEART_RATE, second = second)
+            val rig = rig(cfg)
+            rig.store.edit { style { it.copy(layout = layout) } }
+            rig.lane.busy = true
+            rig.start()
+            rig.theme.theme.value = Theme.DARK
+            advance(STAND_IN_MS)
+            val shown = rig.sink.standIns.single().frame
+            val style = FieldAssembler.style(rig.store.style.value, rig.store.app.value)
+            val cell = CellTableGen.byKey("238x126")!!
+            val shapes = WaitingPlan.of(
+                cell, style, second != null, "BLEND 1", FakeMetrics, FieldTokensGen,
+            )
+            assertEquals(shapes, shown.plan)
+            assertEquals(Fill.Solid(0xFFFFFFFF.toInt()), shown.palette.fill(ColourRole.Text))
+        }
+    }
+
+    /** A Blend with a style of its own (KE-199) waits in its own layout, not in that of the rest. */
+    @Test
+    fun theStandInHasTheShapesOfTheStyleOfItsOwn() = runTest {
+        fun waiting(rig: Rig): FieldFrame {
+            rig.lane.busy = true
+            rig.start()
+            advance(STAND_IN_MS)
+            return rig.sink.standIns.single().frame
+        }
+        val own = StylePatch(layout = Layout.HEADER, colour = ColourId("raspberry"))
+        val mine = waiting(rig(HR_PAIR.copy(style = own)))
+        val header = rig(HR_PAIR)
+        header.store.edit {
+            style { it.copy(layout = Layout.HEADER, colour = ColourId("raspberry")) }
+        }
+        val all = waiting(header)
+        assertEquals(all.plan, mine.plan)
+        for (role in listOf(ColourRole.Text, ColourRole.MainIcon)) {
+            assertEquals(all.palette.fill(role), mine.palette.fill(role))
+        }
+        assertNotEquals(waiting(rig(HR_PAIR)).plan, mine.plan)
+    }
+
+    /** The stand-in's name is the one the Karoo shows until then: its own string, in capitals. */
+    @Test
+    fun theStandInsNameIsTheOneTheKarooReads() {
+        val host = File("src/main/res/values/strings_host.xml").readText()
+        for (n in 1..Blends.COUNT) {
+            val name = Regex("<string name=\"host_blend_$n\">(.*)</string>").find(host)
+            assertEquals(name?.groupValues?.get(1)?.uppercase(), hostName(Slot(n)))
+        }
+    }
+
+    @Test
+    fun aBlendWithNothingToWaitForAPreviewAndAClosedFieldHaveNoStandIn() = runTest {
+        val empty = rig(FieldConfig())
+        val newer = rig(HR_PAIR.copy(second = ValueId("from-a-newer-build")))
+        val preview = rig(HR_PAIR, view = VIEW.copy(preview = true))
+        val closed = rig(HR_PAIR)
+        val rigs = listOf(empty, newer, preview, closed)
+        for (rig in rigs) {
+            rig.lane.busy = true
+            rig.start()
+        }
+        closed.session.close()
+        advance(5_000)
+        for (rig in rigs) assertTrue(rig.sink.standIns.isEmpty())
+    }
+
+    @Test
+    fun aStandInThatFailsCostsNoFrame() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.log.recording = 1
+        rig.sink.throwStandIn = true
+        rig.lane.busy = true
+        rig.start()
+        advance(STAND_IN_MS)
+        assertTrue(rig.log.details.any { "frame.failed" in it && "at=standIn" in it })
+        assertTrue(rig.log.details.none { "view.standin" in it })
+        rig.lane.busy = false
+        runCurrent()
+        assertEquals(listOf(STAND_IN_MS), rig.sink.times)
+        assertFalse(rig.closed)
+        rig.assertHappy()
+    }
+
     // The first frame and the gate.
 
     @Test
@@ -105,6 +289,144 @@ class FieldSessionTest(private val measured: Measured) {
         advance(900)
         assertEquals(1, rig.sink.frames.size)
         rig.assertHappy()
+    }
+
+    /** The numbers come a moment after the view: the first frame has them. */
+    @Test
+    fun theFirstFrameWaitsAMomentForTheNumbers() = runTest {
+        val rig = rig(HR_PAIR, policies = RidePolicies())
+        rig.start()
+        advance(60)
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(40)
+        assertEquals("only one of the two is there", emptyList<Long>(), rig.sink.times)
+        rig.send(ValueIds.AVERAGE_HR, 136.0)
+        assertEquals(listOf(100L), rig.sink.times)
+        assertEquals("HR, 142, 136", rig.sink.last.description)
+        rig.assertHappy()
+    }
+
+    /** A sensor that stays silent holds its field up once, and for a quarter of a second. */
+    @Test
+    fun aValueThatStaysSilentHoldsTheFirstFrameUpOnce() = runTest {
+        val rig = rig(HR_PAIR, policies = RidePolicies())
+        rig.start()
+        advance(100)
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        advance(149)
+        assertEquals(emptyList<Long>(), rig.sink.times)
+        advance(1)
+        assertEquals(listOf(250L), rig.sink.times)
+        assertEquals("HR, 142, --", rig.sink.last.description)
+        rig.send(ValueIds.HEART_RATE, 143.0)
+        advance(920)
+        assertEquals(listOf(250L, 1_170L), rig.sink.times)
+    }
+
+    /** Numbers that take longer than usual: grey shapes until they come, never `--` first. */
+    @Test
+    fun aFieldThatWaitsForItsNumbersShowsItsStandInMeanwhile() = runTest {
+        val rig = rig(HR_PAIR, policies = RidePolicies())
+        rig.start()
+        advance(STAND_IN_MS)
+        assertEquals(STAND_IN_MS, rig.sink.standIns.single().at)
+        advance(100)
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.AVERAGE_HR, 136.0)
+        assertEquals(listOf(STAND_IN_MS + 100), rig.sink.times)
+        assertEquals("HR, 142, 136", rig.sink.last.description)
+        assertEquals(1, rig.sink.standIns.size)
+        rig.assertHappy()
+    }
+
+    /** A route is loaded, and the way still to go comes a moment after the view. */
+    @Test
+    fun theFirstFrameWaitsForTheStreamOfAValueDoppioWorksOut() = runTest {
+        val rig = rig(FieldConfig(ValueIds.DOPPIO_TO_POI), policies = RidePolicies())
+        rig.link.ride.value = RidePhase.RECORDING
+        rig.link.nav.value = NavSnapshot(NavKind.ROUTE, 80_000.0, false, listOf(32_600.0))
+        rig.start()
+        advance(60)
+        assertEquals(emptyList<Long>(), rig.sink.times)
+        val way = CATALOGUE.byId(ValueIds.DISTANCE_TO_DESTINATION)!!.source as SourceDef.Stream
+        val point = mapOf(way.fieldId to 60_000.0, "FIELD_ON_ROUTE_ID" to 1.0)
+        rig.link.send(way.typeId, StreamSample.Streaming(point))
+        runCurrent()
+        assertEquals(listOf(60L), rig.sink.times)
+        assertTrue(rig.sink.last.description, "12.6" in rig.sink.last.description)
+    }
+
+    /** The lap's number says "2" a moment after the view: "No laps yet" was never true. */
+    @Test
+    fun theFirstFrameOfALastLapValueWaitsForTheLapsNumber() = runTest {
+        val rig = rig(FieldConfig(ValueIds.AVERAGE_HR_LAST_LAP), policies = RidePolicies())
+        rig.link.ride.value = RidePhase.RECORDING
+        rig.start()
+        rig.send(ValueIds.AVERAGE_HR_LAST_LAP, 136.0)
+        advance(60)
+        assertEquals(emptyList<Long>(), rig.sink.times)
+        rig.send(ValueIds.LAP_NUMBER, 2.0)
+        assertEquals(listOf(60L), rig.sink.times)
+        assertTrue(rig.sink.last.description, "136" in rig.sink.last.description)
+    }
+
+    /** At night the next sunrise comes before the next sunset, whichever answers first. */
+    @Test
+    fun theFirstFrameOfAnAutoSwitchValueHasTheRightSide() = runTest {
+        val rise = 1_796_626_860_000.0
+        val answers = listOf(ValueIds.SUNSET to rise + 28_380_000, ValueIds.SUNRISE to rise)
+        for (order in listOf(answers, answers.reversed())) {
+            val rig = rig(FieldConfig(ValueIds.DOPPIO_AUTO_SUN), policies = RidePolicies())
+            rig.start()
+            for ((id, at) in order) {
+                advance(15)
+                rig.send(id, at)
+            }
+            assertEquals(emptyList<Long>(), rig.sink.times)
+            advance(200)
+            assertEquals(1, rig.sink.frames.size)
+            assertTrue(rig.sink.last.description, "SUNRISE" in rig.sink.last.description)
+        }
+    }
+
+    /** The field keeps its old Blend until the new one has its numbers. */
+    @Test
+    fun aBlendChangedInARunningFieldWaitsForItsNumbersToo() = runTest {
+        val rig = rig(HR_PAIR, policies = RidePolicies())
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.AVERAGE_HR, 136.0)
+        advance(3_000)
+        val frames = rig.sink.frames.size
+        rig.store.edit { field(Slot(1)) { it.copy(second = ValueIds.CADENCE) } }
+        advance(100)
+        assertEquals(frames, rig.sink.frames.size)
+        rig.send(ValueIds.CADENCE, 88.0)
+        assertEquals(frames + 1, rig.sink.frames.size)
+        assertEquals("HR, 142, 88", rig.sink.last.description)
+
+        // Another look of the same values waits for nothing.
+        advance(2_000)
+        rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.OPEN_STYLE) } }
+        runCurrent()
+        assertEquals(testScheduler.currentTime, rig.sink.times.last())
+    }
+
+    /** A field that is on a page the rider leaves and comes back to waits from then on. */
+    @Test
+    fun theWaitForTheNumbersStartsWhenTheFieldIsOnScreen() = runTest {
+        val rig = rig(HR_PAIR, policies = RidePolicies())
+        rig.page.shown.value = false
+        rig.start()
+        advance(60_000)
+        rig.page.shown.value = true
+        runCurrent()
+        assertEquals(emptyList<Long>(), rig.sink.times)
+        advance(249)
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        rig.send(ValueIds.AVERAGE_HR, 136.0)
+        assertEquals(listOf(60_249L), rig.sink.times)
+        assertEquals("HR, 142, 136", rig.sink.last.description)
     }
 
     @Test
@@ -154,10 +476,10 @@ class FieldSessionTest(private val measured: Measured) {
 
         // The gate is open, but the second value alone waits its lag.
         rig.send(ValueIds.AVERAGE_HR, 133.0)
-        advance(999)
+        advance(799)
         assertEquals(2, rig.sink.frames.size)
         advance(1)
-        assertEquals(listOf(0L, 920L, 3_000L), rig.sink.times)
+        assertEquals(listOf(0L, 920L, 2_800L), rig.sink.times)
         assertEquals("HR, 142, 133", rig.sink.last.description)
 
         // A main change takes a waiting second value along at once.
@@ -165,8 +487,27 @@ class FieldSessionTest(private val measured: Measured) {
         rig.send(ValueIds.AVERAGE_HR, 136.0)
         advance(300)
         rig.send(ValueIds.HEART_RATE, 143.0)
-        assertEquals(5_300L, rig.sink.times.last())
+        assertEquals(5_100L, rig.sink.times.last())
         assertEquals("HR, 143, 136", rig.sink.last.description)
+        rig.assertHappy()
+    }
+
+    /** The main value stands, and the Karoo's seconds come up to a tenth early or late. */
+    @Test
+    fun aRunningTimeAsTheSecondValueSkipsNoSecond() = runTest {
+        val rig = rig(FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.RIDE_TIME))
+        rig.start()
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        val early = listOf(0L, 100L, 40L, 90L, 10L, 60L)
+        for (second in 1..60) {
+            val at = second * 1_000L - early[second % early.size]
+            advance(at - testScheduler.currentTime)
+            rig.send(ValueIds.RIDE_TIME, 600_000.0 + second * 1_000)
+        }
+        advance(3_000)
+        val seen = rig.sink.frames.map { it.frame.description.substringAfterLast(", ") }.distinct()
+        val seconds = (1..60).map { "%d:%02d".format(10 + it / 60, it % 60) }
+        assertEquals(seconds, seen - "--")
         rig.assertHappy()
     }
 
@@ -187,7 +528,10 @@ class FieldSessionTest(private val measured: Measured) {
         assertEquals(TapTarget(PageLink.STYLE, Slot(1)), rig.sink.last.tap)
         rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.RING_BELL) } }
         advance(1_000)
-        assertEquals(RingBell, rig.sink.last.tap)
+        assertEquals(RingBell(BellVolume.DEFAULT), rig.sink.last.tap)
+        rig.store.edit { field(Slot(1)) { it.copy(bellVolume = 3) } }
+        advance(1_000)
+        assertEquals("a new volume goes out by itself", RingBell(3), rig.sink.last.tap)
         rig.store.edit { field(Slot(1)) { it.copy(tap = TapIds.NONE) } }
         advance(1_000)
         assertNull(rig.sink.last.tap)
@@ -540,10 +884,13 @@ class FieldSessionTest(private val measured: Measured) {
         )
         assertEquals(1, wide.log.count(Counter.CELL_APPROX))
 
-        val exact = rig(HR_PAIR)
-        exact.start()
-        assertEquals(0, exact.log.count(Counter.CELL_APPROX))
-        assertTrue(exact.log.lines.none { it.startsWith("W cell.approx") })
+        // 236x125 was unchecked as well, until a ride had it.
+        for (view in listOf(VIEW, VIEW.copy(w = 236, h = 125))) {
+            val exact = rig(HR_PAIR, view = view)
+            exact.start()
+            assertEquals(0, exact.log.count(Counter.CELL_APPROX))
+            assertTrue(exact.log.lines.none { it.startsWith("W cell.approx") })
+        }
     }
 
     @Test
@@ -559,7 +906,8 @@ class FieldSessionTest(private val measured: Measured) {
 
     @Test
     fun framesAndTooSoonAreCountedAtTheStamp() = runTest {
-        val tight = RidePolicies(pacing = Pacing(minGapMs = 500, idleMs = 5_000, secondLagMs = 0))
+        val tight =
+            AT_ONCE.copy(pacing = Pacing(minGapMs = 500, idleMs = 5_000, secondLagMs = 0))
         val rig = rig(HR_PAIR, policies = tight)
         rig.start()
         repeat(4) { i ->
@@ -597,7 +945,56 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
+    /**
+     * A Blend with a style of its own (KE-199) draws it on the ride, layout and colour, and follows
+     * the style of all Blends in the rest.
+     */
+    @Test
+    fun aRideFieldDrawsTheStyleOfItsOwn() = runTest {
+        fun shown(rig: Rig): Pair<List<DrawOp>, Any> {
+            rig.start()
+            rig.send(ValueIds.HEART_RATE, 150.0)
+            advance(30_000)
+            rig.assertHappy()
+            return rig.sink.last.plan.ops to rig.sink.last.palette.fill(ColourRole.MainIcon)
+        }
+        val second: (StyleSettings) -> StyleSettings = { it.copy(highlight = Highlight.SECONDARY) }
+        val own = StylePatch(layout = Layout.HEADER, colour = ColourId("raspberry"))
+        val mine = rig(HR_PAIR.copy(style = own))
+        mine.store.edit { style(second) }
+        val all = rig(HR_PAIR)
+        all.store.edit {
+            style { second(it).copy(layout = Layout.HEADER, colour = ColourId("raspberry")) }
+        }
+        val plain = rig(HR_PAIR)
+        plain.store.edit { style(second) }
+        val drawn = shown(mine)
+        assertEquals(shown(all), drawn)
+        assertNotEquals(shown(plain), drawn)
+    }
+
     // The preview.
+
+    /** A new style of all Blends draws again only what is not the Blend's own (KE-199). */
+    @Test
+    fun aPreviewFollowsAllBlendsInWhatIsNotItsOwn() = runTest {
+        val own = HR_PAIR.copy(style = StylePatch(colour = ColourId("raspberry")))
+        val rig = rig(own, view = VIEW.copy(preview = true))
+        rig.start()
+        val fill = rig.sink.last.palette.fill(ColourRole.MainIcon)
+        rig.store.edit { style { it.copy(colour = ColourId("mint")) } }
+        advance(30_000)
+        assertEquals(1, rig.sink.frames.size)
+        rig.store.edit { style { it.copy(layout = Layout.HEADER) } }
+        advance(30_000)
+        assertEquals(2, rig.sink.frames.size)
+        assertEquals(fill, rig.sink.last.palette.fill(ColourRole.MainIcon))
+        rig.store.edit { field(Slot(1)) { it.copy(style = null) } }
+        advance(30_000)
+        assertEquals(3, rig.sink.frames.size)
+        assertNotEquals(fill, rig.sink.last.palette.fill(ColourRole.MainIcon))
+        rig.assertHappy()
+    }
 
     @Test
     fun aPreviewSendsOneStillFrameAndStaysOpen() = runTest {
@@ -989,6 +1386,21 @@ class FieldSessionTest(private val measured: Measured) {
         assertTrue(rig.said().last().contains(" tap=STYLE "))
     }
 
+    /** A Karoo that turns dark by itself does so at sunset: the moment says where the ride is. */
+    @Test
+    fun aKarooThatTurnsDarkLeavesNoLine() = runTest {
+        val rig = rig(HR_PAIR)
+        rig.start()
+        rig.log.recording = 1
+        advance(6_000)
+        val lines = rig.log.details.size
+        val light = rig.sink.last.palette
+        rig.theme.theme.value = Theme.DARK
+        advance(6_000)
+        assertNotEquals(light, rig.sink.last.palette)
+        assertEquals("${rig.said()}", lines, rig.log.details.size)
+    }
+
     /** The bell's switch and its colour are in the log: a bell without room is not switched off. */
     @Test
     fun theDebugLogSaysWhetherTheBellIsOn() = runTest {
@@ -1004,9 +1416,9 @@ class FieldSessionTest(private val measured: Measured) {
             listOf("why=first", "why=bell", "why=bell"),
             frames.map { it.split(' ')[2] },
         )
-        assertTrue(frames[0], " tap=BELL lane=" in frames[0])
-        assertTrue(frames[1], " tap=BELL bell=TEXT " in frames[1])
-        assertTrue(frames[2], " tap=BELL bell=GREY " in frames[2])
+        assertTrue(frames[0], " tap=BELL volume=6 lane=" in frames[0])
+        assertTrue(frames[1], " tap=BELL volume=6 bell=TEXT " in frames[1])
+        assertTrue(frames[2], " tap=BELL volume=6 bell=GREY " in frames[2])
     }
 
     /** The switch goes on because a field is stuck: nothing changes, and the state is there. */
@@ -1220,6 +1632,41 @@ class FieldSessionTest(private val measured: Measured) {
         }
     }
 
+    @Test
+    fun theSunsStreamsStayOutOfTheLog() {
+        val sun = setOf("FIELD_SUN_TIME_ID", "FIELD_SUN_TYPE_ID")
+        val timeToSun = setOf("FIELD_TIME_TO_SUN_TIME_ID", "FIELD_SUN_TYPE_ID")
+        val expected = mapOf(
+            "TYPE_SUNRISE_ID" to sun,
+            "TYPE_SUNSET_ID" to sun,
+            "TYPE_TIME_TO_SUNRISE_ID" to timeToSun,
+            "TYPE_TIME_TO_SUNSET_ID" to timeToSun,
+        )
+        assertEquals(expected, SessionTrace.SUN_STREAMS)
+    }
+
+    /** A sun value says less and less at a sunset: its stream has no time, then it is idle. */
+    @Test
+    fun aSunValueThatGoesSilentLeavesNoLine() = runTest {
+        val configs = listOf(ValueIds.SUNSET, ValueIds.TIME_TO_SUNSET).flatMap {
+            listOf(FieldConfig(it, ValueIds.SPEED), FieldConfig(ValueIds.SPEED, it))
+        }
+        for (config in configs) {
+            val id = listOf(config.main, config.second).first { it != ValueIds.SPEED }!!
+            val rig = rig(config)
+            rig.log.recording = 1
+            rig.start()
+            rig.send(id, 7_200_000.0)
+            advance(3_000)
+            val lines = rig.log.details.size
+            rig.sendWithoutItsKey(id)
+            advance(3_000)
+            rig.sendIdle(id)
+            advance(3_000)
+            assertEquals("$config ${rig.said()}", lines, rig.log.details.size)
+        }
+    }
+
     private fun TestScope.turnsWithoutALine(rig: Rig, what: String, turn: () -> Unit) {
         advance(3_000)
         val lines = rig.log.details.size
@@ -1304,6 +1751,7 @@ class FieldSessionTest(private val measured: Measured) {
         val log = RecordingLog()
         val sink = FakeSink { scope.testScheduler.currentTime }
         val page = FakePage()
+        val lane = BusyLane(StandardTestDispatcher(scope.testScheduler))
         val locale = FakeLocale()
         val theme = FakeTheme()
         val metrics = FailingMetrics(measured.metrics())
@@ -1337,9 +1785,10 @@ class FieldSessionTest(private val measured: Measured) {
                 locale = locale,
                 policies = policies,
                 log = log,
-                lane = StandardTestDispatcher(scope.testScheduler),
+                lane = lane,
                 strings = StringTables::strings,
                 fieldNames = StringTables::fieldNames,
+                standInMetrics = { FakeMetrics },
             ),
             now = { scope.testScheduler.currentTime },
             onClose = { closes++ },
@@ -1354,6 +1803,13 @@ class FieldSessionTest(private val measured: Measured) {
         fun sendIdle(id: ValueId) {
             val source = CATALOGUE.byId(id)!!.source as SourceDef.Stream
             link.send(source.typeId, StreamSample.Idle)
+            scope.runCurrent()
+        }
+
+        /** A point of [id]'s stream that has all but its number. */
+        fun sendWithoutItsKey(id: ValueId) {
+            val source = CATALOGUE.byId(id)!!.source as SourceDef.Stream
+            link.send(source.typeId, StreamSample.Streaming(mapOf("ANOTHER_FIELD_ID" to 1.0)))
             scope.runCurrent()
         }
 
@@ -1390,7 +1846,7 @@ class FieldSessionTest(private val measured: Measured) {
     private fun TestScope.rig(
         config: FieldConfig,
         view: ViewInfo = VIEW,
-        policies: RidePolicies = RidePolicies(),
+        policies: RidePolicies = AT_ONCE,
         display: DisplaySource? = null,
     ) = Rig(this, config, view, policies, display, measured)
 
@@ -1417,6 +1873,15 @@ class FieldSessionTest(private val measured: Measured) {
         )
 
         val HR_PAIR = FieldConfig(main = ValueIds.HEART_RATE, second = ValueIds.AVERAGE_HR)
+
+        /** After how long a field with no frame shows its stand-in. */
+        val STAND_IN_MS = RidePolicies().standInAfterMs
+
+        /**
+         * The default policies, but no wait for the first numbers. Most cases send them later
+         * than any wait, and count their frames from the first one.
+         */
+        val AT_ONCE = RidePolicies(firstWaitMs = 0)
 
         /** The pacer's gap of the default policies. */
         val GAP_MS = RidePolicies().pacing.minGapMs

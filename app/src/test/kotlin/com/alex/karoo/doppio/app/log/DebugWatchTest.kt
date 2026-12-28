@@ -1,11 +1,17 @@
 package com.alex.karoo.doppio.app.log
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.StylePatch
+import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.values.NavKind
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
+import com.alex.karoo.doppio.app.core.values.NavSnapshot.WayBack
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
 import com.alex.karoo.doppio.app.core.values.RidePhase
 import com.alex.karoo.doppio.app.karoo.FakeKarooLink
@@ -30,11 +36,12 @@ import org.junit.Test
 class DebugWatchTest {
     private val store = ConfigStore(MemoryKeyValue(), newestRelease = "1.0.0")
     private val link = FakeKarooLink()
+    private val theme = FakeTheme()
     private val locale = FakeLocale()
     private val display = FakeDisplay()
     private val log = RecordingLog().apply { recording = 1 }
     private val watch =
-        DebugWatch(store, link, FakeTheme(), locale, display, "TYPE_EXT::doppio::", log)
+        DebugWatch(store, link, theme, locale, display, "TYPE_EXT::doppio::", log)
 
     @Test
     fun theStateHasEverySourceOnce() {
@@ -79,18 +86,73 @@ class DebugWatchTest {
         assertEquals(listOf("display off", "display on"), log.details)
     }
 
-    /** A bell that is switched off and one without room look the same on the field, not here. */
+    /** A Karoo that turns dark by itself does so at sunset: the moment says where the ride is. */
+    @Test
+    fun theThemeIsInTheHeadOnly() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        theme.theme.value = Theme.DARK
+        runCurrent()
+        assertEquals(emptyList<String>(), log.details)
+        assertTrue(watch.lines().contains("theme DARK"))
+    }
+
+    /**
+     * A bell that is switched off and one without room look the same on the field, not here. The
+     * line says how loud it rings too (KE-196).
+     */
     @Test
     fun aBlendsLineSaysWhetherItsBellIsOn() = runTest {
         backgroundScope.launch { watch.run(watch.snapshot()) }
         runCurrent()
         val ring = FieldConfig(main = ValueIds.SPEED, tap = TapIds.RING_BELL)
-        for (field in listOf(ring, ring.copy(tapIcon = true), ring)) {
+        for (field in listOf(ring, ring.copy(tapIcon = true), ring.copy(bellVolume = 3))) {
             store.edit { field(Slot(3)) { field } }
             runCurrent()
         }
         val off = "set field=3 main=SPEED second=- tap=ring_bell"
-        assertEquals(listOf(off, "$off bell=TEXT", off), log.details)
+        val lines = listOf("$off volume=6", "$off volume=6 bell=TEXT", "$off volume=3")
+        assertEquals(lines, log.details)
+    }
+
+    /** What stands beside the number of a zone (KE-202), and nothing without a zone. */
+    @Test
+    fun aBlendsLineSaysWhatStandsBesideItsZone() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val zone = FieldConfig(main = ValueIds.SPEED, second = ValueIds.HR_ZONE)
+        val both = zone.copy(zoneDetail = ZoneDetail.BOTH)
+        for (field in listOf(zone, both, both.copy(second = ValueIds.CADENCE))) {
+            store.edit { field(Slot(3)) { field } }
+            runCurrent()
+        }
+        val set = "set field=3 main=SPEED second="
+        val tap = "tap=${FieldConfig().tap.value}"
+        assertEquals(
+            listOf(
+                "${set}HR_ZONE $tap detail=none", "${set}HR_ZONE $tap detail=both",
+                "${set}CADENCE $tap",
+            ),
+            log.details,
+        )
+    }
+
+    /** Only what is the Blend's own of its style (KE-199) stands on its line. */
+    @Test
+    fun aBlendsLineHasTheStyleThatIsItsOwn() = runTest {
+        backgroundScope.launch { watch.run(watch.snapshot()) }
+        runCurrent()
+        val own = StylePatch(layout = Layout.HEADER, colour = ColourId("cherry"))
+        for (style in listOf(own, StylePatch(), StylePatch(headerLapAvgBar = false))) {
+            store.edit { field(Slot(3)) { FieldConfig(main = ValueIds.SPEED, style = style) } }
+            runCurrent()
+        }
+        val set = "set field=3 main=SPEED second=- tap=${FieldConfig().tap.value}"
+        assertEquals(3, log.details.size)
+        assertTrue(log.details[0], log.details[0].startsWith("$set own=[layout=HEADER,colour="))
+        assertTrue(log.details[0], "cherry" in log.details[0])
+        assertEquals(set, log.details[1])
+        assertEquals("$set own=[headerLapAvgBar=false]", log.details[2])
     }
 
     /** The head of the file may be read before the change or after it: the line comes anyway. */
@@ -112,6 +174,8 @@ class DebugWatchTest {
             reversed = false,
             poiDistancesM = listOf(15_432.1, 22_222.2),
             routeElevation = listOf(0.0 to 777.25, 500.0 to 812.5),
+            wayBack = WayBack(3_210.9, listOf(18_765.4)),
+            target = 987_654_321,
         )
         link.page.value = PageSnapshot(
             all = listOf(60 to 30, 30 to 15),
@@ -121,12 +185,14 @@ class DebugWatchTest {
             ),
         )
         val lines = watch.lines()
-        assertTrue(lines.contains("nav ROUTE distance=known reversed=false pois=2 profile=known"))
+        val nav = "nav ROUTE distance=known reversed=false pois=2 profile=known rejoin=known " +
+            "onTheWay=false"
+        assertTrue(lines.contains(nav))
         assertTrue(lines.contains("page grids=60x30,30x15 own doppio-3=60x30"))
         link.page.value = PageSnapshot(listOf(60 to 36, 30 to 24), emptyMap(), map = true)
         assertTrue(watch.lines().contains("page map grids=60x36,30x24 own none"))
-        listOf("81234", "15432", "22222", "777", "812", "someoneelse", "secret").forEach { mark ->
-            assertTrue(mark, lines.none { mark in it })
-        }
+        listOf(
+            "81234", "15432", "22222", "18765", "777", "812", "someoneelse", "secret",
+        ).forEach { mark -> assertTrue(mark, lines.none { mark in it }) }
     }
 }

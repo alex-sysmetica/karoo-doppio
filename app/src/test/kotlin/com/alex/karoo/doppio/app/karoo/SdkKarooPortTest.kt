@@ -26,6 +26,7 @@ import io.hammerhead.karooext.models.UserProfile.PreferredUnit
 import io.hammerhead.karooext.models.UserProfile.PreferredUnit.UnitType
 import io.hammerhead.karooext.models.UserProfile.Zone
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -120,11 +121,49 @@ class SdkKarooPortTest {
                     reversed = reversed,
                     poiDistancesM = listOf(12_000.0, 32_600.0, 58_000.0),
                     routeElevation = listOf(100.0 to 6.0, 150.0 to -2.5, 200.0 to 5.0),
+                    target = route(reversed).routePolyline.hashCode(),
                 ),
                 route(reversed).toSnapshot(log),
             )
         }
+        assertTrue(route(reversed = false).copy(breadcrumb = true).toSnapshot(log).breadcrumb)
         assertEquals(emptyList<String>(), log.lines)
+    }
+
+    /** The route runs 20 km east; the way back ends 15 km along it. */
+    @Test
+    fun offTheRouteItKeepsItsPoisAndSaysWhereTheWayBackMeetsIt() {
+        val pois = RoutePois()
+        val on = route(reversed = false).copy(
+            routePolyline = "???owH?oh\\",
+            routeDistance = 20_000.0,
+        )
+        val onRoute = on.toSnapshot(log, pois)
+        assertEquals(null, onRoute.wayBack)
+        val off = on.copy(
+            rejoinPolyline = "_|BokX~{B_|B",
+            rejoinDistance = 3_100.0,
+            pois = listOf(poi("a", listOf(1.0))),
+        ).toSnapshot(log, pois)
+        assertEquals(onRoute.poiDistancesM, off.poiDistancesM)
+        assertEquals(15_000.0, off.wayBack?.endsM?.single() ?: 0.0, 50.0)
+        assertTrue(off.leadsWhere(onRoute))
+    }
+
+    /** Only the end counts: the way there changes at each wrong turn. */
+    @Test
+    fun anotherRouteAndAnotherPlaceAreOtherNavigations() {
+        val one = route(reversed = false)
+        val other = one.copy(routePolyline = "???owH?oh\\").toSnapshot(log)
+        assertFalse(other.leadsWhere(one.toSnapshot(log)))
+        val place = NavigationState.NavigatingToDestination(
+            Symbol.POI(id = "d", lat = 1.0, lng = 2.0),
+            polyline = "a text",
+        )
+        val rerouted = place.copy(polyline = "another text").toSnapshot(log)
+        assertTrue(rerouted.leadsWhere(place.toSnapshot(log)))
+        val next = place.copy(destination = Symbol.POI(id = "d", lat = 1.0, lng = 3.0))
+        assertFalse(next.toSnapshot(log).leadsWhere(place.toSnapshot(log)))
     }
 
     @Test
@@ -137,10 +176,18 @@ class SdkKarooPortTest {
             Symbol.POI(id = "d", lat = 1.0, lng = 2.0),
             polyline = "a text",
         )
+        val target = (1.0 to 2.0).hashCode()
+        val place = NavSnapshot(NavKind.DESTINATION, null, false, emptyList(), target = target)
+        assertEquals(place, destination.toSnapshot(log))
+        // The Karoo sends the way first and its profile a moment later.
+        val profile = listOf(0.0 to 6.0, 4_200.0 to 31.5)
         assertEquals(
-            NavSnapshot(NavKind.DESTINATION, null, false, emptyList()),
-            destination.toSnapshot(log),
+            place.copy(routeElevation = profile),
+            destination.copy(elevationPolyline = "a text").toSnapshot(log) { text ->
+                if (text == null) emptyList() else profile
+            },
         )
+        assertEquals(place, destination.toSnapshot(log) { throw IllegalStateException("bad") })
     }
 
     /** The route stays loaded, so no field says that there is none. */

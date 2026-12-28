@@ -9,11 +9,18 @@ package com.alex.karoo.doppio.app.ride
  * The ride policies: one instance in the graph, read-only. Plain data, so a test passes another
  * instance.
  *
+ * [standInAfterMs]: a ride field that is on screen this long, in ms, with no frame shows its
+ * stand-in. Four first frames in five are there sooner, with no other picture before them.
+ * [firstWaitMs]: a Blend that is new on its field waits this long for its numbers, in ms, before
+ * it is drawn without them. On the Karoo they come 0.06 s after the view as a rule, and within
+ * 0.24 s: a first frame that does not wait shows `--` until the pacing lets the next one out.
  * [drawWhenPageUnknown]: a view draws while the active page is not known. [maxSendFailures]:
  * that many failed sends in a row end the session.
  */
 data class RidePolicies(
-    val pacing: Pacing = Pacing(minGapMs = 920, idleMs = 5_000, secondLagMs = 1_000),
+    val pacing: Pacing = Pacing(minGapMs = 920, idleMs = 5_000, secondLagMs = 800),
+    val standInAfterMs: Long = 100,
+    val firstWaitMs: Long = 250,
     val shortRow: ShortRow = ShortRow.SPLIT_FIT_END,
     val ownStream: OwnStream = OwnStream.STREAMING_EMPTY,
     val preview: Preview = Preview.STILL,
@@ -25,7 +32,8 @@ data class RidePolicies(
 /**
  * The send rhythm's three numbers, in ms. [minGapMs]: never two sends closer than this.
  * [idleMs]: resend while visible, to repair a dropped frame. [secondLagMs]: a change of the
- * second value alone waits for the next main frame, at most this long.
+ * second value alone waits for the next main frame, at most this long. It stays well under a
+ * second: at a whole one the next second of a running time overtakes the one that waits.
  */
 data class Pacing(val minGapMs: Long, val idleMs: Long, val secondLagMs: Long)
 

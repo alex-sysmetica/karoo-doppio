@@ -28,9 +28,17 @@ object ClimbCalcs {
     private val speed = StreamInput.of(SPEED_MODEL)
     private val clock = StreamInput.of(ValueIds.CLOCK_TIME)
 
-    /** The height of the whole climb, going by the name of its key. No catalogue row holds it. */
-    private val climbElevation = StreamInput(
-        SourceDef.Stream(DerivedSdkIds.TYPE_CLIMB, DerivedSdkIds.FIELD_CLIMB_ELEVATION),
+    /**
+     * What the climb has below the rider and above, both from its own stream, so they are of one
+     * moment. No catalogue row holds the first. The stream's CLIMB_ELEVATION is no height of the
+     * climb: it is the rider's height above the sea (KE-186).
+     */
+    private val climbBelow = StreamInput(
+        SourceDef.Stream(DerivedSdkIds.TYPE_CLIMB, DerivedSdkIds.FIELD_ELEVATION_FROM_BOTTOM),
+        RawUnits.ELEVATION,
+    )
+    private val climbAbove = StreamInput(
+        SourceDef.Stream(DerivedSdkIds.TYPE_CLIMB, elevationToTop.stream.fieldId),
         RawUnits.ELEVATION,
     )
 
@@ -46,9 +54,13 @@ object ClimbCalcs {
             }
         }
 
-    /** The height of the climb as the Karoo reports it. */
+    /** The height of the whole climb: from its bottom to the rider, and from there to its top. */
     val CLIMB_HEIGHT: DerivedCalc =
-        Calc(ValueIds.DOPPIO_CLIMB_HEIGHT, climbElevation) { i -> climbElevation.read(i) }
+        Calc(ValueIds.DOPPIO_CLIMB_HEIGHT, climbBelow, climbAbove) { i ->
+            val below = climbBelow.read(i)
+            val above = climbAbove.read(i)
+            if (below == null || above == null) null else below + above
+        }
 
     val TIME_TO_TOP: DerivedCalc =
         Calc(ValueIds.DOPPIO_TIME_TO_TOP, distanceToTop, speed) { i -> secondsToTop(i) }

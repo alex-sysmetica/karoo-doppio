@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.field.IconPaths
 import com.alex.karoo.doppio.app.karoo.KarooLink
 import com.alex.karoo.doppio.app.karoo.KarooPort
 import com.alex.karoo.doppio.app.ride.LocaleSource
+import com.alex.karoo.doppio.app.ride.NightSource
 import com.alex.karoo.doppio.app.ride.PageSource
 import com.alex.karoo.doppio.app.ride.RideLog
 import com.alex.karoo.doppio.app.ride.RidePolicies
@@ -55,6 +56,9 @@ interface AppGraph {
     val fonts: FontBook
     val icons: IconPaths
     val theme: ThemeSource
+
+    /** What the look of the app's own pages hangs on, besides the rider's pick (KE-176). */
+    val night: NightSource
     val page: PageSource
     val locale: LocaleSource
     val policies: RidePolicies

@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -198,7 +199,8 @@ class OnTapScreenTest {
         val editor = FakeEditor(line.ui)
         editor.field(Slot(1)) { it.copy(tap = TapIds.RING_BELL) }
         fun frame() = OnTapScreen.build(ctx(editor))
-        fun strip() = frame().elements.filterIsInstance<Segmented>().singleOrNull()
+        fun strip() = frame().elements.filterIsInstance<Segmented>()
+            .singleOrNull { it.id.id == "seg-bellColour" }
         assertEquals("no colour of a bell that does not show", null, strip())
         editor.field(Slot(1)) { it.copy(tapIcon = true) }
         assertEquals(listOf("Black", "Grey", "Theme colour"), strip()?.options)
@@ -210,6 +212,28 @@ class OnTapScreenTest {
             assertEquals(k, strip()?.selected)
             assertEquals(Outcome(focus = StopId("bellColour-$k")), press("bellColour"))
         }
+    }
+
+    /** Bell volume, KE-196: eight steps under Ring the bell alone, with the bell's icon off too. */
+    @Test
+    fun ringTheBellBringsItsVolume() {
+        val editor = FakeEditor(line.ui)
+        fun frame() = OnTapScreen.build(ctx(editor))
+        fun strip() = frame().elements.filterIsInstance<Segmented>()
+            .singleOrNull { it.id.id == "seg-bellVolume" }
+        assertEquals("only under Ring the bell", null, strip())
+        editor.field(Slot(1)) { it.copy(tap = TapIds.RING_BELL) }
+        assertEquals((1..8).map { "$it" }, strip()?.options)
+        assertEquals(BellVolume.DEFAULT - 1, strip()?.selected)
+        fun press(id: String) = frame().stops.single { it.id.id == id }.press(ctx(editor))
+        for (k in 7 downTo 0) {
+            assertEquals("the page stays", null, press("bellVolume-$k"))
+            assertEquals(k + 1, editor.ui.fields[0].bellVolume)
+            assertEquals(k, strip()?.selected)
+            assertEquals(Outcome(focus = StopId("bellVolume-$k")), press("bellVolume"))
+        }
+        editor.field(Slot(1)) { it.copy(tapIcon = true) }
+        assertEquals("the same step with the icon on", 0, strip()?.selected)
     }
 
     /** Back to None: a field that opened a page takes no tap again. */

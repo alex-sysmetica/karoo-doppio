@@ -47,13 +47,18 @@ internal data class FitKey<V : Any>(
                 text = shapeOf(text),
                 short = shapeOf(ValueRun.shorten(text)),
                 icon = icon,
-                chip = zone?.let { ChipShape(it.word, it.of, it.kind) },
+                chip = zone?.let { ChipShape(it.word, it.of, it.kind, it.tenth != null) },
             )
         }
     }
 
     /** What sets the width of a zone chip beside the style's meter: never the zone's number. */
-    data class ChipShape(val word: String, val of: Int, val kind: ZoneKind)
+    data class ChipShape(
+        val word: String,
+        val of: Int,
+        val kind: ZoneKind,
+        val tenth: Boolean,
+    )
 
     companion object {
         /**

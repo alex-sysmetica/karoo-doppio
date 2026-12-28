@@ -107,7 +107,7 @@ class BlendsScreenTest {
         val ctx = ScreenFixtures.line(en, "blends-1__fresh").ctx()
         val categories = ctx.catalogue.blendCategories
         val elements = BlendsScreen.build(ctx).elements
-        assertPickerIcons(elements, categories)
+        assertPickerIcons(elements, categories, ctx.catalogue.blendFilters)
         assertEquals(6, categories.indexOfFirst { it.id == GroupIds.POI })
         assertEquals(IconRef("cat_poi"), (elements.single { it.id.id == "c6" } as Chip).slot)
         assertEquals(IconRef("cat_poi"), (elements.single { it.id.id == "h6" } as Row).icon)
@@ -118,9 +118,9 @@ class BlendsScreenTest {
     fun everyCardShowsItsBlendInAPreviewOf174WithAChevron() {
         val line = ScreenFixtures.line(en, "blends-1__fresh")
         val cards = BlendsScreen.build(line.ctx()).elements.filterIsInstance<FieldCard>()
-        assertEquals(44, cards.size)
+        assertEquals(45, cards.size)
         assertTrue(cards.all { it.previewW == 174 && it.chevron })
-        assertEquals((0..43).map { "b$it" }, cards.map { it.id.id })
+        assertEquals((0..44).map { "b$it" }, cards.map { it.id.id })
     }
 
     /** A card keeps its place in the whole list while a filter shows one category. */
@@ -136,12 +136,15 @@ class BlendsScreenTest {
 
     /** The first chip shows the blends that switch by themselves, each category under its band. */
     @Test
-    fun theFilterAutoSwitchShowsTheSixBlends() {
+    fun theFilterAutoSwitchShowsTheSevenBlends() {
         val line = ScreenFixtures.line(en, "blends-1__auto_filter")
         val ctx = line.ctx()
         val frame = BlendsScreen.build(ctx)
         val cards = frame.elements.filterIsInstance<FieldCard>()
-        assertEquals(listOf("b16", "b17", "b29", "b31", "b38", "b39"), cards.map { it.id.id })
+        assertEquals(
+            listOf("b16", "b17", "b27", "b30", "b32", "b39", "b40"),
+            cards.map { it.id.id },
+        )
         assertTrue(cards.all { it.tags == listOf(FieldTag.AUTO_SWITCH.below(ctx)) })
         val picked = frame.elements.filterIsInstance<Chip>().filter { it.picked }
         assertEquals(listOf("ca"), picked.map { it.id.id })
@@ -150,10 +153,40 @@ class BlendsScreenTest {
             .filter { group -> ctx.catalogue.blends.any { it.category == group.id && auto(it) } }
         assertEquals(names.map { it.iconSlot.ref() }, bands.map { it.icon })
         assertTrue(bands.all { it.open == null })
-        val spoken = frame.stops.single { it.id.id == "b38" }.spoken.label
+        val spoken = frame.stops.single { it.id.id == "b39" }.spoken.label
         assertTrue(spoken, "Sunset\u00A0/ sunrise, Auto-switch" in spoken)
         val all = BlendsScreen.build(ScreenFixtures.line(en, "blends-1__auto").ctx())
-        assertEquals(6, all.elements.filterIsInstance<FieldCard>().count { it.tags.isNotEmpty() })
+        assertEquals(7, all.elements.filterIsInstance<FieldCard>().count { it.tags.isNotEmpty() })
+    }
+
+    /**
+     * The last two chips show the blends with a value of that picker group, each category under its
+     * band. No blend has one of them as its category, so neither has a section without a filter.
+     */
+    @Test
+    fun theFiltersWorkoutAndLapShowTheirBlends() {
+        val line = ScreenFixtures.line(en, "blends-1__fresh")
+        val plain = BlendsScreen.build(line.ctx())
+        val expected = listOf(
+            Triple("c9", GroupIds.WORKOUT, listOf("h1", "b10", "h2", "b14", "h7", "b41")),
+            Triple(
+                "c10",
+                GroupIds.LAP,
+                listOf("h0", "b1", "b2", "h1", "b7", "b8", "h2", "b13", "h7", "b35", "b36"),
+            ),
+        )
+        for ((chip, group, list) in expected) {
+            val outcome = checkNotNull(plain.stops.single { it.id.id == chip }.press(line.ctx()))
+            assertEquals(group.value, outcome.view?.filter)
+            assertEquals("its first card", list[1], outcome.focus?.id)
+            val frame = BlendsScreen.build(line.ctx(view = checkNotNull(outcome.view)))
+            val shown = frame.elements.filter { it is FieldCard || it is Row }
+            assertEquals(list, shown.map { it.id.id })
+            assertTrue(shown.filterIsInstance<Row>().all { it.open == null })
+            val picked = frame.elements.filterIsInstance<Chip>().filter { it.picked }
+            assertEquals(listOf(chip), picked.map { it.id.id })
+        }
+        assertEquals("no section of their own", 9, plain.elements.count { it is Row })
     }
 
     private fun auto(blend: HouseBlend) =
@@ -244,15 +277,21 @@ internal fun replayOn(walk: Walk, real: Map<ScreenId, Screen<BuildCtx>>): String
 
 /**
  * Asserts that chip `c<k>` and header `h<k>` of a category picker without a filter carry the icon
- * of [categories] `k`, for every `k`. The filter Auto-switch is the first chip and has no header.
+ * of [categories] `k`, for every `k`. The filter Auto-switch is the first chip and has no header,
+ * nor have the chips of [filters] after the categories.
  */
-internal fun assertPickerIcons(elements: List<Element>, categories: List<GroupDef>) {
+internal fun assertPickerIcons(
+    elements: List<Element>,
+    categories: List<GroupDef>,
+    filters: List<GroupDef> = emptyList(),
+) {
     val icons = categories.map { it.iconSlot.ref() }
+    val all = icons + filters.map { it.iconSlot.ref() }
     val (auto, chips) = elements.filterIsInstance<Chip>().filterNot { it.isClear }
         .partition { it.id.id == "ca" }
     assertEquals(listOf(IconRef("cat_auto_switch")), auto.map { it.slot })
-    assertEquals(icons.indices.map { "c$it" }, chips.map { it.id.id })
-    assertEquals(icons, chips.map { it.slot })
+    assertEquals(all.indices.map { "c$it" }, chips.map { it.id.id })
+    assertEquals(all, chips.map { it.slot })
     val headers = elements.filterIsInstance<Row>().filter { it.kind == RowKind.SECTION }
     assertEquals(icons.indices.map { "h$it" }, headers.map { it.id.id })
     assertEquals(icons, headers.map { it.icon })

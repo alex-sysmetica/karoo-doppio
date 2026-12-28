@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.values.AutoPick.Side
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -114,7 +115,7 @@ class AutoPickTest {
 
     @Test
     fun aSideWithoutANumberGivesWayToTheOther() {
-        for (rule in AutoRule.entries) {
+        for (rule in AutoRule.entries - AutoRule.POI_FIRST) {
             val pick = AutoPick(rule)
             assertEquals("$rule, none yet", Side.FIRST, pick.show(null, null))
             assertEquals("$rule, the second alone", Side.SECOND, pick.show(null, 5.0))
@@ -124,6 +125,12 @@ class AutoPickTest {
         val pick = climb()
         pick.show(0.0, 300.0)
         assertEquals("the last side stays", Side.SECOND, pick.show(null, null))
+    }
+
+    /** The way to a POI is not judged by its numbers: [NextStop] asks the route. */
+    @Test
+    fun theRuleOfThePoisIsNoneOfThese() {
+        assertThrows(IllegalArgumentException::class.java) { AutoPick(AutoRule.POI_FIRST) }
     }
 
     // The next event of the sun.

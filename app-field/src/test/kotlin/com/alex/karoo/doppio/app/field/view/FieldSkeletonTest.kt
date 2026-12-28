@@ -117,6 +117,18 @@ class FieldSkeletonTest {
         assertEquals(3 + 2, FieldSkeleton.row(listOf(true, false), icons = false).bones.size)
     }
 
+    /** A card alone has the shapes it has in the row, in a field as wide as that card. */
+    @Test
+    fun aCardAloneIsItsPartOfTheRow() {
+        for (second in listOf(true, false)) for (icons in listOf(true, false)) {
+            val alone = FieldSkeleton.rowCard(second, icons)
+            assertEquals(SpecialCell.CARD_W to SpecialCell.H, alone.w to alone.h)
+            assertEquals(emptyList<Int>(), alone.lines)
+            val row = FieldSkeleton.row(listOf(second, true, true), icons)
+            assertEquals(row.bones.take(alone.bones.size), alone.bones)
+        }
+    }
+
     private fun forEachBone(check: (Bone) -> Unit) {
         for (layout in Layout.entries) FieldSkeleton.bones(layout).forEach(check)
     }

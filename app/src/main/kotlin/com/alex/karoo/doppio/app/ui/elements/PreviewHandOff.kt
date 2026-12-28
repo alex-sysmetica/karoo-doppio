@@ -89,14 +89,21 @@ private val Shot.theme: Theme
     }
 
 /**
- * The skeleton for [shot]: its layout's shapes, or those of a row of cards, without the parts it
- * does not draw, a Single shot's second value and its icon, and the icons when Data icons is off.
+ * The skeleton for [shot]: its layout's shapes, or those of a row of cards or of one of them,
+ * without the parts it does not draw, a Single shot's second value and its icon, and the icons
+ * when Data icons is off.
  */
 internal fun skeletonOf(shot: FieldShot): FieldSkeleton.Card {
     val icons = shot.style.dataIcons
     val content = shot.content
     if (content is FieldContent.Cards) {
-        return FieldSkeleton.row(content.cards.map { it.second != null }, icons)
+        val seconds = content.cards.map { it.second != null }
+        val alone = shot.card?.let(seconds::getOrNull)
+        return if (alone == null) {
+            FieldSkeleton.row(seconds, icons)
+        } else {
+            FieldSkeleton.rowCard(alone, icons)
+        }
     }
     val second = content !is FieldContent.Values || content.second != null
     return FieldSkeleton.card(FieldSkeleton.bones(shot.style.layout, second, icons))
@@ -104,14 +111,14 @@ internal fun skeletonOf(shot: FieldShot): FieldSkeleton.Card {
 
 /**
  * Whether [shot] on [card] has a skeleton while it is being planned: a field with a plan, on its
- * card, in the cell the skeleton is drawn for: the preview cell, or a specialty field's with all
- * its cards. The empty cup needs no plan, and a zone chip has no card.
+ * card, in the cell the skeleton is drawn for: the preview cell, or a specialty field's. The
+ * empty cup needs no plan, and a zone chip has no card.
  */
 internal fun standsIn(shot: Shot, card: CardLook): Boolean {
     if (card != CardLook.CARD || shot !is FieldShot) return false
     return when (shot.content) {
         null -> false
-        is FieldContent.Cards -> shot.cellKey == SpecialCell.KEY && shot.card == null
+        is FieldContent.Cards -> shot.cellKey == SpecialCell.KEY
         else -> shot.cellKey == PreviewCell.KEY
     }
 }

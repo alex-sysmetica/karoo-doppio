@@ -93,8 +93,27 @@ class PreviewHandOffTest {
         )
         assertTrue(standsIn(row, CardLook.CARD))
         assertEquals(FieldSkeleton.row(listOf(true, false, true), icons = true), skeletonOf(row))
-        assertFalse("one card of the row", standsIn(row.copy(card = 0), CardLook.CARD))
         assertFalse("another cell", standsIn(row.copy(cellKey = "478x200"), CardLook.CARD))
+    }
+
+    /** One card of a specialty field alone, as Long names shows it: its own part, no lines. */
+    @Test
+    fun oneCardOfARowHasTheSkeletonOfThatCard() {
+        val values = FIELD.content as FieldContent.Values
+        val row = FieldContent.Cards(listOf(values, values.copy(second = null), values))
+        val first = FIELD.copy(content = row, cellKey = SpecialCell.KEY, card = 0)
+        assertTrue(standsIn(first, CardLook.CARD))
+        assertEquals(FieldSkeleton.rowCard(second = true, icons = true), skeletonOf(first))
+        assertEquals(
+            FieldSkeleton.rowCard(second = false, icons = true),
+            skeletonOf(first.copy(card = 1)),
+        )
+        lane.kept[first] = "by day"
+        slot.show(first, CardLook.CARD, SCALE, TURN)
+        val dark = first.copy(palette = PALETTE.copy(theme = Theme.DARK))
+        slot.show(dark, CardLook.CARD, SCALE, TURN)
+        assertEquals(listOf("field by day CARD 0.7 -3.0", "skeleton 5 bones 0.7 -3.0"), drawn)
+        assertEquals(listOf(Theme.DARK), themes)
     }
 
     @Test

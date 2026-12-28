@@ -16,7 +16,8 @@ import com.alex.karoo.doppio.app.core.field.SpecialCell
  *   (KE-99).
  *
  * A row of three cards (KE-201) has a skeleton of its own ([row]): the parts of Header for each,
- * and the lines between them, in the cell the app shows a specialty field in.
+ * and the lines between them, in the cell the app shows a specialty field in. One of its cards
+ * alone, as the settings of a card show it, has that card's part ([rowCard]).
  *
  * No motion: a still card costs no battery. The shapes are in the card's own pixels, before the
  * view's scale. Plain Kotlin, so a JVM test reaches it.
@@ -47,6 +48,10 @@ object FieldSkeleton {
         }
         return Card(SpecialCell.W, SpecialCell.H, bones, List(seconds.size - 1) { (it + 1) * step })
     }
+
+    /** One card of a specialty field on its own, with or without a [second] value and [icons]. */
+    fun rowCard(second: Boolean, icons: Boolean): Card =
+        Card(SpecialCell.CARD_W, SpecialCell.H, drawn(ROW_CARD, second, icons))
 
     /** The shapes of a field in [layout]. */
     fun bones(layout: Layout): List<Bone> = when (layout) {

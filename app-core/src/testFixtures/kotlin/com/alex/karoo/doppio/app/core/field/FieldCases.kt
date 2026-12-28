@@ -207,7 +207,8 @@ object FieldCases {
 
     /**
      * A value with its average and the rider's zones (KE-206): with both numbers, without the
-     * main's, without the average, with a number over the last zone, and with four digits.
+     * main's, without the average, and with four digits over the last zone, beside an average of
+     * three digits and of two, which leaves the main the most room.
      */
     val zoneBars: List<Field> = buildList {
         fun add(id: String, main: String, average: String, bar: ZoneBar, widest: String) {
@@ -226,17 +227,17 @@ object FieldCases {
         )
         val power = ZoneBar(ZoneKind.POWER, 7, ZoneSpot(3, 9), ZoneSpot(2, 8))
         add("power", "SMOOTHED_3S_AVERAGE_POWER", "AVERAGE_POWER", power, widest = "0000")
-        val sprint = sample(ValueId("SMOOTHED_3S_AVERAGE_POWER"), ValueId("AVERAGE_POWER"))
-        add(
-            Field(
-                "power.bar.sprint",
-                sprint.copy(
-                    main = MainText.Text("1084", live = true),
-                    widest = "0000",
-                    bar = power.copy(now = ZoneSpot(7, 10)),
-                ),
-            ),
+        val sprint = sample(ValueId("SMOOTHED_3S_AVERAGE_POWER"), ValueId("AVERAGE_POWER")).copy(
+            main = MainText.Text("1084", live = true),
+            widest = "0000",
+            bar = power.copy(now = ZoneSpot(7, 10)),
         )
+        add(Field("power.bar.sprint", sprint))
+        val low = sprint.copy(
+            second = (sprint.second as Second.Text).copy(text = "71"),
+            bar = power.copy(now = ZoneSpot(7, 10), average = ZoneSpot(1, 4)),
+        )
+        add(Field("power.bar.sprint.low-average", low))
     }
 
     val fields: List<Field> =

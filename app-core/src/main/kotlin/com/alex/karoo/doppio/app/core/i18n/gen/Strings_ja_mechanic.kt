@@ -466,7 +466,7 @@ object StringsJaMechanic : Strings {
             "style_zone_tint_help" to "ゾーンの色を、選んだカラーか、サブの値と同じ色にします。",
             "sunrise" to "日の出",
             "sunset" to "日没",
-            "tap_bell_black" to "黒",
+            "tap_bell_black" to "文字色",
             "tap_bell_colour" to "ベルの色",
             "tap_bell_grey" to "グレー",
             "tap_bell_icon" to "ベルを表示",

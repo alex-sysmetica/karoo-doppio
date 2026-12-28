@@ -508,7 +508,7 @@ object StringsEnMechanic : Strings {
             "style_zone_tint_help" to "Zones in your colour, or in the second value’s colour.",
             "sunrise" to "Sunrise",
             "sunset" to "Sunset",
-            "tap_bell_black" to "Black",
+            "tap_bell_black" to "Text colour",
             "tap_bell_colour" to "Bell colour",
             "tap_bell_grey" to "Grey",
             "tap_bell_icon" to "Show the bell",

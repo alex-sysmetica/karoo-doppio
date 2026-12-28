@@ -87,7 +87,10 @@ class ZoneLookPagesTest {
             val frame = build(editor(look, layout), style)
             val zones = frame.settings().filter { it.startsWith("z") || it == "ab" }
             assertEquals("$look", listOf("zl", "zn", "ab", "zc", "zt"), zones)
-            for ((off, on) in listOf("zn-0" to "zn-1", "ab-0" to "ab-1")) {
+            for ((on, off) in listOf("zn-0" to "zn-1", "ab-1" to "ab-0")) {
+                val cards = frame.elements.filterIsInstance<FieldOptionCard>()
+                val said = listOf(on, off).map { id -> cards.single { it.id.id == id }.caption }
+                assertEquals(on, listOf(listOf("On"), listOf("Off")), said)
                 assertTrue(frame.card(off).values == frame.card(on).values)
                 assertTrue("both cards of $off show a bar", frame.card(off).style.zoneBar)
                 assertTrue("$look: $off is $on", frame.card(off).style != frame.card(on).style)
@@ -104,9 +107,11 @@ class ZoneLookPagesTest {
         for (now in ZoneLook.entries) {
             val frame = build(editor(now), style)
             val shots = (0..2).map { frame.card("zl-$it") }
-            assertEquals(listOf("2", "2.6", "2.6"), shots.map { it.zone() })
-            assertEquals(listOf(false, false, true), shots.map { it.style.zoneBar })
-            for ((k, look) in ZoneLook.entries.withIndex()) {
+            assertEquals(listOf("2.6", "2", "2.6"), shots.map { it.zone() })
+            val bars = shots.map { it.style.zoneBar }
+            assertEquals("the bar first", listOf(true, false, false), bars)
+            val looks = listOf(ZoneLook.BAR, ZoneLook.TEXT, ZoneLook.TENTHS)
+            for ((k, look) in looks.withIndex()) {
                 val editor = editor(now)
                 assertNull(press(editor, style, "zl-$k"))
                 assertEquals(StyleSettings(zoneLook = look), editor.ui.style)
@@ -146,15 +151,15 @@ class ZoneLookPagesTest {
             fun zones() =
                 build(editor, route).settings().filter { it.startsWith("z") || it == "ab" }
             assertEquals(listOf("zl", "zc", "zt"), zones())
-            press(editor, route, "zl-2")
+            press(editor, route, "zl-0")
             assertEquals(StylePatch(zoneLook = ZoneLook.BAR), editor.ui.fields[0].style)
             assertEquals(ZoneLook.TEXT, editor.ui.style.zoneLook)
             assertEquals(listOf("zl", "zn", "zc", "zt"), zones())
             val number = build(editor, route)
             // A bar of seven parts has room for the number at full width alone (KE-206).
             val wide = zone == ValueIds.POWER_ZONE
-            assertEquals(wide, number.card("zn-1").cellKey != number.card("zl-2").cellKey)
-            press(editor, route, "zl-0")
+            assertEquals(wide, number.card("zn-1").cellKey != number.card("zl-0").cellKey)
+            press(editor, route, "zl-1")
             assertNull(editor.ui.fields[0].style)
         }
     }
@@ -166,13 +171,13 @@ class ZoneLookPagesTest {
     fun theSetupAsksForTheLook() {
         val editor = editor()
         fun strip() = build(editor, setup).elements.single { it.id.id == "seg-zl" } as Segmented
-        assertEquals(listOf("Text", "Tenths", "Zone bar"), strip().options)
-        assertEquals("a new rider starts with the bar", 2, strip().selected)
-        assertEquals(Outcome(focus = NEXT), press(editor, setup, "zl-2"))
-        assertNull(press(editor, setup, "zl-1"))
+        assertEquals(listOf("Zone bar", "Text", "Tenths"), strip().options)
+        assertEquals("a new rider starts with the bar", 0, strip().selected)
+        assertEquals(Outcome(focus = NEXT), press(editor, setup, "zl-0"))
+        assertNull(press(editor, setup, "zl-2"))
         assertEquals(StyleSettings(zoneLook = ZoneLook.TENTHS), editor.ui.style)
-        assertEquals(1, strip().selected)
-        assertEquals(Outcome(focus = NEXT), press(editor, setup, "zl-1"))
+        assertEquals(2, strip().selected)
+        assertEquals(Outcome(focus = NEXT), press(editor, setup, "zl-2"))
         val order = build(editor, setup).stops.map { it.id.id }
         assertTrue("$order", order.indexOf("zc-2") + 1 == order.indexOf("zl-0"))
         assertTrue("$order", order.indexOf("zl-2") + 1 == order.indexOf("sZt"))

@@ -270,7 +270,7 @@ object SpecialScreen : Screen<BuildCtx> {
     /** The column's top on the page that asks, as on every list. */
     private const val LIST_TOP = 72
 
-    /** Under On tap, over Long names or Zones. */
+    /** Under On tap, over Long names or Zone number. */
     private const val AFTER_ROWS = 24
 
     /** Over the name of Power's strip, and under the strip. */

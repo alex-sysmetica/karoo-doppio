@@ -341,7 +341,8 @@ class ZoneFieldScreensTest {
                 val shared = StyleSettings(layout = layout, zoneLook = look)
                 val frame = Pages(field, shared = shared).build(page(1))
                 assertEquals("$layout $look", zones + "clear", frame.settings().takeLast(5))
-                assertEquals(listOf("Zones"), (frame["h-zones"] as Text).lines)
+                val ids = frame.elements.map { it.id.id }
+                assertTrue("one section needs no title", "h-zones" !in ids)
                 val bars = (frame["zx"] as ZoneRows).rows.single()
                 assertEquals(field.kind == SpecialIds.HEART_RATE, bars.kind == ZoneKind.HR)
                 assertTrue(bars.bar != null && bars.chips.isEmpty())
@@ -378,7 +379,7 @@ class ZoneFieldScreensTest {
         for (look in ZoneLook.entries) {
             val pages = Pages(heart(), heart(), shared = StyleSettings(zoneLook = look))
             val style = page(2, ScreenId.STYLE)
-            pages.press(page(2), "zn-0")
+            pages.press(page(2), "zn-1")
             assertEquals("$look", StylePatch(zoneNumber = false), pages.field(2).style)
             pages.press(page(2), "ab-0")
             pages.press(style, "sty-1")
@@ -388,7 +389,7 @@ class ZoneFieldScreensTest {
             assertNull("never the look", own?.zoneLook)
             pages.assertOnly(2)
             pages.press(style, "sty-0")
-            for (id in listOf("ab-1", "zn-1")) pages.press(page(2), id)
+            for (id in listOf("ab-1", "zn-0")) pages.press(page(2), id)
             assertNull(pages.field(2).style)
         }
     }

@@ -3,7 +3,6 @@ package com.alex.karoo.doppio.app.shell.screens
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.ZoneColours
-import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.StringId
@@ -19,6 +18,7 @@ import com.alex.karoo.doppio.app.shell.blocks.NEXT
 import com.alex.karoo.doppio.app.shell.blocks.SETUP_DESC
 import com.alex.karoo.doppio.app.shell.blocks.SkipKind
 import com.alex.karoo.doppio.app.shell.blocks.StripIds
+import com.alex.karoo.doppio.app.shell.blocks.ZONE_LOOKS
 import com.alex.karoo.doppio.app.shell.blocks.ctx
 import com.alex.karoo.doppio.app.shell.blocks.examplePair
 import com.alex.karoo.doppio.app.shell.blocks.firstRunPage
@@ -82,9 +82,9 @@ object ZonesScreen : Screen<BuildCtx> {
 
     /** Zone look, as on Style: both examples show their zone the way it says. */
     private fun looks(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = strip(
-        col, ctx, LOOK_KEY, StringIds.ZONE_LOOK, ZONE_LOOKS.map { ctx.t[wordOf(it)] },
-        current = ZONE_LOOKS.indexOf(style.zoneLook),
-    ) { k -> copy(zoneLook = ZONE_LOOKS[k]) }
+        col, ctx, LOOK_KEY, StringIds.ZONE_LOOK, ZONE_LOOKS.map { ctx.t[it.second] },
+        current = ZONE_LOOKS.indexOfFirst { it.first == style.zoneLook },
+    ) { k -> copy(zoneLook = ZONE_LOOKS[k].first) }
 
     /**
      * The strip [key] of the setting [name]. A new choice keeps the focus and writes [pick] of its
@@ -160,16 +160,8 @@ object ZonesScreen : Screen<BuildCtx> {
         ZoneColours.KAROO -> StringIds.COLOUR_KAROO
     }
 
-    /** The word of a zone look. */
-    private fun wordOf(look: ZoneLook) = when (look) {
-        ZoneLook.TEXT -> StringIds.ZONE_LOOK_TEXT
-        ZoneLook.TENTHS -> StringIds.ZONE_LOOK_TENTHS
-        ZoneLook.BAR -> StringIds.ZONE_LOOK_BAR
-    }
-
-    /** The options of the two strips, in their order on them. */
+    /** The options of the strip Zone colours, in their order on it. */
     private val ZONE_COLOURS = listOf(ZoneColours.SHADES, ZoneColours.ONE, ZoneColours.KAROO)
-    private val ZONE_LOOKS = listOf(ZoneLook.TEXT, ZoneLook.TENTHS, ZoneLook.BAR)
 
     /** A strip's key: its label `l-zc`, its box `seg-zc`, its options `zc-0` … */
     private const val KEY = "zc"

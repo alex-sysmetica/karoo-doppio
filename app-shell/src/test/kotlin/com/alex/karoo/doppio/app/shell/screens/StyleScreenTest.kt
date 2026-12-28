@@ -465,8 +465,8 @@ class StyleScreenTest {
         }
         assertGoesInside(frame, "zc", 2, "Zone colours. Karoo", element = "box-zc")
         assertGoesInside(frame, "sty", 0, "Layout. Baseline", element = "box-sty")
-        assertGoesInside(frame, "zl", 2, "Zone look. Zone bar", element = "box-zl")
-        assertGoesInside(frame, "zn", 1, "Zone number. On", element = "box-zn")
+        assertGoesInside(frame, "zl", 0, "Zone look. Zone bar", element = "box-zl")
+        assertGoesInside(frame, "zn", 0, "Zone number. On", element = "box-zn")
         assertGoesInside(frame, "ab", 1, "Average bar. On", element = "box-ab")
     }
 
@@ -527,8 +527,8 @@ class StyleScreenTest {
             "io-1" to { it.style.iconOrder },
             "ln-1" to { it.style.longNames },
             "ms-1" to { it.style.mainSize },
-            "zl-0" to { it.style.zoneBar },
-            "zn-0" to { it.style.zoneNumber },
+            "zl-1" to { it.style.zoneBar },
+            "zn-1" to { it.style.zoneNumber },
             "ab-0" to { it.style.averageBar },
             "zc-2" to { it.palette.zoneColours },
             "zt-0" to { it.palette.zoneTint },
@@ -539,8 +539,8 @@ class StyleScreenTest {
             "io-1" to IconOrder.SECONDARY_FIRST,
             "ln-1" to LongNames.WRAP,
             "ms-1" to MainSize.SAME,
-            "zl-0" to false,
-            "zn-0" to false,
+            "zl-1" to false,
+            "zn-1" to false,
             "ab-0" to false,
             "zc-2" to ZoneColours.KAROO,
             "zt-0" to ZoneTint.FOLLOW_HIGHLIGHT,
@@ -602,11 +602,13 @@ class StyleScreenTest {
             "io-1" to start.copy(iconOrder = IconOrder.SECONDARY_FIRST),
             "ln-1" to start.copy(longNames = LongNames.WRAP),
             "ms-1" to start.copy(mainSize = MainSize.SAME),
-            "zl-0" to start.copy(zoneLook = ZoneLook.TEXT),
-            "zl-1" to start.copy(zoneLook = ZoneLook.TENTHS),
-            "zl-2" to start,
-            "zn-0" to start.copy(zoneNumber = false),
+            "zl-0" to start,
+            "zl-1" to start.copy(zoneLook = ZoneLook.TEXT),
+            "zl-2" to start.copy(zoneLook = ZoneLook.TENTHS),
+            "zn-0" to start,
+            "zn-1" to start.copy(zoneNumber = false),
             "ab-0" to start.copy(averageBar = false),
+            "ab-1" to start,
             "zc-1" to start.copy(zoneColours = ZoneColours.ONE),
             "zt-0" to start.copy(zoneTint = ZoneTint.FOLLOW_HIGHLIGHT),
             "lb-1" to start.copy(lapAvgBar = true),
@@ -650,7 +652,7 @@ class StyleScreenTest {
         for (lang in ScreenFixtures.langs) for (state in listOf("fresh", "mechanic")) {
             val line = ScreenFixtures.line(lang, "style__$state")
             val frame = StyleScreen.build(line.ctx())
-            val words = with(StringIds) { listOf(ZONE_LOOK_TEXT, ZONE_LOOK_TENTHS, ZONE_LOOK_BAR) }
+            val words = with(StringIds) { listOf(ZONE_LOOK_BAR, ZONE_LOOK_TEXT, ZONE_LOOK_TENTHS) }
             words.forEachIndexed { k, id ->
                 val caption = (frame.element("zl-$k") as FieldOptionCard).caption
                 assertEquals(line.where, line.ctx().t[id], caption.joinToString(" "))

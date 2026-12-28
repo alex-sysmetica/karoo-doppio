@@ -125,7 +125,7 @@ class OffPlanLockTest {
         val engine = FieldFixtures.engine(SlashMetrics)
         return buildList {
             for (zone in listOf(zone5, zone7)) for (size in listOf(18, 25, 40)) {
-                for (meter in listOf(true, false)) add(engine.zoneChip(zone, size, meter))
+                add(engine.zoneChip(zone, size, meter = false))
             }
         }
     }
@@ -229,7 +229,7 @@ class OffPlanLockTest {
             val baseline = FieldStyle(
                 layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST, secondarySize = 0,
                 line = Line.BELOW, longNames = LongNames.SHORTEN,
-                mainSize = MainSize.PER_FIELD, zoneMeter = true, dataIcons = true,
+                mainSize = MainSize.PER_FIELD, zoneMeter = false, dataIcons = true,
                 lapAvgBar = false,
             )
             val header = baseline.copy(layout = Layout.HEADER)
@@ -336,29 +336,31 @@ class OffPlanLockTest {
          * and Header's gaps follow. 478x126 is new with KE-188.
          * Re-pinned by KE-207: in the lower full-width cells a second value with a "/" gets
          * smaller where it was dropped.
+         * Re-pinned by KE-206 on the same engine, with a zone chip as Text draws it: its small bars
+         * go, and the chip stays as it is here.
          */
         val PINNED: Map<String, String> = mapOf(
-            "478x200" to "83f3c9902aa67057",
-            "478x190" to "7d98c130e4b8e772",
-            "478x148" to "bb644fc1fff08f7b",
-            "238x148" to "859d353519abf78e",
-            "238x126" to "84e565cc2e9d0188",
-            "238x126L" to "c5a64c8f35dc5a1a",
-            "236x125" to "7147476d99c96cb7",
-            "474x167" to "a8a4b6b0ca158413",
-            "474x125" to "a51117d5033bbdea",
-            "478x126" to "d6fcb5b4e70d6a09",
-            "478x228" to "cb2834258d93d03b",
-            "478x216" to "6b10cb806d6ca826",
-            "478x168" to "fae1db308d6e9c4d",
-            "478x142" to "826edcbd9aa39725",
-            "238x168" to "9c3566728894f62a",
-            "238x142" to "5509b111fcc082bd",
-            "238x142L" to "57456149bd851ee2",
-            "236x141" to "4561a5371755ef04",
-            "474x188" to "c5f7a209d6bc089c",
-            "474x141" to "e08765ae65312bd9",
-            "chips" to "72fdd91710bf09fa",
+            "478x200" to "8d52fd17c1e84543",
+            "478x190" to "5cce1b6f2716bb15",
+            "478x148" to "b8651f0d3a940620",
+            "238x148" to "7d9ab1078ede754f",
+            "238x126" to "2ddf26f2a461454d",
+            "238x126L" to "76981e52b619ae34",
+            "236x125" to "fa4ed7040aa9622b",
+            "474x167" to "2dd2961fa43e0727",
+            "474x125" to "e07f8a548c3cb68f",
+            "478x126" to "13abc47f60699a15",
+            "478x228" to "fc695e1dbeceb518",
+            "478x216" to "a7553a1adf7e799a",
+            "478x168" to "6cb3cd4211a33594",
+            "478x142" to "6d0eb5d6289a77c5",
+            "238x168" to "a818f72bc3482595",
+            "238x142" to "d79ba15b30524102",
+            "238x142L" to "af287252251a1e9f",
+            "236x141" to "2d6dbdce5f1e2d84",
+            "474x188" to "dba946d475ceb684",
+            "474x141" to "bc47732ef3350934",
+            "chips" to "87238e550432369e",
         )
     }
 }

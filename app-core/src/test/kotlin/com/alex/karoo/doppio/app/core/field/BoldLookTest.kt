@@ -102,7 +102,7 @@ class BoldLookTest {
         private val base = FieldStyle(
             layout = Layout.BASELINE, iconOrder = IconOrder.MAIN_FIRST, secondarySize = 0,
             line = Line.BELOW, longNames = LongNames.SHORTEN,
-            mainSize = MainSize.PER_FIELD, zoneMeter = true, dataIcons = true,
+            mainSize = MainSize.PER_FIELD, zoneMeter = false, dataIcons = true,
             lapAvgBar = false,
         )
 
@@ -428,28 +428,30 @@ class BoldLookTest {
          * and Header's gaps follow. 478x126 is new with KE-188.
          * Re-pinned by KE-207: in the lower full-width cells a second value with a "/" gets
          * smaller where it was dropped.
+         * Re-pinned by KE-206 on the same engine, with a zone chip as Text draws it: its small bars
+         * go, and the chip stays as it is here.
          */
         val PINNED: Map<String, String> = mapOf(
-            "478x200" to "b13e18a98c10d0ab",
-            "478x190" to "6e8adb08ef5fa2c1",
-            "478x148" to "4e60d76eec58b1cf",
-            "238x148" to "6052007af9e5fddf",
-            "238x126" to "7da6aed995efbb73",
-            "238x126L" to "e0fada57b9ce682a",
-            "236x125" to "8d9f489afe572bfe",
-            "474x167" to "cd5d20e44b5b55ec",
-            "474x125" to "e8f5ee53ebda0d79",
-            "478x126" to "48030e5c4797ae8c",
-            "478x228" to "c407507afa58412b",
-            "478x216" to "7f7b1f42acae0c67",
-            "478x168" to "09bc6e7d9a856234",
-            "478x142" to "ddf65fc9dd66f724",
-            "238x168" to "b66aa4055256b212",
-            "238x142" to "c83ba398c0e3d139",
-            "238x142L" to "597ec0a1afbedf4c",
-            "236x141" to "b8f6adae1845ca9e",
-            "474x188" to "5644b7305eb311b0",
-            "474x141" to "b11bb2b14065b48d",
+            "478x200" to "56c31d2a0f2f53e7",
+            "478x190" to "4c57f5c192145c9b",
+            "478x148" to "7d61581d44708629",
+            "238x148" to "5fd6a84bffd9b971",
+            "238x126" to "1e9e8ece6b0b49df",
+            "238x126L" to "6492d171225fa850",
+            "236x125" to "b25ba62dced9dc6f",
+            "474x167" to "4a30ed224ab9dbd0",
+            "474x125" to "1f1f22f0ac74cbdc",
+            "478x126" to "6a86b237b426303b",
+            "478x228" to "579a2ca1a681e745",
+            "478x216" to "ce822063b8c43012",
+            "478x168" to "b4d144b8d13b4ea9",
+            "478x142" to "e81f15d91bf6ad78",
+            "238x168" to "cde377f0e1a93321",
+            "238x142" to "e77f9a73eed69704",
+            "238x142L" to "4f55dc873d7e3c40",
+            "236x141" to "c267c1dedfe3aa5e",
+            "474x188" to "00b71a68a10df289",
+            "474x141" to "b33fc1bc7a14b9be",
         )
     }
 }

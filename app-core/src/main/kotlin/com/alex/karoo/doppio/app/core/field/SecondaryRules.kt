@@ -61,7 +61,8 @@ interface SecondaryRules {
      * Header: whether one value in one cell looks alike in every Header preset. The second value
      * takes the larger step down of both lines and the main, at that step, the smaller size; the
      * field's own line is fitted at both, so below the name the second value sits evenly between
-     * the name and that main, as the name does above it. Off, each line fits alone.
+     * the name and that main, as the name does above it. Where a line keeps a text with a "/"
+     * only under [leastStep], each line fits alone, as with the rule off.
      */
     val linesAlike: Boolean
 
@@ -80,13 +81,17 @@ interface SecondaryRules {
 
     /**
      * Header: the smallest step a second value without room comes down to before it is dropped. A
-     * rider's own step under it is the only one tried.
+     * rider's own step under it is the only one tried. A text that reaches under its line, one
+     * with a "/", goes on down to [SMALLEST] (KE-207).
      */
     val leastStep: Int
 
     companion object {
         /** The rider's rules, −3 … 3 ([SecondarySize]). */
         val CURRENT: SecondaryRules = Current
+
+        /** The smallest step there is. */
+        internal val SMALLEST: Int = SecondarySize.entries.minOf { it.step }
 
         /**
          * [rules] in a card of a row (KE-201), a third narrower than the narrowest cell: a second
@@ -112,7 +117,7 @@ interface SecondaryRules {
         private val rules: SecondaryRules,
         override val foot: String,
     ) : SecondaryRules by rules {
-        override val leastStep: Int = SecondarySize.entries.minOf { it.step }
+        override val leastStep: Int = SMALLEST
         override val linesTogether: Boolean = true
     }
 

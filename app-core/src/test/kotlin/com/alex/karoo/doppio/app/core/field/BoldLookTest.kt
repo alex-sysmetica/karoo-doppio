@@ -426,28 +426,30 @@ class BoldLookTest {
          * both in hours and minutes. No rule of the look changed.
          * Re-pinned by KE-171: a name keeps 12 px from the icons, so the tight ones are smaller,
          * and Header's gaps follow. 478x126 is new with KE-188.
+         * Re-pinned by KE-207: in the lower full-width cells a second value with a "/" gets
+         * smaller where it was dropped.
          */
         val PINNED: Map<String, String> = mapOf(
             "478x200" to "d3728a062cc9419f",
             "478x190" to "971bbda0b16a04b0",
-            "478x148" to "902522c51acb84ad",
+            "478x148" to "fbfe8a87226e93bc",
             "238x148" to "112dba01da588937",
             "238x126" to "425b9e83d592fb82",
             "238x126L" to "77194abe79e0e9ab",
             "236x125" to "88be2cb9cc4ef4e7",
-            "474x167" to "ad543309c698c8bf",
-            "474x125" to "aef6c74cb1b3f25f",
-            "478x126" to "b86e9cfba85d2b18",
+            "474x167" to "46c334cc78110d65",
+            "474x125" to "f7157f99b3721c05",
+            "478x126" to "01ac2016b5af2b97",
             "478x228" to "7f73946ddfaf2fc5",
             "478x216" to "33073552c84ba5f0",
-            "478x168" to "1e949b276e130810",
-            "478x142" to "5760e6b7e9973683",
+            "478x168" to "c3f8beb794066296",
+            "478x142" to "924ca06b2c54bfb4",
             "238x168" to "6084f117d7b3c864",
             "238x142" to "d7c71ad35e9ae617",
             "238x142L" to "fcf47c6cf73142d1",
             "236x141" to "eb85944a3ac579e2",
             "474x188" to "ede024a252b61f91",
-            "474x141" to "ec8876957bf61871",
+            "474x141" to "90046c6222625777",
         )
     }
 }

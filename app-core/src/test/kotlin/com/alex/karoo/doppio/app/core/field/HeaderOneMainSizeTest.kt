@@ -11,7 +11,8 @@ import org.junit.Test
  * One value, one main size in every Header preset (KE-105): a Header field draws its main at the
  * smaller of the sizes it gets with its second value below and above the name, in the same cell
  * ([SecondaryRules.linesAlike]). Header has no Same for all: under it, a Header field is
- * planned at Per field.
+ * planned at Per field. The one exception is a second value with a "/" that comes down on one line
+ * alone ([SlashSecondTest]).
  */
 class HeaderOneMainSizeTest {
     private val engine = FieldFixtures.engine(FakeMetrics)

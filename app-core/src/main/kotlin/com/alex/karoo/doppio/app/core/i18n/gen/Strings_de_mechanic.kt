@@ -506,7 +506,7 @@ object StringsDeMechanic : Strings {
             "style_zone_tint_help" to "Zonen in deiner Farbe oder in der Farbe des zweiten Werts.",
             "sunrise" to "Sonnenaufgang",
             "sunset" to "Sonnenuntergang",
-            "tap_bell_black" to "Schwarz",
+            "tap_bell_black" to "Textfarbe",
             "tap_bell_colour" to "Klingelfarbe",
             "tap_bell_grey" to "Grau",
             "tap_bell_icon" to "Klingel anzeigen",

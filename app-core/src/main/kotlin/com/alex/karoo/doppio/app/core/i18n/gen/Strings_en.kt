@@ -488,7 +488,13 @@ object StringsEn : Strings {
             "skip_intro_label" to "Skip the introduction",
             "skip_setup" to "Skip setup",
             "skip_setup_label" to "Skip setup, keep the defaults",
+            "special_name_n" to "{0} {1}",
             "special_pick_intro" to "Pick a field for this cup.",
+            "special_power_help" to "More seconds, a calmer number.",
+            "special_power_now" to "Now",
+            "special_power_values" to "{0}, average, zones",
+            "special_zone_sub" to "With its average and your zones",
+            "special_zone_values" to "Average, zones",
             "specials_intro" to "All five are yours. Pick a field for each, and make it your own.",
             "specialty_fields" to "Specialty fields",
             "specialty_n" to "Specialty {0}",
@@ -570,7 +576,6 @@ object StringsEn : Strings {
             "trio_left_short" to "Left",
             "trio_middle" to "Middle card",
             "trio_middle_short" to "Middle",
-            "trio_n" to "Trio {0}",
             "trio_names_help" to "When a name outgrows its card.",
             "trio_names_short" to "Short name",
             "trio_names_smaller" to "Smaller text",
@@ -613,6 +618,10 @@ object StringsEn : Strings {
             "n_blends" to mapOf(
                 "one" to "{n} blend",
                 "other" to "{n} blends",
+            ),
+            "n_seconds" to mapOf(
+                "one" to "{n} second",
+                "other" to "{n} seconds",
             ),
             "n_values" to mapOf(
                 "one" to "{n} value",

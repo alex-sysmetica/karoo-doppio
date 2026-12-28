@@ -480,7 +480,13 @@ object StringsDe : Strings {
             "skip_intro_label" to "Einführung überspringen",
             "skip_setup" to "Überspringen",
             "skip_setup_label" to "Einrichtung überspringen, Standard behalten",
+            "special_name_n" to "{0} {1}",
             "special_pick_intro" to "Such ein Feld für diese Tasse aus.",
+            "special_power_help" to "Mehr Sekunden, eine ruhigere Zahl.",
+            "special_power_now" to "Jetzt",
+            "special_power_values" to "{0}, Schnitt, Zonen",
+            "special_zone_sub" to "Mit Schnitt und deinen Zonen",
+            "special_zone_values" to "Schnitt, Zonen",
             "specials_intro" to "Alle fünf gehören dir. Such für jede ein Feld aus und mach es " +
                 "zu deinem.",
             "specialty_fields" to "Specialty-Felder",
@@ -564,7 +570,6 @@ object StringsDe : Strings {
             "trio_left_short" to "Links",
             "trio_middle" to "Mittlere Karte",
             "trio_middle_short" to "Mitte",
-            "trio_n" to "Trio {0}",
             "trio_names_help" to "Wenn ein Name nicht auf seine Karte passt.",
             "trio_names_short" to "Kurzer Name",
             "trio_names_smaller" to "Kleinere Schrift",
@@ -607,6 +612,10 @@ object StringsDe : Strings {
             "n_blends" to mapOf(
                 "one" to "{n} Blend",
                 "other" to "{n} Blends",
+            ),
+            "n_seconds" to mapOf(
+                "one" to "{n} Sekunde",
+                "other" to "{n} Sekunden",
             ),
             "n_values" to mapOf(
                 "one" to "{n} Wert",

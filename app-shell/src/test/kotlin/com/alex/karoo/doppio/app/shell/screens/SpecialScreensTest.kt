@@ -155,7 +155,7 @@ class SpecialScreensTest {
         val editor = FakeEditor(empty)
         val asks = build(editor, place(4))
         assertEquals("SPECIALTY 4", title(asks))
-        assertEquals(listOf("k-trio"), asks.stops.map { it.id.id })
+        assertEquals(KINDS, asks.stops.map { it.id.id })
         val picked = Outcome(focus = StopId("rCard0"), scroll = 0)
         assertEquals(picked, press(editor, place(4), "k-trio"))
         val made = editor.ui.specials[3]
@@ -192,7 +192,7 @@ class SpecialScreensTest {
         val dial = trio.specials.first().copy(kind = SpecialId("dial"))
         val editor = FakeEditor(trio)
         editor.special(first) { dial }
-        assertEquals(listOf("k-trio"), build(editor, place(1)).stops.map { it.id.id })
+        assertEquals(KINDS, build(editor, place(1)).stops.map { it.id.id })
         assertEquals(dial, editor.ui.specials.first())
     }
 
@@ -283,7 +283,7 @@ class SpecialScreensTest {
         assertNull("it stays on the page", cleared?.go)
         assertEquals(SpecialConfig(), editor.ui.specials[0])
         assertEquals(trio.specials.drop(1), editor.ui.specials.drop(1))
-        assertEquals(listOf("k-trio"), build(editor, place(1)).stops.map { it.id.id })
+        assertEquals(KINDS, build(editor, place(1)).stops.map { it.id.id })
     }
 
     // A card's page and the pages it opens.
@@ -454,5 +454,8 @@ class SpecialScreensTest {
 
     private companion object {
         val EN = Lang("en")
+
+        /** The fields an empty place offers, the Trio first (KE-206). */
+        val KINDS = listOf("k-trio", "k-heart_rate", "k-power")
     }
 }

@@ -308,7 +308,7 @@ class OwnTrioStyleTest {
         assertEquals(SpecialConfig(), page.config)
     }
 
-    /** A saved page whose field is gone draws the empty cup, and gives it no number. */
+    /** A saved page whose field is gone draws the empty cup, under the name of its place. */
     @Test
     fun thePageOfAnEmptyPlaceOpens() {
         val page = Page()
@@ -316,7 +316,7 @@ class OwnTrioStyleTest {
         page.editor.special(PLACE) { SpecialConfig() }
         assertNull(page.onTop().content)
         val title = page.frame.elements.filterIsInstance<TitleBar>().single().text
-        assertEquals("TRIO · STYLE", title)
+        assertEquals("SPECIALTY 1 · STYLE", title)
         assertEquals(listOf("rCol", "bm"), page.settings())
     }
 

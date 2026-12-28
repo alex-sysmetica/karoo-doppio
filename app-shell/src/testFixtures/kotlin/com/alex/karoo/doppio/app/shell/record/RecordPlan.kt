@@ -24,6 +24,7 @@ import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialId
 import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
@@ -189,6 +190,33 @@ object RecordPlan {
         },
     )
 
+    /**
+     * `zone_fields`: Heart rate, whose tap rings and shows its bell, Power, an empty place, and
+     * Power again on the power of now with a style of its own, in the other layout (KE-206).
+     */
+    private val zoneFields: UiState = filled.copy(
+        specials = listOf(
+            zoneField(SpecialIds.HEART_RATE, "HEART_RATE", "AVERAGE_HR") { it.ringing() },
+            zoneField(SpecialIds.POWER, "SMOOTHED_3S_AVERAGE_POWER", "AVERAGE_POWER"),
+            SpecialConfig(),
+            zoneField(SpecialIds.POWER, "POWER", "AVERAGE_POWER").copy(
+                style = StylePatch(
+                    layout = Layout.HEADER, colour = ColourId("cobalt"), zoneNumber = false,
+                    averageBar = false,
+                ),
+            ),
+        ).let { it + fresh.specials.drop(it.size) },
+    )
+
+    /** A specialty field of the value [main], its average and its zones, its tap as [f] sets it. */
+    private fun zoneField(
+        kind: SpecialId,
+        main: String,
+        average: String,
+        f: (FieldConfig) -> FieldConfig = { it },
+    ): SpecialConfig =
+        SpecialConfig(kind).withCard(0) { f(FieldConfig(ValueId(main), ValueId(average))) }
+
     private fun only(vararg ids: ScreenId) = Screens.Only(ids.toList())
 
     private fun style(f: (com.alex.karoo.doppio.app.core.model.StyleSettings) ->
@@ -319,6 +347,15 @@ object RecordPlan {
                 ScreenId.BLENDS,
             ),
         ),
+        // Heart rate and Power (KE-206): their pages, their own styles and the pages under those
+        State(
+            ZONE_FIELDS,
+            zoneFields,
+            only(
+                ScreenId.HOME, ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.STYLE,
+                ScreenId.PRESETS, ScreenId.COLOUR, ScreenId.ON_TAP,
+            ),
+        ),
         State(
             "news",
             filled.copy(state = filled.state.copy(whatsNewSeen = NEWS_SEEN)),
@@ -423,10 +460,12 @@ object RecordPlan {
             filled.copy(
                 app = filled.app.copy(nightMode = NightMode.DARK),
                 state = filled.state.copy(nightAsked = true),
+                specials = zoneFields.specials,
             ),
             only(
                 ScreenId.HOME, ScreenId.SETTINGS, ScreenId.FIELDS, ScreenId.STYLE,
-                ScreenId.NIGHT, ScreenId.NIGHT_NEW, ScreenId.NIGHT_SET, ScreenId.HOME_RIDER,
+                ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.NIGHT, ScreenId.NIGHT_NEW,
+                ScreenId.NIGHT_SET, ScreenId.HOME_RIDER,
             ),
         ),
         // Asked how Doppio talks before: Light or dark app? goes on to Home (KE-176)
@@ -470,7 +509,7 @@ object RecordPlan {
      * Header, whose icons are its own, and beside an auto-switch value, whose sides are taken. In
      * `own_style` the style pages are those of its five Blends, not of all fields. In `trio` the
      * same pages are those of the middle card of a specialty field, and in `trio_style` the style
-     * pages those of its two fields.
+     * pages those of its two fields. In `zone_fields` they are those of its three.
      */
     fun routes(state: String, screen: ScreenId): List<Route> {
         val first = SpecialSlot(1)
@@ -498,6 +537,17 @@ object RecordPlan {
                 else -> Unit
             }
         }
+        if (state == ZONE_FIELDS) {
+            when (screen) {
+                ScreenId.SPECIAL -> return (1..4).map { Route(screen, special = SpecialSlot(it)) }
+                ScreenId.STYLE, ScreenId.PRESETS, ScreenId.COLOUR ->
+                    return listOf(1, 2, 4).map { Route(screen, special = SpecialSlot(it)) }
+                ScreenId.ON_TAP -> return listOf(1, 2).map {
+                    Route(screen, special = SpecialSlot(it), card = 0)
+                }
+                else -> Unit
+            }
+        }
         val slots = when (state) {
             "filled" -> (1..4).map(::Slot)
             OWN_STYLE -> (1..5).map(::Slot)
@@ -522,6 +572,8 @@ object RecordPlan {
     private const val TRIO = "trio"
 
     private const val TRIO_STYLE = "trio_style"
+
+    private const val ZONE_FIELDS = "zone_fields"
 
     private val BOTH_ROLES = setOf(
         "filled", "fields_en", "header_bar_off", "auto", "auto_filter",
@@ -748,6 +800,13 @@ object RecordPlan {
             times(4, down) + listOf(select, select, down, select, back, back) +
                 listOf(select, tap("shared"), down, back),
             ScreenId.SPECIAL,
+        ),
+        // Heart rate from an empty place (KE-206): past the Trio's card, ● makes its page, whose
+        // Clear asks again with the ring on its card
+        Walk(
+            "heart_rate", true, "fresh", Route(ScreenId.SPECIALS),
+            listOf(down, select, down, select) + times(2, down) + listOf(select, back),
+            ScreenId.SPECIALS,
         ),
         Walk(
             "card_colour", true, "fresh", Route(ScreenId.SETTINGS),

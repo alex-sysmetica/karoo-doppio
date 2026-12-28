@@ -487,7 +487,13 @@ object StringsEnMechanic : Strings {
             "skip_intro_label" to "Skip the introduction",
             "skip_setup" to "Skip setup",
             "skip_setup_label" to "Skip setup, keep the defaults",
+            "special_name_n" to "{0} {1}",
             "special_pick_intro" to "Pick a field for this place.",
+            "special_power_help" to "More seconds, a steadier number.",
+            "special_power_now" to "Now",
+            "special_power_values" to "{0}, average, zones",
+            "special_zone_sub" to "With its average and your zones",
+            "special_zone_values" to "Average, zones",
             "specials_intro" to "All five are yours to set up. Pick a field for each, then " +
                 "choose its values.",
             "specialty_fields" to "Specialty fields",
@@ -573,7 +579,6 @@ object StringsEnMechanic : Strings {
             "trio_left_short" to "Left",
             "trio_middle" to "Middle card",
             "trio_middle_short" to "Middle",
-            "trio_n" to "Trio {0}",
             "trio_names_help" to "When a name is too long for its card.",
             "trio_names_short" to "Short name",
             "trio_names_smaller" to "Smaller text",
@@ -616,6 +621,10 @@ object StringsEnMechanic : Strings {
             "n_blends" to mapOf(
                 "one" to "{n} pair",
                 "other" to "{n} pairs",
+            ),
+            "n_seconds" to mapOf(
+                "one" to "{n} second",
+                "other" to "{n} seconds",
             ),
             "n_values" to mapOf(
                 "one" to "{n} value",

@@ -450,7 +450,13 @@ object StringsJaMechanic : Strings {
             "skip_intro_label" to "紹介をスキップ",
             "skip_setup" to "スキップ",
             "skip_setup_label" to "セットアップをスキップ、初期設定のまま",
+            "special_name_n" to "{0}{1}",
             "special_pick_intro" to "ここに置くフィールドを選びます。",
+            "special_power_help" to "秒数が長いほど、数字が安定します。",
+            "special_power_now" to "現在",
+            "special_power_values" to "{0}\u00A0· 平均\u00A0· ゾーン",
+            "special_zone_sub" to "平均とゾーン付き",
+            "special_zone_values" to "平均\u00A0· ゾーン",
             "specials_intro" to "5個すべて自由に設定できます。フィールドを選んでから、値を選びましょう。",
             "specialty_fields" to "スペシャルティフィールド",
             "specialty_n" to "スペシャルティ{0}",
@@ -528,7 +534,6 @@ object StringsJaMechanic : Strings {
             "trio_left_short" to "左",
             "trio_middle" to "中央のカード",
             "trio_middle_short" to "中央",
-            "trio_n" to "トリオ{0}",
             "trio_names_help" to "名前がカードに収まらないとき。",
             "trio_names_short" to "短い名前",
             "trio_names_smaller" to "小さい文字",
@@ -569,6 +574,9 @@ object StringsJaMechanic : Strings {
         plurals = mapOf(
             "n_blends" to mapOf(
                 "other" to "{n}組",
+            ),
+            "n_seconds" to mapOf(
+                "other" to "{n}秒",
             ),
             "n_values" to mapOf(
                 "other" to "{n}項目",

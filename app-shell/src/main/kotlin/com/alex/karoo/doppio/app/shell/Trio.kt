@@ -6,7 +6,6 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.IconSlot
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialIds
-import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.pours
@@ -23,17 +22,6 @@ internal object Trio {
         Side(StringIds.TRIO_RIGHT, StringIds.TRIO_RIGHT_SHORT, RowSlots.CARD_RIGHT),
     )
 
-    /**
-     * The name of the Trio in [slot]: with a number, by its place, while there are several. A place
-     * that shows none any more, on a page that was saved before, has the name alone.
-     */
-    fun name(ctx: BuildCtx, slot: SpecialSlot): String {
-        val shown = ctx.ui.specials.withIndex().filter { it.value.pours(ctx.catalogue) }
-        val at = shown.indexOfFirst { it.index == slot.n - 1 }
-        if (shown.size < 2 || at < 0) return ctx.t[StringIds.TRIO]
-        return ctx.t.format(StringIds.TRIO_N, at + 1)
-    }
-
     /** The names of the main values of [config]'s cards, all known, as one text. */
     fun values(ctx: BuildCtx, config: SpecialConfig): String {
         val (left, middle, right) = config.cards.map { nameOf(ctx, requireNotNull(it.main)) }
@@ -42,10 +30,12 @@ internal object Trio {
 
     /**
      * What a new Trio shows, so that it is ready to ride with at once: a set of its own for each of
-     * the first three, by how many there are already.
+     * the first three, by how many Trios there are already.
      */
     fun fresh(ctx: BuildCtx): SpecialConfig {
-        val there = ctx.ui.specials.count { it.pours(ctx.catalogue) }
+        val there = ctx.ui.specials.count {
+            it.kind == SpecialIds.TRIO && it.pours(ctx.catalogue)
+        }
         return SpecialConfig(kind = SpecialIds.TRIO, cards = STARTS[there % STARTS.size])
     }
 

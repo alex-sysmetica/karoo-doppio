@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.ChipShot
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.PaletteSpec
+import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.TapMark
@@ -22,6 +23,7 @@ import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.withOwn
+import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.core.values.AssembleCtx
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
@@ -72,8 +74,9 @@ object Samples {
     }
 
     /**
-     * The specialty field [config] with its samples, in the cell the app shows one in
-     * ([SpecialCell]) and in [style]. [focus]: the card a page is about, the others are faint.
+     * The specialty field [config] with its samples, in the cell the app shows one in and in
+     * [style]: a Trio in [SpecialCell], a field of one value in the cell of every preview, with its
+     * tap icon (KE-206). [focus]: the card a page is about, the others are faint.
      */
     fun special(
         ctx: BuildCtx,
@@ -87,7 +90,8 @@ object Samples {
         ),
         style = FieldAssembler.specialStyle(style, ctx.ui.app, all = ctx.ui.style, config.kind),
         palette = palette(ctx, style),
-        cellKey = SpecialCell.KEY,
+        cellKey = if (config.zoneKind == null) SpecialCell.KEY else PreviewCell.KEY,
+        tapIcon = if (config.zoneKind == null) null else TapMark.of(config.cards.first()),
     )
 
     /**

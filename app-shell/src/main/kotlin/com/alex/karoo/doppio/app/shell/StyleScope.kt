@@ -16,7 +16,10 @@ import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.asSpecial
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
+import com.alex.karoo.doppio.app.core.model.pours
+import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.core.model.withOwn
+import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.core.values.StyleReach
 
 // Whose style a page shows and writes (KE-199): with a Blend in its route that Blend's, its own
@@ -103,10 +106,21 @@ internal fun BuildCtx.reachOf(slot: Slot): StyleReach =
     reachOf(ui.fields[slot.n - 1], fieldProbe::longNamesShow)
 
 /**
- * The settings each card of the specialty field in [slot] can show, the left one first. Long names
- * is none of them: the field's own page has it.
+ * The settings the specialty field in [slot] can show: those of any of its cards, or those of a
+ * field of one value (KE-206). An empty place shows none of those a value decides.
  */
-internal fun BuildCtx.reachOf(slot: SpecialSlot): List<StyleReach> =
+internal fun BuildCtx.reachOf(slot: SpecialSlot): StyleReach {
+    val config = ui.specials[slot.n - 1]
+    val zones = config.zoneKind ?: return StyleReach.ofCards(cardsReach(slot))
+    if (!config.pours(catalogue)) return StyleReach()
+    return StyleReach.ofZones(reachOf(config.shown.single(), fieldProbe::longNamesShow), zones)
+}
+
+/**
+ * The settings each card of the Trio in [slot] can show, the left one first. Long names is none of
+ * them: the field's own page has it.
+ */
+internal fun BuildCtx.cardsReach(slot: SpecialSlot): List<StyleReach> =
     ui.specials[slot.n - 1].cards.map { reachOf(it) { _, _ -> false } }
 
 private fun BuildCtx.reachOf(config: FieldConfig, longNames: (FieldName, Int) -> Boolean) =
@@ -117,7 +131,7 @@ internal fun BuildCtx.styleTitle(page: StringId): String {
     val special = route.special
     val slot = route.slot
     val name = when {
-        special != null -> texts.upper(Trio.name(this, special))
+        special != null -> texts.upper(Specialty.name(this, special))
         slot != null -> t.format(StringIds.BAR_BLEND_N, slot.n)
         else -> return t[page]
     }
@@ -127,8 +141,8 @@ internal fun BuildCtx.styleTitle(page: StringId): String {
 /**
  * [style] in short, on one line: its layout, Baseline or Header, and the colour's name. The preset
  * it matches is the Style page's to name. A colour without a name (one only a later build offers)
- * leaves its name out. For a field with no layout to pick, a [single] shot or a specialty field,
- * the colour alone.
+ * leaves its name out. For a field with no layout to pick, a [single] shot or a Trio, the colour
+ * alone.
  */
 internal fun BuildCtx.inShort(style: StyleSettings, single: Boolean = false): String {
     val layout = t[

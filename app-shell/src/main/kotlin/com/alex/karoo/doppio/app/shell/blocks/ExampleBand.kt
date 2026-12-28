@@ -12,10 +12,12 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.pours
+import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.SpecialSizes
+import com.alex.karoo.doppio.app.shell.Specialty
 import com.alex.karoo.doppio.app.shell.Trio
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Panel
@@ -26,7 +28,7 @@ import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * One example field [shot] on a band of drafting paper across the screen, the panel [id], 150 px
- * high, for a whole specialty field [WIDE_BAND_H]: Style's example over its strips, On tap's field
+ * high, for a whole Trio [WIDE_BAND_H]: Style's example over its strips, On tap's field
  * with its bell. No stop; [spoken] is what it says. The column moves down by the band and
  * [gapAfter].
  */
@@ -53,7 +55,7 @@ internal fun exampleBand(
 
 /**
  * The field [shot] at [Dims.EXAMPLE_SCALE], centred on the [paper]: the inner element of the
- * panel [id]. One card of a specialty field ([FieldShot.card]) is as high as a Blend's field, and
+ * panel [id]. One card of a Trio ([FieldShot.card]) is as high as a Blend's field, and
  * the whole field is as large as on its own page.
  */
 internal fun centred(id: String, paper: RectPx, shot: FieldShot): Field {
@@ -119,15 +121,18 @@ internal fun exampleLabel(ctx: BuildCtx, shot: FieldShot, config: FieldConfig): 
     )
 
 /**
- * The spoken text of the specialty field [slot]: its name and the names of its main values, or the
- * empty cup.
+ * The spoken text of the specialty field [slot]: a Trio's name and the names of its main values, a
+ * field of one value as a Blend of that value and its average, or the empty cup.
  */
 internal fun exampleLabel(ctx: BuildCtx, slot: SpecialSlot): String {
     val config = ctx.ui.specials[slot.n - 1]
     if (!config.pours(ctx.catalogue)) return ctx.t[StringIds.FIELD_EXAMPLE_EMPTY_LABEL]
+    if (config.zoneKind != null) {
+        return exampleLabel(ctx, Samples.ofSpecial(ctx, slot), config.cards.first())
+    }
     return ctx.t.format(
         StringIds.FIELD_EXAMPLE_SINGLE_LABEL,
-        Trio.name(ctx, slot),
+        Specialty.name(ctx, slot),
         Trio.values(ctx, config),
     )
 }
@@ -165,7 +170,7 @@ internal const val EXAMPLE_FIELD = "style_ex-sec"
 
 private const val BAND_H = 150.0
 
-/** Of a specialty field, 421 × 130, with as much paper over and under it as beside it. */
+/** Of a Trio, 421 × 130, with as much paper over and under it as beside it. */
 internal const val WIDE_BAND_H = 188.0
 
 /** How the design writes a zone sample: `Z3` for zone 3. */

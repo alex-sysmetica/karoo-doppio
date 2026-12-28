@@ -435,7 +435,13 @@ object StringIds {
     val SKIP_INTRO_LABEL = StringId("skip_intro_label")
     val SKIP_SETUP = StringId("skip_setup")
     val SKIP_SETUP_LABEL = StringId("skip_setup_label")
+    val SPECIAL_NAME_N = StringId("special_name_n")
     val SPECIAL_PICK_INTRO = StringId("special_pick_intro")
+    val SPECIAL_POWER_HELP = StringId("special_power_help")
+    val SPECIAL_POWER_NOW = StringId("special_power_now")
+    val SPECIAL_POWER_VALUES = StringId("special_power_values")
+    val SPECIAL_ZONE_SUB = StringId("special_zone_sub")
+    val SPECIAL_ZONE_VALUES = StringId("special_zone_values")
     val SPECIALS_INTRO = StringId("specials_intro")
     val SPECIALTY_FIELDS = StringId("specialty_fields")
     val SPECIALTY_N = StringId("specialty_n")
@@ -513,7 +519,6 @@ object StringIds {
     val TRIO_LEFT_SHORT = StringId("trio_left_short")
     val TRIO_MIDDLE = StringId("trio_middle")
     val TRIO_MIDDLE_SHORT = StringId("trio_middle_short")
-    val TRIO_N = StringId("trio_n")
     val TRIO_NAMES_HELP = StringId("trio_names_help")
     val TRIO_NAMES_SHORT = StringId("trio_names_short")
     val TRIO_NAMES_SMALLER = StringId("trio_names_smaller")
@@ -925,7 +930,13 @@ object StringIds {
         SIZE_DEFAULT,
         SKIP,
         SKIP_SETUP,
+        SPECIAL_NAME_N,
         SPECIAL_PICK_INTRO,
+        SPECIAL_POWER_HELP,
+        SPECIAL_POWER_NOW,
+        SPECIAL_POWER_VALUES,
+        SPECIAL_ZONE_SUB,
+        SPECIAL_ZONE_VALUES,
         SPECIALS_INTRO,
         SPECIALTY_FIELDS,
         SPECIALTY_N,
@@ -986,7 +997,6 @@ object StringIds {
         TRIO_LEFT_SHORT,
         TRIO_MIDDLE,
         TRIO_MIDDLE_SHORT,
-        TRIO_N,
         TRIO_NAMES_HELP,
         TRIO_NAMES_SHORT,
         TRIO_NAMES_SMALLER,

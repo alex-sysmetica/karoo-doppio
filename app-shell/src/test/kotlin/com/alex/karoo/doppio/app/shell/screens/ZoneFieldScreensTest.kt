@@ -1,0 +1,408 @@
+package com.alex.karoo.doppio.app.shell.screens
+
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.FieldContent
+import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.field.FieldShot
+import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainText
+import com.alex.karoo.doppio.app.core.field.PreviewCell
+import com.alex.karoo.doppio.app.core.field.TapIcon
+import com.alex.karoo.doppio.app.core.field.TapIconColour
+import com.alex.karoo.doppio.app.core.field.TapMark
+import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneLook
+import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightMode
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialId
+import com.alex.karoo.doppio.app.core.model.SpecialIds
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.StylePatch
+import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.TapIds
+import com.alex.karoo.doppio.app.core.model.gen.ColourIds
+import com.alex.karoo.doppio.app.core.model.pours
+import com.alex.karoo.doppio.app.core.model.withCard
+import com.alex.karoo.doppio.app.shell.BuildCtx
+import com.alex.karoo.doppio.app.shell.Field
+import com.alex.karoo.doppio.app.shell.FieldCard
+import com.alex.karoo.doppio.app.shell.FieldOptionCard
+import com.alex.karoo.doppio.app.shell.FieldProbe
+import com.alex.karoo.doppio.app.shell.FieldSizes
+import com.alex.karoo.doppio.app.shell.FieldStage
+import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.Said
+import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.WideFieldCard
+import com.alex.karoo.doppio.app.shell.harness.FakeEditor
+import com.alex.karoo.doppio.app.shell.harness.shots
+import com.alex.karoo.doppio.app.shell.record.RecordCtx
+import com.alex.karoo.doppio.app.shell.record.RecordPlan
+import com.alex.karoo.doppio.ui.Element
+import com.alex.karoo.doppio.ui.Outcome
+import com.alex.karoo.doppio.ui.Panel
+import com.alex.karoo.doppio.ui.Row
+import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.Segmented
+import com.alex.karoo.doppio.ui.StopId
+import com.alex.karoo.doppio.ui.TextMeasure
+import com.alex.karoo.doppio.ui.TextStyle
+import com.alex.karoo.doppio.ui.TitleBar
+import com.alex.karoo.doppio.ui.ViewState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Heart rate and Power, the specialty fields of one value (KE-206): the pages that offer them,
+ * their own page with Power's strip, their own style and On tap. No test here needs a fixture.
+ */
+class ZoneFieldScreensTest {
+    private val empty = RecordPlan.state("fresh").ui
+    private val trio = RecordPlan.state("trio").ui.specials.first()
+
+    /** The records with [places] as the specialty fields and the style [shared] of all Blends. */
+    private inner class Pages(
+        vararg places: SpecialConfig,
+        shared: StyleSettings = StyleSettings(),
+        private val lang: String = "en",
+        night: NightMode = NightMode.LIGHT,
+    ) {
+        private val before = empty.copy(
+            specials = places.toList() + empty.specials.drop(places.size), style = shared,
+            app = empty.app.copy(nightMode = night),
+        )
+        val editor = FakeEditor(before)
+
+        fun ctx(route: Route): BuildCtx = RecordCtx.build(
+            Lang(lang), editor, route, ViewState(), false, Measure, { Probe }, "",
+        )
+
+        fun build(route: Route): ScreenFrame<BuildCtx> = Screens.screen(route).build(ctx(route))
+
+        fun press(route: Route, id: String): Outcome? {
+            val ctx = ctx(route)
+            val frame = Screens.screen(route).build(ctx)
+            return frame.stops.single { it.id.id == id }.press(ctx)
+        }
+
+        fun field(n: Int): SpecialConfig = editor.ui.specials[n - 1]
+
+        /** Nothing but the place [n] is another than before. */
+        fun assertOnly(n: Int) {
+            val specials = before.specials.toMutableList().also { it[n - 1] = field(n) }
+            assertEquals(before.copy(specials = specials), editor.ui)
+        }
+    }
+
+    private fun of(kind: SpecialId, pair: FieldConfig, style: StylePatch? = null) =
+        SpecialConfig(kind, style = style).withCard(0) { pair }
+
+    private fun heart(style: StylePatch? = null) =
+        of(SpecialIds.HEART_RATE, FieldConfig(ValueIds.HEART_RATE, ValueIds.AVERAGE_HR), style)
+
+    private fun power(style: StylePatch? = null) = of(
+        SpecialIds.POWER,
+        FieldConfig(ValueIds.SMOOTHED_3S_AVERAGE_POWER, ValueIds.AVERAGE_POWER), style,
+    )
+
+    private fun page(n: Int, screen: ScreenId = ScreenId.SPECIAL) =
+        Route(screen, special = SpecialSlot(n))
+
+    private fun title(frame: ScreenFrame<BuildCtx>): String =
+        frame.elements.filterIsInstance<TitleBar>().single().text
+
+    private operator fun ScreenFrame<BuildCtx>.get(id: String): Element =
+        elements.single { it.id.id == id }
+
+    /** The stops of the page itself, neither the options inside a setting nor the pill. */
+    private fun ScreenFrame<BuildCtx>.settings(): List<String> =
+        stops.filter { it.within == null && it.id.id != "back" }.map { it.id.id }
+
+    private fun ScreenFrame<BuildCtx>.option(id: String): FieldShot =
+        (this[id] as FieldOptionCard).fields.single()
+
+    private fun ScreenFrame<BuildCtx>.onTop(): FieldShot =
+        ((this["ex"] as Panel).inner as Field).shot
+
+    private val FieldShot.values: FieldContent.Values get() = content as FieldContent.Values
+
+    // The page that asks, and the list.
+
+    /** A press on a kind makes the field, and the ring goes to the first stop of its page. */
+    @Test
+    fun aPickMakesAFieldThatIsReadyToRide() {
+        val made = mapOf("heart_rate" to (heart() to "rStyle"), "power" to (power() to "span"))
+        for ((kind, field) in made) {
+            val pages = Pages()
+            val (config, first) = field
+            val card = pages.build(page(2))["k-$kind"] as FieldCard
+            assertEquals(listOf("With its average and your zones"), card.sub.joined())
+            val picked = Outcome(focus = StopId(first), scroll = 0)
+            assertEquals(picked, pages.press(page(2), "k-$kind"))
+            assertEquals(config, pages.field(2))
+            assertTrue(pages.field(2).pours(RecordCtx.catalogue))
+            pages.assertOnly(2)
+            val after = pages.build(page(2))
+            assertEquals(StopId(first), after.start)
+            // What the card showed is what the page has.
+            assertEquals(card.field, ((after["ex"] as Panel).inner as FieldStage).shot)
+        }
+    }
+
+    private fun List<String>.joined() = listOf(joinToString(" "))
+
+    /** Clear asks again, with the ring on the kind that was there, not always on the Trio. */
+    @Test
+    fun clearGoesBackToTheKindThatWasThere() {
+        for ((config, kind) in listOf(heart() to "heart_rate", power() to "power")) {
+            val pages = Pages(trio, config)
+            val outcome = pages.press(page(2), "clear")
+            assertEquals(StopId("k-$kind"), outcome?.focus)
+            assertEquals(0, outcome?.scroll)
+            assertEquals(Said(StringIds.SAID_CLEARED), outcome?.say)
+            assertEquals(SpecialConfig(), pages.field(2))
+            pages.assertOnly(2)
+            assertTrue(pages.build(page(2)).stops.any { it.id == outcome?.focus })
+        }
+    }
+
+    /** A number only for a kind that is there twice, by its place among its like. */
+    @Test
+    fun onlyAKindThatIsThereTwiceHasANumber() {
+        fun names(vararg places: SpecialConfig) = Pages(*places).let { pages ->
+            places.indices.map { title(pages.build(page(it + 1))) }
+        }
+        assertEquals(listOf("HEART RATE", "TRIO", "POWER"), names(heart(), trio, power()))
+        assertEquals(
+            listOf("POWER 1", "TRIO 1", "HEART RATE", "POWER 2", "TRIO 2"),
+            names(power(), trio, heart(), power(), trio),
+        )
+    }
+
+    /** A Trio beside the two others starts with the first set of values, as if it were alone. */
+    @Test
+    fun aNewTrioCountsTriosAlone() {
+        val alone = Pages()
+        alone.press(page(1), "k-trio")
+        val beside = Pages(heart(), power())
+        beside.press(page(3), "k-trio")
+        assertEquals(alone.field(1), beside.field(3))
+        val second = Pages(trio, heart())
+        second.press(page(3), "k-trio")
+        assertNotEquals(alone.field(1), second.field(3))
+    }
+
+    /** On the list a Trio is as wide as the list, the two others stand as a Blend on Fields. */
+    @Test
+    fun theListSaysWhatEachShows() {
+        val now = power().withCard(0) { it.copy(main = ValueIds.POWER) }
+        val list = Pages(trio, heart(), power(), now).build(Route(ScreenId.SPECIALS))
+        assertTrue(list["s0"] is WideFieldCard)
+        val cards = (1..3).map { list["s$it"] as FieldCard }
+        assertEquals(listOf("Heart rate", "Power 1", "Power 2"), cards.map { it.title.single() })
+        assertEquals(
+            listOf("Average, zones", "3 seconds, average, zones", "Now, average, zones"),
+            cards.map { it.sub.joinToString(" ") },
+        )
+        assertTrue(cards.all { it.field.cellKey == PreviewCell.KEY && it.field.style.zoneBar })
+        val said = list.stops.single { it.id.id == "s1" }.spoken.label
+        assertEquals("Heart rate. Average, zones", said)
+    }
+
+    /** Polish has a form of its own for three seconds and one for ten. */
+    @Test
+    fun theSecondsAreInTheFormTheirLanguageNeeds() {
+        val words = mapOf(
+            "en" to listOf("Now", "3 seconds", "10 seconds"),
+            "pl" to listOf("Teraz", "3 sekundy", "10 sekund"),
+            "uk" to listOf("Зараз", "3 секунди", "10 секунд"),
+        )
+        for ((lang, expected) in words) {
+            val strip = Pages(power(), lang = lang).build(page(1))["seg-span"] as Segmented
+            assertEquals(lang, expected, strip.options)
+        }
+    }
+
+    // Their own page.
+
+    @Test
+    fun thePageOfHeartRateHasItsFieldStyleOnTapAndClear() {
+        val pages = Pages(heart())
+        val frame = pages.build(page(1))
+        assertEquals(listOf("rStyle", "rTap", "clear"), frame.settings())
+        assertEquals(StopId("rStyle"), frame.start)
+        val stage = (frame["ex"] as Panel).inner as FieldStage
+        assertEquals("the first of a Blend's sizes", FieldSizes.keys.first(), stage.shot.cellKey)
+        val next = frame.touch.single().press(pages.ctx(page(1)))?.view?.example
+        assertEquals("a tap shows the next", FieldSizes.keys[1], next)
+        assertEquals(ZoneKind.HR, stage.shot.values.bar?.kind)
+        val said = (frame["ex"] as Panel).spoken?.label.orEmpty()
+        assertTrue(said, "142" in said && "136" in said && "Heart rate" in said)
+        val style = Route(ScreenId.STYLE, special = SpecialSlot(1))
+        assertEquals(Outcome(go = style), pages.press(page(1), "rStyle"))
+        val tap = Route(ScreenId.ON_TAP, special = SpecialSlot(1), card = 0)
+        assertEquals(Outcome(go = tap), pages.press(page(1), "rTap"))
+    }
+
+    /** They have a layout to pick, so a style of their own is named with it, as a Blend's. */
+    @Test
+    fun theStyleRowNamesTheLayoutToo() {
+        val row = Pages(heart(StylePatch(colour = ColourIds.CHERRY)))
+            .build(page(1))["rStyle"] as Row
+        assertEquals(listOf("Baseline · Cherry"), row.sub.map { it.replace('\u00a0', ' ') })
+        assertEquals("Custom style", row.tag?.text)
+        val same = Pages(heart()).build(page(1))["rStyle"] as Row
+        assertEquals(listOf("Same as all fields"), same.sub)
+    }
+
+    /** Power's strip writes the main value and nothing else; name, number and bar follow it. */
+    @Test
+    fun theStripPicksWhichPower() {
+        val ringing = power().withCard(0) { it.copy(tap = TapIds.RING_BELL, bellVolume = 2) }
+        val pages = Pages(heart(), ringing)
+        val frame = pages.build(page(2))
+        assertEquals(listOf("span", "rStyle", "rTap", "clear"), frame.settings())
+        assertEquals(StopId("span"), frame.start)
+        assertEquals(1, (frame["seg-span"] as Segmented).selected)
+        assertEquals("Power. 3 seconds", frame.stops.first().spoken.label)
+        assertEquals(Outcome(focus = StopId("span-1")), pages.press(page(2), "span"))
+        val shown = mapOf(
+            0 to Triple(ValueIds.POWER, "POWER", "251"),
+            2 to Triple(ValueIds.SMOOTHED_10S_AVERAGE_POWER, "10S POWER", "238"),
+            1 to Triple(ValueIds.SMOOTHED_3S_AVERAGE_POWER, "3S POWER", "245"),
+        )
+        for ((k, now) in shown) {
+            val (main, name, number) = now
+            assertNull("the page stays", pages.press(page(2), "span-$k"))
+            assertEquals(ringing.withCard(0) { it.copy(main = main) }, pages.field(2))
+            pages.assertOnly(2)
+            val after = pages.build(page(2))
+            assertEquals(k, (after["seg-span"] as Segmented).selected)
+            val field = ((after["ex"] as Panel).inner as FieldStage).shot.values
+            assertEquals(name, field.name.full)
+            assertEquals(MainText.Text(number, live = true), field.main)
+        }
+    }
+
+    // Their own style.
+
+    /** Whatever a card draws, a press on it gives. */
+    @Test
+    fun aCardDrawsWhatItsPickGives() {
+        val owns = listOf(null, StylePatch(highlight = Highlight.SECONDARY))
+        val fields = listOf(::heart, ::power)
+        for (layout in Layout.entries) for (own in owns) for (field in fields) {
+            for (screen in listOf(ScreenId.STYLE, ScreenId.PRESETS)) {
+                val shared = StyleSettings(layout = layout, zoneLook = ZoneLook.TEXT)
+                val cards = Pages(field(own), shared = shared).build(page(1, screen)).elements
+                    .filterIsInstance<FieldOptionCard>()
+                assertTrue("${cards.size}", cards.size >= 6)
+                for (card in cards) {
+                    val pages = Pages(field(own), shared = shared)
+                    pages.press(page(1, screen), card.id.id)
+                    val after = pages.build(page(1, ScreenId.STYLE)).onTop()
+                    val drawn = card.fields.single()
+                    assertEquals("${card.id} $layout", after, drawn.copy(cellKey = after.cellKey))
+                }
+            }
+        }
+    }
+
+    /** The pages under Style draw the field itself, and a pick on them is its alone. */
+    @Test
+    fun presetsAndColourAreTheFieldsOwn() {
+        val pages = Pages(trio, power())
+        val presets = pages.build(page(2, ScreenId.PRESETS))
+        assertEquals("POWER · PRESETS", title(presets))
+        val drawn = presets.elements.filterIsInstance<FieldOptionCard>().map { it.fields.single() }
+        assertEquals(6, drawn.size)
+        assertTrue(drawn.all { it.values.name.full == "3S POWER" && it.values.bar != null })
+        assertEquals(1, pages.press(page(2, ScreenId.PRESETS), "p1")?.pop)
+        assertEquals(Layout.HEADER, pages.field(2).style?.layout)
+        pages.assertOnly(2)
+
+        val colour = pages.build(page(2, ScreenId.COLOUR))
+        assertEquals("POWER · COLOUR", title(colour))
+        pages.press(page(2, ScreenId.COLOUR), "c5")
+        assertTrue(pages.field(2).style?.colour != null)
+        pages.assertOnly(2)
+    }
+
+    @Test
+    fun theWayBackGivesTheSharedStyleBack() {
+        val pages = Pages(power(StylePatch(averageBar = false)))
+        val style = page(1, ScreenId.STYLE)
+        assertEquals("shared", pages.build(style).settings().last())
+        assertEquals(StopId("rPre"), pages.press(style, "shared")?.focus)
+        assertNull(pages.field(1).style)
+        assertTrue("shared" !in pages.build(style).settings())
+    }
+
+    // On tap.
+
+    /** They have all of the bell's settings, on their own field; a Trio has its volume alone. */
+    @Test
+    fun onTapHasTheBellOfAFieldWithRoomForIt() {
+        fun onTap(n: Int) = Route(ScreenId.ON_TAP, special = SpecialSlot(n), card = 0)
+        val pages = Pages(heart(), trio)
+        assertNull("a new pick stays", pages.press(onTap(1), "tap-ring_bell"))
+        pages.press(onTap(2), "tap-ring_bell")
+        assertTrue(pages.field(1).cards.first().tapIcon)
+        val frame = pages.build(onTap(1))
+        assertTrue(frame.settings().containsAll(listOf("bellIcon", "bellColour", "bellVolume")))
+        assertEquals(TapIcon(TapMark.BELL), frame.onTop().tapIcon)
+        assertEquals("the field itself", "HR", frame.onTop().values.name.full)
+        assertNull(pages.press(onTap(1), "bellColour-2"))
+        assertEquals(TapIconColour.COLOUR, pages.field(1).cards.first().tapIconColour)
+        val marked = pages.build(page(1)).elements.flatMap { it.shots() }.single()
+        assertEquals("on its page too", TapIcon(TapMark.BELL, TapIconColour.COLOUR), marked.tapIcon)
+        pages.press(onTap(1), "bellIcon")
+        assertNull(pages.build(onTap(1)).onTop().tapIcon)
+        assertTrue("bellColour" !in pages.build(onTap(1)).settings())
+
+        val cards = pages.build(onTap(2))
+        assertTrue("bellVolume" in cards.settings())
+        assertTrue(cards.settings().none { it == "bellIcon" || it == "bellColour" })
+        assertTrue(cards.elements.none { it is Panel })
+        assertNull(pages.build(page(2)).elements.flatMap { it.shots() }.first().tapIcon)
+    }
+
+    /** A record with a pair its kind cannot have asks as an empty place, and stays as it is. */
+    @Test
+    fun aPairThatIsNoneOfItsKindAsksAgain() {
+        val odd = heart().withCard(0) { it.copy(main = ValueIds.SPEED) }
+        val pages = Pages(odd)
+        assertEquals("SPECIALTY 1", title(pages.build(page(1))))
+        assertTrue(pages.build(page(1)).stops.any { it.id.id == "k-heart_rate" })
+        val style = pages.build(page(1, ScreenId.STYLE))
+        assertEquals("SPECIALTY 1 · STYLE", title(style))
+        assertEquals(listOf("rCol", "bm"), style.settings())
+        assertEquals(odd, pages.field(1))
+    }
+
+    private object Measure : TextMeasure {
+        override fun width(text: String, style: TextStyle): Double = text.length * style.sizePx * .5
+    }
+
+    private object Probe : FieldProbe {
+        override fun chipWidth(word: String, of: Int, sizePx: Int): Double =
+            word.length * sizePx * .5
+
+        override fun shownName(
+            name: FieldName,
+            icons: Int,
+            longNames: LongNames,
+            cellKey: String,
+        ): List<String> = listOf(name.full)
+
+        override fun longNamesShow(name: FieldName, icons: Int): Boolean = false
+    }
+}

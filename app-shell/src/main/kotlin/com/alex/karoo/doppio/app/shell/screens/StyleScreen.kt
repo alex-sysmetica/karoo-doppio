@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.screens
 
+import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
@@ -45,6 +46,7 @@ import com.alex.karoo.doppio.app.shell.blocks.greyStrip
 import com.alex.karoo.doppio.app.shell.blocks.navItem
 import com.alex.karoo.doppio.app.shell.blocks.ownExample
 import com.alex.karoo.doppio.app.shell.blocks.settingBlock
+import com.alex.karoo.doppio.app.shell.cardsReach
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.reachOf
 import com.alex.karoo.doppio.app.shell.ref
@@ -81,10 +83,11 @@ import kotlin.math.max
  * changes is this Blend's alone while the rest follows the style of all Blends. At its end is then
  * the way back ([shareAgain]).
  *
- * With a specialty field in its route it is that field's own (KE-209), one style for all its cards.
- * Each option draws one of them, the first that shows the setting ([cardOf]). Presets, Layout and
- * Icon order are not there: the cards are always laid out as Header, and in a field so high that
- * they are rows the layout is that of all Blends.
+ * With a Trio in its route it is that field's own (KE-209), one style for all its cards. Each
+ * option draws one of them, the first that shows the setting ([cardOf]). Presets, Layout and Icon
+ * order are not there: the cards are always laid out as Header, and in a field so high that they
+ * are rows the layout is that of all Blends. The page of Heart rate and of Power is as a Blend's
+ * (KE-206).
  *
  * The Presets row, then the sections Colours (the Colour row, Highlight), Style (Layout, then
  * Secondary line for Header, or Icon order for Baseline; no Secondary side, KE-99), Font (Long
@@ -126,8 +129,7 @@ object StyleScreen : Screen<BuildCtx> {
 
     /** What the field in the route can show; `null` on the page of all Blends. */
     private fun shownBy(ctx: BuildCtx): StyleReach? =
-        ctx.route.special?.let { StyleReach.ofCards(ctx.reachOf(it)) }
-            ?: ctx.route.slot?.let { ctx.reachOf(it) }
+        ctx.route.special?.let { ctx.reachOf(it) } ?: ctx.route.slot?.let { ctx.reachOf(it) }
 
     private fun hasOwnStyle(ctx: BuildCtx): Boolean =
         ctx.route.special?.let { ctx.ui.specials[it.n - 1].hasOwnStyle }
@@ -390,7 +392,7 @@ object StyleScreen : Screen<BuildCtx> {
      * [patch] of its choice; ● writes its choice through [write]. Two choices make two columns,
      * more make three, unless [columns] says otherwise. [demoRow] names a choice's demo row when
      * the setting has none of its own. On the page of one field every option draws that field, as
-     * [write] would leave it: of a specialty field the first card [on] which the setting shows.
+     * [write] would leave it: of a Trio the first card [on] which the setting shows.
      */
     private fun <T> choose(
         col: Column<BuildCtx>,
@@ -419,7 +421,8 @@ object StyleScreen : Screen<BuildCtx> {
                 pick = { c -> c.restyle { write(it, value) } },
             )
         }
-        val look = if (ctx.route.special == null) OptionLook.PREVIEW else OptionLook.CARD
+        val card = options.first().fields.first().card
+        val look = if (card == null) OptionLook.PREVIEW else OptionLook.CARD
         settingBlock(col, key, name, help, options, columns, look)
     }
 
@@ -430,15 +433,16 @@ object StyleScreen : Screen<BuildCtx> {
         change: (StyleSettings) -> StyleSettings,
     ): FieldShot? {
         ctx.route.special?.let {
-            return Samples.ofSpecial(ctx, it, style = ctx.restyled(change))
-                .copy(card = cardOf(ctx, it, on))
+            val shot = Samples.ofSpecial(ctx, it, style = ctx.restyled(change))
+            val cards = shot.content is FieldContent.Cards
+            return if (cards) shot.copy(card = cardOf(ctx, it, on)) else shot
         }
         return ctx.route.slot?.let { Samples.ofSlot(ctx, it, ctx.restyled(change)) }
     }
 
-    /** The first card of the specialty field in [slot] a setting shows [on]. */
+    /** The first card of the Trio in [slot] a setting shows [on]. */
     private fun cardOf(ctx: BuildCtx, slot: SpecialSlot, on: (StyleReach) -> Boolean): Int =
-        max(0, ctx.reachOf(slot).indexOfFirst(on))
+        max(0, ctx.cardsReach(slot).indexOfFirst(on))
 
     /**
      * Secondary size for both layouts, Secondary font for Header only: Secondary size's name and

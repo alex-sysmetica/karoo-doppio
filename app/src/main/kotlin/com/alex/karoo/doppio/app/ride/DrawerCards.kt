@@ -123,6 +123,8 @@ class DrawerCardTexts(
     private val locale: LocaleSource,
     private val strings: (Lang) -> Strings,
     private val packageName: String,
+    /** What follows the app's name in a header: nothing, ` DEV` in Doppio DEV. */
+    private val mark: String = "",
 ) {
     /**
      * The cards' language, which the time zone can give, voice and colour, now and at each
@@ -146,7 +148,7 @@ class DrawerCardTexts(
             val text = ControlCenterCards.text(table, page)
             DrawerCard(
                 id = "$packageName.card.${link.name.lowercase()}",
-                header = text.header,
+                header = text.header + mark,
                 message = text.help,
                 action = table[StringIds.OPEN],
                 actionIntent = link.action(packageName),

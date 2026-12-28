@@ -21,6 +21,8 @@ import com.alex.karoo.doppio.app.core.field.FixtureLoader
 import com.alex.karoo.doppio.app.core.field.FixtureMetrics
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Line
+import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
@@ -1889,6 +1891,50 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
+    /**
+     * A Trio in a style of its own (KE-209) draws as one does while all Blends have that style.
+     * What is not its own follows the style of all Blends, and all of it does after the way back.
+     */
+    @Test
+    fun aTrioDrawsInTheStyleThatIsItsOwn() = runTest {
+        val own = StylePatch(colour = ColourId("raspberry"), secondaryLine = Line.ABOVE)
+        val mine = special(TRIO.copy(style = own))
+        val all = special()
+        all.store.edit {
+            style { it.copy(colour = ColourId("raspberry"), secondaryLine = Line.ABOVE) }
+        }
+        val plain = special()
+        val rigs = listOf(mine, all, plain)
+        fun Rig.shown() = sink.last.plan.cards to sink.last.palette.fill(ColourRole.MainIcon)
+        for (rig in rigs) {
+            rig.start()
+            rig.send(ValueIds.SPEED, 10.0)
+            rig.send(ValueIds.AVERAGE_SPEED, 5.0)
+            advance(3_000)
+        }
+        assertEquals(all.shown(), mine.shown())
+        assertNotEquals(plain.shown(), mine.shown())
+
+        val before = mine.shown()
+        mine.store.edit { style { it.copy(colour = ColourId("mint")) } }
+        advance(3_000)
+        assertEquals("the colour is its own", before, mine.shown())
+        for (rig in listOf(mine, all)) {
+            rig.store.edit { style { it.copy(secondarySize = SecondarySize.MINUS_3) } }
+        }
+        advance(3_000)
+        assertNotEquals(before, mine.shown())
+        assertEquals("the size is not", all.shown(), mine.shown())
+
+        mine.store.edit { special(PLACE) { it.copy(style = null) } }
+        plain.store.edit {
+            style { it.copy(colour = ColourId("mint"), secondarySize = SecondarySize.MINUS_3) }
+        }
+        advance(3_000)
+        assertEquals(plain.shown(), mine.shown())
+        rigs.forEach { it.assertHappy() }
+    }
+
     /** The cards nobody sees hold nothing up there, and no change of theirs sends the field. */
     @Test
     fun aNarrowCellReadsItsFirstCardAlone() = runTest {
@@ -1963,6 +2009,29 @@ class FieldSessionTest(private val measured: Measured) {
             assertEquals(rows, baseline != rig.sink.last.plan)
             rig.assertHappy()
         }
+    }
+
+    /**
+     * Main size Same for all holds for the rows of a Trio with a second value of its own size too
+     * (KE-209): their numbers are as large as those of a Trio in the style of all Blends.
+     */
+    @Test
+    fun theRowsOfATrioAreAsLargeAsTheOtherFields() = runTest {
+        val own = StylePatch(secondarySize = SecondarySize.MINUS_3)
+        val (mine, all) = listOf(TRIO.copy(style = own), TRIO).map { config ->
+            val rig = special(config, WIDE.copy(h = 642))
+            rig.store.edit { style { it.copy(mainSize = MainSize.SAME) } }
+            rig.start()
+            rig.send(ValueIds.SPEED, 10.0)
+            rig.send(ValueIds.AVERAGE_SPEED, 5.0)
+            rig.send(ValueIds.HEART_RATE, 142.0)
+            rig.send(ValueIds.CADENCE, 88.0)
+            advance(1_000)
+            rig.assertHappy()
+            rig.sink.last.plan.cards.map { it.plan.fit }
+        }
+        assertEquals(all.map { it.main }, mine.map { it.main })
+        assertNotEquals("the second value's size is its own", all[0].second, mine[0].second)
     }
 
     /** A failed assembly keeps the last content; before any there is the field's own name. */

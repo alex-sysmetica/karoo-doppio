@@ -12,29 +12,45 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.known
 
 /**
- * Which settings of a style one Blend can show (KE-199): the Blend's own Style page has these and
+ * Which settings of a style one field can show (KE-199): the field's own Style page has these and
  * leaves the others out, as they would change nothing on it.
  *
+ * - [layout]: it can be laid out as Baseline or as Header, so Presets, Layout and Icon order are
+ *   there. A Blend with a second value can.
  * - [second]: it has a second value. Without one there is nothing to highlight, to place or to
  *   size, so Presets, Highlight, Main name and icon, Layout, Secondary line, Icon order and the
  *   second value's size, font and weight are left out. Of these only Layout shows on a single
  *   shot at all, and only in its header: the icon is Header's drawing or Baseline's, or stands
  *   2 px lower, and a long name shortens in another way. That is no choice worth a setting, so a
  *   single shot takes the layout of all Blends.
- * - [zone]: its second value is a zone of this kind. Then the zone settings are there, and the
- *   second value's font and weight are not: a chip has its own.
+ * - [text]: it has a second value that is no zone. Only that has a font and a weight to pick: the
+ *   chip of a zone has its own.
+ * - [zones]: the kinds of zone its second values are of. With one the zone settings are there.
  * - [longNames]: its name is too long for a narrow field, so Long names decides how it is drawn.
  * - [lapAvgBar]: it has an icon of a lap average, the only ones with a bar.
  *
  * An auto-switch value counts with both its sides: either may be on the field.
  */
 data class StyleReach(
-    val second: Boolean,
-    val zone: ZoneKind?,
-    val longNames: Boolean,
-    val lapAvgBar: Boolean,
+    val layout: Boolean = false,
+    val second: Boolean = false,
+    val text: Boolean = false,
+    val zones: Set<ZoneKind> = emptySet(),
+    val longNames: Boolean = false,
+    val lapAvgBar: Boolean = false,
 ) {
     companion object {
+        /**
+         * Of a specialty field with these [cards] (KE-209): what any of them can show. Its cards
+         * are always laid out as Header, and Long names is a setting of its own page.
+         */
+        fun ofCards(cards: List<StyleReach>): StyleReach = StyleReach(
+            second = cards.any { it.second },
+            text = cards.any { it.text },
+            zones = cards.flatMap { it.zones }.toSet(),
+            lapAvgBar = cards.any { it.lapAvgBar },
+        )
+
         /**
          * `null` for an empty Blend, or one with a value this build does not know. [longNames]
          * says whether Long names changes how a name beside so many icons is drawn: only the
@@ -54,9 +70,12 @@ data class StyleReach(
             val seconds = second?.sides(catalogue).orEmpty()
             val icons = mains.flatMap { it.icons } + seconds.mapNotNull { it.secondIcon }
             val beside = if (seconds.any { it.secondIcon != null }) 1 else 0
+            val zone = (second?.source as? SourceDef.ZoneStream)?.kind
             return StyleReach(
+                layout = second != null,
                 second = second != null,
-                zone = (second?.source as? SourceDef.ZoneStream)?.kind,
+                text = second != null && zone == null,
+                zones = setOfNotNull(zone),
                 longNames = mains.any {
                     longNames(names.name(it.fieldName), it.icons.size + beside)
                 },

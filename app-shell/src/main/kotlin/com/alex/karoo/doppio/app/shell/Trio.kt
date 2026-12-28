@@ -23,11 +23,15 @@ internal object Trio {
         Side(StringIds.TRIO_RIGHT, StringIds.TRIO_RIGHT_SHORT, RowSlots.CARD_RIGHT),
     )
 
-    /** The name of the Trio in [slot]: with a number, by its place, while there are several. */
+    /**
+     * The name of the Trio in [slot]: with a number, by its place, while there are several. A place
+     * that shows none any more, on a page that was saved before, has the name alone.
+     */
     fun name(ctx: BuildCtx, slot: SpecialSlot): String {
         val shown = ctx.ui.specials.withIndex().filter { it.value.pours(ctx.catalogue) }
-        if (shown.size < 2) return ctx.t[StringIds.TRIO]
-        return ctx.t.format(StringIds.TRIO_N, shown.indexOfFirst { it.index == slot.n - 1 } + 1)
+        val at = shown.indexOfFirst { it.index == slot.n - 1 }
+        if (shown.size < 2 || at < 0) return ctx.t[StringIds.TRIO]
+        return ctx.t.format(StringIds.TRIO_N, at + 1)
     }
 
     /** The names of the main values of [config]'s cards, all known, as one text. */

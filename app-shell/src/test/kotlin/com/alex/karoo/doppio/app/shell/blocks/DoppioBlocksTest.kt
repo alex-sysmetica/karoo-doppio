@@ -267,6 +267,8 @@ class DoppioBlocksTest {
                         )
                     },
                     columns = cards.count { it.rect.y == cards.first().rect.y },
+                    // The options of a Trio's own style draw one of its cards (KE-209).
+                    look = if (ctx.route.special == null) OptionLook.PREVIEW else OptionLook.CARD,
                 )
                 val ids = listOf("l-$key", "d-$key") + cards.map { it.id.id }
                 val bottom = cards.maxOf { it.rect.y + it.rect.h }

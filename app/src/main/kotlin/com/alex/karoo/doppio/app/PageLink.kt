@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.model.CardPage
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.FieldPlace
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.TapIds
@@ -37,19 +38,31 @@ enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenI
     /**
      * The page a start opens, for the Blend [slot] a tap on a ride field came from; 0 from a card.
      * The Style page of a Blend with a style of its own is that Blend's (KE-199): the shared one
-     * would not change the field the rider tapped. [BLEND] opens nothing without a Blend, and
-     * [SPECIAL], where [slot] is the place of a specialty field, nothing without a place.
+     * would not change the field the rider tapped. [special] is the place of a specialty field the
+     * tap came from, whose Style page is its own in the same way (KE-209). [BLEND] opens nothing
+     * without a Blend, and [SPECIAL], where [slot] is the place, nothing without a place.
      */
-    fun route(slot: Int, fields: List<FieldConfig>): Route? {
+    fun route(
+        slot: Int,
+        fields: List<FieldConfig>,
+        special: Int = 0,
+        specials: List<SpecialConfig> = emptyList(),
+    ): Route? {
         val blend = slot.takeIf { it in 1..Blends.COUNT }?.let(::Slot)
         return when (this) {
             FIELDS -> Route(screen)
-            STYLE -> Route(screen, blend?.takeIf { fields[it.n - 1].hasOwnStyle })
+            STYLE -> Route(
+                screen,
+                blend?.takeIf { fields[it.n - 1].hasOwnStyle },
+                special = placeOf(special)?.takeIf { specials[it.n - 1].hasOwnStyle },
+            )
             BLEND -> blend?.let { Route(screen, it) }
-            SPECIAL -> slot.takeIf { it in 1..Specials.COUNT }
-                ?.let { Route(screen, special = SpecialSlot(it)) }
+            SPECIAL -> placeOf(slot)?.let { Route(screen, special = it) }
         }
     }
+
+    private fun placeOf(n: Int): SpecialSlot? =
+        n.takeIf { it in 1..Specials.COUNT }?.let(::SpecialSlot)
 
     companion object {
         /**
@@ -57,6 +70,12 @@ enum class PageLink(val suffix: String, val page: CardPage?, val screen: ScreenI
          * extra. 0 where a specialty field opens another page: its number would be a Blend's.
          */
         const val EXTRA_SLOT = "doppio.slot"
+
+        /**
+         * The tapped specialty field by its place from 1, as an int extra, where the tap opens
+         * [STYLE]: the page may be the field's own. 0 for every other start.
+         */
+        const val EXTRA_SPECIAL = "doppio.special"
 
         /** The key of the cell the tapped ride field has: the field's page shows that size. */
         const val EXTRA_CELL = "doppio.cell"
@@ -104,6 +123,9 @@ data class TapTarget(
     /** The number the start carries ([PageLink.EXTRA_SLOT]). */
     val number: Int get() = if (slot is SpecialSlot && link != PageLink.SPECIAL) 0 else slot.n
 
+    /** The place it carries beside that ([PageLink.EXTRA_SPECIAL]). */
+    val special: Int get() = if (slot is SpecialSlot && link == PageLink.STYLE) slot.n else 0
+
     /**
      * Tells the pending intent of this target from every other's: their extras do not. A field may
      * stand on two pages in two sizes, so the size counts too (KE-146).
@@ -112,7 +134,10 @@ data class TapTarget(
         get() {
             // 0 for no cell, and for one the table does not have.
             val size = CellTableGen.all.indexOfFirst { it.key == cell } + 1
-            return (size * (Blends.COUNT + 1) + number) * PageLink.entries.size + link.ordinal
+            // A target has one of the two numbers, or none.
+            val from = if (special > 0) Blends.COUNT + special else number
+            val numbers = Blends.COUNT + Specials.COUNT + 1
+            return (size * numbers + from) * PageLink.entries.size + link.ordinal
         }
 }
 

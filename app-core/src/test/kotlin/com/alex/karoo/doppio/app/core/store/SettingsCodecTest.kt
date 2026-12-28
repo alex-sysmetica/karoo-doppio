@@ -98,6 +98,25 @@ class SettingsCodecTest {
         assertEquals(List(Specials.COUNT - 1) { SpecialConfig() }, read - trio)
     }
 
+    /** Its own style (KE-209) is one object for all cards, with the keys of a Blend's. */
+    @Test
+    fun aTriosOwnStyleIsWrittenAndReadBack() {
+        val kv = MapKeyValue()
+        for (own in listOf(OWN) + oneByOne) {
+            val trio = SpecialConfig(SpecialIds.TRIO, style = own)
+            edit(kv) { copy(specials = specials.with(1, trio)) }
+            assertEquals(trio, codec.read(kv).snapshot.specials[0])
+        }
+        val own = StylePatch(colour = MINT, secondaryLine = Line.ABOVE)
+        edit(kv) { copy(specials = specials.with(1, SpecialConfig(SpecialIds.TRIO, style = own))) }
+        assertEquals(
+            """{"kind":"trio","style":{"secondaryLine":"above","colour":"mint"}}""",
+            kv.map["special.1"],
+        )
+        edit(kv) { copy(specials = specials.with(1, SpecialConfig(SpecialIds.TRIO))) }
+        assertEquals("""{"kind":"trio"}""", kv.map["special.1"])
+    }
+
     @Test
     fun anAbsentPlaceIsEmpty() {
         assertEquals(List(Specials.COUNT) { SpecialConfig() }, fresh.specials)
@@ -1016,7 +1035,7 @@ class SettingsCodecTest {
     /** The stored keys of a specialty field, in order (KE-201). */
     private val specialKeys = listOf(
         "kind", "main", "second", "zoneDetail", "main2", "second2", "zoneDetail2", "main3",
-        "second3", "zoneDetail3", "names", "tap", "bellVolume",
+        "second3", "zoneDetail3", "names", "tap", "bellVolume", "style",
     )
 
     private val recordProperties: Map<String, List<String>> = mapOf(

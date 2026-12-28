@@ -9,17 +9,15 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Cup
 import com.alex.karoo.doppio.app.shell.FieldSizes
 import com.alex.karoo.doppio.app.shell.Route
-import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.blocks.FieldTag
 import com.alex.karoo.doppio.app.shell.blocks.PairShown
 import com.alex.karoo.doppio.app.shell.blocks.STAGE_H
 import com.alex.karoo.doppio.app.shell.blocks.clearPill
 import com.alex.karoo.doppio.app.shell.blocks.exampleLabel
-import com.alex.karoo.doppio.app.shell.blocks.openRow
 import com.alex.karoo.doppio.app.shell.blocks.pairRows
 import com.alex.karoo.doppio.app.shell.blocks.sizeStage
+import com.alex.karoo.doppio.app.shell.blocks.styleRow
 import com.alex.karoo.doppio.app.shell.blocks.tapRow
 import com.alex.karoo.doppio.app.shell.inShort
 import com.alex.karoo.doppio.app.shell.styleOf
@@ -53,7 +51,7 @@ object FieldScreen : Screen<BuildCtx> {
             val shot = Samples.ofSlot(ctx, slot)
             val spoken = exampleLabel(ctx, shot, pair.main, pair.second)
             sizeStage(this, ctx, shot, FieldSizes, STAGE_H, spoken)
-            val style = if (pair.main == null) null else styleRow(ctx, slot, config)
+            val style = if (pair.main == null) null else ofStyle(ctx, slot, config)
             val rows = pairRows(ctx, pair) + listOfNotNull(style, tapRow(ctx, pair.cup))
             rowList(this, rows, gap = 0)
             y += AFTER_TAP
@@ -66,25 +64,15 @@ object FieldScreen : Screen<BuildCtx> {
     }
 
     /**
-     * Style (KE-199): Same as all fields, or for a Blend with a style of its own its layout and its
-     * colour (a single shot's colour alone), with the tag. It opens the Blend's own Style page.
+     * The Style row: of a style of its own the layout and the colour, of a single shot's the colour
+     * alone.
      */
-    private fun styleRow(
-        ctx: BuildCtx,
-        slot: Slot,
-        config: FieldConfig,
-    ): PickerItem<BuildCtx> {
-        val tag = FieldTag.CUSTOM_STYLE.takeIf { config.hasOwnStyle }
-        val sub = if (tag == null) ctx.t[StringIds.STYLE_SAME] else
-            ctx.inShort(ctx.styleOf(slot), single = config.second == null)
-        val title = ctx.t[StringIds.STYLE]
-        return openRow(
-            ctx, "rStyle", RowSlots.STYLE, StringIds.STYLE, sub,
-            ctx.texts.joinPeriod(tag?.spoken(ctx, title) ?: title, sub),
+    private fun ofStyle(ctx: BuildCtx, slot: Slot, config: FieldConfig): PickerItem<BuildCtx> =
+        styleRow(
+            ctx, config.hasOwnStyle,
+            ctx.inShort(ctx.styleOf(slot), single = config.second == null),
             Route(ScreenId.STYLE, slot = slot),
-            tag = tag,
         )
-    }
 }
 
 /** The drafting panel starts right under the title bar. */

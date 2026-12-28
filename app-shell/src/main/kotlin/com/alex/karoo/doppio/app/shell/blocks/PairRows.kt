@@ -88,6 +88,25 @@ private fun secondRow(ctx: BuildCtx, pair: PairShown): PickerItem<BuildCtx> {
     )
 }
 
+/**
+ * Style (KE-199): Same as all fields, or for a field with a style of its [own] that style [short],
+ * with the tag. It opens the field's own Style page, [to].
+ */
+internal fun styleRow(
+    ctx: BuildCtx,
+    own: Boolean,
+    short: String,
+    to: Route,
+): PickerItem<BuildCtx> {
+    val tag = FieldTag.CUSTOM_STYLE.takeIf { own }
+    val sub = if (own) short else ctx.t[StringIds.STYLE_SAME]
+    val title = ctx.t[StringIds.STYLE]
+    return openRow(
+        ctx, "rStyle", RowSlots.STYLE, StringIds.STYLE, sub,
+        ctx.texts.joinPeriod(tag?.spoken(ctx, title) ?: title, sub), to, tag = tag,
+    )
+}
+
 /** On tap: the choice stored in [cup], which opens the On tap picker (KE-38). */
 internal fun tapRow(ctx: BuildCtx, cup: Cup): PickerItem<BuildCtx> {
     val sub = ctx.t[OnTapScreen.nameOf(cup.of(ctx.ui).tap)]

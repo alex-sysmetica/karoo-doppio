@@ -205,9 +205,9 @@ private val specialId =
 
 /**
  * The left card's keys are named as a Blend's, the others' with the card's number. The field's On
- * tap and Bell volume are the left card's ([SpecialConfig]).
+ * tap and Bell volume are the left card's ([SpecialConfig]). `style` is as a Blend's.
  */
-internal val specialShape = RecordShape(
+internal fun specialShape(colours: ColourTable) = RecordShape(
     SpecialConfig(),
     buildList {
         add(JsonKey("kind", specialId, SpecialConfig::kind) { copy(kind = it) })
@@ -241,6 +241,9 @@ internal val specialShape = RecordShape(
                 withCard(0) { it.copy(bellVolume = v) }
             },
         )
+        add(
+            ObjectKey("style", ownStyleShape(colours), SpecialConfig::style) { copy(style = it) },
+        )
     },
 )
 
@@ -248,7 +251,7 @@ internal val specialShape = RecordShape(
 internal fun styleShape(colours: ColourTable) =
     RecordShape(StyleSettings(), styleKeys(colours).map { it.shared })
 
-/** The style settings that are one Blend's own, `style` inside its record (KE-199). */
+/** The style settings that are one field's own, `style` inside its record (KE-199, KE-209). */
 internal fun ownStyleShape(colours: ColourTable) =
     RecordShape(StylePatch(), styleKeys(colours).map { it.own })
 

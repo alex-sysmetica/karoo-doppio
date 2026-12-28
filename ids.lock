@@ -270,6 +270,7 @@ key doppio/special.1.names
 key doppio/special.1.second
 key doppio/special.1.second2
 key doppio/special.1.second3
+key doppio/special.1.style
 key doppio/special.1.tap
 key doppio/special.1.zoneDetail
 key doppio/special.1.zoneDetail2
@@ -284,6 +285,7 @@ key doppio/special.2.names
 key doppio/special.2.second
 key doppio/special.2.second2
 key doppio/special.2.second3
+key doppio/special.2.style
 key doppio/special.2.tap
 key doppio/special.2.zoneDetail
 key doppio/special.2.zoneDetail2
@@ -298,6 +300,7 @@ key doppio/special.3.names
 key doppio/special.3.second
 key doppio/special.3.second2
 key doppio/special.3.second3
+key doppio/special.3.style
 key doppio/special.3.tap
 key doppio/special.3.zoneDetail
 key doppio/special.3.zoneDetail2
@@ -312,6 +315,7 @@ key doppio/special.4.names
 key doppio/special.4.second
 key doppio/special.4.second2
 key doppio/special.4.second3
+key doppio/special.4.style
 key doppio/special.4.tap
 key doppio/special.4.zoneDetail
 key doppio/special.4.zoneDetail2
@@ -326,6 +330,7 @@ key doppio/special.5.names
 key doppio/special.5.second
 key doppio/special.5.second2
 key doppio/special.5.second3
+key doppio/special.5.style
 key doppio/special.5.tap
 key doppio/special.5.zoneDetail
 key doppio/special.5.zoneDetail2

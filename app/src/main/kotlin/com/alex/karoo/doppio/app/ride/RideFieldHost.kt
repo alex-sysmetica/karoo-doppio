@@ -127,6 +127,7 @@ class RideFieldHost(
             .setPackage(context.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra(PageLink.EXTRA_SLOT, tap.number)
+            .putExtra(PageLink.EXTRA_SPECIAL, tap.special)
             .putExtra(PageLink.EXTRA_CELL, tap.cell)
             .putExtra(PageLink.EXTRA_TAPPED, true)
         return PendingIntent.getActivity(context, tap.requestCode, intent, FLAGS)

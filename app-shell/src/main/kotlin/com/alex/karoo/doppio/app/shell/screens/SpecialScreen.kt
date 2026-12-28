@@ -7,10 +7,12 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
+import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Cup
+import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.SpecialSizes
@@ -20,12 +22,16 @@ import com.alex.karoo.doppio.app.shell.blocks.PairShown
 import com.alex.karoo.doppio.app.shell.blocks.STAGE_H
 import com.alex.karoo.doppio.app.shell.blocks.SettingOption
 import com.alex.karoo.doppio.app.shell.blocks.clearPill
+import com.alex.karoo.doppio.app.shell.blocks.exampleLabel
 import com.alex.karoo.doppio.app.shell.blocks.openRow
 import com.alex.karoo.doppio.app.shell.blocks.settingBlock
 import com.alex.karoo.doppio.app.shell.blocks.sizeStage
 import com.alex.karoo.doppio.app.shell.blocks.smallText
+import com.alex.karoo.doppio.app.shell.blocks.styleRow
 import com.alex.karoo.doppio.app.shell.blocks.tapRow
 import com.alex.karoo.doppio.app.shell.blocks.wideFieldCard
+import com.alex.karoo.doppio.app.shell.inShort
+import com.alex.karoo.doppio.app.shell.styleOf
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
@@ -42,9 +48,9 @@ import com.alex.karoo.doppio.ui.kit.Dims
  * An empty place asks which field goes there, `k-<kind>` for each kind there is. ● fills the place
  * with a field that is ready to ride with, and the page becomes that field's.
  *
- * A Trio's page has its field on the drafting panel, a row for each card, On tap, the setting Long
- * names, and Clear, after which the page asks again. Opened alone, by a tap on the field, its back
- * pill closes Doppio.
+ * A Trio's page has its field on the drafting panel, a row for each card, Style, On tap, the
+ * setting Long names, and Clear, after which the page asks again. Opened alone, by a tap on the
+ * field, its back pill closes Doppio.
  */
 object SpecialScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -77,12 +83,15 @@ object SpecialScreen : Screen<BuildCtx> {
         val name = Trio.name(ctx, slot)
         return menuPage(ctx, ctx.texts.upper(name), top = Dims.BAR_H, exit = ctx.root) {
             val shot = Samples.ofSpecial(ctx, slot)
-            val spoken = ctx.t.format(
-                StringIds.FIELD_EXAMPLE_SINGLE_LABEL, name, Trio.values(ctx, config),
-            )
-            sizeStage(this, ctx, shot, SpecialSizes, STAGE_H, spoken)
+            sizeStage(this, ctx, shot, SpecialSizes, STAGE_H, exampleLabel(ctx, slot))
             val cards = Trio.SIDES.indices.map { cardRow(ctx, slot, it) }
-            rowList(this, cards + tapRow(ctx, Cup.Card(slot, 0)), gap = 0)
+            // One style for all three cards (KE-209). They have no layout to pick, so the row
+            // names the colour alone.
+            val style = styleRow(
+                ctx, config.hasOwnStyle, ctx.inShort(ctx.styleOf(slot), single = true),
+                Route(ScreenId.STYLE, special = slot),
+            )
+            rowList(this, cards + style + tapRow(ctx, Cup.Card(slot, 0)), gap = 0)
             y += AFTER_ROWS
             names(this, ctx, slot, config)
             clearPill(this, ctx, Outcome(focus = TRIO, scroll = 0)) { c ->

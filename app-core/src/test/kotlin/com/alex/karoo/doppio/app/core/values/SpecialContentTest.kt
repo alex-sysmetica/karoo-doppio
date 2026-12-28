@@ -4,8 +4,10 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.format.RawUnits
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.CardNames
@@ -144,5 +146,15 @@ class SpecialContentTest {
         assertEquals(FieldAssembler.style(baseline, AppSettings()), drawn.inRows)
         assertFalse(drawn.zoneMeter)
         assertNull(FieldAssembler.specialStyle(header, AppSettings()).inRows)
+    }
+
+    /** A row is as a Blend, so Same for all holds for one in a style of its own too (KE-209). */
+    @Test
+    fun aRowInAStyleOfItsOwnIsAsLargeAsTheOthers() {
+        val all = StyleSettings(mainSize = MainSize.SAME)
+        val own = all.copy(secondarySize = SecondarySize.PLUS_3)
+        val rows = checkNotNull(FieldAssembler.specialStyle(own, AppSettings(), all).inRows)
+        assertEquals(FieldAssembler.style(own, AppSettings(), all), rows)
+        assertEquals(FieldAssembler.style(all, AppSettings()), rows.ofAll)
     }
 }

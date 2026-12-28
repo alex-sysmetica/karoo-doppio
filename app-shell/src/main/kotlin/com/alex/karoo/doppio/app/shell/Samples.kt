@@ -58,25 +58,35 @@ object Samples {
             .copy(tapIcon = TapMark.of(config))
     }
 
-    /** The specialty field of [slot], or the empty cup of a place without one ([special]). */
-    fun ofSpecial(ctx: BuildCtx, slot: SpecialSlot, focus: Int? = null): FieldShot {
+    /**
+     * The specialty field of [slot], or the empty cup of a place without one ([special]). It is in
+     * the field's own style (KE-209), or in [style]: on a card what a pick would give it.
+     */
+    fun ofSpecial(
+        ctx: BuildCtx,
+        slot: SpecialSlot,
+        focus: Int? = null,
+        style: StyleSettings = ctx.styleOf(slot),
+    ): FieldShot {
         val config = ctx.ui.specials[slot.n - 1]
-        return if (config.pours(ctx.catalogue)) special(ctx, slot, config, focus) else emptyCup(ctx)
+        if (!config.pours(ctx.catalogue)) return emptyCup(ctx)
+        return special(ctx, slot, config, focus, style)
     }
 
     /**
      * The specialty field [config] with its samples, in the cell the app shows one in
-     * ([SpecialCell]). [focus]: the card a page is about, the others are faint.
+     * ([SpecialCell]) and in [style]. [focus]: the card a page is about, the others are faint.
      */
     fun special(
         ctx: BuildCtx,
         slot: SpecialSlot,
         config: SpecialConfig,
         focus: Int? = null,
+        style: StyleSettings = ctx.ui.style.withOwn(config.style),
     ): FieldShot = FieldShot(
         content = FieldAssembler.specialSample(slot, config, assemble(ctx), focus),
-        style = FieldAssembler.specialStyle(ctx.ui.style, ctx.ui.app),
-        palette = palette(ctx, ctx.ui.style),
+        style = FieldAssembler.specialStyle(style, ctx.ui.app, all = ctx.ui.style),
+        palette = palette(ctx, style),
         cellKey = SpecialCell.KEY,
     )
 

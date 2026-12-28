@@ -4,8 +4,8 @@ import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.i18n.LangRule
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
-import com.alex.karoo.doppio.app.core.model.hasOwnStyle
 import com.alex.karoo.doppio.app.core.values.NavSnapshot
 import com.alex.karoo.doppio.app.core.values.PageSnapshot
 import com.alex.karoo.doppio.app.core.values.ProfileSnapshot
@@ -57,7 +57,7 @@ class DebugWatch(
                         zoneDetail(field).orEmpty() +
                         volume(field).orEmpty() +
                         TapMark.of(field)?.let { " bell=${it.colour}" }.orEmpty() +
-                        ownStyle(field)
+                        ownStyle(field.style)
                 }
             },
             Part(config.specials) {
@@ -68,7 +68,8 @@ class DebugWatch(
                     }
                     "set special=${i + 1} kind=${field.kind?.value ?: "-"} $cards " +
                         "names=${field.names} tap=${field.cards.first().tap.value}" +
-                        volume(field.cards.first()).orEmpty()
+                        volume(field.cards.first()).orEmpty() +
+                        ownStyle(field.style)
                 }
             },
             Part(config.style) { listOf("set ${config.style.value}") },
@@ -147,10 +148,10 @@ class DebugWatch(
         private fun volume(field: FieldConfig): String? =
             " volume=${field.bellVolume}".takeIf { field.tap == TapIds.RING_BELL }
 
-        /** The style settings that are the Blend's own (KE-199), and nothing without one. */
-        private fun ownStyle(field: FieldConfig): String {
-            if (!field.hasOwnStyle) return ""
-            val all = field.style.toString().substringAfter('(').removeSuffix(")").split(", ")
+        /** The style settings that are the field's [own] (KE-199), and nothing without one. */
+        private fun ownStyle(own: StylePatch?): String {
+            if (own == null || own == StylePatch()) return ""
+            val all = own.toString().substringAfter('(').removeSuffix(")").split(", ")
             return all.filterNot { it.endsWith("=null") }.joinToString(",", " own=[", "]")
         }
 

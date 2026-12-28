@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
@@ -31,6 +32,9 @@ import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialIds
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
@@ -145,9 +149,10 @@ class StyleReachTest {
     fun aZoneTakesNoFontAndNoWeightAndNoOtherValueTakesAZonesSettings() {
         for (second in seconds) {
             val config = FieldConfig(main = other(second), second = second)
-            val zone = reach(config).zone
-            assertEquals(second.value, second in zones, zone != null)
-            val left = if (zone == null) OF_A_ZONE else OF_A_NUMBER
+            val zone = reach(config).zones.isNotEmpty()
+            assertEquals(second.value, second in zones, zone)
+            assertEquals(second.value, !zone, reach(config).text)
+            val left = if (zone) OF_A_NUMBER else OF_A_ZONE
             for ((name, change) in left) {
                 val changed = shows(config, BOTH, change = change)
                 assertEquals("$name on ${second.value}", emptyList<String>(), changed)
@@ -229,8 +234,10 @@ class StyleReachTest {
 
     @Test
     fun aZoneIsOfItsOwnKindAndAnEmptyBlendHasNone() {
-        assertEquals(ZoneKind.HR, reach(FieldConfig(ValueIds.SPEED, ValueIds.HR_ZONE)).zone)
-        assertEquals(ZoneKind.POWER, reach(FieldConfig(ValueIds.POWER, ValueIds.POWER_ZONE)).zone)
+        val heart = reach(FieldConfig(ValueIds.SPEED, ValueIds.HR_ZONE))
+        val power = reach(FieldConfig(ValueIds.POWER, ValueIds.POWER_ZONE))
+        assertEquals(setOf(ZoneKind.HR), heart.zones)
+        assertEquals(setOf(ZoneKind.POWER), power.zones)
         assertNull(StyleReach.of(FieldConfig(), shipped, names, IconChoicesGen, ::longNames))
         val unknown = FieldConfig(main = ValueId("not_a_value"))
         assertNull(StyleReach.of(unknown, shipped, names, IconChoicesGen, ::longNames))
@@ -249,6 +256,83 @@ class StyleReachTest {
             assertEquals(auto.id.value, sides.any { it.longNames }, both.longNames)
             assertEquals(auto.id.value, sides.any { it.lapAvgBar }, both.lapAvgBar)
         }
+    }
+
+    // The cards of a specialty field (KE-209).
+
+    /** Everything the row, or the first card where it has no room, draws of a Trio of [cards]. */
+    private fun drawn(cards: List<FieldConfig>, style: StyleSettings, cell: String): String {
+        val config = SpecialConfig(SpecialIds.TRIO, cards)
+        val palette = FieldPalette.of(
+            FieldAssembler.palette(style, Theme.LIGHT), ColourTableGen, FieldTokensGen,
+        )
+        val plan = engine.plan(
+            FieldSpec(
+                cell = engine.cell(cell),
+                content = FieldAssembler.specialSample(
+                    SpecialSlot(1), config, assembleCtx(names = names),
+                ),
+                style = FieldAssembler.specialStyle(style, AppSettings()),
+                env = FieldEnv(cardsOff = false),
+            ),
+        )
+        return (plan.cards.flatMap { it.plan.ops }.ifEmpty { plan.ops }).joinToString("\n") { op ->
+            ROLE.replace(op.toString(), "") + palette.fill(roleOf(op))
+        }
+    }
+
+    /**
+     * What the Style page of a Trio leaves out changes no card of it, and what it offers changes
+     * one, also under a style of all Blends that is laid out as Baseline.
+     *
+     * One exception: the chip of a zone keeps the room of a digit in the weight of the second
+     * value, so that its name is level with those beside it. Where every second value is a zone,
+     * that weight is left out all the same, though it can take 1 px off a number.
+     */
+    @Test
+    fun theCardsOfATrioTakeWhatOneOfThemCanShow() {
+        val speed = FieldConfig(ValueIds.SPEED, ValueIds.AVERAGE_SPEED)
+        val heart = FieldConfig(ValueIds.HEART_RATE, ValueIds.HR_ZONE)
+        val cadence = FieldConfig(ValueIds.CADENCE)
+        val lap = FieldConfig(ValueIds.AVERAGE_SPEED_LAP)
+        val never = mapOf<String, (StyleSettings) -> StyleSettings>(
+            "layout" to { it.copy(layout = Layout.entries.first { l -> l != it.layout }) },
+            "icon order" to { it.copy(iconOrder = IconOrder.SECONDARY_FIRST) },
+            "long names" to { it.copy(longNames = LongNames.WRAP) },
+            "main size" to { it.copy(mainSize = MainSize.SAME) },
+        )
+        val bar: (StyleSettings) -> StyleSettings = { it.copy(headerLapAvgBar = false) }
+        for (cards in listOf(
+            listOf(speed, heart, cadence), listOf(cadence, cadence, cadence),
+            listOf(cadence, heart, heart), listOf(speed, cadence, speed),
+            listOf(cadence, lap, speed),
+        )) {
+            val reach = StyleReach.ofCards(cards.map(::reach))
+            assertEquals("$cards", false, reach.layout || reach.longNames)
+            val offered = buildMap {
+                if (reach.second) putAll(OF_THE_SECOND - OF_A_NUMBER.keys - "icon order")
+                if (reach.text) putAll(OF_A_NUMBER)
+                if (reach.zones.isNotEmpty()) putAll(OF_A_ZONE)
+                if (reach.lapAvgBar) put("lap average bar", bar)
+            }
+            val all = OF_THE_SECOND + OF_A_ZONE + never + ("lap average bar" to bar)
+            val chips = if (reach.second && !reach.text) setOf("bold second value") else emptySet()
+            for (base in BOTH) for ((name, change) in all - chips) {
+                val changed = listOf("478x126", "478x148", "478x200", "238x148")
+                    .filter { drawn(cards, base, it) != drawn(cards, change(base), it) }
+                assertEquals("$name on $cards", name in offered, changed.isNotEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun aTrioHasTheZonesOfAllItsCards() {
+        val heart = FieldConfig(ValueIds.SPEED, ValueIds.HR_ZONE)
+        val power = FieldConfig(ValueIds.POWER, ValueIds.POWER_ZONE)
+        val cards = listOf(heart, FieldConfig(ValueIds.CADENCE), power)
+        val reach = StyleReach.ofCards(cards.map(::reach))
+        assertEquals(setOf(ZoneKind.HR, ZoneKind.POWER), reach.zones)
+        assertEquals(StyleReach(), StyleReach.ofCards(List(3) { StyleReach() }))
     }
 
     /** A main value that may stand beside [value]. */

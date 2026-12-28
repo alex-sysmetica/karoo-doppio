@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.core.values
 
+import com.alex.karoo.doppio.app.core.field.ZoneKind
+
 // The Karoo's state as plain types, so `:app-core` never sees an SDK class.
 
 /**
@@ -28,8 +30,30 @@ enum class UnitSystem { METRIC, IMPERIAL }
 /** How many heart-rate and power zones the profile has. 0 = no zones in the profile. */
 data class ZoneCounts(val hr: Int, val power: Int)
 
+/**
+ * The limits of the rider's zones, the first zone first (KE-206): the lowest and the highest whole
+ * number of each, both in the zone. They are the rider's own data: [toString] counts them, so a log
+ * that prints a profile says nothing of them.
+ */
+data class ZoneLimits(val hr: List<IntRange>, val power: List<IntRange>) {
+    fun of(kind: ZoneKind): List<IntRange> = when (kind) {
+        ZoneKind.HR -> hr
+        ZoneKind.POWER -> power
+    }
+
+    override fun toString(): String = "ZoneLimits(hr=${hr.size}, power=${power.size})"
+
+    companion object {
+        val NONE = ZoneLimits(emptyList(), emptyList())
+    }
+}
+
 /** What Doppio keeps of the Karoo's user profile. */
-data class ProfileSnapshot(val units: UnitPrefs, val zones: ZoneCounts)
+data class ProfileSnapshot(
+    val units: UnitPrefs,
+    val zones: ZoneCounts,
+    val limits: ZoneLimits = ZoneLimits.NONE,
+)
 
 /** The ride state. */
 enum class RidePhase { IDLE, RECORDING, PAUSED }

@@ -28,7 +28,8 @@ import kotlin.math.ceil
  * One real field, or the empty cup. [scale]: the field is laid out at the preview cell's size and
  * scaled as a whole. [rotationDeg]: the turn of the drawing about the rect's centre. [shadow]: the
  * soft shadow of a card on the drafting paper, round the card, scaled and turned with it. Also
- * the inner element of a `Panel`, which draws that shadow itself: there it stays `false`.
+ * the inner element of a `Panel`, which draws that shadow itself: there it stays `false`. [loop]:
+ * what it shows in turn in place of [shot], from which it starts.
  */
 data class Field(
     override val id: ElementId,
@@ -38,6 +39,7 @@ data class Field(
     val scale: Double,
     val rotationDeg: Double,
     val shadow: Boolean = false,
+    val loop: FieldLoop? = null,
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
@@ -49,6 +51,7 @@ data class Field(
  * panel. The field is laid out at its own cell's size and scaled as a whole by [scale], with the
  * soft shadow of a card. Another size takes the last one's place as a whole too, with a short fade
  * when [animated]: nothing inside a field ever moves. [next]: the size after it, planned ahead.
+ * [loop]: as in [Field], at the size of [shot].
  */
 data class FieldStage(
     override val id: ElementId,
@@ -58,9 +61,23 @@ data class FieldStage(
     val next: FieldShot?,
     val scale: Double,
     val animated: Boolean,
+    val loop: FieldLoop? = null,
     override val spoken: Spoken? = null,
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
+}
+
+/**
+ * One field as it changes on a ride (KE-206): the [frames] one after the other with hard cuts, each
+ * for [frameMs], and from the first again. The first is the field as it stands still.
+ */
+data class FieldLoop(val frames: List<FieldShot>, val frameMs: Int) {
+    init {
+        require(frames.isNotEmpty() && frameMs > 0) { "FieldLoop: nothing to show" }
+    }
+
+    /** The same ride in the cell [key]. */
+    fun at(key: String): FieldLoop = copy(frames = frames.map { it.copy(cellKey = key) })
 }
 
 /**
@@ -174,9 +191,9 @@ data class FieldCard(
 }
 
 /**
- * A card of a list with a full-width field over its two texts, as wide as the card less its padding
- * (KE-201), and a chevron beside the texts: it opens. [title] and [sub]: already split. [tags]:
- * under the texts, as on a [FieldCard] (KE-211).
+ * A card of a list with a full-width field over its two texts (KE-201), and a chevron at the right
+ * in the middle of its height, as on every [FieldCard]: the field ends before it (KE-206). [title]
+ * and [sub]: already split. [tags]: under the texts, as on a [FieldCard] (KE-211).
  */
 data class WideFieldCard(
     override val id: ElementId,
@@ -191,14 +208,17 @@ data class WideFieldCard(
     override fun at(rect: RectPx): Element = copy(rect = rect)
 
     companion object {
-        /** The field's width: [Dims.LIST_PAD] from the card's edges, 424. */
-        const val FIELD_W = Dims.LIST_W - 2 * Dims.LIST_PAD
+        /**
+         * The field's width, 396: the card's less [Dims.LIST_PAD] at each side, the chevron's 12 px
+         * and the 16 px before it, as wide as the gap after the preview of a [FieldCard].
+         */
+        const val FIELD_W = Dims.LIST_W - 2 * Dims.LIST_PAD - 12 - 16
 
         /** The scale of the field, which is laid out in [SpecialCell]. */
         const val SCALE = FIELD_W.toDouble() / SpecialCell.W
 
         /** Where the texts break: 8 px before the chevron, which is 12 px wide. */
-        const val TEXT_W = FIELD_W - 8.0 - 12
+        const val TEXT_W = Dims.LIST_W - 2.0 * Dims.LIST_PAD - 8 - 12
 
         /** Between the field and the title, and between the title's lines and the second lines. */
         const val TEXTS_DOWN = 10.0

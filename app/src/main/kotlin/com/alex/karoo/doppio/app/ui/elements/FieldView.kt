@@ -32,6 +32,8 @@ import com.alex.karoo.doppio.app.field.view.FieldView as FieldHost
 @SuppressLint("ViewConstructor")
 class FieldView(context: Context, fieldDeps: FieldDeps) : ElementView<Field>(context) {
     private val slot = PreviewSlot(fieldDeps, context) { invalidate() }
+    private val clock = LoopClock(this, fieldDeps.previews) { show() }
+    private var bone = 0
     private val shadow = CardShadow(FieldTokensGen.page.cornerRadius.toFloat())
     private var field: Field? = null
 
@@ -50,11 +52,24 @@ class FieldView(context: Context, fieldDeps: FieldDeps) : ElementView<Field>(con
         field = e
         cardRadius = FieldTokensGen.page.cornerRadius * e.scale.toFloat()
         shadow.dress(deps.palette)
-        slot.show(
-            e.shot, CardLook.CARD, e.scale.toFloat(), e.rotationDeg.toFloat(),
-            bone = deps.palette.fill,
-        )
+        bone = deps.palette.fill
+        clock.bind(e.loop)
+        show()
         invalidate()
+    }
+
+    /** The field, or the frame of now of its loop. */
+    private fun show() {
+        val e = field ?: return
+        val shot = clock.now ?: e.shot
+        slot.show(
+            shot, CardLook.CARD, e.scale.toFloat(), e.rotationDeg.toFloat(), bone = bone,
+        )
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        clock.seen(isVisible)
     }
 
     override fun onDraw(canvas: Canvas) {

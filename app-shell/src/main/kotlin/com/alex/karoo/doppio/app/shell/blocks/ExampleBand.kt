@@ -15,6 +15,7 @@ import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
+import com.alex.karoo.doppio.app.shell.FieldLoop
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.SpecialSizes
 import com.alex.karoo.doppio.app.shell.Specialty
@@ -28,9 +29,9 @@ import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * One example field [shot] on a band of drafting paper across the screen, the panel [id], 150 px
- * high, for a full-width field [WIDE_BAND_H]: Style's example over its strips, On tap's field
- * with its bell. No stop; [spoken] is what it says. The column moves down by the band and
- * [gapAfter].
+ * high, for a full-width field [WIDE_BAND_H]: Style's example over its strips, On tap's field with
+ * its bell. No stop; [spoken] is what it says, [loop] the field on a ride. The column moves down by
+ * the band and [gapAfter].
  */
 internal fun exampleBand(
     col: Column<BuildCtx>,
@@ -38,6 +39,7 @@ internal fun exampleBand(
     shot: FieldShot,
     spoken: String,
     gapAfter: Int,
+    loop: FieldLoop? = null,
 ) {
     val wide = shot.cellKey == SpecialCell.KEY && shot.card == null
     val h = if (wide) WIDE_BAND_H else BAND_H
@@ -46,7 +48,7 @@ internal fun exampleBand(
         Panel(
             id = ElementId(id),
             rect = panel,
-            inner = centred(id, panel, shot),
+            inner = centred(id, panel, shot).copy(loop = loop?.at(shot.cellKey)),
             spoken = Speak.image(spoken),
         ),
     )

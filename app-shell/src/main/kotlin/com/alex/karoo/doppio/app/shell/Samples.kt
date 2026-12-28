@@ -78,7 +78,8 @@ object Samples {
     /**
      * The specialty field [config] with its samples, in the cell the app shows one in and in
      * [style]: a Trio in [SpecialCell], a field of one value in the cell of every preview, with its
-     * tap icon (KE-206). [focus]: the card a page is about, the others are faint.
+     * tap icon (KE-206). [focus]: the card a page is about, the others are faint. [main]: another
+     * number in place of the sample of a field of one value.
      */
     fun special(
         ctx: BuildCtx,
@@ -86,15 +87,30 @@ object Samples {
         config: SpecialConfig,
         focus: Int? = null,
         style: StyleSettings = ctx.ui.style.withOwn(config.style),
+        main: String? = null,
     ): FieldShot = FieldShot(
         content = FieldAssembler.specialSample(
-            slot, config, assemble(ctx), focus, look = style.zoneLook,
+            slot, config, assemble(ctx), focus, look = style.zoneLook, main = main,
         ),
         style = FieldAssembler.specialStyle(style, ctx.ui.app, all = ctx.ui.style, config.kind),
         palette = palette(ctx, style),
         cellKey = if (config.zoneKind == null) SpecialCell.KEY else PreviewCell.KEY,
         tapIcon = TapMark.of(config),
     )
+
+    /**
+     * Heart rate or Power of [slot] on a ride through all its zones, up and back (KE-206), from its
+     * sample. `null` for any other field, and with Reduce animation on.
+     */
+    fun ride(ctx: BuildCtx, slot: SpecialSlot): FieldLoop? {
+        val config = ctx.ui.specials[slot.n - 1]
+        val kind = config.zoneKind
+        if (kind == null || !config.pours(ctx.catalogue) || ctx.ui.app.reduceAnimation) return null
+        val style = ctx.styleOf(slot)
+        val numbers = listOf(null) + Specialty.RIDES.getValue(kind).map(Int::toString)
+        val frames = numbers.map { special(ctx, slot, config, style = style, main = it) }
+        return FieldLoop(frames, RIDE_FRAME_MS)
+    }
 
     /**
      * The specialty field Heart rate as an example of the settings of a zone bar, whatever the
@@ -186,6 +202,9 @@ object Samples {
         clock24h = ctx.env.clock24h,
         zone = SAMPLE_TIME_ZONE,
     )
+
+    /** How long a number of a [ride] stands: a little less than the Karoo's second. */
+    private const val RIDE_FRAME_MS = 800
 
     private val METRIC = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)
 

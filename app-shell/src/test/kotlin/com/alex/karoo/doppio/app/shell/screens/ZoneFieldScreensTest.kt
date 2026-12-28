@@ -33,6 +33,7 @@ import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldCard
+import com.alex.karoo.doppio.app.shell.FieldLoop
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.FieldSizes
@@ -59,9 +60,11 @@ import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.ViewState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 /**
  * Heart rate and Power, the specialty fields of one value (KE-206): the pages that offer them,
@@ -84,8 +87,8 @@ class ZoneFieldScreensTest {
         )
         val editor = FakeEditor(before)
 
-        fun ctx(route: Route): BuildCtx = RecordCtx.build(
-            Lang(lang), editor, route, ViewState(), false, Measure, { Probe }, "",
+        fun ctx(route: Route, view: ViewState = ViewState()): BuildCtx = RecordCtx.build(
+            Lang(lang), editor, route, view, false, Measure, { Probe }, "",
         )
 
         fun build(route: Route): ScreenFrame<BuildCtx> = Screens.screen(route).build(ctx(route))
@@ -428,10 +431,75 @@ class ZoneFieldScreensTest {
     fun theWayBackGivesTheSharedStyleBack() {
         val pages = Pages(power(StylePatch(averageBar = false)))
         val style = page(1, ScreenId.STYLE)
-        assertEquals("shared", pages.build(style).settings().last())
+        assertEquals(listOf("shared", "rPre"), pages.build(style).settings().take(2))
         assertEquals(StopId("rPre"), pages.press(style, "shared")?.focus)
         assertNull(pages.field(1).style)
         assertTrue("shared" !in pages.build(style).settings())
+    }
+
+    // The ride through the zones.
+
+    private fun ScreenFrame<BuildCtx>.loop(): FieldLoop? {
+        val inner = (this["ex"] as Panel).inner
+        return (inner as? FieldStage)?.loop ?: (inner as? Field)?.loop
+    }
+
+    /**
+     * On the drafting paper of their page and of On tap both ride through every zone, up to the top
+     * one and down to the first, from the field as it stands still. Only the number and its zone
+     * change, and the way back to the start is no larger than any other step.
+     */
+    @Test
+    fun theirExampleRidesThroughEveryZone() {
+        val now = power().withCard(0) { it.copy(main = ValueIds.POWER) }
+        val onTap = Route(ScreenId.ON_TAP, special = SpecialSlot(1), card = 0)
+        for ((field, zones) in listOf(heart() to 5, power() to 7, now to 7)) {
+            val pages = Pages(field)
+            pages.press(onTap, "tap-ring_bell")
+            for (route in listOf(page(1), onTap)) {
+                val frame = pages.build(route)
+                val loop = checkNotNull(frame.loop()) { "$route stands still" }
+                val inner = (frame["ex"] as Panel).inner
+                assertEquals((inner as? FieldStage)?.shot ?: (inner as Field).shot, loop.frames[0])
+                val bars = loop.frames.map { checkNotNull(it.values.bar) }
+                val spots = bars.map { checkNotNull(it.now) }
+                assertEquals((1..zones).toSet(), spots.map { it.n }.toSet())
+                assertEquals("the average stays", 1, bars.map { it.average }.distinct().size)
+                val same = loop.frames.map { shot ->
+                    shot.copy(content = shot.values.copy(main = MainText.Dashes, bar = null))
+                }
+                assertEquals("nothing else changes", 1, same.distinct().size)
+                for ((a, b) in (spots + spots[0]).zipWithNext()) {
+                    assertTrue("$route: $a to $b", abs(a.n - b.n) <= 1)
+                }
+            }
+        }
+    }
+
+    /** The ride goes on at another size, in the field's own style, and at night in the dark. */
+    @Test
+    fun theRideHasTheSizeAndTheStyleOfTheExample() {
+        val own = StylePatch(layout = Layout.HEADER, averageBar = false)
+        val pages = Pages(heart(own), night = NightMode.DARK)
+        val ctx = pages.ctx(page(1), ViewState(example = "478x148"))
+        val frame = Screens.screen(page(1)).build(ctx)
+        val loop = checkNotNull(frame.loop())
+        assertTrue(loop.frames.all { it.cellKey == "478x148" && it.palette.theme == Theme.DARK })
+        assertTrue(loop.frames.none { it.style.averageBar })
+        assertTrue(loop.frames.all { it.style.layout == Layout.HEADER })
+    }
+
+    /** Style's examples stand still, as every example with Reduce animation; so does a Trio. */
+    @Test
+    fun nothingMovesOnStyleNorWithReduceAnimation() {
+        val onTap = Route(ScreenId.ON_TAP, special = SpecialSlot(1), card = 0)
+        val pages = Pages(heart(StylePatch(averageBar = false)), trio)
+        pages.press(onTap, "tap-ring_bell")
+        assertNotNull(pages.build(onTap).loop())
+        assertNull(pages.build(page(1, ScreenId.STYLE)).loop())
+        assertNull(pages.build(page(2)).loop())
+        pages.editor.app { it.copy(reduceAnimation = true) }
+        for (route in listOf(page(1), onTap)) assertNull(pages.build(route).loop())
     }
 
     // On tap.
@@ -471,6 +539,34 @@ class ZoneFieldScreensTest {
         assertTrue(cards.settings().none { it == "bellIcon" || it == "bellColour" })
         assertTrue(cards.elements.none { it is Panel })
         assertNull(pages.build(page(2)).elements.flatMap { it.shots() }.first().tapIcon)
+    }
+
+    /**
+     * With Average bar off no example of a Style page has the line under its zones but the card On,
+     * whatever the rest of the style is and wherever it was switched off: for all fields or for
+     * this one.
+     */
+    @Test
+    fun withoutAnAverageBarNoExampleHasOne() {
+        val off = StylePatch(averageBar = false)
+        for (layout in Layout.entries) for (look in ZoneLook.entries) {
+            for (highlight in Highlight.entries) for (shared in listOf(false, true)) {
+                val all = StyleSettings(
+                    layout = layout, zoneLook = look, highlight = highlight, averageBar = !shared,
+                )
+                val own = off.takeIf { !shared }
+                val pages = Pages(heart(own), power(own), shared = all)
+                val routes = listOf(page(1, ScreenId.STYLE), page(2, ScreenId.STYLE)) +
+                    listOfNotNull(Route(ScreenId.STYLE).takeIf { shared })
+                for (route in routes) for (element in pages.build(route).elements) {
+                    val bars = element.shots()
+                        .filter { (it.content as? FieldContent.Values)?.bar != null }
+                    val at = "$layout $look $highlight $route ${element.id.id}"
+                    val on = element.id.id == "ab-1"
+                    for (shot in bars) assertEquals(at, on, shot.style.averageBar)
+                }
+            }
+        }
     }
 
     // Night, and a place that is no field any more.

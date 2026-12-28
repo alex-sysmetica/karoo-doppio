@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.shell
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -55,6 +56,19 @@ internal object Specialty {
             ofOne(kind, FieldConfig(ValueIds.SMOOTHED_3S_AVERAGE_POWER, ValueIds.AVERAGE_POWER))
         else -> Trio.fresh(ctx)
     }
+
+    /**
+     * The numbers of an example after its sample, on a ride through every zone of the examples: up
+     * to the top one, down to the first and back to where the sample stands ([Samples.ride]).
+     */
+    val RIDES: Map<ZoneKind, List<Int>> = mapOf(
+        ZoneKind.HR to
+            listOf(149, 155, 162, 168, 175, 184, 195, 187, 173, 159, 146, 131, 118, 104, 119, 133),
+        ZoneKind.POWER to listOf(
+            266, 281, 302, 321, 354, 398, 447, 526, 468, 371, 309, 262, 218, 176, 139, 92, 143,
+            187, 226,
+        ),
+    )
 
     /** The words of Power's switch, one for each of [ZoneFields.POWERS]. */
     fun powerWords(ctx: BuildCtx): List<String> = listOf(

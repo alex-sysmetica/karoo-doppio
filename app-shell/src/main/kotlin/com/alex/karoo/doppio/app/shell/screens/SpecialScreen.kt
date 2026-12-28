@@ -116,7 +116,9 @@ object SpecialScreen : Screen<BuildCtx> {
         val name = ctx.texts.upper(Specialty.name(ctx, slot))
         return menuPage(ctx, name, top = Dims.BAR_H, exit = ctx.root) {
             val shot = Samples.ofSpecial(ctx, slot)
-            sizeStage(this, ctx, shot, FieldSizes, STAGE_H, exampleLabel(ctx, slot))
+            val said = exampleLabel(ctx, slot)
+            val ride = Samples.ride(ctx, slot)
+            sizeStage(this, ctx, shot, FieldSizes, STAGE_H, said, loop = ride)
             if (kind == SpecialIds.POWER) span(this, ctx, slot, config)
             val style = styleRow(
                 ctx, config.hasOwnStyle, ctx.inShort(ctx.styleOf(slot)),

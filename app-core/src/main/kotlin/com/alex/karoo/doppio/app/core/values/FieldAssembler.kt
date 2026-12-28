@@ -132,7 +132,8 @@ object FieldAssembler {
     /**
      * [special] with samples. [focus]: the card a page is about, the others are faint. [sign]: how
      * the field says its name where the row has no room. In small it has the short names, whatever
-     * the rider's choice: a long one would be too small to read. [look]: as in [special].
+     * the rider's choice: a long one would be too small to read. [look]: as in [special]. [main]:
+     * the number of a field of one value in place of its sample.
      */
     fun specialSample(
         slot: SpecialSlot,
@@ -141,6 +142,7 @@ object FieldAssembler {
         focus: Int? = null,
         sign: RowSign.Look = RowSign.Look.STRIPE,
         look: ZoneLook = ZoneLook.TEXT,
+        main: String? = null,
     ): FieldContent {
         val cards = cardsOf(config, config.shown, ctx)
             ?: return unset(ctx.names.special(slot.n), ctx, taps = false)
@@ -148,7 +150,8 @@ object FieldAssembler {
         if (zones != null) {
             val pair = cards.first()
             val values = sampled(config.shown.first(), pair, ctx, look)
-            return values.withZones(zones, SAMPLE_LIMITS, pair, ctx)
+            val shown = main?.let { values.copy(main = MainText.Text(it, live = true)) } ?: values
+            return shown.withZones(zones, SAMPLE_LIMITS, pair, ctx)
         }
         val names = if (sign == RowSign.Look.SMALL_ROW) CardNames.SHORT else config.names
         val on = ctx.copy(names = CardFieldNames(ctx.names, names))

@@ -25,7 +25,9 @@ import kotlin.math.floor
  * to the front. Both faces fade and scale as whole pictures, so a field's inside never moves, and
  * the last size stays until the next one is ready.
  *
- * Nothing moves when the element is not animated or the system's animator scale is 0.
+ * With a [FieldStage.loop] the field in front steps through its frames, and a new size comes with
+ * the frame of now. Nothing moves when the element is not animated or the system's animator scale
+ * is 0.
  */
 @SuppressLint("ViewConstructor")
 class FieldStageView(context: Context, private val fieldDeps: FieldDeps) :
@@ -38,6 +40,8 @@ class FieldStageView(context: Context, private val fieldDeps: FieldDeps) :
     private var waiting = false
     private var change: ValueAnimator? = null
     private var ahead: Cancellable? = null
+    private val clock = LoopClock(this, fieldDeps.previews) { step() }
+    private var deps: UiDeps? = null
 
     init {
         clipChildren = false
@@ -48,16 +52,38 @@ class FieldStageView(context: Context, private val fieldDeps: FieldDeps) :
 
     override fun bind(e: FieldStage, deps: UiDeps) {
         speakOrHide(e.spoken)
-        stage = e
+        this.deps = deps
         change?.end()
+        clock.bind(e.loop)
+        val now = now(e)
+        stage = now
         // The same size with another content or style, or the first field: no change of faces.
         waiting = front.key != null && front.key != e.shot.cellKey
         if (waiting) {
-            back.show(e, deps)
+            back.show(now, deps)
         } else {
             back.cancel()
-            front.show(e, deps)
+            front.show(now, deps)
         }
+    }
+
+    /** [e] with the frame of now of its loop, here and at the size after this one. */
+    private fun now(e: FieldStage): FieldStage {
+        val shot = clock.now ?: return e
+        return e.copy(shot = shot, next = e.next?.let { shot.copy(cellKey = it.cellKey) })
+    }
+
+    /** The next frame, but while one size takes the place of another: both stand still then. */
+    private fun step() {
+        if (waiting || change != null) return
+        val now = now(stage ?: return)
+        stage = now
+        front.show(now, deps ?: return)
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        clock.seen(isVisible)
     }
 
     /** [face] shows what it was asked for, or its skeleton. */

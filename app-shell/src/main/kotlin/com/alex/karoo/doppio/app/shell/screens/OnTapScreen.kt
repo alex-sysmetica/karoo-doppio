@@ -158,7 +158,8 @@ object OnTapScreen : Screen<BuildCtx> {
         val narrow = shot.style.layout == Layout.BASELINE &&
             (shot.content as? FieldContent.Values)?.bar?.kind == ZoneKind.POWER
         val drawn = if (narrow) shot.copy(cellKey = SpecialCell.KEY) else shot
-        exampleBand(col, "ex", drawn, spoken, BAND_GAP)
+        val ride = (cup as? Cup.Card)?.let { Samples.ride(ctx, it.slot) }
+        exampleBand(col, "ex", drawn, spoken, BAND_GAP, ride)
     }
 
     private fun wordOf(colour: TapIconColour): StringId = when (colour) {

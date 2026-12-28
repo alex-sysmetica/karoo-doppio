@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.ui.android.elements
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import com.alex.karoo.doppio.ui.Swatch
 import com.alex.karoo.doppio.ui.TextAlign
@@ -10,8 +11,9 @@ import com.alex.karoo.doppio.ui.android.TextPen
 import com.alex.karoo.doppio.ui.kit.Dims
 
 /**
- * The view of [Swatch]: the colour in a circle over its name. The selected one is on a grey tile,
- * with a ring in the app's colour round the circle and a gap between them.
+ * The view of [Swatch]: the colour in a circle over its name. The selected one is on a tile, filled
+ * and, where the palette has a line for it, outlined. A ring in the app's colour is round its
+ * circle, with a gap between them.
  */
 class SwatchView(context: Context) : ElementView<Swatch>(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -42,6 +44,7 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
         if (swatch.selected) {
             paint.color = palette.selectedFill
             canvas.drawRoundRect(0f, 0f, w, h, RADIUS, RADIUS, paint)
+            drawLine(canvas, w, h, palette.swatchLine)
         }
         // The room round the circle is part of it, so a selected tile has the same space above
         // the ring as below the name.
@@ -56,6 +59,17 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
         }
         disc(canvas, w / 2, y, DOT_R, palette.swatch(swatch.colour))
         pen.draw(canvas, swatch.name, 0f, top + circle + GAP, w, NAME_LINE, TextAlign.CENTER)
+    }
+
+    /** The line of a selected tile, inside its edge. A transparent [colour] draws none. */
+    private fun drawLine(canvas: Canvas, w: Float, h: Float, colour: Int) {
+        if (Color.alpha(colour) == 0) return
+        val half = LINE / 2
+        paint.color = colour
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = LINE
+        canvas.drawRoundRect(half, half, w - half, h - half, RADIUS - half, RADIUS - half, paint)
+        paint.style = Paint.Style.FILL
     }
 
     private fun disc(canvas: Canvas, x: Float, y: Float, radius: Float, colour: Int) {
@@ -75,7 +89,7 @@ class SwatchView(context: Context) : ElementView<Swatch>(context) {
         /** Between the circle and the ring of a selected one. */
         const val SELECTED_GAP = 4f
 
-        /** The thin ring of a swatch that is not selected. */
+        /** The thin ring of a swatch that is not selected, and the line of a selected tile. */
         const val LINE = 2f
 
         /** Between the circle's room and the name. */

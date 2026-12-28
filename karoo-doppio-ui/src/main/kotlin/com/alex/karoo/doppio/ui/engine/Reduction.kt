@@ -285,7 +285,8 @@ internal class Reduction<C : UiCtx>(
      * An outcome, in its order: focus, scroll and view on the current entry, then drop, go, pop,
      * reset, leave, then say. The ring and the `moved` of an entry that stays are not touched
      * (rule 6). A focus it sets is kept whole (rule 13), within a page the press made shorter
-     * too; a scroll it sets is clamped.
+     * too; a scroll it sets is clamped, and so is the scroll of an entry a pop comes back to: what
+     * was done above it may have made its page shorter (KE-176).
      *
      * The press has run, so the page built here to place them, or by [go], is the one the frame
      * that follows shows, unless the rest of the outcome changes what it is built from ([keep]).
@@ -317,6 +318,10 @@ internal class Reduction<C : UiCtx>(
             stack += Entry(it)
         }
         if (outcome.leave) left = before
+        if (left == null && stack.size < before.stack.size && outcome.pop > 0) {
+            val page = build().also(::keep)
+            top = top.copy(scroll = page.clampPage(top.scroll))
+        }
         check(left != null || stack.isNotEmpty()) { "An outcome emptied the stack" }
 
         if (here != null && outcome.focus != null && left == null && stack.last() === current) {

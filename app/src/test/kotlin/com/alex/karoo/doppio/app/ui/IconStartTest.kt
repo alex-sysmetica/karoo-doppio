@@ -19,7 +19,7 @@ import org.junit.Test
  * ride field's tap opened, and nothing over any other, so the rider stays where they are.
  */
 class IconStartTest {
-    private val setUp = AppState(introDone = true, voiceAsked = true)
+    private val setUp = AppState(introDone = true, nightAsked = true, voiceAsked = true)
     private val voices = StringTables.voices(Lang("en"))
 
     private fun stack(vararg routes: Route) = ShellState(routes.map { Entry(it) })
@@ -45,11 +45,13 @@ class IconStartTest {
         assertEquals(listOf(ScreenId.WELCOME), opens(blend, AppState()))
     }
 
-    /** The question how Doppio talks comes with the next start from the icon too (KE-189). */
+    /** The questions after an update come with the next start from the icon too (KE-176, 189). */
     @Test
-    fun aRiderWhoWasNotAskedYetGetsTheVoicePageFirst() {
+    fun aRiderWhoWasNotAskedYetGetsTheirPageFirst() {
         val blend = stack(Route(ScreenId.FIELD, slot = Slot(1)))
-        assertEquals(listOf(ScreenId.VOICE_NEW), opens(blend, AppState(introDone = true)))
+        assertEquals(listOf(ScreenId.NIGHT_NEW), opens(blend, AppState(introDone = true)))
+        val lit = AppState(introDone = true, nightAsked = true)
+        assertEquals(listOf(ScreenId.VOICE_NEW), opens(blend, lit))
     }
 
     @Test

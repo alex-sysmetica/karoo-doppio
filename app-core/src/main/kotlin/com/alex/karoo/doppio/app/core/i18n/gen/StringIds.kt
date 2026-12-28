@@ -283,6 +283,18 @@ object StringIds {
     val NAVIGATION = StringId("navigation")
     val NEWS_ALL_UPDATES = StringId("news_all_updates")
     val NEXT = StringId("next")
+    val NIGHT_ALWAYS_SUB = StringId("night_always_sub")
+    val NIGHT_AUTO = StringId("night_auto")
+    val NIGHT_AUTO_SUB = StringId("night_auto_sub")
+    val NIGHT_DARK = StringId("night_dark")
+    val NIGHT_DESC = StringId("night_desc")
+    val NIGHT_HEADING = StringId("night_heading")
+    val NIGHT_IDLE = StringId("night_idle")
+    val NIGHT_IDLE_DARK = StringId("night_idle_dark")
+    val NIGHT_IDLE_LIGHT = StringId("night_idle_light")
+    val NIGHT_IDLE_SUNSET = StringId("night_idle_sunset")
+    val NIGHT_LIGHT = StringId("night_light")
+    val NIGHT_ROW = StringId("night_row")
     val OFF = StringId("off")
     val ON = StringId("on")
     val ON_TAP = StringId("on_tap")
@@ -764,6 +776,18 @@ object StringIds {
         NAVIGATION,
         NEWS_ALL_UPDATES,
         NEXT,
+        NIGHT_ALWAYS_SUB,
+        NIGHT_AUTO,
+        NIGHT_AUTO_SUB,
+        NIGHT_DARK,
+        NIGHT_DESC,
+        NIGHT_HEADING,
+        NIGHT_IDLE,
+        NIGHT_IDLE_DARK,
+        NIGHT_IDLE_LIGHT,
+        NIGHT_IDLE_SUNSET,
+        NIGHT_LIGHT,
+        NIGHT_ROW,
         OFF,
         ON,
         ON_TAP,

@@ -43,7 +43,7 @@ import com.alex.karoo.doppio.ui.kit.back
  * Under the picture of the rider in the rider's colour, the app's name and its version; the rows
  * Fields, Style and Settings; the hint card while Doppio has not been on a ride page yet; then
  * the news card of the newest release, with its NEW badge while that release is unread. The page
- * lies on grey, its rows and the news card are white (KE-146).
+ * lies on grey, its rows and the news card are white by day (KE-146).
  */
 object HomeScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {

@@ -12,6 +12,7 @@ import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.FieldPair
 import com.alex.karoo.doppio.app.shell.IconLead
 import com.alex.karoo.doppio.app.shell.IconLeads
+import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.VoiceCard
 import com.alex.karoo.doppio.app.shell.ZoneRowSpec
 import com.alex.karoo.doppio.app.shell.ZoneRows
@@ -210,6 +211,15 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
             picture = (e.picture ?: error("$where.${id.id} has no picture")).ref(),
             name = parts.title,
             examples = parts.lines,
+            selected = flag(e.selected, "selected"),
+            spoken = spoken,
+        )
+        "night" -> NightCard(
+            id, rect, e.fixed,
+            picture = (e.picture ?: error("$where.${id.id} has no picture")).ref(),
+            name = parts.title,
+            line = parts.sub,
+            label = parts.lines.single(),
             selected = flag(e.selected, "selected"),
             spoken = spoken,
         )

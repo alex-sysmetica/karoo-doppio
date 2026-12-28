@@ -68,6 +68,9 @@ import timber.log.Timber
  *   read the recording's languages whatever the emulator's language and time zone.
  * - The Debug page's switch is set to remember the first run (through `DebugTools`): a cold start
  *   then keeps the opened records, and `debug__fresh` shows the recording's stand-in.
+ * - The pages go with the emulator's night mode unless the state sets its own pick, here and in
+ *   the shots of `check`, as the demo ride is active there (`DemoFeed`): `adb shell cmd uimode
+ *   night no` for a state by day.
  *
  * ## `check`
  *

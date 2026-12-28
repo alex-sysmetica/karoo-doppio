@@ -1,10 +1,14 @@
 package com.alex.karoo.doppio.app.ui
 
 import android.graphics.Bitmap
+import android.graphics.BlendMode
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
+import android.os.Build
 import android.util.Log
 import com.alex.karoo.doppio.app.BuildConfig
 import com.alex.karoo.doppio.app.core.home.HomeFrame
@@ -31,6 +35,10 @@ import kotlin.random.Random
  * Register it under `PictureIds.HOME`, once a process. Its parts are `pic_home_ground`, as large as
  * the picture, the pages and their table, the raw resource `pic_home_art` ([HomeArt]), and
  * `pic_home_rider_<colour>` per rider colour; only the shown colour's rider is opened.
+ *
+ * At night the parts are the night's, and the table names what only the night draws: the light a
+ * city leaves in the sky behind it, and the bike's lights in `pic_home_lights`, the beam in front
+ * and the radar's red behind (KE-176). The ride itself is the same.
  *
  * The world is made, and its opening planned, in [open], off the main thread; after that only
  * [advance] plans, on the main thread, as much as the road moved. In the background the ride only
@@ -129,18 +137,20 @@ class HomeRide(
         val rider = parts.bitmap("${NAME}_rider_$colour") ?: return null
         val art = HomeArt.parse(parts.text("${NAME}_art") ?: return null)
         val ground = parts.bitmap("${NAME}_ground") ?: return null
+        val night = art.night?.let { Night(it, parts.bitmap("${NAME}_lights") ?: return null) }
         val pages = art.pages.map {
             if (it.pack != null) null else parts.bitmap("${NAME}_${it.name}") ?: return null
         }
+        val names = art.pages.filter { it.pack != null }.associate { it.pack to it.name }
         val opened = HomePacks(
             names = art.pages.map { it.pack.orEmpty() },
             loader = LOADER,
-            load = { parts.bitmap("${NAME}_pack_$it") },
+            load = { parts.bitmap("${NAME}_${names[it]}") },
             // Its pixels go now, not at some later collection; a frame being shown holds its own.
             release = Bitmap::recycle,
             failed = { name, e -> Log.w(TAG, "The Home ride goes on without $name", e) },
         )
-        return Stage(worldMade(), art, pages, opened, ground, rider).also {
+        return Stage(worldMade(), art, pages, opened, ground, rider, night).also {
             packs = WeakReference(opened)
         }
     }
@@ -169,10 +179,22 @@ class HomeRide(
         val packs: HomePacks<Bitmap>,
         val ground: Bitmap,
         val rider: Bitmap,
+        val night: Night?,
     ) : MotionStage {
-        private val frame = HomeFrame(world)
+        private val frame = HomeFrame(world, night?.art?.reach ?: 0)
         private val cells = art.byId(world.spec)
         private val land = world.spec.land
+
+        /**
+         * By a piece's id: the middle of a skyline ([HomeArt.middleOf]), which lights the sky behind
+         * it; not a number for any other piece. By day `null`.
+         */
+        private val skylines = night?.let { n ->
+            DoubleArray(world.spec.pieces.size) {
+                val p = world.spec.pieces[it]
+                if (p.key.startsWith(n.art.glow.behind)) HomeArt.middleOf(p) else Double.NaN
+            }
+        }
         private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
         private val fading = Paint(Paint.FILTER_BITMAP_FLAG)
         private val from = Rect()
@@ -204,6 +226,7 @@ class HomeRide(
                     }
                     else -> {
                         val x = snapped(it.x)
+                        glow(canvas, it, x)
                         piece(canvas, it.frame, x, it.y, it.z, it.flip)
                         val dx = x - it.x
                         it.rotors?.let { rs ->
@@ -257,6 +280,17 @@ class HomeRide(
         private fun depthOf(y: Double, size: Int): Int =
             (2 * y + 1 - land.horizon).toInt().coerceIn(0, size - 1)
 
+        /** The light [it] leaves in the sky behind it at [x], when it is a city's skyline. */
+        private fun glow(canvas: Canvas, it: HomeFrame.Item, x: Double) {
+            val lights = skylines ?: return
+            val glow = night?.art?.glow ?: return
+            val middle = if (it.keyId >= 0) lights[it.keyId] else Double.NaN
+            // Not before the city itself: a light alone would have no reason.
+            if (middle.isNaN() || cellOf(it.frame, it.z)?.let(::pageOf) == null) return
+            val c = HomeArt.pick(glow.cells, Math.round(it.z * 1000).toInt())
+            cell(canvas, c, x + middle * it.z, glow.ground, it.z, false, paint)
+        }
+
         /** A piece with its origin at ([x], [y]), [y] its ground line, at scale [z]. */
         @Suppress("LongParameterList")
         private fun piece(
@@ -268,7 +302,19 @@ class HomeRide(
             flip: Boolean,
             with: Paint = paint,
         ) {
-            val c = cellOf(id, z) ?: return
+            cell(canvas, cellOf(id, z) ?: return, x, y, z, flip, with)
+        }
+
+        @Suppress("LongParameterList")
+        private fun cell(
+            canvas: Canvas,
+            c: HomeArt.Cell,
+            x: Double,
+            y: Double,
+            z: Double,
+            flip: Boolean,
+            with: Paint,
+        ) {
             val page = pageOf(c) ?: return
             val s = z * 1000 / c.zc
             val left = (x - c.ox * s).toFloat()
@@ -306,7 +352,9 @@ class HomeRide(
             canvas.restoreToCount(save)
         }
 
+        /** The rider, at night in the light of the bike. */
         private fun drawRider(canvas: Canvas, x: Float, foot: Float) {
+            night?.drawUnder(canvas)
             val r = art.rider
             val f = (turn * r.frames).toInt() % r.frames
             val ax = f % r.cols * r.w
@@ -314,7 +362,35 @@ class HomeRide(
             from.set(ax, ay, ax + r.w, ay + r.h)
             to.set(x, foot - r.h, x + r.w, foot)
             canvas.drawBitmap(rider, from, to, paint)
+            night?.drawOver(canvas)
         }
+    }
+
+    /**
+     * What only the night draws round the rider. Under the rider: the lamp's beam on the road and
+     * on all that stands in it, the haze in front of the lamp and the radar's red behind. Over the
+     * rider: the red on the back and on the rear tyre. The bike stays where it is on the picture,
+     * so its lights do too.
+     */
+    private class Night(val art: HomeArt.Night, lights: Bitmap) {
+        private val beam = Light(art.beam, lights, beamPaint())
+        private val under = Light(art.under, lights, Paint(Paint.FILTER_BITMAP_FLAG))
+        private val over = Light(art.over, lights, Paint(Paint.FILTER_BITMAP_FLAG))
+
+        fun drawUnder(canvas: Canvas) {
+            beam.draw(canvas)
+            under.draw(canvas)
+        }
+
+        fun drawOver(canvas: Canvas) = over.draw(canvas)
+    }
+
+    /** One light of the bike, cut from the picture [lights] and drawn at its place. */
+    private class Light(at: HomeArt.Light, val lights: Bitmap, val paint: Paint) {
+        private val from = Rect(at.x, at.y, at.x + at.w, at.y + at.h)
+        private val to = Rect(at.left, at.top, at.left + at.w, at.top + at.h)
+
+        fun draw(canvas: Canvas) = canvas.drawBitmap(lights, from, to, paint)
     }
 
     /**
@@ -372,5 +448,23 @@ class HomeRide(
                 priority = Thread.MIN_PRIORITY + 1
             }
         }.apply { allowCoreThreadTimeOut(true) }
+
+        /** How much of the beam's grey is added to the scene where there is no colour dodge. */
+        const val ADDED_BEAM = 112
+
+        /**
+         * The beam brightens what is there by how light it is, up to twice: a lane mark or a post
+         * flashes up as it passes, the dark stays dark. Colour dodge does that, from Android 10.
+         * On an older one the beam's grey is added instead: the road is as light, 2 to 3 levels
+         * off, only the marks flash less.
+         */
+        fun beamPaint() = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                blendMode = BlendMode.COLOR_DODGE
+            } else {
+                xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
+                alpha = ADDED_BEAM
+            }
+        }
     }
 }

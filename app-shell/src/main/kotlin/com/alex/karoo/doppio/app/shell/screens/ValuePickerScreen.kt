@@ -6,7 +6,6 @@ import com.alex.karoo.doppio.app.core.catalogue.Sample
 import com.alex.karoo.doppio.app.core.catalogue.ValueDef
 import com.alex.karoo.doppio.app.core.field.ColourRole
 import com.alex.karoo.doppio.app.core.field.Layout
-import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.BaselineIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.HeaderIconsGen
 import com.alex.karoo.doppio.app.core.field.gen.IconChoicesGen
@@ -23,7 +22,6 @@ import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
-import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.IconLead
@@ -150,7 +148,7 @@ object ValuePickerScreen : Screen<BuildCtx> {
         val currentDef: ValueDef? = current?.let { ctx.catalogue.byId(it) }?.takeIf { it.offered }
 
         private val style = ctx.style
-        private val palette = FieldAssembler.palette(style, Theme.LIGHT)
+        private val palette = Samples.palette(ctx)
         private val ink = if (role == PickRole.MAIN) ColourRole.MainIcon else ColourRole.Secondary
 
         /** The options of [values], the items of [group], group [g] of the whole list. */

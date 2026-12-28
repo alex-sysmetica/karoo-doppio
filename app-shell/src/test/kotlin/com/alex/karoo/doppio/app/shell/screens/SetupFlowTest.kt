@@ -62,8 +62,8 @@ class SetupFlowTest {
     }
 
     @Test
-    fun theCupComesAfterTheKitAndMainSizeAndLongNamesOnlyAfterABaselineCup() {
-        assertEquals(Route(ScreenId.SETUP1), next(ScreenId.TINT, BASELINE, voiced = false))
+    fun theCupComesAfterTheNightAndMainSizeAndLongNamesOnlyAfterABaselineCup() {
+        assertEquals(Route(ScreenId.SETUP1), next(ScreenId.NIGHT, BASELINE, voiced = false))
         assertEquals(Route(ScreenId.SETUP_SIZE), next(ScreenId.SETUP1, BASELINE))
         assertEquals(Route(ScreenId.SETUP_FONT), next(ScreenId.SETUP1, HEADER))
         assertEquals(Route(ScreenId.SETUP_FONT), next(ScreenId.SETUP_SIZE, BASELINE))
@@ -75,52 +75,55 @@ class SetupFlowTest {
     }
 
     /**
-     * Six dots until the cup; from the cup on, eight for a Baseline style and six for a Header
+     * Seven dots until the cup; from the cup on, nine for a Baseline style and seven for a Header
      * one. Where the Baseline pages are not counted, their places are in [Dots.gone], as is the
-     * voice's, the third, in a language with one voice (KE-189).
+     * voice's, the fourth, in a language with one voice (KE-189).
      */
     @Test
     fun theDotsCountTheBaselinePagesFromTheCupOnForBaselineOnly() {
-        val six = listOf(6, 2, 4, 6)
-        val eight = listOf(8, 2)
-        assertEquals(listOf(0) + six, dots(ScreenId.LANG, BASELINE, voiced = false))
-        assertEquals(listOf(1) + six, dots(ScreenId.TINT, BASELINE, voiced = false))
-        assertEquals(listOf(1) + six, dots(ScreenId.TINT, HEADER, voiced = false))
-        assertEquals(listOf(2) + eight, dots(ScreenId.SETUP1, BASELINE, voiced = false))
-        assertEquals(listOf(2) + six, dots(ScreenId.SETUP1, HEADER, voiced = false))
-        assertEquals(listOf(3) + eight, dots(ScreenId.SETUP_SIZE, BASELINE, voiced = false))
-        assertEquals(listOf(4) + eight, dots(ScreenId.SETUP_FONT, BASELINE, voiced = false))
-        assertEquals(listOf(3) + six, dots(ScreenId.SETUP_FONT, HEADER, voiced = false))
-        assertEquals(listOf(5) + eight, dots(ScreenId.SETUP2, BASELINE, voiced = false))
-        assertEquals(listOf(6) + eight, dots(ScreenId.SETUP_ZONES, BASELINE, voiced = false))
-        assertEquals(listOf(4) + six, dots(ScreenId.SETUP_ZONES, HEADER, voiced = false))
-        assertEquals(listOf(7) + eight, dots(ScreenId.DONE, BASELINE, voiced = false))
-        assertEquals(listOf(5) + six, dots(ScreenId.DONE, HEADER, voiced = false))
+        val seven = listOf(7, 3, 5, 7)
+        val nine = listOf(9, 3)
+        assertEquals(listOf(0) + seven, dots(ScreenId.LANG, BASELINE, voiced = false))
+        assertEquals(listOf(1) + seven, dots(ScreenId.TINT, BASELINE, voiced = false))
+        assertEquals(listOf(1) + seven, dots(ScreenId.TINT, HEADER, voiced = false))
+        assertEquals(listOf(2) + seven, dots(ScreenId.NIGHT, BASELINE, voiced = false))
+        assertEquals(listOf(3) + nine, dots(ScreenId.SETUP1, BASELINE, voiced = false))
+        assertEquals(listOf(3) + seven, dots(ScreenId.SETUP1, HEADER, voiced = false))
+        assertEquals(listOf(4) + nine, dots(ScreenId.SETUP_SIZE, BASELINE, voiced = false))
+        assertEquals(listOf(5) + nine, dots(ScreenId.SETUP_FONT, BASELINE, voiced = false))
+        assertEquals(listOf(4) + seven, dots(ScreenId.SETUP_FONT, HEADER, voiced = false))
+        assertEquals(listOf(6) + nine, dots(ScreenId.SETUP2, BASELINE, voiced = false))
+        assertEquals(listOf(7) + nine, dots(ScreenId.SETUP_ZONES, BASELINE, voiced = false))
+        assertEquals(listOf(5) + seven, dots(ScreenId.SETUP_ZONES, HEADER, voiced = false))
+        assertEquals(listOf(8) + nine, dots(ScreenId.DONE, BASELINE, voiced = false))
+        assertEquals(listOf(6) + seven, dots(ScreenId.DONE, HEADER, voiced = false))
     }
 
-    /** One dot more, the third, in a language with both voices (KE-189). */
+    /** One dot more, the fourth, in a language with both voices (KE-189). */
     @Test
     fun theDotsCountTheVoicePageInALanguageWithBothVoices() {
-        val seven = listOf(7, 4, 6)
-        val nine = listOf(9)
-        assertEquals(listOf(0) + seven, dots(ScreenId.LANG, BASELINE))
-        assertEquals(listOf(1) + seven, dots(ScreenId.TINT, HEADER))
-        assertEquals(listOf(2) + seven, dots(ScreenId.VOICE, BASELINE))
-        assertEquals(listOf(3) + nine, dots(ScreenId.SETUP1, BASELINE))
-        assertEquals(listOf(3) + seven, dots(ScreenId.SETUP1, HEADER))
-        assertEquals(listOf(4) + nine, dots(ScreenId.SETUP_SIZE, BASELINE))
-        assertEquals(listOf(8) + nine, dots(ScreenId.DONE, BASELINE))
-        assertEquals(listOf(6) + seven, dots(ScreenId.DONE, HEADER))
+        val eight = listOf(8, 5, 7)
+        val ten = listOf(10)
+        assertEquals(listOf(0) + eight, dots(ScreenId.LANG, BASELINE))
+        assertEquals(listOf(1) + eight, dots(ScreenId.TINT, HEADER))
+        assertEquals(listOf(2) + eight, dots(ScreenId.NIGHT, HEADER))
+        assertEquals(listOf(3) + eight, dots(ScreenId.VOICE, BASELINE))
+        assertEquals(listOf(4) + ten, dots(ScreenId.SETUP1, BASELINE))
+        assertEquals(listOf(4) + eight, dots(ScreenId.SETUP1, HEADER))
+        assertEquals(listOf(5) + ten, dots(ScreenId.SETUP_SIZE, BASELINE))
+        assertEquals(listOf(9) + ten, dots(ScreenId.DONE, BASELINE))
+        assertEquals(listOf(7) + eight, dots(ScreenId.DONE, HEADER))
     }
 
-    /** After the colour comes the voice where there are two, else the cup (KE-189). */
+    /** After the colour comes the night (KE-176), then the voice where there are two (KE-189). */
     @Test
-    fun theVoiceComesAfterTheColourInALanguageWithBothVoices() {
+    fun theNightComesAfterTheColourAndThenTheVoiceWhereThereAreTwo() {
         for (voiced in listOf(true, false)) {
             assertEquals(Route(ScreenId.TINT), next(ScreenId.LANG, BASELINE, voiced))
+            assertEquals(Route(ScreenId.NIGHT), next(ScreenId.TINT, BASELINE, voiced))
         }
-        assertEquals(Route(ScreenId.VOICE), next(ScreenId.TINT, BASELINE))
-        assertEquals(Route(ScreenId.SETUP1), next(ScreenId.TINT, BASELINE, voiced = false))
+        assertEquals(Route(ScreenId.VOICE), next(ScreenId.NIGHT, BASELINE))
+        assertEquals(Route(ScreenId.SETUP1), next(ScreenId.NIGHT, BASELINE, voiced = false))
         assertEquals(Route(ScreenId.SETUP1), next(ScreenId.VOICE, BASELINE))
     }
 

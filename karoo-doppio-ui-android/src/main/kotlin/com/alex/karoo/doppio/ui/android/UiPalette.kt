@@ -107,6 +107,9 @@ interface UiPalette {
     /** The inside of an empty tick circle. */
     val tickFill: Int
 
+    /** The line round the tile of a selected swatch; transparent: the tile has its fill alone. */
+    val swatchLine: Int
+
     /** The gap between a selected swatch and its ring. */
     val swatchGap: Int
 

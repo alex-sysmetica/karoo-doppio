@@ -54,7 +54,7 @@ class FirstRunFitTest {
     private companion object {
         const val VERSION = "appver"
 
-        /** The pages with the version between the pills: `voiceNew` has it over its heading. */
+        /** The pages with the version between the pills: two have it on top. */
         val FIRST_RUN = setOf(
             ScreenId.WELCOME,
             ScreenId.INTRO1,
@@ -63,6 +63,7 @@ class FirstRunFitTest {
             ScreenId.INTRO4,
             ScreenId.LANG,
             ScreenId.TINT,
+            ScreenId.NIGHT,
             ScreenId.VOICE,
             ScreenId.SETUP2,
             ScreenId.SETUP1,
@@ -70,7 +71,7 @@ class FirstRunFitTest {
             ScreenId.DONE,
         )
 
-        val ALL = FIRST_RUN + ScreenId.VOICE_NEW
+        val ALL = FIRST_RUN + ScreenId.NIGHT_NEW + ScreenId.VOICE_NEW
 
         /**
          * The pages that scroll in English: none. The language step fits since its rows are one

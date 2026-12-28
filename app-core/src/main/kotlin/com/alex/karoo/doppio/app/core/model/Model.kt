@@ -186,6 +186,10 @@ enum class Bold(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
  * [mechanicTexts] is the pick on How should Doppio talk?, and in Settings › Accessibility › How
  * Doppio talks: the app's texts in plain words, in place of the Italian café's, in a language
  * that has them (`StringTables.voices`, KE-189).
+ *
+ * [nightMode] is the pick on Light or dark app?, in the setup and in Settings: when the app's own
+ * pages are in night colours, Automatic until the rider picks another way; [nightIdle] is what
+ * Automatic does while no ride is active ([NightRule], KE-176).
  */
 data class AppSettings(
     val language: Lang? = null,
@@ -203,6 +207,8 @@ data class AppSettings(
     val debugLogs: Boolean = false,
     val longCities: Boolean = false,
     val mechanicTexts: Boolean = false,
+    val nightMode: NightMode = NightMode.AUTO,
+    val nightIdle: NightIdle = NightIdle.SUNSET,
 )
 
 /**
@@ -219,6 +225,7 @@ enum class CardColour { BLUE, PURPLE }
  * opened its page once (KE-113). Kept for the records that hold it: nothing reads or sets it
  * since the cards always carry the line saying what a tap does. [voiceAsked]: the rider has been
  * asked how Doppio talks, in the setup or after an update, and is not asked again (KE-189).
+ * [nightAsked]: the same for Light or dark app? (KE-176).
  */
 data class AppState(
     val introDone: Boolean = false,
@@ -227,6 +234,7 @@ data class AppState(
     val kitSeen: Boolean = false,
     val cardHelpSeen: Boolean = false,
     val voiceAsked: Boolean = false,
+    val nightAsked: Boolean = false,
 )
 
 /** Which value of a field a picker fills. */

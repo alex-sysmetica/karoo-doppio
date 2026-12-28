@@ -219,7 +219,7 @@ object PlanPaintLab {
         private fun cup(words: String, lang: String) {
             val w = PreviewCell.W
             val h = PreviewCell.H
-            val card = snap(w, h) { showEmptyCup(words, CardLook.CARD, 1f) }
+            val card = snap(w, h) { showEmptyCup(words, CardLook.CARD, Theme.LIGHT, 1f) }
             val edge = (0 until w).map { card.getPixel(it, 0) }
             // A dash is an opaque grey; between two dashes the row is the fill's light half pixel.
             val dash = edge.any { Color.alpha(it) == OPAQUE && Color.red(it) < GAP_ABOVE }
@@ -236,7 +236,7 @@ object PlanPaintLab {
             val off = (ink.min() + ink.max()) / 2.0 - w / 2.0
             check(abs(off) <= CENTRE_PX) { "$lang cup: the words are $off px off the centre" }
             save(card, "cup__$lang.png")
-            val bare = snap(w, h) { showEmptyCup(words, CardLook.BARE, 1f) }
+            val bare = snap(w, h) { showEmptyCup(words, CardLook.BARE, Theme.LIGHT, 1f) }
             check(Color.alpha(bare.getPixel(INSIDE, h / 2)) == 0) { "$lang bare cup: filled" }
             save(bare, "cup-bare__$lang.png")
             found += "$lang cup: dashed, filled on the card only, words ${"%.1f".format(off)} px " +

@@ -127,8 +127,9 @@ class ShellHost(
      *
      * [deps]: what its views draw with. A new one binds every attached view again, once, and only
      * after the picture of the page that leaves is taken: that page goes in its own look (KE-163).
+     * [still]: the pills and the ring are simply there, as they changed while nobody saw them.
      */
-    fun show(frame: ShellFrame<*>, deps: UiDeps = this.deps) {
+    fun show(frame: ShellFrame<*>, deps: UiDeps = this.deps, still: Boolean = false) {
         val old = this.frame
         val sameScreen = old != null && old.screen.id == frame.screen.id
         val fade = fadeNext && sameScreen && !dragging && !pillsStill
@@ -144,7 +145,8 @@ class ShellHost(
         if (!dragging && (!sameScreen || old.moved(frame))) touch.finger.letGo()
         movePage(old, frame, eased = sameScreen && !dragging && !reduceMotion)
         // The first frame's pills are simply there, as its page is.
-        place(frame, plan?.turn ?: PageTurn.NONE, still = old == null || pillsStill)
+        val turn = plan?.turn ?: PageTurn.NONE
+        place(frame, turn, still = still || old == null || pillsStill)
         plan?.let { motion.run(it, frame) }
         if (fade) motion.runFade()
         if (old != null && (!sameScreen || old.focus != frame.focus)) moveReader()

@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.app.core.model.CardColour
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
@@ -333,6 +334,23 @@ object RecordPlan {
             only(ScreenId.SETTINGS, ScreenId.CARD_COLOUR),
         ),
         State(
+            "night",
+            filled.copy(
+                app = filled.app.copy(nightMode = NightMode.DARK),
+                state = filled.state.copy(nightAsked = true),
+            ),
+            only(
+                ScreenId.HOME, ScreenId.SETTINGS, ScreenId.FIELDS, ScreenId.STYLE,
+                ScreenId.NIGHT, ScreenId.NIGHT_NEW, ScreenId.NIGHT_SET,
+            ),
+        ),
+        // Asked how Doppio talks before: Light or dark app? goes on to Home (KE-176)
+        State(
+            "voice_asked",
+            fresh.copy(state = fresh.state.copy(introDone = true, voiceAsked = true)),
+            only(ScreenId.NIGHT_NEW),
+        ),
+        State(
             "tap_set",
             filled.copy(
                 fields = filled.fields.mapIndexed { i, f ->
@@ -434,17 +452,17 @@ object RecordPlan {
             times(2, down, select, select) + select
 
     val WALKS: List<Walk> = listOf(
-        // ● alone: Let's roll, Next × 4, Next on the seven setup pages of Baseline's path (eight
+        // ● alone: Let's roll, Next × 4, Next on the eight setup pages of Baseline's path (nine
         // with the voices), Home
         Walk(
             "first_run", true, "fresh", Route(ScreenId.WELCOME),
-            times(13, select), ScreenId.HOME, voiced = times(14, select),
+            times(14, select), ScreenId.HOME, voiced = times(15, select),
         ),
         // On each setup page ▼ shows the ring, ● picks the choice and moves to Next, ● goes on;
         // Font takes ▼ to its Next; All set goes home. Baseline's path
         Walk(
             "first_run_picks", true, "fresh", Route(ScreenId.WELCOME),
-            firstRunPicks(4), ScreenId.HOME, voiced = firstRunPicks(5),
+            firstRunPicks(5), ScreenId.HOME, voiced = firstRunPicks(6),
         ),
         // Skip drops the introduction: Language is the whole stack, so ◀ closes Doppio
         Walk(
@@ -455,13 +473,13 @@ object RecordPlan {
         // ends on Home, as the rider is set up
         Walk(
             "show_tour", true, "intro_again", Route(ScreenId.SETTINGS),
-            times(7, down) + listOf(select, down, down, select, select, up, up, select),
+            times(8, down) + listOf(select, down, down, select, select, up, up, select),
             ScreenId.HOME,
         ),
         // Settings › Developer › Welcome setup › Show now, then ◀: the page is under it
         Walk(
             "show_setup", true, "intro_again", Route(ScreenId.SETTINGS),
-            times(7, down) + listOf(select) + times(4, down) + listOf(select, back),
+            times(8, down) + listOf(select) + times(4, down) + listOf(select, back),
             ScreenId.DEVELOPER,
         ),
         Walk(
@@ -483,6 +501,19 @@ object RecordPlan {
             times(3, down) + listOf(select, select, down, select, select),
             ScreenId.ACCESSIBILITY,
             voiced = times(4, down) + listOf(select, select, down, select, select),
+        ),
+        // Into the strip of Automatic and out with the last option; then a dark app, whose pick
+        // folds the strip and goes on to Next, How should Doppio talk?, its Home, and Home (KE-176)
+        Walk(
+            "night", true, "fresh", Route(ScreenId.NIGHT_NEW),
+            listOf(down, down, select, down, down, select, down, down, select, select) +
+                times(2, select),
+            ScreenId.HOME,
+        ),
+        // Its page in Settings: a pick stays there, Automatic opens its strip again
+        Walk(
+            "night_set", true, "fresh", Route(ScreenId.NIGHT_SET),
+            listOf(down, down, down, select, up, select, down, select, back, back), null,
         ),
         // The voice picked, then the other one, which Home then talks in; Next is under the ring
         Walk(
@@ -573,7 +604,7 @@ object RecordPlan {
         ),
         Walk(
             "card_colour", true, "fresh", Route(ScreenId.SETTINGS),
-            times(5, down) + listOf(select, down, select, back), ScreenId.SETTINGS,
+            times(6, down) + listOf(select, down, select, back), ScreenId.SETTINGS,
         ),
     )
 }

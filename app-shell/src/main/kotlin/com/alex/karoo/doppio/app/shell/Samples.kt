@@ -28,8 +28,8 @@ import java.time.ZoneOffset
 
 /**
  * What a screen shows of a field: the one place a screen gets a shot. Every shot goes through
- * [FieldAssembler], in the style the page is about ([BuildCtx.style]) and in the light palette
- * (the app has one theme), at the preview cell. Pure.
+ * [FieldAssembler], in the style the page is about ([BuildCtx.style]) and in the palette of the
+ * page it stands on (light, or dark at night), at the preview cell. Pure.
  *
  * Samples are fixed texts, so they count in metric units and in the zones of the examples:
  * 5 heart-rate zones and 7 power zones. Names and the field's own words are in the field-names
@@ -73,27 +73,27 @@ object Samples {
     fun demo(ctx: BuildCtx, d: DemoField, patch: StylePatch? = null): FieldShot = FieldShot(
         content = FieldAssembler.demo(d, assemble(ctx)),
         style = FieldAssembler.style(ctx.style.withOwn(patch), ctx.ui.app),
-        palette = light(ctx.style.withOwn(patch)),
+        palette = palette(ctx, ctx.style.withOwn(patch)),
         extra = d.extra,
     )
 
     /**
      * Zone chip [n] of [of] of [kind] alone, at [sizePx], with its number alone: an example of the
-     * zone colours of the style the page is about ([BuildCtx.style]), in the light palette, with
+     * zone colours of the style the page is about ([BuildCtx.style]), in the page's palette, with
      * the zone word of the field-names language.
      */
     fun chip(ctx: BuildCtx, kind: ZoneKind, n: Int, of: Int, sizePx: Int): ChipShot = ChipShot(
         zone = Second.Zone(n, of, kind, ctx.names.zoneWord, icon = null, live = true),
         sizePx = sizePx,
         meter = false,
-        palette = light(ctx.style),
+        palette = palette(ctx),
     )
 
-    /** The empty cup in [style]: the light palette, the words Empty cup. */
+    /** The empty cup in [style]: the page's palette, the words Empty cup. */
     fun emptyCup(ctx: BuildCtx, style: StyleSettings = ctx.style): FieldShot = FieldShot(
         content = null,
         style = FieldAssembler.style(style, ctx.ui.app),
-        palette = light(style),
+        palette = palette(ctx, style),
         emptyWords = ctx.t[StringIds.EMPTY_CUP],
     )
 
@@ -106,11 +106,12 @@ object Samples {
     ) = FieldShot(
         content = content,
         style = FieldAssembler.style(style, ctx.ui.app, all = ctx.ui.style, detail = detail),
-        palette = light(style),
+        palette = palette(ctx, style),
     )
 
-    private fun light(style: StyleSettings): PaletteSpec =
-        FieldAssembler.palette(style, Theme.LIGHT)
+    /** The colours of a field in [style] on a page of [ctx]: dark at night, as on the ride. */
+    fun palette(ctx: BuildCtx, style: StyleSettings = ctx.style): PaletteSpec =
+        FieldAssembler.palette(style, if (ctx.night) Theme.DARK else Theme.LIGHT)
 
     private fun assemble(ctx: BuildCtx) = AssembleCtx(
         units = METRIC,

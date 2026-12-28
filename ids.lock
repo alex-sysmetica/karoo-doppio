@@ -53,6 +53,12 @@ enum MainTone.muted
 enum MarkPlace.bottom # reserved: retired by KE-145 (every mark has one place), never reused
 enum MarkPlace.per_category # reserved: retired by KE-145 (every mark has one place), never reused
 enum MarkPlace.top # reserved: retired by KE-145 (every mark has one place), never reused
+enum NightIdle.dark
+enum NightIdle.light
+enum NightIdle.sunset
+enum NightMode.auto
+enum NightMode.dark
+enum NightMode.light
 enum SecondaryFont.narrow
 enum SecondaryFont.value
 enum SecondarySize.default
@@ -103,6 +109,8 @@ key doppio/app.fieldNamesEnglish
 key doppio/app.language
 key doppio/app.longCities
 key doppio/app.mechanicTexts
+key doppio/app.nightIdle
+key doppio/app.nightMode
 key doppio/app.reduceAnimation
 key doppio/app.setupEachTime
 key doppio/app.topButtonArrows
@@ -203,6 +211,7 @@ key doppio/state
 key doppio/state.cardHelpSeen
 key doppio/state.introDone
 key doppio/state.kitSeen
+key doppio/state.nightAsked
 key doppio/state.seenOnRide
 key doppio/state.voiceAsked
 key doppio/state.whatsNewSeen
@@ -234,6 +243,10 @@ key doppio/style.singleFields # reserved: a style setting for later
 key doppio/style.zoneColours
 key doppio/style.zoneMeter # reserved: retired by KE-202 (each Blend has its zone detail), never reused
 key doppio/style.zoneTint
+key doppio_runtime/place
+key doppio_runtime/place.lat
+key doppio_runtime/place.lng
+key doppio_runtime/place.zone
 key doppio_runtime/ride
 key doppio_runtime/ride.batteryPct
 key doppio_runtime/ride.boot
@@ -256,6 +269,9 @@ lang pl
 lang uk
 picture all_set
 picture home
+picture look_auto
+picture look_dark
+picture look_light
 picture menu_a
 picture menu_b
 picture step_1

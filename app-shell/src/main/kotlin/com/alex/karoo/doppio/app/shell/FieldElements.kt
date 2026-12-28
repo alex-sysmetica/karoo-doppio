@@ -16,6 +16,7 @@ import com.alex.karoo.doppio.ui.Tag
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TickAt
 import com.alex.karoo.doppio.ui.kit.Dims
+import com.alex.karoo.doppio.ui.kit.Heights
 import kotlin.math.ceil
 
 // The app's own elements. They keep the kit's element form: a data class that starts
@@ -173,7 +174,8 @@ data class FieldCard(
 
 /**
  * A card of a list with a full-width field over its two texts, as wide as the card less its padding
- * (KE-201), and a chevron beside the texts: it opens. [title] and [sub]: already split.
+ * (KE-201), and a chevron beside the texts: it opens. [title] and [sub]: already split. [tags]:
+ * under the texts, as on a [FieldCard] (KE-211).
  */
 data class WideFieldCard(
     override val id: ElementId,
@@ -183,6 +185,7 @@ data class WideFieldCard(
     val title: List<String>,
     val sub: List<String>,
     override val spoken: Spoken? = null,
+    val tags: List<Tag> = emptyList(),
 ) : Element {
     override fun at(rect: RectPx): Element = copy(rect = rect)
 
@@ -200,14 +203,17 @@ data class WideFieldCard(
         const val TEXTS_DOWN = 10.0
         const val LINES_GAP = 2.0
 
-        /** Under the second lines: 2 px less than round the field, as the letters end higher. */
+        /**
+         * Under the second lines and the tags: 2 px less than round the field, as the letters end
+         * higher. A tag has the room of a line round it ([Heights.TAG_LINE]).
+         */
         private const val BOTTOM = Dims.LIST_PAD - 2
 
-        /** The card's height with [titleLines] and [subLines] lines. */
-        fun height(titleLines: Int, subLines: Int): Double = ceil(
+        /** The card's height with [titleLines] and [subLines] lines and [tags] tags under them. */
+        fun height(titleLines: Int, subLines: Int, tags: Int = 0): Double = ceil(
             Dims.LIST_PAD + SpecialCell.H * SCALE + TEXTS_DOWN +
                 TextStyle.TITLE.pitchPx * titleLines + LINES_GAP +
-                TextStyle.SUB.pitchPx * subLines + BOTTOM,
+                TextStyle.SUB.pitchPx * subLines + Heights.tags(tags) + BOTTOM,
         )
     }
 }

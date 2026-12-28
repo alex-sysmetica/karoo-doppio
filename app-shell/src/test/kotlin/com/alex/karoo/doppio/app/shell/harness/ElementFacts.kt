@@ -87,7 +87,7 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
 private val PICTURED = setOf("illus", "illus.r", "step", "voice", "rider", "night")
 
 /** The types whose elements can have a tag. */
-private val TAGGED = setOf("row", "opt", "card", "democ")
+private val TAGGED = setOf("row", "opt", "card", "card.wide", "democ")
 
 /** The facts of an element of the app, in the fixture's words. */
 internal fun Element.facts(): Map<String, Any?> = when (this) {
@@ -164,7 +164,9 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
         title + sub + tags.map { it.text },
         "selected" to selected, "tagAt" to tags.firstOrNull()?.at,
     )
-    is WideFieldCard -> facts("card.wide", title + sub)
+    is WideFieldCard -> facts(
+        "card.wide", title + sub + tags.map { it.text }, "tagAt" to tags.firstOrNull()?.at,
+    )
     is KeyTabs -> facts("keytabs", emptyList(), "tabs" to Tabs(up, down))
     is NoticePreview -> facts(
         "notice", caption, "notice" to Triple(colour, selected, cards),

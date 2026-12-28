@@ -189,7 +189,7 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         )
         "card.wide" -> WideFieldCard(
             id, rect, e.fixed, shots.single(), title = parts.title, sub = parts.sub,
-            spoken = spoken,
+            spoken = spoken, tags = tags(e),
         )
         "sw" -> Swatch(
             id, rect, e.fixed, (e.swatch ?: error("$where.${id.id} has no swatch")).ref(),

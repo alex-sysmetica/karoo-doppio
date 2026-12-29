@@ -224,7 +224,7 @@ enum class Bold(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
  * one, another the next time (KE-177).
  *
  * [mechanicTexts] is the pick on How should Doppio talk?, and in Settings › Accessibility › How
- * Doppio talks: the app's texts in plain words, in place of the Italian café's, in a language
+ * Doppio talks: the app's texts in plain words, in place of the barista's, in a language
  * that has them (`StringTables.voices`, KE-189).
  *
  * [nightMode] is the pick on Light or dark app?, in the setup and in Settings: when the app's own

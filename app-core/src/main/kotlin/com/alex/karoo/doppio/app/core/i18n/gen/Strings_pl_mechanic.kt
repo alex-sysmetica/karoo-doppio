@@ -590,7 +590,7 @@ object StringsPlMechanic : Strings {
             "use_shared_style" to "Przywróć wspólny styl",
             "vam" to "VAM",
             "version_line" to "Wersja {0}",
-            "voice_cafe" to "Włoska kawiarnia",
+            "voice_cafe" to "Barista",
             "voice_desc" to "Jedna aplikacja, dwa sposoby mówienia.",
             "voice_example" to "„{0}”",
             "voice_heading" to "Jak ma mówić Doppio?",

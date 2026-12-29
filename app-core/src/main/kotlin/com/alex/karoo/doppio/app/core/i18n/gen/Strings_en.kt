@@ -589,7 +589,7 @@ object StringsEn : Strings {
             "use_shared_style" to "Use the style of all fields",
             "vam" to "VAM",
             "version_line" to "Version {0}",
-            "voice_cafe" to "Italian café",
+            "voice_cafe" to "Barista",
             "voice_desc" to "Same app, two ways of saying it.",
             "voice_example" to "“{0}”",
             "voice_heading" to "How should Doppio talk?",

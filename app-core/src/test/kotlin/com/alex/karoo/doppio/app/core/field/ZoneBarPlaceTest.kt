@@ -198,8 +198,13 @@ class ZoneBarPlaceTest {
         val (left, top, right, bottom) = checkNotNull(ZoneBars.box(often))
         val heart = checkNotNull(ZoneBars.box(bar(ZoneKind.HR, often = false)))
         assertEquals(at, heart[0] to heart[2], l to r)
-        val sizes = listOf(rarely, often).map { ZoneBars.number(it)?.size ?: 0.0 }
-        assertTrue("$at: the longer bar has as good a number $sizes", sizes[0] >= 0.85 * sizes[1])
+        // Where the rider is, the two fields are alike: the zone as wide, its number as large.
+        val beside = bar(ZoneKind.HR, often = false)
+        if (b - t == heart[3] - heart[1]) {
+            val (power, rate) = listOf(rarely, beside).map { ZoneBars.parts(it)[1] }
+            assertEquals(at, rate.r - rate.l, power.r - power.l, 1e-9)
+            assertEquals(at, ZoneBars.number(beside)?.size, ZoneBars.number(rarely)?.size)
+        }
         assertTrue("$at $right $r", r - right > 10)
         assertEquals(at, listOf(left, top, bottom), listOf(l, t, b))
         fun others(plan: FieldPlan) = plan.ops.filterNot { ZoneBars.role(it).isZone }

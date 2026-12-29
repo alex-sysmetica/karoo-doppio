@@ -39,8 +39,9 @@ internal data class BarBox(
  * parts move then when the rider comes into another zone. The bar itself does not, and nothing in
  * it follows from the setting Zone number.
  *
- * In a small bar ([BarBox.small]) the number comes first: equal parts must leave it nearly all of
- * its height, so that fields of half width beside each other have numbers of one size.
+ * In a small bar ([BarBox.small]) of the seven zones of power the rider's zone is as wide as one of
+ * heart rate in a bar of that length, and its number as high: the two fields beside each other are
+ * alike where the rider is.
  */
 internal class BarGeometry private constructor(
     val part: Double,
@@ -79,13 +80,16 @@ internal class BarGeometry private constructor(
         /** In equal parts the number gets lower, down to this height, before they are given up. */
         private const val LEAST_EQUAL = 13.0
 
-        /** In a small bar only down to this share of its full height. */
-        private const val NEARLY_ALL = 0.85
+        /** The zones of heart rate, whose parts a small bar with more of them takes after. */
+        private const val HEART_RATE = 5
+
+        /** From here on a zone's number has two digits. */
+        private const val TWO_DIGITS = 10
 
         /**
-         * The least width of the other zones beside a wider one: at [GAP], with a number of full
-         * height, then at [CLOSE_GAP], where the number gets lower too. The last is for a bar
-         * beside a small second value or a bold main one, which would have no number else.
+         * The least width of the other zones beside a wider one: at [GAP], then at [CLOSE_GAP],
+         * where the number gets lower. The last is for a bar beside a small second value or a bold
+         * main one, which would have no number else.
          */
         private const val GOOD_OTHERS = 7.7
         private val LEAST_OTHERS = listOf(5.0, 4.0)
@@ -121,11 +125,19 @@ internal class BarGeometry private constructor(
                 return BarGeometry(other(caps), gap, caps, own(caps))
             }
 
-            val even = equal()
-            if (even != null && (!small || even.caps!! >= NEARLY_ALL * most)) return even
+            /** The rider's zone as one of heart rate is in a bar of this length. */
+            fun asHeartRate(): BarGeometry? {
+                val heart = of(w, h, HEART_RATE, le)
+                val other = (w - (zones - 1) * GAP - heart.part) / (zones - 1)
+                val alike = heart.caps != null && heart.gap == GAP && heart.own == heart.part
+                return BarGeometry(other, GAP, heart.caps, heart.part)
+                    .takeIf { alike && other >= GOOD_OTHERS }
+            }
+
+            if (small && zones in HEART_RATE + 1 until TWO_DIGITS) asHeartRate()?.let { return it }
+            equal()?.let { return it }
             if (zones > 1) {
                 wider(GAP, GOOD_OTHERS, lowest = most)?.let { return it }
-                if (even != null) return even
                 for (least in LEAST_OTHERS) {
                     wider(CLOSE_GAP, least, LEAST_CAPS)?.let { return it }
                 }

@@ -6,7 +6,6 @@ import com.alex.karoo.doppio.app.core.field.colour.WHITE
 import com.alex.karoo.doppio.app.core.field.colour.ZoneChipColours
 import com.alex.karoo.doppio.app.core.field.colour.argb
 import com.alex.karoo.doppio.app.core.field.colour.contrast
-import com.alex.karoo.doppio.app.core.field.colour.inkOn
 import com.alex.karoo.doppio.app.core.field.colour.mix
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.core.model.ColourId
@@ -256,32 +255,32 @@ class FieldPaletteTest {
         "#92D1B5 #72A38D #000000",
         "#67BE98 #509477 #000000",
         "#3DAC7B #308660 #000000",
-        "#129A5E #0E7849 #000000",
+        "#129A5E #0E7849 #FFFFFF",
     )
     private val karooDark = listOf(
-        "#1E865C #176948 #000000",
+        "#1E845B #176747 #000000",
+        "#219064 #1A704E #000000",
         "#239D6C #1B7A54 #000000",
-        "#28B37B #1F8C60 #000000",
-        "#2DCA8B #239E6C #000000",
-        "#32E09A #27AF78 #000000",
+        "#26A975 #1E845B #000000",
+        "#29B57D #208D62 #FFFFFF",
     )
     private val greyLight = listOf(
         "#9D9D9D #7A7A7A #000000",
         "#979797 #767676 #000000",
         "#919191 #717171 #000000",
         "#8B8B8B #6C6C6C #000000",
-        "#858585 #686868 #000000",
+        "#858585 #686868 #FFFFFF",
     )
 
     private val greyDark = listOf(
-        "#767676 #5C5C5C #000000",
-        "#848484 #676767 #000000",
-        "#939393 #737373 #000000",
-        "#A1A1A1 #7E7E7E #000000",
-        "#B0B0B0 #898989 #000000",
+        "#757575 #5B5B5B #000000",
+        "#808080 #646464 #000000",
+        "#8A8A8A #6C6C6C #000000",
+        "#959595 #747474 #000000",
+        "#A0A0A0 #7D7D7D #FFFFFF",
     )
 
-    /** Zone 1 is the step nearest to the page, the top zone the colour itself. */
+    /** Zone 1 is the step nearest to the page, the top zone the colour or a darker one. */
     @Test
     fun shadesGoFromThePageToTheColour() {
         for (highlight in Highlight.entries) {
@@ -294,24 +293,26 @@ class FieldPaletteTest {
         }
     }
 
-    /** Zone 1 of every colour on black, its fill as a share of the colour (KE-206). */
+    private val offered = ColourTableGen.rows.filter { it.offered }.map { it.id }
+
+    /** Zone 1 of every colour on black, its fill as a share of the top zone (KE-206). */
     private val startsOnBlack = mapOf(
-        ColourIds.KAROO to "#1E865C",
-        ColourIds.NOIR to "#999999",
-        ColourIds.MINT to "#048289",
-        ColourIds.FOREST to "#627E43",
-        ColourIds.BLUEBERRY to "#4379A5",
+        ColourIds.KAROO to "#1E845B",
+        ColourIds.NOIR to "#757575",
+        ColourIds.MINT to "#048188",
+        ColourIds.FOREST to "#617E43",
+        ColourIds.BLUEBERRY to "#437AA6",
         ColourIds.COBALT to "#2750AB",
         ColourIds.LAVENDER to "#6F4BAB",
         ColourIds.RASPBERRY to "#AB376D",
         ColourIds.CHERRY to "#AB303A",
-        ColourIds.PUMPKIN to "#B55E12",
-        ColourIds.HONEY to "#997406",
-        ColourIds.DOPPIO to "#9C6948",
+        ColourIds.PUMPKIN to "#B55F13",
+        ColourIds.HONEY to "#937006",
+        ColourIds.DOPPIO to "#9D6A49",
     )
 
     /**
-     * On black zone 1 has 60 percent of the colour, or as much as its black label needs. The four
+     * On black zone 1 has 60 percent of the top zone, or as much as its black label needs. The four
      * colours that would need more than 75 have 67: their zones differ, their label is fainter.
      */
     @Test
@@ -322,7 +323,6 @@ class FieldPaletteTest {
             ColourIds.RASPBERRY,
             ColourIds.CHERRY,
         )
-        val offered = ColourTableGen.rows.filter { it.offered }.map { it.id }
         assertEquals(offered.toSet(), startsOnBlack.keys)
         for ((colour, first) in startsOnBlack) {
             val fill = palette(Theme.DARK, colour).hex(ColourRole.ZoneFill(1, 5, ZoneKind.HR))
@@ -333,23 +333,79 @@ class FieldPaletteTest {
         }
     }
 
+    /** The last zones of a rider with so many: those the Karoo has in red and purple. */
+    private val lastZones = mapOf(
+        1 to emptySet(),
+        2 to setOf(2),
+        3 to setOf(3),
+        4 to setOf(4),
+        5 to setOf(5),
+        6 to setOf(5, 6),
+        7 to setOf(6, 7),
+        9 to setOf(6, 7, 8, 9),
+    )
+
     /**
-     * The label is black in every zone, on black and on white. Noir's zones on white are nearly
-     * black themselves: there it is black or white, whichever reads better.
+     * The label is white in the last zones and black in all others, whatever the colours and the
+     * page, and reads on every one of them. On Highlight's grey as well.
      */
     @Test
-    fun theLabelIsBlackInEveryZone() {
-        val modes = listOf(ZoneColours.SHADES, ZoneColours.ONE)
-        for (colour in startsOnBlack.keys) for (theme in Theme.entries) for (mode in modes) {
-            for (of in 1..7) for (n in 1..of) {
-                val palette = palette(theme, colour, zones = mode)
-                val fill = argb(palette.hex(ColourRole.ZoneFill(n, of, ZoneKind.POWER)))
-                val noirOnWhite = colour == ColourIds.NOIR && theme == Theme.LIGHT
-                val expected = if (noirOnWhite) inkOn(fill) else BLACK
+    fun theLabelIsWhiteInTheLastZonesAlone() {
+        val tints = offered.map { it to ZoneTint.ALWAYS_COLOUR } +
+            (ColourIds.KAROO to ZoneTint.FOLLOW_HIGHLIGHT)
+        for ((colour, tint) in tints) for (theme in Theme.entries) {
+            for (mode in ZoneColours.entries) for ((of, last) in lastZones) for (n in 1..of) {
+                val palette = palette(theme, colour, zones = mode, tint = tint)
+                val at = "$colour $tint $theme $mode $n of $of"
                 val ink = argb(palette.hex(ColourRole.ZoneInk(n, of, ZoneKind.POWER)))
-                assertEquals("$colour $theme $mode $n of $of", expected, ink)
+                assertEquals(at, if (n in last) WHITE else BLACK, ink)
+                val reads = contrast(
+                    argb(palette.hex(ColourRole.ZoneFill(n, of, ZoneKind.POWER))), ink,
+                )
+                val least = if (n !in last) 2.8 else if (theme == Theme.LIGHT) 3.1 else 2.6
+                assertTrue("$at reads $reads", reads >= least)
             }
         }
+    }
+
+    /**
+     * Where white does not read on the last zones the whole colour is darker, and by no more than
+     * that. Noir on white is a dark grey for its black labels instead.
+     */
+    @Test
+    fun onlyTheColoursTooBrightForWhiteAreDarker() {
+        val darker = Theme.entries.associateWith { theme ->
+            offered.filter { colour ->
+                val row = checkNotNull(ColourTableGen.byId(colour))
+                val own = argb(if (theme == Theme.LIGHT) row.light else row.dark)
+                val palette = palette(theme, colour)
+                val top = argb(palette.hex(ColourRole.ZoneFill(7, 7, ZoneKind.POWER)))
+                val hardest = if (theme == Theme.LIGHT) 6 else 7
+                val fill = argb(palette.hex(ColourRole.ZoneFill(hardest, 7, ZoneKind.POWER)))
+                val least = if (theme == Theme.LIGHT) 3.1 else 2.6
+                val spare = contrast(fill, WHITE) - least
+                if (top != own && colour != ColourIds.NOIR) {
+                    assertTrue("$colour $theme $spare", spare < 0.08)
+                }
+                top != own
+            }
+        }
+        assertEquals(
+            listOf(ColourIds.KAROO, ColourIds.NOIR, ColourIds.HONEY), darker[Theme.LIGHT],
+        )
+        val bright = setOf(
+            ColourIds.COBALT, ColourIds.LAVENDER, ColourIds.RASPBERRY, ColourIds.CHERRY,
+        )
+        assertEquals(offered.toSet() - bright, darker.getValue(Theme.DARK).toSet())
+        // Under One colour the zone with the white label is the colour itself, not a paler shade.
+        val one = palette(Theme.LIGHT, ColourIds.HONEY, zones = ZoneColours.ONE).zones(7)
+        assertEquals(setOf("#B18E00"), one.map { it.take(7) }.toSet())
+        fun ends(theme: Theme) = palette(theme, ColourIds.NOIR).zones(7).map { it.take(7) }
+            .let { it.first() to it.last() }
+        assertEquals("#B7B7B7" to "#5C5C5C", ends(Theme.LIGHT))
+        assertEquals("#757575" to "#9E9E9E", ends(Theme.DARK))
+        // A single zone has a black label: nothing makes its colour darker.
+        assertEquals("#FFFFFF", palette(Theme.DARK, ColourIds.NOIR).zones(1).single().take(7))
     }
 
     /** Follow highlight: the second value's colour, so grey under Highlight Main only. */
@@ -357,6 +413,8 @@ class FieldPaletteTest {
     fun theZoneTintSaysWhatTheZonesStartFrom() {
         fun zones(theme: Theme, highlight: Highlight, tint: ZoneTint, mode: ZoneColours) =
             palette(theme, highlight = highlight, zones = mode, tint = tint).zones(5)
+
+        fun one(last: String) = List(4) { last.replace("#FFFFFF", "#000000") } + last
 
         val follow = ZoneTint.FOLLOW_HIGHLIGHT
         val shades = ZoneColours.SHADES
@@ -370,11 +428,11 @@ class FieldPaletteTest {
             val light = theme == Theme.LIGHT
             val colour = if (light) karooLight.last() else karooDark.last()
             val grey = if (light) greyLight.last() else greyDark.last()
-            assertEquals(List(5) { grey }, zones(theme, Highlight.MAIN, follow, one))
-            assertEquals(List(5) { colour }, zones(theme, Highlight.SECONDARY, follow, one))
+            assertEquals(one(grey), zones(theme, Highlight.MAIN, follow, one))
+            assertEquals(one(colour), zones(theme, Highlight.SECONDARY, follow, one))
             for (highlight in Highlight.entries) {
                 val always = zones(theme, highlight, ZoneTint.ALWAYS_COLOUR, one)
-                assertEquals(List(5) { colour }, always)
+                assertEquals(one(colour), always)
             }
         }
     }
@@ -423,18 +481,18 @@ class FieldPaletteTest {
         val palette = palette(Theme.LIGHT, zones = ZoneColours.KAROO)
         assertEquals(karooZones + karooZones[6] + karooZones[6], palette.zones(9))
         val shades = palette(Theme.LIGHT).zones(9)
-        assertEquals("#A7DAC3 #82AA98 #000000", shades[1])
-        assertEquals(listOf(karooLight.first(), karooLight.last()), listOf(shades[0], shades[8]))
+        assertEquals("#A6CFBD #81A193 #000000", shades[1])
+        assertEquals("#0F7E4D #0C623C #FFFFFF", shades[8])
     }
 
-    /** One zone: the shade mixes by nothing, so it is the colour. */
+    /** One zone: the shade mixes by nothing and no label is white, so it is the colour. */
     @Test
     fun oneZoneIsTheColourItself() {
         val follow = ZoneTint.FOLLOW_HIGHLIGHT
-        assertEquals(listOf(karooLight.last()), palette(Theme.LIGHT).zones(1))
-        assertEquals(listOf(karooDark.last()), palette(Theme.DARK).zones(1))
-        assertEquals(listOf(greyLight.last()), palette(Theme.LIGHT, tint = follow).zones(1))
-        assertEquals(listOf(greyDark.last()), palette(Theme.DARK, tint = follow).zones(1))
+        assertEquals(listOf("#129A5E #0E7849 #000000"), palette(Theme.LIGHT).zones(1))
+        assertEquals(listOf("#32E09A #27AF78 #000000"), palette(Theme.DARK).zones(1))
+        assertEquals(listOf("#858585 #686868 #000000"), palette(Theme.LIGHT, tint = follow).zones(1))
+        assertEquals(listOf("#B0B0B0 #898989 #000000"), palette(Theme.DARK, tint = follow).zones(1))
     }
 
     /** No live zone is out of range, but a colour must never be what fails a frame. */
@@ -459,38 +517,24 @@ class FieldPaletteTest {
     fun theRestOfTheRidersZoneIsItsColourDimmed() {
         val follow = ZoneTint.FOLLOW_HIGHLIGHT
         val light = mapOf(
-            palette(Theme.LIGHT) to listOf("#F2F9F6", "#CBE9DB", "#BEE3D3", "#90D0B4", "#67BE98"),
+            palette(Theme.LIGHT) to listOf("#F2F9F6", "#CBE9DB", "#BEE3D3", "#90D0B4", "#5BB990"),
             palette(Theme.LIGHT, ColourIds.NOIR) to
-                listOf("#E7E7E7", "#B1B1B1", "#7D7D7D", "#4D4D4D", "#333333"),
+                listOf("#E6E6E6", "#CBCBCB", "#B1B1B1", "#969696", "#7D7D7D"),
             palette(Theme.LIGHT, ColourIds.COBALT) to
                 listOf("#E5EDF9", "#CCDCF4", "#98B8E9", "#6697DE", "#3B78D5"),
             palette(Theme.LIGHT, tint = follow) to
-                listOf("#C7C7C7", "#C0C0C0", "#B9B9B9", "#B2B2B2", "#ABABAB"),
+                listOf("#C7C7C7", "#C0C0C0", "#B9B9B9", "#B2B2B2", "#9D9D9D"),
         )
         val dark = mapOf(
-            palette(Theme.DARK) to listOf("#196F4C", "#1B7752", "#1F8A5F", "#239E6C", "#28B17A"),
+            palette(Theme.DARK) to listOf("#196C4B", "#186B4A", "#1B7752", "#1D8059", "#239A6A"),
             palette(Theme.DARK, ColourIds.NOIR) to
-                listOf("#747474", "#8C8C8C", "#A1A1A1", "#B6B6B6", "#CCCCCC"),
+                listOf("#606060", "#5E5E5E", "#676767", "#707070", "#868686"),
             palette(Theme.DARK, ColourIds.COBALT) to
                 listOf("#1F4089", "#244A9D", "#2751AD", "#2C5BC2", "#2B59BD"),
             palette(Theme.DARK, tint = follow) to
-                listOf("#616161", "#636363", "#707070", "#7C7C7C", "#898989"),
+                listOf("#606060", "#5F5F5F", "#686868", "#717171", "#888888"),
         )
         for ((palette, rests) in light + dark) assertEquals(rests, palette.rests())
-    }
-
-    /** On white the edge is the chip's rim; on black the zone stands out without one. */
-    @Test
-    fun theEdgeOfTheRidersZoneIsOnWhiteAlone() {
-        for (colour in listOf(ColourIds.KAROO, ColourIds.NOIR, ColourIds.COBALT)) {
-            for (mode in ZoneColours.entries) for (n in 1..7) {
-                val edge = ColourRole.ZoneEdge(n, 7, ZoneKind.POWER)
-                val rim = ColourRole.ZoneRim(n, 7, ZoneKind.POWER)
-                val light = palette(Theme.LIGHT, colour, zones = mode)
-                assertEquals(light.hex(rim), light.hex(edge))
-                assertEquals(Fill.Solid(0), palette(Theme.DARK, colour, zones = mode).fill(edge))
-            }
-        }
     }
 
     /** A colour on its way in or out is the same colour, as far as it is there. */
@@ -505,15 +549,12 @@ class FieldPaletteTest {
             assertEquals(0x7F, half ushr 24)
             assertEquals(whole and 0xFFFFFF, half and 0xFFFFFF)
         }
-        val none = ColourRole.ZoneEdge(2, 5, ZoneKind.HR)
-        val dark = palette(Theme.DARK, ColourIds.COBALT)
-        assertEquals(Fill.Solid(0), dark.fill(ColourRole.Faded(none, 50)))
     }
 
     /** The empty zones and the line of the average are grey, whatever the rider picks. */
     @Test
     fun theEmptyZonesAndTheAverageAreGreyUnderEverySetting() {
-        for (colour in startsOnBlack.keys) for (highlight in Highlight.entries) {
+        for (colour in offered) for (highlight in Highlight.entries) {
             for (mode in ZoneColours.entries) for (tint in ZoneTint.entries) {
                 val light = palette(Theme.LIGHT, colour, highlight, mode, tint)
                 val dark = palette(Theme.DARK, colour, highlight, mode, tint)
@@ -527,13 +568,12 @@ class FieldPaletteTest {
 
     /**
      * In every colour the fill and the rest of a zone can be told apart, the number reads on both
-     * and the rest is no part of the page. The dark colours on black, whose number is faint on the
-     * fill already, are the least of it.
+     * and the rest is no part of the page. A white number on white is the least of it, then the dark
+     * colours on black, whose number is faint on the fill already.
      */
     @Test
     fun theNumberReadsOnTheRestAndTheRestIsNotTheFill() {
-        val colours = startsOnBlack.keys
-        val tints = colours.map { it to ZoneTint.ALWAYS_COLOUR } +
+        val tints = offered.map { it to ZoneTint.ALWAYS_COLOUR } +
             (ColourIds.KAROO to ZoneTint.FOLLOW_HIGHLIGHT)
         val ways = Theme.entries.flatMap { theme -> ZoneColours.entries.map { theme to it } }
         for ((colour, tint) in tints) for ((theme, mode) in ways) {
@@ -549,7 +589,9 @@ class FieldPaletteTest {
                 val apart = contrast(fill, rest)
                 assertTrue("$at apart $apart", apart >= if (page == WHITE) 1.1 else 1.3)
                 val reads = contrast(ink, rest)
-                assertTrue("$at reads $reads", reads >= if (page == WHITE) 3.0 else 2.1)
+                // A white number on white is the faintest: the rest there is paler than the fill.
+                val least = if (page == BLACK) 2.1 else if (ink == WHITE) 2.0 else 3.0
+                assertTrue("$at reads $reads", reads >= least)
                 assertTrue("$at page", contrast(rest, page) >= if (page == WHITE) 1.03 else 2.1)
             }
         }

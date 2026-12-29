@@ -74,8 +74,6 @@ data class PlacedCard(
  * - [Box.alpha] below 1 dims a box.
  * - [Box.upTo] paints a box left of that x alone, a whole px, its round corners as they are: how
  *   far the rider is through a zone. `null`: the whole box.
- * - [Box.line] above 0 draws the outline of a box alone, that many px wide, its middle on the
- *   box's edges.
  * - [Icon] is the icon [Icon.id] in a square of [Icon.box] px with its top-left corner at
  *   ([Icon.x], [Icon.y]).
  * - A `when` over `DrawOp` exists only in `:app-field`. Other modules compare plans as data.
@@ -112,7 +110,6 @@ sealed interface DrawOp {
         val role: ColourRole,
         val alpha: Double = 1.0,
         val upTo: Double? = null,
-        val line: Double = 0.0,
     ) : DrawOp
 
     /** The compact slash, and the slanted shapes of a [RowSign]. */
@@ -196,9 +193,6 @@ sealed interface ColourRole {
     /** A zone bar (KE-206): what is still to come of the rider's zone. */
     data class ZoneRest(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
 
-    /** The edge of the rider's zone in a bar. Transparent in the dark theme. */
-    data class ZoneEdge(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
-
     /** A zone above the rider's in a bar, and every zone while there is no number. */
     data object ZoneOff : ColourRole
 
@@ -217,8 +211,8 @@ sealed interface ColourRole {
 internal val ColourRole.isZone: Boolean
     get() = this is ColourRole.ZoneFill || this is ColourRole.ZoneRim ||
         this is ColourRole.ZoneInk || this is ColourRole.ZoneRest ||
-        this is ColourRole.ZoneEdge || this == ColourRole.ZoneOff ||
-        this == ColourRole.ZoneAverage || this is ColourRole.Faded && role.isZone
+        this == ColourRole.ZoneOff || this == ColourRole.ZoneAverage ||
+        this is ColourRole.Faded && role.isZone
 
 /**
  * What a role resolves to. Only [Solid] exists in 1.0.0; a gradient case is reserved. Readers

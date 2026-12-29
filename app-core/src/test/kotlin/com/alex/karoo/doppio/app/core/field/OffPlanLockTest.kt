@@ -170,7 +170,6 @@ class OffPlanLockTest {
                 append("|B ").d(op.l).d(op.t).d(op.r).d(op.b).d(op.radius)
                     .role(op.role).d(op.alpha)
                 if (op.upTo != null) append("u ").d(op.upTo)
-                if (op.line != 0.0) append("o ").d(op.line)
             }
             is DrawOp.Poly -> append("|Y ").ds(op.pts).role(op.role)
             is DrawOp.Icon -> append("|I ").s(op.id.value).d(op.x).d(op.y).d(op.box)
@@ -201,7 +200,6 @@ class OffPlanLockTest {
         is ColourRole.ZoneRim -> s("ZoneRim").n(role.n).n(role.of).s(role.kind.name)
         is ColourRole.ZoneInk -> s("ZoneInk").n(role.n).n(role.of).s(role.kind.name)
         is ColourRole.ZoneRest -> s("ZoneRest").n(role.n).n(role.of).s(role.kind.name)
-        is ColourRole.ZoneEdge -> s("ZoneEdge").n(role.n).n(role.of).s(role.kind.name)
         ColourRole.ZoneOff -> s("ZoneOff")
         ColourRole.ZoneAverage -> s("ZoneAverage")
         is ColourRole.Faded -> s("Faded").n(role.percent).role(role.role)

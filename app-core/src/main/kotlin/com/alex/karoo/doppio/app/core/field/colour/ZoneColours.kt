@@ -10,11 +10,16 @@ import kotlin.math.pow
 /**
  * The colours of a zone, on a chip and in a zone bar.
  *
- * - Shades: zone 1 is the nearest step to [page], the top zone is [base] itself. Where zone 1
- *   starts depends on the page and on [base] ([start], KE-206).
- * - One: [base] for every zone.
+ * - Shades: zone 1 is the nearest step to [page], the top zone is the colour itself or a darker
+ *   one ([top]). Where zone 1 starts depends on the page and on the colour ([start], KE-206).
+ * - One: the colour of the top zone for every zone.
  * - Karoo: the Karoo's own zone colours, in both themes; which of the seven a rider with fewer
  *   zones sees is in the tokens. With more than seven zones the last colour repeats.
+ *
+ * The word of a zone is black. In the last zones, those the Karoo has in red and purple, it is
+ * white, so that they stand out whatever the colours: 6 and 7 of the seven of power, 5 of the five
+ * of heart rate ([isLast], KE-206). Where white does not read there, all zones of the colour are
+ * darker, by as little as it takes ([top]).
  *
  * [page] is the colour behind the field: white in the light theme, black in the dark one. A zone
  * number outside 1 to `of` takes the nearest zone's colour. [grey] is the theme's grey, that of a
@@ -22,7 +27,7 @@ import kotlin.math.pow
  */
 internal class ZoneChipColours(
     private val mode: ZoneColours,
-    private val base: Int,
+    base: Int,
     private val page: Int,
     private val grey: Int,
     tokens: FieldTokens,
@@ -31,54 +36,91 @@ internal class ZoneChipColours(
     private val used: Map<String, List<Int>> = tokens.colors.zones.used
     private val edgeDarken: Double = tokens.proposal.zoneChip.edgeDarken
 
-    /** How much of [base] is in zone 1 under Shades. */
-    private val start: Double = if (page == WHITE) startOnWhite() else startOnBlack()
+    /** The rider's colour; for black on white a dark grey, on which a black word reads. */
+    private val base: Int = if (page == WHITE && base == BLACK) NOIR_ON_WHITE else base
 
-    /** Under Shades and One every label is black, but on a colour that is nearly black itself. */
-    private val blackReads: Boolean = contrast(base, BLACK) >= DARKEST_FOR_BLACK
+    /** [base] on black, as dark as the white word of the last zones needs it. */
+    private val topOnBlack: Int = if (page == BLACK) darkened(WHITE_ON_BLACK) { it } else this.base
+
+    /** How much of the top zone is in zone 1 under Shades. */
+    private val start: Double = if (page == WHITE) startOnWhite() else startOnBlack()
 
     fun fill(n: Int, of: Int): Int {
         val zone = n.coerceIn(1, max(1, of))
         return when (mode) {
-            ZoneColours.KAROO -> {
-                val places = used[of.toString()] ?: used.getValue(ALL_ZONES)
-                karoo[places[min(zone, places.size) - 1]]
-            }
-            ZoneColours.ONE -> base
-            ZoneColours.SHADES -> {
-                val below = if (of > 1) (of - zone).toDouble() / (of - 1) else 0.0
-                mix(base, page, (1 - start) * below)
-            }
+            ZoneColours.KAROO -> karoo[place(zone, of)]
+            ZoneColours.ONE -> top(of)
+            ZoneColours.SHADES -> shade(top(of), zone, of)
         }
+    }
+
+    /** Where zone [n] is among the Karoo's seven colours. */
+    private fun place(n: Int, of: Int): Int {
+        val places = used[of.toString()] ?: used.getValue(ALL_ZONES)
+        return places[n.coerceIn(1, places.size) - 1]
+    }
+
+    /** Whether [n] is one of the last zones, whose word is white. */
+    private fun isLast(n: Int, of: Int): Boolean = place(n, of) >= FIRST_OF_THE_LAST
+
+    /**
+     * The colour of the top zone of [of]. On black it is the brightest one, on white the first of
+     * the last zones is paler: that one decides. A single zone is none of the last.
+     */
+    private fun top(of: Int): Int {
+        val first = (1..max(1, of)).firstOrNull { isLast(it, of) }
+        return when {
+            first == null -> base
+            page == BLACK -> topOnBlack
+            mode == ZoneColours.ONE -> darkened(WHITE_ON_WHITE) { it }
+            else -> darkened(WHITE_ON_WHITE) { shade(it, first, of) }
+        }
+    }
+
+    /** The shade of [zone] where the top zone is [top]. */
+    private fun shade(top: Int, zone: Int, of: Int): Int {
+        val below = if (of > 1) (of - zone).toDouble() / (of - 1) else 0.0
+        return mix(top, page, (1 - start) * below)
+    }
+
+    /** [base] with the least black, in percent, that lets white read on its [zone]. */
+    private fun darkened(reads: Double, zone: (Int) -> Int): Int {
+        fun dark(percent: Int) = mix(base, BLACK, percent / 100.0)
+        var least = 0
+        var most = if (contrast(zone(base), WHITE) >= reads) 0 else 100
+        while (least < most) {
+            val middle = (least + most) / 2
+            if (contrast(zone(dark(middle)), WHITE) >= reads) most = middle else least = middle + 1
+        }
+        return dark(least)
     }
 
     /** The chip's edge: its fill, a little darker. */
     fun rim(n: Int, of: Int): Int = mix(fill(n, of), BLACK, edgeDarken)
 
     /** The chip's word, and the number in a bar. */
-    fun ink(n: Int, of: Int): Int =
-        if (mode != ZoneColours.KAROO && blackReads) BLACK else inkOn(fill(n, of))
+    fun ink(n: Int, of: Int): Int = if (isLast(n, of)) WHITE else BLACK
 
     /** A zone still to come: a grey between the page and every fill (KE-206). */
     val off: Int = if (page == WHITE) OFF_ON_WHITE else OFF_ON_BLACK
 
-    /** The edge round the rider's zone in a bar. On black the zone stands out without one. */
-    fun edge(n: Int, of: Int): Int = if (page == WHITE) rim(n, of) else TRANSPARENT
-
     /**
      * What is still to come of zone [n]: its fill, dimmed towards the page until the two can be
      * told apart, as far as the number still reads on both and the zone stays apart from the page.
-     * Where no shade does all of it, the number gives way on black, and on white the pale rest.
+     * Where no shade does all of it, the number gives way on black, and on white the pale rest. A
+     * white number on white stands on the pale rest too: it has steps of its own.
      */
     fun rest(n: Int, of: Int): Int {
         val fill = fill(n, of)
         val fills = luminance(fill)
-        val inks = luminance(ink(n, of))
+        val ink = ink(n, of)
+        val inks = luminance(ink)
         val pages = luminance(page)
         val fromPage = if (page == WHITE) REST_FROM_WHITE else REST_FROM_BLACK
         val shades = (MOST_IN_REST downTo LEAST_IN_REST).asSequence()
             .map { mix(page, fill, it / 100.0) }.map { it to luminance(it) }
-        for ((apart, reads) in REST_STEPS) {
+        val steps = if (page == WHITE && ink == WHITE) REST_STEPS + REST_PALE_STEPS else REST_STEPS
+        for ((apart, reads) in steps) {
             shades.takeWhile { (_, y) -> ratio(inks, y) >= reads && ratio(y, pages) >= fromPage }
                 .firstOrNull { (_, y) -> ratio(fills, y) >= apart }
                 ?.let { return it.first }
@@ -89,7 +131,11 @@ internal class ZoneChipColours(
         return some?.first ?: least
     }
 
-    private fun startOnWhite(): Double = if (base == grey) GREY_ON_WHITE else ON_WHITE
+    private fun startOnWhite(): Double = when (base) {
+        grey -> GREY_ON_WHITE
+        NOIR_ON_WHITE -> NOIR_START_ON_WHITE
+        else -> ON_WHITE
+    }
 
     /**
      * On black zone 1 is as bright as its black label needs. A dark colour would need so much of
@@ -97,7 +143,7 @@ internal class ZoneChipColours(
      */
     private fun startOnBlack(): Double {
         val needed = (LEAST_ON_BLACK..100).firstOrNull { percent ->
-            contrast(mix(page, base, percent / 100.0), BLACK) >= LABEL_READS
+            contrast(mix(page, topOnBlack, percent / 100.0), BLACK) >= LABEL_READS
         } ?: 100
         return (if (needed > MOST_ON_BLACK) DARK_ON_BLACK else needed) / 100.0
     }
@@ -109,6 +155,20 @@ internal class ZoneChipColours(
         /** Zone 1 of the grey on white: paler, it would look like a zone still to come. */
         const val GREY_ON_WHITE = 0.8
 
+        /** The top zone of Noir on white, and how much of it is in zone 1. */
+        const val NOIR_ON_WHITE = 0xFF5C5C5C.toInt()
+        const val NOIR_START_ON_WHITE = 0.44
+
+        /** The Karoo's red, the sixth of its seven colours, and what comes after it. */
+        const val FIRST_OF_THE_LAST = 5
+
+        /**
+         * The least contrast of a white word with its zone. More on white, where the rest of the
+         * rider's zone is paler than the zone and the number stands on both.
+         */
+        const val WHITE_ON_BLACK = 2.6
+        const val WHITE_ON_WHITE = 3.1
+
         /** Zone 1 on black, in percent: the least, and the most a colour may ask for. */
         const val LEAST_ON_BLACK = 60
         const val MOST_ON_BLACK = 75
@@ -119,13 +179,9 @@ internal class ZoneChipColours(
         /** The contrast of a label that reads well. */
         const val LABEL_READS = 4.5
 
-        /** The least contrast between black and a colour that still takes black labels. */
-        const val DARKEST_FOR_BLACK = 2.9
-
-        /** A zone still to come, and none (KE-206). */
+        /** A zone still to come (KE-206). */
         const val OFF_ON_WHITE = 0xFFD2D2D2.toInt()
         const val OFF_ON_BLACK = 0xFF3D3D3D.toInt()
-        const val TRANSPARENT = 0
 
         /** How much of a zone's fill is in its rest, in percent: from the most down. */
         const val MOST_IN_REST = 95
@@ -133,6 +189,9 @@ internal class ZoneChipColours(
 
         /** The contrast of the fill with the rest, and that of the number on it: the first wins. */
         val REST_STEPS = listOf(1.6 to 3.0, 1.35 to 2.7)
+
+        /** The next steps of a white number on white. */
+        val REST_PALE_STEPS = listOf(1.5 to 2.0, 1.4 to 2.0)
 
         /** The contrast of the fill with the rest where the number cannot read on it. */
         const val REST_LEAST_APART = 1.3

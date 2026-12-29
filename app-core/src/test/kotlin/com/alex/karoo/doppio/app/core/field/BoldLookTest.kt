@@ -299,7 +299,6 @@ class BoldLookTest {
             is ColourRole.ZoneRim -> s("ZoneRim").n(role.n).n(role.of).s(role.kind.name)
             is ColourRole.ZoneInk -> s("ZoneInk").n(role.n).n(role.of).s(role.kind.name)
             is ColourRole.ZoneRest -> s("ZoneRest").n(role.n).n(role.of).s(role.kind.name)
-            is ColourRole.ZoneEdge -> s("ZoneEdge").n(role.n).n(role.of).s(role.kind.name)
             ColourRole.ZoneOff -> s("ZoneOff")
             ColourRole.ZoneAverage -> s("ZoneAverage")
             is ColourRole.Faded -> s("Faded").n(role.percent).role(role.role)

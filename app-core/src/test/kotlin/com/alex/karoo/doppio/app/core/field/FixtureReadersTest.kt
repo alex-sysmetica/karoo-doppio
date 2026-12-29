@@ -350,7 +350,6 @@ class FixtureReadersTest {
         DrawOp.Box(1.0, 2.0, 3.0, 4.0, 0.0, ColourRole.ZoneFill(7, 7, ZoneKind.POWER)),
         DrawOp.Box(1.0, 2.0, 9.5, 4.0, 3.0, ColourRole.ZoneFill(3, 7, ZoneKind.HR), upTo = 6.0),
         DrawOp.Box(1.0, 2.0, 9.5, 4.0, 3.0, ColourRole.ZoneRest(3, 7, ZoneKind.HR)),
-        DrawOp.Box(1.5, 2.5, 9.0, 3.5, 2.5, ColourRole.ZoneEdge(3, 7, ZoneKind.HR), line = 1.0),
         DrawOp.Box(1.0, 2.0, 9.5, 4.0, 3.0, ColourRole.ZoneOff),
         DrawOp.Box(1.0, 5.0, 9.0, 9.0, 2.0, ColourRole.ZoneAverage),
         DrawOp.Poly(listOf(0.0, 1.5, -2.0, 3.0), ColourRole.Secondary),
@@ -403,7 +402,7 @@ class FixtureReadersTest {
         }
         val old = setOf("op", "l", "t", "r", "b", "radius", "alpha", "role")
         assertEquals(old, keys(plain))
-        assertEquals(old + setOf("upTo", "line"), keys(plain.copy(upTo = 2.0, line = 1.0)))
+        assertEquals(old + "upTo", keys(plain.copy(upTo = 2.0)))
     }
 
     /** A field with a zone bar reads as it was written, and one without writes no key of it. */

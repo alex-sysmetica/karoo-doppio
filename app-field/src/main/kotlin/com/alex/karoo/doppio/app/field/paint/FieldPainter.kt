@@ -135,14 +135,12 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
         }
 
     /**
-     * A rectangle with round corners, filled in its colour with the alpha times the op's, or its
-     * outline alone where [DrawOp.Box.line] is above 0. [DrawOp.Box.upTo] cuts it on the right, at
-     * a whole px, where a clip is as sharp as an edge. The other three sides are cut a px outside
-     * the box, so their soft edges stay.
+     * A filled rectangle with round corners, its colour's alpha times the op's. [DrawOp.Box.upTo]
+     * cuts it on the right, at a whole px, where a clip is as sharp as an edge. The other three
+     * sides are cut a px outside the box, so their soft edges stay.
      */
     private fun box(canvas: Canvas, op: DrawOp.Box, argb: Int) {
-        val paint =
-            if (op.line > 0.0) stroke(argb, op.line, round = false) else fill(argb, op.alpha)
+        val paint = fill(argb, op.alpha)
         val save = canvas.save()
         op.upTo?.let { canvas.clipRect((op.l - 1).f, (op.t - 1).f, it.f, (op.b + 1).f) }
         rect.set(op.l.f, op.t.f, op.r.f, op.b.f)

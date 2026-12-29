@@ -142,16 +142,16 @@ private object BarNumber {
 }
 
 /**
- * A zone bar as ops (KE-206): a part per zone. The zones behind the rider are filled, those above
- * are empty. The rider's own is filled as far as the rider is through it, the rest of it dimmed,
- * and has its number.
+ * A zone bar as ops (KE-206): a part per zone. The zones behind the rider are filled in the colour
+ * of the rider's own, so the whole bar says which zone it is; those above are empty. The rider's
+ * own is filled as far as the rider is through it, the rest of it dimmed, and has its number.
  *
  * The parts come first, then what the rider's own has more, then the line up to the average: so a
  * bar has the same ops in the same order whichever zone it is.
  *
  * An example on its way through the zones ([ZoneBar.through]) has no such steps: the fill is as
  * wide as the number is through the zone, from nothing to all of it, and at the end of a zone its
- * number and its edge go while those of the next one come.
+ * number and its colour go while those of the next one come.
  */
 internal object BarDrawing {
     /** The least fill of the rider's zone: px, or this share of a narrower part. */
@@ -161,16 +161,17 @@ internal object BarDrawing {
     private const val TENTHS = 10
 
     /**
-     * [ZoneBar.through]: the share of a zone in which it comes, and goes, at each end. One or two
-     * steps of the example: a zone is there at once, only without a hard cut.
+     * [ZoneBar.through]: the share of a zone in which it comes. One or two steps of the example: a
+     * zone is there at once, only without a hard cut.
      */
     private const val COMES = 0.08
 
-    /** The share of a zone at each end in which two zones share the number between them. */
-    private const val SHARED = COMES / 2
-
-    /** The edge of the rider's zone. */
-    private const val EDGE = 1.0
+    /**
+     * The share of a zone at each end in which two zones share the number and the colour of the
+     * bar between them. No step of the example is longer than an eighth of a zone (`ZoneRides`),
+     * less than both ends together: none passes from one zone to the next at once.
+     */
+    private const val SHARED = COMES
 
     /** The line up to the average: this far under the zones, this high. */
     private const val AVERAGE_GAP = 3.0
@@ -193,7 +194,7 @@ internal object BarDrawing {
         val parts = Parts(box, bar.of, bar.kind, geometry, shares)
         val zones = (1..bar.of).map { i ->
             when {
-                i < own -> parts.filled(i)
+                i < own -> parts.filled(i, own)
                 i > own || through != null -> parts.box(i, ColourRole.ZoneOff)
                 else -> parts.box(i, ColourRole.ZoneRest(i, bar.of, bar.kind))
             }
@@ -211,12 +212,12 @@ internal object BarDrawing {
     fun allFilled(box: BarBox, of: Int, kind: ZoneKind, le: LayoutEnv): List<DrawOp> {
         val geometry = BarGeometry.of(box.w, box.h, of, le)
         val parts = Parts(box, of, kind, geometry, Shares.equal(of))
-        return (1..of).map(parts::filled)
+        return (1..of).map { parts.filled(it, it) }
     }
 
     /**
      * How much of the rider each zone has, first to last, 1 in all: all of it the zone the rider is
-     * in. Such a zone has the number and, in a narrow bar, more width.
+     * in. Such a zone has the number and gives the bar its colour; in a narrow bar it is wider.
      */
     private object Shares {
         fun of(own: Int, zones: Int): List<Double> = List(zones) { if (it + 1 == own) 1.0 else 0.0 }
@@ -259,43 +260,46 @@ internal object BarDrawing {
             return DrawOp.Box(l, box.t, r, box.b, BarGeometry.radius(w), role)
         }
 
-        fun filled(i: Int): DrawOp.Box = box(i, ColourRole.ZoneFill(i, of, kind))
+        /** Part [i], filled in the colour of [zone]. */
+        fun filled(i: Int, zone: Int): DrawOp.Box = box(i, ColourRole.ZoneFill(zone, of, kind))
 
         /**
-         * What the rider's zone has over its rest: the fill, [tenth] of ten through the zone, the
-         * edge and the number. The fill ends on a whole px, where a clip is sharp, and is never
-         * quite gone: 3.0 must not look like the end of 2.
+         * What the rider's zone has over its rest: the fill, [tenth] of ten through the zone, and
+         * the number. The fill ends on a whole px, where a clip is sharp, and is never quite gone:
+         * 3.0 must not look like the end of 2.
          */
         fun own(i: Int, tenth: Int, number: Boolean, le: LayoutEnv): List<DrawOp> {
-            val fill = filled(i)
+            val fill = filled(i, i)
             val through = width(i) * tenth.coerceIn(0, TENTHS) / TENTHS
             val least = min(LEAST_FILL, LEAST_SHARE * width(i))
             val end = JsMath.round(fill.l + max(least, through)).toDouble()
             return listOfNotNull(
                 if (tenth >= TENTHS || end >= fill.r) fill else fill.copy(upTo = end),
-                edge(i, ColourRole.ZoneEdge(i, of, kind)),
                 if (number) number(i, ColourRole.ZoneInk(i, of, kind), le) else null,
             )
         }
 
         /**
-         * The same [through] of the zone, without a step: the rest of the zone comes at its start,
-         * the edge also goes at its end, but not at the end of the last zone, and the number is
-         * shared with the zone next to it on both sides of where they meet.
+         * The same [through] of the zone, without a step: the rest of the zone comes at its start.
+         * On both sides of where two zones meet they share the number and the colour of all that
+         * is filled, the parts behind as well.
          */
         fun onTheWay(i: Int, through: Double, number: Boolean, le: LayoutEnv): List<DrawOp> {
-            val left = 1 - through
+            val end = JsMath.round(left(i) + width(i) * through).toDouble()
+            fun own(zone: Int): DrawOp.Box? = filled(i, zone).let { fill ->
+                fill.copy(upTo = end.takeIf { it < fill.r }).takeIf { end > fill.l }
+            }
             val comes = if (i == 1) 1.0 else through / COMES
-            val goes = if (i == of) 1.0 else left / COMES
-            val fill = filled(i)
-            val end = JsMath.round(fill.l + width(i) * through).toDouble()
-            return listOfNotNull(
-                faded(ColourRole.ZoneRest(i, of, kind), comes)?.let { box(i, it) },
-                fill.copy(upTo = end.takeIf { it < fill.r }).takeIf { end > fill.l },
-                faded(ColourRole.ZoneEdge(i, of, kind), min(comes, goes))?.let { edge(i, it) },
-            ) + (1..of).filter { number }.mapNotNull { n ->
+            val rest = faded(ColourRole.ZoneRest(i, of, kind), comes)?.let { box(i, it) }
+            val colours = (1..of).filter { it != i }.flatMap { zone ->
+                val role = faded(ColourRole.ZoneFill(zone, of, kind), shares[zone - 1])
+                val parts = (1 until i).map { filled(it, zone) } + listOfNotNull(own(zone))
+                if (role == null) emptyList() else parts.map { it.copy(role = role) }
+            }
+            val numbers = (1..of).filter { number }.mapNotNull { n ->
                 faded(ColourRole.ZoneInk(n, of, kind), shares[n - 1])?.let { number(n, it, le) }
             }
+            return listOfNotNull(rest, own(i)) + colours + numbers
         }
 
         /** [role] as far as it is there: all of it from 1 on, nothing at 0. */
@@ -306,20 +310,6 @@ internal object BarDrawing {
                 percent >= 100 -> role
                 else -> ColourRole.Faded(role, percent)
             }
-        }
-
-        private fun edge(i: Int, role: ColourRole): DrawOp.Box {
-            val part = box(i, role)
-            val edge = EDGE / 2
-            return DrawOp.Box(
-                l = part.l + edge,
-                t = part.t + edge,
-                r = part.r - edge,
-                b = part.b - edge,
-                radius = max(0.0, part.radius - edge),
-                role = role,
-                line = EDGE,
-            )
         }
 
         /** The number of zone [i] in its part; `null` where no part has room for one. */

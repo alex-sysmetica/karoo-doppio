@@ -64,7 +64,7 @@ class PlanHexTest {
         /** Every role but the idle icon, which no state of the app draws. */
         val ALL_ROLES = setOf(
             "Text", "Name", "MainIcon", "SingleIcon", "Secondary", "Cell", "DialTrack", "UnsetInk",
-            "ZoneFill", "ZoneRim", "ZoneInk", "ZoneRest", "ZoneEdge", "ZoneOff", "ZoneAverage",
+            "ZoneFill", "ZoneRim", "ZoneInk", "ZoneRest", "ZoneOff", "ZoneAverage",
         )
     }
 }

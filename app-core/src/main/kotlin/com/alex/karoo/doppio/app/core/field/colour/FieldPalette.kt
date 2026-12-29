@@ -63,7 +63,6 @@ class FieldPalette private constructor(
         is ColourRole.ZoneRim -> Fill.Solid(zones.rim(role.n, role.of))
         is ColourRole.ZoneInk -> Fill.Solid(zones.ink(role.n, role.of))
         is ColourRole.ZoneRest -> Fill.Solid(zones.rest(role.n, role.of))
-        is ColourRole.ZoneEdge -> Fill.Solid(zones.edge(role.n, role.of))
         ColourRole.ZoneOff -> Fill.Solid(zones.off)
         // The grey as it is under both Highlights: the line must not pass for a zone.
         ColourRole.ZoneAverage -> unsetInk

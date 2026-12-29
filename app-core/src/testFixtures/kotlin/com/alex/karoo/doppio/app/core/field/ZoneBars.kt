@@ -10,7 +10,7 @@ object ZoneBars {
 
     /** The zones of the bar in [plan], the first on the left, each once; empty without a bar. */
     fun parts(plan: FieldPlan): List<DrawOp.Box> = ops(plan).filterIsInstance<DrawOp.Box>()
-        .filter { it.line == 0.0 && it.role != ColourRole.ZoneAverage }.distinctBy { it.l }
+        .filter { it.role != ColourRole.ZoneAverage }.distinctBy { it.l }
 
     /** The number in the bar of [plan], or `null`. */
     fun number(plan: FieldPlan): DrawOp.Line? =

@@ -50,7 +50,7 @@ class ZoneBarLookTest {
         return ZoneBars.ops(plan).joinToString(";", postfix = "\n") { op ->
             when (op) {
                 is DrawOp.Box -> "B ${op.l.r()} ${op.t.r()} ${op.r.r()} ${op.b.r()} " +
-                    "${op.radius.r()} ${op.upTo?.r()} ${op.line.r()} ${op.role}"
+                    "${op.radius.r()} ${op.upTo?.r()} ${op.role}"
                 is DrawOp.Line -> "L ${op.text} ${op.x.r()} ${op.baseline.r()} ${op.size.r()}"
                 else -> op.toString()
             }
@@ -87,26 +87,26 @@ class ZoneBarLookTest {
 
         /** The hashes by cell, pinned with KE-206. */
         val APPROVED: Map<String, String> = mapOf(
-            "478x200" to "14f2167b7e047886",
-            "478x190" to "2da37a875b361b74",
-            "478x148" to "58c64c3333920f5a",
-            "238x148" to "3d6d041e57564811",
-            "238x126" to "719e86ba5604db25",
-            "238x126L" to "eadfe7f324c14ba6",
-            "236x125" to "49e617033117fc77",
-            "474x167" to "aec85923f3910e08",
-            "474x125" to "f670648777651392",
-            "478x126" to "54416f0235625163",
-            "478x228" to "0b6e7fcd16ca9a6a",
-            "478x216" to "eed0101d17d1409f",
-            "478x168" to "f78132d03d68c186",
-            "478x142" to "5d92c41a8620e07e",
-            "238x168" to "d21ae3b1d4959841",
-            "238x142" to "5d01c2f307897a53",
-            "238x142L" to "9d63d5aa6e87195b",
-            "236x141" to "ebd8a29bb08cc7c0",
-            "474x188" to "09ceafd97f5893a0",
-            "474x141" to "57595cd47bb99bb8",
+            "478x200" to "f90c7ac52c0d1c50",
+            "478x190" to "6d63bf8a574a7e04",
+            "478x148" to "e14a0fcbeb22aafb",
+            "238x148" to "8647b6e536706ce0",
+            "238x126" to "11a1a7fa29420cf4",
+            "238x126L" to "be6110df27e69fa6",
+            "236x125" to "58a61c3b62871516",
+            "474x167" to "cc46c4f5054a610f",
+            "474x125" to "3d411054f7bec6bf",
+            "478x126" to "c457a567006e19e6",
+            "478x228" to "b980865c2a20e253",
+            "478x216" to "7d068c76702a3c78",
+            "478x168" to "1c59cb9f070c590b",
+            "478x142" to "02832906453b51eb",
+            "238x168" to "c5c608b0b8128a37",
+            "238x142" to "0738242136bd8540",
+            "238x142L" to "f0160e3c3e56816a",
+            "236x141" to "a3f781a7300cb797",
+            "474x188" to "d5332f16c5194259",
+            "474x141" to "596033fbfb85e0af",
         )
     }
 }

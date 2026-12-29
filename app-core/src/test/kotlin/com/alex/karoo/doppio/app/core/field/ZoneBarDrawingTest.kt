@@ -3,6 +3,8 @@ package com.alex.karoo.doppio.app.core.field
 import com.alex.karoo.doppio.app.core.field.layout.BarBox
 import com.alex.karoo.doppio.app.core.field.layout.BarDrawing
 import com.alex.karoo.doppio.app.core.field.layout.BarGeometry
+import com.alex.karoo.doppio.app.core.values.RideStep
+import com.alex.karoo.doppio.app.core.values.ZoneRides
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -31,21 +33,23 @@ class ZoneBarDrawingTest {
 
     private fun fill(n: Int, of: Int = 5) = ColourRole.ZoneFill(n, of, ZoneKind.HR)
 
-    /** Filled up to the rider's zone, empty over it, and the rider's own on top of its rest. */
+    /**
+     * Filled up to the rider's zone, all in its colour, empty over it, and the rider's own on top
+     * of its rest, with no line round it.
+     */
     @Test
     fun theZonesBehindAreFilledAndThoseAboveAreEmpty() {
         val ops = draw(ZoneSpot(3, 4))
         val parts = boxes(ops).take(5)
         val rest = ColourRole.ZoneRest(3, 5, ZoneKind.HR)
         val off = ColourRole.ZoneOff
-        assertEquals(listOf(fill(1), fill(2), rest, off, off), parts.map { it.role })
+        assertEquals(listOf(fill(3), fill(3), rest, off, off), parts.map { it.role })
         assertEquals(listOf(9.0, 32.0, 55.0, 78.0, 101.0), parts.map { it.l })
         assertEquals(listOf(29.0, 52.0, 75.0, 98.0, 121.0), parts.map { it.r })
         assertTrue(parts.all { it.t == 40.0 && it.b == 64.0 && it.radius == 3.0 })
         val own = boxes(ops).drop(5)
         assertEquals(parts[2].copy(role = fill(3), upTo = 63.0), own[0])
-        val edge = ColourRole.ZoneEdge(3, 5, ZoneKind.HR)
-        assertEquals(DrawOp.Box(55.5, 40.5, 74.5, 63.5, 2.5, edge, line = 1.0), own[1])
+        assertEquals(1, own.size)
         val number = ops.last() as DrawOp.Line
         assertEquals("3" to ColourRole.ZoneInk(3, 5, ZoneKind.HR), number.text to number.role)
         assertEquals(Face.CHIP to 0.0, number.face to number.outline)
@@ -76,7 +80,10 @@ class ZoneBarDrawingTest {
         assertEquals(12.0, narrow.upTo!!, 0.0)
     }
 
-    /** What there is to see of the bar of an example [zones] zones into its ride, by name. */
+    /**
+     * What there is to see of the bar of an example [zones] zones into its ride, by name: how far
+     * each part is filled, and how much there is of each colour, rest and number.
+     */
     private fun onTheWay(zones: Double): Map<String, Double> {
         val n = minOf(zones.toInt(), 4) + 1
         val bar = ZoneBar(ZoneKind.HR, 5, ZoneSpot(n, 0), ZoneSpot(2, 4), through = zones - (n - 1))
@@ -88,10 +95,16 @@ class ZoneBarDrawingTest {
             when (val of = if (role is ColourRole.Faded) role.role else role) {
                 is ColourRole.ZoneFill -> {
                     val part = op as DrawOp.Box
-                    seen["fill ${of.n}"] = ((part.upTo ?: part.r) - part.l) / (part.r - part.l)
+                    val at = 1 + ((part.l - five.l) / 23).toInt()
+                    seen["fill $at"] = ((part.upTo ?: part.r) - part.l) / (part.r - part.l)
+                    // The first part has the colours of all: what is drawn later covers its share.
+                    if (at == 1) {
+                        val z = (1..5).map { "colour $it" }
+                        z.forEach { seen.computeIfPresent(it) { _, was -> was * (1 - share) } }
+                        seen.merge("colour ${of.n}", share, Double::plus)
+                    }
                 }
                 is ColourRole.ZoneRest -> seen["rest ${of.n}"] = share
-                is ColourRole.ZoneEdge -> seen["edge ${of.n}"] = share
                 is ColourRole.ZoneInk -> seen["number ${of.n}"] = share
                 else -> Unit
             }
@@ -113,7 +126,8 @@ class ZoneBarDrawingTest {
         val ride = (0..250).map { onTheWay(it / 50.0) }
         for ((i, pair) in ride.zipWithNext().withIndex()) {
             val (a, b) = pair
-            for (what in a.keys + b.keys) {
+            // Before the first px of the fill there is no colour to hand over.
+            for (what in a.keys + b.keys) if ("fill 1" in a || !what.startsWith("colour")) {
                 val step = abs((a[what] ?: 0.0) - (b[what] ?: 0.0))
                 val most = if (what.startsWith("fill")) 0.051 else 0.26
                 assertTrue("$what at $i: $step", step <= most)
@@ -122,17 +136,46 @@ class ZoneBarDrawingTest {
         for (zone in 1..3) {
             val start = onTheWay(zone + 0.1)
             assertEquals(1.0 to null, start["number ${zone + 1}"] to start["number $zone"])
-            assertEquals(1.0, start["edge ${zone + 1}"])
+            assertEquals(1.0 to null, start["colour ${zone + 1}"] to start["colour $zone"])
             val end = onTheWay(zone + 0.9)
-            assertEquals(1.0 to null, end["number ${zone + 1}"] to end["number ${zone + 2}"])
+            for (what in listOf("number", "colour")) {
+                assertEquals(1.0 to null, end["$what ${zone + 1}"] to end["$what ${zone + 2}"])
+            }
         }
         val inside = onTheWay(2.5)
-        val whole = listOf("fill 1", "fill 2", "edge 3", "number 3").associateWith { 1.0 }
+        val whole = listOf("fill 1", "fill 2", "colour 3", "number 3").associateWith { 1.0 }
         assertEquals(whole + mapOf("fill 3" to 0.5, "rest 3" to 0.5), inside)
         val between = onTheWay(2.0)
         assertEquals(0.5 to 0.5, between["number 2"] to between["number 3"])
+        assertEquals(0.5 to 0.5, between["colour 2"] to between["colour 3"])
         assertEquals("the last zone keeps its number", 1.0, onTheWay(5.0)["number 5"]!!, 0.0)
         assertEquals("and the first", 1.0, onTheWay(0.0)["number 1"]!!, 0.0)
+    }
+
+    /**
+     * In the frames the app shows no zone gives way to the next at once: of its colour and its
+     * number no more than three quarters go in one frame.
+     */
+    @Test
+    fun noFrameOfTheExampleCutsFromOneZoneToTheNext() {
+        for (kind in ZoneKind.entries) {
+            val ride = ZoneRides.of(kind)
+            val of = ride.maxOf { it.n }
+            fun there(step: RideStep): Map<Int, Double> {
+                val bar = ZoneBar(kind, of, ZoneSpot(step.n, 0), null, step.through)
+                val roles = BarDrawing.ops(five, bar, style, le).map { ZoneBars.role(it) }
+                return roles.mapNotNull { role ->
+                    val ink = (role as? ColourRole.Faded)?.role ?: role
+                    val share = if (role is ColourRole.Faded) role.percent / 100.0 else 1.0
+                    (ink as? ColourRole.ZoneInk)?.let { it.n to share }
+                }.toMap()
+            }
+            for ((a, b) in (ride + ride[0]).zipWithNext()) {
+                val (was, now) = there(a) to there(b)
+                val most = (1..of).maxOf { abs((was[it] ?: 0.0) - (now[it] ?: 0.0)) }
+                assertTrue("$kind $a $b $most", most <= 0.75)
+            }
+        }
     }
 
     /** One bar has the same ops in the same order in every zone: a tick never adds one. */

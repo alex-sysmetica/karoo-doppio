@@ -21,8 +21,8 @@ import kotlinx.serialization.json.jsonObject
  * `role`, the name of the [ColourRole] or, for the role of one zone, an object with `type`, `n`,
  * `of` and `kind`. Enum texts are lower case. Whole numbers have no decimal point. A glyph's
  * `face` is written only when it is not the value face, and its `stroke` only when it is above
- * 0; a reader takes the value face and 0 when they are left out. So are a box's `upTo` and `line`,
- * where the whole box is filled.
+ * 0; a reader takes the value face and 0 when they are left out. So is a box's `upTo`, where the
+ * whole box is filled.
  *
  * The recorded files add `hex` to each op. [encode] has no colours: it writes `w`, `h`,
  * `headerBandPx`, `ops`, and the fit as `out`, with the keys of `fits.jsonl.gz`.
@@ -112,7 +112,6 @@ object PlanJson {
                 put("radius", op.radius)
                 put("alpha", op.alpha)
                 op.upTo?.let { put("upTo", it) }
-                if (op.line > 0.0) put("line", op.line)
                 put("role", encode(op.role))
             }
             is DrawOp.Poly -> {
@@ -180,7 +179,6 @@ object PlanJson {
                 role = role,
                 alpha = o.num("alpha"),
                 upTo = if ("upTo" in o) o.num("upTo") else null,
-                line = if ("line" in o) o.num("line") else 0.0,
             )
             "Poly" -> DrawOp.Poly(o.nums("pts"), role)
             "Icon" -> DrawOp.Icon(
@@ -232,7 +230,6 @@ object PlanJson {
         is ColourRole.ZoneRim -> zoneRole("ZoneRim", role.n, role.of, role.kind)
         is ColourRole.ZoneInk -> zoneRole("ZoneInk", role.n, role.of, role.kind)
         is ColourRole.ZoneRest -> zoneRole("ZoneRest", role.n, role.of, role.kind)
-        is ColourRole.ZoneEdge -> zoneRole("ZoneEdge", role.n, role.of, role.kind)
         else -> JsonPrimitive(PLAIN_ROLES.entries.first { it.value == role }.key)
     }
 
@@ -256,7 +253,6 @@ object PlanJson {
             "ZoneRim" -> ColourRole.ZoneRim(n, of, kind)
             "ZoneInk" -> ColourRole.ZoneInk(n, of, kind)
             "ZoneRest" -> ColourRole.ZoneRest(n, of, kind)
-            "ZoneEdge" -> ColourRole.ZoneEdge(n, of, kind)
             else -> throw IllegalArgumentException("PlanJson: no role $type")
         }
     }

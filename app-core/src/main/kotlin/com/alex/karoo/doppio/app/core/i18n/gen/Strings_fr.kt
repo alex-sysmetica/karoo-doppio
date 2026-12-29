@@ -596,7 +596,7 @@ object StringsFr : Strings {
             "use_shared_style" to "Revenir au style commun",
             "vam" to "VAM",
             "version_line" to "Version {0}",
-            "voice_cafe" to "Café italien",
+            "voice_cafe" to "Barista",
             "voice_desc" to "La même appli, deux façons de parler.",
             "voice_example" to "«\u00A0{0}\u00A0»",
             "voice_heading" to "Quel ton pour Doppio\u00A0?",

@@ -16,10 +16,10 @@ import kotlin.math.pow
  * - Karoo: the Karoo's own zone colours, in both themes; which of the seven a rider with fewer
  *   zones sees is in the tokens. With more than seven zones the last colour repeats.
  *
- * The word of a zone is black. In the last zones, those the Karoo has in red and purple, it is
- * white, so that they stand out whatever the colours: 6 and 7 of the seven of power, 5 of the five
- * of heart rate ([isLast], KE-206). Where white does not read there, all zones of the colour are
- * darker, by as little as it takes ([top]).
+ * The word of a zone is black. With [lastZones] it is white in the last zones, those the Karoo has
+ * in red and purple, so that they stand out whatever the colours: 6 and 7 of the seven of power, 5
+ * of the five of heart rate ([isLast], KE-206). Where white does not read there, all zones of the
+ * colour are darker, by as little as it takes ([top]).
  *
  * [page] is the colour behind the field: white in the light theme, black in the dark one. A zone
  * number outside 1 to `of` takes the nearest zone's colour. [grey] is the theme's grey, that of a
@@ -30,6 +30,7 @@ internal class ZoneChipColours(
     base: Int,
     private val page: Int,
     private val grey: Int,
+    private val lastZones: Boolean,
     tokens: FieldTokens,
 ) {
     private val karoo: List<Int> = tokens.colors.zones.colours.map(::argb)
@@ -40,7 +41,8 @@ internal class ZoneChipColours(
     private val base: Int = if (page == WHITE && base == BLACK) NOIR_ON_WHITE else base
 
     /** [base] on black, as dark as the white word of the last zones needs it. */
-    private val topOnBlack: Int = if (page == BLACK) darkened(WHITE_ON_BLACK) { it } else this.base
+    private val topOnBlack: Int =
+        if (page == BLACK && lastZones) darkened(WHITE_ON_BLACK) { it } else this.base
 
     /** How much of the top zone is in zone 1 under Shades. */
     private val start: Double = if (page == WHITE) startOnWhite() else startOnBlack()
@@ -61,7 +63,8 @@ internal class ZoneChipColours(
     }
 
     /** Whether [n] is one of the last zones, whose word is white. */
-    private fun isLast(n: Int, of: Int): Boolean = place(n, of) >= FIRST_OF_THE_LAST
+    private fun isLast(n: Int, of: Int): Boolean =
+        lastZones && place(n, of) >= FIRST_OF_THE_LAST
 
     /**
      * The colour of the top zone of [of]. On black it is the brightest one, on white the first of

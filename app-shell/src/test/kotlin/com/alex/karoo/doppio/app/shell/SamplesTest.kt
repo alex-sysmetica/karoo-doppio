@@ -21,6 +21,7 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.gen.PresetTableGen
@@ -101,6 +102,15 @@ class SamplesTest {
         assertNull(shot.content)
         assertEquals(ctx.t[StringIds.EMPTY_CUP], shot.emptyWords)
         assertEquals(unknown, with.ui.fields.first())
+    }
+
+    /** An empty place of the specialty fields has a cup of its own. */
+    @Test
+    fun anEmptySpecialtyFieldIsASpecialtyCup() {
+        val ctx = ScreenFixtures.line(Lang("en"), "specials__fresh").ctx()
+        val shot = Samples.ofSpecial(ctx, SpecialSlot(1))
+        assertNull(shot.content)
+        assertEquals("Specialty cup", shot.emptyWords)
     }
 
     @Test

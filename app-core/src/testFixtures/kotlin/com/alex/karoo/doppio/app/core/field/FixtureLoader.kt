@@ -324,7 +324,8 @@ object FixtureLoader {
 
     /**
      * A recorded style: its Secondary size is a step of the rider's rules, −3 … 3. The keys of the
-     * zone bar are there only where they are not Text's, On and On, and Rarely of Over 1000 W.
+     * zone bar are there only where they are not Text's, On and On, Rarely of Over 1000 W
+     * and one colour.
      */
     private fun style(o: JsonObject) = FieldStyle(
         layout = o.enum<Layout>("layout"),
@@ -346,6 +347,7 @@ object FixtureLoader {
         zoneNumber = "zoneNumber" !in o,
         averageBar = "averageBar" !in o,
         over1000 = "over1000" in o,
+        barOneColour = "barOneColour" !in o,
     )
 
     private fun env(o: JsonObject) = FieldEnv(
@@ -368,5 +370,6 @@ object FixtureLoader {
         zoneColours = o?.enum<ZoneColours>("zoneColours") ?: ZoneColours.SHADES,
         zoneTint = o?.enum<ZoneTint>("zoneTint") ?: ZoneTint.FOLLOW_HIGHLIGHT,
         mainTone = o?.enum<MainTone>("mainTone") ?: MainTone.MUTED,
+        lastZones = o == null || "lastZones" !in o,
     )
 }

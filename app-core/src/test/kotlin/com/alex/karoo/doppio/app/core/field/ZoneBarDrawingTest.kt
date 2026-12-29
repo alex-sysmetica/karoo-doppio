@@ -55,6 +55,22 @@ class ZoneBarDrawingTest {
         assertEquals(Face.CHIP to 0.0, number.face to number.outline)
     }
 
+    /** Bar colour, Each zone: the zones behind keep their own colours, and nothing else changes. */
+    @Test
+    fun eachZoneCanKeepItsOwnColour() {
+        val own = style.copy(barOneColour = false)
+        val ops = draw(ZoneSpot(3, 4), ZoneSpot(2, 5), style = own)
+        assertEquals(listOf(fill(1), fill(2)), boxes(ops).take(2).map { it.role })
+        assertEquals(draw(ZoneSpot(3, 4), ZoneSpot(2, 5)).drop(2), ops.drop(2))
+        // On its way too: only the number is shared where two zones meet.
+        val bar = ZoneBar(ZoneKind.HR, 5, ZoneSpot(3, 0), null, through = 0.02)
+        val roles = BarDrawing.ops(five, bar, own, le).map { ZoneBars.role(it) }
+        assertEquals(listOf(fill(1), fill(2)), roles.take(2))
+        val faded = roles.filterIsInstance<ColourRole.Faded>().map { it.role }
+        assertTrue("$faded", faded.none { it is ColourRole.ZoneFill })
+        assertEquals(2, faded.count { it is ColourRole.ZoneInk })
+    }
+
     /** Without a number now every part is there and empty, as wide as the others, and no more. */
     @Test
     fun withoutANumberEveryPartIsEmpty() {

@@ -593,7 +593,7 @@ object PlanPaintLab {
 
     private val LAB_PALETTE = PaletteSpec(
         Theme.LIGHT, ColourIds.KAROO, Highlight.MAIN, ZoneColours.SHADES, ZoneTint.ALWAYS_COLOUR,
-        MainTone.DEFAULT,
+        MainTone.DEFAULT, lastZones = true,
     )
 
     private const val MS = 1000.0

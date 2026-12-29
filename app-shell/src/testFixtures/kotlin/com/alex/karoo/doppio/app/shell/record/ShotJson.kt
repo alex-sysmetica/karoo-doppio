@@ -251,6 +251,7 @@ object ShotJson {
             if (!s.zoneNumber) put("zoneNumber", false)
             if (!s.averageBar) put("averageBar", false)
             if (s.over1000) put("over1000", true)
+            if (!s.barOneColour) put("barOneColour", false)
             put("dataIcons", s.dataIcons)
             put("lapAvgBar", s.lapAvgBar)
             put("secondaryFit", s.secondaryFit.written)
@@ -272,6 +273,7 @@ object ShotJson {
         zoneNumber = "zoneNumber" !in o,
         averageBar = "averageBar" !in o,
         over1000 = "over1000" in o,
+        barOneColour = "barOneColour" !in o,
         dataIcons = o.flag("dataIcons"),
         lapAvgBar = o.flag("lapAvgBar"),
         secondaryFit = enumOf(o.text("secondaryFit")),
@@ -288,6 +290,7 @@ object ShotJson {
         put("zoneColours", p.zoneColours.written)
         put("zoneTint", p.zoneTint.written)
         put("mainTone", p.mainTone.written)
+        if (!p.lastZones) put("lastZones", false)
     }
 
     private fun palette(o: JsonObject) = PaletteSpec(
@@ -297,6 +300,7 @@ object ShotJson {
         zoneColours = enumOf(o.text("zoneColours")),
         zoneTint = enumOf(o.text("zoneTint")),
         mainTone = enumOf(o.text("mainTone")),
+        lastZones = "lastZones" !in o,
     )
 
     private fun extra(e: FieldExtra) = buildJsonObject {

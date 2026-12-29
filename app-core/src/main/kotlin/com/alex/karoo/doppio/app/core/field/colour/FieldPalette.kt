@@ -121,6 +121,7 @@ class FieldPalette private constructor(
                     },
                     page = if (light) WHITE else BLACK,
                     grey = grey,
+                    lastZones = spec.lastZones,
                     tokens = tokens,
                 ),
             )

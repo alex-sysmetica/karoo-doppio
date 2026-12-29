@@ -202,7 +202,10 @@ class FieldPlanner(fonts: FontBook, val context: FieldAppContext) {
         palette: PaletteSpec = state.palette(),
     ): Shot {
         val spec = FieldSpec(engine.cell(key), content, style(state, content), state.env())
-        val colours = palette(palette)
+        // The number of a bar decides its colours, and such a field is one under any Zone look.
+        val ofBar = (content as? FieldContent.Values)?.bar != null
+        val highlight = state.style.lastZones && state.style.zoneNumber
+        val colours = palette(if (ofBar) palette.copy(lastZones = highlight) else palette)
         val icons = state.view.guides && state.view.iconGuides
         return try {
             val plan = engine.plan(spec)

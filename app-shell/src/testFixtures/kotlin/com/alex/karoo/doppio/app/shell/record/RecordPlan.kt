@@ -793,6 +793,13 @@ object RecordPlan {
                 listOf(select, tap("shared"), down, back),
             ScreenId.FIELD,
         ),
+        // The same with the row under it: the style of the Blend becomes that of all (KE-206)
+        Walk(
+            "save_style", false, "filled", Route(ScreenId.FIELD, Slot(1)),
+            times(3, down) + listOf(select, down, select, down, down, select, back, back) +
+                listOf(select, tap("save"), down, back),
+            ScreenId.FIELD,
+        ),
         // From an empty place: ● pours a Trio and the page becomes its own, ● on its left card, on
         // that card's main value, and back page by page
         Walk(
@@ -811,7 +818,7 @@ object RecordPlan {
         // Clear goes back to the list; opened again, the place asks
         Walk(
             "heart_rate", true, "fresh", Route(ScreenId.SPECIALS),
-            listOf(down, select, down, select) + times(7, down) + listOf(select, select, back),
+            listOf(down, select, down, select) + times(9, down) + listOf(select, select, back),
             ScreenId.SPECIALS,
         ),
         // Power, the third card: ● lands on its strip, goes in and picks the power of now; then

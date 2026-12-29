@@ -273,6 +273,7 @@ object FieldCases {
         add(look("b-fit-text", B, zones = ZoneLook.TEXT))
         add(look("b-fit", B).bare("b-fit-bare"))
         add(look("b-fit-often", B.copy(over1000 = true)))
+        add(look("b-fit-own", B.copy(barOneColour = false)))
         add(look("b-fit-lapbar", B.copy(lapAvgBar = true)))
         add(look("b-fit-s-3", B.copy(secondarySize = SecondarySize.MINUS_3)))
         add(look("b-fit-s+3", B.copy(secondarySize = SecondarySize.PLUS_3)))
@@ -340,6 +341,7 @@ object FieldCases {
             zoneColours = ZoneColours.entries[i % ZoneColours.entries.size],
             zoneTint = ZoneTint.entries[i / 2 % ZoneTint.entries.size],
             mainTone = MainTone.entries[i / 3 % MainTone.entries.size],
+            lastZones = i % 5 != 0,
         )
     }
 

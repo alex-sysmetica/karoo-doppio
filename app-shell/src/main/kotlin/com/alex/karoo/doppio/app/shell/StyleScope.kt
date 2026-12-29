@@ -19,6 +19,7 @@ import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.core.model.withOwn
+import com.alex.karoo.doppio.app.core.model.withSharedStyle
 import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.core.values.StyleReach
 
@@ -59,6 +60,33 @@ fun BuildCtx.restyle(change: (StyleSettings) -> StyleSettings) =
 /** Pours the preset [id] into the style this page is about. */
 fun BuildCtx.pour(id: PresetId) =
     write({ Presets.apply(it, id) }) { shared, own -> OwnStyle.poured(shared, own, id, zonesApart) }
+
+/** The field in the route follows the style of all Blends again (KE-199). */
+internal fun BuildCtx.useSharedStyle() {
+    route.special?.let { place -> editor.special(place) { it.withSharedStyle() } }
+        ?: route.slot?.let { slot -> editor.field(slot) { it.copy(style = null) } }
+}
+
+/**
+ * The style of the field in the route becomes that of all Blends, and the field follows it: it is
+ * drawn as before, and so is now every field without a setting of its own (KE-206). Under Main size
+ * Same for all the one size is worked out again from the new style. What is saved is in
+ * [OwnStyle.toShare].
+ */
+internal fun BuildCtx.saveAsSharedStyle() {
+    val special = route.special
+    val slot = route.slot
+    val shared = when {
+        special != null -> {
+            val own = ui.specials[special.n - 1].style
+            OwnStyle.toShare(sharedBy(special), own, reachOf(special))
+        }
+        slot != null -> OwnStyle.toShare(ui.style, ui.fields[slot.n - 1].style, reachOf(slot))
+        else -> return
+    }
+    editor.style { it.withOwn(shared) }
+    useSharedStyle()
+}
 
 /**
  * The style this page would be about after [change]: what its card draws, so that a card always

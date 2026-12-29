@@ -281,6 +281,7 @@ object StringIds {
     val LAST_LAP_SPEED = StringId("last_lap_speed")
     val LAST_LAP_TIME = StringId("last_lap_time")
     val LAST_LAP_W_KG = StringId("last_lap_w_kg")
+    val LAST_ZONES = StringId("last_zones")
     val LAYOUT = StringId("layout")
     val LETS_ROLL = StringId("lets_roll")
     val LICENCES = StringId("licences")
@@ -374,12 +375,14 @@ object StringIds {
     val SAID_SHARED_STYLE = StringId("said_shared_style")
     val SAID_SHOWING_ALL = StringId("said_showing_all")
     val SAID_SHOWING_ONE = StringId("said_showing_one")
+    val SAID_STYLE_SAVED = StringId("said_style_saved")
     val SAID_TRIO_KEPT = StringId("said_trio_kept")
     val SAID_TRIO_POURED = StringId("said_trio_poured")
     val SAID_UNAVAILABLE_IN_FIELD = StringId("said_unavailable_in_field")
     val SAID_UNAVAILABLE_OTHER_VALUE = StringId("said_unavailable_other_value")
     val SAID_ZONE_TINT_UNAVAILABLE = StringId("said_zone_tint_unavailable")
     val SAME_FOR_ALL = StringId("same_for_all")
+    val SAVE_SHARED_STYLE = StringId("save_shared_style")
     val SECOND_VALUE = StringId("second_value")
     val SECONDARY = StringId("secondary")
     val SECONDARY_FIRST = StringId("secondary_first")
@@ -447,6 +450,7 @@ object StringIds {
     val SPECIAL_ZONE_SUB = StringId("special_zone_sub")
     val SPECIAL_ZONE_VALUES = StringId("special_zone_values")
     val SPECIALS_INTRO = StringId("specials_intro")
+    val SPECIALTY_CUP = StringId("specialty_cup")
     val SPECIALTY_FIELDS = StringId("specialty_fields")
     val SPECIALTY_N = StringId("specialty_n")
     val SPEED = StringId("speed")
@@ -467,6 +471,7 @@ object StringIds {
     val STYLE_COLOUR_LABEL = StringId("style_colour_label")
     val STYLE_HIGHLIGHT_HELP = StringId("style_highlight_help")
     val STYLE_ICON_ORDER_HELP = StringId("style_icon_order_help")
+    val STYLE_LAST_ZONES_HELP = StringId("style_last_zones_help")
     val STYLE_LAYOUT_HELP = StringId("style_layout_help")
     val STYLE_LONG_NAMES_HELP = StringId("style_long_names_help")
     val STYLE_MAIN_SIZE_HELP = StringId("style_main_size_help")
@@ -477,6 +482,7 @@ object StringIds {
     val STYLE_SECONDARY_EXAMPLE_LABEL = StringId("style_secondary_example_label")
     val STYLE_SECONDARY_LINE_HELP = StringId("style_secondary_line_help")
     val STYLE_SECONDARY_SIZE_HELP = StringId("style_secondary_size_help")
+    val STYLE_ZONE_BAR_COLOUR_HELP = StringId("style_zone_bar_colour_help")
     val STYLE_ZONE_COLOURS_HELP = StringId("style_zone_colours_help")
     val STYLE_ZONE_EXAMPLES_LABEL = StringId("style_zone_examples_label")
     val STYLE_ZONE_LOOK_HELP = StringId("style_zone_look_help")
@@ -560,6 +566,9 @@ object StringIds {
     val WELCOME_TOUR = StringId("welcome_tour")
     val WORKOUT = StringId("workout")
     val YOUR_OWN = StringId("your_own")
+    val ZONE_BAR_COLOUR = StringId("zone_bar_colour")
+    val ZONE_BAR_EACH = StringId("zone_bar_each")
+    val ZONE_BAR_YOURS = StringId("zone_bar_yours")
     val ZONE_COLOURS = StringId("zone_colours")
     val ZONE_LOOK = StringId("zone_look")
     val ZONE_LOOK_BAR = StringId("zone_look_bar")
@@ -820,6 +829,7 @@ object StringIds {
         LAST_LAP_SPEED,
         LAST_LAP_TIME,
         LAST_LAP_W_KG,
+        LAST_ZONES,
         LAYOUT,
         LETS_ROLL,
         LICENCES,
@@ -894,9 +904,11 @@ object StringIds {
         RELEASE_1_0_0_TAGLINE,
         RIDE_TIME,
         ROW_HOUSE_BLEND,
+        SAID_STYLE_SAVED,
         SAID_TRIO_KEPT,
         SAID_TRIO_POURED,
         SAME_FOR_ALL,
+        SAVE_SHARED_STYLE,
         SECOND_VALUE,
         SECONDARY,
         SECONDARY_FIRST,
@@ -955,6 +967,7 @@ object StringIds {
         SPECIAL_ZONE_SUB,
         SPECIAL_ZONE_VALUES,
         SPECIALS_INTRO,
+        SPECIALTY_CUP,
         SPECIALTY_FIELDS,
         SPECIALTY_N,
         SPEED,
@@ -963,6 +976,7 @@ object StringIds {
         STYLE_AVERAGE_BAR_HELP,
         STYLE_HIGHLIGHT_HELP,
         STYLE_ICON_ORDER_HELP,
+        STYLE_LAST_ZONES_HELP,
         STYLE_LAYOUT_HELP,
         STYLE_LONG_NAMES_HELP,
         STYLE_MAIN_SIZE_HELP,
@@ -971,6 +985,7 @@ object StringIds {
         STYLE_SAME,
         STYLE_SECONDARY_LINE_HELP,
         STYLE_SECONDARY_SIZE_HELP,
+        STYLE_ZONE_BAR_COLOUR_HELP,
         STYLE_ZONE_COLOURS_HELP,
         STYLE_ZONE_LOOK_HELP,
         STYLE_ZONE_NUMBER_HELP,
@@ -1051,6 +1066,9 @@ object StringIds {
         WELCOME_TOUR,
         WORKOUT,
         YOUR_OWN,
+        ZONE_BAR_COLOUR,
+        ZONE_BAR_EACH,
+        ZONE_BAR_YOURS,
         ZONE_COLOURS,
         ZONE_LOOK,
         ZONE_LOOK_BAR,

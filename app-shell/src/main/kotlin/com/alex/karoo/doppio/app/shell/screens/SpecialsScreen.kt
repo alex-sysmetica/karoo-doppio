@@ -59,12 +59,13 @@ object SpecialsScreen : Screen<BuildCtx> {
         col.y += GAP
     }
 
-    /** An empty place: the card of an empty Blend. */
+    /** An empty place: the card of an empty Blend, but with a cup of its own. */
     private fun empty(col: Column<BuildCtx>, ctx: BuildCtx, slot: SpecialSlot) {
         val title = ctx.t[StringIds.EMPTY_CUP]
         val sub = ctx.t.format(StringIds.SPECIALTY_N, slot.n)
+        val cup = Samples.emptyCup(ctx, words = StringIds.SPECIALTY_CUP)
         fieldCard(
-            col, ctx, idOf(slot), Samples.emptyCup(ctx), title, sub,
+            col, ctx, idOf(slot), cup, title, sub,
             spoken = ctx.texts.joinPeriod(sub, title),
             press = { opened(slot) },
         )

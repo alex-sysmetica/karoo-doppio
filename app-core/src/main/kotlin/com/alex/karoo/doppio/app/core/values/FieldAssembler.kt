@@ -248,6 +248,7 @@ object FieldAssembler {
             zoneNumber = style.zoneNumber,
             averageBar = style.averageBar,
             over1000 = style.over1000,
+            barOneColour = style.barOneColour,
         )
         return own.copy(ofAll = plain(others).takeIf { it != own })
     }
@@ -270,6 +271,7 @@ object FieldAssembler {
             zoneNumber = style.zoneNumber,
             averageBar = style.averageBar,
             over1000 = style.over1000,
+            barOneColour = style.barOneColour,
         )
     }
 
@@ -295,7 +297,10 @@ object FieldAssembler {
         }
     }
 
-    /** The colours of [style], as [FieldAssembler.style] gives the rest of it. */
+    /**
+     * The colours of [style], as [FieldAssembler.style] gives the rest of it. A bar without its
+     * number has nothing in white, so its colours stay as bright as they are.
+     */
     fun palette(style: StyleSettings, theme: Theme): PaletteSpec = PaletteSpec(
         theme = theme,
         colour = style.colour,
@@ -303,7 +308,12 @@ object FieldAssembler {
         zoneColours = style.zoneColours,
         zoneTint = style.zoneTint,
         mainTone = style.mainTone,
+        lastZones = style.lastZones && (style.zoneLook != ZoneLook.BAR || style.zoneNumber),
     )
+
+    /** [palette] of a specialty field of [kind], whose zones may look as [asSpecial] has it. */
+    fun specialPalette(style: StyleSettings, theme: Theme, kind: SpecialId?): PaletteSpec =
+        palette(style.asSpecial(kind), theme)
 }
 
 /**

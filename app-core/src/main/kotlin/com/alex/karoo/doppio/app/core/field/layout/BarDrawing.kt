@@ -184,15 +184,16 @@ private object BarNumber {
 
 /**
  * A zone bar as ops (KE-206): a part per zone. The zones behind the rider are filled in the colour
- * of the rider's own, so the whole bar says which zone it is; those above are empty. The rider's
- * own is filled as far as the rider is through it, the rest of it dimmed, and has its number.
+ * of the rider's own, so the whole bar says which zone it is, or each in its own
+ * ([FieldStyle.barOneColour]); those above are empty. The rider's own is filled as far as the rider
+ * is through it, the rest of it dimmed, and has its number.
  *
  * The parts come first, then what the rider's own has more, then the line up to the average: so a
  * bar has the same ops in the same order whichever zone it is.
  *
  * An example on its way through the zones ([ZoneBar.through]) has no such steps: the fill is as
  * wide as the number is through the zone, from nothing to all of it, and at the end of a zone its
- * number and its colour go while those of the next one come.
+ * number goes while that of the next one comes, and in a bar of one colour that with it.
  */
 internal object BarDrawing {
     /** The least fill of the rider's zone: px, or this share of a narrower part. */
@@ -208,9 +209,9 @@ internal object BarDrawing {
     private const val COMES = 0.08
 
     /**
-     * The share of a zone at each end in which two zones share the number and the colour of the
-     * bar between them. No step of the example is longer than an eighth of a zone (`ZoneRides`),
-     * less than both ends together: none passes from one zone to the next at once.
+     * The share of a zone at each end in which two zones share the number, and the colour of a bar
+     * that has one, between them. No step of the example is longer than an eighth of a zone
+     * (`ZoneRides`), less than both ends together: none passes from one zone to the next at once.
      */
     private const val SHARED = COMES
 
@@ -235,14 +236,14 @@ internal object BarDrawing {
         val parts = Parts(box, bar.of, bar.kind, geometry, shares)
         val zones = (1..bar.of).map { i ->
             when {
-                i < own -> parts.filled(i, own)
+                i < own -> parts.filled(i, if (style.barOneColour) own else i)
                 i > own || through != null -> parts.box(i, ColourRole.ZoneOff)
                 else -> parts.box(i, ColourRole.ZoneRest(i, bar.of, bar.kind))
             }
         }
         val more = when {
             bar.now == null -> emptyList()
-            through != null -> parts.onTheWay(own, through, style.zoneNumber, le)
+            through != null -> parts.onTheWay(own, through, style, le)
             else -> parts.own(own, bar.now.tenth, style.zoneNumber, le)
         }
         return zones + more +
@@ -258,7 +259,8 @@ internal object BarDrawing {
 
     /**
      * How much of the rider each zone has, first to last, 1 in all: all of it the zone the rider is
-     * in. Such a zone has the number and gives the bar its colour; in a narrow bar it is wider.
+     * in. Such a zone has the number and gives a bar of one colour that colour; in a narrow bar it
+     * is wider.
      */
     private object Shares {
         fun of(own: Int, zones: Int): List<Double> = List(zones) { if (it + 1 == own) 1.0 else 0.0 }
@@ -322,22 +324,28 @@ internal object BarDrawing {
 
         /**
          * The same [through] of the zone, without a step: the rest of the zone comes at its start.
-         * On both sides of where two zones meet they share the number and the colour of all that
-         * is filled, the parts behind as well.
+         * On both sides of where two zones meet they share the number, and in a bar of one colour
+         * that of all that is filled, the parts behind as well.
          */
-        fun onTheWay(i: Int, through: Double, number: Boolean, le: LayoutEnv): List<DrawOp> {
+        fun onTheWay(
+            i: Int,
+            through: Double,
+            style: FieldStyle,
+            le: LayoutEnv,
+        ): List<DrawOp> {
             val end = JsMath.round(left(i) + width(i) * through).toDouble()
             fun own(zone: Int): DrawOp.Box? = filled(i, zone).let { fill ->
                 fill.copy(upTo = end.takeIf { it < fill.r }).takeIf { end > fill.l }
             }
             val comes = if (i == 1) 1.0 else through / COMES
             val rest = faded(ColourRole.ZoneRest(i, of, kind), comes)?.let { box(i, it) }
-            val colours = (1..of).filter { it != i }.flatMap { zone ->
+            val others = (1..of).filter { it != i && style.barOneColour }
+            val colours = others.flatMap { zone ->
                 val role = faded(ColourRole.ZoneFill(zone, of, kind), shares[zone - 1])
                 val parts = (1 until i).map { filled(it, zone) } + listOfNotNull(own(zone))
                 if (role == null) emptyList() else parts.map { it.copy(role = role) }
             }
-            val numbers = (1..of).filter { number }.mapNotNull { n ->
+            val numbers = (1..of).filter { style.zoneNumber }.mapNotNull { n ->
                 faded(ColourRole.ZoneInk(n, of, kind), shares[n - 1])?.let { number(n, it, le) }
             }
             return listOfNotNull(rest, own(i)) + colours + numbers

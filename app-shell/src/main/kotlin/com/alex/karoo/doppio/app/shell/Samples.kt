@@ -19,8 +19,10 @@ import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.asSpecial
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.core.model.pours
@@ -72,7 +74,7 @@ object Samples {
         style: StyleSettings = ctx.styleOf(slot),
     ): FieldShot {
         val config = ctx.ui.specials[slot.n - 1]
-        if (!config.pours(ctx.catalogue)) return emptyCup(ctx)
+        if (!config.pours(ctx.catalogue)) return emptyCup(ctx, words = StringIds.SPECIALTY_CUP)
         return special(ctx, slot, config, focus, style)
     }
 
@@ -92,7 +94,7 @@ object Samples {
             slot, config, assemble(ctx), focus, look = style.zoneLook,
         ),
         style = FieldAssembler.specialStyle(style, ctx.ui.app, all = ctx.ui.style, config.kind),
-        palette = palette(ctx, style),
+        palette = palette(ctx, style.asSpecial(config.kind)),
         cellKey = if (config.zoneKind == null) SpecialCell.KEY else PreviewCell.KEY,
         tapIcon = TapMark.of(config),
     )
@@ -118,6 +120,19 @@ object Samples {
         ctx, SpecialSlot(1), Specialty.fresh(ctx, SpecialIds.HEART_RATE),
         style = ctx.style.withOwn(patch),
     )
+
+    /**
+     * [shot] with the rider in one of the last zones, 5 of heart rate or 6 of power: only there do
+     * Last zones highlight and Bar colour show all they change ([ZoneRides.inALastZone]).
+     */
+    fun inALastZone(shot: FieldShot): FieldShot {
+        val content = when (val c = shot.content) {
+            is FieldContent.Values -> ZoneRides.inALastZone(c)
+            is FieldContent.Cards -> c.copy(cards = c.cards.map(ZoneRides::inALastZone))
+            else -> return shot
+        }
+        return shot.copy(content = content)
+    }
 
     /**
      * A house blend with the blend's own samples, for its card: as a pick of it draws, for a card
@@ -166,12 +181,19 @@ object Samples {
     fun bar(ctx: BuildCtx, kind: ZoneKind, of: Int, w: Int, h: Int): BarShot =
         BarShot(kind, of, w, h, palette(ctx))
 
-    /** The empty cup in [style]: the page's palette, the words Empty cup. */
-    fun emptyCup(ctx: BuildCtx, style: StyleSettings = ctx.style): FieldShot = FieldShot(
+    /**
+     * The empty cup in [style]: the page's palette, the words Empty cup, or for a place of the
+     * specialty fields Specialty cup.
+     */
+    fun emptyCup(
+        ctx: BuildCtx,
+        style: StyleSettings = ctx.style,
+        words: StringId = StringIds.EMPTY_CUP,
+    ): FieldShot = FieldShot(
         content = null,
         style = FieldAssembler.style(style, ctx.ui.app),
         palette = palette(ctx, style),
-        emptyWords = ctx.t[StringIds.EMPTY_CUP],
+        emptyWords = ctx.t[words],
     )
 
     /** A Blend's field: under Main size Same for all it is as large as those of all Blends. */

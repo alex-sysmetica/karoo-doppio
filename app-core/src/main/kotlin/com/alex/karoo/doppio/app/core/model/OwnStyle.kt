@@ -4,6 +4,7 @@ import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneLook
+import com.alex.karoo.doppio.app.core.values.StyleReach
 
 // A Blend with a style of its own (KE-199): the style of all Blends, StyleSettings, with the few
 // settings the rider changed for this one Blend, StylePatch, over it. A specialty field has one in
@@ -43,6 +44,8 @@ private fun StylePatch.withZonesOf(other: StylePatch): StylePatch = copy(
     zoneNumber = other.zoneNumber,
     averageBar = other.averageBar,
     over1000 = other.over1000,
+    lastZones = other.lastZones,
+    barOneColour = other.barOneColour,
 )
 
 private val StylePatch?.isOwn: Boolean get() = this != null && this != StylePatch()
@@ -72,6 +75,8 @@ fun StyleSettings.withOwn(own: StylePatch?): StyleSettings = if (own == null) {
         zoneNumber = own.zoneNumber ?: zoneNumber,
         averageBar = own.averageBar ?: averageBar,
         over1000 = own.over1000 ?: over1000,
+        lastZones = own.lastZones ?: lastZones,
+        barOneColour = own.barOneColour ?: barOneColour,
     )
 }
 
@@ -126,6 +131,8 @@ object OwnStyle {
             zoneNumber = kept(StylePatch::zoneNumber, StyleSettings::zoneNumber),
             averageBar = kept(StylePatch::averageBar, StyleSettings::averageBar),
             over1000 = kept(StylePatch::over1000, StyleSettings::over1000),
+            lastZones = kept(StylePatch::lastZones, StyleSettings::lastZones),
+            barOneColour = kept(StylePatch::barOneColour, StyleSettings::barOneColour),
         )
         return now.backFrom(before, after, shared).orNone(shared, zonesApart)
     }
@@ -157,6 +164,42 @@ object OwnStyle {
             Layout.HEADER -> laid.copy(secondaryLine = after.secondaryLine)
             Layout.BASELINE -> laid.copy(iconOrder = after.iconOrder)
         }.orNone(shared, zonesApart)
+    }
+
+    /**
+     * What of [own] becomes the style of all Blends when the rider saves it as the default: the
+     * settings the field's Style page shows, by its [reach], and that change how it is drawn over
+     * [shared]. A setting left from another value or another layout stays behind: the rider does
+     * not see it there, so it must not reach the other fields. The zones of a field of one value
+     * are on its own page and stay with it ([withSharedStyle]).
+     */
+    fun toShare(shared: StyleSettings, own: StylePatch?, reach: StyleReach): StylePatch {
+        var kept = own?.shownBy(reach) ?: return StylePatch()
+        for (without in WITHOUT) {
+            val less = without(kept)
+            if (shared.withOwn(less).drawn() == shared.withOwn(kept).drawn()) kept = less
+        }
+        return kept
+    }
+
+    /** The settings of this style that are on the Style page of a field with this [reach]. */
+    private fun StylePatch.shownBy(reach: StyleReach): StylePatch {
+        val zones = reach.zones.isNotEmpty() && !reach.bar
+        return StylePatch(
+            layout = layout.takeIf { reach.layout },
+            iconOrder = iconOrder.takeIf { reach.second },
+            secondarySize = secondarySize.takeIf { reach.second },
+            secondaryFont = secondaryFont.takeIf { reach.text },
+            secondaryLine = secondaryLine.takeIf { reach.second },
+            longNames = longNames.takeIf { reach.longNames },
+            colour = colour,
+            highlight = highlight.takeIf { reach.second },
+            lapAvgBar = lapAvgBar.takeIf { reach.lapAvgBar },
+            mainTone = mainTone.takeIf { reach.second },
+            mainBold = mainBold,
+            secondBold = secondBold.takeIf { reach.text },
+            headerLapAvgBar = headerLapAvgBar.takeIf { reach.lapAvgBar },
+        ).let { if (zones) it.withZonesOf(this) else it }
     }
 
     /** Without the font a layout started, once [after] is back at the layout of [shared]. */
@@ -202,7 +245,16 @@ object OwnStyle {
             )
         }
         val tinted = onMain && zoneColours != ZoneColours.KAROO
+        // A bar in one colour in any case, and no bar at all, have no colours to pick; and a bar
+        // without its number has none to highlight.
+        val bar = zoneLook == ZoneLook.BAR
         return ofLayout.copy(
+            lastZones = if (bar && !zoneNumber) FRESH.lastZones else lastZones,
+            barOneColour = if (bar && zoneColours != ZoneColours.ONE) {
+                barOneColour
+            } else {
+                FRESH.barOneColour
+            },
             mainTone = if (onMain) FRESH.mainTone else mainTone,
             zoneTint = if (tinted) zoneTint else FRESH.zoneTint,
             zoneNumber = if (zoneLook == ZoneLook.BAR) zoneNumber else FRESH.zoneNumber,
@@ -210,4 +262,29 @@ object OwnStyle {
     }
 
     private val FRESH = StyleSettings()
+
+    /** A style without one of its settings, for each of them that a field's page can have. */
+    private val WITHOUT: List<(StylePatch) -> StylePatch> = listOf(
+        { it.copy(layout = null) },
+        { it.copy(iconOrder = null) },
+        { it.copy(secondarySize = null) },
+        { it.copy(secondaryFont = null) },
+        { it.copy(secondaryLine = null) },
+        { it.copy(longNames = null) },
+        { it.copy(colour = null) },
+        { it.copy(highlight = null) },
+        { it.copy(zoneColours = null) },
+        { it.copy(zoneTint = null) },
+        { it.copy(lapAvgBar = null) },
+        { it.copy(mainTone = null) },
+        { it.copy(mainBold = null) },
+        { it.copy(secondBold = null) },
+        { it.copy(headerLapAvgBar = null) },
+        { it.copy(zoneLook = null) },
+        { it.copy(zoneNumber = null) },
+        { it.copy(averageBar = null) },
+        { it.copy(over1000 = null) },
+        { it.copy(lastZones = null) },
+        { it.copy(barOneColour = null) },
+    )
 }

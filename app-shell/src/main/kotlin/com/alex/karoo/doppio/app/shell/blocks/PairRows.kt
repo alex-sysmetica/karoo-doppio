@@ -89,7 +89,7 @@ private fun secondRow(ctx: BuildCtx, pair: PairShown): PickerItem<BuildCtx> {
 }
 
 /**
- * Style (KE-199): Same as all fields, or for a field with a style of its [own] that style [short],
+ * Style (KE-199): Default style, or for a field with a style of its [own] that style [short],
  * with the tag. It opens the field's own Style page, [to].
  */
 internal fun styleRow(

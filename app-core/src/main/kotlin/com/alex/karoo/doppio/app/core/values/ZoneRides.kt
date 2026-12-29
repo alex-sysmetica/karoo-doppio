@@ -2,8 +2,10 @@ package com.alex.karoo.doppio.app.core.values
 
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.MainText
+import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneSpot
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
 
 /**
  * One frame of the example of Heart rate and of Power on its ride ([ZoneRides]): the [number], and
@@ -53,6 +55,29 @@ object ZoneRides {
             bar = bar.copy(now = ZoneSpot(step.n, tenth), through = step.through),
         )
     }
+
+    /**
+     * [field], an example with a zone as its second value or with a bar of its zones, as it is in
+     * one of the last zones: 5 of heart rate, 6 of power. The value whose zone it is has a number
+     * of that zone, any other stays. One without a zone is as it was.
+     */
+    fun inALastZone(field: FieldContent.Values): FieldContent.Values {
+        val zone = field.second as? Second.Zone
+        val kind = field.bar?.kind ?: zone?.kind ?: return field
+        val number = LAST.getValue(kind)
+        val spot = ZoneRule.spot(number, SAMPLE_LIMITS.of(kind))
+        val itsOwn = field.bar != null || field.icons == listOf(ICONS.getValue(kind))
+        val tenth = spot.tenth.coerceAtMost(9)
+        return field.copy(
+            main = if (itsOwn) MainText.Text("$number", live = true) else field.main,
+            second = zone?.copy(n = spot.n, tenth = zone.tenth?.let { tenth }) ?: field.second,
+            bar = field.bar?.copy(now = spot),
+        )
+    }
+
+    /** The numbers of [inALastZone], and the icons of the values they are of. */
+    private val LAST = mapOf(ZoneKind.HR to 182, ZoneKind.POWER to 380)
+    private val ICONS = mapOf(ZoneKind.HR to IconIds.HR_HEART, ZoneKind.POWER to IconIds.BOLT)
 
     private fun framesOf(kind: ZoneKind, numbers: List<Int>): List<RideStep> {
         val sample = SAMPLE_LIMITS.of(kind)

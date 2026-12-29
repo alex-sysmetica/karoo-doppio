@@ -161,7 +161,10 @@ fun SpecialConfig.pours(catalogue: Catalogue): Boolean {
  * every zone had its bars, which the schema 6 step of `Migrations` deletes, and `zoneDetail` of
  * each field, which the schema 7 step moves here.
  * [over1000] is Over 1000 W, of the specialty field Power alone: Rarely gives its bar in a small
- * Baseline field more length, Often keeps the room of a fourth digit. No preset writes it.
+ * Baseline field more length, Often keeps the room of a fourth digit. [lastZones] is Last zones
+ * highlight: a white number in the last zones, on a bar and on a chip. [barOneColour] is Bar
+ * colour: the filled zones of a bar have the colour of the rider's zone, or each its own. No preset
+ * writes the three.
  * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either. It
  * starts at Muted (KE-105).
  * No preset writes [secondaryFont] or [mainSize] (`Presets`).
@@ -197,6 +200,8 @@ data class StyleSettings(
     val zoneNumber: Boolean = true,
     val averageBar: Boolean = true,
     val over1000: Boolean = false,
+    val lastZones: Boolean = true,
+    val barOneColour: Boolean = true,
 )
 
 /**
@@ -227,6 +232,8 @@ data class StylePatch(
     val zoneNumber: Boolean? = null,
     val averageBar: Boolean? = null,
     val over1000: Boolean? = null,
+    val lastZones: Boolean? = null,
+    val barOneColour: Boolean? = null,
 )
 
 /**

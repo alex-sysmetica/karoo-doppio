@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.ZoneBar
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneSpot
+import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -106,5 +107,36 @@ class ZoneRidesTest {
             assertEquals(average, at.bar?.average)
             assertEquals(field(kind), at.copy(main = field(kind).main, bar = field(kind).bar))
         }
+    }
+
+    /**
+     * In a last zone, 5 of heart rate or 6 of power, is the zone, and the value it is of: a bar over
+     * its average, a value beside its own zone, but not another value. A zone keeps its look.
+     */
+    @Test
+    fun anExampleInALastZoneIsInOne() {
+        for ((kind, last) in mapOf(ZoneKind.HR to (182 to 5), ZoneKind.POWER to (380 to 6))) {
+            val (number, n) = last
+            val bar = ZoneRides.inALastZone(field(kind))
+            assertEquals(MainText.Text("$number", live = true), bar.main)
+            assertEquals(n, bar.bar?.now?.n)
+            assertEquals(ZoneRule.spot(number, SAMPLE_LIMITS.of(kind)), bar.bar?.now)
+            assertEquals(average, bar.bar?.average)
+            val of = SAMPLE_LIMITS.of(kind).size
+            val icon = if (kind == ZoneKind.HR) IconIds.HR_HEART else IconIds.BOLT
+            for (tenth in listOf(null, 6)) {
+                val zone = Second.Zone(2, of, kind, "ZONE", icon, live = true, tenth = tenth)
+                val beside = field(kind).copy(icons = listOf(icon), second = zone, bar = null)
+                val at = ZoneRides.inALastZone(beside)
+                assertEquals(MainText.Text("$number", live = true), at.main)
+                val now = at.second as Second.Zone
+                assertEquals(n to (tenth == null), now.n to (now.tenth == null))
+                val speed = beside.copy(icons = listOf(IconIds.SPEED))
+                assertEquals(speed.main, ZoneRides.inALastZone(speed).main)
+                assertEquals(at.second, ZoneRides.inALastZone(speed).second)
+            }
+        }
+        val pair = field(ZoneKind.HR).copy(bar = null)
+        assertEquals("without a zone it is as it was", pair, ZoneRides.inALastZone(pair))
     }
 }

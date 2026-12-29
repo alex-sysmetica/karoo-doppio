@@ -38,7 +38,7 @@ class ShotJsonTest {
 
     private val palette = PaletteSpec(
         Theme.DARK, ColourId("blueberry"), Highlight.entries.last(), ZoneColours.entries.last(),
-        ZoneTint.entries.last(), MainTone.entries.last(),
+        ZoneTint.entries.last(), MainTone.entries.last(), lastZones = false,
     )
 
     @Test
@@ -63,6 +63,7 @@ class ShotJsonTest {
         val chips = FieldAssembler.style(StyleSettings(), AppSettings()).copy(zoneBar = false)
         val style = chips.copy(
             zoneBar = true, zoneNumber = false, averageBar = false, over1000 = true,
+            barOneColour = false,
         )
         val plain = FieldShot(card("HR", "142"), chips, palette)
         val spot = ZoneSpot(3, 9)
@@ -75,6 +76,7 @@ class ShotJsonTest {
         val written = ShotJson.write(plain).toString()
         val keys = listOf(
             "widest", "bar", "zones", "zoneBar", "zoneNumber", "averageBar", "over1000",
+            "barOneColour",
         )
         for (key in keys) assertFalse(key, "\"$key\"" in written)
     }

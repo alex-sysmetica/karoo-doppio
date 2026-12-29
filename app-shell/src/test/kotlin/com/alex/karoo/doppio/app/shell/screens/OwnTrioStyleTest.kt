@@ -107,7 +107,7 @@ class OwnTrioStyleTest {
         val rows = page.settings()
         assertEquals(listOf("rCard0", "rCard1", "rCard2", "rStyle", "rTap"), rows.take(5))
         val row = page["rStyle"] as Row
-        assertEquals(listOf("Same as all fields"), row.sub)
+        assertEquals(listOf("Default style"), row.sub)
         assertNull(row.tag)
         assertEquals(Outcome(go = Route(ScreenId.STYLE, special = PLACE)), page.press("rStyle"))
     }
@@ -134,7 +134,8 @@ class OwnTrioStyleTest {
             val page = Page(shared = StyleSettings(layout = layout))
             assertEquals(
                 "$layout",
-                listOf("rCol", "hl", "sl", "ss", "sf", "bm", "bs", "zl", "zn", "zc", "zt"),
+                listOf("rCol", "hl", "sl", "ss", "sf", "bm", "bs", "zl", "zn", "lz", "bc") +
+                    listOf("zc", "zt"),
                 page.settings(),
             )
             assertEquals(StopId("rCol"), page.frame.start)
@@ -144,7 +145,7 @@ class OwnTrioStyleTest {
         assertEquals(listOf("rCol", "bm", "lb"), Page(listOf(cadence, lap, cadence)).settings())
         // The number of a zone's chip has a font and a weight of its own.
         assertEquals(
-            listOf("rCol", "hl", "sl", "ss", "bm", "zl", "zn", "zc", "zt"),
+            listOf("rCol", "hl", "sl", "ss", "bm", "zl", "zn", "lz", "bc", "zc", "zt"),
             Page(listOf(heart, cadence, power)).settings(),
         )
         // One look for all its cards, and without a bar no number to switch off (KE-206).
@@ -284,12 +285,27 @@ class OwnTrioStyleTest {
     fun theWayBackIsOnTop() {
         assertTrue("shared" !in Page().settings())
         val page = Page(own = StylePatch(colour = ColourIds.CHERRY))
-        assertEquals(listOf("shared", "rCol"), page.settings().take(2))
+        assertEquals(listOf("shared", "save", "rCol"), page.settings().take(3))
         val said = Said(StringIds.SAID_SHARED_STYLE)
         val back = Outcome(focus = StopId("rCol"), scroll = 0, say = said)
         assertEquals(back, page.press("shared"))
         assertNull(page.config.style)
         page.assertOnlyThisTrioChanged()
+    }
+
+    /** The second row gives its style to all Blends, but not that it is laid out as Header. */
+    @Test
+    fun itsStyleCanBecomeThatOfAllBlends() {
+        val page = Page(own = StylePatch(colour = ColourIds.CHERRY, secondaryLine = Line.ABOVE))
+        val before = page.onTop()
+        val layout = page.editor.ui.style.layout
+        val said = Said(StringIds.SAID_STYLE_SAVED)
+        assertEquals(Outcome(focus = StopId("rCol"), scroll = 0, say = said), page.press("save"))
+        assertNull(page.config.style)
+        val shared = page.editor.ui.style
+        assertEquals(ColourIds.CHERRY to Line.ABOVE, shared.colour to shared.secondaryLine)
+        assertEquals(layout, shared.layout)
+        assertEquals(before, page.onTop())
     }
 
     /** The pages of its cards show the Trio's own style too, and Clear takes it along. */

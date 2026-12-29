@@ -431,7 +431,7 @@ class StyleScreenTest {
     fun theKeysPassEachSettingInOneStep() {
         fun wholes(layout: Layout) = build(StyleSettings(layout = layout)).stops
             .filter { it.within == null }.map { it.id.id }
-        val last = listOf("bm", "bs", "zl", "zn", "ab", "zc", "zt", "lb")
+        val last = listOf("bm", "bs", "zl", "zn", "lz", "ab", "bc", "zc", "zt", "lb")
         assertEquals(
             listOf("rPre", "rCol", "hl", "sty", "io", "ln", "ms", "ss") + last,
             wholes(Layout.BASELINE),
@@ -450,7 +450,7 @@ class StyleScreenTest {
     @Test
     fun theCardsOfASettingAreInsideOneStop() {
         val frame = build(StyleSettings(zoneColours = ZoneColours.KAROO))
-        val keys = listOf("hl", "sty", "io", "ln", "ms", "zl", "zn", "ab", "zc", "lb")
+        val keys = listOf("hl", "sty", "io", "ln", "ms", "zl", "zn", "lz", "ab", "bc", "zc", "lb")
         keys.forEach { key ->
             val cards = frame.stops.filter { it.within == StopId(key) }
             val rects = cards.map { frame.element(it.element.id).rect }
@@ -468,6 +468,8 @@ class StyleScreenTest {
         assertGoesInside(frame, "zl", 0, "Zone look. Zone bar", element = "box-zl")
         assertGoesInside(frame, "zn", 0, "Zone number. On", element = "box-zn")
         assertGoesInside(frame, "ab", 1, "Average bar. On", element = "box-ab")
+        assertGoesInside(frame, "lz", 0, "Last zones highlight. On", element = "box-lz")
+        assertGoesInside(frame, "bc", 0, "Bar colour. Your zone", element = "box-bc")
     }
 
     /** One example over both strips, in the rider's own style, centred on the paper at 95 %. */
@@ -530,6 +532,8 @@ class StyleScreenTest {
             "zl-1" to { it.style.zoneBar },
             "zn-1" to { it.style.zoneNumber },
             "ab-0" to { it.style.averageBar },
+            "lz-1" to { it.palette.lastZones },
+            "bc-1" to { it.style.barOneColour },
             "zc-2" to { it.palette.zoneColours },
             "zt-0" to { it.palette.zoneTint },
             "lb-1" to { it.style.lapAvgBar },
@@ -542,6 +546,8 @@ class StyleScreenTest {
             "zl-1" to false,
             "zn-1" to false,
             "ab-0" to false,
+            "lz-1" to false,
+            "bc-1" to false,
             "zc-2" to ZoneColours.KAROO,
             "zt-0" to ZoneTint.FOLLOW_HIGHLIGHT,
             "lb-1" to true,
@@ -609,6 +615,10 @@ class StyleScreenTest {
             "zn-1" to start.copy(zoneNumber = false),
             "ab-0" to start.copy(averageBar = false),
             "ab-1" to start,
+            "lz-0" to start,
+            "lz-1" to start.copy(lastZones = false),
+            "bc-0" to start,
+            "bc-1" to start.copy(barOneColour = false),
             "zc-1" to start.copy(zoneColours = ZoneColours.ONE),
             "zt-0" to start.copy(zoneTint = ZoneTint.FOLLOW_HIGHLIGHT),
             "lb-1" to start.copy(lapAvgBar = true),
@@ -868,7 +878,8 @@ class StyleScreenTest {
         val FONT = cards("ln") + cards("ms") + listOf("ss") + (0..6).map { "ss-$it" } +
             listOf("sf", "sf-0", "sf-1") +
             listOf("bm", "bs").flatMap { key -> listOf(key) + (0..3).map { "$key-$it" } }
-        val ZONES = cards("zl", 3) + cards("zn") + cards("ab") + cards("zc", 3) + cards("zt")
+        val ZONES = cards("zl", 3) + cards("zn") + cards("lz") + cards("ab") + cards("bc") +
+            cards("zc", 3) + cards("zt")
 
         /** The Icons section of both styles: Lap average bar alone (KE-145). */
         val ICONS = cards("lb")
@@ -889,8 +900,8 @@ class StyleScreenTest {
         val BASELINE_FONT = FONT - setOf("sf", "sf-0", "sf-1")
         val BASELINE_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-sf", "d-sf", "seg-sf")
         val ZONE_ELEMENTS = listOf(
-            "h-zones", "l-zl", "zl-0", "l-zn", "zn-0", "l-ab", "ab-0", "l-zc", "zc-0", "l-zt",
-            "zt-0", "zx",
+            "h-zones", "l-zl", "zl-0", "l-zn", "zn-0", "l-lz", "lz-0", "l-ab", "ab-0", "l-bc",
+            "bc-0", "l-zc", "zc-0", "l-zt", "zt-0", "zx",
         )
         val ICON_ELEMENTS = listOf("h-icons", "l-lb", "lb-0")
 

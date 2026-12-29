@@ -42,6 +42,7 @@ import com.alex.karoo.doppio.app.shell.FieldSizes
 import com.alex.karoo.doppio.app.shell.FieldStage
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
+import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
@@ -77,10 +78,10 @@ class ZoneFieldScreensTest {
     private val trio = RecordPlan.state("trio").ui.specials.first()
 
     /** The settings of the zones, in the order of the page. */
-    private val zones = listOf("zn", "ab", "zc", "zt")
+    private val zones = listOf("zn", "lz", "ab", "bc", "zc", "zt")
 
     /** The same of Power in Baseline, which has Over 1000 W too. */
-    private val powerZones = listOf("zn", "ab", "ow", "zc", "zt")
+    private val powerZones = listOf("zn", "lz", "ab", "ow", "bc", "zc", "zt")
 
     /** The records with [places] as the specialty fields and the style [shared] of all Blends. */
     private inner class Pages(
@@ -298,7 +299,7 @@ class ZoneFieldScreensTest {
         assertEquals(listOf("Baseline · Cherry"), row.sub.map { it.replace('\u00a0', ' ') })
         assertEquals("Custom style", row.tag?.text)
         val same = Pages(heart()).build(page(1))["rStyle"] as Row
-        assertEquals(listOf("Same as all fields"), same.sub)
+        assertEquals(listOf("Default style"), same.sub)
     }
 
     /** Power's strip writes the main value and nothing else; name, number and bar follow it. */
@@ -430,6 +431,40 @@ class ZoneFieldScreensTest {
         assertNull(pages.field(2).style)
     }
 
+    /**
+     * Last zones highlight and Bar colour draw the field in one of its last zones, where they show
+     * what they change. Without the number there is nothing to highlight, and with one colour for
+     * all zones none to pick for the bar.
+     */
+    @Test
+    fun theExamplesOfTheLastZonesAreInOne() {
+        val samples = listOf(heart() to ("182" to 5), power() to ("380" to 6))
+        for ((field, sample) in samples) {
+            val pages = Pages(field)
+            val frame = pages.build(page(1))
+            for (id in listOf("lz-0", "lz-1", "bc-0", "bc-1")) {
+                val shot = frame.option(id)
+                val at = shot.values.bar?.now?.n
+                assertEquals(id, sample, (shot.values.main as MainText.Text).text to at)
+            }
+            assertEquals(listOf(true, false), listOf("lz-0", "lz-1").map {
+                frame.option(it).palette.lastZones
+            })
+            assertEquals(listOf(true, false), listOf("bc-0", "bc-1").map {
+                frame.option(it).style.barOneColour
+            })
+            pages.press(page(1), "lz-1")
+            pages.press(page(1), "bc-1")
+            assertEquals(
+                StylePatch(lastZones = false, barOneColour = false), pages.field(1).style,
+            )
+            pages.press(page(1), "zn-1")
+            assertTrue("lz" !in pages.build(page(1)).settings())
+            pages.press(page(1), "zc-1")
+            assertTrue("bc" !in pages.build(page(1)).settings())
+        }
+    }
+
     /** Whatever a card draws, a press on it gives. */
     @Test
     fun aCardDrawsWhatItsPickGives() {
@@ -446,7 +481,10 @@ class ZoneFieldScreensTest {
                     pages.press(page(1, screen), card.id.id)
                     val after = pages.build(page(1, ScreenId.STYLE)).onTop()
                     val drawn = card.fields.single()
-                    assertEquals("${card.id} $layout", after, drawn.copy(cellKey = after.cellKey))
+                    // Those of the last zones draw the field in one of them.
+                    val ofLast = card.id.id.substringBefore('-') in listOf("lz", "bc")
+                    val gives = if (ofLast) Samples.inALastZone(after) else after
+                    assertEquals("${card.id} $layout", gives, drawn.copy(cellKey = after.cellKey))
                 }
             }
         }
@@ -498,11 +536,32 @@ class ZoneFieldScreensTest {
         for ((own, left) in listOf(red to null, both to ofZones)) {
             val pages = Pages(power(own))
             val style = page(1, ScreenId.STYLE)
-            assertEquals(listOf("shared", "rPre"), pages.build(style).settings().take(2))
+            assertEquals(
+                listOf("shared", "save", "rPre"), pages.build(style).settings().take(3),
+            )
             assertEquals(StopId("rPre"), pages.press(style, "shared")?.focus)
             assertEquals(left, pages.field(1).style)
             assertTrue("shared" !in pages.build(style).settings())
         }
+    }
+
+    /**
+     * Save as default style gives all fields what the Style page has, the layout too. The settings
+     * of the zones, which the rider does not see there, stay this field's alone.
+     */
+    @Test
+    fun itsStyleCanBecomeThatOfAllFieldsWithoutItsZones() {
+        val ofZones = StylePatch(zoneNumber = false, zoneColours = ZoneColours.ONE)
+        val own = ofZones.copy(colour = ColourIds.CHERRY, layout = Layout.HEADER)
+        val shared = StyleSettings(zoneLook = ZoneLook.TEXT)
+        val pages = Pages(power(own), heart(), shared = shared)
+        val before = pages.build(page(1)).loop()
+        assertEquals(StopId("rPre"), pages.press(page(1, ScreenId.STYLE), "save")?.focus)
+        assertEquals(ofZones, pages.field(1).style)
+        val saved = shared.copy(colour = ColourIds.CHERRY, layout = Layout.HEADER)
+        assertEquals(saved, pages.editor.ui.style)
+        assertEquals(before, pages.build(page(1)).loop())
+        assertNull(pages.field(2).style)
     }
 
     /**
@@ -553,7 +612,7 @@ class ZoneFieldScreensTest {
         val pages = Pages(heart(StylePatch(averageBar = false, zoneNumber = false)))
         val row = pages.build(page(1))["rStyle"] as Row
         assertNull(row.tag)
-        assertEquals(listOf("Same as all fields"), row.sub)
+        assertEquals(listOf("Default style"), row.sub)
         val card = pages.build(Route(ScreenId.SPECIALS))["s0"] as FieldCard
         assertEquals(emptyList<Any>(), card.tags)
         assertTrue("shared" !in pages.build(page(1, ScreenId.STYLE)).settings())

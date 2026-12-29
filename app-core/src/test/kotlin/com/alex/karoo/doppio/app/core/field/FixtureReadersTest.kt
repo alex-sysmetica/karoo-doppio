@@ -160,6 +160,7 @@ class FixtureReadersTest {
         """{"layout":"header","iconOrder":"secondary_first","secondarySize":-2,
             "line":"above","longNames":"wrap","mainSize":"same","zoneBar":true,
             "zoneNumber":false,"averageBar":false,"over1000":true,
+            "barOneColour":false,
             "dataIcons":true$lapAvgBar,"secondaryFit":"compact_slash",
             "secondaryFont":"narrow","mainBold":3,"secondBold":1}"""
             .replace("\n", "")
@@ -203,7 +204,7 @@ class FixtureReadersTest {
                 lapAvgBar = true, secondaryFit = SecondaryFit.COMPACT_SLASH,
                 secondaryFont = SecondaryFont.NARROW, secondaryRules = SecondaryRules.CURRENT,
                 mainBold = 3, secondBold = 1, zoneNumber = false, averageBar = false,
-                over1000 = true,
+                over1000 = true, barOneColour = false,
             ),
             case.case.style,
         )
@@ -278,7 +279,8 @@ class FixtureReadersTest {
     }
 
     private val palette = """{"colour":"forest","highlight":"secondary","zoneColours":"karoo",
-        "zoneTint":"follow_highlight","mainTone":"default"}""".replace("\n", "")
+        "zoneTint":"follow_highlight","mainTone":"default",
+        "lastZones":false}""".replace("\n", "")
 
     private fun plan(id: String, cell: String, field: String) =
         """{"id":"$id","cell":$cell,"style":${style()},"field":$field,"env":$env,
@@ -296,7 +298,7 @@ class FixtureReadersTest {
         assertEquals(
             PaletteSpec(
                 Theme.DARK, ColourId("forest"), Highlight.SECONDARY, ZoneColours.KAROO,
-                ZoneTint.FOLLOW_HIGHLIGHT, MainTone.DEFAULT,
+                ZoneTint.FOLLOW_HIGHLIGHT, MainTone.DEFAULT, lastZones = false,
             ),
             dark.case.palette,
         )

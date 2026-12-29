@@ -27,8 +27,9 @@ import kotlin.math.floor
 import kotlin.math.max
 
 /**
- * The section Zones: its title, Zone look, Zone number, Average bar (KE-206), Zone colours, Zone
- * tint, and the zone examples, of the kinds in [reach] or of both.
+ * The section Zones: its title, Zone look, Zone number, Last zones highlight, Average bar, Bar
+ * colour (KE-206), Zone colours, Zone tint, and the zone examples, of the kinds in [reach] or of
+ * both.
  *
  * The page of all Blends has them all, whatever the look: Heart rate and Power are a bar under
  * each, so Zone number and Average bar always change something there. The page of one field has
@@ -38,6 +39,8 @@ import kotlin.math.max
  * page. A pick is written to the style the page is about.
  *
  * Over 1000 W is on the page of a Power field in Baseline alone: nothing else changes with it.
+ * Last zones highlight is there while a zone has its number, on a bar or on a chip, and Bar colour
+ * for a bar whose zones have colours of their own.
  */
 internal fun zoneSettings(
     col: Column<BuildCtx>,
@@ -51,9 +54,11 @@ internal fun zoneSettings(
         zoneLook(col, ctx, style)
     }
     if (reach == null || bar) zoneNumber(col, ctx, style)
+    if (!bar || style.zoneNumber) lastZones(col, ctx, style)
     if (reach == null || reach.bar) averageBar(col, ctx, style)
     val power = reach != null && reach.bar && ZoneKind.POWER in reach.zones
     if (power && style.layout == Layout.BASELINE) over1000(col, ctx, style)
+    if ((reach == null || bar) && style.zoneColours != ZoneColours.ONE) barColour(col, ctx, style)
     styleChoice(
         col, ctx, "zc", StringIds.ZONE_COLOURS, StringIds.STYLE_ZONE_COLOURS_HELP,
         listOf(
@@ -103,6 +108,36 @@ private fun zoneNumber(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSetting
     example = if (style.zoneLook == ZoneLook.BAR) null else zoneField(ctx),
     on = { it.zones.isNotEmpty() },
 ) { s, v -> s.copy(zoneNumber = v) }
+
+/**
+ * Last zones highlight: a white number in the last zones, where every example is. On first, the
+ * default. While a zone is no bar the example is a value beside its chip: that has a number also
+ * with Zone number off.
+ */
+private fun lastZones(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
+    col, ctx, "lz", StringIds.LAST_ZONES, StringIds.STYLE_LAST_ZONES_HELP,
+    listOf(true to StringIds.ON, false to StringIds.OFF),
+    style.lastZones,
+    { StylePatch(lastZones = it) },
+    demoRow = { ZONE_DEMO },
+    example = if (style.zoneLook == ZoneLook.BAR) zoneField(ctx) else null,
+    on = { it.zones.isNotEmpty() },
+    state = Samples::inALastZone,
+) { s, v -> s.copy(lastZones = v) }
+
+/**
+ * Bar colour: the filled zones of a bar in the colour of the rider's, the default, or each in its
+ * own.
+ */
+private fun barColour(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
+    col, ctx, "bc", StringIds.ZONE_BAR_COLOUR, StringIds.STYLE_ZONE_BAR_COLOUR_HELP,
+    listOf(true to StringIds.ZONE_BAR_YOURS, false to StringIds.ZONE_BAR_EACH),
+    style.barOneColour,
+    { StylePatch(barOneColour = it) },
+    example = zoneField(ctx),
+    on = { it.zones.isNotEmpty() },
+    state = Samples::inALastZone,
+) { s, v -> s.copy(barOneColour = v) }
 
 /**
  * Average bar, under the zones of Heart rate and Power: no Blend has a bar and an average. Off
@@ -205,6 +240,9 @@ internal val ZONE_LOOKS = listOf(
     ZoneLook.TEXT to StringIds.ZONE_LOOK_TEXT,
     ZoneLook.TENTHS to StringIds.ZONE_LOOK_TENTHS,
 )
+
+/** The demo row of a value beside its zone, that of Zone look. */
+private const val ZONE_DEMO = "style_zl-0"
 
 /** The two rows of zone examples: heart rate in 5 zones, power in 7. */
 private val ZONE_ROWS = listOf(ZoneKind.HR to 5, ZoneKind.POWER to 7)

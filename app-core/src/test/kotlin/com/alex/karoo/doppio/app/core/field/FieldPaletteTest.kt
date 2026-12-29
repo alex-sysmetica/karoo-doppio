@@ -29,8 +29,9 @@ class FieldPaletteTest {
         zones: ZoneColours = ZoneColours.SHADES,
         tint: ZoneTint = ZoneTint.ALWAYS_COLOUR,
         tone: MainTone = MainTone.DEFAULT,
+        lastZones: Boolean = true,
     ) = FieldPalette.of(
-        PaletteSpec(theme, colour, highlight, zones, tint, tone),
+        PaletteSpec(theme, colour, highlight, zones, tint, tone, lastZones),
         ColourTableGen,
         FieldTokensGen,
     )
@@ -406,6 +407,30 @@ class FieldPaletteTest {
         assertEquals("#757575" to "#9E9E9E", ends(Theme.DARK))
         // A single zone has a black label: nothing makes its colour darker.
         assertEquals("#FFFFFF", palette(Theme.DARK, ColourIds.NOIR).zones(1).single().take(7))
+    }
+
+    /**
+     * Without Last zones highlight every label is black and no colour is darker for it: the top
+     * zone is the colour itself. Noir on white is a dark grey all the same, as black reads on it.
+     */
+    @Test
+    fun withoutTheHighlightEveryLabelIsBlackAndNoColourIsDarker() {
+        for (colour in offered) for (theme in Theme.entries) for (mode in ZoneColours.entries) {
+            val palette = palette(theme, colour, zones = mode, lastZones = false)
+            for (of in listOf(1, 3, 5, 7)) for (n in 1..of) {
+                val at = "$colour $theme $mode $n of $of"
+                val ink = argb(palette.hex(ColourRole.ZoneInk(n, of, ZoneKind.POWER)))
+                assertEquals(at, BLACK, ink)
+                val fill = argb(palette.hex(ColourRole.ZoneFill(n, of, ZoneKind.POWER)))
+                assertTrue(at, contrast(fill, ink) >= 2.8)
+            }
+            if (mode == ZoneColours.KAROO) continue
+            val row = checkNotNull(ColourTableGen.byId(colour))
+            val noir = colour == ColourIds.NOIR && theme == Theme.LIGHT
+            val own = if (noir) "#5C5C5C" else if (theme == Theme.LIGHT) row.light else row.dark
+            val top = palette.hex(ColourRole.ZoneFill(7, 7, ZoneKind.POWER))
+            assertEquals("$colour $theme $mode", argb(own), argb(top))
+        }
     }
 
     /** Follow highlight: the second value's colour, so grey under Highlight Main only. */

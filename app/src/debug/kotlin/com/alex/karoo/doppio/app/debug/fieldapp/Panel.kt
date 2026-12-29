@@ -322,6 +322,17 @@ object Panel {
                     s.slots.any { StatePlan.specialOf(it)?.zoneKind == ZoneKind.POWER }
             },
         ),
+        PanelRow(
+            "Zones", "Last zones highlight", listOf("Off", "On"),
+            { if (it.style.lastZones) 1 else 0 },
+            { s, i -> s.copy(style = s.style.copy(lastZones = i == 1)) },
+        ),
+        PanelRow(
+            "Zones", "Bar colour", listOf("Your zone", "Each zone"),
+            { if (it.style.barOneColour) 0 else 1 },
+            { s, i -> s.copy(style = s.style.copy(barOneColour = i == 0)) },
+            shown = { it.style.zoneLook == ZoneLook.BAR || it.view.special },
+        ),
         // Icons: each style's own lap average bar (KE-141).
         PanelRow(
             "Icons", "Lap average bar", listOf("Off", "On"),

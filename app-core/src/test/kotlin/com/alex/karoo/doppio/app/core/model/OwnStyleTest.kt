@@ -10,9 +10,11 @@ import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.gen.PresetTableGen
+import com.alex.karoo.doppio.app.core.values.StyleReach
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -48,6 +50,8 @@ class OwnStyleTest {
         zoneNumber = false,
         averageBar = false,
         over1000 = true,
+        lastZones = false,
+        barOneColour = false,
     )
 
     @Test
@@ -83,7 +87,7 @@ class OwnStyleTest {
     fun theZonesOfAFieldOfOneValueAreNoStyleOfItsOwn() {
         val zones = StylePatch(
             zoneColours = ZoneColours.ONE, zoneTint = ZoneTint.ALWAYS_COLOUR, zoneNumber = false,
-            averageBar = false, over1000 = true,
+            averageBar = false, over1000 = true, lastZones = false, barOneColour = false,
         )
         val both = zones.copy(layout = Layout.HEADER, secondaryFont = SecondaryFont.NARROW)
         for (kind in SpecialIds.OFFERED) {
@@ -98,6 +102,45 @@ class OwnStyleTest {
             val header = field(StylePatch(layout = Layout.HEADER))
             assertEquals(kind.value, field(null), header.withSharedStyle())
         }
+    }
+
+    /**
+     * Saved as the default, a style passes on what the field's Style page shows and what changes how
+     * it is drawn: nothing left from another value or another layout, no zones of a field of one
+     * value.
+     */
+    @Test
+    fun onlyWhatThePageShowsBecomesTheDefault() {
+        val all = StyleReach(
+            layout = true, second = true, text = true, zones = setOf(ZoneKind.HR),
+            longNames = true, lapAvgBar = true,
+        )
+        val shared = StyleSettings(secondaryLine = Line.BELOW)
+        fun saved(own: StylePatch, reach: StyleReach = all) = OwnStyle.toShare(shared, own, reach)
+        val zones = StylePatch(zoneLook = ZoneLook.TEXT, zoneColours = ZoneColours.ONE)
+        val both = zones.copy(mainBold = Bold.PLUS_1)
+        assertEquals(both, saved(both))
+        // The second value has no zone any more, or the zones are on another page.
+        val bold = StylePatch(mainBold = Bold.PLUS_1)
+        assertEquals(bold, saved(both, all.copy(zones = emptySet())))
+        assertEquals(bold, saved(both, all.copy(bar = true)))
+        assertEquals(bold, saved(both.copy(highlight = Highlight.SECONDARY), StyleReach()))
+        // A setting of Header does nothing in a Baseline field, and one like the default neither.
+        val away = StylePatch(secondaryLine = Line.ABOVE, colour = CHERRY)
+        assertEquals(StylePatch(colour = CHERRY), saved(away))
+        val header = away.copy(layout = Layout.HEADER)
+        assertEquals(header, saved(header))
+        assertEquals(StylePatch(), saved(StylePatch(lapAvgBar = false)))
+        assertEquals(StylePatch(), OwnStyle.toShare(shared, null, all))
+        // Every setting a page can have gets through, so none is forgotten in the lists there.
+        val drawn = other.copy(
+            zoneLook = ZoneLook.BAR, zoneNumber = true, zoneColours = ZoneColours.KAROO,
+            highlight = Highlight.SECONDARY, mainSize = shared.mainSize,
+        )
+        val patch = checkNotNull(OwnStyle.changed(shared, null) { drawn })
+        val after = shared.withOwn(OwnStyle.toShare(shared, patch, all))
+        assertEquals(StylePatch(), OwnStyle.toShare(after, patch, all))
+        assertEquals(drawn.colour to drawn.secondaryFont, after.colour to after.secondaryFont)
     }
 
     @Test

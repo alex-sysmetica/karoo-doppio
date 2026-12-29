@@ -25,6 +25,7 @@ object FieldJson {
             if (!s.zoneNumber) put("zoneNumber", false)
             if (!s.averageBar) put("averageBar", false)
             if (s.over1000) put("over1000", true)
+            if (!s.barOneColour) put("barOneColour", false)
             put("dataIcons", s.dataIcons)
             put("lapAvgBar", s.lapAvgBar)
             put("secondaryFit", s.secondaryFit.written)
@@ -61,6 +62,7 @@ object FieldJson {
         put("zoneColours", p.zoneColours.written)
         put("zoneTint", p.zoneTint.written)
         put("mainTone", p.mainTone.written)
+        if (!p.lastZones) put("lastZones", false)
     }
 
     fun content(c: FieldContent): JsonObject = buildJsonObject {

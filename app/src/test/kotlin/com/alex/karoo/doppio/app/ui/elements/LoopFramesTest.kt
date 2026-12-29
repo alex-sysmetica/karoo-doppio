@@ -90,6 +90,7 @@ class LoopFramesTest {
                 ZoneColours.SHADES,
                 ZoneTint.ALWAYS_COLOUR,
                 MainTone.DEFAULT,
+                lastZones = true,
             ),
         )
     }

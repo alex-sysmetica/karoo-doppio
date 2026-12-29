@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.model.FieldConfig
@@ -78,15 +79,15 @@ class ZoneLookPagesTest {
     // Style, of all fields.
 
     /**
-     * The three settings of the bar are there under every look: Heart rate and Power are a bar all
-     * the same, and Zone number and Average bar are theirs too.
+     * The settings of the bar are there under every look: Heart rate and Power are a bar all the
+     * same, and Zone number, Average bar and Bar colour are theirs too.
      */
     @Test
     fun theSettingsOfTheBarStayWhateverTheLook() {
         for (look in ZoneLook.entries) for (layout in Layout.entries) {
             val frame = build(editor(look, layout), style)
-            val zones = frame.settings().filter { it.startsWith("z") || it == "ab" }
-            assertEquals("$look", listOf("zl", "zn", "ab", "zc", "zt"), zones)
+            val zones = frame.settings().filter { it.startsWith("z") || it in OF_ZONES }
+            assertEquals("$look", listOf("zl", "zn", "lz", "ab", "bc", "zc", "zt"), zones)
             for ((on, off) in listOf("zn-0" to "zn-1", "ab-1" to "ab-0")) {
                 val cards = frame.elements.filterIsInstance<FieldOptionCard>()
                 val said = listOf(on, off).map { id -> cards.single { it.id.id == id }.caption }
@@ -98,6 +99,27 @@ class ZoneLookPagesTest {
             // Average bar needs an average, which no Blend with a zone has.
             assertEquals("136", (frame.card("ab-0").values.second as Second.Text).text)
             assertTrue(frame.card("ab-0").values.bar != null)
+        }
+    }
+
+    /**
+     * Last zones highlight shows what it changes under every look, also without Zone number: a chip
+     * has a number of its own.
+     */
+    @Test
+    fun theHighlightOfTheLastZonesIsToBeSeen() {
+        for (look in ZoneLook.entries) for (number in listOf(true, false)) {
+            val editor = editor(look)
+            editor.style { it.copy(zoneNumber = number) }
+            val frame = build(editor, style)
+            val there = "lz" in frame.settings()
+            assertEquals("$look $number", look != ZoneLook.BAR || number, there)
+            if (!there) continue
+            val (on, off) = frame.card("lz-0") to frame.card("lz-1")
+            assertEquals(true to false, on.palette.lastZones to off.palette.lastZones)
+            assertEquals(MainText.Text("182", live = true), on.values.main)
+            val zone = on.values.bar?.now?.n ?: (on.values.second as Second.Zone).n
+            assertEquals(5, zone)
         }
     }
 
@@ -149,12 +171,12 @@ class ZoneLookPagesTest {
             val editor = editor(ZoneLook.TEXT)
             editor.field(Slot(1)) { FieldConfig(ValueIds.HEART_RATE, zone) }
             fun zones() =
-                build(editor, route).settings().filter { it.startsWith("z") || it == "ab" }
-            assertEquals(listOf("zl", "zc", "zt"), zones())
+                build(editor, route).settings().filter { it.startsWith("z") || it in OF_ZONES }
+            assertEquals(listOf("zl", "lz", "zc", "zt"), zones())
             press(editor, route, "zl-0")
             assertEquals(StylePatch(zoneLook = ZoneLook.BAR), editor.ui.fields[0].style)
             assertEquals(ZoneLook.TEXT, editor.ui.style.zoneLook)
-            assertEquals(listOf("zl", "zn", "zc", "zt"), zones())
+            assertEquals(listOf("zl", "zn", "lz", "bc", "zc", "zt"), zones())
             press(editor, route, "zl-1")
             assertNull(editor.ui.fields[0].style)
         }
@@ -246,6 +268,9 @@ class ZoneLookPagesTest {
     }
 
     companion object {
+        /** The settings of the zones whose keys do not start with a z. */
+        val OF_ZONES = listOf("lz", "ab", "bc")
+
         /** `setupZones` ends above the pills, does not scroll, and has both names on one line. */
         internal fun assertFits(where: String, frame: ScreenFrame<BuildCtx>) {
             val last = frame.elements.filter { !it.fixed }.maxBy { it.rect.y + it.rect.h }

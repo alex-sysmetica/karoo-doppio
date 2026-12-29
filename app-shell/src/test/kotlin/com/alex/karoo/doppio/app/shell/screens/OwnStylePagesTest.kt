@@ -9,9 +9,11 @@ import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
+import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
+import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Presets
@@ -20,16 +22,20 @@ import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.PresetTableGen
+import com.alex.karoo.doppio.app.core.model.withOwn
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldOptionCard
 import com.alex.karoo.doppio.app.shell.Route
+import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.Said
+import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.ScreenFixtures
 import com.alex.karoo.doppio.app.shell.harness.ctx
+import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.ui.Element
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Panel
@@ -147,9 +153,12 @@ class OwnStylePagesTest {
                 val page = Page(config, shared, screen)
                 page.press(card.id.id)
                 val after = Page(page.config, shared)
+                // Those of the last zones draw the field in one of them.
+                val ofLast = card.id.id.substringBefore('-') in listOf("lz", "bc")
+                val top = after.fieldOnTop()
                 assertEquals(
                     "$screen ${card.id} of ${config.style} over $shared",
-                    after.fieldOnTop(), card.fields.single(),
+                    if (ofLast) Samples.inALastZone(top) else top, card.fields.single(),
                 )
             }
         }
@@ -181,7 +190,8 @@ class OwnStylePagesTest {
     fun aBlendWithAZoneHasTheZonesOfItsKind() {
         val page = Page(zone, StyleSettings(layout = Layout.HEADER))
         assertEquals(
-            listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "bm", "zl", "zn", "zc", "zt"),
+            listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "bm", "zl", "zn", "lz", "bc") +
+                listOf("zc", "zt"),
             page.settings(),
         )
         // No bar, no number to switch off; and no Blend has a bar under an average (KE-206).
@@ -201,8 +211,11 @@ class OwnStylePagesTest {
         val top = page["ex"] as Panel
         assertEquals(RectPx(0.0, Dims.BAR_H.toDouble(), 480.0, 150.0), top.rect)
         assertEquals(top.rect.y + top.rect.h + 20, page["shared"].rect.y, 0.0)
+        // The cards of the last zones have a number of one ([Samples.inALastZone]).
+        val cards = frame.elements.filterIsInstance<FieldOptionCard>()
+            .filter { it.id.id.substringBefore('-') !in listOf("lz", "bc") }
         val drawn = frame.elements.filterIsInstance<Panel>().map { (it.inner as Field).shot } +
-            frame.elements.filterIsInstance<FieldOptionCard>().flatMap { it.fields }
+            cards.flatMap { it.fields }
         assertTrue("${drawn.size}", drawn.size > 10)
         val main = drawn.map { (it.content as FieldContent.Values).main }.toSet()
         assertEquals("one main value: $main", 1, main.size)
@@ -266,24 +279,30 @@ class OwnStylePagesTest {
     }
 
     /**
-     * The way back is the first row, right under the example, only while something is the Blend's
-     * own. The page does not start on it: ▲ goes there.
+     * The way back is the first row, right under the example, and the way on the second, only while
+     * something is the Blend's own. The page does not start on them: ▲ goes there.
      */
     @Test
     fun theFirstRowGivesTheSharedStyleBack() {
-        assertTrue("shared" !in Page(pair).ids)
+        assertTrue(Page(pair).ids.none { it in listOf("shared", "save") })
         val own = StylePatch(layout = Layout.HEADER, secondaryFont = SecondaryFont.NARROW)
         for ((config, first) in listOf(pair to "rPre", single to "rCol")) {
             val page = Page(config.copy(style = own))
-            assertEquals(listOf("shared", first), page.ids.take(2))
+            assertEquals(listOf("shared", "save", first), page.ids.take(3))
             assertEquals(StopId(first), page.frame.start)
-            val row = page["shared"] as Row
-            assertEquals(RowKind.ACTION, row.kind)
-            assertEquals(listOf("Use the style of all fields"), row.title)
-            assertEquals(480.0, row.rect.w, 0.0)
+            val rows = listOf("shared", "save").map { page[it] as Row }
+            assertEquals(
+                listOf(listOf("Use the default style"), listOf("Save as default style")),
+                rows.map { it.title },
+            )
+            assertEquals(listOf(RowSlots.FIELDS.ref(), RowSlots.SAVE.ref()), rows.map { it.icon })
+            for (row in rows) {
+                assertEquals(RowKind.ACTION, row.kind)
+                assertEquals(480.0, row.rect.w, 0.0)
+                assertTrue("in sight", row.rect.y + row.rect.h < 480)
+            }
             val example = page["ex"].rect
-            assertEquals(example.y + example.h + 20, row.rect.y, 0.0)
-            assertTrue("in sight", row.rect.y + row.rect.h < 400)
+            assertEquals(example.y + example.h + 20, rows[0].rect.y, 0.0)
             assertEquals(PillWord.SELECT, page.frame.stops.first().pill)
             val outcome = page.press("shared")
             assertEquals(StopId(first), outcome?.focus)
@@ -292,8 +311,49 @@ class OwnStylePagesTest {
             assertEquals(Said(StringIds.SAID_SHARED_STYLE), outcome?.say)
             assertEquals(config, page.config)
             page.assertOnlyTheBlendChanged()
-            assertTrue("shared" !in page.ids)
+            assertTrue(page.ids.none { it in listOf("shared", "save") })
         }
+    }
+
+    /**
+     * Save as default style: all Blends have the style of this one, which looks as before and has
+     * none of its own any more. What another Blend has of its own stays.
+     */
+    @Test
+    fun theSecondRowMakesTheStyleThatOfAllBlends() {
+        val zones = StylePatch(zoneColours = ZoneColours.KAROO, lastZones = false)
+        val cases = listOf(
+            Triple(pair, StylePatch(layout = Layout.HEADER, colour = ColourIds.CHERRY), "rPre"),
+            Triple(zone, zones.copy(highlight = Highlight.SECONDARY), "rPre"),
+            Triple(single, StylePatch(colour = ColourIds.CHERRY), "rCol"),
+        )
+        for ((config, own, first) in cases) {
+            val shared = StyleSettings(mainBold = Bold.PLUS_1, colour = ColourIds.MINT)
+            val page = Page(config.copy(style = own), shared)
+            val other = StylePatch(colour = ColourIds.COBALT)
+            page.editor.field(Slot(9)) { it.copy(style = other) }
+            val before = ((page["ex"] as Panel).inner as Field).shot
+            val outcome = page.press("save")
+            assertEquals(StopId(first), outcome?.focus)
+            assertEquals(0, outcome?.scroll)
+            assertEquals(Said(StringIds.SAID_STYLE_SAVED), outcome?.say)
+            assertEquals(shared.withOwn(own), page.editor.ui.style)
+            assertEquals(config, page.config)
+            assertEquals(before, ((page["ex"] as Panel).inner as Field).shot)
+            assertEquals(other, page.editor.ui.fields[8].style)
+            assertTrue(page.ids.none { it in listOf("shared", "save") })
+        }
+    }
+
+    /** What is left from another value is on no page of the Blend, and is not saved with it. */
+    @Test
+    fun aSettingThePageDoesNotShowIsNotSaved() {
+        val left = StylePatch(zoneLook = ZoneLook.TEXT, zoneColours = ZoneColours.KAROO)
+        val page = Page(pair.copy(style = left.copy(colour = ColourIds.CHERRY)))
+        val shared = page.editor.ui.style
+        page.press("save")
+        assertEquals(shared.copy(colour = ColourIds.CHERRY), page.editor.ui.style)
+        assertEquals(pair, page.config)
     }
 
     /** What one Blend has of its own changes nothing on the pages of all Blends. */

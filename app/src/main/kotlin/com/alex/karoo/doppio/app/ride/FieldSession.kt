@@ -447,7 +447,10 @@ class FieldSession(
             is Record.OfSpecial ->
                 FieldAssembler.specialStyle(look, a.app, all = a.style, record.cfg.kind)
         }
-        val palette = FieldAssembler.palette(look, theme)
+        val palette = when (record) {
+            is Record.OfBlend -> FieldAssembler.palette(look, theme)
+            is Record.OfSpecial -> FieldAssembler.specialPalette(look, theme, record.cfg.kind)
+        }
         val facts = Facts(record, a.style, a.app, a.profile, theme, a.system, lang)
         // By what is drawn: the placeholder opens its own page (KE-119).
         fun tapOn(content: FieldContent): FieldTap? = TapTargets.of(
@@ -891,6 +894,7 @@ class FieldSession(
         val BLANK_PALETTE = StyleSettings().let {
             PaletteSpec(
                 Theme.LIGHT, it.colour, it.highlight, it.zoneColours, it.zoneTint, it.mainTone,
+                it.lastZones,
             )
         }
     }

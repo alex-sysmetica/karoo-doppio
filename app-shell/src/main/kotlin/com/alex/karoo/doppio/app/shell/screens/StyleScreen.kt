@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.Bold
+import com.alex.karoo.doppio.app.core.model.IconSlot
 import com.alex.karoo.doppio.app.core.model.Presets
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
@@ -18,7 +19,6 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.PresetTableGen
 import com.alex.karoo.doppio.app.core.model.hasOwnStyle
-import com.alex.karoo.doppio.app.core.model.withSharedStyle
 import com.alex.karoo.doppio.app.core.values.StyleReach
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Route
@@ -41,8 +41,10 @@ import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.reachOf
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.app.shell.restyle
+import com.alex.karoo.doppio.app.shell.saveAsSharedStyle
 import com.alex.karoo.doppio.app.shell.style
 import com.alex.karoo.doppio.app.shell.styleTitle
+import com.alex.karoo.doppio.app.shell.useSharedStyle
 import com.alex.karoo.doppio.ui.ColourRef
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.IconRef
@@ -65,8 +67,9 @@ import kotlin.math.ceil
  * Blend in its route it is that Blend's own (KE-199): the Blend's field stands on top and on every
  * card, only the settings that change it are there ([StyleReach]), Main size never: Same for all
  * is a choice for all Blends, and this one keeps to it too (`FieldStyle.ofAll`). What the rider
- * changes is this Blend's alone while the rest follows the style of all Blends. The way back
- * ([shareAgain]) is then the first row, right under the example.
+ * changes is this Blend's alone while the rest follows the style of all Blends. The way back and
+ * the way on, its style for all Blends, are then the first two rows, right under the example
+ * ([ownStyleRows]).
  *
  * With a Trio in its route it is that field's own (KE-209), one style for all its cards. Each
  * option draws one of them, the first that shows the setting ([styleChoice]). Presets, Layout and
@@ -107,7 +110,7 @@ object StyleScreen : Screen<BuildCtx> {
     private fun ofOne(ctx: BuildCtx, own: OwnExample, reach: StyleReach): ScreenFrame<BuildCtx> =
         menuPage(ctx, ctx.styleTitle(StringIds.BAR_STYLE), top = Dims.BAR_H, exit = ctx.root) {
             exampleBand(this, "ex", own.shot, own.spoken, AFTER_FIELD)
-            if (hasOwnStyle(ctx)) shareAgain(this, ctx, reach)
+            if (hasOwnStyle(ctx)) ownStyleRows(this, ctx, reach)
             settings(this, ctx, reach)
             start = StopId(firstRow(reach))
         }.copy(onGrey = true)
@@ -257,22 +260,36 @@ object StyleScreen : Screen<BuildCtx> {
     }
 
     /**
-     * Use the style of all fields: nothing this page has is the field's own any more. It is a row
-     * on top, where a rider who opens the page sees it, and it goes with the field's own style: the
-     * focus is then on the first row, under the field in its new look. The page does not start on
-     * it, so that a ● too many takes no style away.
+     * Use the default style: nothing this page has is the field's own any more. Save as default
+     * style: what it has becomes the style of all Blends, and the field follows it (KE-206).
+     *
+     * They are rows on top, where a rider who opens the page sees them, and they go with the
+     * field's own style: the focus is then on the first row, under the field. The page does not
+     * start on them, so that a ● too many takes no style away and gives none to other fields.
      */
-    private fun shareAgain(col: Column<BuildCtx>, ctx: BuildCtx, reach: StyleReach) {
-        val words = ctx.t[StringIds.USE_SHARED_STYLE]
-        val icon = RowSlots.FIELDS.ref()
-        val row = navItem(ctx, "shared", words, null, words, icon, action = true) { c ->
-            c.route.special?.let { place -> c.editor.special(place) { it.withSharedStyle() } }
-                ?: c.route.slot?.let { slot -> c.editor.field(slot) { it.copy(style = null) } }
-            val said = Said(StringIds.SAID_SHARED_STYLE)
-            Outcome(focus = StopId(firstRow(reach)), scroll = 0, say = said)
+    private fun ownStyleRows(col: Column<BuildCtx>, ctx: BuildCtx, reach: StyleReach) {
+        fun row(
+            id: String,
+            icon: IconSlot,
+            title: StringId,
+            said: StringId,
+            act: BuildCtx.() -> Unit,
+        ) = navItem(ctx, id, ctx.t[title], null, ctx.t[title], icon.ref(), action = true) { c ->
+            c.act()
+            Outcome(focus = StopId(firstRow(reach)), scroll = 0, say = Said(said))
         }
+        val rows = listOf(
+            row(
+                "shared", RowSlots.FIELDS, StringIds.USE_SHARED_STYLE,
+                StringIds.SAID_SHARED_STYLE, BuildCtx::useSharedStyle,
+            ),
+            row(
+                "save", RowSlots.SAVE, StringIds.SAVE_SHARED_STYLE,
+                StringIds.SAID_STYLE_SAVED, BuildCtx::saveAsSharedStyle,
+            ),
+        )
         // The Presets row, where there is one, is the next of the same list.
-        rowList(col, listOf(row), if (reach.layout) 0 else AFTER_PRESETS)
+        rowList(col, rows, if (reach.layout) 0 else AFTER_PRESETS)
     }
 
     /**

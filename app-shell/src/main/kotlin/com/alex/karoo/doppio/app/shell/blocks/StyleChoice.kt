@@ -31,7 +31,8 @@ import kotlin.math.max
  * more make three, unless [columns] says otherwise. [demoRow] names a choice's demo row when
  * the setting has none of its own, and [example] draws another field in place of the rows. On
  * the page of one field every option draws that field, as [write] would leave it: of a Trio the
- * first card [on] which the setting shows.
+ * first card [on] which the setting shows. [state] puts the field in the state the setting is
+ * about.
  */
 internal fun <T> styleChoice(
     col: Column<BuildCtx>,
@@ -47,12 +48,13 @@ internal fun <T> styleChoice(
     demoRow: (Int) -> String = { k -> "style_$key-$k" },
     example: ((StylePatch) -> FieldShot)? = null,
     on: (StyleReach) -> Boolean = { it.second },
+    state: (FieldShot) -> FieldShot = { it },
     write: (StyleSettings, T) -> StyleSettings,
 ) {
     val options = choices.mapIndexed { k, (value, caption) ->
         val one = ofField(ctx, on) { s -> write(s, value) } ?: example?.invoke(patch(value))
-        val fields = one?.let(::listOf) ?: demos.map {
-            Samples.demo(ctx, DemoFieldsGen.of(demoRow(k) + it), patch(value))
+        val fields = one?.let { listOf(state(it)) } ?: demos.map {
+            state(Samples.demo(ctx, DemoFieldsGen.of(demoRow(k) + it), patch(value)))
         }
         SettingOption(
             id = StopId("$key-$k"),

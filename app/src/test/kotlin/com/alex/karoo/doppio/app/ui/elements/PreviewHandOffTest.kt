@@ -302,6 +302,7 @@ class PreviewHandOffTest {
             ZoneColours.SHADES,
             ZoneTint.ALWAYS_COLOUR,
             MainTone.DEFAULT,
+            lastZones = true,
         )
         val STYLE = FieldStyle(
             layout = Layout.HEADER,

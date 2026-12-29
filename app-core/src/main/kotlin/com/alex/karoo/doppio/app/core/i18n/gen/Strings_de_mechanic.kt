@@ -311,6 +311,7 @@ object StringsDeMechanic : Strings {
             "last_lap_speed" to "Geschw. letzte Runde",
             "last_lap_time" to "Zeit letzte Runde",
             "last_lap_w_kg" to "W/kg letzte Runde",
+            "last_zones" to "Letzte Zonen hervorheben",
             "layout" to "Anordnung",
             "lets_roll" to "Starten",
             "licences" to "Lizenzen",
@@ -409,9 +410,10 @@ object StringsDeMechanic : Strings {
             "said_kept" to "{0} + {1} bleibt in Blend {2}.",
             "said_language_already_english" to "Nicht verfügbar: Die Sprache ist schon Englisch.",
             "said_poured" to "Blend {2} zeigt jetzt {0} + {1}.",
-            "said_shared_style" to "Eigener Stil entfernt: wieder wie bei allen Feldern.",
+            "said_shared_style" to "Dieses Feld hat wieder den Standardstil.",
             "said_showing_all" to "Alle Kategorien angezeigt",
             "said_showing_one" to "Nur {0} angezeigt",
+            "said_style_saved" to "Gespeichert. Das ist jetzt der Standardstil.",
             "said_trio_kept" to "{0} + {1} bleibt in dieser Karte.",
             "said_trio_poured" to "Diese Karte zeigt jetzt {0} + {1}.",
             "said_unavailable_in_field" to "{0} ist nicht verfügbar. Schon im Feld: {1}.",
@@ -419,6 +421,7 @@ object StringsDeMechanic : Strings {
             "said_zone_tint_unavailable" to "Nur mit „Abstufungen“ oder „Eine Farbe“ und " +
                 "Hervorhebung auf „Hauptwert“.",
             "same_for_all" to "Für alle gleich",
+            "save_shared_style" to "Als Standardstil speichern",
             "second_value" to "Zweiter Wert",
             "secondary" to "Zweiter Wert",
             "secondary_first" to "Zweiter vorn",
@@ -497,6 +500,7 @@ object StringsDeMechanic : Strings {
             "special_zone_values" to "Schnitt, Zonen",
             "specials_intro" to "Alle fünf sind frei belegbar. Wähl jeweils ein Feld und dann " +
                 "seine Werte.",
+            "specialty_cup" to "Nicht belegt",
             "specialty_fields" to "Specialty-Felder",
             "specialty_n" to "Specialty {0}",
             "speed" to "Geschwindigkeit",
@@ -518,6 +522,7 @@ object StringsDeMechanic : Strings {
             "style_colour_label" to "Farbe. {0}",
             "style_highlight_help" to "Welcher Wert deine Farbe bekommt.",
             "style_icon_order_help" to "Welches Symbol vorn steht.",
+            "style_last_zones_help" to "Weiße Nummer bei Leistung 6 und 7 und Herzfrequenz 5.",
             "style_layout_help" to "Wo der zweite Wert steht.",
             "style_long_names_help" to "Namen, die nicht in eine Zeile passen, kürzen oder " +
                 "umbrechen.",
@@ -528,12 +533,14 @@ object StringsDeMechanic : Strings {
             "style_over_1000_help" to "Wenn das selten vorkommt, ist der Zonenbalken im " +
                 "kleinen Feld länger.",
             "style_presets_label" to "Vorlagen. {0}",
-            "style_same" to "Wie bei allen Feldern",
+            "style_same" to "Standardstil",
             "style_secondary_example_label" to "Beispielfeld: Geschwindigkeit 27.8 mit " +
                 "Durchschnitt 21.5. Größe zweiter Wert: {0}. Schrift zweiter Wert: {1}",
             "style_secondary_line_help" to "Der zweite Wert unter dem Namen oder darüber.",
             "style_secondary_size_help" to "Wie groß der zweite Wert ist. Der Hauptwert passt " +
                 "sich an.",
+            "style_zone_bar_colour_help" to "Der ganze Balken in der Farbe deiner Zone oder " +
+                "jede in ihrer.",
             "style_zone_colours_help" to "Welche Farben deine Zonen haben.",
             "style_zone_examples_label" to "Zonenbeispiele: {0}",
             "style_zone_look_help" to "Wie ein Feld deine Zone zeigt.",
@@ -602,7 +609,7 @@ object StringsDeMechanic : Strings {
             "update_header" to "Update verfügbar",
             "update_notices" to "Update-Hinweise",
             "update_text" to "Hier läuft Version {0}. Öffne, um die neue zu sehen.",
-            "use_shared_style" to "Eigenen Stil entfernen",
+            "use_shared_style" to "Standardstil verwenden",
             "vam" to "VAM",
             "version_line" to "Version {0}",
             "voice_cafe" to "Café",
@@ -621,6 +628,9 @@ object StringsDeMechanic : Strings {
             "welcome_tour" to "Einführung",
             "workout" to "Workout",
             "your_own" to "Eigene Einstellungen",
+            "zone_bar_colour" to "Balkenfarbe",
+            "zone_bar_each" to "Jede Zone",
+            "zone_bar_yours" to "Deine Zone",
             "zone_colours" to "Zonenfarben",
             "zone_look" to "Zonenanzeige",
             "zone_look_bar" to "Balken",

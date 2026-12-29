@@ -375,6 +375,16 @@ private fun styleKeys(colours: ColourTable): List<StyleKey<*>> = listOf(
         StyleSettings::over1000, { copy(over1000 = it) },
         StylePatch::over1000, { copy(over1000 = it) },
     ),
+    StyleKey(
+        "lastZones", boolean,
+        StyleSettings::lastZones, { copy(lastZones = it) },
+        StylePatch::lastZones, { copy(lastZones = it) },
+    ),
+    StyleKey(
+        "barOneColour", boolean,
+        StyleSettings::barOneColour, { copy(barOneColour = it) },
+        StylePatch::barOneColour, { copy(barOneColour = it) },
+    ),
 )
 
 internal val appShape = RecordShape(

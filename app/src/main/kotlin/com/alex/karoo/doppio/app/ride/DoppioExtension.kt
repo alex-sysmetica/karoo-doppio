@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.ride
 
 import com.alex.karoo.doppio.app.AppGraph
 import com.alex.karoo.doppio.app.BuildConfig
+import com.alex.karoo.doppio.app.DevMark
 import com.alex.karoo.doppio.app.DoppioApp
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
@@ -44,6 +45,7 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
             notices = UpdateNotices(this, port.service, graph).apply { start(registry.scope) }
             val texts = DrawerCardTexts(
                 graph.config, graph.locale, graph::strings, packageName,
+                mark = if (BuildConfig.DEV) " ${DevMark.DEV}" else "",
             )
             cards = DrawerCards(port.service, texts, graph.cardsAgain.asks, graph.log)
                 .start(registry.scope)

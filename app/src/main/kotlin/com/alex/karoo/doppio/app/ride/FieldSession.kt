@@ -1,5 +1,7 @@
 package com.alex.karoo.doppio.app.ride
 
+import com.alex.karoo.doppio.app.BuildConfig
+import com.alex.karoo.doppio.app.DevMark
 import com.alex.karoo.doppio.app.FieldTap
 import com.alex.karoo.doppio.app.TapTargets
 import com.alex.karoo.doppio.app.core.catalogue.UnitFamily
@@ -884,9 +886,11 @@ internal fun spoken(plan: FieldPlan, content: FieldContent): String {
 
 /**
  * What the Karoo writes over a field until it has a picture: the display name of [slot]'s data
- * type (`host_blend_<n>`, English in every language) in capitals.
+ * type (`host_blend_<n>`, English in every language) in capitals. In Doppio DEV ([dev]) it is
+ * another one (`src/debug/res`).
  */
-internal fun hostName(slot: Slot): String = "BLEND ${slot.n}"
+internal fun hostName(slot: Slot, dev: Boolean = BuildConfig.DEV): String =
+    (if (dev) "${DevMark.DEV} " else "") + "BLEND ${slot.n}"
 
 private fun mainText(main: MainText): String = when (main) {
     is MainText.Text -> main.text

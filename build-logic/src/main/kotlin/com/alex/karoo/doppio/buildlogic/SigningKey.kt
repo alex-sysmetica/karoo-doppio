@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.buildlogic
 
 import com.android.build.api.dsl.ApkSigningConfig
 import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import java.io.File
 import java.util.Properties
 import org.gradle.api.GradleException
@@ -11,18 +12,29 @@ import org.gradle.api.Project
 internal const val KEY_FILE = "keystore.properties"
 
 /**
- * Signs debug and release builds of `:app` with one key, so that either installs over the other
- * and the rider's settings stay.
+ * Signs `:app`: the rider's app with the release key, every other one with the debug key of this
+ * machine.
  *
- * It is the release key where [KEY_FILE] is there. Anyone else builds with the debug key of their
- * own machine: such a build runs, but does not install over one that was signed with the release
- * key. `releaseManifest` refuses it ([hasReleaseKey]).
+ * So Doppio DEV has one key in every checkout on a machine, with [KEY_FILE] or without it, and a
+ * build of one installs over a build of another. And nothing but a `release` build can replace the
+ * Doppio of a rider.
+ *
+ * Where [KEY_FILE] is not there, a release takes the debug key too: such a build runs, but does
+ * not install over one that was signed with the release key. `releaseManifest` refuses it
+ * ([hasReleaseKey]).
+ *
+ * It runs once the build script is read: a build type made with `initWith` has copied the key of
+ * the one it started from.
  */
 fun signApp(project: Project) {
-    val android = project.extensions.getByType(ApplicationExtension::class.java)
-    val key = releaseKey(project, android) ?: android.signingConfigs.getByName("debug")
-    android.buildTypes.matching { it.name in setOf("debug", "release") }
-        .configureEach { signingConfig = key }
+    val components = project.extensions.getByType(ApplicationAndroidComponentsExtension::class.java)
+    components.finalizeDsl { android ->
+        val debugKey = android.signingConfigs.getByName("debug")
+        val riderKey = releaseKey(project, android) ?: debugKey
+        android.buildTypes.forEach {
+            it.signingConfig = if (AppKind.of(it.name) == AppKind.RIDER) riderKey else debugKey
+        }
+    }
 }
 
 private fun keyFile(project: Project): File = project.rootProject.file(KEY_FILE)

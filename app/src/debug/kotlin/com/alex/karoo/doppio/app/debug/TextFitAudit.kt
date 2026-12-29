@@ -30,9 +30,10 @@ import timber.log.Timber
  * did, and writes no record: it may run on a rider's Karoo, unlike the rest of [ScreenOpener].
  *
  * ```
- * adb shell am start -S -W -n com.alex.karoo.doppio/.app.debug.ScreenOpener --es mode textfit \
+ * APP=com.alex.karoo.doppio.dev
+ * adb shell am start -S -W -n $APP/com.alex.karoo.doppio.app.debug.ScreenOpener --es mode textfit \
  *   [--es lang ja[,uk]]
- * adb exec-out run-as com.alex.karoo.doppio cat files/lab/screencheck/textfit-ja.jsonl
+ * adb exec-out run-as $APP cat files/lab/screencheck/textfit-ja.jsonl
  * ```
  *
  * Output in `files/lab/screencheck/`: `textfit-<lang>.jsonl`, whose head is

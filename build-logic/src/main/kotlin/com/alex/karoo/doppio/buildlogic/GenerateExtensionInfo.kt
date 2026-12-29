@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.buildlogic
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.BuildConfigField
 import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
@@ -102,16 +103,18 @@ abstract class GenerateExtensionInfo : DefaultTask() {
 }
 
 /**
- * The ids of a variant: the `doppio.probe.*` properties in a `probe` build, else the permanent
- * `doppio.*` ones. One source for the XML and for `BuildConfig`.
+ * The ids of [kind], from [property]: what `gradle.properties` says for a name, `null` where it
+ * says nothing. Only the rider's app has the permanent ones. Doppio DEV has as many fields as it.
  */
-private fun idsOf(project: Project, buildType: String?): ExtensionIds {
-    val prefix = if (buildType == "probe") "doppio.probe." else "doppio."
-    fun prop(name: String): String = project.providers.gradleProperty(prefix + name).orNull
-        ?: error("gradle.properties has no $prefix$name")
+internal fun idsOf(kind: AppKind, property: (String) -> String?): ExtensionIds {
+    fun prop(name: String): String =
+        property(name) ?: throw GradleException("gradle.properties has no $name")
+    val counts = if (kind == AppKind.DEV) AppKind.RIDER else kind
     return ExtensionIds(
-        prop("extensionId"), prop("typePrefix"), prop("fieldCount").toInt(),
-        prop("specialCount").toInt(),
+        prop("${kind.properties}extensionId"),
+        prop("${kind.properties}typePrefix"),
+        prop("${counts.properties}fieldCount").toInt(),
+        prop("${counts.properties}specialCount").toInt(),
     )
 }
 
@@ -122,7 +125,9 @@ fun registerGenerateExtensionInfo(project: Project) {
         description = "Writes the extension XML of every variant from gradle.properties."
     }
     components.onVariants { variant ->
-        val ids = idsOf(project, variant.buildType)
+        val ids = idsOf(AppKind.of(variant.buildType)) {
+            project.providers.gradleProperty(it).orNull
+        }
         val task = project.tasks.register(
             "generate${variant.name.replaceFirstChar(Char::uppercase)}ExtensionInfo",
             GenerateExtensionInfo::class.java,

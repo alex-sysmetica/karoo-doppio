@@ -12,6 +12,7 @@ import android.view.KeyEvent
 import android.view.PixelCopy
 import android.view.WindowManager
 import androidx.core.graphics.createBitmap
+import com.alex.karoo.doppio.app.DevMark
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.ui.MainActivity
 import java.io.File
@@ -101,6 +102,8 @@ internal object ScreenCheck {
         Tracker.watch(app)
         Tracker.keepOn(true)
         Crashes.watch(File(dir, FAILED))
+        // The recording has the version where Doppio DEV names its build.
+        DevMark.shown = false
         thread(name = THREAD) {
             try {
                 File(dir, DONE).writeText(run(dir) + "\n")
@@ -113,6 +116,7 @@ internal object ScreenCheck {
                 File(dir, FAILED).writeText(e.stackTraceToString())
             } finally {
                 Handler(Looper.getMainLooper()).post { Tracker.keepOn(false) }
+                DevMark.shown = true
                 running.set(false)
             }
         }

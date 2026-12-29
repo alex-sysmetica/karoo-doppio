@@ -1,6 +1,5 @@
 package com.alex.karoo.doppio.app.shell.screens
 
-import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
@@ -10,15 +9,10 @@ import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
-import com.alex.karoo.doppio.app.core.field.ZoneColours
-import com.alex.karoo.doppio.app.core.field.ZoneKind
-import com.alex.karoo.doppio.app.core.field.ZoneTint
-import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
-import com.alex.karoo.doppio.app.core.i18n.gen.PluralIds
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.Bold
+import com.alex.karoo.doppio.app.core.model.IconSlot
 import com.alex.karoo.doppio.app.core.model.Presets
-import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
@@ -32,66 +26,59 @@ import com.alex.karoo.doppio.app.shell.RowSlots
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.ZoneRowSpec
-import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.blocks.EXAMPLE_FIELD
-import com.alex.karoo.doppio.app.shell.blocks.OptionLook
 import com.alex.karoo.doppio.app.shell.blocks.OwnExample
-import com.alex.karoo.doppio.app.shell.blocks.SettingOption
 import com.alex.karoo.doppio.app.shell.blocks.boldWords
-import com.alex.karoo.doppio.app.shell.blocks.buttonLink
 import com.alex.karoo.doppio.app.shell.blocks.exampleBand
 import com.alex.karoo.doppio.app.shell.blocks.greyStrip
+import com.alex.karoo.doppio.app.shell.blocks.layoutChoice
+import com.alex.karoo.doppio.app.shell.blocks.nameAndHelp
 import com.alex.karoo.doppio.app.shell.blocks.navItem
 import com.alex.karoo.doppio.app.shell.blocks.ownExample
-import com.alex.karoo.doppio.app.shell.blocks.settingBlock
+import com.alex.karoo.doppio.app.shell.blocks.sectionHeading
+import com.alex.karoo.doppio.app.shell.blocks.styleChoice
+import com.alex.karoo.doppio.app.shell.blocks.zoneSettings
 import com.alex.karoo.doppio.app.shell.gen.DemoFieldsGen
 import com.alex.karoo.doppio.app.shell.reachOf
 import com.alex.karoo.doppio.app.shell.ref
 import com.alex.karoo.doppio.app.shell.restyle
-import com.alex.karoo.doppio.app.shell.restyled
+import com.alex.karoo.doppio.app.shell.saveAsSharedStyle
 import com.alex.karoo.doppio.app.shell.style
 import com.alex.karoo.doppio.app.shell.styleTitle
+import com.alex.karoo.doppio.app.shell.useSharedStyle
 import com.alex.karoo.doppio.ui.ColourRef
-import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.IconRef
 import com.alex.karoo.doppio.ui.Outcome
-import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
-import com.alex.karoo.doppio.ui.Text
-import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
-import com.alex.karoo.doppio.ui.kit.Heights
-import com.alex.karoo.doppio.ui.kit.Lines
-import com.alex.karoo.doppio.ui.kit.Speak
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.max
 
 /**
  * The screen `style`: one style for all Blends, on one long page under the title bar. With a
  * Blend in its route it is that Blend's own (KE-199): the Blend's field stands on top and on every
  * card, only the settings that change it are there ([StyleReach]), Main size never: Same for all
  * is a choice for all Blends, and this one keeps to it too (`FieldStyle.ofAll`). What the rider
- * changes is this Blend's alone while the rest follows the style of all Blends. At its end is then
- * the way back ([shareAgain]).
+ * changes is this Blend's alone while the rest follows the style of all Blends. The way back and
+ * the way on, its style for all Blends, are then the first two rows, right under the example
+ * ([ownStyleRows]).
  *
- * With a specialty field in its route it is that field's own (KE-209), one style for all its cards.
- * Each option draws one of them, the first that shows the setting ([cardOf]). Presets, Layout and
+ * With a Trio in its route it is that field's own (KE-209), one style for all its cards. Each
+ * option draws one of them, the first that shows the setting ([styleChoice]). Presets, Layout and
  * Icon order are not there: the cards are always laid out as Header, and in a field so high that
- * they are rows the layout is that of all Blends.
+ * they are rows the layout is that of all Blends. The page of Heart rate and of Power is as a
+ * Blend's without Layout and the section Zones, which are on the page of the field itself (KE-206).
+ * The way back leaves the settings of the zones as they are. The layout goes back with the rest: a
+ * preset sets it too, and the Style row names it.
  *
  * The Presets row, then the sections Colours (the Colour row, Highlight), Style (Layout, then
  * Secondary line for Header, or Icon order for Baseline; no Secondary side, KE-99), Font (Long
  * names and Main size for Baseline, then Secondary size and Secondary font as two segmented strips
- * under one example field, and Bold main value and Bold second value under another), Zones (Zone
- * colours, Zone tint, the zone examples; what stands beside a zone's number is each Blend's own
- * choice, on its value list, KE-202) and Icons (Lap average bar). The focus follows the page.
+ * under one example field, and Bold main value and Bold second value under another), Zones
+ * ([zoneSettings]) and Icons (Lap average bar). The focus follows the page.
  *
  * Every other setting is a row of option cards, each drawing the field with that one option and the
  * rider's other settings. A row of cards and a strip are one stop each for ▲ ▼ (rule 28, KE-118,
@@ -99,9 +86,7 @@ import kotlin.math.max
  * setting that does not apply is left out and is no stop: Zone tint changes the
  * chips only with Shades or One colour and Highlight on the main value.
  *
- * A new Layout also starts the Secondary font, as a preset does: Header at the name's narrow face,
- * Baseline at the main's. The Layout already set keeps the rider's font, and each Layout card draws
- * the font its pick gives.
+ * A new Layout also starts the Secondary font ([layoutChoice]).
  */
 object StyleScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> {
@@ -120,15 +105,14 @@ object StyleScreen : Screen<BuildCtx> {
     private fun ofOne(ctx: BuildCtx, own: OwnExample, reach: StyleReach): ScreenFrame<BuildCtx> =
         menuPage(ctx, ctx.styleTitle(StringIds.BAR_STYLE), top = Dims.BAR_H, exit = ctx.root) {
             exampleBand(this, "ex", own.shot, own.spoken, AFTER_FIELD)
+            if (hasOwnStyle(ctx)) ownStyleRows(this, ctx, reach)
             settings(this, ctx, reach)
-            if (hasOwnStyle(ctx)) shareAgain(this, ctx)
             start = StopId(firstRow(reach))
         }.copy(onGrey = true)
 
     /** What the field in the route can show; `null` on the page of all Blends. */
     private fun shownBy(ctx: BuildCtx): StyleReach? =
-        ctx.route.special?.let { StyleReach.ofCards(ctx.reachOf(it)) }
-            ?: ctx.route.slot?.let { ctx.reachOf(it) }
+        ctx.route.special?.let { ctx.reachOf(it) } ?: ctx.route.slot?.let { ctx.reachOf(it) }
 
     private fun hasOwnStyle(ctx: BuildCtx): Boolean =
         ctx.route.special?.let { ctx.ui.specials[it.n - 1].hasOwnStyle }
@@ -146,11 +130,12 @@ object StyleScreen : Screen<BuildCtx> {
         val pair = reach?.second ?: true
         val layouts = reach?.layout ?: true
         if (layouts) presets(this, ctx, style)
-        heading(this, ctx, "col", StringIds.COLOURS)
+        sectionHeading(this, ctx, "col", StringIds.COLOURS)
         colour(this, ctx, style)
         if (pair) highlight(this, ctx, style)
-        if (pair) layout(this, ctx, style, pick = layouts)
-        heading(this, ctx, "font", StringIds.FONT)
+        // That of Heart rate and of Power is on the field's own page.
+        if (pair) layout(this, ctx, style, pick = layouts && reach?.bar != true)
+        sectionHeading(this, ctx, "font", StringIds.FONT)
         // Long names and Main size: Baseline only. Header always shortens a long name, as a
         // wrapped one leaves Above name without effect (KE-163). Its main is as large as its
         // cell lets it be, so Same for all would barely change it (KE-105).
@@ -162,13 +147,16 @@ object StyleScreen : Screen<BuildCtx> {
         val number = reach?.text ?: true
         if (pair) secondary(this, ctx, style, font = number)
         bold(this, ctx, style, second = number)
-        if (reach == null || reach.zones.isNotEmpty()) zoneSettings(this, ctx, style, reach?.zones)
+        // Those of Heart rate and of Power are on the field's own page.
+        if (reach == null || reach.zones.isNotEmpty() && !reach.bar) {
+            zoneSettings(this, ctx, reach)
+        }
         if (reach?.lapAvgBar ?: true) lapAverageBar(this, ctx, style)
     }
 
     /** Highlight, and Main name and icon while the second value is highlighted (KE-100). */
     private fun highlight(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) {
-        choose(
+        styleChoice(
             col, ctx, "hl", StringIds.HIGHLIGHT, StringIds.STYLE_HIGHLIGHT_HELP,
             listOf(
                 Highlight.MAIN to StringIds.MAIN,
@@ -178,7 +166,7 @@ object StyleScreen : Screen<BuildCtx> {
             { StylePatch(highlight = it) },
         ) { s, v -> s.copy(highlight = v) }
         if (style.highlight == Highlight.SECONDARY) {
-            choose(
+            styleChoice(
                 col, ctx, "mt", StringIds.MAIN_TONE, StringIds.STYLE_MAIN_TONE_HELP,
                 listOf(
                     // Muted first: the default (KE-105).
@@ -193,8 +181,8 @@ object StyleScreen : Screen<BuildCtx> {
     }
 
     /**
-     * Layout, then Header's Secondary line or Baseline's Icon order. Without a layout to [pick]
-     * the field is laid out as Header.
+     * Layout, then Header's Secondary line or Baseline's Icon order. There is no Layout to [pick]
+     * for a Trio, which is laid out as Header, and for a field that has it on its own page.
      */
     private fun layout(
         col: Column<BuildCtx>,
@@ -202,25 +190,20 @@ object StyleScreen : Screen<BuildCtx> {
         style: StyleSettings,
         pick: Boolean,
     ) {
-        heading(col, ctx, "style", StringIds.STYLE)
+        sectionHeading(col, ctx, "style", StringIds.STYLE)
         if (pick) {
-            choose(
-                col, ctx, "sty", StringIds.LAYOUT, StringIds.STYLE_LAYOUT_HELP,
-                listOf(Layout.BASELINE to StringIds.BASELINE, Layout.HEADER to StringIds.HEADER),
-                style.layout,
-                { StylePatch(layout = it, secondaryFont = fontOf(style, it)) },
-            ) { s, v -> s.copy(layout = v, secondaryFont = fontOf(s, v) ?: s.secondaryFont) }
+            layoutChoice(col, ctx)
         }
         // No Secondary side: Header's second value always stands on the right (KE-99).
         if (style.layout == Layout.HEADER) {
-            choose(
+            styleChoice(
                 col, ctx, "sl", StringIds.SECONDARY_LINE, StringIds.STYLE_SECONDARY_LINE_HELP,
                 listOf(Line.BELOW to StringIds.BELOW_NAME, Line.ABOVE to StringIds.ABOVE_NAME),
                 style.secondaryLine,
                 { StylePatch(secondaryLine = it) },
             ) { s, v -> s.copy(secondaryLine = v) }
         } else {
-            choose(
+            styleChoice(
                 col, ctx, "io", StringIds.ICON_ORDER, StringIds.STYLE_ICON_ORDER_HELP,
                 listOf(
                     IconOrder.MAIN_FIRST to StringIds.MAIN_FIRST,
@@ -233,7 +216,7 @@ object StyleScreen : Screen<BuildCtx> {
     }
 
     private fun longNames(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) =
-        choose(
+        styleChoice(
             col, ctx, "ln", StringIds.LONG_NAMES, StringIds.STYLE_LONG_NAMES_HELP,
             listOf(
                 LongNames.SHORTEN to StringIds.SHORTEN,
@@ -245,7 +228,7 @@ object StyleScreen : Screen<BuildCtx> {
 
     /** Main size. Per field, the default, comes first (KE-118). */
     private fun mainSize(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) =
-        choose(
+        styleChoice(
             col, ctx, "ms", StringIds.MAIN_SIZE, StringIds.STYLE_MAIN_SIZE_HELP,
             listOf(
                 MainSize.PER_FIELD to StringIds.PER_FIELD,
@@ -258,47 +241,11 @@ object StyleScreen : Screen<BuildCtx> {
             columns = 1,
         ) { s, v -> s.copy(mainSize = v) }
 
-    /** The section Zones, with the examples of [kinds] alone, or of both kinds. */
-    private fun zoneSettings(
-        col: Column<BuildCtx>,
-        ctx: BuildCtx,
-        style: StyleSettings,
-        kinds: Set<ZoneKind>?,
-    ) {
-        heading(col, ctx, "zones", StringIds.ZONES)
-        choose(
-            col, ctx, "zc", StringIds.ZONE_COLOURS, StringIds.STYLE_ZONE_COLOURS_HELP,
-            listOf(
-                ZoneColours.SHADES to StringIds.SHADES,
-                ZoneColours.ONE to StringIds.ONE_COLOUR,
-                // The Karoo's own zone colours. A stand-in until the option has a key of its
-                // own: the colour's name, which reads Karoo in every language.
-                ZoneColours.KAROO to StringIds.COLOUR_KAROO,
-            ),
-            style.zoneColours,
-            { StylePatch(zoneColours = it) },
-            on = { it.zones.isNotEmpty() },
-        ) { s, v -> s.copy(zoneColours = v) }
-        if (style.zoneColours != ZoneColours.KAROO && style.highlight == Highlight.MAIN) {
-            choose(
-                col, ctx, "zt", StringIds.ZONE_TINT, StringIds.STYLE_ZONE_TINT_HELP,
-                listOf(
-                    ZoneTint.FOLLOW_HIGHLIGHT to StringIds.FOLLOW_HIGHLIGHT,
-                    ZoneTint.ALWAYS_COLOUR to StringIds.ALWAYS_COLOUR,
-                ),
-                style.zoneTint,
-                { StylePatch(zoneTint = it) },
-                on = { it.zones.isNotEmpty() },
-            ) { s, v -> s.copy(zoneTint = v) }
-        }
-        zones(col, ctx, kinds)
-    }
-
     /** Lap average bar. Each layout has one of its own, Header's on by default (KE-141). */
     private fun lapAverageBar(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) {
-        heading(col, ctx, "icons", StringIds.ICONS)
+        sectionHeading(col, ctx, "icons", StringIds.ICONS)
         val header = style.layout == Layout.HEADER
-        choose(
+        styleChoice(
             col, ctx, "lb", StringIds.LAP_AVERAGE_BAR, StringIds.LAP_AVERAGE_BAR_HELP,
             listOf(false to StringIds.OFF, true to StringIds.ON),
             if (header) style.headerLapAvgBar else style.lapAvgBar,
@@ -308,17 +255,37 @@ object StyleScreen : Screen<BuildCtx> {
     }
 
     /**
-     * Use the style of all fields: nothing of the style is the field's own any more. The button
-     * goes with it, and the page back to its top: the focus on the first row, under the field in
-     * its new look.
+     * Use the default style: nothing this page has is the field's own any more. Save as default
+     * style: what it has becomes the style of all Blends, and the field follows it (KE-206).
+     *
+     * They are rows on top, where a rider who opens the page sees them, and they go with the
+     * field's own style: the focus is then on the first row, under the field. The page does not
+     * start on them, so that a ● too many takes no style away and gives none to other fields.
      */
-    private fun shareAgain(col: Column<BuildCtx>, ctx: BuildCtx) = buttonLink(
-        col, "shared", ctx.t[StringIds.USE_SHARED_STYLE], PillWord.SELECT,
-    ) { c ->
-        c.route.special?.let { place -> c.editor.special(place) { it.copy(style = null) } }
-            ?: c.route.slot?.let { slot -> c.editor.field(slot) { it.copy(style = null) } }
-        val first = firstRow(checkNotNull(shownBy(c)) { "The page of all Blends has no way back" })
-        Outcome(focus = StopId(first), scroll = 0, say = Said(StringIds.SAID_SHARED_STYLE))
+    private fun ownStyleRows(col: Column<BuildCtx>, ctx: BuildCtx, reach: StyleReach) {
+        fun row(
+            id: String,
+            icon: IconSlot,
+            title: StringId,
+            said: StringId,
+            act: BuildCtx.() -> Unit,
+        ) = navItem(ctx, id, ctx.t[title], null, ctx.t[title], icon.ref(), action = true) { c ->
+            c.act()
+            Outcome(focus = StopId(firstRow(reach)), scroll = 0, say = Said(said))
+        }
+        val rows = listOf(
+            row(
+                "shared", RowSlots.FIELDS, StringIds.USE_SHARED_STYLE,
+                StringIds.SAID_SHARED_STYLE, BuildCtx::useSharedStyle,
+            ),
+            row(
+                "save", RowSlots.SAVE, StringIds.SAVE_SHARED_STYLE,
+                StringIds.SAID_STYLE_SAVED, BuildCtx::saveAsSharedStyle,
+            ),
+        )
+        rowList(col, rows, gap = 0)
+        // The Presets row, where there is one, is the next of the same list.
+        if (!reach.layout) col.y += AFTER_PRESETS
     }
 
     /**
@@ -369,77 +336,6 @@ object StyleScreen : Screen<BuildCtx> {
         }
         rowList(col, listOf(row), gap)
     }
-
-    /** A section's heading `h-<key>`: no stop, spoken as a heading. */
-    private fun heading(col: Column<BuildCtx>, ctx: BuildCtx, key: String, text: StringId) {
-        val words = ctx.t[text]
-        col.add(
-            Text(
-                id = ElementId("h-$key"),
-                rect = Column.rect(HEADING_H),
-                style = TextStyle.H2,
-                lines = Lines.split(words, TextStyle.H2, Dims.COL_W.toDouble(), ctx.measure),
-                spoken = Speak.heading(words),
-            ),
-            AFTER_HEADING,
-        )
-    }
-
-    /**
-     * One setting as option cards ([settingBlock]): the [choices] with their captions, [current]
-     * picked. A card draws the demo rows `style_<key>-<k>` followed by each of [demos], with the
-     * [patch] of its choice; ● writes its choice through [write]. Two choices make two columns,
-     * more make three, unless [columns] says otherwise. [demoRow] names a choice's demo row when
-     * the setting has none of its own. On the page of one field every option draws that field, as
-     * [write] would leave it: of a specialty field the first card [on] which the setting shows.
-     */
-    private fun <T> choose(
-        col: Column<BuildCtx>,
-        ctx: BuildCtx,
-        key: String,
-        name: StringId,
-        help: StringId,
-        choices: List<Pair<T, StringId>>,
-        current: T,
-        patch: (T) -> StylePatch,
-        demos: List<String> = ONE,
-        columns: Int = if (choices.size == 2) 2 else 3,
-        demoRow: (Int) -> String = { k -> "style_$key-$k" },
-        on: (StyleReach) -> Boolean = { it.second },
-        write: (StyleSettings, T) -> StyleSettings,
-    ) {
-        val options = choices.mapIndexed { k, (value, caption) ->
-            SettingOption(
-                id = StopId("$key-$k"),
-                fields = ofField(ctx, on) { s -> write(s, value) }?.let(::listOf)
-                    ?: demos.map {
-                        Samples.demo(ctx, DemoFieldsGen.of(demoRow(k) + it), patch(value))
-                    },
-                caption = ctx.t[caption],
-                selected = value == current,
-                pick = { c -> c.restyle { write(it, value) } },
-            )
-        }
-        val look = if (ctx.route.special == null) OptionLook.PREVIEW else OptionLook.CARD
-        settingBlock(col, key, name, help, options, columns, look)
-    }
-
-    /** The field in the route as [change] would leave it; `null` on the page of all Blends. */
-    private fun ofField(
-        ctx: BuildCtx,
-        on: (StyleReach) -> Boolean,
-        change: (StyleSettings) -> StyleSettings,
-    ): FieldShot? {
-        ctx.route.special?.let {
-            return Samples.ofSpecial(ctx, it, style = ctx.restyled(change))
-                .copy(card = cardOf(ctx, it, on))
-        }
-        return ctx.route.slot?.let { Samples.ofSlot(ctx, it, ctx.restyled(change)) }
-    }
-
-    /** The first card of the specialty field in [slot] a setting shows [on]. */
-    private fun cardOf(ctx: BuildCtx, slot: SpecialSlot, on: (StyleReach) -> Boolean): Int =
-        max(0, ctx.reachOf(slot).indexOfFirst(on))
 
     /**
      * Secondary size for both layouts, Secondary font for Header only: Secondary size's name and
@@ -526,36 +422,6 @@ object StyleScreen : Screen<BuildCtx> {
         SecondaryFont.NARROW -> ctx.t[StringIds.FONT_HEADER]
     }
 
-    /** A strip's name `l-<key>`, and its help line `d-<key>` 2 px under it. */
-    private fun nameAndHelp(
-        col: Column<BuildCtx>,
-        ctx: BuildCtx,
-        key: String,
-        name: String,
-        help: String,
-    ) {
-        val label = Lines.split(name, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure)
-        col.add(
-            Text(
-                id = ElementId("l-$key"),
-                rect = Column.rect(Heights.text(TextStyle.LABEL, label.size)),
-                style = TextStyle.LABEL,
-                lines = label,
-            ),
-            LABEL_GAP,
-        )
-        val lines = Lines.split(help, TextStyle.SUB, Dims.COL_W.toDouble(), ctx.measure)
-        col.add(
-            Text(
-                id = ElementId("d-$key"),
-                rect = Column.rect(ceil(SUB_PITCH * lines.size) + 1),
-                style = TextStyle.SUB,
-                lines = lines,
-            ),
-            HELP_GAP,
-        )
-    }
-
     /**
      * The example [id], SPEED 27.8 with AVG SPEED 21.5 in the rider's style, on a band of drafting
      * paper across the screen ([exampleBand]); [spoken] is what it says. On the page of one field
@@ -581,69 +447,11 @@ object StyleScreen : Screen<BuildCtx> {
         c.restyle { pick(it, k) }
     }
 
-    /**
-     * The zone examples `zx`: heart-rate zones 1 to 5 and power zones 1 to 7, or those of [only],
-     * as the chip draws them, in the colours just picked, with the number alone. A row's label is
-     * the kind in the field-names language and the count in the app language. The chips per line
-     * and the height follow from the chip's width, which the field answers.
-     */
-    private fun zones(
-        col: Column<BuildCtx>,
-        ctx: BuildCtx,
-        only: Set<ZoneKind>?,
-    ) {
-        val rows = ZONE_ROWS.filter { only == null || it.first in only }.map { (kind, of) ->
-            val w = ctx.fieldProbe.chipWidth(ctx.names.zoneWord, of, ZONE_PX, meter = false)
-            val name = if (kind == ZoneKind.HR) StringIds.HEART_RATE else StringIds.POWER
-            ZoneRowSpec(
-                label = ctx.t.format(
-                    StringIds.JOIN_DOT,
-                    ctx.valueNames[name],
-                    ctx.t.plural(PluralIds.N_ZONES, of),
-                ),
-                kind = kind,
-                of = of,
-                perLine = max(1, floor((Dims.COL_W + CHIP_GAP) / (w + CHIP_GAP)).toInt()),
-                chips = (1..of).map { Samples.chip(ctx, kind, it, of, ZONE_PX) },
-            )
-        }
-        val chipH = ZONE_PX * FieldTokensGen.type.number.digitHeight
-        val h = rows.sumOf {
-            ZoneRows.CHIPS_DOWN + ceil(it.of / it.perLine.toDouble()) * (chipH + CHIP_GAP)
-        } + CHIP_GAP * (rows.size - 1)
-        col.add(
-            ZoneRows(
-                id = ElementId("zx"),
-                rect = Column.rect(ceil(h)),
-                rows = rows,
-                sizePx = ZONE_PX,
-                spoken = Speak.image(
-                    ctx.t.format(
-                        StringIds.STYLE_ZONE_EXAMPLES_LABEL,
-                        rows.joinToString(ROW_JOIN) { it.label },
-                    ),
-                ),
-            ),
-            AFTER_ZONES,
-        )
-    }
-
-    /**
-     * The Secondary font a pick of [layout] starts, as its presets do: Header the name's narrow
-     * face, Baseline the main's. `null` for the layout [style] has: it keeps the rider's font.
-     */
-    private fun fontOf(style: StyleSettings, layout: Layout): SecondaryFont? = when {
-        layout == style.layout -> null
-        layout == Layout.HEADER -> SecondaryFont.NARROW
-        else -> SecondaryFont.VALUE
-    }
-
     /** The two rows on top. */
     private const val PRESETS_ROW = "rPre"
     private const val COLOUR_ROW = "rCol"
 
-    /** The demo rows of a card: one field, or two (`_a`, `_b`). */
-    private val ONE = listOf("")
+    /** The demo rows of Main size: two fields, `_a` and `_b`. */
     private val PAIR = listOf("_a", "_b")
 
     /** The minus sign of a negative step. */
@@ -654,17 +462,6 @@ object StyleScreen : Screen<BuildCtx> {
     private const val AFTER_PRESETS = 24
     private const val AFTER_COLOUR = 20
 
-    /** A heading: 40 high, 14 px over its first setting. */
-    private const val HEADING_H = 40.0
-    private const val AFTER_HEADING = 14
-
-    /** A strip's name, as high as its lines and 2 px over its help line; 10 px under the help. */
-    private const val LABEL_GAP = 2
-    private const val HELP_GAP = 10
-
-    /** The help line's pitch: a Home row's second line. */
-    private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
-
     /** Main name and icon's cards draw Highlight's Secondary card: SPEED 27.8 over 21.5. */
     private const val HIGHLIGHT_SECONDARY_DEMO = "style_hl-1"
 
@@ -674,18 +471,4 @@ object StyleScreen : Screen<BuildCtx> {
     /** Under a strip with another of its block to come, under the last one. */
     private const val AFTER_SIZE = 20
     private const val AFTER_FONT = 28
-
-    /** The two rows of zone examples: heart rate in 5 zones, power in 7. */
-    private val ZONE_ROWS = listOf(ZoneKind.HR to 5, ZoneKind.POWER to 7)
-
-    /**
-     * The zone examples: chips at the size where all five heart-rate zones share one line, 8 px
-     * apart, each row's under its label ([ZoneRows.CHIPS_DOWN]); 24 px after the element.
-     */
-    private const val ZONE_PX = 25
-    private const val CHIP_GAP = 8.0
-    private const val AFTER_ZONES = 24
-
-    /** The row labels in the spoken text of the zone examples, joined as the design joins them. */
-    private const val ROW_JOIN = ", "
 }

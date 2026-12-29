@@ -3,7 +3,7 @@ package com.alex.karoo.doppio.app.ui.elements
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
-import com.alex.karoo.doppio.app.core.field.ChipShot
+import com.alex.karoo.doppio.app.core.field.Shot
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
 import com.alex.karoo.doppio.app.field.view.CardLook
 import com.alex.karoo.doppio.app.shell.ZoneRows
@@ -15,8 +15,8 @@ import kotlin.math.ceil
 
 /**
  * The view of [ZoneRows]: per row its label, then its zone chips, [ZoneRows.sizePx] high, each
- * drawn bare by the field module's own view, [ZoneRowSpec.perLine] to a line. The chips are as
- * wide as their plans; the rows stack as the screen sized them.
+ * drawn bare by the field module's own view, [ZoneRowSpec.perLine] to a line, or its bars under
+ * each other (KE-206). Both are as wide as their plans; the rows stack as the screen sized them.
  *
  * The registry makes the view with the field deps; no layout file inflates it.
  */
@@ -38,15 +38,15 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
         speakOrHide(e.spoken)
         rows = e
         label.set(deps.fonts, ZoneRows.LABEL_STYLE, deps.palette.muted)
-        val chips = e.rows.sumOf { it.chips.size }
-        while (slots.size > chips) {
+        val shots = e.rows.flatMap { row -> row.bars.ifEmpty { row.chips } }
+        while (slots.size > shots.size) {
             val gone = slots.removeAt(slots.lastIndex)
             gone.cancel()
             removeView(gone.host)
         }
-        while (slots.size < chips) {
+        while (slots.size < shots.size) {
             val i = slots.size
-            slots += PreviewSlot(fieldDeps, context) { placeChip(i) }.also { addView(it.host) }
+            slots += PreviewSlot(fieldDeps, context) { place(i) }.also { addView(it.host) }
         }
         val chipH = e.sizePx * FieldTokensGen.type.number.digitHeight
         labelTops = FloatArray(e.rows.size)
@@ -54,6 +54,14 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
         var top = 0.0
         e.rows.forEachIndexed { r, row ->
             labelTops[r] = top.toFloat()
+            if (row.bars.isNotEmpty()) {
+                val first = top + ZoneRows.BAR_DOWN
+                row.bars.indices.mapTo(places) {
+                    Place(0, (first + it * ZoneRows.BAR_STEP).toFloat())
+                }
+                top = first + row.bars.size * ZoneRows.BAR_STEP + GAP
+                return@forEachIndexed
+            }
             val perLine = row.perLine.coerceAtLeast(1)
             row.chips.forEachIndexed { k, _ ->
                 val line = k / perLine
@@ -62,18 +70,17 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
             val lines = ceil(row.chips.size / perLine.toDouble())
             top += CHIPS_DOWN + lines * (chipH + GAP) + GAP
         }
-        var i = 0
-        for (row in e.rows) for (chip in row.chips) show(i++, chip, deps.palette.fill)
+        shots.forEachIndexed { i, shot -> show(i, shot, deps.palette.fill) }
         invalidate()
     }
 
-    /** A chip has no card, so no skeleton: [bone] is only passed on. */
-    private fun show(i: Int, chip: ChipShot, bone: Int) {
-        slots[i].show(chip, CardLook.BARE, 1f, bone = bone)
+    /** A chip or a bar has no card, so no skeleton: [bone] is only passed on. */
+    private fun show(i: Int, shot: Shot, bone: Int) {
+        slots[i].show(shot, CardLook.BARE, 1f, bone = bone)
     }
 
-    /** A chip at its place, once its plan says how wide it is. */
-    private fun placeChip(i: Int) {
+    /** A chip or a bar at its place, once its plan says how wide it is. */
+    private fun place(i: Int) {
         val slot = slots.getOrNull(i) ?: return
         val place = places.getOrNull(i) ?: return
         val w = slot.shownW.toFloat()
@@ -90,7 +97,7 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
         }
     }
 
-    /** Where a chip goes: its column in its line, and its line's top. */
+    /** Where a chip or a bar goes: its column in its line, and its line's top. */
     private data class Place(val column: Int, val top: Float)
 
     private companion object {

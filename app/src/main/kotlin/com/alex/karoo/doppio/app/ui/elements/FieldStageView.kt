@@ -25,7 +25,9 @@ import kotlin.math.floor
  * to the front. Both faces fade and scale as whole pictures, so a field's inside never moves, and
  * the last size stays until the next one is ready.
  *
- * Nothing moves when the element is not animated or the system's animator scale is 0.
+ * With a [FieldStage.loop] the field in front steps through its frames, and a new size comes with
+ * the frame of now. Nothing moves when the element is not animated or the system's animator scale
+ * is 0.
  */
 @SuppressLint("ViewConstructor")
 class FieldStageView(context: Context, private val fieldDeps: FieldDeps) :
@@ -39,6 +41,11 @@ class FieldStageView(context: Context, private val fieldDeps: FieldDeps) :
     private var change: ValueAnimator? = null
     private var ahead: Cancellable? = null
 
+    /** The size [ahead] was asked for while the field rides. */
+    private var aheadKey: String? = null
+    private val clock = LoopClock(this, fieldDeps.previews) { step() }
+    private var deps: UiDeps? = null
+
     init {
         clipChildren = false
         back.visibility = View.INVISIBLE
@@ -48,16 +55,44 @@ class FieldStageView(context: Context, private val fieldDeps: FieldDeps) :
 
     override fun bind(e: FieldStage, deps: UiDeps) {
         speakOrHide(e.spoken)
-        stage = e
+        this.deps = deps
         change?.end()
+        aheadKey = null
+        clock.bind(e.loop)
+        val now = now(e)
+        stage = now
         // The same size with another content or style, or the first field: no change of faces.
         waiting = front.key != null && front.key != e.shot.cellKey
         if (waiting) {
-            back.show(e, deps)
+            back.show(now, deps)
         } else {
             back.cancel()
-            front.show(e, deps)
+            front.show(now, deps)
         }
+    }
+
+    /** [e] with the frame of now of its loop, here and at the size after this one. */
+    private fun now(e: FieldStage): FieldStage {
+        val shot = clock.now ?: return e
+        return e.copy(shot = shot, next = e.next?.let { shot.copy(cellKey = it.cellKey) })
+    }
+
+    /**
+     * The next frame, but while one size takes the place of another: both stand still then. One
+     * that was asked for already keeps its place among the previews that wait.
+     */
+    private fun step() {
+        if (waiting || change != null) return
+        val last = stage ?: return
+        val now = now(last)
+        if (now.shot == last.shot) return
+        stage = now
+        front.show(now, deps ?: return)
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        clock.seen(isVisible)
     }
 
     /** [face] shows what it was asked for, or its skeleton. */
@@ -80,10 +115,16 @@ class FieldStageView(context: Context, private val fieldDeps: FieldDeps) :
         }
     }
 
-    /** The field after a tap, planned while this one is looked at. */
+    /**
+     * The field after a tap, planned while this one is looked at. While it rides, one frame of the
+     * next size is enough: that size is ready then, and its next frame is a small step from there.
+     */
     private fun planAhead(e: FieldStage) {
+        val next = e.next
+        if (e.loop != null && next != null && next.cellKey == aheadKey) return
+        aheadKey = next?.cellKey
         ahead?.cancel()
-        ahead = e.next?.let { fieldDeps.previews.request(it) {} }
+        ahead = next?.let { fieldDeps.previews.request(it) {} }
     }
 
     /** [to] fades in over [from], from a little smaller when it is the larger one, and back. */
@@ -156,7 +197,11 @@ class FieldStageView(context: Context, private val fieldDeps: FieldDeps) :
         fun place(e: FieldStage) {
             val w = slot.shownW * slot.shownScale
             val h = slot.shownH * slot.shownScale
-            slot.host.layoutParams = childParams(w, h)
+            val size = childParams(w, h)
+            val last = slot.host.layoutParams
+            // A field that rides has ten pictures a second, all of one size: no new layout.
+            val same = last.width == size.width && last.height == size.height
+            if (!same) slot.host.layoutParams = size
             slot.host.translationX = floor((e.rect.w.toFloat() - w) / 2)
             slot.host.translationY = floor((e.rect.h.toFloat() - h) / 2)
             invalidate()

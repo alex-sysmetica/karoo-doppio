@@ -25,7 +25,7 @@ import org.junit.Test
  * - A held second value (a live reading's blip) keeps the fit and the place of its last value and
  *   draws "--" there, its icon in the second value's colour, never idle. The recording's `held`
  *   lines are the code's fit with the text "--" (KE-123); where that fit is the kept one, the
- *   plan equals the recorded fit too.
+ *   plan equals the recorded fit too. A zone bar stays, every part empty (KE-206).
  * - A missing second value is a plain "--", never a chip, in the room its number will have.
  * - Keep second: words in the main's place stay on the words' baseline, go 4 px under a tall second
  *   value, and fall back to Native where they would then reach the border. No recorded case moves
@@ -132,6 +132,12 @@ class HeaderHoldLookTest {
             val dashes = plan.ops.filter(::ofSecondValue)
             if (k.secondText == null) {
                 same("second value ops", listOf<DrawOp>(), dashes)
+                return@apply
+            }
+            val bar = ZoneBars.parts(kept)
+            if (bar.isNotEmpty()) {
+                val empty = bar.map { it.copy(role = ColourRole.ZoneOff) }
+                same("zone bar", empty, dashes)
                 return@apply
             }
             same("second value", "--", dashes.map { (it as? DrawOp.Glyph)?.ch }.joinToString(""))

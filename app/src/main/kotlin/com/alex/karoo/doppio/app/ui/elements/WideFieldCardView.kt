@@ -23,8 +23,8 @@ import kotlin.math.floor
 
 /**
  * The view of [WideFieldCard] (KE-201), on the look of a list's card: the full-width field at the
- * top, the title lines, the second lines and the tags under it, and the chevron at the right in
- * the middle of these. The lines come split: the card is as high as they need.
+ * top, the title lines, the second lines and the tags under it, and the chevron at the right in the
+ * middle of the card. The lines come split: the card is as high as they need.
  *
  * The registry makes the view with the field deps; no layout file inflates it.
  */
@@ -70,8 +70,8 @@ class WideFieldCardView(context: Context, fieldDeps: FieldDeps) :
         val w = width.toFloat()
         val h = height.toFloat()
         chrome.drawCard(canvas, w, h, deps.palette, selected = false, CardChrome.LIST_RADIUS)
-        val texts = floor(PAD + SpecialCell.H * WideFieldCard.SCALE + WideFieldCard.TEXTS_DOWN)
-        var top = texts.toFloat()
+        var top = floor(PAD + SpecialCell.H * WideFieldCard.SCALE + WideFieldCard.TEXTS_DOWN)
+            .toFloat()
         for (line in card.title) {
             title.draw(canvas, line, PAD, top, 0f, TITLE_PITCH)
             top += TITLE_PITCH
@@ -82,10 +82,9 @@ class WideFieldCardView(context: Context, fieldDeps: FieldDeps) :
             top += SUB_PITCH
         }
         tags.forEachIndexed { i, tag -> tag.draw(canvas, PAD, top + i * TAG_PITCH + TAG_LINE / 2) }
-        top += Heights.tags(tags.size).toFloat()
         val x = w - PAD - CHEVRON_W / 2
-        // On a whole px, so that the mark stays sharp.
-        val y = floor((texts.toFloat() + top) / 2)
+        // On a whole px, so that the mark stays sharp on a card of an odd height.
+        val y = ((height + 1) / 2).toFloat()
         val ink = deps.palette.chevron
         Marks.draw(canvas, deps.icons, MarkIds.CHEVRON, MarkSlot.CHEVRON, x, y, ink)
     }

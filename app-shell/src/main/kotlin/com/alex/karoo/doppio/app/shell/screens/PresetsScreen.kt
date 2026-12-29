@@ -27,7 +27,7 @@ import com.alex.karoo.doppio.ui.kit.Dims
  * setup's Which cup is yours?, whose Next goes on to Main size (`setupSize`) for a Baseline cup
  * and to the second value's page (`setupFont`) for a Header one ([asksBaselinePages]);
  * `presets` is its Settings twin under a title bar, which closes on a pick: for all Blends, or with
- * a Blend in its route for that one alone (KE-199).
+ * a Blend or a specialty field of one value in its route for that one alone (KE-199, KE-206).
  *
  * Both start on the card of the preset the style matches, else on the first card: the block
  * sets it.

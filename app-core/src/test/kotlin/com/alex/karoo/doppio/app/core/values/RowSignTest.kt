@@ -27,6 +27,8 @@ import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.TextBox
 import com.alex.karoo.doppio.app.core.field.ViewInfo
+import com.alex.karoo.doppio.app.core.field.ZoneBars
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.AppSettings
@@ -38,7 +40,6 @@ import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -69,10 +70,11 @@ class RowSignTest {
         config: SpecialConfig = trio,
         sign: RowSign.Look?,
         lang: String = "en",
+        look: ZoneLook = ZoneLook.BAR,
     ): FieldContent.Cards {
-        val look = sign ?: RowSign.Look.STRIPE
-        val content = FieldAssembler.specialSample(SpecialSlot(1), config, ctx(lang), sign = look)
-            as FieldContent.Cards
+        val content = FieldAssembler.specialSample(
+            SpecialSlot(1), config, ctx(lang), sign = sign ?: RowSign.Look.STRIPE, look = look,
+        ) as FieldContent.Cards
         return if (sign == null) content.copy(sign = null) else content
     }
 
@@ -82,9 +84,11 @@ class RowSignTest {
         main: Reading?,
         second: Reading? = null,
         lang: String = "en",
+        look: ZoneLook = ZoneLook.BAR,
     ) = FieldAssembler.special(
         SpecialSlot(1), trio(card, card, card), List(3) { card },
         List(3) { listOf(main, second) }.flatten(), ctx(lang), List(3) { PairUnit() },
+        look = look,
     ) as FieldContent.Cards
 
     private fun spec(
@@ -224,18 +228,75 @@ class RowSignTest {
     /** A second value that is not there yet, or goes for a moment, keeps the place of its own. */
     @Test
     fun nothingMovesWhenTheSecondValueComesOrGoes() {
-        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE, zoneDetail = ZoneDetail.METER)
+        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE)
         val there = Reading.Live(5.4)
         val states = listOf(there, Reading.Held(there, Reading.Searching, null), Reading.NoSensor)
-        for (lang in listOf("en", "pl")) for (line in Line.entries) for (key in narrow) {
-            val style = StyleSettings(secondaryLine = line, secondarySize = SecondarySize.PLUS_3)
+        val looks = listOf(ZoneLook.TENTHS, ZoneLook.BAR)
+        for (lang in listOf("en", "pl")) for (line in Line.entries) for (look in looks)
+        for (key in narrow) {
+            val style = StyleSettings(
+                secondaryLine = line, secondarySize = SecondarySize.PLUS_3, zoneLook = look,
+            )
             val seen = states.map { state ->
-                val plan = engine.plan(spec(key, live(zone, Reading.Live(7.9), state, lang), style))
+                val content = live(zone, Reading.Live(7.9), state, lang, look)
+                val plan = engine.plan(spec(key, content, style))
                 val names = own(plan).filter { it is DrawOp.Line && it.face == Face.LABEL }
                 listOf(plan.fit.main, plan.fit.second, plan.fit.name, names)
             }
-            assertEquals("$lang $line $key: $seen", 1, seen.distinct().size)
+            assertEquals("$lang $line $look $key: $seen", 1, seen.distinct().size)
         }
+    }
+
+    /**
+     * A zone bar starts so far right that its corner is as clear of the stripe as a name (KE-206):
+     * at the rider's own size, and in one place whether the zone is there or not.
+     */
+    @Test
+    fun aZoneBarStartsClearOfTheStripe() {
+        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE)
+        val there = Reading.Live(5.4)
+        val states = listOf(there, Reading.Live(1.0), Reading.Held(there, Reading.Searching, null))
+        for (key in narrow) for (line in Line.entries) for (size in SecondarySize.entries) {
+            val style = StyleSettings(secondaryLine = line, secondarySize = size)
+            val boxes = states.map { state ->
+                val content = live(zone, Reading.Live(7.9), state, "pl")
+                val spec = spec(key, content, style)
+                val plan = engine.plan(spec)
+                val at = "$key $line $size $state"
+                val bar = checkNotNull(ZoneBars.box(plan)) { "$at: no bar" }
+                assertTrue("$at $bar", bar[0] + bar[1] >= STRIPE_TO + CLEAR)
+                assertEquals(at, 0, plan.fit.stepDown)
+                val plain = engine.plan(spec.copy(content = content.copy(sign = null)))
+                val free = checkNotNull(ZoneBars.box(plain))
+                assertEquals("$at: it ends where it ends without the stripe", free[2], bar[2], 1e-9)
+                assertTrue(at, bar[0] >= free[0])
+                bar
+            }
+            assertEquals("$key $line $size", 1, boxes.distinct().size)
+        }
+    }
+
+    /**
+     * The bar's line follows the largest main there can be, not the one there is: it stays when a
+     * number gets longer and so smaller (KE-206), at every size of the second value.
+     */
+    @Test
+    fun aZoneBarStandsStillWhileTheNumberGetsLonger() {
+        val drain = FieldConfig(ValueIds.DOPPIO_DRAIN, ValueIds.HR_ZONE)
+        val card = live(drain, Reading.Live(5.0), Reading.Live(3.4))
+        var smaller = 0
+        for (key in narrow) for (line in Line.entries) for (size in SecondarySize.entries) {
+            val style = StyleSettings(secondaryLine = line, secondarySize = size)
+            val plans = listOf("0%/h", "-5%/h", "-12%/h").map { text ->
+                val main = MainText.Text(text, live = true)
+                val cards = card.cards.map { it.copy(main = main) }
+                engine.plan(spec(key, card.copy(cards = cards), style))
+            }
+            val at = "$key $line $size"
+            if (plans.first().fit.main > plans.last().fit.main) smaller++
+            assertEquals(at, 1, plans.map { checkNotNull(ZoneBars.box(it)) }.distinct().size)
+        }
+        assertTrue("the number never got smaller", smaller > 0)
     }
 
     /**
@@ -304,10 +365,12 @@ class RowSignTest {
         }
         var plans = 0
         val mains = shipped.values.filter { it.role != Role.SECOND_ONLY }.map { it.id }
-        for ((how, lang) in names) for (main in mains) for (second in seconds) {
-            val card = FieldConfig(main, second, zoneDetail = ZoneDetail.METER)
-            val content = content(trio(card, card, card, names = how), RowSign.Look.STRIPE, lang)
-            for (key in narrow) for (style in styles) {
+        val shown = seconds.map { it to ZoneLook.BAR } + (ValueIds.POWER_ZONE to ZoneLook.TENTHS)
+        for ((how, lang) in names) for (main in mains) for ((second, look) in shown) {
+            val card = FieldConfig(main, second)
+            val trio = trio(card, card, card, names = how)
+            val content = content(trio, RowSign.Look.STRIPE, lang, look)
+            for (key in narrow) for (style in styles.map { it.copy(zoneLook = look) }) {
                 val plan = engine.plan(spec(key, content, style))
                 val at = "${main.value} + ${second?.value} $lang $how $key $style"
                 assertEquals(at, 3, signs(plan).size)
@@ -410,19 +473,21 @@ class RowSignTest {
     /** A second value that gives way to the stripe gives the number no room to grow. */
     @Test
     fun theNumberKeepsItsSizeWhenTheSecondValueGetsSmaller() {
-        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE, zoneDetail = ZoneDetail.METER)
+        val zone = FieldConfig(ValueIds.SPEED, ValueIds.POWER_ZONE)
         val style = StyleSettings(
             secondaryLine = Line.ABOVE, secondarySize = SecondarySize.PLUS_3,
+            zoneLook = ZoneLook.TENTHS,
         )
+        val trio = trio(zone, zone, zone)
         val smaller = narrow.filter { key ->
             fun fit(sign: RowSign.Look?) =
-                engine.plan(spec(key, content(trio(zone, zone, zone), sign), style)).fit
+                engine.plan(spec(key, content(trio, sign, "pl", ZoneLook.TENTHS), style)).fit
             val plain = fit(sign = null)
             val signed = fit(RowSign.Look.STRIPE)
             assertEquals(key, plain.main, signed.main)
             signed.second < plain.second
         }
-        assertTrue("$smaller", smaller.size > 1 && "238x126" in smaller)
+        assertTrue("$smaller", smaller.size > 1 && "238x148" in smaller)
     }
 
     @Test

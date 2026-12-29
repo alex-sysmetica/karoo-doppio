@@ -6,12 +6,9 @@ import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.BellVolume
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.IconSlot
-import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.TapId
 import com.alex.karoo.doppio.app.core.model.TapIds
-import com.alex.karoo.doppio.app.core.model.isEmpty
-import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Cup
 import com.alex.karoo.doppio.app.shell.RowSlots
@@ -58,8 +55,9 @@ import com.alex.karoo.doppio.ui.kit.Speak
  * bottom say what a tap on the field does and that it costs the field the Karoo's long-press
  * during a ride, which None keeps.
  *
- * A specialty field has the page too (KE-201): its first card keeps the choice. No card has a bell
- * icon, so of the bell's settings it has Bell volume alone.
+ * A specialty field has the page too (KE-201): its first card keeps the choice. Heart rate and
+ * Power have all of the bell's settings, as a Blend (KE-206). No card of a Trio has room for a bell
+ * icon, so a Trio has Bell volume alone ([Cup.hasBell]).
  *
  * A tap text this build does not know reads as None ([TapIds.OFFERED]), so one of the five is
  * always ticked.
@@ -76,7 +74,7 @@ object OnTapScreen : Screen<BuildCtx> {
             }
             optionList(this, items, gap = OPTION_GAP)
             if (current == TapIds.RING_BELL) {
-                if (cup is Cup.Blend) bell(this, ctx, cup)
+                if (cup.hasBell(ctx.ui)) bell(this, ctx, cup)
                 volume(this, ctx, cup)
             }
             moreActions(this, ctx)
@@ -94,8 +92,8 @@ object OnTapScreen : Screen<BuildCtx> {
      * with its strip (`FieldConfig.tapIconColour`). ● stores each, the page stays and the example
      * follows. Bell volume ([volume]) comes after them.
      */
-    private fun bell(col: Column<BuildCtx>, ctx: BuildCtx, cup: Cup.Blend) {
-        example(col, ctx, cup.slot)
+    private fun bell(col: Column<BuildCtx>, ctx: BuildCtx, cup: Cup) {
+        example(col, ctx, cup)
         val config = cup.of(ctx.ui)
         val row = switchItem(
             ctx, "bellIcon", ctx.t[StringIds.TAP_BELL_ICON], ctx.t[StringIds.TAP_BELL_ICON_HELP],
@@ -139,24 +137,21 @@ object OnTapScreen : Screen<BuildCtx> {
     }
 
     /**
-     * The Blend's own field on its band, with the bell as it is set now. An empty Blend, or one
-     * this build does not know, shows Style's example instead: an empty cup has no bell.
+     * The field on its band, with the bell as it is set now. An empty Blend, or one this build does
+     * not know, shows Style's example instead: an empty cup has no bell.
      */
-    private fun example(col: Column<BuildCtx>, ctx: BuildCtx, slot: Slot) {
-        val config = ctx.ui.fields[slot.n - 1]
-        val own = !config.isEmpty && config.known(ctx.catalogue)
+    private fun example(col: Column<BuildCtx>, ctx: BuildCtx, cup: Cup) {
+        val config = cup.of(ctx.ui)
+        val own = cup.shot(ctx)
         val demo = DemoFieldsGen.of(EXAMPLE_FIELD)
-        val shot = if (own) {
-            Samples.ofSlot(ctx, slot)
-        } else {
-            Samples.demo(ctx, demo).copy(tapIcon = TapMark.of(config))
-        }
-        val main = if (own) config.main else demo.main
-        val second = if (own) config.second else demo.second
+        val shot = own ?: Samples.demo(ctx, demo).copy(tapIcon = TapMark.of(config))
+        val main = if (own == null) demo.main else config.main
+        val second = if (own == null) demo.second else config.second
         val spoken = exampleLabel(
             ctx, shot, main?.let(ctx.catalogue::byId), second?.let(ctx.catalogue::byId),
         )
-        exampleBand(col, "ex", shot, spoken, BAND_GAP)
+        val ride = (cup as? Cup.Card)?.let { Samples.ride(ctx, it.slot) }
+        exampleBand(col, "ex", shot, spoken, BAND_GAP, ride)
     }
 
     private fun wordOf(colour: TapIconColour): StringId = when (colour) {

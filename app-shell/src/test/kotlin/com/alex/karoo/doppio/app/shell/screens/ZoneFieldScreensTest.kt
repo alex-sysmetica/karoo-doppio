@@ -357,7 +357,7 @@ class ZoneFieldScreensTest {
                 assertTrue("one section needs no title", "h-zones" !in ids)
                 val bars = (frame["zx"] as ZoneRows).rows.single()
                 assertEquals(field.kind == SpecialIds.HEART_RATE, bars.kind == ZoneKind.HR)
-                assertEquals((1..bars.of).toList(), bars.bars.map { it.now })
+                assertEquals((1..bars.of).toList(), bars.bars.map { it.now.n })
                 assertTrue(bars.chips.isEmpty())
             }
         }
@@ -537,7 +537,7 @@ class ZoneFieldScreensTest {
             assertNull(pages.field(1).style)
             pages.press(page(1), "zn-1")
             assertTrue("lz" !in pages.build(page(1)).settings())
-            assertEquals((1..of).toList(), bars().map { it.now })
+            assertEquals((1..of).toList(), bars().map { it.now.n })
             assertTrue(bars().none { it.style.zoneNumber })
         }
     }

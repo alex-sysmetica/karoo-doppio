@@ -230,7 +230,7 @@ class FieldEngineTest {
             Theme.DARK, ColourIds.KAROO, Highlight.MAIN, ZoneColours.SHADES,
             ZoneTint.ALWAYS_COLOUR, MainTone.DEFAULT, lastZones = true,
         )
-        val bar = BarShot(ZoneKind.HR, 1, 5, 432, 32, style, palette)
+        val bar = BarShot(ZoneKind.HR, ZoneSpot(1, 6), 5, 432, 32, style, palette)
         val calls = listOf<() -> Any?>(
             { engine.cell("238x126") },
             { engine.cell(ResolvedCell(cell.m, exact = false, note = "view=238x126")) },

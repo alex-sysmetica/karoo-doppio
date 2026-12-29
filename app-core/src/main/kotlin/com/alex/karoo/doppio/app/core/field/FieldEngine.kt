@@ -186,13 +186,11 @@ class FieldEngine(
     }
 
     /**
-     * The plan of [shot]: one zone bar over all of it, filled up to the end of the zone the rider
-     * is in.
+     * The plan of [shot]: one zone bar over all of it, as a field draws it.
      */
     fun zoneBar(shot: BarShot): FieldPlan = call {
         val box = BarBox(0.0, 0.0, shot.w.toDouble(), shot.h.toDouble())
-        val now = ZoneSpot(shot.now, ZoneSpot.END)
-        val bar = ZoneBar(shot.kind, shot.of, now, average = null)
+        val bar = ZoneBar(shot.kind, shot.of, shot.now, average = null)
         val ops = BarDrawing.ops(box, bar, shot.style, le)
         FieldPlan(shot.w, shot.h, ops, FitInfo.NONE, headerBandPx = 0)
     }

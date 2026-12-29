@@ -13,6 +13,7 @@ import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
@@ -175,11 +176,15 @@ object Samples {
     )
 
     /**
-     * The zone bar of [of] zones of [kind] alone, [w] × [h] px, with the rider in zone [now]
-     * (KE-206): an example of the zone colours and of the colour of the numbers, as [chip].
+     * The zone bar of [of] zones of [kind] alone, [w] × [h] px, with the rider in zone [now], on
+     * the way through it as on a ride (KE-206): an example of the zone colours and of the colour of
+     * the numbers, as [chip]. The number stands on what is filled and on the rest.
      */
-    fun bar(ctx: BuildCtx, kind: ZoneKind, now: Int, of: Int, w: Int, h: Int): BarShot =
-        BarShot(kind, now, of, w, h, FieldAssembler.style(ctx.style, ctx.ui.app), palette(ctx))
+    fun bar(ctx: BuildCtx, kind: ZoneKind, now: Int, of: Int, w: Int, h: Int): BarShot = BarShot(
+        kind, ZoneSpot(now, ON_THE_WAY), of, w, h,
+        FieldAssembler.style(ctx.style, ctx.ui.app),
+        palette(ctx),
+    )
 
     /**
      * The empty cup in [style]: the page's palette, the words Empty cup, or for a place of the
@@ -224,6 +229,9 @@ object Samples {
 
     /** How long a step of a [ride] stands: ten a second, small enough for the bar to flow. */
     private const val RIDE_FRAME_MS = 100
+
+    /** How far through its zone a [bar] alone is, in tenths: a bit over half, as most examples. */
+    private const val ON_THE_WAY = 6
 
     private val METRIC = UnitPrefs(UnitSystem.METRIC, UnitSystem.METRIC)
 

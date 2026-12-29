@@ -170,7 +170,7 @@ class OwnTrioStyleTest {
             (Page(cards.toList(), shared = StyleSettings(zoneLook = look))["zx"] as ZoneRows).rows
         fun kinds(vararg cards: FieldConfig) = rows(ZoneLook.TEXT, *cards).map { it.kind }
         fun bars(vararg cards: FieldConfig) =
-            rows(ZoneLook.BAR, *cards).single().let { row -> row.kind to row.bars.map { it.now } }
+            rows(ZoneLook.BAR, *cards).single().let { row -> row.kind to row.bars.map { it.now.n } }
         assertEquals(listOf(ZoneKind.HR), kinds(speed, heart, cadence))
         assertEquals(listOf(ZoneKind.HR, ZoneKind.POWER), kinds(power, speed, heart))
         assertEquals(ZoneKind.HR to (1..5).toList(), bars(speed, heart, cadence))

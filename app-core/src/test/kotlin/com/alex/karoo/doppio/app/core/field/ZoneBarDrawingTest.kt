@@ -315,11 +315,12 @@ class ZoneBarDrawingTest {
     }
 
     /**
-     * An example of the zone colours is the bar alone, over all of its size: filled up to the end
-     * of the rider's zone, with its number while the style has it.
+     * An example of the zone colours is the bar alone, over all of its size, as a field draws it:
+     * the rider's zone is filled in part, over its dimmed rest, and has its number while the style
+     * has it.
      */
     @Test
-    fun anExampleIsFilledToTheEndOfItsZone() {
+    fun anExampleIsTheBarOfAFieldAlone() {
         val engine = FieldFixtures.engine(FakeMetrics)
         val palette = PaletteSpec(
             Theme.DARK, ColourIds.KAROO, Highlight.MAIN, ZoneColours.SHADES,
@@ -328,7 +329,8 @@ class ZoneBarDrawingTest {
         for ((kind, of) in listOf(ZoneKind.HR to 5, ZoneKind.POWER to 7)) for (now in 1..of) {
             for (one in listOf(true, false)) for (number in listOf(true, false)) {
                 val look = style.copy(barOneColour = one, zoneNumber = number)
-                val plan = engine.zoneBar(BarShot(kind, now, of, 432, 32, look, palette))
+                val spot = ZoneSpot(now, 6)
+                val plan = engine.zoneBar(BarShot(kind, spot, of, 432, 32, look, palette))
                 val at = "$kind $now of $of, one colour $one"
                 assertEquals(432 to 32, plan.w to plan.h)
                 assertEquals(0, plan.headerBandPx)
@@ -338,11 +340,14 @@ class ZoneBarDrawingTest {
                 val roles = plan.ops.map { ZoneBars.role(it) }
                 assertEquals(at, fills, roles.filterIsInstance<ColourRole.ZoneFill>())
                 assertEquals(at, of - now, roles.count { it == ColourRole.ZoneOff })
+                assertEquals(at, 1, roles.count { it == ColourRole.ZoneRest(now, of, kind) })
                 val texts = plan.ops.filterIsInstance<DrawOp.Line>().map { it.text }
                 assertEquals(at, if (number) listOf("$now") else emptyList(), texts)
                 assertEquals(0.0, boxes(plan.ops).minOf { it.l }, 0.0)
                 assertEquals(432.0, boxes(plan.ops).maxOf { it.r }, 1e-9)
-                assertTrue(boxes(plan.ops).all { it.t == 0.0 && it.b == 32.0 && it.upTo == null })
+                assertTrue(boxes(plan.ops).all { it.t == 0.0 && it.b == 32.0 })
+                val part = boxes(plan.ops).single { it.upTo != null }
+                assertEquals(at, 0.6, (part.upTo!! - part.l) / (part.r - part.l), 0.02)
             }
         }
     }

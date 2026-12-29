@@ -190,7 +190,7 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
             ZoneRowLine(
                 row.kind, row.of, row.perLine, sizePx,
                 bar = row.bars.firstOrNull()?.let { it.w to it.h },
-                bars = row.bars.joinToString(" ") { "${it.now}" },
+                bars = row.bars.joinToString(" ") { "${it.now.n}" },
             )
         },
     )

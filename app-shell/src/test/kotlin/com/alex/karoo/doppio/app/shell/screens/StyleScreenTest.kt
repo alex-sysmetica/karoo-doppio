@@ -750,7 +750,7 @@ class StyleScreenTest {
         if (bar) {
             val row = zx.rows.single()
             assertEquals(emptyList<Any>(), row.chips)
-            assertEquals("both kinds have three", listOf(1, 3, 5), row.bars.map { it.now })
+            assertEquals("both kinds have three", listOf(1, 3, 5), row.bars.map { it.now.n })
             for (shot in row.bars) {
                 assertEquals(row.kind to row.of, shot.kind to shot.of)
                 assertEquals(432 to 32, shot.w to shot.h)

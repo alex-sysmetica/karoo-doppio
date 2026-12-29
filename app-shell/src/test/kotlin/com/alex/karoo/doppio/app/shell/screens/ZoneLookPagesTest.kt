@@ -120,7 +120,7 @@ class ZoneLookPagesTest {
                 val frame = build(editor, style)
                 val rows = (frame.elements.single { it.id.id == "zx" } as ZoneRows).rows
                 val shown = rows.first().let { row ->
-                    row.bars.map { it.now to it.palette } +
+                    row.bars.map { it.now.n to it.palette } +
                         row.chips.map { it.zone.n to it.palette }
                 }
                 assertEquals("$look", 5, shown.last().first)

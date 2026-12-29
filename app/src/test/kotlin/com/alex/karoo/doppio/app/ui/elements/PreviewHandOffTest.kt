@@ -21,6 +21,7 @@ import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.field.view.CardLook
@@ -232,7 +233,7 @@ class PreviewHandOffTest {
             palette = PALETTE,
         )
         assertFalse("a zone chip has no card", standsIn(chip, CardLook.CARD))
-        val bar = BarShot(ZoneKind.POWER, 6, 7, w = 432, h = 32, FIELD.style, PALETTE)
+        val bar = BarShot(ZoneKind.POWER, ZoneSpot(6, 6), 7, w = 432, h = 32, FIELD.style, PALETTE)
         assertFalse("nor has a zone bar", standsIn(bar, CardLook.CARD))
     }
 

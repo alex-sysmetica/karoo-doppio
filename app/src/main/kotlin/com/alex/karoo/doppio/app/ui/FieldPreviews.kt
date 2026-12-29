@@ -121,10 +121,7 @@ class FieldPreviews(
             engine.zoneChip(shot.zone, shot.sizePx),
             paletteOf(shot.palette),
         )
-        is BarShot -> PreviewFrame(
-            engine.zoneBar(shot.kind, shot.of, shot.w, shot.h),
-            paletteOf(shot.palette),
-        )
+        is BarShot -> PreviewFrame(engine.zoneBar(shot), paletteOf(shot.palette))
     }
 
     private fun fieldPlan(shot: FieldShot): FieldPlan {

@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ZoneRowSpec
 import com.alex.karoo.doppio.app.shell.ZoneRows
+import com.alex.karoo.doppio.app.shell.restyle
 import com.alex.karoo.doppio.app.shell.style
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.kit.Column
@@ -27,9 +28,9 @@ import kotlin.math.floor
 import kotlin.math.max
 
 /**
- * The section Zones: its title, Zone look, Zone number, Last zones highlight, Average bar, Bar
- * colour (KE-206), Zone colours, Zone tint, and the zone examples, of the kinds in [reach] or of
- * both.
+ * The section Zones: its title, Zone look, Zone number, Average bar, Bar colour (KE-206), Zone
+ * colours, the zone examples with Colour of numbers under them, and Zone tint, for the kinds in
+ * [reach] or for both.
  *
  * The page of all Blends has them all, whatever the look: Heart rate and Power are a bar under
  * each, so Zone number and Average bar always change something there. The page of one field has
@@ -39,8 +40,8 @@ import kotlin.math.max
  * page. A pick is written to the style the page is about.
  *
  * Over 1000 W is on the page of a Power field in Baseline alone: nothing else changes with it.
- * Last zones highlight is there while a zone has its number, on a bar or on a chip, and Bar colour
- * for a bar whose zones have colours of their own.
+ * Colour of numbers is there while a zone has its number, on a bar or on a chip, and Bar colour for
+ * a bar whose zones have colours of their own.
  */
 internal fun zoneSettings(
     col: Column<BuildCtx>,
@@ -54,7 +55,6 @@ internal fun zoneSettings(
         zoneLook(col, ctx, style)
     }
     if (reach == null || bar) zoneNumber(col, ctx, style)
-    if (!bar || style.zoneNumber) lastZones(col, ctx, style)
     if (reach == null || reach.bar) averageBar(col, ctx, style)
     val power = reach != null && reach.bar && ZoneKind.POWER in reach.zones
     if (power && style.layout == Layout.BASELINE) over1000(col, ctx, style)
@@ -72,6 +72,11 @@ internal fun zoneSettings(
         { StylePatch(zoneColours = it) },
         on = { it.zones.isNotEmpty() },
     ) { s, v -> s.copy(zoneColours = v) }
+    if (!bar || style.zoneNumber) {
+        numberColour(col, ctx, reach?.zones, style)
+    } else {
+        zones(col, ctx, reach?.zones, bar, AFTER_ZONES)
+    }
     if (style.zoneColours != ZoneColours.KAROO && style.highlight == Highlight.MAIN) {
         styleChoice(
             col, ctx, "zt", StringIds.ZONE_TINT, StringIds.STYLE_ZONE_TINT_HELP,
@@ -86,7 +91,6 @@ internal fun zoneSettings(
             on = { it.zones.isNotEmpty() },
         ) { s, v -> s.copy(zoneTint = v) }
     }
-    zones(col, ctx, reach?.zones, bar)
 }
 
 /** Zone look: a zone as a bar with a part per zone, as its number, or with its tenth. */
@@ -110,20 +114,25 @@ private fun zoneNumber(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSetting
 ) { s, v -> s.copy(zoneNumber = v) }
 
 /**
- * Last zones highlight: a white number in the last zones, where every example is. On first, the
- * default. While a zone is no bar the example is a value beside its chip: that has a number also
- * with Zone number off.
+ * Colour of numbers, black, but white in the last zones, the default, or black in all: a strip
+ * under the zone examples of [only], which show it. They are over it, so that whoever comes to the
+ * strip with ▼ has them on the screen.
  */
-private fun lastZones(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
-    col, ctx, "lz", StringIds.LAST_ZONES, StringIds.STYLE_LAST_ZONES_HELP,
-    listOf(true to StringIds.ON, false to StringIds.OFF),
-    style.lastZones,
-    { StylePatch(lastZones = it) },
-    demoRow = { ZONE_DEMO },
-    example = if (style.zoneLook == ZoneLook.BAR) zoneField(ctx) else null,
-    on = { it.zones.isNotEmpty() },
-    state = Samples::inALastZone,
-) { s, v -> s.copy(lastZones = v) }
+private fun numberColour(
+    col: Column<BuildCtx>,
+    ctx: BuildCtx,
+    only: Set<ZoneKind>?,
+    style: StyleSettings,
+) {
+    val name = ctx.t[StringIds.ZONE_NUMBER_COLOUR]
+    val words = listOf(StringIds.NUMBERS_BLACK_WHITE, StringIds.NUMBERS_BLACK).map { ctx.t[it] }
+    val current = if (style.lastZones) 0 else 1
+    nameAndHelp(col, ctx, "lz", name, ctx.t[StringIds.STYLE_ZONE_NUMBER_COLOUR_HELP])
+    zones(col, ctx, only, style.zoneLook == ZoneLook.BAR, BEFORE_STRIP)
+    greyStrip(col, ctx, "lz", name, words, current, AFTER_STRIP) { c, k ->
+        c.restyle { it.copy(lastZones = k == 0) }
+    }
+}
 
 /**
  * Bar colour: the filled zones of a bar in the colour of the rider's, the default, or each in its
@@ -170,28 +179,33 @@ private fun zoneField(ctx: BuildCtx): (StylePatch) -> FieldShot =
     { Samples.zoneField(ctx, it) }
 
 /**
- * The zone examples `zx`: heart-rate zones 1 to 5 and power zones 1 to 7, or those of [only],
- * in the colours just picked. As a [bar] a kind is one bar over the page's width with every
- * zone filled (KE-206), else a chip per zone, with the number alone. A row's label is the kind
- * in the field-names language and the count in the app language. The chips per line and the
- * height follow from the chip's width, which the field answers.
+ * The zone examples `zx`: heart-rate zones 1 to 5 and power zones 1 to 7, or those of [only], in
+ * the colours just picked. Each zone has a chip, with the number alone, or as a [bar] one over the
+ * page's width with the rider in that zone, under each other (KE-206). Where both kinds have bars,
+ * three of heart rate stand for all ([SHARED_BARS]). A row's label is the kind in the field-names
+ * language and the count in the app language. The chips per line and the height follow from the
+ * chip's width, which the field answers.
  */
 private fun zones(
     col: Column<BuildCtx>,
     ctx: BuildCtx,
     only: Set<ZoneKind>?,
     bar: Boolean,
+    gapAfter: Int,
 ) {
-    val rows = ZONE_ROWS.filter { only == null || it.first in only }.map { (kind, of) ->
+    val kinds = ZONE_ROWS.filter { only == null || it.first in only }
+    val rows = (if (bar) kinds.take(1) else kinds).map { (kind, of) ->
+        val shown = if (kinds.size > 1) SHARED_BARS else (1..of).toList()
         val name = if (kind == ZoneKind.HR) StringIds.HEART_RATE else StringIds.POWER
         val label = ctx.t.format(
             StringIds.JOIN_DOT, ctx.valueNames[name], ctx.t.plural(PluralIds.N_ZONES, of),
         )
-        if (bar) barRow(ctx, label, kind, of) else chipRow(ctx, label, kind, of)
+        if (bar) barRow(ctx, label, kind, shown, of) else chipRow(ctx, label, kind, of)
     }
     val chipH = ZONE_PX * FieldTokensGen.type.number.digitHeight
     val h = if (bar) {
-        rows.size * (ZoneRows.BAR_DOWN + ZoneRows.BAR_H) + (rows.size - 1) * ZoneRows.AFTER_BAR
+        val row = rows.single()
+        ZoneRows.BAR_DOWN + (row.bars.size - 1) * ZoneRows.BAR_STEP + ZoneRows.BAR_H
     } else {
         rows.sumOf {
             ZoneRows.CHIPS_DOWN + ceil(it.of / it.perLine.toDouble()) * (chipH + CHIP_GAP)
@@ -210,7 +224,7 @@ private fun zones(
                 ),
             ),
         ),
-        AFTER_ZONES,
+        gapAfter,
     )
 }
 
@@ -225,13 +239,20 @@ private fun chipRow(ctx: BuildCtx, label: String, kind: ZoneKind, of: Int): Zone
     )
 }
 
-private fun barRow(ctx: BuildCtx, label: String, kind: ZoneKind, of: Int) = ZoneRowSpec(
+/** A bar for each of the zones [shown], first to last. */
+private fun barRow(
+    ctx: BuildCtx,
+    label: String,
+    kind: ZoneKind,
+    shown: List<Int>,
+    of: Int,
+) = ZoneRowSpec(
     label = label,
     kind = kind,
     of = of,
     perLine = 1,
     chips = emptyList(),
-    bar = Samples.bar(ctx, kind, of, Dims.COL_W, ZoneRows.BAR_H),
+    bars = shown.map { Samples.bar(ctx, kind, it, of, Dims.COL_W, ZoneRows.BAR_H) },
 )
 
 /** The choices of Zone look with their words, here and in the setup: the default first. */
@@ -241,11 +262,11 @@ internal val ZONE_LOOKS = listOf(
     ZoneLook.TENTHS to StringIds.ZONE_LOOK_TENTHS,
 )
 
-/** The demo row of a value beside its zone, that of Zone look. */
-private const val ZONE_DEMO = "style_zl-0"
-
 /** The two rows of zone examples: heart rate in 5 zones, power in 7. */
 private val ZONE_ROWS = listOf(ZoneKind.HR to 5, ZoneKind.POWER to 7)
+
+/** The zones of heart rate with a bar where both kinds are: the first, the middle, the last. */
+private val SHARED_BARS = listOf(1, 3, 5)
 
 /**
  * The zone examples: chips at the size where all five heart-rate zones share one line, 8 px
@@ -254,6 +275,10 @@ private val ZONE_ROWS = listOf(ZoneKind.HR to 5, ZoneKind.POWER to 7)
 private const val ZONE_PX = 25
 private const val CHIP_GAP = 8.0
 private const val AFTER_ZONES = 24
+
+/** Colour of numbers: its strip under the examples, and the next setting under the strip. */
+private const val BEFORE_STRIP = 16
+private const val AFTER_STRIP = 28
 
 /** The row labels in the spoken text of the zone examples, joined as the design joins them. */
 private const val ROW_JOIN = ", "

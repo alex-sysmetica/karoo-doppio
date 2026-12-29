@@ -122,8 +122,8 @@ object Samples {
     )
 
     /**
-     * [shot] with the rider in one of the last zones, 5 of heart rate or 6 of power: only there do
-     * Last zones highlight and Bar colour show all they change ([ZoneRides.inALastZone]).
+     * [shot] with the rider in one of the last zones, 5 of heart rate or 6 of power: Bar colour
+     * shows all it changes only there ([ZoneRides.inALastZone]).
      */
     fun inALastZone(shot: FieldShot): FieldShot {
         val content = when (val c = shot.content) {
@@ -175,11 +175,11 @@ object Samples {
     )
 
     /**
-     * One zone bar of [of] zones of [kind] alone, [w] × [h] px, every zone filled (KE-206): an
-     * example of the zone colours, as [chip].
+     * The zone bar of [of] zones of [kind] alone, [w] × [h] px, with the rider in zone [now]
+     * (KE-206): an example of the zone colours and of the colour of the numbers, as [chip].
      */
-    fun bar(ctx: BuildCtx, kind: ZoneKind, of: Int, w: Int, h: Int): BarShot =
-        BarShot(kind, of, w, h, palette(ctx))
+    fun bar(ctx: BuildCtx, kind: ZoneKind, now: Int, of: Int, w: Int, h: Int): BarShot =
+        BarShot(kind, now, of, w, h, FieldAssembler.style(ctx.style, ctx.ui.app), palette(ctx))
 
     /**
      * The empty cup in [style]: the page's palette, the words Empty cup, or for a place of the

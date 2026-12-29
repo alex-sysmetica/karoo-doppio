@@ -153,8 +153,8 @@ class OwnStylePagesTest {
                 val page = Page(config, shared, screen)
                 page.press(card.id.id)
                 val after = Page(page.config, shared)
-                // Those of the last zones draw the field in one of them.
-                val ofLast = card.id.id.substringBefore('-') in listOf("lz", "bc")
+                // Those of Bar colour draw the field in one of the last zones.
+                val ofLast = card.id.id.substringBefore('-') == "bc"
                 val top = after.fieldOnTop()
                 assertEquals(
                     "$screen ${card.id} of ${config.style} over $shared",
@@ -190,8 +190,8 @@ class OwnStylePagesTest {
     fun aBlendWithAZoneHasTheZonesOfItsKind() {
         val page = Page(zone, StyleSettings(layout = Layout.HEADER))
         assertEquals(
-            listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "bm", "zl", "zn", "lz", "bc") +
-                listOf("zc", "zt"),
+            listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "bm", "zl", "zn", "bc") +
+                listOf("zc", "lz", "zt"),
             page.settings(),
         )
         // No bar, no number to switch off; and no Blend has a bar under an average (KE-206).
@@ -211,9 +211,9 @@ class OwnStylePagesTest {
         val top = page["ex"] as Panel
         assertEquals(RectPx(0.0, Dims.BAR_H.toDouble(), 480.0, 150.0), top.rect)
         assertEquals(top.rect.y + top.rect.h + 20, page["shared"].rect.y, 0.0)
-        // The cards of the last zones have a number of one ([Samples.inALastZone]).
+        // Those of Bar colour have a number of a last zone ([Samples.inALastZone]).
         val cards = frame.elements.filterIsInstance<FieldOptionCard>()
-            .filter { it.id.id.substringBefore('-') !in listOf("lz", "bc") }
+            .filter { it.id.id.substringBefore('-') != "bc" }
         val drawn = frame.elements.filterIsInstance<Panel>().map { (it.inner as Field).shot } +
             cards.flatMap { it.fields }
         assertTrue("${drawn.size}", drawn.size > 10)

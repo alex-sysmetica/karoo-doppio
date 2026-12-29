@@ -410,8 +410,8 @@ class FieldPaletteTest {
     }
 
     /**
-     * Without Last zones highlight every label is black and no colour is darker for it: the top
-     * zone is the colour itself. Noir on white is a dark grey all the same, as black reads on it.
+     * With Colour of numbers on Black every label is, and no colour is darker for it: the top zone
+     * is the colour itself. Noir on white is a dark grey all the same, as black reads on it.
      */
     @Test
     fun withoutTheHighlightEveryLabelIsBlackAndNoColourIsDarker() {

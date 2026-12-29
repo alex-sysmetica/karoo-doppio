@@ -3,6 +3,7 @@ package com.alex.karoo.doppio.app.core.field
 import com.alex.karoo.doppio.app.core.field.layout.BarBox
 import com.alex.karoo.doppio.app.core.field.layout.BarDrawing
 import com.alex.karoo.doppio.app.core.field.layout.BarGeometry
+import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.values.RideStep
 import com.alex.karoo.doppio.app.core.values.ZoneRides
 import kotlin.math.abs
@@ -313,19 +314,36 @@ class ZoneBarDrawingTest {
         assertEquals("10", (wide.last() as DrawOp.Line).text)
     }
 
-    /** An example of the zone colours: every zone filled, nothing else, over all of its size. */
+    /**
+     * An example of the zone colours is the bar alone, over all of its size: filled up to the end
+     * of the rider's zone, with its number while the style has it.
+     */
     @Test
-    fun anExampleHasEveryZoneFilledAndNoNumber() {
+    fun anExampleIsFilledToTheEndOfItsZone() {
         val engine = FieldFixtures.engine(FakeMetrics)
-        for ((kind, of) in listOf(ZoneKind.HR to 5, ZoneKind.POWER to 7)) {
-            val plan = engine.zoneBar(kind, of, w = 432, h = 32)
-            assertEquals(432 to 32, plan.w to plan.h)
-            assertEquals(0, plan.headerBandPx)
-            val fills = (1..of).map { ColourRole.ZoneFill(it, of, kind) }
-            assertEquals(fills, plan.ops.map { ZoneBars.role(it) })
-            assertEquals(0.0, boxes(plan.ops).first().l, 0.0)
-            assertEquals(432.0, boxes(plan.ops).last().r, 1e-9)
-            assertTrue(boxes(plan.ops).all { it.t == 0.0 && it.b == 32.0 && it.upTo == null })
+        val palette = PaletteSpec(
+            Theme.DARK, ColourIds.KAROO, Highlight.MAIN, ZoneColours.SHADES,
+            ZoneTint.ALWAYS_COLOUR, MainTone.DEFAULT, lastZones = true,
+        )
+        for ((kind, of) in listOf(ZoneKind.HR to 5, ZoneKind.POWER to 7)) for (now in 1..of) {
+            for (one in listOf(true, false)) for (number in listOf(true, false)) {
+                val look = style.copy(barOneColour = one, zoneNumber = number)
+                val plan = engine.zoneBar(BarShot(kind, now, of, 432, 32, look, palette))
+                val at = "$kind $now of $of, one colour $one"
+                assertEquals(432 to 32, plan.w to plan.h)
+                assertEquals(0, plan.headerBandPx)
+                val fills = (1..now).map {
+                    ColourRole.ZoneFill(if (one) now else it, of, kind)
+                }
+                val roles = plan.ops.map { ZoneBars.role(it) }
+                assertEquals(at, fills, roles.filterIsInstance<ColourRole.ZoneFill>())
+                assertEquals(at, of - now, roles.count { it == ColourRole.ZoneOff })
+                val texts = plan.ops.filterIsInstance<DrawOp.Line>().map { it.text }
+                assertEquals(at, if (number) listOf("$now") else emptyList(), texts)
+                assertEquals(0.0, boxes(plan.ops).minOf { it.l }, 0.0)
+                assertEquals(432.0, boxes(plan.ops).maxOf { it.r }, 1e-9)
+                assertTrue(boxes(plan.ops).all { it.t == 0.0 && it.b == 32.0 && it.upTo == null })
+            }
         }
     }
 }

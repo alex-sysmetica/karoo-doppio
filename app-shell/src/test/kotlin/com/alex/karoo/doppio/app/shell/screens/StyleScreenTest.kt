@@ -431,7 +431,7 @@ class StyleScreenTest {
     fun theKeysPassEachSettingInOneStep() {
         fun wholes(layout: Layout) = build(StyleSettings(layout = layout)).stops
             .filter { it.within == null }.map { it.id.id }
-        val last = listOf("bm", "bs", "zl", "zn", "lz", "ab", "bc", "zc", "zt", "lb")
+        val last = listOf("bm", "bs", "zl", "zn", "ab", "bc", "zc", "lz", "zt", "lb")
         assertEquals(
             listOf("rPre", "rCol", "hl", "sty", "io", "ln", "ms", "ss") + last,
             wholes(Layout.BASELINE),
@@ -450,7 +450,7 @@ class StyleScreenTest {
     @Test
     fun theCardsOfASettingAreInsideOneStop() {
         val frame = build(StyleSettings(zoneColours = ZoneColours.KAROO))
-        val keys = listOf("hl", "sty", "io", "ln", "ms", "zl", "zn", "lz", "ab", "bc", "zc", "lb")
+        val keys = listOf("hl", "sty", "io", "ln", "ms", "zl", "zn", "ab", "bc", "zc", "lb")
         keys.forEach { key ->
             val cards = frame.stops.filter { it.within == StopId(key) }
             val rects = cards.map { frame.element(it.element.id).rect }
@@ -468,7 +468,7 @@ class StyleScreenTest {
         assertGoesInside(frame, "zl", 0, "Zone look. Zone bar", element = "box-zl")
         assertGoesInside(frame, "zn", 0, "Zone number. On", element = "box-zn")
         assertGoesInside(frame, "ab", 1, "Average bar. On", element = "box-ab")
-        assertGoesInside(frame, "lz", 0, "Last zones highlight. On", element = "box-lz")
+        assertGoesInside(frame, "lz", 0, "Colour of numbers. Black and white")
         assertGoesInside(frame, "bc", 0, "Bar colour. Your zone", element = "box-bc")
     }
 
@@ -532,7 +532,6 @@ class StyleScreenTest {
             "zl-1" to { it.style.zoneBar },
             "zn-1" to { it.style.zoneNumber },
             "ab-0" to { it.style.averageBar },
-            "lz-1" to { it.palette.lastZones },
             "bc-1" to { it.style.barOneColour },
             "zc-2" to { it.palette.zoneColours },
             "zt-0" to { it.palette.zoneTint },
@@ -546,7 +545,6 @@ class StyleScreenTest {
             "zl-1" to false,
             "zn-1" to false,
             "ab-0" to false,
-            "lz-1" to false,
             "bc-1" to false,
             "zc-2" to ZoneColours.KAROO,
             "zt-0" to ZoneTint.FOLLOW_HIGHLIGHT,
@@ -690,11 +688,8 @@ class StyleScreenTest {
         val line = ScreenFixtures.line(Lang("de"), "style__fields_en")
         assertEquals(true, line.ui.app.fieldNamesEnglish)
         val zx = zoneExamples(line)
-        assertEquals(listOf("Heart rate · 5 Zonen", "Power · 7 Zonen"), zx.rows.map { it.label })
-        assertEquals(
-            "Zonenbeispiele: Heart rate · 5 Zonen, Power · 7 Zonen",
-            zx.spoken?.label,
-        )
+        assertEquals(listOf("Heart rate · 5 Zonen"), zx.rows.map { it.label })
+        assertEquals("Zonenbeispiele: Heart rate · 5 Zonen", zx.spoken?.label)
     }
 
     /** In another colour the labels and the spoken text are the line's own. */
@@ -712,7 +707,7 @@ class StyleScreenTest {
     fun theZoneExamplesOfATextAreChips() {
         for (id in listOf("style__zone_text", "style__zone_tenths")) {
             val zx = zoneExamples(ScreenFixtures.line(Lang("en"), id))
-            assertTrue(id, zx.rows.all { it.bar == null && it.chips.size == it.of })
+            assertTrue(id, zx.rows.all { it.bars.isEmpty() && it.chips.size == it.of })
         }
     }
 
@@ -744,21 +739,26 @@ class StyleScreenTest {
         val zx = frame.element("zx") as ZoneRows
         val drawn = line.elements.single { it.id == zx.id }
         assertEquals(25, zx.sizePx)
-        assertEquals(listOf(ZoneKind.HR, ZoneKind.POWER), zx.rows.map { it.kind })
+        val bar = line.ui.style.zoneLook == ZoneLook.BAR
+        val kinds = if (bar) listOf(ZoneKind.HR) else listOf(ZoneKind.HR, ZoneKind.POWER)
+        assertEquals(kinds, zx.rows.map { it.kind })
         assertEquals(drawn.rows.map { it.kind to it.of }, zx.rows.map { it.kind to it.of })
         assertEquals(drawn.rows.map { it.perLine }, zx.rows.map { it.perLine })
         assertEquals(drawn.rect.h, zx.rect.h, 0.0)
         assertTrue(frame.stops.none { it.element == zx.id })
-        if (line.ui.style.zoneLook == ZoneLook.BAR) {
-            for (row in zx.rows) {
-                assertEquals(emptyList<Any>(), row.chips)
-                val bar = checkNotNull(row.bar)
-                assertEquals(row.kind to row.of, bar.kind to bar.of)
-                assertEquals(432 to 32, bar.w to bar.h)
-                assertEquals(line.ui.style.colour, bar.palette.colour)
+        if (bar) {
+            val row = zx.rows.single()
+            assertEquals(emptyList<Any>(), row.chips)
+            assertEquals("both kinds have three", listOf(1, 3, 5), row.bars.map { it.now })
+            for (shot in row.bars) {
+                assertEquals(row.kind to row.of, shot.kind to shot.of)
+                assertEquals(432 to 32, shot.w to shot.h)
+                assertEquals(line.ui.style.colour, shot.palette.colour)
+                assertEquals(line.ui.style.lastZones, shot.palette.lastZones)
+                assertEquals(line.ui.style.zoneNumber, shot.style.zoneNumber)
             }
-            // 88 px from one row to the next, and the last ends with its bar.
-            assertEquals(2 * 88.0 - 20, zx.rect.h, 0.0)
+            // 40 px from one bar to the next, and the element ends with the last one.
+            assertEquals(ZoneRows.BAR_DOWN + 2 * 40 + 32, zx.rect.h, 0.0)
             return zx
         }
         zx.rows.forEach { row ->
@@ -878,8 +878,8 @@ class StyleScreenTest {
         val FONT = cards("ln") + cards("ms") + listOf("ss") + (0..6).map { "ss-$it" } +
             listOf("sf", "sf-0", "sf-1") +
             listOf("bm", "bs").flatMap { key -> listOf(key) + (0..3).map { "$key-$it" } }
-        val ZONES = cards("zl", 3) + cards("zn") + cards("lz") + cards("ab") + cards("bc") +
-            cards("zc", 3) + cards("zt")
+        val ZONES = cards("zl", 3) + cards("zn") + cards("ab") + cards("bc") +
+            cards("zc", 3) + cards("lz") + cards("zt")
 
         /** The Icons section of both styles: Lap average bar alone (KE-145). */
         val ICONS = cards("lb")
@@ -900,8 +900,8 @@ class StyleScreenTest {
         val BASELINE_FONT = FONT - setOf("sf", "sf-0", "sf-1")
         val BASELINE_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-sf", "d-sf", "seg-sf")
         val ZONE_ELEMENTS = listOf(
-            "h-zones", "l-zl", "zl-0", "l-zn", "zn-0", "l-lz", "lz-0", "l-ab", "ab-0", "l-bc",
-            "bc-0", "l-zc", "zc-0", "l-zt", "zt-0", "zx",
+            "h-zones", "l-zl", "zl-0", "l-zn", "zn-0", "l-ab", "ab-0", "l-bc", "bc-0",
+            "l-zc", "zc-0", "l-lz", "d-lz", "zx", "seg-lz", "l-zt", "zt-0",
         )
         val ICON_ELEMENTS = listOf("h-icons", "l-lb", "lb-0")
 

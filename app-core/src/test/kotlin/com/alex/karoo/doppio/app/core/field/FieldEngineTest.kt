@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.field.layout.WindDial
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.gen.BaselineIconIds
+import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -225,6 +226,11 @@ class FieldEngineTest {
     fun everyPublicCallRunsTheCheckFirst() {
         var checks = 0
         val engine = checked({ checks++ })
+        val palette = PaletteSpec(
+            Theme.DARK, ColourIds.KAROO, Highlight.MAIN, ZoneColours.SHADES,
+            ZoneTint.ALWAYS_COLOUR, MainTone.DEFAULT, lastZones = true,
+        )
+        val bar = BarShot(ZoneKind.HR, 1, 5, 432, 32, style, palette)
         val calls = listOf<() -> Any?>(
             { engine.cell("238x126") },
             { engine.cell(ResolvedCell(cell.m, exact = false, note = "view=238x126")) },
@@ -233,7 +239,7 @@ class FieldEngineTest {
             { engine.sameMainSize(cell, style, FieldEnv(false)) },
             { engine.warm(listOf(cell), style, FieldEnv(false)) },
             { engine.zoneChip(zone, 25) },
-            { engine.zoneBar(ZoneKind.HR, 5, 432, 32) },
+            { engine.zoneBar(bar) },
             { engine.nameLines(cell, FieldName("SPEED", emptyList()), 1, LongNames.WRAP) },
         )
         calls.forEachIndexed { i, call ->

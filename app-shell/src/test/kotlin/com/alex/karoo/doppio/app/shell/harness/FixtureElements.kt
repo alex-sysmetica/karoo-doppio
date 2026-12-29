@@ -238,8 +238,16 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
         "zones" -> ZoneRows(
             id, rect, e.fixed,
             rows = e.rows.mapIndexed { i, row ->
-                val bar = row.bar?.let { (w, h) -> Samples.bar(ctx, row.kind, row.of, w, h) }
-                ZoneRowSpec(e.text[i], row.kind, row.of, row.perLine, chips = emptyList(), bar)
+                val bars = row.bar?.let { (w, h) ->
+                    row.bars.split(" ").map {
+                        Samples.bar(ctx, row.kind, it.toInt(), row.of, w, h)
+                    }
+                }
+                ZoneRowSpec(
+                    e.text[i], row.kind, row.of, row.perLine,
+                    chips = emptyList(),
+                    bars = bars.orEmpty(),
+                )
             },
             sizePx = e.rows.first().sizePx,
             spoken = spoken,

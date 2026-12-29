@@ -87,7 +87,7 @@ class ZoneLookPagesTest {
         for (look in ZoneLook.entries) for (layout in Layout.entries) {
             val frame = build(editor(look, layout), style)
             val zones = frame.settings().filter { it.startsWith("z") || it in OF_ZONES }
-            assertEquals("$look", listOf("zl", "zn", "lz", "ab", "bc", "zc", "zt"), zones)
+            assertEquals("$look", listOf("zl", "zn", "ab", "bc", "zc", "lz", "zt"), zones)
             for ((on, off) in listOf("zn-0" to "zn-1", "ab-1" to "ab-0")) {
                 val cards = frame.elements.filterIsInstance<FieldOptionCard>()
                 val said = listOf(on, off).map { id -> cards.single { it.id.id == id }.caption }
@@ -103,23 +103,29 @@ class ZoneLookPagesTest {
     }
 
     /**
-     * Last zones highlight shows what it changes under every look, also without Zone number: a chip
-     * has a number of its own.
+     * Colour of numbers is there under every look, also without Zone number: a chip has a number of
+     * its own. The examples over its strip have it as picked, the last zone among them.
      */
     @Test
-    fun theHighlightOfTheLastZonesIsToBeSeen() {
+    fun theColourOfNumbersIsToBeSeen() {
         for (look in ZoneLook.entries) for (number in listOf(true, false)) {
             val editor = editor(look)
             editor.style { it.copy(zoneNumber = number) }
-            val frame = build(editor, style)
-            val there = "lz" in frame.settings()
+            val there = "lz" in build(editor, style).settings()
             assertEquals("$look $number", look != ZoneLook.BAR || number, there)
             if (!there) continue
-            val (on, off) = frame.card("lz-0") to frame.card("lz-1")
-            assertEquals(true to false, on.palette.lastZones to off.palette.lastZones)
-            assertEquals(MainText.Text("182", live = true), on.values.main)
-            val zone = on.values.bar?.now?.n ?: (on.values.second as Second.Zone).n
-            assertEquals(5, zone)
+            for ((option, white) in listOf("lz-1" to false, "lz-0" to true)) {
+                assertNull(press(editor, style, option))
+                assertEquals(white, editor.ui.style.lastZones)
+                val frame = build(editor, style)
+                val rows = (frame.elements.single { it.id.id == "zx" } as ZoneRows).rows
+                val shown = rows.first().let { row ->
+                    row.bars.map { it.now to it.palette } +
+                        row.chips.map { it.zone.n to it.palette }
+                }
+                assertEquals("$look", 5, shown.last().first)
+                assertTrue("$look", shown.all { it.second.lastZones == white })
+            }
         }
     }
 
@@ -156,8 +162,9 @@ class ZoneLookPagesTest {
             assertEquals(bar, frame.card("zt-0").values.bar != null)
             assertEquals(bar, frame.card("zt-0").style.zoneBar)
             val rows = (frame.elements.single { it.id.id == "zx" } as ZoneRows).rows
-            assertEquals(listOf(5, 7), rows.map { it.of })
-            assertTrue("$look", rows.all { (it.bar != null) == bar && it.chips.isEmpty() == bar })
+            assertEquals(if (bar) listOf(5) else listOf(5, 7), rows.map { it.of })
+            assertTrue("$look", rows.all { it.bars.isNotEmpty() == bar })
+            assertTrue("$look", rows.all { it.chips.isEmpty() == bar })
         }
     }
 
@@ -172,11 +179,11 @@ class ZoneLookPagesTest {
             editor.field(Slot(1)) { FieldConfig(ValueIds.HEART_RATE, zone) }
             fun zones() =
                 build(editor, route).settings().filter { it.startsWith("z") || it in OF_ZONES }
-            assertEquals(listOf("zl", "lz", "zc", "zt"), zones())
+            assertEquals(listOf("zl", "zc", "lz", "zt"), zones())
             press(editor, route, "zl-0")
             assertEquals(StylePatch(zoneLook = ZoneLook.BAR), editor.ui.fields[0].style)
             assertEquals(ZoneLook.TEXT, editor.ui.style.zoneLook)
-            assertEquals(listOf("zl", "zn", "lz", "bc", "zc", "zt"), zones())
+            assertEquals(listOf("zl", "zn", "bc", "zc", "lz", "zt"), zones())
             press(editor, route, "zl-1")
             assertNull(editor.ui.fields[0].style)
         }

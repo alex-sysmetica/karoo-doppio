@@ -15,8 +15,8 @@ import kotlin.math.ceil
 
 /**
  * The view of [ZoneRows]: per row its label, then its zone chips, [ZoneRows.sizePx] high, each
- * drawn bare by the field module's own view, [ZoneRowSpec.perLine] to a line, or its one bar over
- * the row (KE-206). Both are as wide as their plans; the rows stack as the screen sized them.
+ * drawn bare by the field module's own view, [ZoneRowSpec.perLine] to a line, or its bars under
+ * each other (KE-206). Both are as wide as their plans; the rows stack as the screen sized them.
  *
  * The registry makes the view with the field deps; no layout file inflates it.
  */
@@ -38,7 +38,7 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
         speakOrHide(e.spoken)
         rows = e
         label.set(deps.fonts, ZoneRows.LABEL_STYLE, deps.palette.muted)
-        val shots = e.rows.flatMap { row -> row.bar?.let(::listOf) ?: row.chips }
+        val shots = e.rows.flatMap { row -> row.bars.ifEmpty { row.chips } }
         while (slots.size > shots.size) {
             val gone = slots.removeAt(slots.lastIndex)
             gone.cancel()
@@ -54,9 +54,12 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
         var top = 0.0
         e.rows.forEachIndexed { r, row ->
             labelTops[r] = top.toFloat()
-            if (row.bar != null) {
-                places += Place(0, (top + ZoneRows.BAR_DOWN).toFloat())
-                top += ZoneRows.BAR_DOWN + ZoneRows.BAR_H + ZoneRows.AFTER_BAR
+            if (row.bars.isNotEmpty()) {
+                val first = top + ZoneRows.BAR_DOWN
+                row.bars.indices.mapTo(places) {
+                    Place(0, (first + it * ZoneRows.BAR_STEP).toFloat())
+                }
+                top = first + row.bars.size * ZoneRows.BAR_STEP + GAP
                 return@forEachIndexed
             }
             val perLine = row.perLine.coerceAtLeast(1)

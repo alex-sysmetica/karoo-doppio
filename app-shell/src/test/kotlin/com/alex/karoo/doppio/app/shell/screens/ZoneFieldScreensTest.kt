@@ -62,6 +62,7 @@ import com.alex.karoo.doppio.ui.TextMeasure
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.ViewState
+import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -78,10 +79,10 @@ class ZoneFieldScreensTest {
     private val trio = RecordPlan.state("trio").ui.specials.first()
 
     /** The settings of the zones, in the order of the page. */
-    private val zones = listOf("zn", "lz", "ab", "bc", "zc", "zt")
+    private val zones = listOf("zn", "ab", "bc", "zc", "lz", "zt")
 
     /** The same of Power in Baseline, which has Over 1000 W too. */
-    private val powerZones = listOf("zn", "lz", "ab", "ow", "bc", "zc", "zt")
+    private val powerZones = listOf("zn", "ab", "ow", "bc", "zc", "lz", "zt")
 
     /** The records with [places] as the specialty fields and the style [shared] of all Blends. */
     private inner class Pages(
@@ -337,9 +338,10 @@ class ZoneFieldScreensTest {
     // Their zones and their own style.
 
     /**
-     * The settings of the zones are on the field's own page: Zone number, Average bar, Zone colours
-     * and Zone tint, with its zones under them. The look is no choice, whatever the others have.
-     * Power has Over 1000 W too, in Baseline: in Header its bar has the same place in any case.
+     * The settings of the zones are on the field's own page: Zone number, Average bar, Zone colours,
+     * Colour of numbers with a bar for each of its zones, and Zone tint. The look is no choice,
+     * whatever the others have. Power has Over 1000 W too, in Baseline: in Header its bar has the
+     * same place in any case.
      */
     @Test
     fun theirPageHasTheSettingsOfTheirZones() {
@@ -354,7 +356,8 @@ class ZoneFieldScreensTest {
                 assertTrue("one section needs no title", "h-zones" !in ids)
                 val bars = (frame["zx"] as ZoneRows).rows.single()
                 assertEquals(field.kind == SpecialIds.HEART_RATE, bars.kind == ZoneKind.HR)
-                assertTrue(bars.bar != null && bars.chips.isEmpty())
+                assertEquals((1..bars.of).toList(), bars.bars.map { it.now })
+                assertTrue(bars.chips.isEmpty())
             }
         }
         val karoo = StyleSettings(zoneColours = ZoneColours.KAROO)
@@ -432,36 +435,52 @@ class ZoneFieldScreensTest {
     }
 
     /**
-     * Last zones highlight and Bar colour draw the field in one of its last zones, where they show
-     * what they change. Without the number there is nothing to highlight, and with one colour for
-     * all zones none to pick for the bar.
+     * Bar colour draws the field in one of its last zones, where the two differ in every part. With
+     * one colour for all zones there is none to pick for the bar.
      */
     @Test
-    fun theExamplesOfTheLastZonesAreInOne() {
+    fun barColourDrawsALastZone() {
         val samples = listOf(heart() to ("182" to 5), power() to ("380" to 6))
         for ((field, sample) in samples) {
             val pages = Pages(field)
-            val frame = pages.build(page(1))
-            for (id in listOf("lz-0", "lz-1", "bc-0", "bc-1")) {
-                val shot = frame.option(id)
+            val shots = listOf("bc-0", "bc-1").map { pages.build(page(1)).option(it) }
+            for (shot in shots) {
                 val at = shot.values.bar?.now?.n
-                assertEquals(id, sample, (shot.values.main as MainText.Text).text to at)
+                assertEquals(sample, (shot.values.main as MainText.Text).text to at)
             }
-            assertEquals(listOf(true, false), listOf("lz-0", "lz-1").map {
-                frame.option(it).palette.lastZones
-            })
-            assertEquals(listOf(true, false), listOf("bc-0", "bc-1").map {
-                frame.option(it).style.barOneColour
-            })
-            pages.press(page(1), "lz-1")
+            assertEquals(listOf(true, false), shots.map { it.style.barOneColour })
             pages.press(page(1), "bc-1")
-            assertEquals(
-                StylePatch(lastZones = false, barOneColour = false), pages.field(1).style,
-            )
-            pages.press(page(1), "zn-1")
-            assertTrue("lz" !in pages.build(page(1)).settings())
+            assertEquals(StylePatch(barOneColour = false), pages.field(1).style)
             pages.press(page(1), "zc-1")
             assertTrue("bc" !in pages.build(page(1)).settings())
+        }
+    }
+
+    /**
+     * Colour of numbers is a strip under a bar for each zone, which shows every number as picked.
+     * The bars are over it: with ▼ on the strip they are all on the screen. Without the number
+     * there is nothing to colour, and the bars stay.
+     */
+    @Test
+    fun theColourOfNumbersIsShownInEveryZone() {
+        for ((field, of) in listOf(heart() to 5, power() to 7)) {
+            val pages = Pages(field)
+            fun bars() = (pages.build(page(1))["zx"] as ZoneRows).rows.single().bars
+            assertTrue(bars().all { it.palette.lastZones && it.style.zoneNumber })
+            pages.press(page(1), "lz-1")
+            assertEquals(StylePatch(lastZones = false), pages.field(1).style)
+            assertTrue(bars().none { it.palette.lastZones })
+            val frame = pages.build(page(1))
+            val (name, strip) = frame["l-lz"].rect to frame["seg-lz"].rect
+            assertTrue("over the strip", frame["zx"].rect.y in name.y..strip.y)
+            val room = Dims.BOTTOM - Dims.BAR_H
+            assertTrue("one screen has all", strip.y + strip.h - name.y < room)
+            pages.press(page(1), "lz-0")
+            assertNull(pages.field(1).style)
+            pages.press(page(1), "zn-1")
+            assertTrue("lz" !in pages.build(page(1)).settings())
+            assertEquals((1..of).toList(), bars().map { it.now })
+            assertTrue(bars().none { it.style.zoneNumber })
         }
     }
 
@@ -481,8 +500,8 @@ class ZoneFieldScreensTest {
                     pages.press(page(1, screen), card.id.id)
                     val after = pages.build(page(1, ScreenId.STYLE)).onTop()
                     val drawn = card.fields.single()
-                    // Those of the last zones draw the field in one of them.
-                    val ofLast = card.id.id.substringBefore('-') in listOf("lz", "bc")
+                    // Those of Bar colour draw the field in one of the last zones.
+                    val ofLast = card.id.id.substringBefore('-') == "bc"
                     val gives = if (ofLast) Samples.inALastZone(after) else after
                     assertEquals("${card.id} $layout", gives, drawn.copy(cellKey = after.cellKey))
                 }
@@ -776,7 +795,7 @@ class ZoneFieldScreensTest {
                 val elements = pages.build(route).elements
                 val themes = elements.flatMap { it.shots() }.map { it.palette.theme } +
                     elements.filterIsInstance<ZoneRows>().flatMap { it.rows }
-                        .mapNotNull { it.bar?.palette?.theme }
+                        .flatMap { it.bars }.map { it.palette.theme }
                 assertEquals("$route", setOf(theme), themes.toSet())
             }
         }

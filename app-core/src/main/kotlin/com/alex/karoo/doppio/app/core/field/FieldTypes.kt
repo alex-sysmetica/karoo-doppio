@@ -211,7 +211,12 @@ sealed interface Second {
 }
 
 /** Zone [n] from 1 and how far through it, in tenths: 0 to 9, and 10 over the end of the last. */
-data class ZoneSpot(val n: Int, val tenth: Int)
+data class ZoneSpot(val n: Int, val tenth: Int) {
+    companion object {
+        /** The [tenth] over the end of a zone. */
+        const val END = 10
+    }
+}
 
 /**
  * The zone bar of a field of one value (KE-206): a part for each of the [of] zones. [now]: where
@@ -469,14 +474,16 @@ data class ChipShot(
 ) : Shot
 
 /**
- * One zone bar alone, [w] × [h] px, every one of its [of] parts filled and without a number: an
- * example of the zone colours (KE-206).
+ * One zone bar alone, [w] × [h] px, with the rider at the end of zone [now] of [of]: an example of
+ * the zone colours (KE-206). [style] says whether it has the zone's number and one colour.
  */
 data class BarShot(
     val kind: ZoneKind,
+    val now: Int,
     val of: Int,
     val w: Int,
     val h: Int,
+    val style: FieldStyle,
     val palette: PaletteSpec,
 ) : Shot
 

@@ -102,7 +102,7 @@ class PanelMappingTest {
         val watts = special.copy(slots = listOf(SlotPick(ValueIds.POWER, ValueIds.AVERAGE_POWER)))
         assertTrue(row("Over 1000 W").shown(watts))
         assertTrue(set("Over 1000 W", "Often", watts).fieldStyle().over1000)
-        assertFalse(set("Last zones highlight", "Off").palette().lastZones)
+        assertFalse(set("Colour of numbers", "Black").palette().lastZones)
         assertFalse(set("Bar colour", "Each zone").fieldStyle().barOneColour)
         assertFalse(row("Bar colour").shown(tenths))
         assertFalse(row("Over 1000 W").shown(set("Secondary", "Header", watts)))

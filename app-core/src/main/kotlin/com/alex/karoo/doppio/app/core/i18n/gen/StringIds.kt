@@ -281,7 +281,6 @@ object StringIds {
     val LAST_LAP_SPEED = StringId("last_lap_speed")
     val LAST_LAP_TIME = StringId("last_lap_time")
     val LAST_LAP_W_KG = StringId("last_lap_w_kg")
-    val LAST_ZONES = StringId("last_zones")
     val LAYOUT = StringId("layout")
     val LETS_ROLL = StringId("lets_roll")
     val LICENCES = StringId("licences")
@@ -310,6 +309,8 @@ object StringIds {
     val NIGHT_IDLE_SUNSET = StringId("night_idle_sunset")
     val NIGHT_LIGHT = StringId("night_light")
     val NIGHT_ROW = StringId("night_row")
+    val NUMBERS_BLACK = StringId("numbers_black")
+    val NUMBERS_BLACK_WHITE = StringId("numbers_black_white")
     val OFF = StringId("off")
     val OFTEN = StringId("often")
     val ON = StringId("on")
@@ -471,7 +472,6 @@ object StringIds {
     val STYLE_COLOUR_LABEL = StringId("style_colour_label")
     val STYLE_HIGHLIGHT_HELP = StringId("style_highlight_help")
     val STYLE_ICON_ORDER_HELP = StringId("style_icon_order_help")
-    val STYLE_LAST_ZONES_HELP = StringId("style_last_zones_help")
     val STYLE_LAYOUT_HELP = StringId("style_layout_help")
     val STYLE_LONG_NAMES_HELP = StringId("style_long_names_help")
     val STYLE_MAIN_SIZE_HELP = StringId("style_main_size_help")
@@ -486,6 +486,7 @@ object StringIds {
     val STYLE_ZONE_COLOURS_HELP = StringId("style_zone_colours_help")
     val STYLE_ZONE_EXAMPLES_LABEL = StringId("style_zone_examples_label")
     val STYLE_ZONE_LOOK_HELP = StringId("style_zone_look_help")
+    val STYLE_ZONE_NUMBER_COLOUR_HELP = StringId("style_zone_number_colour_help")
     val STYLE_ZONE_NUMBER_HELP = StringId("style_zone_number_help")
     val STYLE_ZONE_TINT_HELP = StringId("style_zone_tint_help")
     val SUNRISE = StringId("sunrise")
@@ -575,6 +576,7 @@ object StringIds {
     val ZONE_LOOK_TENTHS = StringId("zone_look_tenths")
     val ZONE_LOOK_TEXT = StringId("zone_look_text")
     val ZONE_NUMBER = StringId("zone_number")
+    val ZONE_NUMBER_COLOUR = StringId("zone_number_colour")
     val ZONE_TINT = StringId("zone_tint")
     val ZONES = StringId("zones")
 
@@ -829,7 +831,6 @@ object StringIds {
         LAST_LAP_SPEED,
         LAST_LAP_TIME,
         LAST_LAP_W_KG,
-        LAST_ZONES,
         LAYOUT,
         LETS_ROLL,
         LICENCES,
@@ -858,6 +859,8 @@ object StringIds {
         NIGHT_IDLE_SUNSET,
         NIGHT_LIGHT,
         NIGHT_ROW,
+        NUMBERS_BLACK,
+        NUMBERS_BLACK_WHITE,
         OFF,
         OFTEN,
         ON,
@@ -976,7 +979,6 @@ object StringIds {
         STYLE_AVERAGE_BAR_HELP,
         STYLE_HIGHLIGHT_HELP,
         STYLE_ICON_ORDER_HELP,
-        STYLE_LAST_ZONES_HELP,
         STYLE_LAYOUT_HELP,
         STYLE_LONG_NAMES_HELP,
         STYLE_MAIN_SIZE_HELP,
@@ -988,6 +990,7 @@ object StringIds {
         STYLE_ZONE_BAR_COLOUR_HELP,
         STYLE_ZONE_COLOURS_HELP,
         STYLE_ZONE_LOOK_HELP,
+        STYLE_ZONE_NUMBER_COLOUR_HELP,
         STYLE_ZONE_NUMBER_HELP,
         STYLE_ZONE_TINT_HELP,
         SUNRISE,
@@ -1075,6 +1078,7 @@ object StringIds {
         ZONE_LOOK_TENTHS,
         ZONE_LOOK_TEXT,
         ZONE_NUMBER,
+        ZONE_NUMBER_COLOUR,
         ZONE_TINT,
         ZONES,
     )

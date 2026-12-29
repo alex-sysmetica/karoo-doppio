@@ -251,7 +251,7 @@ data class WideFieldCard(
 /**
  * The zone examples: one element for all rows. [sizePx]: the size the chips are drawn at. Each
  * row starts with its label, in [LABEL_STYLE] on a line of [LABEL_LINE]; its chips start
- * [CHIPS_DOWN] under the row's top, and its bar [BAR_DOWN].
+ * [CHIPS_DOWN] under the row's top, and its bars [BAR_DOWN].
  */
 data class ZoneRows(
     override val id: ElementId,
@@ -281,17 +281,17 @@ data class ZoneRows(
         /** Where a row's chips start: the label's line and 6 px under it. */
         val CHIPS_DOWN: Double = LABEL_LINE + 6
 
-        /** A row's bar (KE-206): 8 px under its label and as high as here, 20 px to the next. */
+        /** A row's bars (KE-206): 8 px under its label, as high as here and [BAR_STEP] apart. */
         val BAR_DOWN: Double = LABEL_LINE + 8
         const val BAR_H = 32
-        const val AFTER_BAR = 20.0
+        const val BAR_STEP = BAR_H + 8
     }
 }
 
 /**
  * One row of zone examples: its label, the zone kind and the number of zones, then the chips 1 to
- * [of], [perLine] to a line, or while a field shows its zone as a bar one [bar] with a part for
- * each (KE-206).
+ * [of], [perLine] to a line, or while a field shows its zone as a bar [bars] under each
+ * other, each with the rider in another zone (KE-206).
  */
 data class ZoneRowSpec(
     val label: String,
@@ -299,7 +299,7 @@ data class ZoneRowSpec(
     val of: Int,
     val perLine: Int,
     val chips: List<ChipShot>,
-    val bar: BarShot? = null,
+    val bars: List<BarShot> = emptyList(),
 )
 
 /**

@@ -161,8 +161,8 @@ fun SpecialConfig.pours(catalogue: Catalogue): Boolean {
  * every zone had its bars, which the schema 6 step of `Migrations` deletes, and `zoneDetail` of
  * each field, which the schema 7 step moves here.
  * [over1000] is Over 1000 W, of the specialty field Power alone: Rarely gives its bar in a small
- * Baseline field more length, Often keeps the room of a fourth digit. [lastZones] is Last zones
- * highlight: a white number in the last zones, on a bar and on a chip. [barOneColour] is Bar
+ * Baseline field more length, Often keeps the room of a fourth digit. [lastZones] is Colour of
+ * numbers: white in the last zones, on a bar and on a chip, or black in all. [barOneColour] is Bar
  * colour: the filled zones of a bar have the colour of the rider's zone, or each its own. No preset
  * writes the three.
  * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either. It

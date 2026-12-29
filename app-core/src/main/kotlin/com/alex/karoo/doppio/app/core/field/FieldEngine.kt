@@ -186,12 +186,15 @@ class FieldEngine(
     }
 
     /**
-     * A plan of [w] × [h] px with one zone bar over all of it, every one of the [of] zones filled
-     * and without a number: an example of the zone colours (KE-206).
+     * The plan of [shot]: one zone bar over all of it, filled up to the end of the zone the rider
+     * is in.
      */
-    fun zoneBar(kind: ZoneKind, of: Int, w: Int, h: Int): FieldPlan = call {
-        val box = BarBox(0.0, 0.0, w.toDouble(), h.toDouble())
-        FieldPlan(w, h, BarDrawing.allFilled(box, of, kind, le), FitInfo.NONE, headerBandPx = 0)
+    fun zoneBar(shot: BarShot): FieldPlan = call {
+        val box = BarBox(0.0, 0.0, shot.w.toDouble(), shot.h.toDouble())
+        val now = ZoneSpot(shot.now, ZoneSpot.END)
+        val bar = ZoneBar(shot.kind, shot.of, now, average = null)
+        val ops = BarDrawing.ops(box, bar, shot.style, le)
+        FieldPlan(shot.w, shot.h, ops, FitInfo.NONE, headerBandPx = 0)
     }
 
     /** The name as Baseline shows it beside [icons] icons, the boxes apart by [rules]. */

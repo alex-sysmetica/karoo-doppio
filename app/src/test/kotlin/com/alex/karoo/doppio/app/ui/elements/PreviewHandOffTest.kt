@@ -232,7 +232,7 @@ class PreviewHandOffTest {
             palette = PALETTE,
         )
         assertFalse("a zone chip has no card", standsIn(chip, CardLook.CARD))
-        val bar = BarShot(ZoneKind.POWER, of = 7, w = 432, h = 32, palette = PALETTE)
+        val bar = BarShot(ZoneKind.POWER, 6, 7, w = 432, h = 32, FIELD.style, PALETTE)
         assertFalse("nor has a zone bar", standsIn(bar, CardLook.CARD))
     }
 

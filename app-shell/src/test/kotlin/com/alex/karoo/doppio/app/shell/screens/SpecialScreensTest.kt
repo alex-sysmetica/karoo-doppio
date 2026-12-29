@@ -105,7 +105,7 @@ class SpecialScreensTest {
 
     // The list.
 
-    /** An empty place looks as an empty Blend does on Fields, with its own number. */
+    /** An empty place looks as an empty Blend does on Fields, with its own number and cup. */
     @Test
     fun anEmptyPlaceLooksAsAnEmptyBlend() {
         val list = Route(ScreenId.SPECIALS)
@@ -116,7 +116,9 @@ class SpecialScreensTest {
         val cups = blends.elements.filterIsInstance<FieldCard>()
         assertEquals((0 until Specials.COUNT).map { "s$it" }, places.map { it.id.id })
         places.zip(cups) { place, cup ->
-            val same = place.copy(id = cup.id, rect = cup.rect, sub = cup.sub)
+            assertEquals("Specialty cup", place.field.emptyWords)
+            val field = place.field.copy(emptyWords = cup.field.emptyWords)
+            val same = place.copy(id = cup.id, rect = cup.rect, sub = cup.sub, field = field)
             assertEquals(cup, same)
             assertEquals(cup.rect.h, place.rect.h, 0.0)
         }

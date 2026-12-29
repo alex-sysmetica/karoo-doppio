@@ -323,9 +323,9 @@ object Panel {
             },
         ),
         PanelRow(
-            "Zones", "Last zones highlight", listOf("Off", "On"),
-            { if (it.style.lastZones) 1 else 0 },
-            { s, i -> s.copy(style = s.style.copy(lastZones = i == 1)) },
+            "Zones", "Colour of numbers", listOf("Black and white", "Black"),
+            { if (it.style.lastZones) 0 else 1 },
+            { s, i -> s.copy(style = s.style.copy(lastZones = i == 0)) },
         ),
         PanelRow(
             "Zones", "Bar colour", listOf("Your zone", "Each zone"),

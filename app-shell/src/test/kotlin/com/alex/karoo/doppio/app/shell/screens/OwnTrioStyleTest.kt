@@ -134,8 +134,8 @@ class OwnTrioStyleTest {
             val page = Page(shared = StyleSettings(layout = layout))
             assertEquals(
                 "$layout",
-                listOf("rCol", "hl", "sl", "ss", "sf", "bm", "bs", "zl", "zn", "lz", "bc") +
-                    listOf("zc", "zt"),
+                listOf("rCol", "hl", "sl", "ss", "sf", "bm", "bs", "zl", "zn", "bc") +
+                    listOf("zc", "lz", "zt"),
                 page.settings(),
             )
             assertEquals(StopId("rCol"), page.frame.start)
@@ -145,7 +145,7 @@ class OwnTrioStyleTest {
         assertEquals(listOf("rCol", "bm", "lb"), Page(listOf(cadence, lap, cadence)).settings())
         // The number of a zone's chip has a font and a weight of its own.
         assertEquals(
-            listOf("rCol", "hl", "sl", "ss", "bm", "zl", "zn", "lz", "bc", "zc", "zt"),
+            listOf("rCol", "hl", "sl", "ss", "bm", "zl", "zn", "bc", "zc", "lz", "zt"),
             Page(listOf(heart, cadence, power)).settings(),
         )
         // One look for all its cards, and without a bar no number to switch off (KE-206).
@@ -163,13 +163,19 @@ class OwnTrioStyleTest {
         assertTrue(spoken, "Trio 1" in spoken && "Speed · Heart rate · Cadence" in spoken)
     }
 
-    /** The zones of all its cards have their examples. */
+    /** The zones of all its cards have their examples: as bars three stand for both kinds. */
     @Test
     fun theZonesAreThoseOfItsCards() {
-        fun kinds(vararg cards: FieldConfig) =
-            (Page(cards.toList())["zx"] as ZoneRows).rows.map { it.kind }
+        fun rows(look: ZoneLook, vararg cards: FieldConfig) =
+            (Page(cards.toList(), shared = StyleSettings(zoneLook = look))["zx"] as ZoneRows).rows
+        fun kinds(vararg cards: FieldConfig) = rows(ZoneLook.TEXT, *cards).map { it.kind }
+        fun bars(vararg cards: FieldConfig) =
+            rows(ZoneLook.BAR, *cards).single().let { row -> row.kind to row.bars.map { it.now } }
         assertEquals(listOf(ZoneKind.HR), kinds(speed, heart, cadence))
         assertEquals(listOf(ZoneKind.HR, ZoneKind.POWER), kinds(power, speed, heart))
+        assertEquals(ZoneKind.HR to (1..5).toList(), bars(speed, heart, cadence))
+        assertEquals(ZoneKind.POWER to (1..7).toList(), bars(power, speed, cadence))
+        assertEquals(ZoneKind.HR to listOf(1, 3, 5), bars(power, speed, heart))
     }
 
     /** The whole field stands on the paper as large as on its own page, clear of the edges. */

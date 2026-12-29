@@ -262,13 +262,6 @@ internal object BarDrawing {
             listOfNotNull(bar.average?.takeIf { style.averageBar }?.let(parts::upTo))
     }
 
-    /** A bar with every zone filled and no number: an example of the zone colours. */
-    fun allFilled(box: BarBox, of: Int, kind: ZoneKind, le: LayoutEnv): List<DrawOp> {
-        val geometry = BarGeometry.of(box.w, box.h, of, le)
-        val parts = Parts(box, of, kind, geometry, Shares.equal(of))
-        return (1..of).map { parts.filled(it, it) }
-    }
-
     /**
      * How much of the rider each zone has, first to last, 1 in all: all of it the zone the rider is
      * in. Such a zone has the number and gives a bar of one colour that colour; in a narrow bar it

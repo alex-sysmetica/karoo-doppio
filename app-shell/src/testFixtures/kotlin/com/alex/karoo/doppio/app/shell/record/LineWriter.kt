@@ -371,8 +371,9 @@ object LineWriter {
                                 put("of", row.of)
                                 put("perLine", row.perLine)
                                 put("sizePx", e.sizePx)
-                                // One bar in place of the chips (KE-206).
-                                row.bar?.let {
+                                // Bars in place of the chips, by their zones (KE-206).
+                                row.bars.firstOrNull()?.let {
+                                    put("bars", row.bars.joinToString(" ") { b -> "${b.now}" })
                                     put("barW", it.w)
                                     put("barH", it.h)
                                 }

@@ -32,6 +32,7 @@ import com.alex.karoo.doppio.app.shell.blocks.boldWords
 import com.alex.karoo.doppio.app.shell.blocks.exampleBand
 import com.alex.karoo.doppio.app.shell.blocks.greyStrip
 import com.alex.karoo.doppio.app.shell.blocks.layoutChoice
+import com.alex.karoo.doppio.app.shell.blocks.nameAndHelp
 import com.alex.karoo.doppio.app.shell.blocks.navItem
 import com.alex.karoo.doppio.app.shell.blocks.ownExample
 import com.alex.karoo.doppio.app.shell.blocks.sectionHeading
@@ -46,21 +47,15 @@ import com.alex.karoo.doppio.app.shell.style
 import com.alex.karoo.doppio.app.shell.styleTitle
 import com.alex.karoo.doppio.app.shell.useSharedStyle
 import com.alex.karoo.doppio.ui.ColourRef
-import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.IconRef
 import com.alex.karoo.doppio.ui.Outcome
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
 import com.alex.karoo.doppio.ui.StopId
-import com.alex.karoo.doppio.ui.Text
-import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.blocks.menuPage
 import com.alex.karoo.doppio.ui.blocks.rowList
 import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
-import com.alex.karoo.doppio.ui.kit.Heights
-import com.alex.karoo.doppio.ui.kit.Lines
-import kotlin.math.ceil
 
 /**
  * The screen `style`: one style for all Blends, on one long page under the title bar. With a
@@ -426,36 +421,6 @@ object StyleScreen : Screen<BuildCtx> {
         SecondaryFont.NARROW -> ctx.t[StringIds.FONT_HEADER]
     }
 
-    /** A strip's name `l-<key>`, and its help line `d-<key>` 2 px under it. */
-    private fun nameAndHelp(
-        col: Column<BuildCtx>,
-        ctx: BuildCtx,
-        key: String,
-        name: String,
-        help: String,
-    ) {
-        val label = Lines.split(name, TextStyle.LABEL, Dims.COL_W.toDouble(), ctx.measure)
-        col.add(
-            Text(
-                id = ElementId("l-$key"),
-                rect = Column.rect(Heights.text(TextStyle.LABEL, label.size)),
-                style = TextStyle.LABEL,
-                lines = label,
-            ),
-            LABEL_GAP,
-        )
-        val lines = Lines.split(help, TextStyle.SUB, Dims.COL_W.toDouble(), ctx.measure)
-        col.add(
-            Text(
-                id = ElementId("d-$key"),
-                rect = Column.rect(ceil(SUB_PITCH * lines.size) + 1),
-                style = TextStyle.SUB,
-                lines = lines,
-            ),
-            HELP_GAP,
-        )
-    }
-
     /**
      * The example [id], SPEED 27.8 with AVG SPEED 21.5 in the rider's style, on a band of drafting
      * paper across the screen ([exampleBand]); [spoken] is what it says. On the page of one field
@@ -495,13 +460,6 @@ object StyleScreen : Screen<BuildCtx> {
     private const val AFTER_FIELD = 20
     private const val AFTER_PRESETS = 24
     private const val AFTER_COLOUR = 20
-
-    /** A strip's name, as high as its lines and 2 px over its help line; 10 px under the help. */
-    private const val LABEL_GAP = 2
-    private const val HELP_GAP = 10
-
-    /** The help line's pitch: a Home row's second line. */
-    private val SUB_PITCH = TextStyle.SUB.sizePx * TextStyle.SUB.pitch
 
     /** Main name and icon's cards draw Highlight's Secondary card: SPEED 27.8 over 21.5. */
     private const val HIGHLIGHT_SECONDARY_DEMO = "style_hl-1"

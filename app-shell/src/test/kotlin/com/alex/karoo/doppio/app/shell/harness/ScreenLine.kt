@@ -170,13 +170,17 @@ data class PictureLine(
     val version: String?,
 )
 
-/** One row of the zone examples. [bar]: the width and the height of its bar, `null` for chips. */
+/**
+ * One row of the zone examples. [bar]: the width and the height of its bars, `null` for chips.
+ * [bars]: the zones they stand for, with a space between them.
+ */
 data class ZoneRowLine(
     val kind: ZoneKind,
     val of: Int,
     val perLine: Int,
     val sizePx: Int,
     val bar: Pair<Int, Int>?,
+    val bars: String,
 )
 
 /**
@@ -325,6 +329,7 @@ private fun readElement(json: JsonElement, line: String): ElementLine = json.fie
                 ZoneRowLine(
                     enum("kind"), int("of"), int("perLine"), int("sizePx"),
                     bar = optional("barW")?.let { it.asInt("$at.rows") to int("barH") },
+                    bars = optional("bars")?.asText("$at.rows").orEmpty(),
                 )
             }
         },

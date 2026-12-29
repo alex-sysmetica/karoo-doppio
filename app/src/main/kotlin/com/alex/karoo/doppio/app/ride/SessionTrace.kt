@@ -441,7 +441,9 @@ class SessionTrace(
                 is FieldContent.Unset -> content
                 is FieldContent.Values -> hidden(cards.first(), content, hides)
                 is FieldContent.Cards -> content.copy(
-                    cards = cards.zip(content.cards) { cfg, c -> hidden(cfg, c, hides) },
+                    cards = cards.zip(content.cards) { cfg, card ->
+                        card?.let { hidden(cfg, it, hides) }
+                    },
                 )
             }
         }
@@ -550,7 +552,8 @@ class SessionTrace(
                 val second = content.second?.let { " second=${text(it)}" }.orEmpty()
                 "main=${text(content.main)}$second"
             }
-            is FieldContent.Cards -> content.cards.joinToString(" | ", transform = ::texts)
+            is FieldContent.Cards ->
+                content.cards.joinToString(" | ") { card -> card?.let(::texts) ?: "empty" }
         }
 
         private fun text(main: MainText): String = when (main) {

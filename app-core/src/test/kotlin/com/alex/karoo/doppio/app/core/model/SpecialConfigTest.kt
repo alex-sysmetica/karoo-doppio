@@ -27,11 +27,15 @@ class SpecialConfigTest {
     private fun pours(kind: SpecialId?, vararg cards: FieldConfig) =
         place(kind, *cards).pours(catalogue)
 
+    /** One card is enough: beside it an empty one, or one this build lacks, is blank (KE-221). */
     @Test
-    fun aTrioNeedsAKnownValueInEachCard() {
+    fun aTrioNeedsAKnownValueInOneCard() {
+        val glow = FieldConfig(ValueId("GLOW"))
         assertTrue(pours(SpecialIds.TRIO, single, rate, power))
-        assertFalse(pours(SpecialIds.TRIO, single, rate))
-        assertFalse(pours(SpecialIds.TRIO, single, rate, FieldConfig(ValueId("GLOW"))))
+        assertTrue(pours(SpecialIds.TRIO, single, rate))
+        assertTrue(pours(SpecialIds.TRIO, glow, FieldConfig(), power))
+        assertFalse(pours(SpecialIds.TRIO))
+        assertFalse(pours(SpecialIds.TRIO, glow, FieldConfig(second = ValueIds.SPEED)))
         assertFalse(pours(null, single, rate, power))
         assertFalse(pours(SpecialId("dial"), single, rate, power))
     }

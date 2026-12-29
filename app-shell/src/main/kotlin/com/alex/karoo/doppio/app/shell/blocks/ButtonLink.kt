@@ -27,25 +27,61 @@ internal fun buttonLink(
     pill: PillWord,
     mark: MarkId? = null,
     press: (BuildCtx) -> Outcome?,
-) {
-    val element = ElementId(id)
-    val textW = col.ctx.measure.width(text, TextStyle.SUB)
-    val w = if (mark == null) LinkButton.plainWidth(textW) else LinkButton.width(textW)
-    col.add(
-        Link(
-            element, RectPx((Dims.SCREEN_W - w) / 2, 0.0, w, BUTTON_H), text = text,
-            look = LinkLook.BUTTON, mark = mark,
-        ),
-    )
-    col.stop(
-        Stop(
-            id = StopId(id),
-            element = element,
-            pill = pill,
-            spoken = Speak.button(text),
-            press = press,
-        ),
-    )
+) = buttonLinks(col, listOf(PageButton(id, text, pill, mark, press = press)))
+
+/**
+ * One pill of [buttonLinks], as [buttonLink] has it. [short]: its text where the row has no room for
+ * [text]; what a screen reader says stays [text].
+ */
+internal class PageButton(
+    val id: String,
+    val text: String,
+    val pill: PillWord,
+    val mark: MarkId?,
+    val short: String = text,
+    val press: (BuildCtx) -> Outcome?,
+)
+
+/**
+ * The pills [buttons] side by side in the middle of the page, each a stop, the left one first. All
+ * of them have their short texts where the row would be wider than a list, as in Ukrainian.
+ */
+internal fun buttonLinks(col: Column<BuildCtx>, buttons: List<PageButton>) {
+    fun widths(text: (PageButton) -> String) = buttons.map {
+        val textW = col.ctx.measure.width(text(it), TextStyle.SUB)
+        if (it.mark == null) LinkButton.plainWidth(textW) else LinkButton.width(textW)
+    }
+    val gaps = BUTTON_GAP * (buttons.size - 1)
+    val long = widths { it.text }
+    val fits = long.sum() + gaps <= Dims.LIST_W
+    val widths = if (fits) long else widths { it.short }
+    val y = col.y
+    var x = (Dims.SCREEN_W - widths.sum() - gaps) / 2
+    for ((button, w) in buttons.zip(widths)) {
+        val element = ElementId(button.id)
+        // Each starts at the row's top: adding one moves the column under it.
+        col.y = y
+        col.add(
+            Link(
+                element, RectPx(x, 0.0, w, BUTTON_H),
+                text = if (fits) button.text else button.short,
+                look = LinkLook.BUTTON, mark = button.mark,
+            ),
+        )
+        x += w + BUTTON_GAP
+        col.stop(
+            Stop(
+                id = StopId(button.id),
+                element = element,
+                pill = button.pill,
+                spoken = Speak.button(button.text),
+                press = button.press,
+            ),
+        )
+    }
 }
 
 private const val BUTTON_H = 60.0
+
+/** Between two pills on one row. */
+private const val BUTTON_GAP = 10.0

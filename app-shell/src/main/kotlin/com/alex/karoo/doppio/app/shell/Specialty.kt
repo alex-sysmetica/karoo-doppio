@@ -10,7 +10,7 @@ import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.ZoneFields
-import com.alex.karoo.doppio.app.core.model.pours
+import com.alex.karoo.doppio.app.core.model.isThere
 
 /** What the pages of every kind of specialty field share: what it is called and starts with. */
 internal object Specialty {
@@ -25,21 +25,21 @@ internal object Specialty {
 
     /**
      * The name of the field in [slot]: its kind's, and while there are several of that kind a
-     * number too, by its place among them. A place that shows none any more, on a page that was
+     * number too, by its place among them. A place that has none any more, on a page that was
      * saved before, has the name it has on the Karoo.
      */
     fun name(ctx: BuildCtx, slot: SpecialSlot): String {
         val config = ctx.ui.specials[slot.n - 1]
-        val kind = config.kind?.takeIf { config.pours(ctx.catalogue) }
+        val kind = config.kind?.takeIf { config.isThere(ctx.catalogue) }
             ?: return ctx.t.format(StringIds.SPECIALTY_N, slot.n)
         val alike = ctx.ui.specials.withIndex()
-            .filter { (_, it) -> it.kind == kind && it.pours(ctx.catalogue) }.map { it.index }
+            .filter { (_, it) -> it.kind == kind && it.isThere(ctx.catalogue) }.map { it.index }
         val title = title(ctx, kind)
         if (alike.size < 2) return title
         return ctx.t.format(StringIds.SPECIAL_NAME_N, title, alike.indexOf(slot.n - 1) + 1)
     }
 
-    /** What the field [config] shows, on one line of its card: a Trio's three main values. */
+    /** What the field [config] shows, on one line of its card: a Trio's main values. */
     fun line(ctx: BuildCtx, config: SpecialConfig): String = when (config.kind) {
         SpecialIds.HEART_RATE -> ctx.t[StringIds.SPECIAL_ZONE_VALUES]
         SpecialIds.POWER ->
@@ -47,14 +47,21 @@ internal object Specialty {
         else -> Trio.values(ctx, config)
     }
 
-    /** A new field of [kind], ready to ride with. Power starts with its average of 3 seconds. */
-    fun fresh(ctx: BuildCtx, kind: SpecialId): SpecialConfig = when (kind) {
+    /**
+     * A new field of [kind]. Heart rate and Power are ready to ride with, Power with its average of
+     * 3 seconds; a Trio starts empty.
+     */
+    fun fresh(kind: SpecialId): SpecialConfig = when (kind) {
         SpecialIds.HEART_RATE ->
             ofOne(kind, FieldConfig(ValueIds.HEART_RATE, ValueIds.AVERAGE_HR))
         SpecialIds.POWER ->
             ofOne(kind, FieldConfig(ValueIds.SMOOTHED_3S_AVERAGE_POWER, ValueIds.AVERAGE_POWER))
-        else -> Trio.fresh(ctx)
+        else -> Trio.EMPTY
     }
+
+    /** [kind] as the page that offers it shows it: a new one, but a Trio with values. */
+    fun example(kind: SpecialId): SpecialConfig =
+        if (kind == SpecialIds.TRIO) Trio.EXAMPLE else fresh(kind)
 
     /** The words of Power's switch, one for each of [ZoneFields.POWERS]. */
     fun powerWords(ctx: BuildCtx): List<String> = listOf(

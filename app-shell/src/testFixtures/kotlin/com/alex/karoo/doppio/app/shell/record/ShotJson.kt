@@ -88,7 +88,8 @@ object ShotJson {
             }
             is FieldContent.Cards -> {
                 put("type", "Cards")
-                put("cards", JsonArray(c.cards.map(::content)))
+                // An empty card is null (KE-221).
+                put("cards", JsonArray(c.cards.map { it?.let(::content) ?: JsonNull }))
                 put("focus", c.focus)
                 c.sign?.let {
                     put("sign", it.name)
@@ -119,7 +120,9 @@ object ShotJson {
                 bar = orNull("bar")?.jsonObject?.let(::bar),
             )
             "Cards" -> FieldContent.Cards(
-                cards = getValue("cards").jsonArray.map { content(it) as FieldContent.Values },
+                cards = getValue("cards").jsonArray.map { card ->
+                    card.takeUnless { it is JsonNull }?.let { content(it) as FieldContent.Values }
+                },
                 focus = orNull("focus")?.jsonPrimitive?.int,
                 sign = textOrNull("sign")?.let { RowSign(it, enumOf(text("signLook"))) },
             )

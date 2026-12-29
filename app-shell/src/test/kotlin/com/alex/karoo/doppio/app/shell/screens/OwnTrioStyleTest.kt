@@ -27,6 +27,7 @@ import com.alex.karoo.doppio.app.shell.FieldProbe
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.ScreenId
+import com.alex.karoo.doppio.app.shell.Trio
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.shots
@@ -105,7 +106,8 @@ class OwnTrioStyleTest {
     fun theRowStandsBetweenTheCardsAndOnTap() {
         val page = Page(screen = ScreenId.SPECIAL)
         val rows = page.settings()
-        assertEquals(listOf("rCard0", "rCard1", "rCard2", "rStyle", "rTap"), rows.take(5))
+        val expected = listOf("rTrio", "rCard0", "rCard1", "rCard2", "rStyle", "rTap")
+        assertEquals(expected, rows.take(6))
         val row = page["rStyle"] as Row
         assertEquals(listOf("Default style"), row.sub)
         assertNull(row.tag)
@@ -333,7 +335,7 @@ class OwnTrioStyleTest {
         }
         val page = Page(own = own, screen = ScreenId.SPECIAL)
         page.press("clear")
-        assertEquals(SpecialConfig(), page.config)
+        assertEquals("the style goes with the values", Trio.EMPTY, page.config)
     }
 
     /** A saved page whose field is gone draws the empty cup, under the name of its place. */

@@ -61,6 +61,8 @@ object StringIds {
     val CARD_STYLE_HELP = StringId("card_style_help")
     val CHANGE = StringId("change")
     val CLEAR = StringId("clear")
+    val CLEAR_FIELD = StringId("clear_field")
+    val CLEAR_THIS_CARD = StringId("clear_this_card")
     val CLEAR_THIS_FIELD = StringId("clear_this_field")
     val CLIMB = StringId("climb")
     val CLIMB_HEIGHT = StringId("climb_height")
@@ -90,6 +92,9 @@ object StringIds {
     val CONTRIB_STEP_2 = StringId("contrib_step_2")
     val CONTROL_CENTER = StringId("control_center")
     val CUSTOM_STYLE = StringId("custom_style")
+    val DELETE = StringId("delete")
+    val DELETE_FIELD = StringId("delete_field")
+    val DELETE_THIS_FIELD = StringId("delete_this_field")
     val DESC_CLIMB_TOP_AND_WHEN = StringId("desc_climb_top_and_when")
     val DESC_CLIMBING_AND_DESCENDING_LEFT = StringId("desc_climbing_and_descending_left")
     val DESC_CLIMBING_LEFT_AND_TOP = StringId("desc_climbing_left_and_top")
@@ -369,8 +374,10 @@ object StringIds {
     val RELEASE_1_0_0_TAGLINE = StringId("release_1_0_0_tagline")
     val RIDE_TIME = StringId("ride_time")
     val ROW_HOUSE_BLEND = StringId("row_house_blend")
+    val ROW_HOUSE_TRIO = StringId("row_house_trio")
     val SAID_CLEARED = StringId("said_cleared")
     val SAID_COLLAPSED = StringId("said_collapsed")
+    val SAID_DELETED = StringId("said_deleted")
     val SAID_EXPANDED = StringId("said_expanded")
     val SAID_KEPT = StringId("said_kept")
     val SAID_LANGUAGE_ALREADY_ENGLISH = StringId("said_language_already_english")
@@ -381,6 +388,8 @@ object StringIds {
     val SAID_STYLE_SAVED = StringId("said_style_saved")
     val SAID_TRIO_KEPT = StringId("said_trio_kept")
     val SAID_TRIO_POURED = StringId("said_trio_poured")
+    val SAID_TRIOS_KEPT = StringId("said_trios_kept")
+    val SAID_TRIOS_POURED = StringId("said_trios_poured")
     val SAID_UNAVAILABLE_IN_FIELD = StringId("said_unavailable_in_field")
     val SAID_UNAVAILABLE_OTHER_VALUE = StringId("said_unavailable_other_value")
     val SAID_ZONE_TINT_UNAVAILABLE = StringId("said_zone_tint_unavailable")
@@ -531,7 +540,13 @@ object StringIds {
     val TOTAL_TIME = StringId("total_time")
     val TRIO = StringId("trio")
     val TRIO_ALONE_NOTE = StringId("trio_alone_note")
+    val TRIO_BEFORE_DARK = StringId("trio_before_dark")
     val TRIO_BLENDS_INTRO = StringId("trio_blends_intro")
+    val TRIO_CLIMB = StringId("trio_climb")
+    val TRIO_CLIMBING_DAY = StringId("trio_climbing_day")
+    val TRIO_EVERYDAY = StringId("trio_everyday")
+    val TRIO_HOUSE_SUB = StringId("trio_house_sub")
+    val TRIO_LAPS = StringId("trio_laps")
     val TRIO_LEFT = StringId("trio_left")
     val TRIO_LEFT_SHORT = StringId("trio_left_short")
     val TRIO_MIDDLE = StringId("trio_middle")
@@ -539,10 +554,15 @@ object StringIds {
     val TRIO_NAMES_HELP = StringId("trio_names_help")
     val TRIO_NAMES_SHORT = StringId("trio_names_short")
     val TRIO_NAMES_SMALLER = StringId("trio_names_smaller")
+    val TRIO_NEXT_STOP = StringId("trio_next_stop")
+    val TRIO_NO_POWER = StringId("trio_no_power")
     val TRIO_RIGHT = StringId("trio_right")
     val TRIO_RIGHT_SHORT = StringId("trio_right_short")
+    val TRIO_ROUTE = StringId("trio_route")
     val TRIO_SUB = StringId("trio_sub")
-    val TRIO_VALUES = StringId("trio_values")
+    val TRIO_WORKOUT = StringId("trio_workout")
+    val TRIO_ZONES = StringId("trio_zones")
+    val TRIOS_INTRO = StringId("trios_intro")
     val TRIP = StringId("trip")
     val TURN_OFF = StringId("turn_off")
     val TURN_ON = StringId("turn_on")
@@ -640,6 +660,8 @@ object StringIds {
         CARD_STYLE_HELP,
         CHANGE,
         CLEAR,
+        CLEAR_FIELD,
+        CLEAR_THIS_CARD,
         CLEAR_THIS_FIELD,
         CLIMB,
         CLIMB_HEIGHT,
@@ -667,6 +689,9 @@ object StringIds {
         CONTRIB_STEP_2,
         CONTROL_CENTER,
         CUSTOM_STYLE,
+        DELETE,
+        DELETE_FIELD,
+        DELETE_THIS_FIELD,
         DESC_CLIMB_TOP_AND_WHEN,
         DESC_CLIMBING_AND_DESCENDING_LEFT,
         DESC_CLIMBING_LEFT_AND_TOP,
@@ -911,9 +936,13 @@ object StringIds {
         RELEASE_1_0_0_TAGLINE,
         RIDE_TIME,
         ROW_HOUSE_BLEND,
+        ROW_HOUSE_TRIO,
+        SAID_DELETED,
         SAID_STYLE_SAVED,
         SAID_TRIO_KEPT,
         SAID_TRIO_POURED,
+        SAID_TRIOS_KEPT,
+        SAID_TRIOS_POURED,
         SAME_FOR_ALL,
         SAVE_SHARED_STYLE,
         SECOND_VALUE,
@@ -1035,7 +1064,13 @@ object StringIds {
         TOTAL_TIME,
         TRIO,
         TRIO_ALONE_NOTE,
+        TRIO_BEFORE_DARK,
         TRIO_BLENDS_INTRO,
+        TRIO_CLIMB,
+        TRIO_CLIMBING_DAY,
+        TRIO_EVERYDAY,
+        TRIO_HOUSE_SUB,
+        TRIO_LAPS,
         TRIO_LEFT,
         TRIO_LEFT_SHORT,
         TRIO_MIDDLE,
@@ -1043,10 +1078,15 @@ object StringIds {
         TRIO_NAMES_HELP,
         TRIO_NAMES_SHORT,
         TRIO_NAMES_SMALLER,
+        TRIO_NEXT_STOP,
+        TRIO_NO_POWER,
         TRIO_RIGHT,
         TRIO_RIGHT_SHORT,
+        TRIO_ROUTE,
         TRIO_SUB,
-        TRIO_VALUES,
+        TRIO_WORKOUT,
+        TRIO_ZONES,
+        TRIOS_INTRO,
         TRIP,
         TURN_OFF,
         TURN_ON,

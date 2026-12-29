@@ -15,7 +15,6 @@ import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.PictureCard
 import com.alex.karoo.doppio.app.shell.Samples
-import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.ZoneRowSpec
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.gen.QrMatrixGen
@@ -192,10 +191,6 @@ private fun ScreenLine.toElement(e: ElementLine, ctx: BuildCtx): Element {
             id, rect, e.fixed, shots.single(), title = parts.title, sub = parts.sub,
             chevron = false, previewW = if (e.type == "card") CARD_PREVIEW_W else DEMO_PREVIEW_W,
             selected = e.selected == true, spoken = spoken, tags = tags(e),
-        )
-        "card.wide" -> WideFieldCard(
-            id, rect, e.fixed, shots.single(), title = parts.title, sub = parts.sub,
-            spoken = spoken, tags = tags(e),
         )
         "sw" -> Swatch(
             id, rect, e.fixed, (e.swatch ?: error("$where.${id.id} has no swatch")).ref(),

@@ -87,7 +87,7 @@ object FieldJson {
             }
             is FieldContent.Cards -> {
                 put("type", "Cards")
-                put("cards", JsonArray(c.cards.map(::content)))
+                put("cards", JsonArray(c.cards.map { it?.let(::content) ?: JsonNull }))
                 put("focus", c.focus)
             }
             is FieldContent.Unset -> {

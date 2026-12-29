@@ -365,7 +365,8 @@ class FixtureReadersTest {
         DrawOp.Line("TRIO", 1.0, 2.0, 24.0, Face.CHIP, ColourRole.SignInk, turnDeg = -45.0),
         DrawOp.Poly(listOf(0.0, 1.0, 1.0, 0.0), ColourRole.Sign),
         DrawOp.Poly(listOf(0.0, 1.0, 1.0, 0.0), ColourRole.SignRim),
-        DrawOp.Poly(listOf(0.0, 1.0, 1.0, 0.0), ColourRole.SignHills),
+        DrawOp.Poly(listOf(0.0, 1.0, 1.0, 0.0), ColourRole.PiecePage),
+        DrawOp.Poly(listOf(0.0, 1.0, 1.0, 0.0), ColourRole.PieceField),
         DrawOp.Glyph('4', 3.0, 2.0, 40.0, ColourRole.Secondary, 0.8, Face.LABEL, stroke = 0.8),
     )
 

@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.MainText
+import com.alex.karoo.doppio.app.core.field.RowSign
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneBar
@@ -24,9 +25,13 @@ import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
 import com.alex.karoo.doppio.app.core.model.ZoneFields
+import com.alex.karoo.doppio.app.core.model.firstPoured
+import com.alex.karoo.doppio.app.core.model.isThere
+import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.core.model.withCard
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,7 +54,9 @@ class SpecialContentTest {
         place, config, config.shown, readings, assembleCtx(), units, preview, look,
     )
 
-    private fun cards(content: FieldContent) = (content as FieldContent.Cards).cards
+    /** The cards of [content], none of them empty. */
+    private fun cards(content: FieldContent) =
+        (content as FieldContent.Cards).cards.map(::checkNotNull)
 
     private fun duration(min: Int) = Reading.Live(RawUnits.DURATION.toRaw(min * 60.0))
 
@@ -88,14 +95,15 @@ class SpecialContentTest {
         assertEquals(FieldName(names.name(id).full, emptyList()), whole)
     }
 
-    /** Empty, a kind of a later build, a card without a value or with one this build lacks. */
+    /** Empty, a kind of a later build, or not one card with values this build knows. */
     @Test
-    fun aPlaceThatCannotBeDrawnWholeIsThePlaceholder() {
+    fun aPlaceWithoutAnyValueIsThePlaceholder() {
+        val unknown = FieldConfig(ValueId("SPEED_OF_LIGHT"))
         val none = listOf(
             SpecialConfig(),
+            SpecialConfig(SpecialIds.TRIO),
             trio.copy(kind = SpecialId("dial")),
-            trio.withCard(1) { FieldConfig() },
-            trio.withCard(2) { FieldConfig(ValueId("SPEED_OF_LIGHT")) },
+            trio.copy(cards = listOf(FieldConfig(second = ValueIds.SPEED), unknown, FieldConfig())),
         )
         for (config in none) {
             val content = live(config) as FieldContent.Unset
@@ -107,12 +115,51 @@ class SpecialContentTest {
         }
     }
 
+    /** An empty card, or one with a value this build lacks, is none beside the others (KE-221). */
+    @Test
+    fun aCardWithoutAValueIsEmptyBesideTheOthers() {
+        val readings = listOf(
+            Reading.Live(7.9), Reading.Live(6.0), Reading.Live(88.0), null, duration(31), null,
+        )
+        val whole = cards(live(readings = readings))
+        val samples = cards(FieldAssembler.specialSample(place, trio, assembleCtx()))
+        val unknown = FieldConfig(ValueId("SPEED_OF_LIGHT"), ValueIds.SPEED)
+        for (i in 0 until Specials.CARDS) for (empty in listOf(FieldConfig(), unknown)) {
+            val config = trio.withCard(i) { empty }
+            assertTrue(config.pours(shipped))
+            assertEquals(if (i == 0) 1 else 0, config.firstPoured(shipped))
+            fun expected(all: List<FieldContent.Values>) =
+                all.mapIndexed { n, card -> card.takeIf { n != i } }
+            val now = live(config, readings) as FieldContent.Cards
+            assertEquals("$i", expected(whole), now.cards)
+            assertEquals(config.firstPoured(shipped), now.first)
+            val sample = FieldAssembler.specialSample(place, config, assembleCtx())
+            assertEquals("$i", expected(samples), (sample as FieldContent.Cards).cards)
+        }
+    }
+
+    /** In the app a Trio is there with three empty cards, and on a ride it is not (KE-221). */
+    @Test
+    fun aTrioWithoutValuesIsThereInTheApp() {
+        val empty = SpecialConfig(SpecialIds.TRIO)
+        assertTrue(empty.isThere(shipped))
+        assertFalse(empty.pours(shipped))
+        assertNull(empty.firstPoured(shipped))
+        for (none in listOf(SpecialConfig(), SpecialConfig(SpecialIds.POWER))) {
+            assertFalse(none.isThere(shipped))
+        }
+        val shown = FieldAssembler.emptyTrio(assembleCtx(), focus = 1, RowSign.Look.STRIPE)
+            as FieldContent.Cards
+        assertEquals(List(Specials.CARDS) { null }, shown.cards)
+        assertEquals(1, shown.focus)
+    }
+
     @Test
     fun aSampledCardHasTheSamplesOfItsBlend() {
         val content = FieldAssembler.specialSample(place, trio, assembleCtx(), focus = 1)
             as FieldContent.Cards
         assertEquals(1, content.focus)
-        trio.cards.zip(content.cards) { config, card ->
+        trio.cards.zip(cards(content)) { config, card ->
             assertEquals(sampleOf(config), card.copy(name = sampleOf(config).name))
         }
     }

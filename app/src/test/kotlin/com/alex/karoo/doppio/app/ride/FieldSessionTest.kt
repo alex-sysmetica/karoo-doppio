@@ -2104,7 +2104,12 @@ class FieldSessionTest(private val measured: Measured) {
 
     @Test
     fun anEmptyPlaceSaysItsNameAndATapOpensItsPage() = runTest {
-        for (config in listOf(SpecialConfig(), TRIO.copy(kind = SpecialId("dial")))) {
+        val none = listOf(
+            SpecialConfig(), TRIO.copy(kind = SpecialId("dial")),
+            // A Trio nobody has put a value in yet (KE-221).
+            SpecialConfig(SpecialIds.TRIO),
+        )
+        for (config in none) {
             val rig = special(config)
             rig.start()
             assertTrue(rig.cards()[0], rig.cards()[0].startsWith("SPECIALTY 2, "))
@@ -2112,6 +2117,41 @@ class FieldSessionTest(private val measured: Measured) {
             assertEquals(PLACE, (rig.sink.last.tap as TapTarget).slot)
             rig.assertHappy()
         }
+    }
+
+    /**
+     * An empty card stays blank beside the others and says nothing (KE-221). A second value without
+     * a main one is not read: it would hold back the first frame, and nobody would see it.
+     */
+    @Test
+    fun anEmptyCardStaysBlankBesideTheOthers() = runTest {
+        val lone = FieldConfig(second = ValueIds.AVERAGE_POWER)
+        val rig = special(TRIO.withCard(1) { lone }, policies = RidePolicies())
+        rig.start()
+        advance(60)
+        rig.send(ValueIds.SPEED, 10.0)
+        rig.send(ValueIds.AVERAGE_SPEED, 5.0)
+        rig.send(ValueIds.CADENCE, 88.0)
+        assertEquals("not for a value nobody sees", listOf(60L), rig.sink.times)
+        assertEquals(listOf("SPEED, 36.0, 18.0", "CAD, 88"), rig.cards())
+        val cards = rig.sink.last.plan.cards
+        assertEquals(listOf(false, true, false), cards.map { it.plan.ops.isEmpty() })
+        assertEquals(2, rig.sink.last.plan.ops.size)
+        rig.assertHappy()
+    }
+
+    /** With the left card empty, the next one with a value stands alone, and is the one read. */
+    @Test
+    fun aNarrowCellShowsTheFirstCardWithAValue() = runTest {
+        val config = TRIO.withCard(0) { FieldConfig(tap = TapIds.RING_BELL, bellVolume = 3) }
+        val rig = special(config, view = VIEW, policies = RidePolicies())
+        rig.start()
+        advance(60)
+        rig.send(ValueIds.HEART_RATE, 142.0)
+        assertEquals("not for the cadence", listOf(60L), rig.sink.times)
+        assertEquals(listOf("TRIO", "HR, 142"), rig.cards())
+        assertEquals("the empty card keeps the tap", RingBell(3), rig.sink.last.tap)
+        rig.assertHappy()
     }
 
     /** On tap is the field's: kept in the first card, and no card shows an icon of it. */
@@ -2212,7 +2252,8 @@ class FieldSessionTest(private val measured: Measured) {
 
     /**
      * The Karoo's page editor and its list of fields say which field a Trio is where the row has
-     * no room: a stripe over its first card there, the whole row in small here.
+     * no room: a stripe over its first card there, the whole row in small here, as a piece of a
+     * page (KE-221).
      */
     @Test
     fun aPreviewWithoutRoomForTheRowSaysWhichFieldItIs() = runTest {
@@ -2227,11 +2268,12 @@ class FieldSessionTest(private val measured: Measured) {
 
         val list = special(view = VIEW.copy(w = 240, h = 128, gridH = 12, preview = true))
         list.start()
-        assertEquals(listOf("TRIO"), list.sink.last.plan.signs())
+        assertEquals(emptyList<String>(), list.sink.last.plan.signs())
+        val roles = list.sink.last.plan.ops.filterIsInstance<DrawOp.Poly>().map { it.role }
+        assertEquals(setOf(ColourRole.PiecePage, ColourRole.PieceField), roles.toSet())
         assertEquals(3, list.sink.last.plan.cards.size)
         assertEquals(240 to 128, list.sink.last.plan.let { it.w to it.h })
-        assertEquals("TRIO", list.cards()[0])
-        assertEquals(4, list.cards().size)
+        assertEquals(3, list.cards().size)
         assertNull(list.sink.last.tap)
         list.assertHappy()
     }

@@ -167,7 +167,7 @@ sealed interface ColourRole {
     /** The line between two cards of a row ([FieldPlan.cards]): the colour of a card's border. */
     data object CardEdge : ColourRole
 
-    /** The stripe or the banner of a [RowSign]: the rider's colour. */
+    /** The stripe of a [RowSign]: the rider's colour. */
     data object Sign : ColourRole
 
     /** The edge of a [RowSign]'s stripe, a little darker, as a zone chip's. */
@@ -176,8 +176,11 @@ sealed interface ColourRole {
     /** The name on a [RowSign]. */
     data object SignInk : ColourRole
 
-    /** The mountains behind a [RowSign]'s banner, under their ridge, which is [Sign]. */
-    data object SignHills : ColourRole
+    /** The page round a row of cards in small ([RowSign.Look.PAGE_PIECE]). */
+    data object PiecePage : ColourRole
+
+    /** The ordinary fields on that page: a little off the row's own ground. */
+    data object PieceField : ColourRole
 
     data object DialTrack : ColourRole
 

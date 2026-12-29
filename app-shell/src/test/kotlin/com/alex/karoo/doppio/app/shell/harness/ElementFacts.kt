@@ -15,7 +15,6 @@ import com.alex.karoo.doppio.app.shell.IconLeads
 import com.alex.karoo.doppio.app.shell.NightCard
 import com.alex.karoo.doppio.app.shell.NoticePreview
 import com.alex.karoo.doppio.app.shell.PictureCard
-import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.ui.Callout
 import com.alex.karoo.doppio.ui.Card
@@ -87,7 +86,7 @@ internal fun ElementLine.facts(): Map<String, Any?> = buildMap {
 private val PICTURED = setOf("illus", "illus.r", "step", "voice", "rider", "night")
 
 /** The types whose elements can have a tag. */
-private val TAGGED = setOf("row", "opt", "card", "card.wide", "democ")
+private val TAGGED = setOf("row", "opt", "card", "democ")
 
 /** The facts of an element of the app, in the fixture's words. */
 internal fun Element.facts(): Map<String, Any?> = when (this) {
@@ -164,9 +163,6 @@ internal fun Element.facts(): Map<String, Any?> = when (this) {
         title + sub + tags.map { it.text },
         "selected" to selected, "tagAt" to tags.firstOrNull()?.at,
     )
-    is WideFieldCard -> facts(
-        "card.wide", title + sub + tags.map { it.text }, "tagAt" to tags.firstOrNull()?.at,
-    )
     is KeyTabs -> facts("keytabs", emptyList(), "tabs" to Tabs(up, down))
     is NoticePreview -> facts(
         "notice", caption, "notice" to Triple(colour, selected, cards),
@@ -223,7 +219,6 @@ internal fun Element.shots(): List<FieldShot> = when (this) {
     is FieldPair -> listOf(a, b)
     is FieldOptionCard -> fields
     is FieldCard -> listOf(field)
-    is WideFieldCard -> listOf(field)
     is Panel -> inner?.shots().orEmpty()
     else -> emptyList()
 }

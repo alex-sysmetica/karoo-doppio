@@ -64,13 +64,19 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
     listOfNotNull(main, second).all { catalogue.byId(it) != null }
 
 /**
+ * A Blend, or a card of a Trio, pours, and shows a field, when it has a main value and every value
+ * it holds is known to this build. Fields names these Blends and Home counts them.
+ */
+fun FieldConfig.pours(catalogue: Catalogue): Boolean = !isEmpty && known(catalogue)
+
+/**
  * One specialty field, stored under `special.<n>` (KE-201).
  *
  * [kind] absent: an empty place. [cards]: what each card shows, [Specials.CARDS] of them, the left
- * one first. The left card stands alone where the field has no room for all, so the field's On tap
- * and Bell volume are kept in it; the others have none. [names]: what a name becomes that is too
- * long for its card. [style]: the settings of the style that are this field's own, for all its
- * cards (KE-209).
+ * one first. A card of a Trio may be empty, as a Blend may, and a new Trio has three such (KE-221).
+ * The field's On tap and Bell volume are kept in the left card, empty or not; the others have none.
+ * [names]: what a name becomes that is too long for its card. [style]: the settings of the style
+ * that are this field's own, for all its cards (KE-209).
  *
  * A field of one value ([zoneKind], KE-206) has its pair in the first card, and what its Power
  * switch says is that card's main value ([ZoneFields]). The other two are empty. It has the icon
@@ -135,15 +141,29 @@ inline fun SpecialConfig.withCard(i: Int, f: (FieldConfig) -> FieldConfig): Spec
     copy(cards = cards.mapIndexed { n, card -> if (n == i) f(card) else card })
 
 /**
- * Whether the place shows its field: a kind this build has, and a value it knows in each card it
- * shows. A field of one value must also hold a pair its kind can have ([ZoneFields]). Any other
- * draws as empty, and its record is not rewritten.
+ * Whether the place has a field in the app: a kind this build has, and in a field of one value a
+ * pair that kind can have ([ZoneFields]). A Trio is there with three empty cards too (KE-221). Any
+ * other place is an empty one, and its record is not rewritten.
  */
-fun SpecialConfig.pours(catalogue: Catalogue): Boolean {
+fun SpecialConfig.isThere(catalogue: Catalogue): Boolean {
     if (kind !in SpecialIds.OFFERED) return false
-    if (shown.any { it.isEmpty || !it.known(catalogue) }) return false
-    return zoneKind?.let { ZoneFields.has(it, shown.single()) } ?: true
+    val zones = zoneKind ?: return true
+    return shown.single().let { it.pours(catalogue) && ZoneFields.has(zones, it) }
 }
+
+/**
+ * Whether the place shows a field on a ride: it has one ([isThere]), and a card of it pours. Beside
+ * that card an empty one stays blank. Without any, it is the placeholder of an unset Blend.
+ */
+fun SpecialConfig.pours(catalogue: Catalogue): Boolean =
+    isThere(catalogue) && firstPoured(catalogue) != null
+
+/**
+ * The first card that shows a value, by its place from 0: the one that stands alone where the field
+ * has no room for all. `null`: every card is empty.
+ */
+fun SpecialConfig.firstPoured(catalogue: Catalogue): Int? =
+    shown.indexOfFirst { it.pours(catalogue) }.takeIf { it >= 0 }
 
 /**
  * One style for all Blends, stored under `style`; a Blend may have its own value for any setting

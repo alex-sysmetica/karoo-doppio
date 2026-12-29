@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
+import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.values.StyleReach
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Samples
@@ -22,7 +23,6 @@ import com.alex.karoo.doppio.ui.kit.Column
 import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
-import kotlin.math.max
 
 /**
  * One setting as option cards ([settingBlock]): the [choices] with their captions, [current]
@@ -83,9 +83,13 @@ private fun ofField(
     return ctx.route.slot?.let { Samples.ofSlot(ctx, it, ctx.restyled(change)) }
 }
 
-/** The first card of the Trio in [slot] a setting shows [on]. */
-private fun cardOf(ctx: BuildCtx, slot: SpecialSlot, on: (StyleReach) -> Boolean): Int =
-    max(0, ctx.cardsReach(slot).indexOfFirst(on))
+/** The first card of the Trio in [slot] a setting shows [on], else the first one with values. */
+private fun cardOf(ctx: BuildCtx, slot: SpecialSlot, on: (StyleReach) -> Boolean): Int {
+    val cards = ctx.ui.specials[slot.n - 1].cards
+    val filled = cards.indices.filter { cards[it].pours(ctx.catalogue) }
+    val reach = ctx.cardsReach(slot)
+    return filled.firstOrNull { on(reach[it]) } ?: filled.firstOrNull() ?: 0
+}
 
 /** A section's heading `h-<key>`: no stop, spoken as a heading. */
 internal fun sectionHeading(col: Column<BuildCtx>, ctx: BuildCtx, key: String, text: StringId) {

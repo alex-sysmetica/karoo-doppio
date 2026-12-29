@@ -43,7 +43,6 @@ import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.ScreenId
-import com.alex.karoo.doppio.app.shell.WideFieldCard
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
 import com.alex.karoo.doppio.app.shell.harness.shots
@@ -63,7 +62,6 @@ import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.ViewState
 import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -180,15 +178,15 @@ class ZoneFieldScreensTest {
     private fun List<String>.joined() = listOf(joinToString(" "))
 
     /**
-     * Clear goes back to the list, where the place is an empty cup, and not on to the page that
+     * Delete goes back to the list, where the place is an empty cup, and not on to the page that
      * asks for another field. Opened alone, by a tap on the ride, the list takes the page's place.
      */
     @Test
-    fun clearGoesBackToTheList() {
-        val said = Said(StringIds.SAID_CLEARED)
+    fun deleteGoesBackToTheList() {
+        val said = Said(StringIds.SAID_DELETED)
         for (config in listOf(heart(), power(), trio)) {
             val pages = Pages(trio, config)
-            assertEquals(Outcome(pop = 1, say = said), pages.press(page(2), "clear"))
+            assertEquals(Outcome(pop = 1, say = said), pages.press(page(2), "delete"))
             assertEquals(SpecialConfig(), pages.field(2))
             pages.assertOnly(2)
             val card = pages.build(Route(ScreenId.SPECIALS))["s1"] as FieldCard
@@ -196,7 +194,7 @@ class ZoneFieldScreensTest {
 
             val alone = Pages(trio, config)
             val list = Outcome(reset = Route(ScreenId.SPECIALS), say = said)
-            assertEquals(list, alone.press(page(2), "clear", root = true))
+            assertEquals(list, alone.press(page(2), "delete", root = true))
             assertEquals(SpecialConfig(), alone.field(2))
         }
     }
@@ -214,25 +212,12 @@ class ZoneFieldScreensTest {
         )
     }
 
-    /** A Trio beside the two others starts with the first set of values, as if it were alone. */
-    @Test
-    fun aNewTrioCountsTriosAlone() {
-        val alone = Pages()
-        alone.press(page(1), "k-trio")
-        val beside = Pages(heart(), power())
-        beside.press(page(3), "k-trio")
-        assertEquals(alone.field(1), beside.field(3))
-        val second = Pages(trio, heart())
-        second.press(page(3), "k-trio")
-        assertNotEquals(alone.field(1), second.field(3))
-    }
-
-    /** On the list a Trio is as wide as the list, the two others stand as a Blend on Fields. */
+    /** On the list each stands as a Blend on Fields, its picture beside its texts (KE-221). */
     @Test
     fun theListSaysWhatEachShows() {
         val now = power().withCard(0) { it.copy(main = ValueIds.POWER) }
         val list = Pages(trio, heart(), power(), now).build(Route(ScreenId.SPECIALS))
-        assertTrue(list["s0"] is WideFieldCard)
+        assertEquals(PreviewCell.KEY, (list["s0"] as FieldCard).field.cellKey)
         val cards = (1..3).map { list["s$it"] as FieldCard }
         assertEquals(listOf("Heart rate", "Power 1", "Power 2"), cards.map { it.title.single() })
         assertEquals(
@@ -274,10 +259,10 @@ class ZoneFieldScreensTest {
     // Their own page.
 
     @Test
-    fun thePageOfHeartRateHasItsFieldStyleOnTapZonesAndClear() {
+    fun thePageOfHeartRateHasItsFieldStyleOnTapZonesAndDelete() {
         val pages = Pages(heart())
         val frame = pages.build(page(1))
-        assertEquals(listOf("rStyle", "rTap", "sty") + zones + "clear", frame.settings())
+        assertEquals(listOf("rStyle", "rTap", "sty") + zones + "delete", frame.settings())
         assertEquals(StopId("rStyle"), frame.start)
         val stage = (frame["ex"] as Panel).inner as FieldStage
         assertEquals("the first of a Blend's sizes", FieldSizes.keys.first(), stage.shot.cellKey)
@@ -310,7 +295,7 @@ class ZoneFieldScreensTest {
         val pages = Pages(heart(), ringing)
         val frame = pages.build(page(2))
         assertEquals(
-            listOf("span", "rStyle", "rTap", "sty") + powerZones + "clear",
+            listOf("span", "rStyle", "rTap", "sty") + powerZones + "delete",
             frame.settings(),
         )
         assertEquals(StopId("span"), frame.start)
@@ -350,7 +335,7 @@ class ZoneFieldScreensTest {
                 val shared = StyleSettings(layout = layout, zoneLook = look)
                 val frame = Pages(field, shared = shared).build(page(1))
                 val sprints = field.kind == SpecialIds.POWER && layout == Layout.BASELINE
-                val all = (if (sprints) powerZones else zones) + "clear"
+                val all = (if (sprints) powerZones else zones) + "delete"
                 assertEquals("$layout $look", all, frame.settings().takeLast(all.size))
                 val ids = frame.elements.map { it.id.id }
                 assertTrue("one section needs no title", "h-zones" !in ids)
@@ -362,7 +347,7 @@ class ZoneFieldScreensTest {
         }
         val karoo = StyleSettings(zoneColours = ZoneColours.KAROO)
         val untinted = Pages(heart(), shared = karoo).build(page(1)).settings()
-        assertEquals("the Karoo's colours take no tint", zones - "zt" + "clear", untinted.drop(3))
+        assertEquals("the Karoo's colours take no tint", zones - "zt" + "delete", untinted.drop(3))
     }
 
     /**

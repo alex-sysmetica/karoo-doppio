@@ -689,7 +689,8 @@ private val ZoneLook.hasTenth: Boolean
 
 /**
  * A missing zone and the chip it will have: of the rider's zones, or of a sample's without any. A
- * rider without such zones will have none, so no bar waits for one ([Second.Missing.zones]).
+ * rider without such zones, or with zones that are all 0 ([ZoneRule.usable]), will have none, so no
+ * bar waits for one ([Second.Missing.zones]).
  */
 private fun missingZone(
     kind: ZoneKind,
@@ -701,7 +702,8 @@ private fun missingZone(
     val count = if (own >= 1) own else SAMPLE_ZONES.of(kind)
     val tenth = if (look.hasTenth) 0 else null
     val chip = Second.Zone(1, count, kind, ctx.names.zoneWord, icon, live = true, tenth = tenth)
-    val zones = ctx.limits == null || own >= 1
+    val limits = ctx.limits?.of(kind)
+    val zones = limits == null || own >= 1 && ZoneRule.usable(limits)
     return Second.Missing(icon, zone = true, chip = chip, zones = zones)
 }
 

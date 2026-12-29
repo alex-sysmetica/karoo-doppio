@@ -55,6 +55,18 @@ class ZoneEdgeTest {
         assertEquals(hr(2, of = 5), second(ValueIds.HR_ZONE, 2, noPower))
     }
 
+    /** A profile without a threshold can have zones that are all 0: no bar waits for one either. */
+    @Test
+    fun zonesThatAreAllZeroAreNone() {
+        val pair = FieldConfig(ValueIds.POWER, ValueIds.POWER_ZONE)
+        val limits = ZoneLimits(hr = LIMITS.hr, power = List(7) { 0..0 })
+        for ((of, zones) in listOf(limits to false, LIMITS to true, null to true)) {
+            val ctx = assembleCtx(limits = of)
+            val now = contentOf(pair, Reading.Live(142.0), Reading.Searching, ctx)
+            assertEquals("$of", zones, (now.second as Second.Missing).zones)
+        }
+    }
+
     @Test
     fun aHeldZoneFollowsTheProfileToo() {
         val held = Reading.Held(Reading.Live(6.0), Reading.Searching, untilMs = 1)

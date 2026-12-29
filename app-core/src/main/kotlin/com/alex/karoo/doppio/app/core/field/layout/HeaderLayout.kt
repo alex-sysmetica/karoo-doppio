@@ -175,7 +175,9 @@ internal object HeaderLayout : FieldLayout {
         val line = if (field.bar == null || fit.second == null) {
             fit.second
         } else {
-            fitted(spec, values, Field.of(values, ONE_DIGIT, spec.style), le).second
+            val rules = spec.style.secondaryRules.ofOneDigit
+            val one = spec.copy(style = spec.style.copy(secondaryRules = rules))
+            fitted(one, values, Field.of(values, ONE_DIGIT, one.style), le).second
         }
         val placed = line?.let { inRidersFont(it, field, second, spec.style, le) }
         val shown = placed?.let { shown(field, second, it) }

@@ -143,6 +143,43 @@ class OwnStyleTest {
         assertEquals(drawn.colour to drawn.secondaryFont, after.colour to after.secondaryFont)
     }
 
+    /**
+     * A layout brings its font along, also from a field with a zone, which has no text to show it:
+     * the others then look as after the same pick on their own page. A preset has no font.
+     */
+    @Test
+    fun aSavedLayoutKeepsTheFontItStarted() {
+        val zone = StyleReach(layout = true, second = true, zones = setOf(ZoneKind.HR))
+        val header = StylePatch(layout = Layout.HEADER, secondaryFont = SecondaryFont.NARROW)
+        assertEquals(header, OwnStyle.toShare(shared, header, zone))
+        val preset = StylePatch(layout = Layout.HEADER)
+        assertEquals(preset, OwnStyle.toShare(shared, preset, zone))
+        // Left from an earlier value, without the layout.
+        val left = StylePatch(secondaryFont = SecondaryFont.NARROW, colour = CHERRY)
+        assertEquals(StylePatch(colour = CHERRY), OwnStyle.toShare(shared, left, zone))
+    }
+
+    /** A Bar colour the rider picked is saved as a pick, also where it is the automatic one now. */
+    @Test
+    fun aPickedBarColourIsSavedAsAPick() {
+        val zone = StyleReach(layout = true, second = true, zones = setOf(ZoneKind.HR))
+        fun colours(it: ZoneColours) = { s: StyleSettings -> s.copy(zoneColours = it) }
+        for ((from, to) in listOf(ZoneColours.KAROO to ZoneColours.SHADES).flatMap {
+            listOf(it, it.second to it.first)
+        }) {
+            val all = shared.copy(zoneColours = from)
+            val pick = !all.barInOneColour
+            val picked = OwnStyle.changed(all, null) { it.copy(barOneColour = pick) }
+            val own = OwnStyle.changed(all, picked, change = colours(to))
+            val after = all.withOwn(OwnStyle.toShare(all, own, zone))
+            assertEquals("$from $to", pick, after.barOneColour)
+            assertEquals(pick, after.copy(zoneColours = from).barInOneColour)
+        }
+        // One that nobody picked goes on following them.
+        val unpicked = StylePatch(zoneColours = ZoneColours.KAROO)
+        assertNull(shared.withOwn(OwnStyle.toShare(shared, unpicked, zone)).barOneColour)
+    }
+
     @Test
     fun aChangeWritesOnlyWhatItMoves() {
         val red = change(null) { it.copy(colour = CHERRY) }

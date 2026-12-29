@@ -283,8 +283,9 @@ object StyleScreen : Screen<BuildCtx> {
                 StringIds.SAID_STYLE_SAVED, BuildCtx::saveAsSharedStyle,
             ),
         )
+        rowList(col, rows, gap = 0)
         // The Presets row, where there is one, is the next of the same list.
-        rowList(col, rows, if (reach.layout) 0 else AFTER_PRESETS)
+        if (!reach.layout) col.y += AFTER_PRESETS
     }
 
     /**

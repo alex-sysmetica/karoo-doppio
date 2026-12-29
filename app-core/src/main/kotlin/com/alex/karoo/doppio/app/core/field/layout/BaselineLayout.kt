@@ -105,6 +105,9 @@ internal object BaselineLayout : FieldLayout {
     /** The clear px between an extra and the values' ink. */
     private const val EXTRA_CLEAR = 8
 
+    /** [FitKey.part] of a field whose name makes room for the tap icon; [BarPlace] has 1. */
+    private const val BESIDE_TAP_ICON = 2
+
     /** Below a whole px by less than this is that px: what a double's error can take off. */
     private const val WHOLE = 1e-9
 
@@ -396,8 +399,11 @@ internal object BaselineLayout : FieldLayout {
     ): Fitted {
         val fitted = BarPlace.sizeSecond(values, spec.style)
         val second = SecondNumber.of(fitted, spec.style.zoneBar)
+        // Beside a bar of the rider's zones the tap icon is the third in the row (TapIconPlace).
+        val tapIcon = spec.tapIcon != null && values.bar != null
         val key = FitKey.of<Fitted>(
             le, layout, spec, values, mainText, second?.text, second?.icon, second?.zone,
+            part = if (tapIcon) BESIDE_TAP_ICON else 0,
         )
         return le.cache.of(key) {
             val fit = fit(spec.cell, mainText, fitted, spec.style, spec.env, le)
@@ -412,7 +418,8 @@ internal object BaselineLayout : FieldLayout {
                 iconDx = NameLines.inkDx(spec.cell, rules, le),
                 legends = NameLines.legendsPx(spec.cell, icons, icons.size, le),
             )
-            Fitted(fit, NameLines.layout(spec.cell, values.name, icons.size, options, le))
+            val row = icons.size + if (tapIcon) 1 else 0
+            Fitted(fit, NameLines.layout(spec.cell, values.name, row, options, le))
         }
     }
 

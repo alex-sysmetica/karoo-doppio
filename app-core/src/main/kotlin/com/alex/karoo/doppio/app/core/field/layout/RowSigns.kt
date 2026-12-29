@@ -76,13 +76,17 @@ internal object RowSigns {
         /** The share of its native size the number has without the stripe: it never gets more. */
         var most = 1.0
 
+        /** The same of a main of one digit, which a zone bar's line follows. */
+        var oneDigit = 1.0
+
         /** The widest a zone bar may be. */
         var bar = card.style.secondaryRules.barMost
 
         /** [of] with its name's step [step], its second value [down] steps smaller. */
         fun plan(of: FieldContent.Values, down: Int, step: Int): FieldPlan {
             val name = FieldName(steps[step], steps.drop(step + 1))
-            val rules = SecondaryRules.smaller(card.style.secondaryRules, down, most, bar)
+            val rules =
+                SecondaryRules.smaller(card.style.secondaryRules, down, most, bar, oneDigit)
             val plan = one(
                 card.copy(
                     content = of.copy(name = name),
@@ -99,7 +103,11 @@ internal object RowSigns {
         } ?: steps.lastIndex
         val free = plan(still, 0, 0)
         // Half a pixel more, as the size is cut to a whole one.
-        most = (free.fit.main + 0.5) / card.cell.m.valueSize
+        fun share(of: FieldPlan) = (of.fit.main + 0.5) / card.cell.m.valueSize
+        val digit = still.copy(main = MainText.Text("0", live = true))
+        val one = if (card.style.zoneBar) plan(digit, 0, 0) else free
+        most = share(free)
+        oneDigit = share(one)
         // The top left corner of the bar's first part is what is nearest to the stripe.
         val corner = free.ops.filterIsInstance<DrawOp.Box>().firstOrNull { it.role.isZone }
         if (corner != null && card.style.zoneBar) {

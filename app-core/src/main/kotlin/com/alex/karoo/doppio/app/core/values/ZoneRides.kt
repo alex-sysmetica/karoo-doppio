@@ -17,8 +17,8 @@ data class RideStep(val number: Int, val n: Int, val through: Double)
  * The example of Heart rate and of Power on a ride through every zone of a sample (KE-206), from
  * an empty first zone up to the last and back.
  *
- * The number changes as a sensor's does, less than once a second and by uneven steps, now and then
- * back a little. The bar glides from one number to the next without a stop, and is at the place of
+ * The number changes as a sensor's does, about once a second and by uneven steps, now and then back
+ * a little. The bar glides from one number to the next without a stop, and is at the place of
  * a number in the middle of the time that number stands.
  */
 object ZoneRides {

@@ -9,7 +9,6 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.PreviewCell
-import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.TapIcon
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.TapMark
@@ -794,14 +793,13 @@ class ZoneFieldScreensTest {
         assertNull(pages.build(onTap(1)).onTop().tapIcon)
         assertTrue("bellColour" !in pages.build(onTap(1)).settings())
 
-        // In Baseline a half-width Power field may have no room for the bell: its example is wide.
-        val cells = Layout.entries.associateWith { layout ->
+        // Power too, in both layouts: its name makes room for the bell.
+        for (layout in Layout.entries) {
             val field = Pages(power(), shared = StyleSettings(layout = layout))
             field.press(onTap(1), "tap-ring_bell")
-            field.build(onTap(1)).onTop().cellKey
+            val shot = field.build(onTap(1)).onTop()
+            assertEquals(PreviewCell.KEY to TapIcon(TapMark.BELL), shot.cellKey to shot.tapIcon)
         }
-        val narrow = mapOf(Layout.BASELINE to SpecialCell.KEY, Layout.HEADER to PreviewCell.KEY)
-        assertEquals(narrow, cells)
         assertEquals(PreviewCell.KEY, frame.onTop().cellKey)
 
         val cards = pages.build(onTap(2))

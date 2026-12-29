@@ -12,8 +12,9 @@ import com.alex.karoo.doppio.app.core.model.zoneKind
  * Blend's switch is on. A tap that opens a page has none. It is no value icon, so no table of
  * those holds it: its drawing is `TapIconPaths` of `:app-field`, its [ink] stands here.
  *
- * The engine adds it to a finished plan (`TapIconPlace`): no value, name or icon makes room for
- * it, so a field with it looks as without it but for the bell.
+ * The engine adds it to a finished plan (`TapIconPlace`): no value and no icon makes room for it,
+ * so a field with it looks as without it but for the bell. Only the name does, where a bar of the
+ * rider's zones puts the bell beside it (KE-206).
  */
 object TapMark {
     /** The bell with a line of sound on each side. */

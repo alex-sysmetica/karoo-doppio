@@ -24,10 +24,11 @@ import kotlin.math.min
  * - Header: in the bottom left corner, its ink ending on the main digits' line.
  * - Baseline, whose second value has that corner: under the icons, over the second value. Where
  *   a bar of the rider's zones stands there ([BarPlace.underIcons]): third in the row of the
- *   icons, its ink in the middle of the same line (KE-206).
+ *   icons, its ink in the middle of the same line (KE-206). [BaselineLayout] lays the name out
+ *   beside it then, as beside any icon: a long one gets smaller.
  *
  * Its place follows from the cell and the style, never from the values, so it keeps still while
- * they tick. It takes room from nothing: where the values leave it none, it is left out.
+ * they tick. It takes room from no value: where they leave it none, it is left out.
  */
 internal object TapIconPlace {
     /** The least clear px between the icon's ink and any other. */

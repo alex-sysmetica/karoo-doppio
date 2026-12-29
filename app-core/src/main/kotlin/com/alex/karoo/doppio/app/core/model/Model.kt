@@ -261,7 +261,8 @@ enum class Bold(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
  *
  * [animateExamples] is shown inverted as Settings › Accessibility › Static Home image (KE-94: the
  * stored key stays): `false` keeps Home's rider still. [reduceAnimation] is
- * Settings › Accessibility › Reduce animation: page motion and Welcome's float stand still.
+ * Settings › Accessibility › Reduce animation: page motion, Welcome's float and the
+ * moving examples stand still.
  *
  * [controlCenterCards] is Settings › Control Center › Show in Control Center: Doppio posts its
  * cards there while it is on, and it is off until the rider turns it on. [cardColour] is

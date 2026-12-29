@@ -85,7 +85,9 @@ internal fun BuildCtx.saveAsSharedStyle() {
         else -> return
     }
     editor.style { it.withOwn(shared) }
-    useSharedStyle()
+    if (slot == null) return useSharedStyle()
+    val left = OwnStyle.leftOf(ui.style, ui.fields[slot.n - 1].style, reachOf(slot))
+    editor.field(slot) { it.copy(style = left) }
 }
 
 /**

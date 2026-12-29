@@ -277,6 +277,29 @@ class RowSignTest {
     }
 
     /**
+     * The bar's line follows the largest main there can be, not the one there is: it stays when a
+     * number gets longer and so smaller (KE-206), at every size of the second value.
+     */
+    @Test
+    fun aZoneBarStandsStillWhileTheNumberGetsLonger() {
+        val drain = FieldConfig(ValueIds.DOPPIO_DRAIN, ValueIds.HR_ZONE)
+        val card = live(drain, Reading.Live(5.0), Reading.Live(3.4))
+        var smaller = 0
+        for (key in narrow) for (line in Line.entries) for (size in SecondarySize.entries) {
+            val style = StyleSettings(secondaryLine = line, secondarySize = size)
+            val plans = listOf("0%/h", "-5%/h", "-12%/h").map { text ->
+                val main = MainText.Text(text, live = true)
+                val cards = card.cards.map { it.copy(main = main) }
+                engine.plan(spec(key, card.copy(cards = cards), style))
+            }
+            val at = "$key $line $size"
+            if (plans.first().fit.main > plans.last().fit.main) smaller++
+            assertEquals(at, 1, plans.map { checkNotNull(ZoneBars.box(it)) }.distinct().size)
+        }
+        assertTrue("the number never got smaller", smaller > 0)
+    }
+
+    /**
      * The words in place of a number are drawn as they are without the stripe, and the name over
      * them is the one over a number. In a cell lower than any of the table's they do reach the
      * stripe.

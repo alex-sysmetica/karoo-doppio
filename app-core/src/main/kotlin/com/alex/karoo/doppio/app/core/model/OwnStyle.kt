@@ -177,15 +177,36 @@ object OwnStyle {
      * [shared]. A setting left from another value or another layout stays behind: the rider does
      * not see it there, so it must not reach the other fields. The zones of a field of one value
      * are on its own page and stay with it ([withSharedStyle]).
+     *
+     * A field whose page has no Layout can still have one from an earlier value, and is drawn in
+     * it: its settings count as they show there, and [leftOf] keeps that layout.
      */
     fun toShare(shared: StyleSettings, own: StylePatch?, reach: StyleReach): StylePatch {
         var kept = own?.shownBy(reach) ?: return StylePatch()
+        val base = if (reach.layout) shared else shared.copy(layout = own.layout ?: shared.layout)
         for (without in WITHOUT) {
             val less = without(kept)
-            if (shared.withOwn(less).drawn() == shared.withOwn(kept).drawn()) kept = less
+            if (base.withOwn(less).drawnAsPicked() == base.withOwn(kept).drawnAsPicked()) {
+                kept = less
+            }
         }
         return kept
     }
+
+    /**
+     * What stays the field's own once [toShare] went to all Blends: a layout its page does not
+     * show, so that the field is drawn as before. `null`: nothing.
+     */
+    fun leftOf(shared: StyleSettings, own: StylePatch?, reach: StyleReach): StylePatch? =
+        own?.layout?.takeIf { !reach.layout && it != shared.layout }
+            ?.let { StylePatch(layout = it) }
+
+    /**
+     * As [drawn], but a Bar colour the rider picked is not the same as one that only follows the
+     * zone colours, also where both draw alike now: the picked one stays under other zone colours.
+     */
+    private fun StyleSettings.drawnAsPicked(): StyleSettings =
+        drawn().let { if (it.barOneColour == null) it else it.copy(barOneColour = barOneColour) }
 
     /** The settings of this style that are on the Style page of a field with this [reach]. */
     private fun StylePatch.shownBy(reach: StyleReach): StylePatch {
@@ -194,7 +215,8 @@ object OwnStyle {
             layout = layout.takeIf { reach.layout },
             iconOrder = iconOrder.takeIf { reach.second },
             secondarySize = secondarySize.takeIf { reach.second },
-            secondaryFont = secondaryFont.takeIf { reach.text },
+            // Without a second value to see it on, only with the layout that started it.
+            secondaryFont = secondaryFont.takeIf { reach.text || reach.layout && layout != null },
             secondaryLine = secondaryLine.takeIf { reach.second },
             longNames = longNames.takeIf { reach.longNames },
             colour = colour,

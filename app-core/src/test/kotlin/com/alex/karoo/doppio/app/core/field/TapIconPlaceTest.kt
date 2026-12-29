@@ -186,36 +186,35 @@ class TapIconPlaceTest {
 
     /**
      * Baseline: the bar stands where the bell stood, so the bell is the third icon of the row, as
-     * far from the second as that is from the first, on their line, where the name leaves it room.
+     * far from the second as that is from the first, on their line. The name makes room for it: a
+     * long one gets smaller, and nothing else is another than without the bell.
      */
     @Test
     fun besideABarOfZonesItIsTheThirdIconOfTheRow() {
-        var without = 0
+        var smaller = 0
         for (cell in CellTableGen.all) for (name in listOf("HR", "3S POWER", "10S POWER")) {
             val at = "${cell.key} $name"
             val plan = plan(withZones(name), Layout.BASELINE, cell.key)
             val (first, second) = plan.ops.filterIsInstance<DrawOp.Icon>()
             val x = second.x + (second.x - first.x)
             val scale = first.box / ICON_UNITS
-            val label = plan.ops.first { it is DrawOp.Line } as DrawOp.Line
-            val bell = bell(plan)
-            if (label.x - (x + TapMark.ink.right * scale) < CLEAR) {
-                without++
-                assertNull(at, bell)
-                continue
-            }
-            assertEquals(at, x, bell!!.x, 1e-9)
+            fun label(plan: FieldPlan) = plan.ops.first { it is DrawOp.Line } as DrawOp.Line
+            val bell = checkNotNull(bell(plan)) { "$at: no bell" }
+            assertEquals(at, x, bell.x, 1e-9)
+            assertTrue(at, label(plan).x - (x + TapMark.ink.right * scale) >= CLEAR)
             fun middle(icon: DrawOp.Icon, ink: InkBox) =
                 icon.y + (ink.top + ink.bottom) / 2 * icon.box / ICON_UNITS
             val own = InkBox(TapMark.ink.top, TapMark.ink.bottom)
             assertEquals(at, middle(first, INK.shapeOf(first.id)!!), middle(bell, own), 1e-9)
-            // It keeps still without a number, and it moves nothing.
+            // It keeps still without a number, and it moves nothing but a name in its way.
             val words = plan(withZones(name, now = null), Layout.BASELINE, cell.key)
             assertEquals(at, bell, bell(words))
             val plain = plan(withZones(name), Layout.BASELINE, cell.key, icon = null)
-            assertEquals(at, plain.ops, plan.ops - bell)
+            assertEquals(at, plain.ops - label(plain), plan.ops - bell - label(plan))
+            assertTrue(at, label(plan).size <= label(plain).size)
+            if (label(plan).size < label(plain).size) smaller++
         }
-        assertTrue("no name takes its place", without > 0)
+        assertTrue("no name was in its way", smaller > 0)
     }
 
     /** Without zones in the profile there is no bar, and in Header the corner is free as ever. */

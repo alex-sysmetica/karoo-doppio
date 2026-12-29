@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.ui.elements
 
 import android.animation.ValueAnimator
+import android.graphics.Rect
 import android.os.SystemClock
 import android.view.View
 import com.alex.karoo.doppio.app.core.field.FieldShot
@@ -22,11 +23,15 @@ internal class LoopClock(
     private val previews: FieldPreviews,
     private val onFrame: () -> Unit,
 ) {
+    /** The page keeps a view a little past its edge: out there the ride goes on, undrawn. */
     private val tick = Runnable {
-        onFrame()
-        planAhead()
+        if (view.getGlobalVisibleRect(shown)) {
+            onFrame()
+            planAhead()
+        }
         next()
     }
+    private val shown = Rect()
     private val planned = ArrayDeque<Cancellable>()
     private var loop: FieldLoop? = null
     private var seen = false

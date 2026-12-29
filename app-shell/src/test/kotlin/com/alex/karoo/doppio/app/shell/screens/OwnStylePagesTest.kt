@@ -301,6 +301,7 @@ class OwnStylePagesTest {
                 assertEquals(480.0, row.rect.w, 0.0)
                 assertTrue("in sight", row.rect.y + row.rect.h < 480)
             }
+            assertEquals("one list", rows[0].rect.y + rows[0].rect.h, rows[1].rect.y, 0.0)
             val example = page["ex"].rect
             assertEquals(example.y + example.h + 20, rows[0].rect.y, 0.0)
             assertEquals(PillWord.SELECT, page.frame.stops.first().pill)
@@ -354,6 +355,24 @@ class OwnStylePagesTest {
         page.press("save")
         assertEquals(shared.copy(colour = ColourIds.CHERRY), page.editor.ui.style)
         assertEquals(pair, page.config)
+    }
+
+    /**
+     * A single shot keeps the layout it had as a pair, though its page has no Layout. What the
+     * rider picked there is saved, and the Blend goes on looking as it did.
+     */
+    @Test
+    fun aSingleShotInALayoutOfItsOwnSavesWhatItShows() {
+        val shared = StyleSettings(
+            layout = Layout.HEADER, secondaryFont = SecondaryFont.NARROW,
+        )
+        val own = StylePatch(layout = Layout.BASELINE, mainBold = Bold.PLUS_2)
+        val page = Page(single.copy(style = own), shared)
+        val before = ((page["ex"] as Panel).inner as Field).shot
+        page.press("save")
+        assertEquals(shared.copy(mainBold = Bold.PLUS_2), page.editor.ui.style)
+        assertEquals(StylePatch(layout = Layout.BASELINE), page.config.style)
+        assertEquals(before, ((page["ex"] as Panel).inner as Field).shot)
     }
 
     /** What one Blend has of its own changes nothing on the pages of all Blends. */

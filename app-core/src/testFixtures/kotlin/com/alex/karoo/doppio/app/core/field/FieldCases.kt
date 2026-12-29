@@ -259,6 +259,9 @@ object FieldCases {
     private fun Look.bare(tag: String) =
         copy(tag = tag, style = style.copy(zoneNumber = false, averageBar = false))
 
+    /** [style] with the average's bar, and the colour of the rider's zone all over a bar. */
+    private fun marked(style: StyleSettings) = style.copy(averageBar = true, barOneColour = true)
+
     private val B = StyleSettings(layout = Layout.BASELINE, mainSize = MainSize.PER_FIELD)
     private val H = StyleSettings(layout = Layout.HEADER)
 
@@ -273,7 +276,7 @@ object FieldCases {
         add(look("b-fit-text", B, zones = ZoneLook.TEXT))
         add(look("b-fit", B).bare("b-fit-bare"))
         add(look("b-fit-often", B.copy(over1000 = true)))
-        add(look("b-fit-own", B.copy(barOneColour = false)))
+        add(look("b-fit-marked", marked(B)))
         add(look("b-fit-lapbar", B.copy(lapAvgBar = true)))
         add(look("b-fit-s-3", B.copy(secondarySize = SecondarySize.MINUS_3)))
         add(look("b-fit-s+3", B.copy(secondarySize = SecondarySize.PLUS_3)))
@@ -289,6 +292,7 @@ object FieldCases {
         add(look("hb0-bold", H.copy(mainBold = Bold.PLUS_3, secondBold = Bold.PLUS_3)))
         add(look("hb0-text", H, zones = ZoneLook.TEXT))
         add(look("hb0", H).bare("hb0-bare"))
+        add(look("hb0-marked", marked(H)))
         add(look("hb0-off", H, cardsOff = true))
     }
 

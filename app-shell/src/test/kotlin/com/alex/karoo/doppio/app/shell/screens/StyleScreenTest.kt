@@ -431,7 +431,7 @@ class StyleScreenTest {
     fun theKeysPassEachSettingInOneStep() {
         fun wholes(layout: Layout) = build(StyleSettings(layout = layout)).stops
             .filter { it.within == null }.map { it.id.id }
-        val last = listOf("bm", "bs", "zl", "zn", "ab", "bc", "zc", "lz", "zt", "lb")
+        val last = listOf("bm", "bs", "zl", "zn", "ab", "zc", "lz", "bc", "zt", "lb")
         assertEquals(
             listOf("rPre", "rCol", "hl", "sty", "io", "ln", "ms", "ss") + last,
             wholes(Layout.BASELINE),
@@ -467,9 +467,10 @@ class StyleScreenTest {
         assertGoesInside(frame, "sty", 0, "Layout. Baseline", element = "box-sty")
         assertGoesInside(frame, "zl", 0, "Zone look. Zone bar", element = "box-zl")
         assertGoesInside(frame, "zn", 0, "Zone number. On", element = "box-zn")
-        assertGoesInside(frame, "ab", 1, "Average bar. On", element = "box-ab")
+        assertGoesInside(frame, "ab", 0, "Average bar. Off", element = "box-ab")
         assertGoesInside(frame, "lz", 0, "Colour of numbers. Black and white")
-        assertGoesInside(frame, "bc", 0, "Bar colour. Your zone", element = "box-bc")
+        // In the Karoo's colours, whose bar is in one until the rider picks another.
+        assertGoesInside(frame, "bc", 1, "Bar colour. Your zone", element = "box-bc")
     }
 
     /** One example over both strips, in the rider's own style, centred on the paper at 95 %. */
@@ -531,7 +532,7 @@ class StyleScreenTest {
             "ms-1" to { it.style.mainSize },
             "zl-1" to { it.style.zoneBar },
             "zn-1" to { it.style.zoneNumber },
-            "ab-0" to { it.style.averageBar },
+            "ab-1" to { it.style.averageBar },
             "bc-1" to { it.style.barOneColour },
             "zc-2" to { it.palette.zoneColours },
             "zt-0" to { it.palette.zoneTint },
@@ -544,8 +545,8 @@ class StyleScreenTest {
             "ms-1" to MainSize.SAME,
             "zl-1" to false,
             "zn-1" to false,
-            "ab-0" to false,
-            "bc-1" to false,
+            "ab-1" to true,
+            "bc-1" to true,
             "zc-2" to ZoneColours.KAROO,
             "zt-0" to ZoneTint.FOLLOW_HIGHLIGHT,
             "lb-1" to true,
@@ -611,12 +612,12 @@ class StyleScreenTest {
             "zl-2" to start.copy(zoneLook = ZoneLook.TENTHS),
             "zn-0" to start,
             "zn-1" to start.copy(zoneNumber = false),
-            "ab-0" to start.copy(averageBar = false),
-            "ab-1" to start,
+            "ab-0" to start,
+            "ab-1" to start.copy(averageBar = true),
             "lz-0" to start,
             "lz-1" to start.copy(lastZones = false),
             "bc-0" to start,
-            "bc-1" to start.copy(barOneColour = false),
+            "bc-1" to start.copy(barOneColour = true),
             "zc-1" to start.copy(zoneColours = ZoneColours.ONE),
             "zt-0" to start.copy(zoneTint = ZoneTint.FOLLOW_HIGHLIGHT),
             "lb-1" to start.copy(lapAvgBar = true),
@@ -878,8 +879,8 @@ class StyleScreenTest {
         val FONT = cards("ln") + cards("ms") + listOf("ss") + (0..6).map { "ss-$it" } +
             listOf("sf", "sf-0", "sf-1") +
             listOf("bm", "bs").flatMap { key -> listOf(key) + (0..3).map { "$key-$it" } }
-        val ZONES = cards("zl", 3) + cards("zn") + cards("ab") + cards("bc") +
-            cards("zc", 3) + cards("lz") + cards("zt")
+        val ZONES = cards("zl", 3) + cards("zn") + cards("ab") +
+            cards("zc", 3) + cards("lz") + cards("bc") + cards("zt")
 
         /** The Icons section of both styles: Lap average bar alone (KE-145). */
         val ICONS = cards("lb")
@@ -900,8 +901,8 @@ class StyleScreenTest {
         val BASELINE_FONT = FONT - setOf("sf", "sf-0", "sf-1")
         val BASELINE_FONT_ELEMENTS = FONT_ELEMENTS - setOf("l-sf", "d-sf", "seg-sf")
         val ZONE_ELEMENTS = listOf(
-            "h-zones", "l-zl", "zl-0", "l-zn", "zn-0", "l-ab", "ab-0", "l-bc", "bc-0",
-            "l-zc", "zc-0", "l-lz", "d-lz", "zx", "seg-lz", "l-zt", "zt-0",
+            "h-zones", "l-zl", "zl-0", "l-zn", "zn-0", "l-ab", "ab-0", "l-zc", "zc-0",
+            "l-lz", "d-lz", "zx", "seg-lz", "l-bc", "bc-0", "l-zt", "zt-0",
         )
         val ICON_ELEMENTS = listOf("h-icons", "l-lb", "lb-0")
 

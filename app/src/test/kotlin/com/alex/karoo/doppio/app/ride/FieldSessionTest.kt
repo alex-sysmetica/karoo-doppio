@@ -2318,7 +2318,7 @@ class FieldSessionTest(private val measured: Measured) {
     fun aFieldOfOneValueIsOneFieldInAHalfCellToo() = runTest {
         for (view in listOf(VIEW, WIDE)) for (layout in Layout.entries) {
             val rig = special(HEART_RATE, view)
-            rig.store.edit { style { it.copy(layout = layout) } }
+            rig.store.edit { style { it.copy(layout = layout, averageBar = true) } }
             rig.start()
             rig.send(ValueIds.HEART_RATE, 142.4)
             rig.send(ValueIds.AVERAGE_HR, 136.2)
@@ -2585,6 +2585,7 @@ class FieldSessionTest(private val measured: Measured) {
     @Test
     fun anAverageAloneWaitsWithItsEndOfTheBar() = runTest {
         val rig = special(HEART_RATE)
+        rig.store.edit { style { it.copy(averageBar = true) } }
         rig.start()
         rig.send(ValueIds.HEART_RATE, 142.0)
         rig.send(ValueIds.AVERAGE_HR, 136.0)
@@ -2676,6 +2677,7 @@ class FieldSessionTest(private val measured: Measured) {
         val list = VIEW.copy(w = 240, h = 128, gridH = 12)
         for (view in listOf(WIDE, VIEW, list)) for (config in ofOneValue) {
             val rig = special(config, view.copy(preview = true))
+            rig.store.edit { style { it.copy(averageBar = true) } }
             rig.link.profile.value = null
             rig.start()
             val plan = rig.sink.last.plan

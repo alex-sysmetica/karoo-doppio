@@ -155,16 +155,16 @@ fun SpecialConfig.pours(catalogue: Catalogue): Boolean {
  * [zoneLook] is Zone look (KE-206): a zone as its number, with its tenth, or as the zone bar,
  * which it starts as. [zoneNumber] is Zone number: the bar has the number of the rider's zone in
  * it. Both are read by every field with a zone; the specialty fields of one value are always a bar
- * ([asSpecial]). [averageBar] is Average bar, of those fields alone: the grey bar under the zones,
- * up to the average. It has nothing to do with [lapAvgBar] and [headerLapAvgBar], which are of an
- * icon. No preset writes the three. They take the place of two retired keys: `zoneMeter`, whether
- * every zone had its bars, which the schema 6 step of `Migrations` deletes, and `zoneDetail` of
- * each field, which the schema 7 step moves here.
+ * ([asSpecial]). [averageBar] is Average bar, of those fields alone, off by default: the grey bar
+ * under the zones, up to the average. It has nothing to do with [lapAvgBar] and
+ * [headerLapAvgBar], which are of an icon. No preset writes the three. They take the place of two
+ * retired keys: `zoneMeter`, whether every zone had its bars, which the schema 6 step of
+ * `Migrations` deletes, and `zoneDetail` of each field, which the schema 7 step moves here.
  * [over1000] is Over 1000 W, of the specialty field Power alone: Rarely gives its bar in a small
  * Baseline field more length, Often keeps the room of a fourth digit. [lastZones] is Colour of
  * numbers: white in the last zones, on a bar and on a chip, or black in all. [barOneColour] is Bar
- * colour: the filled zones of a bar have the colour of the rider's zone, or each its own. No preset
- * writes the three.
+ * colour: the filled zones of a bar have the colour of the rider's zone, or each its own; `null`
+ * until the rider picks one, and [barInOneColour] says what is drawn. No preset writes the three.
  * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either. It
  * starts at Muted (KE-105).
  * No preset writes [secondaryFont] or [mainSize] (`Presets`).
@@ -198,15 +198,21 @@ data class StyleSettings(
     val headerLapAvgBar: Boolean = true,
     val zoneLook: ZoneLook = ZoneLook.BAR,
     val zoneNumber: Boolean = true,
-    val averageBar: Boolean = true,
+    val averageBar: Boolean = false,
     val over1000: Boolean = false,
     val lastZones: Boolean = true,
-    val barOneColour: Boolean = true,
-)
+    val barOneColour: Boolean? = null,
+) {
+    /**
+     * Whether a bar has the colour of the rider's zone all over: as picked ([barOneColour]), else
+     * in the Karoo's zone colours alone. In shades of one colour each zone has its own.
+     */
+    val barInOneColour: Boolean get() = barOneColour ?: (zoneColours == ZoneColours.KAROO)
+}
 
 /**
  * The style settings one field has of its own ([FieldConfig.style], KE-199, and
- * [SpecialConfig.style], KE-209): every field of [StyleSettings], nullable. `null` follows the
+ * [SpecialConfig.style], KE-209): every setting of [StyleSettings], nullable. `null` follows the
  * style of all Blends. `OwnStyle` makes one from the rider's changes, `withOwn` lays it over the
  * style, and the codec stores it under the same key names as [StyleSettings]: a new field goes into
  * all three.

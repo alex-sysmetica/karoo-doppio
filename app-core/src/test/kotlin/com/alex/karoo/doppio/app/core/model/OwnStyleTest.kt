@@ -48,10 +48,10 @@ class OwnStyleTest {
         headerLapAvgBar = false,
         zoneLook = ZoneLook.TENTHS,
         zoneNumber = false,
-        averageBar = false,
+        averageBar = true,
         over1000 = true,
         lastZones = false,
-        barOneColour = false,
+        barOneColour = true,
     )
 
     @Test
@@ -245,10 +245,39 @@ class OwnStyleTest {
     fun anAverageBarOfItsOwnCounts() {
         for (look in ZoneLook.entries) {
             val all = shared.copy(zoneLook = look).asSpecial(SpecialIds.POWER)
-            val own = OwnStyle.changed(all, null) { it.copy(averageBar = false) }
-            assertEquals(StylePatch(averageBar = false), own)
-            assertNull(OwnStyle.changed(all, own) { it.copy(averageBar = true) })
+            val own = OwnStyle.changed(all, null) { it.copy(averageBar = true) }
+            assertEquals(StylePatch(averageBar = true), own)
+            assertNull(OwnStyle.changed(all, own) { it.copy(averageBar = false) })
         }
+    }
+
+    /**
+     * Bar colour follows the zone colours until the rider picks one: one colour for the Karoo's,
+     * each zone in its own else. A pick stays under any zone colours, for all fields and for one.
+     */
+    @Test
+    fun barColourFollowsTheZoneColoursUntilItIsPicked() {
+        for (colours in ZoneColours.entries) {
+            val style = shared.copy(zoneColours = colours)
+            assertEquals("$colours", colours == ZoneColours.KAROO, style.barInOneColour)
+            for (pick in listOf(true, false)) {
+                assertEquals(pick, style.copy(barOneColour = pick).barInOneColour)
+            }
+        }
+        val karoo = OwnStyle.changed(shared, null) { it.copy(zoneColours = ZoneColours.KAROO) }
+        assertEquals(StylePatch(zoneColours = ZoneColours.KAROO), karoo)
+        assertTrue(shared.withOwn(karoo).barInOneColour)
+        // Its own pick, and the way back to what it is without one.
+        val each = OwnStyle.changed(shared, karoo) { it.copy(barOneColour = false) }
+        assertEquals(karoo?.copy(barOneColour = false), each)
+        assertEquals(karoo, OwnStyle.changed(shared, each) { it.copy(barOneColour = true) })
+        val shades = OwnStyle.changed(shared, each) { it.copy(zoneColours = ZoneColours.SHADES) }
+        assertNull("it draws as all others do", shades)
+        // Under a pick for all fields the other one is the field's own.
+        val all = shared.copy(barOneColour = true)
+        val own = OwnStyle.changed(all, null) { it.copy(barOneColour = false) }
+        assertEquals(StylePatch(barOneColour = false), own)
+        assertNull(OwnStyle.changed(all, own) { it.copy(barOneColour = true) })
     }
 
     /** All of a preset's settings are the Blend's then, whatever the style of all Blends has. */

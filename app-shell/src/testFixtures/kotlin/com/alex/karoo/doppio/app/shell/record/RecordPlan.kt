@@ -202,7 +202,7 @@ object RecordPlan {
             zoneField(SpecialIds.POWER, "POWER", "AVERAGE_POWER").copy(
                 style = StylePatch(
                     layout = Layout.HEADER, colour = ColourId("cobalt"), zoneNumber = false,
-                    averageBar = false,
+                    averageBar = true,
                 ),
             ),
         ).let { it + fresh.specials.drop(it.size) },
@@ -356,10 +356,10 @@ object RecordPlan {
                 ScreenId.PRESETS, ScreenId.COLOUR, ScreenId.ON_TAP,
             ),
         ),
-        // The bar without its number, and without the average's bar
+        // The bar without its number, and with the average's bar
         State(
             "zone_bare",
-            style { it.copy(zoneNumber = false, averageBar = false) },
+            style { it.copy(zoneNumber = false, averageBar = true) },
             only(ScreenId.STYLE, ScreenId.SETUP_ZONES),
         ),
         State(

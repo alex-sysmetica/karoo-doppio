@@ -28,8 +28,8 @@ import kotlin.math.floor
 import kotlin.math.max
 
 /**
- * The section Zones: its title, Zone look, Zone number, Average bar, Bar colour (KE-206), Zone
- * colours, the zone examples with Colour of numbers under them, and Zone tint, for the kinds in
+ * The section Zones: its title, Zone look, Zone number, Average bar (KE-206), Zone colours, the
+ * zone examples with Colour of numbers under them, Bar colour and Zone tint, for the kinds in
  * [reach] or for both.
  *
  * The page of all Blends has them all, whatever the look: Heart rate and Power are a bar under
@@ -41,7 +41,8 @@ import kotlin.math.max
  *
  * Over 1000 W is on the page of a Power field in Baseline alone: nothing else changes with it.
  * Colour of numbers is there while a zone has its number, on a bar or on a chip, and Bar colour for
- * a bar whose zones have colours of their own.
+ * a bar whose zones have colours of their own. What comes and goes with a pick is under it, so that
+ * the cards a finger is on stay where they are.
  */
 internal fun zoneSettings(
     col: Column<BuildCtx>,
@@ -58,7 +59,6 @@ internal fun zoneSettings(
     if (reach == null || reach.bar) averageBar(col, ctx, style)
     val power = reach != null && reach.bar && ZoneKind.POWER in reach.zones
     if (power && style.layout == Layout.BASELINE) over1000(col, ctx, style)
-    if ((reach == null || bar) && style.zoneColours != ZoneColours.ONE) barColour(col, ctx, style)
     styleChoice(
         col, ctx, "zc", StringIds.ZONE_COLOURS, StringIds.STYLE_ZONE_COLOURS_HELP,
         listOf(
@@ -77,6 +77,7 @@ internal fun zoneSettings(
     } else {
         zones(col, ctx, reach?.zones, bar, AFTER_ZONES)
     }
+    if ((reach == null || bar) && style.zoneColours != ZoneColours.ONE) barColour(col, ctx, style)
     if (style.zoneColours != ZoneColours.KAROO && style.highlight == Highlight.MAIN) {
         styleChoice(
             col, ctx, "zt", StringIds.ZONE_TINT, StringIds.STYLE_ZONE_TINT_HELP,
@@ -135,22 +136,23 @@ private fun numberColour(
 }
 
 /**
- * Bar colour: the filled zones of a bar in the colour of the rider's, the default, or each in its
- * own.
+ * Bar colour: each filled zone of a bar in its own colour, or all in that of the rider's. Until the
+ * rider picks one it follows Zone colours ([StyleSettings.barInOneColour]); a press on the one that
+ * is drawn is no pick.
  */
 private fun barColour(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
     col, ctx, "bc", StringIds.ZONE_BAR_COLOUR, StringIds.STYLE_ZONE_BAR_COLOUR_HELP,
-    listOf(true to StringIds.ZONE_BAR_YOURS, false to StringIds.ZONE_BAR_EACH),
-    style.barOneColour,
+    listOf(false to StringIds.ZONE_BAR_EACH, true to StringIds.ZONE_BAR_YOURS),
+    style.barInOneColour,
     { StylePatch(barOneColour = it) },
     example = zoneField(ctx),
     on = { it.zones.isNotEmpty() },
     state = Samples::inALastZone,
-) { s, v -> s.copy(barOneColour = v) }
+) { s, v -> if (v == s.barInOneColour) s else s.copy(barOneColour = v) }
 
 /**
  * Average bar, under the zones of Heart rate and Power: no Blend has a bar and an average. Off
- * first, though On is the default.
+ * first, the default.
  */
 private fun averageBar(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
     col, ctx, "ab", StringIds.AVERAGE_BAR, StringIds.STYLE_AVERAGE_BAR_HELP,

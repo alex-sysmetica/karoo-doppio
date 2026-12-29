@@ -210,10 +210,10 @@ class SettingsCodecTest {
                 lapAvgBar = false,
                 zoneLook = ZoneLook.BAR,
                 zoneNumber = true,
-                averageBar = true,
+                averageBar = false,
                 over1000 = false,
                 lastZones = true,
-                barOneColour = true,
+                barOneColour = null,
             ),
             fresh.style,
         )
@@ -337,8 +337,8 @@ class SettingsCodecTest {
             """"zoneColours":"one","zoneTint":"follow_highlight",""" +
             """"lapAvgBar":true,"mainBold":"plus_2",""" +
             """"secondBold":"plus_3","headerLapAvgBar":false,""" +
-            """"zoneLook":"tenths","zoneNumber":false,"averageBar":false,""" +
-            """"over1000":true,"lastZones":false,"barOneColour":false}"""
+            """"zoneLook":"tenths","zoneNumber":false,"averageBar":true,""" +
+            """"over1000":true,"lastZones":false,"barOneColour":true}"""
         val expected = fresh.copy(
             fields = fresh.fields.replace(Slot(10), FieldConfig(SPEED, AVERAGE, TapId("swap"))),
             style = StyleSettings(
@@ -359,10 +359,10 @@ class SettingsCodecTest {
                 headerLapAvgBar = false,
                 zoneLook = ZoneLook.TENTHS,
                 zoneNumber = false,
-                averageBar = false,
+                averageBar = true,
                 over1000 = true,
                 lastZones = false,
-                barOneColour = false,
+                barOneColour = true,
             ),
             app = AppSettings(Lang("uk"), true, false, false, false, true, true),
             state = AppState(true, true, "1.2.0", true),
@@ -656,9 +656,9 @@ class SettingsCodecTest {
         val read = codec.read(kv)
         assertEquals(StyleSettings(), read.snapshot.style)
         assertEquals(emptyList<String>(), read.corrupt)
-        edit(kv) { copy(style = style.copy(averageBar = false)) }
+        edit(kv) { copy(style = style.copy(averageBar = true)) }
         assertEquals(
-            """{"zoneLook":"dial","zoneNumber":1,"averageBar":false}""", kv.map["style"],
+            """{"zoneLook":"dial","zoneNumber":1,"averageBar":true}""", kv.map["style"],
         )
     }
 
@@ -1143,10 +1143,10 @@ class SettingsCodecTest {
             headerLapAvgBar = false,
             zoneLook = ZoneLook.TEXT,
             zoneNumber = false,
-            averageBar = false,
+            averageBar = true,
             over1000 = true,
             lastZones = false,
-            barOneColour = false,
+            barOneColour = true,
         )
 
         /** [OWN] key by key: each with one setting of it and nothing else. */

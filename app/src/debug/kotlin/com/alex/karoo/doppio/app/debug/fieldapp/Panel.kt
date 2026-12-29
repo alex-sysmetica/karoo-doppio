@@ -328,9 +328,9 @@ object Panel {
             { s, i -> s.copy(style = s.style.copy(lastZones = i == 0)) },
         ),
         PanelRow(
-            "Zones", "Bar colour", listOf("Your zone", "Each zone"),
-            { if (it.style.barOneColour) 0 else 1 },
-            { s, i -> s.copy(style = s.style.copy(barOneColour = i == 0)) },
+            "Zones", "Bar colour", listOf("Each zone", "Your zone"),
+            { if (it.style.barInOneColour) 1 else 0 },
+            { s, i -> s.copy(style = s.style.copy(barOneColour = i == 1)) },
             shown = { it.style.zoneLook == ZoneLook.BAR || it.view.special },
         ),
         // Icons: each style's own lap average bar (KE-141).

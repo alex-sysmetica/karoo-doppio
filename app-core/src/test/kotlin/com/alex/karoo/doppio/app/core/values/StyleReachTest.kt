@@ -352,7 +352,7 @@ class StyleReachTest {
      */
     @Test
     fun aFieldOfOneValueShowsItsZonesAndItsAverage() {
-        val average: (StyleSettings) -> StyleSettings = { it.copy(averageBar = false) }
+        val average: (StyleSettings) -> StyleSettings = { it.copy(averageBar = true) }
         val pairs = mapOf(
             SpecialIds.HEART_RATE to FieldConfig(ValueIds.HEART_RATE, ValueIds.AVERAGE_HR),
             SpecialIds.POWER to FieldConfig(ValueIds.POWER, ValueIds.AVERAGE_POWER),

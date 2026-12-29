@@ -108,7 +108,7 @@ class PageLinkTest {
      */
     @Test
     fun aTapOnAFieldWithZonesOfItsOwnOpensItsPage() {
-        val zones = StylePatch(averageBar = false)
+        val zones = StylePatch(averageBar = true)
         val red = zones.copy(highlight = Highlight.SECONDARY)
         fun opens(kind: SpecialId, style: StylePatch?): Route? {
             val specials = List(Specials.COUNT) { SpecialConfig(kind, style = style) }

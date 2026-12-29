@@ -81,7 +81,7 @@ class StateCodec(context: Context) {
             put("averageBar", st.averageBar)
             put("over1000", st.over1000)
             put("lastZones", st.lastZones)
-            put("barOneColour", st.barOneColour)
+            st.barOneColour?.let { put("barOneColour", it) }
             put("lapAvgBar", st.lapAvgBar)
             put("headerLapAvgBar", st.headerLapAvgBar)
             put("mainBold", st.mainBold.name)
@@ -163,7 +163,7 @@ class StateCodec(context: Context) {
                     averageBar = o.optBoolean("averageBar", ds.averageBar),
                     over1000 = o.optBoolean("over1000", ds.over1000),
                     lastZones = o.optBoolean("lastZones", ds.lastZones),
-                    barOneColour = o.optBoolean("barOneColour", ds.barOneColour),
+                    barOneColour = o.opt("barOneColour") as? Boolean,
                 ),
                 app = AppSettings(
                     language = o.text("language")?.let(::Lang),

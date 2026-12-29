@@ -40,7 +40,7 @@ class PresetsTest {
         secondBold = Bold.PLUS_3,
         zoneLook = ZoneLook.TENTHS,
         zoneNumber = false,
-        averageBar = false,
+        averageBar = true,
         over1000 = true,
         lastZones = false,
         barOneColour = false,

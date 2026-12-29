@@ -123,8 +123,8 @@ class ZoneLookScopeTest {
             assertEquals(StylePatch(zoneNumber = false), editor.ui.specials[0].style)
             val bare = shared.copy(zoneLook = ZoneLook.BAR, zoneNumber = false)
             assertEquals(bare, page().style)
-            val after = page().restyled { it.copy(averageBar = false) }
-            assertEquals(bare.copy(averageBar = false), after)
+            val after = page().restyled { it.copy(averageBar = true) }
+            assertEquals(bare.copy(averageBar = true), after)
 
             val other = Layout.entries.first { it != layout }
             page().restyle { it.copy(layout = other) }

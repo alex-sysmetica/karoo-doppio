@@ -56,7 +56,7 @@ class StyleAndPaletteTest {
         headerLapAvgBar = false,
         zoneLook = ZoneLook.TENTHS,
         zoneNumber = false,
-        averageBar = false,
+        averageBar = true,
         over1000 = true,
         lastZones = false,
         barOneColour = false,
@@ -79,7 +79,7 @@ class StyleAndPaletteTest {
         mainBold = 2,
         secondBold = 3,
         zoneNumber = false,
-        averageBar = false,
+        averageBar = true,
         over1000 = true,
         barOneColour = false,
     )
@@ -314,9 +314,9 @@ class StyleAndPaletteTest {
         val same = global.copy(layout = Layout.BASELINE, mainSize = MainSize.SAME)
         for (own in listOf(
             StylePatch(zoneLook = ZoneLook.TEXT), StylePatch(zoneLook = ZoneLook.TENTHS),
-            StylePatch(zoneNumber = false), StylePatch(averageBar = false),
+            StylePatch(zoneNumber = false), StylePatch(averageBar = true),
             StylePatch(over1000 = true), StylePatch(lastZones = false),
-            StylePatch(barOneColour = false),
+            StylePatch(barOneColour = true),
         )) {
             assertNull("$own", FieldAssembler.style(same.withOwn(own), app, same).ofAll)
         }

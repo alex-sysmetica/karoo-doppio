@@ -132,7 +132,12 @@ object OwnStyle {
             averageBar = kept(StylePatch::averageBar, StyleSettings::averageBar),
             over1000 = kept(StylePatch::over1000, StyleSettings::over1000),
             lastZones = kept(StylePatch::lastZones, StyleSettings::lastZones),
-            barOneColour = kept(StylePatch::barOneColour, StyleSettings::barOneColour),
+            // Not picked, it follows the zone colours, also those that are the field's own.
+            barOneColour = when (val picked = after.barOneColour) {
+                before.barOneColour -> was.barOneColour
+                shared.copy(zoneColours = after.zoneColours).barInOneColour -> null
+                else -> picked
+            },
         )
         return now.backFrom(before, after, shared).orNone(shared, zonesApart)
     }
@@ -250,11 +255,7 @@ object OwnStyle {
         val bar = zoneLook == ZoneLook.BAR
         return ofLayout.copy(
             lastZones = if (bar && !zoneNumber) FRESH.lastZones else lastZones,
-            barOneColour = if (bar && zoneColours != ZoneColours.ONE) {
-                barOneColour
-            } else {
-                FRESH.barOneColour
-            },
+            barOneColour = barInOneColour.takeIf { bar && zoneColours != ZoneColours.ONE },
             mainTone = if (onMain) FRESH.mainTone else mainTone,
             zoneTint = if (tinted) zoneTint else FRESH.zoneTint,
             zoneNumber = if (zoneLook == ZoneLook.BAR) zoneNumber else FRESH.zoneNumber,

@@ -265,7 +265,7 @@ internal fun ownStyleShape(colours: ColourTable) =
 private class StyleKey<T : Any>(
     name: String,
     type: JsonType<T>,
-    get: (StyleSettings) -> T,
+    get: (StyleSettings) -> T?,
     set: StyleSettings.(T) -> StyleSettings,
     getOwn: (StylePatch) -> T?,
     setOwn: StylePatch.(T) -> StylePatch,

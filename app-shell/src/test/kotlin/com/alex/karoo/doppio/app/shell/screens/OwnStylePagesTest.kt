@@ -190,8 +190,8 @@ class OwnStylePagesTest {
     fun aBlendWithAZoneHasTheZonesOfItsKind() {
         val page = Page(zone, StyleSettings(layout = Layout.HEADER))
         assertEquals(
-            listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "bm", "zl", "zn", "bc") +
-                listOf("zc", "lz", "zt"),
+            listOf("rPre", "rCol", "hl", "sty", "sl", "ss", "bm", "zl", "zn", "zc") +
+                listOf("lz", "bc", "zt"),
             page.settings(),
         )
         // No bar, no number to switch off; and no Blend has a bar under an average (KE-206).

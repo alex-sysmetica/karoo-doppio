@@ -57,10 +57,11 @@ class ShotJsonTest {
         for (one in shots) assertEquals(one, ShotJson.read(ShotJson.write(one)))
     }
 
-    /** A field with a zone bar and its settings (KE-206); one without writes no key of them. */
+    /** A field with a zone bar and its settings (KE-206). What the engine starts with is no key. */
     @Test
     fun aZoneBarReadsAsItWasWritten() {
-        val chips = FieldAssembler.style(StyleSettings(), AppSettings()).copy(zoneBar = false)
+        val chips = FieldAssembler.style(StyleSettings(), AppSettings())
+            .copy(zoneBar = false, averageBar = true, barOneColour = true)
         val style = chips.copy(
             zoneBar = true, zoneNumber = false, averageBar = false, over1000 = true,
             barOneColour = false,

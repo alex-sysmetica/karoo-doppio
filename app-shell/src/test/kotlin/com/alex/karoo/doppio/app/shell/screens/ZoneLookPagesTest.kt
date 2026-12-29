@@ -87,7 +87,7 @@ class ZoneLookPagesTest {
         for (look in ZoneLook.entries) for (layout in Layout.entries) {
             val frame = build(editor(look, layout), style)
             val zones = frame.settings().filter { it.startsWith("z") || it in OF_ZONES }
-            assertEquals("$look", listOf("zl", "zn", "ab", "bc", "zc", "lz", "zt"), zones)
+            assertEquals("$look", listOf("zl", "zn", "ab", "zc", "lz", "bc", "zt"), zones)
             for ((on, off) in listOf("zn-0" to "zn-1", "ab-1" to "ab-0")) {
                 val cards = frame.elements.filterIsInstance<FieldOptionCard>()
                 val said = listOf(on, off).map { id -> cards.single { it.id.id == id }.caption }
@@ -183,7 +183,7 @@ class ZoneLookPagesTest {
             press(editor, route, "zl-0")
             assertEquals(StylePatch(zoneLook = ZoneLook.BAR), editor.ui.fields[0].style)
             assertEquals(ZoneLook.TEXT, editor.ui.style.zoneLook)
-            assertEquals(listOf("zl", "zn", "bc", "zc", "lz", "zt"), zones())
+            assertEquals(listOf("zl", "zn", "zc", "lz", "bc", "zt"), zones())
             press(editor, route, "zl-1")
             assertNull(editor.ui.fields[0].style)
         }

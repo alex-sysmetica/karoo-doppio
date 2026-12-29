@@ -65,6 +65,7 @@ import com.alex.karoo.doppio.ui.ViewState
 import com.alex.karoo.doppio.ui.kit.Dims
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -79,10 +80,10 @@ class ZoneFieldScreensTest {
     private val trio = RecordPlan.state("trio").ui.specials.first()
 
     /** The settings of the zones, in the order of the page. */
-    private val zones = listOf("zn", "ab", "bc", "zc", "lz", "zt")
+    private val zones = listOf("zn", "ab", "zc", "lz", "bc", "zt")
 
     /** The same of Power in Baseline, which has Over 1000 W too. */
-    private val powerZones = listOf("zn", "ab", "ow", "bc", "zc", "lz", "zt")
+    private val powerZones = listOf("zn", "ab", "ow", "zc", "lz", "bc", "zt")
 
     /** The records with [places] as the specialty fields and the style [shared] of all Blends. */
     private inner class Pages(
@@ -396,15 +397,15 @@ class ZoneFieldScreensTest {
             val style = page(2, ScreenId.STYLE)
             pages.press(page(2), "zn-1")
             assertEquals("$look", StylePatch(zoneNumber = false), pages.field(2).style)
-            pages.press(page(2), "ab-0")
+            pages.press(page(2), "ab-1")
             pages.press(page(2), "sty-1")
             val own = pages.field(2).style
-            assertEquals(false to false, own?.zoneNumber to own?.averageBar)
+            assertEquals(false to true, own?.zoneNumber to own?.averageBar)
             assertEquals(Layout.HEADER, own?.layout)
             assertNull("never the look", own?.zoneLook)
             pages.assertOnly(2)
             pages.press(page(2), "sty-0")
-            for (id in listOf("ab-1", "zn-0")) pages.press(page(2), id)
+            for (id in listOf("ab-0", "zn-0")) pages.press(page(2), id)
             assertNull(pages.field(2).style)
         }
     }
@@ -448,11 +449,68 @@ class ZoneFieldScreensTest {
                 val at = shot.values.bar?.now?.n
                 assertEquals(sample, (shot.values.main as MainText.Text).text to at)
             }
-            assertEquals(listOf(true, false), shots.map { it.style.barOneColour })
+            assertEquals(listOf(false, true), shots.map { it.style.barOneColour })
             pages.press(page(1), "bc-1")
-            assertEquals(StylePatch(barOneColour = false), pages.field(1).style)
+            assertEquals(StylePatch(barOneColour = true), pages.field(1).style)
             pages.press(page(1), "zc-1")
             assertTrue("bc" !in pages.build(page(1)).settings())
+        }
+    }
+
+    /**
+     * Each zone in its own colour comes first and is there without a pick, but in the Karoo's
+     * colours the bar has that of the rider's zone. A pick stays when the zone colours change, and
+     * a press on the one that is drawn is no pick.
+     */
+    @Test
+    fun barColourFollowsTheZoneColoursUntilThePick() {
+        fun Pages.picked(): Int = build(page(1)).elements.filterIsInstance<FieldOptionCard>()
+            .filter { it.id.id.startsWith("bc-") }.indexOfFirst { it.selected }
+        for (field in listOf(heart(), power())) {
+            val pages = Pages(field)
+            assertEquals("Each zone", listOf("Each zone"), pages.caption("bc-0"))
+            assertEquals(0, pages.picked())
+            pages.press(page(1), "bc-0")
+            assertNull(pages.field(1).style)
+            pages.press(page(1), "zc-2")
+            assertEquals("the Karoo's colours", 1, pages.picked())
+            assertTrue(pages.build(page(1)).option("zc-2").style.barOneColour)
+            assertFalse(pages.build(page(1)).option("zc-0").style.barOneColour)
+            pages.press(page(1), "zc-0")
+            assertEquals(0, pages.picked())
+            pages.press(page(1), "bc-1")
+            pages.press(page(1), "zc-2")
+            pages.press(page(1), "bc-0")
+            pages.press(page(1), "zc-0")
+            pages.press(page(1), "zc-2")
+            assertEquals("the pick stays", 0, pages.picked())
+        }
+    }
+
+    private fun Pages.caption(id: String): List<String> =
+        (build(page(1))[id] as FieldOptionCard).caption
+
+    /**
+     * No pick moves the cards or the strip it was made on: what comes and goes with it is under
+     * them. So the page does not jump under a finger.
+     */
+    @Test
+    fun aPickMovesNothingItWasMadeOn() {
+        val starts = ZoneColours.entries.map { StyleSettings(zoneColours = it) }
+        for (shared in starts) for (field in listOf(heart(), power())) {
+            for (route in listOf(page(1), Route(ScreenId.STYLE))) {
+                val frame = Pages(field, shared = shared).build(route)
+                val options = frame.stops.filter { it.within?.id in powerZones + "zl" }
+                assertTrue("${options.size}", options.size >= 11)
+                for (option in options) {
+                    val pages = Pages(field, shared = shared)
+                    pages.press(route, option.id.id)
+                    val after = pages.build(route)
+                    val at = "$route ${option.id.id} ${shared.zoneColours}"
+                    val id = option.element.id
+                    assertEquals(at, frame[id].rect, after[id].rect)
+                }
+            }
         }
     }
 
@@ -550,7 +608,7 @@ class ZoneFieldScreensTest {
     @Test
     fun theWayBackGivesTheSharedStyleBack() {
         val red = StylePatch(colour = ColourIds.CHERRY)
-        val ofZones = StylePatch(averageBar = false, zoneColours = ZoneColours.ONE)
+        val ofZones = StylePatch(averageBar = true, zoneColours = ZoneColours.ONE)
         val both = ofZones.copy(colour = ColourIds.CHERRY)
         for ((own, left) in listOf(red to null, both to ofZones)) {
             val pages = Pages(power(own))
@@ -628,7 +686,7 @@ class ZoneFieldScreensTest {
     /** Zones of its own are no style of its own: no tag, and no way back on the Style page. */
     @Test
     fun zonesOfItsOwnAreNoCustomStyle() {
-        val pages = Pages(heart(StylePatch(averageBar = false, zoneNumber = false)))
+        val pages = Pages(heart(StylePatch(averageBar = true, zoneNumber = false)))
         val row = pages.build(page(1))["rStyle"] as Row
         assertNull(row.tag)
         assertEquals(listOf("Default style"), row.sub)
@@ -680,14 +738,14 @@ class ZoneFieldScreensTest {
     /** The ride goes on at another size, in the field's own style, and at night in the dark. */
     @Test
     fun theRideHasTheSizeAndTheStyleOfTheExample() {
-        val own = StylePatch(layout = Layout.HEADER, averageBar = false)
+        val own = StylePatch(layout = Layout.HEADER, averageBar = true)
         val pages = Pages(heart(own), night = NightMode.DARK)
         val ctx = pages.ctx(page(1), ViewState(example = "478x148"))
         val frame = Screens.screen(page(1)).build(ctx)
         val loop = checkNotNull(frame.loop())
         val moving = loop.frame(1)
         assertEquals("478x148" to Theme.DARK, moving.cellKey to moving.palette.theme)
-        assertEquals(false to Layout.HEADER, moving.style.averageBar to moving.style.layout)
+        assertEquals(true to Layout.HEADER, moving.style.averageBar to moving.style.layout)
     }
 
     /** The same page while the system's animations are off, which no setting of Doppio says. */
@@ -700,7 +758,7 @@ class ZoneFieldScreensTest {
     @Test
     fun nothingMovesOnStyleNorWithReduceAnimation() {
         val onTap = Route(ScreenId.ON_TAP, special = SpecialSlot(1), card = 0)
-        val pages = Pages(heart(StylePatch(averageBar = false)), trio)
+        val pages = Pages(heart(StylePatch(averageBar = true)), trio)
         pages.press(onTap, "tap-ring_bell")
         assertNotNull(pages.build(onTap).loop())
         assertNull(pages.build(page(1, ScreenId.STYLE)).loop())

@@ -248,7 +248,7 @@ object FieldAssembler {
             zoneNumber = style.zoneNumber,
             averageBar = style.averageBar,
             over1000 = style.over1000,
-            barOneColour = style.barOneColour,
+            barOneColour = style.barInOneColour,
         )
         return own.copy(ofAll = plain(others).takeIf { it != own })
     }
@@ -271,7 +271,7 @@ object FieldAssembler {
             zoneNumber = style.zoneNumber,
             averageBar = style.averageBar,
             over1000 = style.over1000,
-            barOneColour = style.barOneColour,
+            barOneColour = style.barInOneColour,
         )
     }
 

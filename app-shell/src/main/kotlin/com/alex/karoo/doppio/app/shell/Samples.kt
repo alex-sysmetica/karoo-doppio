@@ -114,7 +114,7 @@ object Samples {
     /**
      * The specialty field Heart rate as an example of the settings of a zone bar, whatever the
      * rider's fields are (KE-206): in the style the page is about ([BuildCtx.style]) with [patch]
-     * over it. It shows all of them, the average's bar too, but Over 1000 W, which is of Power.
+     * over it. It can show all of them, the average's bar too, but Over 1000 W, which is of Power.
      */
     fun zoneField(ctx: BuildCtx, patch: StylePatch? = null): FieldShot = special(
         ctx, SpecialSlot(1), Specialty.fresh(ctx, SpecialIds.HEART_RATE),

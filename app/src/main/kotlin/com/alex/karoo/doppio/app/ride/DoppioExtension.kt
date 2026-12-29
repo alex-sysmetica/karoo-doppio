@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.DevMark
 import com.alex.karoo.doppio.app.DoppioApp
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.core.model.shown
 import com.alex.karoo.doppio.app.karoo.SdkKarooPort
 import io.hammerhead.karooext.extension.KarooExtension
 import kotlinx.coroutines.Job
@@ -52,7 +53,7 @@ class DoppioExtension : KarooExtension(BuildConfig.EXTENSION_ID, BuildConfig.VER
         }
         registry.scope.launch(uncaught(graph.log)) {
             combine(graph.config.fields, graph.config.specials) { fields, specials ->
-                fields + specials.flatMap { it.cards }
+                fields + specials.flatMap { it.shown }
             }.collect { fields ->
                 graph.values.pin(fields.flatMap { listOfNotNull(it.main, it.second) }.toSet())
             }

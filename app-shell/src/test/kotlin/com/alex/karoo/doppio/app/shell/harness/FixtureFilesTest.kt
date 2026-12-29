@@ -225,7 +225,7 @@ class FixtureFilesTest {
             val answers = ScreenFixtures.probe(lang)
             val probe = FixtureFieldProbe(lang)
             answers.chipWidth.forEach {
-                assertEquals(it.width, probe.chipWidth(it.word, it.of, it.sizePx, it.meter), 0.0)
+                assertEquals(it.width, probe.chipWidth(it.word, it.of, it.sizePx), 0.0)
                 asked++
             }
             answers.shownName.forEach {
@@ -252,9 +252,9 @@ class FixtureFilesTest {
         val other = FieldName("NO SUCH NAME", emptyList())
         answers.chipWidth.firstOrNull()?.let { chip ->
             misses(
-                { it.chipWidth("${chip.word}?", chip.of, chip.sizePx, chip.meter) },
-                { it.chipWidth(chip.word, chip.of + 1, chip.sizePx, chip.meter) },
-                { it.chipWidth(chip.word, chip.of, chip.sizePx + 1, chip.meter) },
+                { it.chipWidth("${chip.word}?", chip.of, chip.sizePx) },
+                { it.chipWidth(chip.word, chip.of + 1, chip.sizePx) },
+                { it.chipWidth(chip.word, chip.of, chip.sizePx + 1) },
             )
         } ?: error("no chip width in en")
         answers.shownName.firstOrNull()?.let { shown ->

@@ -56,7 +56,7 @@ class RowView(context: Context) : ElementView<Row>(context) {
     private fun dress(row: Row, deps: UiDeps) {
         val palette = deps.palette
         when (row.kind) {
-            RowKind.NAV, RowKind.STATIC ->
+            RowKind.NAV, RowKind.STATIC, RowKind.ACTION ->
                 texts.bind(row.title, row.sub, deps, palette.text, grey(deps), row.tag)
             RowKind.SWITCH -> {
                 toggle.bind(row.on == true, row.toggleWord.orEmpty(), deps, this, onGrey = isActivated)
@@ -100,13 +100,10 @@ class RowView(context: Context) : ElementView<Row>(context) {
         // On a whole px, so that an icon and a mark stay sharp on a row of 103.
         val middle = ((height + 1) / 2).toFloat()
         when (row.kind) {
-            RowKind.NAV, RowKind.STATIC -> {
+            RowKind.NAV, RowKind.STATIC, RowKind.ACTION -> {
                 drawSlot(canvas, row, deps, middle)
                 texts.draw(canvas, textLeft(row), h)
-                val ink = if (isActivated) palette.mutedOnGrey else palette.chevron
-                val x = w - PAD - CHEVRON_W / 2
-                val mark = MarkSlot.CHEVRON
-                Marks.draw(canvas, deps.icons, MarkIds.CHEVRON, mark, x, middle, ink)
+                if (row.kind != RowKind.ACTION) drawChevron(canvas, deps, middle)
             }
             RowKind.SWITCH -> {
                 texts.draw(canvas, PAD, h)
@@ -117,6 +114,12 @@ class RowView(context: Context) : ElementView<Row>(context) {
         paint.color = palette.divider
         canvas.drawRect(0f, -LINE, w, 0f, paint)
         canvas.drawRect(0f, h - LINE, w, h, paint)
+    }
+
+    private fun drawChevron(canvas: Canvas, deps: UiDeps, middle: Float) {
+        val ink = if (isActivated) deps.palette.mutedOnGrey else deps.palette.chevron
+        val x = width - PAD - CHEVRON_W / 2
+        Marks.draw(canvas, deps.icons, MarkIds.CHEVRON, MarkSlot.CHEVRON, x, middle, ink)
     }
 
     /** The row's icon, or its round swatch in the same place. */

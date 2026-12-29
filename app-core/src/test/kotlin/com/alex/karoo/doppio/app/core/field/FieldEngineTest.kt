@@ -17,6 +17,7 @@ import com.alex.karoo.doppio.app.core.field.layout.SingleLayout
 import com.alex.karoo.doppio.app.core.field.layout.WindDial
 import com.alex.karoo.doppio.app.core.model.IconId
 import com.alex.karoo.doppio.app.core.model.gen.BaselineIconIds
+import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.model.gen.IconIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,7 +39,7 @@ class FieldEngineTest {
         line = Line.BELOW,
         longNames = LongNames.SHORTEN,
         mainSize = MainSize.PER_FIELD,
-        zoneMeter = true,
+        zoneBar = true,
         dataIcons = true,
         lapAvgBar = false,
     )
@@ -225,6 +226,11 @@ class FieldEngineTest {
     fun everyPublicCallRunsTheCheckFirst() {
         var checks = 0
         val engine = checked({ checks++ })
+        val palette = PaletteSpec(
+            Theme.DARK, ColourIds.KAROO, Highlight.MAIN, ZoneColours.SHADES,
+            ZoneTint.ALWAYS_COLOUR, MainTone.DEFAULT, lastZones = true,
+        )
+        val bar = BarShot(ZoneKind.HR, ZoneSpot(1, 6), 5, 432, 32, style, palette)
         val calls = listOf<() -> Any?>(
             { engine.cell("238x126") },
             { engine.cell(ResolvedCell(cell.m, exact = false, note = "view=238x126")) },
@@ -232,7 +238,8 @@ class FieldEngineTest {
             { engine.safePlan(spec(unset)) },
             { engine.sameMainSize(cell, style, FieldEnv(false)) },
             { engine.warm(listOf(cell), style, FieldEnv(false)) },
-            { engine.zoneChip(zone, 25, true) },
+            { engine.zoneChip(zone, 25) },
+            { engine.zoneBar(bar) },
             { engine.nameLines(cell, FieldName("SPEED", emptyList()), 1, LongNames.WRAP) },
         )
         calls.forEachIndexed { i, call ->
@@ -398,7 +405,7 @@ class FieldEngineTest {
             base.copy(env = FieldEnv(cardsOff = true)),
             base.copy(env = FieldEnv(false, extra = FieldExtra.WindDial(20.0))),
             base.copy(env = FieldEnv(false, align = Align.LEFT)),
-            base.copy(style = style.copy(zoneMeter = false)),
+            base.copy(style = style.copy(zoneBar = false)),
             base.copy(cell = engine.cell("238x126L")),
             base.copy(cell = engine.cell(ResolvedCell(cell.m, false, null))),
             base.copy(content = values(icons = listOf(IconIds.BOLT))),

@@ -304,7 +304,7 @@ object ValueTableGen : ValueTable {
             unit = UnitFamily.NONE,
             keepDecimals = false,
             gate = Gate.NONE,
-            sample = Sample.Zone(2),
+            sample = Sample.Zone(2, 6),
             offered = true,
             trust = Trust.REPORTED,
             keepsLast = false,

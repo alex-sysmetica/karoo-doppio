@@ -21,8 +21,11 @@ import android.widget.RemoteViews
 import androidx.core.os.BundleCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import com.alex.karoo.doppio.app.BuildConfig
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
+import com.alex.karoo.doppio.app.core.model.FieldPlace
+import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.SpecialSlot
+import com.alex.karoo.doppio.app.ride.typeIdOf
 import io.hammerhead.karooext.KAROO_EXTENSION_INTENT_FILTER
 import io.hammerhead.karooext.aidl.IHandler
 import io.hammerhead.karooext.aidl.IKarooExtension
@@ -41,7 +44,7 @@ import io.hammerhead.karooext.models.ViewConfig
  * ```
  *
  * A script names the views and when each starts and stops ([SCRIPTS]); without `script` it is
- * `ride`. The Blends come from `SeedReceiver` before the run:
+ * `ride`. The fields come from `SeedReceiver` before the run:
  *
  * | Slot | Main, second | Shows on the demo trace |
  * |---|---|---|
@@ -49,12 +52,16 @@ import io.hammerhead.karooext.models.ViewConfig
  * | 2 | HEART_RATE, HR_ZONE | a zone second, a strap drop |
  * | 3 | CADENCE | no number for 20 s, then live |
  * | 4 | none | the unset Blend |
- * | 5 | POWER, AVERAGE_POWER | no sensor |
+ * | 5 | POWER, AVERAGE_POWER | no sensor for 30 s, then live, a stop, a sensor drop |
  * | 6 | DISTANCE_TO_DESTINATION | no route |
  * | 7 | AVERAGE_SPEED_LAST_LAP | before lap 2 |
  * | 8 | WORKOUT_POWER_TARGET | a workout value with no workout |
  * | 9 | SUNSET | no GPS fix |
  * | 10 | ELEVATION_GRADE, VERTICAL_SPEED | a point without the key, then live |
+ *
+ * `zones` shows two specialty fields (KE-206), place 1 of the kind `heart_rate` and place 2 of
+ * `power` with `--es main POWER`: a number that moves through the zones, its average, one over
+ * 1000 W, which the averages of 3 and 10 seconds do not reach, and none.
  *
  * The run lives in the process, not in the activity: a configuration change (`cmd uimode night`)
  * recreates the activity, which shows the latest frames again and goes on.
@@ -124,10 +131,10 @@ class HostSimActivity : Activity() {
         }
     }
 
-    /** One placed view of a script: its row on the screen, its Blend and its cell. */
+    /** One placed view of a script: its row on the screen, its field and its cell. */
     data class ViewSpec(
         val row: Int,
-        val slot: Int,
+        val place: FieldPlace,
         val w: Int,
         val h: Int,
         val textSizeSp: Int,
@@ -234,7 +241,7 @@ class HostSimActivity : Activity() {
             private fun startView(view: ViewSpec) {
                 val id = "hostsim-${view.row}-${++count}"
                 ids[view.row] = id
-                val typeId = BuildConfig.TYPE_PREFIX + view.slot
+                val typeId = typeIdOf(view.place)
                 Log.i(TAG, "startView $id $typeId ${view.w}x${view.h} at ${elapsed()} ms")
                 val config = view.config.bundleWithSerializable(context.packageName)
                 ext.startView(id, typeId, config, ViewHandler(view.row, id))
@@ -313,32 +320,45 @@ class HostSimActivity : Activity() {
         fun shortHeight(h: Int): Int = (h * 0.87).toInt()
 
         /** A half cell of a data page, Label Size Small: 238 × 126, text 46 sp. */
-        fun half(row: Int, slot: Int) = ViewSpec(row, slot, 238, 126, 46, 30 to 15)
+        fun half(row: Int, place: FieldPlace) = ViewSpec(row, place, 238, 126, 46, 30 to 15)
+
+        /** As high in full width: 478 × 126, text 55 sp. */
+        fun wide(row: Int, place: FieldPlace) = ViewSpec(row, place, 478, 126, 55, 60 to 15)
 
         /** The largest cell: 478 × 228, text 96 sp. */
-        fun largest(row: Int, slot: Int) = ViewSpec(row, slot, 478, 228, 96, 60 to 26)
+        fun largest(row: Int, place: FieldPlace) = ViewSpec(row, place, 478, 228, 96, 60 to 26)
 
         /**
          * - `ride`, 190 s, the whole demo trace: slots 1 to 6 in half cells. Slot 3's view stops
          *   at 50 s and a new one starts at 52 s.
          * - `causes`, 160 s: slots 7 to 10 in half cells, until lap 2 at 150 s.
          * - `large`, 40 s: slot 1 in the largest cell, slot 2 in a half cell.
+         * - `zones`, 190 s, the whole demo trace: specialty fields 1 and 2, each in a half cell and
+         *   in full width.
          */
         val SCRIPTS = mapOf(
             "ride" to Script(
-                views = (1..6).map { half(row = it - 1, slot = it) },
+                views = (1..6).map { half(row = it - 1, Slot(it)) },
                 steps = listOf(Step.Stop(50_000, row = 2), Step.Start(52_000, row = 2)),
                 endMs = 190_000,
             ),
             "causes" to Script(
-                views = (7..10).map { half(row = it - 7, slot = it) },
+                views = (7..10).map { half(row = it - 7, Slot(it)) },
                 steps = emptyList(),
                 endMs = 160_000,
             ),
             "large" to Script(
-                views = listOf(largest(row = 0, slot = 1), half(row = 1, slot = 2)),
+                views = listOf(largest(row = 0, Slot(1)), half(row = 1, Slot(2))),
                 steps = emptyList(),
                 endMs = 40_000,
+            ),
+            "zones" to Script(
+                views = listOf(1, 2).map(::SpecialSlot).flatMap { place ->
+                    val row = 2 * (place.n - 1)
+                    listOf(half(row, place), wide(row + 1, place))
+                },
+                steps = emptyList(),
+                endMs = 190_000,
             ),
         )
     }

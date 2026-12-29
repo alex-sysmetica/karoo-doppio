@@ -1,0 +1,14 @@
+{
+  "schema": 6,
+  "field.1": "{\"main\":\"HEART_RATE\",\"second\":\"HR_ZONE\",\"zoneDetail\":\"meter\"}",
+  "field.2": "{\"main\":\"SMOOTHED_3S_AVERAGE_POWER\",\"second\":\"POWER_ZONE\",\"zoneDetail\":\"both\",\"style\":{\"layout\":\"header\"}}",
+  "field.3": "{\"main\":\"SPEED\",\"second\":\"HR_ZONE\",\"style\":{\"colour\":\"karoo\"}}",
+  "field.4": "{\"main\":\"SPEED\",\"second\":\"CADENCE\",\"zoneDetail\":\"tenths\"}",
+  "field.12": "{\"main\":\"CADENCE\",\"second\":\"HR_ZONE\",\"zoneDetail\":\"none\"}",
+  "special.1": "{\"kind\":\"trio\",\"main\":\"SPEED\",\"second\":\"AVERAGE_SPEED\",\"main2\":\"HEART_RATE\",\"second2\":\"HR_ZONE\",\"zoneDetail2\":\"tenths\",\"main3\":\"POWER\",\"second3\":\"POWER_ZONE\",\"zoneDetail3\":\"meter\",\"names\":\"smaller\",\"tap\":\"ring_bell\",\"bellVolume\":3}",
+  "special.2": "{\"kind\":\"trio\",\"main\":\"SPEED\",\"main2\":\"CADENCE\",\"main3\":\"POWER\",\"style\":{\"colour\":\"karoo\"}}",
+  "special.4": "{\"kind\":\"trio\",\"main\":\"POWER\",\"second\":\"POWER_ZONE\",\"zoneDetail\":\"meter\",\"main2\":\"SPEED\",\"main3\":\"CADENCE\"}",
+  "style": "{\"layout\":\"baseline\",\"colour\":\"forest\",\"zoneColours\":\"shades\",\"lapAvgBar\":true}",
+  "app": "{\"language\":\"uk\",\"nightMode\":\"dark\"}",
+  "state": "{\"introDone\":true,\"seenOnRide\":true,\"whatsNewSeen\":\"1.0.0\",\"kitSeen\":true,\"voiceAsked\":true,\"nightAsked\":true}"
+}

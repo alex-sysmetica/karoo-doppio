@@ -36,7 +36,7 @@ class LinkedPagesTest {
 
     /** Fields and Style draw fields: any widths will do, only the back pill is looked at. */
     private object AnyWidths : FieldProbe {
-        override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
+        override fun chipWidth(word: String, of: Int, sizePx: Int): Double =
             word.length * 10.0
 
         override fun shownName(

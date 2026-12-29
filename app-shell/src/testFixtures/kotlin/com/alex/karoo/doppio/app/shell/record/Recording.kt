@@ -29,7 +29,6 @@ sealed interface ProbeAnswer {
         val word: String,
         val of: Int,
         val sizePx: Int,
-        val meter: Boolean,
         val width: Double,
     ) : ProbeAnswer
 
@@ -54,9 +53,9 @@ class ProbeAnswers {
     val answers: List<ProbeAnswer> get() = kept.toList()
 
     fun probe(inner: FieldProbe): FieldProbe = object : FieldProbe {
-        override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
-            inner.chipWidth(word, of, sizePx, meter).also {
-                kept += ProbeAnswer.ChipWidth(word, of, sizePx, meter, it)
+        override fun chipWidth(word: String, of: Int, sizePx: Int): Double =
+            inner.chipWidth(word, of, sizePx).also {
+                kept += ProbeAnswer.ChipWidth(word, of, sizePx, it)
             }
 
         override fun shownName(

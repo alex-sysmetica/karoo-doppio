@@ -1,6 +1,7 @@
 package com.alex.karoo.doppio.app.core.model
 
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Highlight
 import com.alex.karoo.doppio.app.core.field.IconOrder
 import com.alex.karoo.doppio.app.core.field.Layout
@@ -12,6 +13,8 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 
 // The stored records. Every key has a default, so an absent record reads as a fresh install.
@@ -27,10 +30,12 @@ import com.alex.karoo.doppio.app.core.field.ZoneTint
  * a tap opens the Blend's page instead (KE-119). [tapIcon]: whether the field shows the icon of
  * its tap, which only Ring the bell has (`TapMark`); [tapIconColour]: that icon's colour.
  * [bellVolume]: how loud Ring the bell rings, a step of [BellVolume] (KE-196). The three stay
- * stored under another [tap]. [zoneDetail]: what a zone as the second value shows beside its
- * number (KE-202); it stays stored under another [second], and a new pick of a zone puts it back
- * to None. [style]: the settings this Blend has its own value for, over the
+ * stored under another [tap]. [style]: the settings this Blend has its own value for, over the
  * style of all Blends (`withOwn`, KE-199); `null`, as in every record of 1.0.0, when it has none.
+ *
+ * The stored key `zoneDetail`, what a zone showed beside its number (KE-202), is retired: how a
+ * zone looks is a setting of the style ([StyleSettings.zoneLook], KE-206), and the schema 7 step of
+ * `Migrations` moves it there.
  */
 data class FieldConfig(
     val main: ValueId? = null,
@@ -39,7 +44,6 @@ data class FieldConfig(
     val tapIcon: Boolean = false,
     val tapIconColour: TapIconColour = TapIconColour.TEXT,
     val bellVolume: Int = BellVolume.DEFAULT,
-    val zoneDetail: ZoneDetail = ZoneDetail.NONE,
     val style: StylePatch? = null,
 )
 
@@ -50,30 +54,6 @@ data class FieldConfig(
 object BellVolume {
     val STEPS = 1..8
     const val DEFAULT = 6
-}
-
-/**
- * What stands beside the number of a zone (KE-202): nothing ("ZONE 2"), how far through the zone
- * the rider is ([tenths], "ZONE 2.9"), a bar per zone ([meter]), or both. The order is the order on
- * the page. Stored by its name, as every enum.
- */
-enum class ZoneDetail(val tenths: Boolean, val meter: Boolean) {
-    NONE(tenths = false, meter = false),
-    TENTHS(tenths = true, meter = false),
-    METER(tenths = false, meter = true),
-    BOTH(tenths = true, meter = true),
-    ;
-
-    /**
-     * What a field of [layout] shows of this choice. Beside a Baseline main there is no room for
-     * [BOTH], so it shows its tenths there; the choice stays stored, for a way back to Header.
-     */
-    fun on(layout: Layout): ZoneDetail = if (layout == Layout.BASELINE) onOne() else this
-
-    /** What a card of a specialty field shows of it (KE-201), which has room for one as well. */
-    fun onCard(): ZoneDetail = onOne()
-
-    private fun onOne(): ZoneDetail = if (this == BOTH) TENTHS else this
 }
 
 /** The one test of an empty cup: no main value. A second value without a main stays empty. */
@@ -88,9 +68,14 @@ fun FieldConfig.known(catalogue: Catalogue): Boolean =
  *
  * [kind] absent: an empty place. [cards]: what each card shows, [Specials.CARDS] of them, the left
  * one first. The left card stands alone where the field has no room for all, so the field's On tap
- * and Bell volume are kept in it; the others have none, and no card has an icon of its tap.
- * [names]: what a name becomes that is too long for its card. [style]: the settings of the style
- * that are this field's own, for all its cards (KE-209).
+ * and Bell volume are kept in it; the others have none. [names]: what a name becomes that is too
+ * long for its card. [style]: the settings of the style that are this field's own, for all its
+ * cards (KE-209).
+ *
+ * A field of one value ([zoneKind], KE-206) has its pair in the first card, and what its Power
+ * switch says is that card's main value ([ZoneFields]). The other two are empty. It has the icon
+ * of its tap, as a Blend has; a card of a Trio has no room for one and shows none, whatever is
+ * stored.
  */
 data class SpecialConfig(
     val kind: SpecialId? = null,
@@ -104,10 +89,43 @@ data class SpecialConfig(
 }
 
 /**
- * This style as the cards of a specialty field have it side by side: always laid out as Header,
- * which cards so narrow are made for.
+ * What the specialty fields of one value show (KE-206): that value, its average over the ride and
+ * the rider's zones of it.
  */
-fun StyleSettings.onCards(): StyleSettings = copy(layout = Layout.HEADER)
+object ZoneFields {
+    /** The values Power can show, in the order of its switch: now, over 3 seconds, over 10. */
+    val POWERS: List<ValueId> = listOf(
+        ValueIds.POWER, ValueIds.SMOOTHED_3S_AVERAGE_POWER, ValueIds.SMOOTHED_10S_AVERAGE_POWER,
+    )
+
+    /** Whether a field of the zones [kind] can show [pair]. */
+    fun has(kind: ZoneKind, pair: FieldConfig): Boolean = when (kind) {
+        ZoneKind.HR -> pair.main == ValueIds.HEART_RATE && pair.second == ValueIds.AVERAGE_HR
+        ZoneKind.POWER -> pair.main in POWERS && pair.second == ValueIds.AVERAGE_POWER
+    }
+}
+
+/** The zones a field of one value is about ([ZoneFields]); `null` for any other kind. */
+val SpecialConfig.zoneKind: ZoneKind?
+    get() = when (kind) {
+        SpecialIds.HEART_RATE -> ZoneKind.HR
+        SpecialIds.POWER -> ZoneKind.POWER
+        else -> null
+    }
+
+/** The cards the field shows: the first alone in a field of one value, else all. */
+val SpecialConfig.shown: List<FieldConfig>
+    get() = if (zoneKind == null) cards else cards.take(1)
+
+/**
+ * This style as a specialty field of [kind] has it. The cards of a Trio are always laid out as
+ * Header side by side, which cards so narrow are made for (KE-201), and so is a place that has no
+ * field yet. A field of one value has the rider's layout, and is always a zone bar (KE-206).
+ */
+fun StyleSettings.asSpecial(kind: SpecialId?): StyleSettings = when (kind) {
+    SpecialIds.HEART_RATE, SpecialIds.POWER -> copy(zoneLook = ZoneLook.BAR)
+    else -> copy(layout = Layout.HEADER)
+}
 
 /** A name too long for its card: a short one of its own, or the whole name in smaller text. */
 enum class CardNames { SHORT, SMALLER }
@@ -117,11 +135,15 @@ inline fun SpecialConfig.withCard(i: Int, f: (FieldConfig) -> FieldConfig): Spec
     copy(cards = cards.mapIndexed { n, card -> if (n == i) f(card) else card })
 
 /**
- * Whether the place shows its field: a kind this build has, and a value it knows in each card.
- * Any other draws as empty, and its record is not rewritten.
+ * Whether the place shows its field: a kind this build has, and a value it knows in each card it
+ * shows. A field of one value must also hold a pair its kind can have ([ZoneFields]). Any other
+ * draws as empty, and its record is not rewritten.
  */
-fun SpecialConfig.pours(catalogue: Catalogue): Boolean =
-    kind in SpecialIds.OFFERED && cards.none { it.isEmpty || !it.known(catalogue) }
+fun SpecialConfig.pours(catalogue: Catalogue): Boolean {
+    if (kind !in SpecialIds.OFFERED) return false
+    if (shown.any { it.isEmpty || !it.known(catalogue) }) return false
+    return zoneKind?.let { ZoneFields.has(it, shown.single()) } ?: true
+}
 
 /**
  * One style for all Blends, stored under `style`; a Blend may have its own value for any setting
@@ -130,8 +152,19 @@ fun SpecialConfig.pours(catalogue: Catalogue): Boolean =
  * of its own, [headerLapAvgBar], on by default (KE-141): a stored [lapAvgBar] stays Baseline's. No
  * preset writes either. The stored key `markPlace`, where a value icon's marks stood, is retired:
  * every mark has one place (KE-145), and the schema 4 step of `Migrations` deletes it.
- * The stored key `zoneMeter`, whether every zone had its bars, is retired too: each Blend has a
- * [ZoneDetail] of its own (KE-202), and the schema 6 step of `Migrations` moves it there.
+ * [zoneLook] is Zone look (KE-206): a zone as its number, with its tenth, or as the zone bar,
+ * which it starts as. [zoneNumber] is Zone number: the bar has the number of the rider's zone in
+ * it. Both are read by every field with a zone; the specialty fields of one value are always a bar
+ * ([asSpecial]). [averageBar] is Average bar, of those fields alone, off by default: the grey bar
+ * under the zones, up to the average. It has nothing to do with [lapAvgBar] and
+ * [headerLapAvgBar], which are of an icon. No preset writes the three. They take the place of two
+ * retired keys: `zoneMeter`, whether every zone had its bars, which the schema 6 step of
+ * `Migrations` deletes, and `zoneDetail` of each field, which the schema 7 step moves here.
+ * [over1000] is Over 1000 W, of the specialty field Power alone: Rarely gives its bar in a small
+ * Baseline field more length, Often keeps the room of a fourth digit. [lastZones] is Colour of
+ * numbers: white in the last zones, on a bar and on a chip, or black in all. [barOneColour] is Bar
+ * colour: the filled zones of a bar have the colour of the rider's zone, or each its own; `null`
+ * until the rider picks one, and [barInOneColour] says what is drawn. No preset writes the three.
  * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either. It
  * starts at Muted (KE-105).
  * No preset writes [secondaryFont] or [mainSize] (`Presets`).
@@ -163,11 +196,23 @@ data class StyleSettings(
     val mainBold: Bold = Bold.OFF,
     val secondBold: Bold = Bold.OFF,
     val headerLapAvgBar: Boolean = true,
-)
+    val zoneLook: ZoneLook = ZoneLook.BAR,
+    val zoneNumber: Boolean = true,
+    val averageBar: Boolean = false,
+    val over1000: Boolean = false,
+    val lastZones: Boolean = true,
+    val barOneColour: Boolean? = null,
+) {
+    /**
+     * Whether a bar has the colour of the rider's zone all over: as picked ([barOneColour]), else
+     * in the Karoo's zone colours alone. In shades of one colour each zone has its own.
+     */
+    val barInOneColour: Boolean get() = barOneColour ?: (zoneColours == ZoneColours.KAROO)
+}
 
 /**
  * The style settings one field has of its own ([FieldConfig.style], KE-199, and
- * [SpecialConfig.style], KE-209): every field of [StyleSettings], nullable. `null` follows the
+ * [SpecialConfig.style], KE-209): every setting of [StyleSettings], nullable. `null` follows the
  * style of all Blends. `OwnStyle` makes one from the rider's changes, `withOwn` lays it over the
  * style, and the codec stores it under the same key names as [StyleSettings]: a new field goes into
  * all three.
@@ -189,6 +234,12 @@ data class StylePatch(
     val mainBold: Bold? = null,
     val secondBold: Bold? = null,
     val headerLapAvgBar: Boolean? = null,
+    val zoneLook: ZoneLook? = null,
+    val zoneNumber: Boolean? = null,
+    val averageBar: Boolean? = null,
+    val over1000: Boolean? = null,
+    val lastZones: Boolean? = null,
+    val barOneColour: Boolean? = null,
 )
 
 /**
@@ -210,7 +261,8 @@ enum class Bold(val step: Int) { OFF(0), PLUS_1(1), PLUS_2(2), PLUS_3(3) }
  *
  * [animateExamples] is shown inverted as Settings › Accessibility › Static Home image (KE-94: the
  * stored key stays): `false` keeps Home's rider still. [reduceAnimation] is
- * Settings › Accessibility › Reduce animation: page motion and Welcome's float stand still.
+ * Settings › Accessibility › Reduce animation: page motion, Welcome's float and the
+ * moving examples stand still.
  *
  * [controlCenterCards] is Settings › Control Center › Show in Control Center: Doppio posts its
  * cards there while it is on, and it is off until the rider turns it on. [cardColour] is

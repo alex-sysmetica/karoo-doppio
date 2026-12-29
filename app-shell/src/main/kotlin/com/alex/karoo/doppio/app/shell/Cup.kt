@@ -1,21 +1,21 @@
 package com.alex.karoo.doppio.app.shell
 
 import com.alex.karoo.doppio.app.core.field.FieldShot
-import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.isEmpty
 import com.alex.karoo.doppio.app.core.model.known
 import com.alex.karoo.doppio.app.core.model.pours
 import com.alex.karoo.doppio.app.core.model.withCard
+import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.core.store.Editor
 
 /**
  * The pair of values a page shows and changes: a Blend's, or one card's of a specialty field
- * (KE-201). House blends, the value pickers and On tap serve both.
+ * (KE-201). House blends, the value pickers and On tap serve both. A specialty field of one value
+ * has the pair of its first card alone (KE-206).
  */
 internal sealed interface Cup {
     /** The pair as [ui] holds it. */
@@ -27,8 +27,11 @@ internal sealed interface Cup {
     /** Its field alone with samples, or `null` where it has none to show yet. */
     fun shot(ctx: BuildCtx): FieldShot?
 
-    /** What its field shows of [detail] in [layout] (KE-202): there may be no room for both. */
-    fun shows(detail: ZoneDetail, layout: Layout): ZoneDetail
+    /**
+     * Whether its field has room for the icon of Ring the bell. A Trio's cards have none: their
+     * numbers fill them (KE-201).
+     */
+    fun hasBell(ui: UiState): Boolean
 
     /** The page [screen] for the same pair. */
     fun route(screen: ScreenId, role: PickRole? = null): Route
@@ -44,7 +47,7 @@ internal sealed interface Cup {
             return Samples.ofSlot(ctx, slot)
         }
 
-        override fun shows(detail: ZoneDetail, layout: Layout) = detail.on(layout)
+        override fun hasBell(ui: UiState) = true
 
         override fun route(screen: ScreenId, role: PickRole?) = Route(screen, slot, role)
     }
@@ -56,11 +59,13 @@ internal sealed interface Cup {
             editor.special(slot) { it.withCard(card, f) }
 
         override fun shot(ctx: BuildCtx): FieldShot? {
-            if (!ctx.ui.specials[slot.n - 1].pours(ctx.catalogue)) return null
-            return Samples.ofSpecial(ctx, slot).copy(card = card)
+            val config = ctx.ui.specials[slot.n - 1]
+            if (!config.pours(ctx.catalogue)) return null
+            val field = Samples.ofSpecial(ctx, slot)
+            return if (config.zoneKind == null) field.copy(card = card) else field
         }
 
-        override fun shows(detail: ZoneDetail, layout: Layout) = detail.onCard()
+        override fun hasBell(ui: UiState) = ui.specials[slot.n - 1].zoneKind != null
 
         override fun route(screen: ScreenId, role: PickRole?) =
             Route(screen, role = role, special = slot, card = card)

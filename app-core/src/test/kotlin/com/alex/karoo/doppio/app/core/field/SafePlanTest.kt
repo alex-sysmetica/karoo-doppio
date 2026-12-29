@@ -147,7 +147,7 @@ class SafePlanTest {
         line = Line.ABOVE,
         longNames = LongNames.WRAP,
         mainSize = MainSize.SAME,
-        zoneMeter = true,
+        zoneBar = false,
         dataIcons = true,
         lapAvgBar = false,
     )

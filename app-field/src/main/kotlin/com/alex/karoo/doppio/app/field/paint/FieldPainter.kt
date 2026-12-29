@@ -134,15 +134,22 @@ class FieldPainter(fonts: FontBook, icons: IconPaths) {
             textSize = size.f
         }
 
-    /** A filled rectangle with round corners, its colour's alpha times the op's. */
+    /**
+     * A filled rectangle with round corners, its colour's alpha times the op's. [DrawOp.Box.upTo]
+     * cuts it on the right, at a whole px, where a clip is as sharp as an edge. The other three
+     * sides are cut a px outside the box, so their soft edges stay.
+     */
     private fun box(canvas: Canvas, op: DrawOp.Box, argb: Int) {
         val paint = fill(argb, op.alpha)
+        val save = canvas.save()
+        op.upTo?.let { canvas.clipRect((op.l - 1).f, (op.t - 1).f, it.f, (op.b + 1).f) }
         rect.set(op.l.f, op.t.f, op.r.f, op.b.f)
         if (op.radius > 0.0) {
             canvas.drawRoundRect(rect, op.radius.f, op.radius.f, paint)
         } else {
             canvas.drawRect(rect, paint)
         }
+        canvas.restoreToCount(save)
     }
 
     /** A closed polygon, filled non-zero. */

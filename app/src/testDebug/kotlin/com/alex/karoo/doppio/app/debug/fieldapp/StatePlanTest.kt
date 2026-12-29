@@ -7,10 +7,12 @@ import com.alex.karoo.doppio.app.core.field.MainText
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
+import com.alex.karoo.doppio.app.core.model.ZoneFields
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.Reading
 import com.alex.karoo.doppio.app.core.values.Why
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -77,6 +79,29 @@ class StatePlanTest {
         val missing = StatePlan.content(slot, none, ctx)
         assertTrue((missing as FieldContent.Values).second is Second.Missing)
         assertTrue(missing.main is MainText.Text)
+    }
+
+    /** Heart rate and Power (KE-206): a side without a number has no place in the zones either. */
+    @Test
+    fun aPairOfASpecialtyFieldIsDrawnAsThatField() {
+        fun values(pick: SlotPick, special: Boolean = true) =
+            StatePlan.content(slot, pick, ctx, special = special) as FieldContent.Values
+        for (main in ZoneFields.POWERS + ValueIds.HEART_RATE) {
+            val heart = main == ValueIds.HEART_RATE
+            val pick = SlotPick(main, if (heart) ValueIds.AVERAGE_HR else ValueIds.AVERAGE_POWER)
+            val bar = checkNotNull(values(pick).bar)
+            assertEquals(if (heart) 5 else 7, bar.of)
+            assertNotNull(bar.now)
+            assertNotNull(bar.average)
+            assertNull(values(pick, special = false).bar)
+            val stopped = values(pick.copy(mainState = MainState.DATA_STOPS))
+            assertTrue(stopped.main is MainText.Words)
+            assertEquals(bar.copy(now = null), stopped.bar)
+            val without = values(pick.copy(secondState = SecondState.NEVER_HAD_ONE))
+            assertEquals(bar.copy(average = null), without.bar)
+        }
+        assertNull(values(SlotPick(live, kept)).bar)
+        assertNull(StatePlan.specialOf(SlotPick(ValueIds.HEART_RATE, ValueIds.HR_ZONE)))
     }
 
     @Test

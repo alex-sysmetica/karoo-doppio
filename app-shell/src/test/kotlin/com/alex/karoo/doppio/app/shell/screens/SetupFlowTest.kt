@@ -390,18 +390,20 @@ class SetupFlowTest {
         ((content as FieldContent.Values).main as MainText.Text).text
 
     /**
-     * Zones builds its strip as the bold strips (KE-105): the box 12 px from the screen's edges,
-     * its name 12 px in from the box; its switches show no On / Off word; and the page ends above
-     * the pills.
+     * Zones builds its two strips as the bold strips (KE-105): the box 12 px from the screen's
+     * edges, its name 12 px in from the box; its switches show no On / Off word; and the page ends
+     * above the pills.
      */
     @Test
-    fun zonesStripStands12PxFromTheEdgesAndItsSwitchesHaveNoWord() {
+    fun zonesStripsStand12PxFromTheEdgesAndItsSwitchesHaveNoWord() {
         val (frame, _) = frame(ScreenId.SETUP_ZONES, BASELINE)
-        val strip = frame.elements.single { it.id == ElementId("seg-zc") }
-        assertEquals(RectPx(12.0, strip.rect.y, 456.0, strip.rect.h), strip.rect)
-        val name = frame.elements.single { it.id == ElementId("l-zc") }
-        assertEquals(24.0, name.rect.x, 0.0)
-        assertEquals(strip.rect.y - 6, name.rect.y + name.rect.h, 0.0)
+        for (key in listOf("zc", "zl")) {
+            val strip = frame.elements.single { it.id == ElementId("seg-$key") }
+            assertEquals(RectPx(12.0, strip.rect.y, 456.0, strip.rect.h), strip.rect)
+            val name = frame.elements.single { it.id == ElementId("l-$key") }
+            assertEquals(24.0, name.rect.x, 0.0)
+            assertEquals(strip.rect.y - 6, name.rect.y + name.rect.h, 0.0)
+        }
         val switches = frame.elements.filterIsInstance<Row>().filter { it.kind == RowKind.SWITCH }
         assertTrue(switches.isNotEmpty())
         assertTrue(switches.all { it.toggleWord.isNullOrEmpty() })

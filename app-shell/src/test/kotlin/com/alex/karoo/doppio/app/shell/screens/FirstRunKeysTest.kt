@@ -251,7 +251,7 @@ class FirstRunKeysTest {
     }
 
     private object Probe : FieldProbe {
-        override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
+        override fun chipWidth(word: String, of: Int, sizePx: Int): Double =
             word.length * sizePx * 0.55 + of * 2
 
         override fun shownName(

@@ -9,7 +9,6 @@ import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.values.FieldAssembler
 import com.alex.karoo.doppio.app.core.values.Why
 
@@ -45,7 +44,8 @@ data class SlotPick(
  * [guidesOnBoard]: a Guides switch also beside the board's buttons, for use while a picker is
  * open in place of the panel. [darkScreen]: this app's own page dark whatever the board's
  * [theme], for a dark room; Off, the page follows the board. [blendStatus]: a stripe on each
- * House blends tile, whether its icons are in place, whatever [guides] says.
+ * House blends tile, whether its icons are in place, whatever [guides] says. [special]: the pairs
+ * of the specialty fields Heart rate and Power are drawn as those fields (KE-206).
  */
 data class ViewSettings(
     val rows: PageRows = PageRows.FOUR,
@@ -60,6 +60,7 @@ data class ViewSettings(
     val guidesOnBoard: Boolean = false,
     val darkScreen: Boolean = false,
     val blendStatus: Boolean = true,
+    val special: Boolean = false,
 ) {
     companion object {
         /** The zooms offered: each Karoo pixel shown as a square this many screen pixels wide. */
@@ -129,7 +130,6 @@ data class IconsView(
  * code's model with the contract's defaults ([StyleSettings]). [fill] is the value of the fill
  * "One value, every state", `null` for the focused slot's main. Bold main value and Bold second
  * value are the style's ([StyleSettings.mainBold], [StyleSettings.secondBold]).
- * [zoneDetail]: what every field's zone shows beside its number (`FieldConfig.zoneDetail`).
  * [icons]: what the Icons page shows.
  */
 data class FieldAppState(
@@ -142,7 +142,6 @@ data class FieldAppState(
     val focus: Int = 0,
     val page: Page = Page.FIELDS,
     val fill: ValueId? = null,
-    val zoneDetail: ZoneDetail = ZoneDetail.NONE,
     val icons: IconsView = IconsView(),
 ) {
     val focused: SlotPick get() = slots[focus.coerceIn(0, slots.size - 1)]
@@ -154,7 +153,7 @@ data class FieldAppState(
      * The field style the engine gets. Header's second value always stands on the right: the
      * engine has no other side, as left alignment is dropped and will not be supported (KE-114).
      */
-    fun fieldStyle(): FieldStyle = FieldAssembler.style(style, app, detail = zoneDetail)
+    fun fieldStyle(): FieldStyle = FieldAssembler.style(style, app)
 
     fun palette(): PaletteSpec = FieldAssembler.palette(style, view.theme)
 

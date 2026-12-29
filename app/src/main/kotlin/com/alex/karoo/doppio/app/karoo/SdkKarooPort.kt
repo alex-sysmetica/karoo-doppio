@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.values.StreamSample
 import com.alex.karoo.doppio.app.core.values.UnitPrefs
 import com.alex.karoo.doppio.app.core.values.UnitSystem
 import com.alex.karoo.doppio.app.core.values.ZoneCounts
+import com.alex.karoo.doppio.app.core.values.ZoneLimits
 import com.alex.karoo.doppio.app.ride.RideLog
 import io.hammerhead.karooext.KarooSystemService
 import io.hammerhead.karooext.aidl.IKarooSystem
@@ -154,6 +155,10 @@ internal fun UserProfile.toSnapshot() = ProfileSnapshot(
         elevation = preferredUnit.elevation.toSystem(),
     ),
     zones = ZoneCounts(hr = heartRateZones.size, power = powerZones.size),
+    limits = ZoneLimits(
+        hr = heartRateZones.map { it.min..it.max },
+        power = powerZones.map { it.min..it.max },
+    ),
 )
 
 private fun UserProfile.PreferredUnit.UnitType.toSystem(): UnitSystem = when (this) {

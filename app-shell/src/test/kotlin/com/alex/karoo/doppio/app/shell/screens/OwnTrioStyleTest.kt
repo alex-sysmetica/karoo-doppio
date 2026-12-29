@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
@@ -106,7 +107,7 @@ class OwnTrioStyleTest {
         val rows = page.settings()
         assertEquals(listOf("rCard0", "rCard1", "rCard2", "rStyle", "rTap"), rows.take(5))
         val row = page["rStyle"] as Row
-        assertEquals(listOf("Same as all fields"), row.sub)
+        assertEquals(listOf("Default style"), row.sub)
         assertNull(row.tag)
         assertEquals(Outcome(go = Route(ScreenId.STYLE, special = PLACE)), page.press("rStyle"))
     }
@@ -133,7 +134,9 @@ class OwnTrioStyleTest {
             val page = Page(shared = StyleSettings(layout = layout))
             assertEquals(
                 "$layout",
-                listOf("rCol", "hl", "sl", "ss", "sf", "bm", "bs", "zc", "zt"), page.settings(),
+                listOf("rCol", "hl", "sl", "ss", "sf", "bm", "bs", "zl", "zn", "zc") +
+                    listOf("lz", "bc", "zt"),
+                page.settings(),
             )
             assertEquals(StopId("rCol"), page.frame.start)
         }
@@ -142,9 +145,12 @@ class OwnTrioStyleTest {
         assertEquals(listOf("rCol", "bm", "lb"), Page(listOf(cadence, lap, cadence)).settings())
         // The number of a zone's chip has a font and a weight of its own.
         assertEquals(
-            listOf("rCol", "hl", "sl", "ss", "bm", "zc", "zt"),
+            listOf("rCol", "hl", "sl", "ss", "bm", "zl", "zn", "zc", "lz", "bc", "zt"),
             Page(listOf(heart, cadence, power)).settings(),
         )
+        // One look for all its cards, and without a bar no number to switch off (KE-206).
+        val text = Page(shared = StyleSettings(zoneLook = ZoneLook.TENTHS)).settings()
+        assertEquals(listOf("zl", "zc", "zt"), text.filter { it.startsWith("z") })
     }
 
     @Test
@@ -157,13 +163,19 @@ class OwnTrioStyleTest {
         assertTrue(spoken, "Trio 1" in spoken && "Speed · Heart rate · Cadence" in spoken)
     }
 
-    /** The zones of all its cards have their examples. */
+    /** The zones of all its cards have their examples: as bars three stand for both kinds. */
     @Test
     fun theZonesAreThoseOfItsCards() {
-        fun kinds(vararg cards: FieldConfig) =
-            (Page(cards.toList())["zx"] as ZoneRows).rows.map { it.kind }
+        fun rows(look: ZoneLook, vararg cards: FieldConfig) =
+            (Page(cards.toList(), shared = StyleSettings(zoneLook = look))["zx"] as ZoneRows).rows
+        fun kinds(vararg cards: FieldConfig) = rows(ZoneLook.TEXT, *cards).map { it.kind }
+        fun bars(vararg cards: FieldConfig) =
+            rows(ZoneLook.BAR, *cards).single().let { row -> row.kind to row.bars.map { it.now.n } }
         assertEquals(listOf(ZoneKind.HR), kinds(speed, heart, cadence))
         assertEquals(listOf(ZoneKind.HR, ZoneKind.POWER), kinds(power, speed, heart))
+        assertEquals(ZoneKind.HR to (1..5).toList(), bars(speed, heart, cadence))
+        assertEquals(ZoneKind.POWER to (1..7).toList(), bars(power, speed, cadence))
+        assertEquals(ZoneKind.HR to listOf(1, 3, 5), bars(power, speed, heart))
     }
 
     /** The whole field stands on the paper as large as on its own page, clear of the edges. */
@@ -188,7 +200,8 @@ class OwnTrioStyleTest {
         val page = Page(listOf(cadence, lap, heart))
         fun card(id: String) = (page[id] as FieldOptionCard).fields.single().card
         for (id in listOf("hl-0", "hl-1", "sl-0", "sl-1")) assertEquals(id, 1, card(id))
-        for (id in listOf("zc-0", "zc-2", "zt-0")) assertEquals(id, 2, card(id))
+        val zones = listOf("zl-0", "zl-2", "zn-0", "zn-1", "zc-0", "zc-2", "zt-0")
+        for (id in zones) assertEquals(id, 2, card(id))
         for (id in listOf("lb-0", "lb-1")) assertEquals(id, 1, card(id))
     }
 
@@ -273,17 +286,32 @@ class OwnTrioStyleTest {
         assertEquals(Highlight.SECONDARY, page.onTop().palette.highlight)
     }
 
-    /** The button at the end gives the shared style back, and is there only for one of its own. */
+    /** The first row gives the shared style back, and is there only for one of its own. */
     @Test
-    fun theWayBackIsAtTheEnd() {
+    fun theWayBackIsOnTop() {
         assertTrue("shared" !in Page().settings())
         val page = Page(own = StylePatch(colour = ColourIds.CHERRY))
-        assertEquals("shared", page.settings().last())
+        assertEquals(listOf("shared", "save", "rCol"), page.settings().take(3))
         val said = Said(StringIds.SAID_SHARED_STYLE)
         val back = Outcome(focus = StopId("rCol"), scroll = 0, say = said)
         assertEquals(back, page.press("shared"))
         assertNull(page.config.style)
         page.assertOnlyThisTrioChanged()
+    }
+
+    /** The second row gives its style to all Blends, but not that it is laid out as Header. */
+    @Test
+    fun itsStyleCanBecomeThatOfAllBlends() {
+        val page = Page(own = StylePatch(colour = ColourIds.CHERRY, secondaryLine = Line.ABOVE))
+        val before = page.onTop()
+        val layout = page.editor.ui.style.layout
+        val said = Said(StringIds.SAID_STYLE_SAVED)
+        assertEquals(Outcome(focus = StopId("rCol"), scroll = 0, say = said), page.press("save"))
+        assertNull(page.config.style)
+        val shared = page.editor.ui.style
+        assertEquals(ColourIds.CHERRY to Line.ABOVE, shared.colour to shared.secondaryLine)
+        assertEquals(layout, shared.layout)
+        assertEquals(before, page.onTop())
     }
 
     /** The pages of its cards show the Trio's own style too, and Clear takes it along. */
@@ -308,7 +336,7 @@ class OwnTrioStyleTest {
         assertEquals(SpecialConfig(), page.config)
     }
 
-    /** A saved page whose field is gone draws the empty cup, and gives it no number. */
+    /** A saved page whose field is gone draws the empty cup, under the name of its place. */
     @Test
     fun thePageOfAnEmptyPlaceOpens() {
         val page = Page()
@@ -316,7 +344,7 @@ class OwnTrioStyleTest {
         page.editor.special(PLACE) { SpecialConfig() }
         assertNull(page.onTop().content)
         val title = page.frame.elements.filterIsInstance<TitleBar>().single().text
-        assertEquals("TRIO · STYLE", title)
+        assertEquals("SPECIALTY 1 · STYLE", title)
         assertEquals(listOf("rCol", "bm"), page.settings())
     }
 
@@ -325,7 +353,7 @@ class OwnTrioStyleTest {
     }
 
     private object Probe : FieldProbe {
-        override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
+        override fun chipWidth(word: String, of: Int, sizePx: Int): Double =
             word.length * sizePx * .5
 
         override fun shownName(

@@ -11,16 +11,8 @@ import com.alex.karoo.doppio.ui.kit.Dims
 
 // The list blocks: each adds its items to a Column at the column's y, and each item's stop.
 
-/**
- * One item of a block: its element and its stop. [stop] `null`: the item is no stop. [under]: what
- * a [chipPicker] adds to the page right after the item, such as the settings of the option that is
- * picked; the other blocks do not read it.
- */
-data class PickerItem<C>(
-    val element: Element,
-    val stop: Stop<C>?,
-    val under: ((Column<C>) -> Unit)? = null,
-)
+/** One item of a block: its element and its stop. [stop] `null`: the item is no stop. */
+data class PickerItem<C>(val element: Element, val stop: Stop<C>?)
 
 /**
  * Adds one row per item, [gap] apart, and each item's stop.

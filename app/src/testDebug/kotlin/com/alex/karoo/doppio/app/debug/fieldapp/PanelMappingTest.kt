@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.debug.fieldapp
 
+import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Line
 import com.alex.karoo.doppio.app.core.field.LongNames
@@ -10,10 +11,10 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondaryRules
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.Bold
 import com.alex.karoo.doppio.app.core.model.StyleSettings
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
 import com.alex.karoo.doppio.app.core.values.Why
 import org.junit.Assert.assertEquals
@@ -82,10 +83,31 @@ class PanelMappingTest {
         assertFalse(off.fieldStyle().lapAvgBar)
         assertFalse(off.style.headerLapAvgBar)
         assertFalse(off.style.lapAvgBar)
-        assertFalse(fresh.fieldStyle().zoneMeter)
-        assertTrue(set("Zone detail", "Meter").fieldStyle().zoneMeter)
-        assertEquals(ZoneDetail.BOTH, set("Zone detail", "Both", header).zoneDetail)
-        assertFalse(set("Zone detail", "Tenths").fieldStyle().zoneMeter)
+        assertTrue(fresh.fieldStyle().zoneBar)
+        assertEquals(ZoneLook.TEXT, set("Zone look", "Text").style.zoneLook)
+        val tenths = set("Zone look", "Tenths")
+        assertFalse(tenths.fieldStyle().zoneBar)
+        assertTrue(set("Zone look", "Zone bar", tenths).fieldStyle().zoneBar)
+        assertFalse(set("Zone number", "Off").style.zoneNumber)
+        assertFalse(row("Zone number").shown(tenths))
+        // The first field is heart rate with its average: a specialty field shows it too (KE-206).
+        assertTrue(row("Heart rate, Power").shown(fresh))
+        assertFalse(row("Average bar").shown(fresh))
+        val special = set("Heart rate, Power", "Specialty field", tenths)
+        assertTrue(special.view.special)
+        assertTrue(row("Zone number").shown(special))
+        assertTrue(row("Average bar").shown(special))
+        assertTrue(set("Average bar", "On", special).fieldStyle().averageBar)
+        assertFalse("of Power alone", row("Over 1000 W").shown(special))
+        val watts = special.copy(slots = listOf(SlotPick(ValueIds.POWER, ValueIds.AVERAGE_POWER)))
+        assertTrue(row("Over 1000 W").shown(watts))
+        assertTrue(set("Over 1000 W", "Often", watts).fieldStyle().over1000)
+        assertFalse(set("Colour of numbers", "Black").palette().lastZones)
+        assertTrue(set("Bar colour", "Your zone").fieldStyle().barOneColour)
+        assertFalse(row("Bar colour").shown(tenths))
+        assertFalse(row("Over 1000 W").shown(set("Secondary", "Header", watts)))
+        val speed = fresh.copy(slots = listOf(SlotPick(ValueIds.SPEED, ValueIds.AVERAGE_SPEED)))
+        assertFalse(row("Heart rate, Power").shown(speed))
         val secondary = set("Highlight", "Secondary")
         val muted = set("Main name and icon", "Muted", secondary).palette().mainTone
         assertEquals(MainTone.MUTED, muted)

@@ -10,6 +10,7 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.TapIconColour
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.i18n.StringTables
 import com.alex.karoo.doppio.app.core.model.Bold
@@ -23,13 +24,13 @@ import com.alex.karoo.doppio.app.core.model.NightMode
 import com.alex.karoo.doppio.app.core.model.PickRole
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialId
 import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.Specials
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.core.model.gen.LanguageTableGen
 import com.alex.karoo.doppio.app.core.model.withCard
 import com.alex.karoo.doppio.app.shell.Route
@@ -118,7 +119,9 @@ object RecordPlan {
                 style = StylePatch(layout = Layout.HEADER, colour = ColourId("cherry")),
             ),
             filledFields[1].copy(style = StylePatch(colour = ColourId("cobalt"))),
-            filledFields[2].copy(style = StylePatch(zoneColours = ZoneColours.ONE)),
+            filledFields[2].copy(
+                style = StylePatch(zoneColours = ZoneColours.ONE, zoneLook = ZoneLook.TENTHS),
+            ),
             FieldConfig(
                 ValueId("doppio:AUTO_CLIMB_LEFT"), ValueId("doppio:AUTO_TIME_TO_SUN"),
                 style = StylePatch(highlight = Highlight.SECONDARY),
@@ -127,18 +130,16 @@ object RecordPlan {
         ) + filledFields.drop(5),
     )
 
-    /** Blend 1 with a zone and [detail] beside its number (KE-202), every field in [layout]. */
-    private fun zoneDetail(detail: ZoneDetail, layout: Layout, zone: String): UiState = filled.copy(
-        fields = listOf(
-            FieldConfig(ValueId("HEART_RATE"), ValueId(zone), zoneDetail = detail),
-        ) + filledFields.drop(1),
-        style = filled.style.copy(layout = layout),
+    /** Blend 1 with a zone, every field in [layout] and with a zone that looks so (KE-206). */
+    private fun zoneLook(look: ZoneLook, layout: Layout, zone: String): UiState = filled.copy(
+        fields = listOf(FieldConfig(ValueId("HEART_RATE"), ValueId(zone))) + filledFields.drop(1),
+        style = filled.style.copy(layout = layout, zoneLook = look),
     )
 
     /**
      * `trio`: two specialty fields with an empty place between them. The first is one of single
-     * and paired cards with a zone and its bars, the second has long names, in a smaller text, a
-     * zone with its tenths, and rings.
+     * and paired cards with a zone, the second has long names, in a smaller text, a zone too, and
+     * rings.
      */
     private val trio: UiState = filled.copy(
         specials = listOf(
@@ -146,9 +147,7 @@ object RecordPlan {
                 SpecialIds.TRIO,
                 listOf(
                     FieldConfig(ValueId("SPEED"), ValueId("AVERAGE_SPEED")),
-                    FieldConfig(
-                        ValueId("HEART_RATE"), ValueId("HR_ZONE"), zoneDetail = ZoneDetail.METER,
-                    ),
+                    FieldConfig(ValueId("HEART_RATE"), ValueId("HR_ZONE")),
                     FieldConfig(ValueId("CADENCE")),
                 ),
             ),
@@ -158,10 +157,7 @@ object RecordPlan {
                 listOf(
                     FieldConfig(ValueId("ELEVATION_REMAINING"), ValueId("ELEVATION_GAIN"))
                         .ringing(),
-                    FieldConfig(
-                        ValueId("SMOOTHED_3S_AVERAGE_POWER"), ValueId("POWER_ZONE"),
-                        zoneDetail = ZoneDetail.TENTHS,
-                    ),
+                    FieldConfig(ValueId("SMOOTHED_3S_AVERAGE_POWER"), ValueId("POWER_ZONE")),
                     FieldConfig(ValueId("DISTANCE"), ValueId("DISTANCE_TO_DESTINATION")),
                 ),
                 names = CardNames.SMALLER,
@@ -182,7 +178,9 @@ object RecordPlan {
                         secondaryLine = Line.ABOVE,
                     ),
                 )
-                2 -> special.copy(style = StylePatch(zoneColours = ZoneColours.ONE)).withCard(2) {
+                2 -> special.copy(
+                    style = StylePatch(zoneColours = ZoneColours.ONE, zoneLook = ZoneLook.TENTHS),
+                ).withCard(2) {
                     FieldConfig(
                         ValueId("doppio:AUTO_CLIMB_LEFT"), ValueId("doppio:AUTO_TIME_TO_SUN"),
                     )
@@ -191,6 +189,33 @@ object RecordPlan {
             }
         },
     )
+
+    /**
+     * `zone_fields`: Heart rate, whose tap rings and shows its bell, Power, an empty place, and
+     * Power again on the power of now with a style of its own, in the other layout (KE-206).
+     */
+    private val zoneFields: UiState = filled.copy(
+        specials = listOf(
+            zoneField(SpecialIds.HEART_RATE, "HEART_RATE", "AVERAGE_HR") { it.ringing() },
+            zoneField(SpecialIds.POWER, "SMOOTHED_3S_AVERAGE_POWER", "AVERAGE_POWER"),
+            SpecialConfig(),
+            zoneField(SpecialIds.POWER, "POWER", "AVERAGE_POWER").copy(
+                style = StylePatch(
+                    layout = Layout.HEADER, colour = ColourId("cobalt"), zoneNumber = false,
+                    averageBar = true,
+                ),
+            ),
+        ).let { it + fresh.specials.drop(it.size) },
+    )
+
+    /** A specialty field of the value [main], its average and its zones, its tap as [f] sets it. */
+    private fun zoneField(
+        kind: SpecialId,
+        main: String,
+        average: String,
+        f: (FieldConfig) -> FieldConfig = { it },
+    ): SpecialConfig =
+        SpecialConfig(kind).withCard(0) { f(FieldConfig(ValueId(main), ValueId(average))) }
 
     private fun only(vararg ids: ScreenId) = Screens.Only(ids.toList())
 
@@ -287,17 +312,16 @@ object RecordPlan {
                 ScreenId.PICK_VALUE,
             ),
         ),
-        // A zone and what stands beside its number (KE-202): four choices in Header, three in
-        // Baseline
+        // The two looks of a zone that no new rider has (KE-206), one per layout
         State(
-            "zone_both",
-            zoneDetail(ZoneDetail.BOTH, Layout.HEADER, "HR_ZONE"),
-            only(ScreenId.FIELD, ScreenId.PICK_VALUE),
+            "zone_text",
+            zoneLook(ZoneLook.TEXT, Layout.HEADER, "HR_ZONE"),
+            Screens.Only(listOf(ScreenId.STYLE, ScreenId.SETUP_ZONES) + FIELD_SCREENS),
         ),
         State(
             "zone_tenths",
-            zoneDetail(ZoneDetail.TENTHS, Layout.BASELINE, "POWER_ZONE"),
-            only(ScreenId.FIELD, ScreenId.PICK_VALUE),
+            zoneLook(ZoneLook.TENTHS, Layout.BASELINE, "POWER_ZONE"),
+            Screens.Only(listOf(ScreenId.STYLE, ScreenId.SETUP_ZONES) + FIELD_SCREENS),
         ),
         State(
             "folded",
@@ -322,6 +346,21 @@ object RecordPlan {
                 ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.STYLE, ScreenId.COLOUR,
                 ScreenId.BLENDS,
             ),
+        ),
+        // Heart rate and Power (KE-206): their pages, their own styles and the pages under those
+        State(
+            ZONE_FIELDS,
+            zoneFields,
+            only(
+                ScreenId.HOME, ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.STYLE,
+                ScreenId.PRESETS, ScreenId.COLOUR, ScreenId.ON_TAP,
+            ),
+        ),
+        // The bar without its number, and with the average's bar
+        State(
+            "zone_bare",
+            style { it.copy(zoneNumber = false, averageBar = true) },
+            only(ScreenId.STYLE, ScreenId.SETUP_ZONES),
         ),
         State(
             "news",
@@ -427,10 +466,12 @@ object RecordPlan {
             filled.copy(
                 app = filled.app.copy(nightMode = NightMode.DARK),
                 state = filled.state.copy(nightAsked = true),
+                specials = zoneFields.specials,
             ),
             only(
                 ScreenId.HOME, ScreenId.SETTINGS, ScreenId.FIELDS, ScreenId.STYLE,
-                ScreenId.NIGHT, ScreenId.NIGHT_NEW, ScreenId.NIGHT_SET, ScreenId.HOME_RIDER,
+                ScreenId.SPECIALS, ScreenId.SPECIAL, ScreenId.NIGHT, ScreenId.NIGHT_NEW,
+                ScreenId.NIGHT_SET, ScreenId.HOME_RIDER,
             ),
         ),
         // Asked how Doppio talks before: Light or dark app? goes on to Home (KE-176)
@@ -471,10 +512,10 @@ object RecordPlan {
     /**
      * The routes a state opens a screen with: Blend 1 and its main value, but every kind of
      * Blend and both roles in `filled`, and both roles with the field names in English, in
-     * Header, whose icons are its own, beside an auto-switch value, whose sides are taken, and with
-     * a zone, whose detail is on the second value's page. In `own_style` the style pages are those
-     * of its five Blends, not of all fields. In `trio` the same pages are those of the middle card
-     * of a specialty field, and in `trio_style` the style pages those of its two fields.
+     * Header, whose icons are its own, and beside an auto-switch value, whose sides are taken. In
+     * `own_style` the style pages are those of its five Blends, not of all fields. In `trio` the
+     * same pages are those of the middle card of a specialty field, and in `trio_style` the style
+     * pages those of its two fields. In `zone_fields` they are those of its three.
      */
     fun routes(state: String, screen: ScreenId): List<Route> {
         val first = SpecialSlot(1)
@@ -499,6 +540,17 @@ object RecordPlan {
                 ScreenId.SPECIAL, ScreenId.STYLE -> return both.map { Route(screen, special = it) }
                 ScreenId.COLOUR -> return listOf(Route(screen, special = first))
                 ScreenId.BLENDS -> return listOf(Route(screen, special = first, card = 1))
+                else -> Unit
+            }
+        }
+        if (state == ZONE_FIELDS) {
+            when (screen) {
+                ScreenId.SPECIAL -> return (1..4).map { Route(screen, special = SpecialSlot(it)) }
+                ScreenId.STYLE, ScreenId.PRESETS, ScreenId.COLOUR ->
+                    return listOf(1, 2, 4).map { Route(screen, special = SpecialSlot(it)) }
+                ScreenId.ON_TAP -> return listOf(1, 2).map {
+                    Route(screen, special = SpecialSlot(it), card = 0)
+                }
                 else -> Unit
             }
         }
@@ -527,8 +579,10 @@ object RecordPlan {
 
     private const val TRIO_STYLE = "trio_style"
 
+    private const val ZONE_FIELDS = "zone_fields"
+
     private val BOTH_ROLES = setOf(
-        "filled", "fields_en", "header_bar_off", "auto", "auto_filter", "zone_both", "zone_tenths",
+        "filled", "fields_en", "header_bar_off", "auto", "auto_filter",
     )
 
     /** `home__fresh`, `field-2__filled`, `pickValue-1-second__filled`, `specialCard-1-0__trio`. */
@@ -739,11 +793,18 @@ object RecordPlan {
                 listOf(select, tap("shared"), down, back),
             ScreenId.FIELD,
         ),
+        // The same with the row under it: the style of the Blend becomes that of all (KE-206)
+        Walk(
+            "save_style", false, "filled", Route(ScreenId.FIELD, Slot(1)),
+            times(3, down) + listOf(select, down, select, down, down, select, back, back) +
+                listOf(select, tap("save"), down, back),
+            ScreenId.FIELD,
+        ),
         // From an empty place: ● pours a Trio and the page becomes its own, ● on its left card, on
         // that card's main value, and back page by page
         Walk(
             "trio", true, "fresh", Route(ScreenId.SPECIALS),
-            listOf(down, select, down, select, select, down, select, back, back, back),
+            listOf(down, select, select, select, down, select, back, back, back),
             ScreenId.SPECIALS,
         ),
         // A Trio's Style row (KE-209), as own_style
@@ -752,6 +813,26 @@ object RecordPlan {
             times(4, down) + listOf(select, select, down, select, back, back) +
                 listOf(select, tap("shared"), down, back),
             ScreenId.SPECIAL,
+        ),
+        // Heart rate from an empty place (KE-206): past the Trio's card, ● makes its page, whose
+        // Clear goes back to the list; opened again, the place asks
+        Walk(
+            "heart_rate", true, "fresh", Route(ScreenId.SPECIALS),
+            listOf(down, select, down, select) + times(9, down) + listOf(select, select, back),
+            ScreenId.SPECIALS,
+        ),
+        // Power, the third card: ● lands on its strip, goes in and picks the power of now; then
+        // its Style and back, Average bar off on its own page, and back to the list
+        Walk(
+            "power", false, "fresh", Route(ScreenId.SPECIALS),
+            listOf(down, select, down, down, select, select, up, select, down, select, back) +
+                listOf(tap("ab"), up, up, select, down, back),
+            ScreenId.SPECIALS,
+        ),
+        // Zone look in the setup: a new look keeps the ring, the one picked goes on to Next
+        Walk(
+            "zone_look", true, "fresh", Route(ScreenId.SETUP_ZONES),
+            times(5, down) + listOf(select, select), ScreenId.SETUP_ZONES,
         ),
         Walk(
             "card_colour", true, "fresh", Route(ScreenId.SETTINGS),

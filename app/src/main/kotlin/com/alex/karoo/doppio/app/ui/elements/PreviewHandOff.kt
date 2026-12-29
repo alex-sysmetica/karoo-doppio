@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.ui.elements
 
+import com.alex.karoo.doppio.app.core.field.BarShot
 import com.alex.karoo.doppio.app.core.field.ChipShot
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldShot
@@ -86,6 +87,7 @@ private val Shot.theme: Theme
     get() = when (this) {
         is FieldShot -> palette.theme
         is ChipShot -> palette.theme
+        is BarShot -> palette.theme
     }
 
 /**
@@ -112,7 +114,7 @@ internal fun skeletonOf(shot: FieldShot): FieldSkeleton.Card {
 /**
  * Whether [shot] on [card] has a skeleton while it is being planned: a field with a plan, on its
  * card, in the cell the skeleton is drawn for: the preview cell, or a specialty field's. The
- * empty cup needs no plan, and a zone chip has no card.
+ * empty cup needs no plan, and a zone's chip or bar has no card.
  */
 internal fun standsIn(shot: Shot, card: CardLook): Boolean {
     if (card != CardLook.CARD || shot !is FieldShot) return false

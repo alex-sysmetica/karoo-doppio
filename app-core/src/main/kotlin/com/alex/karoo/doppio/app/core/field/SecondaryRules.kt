@@ -86,6 +86,18 @@ interface SecondaryRules {
      */
     val leastStep: Int
 
+    /**
+     * Header: the widest a zone bar gets, in px (KE-206). It goes from the second value's icon to
+     * the cell's ink edge where that is closer.
+     */
+    val barMost: Int
+
+    /**
+     * Header: the rules under which a main of one digit stands in the same field. Its size, the
+     * largest there is, is what a zone bar's line follows, whatever the main is now (KE-206).
+     */
+    val ofOneDigit: SecondaryRules get() = this
+
     companion object {
         /** The rider's rules, −3 … 3 ([SecondarySize]). */
         val CURRENT: SecondaryRules = Current
@@ -107,10 +119,19 @@ interface SecondaryRules {
         /**
          * [rules] with a second value [by] steps smaller, and the main at the rider's own step. It
          * takes [most] of its native size at most: a main that makes room for the header would
-         * grow into what a smaller second value or a lower name leaves.
+         * grow into what a smaller second value or a lower name leaves. [bar]: [barMost], where
+         * the rules allow no less. [oneDigit]: what [most] is for a main of one digit
+         * ([ofOneDigit]).
          */
-        fun smaller(rules: SecondaryRules, by: Int, most: Double = 1.0): SecondaryRules =
-            if (by == 0 && most >= 1.0) rules else Smaller(rules, by, most)
+        fun smaller(
+            rules: SecondaryRules,
+            by: Int,
+            most: Double = 1.0,
+            bar: Int = rules.barMost,
+            oneDigit: Double = most,
+        ): SecondaryRules =
+            if (by == 0 && most >= 1.0 && bar >= rules.barMost) rules
+            else Smaller(rules, by, most, minOf(bar, rules.barMost), oneDigit)
     }
 
     private data class InCard(
@@ -125,7 +146,11 @@ interface SecondaryRules {
         private val rules: SecondaryRules,
         private val by: Int,
         private val most: Double,
+        override val barMost: Int,
+        private val oneDigit: Double,
     ) : SecondaryRules by rules {
+        override val ofOneDigit: SecondaryRules get() = copy(most = oneDigit)
+
         override fun second(step: Int, s0: Int, sMax: Int): Int = rules.second(step - by, s0, sMax)
 
         override fun mainShare(step: Int): Double = minOf(rules.mainShare(step), most)
@@ -221,6 +246,8 @@ interface SecondaryRules {
         override val foot: String = "0"
 
         override val leastStep: Int = 0
+
+        override val barMost: Int = 300
     }
 }
 

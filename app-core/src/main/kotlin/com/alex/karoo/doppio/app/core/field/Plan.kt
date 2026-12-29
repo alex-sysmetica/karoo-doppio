@@ -71,7 +71,9 @@ data class PlacedCard(
  *   `com.alex.karoo.doppio.app.core.field.Line`. [DrawOp.Line.outline] is the stroke that
  *   makes a chip's bold heavier. [DrawOp.Line.turnDeg] turns it about its own origin, clockwise
  *   on screen.
- * - [Box.alpha] below 1 dims a box (the meter bars above the current zone).
+ * - [Box.alpha] below 1 dims a box.
+ * - [Box.upTo] paints a box left of that x alone, a whole px, its round corners as they are: how
+ *   far the rider is through a zone. `null`: the whole box.
  * - [Icon] is the icon [Icon.id] in a square of [Icon.box] px with its top-left corner at
  *   ([Icon.x], [Icon.y]).
  * - A `when` over `DrawOp` exists only in `:app-field`. Other modules compare plans as data.
@@ -107,6 +109,7 @@ sealed interface DrawOp {
         val radius: Double,
         val role: ColourRole,
         val alpha: Double = 1.0,
+        val upTo: Double? = null,
     ) : DrawOp
 
     /** The compact slash, and the slanted shapes of a [RowSign]. */
@@ -186,7 +189,30 @@ sealed interface ColourRole {
     data class ZoneRim(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
 
     data class ZoneInk(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
+
+    /** A zone bar (KE-206): what is still to come of the rider's zone. */
+    data class ZoneRest(val n: Int, val of: Int, val kind: ZoneKind) : ColourRole
+
+    /** A zone above the rider's in a bar, and every zone while there is no number. */
+    data object ZoneOff : ColourRole
+
+    /** The line under a zone bar, up to the average: grey under both Highlights. */
+    data object ZoneAverage : ColourRole
+
+    /** [role] on its way in or out, [percent] of it there ([ZoneBar.through]). */
+    data class Faded(val role: ColourRole, val percent: Int) : ColourRole {
+        init {
+            require(percent in 1..99) { "Faded: $percent %" }
+        }
+    }
 }
+
+/** Whether the role is of a zone, on a chip or in a bar. */
+internal val ColourRole.isZone: Boolean
+    get() = this is ColourRole.ZoneFill || this is ColourRole.ZoneRim ||
+        this is ColourRole.ZoneInk || this is ColourRole.ZoneRest ||
+        this == ColourRole.ZoneOff || this == ColourRole.ZoneAverage ||
+        this is ColourRole.Faded && role.isZone
 
 /**
  * What a role resolves to. Only [Solid] exists in 1.0.0; a gradient case is reserved. Readers

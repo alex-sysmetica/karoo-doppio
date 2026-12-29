@@ -25,7 +25,7 @@ object Blends { const val COUNT = 15 }
 object Specials {
     const val COUNT = 5
 
-    /** The cards of a [SpecialIds.TRIO]. */
+    /** The cards of a [SpecialIds.TRIO], and of every stored place: other kinds fill the first. */
     const val CARDS = 3
 }
 
@@ -37,7 +37,13 @@ object SpecialIds {
     /** Three cards in one full-width field: side by side, or one under the other in a high one. */
     val TRIO = SpecialId("trio")
 
-    val OFFERED: List<SpecialId> = listOf(TRIO)
+    /** The heart rate, its average and a bar of the rider's zones (KE-206). */
+    val HEART_RATE = SpecialId("heart_rate")
+
+    /** The same of the power, over as long a time as the rider picks. */
+    val POWER = SpecialId("power")
+
+    val OFFERED: List<SpecialId> = listOf(TRIO, HEART_RATE, POWER)
 }
 
 /** An app text. The lookup is `Strings[id]`. */

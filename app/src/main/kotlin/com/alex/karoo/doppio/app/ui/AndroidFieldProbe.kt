@@ -17,9 +17,9 @@ class AndroidFieldProbe(private val engine: FieldEngine) : FieldProbe {
      * The width of zone 1's chip. Every chip of [of] zones is as wide: the chip makes room for the
      * widest digit, whatever the zone's number and kind.
      */
-    override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double {
+    override fun chipWidth(word: String, of: Int, sizePx: Int): Double {
         val zone = Second.Zone(1, of, ZoneKind.HR, word, icon = null, live = true)
-        return engine.zoneChip(zone, sizePx, meter).w.toDouble()
+        return engine.zoneChip(zone, sizePx).w.toDouble()
     }
 
     /**

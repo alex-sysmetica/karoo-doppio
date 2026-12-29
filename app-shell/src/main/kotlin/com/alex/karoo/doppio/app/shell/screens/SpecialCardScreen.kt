@@ -5,6 +5,7 @@ import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Cup
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.SpecialSizes
+import com.alex.karoo.doppio.app.shell.Specialty
 import com.alex.karoo.doppio.app.shell.Trio
 import com.alex.karoo.doppio.app.shell.blocks.PairShown
 import com.alex.karoo.doppio.app.shell.blocks.WIDE_BAND_H
@@ -28,7 +29,7 @@ object SpecialCardScreen : Screen<BuildCtx> {
         val slot = requireNotNull(ctx.route.special) { "The screen specialCard needs a place" }
         val card = requireNotNull(ctx.route.card) { "The screen specialCard needs a card" }
         val side = Trio.SIDES[card]
-        val title = ctx.t.format(StringIds.JOIN_DOT, Trio.name(ctx, slot), ctx.t[side.short])
+        val title = ctx.t.format(StringIds.JOIN_DOT, Specialty.name(ctx, slot), ctx.t[side.short])
         return menuPage(ctx, ctx.texts.upper(title), top = Dims.BAR_H, exit = ctx.root) {
             val pair = PairShown(ctx, Cup.Card(slot, card))
             val shot = Samples.ofSpecial(ctx, slot, focus = card)

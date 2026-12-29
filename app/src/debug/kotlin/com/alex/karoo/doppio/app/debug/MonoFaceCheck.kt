@@ -51,6 +51,7 @@ internal object MonoFaceCheck {
         StringIds.BADGE_NEW,
         StringIds.COMING_IN_A_LATER_UPDATE,
         StringIds.EMPTY_CUP,
+        StringIds.SPECIALTY_CUP,
     )
 
     fun run(fonts: FontBook): List<String> {

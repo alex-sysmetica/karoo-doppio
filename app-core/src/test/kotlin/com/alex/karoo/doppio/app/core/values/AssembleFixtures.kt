@@ -8,6 +8,7 @@ import com.alex.karoo.doppio.app.core.catalogue.gen.HouseBlendTableGen
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueTableGen
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.i18n.FieldNames
 import com.alex.karoo.doppio.app.core.i18n.Strings
 import com.alex.karoo.doppio.app.core.model.AppSettings
@@ -55,7 +56,14 @@ internal fun assembleCtx(
     names: FieldNames = TestNames,
     strings: Strings = TestStrings,
     catalogue: Catalogue = shipped,
-) = AssembleCtx(units, zones, names, strings, catalogue, AppSettings(), clock24h, zone)
+    limits: ZoneLimits? = LIMITS,
+) = AssembleCtx(units, zones, names, strings, catalogue, AppSettings(), clock24h, zone, limits)
+
+/** Made-up limits of five and seven zones. */
+internal val LIMITS = ZoneLimits(
+    hr = listOf(0..119, 120..149, 150..164, 165..179, 180..199),
+    power = listOf(0..149, 150..199, 200..249, 250..299, 300..349, 350..449, 450..649),
+)
 
 internal fun row(id: ValueId): ValueDef = checkNotNull(shipped.byId(id)) { "no row ${id.value}" }
 
@@ -65,8 +73,13 @@ internal fun contentOf(
     second: Reading? = null,
     ctx: AssembleCtx = assembleCtx(),
     unit: PairUnit = PairUnit(),
+    look: ZoneLook = ZoneLook.TEXT,
 ): FieldContent.Values =
-    FieldAssembler.content(slot, config, main, second, ctx, unit = unit) as FieldContent.Values
+    FieldAssembler.content(slot, config, main, second, ctx, unit = unit, look = look)
+        as FieldContent.Values
 
-internal fun sampleOf(config: FieldConfig, ctx: AssembleCtx = assembleCtx()): FieldContent.Values =
-    FieldAssembler.sample(slot, config, ctx) as FieldContent.Values
+internal fun sampleOf(
+    config: FieldConfig,
+    ctx: AssembleCtx = assembleCtx(),
+    look: ZoneLook = ZoneLook.TEXT,
+): FieldContent.Values = FieldAssembler.sample(slot, config, ctx, look) as FieldContent.Values

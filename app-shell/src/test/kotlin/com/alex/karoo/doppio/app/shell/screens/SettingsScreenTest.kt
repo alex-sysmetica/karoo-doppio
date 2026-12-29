@@ -622,7 +622,7 @@ internal object SettingsAndTextPages {
 
     /** The settings and text pages draw no field. */
     private object NoProbe : FieldProbe {
-        override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
+        override fun chipWidth(word: String, of: Int, sizePx: Int): Double =
             error("no field on this page")
 
         override fun shownName(

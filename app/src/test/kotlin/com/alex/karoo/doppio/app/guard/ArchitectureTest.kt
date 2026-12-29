@@ -336,6 +336,7 @@ class ArchitectureTest {
             "UnitPrefs",
             "UnitSystem",
             "ZoneCounts",
+            "ZoneLimits",
             "NavKind",
         )
 

@@ -131,7 +131,7 @@ internal object ScreenCompare {
     private val AS_WRITTEN: Set<String> = LineWriter.TEXT_TYPES.values.toSet() +
         setOf("bar", "ver", "link.pill", "link", "tape", "callout", "step", "sw", "opt", "switch")
     private val PILLS = setOf("pillb", "pillok", "pillok.pill-ground")
-    private val ROWS = setOf("row", "switch.srow", "sect")
+    private val ROWS = setOf("row", "row.action", "switch.srow", "sect")
     private val CARDS = setOf("news", "hint")
 
     /**

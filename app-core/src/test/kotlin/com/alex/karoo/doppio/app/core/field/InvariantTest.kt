@@ -145,7 +145,7 @@ class InvariantTest {
                     is DrawOp.Icon -> true
                     is DrawOp.Line -> op.face == Face.LABEL && op.text != words
                     is DrawOp.Glyph -> inHeader && op.role == ColourRole.Secondary
-                    is DrawOp.Box -> inHeader && op.role is ColourRole.ZoneRim
+                    is DrawOp.Box -> inHeader && op.role.isZone
                     else -> false
                 }
             }

@@ -160,7 +160,7 @@ class OptionLook(val w: Int, val h: Int, val maxScale: Double) {
         /** A field in the cell of every preview, at 70 % at most. */
         val PREVIEW = OptionLook(PreviewCell.W, PreviewCell.H, 0.7)
 
-        /** One card of a specialty field, 140 px wide. */
+        /** One card of a Trio, 140 px wide. */
         val CARD = OptionLook(SpecialCell.CARD_W, SpecialCell.H, 140.0 / SpecialCell.CARD_W)
     }
 }

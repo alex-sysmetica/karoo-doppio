@@ -322,9 +322,10 @@ data class Row(
 
 /**
  * [NAV]: a row with a chevron that opens a screen. [SWITCH]: a row with the toggle. [SECTION]: a
- * foldable section header, or a plain band. [STATIC]: a greyed row that is not a stop.
+ * foldable section header, or a plain band. [STATIC]: a greyed row that is not a stop. [ACTION]: a
+ * row that does something at once and stays on the page: as [NAV], without the chevron.
  */
-enum class RowKind { NAV, SWITCH, SECTION, STATIC }
+enum class RowKind { NAV, SWITCH, SECTION, STATIC, ACTION }
 
 /**
  * The toggle in a box, outside a list. [title]: its lines, already split at the box's text

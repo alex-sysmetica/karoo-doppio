@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.ui.elements
 
+import com.alex.karoo.doppio.app.core.field.BarShot
 import com.alex.karoo.doppio.app.core.field.ChipShot
 import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.FieldName
@@ -20,6 +21,7 @@ import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.field.view.CardLook
@@ -228,10 +230,11 @@ class PreviewHandOffTest {
         val chip = ChipShot(
             Second.Zone(3, 7, ZoneKind.POWER, "Z", icon = null, live = true),
             sizePx = 30,
-            meter = true,
             palette = PALETTE,
         )
         assertFalse("a zone chip has no card", standsIn(chip, CardLook.CARD))
+        val bar = BarShot(ZoneKind.POWER, ZoneSpot(6, 6), 7, w = 432, h = 32, FIELD.style, PALETTE)
+        assertFalse("nor has a zone bar", standsIn(bar, CardLook.CARD))
     }
 
     /** Requests answered by hand; a [kept] frame answers at once, as the previews' cache does. */
@@ -300,6 +303,7 @@ class PreviewHandOffTest {
             ZoneColours.SHADES,
             ZoneTint.ALWAYS_COLOUR,
             MainTone.DEFAULT,
+            lastZones = true,
         )
         val STYLE = FieldStyle(
             layout = Layout.HEADER,
@@ -308,7 +312,7 @@ class PreviewHandOffTest {
             line = Line.BELOW,
             longNames = LongNames.SHORTEN,
             mainSize = MainSize.SAME,
-            zoneMeter = true,
+            zoneBar = true,
             dataIcons = true,
             lapAvgBar = false,
         )

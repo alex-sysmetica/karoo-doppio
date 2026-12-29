@@ -12,10 +12,13 @@ import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.pours
+import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
+import com.alex.karoo.doppio.app.shell.FieldLoop
 import com.alex.karoo.doppio.app.shell.Samples
 import com.alex.karoo.doppio.app.shell.SpecialSizes
+import com.alex.karoo.doppio.app.shell.Specialty
 import com.alex.karoo.doppio.app.shell.Trio
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Panel
@@ -26,9 +29,9 @@ import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * One example field [shot] on a band of drafting paper across the screen, the panel [id], 150 px
- * high, for a whole specialty field [WIDE_BAND_H]: Style's example over its strips, On tap's field
- * with its bell. No stop; [spoken] is what it says. The column moves down by the band and
- * [gapAfter].
+ * high, for a full-width field [WIDE_BAND_H]: Style's example over its strips, On tap's field with
+ * its bell. No stop; [spoken] is what it says, [loop] the field on a ride. The column moves down by
+ * the band and [gapAfter].
  */
 internal fun exampleBand(
     col: Column<BuildCtx>,
@@ -36,15 +39,16 @@ internal fun exampleBand(
     shot: FieldShot,
     spoken: String,
     gapAfter: Int,
+    loop: FieldLoop? = null,
 ) {
-    val wide = shot.content is FieldContent.Cards && shot.card == null
+    val wide = shot.cellKey == SpecialCell.KEY && shot.card == null
     val h = if (wide) WIDE_BAND_H else BAND_H
     val panel = RectPx(0.0, col.y, Dims.SCREEN_W.toDouble(), h)
     col.put(
         Panel(
             id = ElementId(id),
             rect = panel,
-            inner = centred(id, panel, shot),
+            inner = centred(id, panel, shot).copy(loop = loop?.at(shot.cellKey)),
             spoken = Speak.image(spoken),
         ),
     )
@@ -53,11 +57,11 @@ internal fun exampleBand(
 
 /**
  * The field [shot] at [Dims.EXAMPLE_SCALE], centred on the [paper]: the inner element of the
- * panel [id]. One card of a specialty field ([FieldShot.card]) is as high as a Blend's field, and
- * the whole field is as large as on its own page.
+ * panel [id]. One card of a Trio ([FieldShot.card]) is as high as a Blend's field, and a
+ * full-width field is as large as a Trio on its own page.
  */
 internal fun centred(id: String, paper: RectPx, shot: FieldShot): Field {
-    val row = shot.content is FieldContent.Cards
+    val row = shot.cellKey == SpecialCell.KEY
     val card = shot.card != null
     val scale = when {
         card -> PreviewCell.H * Dims.EXAMPLE_SCALE / SpecialCell.H
@@ -103,7 +107,8 @@ internal fun exampleLabel(
         mainName,
         mainText,
         ctx.valueNames[second.name],
-        sampleOf(values.second),
+        // A zone bar shows how far through the zone the rider is, and no number for it.
+        sampleOf(values.second, tenths = !shot.style.zoneBar),
     )
 }
 
@@ -118,15 +123,18 @@ internal fun exampleLabel(ctx: BuildCtx, shot: FieldShot, config: FieldConfig): 
     )
 
 /**
- * The spoken text of the specialty field [slot]: its name and the names of its main values, or the
- * empty cup.
+ * The spoken text of the specialty field [slot]: a Trio's name and the names of its main values, a
+ * field of one value as a Blend of that value and its average, or the empty cup.
  */
 internal fun exampleLabel(ctx: BuildCtx, slot: SpecialSlot): String {
     val config = ctx.ui.specials[slot.n - 1]
     if (!config.pours(ctx.catalogue)) return ctx.t[StringIds.FIELD_EXAMPLE_EMPTY_LABEL]
+    if (config.zoneKind != null) {
+        return exampleLabel(ctx, Samples.ofSpecial(ctx, slot), config.cards.first())
+    }
     return ctx.t.format(
         StringIds.FIELD_EXAMPLE_SINGLE_LABEL,
-        Trio.name(ctx, slot),
+        Specialty.name(ctx, slot),
         Trio.values(ctx, config),
     )
 }
@@ -143,10 +151,16 @@ internal fun ownExample(ctx: BuildCtx): OwnExample? {
     }
 }
 
-/** What a second value shows, as the design says it: a zone as `Z` and its number, `Z2.9`. */
-private fun sampleOf(second: Second?): String = when (second) {
+/**
+ * What a second value shows, as the design says it: a zone as `Z` and its number, `Z2.9` where the
+ * field shows [tenths].
+ */
+private fun sampleOf(second: Second?, tenths: Boolean): String = when (second) {
     is Second.Text -> second.text
-    is Second.Zone -> "$ZONE_MARK${second.n}${second.tenth?.let { ".$it" }.orEmpty()}"
+    is Second.Zone -> {
+        val tenth = second.tenth?.takeIf { tenths }?.let { ".$it" }.orEmpty()
+        "$ZONE_MARK${second.n}$tenth"
+    }
     else -> ""
 }
 
@@ -158,7 +172,7 @@ internal const val EXAMPLE_FIELD = "style_ex-sec"
 
 private const val BAND_H = 150.0
 
-/** Of a specialty field, 421 × 130, with as much paper over and under it as beside it. */
+/** Of a Trio, 421 × 130, with as much paper over and under it as beside it. */
 internal const val WIDE_BAND_H = 188.0
 
 /** How the design writes a zone sample: `Z3` for zone 3. */

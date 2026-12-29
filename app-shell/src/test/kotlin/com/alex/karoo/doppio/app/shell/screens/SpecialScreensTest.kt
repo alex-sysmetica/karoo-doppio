@@ -6,6 +6,7 @@ import com.alex.karoo.doppio.app.core.field.FieldName
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.LongNames
+import com.alex.karoo.doppio.app.core.field.PreviewCell
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
 import com.alex.karoo.doppio.app.core.model.CardNames
@@ -48,6 +49,7 @@ import com.alex.karoo.doppio.ui.TextMeasure
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.TitleBar
 import com.alex.karoo.doppio.ui.ViewState
+import com.alex.karoo.doppio.ui.kit.Dims
 import com.alex.karoo.doppio.ui.kit.Heights
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -103,7 +105,7 @@ class SpecialScreensTest {
 
     // The list.
 
-    /** An empty place looks as an empty Blend does on Fields, with its own number. */
+    /** An empty place looks as an empty Blend does on Fields, with its own number and cup. */
     @Test
     fun anEmptyPlaceLooksAsAnEmptyBlend() {
         val list = Route(ScreenId.SPECIALS)
@@ -114,7 +116,9 @@ class SpecialScreensTest {
         val cups = blends.elements.filterIsInstance<FieldCard>()
         assertEquals((0 until Specials.COUNT).map { "s$it" }, places.map { it.id.id })
         places.zip(cups) { place, cup ->
-            val same = place.copy(id = cup.id, rect = cup.rect, sub = cup.sub)
+            assertEquals("Specialty cup", place.field.emptyWords)
+            val field = place.field.copy(emptyWords = cup.field.emptyWords)
+            val same = place.copy(id = cup.id, rect = cup.rect, sub = cup.sub, field = field)
             assertEquals(cup, same)
             assertEquals(cup.rect.h, place.rect.h, 0.0)
         }
@@ -155,7 +159,7 @@ class SpecialScreensTest {
         val editor = FakeEditor(empty)
         val asks = build(editor, place(4))
         assertEquals("SPECIALTY 4", title(asks))
-        assertEquals(listOf("k-trio"), asks.stops.map { it.id.id })
+        assertEquals(KINDS, asks.stops.map { it.id.id })
         val picked = Outcome(focus = StopId("rCard0"), scroll = 0)
         assertEquals(picked, press(editor, place(4), "k-trio"))
         val made = editor.ui.specials[3]
@@ -192,7 +196,7 @@ class SpecialScreensTest {
         val dial = trio.specials.first().copy(kind = SpecialId("dial"))
         val editor = FakeEditor(trio)
         editor.special(first) { dial }
-        assertEquals(listOf("k-trio"), build(editor, place(1)).stops.map { it.id.id })
+        assertEquals(KINDS, build(editor, place(1)).stops.map { it.id.id })
         assertEquals(dial, editor.ui.specials.first())
     }
 
@@ -273,17 +277,16 @@ class SpecialScreensTest {
         }
     }
 
-    /** After Clear the page asks again, with the ring on its first field; the others stay. */
+    /** Clear empties the place alone and goes back to the list; opened again, the page asks. */
     @Test
-    fun clearEmptiesThePlaceAndAsksAgain() {
+    fun clearEmptiesThePlaceAndGoesBack() {
         val editor = FakeEditor(trio)
         val cleared = press(editor, place(1), "clear")
-        assertEquals(StopId("k-trio"), cleared?.focus)
-        assertEquals(0, cleared?.scroll)
-        assertNull("it stays on the page", cleared?.go)
+        assertEquals(1, cleared?.pop)
+        assertNull(cleared?.go)
         assertEquals(SpecialConfig(), editor.ui.specials[0])
         assertEquals(trio.specials.drop(1), editor.ui.specials.drop(1))
-        assertEquals(listOf("k-trio"), build(editor, place(1)).stops.map { it.id.id })
+        assertEquals(KINDS, build(editor, place(1)).stops.map { it.id.id })
     }
 
     // A card's page and the pages it opens.
@@ -410,6 +413,11 @@ class SpecialScreensTest {
             assertEquals(height, card.rect.h, 0.0)
             assertEquals(cards[0].rect.h + Heights.tags(tags.size), card.rect.h, 1.0)
         }
+        // At the scale of every other card's field, with the chevron beside it (KE-206).
+        val scale = FieldCard.LIST_PREVIEW_W.toDouble() / PreviewCell.W
+        assertEquals(scale, WideFieldCard.SCALE, 0.002)
+        val beside = Dims.LIST_W - 2 * Dims.LIST_PAD - 12 - 16
+        assertTrue(WideFieldCard.FIELD_W <= beside)
         val said = frame.stops.take(fields.size).map { it.spoken.label }
         assertTrue(said[3], said[3].endsWith("Auto-switch, Custom style"))
         assertFalse(said[0], "Auto-switch" in said[0] || "Custom style" in said[0])
@@ -439,7 +447,7 @@ class SpecialScreensTest {
     }
 
     private object Probe : FieldProbe {
-        override fun chipWidth(word: String, of: Int, sizePx: Int, meter: Boolean): Double =
+        override fun chipWidth(word: String, of: Int, sizePx: Int): Double =
             word.length * sizePx * .5
 
         override fun shownName(
@@ -454,5 +462,8 @@ class SpecialScreensTest {
 
     private companion object {
         val EN = Lang("en")
+
+        /** The fields an empty place offers, the Trio first (KE-206). */
+        val KINDS = listOf("k-trio", "k-heart_rate", "k-power")
     }
 }

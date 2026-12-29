@@ -4,14 +4,16 @@ import com.alex.karoo.doppio.app.core.catalogue.GroupDef
 import com.alex.karoo.doppio.app.core.catalogue.HouseBlend
 import com.alex.karoo.doppio.app.core.catalogue.gen.GroupIds
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
+import com.alex.karoo.doppio.app.core.field.FieldContent
 import com.alex.karoo.doppio.app.core.field.Layout
+import com.alex.karoo.doppio.app.core.field.Second
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.Slot
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.TapId
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.FieldCard
@@ -213,23 +215,27 @@ class BlendsScreenTest {
         assertEquals(start.fields.drop(1), editor.ui.fields.drop(1))
     }
 
-    /** A house blend with a zone starts with the zone's number alone (KE-202). */
+    /** The zone on a card looks as in the style the pick will have (KE-206): that of the Blend. */
     @Test
-    fun aHouseBlendWithAZoneStartsWithNoZoneDetail() {
+    fun aZoneOnACardHasTheLookOfTheBlendsStyle() {
         val line = ScreenFixtures.line(en, "blends-1__fresh")
-        val before = FieldConfig(
-            ValueIds.HEART_RATE, ValueIds.POWER_ZONE, zoneDetail = ZoneDetail.BOTH,
-        )
-        val editor = FakeEditor(
-            line.ui.copy(fields = listOf(before) + line.ui.fields.drop(1)),
-        )
-        val ctx = line.ctx(editor)
-        val zones = ctx.catalogue.blends.withIndex()
-            .filter { (_, blend) -> blend.second in setOf(ValueIds.HR_ZONE, ValueIds.POWER_ZONE) }
-        assertTrue(zones.isNotEmpty())
-        val (k, blend) = zones.first()
-        BlendsScreen.build(ctx).stops.single { it.id.id == "b$k" }.press(ctx)
-        assertEquals(FieldConfig(blend.main, blend.second), editor.ui.fields[0])
+        for (all in ZoneLook.entries) for (own in ZoneLook.entries) {
+            val ui = line.ui.copy(
+                fields = listOf(FieldConfig(style = StylePatch(zoneLook = own))) +
+                    line.ui.fields.drop(1),
+                style = line.ui.style.copy(zoneLook = all),
+            )
+            val shots = BlendsScreen.build(line.ctx(FakeEditor(ui))).elements
+                .filterIsInstance<FieldCard>().map { it.field }
+            val zones = shots.mapNotNull { shot ->
+                ((shot.content as FieldContent.Values).second as? Second.Zone)?.let { shot to it }
+            }
+            assertTrue(zones.isNotEmpty())
+            for ((shot, zone) in zones) {
+                assertEquals(own != ZoneLook.TEXT, zone.tenth != null)
+                assertEquals(own == ZoneLook.BAR, shot.style.zoneBar)
+            }
+        }
     }
 
     /** A pour writes the Blend of the route and no other. */

@@ -158,7 +158,7 @@ class GalleryActivity : Activity() {
             )
             val chip = case.chip
             val plan = if (chip != null) {
-                engine.zoneChip(chip.zone, chip.sizePx, chip.meter)
+                engine.zoneChip(chip.zone, chip.sizePx)
             } else {
                 val cell = engine.cell(spec.cellKey)
                 engine.plan(FieldSpec(cell, spec.content, spec.style, spec.env))

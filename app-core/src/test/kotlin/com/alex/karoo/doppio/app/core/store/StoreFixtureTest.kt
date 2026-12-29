@@ -10,21 +10,25 @@ import com.alex.karoo.doppio.app.core.field.MainTone
 import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.AppSettings
 import com.alex.karoo.doppio.app.core.model.AppState
 import com.alex.karoo.doppio.app.core.model.Blends
 import com.alex.karoo.doppio.app.core.model.Bold
+import com.alex.karoo.doppio.app.core.model.CardNames
 import com.alex.karoo.doppio.app.core.model.ColourDef
 import com.alex.karoo.doppio.app.core.model.ColourId
 import com.alex.karoo.doppio.app.core.model.ColourTable
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.Lang
+import com.alex.karoo.doppio.app.core.model.NightMode
+import com.alex.karoo.doppio.app.core.model.SpecialConfig
+import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.ValueId
-import com.alex.karoo.doppio.app.core.model.ZoneDetail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
@@ -41,6 +45,9 @@ import org.junit.Test
  * member per stored key, a number for an Int and a string for a String. The string is the stored
  * text itself, escaped, not a nested object, so a fixture can hold any text a file can hold.
  * A released fixture is never edited: a step writes to a copy in memory.
+ *
+ * The steps of every one end in schema 7, so each style has a Zone look (KE-206): Text in the
+ * fixtures without a zone.
  */
 class StoreFixtureTest {
     @Test
@@ -80,6 +87,7 @@ class StoreFixtureTest {
                 zoneColours = ZoneColours.KAROO,
                 zoneTint = ZoneTint.FOLLOW_HIGHLIGHT,
                 lapAvgBar = true,
+                zoneLook = ZoneLook.TEXT,
             ),
             read.snapshot.style,
         )
@@ -127,6 +135,7 @@ class StoreFixtureTest {
                 // The record holds Same for all and Default, no longer the defaults (KE-105).
                 mainSize = MainSize.SAME,
                 mainTone = MainTone.DEFAULT,
+                zoneLook = ZoneLook.TEXT,
             ),
             read.snapshot.style,
         )
@@ -165,6 +174,7 @@ class StoreFixtureTest {
                 lapAvgBar = true,
                 mainBold = Bold.PLUS_1,
                 headerLapAvgBar = false,
+                zoneLook = ZoneLook.TEXT,
             ),
             read.snapshot.style,
         )
@@ -208,6 +218,7 @@ class StoreFixtureTest {
                 layout = Layout.HEADER,
                 secondaryFont = SecondaryFont.NARROW,
                 colour = ColourId("forest"),
+                zoneLook = ZoneLook.TEXT,
             ),
             read.snapshot.style,
         )
@@ -222,12 +233,12 @@ class StoreFixtureTest {
     }
 
     /**
-     * Schema 5 with Zone meter off for all Blends and on in the style of two of them, which the
-     * step from 5 to 6 turns into the Zone detail of each Blend with a zone (KE-202). Every other
+     * Schema 5 with Zone meter off for all Blends and on in the style of two of them. Off is Text
+     * for all Blends now, and the one of the two with a zone keeps its bar (KE-206). Every other
      * key is as it was.
      */
     @Test
-    fun schemaFiveDecodesWithAZoneDetailPerBlend() {
+    fun schemaFiveDecodesWithTheLookItsZonesHad() {
         val kv = Fixture(5)
         assertEquals(5, kv.int("schema"))
         Migrations.run(5, kv)
@@ -238,7 +249,7 @@ class StoreFixtureTest {
                 FieldConfig(ValueId("HEART_RATE"), ValueId("HR_ZONE")),
                 FieldConfig(
                     ValueId("POWER"), ValueId("POWER_ZONE"),
-                    zoneDetail = ZoneDetail.METER, style = StylePatch(layout = Layout.HEADER),
+                    style = StylePatch(layout = Layout.HEADER, zoneLook = ZoneLook.BAR),
                 ),
                 FieldConfig(ValueId("SPEED"), ValueId("CADENCE")),
                 FieldConfig(
@@ -250,7 +261,9 @@ class StoreFixtureTest {
             read.snapshot.fields,
         )
         assertEquals(
-            StyleSettings(colour = ColourId("forest"), lapAvgBar = true),
+            StyleSettings(
+                colour = ColourId("forest"), lapAvgBar = true, zoneLook = ZoneLook.TEXT,
+            ),
             read.snapshot.style,
         )
         assertEquals(AppSettings(language = Lang("uk")), read.snapshot.app)
@@ -261,7 +274,97 @@ class StoreFixtureTest {
         for (key in listOf("style", "field.2", "field.3")) {
             assertFalse(key, "zoneMeter" in checkNotNull(kv.string(key)))
         }
+        assertEquals(emptyList<String>(), kv.textsWith("zoneDetail"))
     }
+
+    /**
+     * Schema 6, which stored what stood beside each zone in its Blend and in each card of a Trio
+     * (KE-202). Three fields have the bar, two have the number alone and one has tenths: the bar is
+     * every Blend's, and the other three keep theirs as their own, beside what was their own
+     * already (KE-206). A Trio has the look of its first card with a zone. Tenths beside a cadence
+     * were never drawn and are gone. Every other key is as it was.
+     */
+    @Test
+    fun schemaSixDecodesWithAZoneLook() {
+        val kv = Fixture(6)
+        assertEquals(6, kv.int("schema"))
+        Migrations.run(6, kv)
+        val read = SettingsCodec(Colours).read(kv)
+        assertEquals(emptyList<String>(), read.corrupt)
+        assertEquals(
+            StyleSettings(
+                colour = ColourId("forest"), lapAvgBar = true, zoneLook = ZoneLook.BAR,
+            ),
+            read.snapshot.style,
+        )
+        assertEquals(
+            listOf(
+                FieldConfig(ValueId("HEART_RATE"), ValueId("HR_ZONE")),
+                FieldConfig(
+                    ValueId("SMOOTHED_3S_AVERAGE_POWER"), ValueId("POWER_ZONE"),
+                    style = StylePatch(layout = Layout.HEADER),
+                ),
+                FieldConfig(
+                    ValueId("SPEED"), ValueId("HR_ZONE"),
+                    style = StylePatch(colour = ColourId("karoo"), zoneLook = ZoneLook.TEXT),
+                ),
+                FieldConfig(ValueId("SPEED"), ValueId("CADENCE")),
+            ) + List(7) { FieldConfig() } +
+                FieldConfig(
+                    ValueId("CADENCE"), ValueId("HR_ZONE"),
+                    style = StylePatch(zoneLook = ZoneLook.TEXT),
+                ) + List(Blends.COUNT - 12) { FieldConfig() },
+            read.snapshot.fields,
+        )
+        assertEquals(
+            listOf(
+                SpecialConfig(
+                    SpecialIds.TRIO,
+                    listOf(
+                        FieldConfig(
+                            ValueId("SPEED"), ValueId("AVERAGE_SPEED"),
+                            tap = TapIds.RING_BELL, bellVolume = 3,
+                        ),
+                        FieldConfig(ValueId("HEART_RATE"), ValueId("HR_ZONE")),
+                        FieldConfig(ValueId("POWER"), ValueId("POWER_ZONE")),
+                    ),
+                    names = CardNames.SMALLER,
+                    style = StylePatch(zoneLook = ZoneLook.TENTHS),
+                ),
+                SpecialConfig(
+                    SpecialIds.TRIO,
+                    listOf("SPEED", "CADENCE", "POWER").map { FieldConfig(ValueId(it)) },
+                    style = StylePatch(colour = ColourId("karoo")),
+                ),
+                SpecialConfig(),
+                SpecialConfig(
+                    SpecialIds.TRIO,
+                    listOf(
+                        FieldConfig(ValueId("POWER"), ValueId("POWER_ZONE")),
+                        FieldConfig(ValueId("SPEED")),
+                        FieldConfig(ValueId("CADENCE")),
+                    ),
+                ),
+                SpecialConfig(),
+            ),
+            read.snapshot.specials,
+        )
+        assertEquals(
+            AppSettings(language = Lang("uk"), nightMode = NightMode.DARK), read.snapshot.app,
+        )
+        assertEquals(
+            AppState(
+                introDone = true, seenOnRide = true, whatsNewSeen = "1.0.0", kitSeen = true,
+                voiceAsked = true, nightAsked = true,
+            ),
+            read.snapshot.state,
+        )
+        assertEquals(emptyList<String>(), kv.textsWith("zoneDetail"))
+    }
+
+    /** The keys whose text holds [word]. */
+    private fun KeyValue.textsWith(word: String): List<String> =
+        keys().filter { word in string(it).orEmpty() }
 
     private class Fixture(schema: Int) : KeyValue {
         private val values = Json.parseToJsonElement(

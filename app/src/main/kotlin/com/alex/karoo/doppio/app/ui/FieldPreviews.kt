@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.ui
 
 import android.os.SystemClock
 import com.alex.karoo.doppio.app.core.field.Align
+import com.alex.karoo.doppio.app.core.field.BarShot
 import com.alex.karoo.doppio.app.core.field.Cell
 import com.alex.karoo.doppio.app.core.field.ChipShot
 import com.alex.karoo.doppio.app.core.field.FieldEngine
@@ -38,9 +39,9 @@ fun interface Cancellable {
  * A field shot is planned as the app always draws it: on a card, right-aligned, with the shot's
  * own extra. Of a row of cards it can be one card alone ([FieldShot.card]). A plan that throws is
  * planned again with `safePlan`, and the ride log gets one line. A shot that cannot be planned at
- * all, a zone chip or a safe plan that throws, gets no answer and a line in the ride log: its view
- * keeps what it shows (KE-163). The debug log ([log]) gets a line for a frame that took [SLOW_MS]
- * or more.
+ * all, a zone's example or a safe plan that throws, gets no answer and a line in the ride log: its
+ * view keeps what it shows (KE-163). The debug log ([log]) gets a line for a frame that took
+ * [SLOW_MS] or more.
  *
  * [request] is called on the main thread only, and the cache is used there only.
  * The engine is the lane's own: never the main thread's.
@@ -108,6 +109,7 @@ class FieldPreviews(
             val what = when (shot) {
                 is FieldShot -> "cell=${shot.cellKey} ${shot.style}"
                 is ChipShot -> "chip"
+                is BarShot -> "bar"
             }
             "preview.slow lane=${began - asked} plan=${done - began} $what"
         }
@@ -116,9 +118,10 @@ class FieldPreviews(
     private fun frameOf(shot: Shot): PreviewFrame = when (shot) {
         is FieldShot -> PreviewFrame(fieldPlan(shot), paletteOf(shot.palette))
         is ChipShot -> PreviewFrame(
-            engine.zoneChip(shot.zone, shot.sizePx, shot.meter),
+            engine.zoneChip(shot.zone, shot.sizePx),
             paletteOf(shot.palette),
         )
+        is BarShot -> PreviewFrame(engine.zoneBar(shot), paletteOf(shot.palette))
     }
 
     private fun fieldPlan(shot: FieldShot): FieldPlan {

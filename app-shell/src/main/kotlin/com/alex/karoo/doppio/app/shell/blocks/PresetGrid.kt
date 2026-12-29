@@ -1,5 +1,6 @@
 package com.alex.karoo.doppio.app.shell.blocks
 
+import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.MainSize
 import com.alex.karoo.doppio.app.core.field.PreviewCell
@@ -50,13 +51,12 @@ import kotlin.math.max
  * with no match no card is selected and the page starts on `p0`. Each card draws the same example
  * in the preset's own keys, with the rider's sizes, bold and colour, and their Long names on a
  * Baseline card; in the setup it is the setup's SPEED example ([SETUP_SPEED]), so Back to the cups
- * keeps the look the rider picked. On a Blend's own page (KE-199) it is that Blend's field, as the
- * pick would leave it. A pick applies the preset's own keys; with [wizard] the focus moves to
+ * keeps the look the rider picked. On the page of one field (KE-199) it is that field, as the pick
+ * would leave it. A pick applies the preset's own keys; with [wizard] the focus moves to
  * `next`, else the page pops.
  */
 fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
     val ctx = col.ctx
-    val own = ctx.route.slot
     val rows = PresetTableGen.rows
     val match = Presets.match(ctx.style)
     val captions = rows.map {
@@ -96,7 +96,7 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
                 id = id,
                 rect = RectPx(xOf(i % PER_ROW), tops[i / PER_ROW], CARD_W, heights[i / PER_ROW]),
                 fields = listOf(
-                    own?.let { Samples.ofSlot(ctx, it, ctx.poured(def.id)) } ?: Samples.demo(
+                    ofField(ctx, def) ?: Samples.demo(
                         ctx,
                         DemoFieldsGen.of(demoOf(ctx, id, wizard)),
                         patchOf(def, wizard),
@@ -129,6 +129,12 @@ fun presetGrid(col: Column<BuildCtx>, wizard: Boolean) {
     }
     col.start = StopId("p${max(0, rows.indexOfFirst { it.id == match })}")
     col.y = tops.last()
+}
+
+/** The field in the route as a pick of [def] would leave it; `null` on the page of all Blends. */
+private fun ofField(ctx: BuildCtx, def: PresetDef): FieldShot? {
+    ctx.route.special?.let { return Samples.ofSpecial(ctx, it, style = ctx.poured(def.id)) }
+    return ctx.route.slot?.let { Samples.ofSlot(ctx, it, ctx.poured(def.id)) }
 }
 
 /**

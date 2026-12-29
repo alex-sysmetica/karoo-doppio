@@ -132,7 +132,7 @@ class LayoutPartsTest {
         assertEquals(setOf(Anchor.INK_RIGHT), sides.keys)
     }
 
-    /** The chip's rim, its fill, its word and its bars, in a field and alone. */
+    /** The chip's rim, its fill and its word, in a field and alone. */
     @Test
     fun aZoneChipIsDrawnAsRecorded() = FieldFixtures.read(FieldFixtures.PLANS) { gz ->
         val le = FieldFixtures.layoutEnv()
@@ -142,12 +142,8 @@ class LayoutPartsTest {
             if (at < 0) return@forEach
             val zone = (plan.case.content as FieldContent.Values).second as Second.Zone
             val rim = plan.ops[at] as DrawOp.Box
-            // Beside a tenth the bars are there where they have room (KE-202, `ZoneDetailTest`).
-            val meter = plan.case.style.zoneMeter && (zone.tenth == null || plan.ops.any {
-                it is DrawOp.Box && it.role is ColourRole.ZoneInk
-            })
             val size = (rim.b - rim.t) / le.tokens.type.number.digitHeight
-            val chip = ChipGeometry.of(zone, Math.round(size).toInt(), meter, le)
+            val chip = ChipGeometry.of(zone, Math.round(size).toInt(), le)
             val place = chip.at(Anchor.INK_LEFT, rim.l, rim.b)
             val right = chip.at(Anchor.RIGHT, rim.r, rim.b)
             assertEquals(plan.case.id, place.left, right.left, Diff.PX)
@@ -165,9 +161,7 @@ class LayoutPartsTest {
                     chip.text, place.textX, place.textBaseline, chip.textSize, Face.CHIP, ink,
                     chip.outline,
                 ),
-            ) + place.bars.mapIndexed { i, bar ->
-                DrawOp.Box(bar.l, bar.t, bar.r, bar.b, 0.0, ink, if (i < zone.n) 1.0 else 0.3)
-            }
+            )
             val drawn = plan.ops.subList(at, at + expected.size)
             val diff = Diff().apply { ops(drawn, expected) }
             assertEquals(plan.case.id + diff.lines.joinToString("\n  ", "\n  "), 0, diff.lines.size)
@@ -369,20 +363,16 @@ class LayoutPartsTest {
     @Test
     fun aChipIsAsWideAsItsWidestNumber() {
         val le = FieldFixtures.layoutEnv()
-        for (meter in listOf(true, false)) {
-            val widths = (1..7).map { n ->
-                ChipGeometry.em(zone(n), meter, FieldFixtures.layoutEnv())
-            }
-            assertEquals(1, widths.toSet().size)
-            assertEquals(widths[0], ChipGeometry.em(zone(7), meter, le), 0.0)
-        }
+        val widths = (1..7).map { n -> ChipGeometry.em(zone(n), FieldFixtures.layoutEnv()) }
+        assertEquals(1, widths.toSet().size)
+        assertEquals(widths[0], ChipGeometry.em(zone(7), le), 0.0)
     }
 
     /** A rider with ten zones or more: the widest number has two digits, also in zone 1. */
     @Test
     fun aChipOfTenZonesHasRoomForTwoDigits() {
         val le = FieldFixtures.layoutEnv(FakeMetrics)
-        fun chip(n: Int, of: Int) = ChipGeometry.of(zone(n, of), 44, meter = false, le)
+        fun chip(n: Int, of: Int) = ChipGeometry.of(zone(n, of), 44, le)
         val digit = chip(1, 9).textSize / 2
         assertEquals(chip(1, 9).w, chip(9, 9).w, 0.0)
         assertEquals(chip(1, 9).w + digit, chip(1, 10).w, Diff.PX)
@@ -509,7 +499,7 @@ class LayoutPartsTest {
             )
             val style = FieldStyle(
                 Layout.BASELINE, IconOrder.MAIN_FIRST, 4, Line.BELOW,
-                LongNames.SHORTEN, MainSize.SAME, zoneMeter = true, dataIcons = true,
+                LongNames.SHORTEN, MainSize.SAME, zoneBar = false, dataIcons = true,
                 lapAvgBar = false,
             )
             val spec = FieldSpec(cell, unset, style, FieldEnv(cardsOff = false))

@@ -22,6 +22,7 @@ import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
+import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.field.colour.FieldPalette
 import com.alex.karoo.doppio.app.core.field.gen.FieldTokensGen
@@ -37,8 +38,11 @@ import com.alex.karoo.doppio.app.core.model.SpecialIds
 import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.ValueId
+import com.alex.karoo.doppio.app.core.model.asSpecial
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
+import com.alex.karoo.doppio.app.core.model.withCard
+import com.alex.karoo.doppio.app.core.model.zoneKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -91,7 +95,9 @@ class StyleReachTest {
         names: FieldNames,
     ) = FieldSpec(
         cell = engine.cell(cell),
-        content = FieldAssembler.sample(slot, config, assembleCtx(names = names)),
+        content = FieldAssembler.sample(
+            slot, config, assembleCtx(names = names), style.zoneLook,
+        ),
         style = FieldAssembler.style(style, AppSettings()),
         env = FieldEnv(cardsOff = false),
     )
@@ -261,8 +267,10 @@ class StyleReachTest {
     // The cards of a specialty field (KE-209).
 
     /** Everything the row, or the first card where it has no room, draws of a Trio of [cards]. */
-    private fun drawn(cards: List<FieldConfig>, style: StyleSettings, cell: String): String {
-        val config = SpecialConfig(SpecialIds.TRIO, cards)
+    private fun drawn(cards: List<FieldConfig>, style: StyleSettings, cell: String): String =
+        drawn(SpecialConfig(SpecialIds.TRIO, cards), style, cell)
+
+    private fun drawn(config: SpecialConfig, style: StyleSettings, cell: String): String {
         val palette = FieldPalette.of(
             FieldAssembler.palette(style, Theme.LIGHT), ColourTableGen, FieldTokensGen,
         )
@@ -271,8 +279,9 @@ class StyleReachTest {
                 cell = engine.cell(cell),
                 content = FieldAssembler.specialSample(
                     SpecialSlot(1), config, assembleCtx(names = names),
+                    look = style.asSpecial(config.kind).zoneLook,
                 ),
-                style = FieldAssembler.specialStyle(style, AppSettings()),
+                style = FieldAssembler.specialStyle(style, AppSettings(), kind = config.kind),
                 env = FieldEnv(cardsOff = false),
             ),
         )
@@ -335,6 +344,37 @@ class StyleReachTest {
         assertEquals(StyleReach(), StyleReach.ofCards(List(3) { StyleReach() }))
     }
 
+    // The specialty fields of one value (KE-206).
+
+    /**
+     * Heart rate and Power show all a pair has, in both layouts, and all a zone has but its look,
+     * as they are a bar in any case. Average bar is theirs alone.
+     */
+    @Test
+    fun aFieldOfOneValueShowsItsZonesAndItsAverage() {
+        val average: (StyleSettings) -> StyleSettings = { it.copy(averageBar = true) }
+        val pairs = mapOf(
+            SpecialIds.HEART_RATE to FieldConfig(ValueIds.HEART_RATE, ValueIds.AVERAGE_HR),
+            SpecialIds.POWER to FieldConfig(ValueIds.POWER, ValueIds.AVERAGE_POWER),
+        )
+        for ((kind, pair) in pairs) {
+            val config = SpecialConfig(kind).withCard(0) { pair }
+            val reach = StyleReach.ofZones(reach(pair), checkNotNull(config.zoneKind))
+            assertTrue(reach.bar && reach.layout && reach.second && reach.text)
+            assertEquals(setOf(config.zoneKind), reach.zones)
+            val changes = OF_THE_SECOND + OF_A_ZONE + ("average bar" to average)
+            for (text in listOf(false, true)) for ((name, change) in changes) {
+                val bases = BOTH.map { if (text) it.copy(zoneLook = ZoneLook.TEXT) else it }
+                val changed = bases.flatMap { base ->
+                    CELLS.filter { drawn(config, base, it) != drawn(config, change(base), it) }
+                }
+                assertEquals("$name on ${kind.value}", name != "zone look", changed.isNotEmpty())
+            }
+            val blend = shows(FieldConfig(pair.main, ValueIds.HR_ZONE), BOTH, change = average)
+            assertEquals("no Blend has a bar under an average", emptyList<String>(), blend)
+        }
+    }
+
     /** A main value that may stand beside [value]. */
     private fun other(value: ValueId): ValueId =
         if (value == ValueIds.SPEED) ValueIds.CADENCE else ValueIds.SPEED
@@ -356,6 +396,8 @@ class StyleReachTest {
         val OF_A_ZONE: Map<String, (StyleSettings) -> StyleSettings> = mapOf(
             "zone colours" to { it.copy(zoneColours = ZoneColours.KAROO) },
             "zone tint" to { it.copy(zoneTint = ZoneTint.FOLLOW_HIGHLIGHT) },
+            "zone look" to { it.copy(zoneLook = ZoneLook.TEXT) },
+            "zone number" to { it.copy(zoneNumber = false) },
         )
         val OF_THE_SECOND: Map<String, (StyleSettings) -> StyleSettings> = OF_A_NUMBER + mapOf(
             "highlight" to { it.copy(highlight = Highlight.SECONDARY) },

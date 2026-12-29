@@ -229,9 +229,9 @@ class FieldScreenTest {
         assertEquals(rows, shared.stops.map { it.id.id })
         val plain = shared.at("rStyle") as Row
         assertEquals(listOf("Style"), plain.title)
-        assertEquals("Same as all fields", plain.sub.joinToString(" "))
+        assertEquals("Default style", plain.sub.joinToString(" "))
         assertNull(plain.tag)
-        assertEquals("Style. Same as all fields", shared.said("rStyle"))
+        assertEquals("Style. Default style", shared.said("rStyle"))
 
         val own = StylePatch(layout = Layout.HEADER, colour = ColourId("cherry"))
         val custom = page { it.copy(style = own) }

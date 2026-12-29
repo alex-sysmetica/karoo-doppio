@@ -47,6 +47,7 @@ class OwnStyleTest {
         zoneLook = ZoneLook.TENTHS,
         zoneNumber = false,
         averageBar = false,
+        over1000 = true,
     )
 
     @Test
@@ -82,7 +83,7 @@ class OwnStyleTest {
     fun theZonesOfAFieldOfOneValueAreNoStyleOfItsOwn() {
         val zones = StylePatch(
             zoneColours = ZoneColours.ONE, zoneTint = ZoneTint.ALWAYS_COLOUR, zoneNumber = false,
-            averageBar = false,
+            averageBar = false, over1000 = true,
         )
         val both = zones.copy(layout = Layout.HEADER, secondaryFont = SecondaryFont.NARROW)
         for (kind in SpecialIds.OFFERED) {

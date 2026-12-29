@@ -2352,12 +2352,16 @@ class FieldSessionTest(private val measured: Measured) {
         rig.assertHappy()
     }
 
-    /** Numbers of every shape with an average, gaps, and a sensor that is gone and comes back. */
+    /**
+     * Numbers of every shape with an average, gaps, and a sensor that is gone and comes back: the
+     * bar is in one place, or in one of [places].
+     */
     private fun TestScope.ride(
         at: String,
         rig: Rig,
         config: SpecialConfig,
         numbers: List<Double>,
+        places: Int = 1,
     ) {
         val (value, average) = config.main to config.average
         val seen = LinkedHashSet<String>()
@@ -2400,8 +2404,8 @@ class FieldSessionTest(private val measured: Measured) {
         }
         rig.sendWithoutItsKey(value)
         look("a point without its key")
-        assertEquals("$at: $boxes", 1, boxes.size)
-        assertNotNull("$at: no bar", boxes.keys.single())
+        assertEquals("$at: $boxes", places, boxes.size)
+        assertTrue("$at: no bar", null !in boxes)
         assertTrue("$at: $seen", seen.size > numbers.size * 5)
         rig.assertHappy()
     }
@@ -2409,7 +2413,8 @@ class FieldSessionTest(private val measured: Measured) {
     /**
      * The rule the bar was drawn by: its place and its size are the same for the whole ride,
      * whatever the numbers do, in half cells and in full width, in each style. Not in the lowest
-     * full-width cells: Header has no room there for the high digits of the fake font.
+     * full-width cells: Header has no room there for the high digits of the fake font. The small
+     * bar of Power has a second place, over 1000 watts ([theSmallBarOfPowerGivesWayOver1000Watts]).
      * `ZoneBarPlaceTest` of `:app-core` holds the place in every cell.
      */
     @Test
@@ -2429,9 +2434,39 @@ class FieldSessionTest(private val measured: Measured) {
             val rig = special(config, view)
             rig.store.edit { style { it.copy(layout = layout, secondaryLine = line) } }
             val cell = "${view.w}x${view.h}"
-            ride("${config.main.value} $cell $layout $line", rig, config, numbers)
+            val small = config != HEART_RATE && view.w < 240 && layout == Layout.BASELINE
+            val at = "${config.main.value} $cell $layout $line"
+            ride(at, rig, config, numbers, places = if (small) 2 else 1)
             rig.session.close()
         }
+    }
+
+    /**
+     * Over 1000 W: with Rarely the small bar of Power is longer, and as short as with Often from
+     * 1000 watts on, for as long as the number is there. With Often it has one place.
+     */
+    @Test
+    fun theSmallBarOfPowerGivesWayOver1000Watts() = runTest {
+        val watts = listOf(245.0, 999.0, 1000.0, 1084.0, 999.0, 88.0)
+        fun TestScope.bars(often: Boolean): List<List<Double>?> {
+            val rig = special(POWER, VIEW)
+            rig.store.edit { style { it.copy(layout = Layout.BASELINE, over1000 = often) } }
+            rig.start()
+            rig.send(POWER.average, 198.0)
+            val bars = watts.map {
+                rig.send(POWER.main, it)
+                advance(1_000)
+                rig.bar()
+            }
+            rig.assertHappy()
+            rig.session.close()
+            return bars
+        }
+        val short = bars(often = true).distinct().single()
+        val rarely = bars(often = false)
+        val long = rarely.first()
+        assertNotEquals(short, long)
+        assertEquals(listOf(long, long, short, short, long, long), rarely)
     }
 
     /** Nor does one move that comes before the rider's zones are known, whenever they come. */

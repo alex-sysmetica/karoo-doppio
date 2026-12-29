@@ -373,6 +373,7 @@ key doppio/style.mainBold
 key doppio/style.mainSize
 key doppio/style.mainTone
 key doppio/style.markPlace # reserved: retired by KE-145 (every mark has one place), never reused
+key doppio/style.over1000
 key doppio/style.powerZoneColour # reserved: a style setting for later
 key doppio/style.secondBold
 key doppio/style.secondaryColour # reserved: a style setting for later

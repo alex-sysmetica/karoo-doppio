@@ -337,6 +337,7 @@ object StringsUkMechanic : Strings {
             "night_light" to "Завжди світла",
             "night_row" to "Світла чи темна тема",
             "off" to "Вимк.",
+            "often" to "Часто",
             "on" to "Увімк.",
             "on_tap" to "Дія на дотик",
             "on_tap_help" to "Дотик до цього поля в заїзді відкриває вибрану сторінку або " +
@@ -345,6 +346,7 @@ object StringsUkMechanic : Strings {
                 "натисканням. Варіант «Немає» зберігає довге натискання.",
             "one_colour" to "Один колір",
             "open" to "Відкрити",
+            "over_1000" to "Понад 1000\u00A0Вт",
             "page_dots_label" to "{0}, сторінка {1} з {2}",
             "pair_title" to "{0} + {1}",
             "paused_time" to "Час на паузі",
@@ -381,6 +383,7 @@ object StringsUkMechanic : Strings {
             "preset_short_second_in_colour" to "Друге в кольорі",
             "presets" to "Пресети",
             "presets_intro" to "Пресет задає розміщення й\u00A0виділення. Решта не змінюється.",
+            "rarely" to "Рідко",
             "record_debug_logs" to "Вести журнал налагодження",
             "reduce_animation" to "Менше анімації",
             "release_1_0_0_bullets" to "• Десять полів на твій смак\n• Готові пари для " +
@@ -512,6 +515,7 @@ object StringsUkMechanic : Strings {
             "style_main_size_help" to "Однаковий у всіх полях або найбільший можливий для кожного.",
             "style_main_tone_help" to "Зробити їх сірими, щоб виділене друге значення було " +
                 "помітнішим.",
+            "style_over_1000_help" to "Якщо це буває рідко, у малому полі шкала зон довша.",
             "style_presets_label" to "Пресети. {0}",
             "style_same" to "Як у всіх полів",
             "style_secondary_example_label" to "Приклад поля: швидкість 27.8 і середня 21.5. " +

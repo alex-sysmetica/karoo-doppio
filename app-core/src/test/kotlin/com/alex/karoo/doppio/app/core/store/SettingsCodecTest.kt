@@ -211,6 +211,7 @@ class SettingsCodecTest {
                 zoneLook = ZoneLook.BAR,
                 zoneNumber = true,
                 averageBar = true,
+                over1000 = false,
             ),
             fresh.style,
         )
@@ -334,7 +335,8 @@ class SettingsCodecTest {
             """"zoneColours":"one","zoneTint":"follow_highlight",""" +
             """"lapAvgBar":true,"mainBold":"plus_2",""" +
             """"secondBold":"plus_3","headerLapAvgBar":false,""" +
-            """"zoneLook":"tenths","zoneNumber":false,"averageBar":false}"""
+            """"zoneLook":"tenths","zoneNumber":false,"averageBar":false,""" +
+            """"over1000":true}"""
         val expected = fresh.copy(
             fields = fresh.fields.replace(Slot(10), FieldConfig(SPEED, AVERAGE, TapId("swap"))),
             style = StyleSettings(
@@ -356,6 +358,7 @@ class SettingsCodecTest {
                 zoneLook = ZoneLook.TENTHS,
                 zoneNumber = false,
                 averageBar = false,
+                over1000 = true,
             ),
             app = AppSettings(Lang("uk"), true, false, false, false, true, true),
             state = AppState(true, true, "1.2.0", true),
@@ -1137,6 +1140,7 @@ class SettingsCodecTest {
             zoneLook = ZoneLook.TEXT,
             zoneNumber = false,
             averageBar = false,
+            over1000 = true,
         )
 
         /** [OWN] key by key: each with one setting of it and nothing else. */
@@ -1161,6 +1165,7 @@ class SettingsCodecTest {
                 StylePatch(zoneLook = zoneLook),
                 StylePatch(zoneNumber = zoneNumber),
                 StylePatch(averageBar = averageBar),
+                StylePatch(over1000 = over1000),
             )
         }
 

@@ -340,6 +340,7 @@ object StringsDeMechanic : Strings {
             "night_light" to "Immer hell",
             "night_row" to "Helle oder dunkle App",
             "off" to "Aus",
+            "often" to "Oft",
             "on" to "An",
             "on_tap" to "Beim Antippen",
             "on_tap_help" to "Tippst du dieses Feld auf der Datenseite an, öffnet es die " +
@@ -349,6 +350,7 @@ object StringsDeMechanic : Strings {
                 "lange Drücken erhalten.",
             "one_colour" to "Eine Farbe",
             "open" to "Öffnen",
+            "over_1000" to "Über 1000\u00A0W",
             "page_dots_label" to "{0}, Seite {1} von {2}",
             "pair_title" to "{0} + {1}",
             "paused_time" to "Pausenzeit",
@@ -386,6 +388,7 @@ object StringsDeMechanic : Strings {
             "presets" to "Vorlagen",
             "presets_intro" to "Eine Vorlage stellt Anordnung und Hervorhebung ein. Deine " +
                 "anderen Einstellungen bleiben, wie sie sind.",
+            "rarely" to "Selten",
             "record_debug_logs" to "Debug-Protokoll führen",
             "reduce_animation" to "Weniger Animation",
             "release_1_0_0_bullets" to "• Zehn Felder, frei belegbar\n• Fertige Paare für den " +
@@ -522,6 +525,8 @@ object StringsDeMechanic : Strings {
                 "erlaubt.",
             "style_main_tone_help" to "Name und Hauptsymbol grau: So fällt der hervorgehobene " +
                 "zweite Wert auf.",
+            "style_over_1000_help" to "Wenn das selten vorkommt, ist der Zonenbalken im " +
+                "kleinen Feld länger.",
             "style_presets_label" to "Vorlagen. {0}",
             "style_same" to "Wie bei allen Feldern",
             "style_secondary_example_label" to "Beispielfeld: Geschwindigkeit 27.8 mit " +

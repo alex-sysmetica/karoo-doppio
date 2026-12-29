@@ -61,7 +61,9 @@ class ShotJsonTest {
     @Test
     fun aZoneBarReadsAsItWasWritten() {
         val chips = FieldAssembler.style(StyleSettings(), AppSettings()).copy(zoneBar = false)
-        val style = chips.copy(zoneBar = true, zoneNumber = false, averageBar = false)
+        val style = chips.copy(
+            zoneBar = true, zoneNumber = false, averageBar = false, over1000 = true,
+        )
         val plain = FieldShot(card("HR", "142"), chips, palette)
         val spot = ZoneSpot(3, 9)
         val missing = Second.Missing(IconId("hr_heart"), zone = true, zones = false)
@@ -71,8 +73,9 @@ class ShotJsonTest {
             FieldShot(card("HR", "142").copy(second = missing), style, palette) + plain
         for (one in shots) assertEquals(one, ShotJson.read(ShotJson.write(one)))
         val written = ShotJson.write(plain).toString()
-        for (key in listOf("widest", "bar", "zones", "zoneBar", "zoneNumber", "averageBar")) {
-            assertFalse(key, "\"$key\"" in written)
-        }
+        val keys = listOf(
+            "widest", "bar", "zones", "zoneBar", "zoneNumber", "averageBar", "over1000",
+        )
+        for (key in keys) assertFalse(key, "\"$key\"" in written)
     }
 }

@@ -41,6 +41,7 @@ class PresetsTest {
         zoneLook = ZoneLook.TENTHS,
         zoneNumber = false,
         averageBar = false,
+        over1000 = true,
     )
 
     /** A spread of start styles: the defaults, the rider's, and each preset's own. */
@@ -81,6 +82,7 @@ class PresetsTest {
                 assertEquals(s.zoneLook, after.zoneLook)
                 assertEquals(s.zoneNumber, after.zoneNumber)
                 assertEquals(s.averageBar, after.averageBar)
+                assertEquals(s.over1000, after.over1000)
                 assertEquals(s.secondarySize, after.secondarySize)
             }
         }

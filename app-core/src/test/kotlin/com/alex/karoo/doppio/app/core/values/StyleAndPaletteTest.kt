@@ -57,6 +57,7 @@ class StyleAndPaletteTest {
         zoneLook = ZoneLook.TENTHS,
         zoneNumber = false,
         averageBar = false,
+        over1000 = true,
     )
 
     private val otherStyle = FieldStyle(
@@ -77,6 +78,7 @@ class StyleAndPaletteTest {
         secondBold = 3,
         zoneNumber = false,
         averageBar = false,
+        over1000 = true,
     )
 
     @Test
@@ -234,6 +236,7 @@ class StyleAndPaletteTest {
         zoneLook = style.zoneLook,
         zoneNumber = style.zoneNumber,
         averageBar = style.averageBar,
+        over1000 = style.over1000,
     )
 
     @Test
@@ -306,6 +309,7 @@ class StyleAndPaletteTest {
         for (own in listOf(
             StylePatch(zoneLook = ZoneLook.TEXT), StylePatch(zoneLook = ZoneLook.TENTHS),
             StylePatch(zoneNumber = false), StylePatch(averageBar = false),
+            StylePatch(over1000 = true),
         )) {
             assertNull("$own", FieldAssembler.style(same.withOwn(own), app, same).ofAll)
         }

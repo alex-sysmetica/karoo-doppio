@@ -160,6 +160,8 @@ fun SpecialConfig.pours(catalogue: Catalogue): Boolean {
  * icon. No preset writes the three. They take the place of two retired keys: `zoneMeter`, whether
  * every zone had its bars, which the schema 6 step of `Migrations` deletes, and `zoneDetail` of
  * each field, which the schema 7 step moves here.
+ * [over1000] is Over 1000 W, of the specialty field Power alone: Rarely gives its bar in a small
+ * Baseline field more length, Often keeps the room of a fourth digit. No preset writes it.
  * [mainTone] is Main name and icon, under Highlight Secondary; no preset writes it either. It
  * starts at Muted (KE-105).
  * No preset writes [secondaryFont] or [mainSize] (`Presets`).
@@ -194,6 +196,7 @@ data class StyleSettings(
     val zoneLook: ZoneLook = ZoneLook.BAR,
     val zoneNumber: Boolean = true,
     val averageBar: Boolean = true,
+    val over1000: Boolean = false,
 )
 
 /**
@@ -223,6 +226,7 @@ data class StylePatch(
     val zoneLook: ZoneLook? = null,
     val zoneNumber: Boolean? = null,
     val averageBar: Boolean? = null,
+    val over1000: Boolean? = null,
 )
 
 /**

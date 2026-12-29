@@ -159,7 +159,7 @@ class FixtureReadersTest {
     private fun style(lapAvgBar: String = ""","lapAvgBar":true""") =
         """{"layout":"header","iconOrder":"secondary_first","secondarySize":-2,
             "line":"above","longNames":"wrap","mainSize":"same","zoneBar":true,
-            "zoneNumber":false,"averageBar":false,
+            "zoneNumber":false,"averageBar":false,"over1000":true,
             "dataIcons":true$lapAvgBar,"secondaryFit":"compact_slash",
             "secondaryFont":"narrow","mainBold":3,"secondBold":1}"""
             .replace("\n", "")
@@ -203,6 +203,7 @@ class FixtureReadersTest {
                 lapAvgBar = true, secondaryFit = SecondaryFit.COMPACT_SLASH,
                 secondaryFont = SecondaryFont.NARROW, secondaryRules = SecondaryRules.CURRENT,
                 mainBold = 3, secondBold = 1, zoneNumber = false, averageBar = false,
+                over1000 = true,
             ),
             case.case.style,
         )

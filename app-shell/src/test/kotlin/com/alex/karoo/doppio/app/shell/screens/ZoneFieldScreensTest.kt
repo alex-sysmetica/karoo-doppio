@@ -79,6 +79,9 @@ class ZoneFieldScreensTest {
     /** The settings of the zones, in the order of the page. */
     private val zones = listOf("zn", "ab", "zc", "zt")
 
+    /** The same of Power in Baseline, which has Over 1000 W too. */
+    private val powerZones = listOf("zn", "ab", "ow", "zc", "zt")
+
     /** The records with [places] as the specialty fields and the style [shared] of all Blends. */
     private inner class Pages(
         vararg places: SpecialConfig,
@@ -304,7 +307,10 @@ class ZoneFieldScreensTest {
         val ringing = power().withCard(0) { it.copy(tap = TapIds.RING_BELL, bellVolume = 2) }
         val pages = Pages(heart(), ringing)
         val frame = pages.build(page(2))
-        assertEquals(listOf("span", "rStyle", "rTap", "sty") + zones + "clear", frame.settings())
+        assertEquals(
+            listOf("span", "rStyle", "rTap", "sty") + powerZones + "clear",
+            frame.settings(),
+        )
         assertEquals(StopId("span"), frame.start)
         assertEquals(1, (frame["seg-span"] as Segmented).selected)
         assertEquals("Power. 3 seconds", frame.stops.first().spoken.label)
@@ -332,6 +338,7 @@ class ZoneFieldScreensTest {
     /**
      * The settings of the zones are on the field's own page: Zone number, Average bar, Zone colours
      * and Zone tint, with its zones under them. The look is no choice, whatever the others have.
+     * Power has Over 1000 W too, in Baseline: in Header its bar has the same place in any case.
      */
     @Test
     fun theirPageHasTheSettingsOfTheirZones() {
@@ -339,7 +346,9 @@ class ZoneFieldScreensTest {
             for (layout in Layout.entries) {
                 val shared = StyleSettings(layout = layout, zoneLook = look)
                 val frame = Pages(field, shared = shared).build(page(1))
-                assertEquals("$layout $look", zones + "clear", frame.settings().takeLast(5))
+                val sprints = field.kind == SpecialIds.POWER && layout == Layout.BASELINE
+                val all = (if (sprints) powerZones else zones) + "clear"
+                assertEquals("$layout $look", all, frame.settings().takeLast(all.size))
                 val ids = frame.elements.map { it.id.id }
                 assertTrue("one section needs no title", "h-zones" !in ids)
                 val bars = (frame["zx"] as ZoneRows).rows.single()
@@ -394,6 +403,31 @@ class ZoneFieldScreensTest {
             for (id in listOf("ab-1", "zn-0")) pages.press(page(2), id)
             assertNull(pages.field(2).style)
         }
+    }
+
+    /**
+     * Over 1000 W is the field's own: Rarely first, the default, each shown on an example where it
+     * changes the bar. A press writes it, and the way back leaves nothing.
+     */
+    @Test
+    fun over1000IsAChoiceOfThePowerField() {
+        val pages = Pages(heart(), power())
+        val frame = pages.build(page(2))
+        val shots = listOf("ow-0", "ow-1").map { id ->
+            frame.elements.single { it.id.id == id }.shots().single()
+        }
+        assertEquals(listOf(false, true), shots.map { it.style.over1000 })
+        // A small field with less than 1000 watts: `ZoneBarPlaceTest` has its two bars.
+        assertTrue(shots.all { it.cellKey == PreviewCell.KEY })
+        for (shot in shots) {
+            assertEquals(ZoneKind.POWER, shot.values.bar?.kind)
+            assertEquals(MainText.Text("245", live = true), shot.values.main)
+        }
+        assertNull(pages.press(page(2), "ow-1"))
+        assertEquals(StylePatch(over1000 = true), pages.field(2).style)
+        pages.assertOnly(2)
+        pages.press(page(2), "ow-0")
+        assertNull(pages.field(2).style)
     }
 
     /** Whatever a card draws, a press on it gives. */

@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.ICON_UNITS
 import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.Second
 import com.alex.karoo.doppio.app.core.field.ZoneBar
+import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneSpot
 import com.alex.karoo.doppio.app.core.field.iconDrop
 import com.alex.karoo.doppio.app.core.math.JsMath
@@ -20,10 +21,14 @@ import kotlin.math.min
 /**
  * Where a zone bar stands and how large it is (KE-206).
  *
- * Neither ever changes with the numbers. The bar keeps clear of the widest text the main value can
- * have ([FieldContent.Values.widest]) from the start, so it is the same beside 88 and 1084 watts,
- * beside "No Sensor", and without a zone. The main value is as large as without the bar: the bar
- * takes the room that is left, and never asks for more.
+ * Neither changes with the numbers. The bar keeps clear of the widest text the main value can have
+ * ([FieldContent.Values.widest]) from the start, so it is the same beside 88 and 1084 watts, beside
+ * "No Sensor", and without a zone. The main value is as large as without the bar: the bar takes the
+ * room that is left, and never asks for more.
+ *
+ * One bar does change, and only over 1000 watts: that of Power at half width in Baseline, for a
+ * rider who is seldom there ([FieldStyle.over1000]). It is as long as the bar of heart rate, and
+ * gives the fourth digit its room when it comes.
  *
  * - A zone as the second value of a Blend or of a card: in place of its chip, on the line of the
  *   main value in Baseline ([beside]), on the whole line of the second value in Header ([atEnd]).
@@ -80,6 +85,9 @@ internal object BarPlace {
 
     /** The average is a number of this many digits, or counts as one ([sizeSecond]). */
     private const val AVERAGE = "000"
+
+    /** The widest watts under 1000. */
+    private const val UNDER_1000 = "000"
 
     /** The [FitKey.part] of a bar's box, apart from Baseline's fit of the same texts. */
     private const val PART = 1
@@ -138,6 +146,7 @@ internal object BarPlace {
                 t = b - JsMath.round(min(chip, BESIDE_MOST_H)),
                 r = r,
                 b = b,
+                small = !isFull(spec.cell),
             )
         }
         // Where the widest text leaves the second value no room, the widest that does places the
@@ -160,7 +169,7 @@ internal object BarPlace {
         main: String,
         le: LayoutEnv,
     ): BarBox? {
-        val text = widest(values, main, le)
+        val text = widestUnder(spec, values, main, le)
         return kept(spec, values, text, le) {
             val cell = spec.cell
             val style = spec.style
@@ -190,7 +199,7 @@ internal object BarPlace {
                 JsMath.round(top + (besideNumber - h) / 2),
                 JsMath.floor(top + besideWords - UNDER_LEAST_AIR / 2 - h),
             ).toDouble()
-            BarBox(l, t, JsMath.floor(r).toDouble(), t + h)
+            BarBox(l, t, JsMath.floor(r).toDouble(), t + h, small = !full)
         }
     }
 
@@ -246,6 +255,22 @@ internal object BarPlace {
     private fun widest(values: FieldContent.Values, main: String, le: LayoutEnv): String {
         val most = values.widest ?: main
         return if (ValueRun.em(main, le) > ValueRun.em(most, le)) main else most
+    }
+
+    /**
+     * [widest] for [underIcons]. At half width a fourth digit of the watts costs the bar a third of
+     * its length, so without [FieldStyle.over1000] it has room only while it is there.
+     */
+    private fun widestUnder(
+        spec: FieldSpec,
+        values: FieldContent.Values,
+        main: String,
+        le: LayoutEnv,
+    ): String {
+        val seldom = !spec.style.over1000 && values.bar?.kind == ZoneKind.POWER
+        val short = seldom && !isFull(spec.cell) &&
+            ValueRun.em(main, le) <= ValueRun.em(UNDER_1000, le)
+        return if (short) UNDER_1000 else widest(values, main, le)
     }
 
     /** [make] for the main [text], kept as a fit is: it asks for one. */

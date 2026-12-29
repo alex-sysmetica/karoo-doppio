@@ -79,6 +79,7 @@ class StateCodec(context: Context) {
             put("zoneLook", st.zoneLook.name)
             put("zoneNumber", st.zoneNumber)
             put("averageBar", st.averageBar)
+            put("over1000", st.over1000)
             put("lapAvgBar", st.lapAvgBar)
             put("headerLapAvgBar", st.headerLapAvgBar)
             put("mainBold", st.mainBold.name)
@@ -158,6 +159,7 @@ class StateCodec(context: Context) {
                     zoneLook = enum(o, "zoneLook", ds.zoneLook),
                     zoneNumber = o.optBoolean("zoneNumber", ds.zoneNumber),
                     averageBar = o.optBoolean("averageBar", ds.averageBar),
+                    over1000 = o.optBoolean("over1000", ds.over1000),
                 ),
                 app = AppSettings(
                     language = o.text("language")?.let(::Lang),

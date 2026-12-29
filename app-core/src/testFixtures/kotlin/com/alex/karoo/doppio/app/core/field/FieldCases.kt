@@ -272,6 +272,7 @@ object FieldCases {
         add(look("b-fit-sec1st", B.copy(iconOrder = IconOrder.SECONDARY_FIRST)))
         add(look("b-fit-text", B, zones = ZoneLook.TEXT))
         add(look("b-fit", B).bare("b-fit-bare"))
+        add(look("b-fit-often", B.copy(over1000 = true)))
         add(look("b-fit-lapbar", B.copy(lapAvgBar = true)))
         add(look("b-fit-s-3", B.copy(secondarySize = SecondarySize.MINUS_3)))
         add(look("b-fit-s+3", B.copy(secondarySize = SecondarySize.PLUS_3)))

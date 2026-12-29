@@ -310,12 +310,14 @@ object StringIds {
     val NIGHT_LIGHT = StringId("night_light")
     val NIGHT_ROW = StringId("night_row")
     val OFF = StringId("off")
+    val OFTEN = StringId("often")
     val ON = StringId("on")
     val ON_TAP = StringId("on_tap")
     val ON_TAP_HELP = StringId("on_tap_help")
     val ON_TAP_LONG_PRESS = StringId("on_tap_long_press")
     val ONE_COLOUR = StringId("one_colour")
     val OPEN = StringId("open")
+    val OVER_1000 = StringId("over_1000")
     val PAGE_DOTS_LABEL = StringId("page_dots_label")
     val PAIR_TITLE = StringId("pair_title")
     val PAUSED_TIME = StringId("paused_time")
@@ -351,6 +353,7 @@ object StringIds {
     val PRESET_SHORT_SECOND_IN_COLOUR = StringId("preset_short_second_in_colour")
     val PRESETS = StringId("presets")
     val PRESETS_INTRO = StringId("presets_intro")
+    val RARELY = StringId("rarely")
     val RECORD_DEBUG_LOGS = StringId("record_debug_logs")
     val REDUCE_ANIMATION = StringId("reduce_animation")
     val RELEASE_1_0_0_BULLETS = StringId("release_1_0_0_bullets")
@@ -468,6 +471,7 @@ object StringIds {
     val STYLE_LONG_NAMES_HELP = StringId("style_long_names_help")
     val STYLE_MAIN_SIZE_HELP = StringId("style_main_size_help")
     val STYLE_MAIN_TONE_HELP = StringId("style_main_tone_help")
+    val STYLE_OVER_1000_HELP = StringId("style_over_1000_help")
     val STYLE_PRESETS_LABEL = StringId("style_presets_label")
     val STYLE_SAME = StringId("style_same")
     val STYLE_SECONDARY_EXAMPLE_LABEL = StringId("style_secondary_example_label")
@@ -845,12 +849,14 @@ object StringIds {
         NIGHT_LIGHT,
         NIGHT_ROW,
         OFF,
+        OFTEN,
         ON,
         ON_TAP,
         ON_TAP_HELP,
         ON_TAP_LONG_PRESS,
         ONE_COLOUR,
         OPEN,
+        OVER_1000,
         PAIR_TITLE,
         PAUSED_TIME,
         PER_FIELD,
@@ -878,6 +884,7 @@ object StringIds {
         PRESET_SHORT_SECOND_IN_COLOUR,
         PRESETS,
         PRESETS_INTRO,
+        RARELY,
         RECORD_DEBUG_LOGS,
         REDUCE_ANIMATION,
         RELEASE_1_0_0_BULLETS,
@@ -960,6 +967,7 @@ object StringIds {
         STYLE_LONG_NAMES_HELP,
         STYLE_MAIN_SIZE_HELP,
         STYLE_MAIN_TONE_HELP,
+        STYLE_OVER_1000_HELP,
         STYLE_SAME,
         STYLE_SECONDARY_LINE_HELP,
         STYLE_SECONDARY_SIZE_HELP,

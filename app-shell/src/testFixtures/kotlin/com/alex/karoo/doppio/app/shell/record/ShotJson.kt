@@ -250,6 +250,7 @@ object ShotJson {
             if (s.zoneBar) put("zoneBar", true)
             if (!s.zoneNumber) put("zoneNumber", false)
             if (!s.averageBar) put("averageBar", false)
+            if (s.over1000) put("over1000", true)
             put("dataIcons", s.dataIcons)
             put("lapAvgBar", s.lapAvgBar)
             put("secondaryFit", s.secondaryFit.written)
@@ -270,6 +271,7 @@ object ShotJson {
         zoneBar = "zoneBar" in o,
         zoneNumber = "zoneNumber" !in o,
         averageBar = "averageBar" !in o,
+        over1000 = "over1000" in o,
         dataIcons = o.flag("dataIcons"),
         lapAvgBar = o.flag("lapAvgBar"),
         secondaryFit = enumOf(o.text("secondaryFit")),

@@ -370,6 +370,11 @@ private fun styleKeys(colours: ColourTable): List<StyleKey<*>> = listOf(
         StyleSettings::averageBar, { copy(averageBar = it) },
         StylePatch::averageBar, { copy(averageBar = it) },
     ),
+    StyleKey(
+        "over1000", boolean,
+        StyleSettings::over1000, { copy(over1000 = it) },
+        StylePatch::over1000, { copy(over1000 = it) },
+    ),
 )
 
 internal val appShape = RecordShape(

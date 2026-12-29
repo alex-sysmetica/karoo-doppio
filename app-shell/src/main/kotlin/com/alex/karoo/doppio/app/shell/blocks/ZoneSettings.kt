@@ -2,6 +2,7 @@ package com.alex.karoo.doppio.app.shell.blocks
 
 import com.alex.karoo.doppio.app.core.field.FieldShot
 import com.alex.karoo.doppio.app.core.field.Highlight
+import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneLook
@@ -35,6 +36,8 @@ import kotlin.math.max
  * average, and no Zone look for a field that is a bar in any case ([StyleReach.bar]). Such a field
  * has the section on its own page, under Layout, without a title. Any other has it on its Style
  * page. A pick is written to the style the page is about.
+ *
+ * Over 1000 W is on the page of a Power field in Baseline alone: nothing else changes with it.
  */
 internal fun zoneSettings(
     col: Column<BuildCtx>,
@@ -49,6 +52,8 @@ internal fun zoneSettings(
     }
     if (reach == null || bar) zoneNumber(col, ctx, style)
     if (reach == null || reach.bar) averageBar(col, ctx, style)
+    val power = reach != null && reach.bar && ZoneKind.POWER in reach.zones
+    if (power && style.layout == Layout.BASELINE) over1000(col, ctx, style)
     styleChoice(
         col, ctx, "zc", StringIds.ZONE_COLOURS, StringIds.STYLE_ZONE_COLOURS_HELP,
         listOf(
@@ -111,6 +116,19 @@ private fun averageBar(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSetting
     example = zoneField(ctx),
     on = { it.bar },
 ) { s, v -> s.copy(averageBar = v) }
+
+/**
+ * Over 1000 W: how often the rider is there. Rarely, the default, gives the bar of Power more
+ * length in a field of half width, Often keeps the room of a fourth digit. The options show the
+ * rider's own field, which is of that width.
+ */
+private fun over1000(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
+    col, ctx, "ow", StringIds.OVER_1000, StringIds.STYLE_OVER_1000_HELP,
+    listOf(false to StringIds.RARELY, true to StringIds.OFTEN),
+    style.over1000,
+    { StylePatch(over1000 = it) },
+    on = { it.bar },
+) { s, v -> s.copy(over1000 = v) }
 
 /** The example of an option on a field with a bar and an average ([Samples.zoneField]). */
 private fun zoneField(ctx: BuildCtx): (StylePatch) -> FieldShot =

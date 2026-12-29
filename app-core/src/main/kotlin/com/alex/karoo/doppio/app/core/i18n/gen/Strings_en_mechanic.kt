@@ -339,6 +339,7 @@ object StringsEnMechanic : Strings {
             "night_light" to "Always light",
             "night_row" to "Light or dark app",
             "off" to "Off",
+            "often" to "Often",
             "on" to "On",
             "on_tap" to "On tap",
             "on_tap_help" to "A tap on this field on a ride page opens the page you pick or " +
@@ -347,6 +348,7 @@ object StringsEnMechanic : Strings {
                 "change it during a ride. None keeps the long-press.",
             "one_colour" to "One colour",
             "open" to "Open",
+            "over_1000" to "Over 1000\u00A0W",
             "page_dots_label" to "{0}, page {1} of {2}",
             "pair_title" to "{0} + {1}",
             "paused_time" to "Paused time",
@@ -387,6 +389,7 @@ object StringsEnMechanic : Strings {
             "presets" to "Presets",
             "presets_intro" to "A preset sets the layout and highlight. Your other settings stay " +
                 "the same.",
+            "rarely" to "Rarely",
             "record_debug_logs" to "Record debug logs",
             "reduce_animation" to "Reduce animation",
             "release_1_0_0_bullets" to "• Ten fields, all yours to set up\n• Ready-made pairs to " +
@@ -524,6 +527,7 @@ object StringsEnMechanic : Strings {
             "style_main_size_help" to "One size in every field, or as big as each field allows.",
             "style_main_tone_help" to "Grey the name and main icon, so the highlighted second " +
                 "value stands out.",
+            "style_over_1000_help" to "If that is rare, the zone bar in a small field is longer.",
             "style_presets_label" to "Presets. {0}",
             "style_same" to "Same as all fields",
             "style_secondary_example_label" to "Example field: speed 27.8, with average speed " +

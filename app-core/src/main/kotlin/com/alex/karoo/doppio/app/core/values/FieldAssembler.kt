@@ -247,6 +247,7 @@ object FieldAssembler {
             zoneLook = style.zoneLook,
             zoneNumber = style.zoneNumber,
             averageBar = style.averageBar,
+            over1000 = style.over1000,
         )
         return own.copy(ofAll = plain(others).takeIf { it != own })
     }
@@ -268,6 +269,7 @@ object FieldAssembler {
             secondBold = style.secondBold.step,
             zoneNumber = style.zoneNumber,
             averageBar = style.averageBar,
+            over1000 = style.over1000,
         )
     }
 

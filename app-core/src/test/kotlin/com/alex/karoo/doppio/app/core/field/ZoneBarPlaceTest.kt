@@ -27,7 +27,8 @@ import org.junit.Test
 
 /**
  * Where a zone bar stands (KE-206): it never changes its place or its size while numbers change,
- * come or go, it costs the main value nothing, and it keeps clear of everything else. In every
+ * come or go, but for the small one of Power over 1000 watts, it costs the main value nothing, and
+ * it keeps clear of everything else. In every
  * cell, in both styles and on both lines of Header, at every Secondary size, with the values bold
  * and not, with the Karoo's cards on and off.
  */
@@ -123,7 +124,7 @@ class ZoneBarPlaceTest {
             baseline.copy(layout = Layout.HEADER, line = it)
         }
         return looks + looks.map { it.copy(mainBold = 3, secondBold = 3) } +
-            looks.map { it.copy(averageBar = false) }
+            looks.map { it.copy(averageBar = false) } + baseline.copy(over1000 = true)
     }
 
     private fun plan(
@@ -141,25 +142,68 @@ class ZoneBarPlaceTest {
         for (size in sizes) for (style in styles(size)) for (key in KEYS) {
             for (off in listOf(false, true)) for (kind in ZoneKind.entries) {
                 val how = "${style.layout} ${style.line} $size ${style.mainSize} " +
-                    "bold=${style.mainBold} average=${style.averageBar} off=$off"
+                    "bold=${style.mainBold} average=${style.averageBar} " +
+                    "over1000=${style.over1000} off=$off"
                 body("$key $kind $how", key, style, off, kind)
             }
         }
     }
 
-    /** The bar is too narrow for a number in each of its parts: that of power at half width. */
+    /**
+     * The bar is too narrow for a number in each of its parts: that of power at half width. In the
+     * two half cells with a lower main it nearly is not, but for the room of a fourth digit.
+     */
     private fun narrow(key: String, style: FieldStyle, kind: ZoneKind): Boolean =
-        style.layout == Layout.BASELINE && key in HALF && kind == ZoneKind.POWER &&
-            style.mainSize == MainSize.PER_FIELD
+        small(key, style, kind) && style.mainSize == MainSize.PER_FIELD &&
+            (style.over1000 || !key.endsWith("L"))
+
+    /** The one bar with the setting Over 1000 W: that of Power in Baseline at half width. */
+    private fun small(key: String, style: FieldStyle, kind: ZoneKind): Boolean =
+        style.layout == Layout.BASELINE && key in HALF && kind == ZoneKind.POWER
 
     // The rules.
 
-    /** The rule of the ticket: one box for every number, for none, for every zone and average. */
+    /**
+     * The rule of the ticket: one box for every number, for none, for every zone and average. The
+     * small bar of Power has another one over 1000 watts, that of a rider who often goes there.
+     */
     @Test
     fun theBarOfAValueNeverChangesItsPlaceOrItsSize() = everywhere { at, key, style, off, kind ->
-        val boxes = valueBars(kind).map { ZoneBars.box(plan(key, it, style, off)) }
+        fun box(of: FieldContent.Values, style: FieldStyle) =
+            ZoneBars.box(plan(key, of, style, off))
+        val seldom = small(key, style, kind) && !style.over1000
+        val (sprints, others) = valueBars(kind)
+            .partition { seldom && ((it.main as? MainText.Text)?.text?.length ?: 0) > 3 }
+        val boxes = others.map { box(it, style) }
         assertNotNull("$at: no bar", boxes.first())
         assertEquals(at, 1, boxes.distinct().size)
+        assertEquals(at, seldom, sprints.isNotEmpty())
+        val often = style.copy(over1000 = true)
+        for (sprint in sprints) assertEquals(at, box(sprint, often), box(sprint, style))
+    }
+
+    /**
+     * Over 1000 W: Rarely gives the bar of Power in a small Baseline field the length of the bar of
+     * heart rate, Often keeps the room of a fourth digit. No other field changes with it.
+     */
+    @Test
+    fun over1000ChangesTheSmallBarOfPowerAlone() = everywhere { at, key, style, off, kind ->
+        fun bar(kind: ZoneKind, often: Boolean): FieldPlan {
+            val content = valueBar(kind, text("142"), average(kind, "136"))
+            return plan(key, content, style.copy(over1000 = often), off)
+        }
+        val (rarely, often) = bar(kind, often = false) to bar(kind, often = true)
+        if (!small(key, style, kind)) return@everywhere assertEquals(at, often.ops, rarely.ops)
+        val (l, t, r, b) = checkNotNull(ZoneBars.box(rarely))
+        val (left, top, right, bottom) = checkNotNull(ZoneBars.box(often))
+        val heart = checkNotNull(ZoneBars.box(bar(ZoneKind.HR, often = false)))
+        assertEquals(at, heart[0] to heart[2], l to r)
+        val sizes = listOf(rarely, often).map { ZoneBars.number(it)?.size ?: 0.0 }
+        assertTrue("$at: the longer bar has as good a number $sizes", sizes[0] >= 0.85 * sizes[1])
+        assertTrue("$at $right $r", r - right > 10)
+        assertEquals(at, listOf(left, top, bottom), listOf(l, t, b))
+        fun others(plan: FieldPlan) = plan.ops.filterNot { ZoneBars.role(it).isZone }
+        assertEquals(at, others(often), others(rarely))
     }
 
     /**
@@ -261,8 +305,10 @@ class ZoneBarPlaceTest {
         }
         for (more in wider) assertEquals(at, wider[0], more, 1e-9)
         // A large second value leaves its bar room for a number in equal parts.
-        if (narrow(key, style, kind)) {
-            assertTrue("$at $wider", wider[0] > if (style.secondarySize <= 0) 1.0 else -1e-9)
+        if (small(key, style, kind) && !narrow(key, style, kind)) {
+            assertTrue("$at $wider", wider[0] >= -1e-9)
+        } else if (narrow(key, style, kind)) {
+            assertTrue("$at $wider", wider[0] > if (style.secondarySize <= 0) 0.5 else -1e-9)
         } else {
             assertEquals(at, 0.0, wider[0], 1e-9)
         }
@@ -355,8 +401,9 @@ class ZoneBarPlaceTest {
 
     /**
      * The number of the rider's zone is there in every cell, and as large in every zone. Power in
-     * Baseline at half width keeps clear of four digits: there the rider's zone is wider for it,
-     * about as wide as one of heart rate, and the number as high as in any bar of that height.
+     * Baseline at half width has seven zones where heart rate has five: there the rider's zone is
+     * wider for it, about as wide as one of heart rate, and the number as high as in any bar of
+     * that height. So it is in a Blend with power zones.
      */
     @Test
     fun theNumberIsThereInEveryCell() = everywhere { at, key, style, off, kind ->
@@ -379,6 +426,28 @@ class ZoneBarPlaceTest {
             if (style.secondarySize == 0) assertEquals("$at: as in any bar", most, caps, 1e-9)
         }
         assertNull(at, ZoneBars.number(plan(key, content, style.copy(zoneNumber = false), off)))
+    }
+
+    /**
+     * A Blend with power zones at half width has the wider zone too, where equal ones leave no room
+     * for its number: with its parts as far apart as in a longer bar. No zone of the rider is ever
+     * narrower than the others.
+     */
+    @Test
+    fun aBlendWithPowerZonesHasAWiderZoneAtHalfWidth() {
+        val far = HashSet<String>()
+        for (key in HALF) for (size in -3..3) for (n in 1..7) {
+            val style = baselineStyle.copy(zoneBar = true, secondarySize = size)
+            val content = values(ZoneKind.POWER, text("245"), zone(ZoneKind.POWER, n))
+            val plan = plan(key, content, style)
+            val parts = ZoneBars.parts(plan)
+            val wide = parts.map { it.r - it.l }
+            val more = wide[n - 1] - wide.filterIndexed { i, _ -> i != n - 1 }.max()
+            assertTrue("$key $size $n $more", more >= -1e-9)
+            if (more > 1 && parts[1].l - parts[0].r > 2.5) far += key
+            assertEquals("$key $size", "$n", ZoneBars.number(plan)?.text)
+        }
+        assertTrue("$far", far.isNotEmpty())
     }
 
     /** The line up to the average takes its room from the bar, and is there with an average. */

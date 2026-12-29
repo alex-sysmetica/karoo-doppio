@@ -64,8 +64,9 @@ sealed interface FieldContent {
     /**
      * A Blend with a main value. [second] `null`: a Single shot. [widest]: the widest text the main
      * can have, every digit a 0 ("0000"): a zone bar keeps clear of it from the start, so it never
-     * moves (KE-206); `null`: of the text it has. [bar]: the rider's zones beside a value and its
-     * average, the [second]. It goes with a [widest].
+     * moves (KE-206), but for the small one of [FieldStyle.over1000]; `null`: of the text it has.
+     * [bar]: the rider's zones beside a value and its average, the [second]. It goes with a
+     * [widest].
      */
     data class Values(
         val name: FieldName,
@@ -245,7 +246,8 @@ data class NameProbe(val main: String, val second: String?)
  * [zoneBar]: a zone as the second value is a bar with a part per zone, in place of the chip with
  * its word ([ZoneLook.BAR], KE-206). [zoneNumber]: the rider's zone has its number, in every bar.
  * [averageBar]: the bar of a field of one value ([FieldContent.Values.bar]) has the line up to the
- * average under it. It is not [lapAvgBar], which picks an icon.
+ * average under it. It is not [lapAvgBar], which picks an icon. [over1000]: the rider often goes
+ * over 1000 watts, so the bar of Power keeps the room of a fourth digit in every cell (`BarPlace`).
  * [ofAll]: for a field with a style of its own (KE-199) under Main size Same for all, the style of
  * all fields, which gives the one main size; `null`: this style gives it.
  * [inRows]: for a row of cards, whose style this is where they stand side by side, their style
@@ -268,6 +270,7 @@ data class FieldStyle(
     val secondBold: Int = 0,
     val zoneNumber: Boolean = true,
     val averageBar: Boolean = true,
+    val over1000: Boolean = false,
     val ofAll: FieldStyle? = null,
     val inRows: FieldStyle? = null,
 ) {

@@ -335,6 +335,7 @@ object StringsDe : Strings {
             "night_light" to "Immer hell",
             "night_row" to "Helle oder dunkle App",
             "off" to "Aus",
+            "often" to "Oft",
             "on" to "An",
             "on_tap" to "Beim Antippen",
             "on_tap_help" to "Tippst du dieses Feld auf der Datenseite an, öffnet es die " +
@@ -344,6 +345,7 @@ object StringsDe : Strings {
                 "lange Drücken erhalten.",
             "one_colour" to "Eine Farbe",
             "open" to "Öffnen",
+            "over_1000" to "Über 1000\u00A0W",
             "page_dots_label" to "{0}, Seite {1} von {2}",
             "pair_title" to "{0} + {1}",
             "paused_time" to "Pausenzeit",
@@ -381,6 +383,7 @@ object StringsDe : Strings {
             "presets" to "Rezepte",
             "presets_intro" to "Ein Rezept stellt Anordnung und Hervorhebung ein. Alles andere " +
                 "bleibt, wie du es aufgebrüht hast.",
+            "rarely" to "Selten",
             "record_debug_logs" to "Debug-Protokoll führen",
             "reduce_animation" to "Weniger Animation",
             "release_1_0_0_bullets" to "• Zehn Felder, frei belegbar\n• Haus-Blends für den " +
@@ -516,6 +519,7 @@ object StringsDe : Strings {
             "style_main_size_help" to "Eine Tassengröße für alle oder jede randvoll.",
             "style_main_tone_help" to "Name und Hauptsymbol in Grau: So führt der hervorgehobene " +
                 "zweite Wert.",
+            "style_over_1000_help" to "Selten? Dann ist der Zonenbalken im kleinen Feld länger.",
             "style_presets_label" to "Rezepte. {0}",
             "style_same" to "Wie bei allen Feldern",
             "style_secondary_example_label" to "Beispielfeld: Geschwindigkeit 27.8 mit " +

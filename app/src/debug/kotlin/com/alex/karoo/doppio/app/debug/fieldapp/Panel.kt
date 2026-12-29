@@ -11,6 +11,7 @@ import com.alex.karoo.doppio.app.core.field.SecondaryFont
 import com.alex.karoo.doppio.app.core.field.SecondarySize
 import com.alex.karoo.doppio.app.core.field.Theme
 import com.alex.karoo.doppio.app.core.field.ZoneColours
+import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.field.gen.CellTableGen
@@ -20,6 +21,7 @@ import com.alex.karoo.doppio.app.core.model.Lang
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourTableGen
 import com.alex.karoo.doppio.app.core.model.gen.LangIds
+import com.alex.karoo.doppio.app.core.model.zoneKind
 import com.alex.karoo.doppio.app.core.values.Why
 
 /**
@@ -310,6 +312,15 @@ object Panel {
             { if (it.style.averageBar) 1 else 0 },
             { s, i -> s.copy(style = s.style.copy(averageBar = i == 1)) },
             shown = { it.view.special },
+        ),
+        PanelRow(
+            "Zones", "Over 1000 W", listOf("Rarely", "Often"),
+            { if (it.style.over1000) 1 else 0 },
+            { s, i -> s.copy(style = s.style.copy(over1000 = i == 1)) },
+            shown = { s ->
+                s.view.special && !header(s) &&
+                    s.slots.any { StatePlan.specialOf(it)?.zoneKind == ZoneKind.POWER }
+            },
         ),
         // Icons: each style's own lap average bar (KE-141).
         PanelRow(

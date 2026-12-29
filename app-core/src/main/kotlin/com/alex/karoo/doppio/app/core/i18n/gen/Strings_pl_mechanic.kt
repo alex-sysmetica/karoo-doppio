@@ -344,6 +344,7 @@ object StringsPlMechanic : Strings {
             "night_light" to "Zawsze jasny",
             "night_row" to "Jasny czy ciemny motyw",
             "off" to "Wył.",
+            "often" to "Często",
             "on" to "Wł.",
             "on_tap" to "Po dotknięciu",
             "on_tap_help" to "Dotknięcie tego pola na stronie jazdy otwiera wybraną stronę lub " +
@@ -352,6 +353,7 @@ object StringsPlMechanic : Strings {
                 "pola przytrzymaniem. Przy opcji Brak możesz.",
             "one_colour" to "Jeden kolor",
             "open" to "Otwórz",
+            "over_1000" to "Ponad 1000\u00A0W",
             "page_dots_label" to "{0}, strona {1} z {2}",
             "pair_title" to "{0} + {1}",
             "paused_time" to "Czas postoju",
@@ -388,6 +390,7 @@ object StringsPlMechanic : Strings {
             "presets" to "Szablony",
             "presets_intro" to "Szablon ustawia układ i wyróżnienie. Pozostałe ustawienia się " +
                 "nie zmieniają.",
+            "rarely" to "Rzadko",
             "record_debug_logs" to "Zapisuj logi debugowania",
             "reduce_animation" to "Mniej animacji",
             "release_1_0_0_bullets" to "• Dziesięć pól, każde po swojemu\n• Gotowe pary na " +
@@ -523,6 +526,7 @@ object StringsPlMechanic : Strings {
                 "zmieści.",
             "style_main_tone_help" to "Szara nazwa i główna ikona: lepiej widać wyróżnioną drugą " +
                 "wartość.",
+            "style_over_1000_help" to "Jeśli to rzadkość, w małym polu pasek stref jest dłuższy.",
             "style_presets_label" to "Szablony. {0}",
             "style_same" to "Jak w innych polach",
             "style_secondary_example_label" to "Przykładowe pole: prędkość 27.8 i średnia " +

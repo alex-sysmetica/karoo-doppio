@@ -148,6 +148,7 @@ object Intro1Screen : Screen<BuildCtx> {
             zoneLook = zoneLook,
             zoneNumber = zoneNumber,
             averageBar = averageBar,
+            over1000 = over1000,
         )
     }
 

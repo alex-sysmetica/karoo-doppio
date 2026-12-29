@@ -75,8 +75,10 @@ class ZoneBarDrawingTest {
             (0..9).map { end(2, it) },
         )
         assertNull(end(5, 10))
-        // A part narrower than 13 px keeps a third of itself at least, not 4 px.
-        val narrow = boxes(draw(ZoneSpot(1, 0), box = seven, of = 7)).first { it.upTo != null }
+        // A part narrower than 13 px keeps a third of itself at least, not 4 px. So narrow is only
+        // that of a bar too low for a number.
+        val low = seven.copy(b = seven.t + 11)
+        val narrow = boxes(draw(ZoneSpot(1, 0), box = low, of = 7)).first { it.upTo != null }
         assertEquals(12.0, narrow.upTo!!, 0.0)
     }
 
@@ -224,33 +226,55 @@ class ZoneBarDrawingTest {
 
     /**
      * The number is three quarters of the bar's height where its part is wide enough, then lower,
-     * down to 13 px, then the parts stand closer and it goes down to 11. Under that the rider's
-     * zone gets wider, as long as the others keep 4 px. Only then there is none.
+     * down to 13 px. Under that the rider's zone gets wider for a number of full height, while the
+     * others keep about 8 px, then the parts stand closer and the others keep 5, or 4 with a lower
+     * number. Only then there is none. In a small bar the zone gets wider before the number is much
+     * lower, so a longer bar never has a much smaller number there.
      */
     @Test
     fun theNumberGetsLowerBeforeItGoes() {
-        fun of(w: Double, h: Double, zones: Int) = BarGeometry.of(w, h, zones, le)
+        fun of(w: Double, h: Double, zones: Int, small: Boolean = false) =
+            BarGeometry.of(w, h, zones, le, small)
         assertEquals(18.0 to 3.0, of(200.0, 24.0, 5).let { it.caps to it.gap })
         assertEquals(21.0 to 3.0, of(200.0, 28.0, 5).let { it.caps to it.gap })
-        val sizes = (40..200).map { w -> of(w.toDouble(), 24.0, 7) }
-        val first = sizes.indexOfFirst { it.caps != null }
-        assertTrue("$first", first > 0)
-        assertTrue("a wider bar has one too", sizes.drop(first).all { it.caps != null })
-        assertTrue(sizes.any { it.gap == 2.0 && it.caps != null && it.caps < 13 })
-        for (size in sizes) if (size.gap == 3.0) assertTrue("$size", size.caps!! >= 13)
-        assertEquals(null to 2.0, sizes.first().let { it.caps to it.gap })
-        val wider = sizes.drop(first).takeWhile { it.own > it.part }
-        assertTrue("${wider.size}", wider.size > 10)
-        assertTrue(wider.all { it.part >= 4 && it.gap == 2.0 })
-        val (narrowest, others) = wider.partition { it.part < 5 }
-        assertTrue("4 px only without room at 5", narrowest.isNotEmpty() && others.isNotEmpty())
-        assertTrue("then all are equal", sizes.drop(first + wider.size).all { it.own == it.part })
-        for ((w, size) in (40..200).zip(sizes)) {
-            assertEquals("$w", w.toDouble(), 6 * (size.part + size.gap) + size.own, 1e-9)
+        for (small in listOf(false, true)) {
+            val sizes = (40..200).map { w -> of(w.toDouble(), 24.0, 7, small) }
+            val first = sizes.indexOfFirst { it.caps != null }
+            assertTrue("$first", first > 0)
+            assertTrue("a wider bar has one too", sizes.drop(first).all { it.caps != null })
+            assertEquals(null to 2.0, sizes.first().let { it.caps to it.gap })
+            val wider = sizes.drop(first).takeWhile { it.own > it.part }
+            val equal = sizes.drop(first + wider.size)
+            assertTrue("then all are equal", equal.all { it.own == it.part && it.gap == 3.0 })
+            assertTrue(equal.all { it.caps!! >= if (small) 0.85 * 18 else 13.0 })
+            val (far, close) = wider.partition { it.gap == 3.0 }
+            assertEquals("the closer ones are the narrower ones", close + far, wider)
+            assertTrue("${far.size}", far.size > 10)
+            assertTrue("a full number", far.all { it.caps == 18.0 && it.part >= 7.7 })
+            assertTrue(close.all { it.part >= 4 && it.gap == 2.0 })
+            val (narrowest, others) = close.partition { it.part < 5 }
+            assertTrue("4 px without room at 5", narrowest.isNotEmpty() && others.isNotEmpty())
+            for ((w, size) in (40..200).zip(sizes)) {
+                assertEquals("$w", w.toDouble(), 6 * (size.part + size.gap) + size.own, 1e-9)
+            }
         }
         // Three px over and under it are its least: a bar of 13 px has no room for 11.
         assertNull(of(200.0, 13.0, 5).caps)
         assertEquals(11.0, of(200.0, 14.0, 5).caps!!, 0.0)
+    }
+
+    /**
+     * A small bar of seven zones has a good number at every width, with digits as wide as the real
+     * ones: no px more or less makes it drop to a low one.
+     */
+    @Test
+    fun aSmallBarHasNoWidthWithALowNumber() {
+        val real = FieldFixtures.layoutEnv(BoxRowsMetrics())
+        for (tenth in 600..1_300) for (h in listOf(22.0, 24.0, 25.0, 28.0)) {
+            val size = BarGeometry.of(tenth / 10.0, h, zones = 7, le = real, small = true)
+            val full = Math.round(0.74 * h)
+            assertTrue("$tenth x $h ${size.caps}", checkNotNull(size.caps) >= 0.8 * full)
+        }
     }
 
     /** Ten zones have numbers of two digits, and a part needs the room of both for any of them. */
@@ -258,7 +282,8 @@ class ZoneBarDrawingTest {
     fun tenZonesHaveRoomForTwoDigits() {
         val nine = BarGeometry.of(200.0, 24.0, 9, le)
         val ten = BarGeometry.of(200.0, 24.0, 10, le)
-        assertTrue(ten.caps == null || ten.caps < nine.caps!!)
+        assertEquals("nine are equal", nine.part, nine.own, 0.0)
+        assertTrue("the tenth is wider: ${ten.own} ${nine.own}", ten.own > ten.part)
         val wide = draw(ZoneSpot(10, 5), box = BarBox(0.0, 0.0, 300.0, 24.0), of = 10)
         assertEquals("10", (wide.last() as DrawOp.Line).text)
     }

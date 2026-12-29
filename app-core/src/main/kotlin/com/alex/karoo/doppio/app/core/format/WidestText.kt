@@ -13,7 +13,9 @@ import com.alex.karoo.doppio.app.core.values.UnitSystem
  *
  * It is what a ride gives, not all that [Formatter] could write: one digit more, kept free for a
  * number no rider sees, would take the bar its width, and at half width the number in it, on every
- * ride. A number that is wider all the same is drawn, and the bar gives way to it.
+ * ride. A number that is wider all the same is drawn, and the bar gives way to it. So does the
+ * small bar of the field Power to a fourth digit, for a rider who is seldom over 1000 watts
+ * (`BarPlace`).
  */
 object WidestText {
     /** The shape of [def] in the rider's [units]. `null` for a zone, which is no main value. */

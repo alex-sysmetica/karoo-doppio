@@ -42,6 +42,7 @@ private fun StylePatch.withZonesOf(other: StylePatch): StylePatch = copy(
     zoneLook = other.zoneLook,
     zoneNumber = other.zoneNumber,
     averageBar = other.averageBar,
+    over1000 = other.over1000,
 )
 
 private val StylePatch?.isOwn: Boolean get() = this != null && this != StylePatch()
@@ -70,6 +71,7 @@ fun StyleSettings.withOwn(own: StylePatch?): StyleSettings = if (own == null) {
         zoneLook = own.zoneLook ?: zoneLook,
         zoneNumber = own.zoneNumber ?: zoneNumber,
         averageBar = own.averageBar ?: averageBar,
+        over1000 = own.over1000 ?: over1000,
     )
 }
 
@@ -123,6 +125,7 @@ object OwnStyle {
             zoneLook = kept(StylePatch::zoneLook, StyleSettings::zoneLook),
             zoneNumber = kept(StylePatch::zoneNumber, StyleSettings::zoneNumber),
             averageBar = kept(StylePatch::averageBar, StyleSettings::averageBar),
+            over1000 = kept(StylePatch::over1000, StyleSettings::over1000),
         )
         return now.backFrom(before, after, shared).orNone(shared, zonesApart)
     }
@@ -189,6 +192,7 @@ object OwnStyle {
                 longNames = FRESH.longNames,
                 mainSize = FRESH.mainSize,
                 lapAvgBar = FRESH.lapAvgBar,
+                over1000 = FRESH.over1000,
             )
         } else {
             copy(

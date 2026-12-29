@@ -15,9 +15,17 @@ import kotlin.math.min
 
 /**
  * Where the zones of a zone bar stand, in px of the cell (KE-206). The line up to the average is
- * under it. [BarPlace] makes it from the cell and the style, never from the numbers.
+ * under it. [BarPlace] makes it from the cell and the style, not from the numbers but for the small
+ * bar of Power over 1000 watts. [small]: it stands in a Baseline cell of half width, where length
+ * is short.
  */
-internal data class BarBox(val l: Double, val t: Double, val r: Double, val b: Double) {
+internal data class BarBox(
+    val l: Double,
+    val t: Double,
+    val r: Double,
+    val b: Double,
+    val small: Boolean = false,
+) {
     val w: Double get() = r - l
     val h: Double get() = b - t
 }
@@ -26,10 +34,13 @@ internal data class BarBox(val l: Double, val t: Double, val r: Double, val b: D
  * How the zones share a bar: equal parts, [part] px wide and [gap] px apart, where each has room
  * for its number. [caps]: how high the number of the rider's zone is, `null` where there is none.
  *
- * Where equal parts are too narrow for a number, the rider's zone is wider, [own] px, and the
- * others share what is left: the seven zones of power in a field of half width. Its parts move
- * then when the rider comes into another zone. The bar itself does not, and nothing in it follows
- * from the setting Zone number.
+ * Where equal parts have no room for a number that reads well, the rider's zone is wider, [own]
+ * px, and the others share what is left: the seven zones of power in a field of half width. Its
+ * parts move then when the rider comes into another zone. The bar itself does not, and nothing in
+ * it follows from the setting Zone number.
+ *
+ * In a small bar ([BarBox.small]) the number comes first: equal parts must leave it nearly all of
+ * its height, so that fields of half width beside each other have numbers of one size.
  */
 internal class BarGeometry private constructor(
     val part: Double,
@@ -57,39 +68,69 @@ internal class BarGeometry private constructor(
         private const val LEAST_CAPS = 11.0
         private const val STEP = 0.5
 
-        /** The gap between two parts, the px a part has beside its number, its least height. */
-        private class Try(val gap: Double, val air: Double, val least: Double)
+        /** Between two parts, and where there is not enough room for that. */
+        private const val GAP = 3.0
+        private const val CLOSE_GAP = 2.0
 
-        /** First the number gets lower, then the parts stand closer. */
-        private val TRIES = listOf(Try(gap = 3.0, air = 3.0, least = 13.0), Try(2.0, 2.0, 11.0))
+        /** The px beside a number in an equal part, and in one that is wider for it. */
+        private const val AIR = 3.0
+        private const val OWN_AIR = 2.0
+
+        /** In equal parts the number gets lower, down to this height, before they are given up. */
+        private const val LEAST_EQUAL = 13.0
+
+        /** In a small bar only down to this share of its full height. */
+        private const val NEARLY_ALL = 0.85
 
         /**
-         * The least width of the other zones beside a wider one: the second only where the first
-         * leaves no room for a number, beside a small second value or a bold main one.
+         * The least width of the other zones beside a wider one: at [GAP], with a number of full
+         * height, then at [CLOSE_GAP], where the number gets lower too. The last is for a bar
+         * beside a small second value or a bold main one, which would have no number else.
          */
+        private const val GOOD_OTHERS = 7.7
         private val LEAST_OTHERS = listOf(5.0, 4.0)
 
-        fun of(w: Double, h: Double, zones: Int, le: LayoutEnv): BarGeometry {
+        fun of(
+            w: Double,
+            h: Double,
+            zones: Int,
+            le: LayoutEnv,
+            small: Boolean = false,
+        ): BarGeometry {
             fun part(gap: Double) = (w - (zones - 1) * gap) / zones
             val em = BarNumber.widest(zones, le)
+            fun number(caps: Double) = BarNumber.size(caps, le) * em
             val most = min(max(LEAST_CAPS, JsMath.round(CAPS * h).toDouble()), h - CAPS_AIR)
-            for (t in TRIES) {
-                fun fits(caps: Double) = BarNumber.size(caps, le) * em + t.air <= part(t.gap)
+
+            fun equal(): BarGeometry? {
+                fun fits(caps: Double) = number(caps) + AIR <= part(GAP)
                 var caps = most
-                while (caps > t.least && !fits(caps)) caps -= STEP
-                if (caps >= LEAST_CAPS && fits(caps)) return BarGeometry(part(t.gap), t.gap, caps)
+                while (caps > LEAST_EQUAL && !fits(caps)) caps -= STEP
+                val reads = caps >= LEAST_CAPS && fits(caps)
+                return BarGeometry(part(GAP), GAP, caps).takeIf { reads }
             }
-            val last = TRIES.last()
-            fun own(caps: Double) = BarNumber.size(caps, le) * em + last.air
-            fun other(caps: Double) = (w - (zones - 1) * last.gap - own(caps)) / (zones - 1)
-            if (zones > 1) for (least in LEAST_OTHERS) {
+
+            fun wider(gap: Double, least: Double, lowest: Double): BarGeometry? {
+                fun own(caps: Double) = number(caps) + OWN_AIR
+                fun other(caps: Double) = (w - (zones - 1) * gap - own(caps)) / (zones - 1)
                 var caps = most
-                while (caps > LEAST_CAPS && other(caps) < least) caps -= STEP
-                if (caps >= LEAST_CAPS && other(caps) >= least) {
-                    return BarGeometry(other(caps), last.gap, caps, own(caps))
+                while (caps > lowest && other(caps) < least) caps -= STEP
+                if (caps < LEAST_CAPS || other(caps) < least) return null
+                // A low number needs no more than an equal part has.
+                if (own(caps) <= part(gap)) return BarGeometry(part(gap), gap, caps)
+                return BarGeometry(other(caps), gap, caps, own(caps))
+            }
+
+            val even = equal()
+            if (even != null && (!small || even.caps!! >= NEARLY_ALL * most)) return even
+            if (zones > 1) {
+                wider(GAP, GOOD_OTHERS, lowest = most)?.let { return it }
+                if (even != null) return even
+                for (least in LEAST_OTHERS) {
+                    wider(CLOSE_GAP, least, LEAST_CAPS)?.let { return it }
                 }
             }
-            return BarGeometry(part(last.gap), last.gap, caps = null)
+            return BarGeometry(part(CLOSE_GAP), CLOSE_GAP, caps = null)
         }
     }
 }
@@ -190,7 +231,7 @@ internal object BarDrawing {
             through != null -> Shares.onTheWay(own, bar.of, through)
             else -> Shares.of(own, bar.of)
         }
-        val geometry = BarGeometry.of(box.w, box.h, bar.of, le)
+        val geometry = BarGeometry.of(box.w, box.h, bar.of, le, box.small)
         val parts = Parts(box, bar.of, bar.kind, geometry, shares)
         val zones = (1..bar.of).map { i ->
             when {

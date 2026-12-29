@@ -10,8 +10,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * [uncommittedFiles], [headCommit] and [describedCommit] in a repository of their own, with one
- * commit that holds `Old.kt`.
+ * [uncommittedFiles], [headCommit], [describedCommit] and [currentBranch] in a repository of their
+ * own, with one commit that holds `Old.kt`.
  */
 class GitTest {
     @get:Rule
@@ -93,6 +93,21 @@ class GitTest {
         git("commit", "--quiet", "--allow-empty", "--message", "Second")
         assertEquals(git("rev-parse", "HEAD"), headCommit(root))
         assertNotEquals(first, headCommit(root))
+    }
+
+    @Test
+    fun theBranchIsTheOneTheCheckoutIsOnAndNoneWhileACommitIsCheckedOut() {
+        git("switch", "--quiet", "--create", "task/KE-1-one")
+        assertEquals("task/KE-1-one", currentBranch(root))
+        git("switch", "--quiet", "--detach")
+        assertNull(currentBranch(root))
+    }
+
+    @Test
+    fun aBranchNameIsPlainInTheBuild() {
+        assertEquals("task/KE-1-one", plainName("task/KE-1-one"))
+        assertEquals("fix-_wind_", plainName("fix-\"wind\""))
+        assertEquals("", plainName(null))
     }
 
     /** As in a hook, an alias or `git rebase --exec` of another, clean checkout. */

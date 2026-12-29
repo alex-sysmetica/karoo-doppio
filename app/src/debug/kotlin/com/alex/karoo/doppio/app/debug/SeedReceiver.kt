@@ -22,7 +22,8 @@ import com.alex.karoo.doppio.app.store.ConfigStore
  * Writes one field by `adb`, so a debug build gets its fields without the app UI:
  *
  * ```
- * adb shell am broadcast -n com.alex.karoo.doppio/.app.debug.SeedReceiver \
+ * APP=com.alex.karoo.doppio.dev
+ * adb shell am broadcast -n $APP/com.alex.karoo.doppio.app.debug.SeedReceiver \
  *   -a com.alex.karoo.doppio.debug.SEED --ei slot 1 --es main SPEED --es second AVERAGE_SPEED
  * ```
  *

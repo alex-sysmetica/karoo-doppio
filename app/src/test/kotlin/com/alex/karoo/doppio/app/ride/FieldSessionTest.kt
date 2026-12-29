@@ -146,7 +146,7 @@ class FieldSessionTest(private val measured: Measured) {
         val standIn = rig.sink.standIns.single()
         assertEquals(STAND_IN_MS, standIn.at)
         val (names, shapes) = standIn.frame.plan.ops.partition { it is DrawOp.Line }
-        assertEquals("BLEND 1", (names.single() as DrawOp.Line).text)
+        assertEquals(hostName(Slot(1)), (names.single() as DrawOp.Line).text)
         assertTrue(shapes.all { it is DrawOp.Box && it.role == ColourRole.Text })
         assertTrue(standIn.frame.plan.headerBandPx > 0)
         assertEquals("", standIn.frame.description)
@@ -222,7 +222,7 @@ class FieldSessionTest(private val measured: Measured) {
             val style = FieldAssembler.style(rig.store.style.value, rig.store.app.value)
             val cell = CellTableGen.byKey("238x126")!!
             val shapes = WaitingPlan.of(
-                cell, style, second != null, "BLEND 1", FakeMetrics, FieldTokensGen,
+                cell, style, second != null, hostName(Slot(1)), FakeMetrics, FieldTokensGen,
             )
             assertEquals(shapes, shown.plan)
             assertEquals(Fill.Solid(0xFFFFFFFF.toInt()), shown.palette.fill(ColourRole.Text))
@@ -255,10 +255,16 @@ class FieldSessionTest(private val measured: Measured) {
     /** The stand-in's name is the one the Karoo shows until then: its own string, in capitals. */
     @Test
     fun theStandInsNameIsTheOneTheKarooReads() {
-        val host = File("src/main/res/values/strings_host.xml").readText()
-        for (n in 1..Blends.COUNT) {
-            val name = Regex("<string name=\"host_blend_$n\">(.*)</string>").find(host)
-            assertEquals(name?.groupValues?.get(1)?.uppercase(), hostName(Slot(n)))
+        val files = mapOf(
+            false to "src/main/res/values/strings_host.xml",
+            true to "src/debug/res/values/strings_dev_host.xml",
+        )
+        for ((dev, file) in files) {
+            val host = File(file).readText()
+            for (n in 1..Blends.COUNT) {
+                val name = Regex("<string name=\"host_blend_$n\">(.*)</string>").find(host)
+                assertEquals(name?.groupValues?.get(1)?.uppercase(), hostName(Slot(n), dev))
+            }
         }
     }
 

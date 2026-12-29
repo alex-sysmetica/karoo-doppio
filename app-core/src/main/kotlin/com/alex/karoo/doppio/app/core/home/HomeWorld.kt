@@ -846,6 +846,13 @@ class HomeWorld(
             c.districts[v].ground?.let { flat(it, districtAt(s, j), 0) }
         }
         for ((k, m) in c.seas) flat(k, seaAt(s, m), spec.land.edgeShift)
+        // So are the pieces of its outskirts: a drawing reaches a little further than the ground it
+        // takes up.
+        for ((k, x) in c.edges) {
+            val pl = mk("cityEdge", k, x0q = CXQ + 4L * edgeN * atEdge(s, x) + x * 2000L)
+            s.artA = minOf(s.artA, pl.visIn)
+            s.artB = maxOf(s.artB, pl.visOut)
+        }
         cities.add(s)
         val h = spec.city.heli
         val key = if (c.heli) heliBag.next() else null

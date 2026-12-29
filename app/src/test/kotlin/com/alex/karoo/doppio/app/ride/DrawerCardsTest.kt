@@ -55,6 +55,15 @@ class DrawerCardsTest {
         for (card in cards) assertEquals("Open", card.action)
     }
 
+    /** With both apps on one Karoo, each card says which one it opens. */
+    @Test
+    fun theCardsOfDoppioDevSaySo() {
+        val dev = DrawerCardTexts(config, locale, StringTables::strings, "$PKG.dev", mark = " DEV")
+        val cards = dev.cards(blue("en"))
+        assertEquals(listOf("Style · Doppio DEV", "Fields · Doppio DEV"), cards.map { it.header })
+        assertEquals("$PKG.dev.OPEN_STYLE", cards.first().actionIntent)
+    }
+
     @Test
     fun eachCardOpensThePageItNames() {
         val en = StringTables.strings(Lang("en"))

@@ -16,7 +16,7 @@ import timber.log.Timber
 
 /**
  * The field app's selections in a prefs file of its own, so a recreated activity keeps them.
- * Never the app's own store: a debug build shares its data with the real app.
+ * Never the app's own store: the Blends of Doppio DEV stay as they are.
  *
  * Bold main value and Bold second value are style keys like the others, by step name (`OFF` …
  * `PLUS_3`) under `mainBold` and `secondBold`. A save from before the style held them used the

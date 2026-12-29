@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import com.alex.karoo.doppio.app.AppGraph
 import com.alex.karoo.doppio.app.BuildConfig
+import com.alex.karoo.doppio.app.DevMark
 import com.alex.karoo.doppio.app.PageLink
 import com.alex.karoo.doppio.app.core.catalogue.Catalogue
 import com.alex.karoo.doppio.app.core.i18n.LangRule
@@ -31,6 +32,7 @@ import com.alex.karoo.doppio.app.core.store.Editor
 import com.alex.karoo.doppio.app.shell.Arg
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.DebugHooks
+import com.alex.karoo.doppio.app.shell.DevBuild
 import com.alex.karoo.doppio.app.shell.Env
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.Said
@@ -335,6 +337,7 @@ class ShellController(
         val app = now.ui.app
         return Env(
             versionName = BuildConfig.VERSION_NAME,
+            dev = DevMark.ofThisBuild?.let { DevBuild(home = it.short, settings = it.long) },
             systemLang = LangRule.karoo(now.tag, now.zone),
             karooEnglish = LangRule.karooEnglish(now.tag),
             night = now.night,

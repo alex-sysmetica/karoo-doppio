@@ -51,6 +51,13 @@ fun describedCommit(root: File, environment: Map<String, String> = System.getenv
     askGit(root, environment, "describe", "--always", "--dirty", "--abbrev=7", "--exclude=*")
         ?.singleOrNull()
 
+/**
+ * The branch the checkout at [root] is on. `null` on none, as while a commit is checked out, and
+ * where git cannot say.
+ */
+fun currentBranch(root: File, environment: Map<String, String> = System.getenv()): String? =
+    askGit(root, environment, "symbolic-ref", "--quiet", "--short", "HEAD")?.singleOrNull()
+
 /** The full name of the commit the checkout at [root] is at. `null` where git cannot say. */
 fun headCommit(root: File, environment: Map<String, String> = System.getenv()): String? =
     askGit(root, environment, "rev-parse", "--verify", "--quiet", "HEAD")?.singleOrNull()

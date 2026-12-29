@@ -9,7 +9,8 @@ import org.junit.Test
 /**
  * The rules of `verifyApk` that read one element: the release's permission rule (only the app's
  * own signature permission), `android:exported` and `android:process` given as a resource
- * reference, and the animated picture of an icon.
+ * reference, and the animated picture of an icon. And the ids of a Doppio DEV, and who names
+ * an update manifest.
  */
 class VerifyApkTest {
     private val app = "com.alex.karoo.doppio"
@@ -30,6 +31,73 @@ class VerifyApkTest {
         ),
         emptyList(),
     )
+
+    private val lock = IdsLock(
+        mapOf(
+            "application" to setOf(app),
+            "extension" to setOf("doppio"),
+            "type" to setOf("doppio-1", "doppio-2"),
+            "action" to setOf("$app.OPEN_STYLE"),
+        ),
+    )
+    private val devIds = mapOf(
+        "application" to setOf("$app.dev"),
+        "extension" to setOf("doppiodev"),
+        "type" to setOf("dev-1", "dev-2"),
+        "action" to setOf("$app.dev.OPEN_STYLE"),
+    )
+
+    @Test
+    fun allowsADoppioDevWithIdsOfItsOwn() {
+        assertEquals(emptyList<String>(), devIdProblems(devIds, lock))
+    }
+
+    /** The build of a branch from before Doppio DEV: a debug build with a rider's ids. */
+    @Test
+    fun failsADoppioDevWithARidersIds() {
+        val problems = devIdProblems(IdsLock.FAMILIES.associateWith(lock::family), lock)
+        assertEquals(problems.toString(), 5, problems.size)
+        for (family in IdsLock.FAMILIES) {
+            assertTrue(family, problems.any { "the '$family' ids" in it })
+        }
+    }
+
+    @Test
+    fun failsADoppioDevWithOneSharedIdOrNone() {
+        val shared = devIds + ("type" to setOf("dev-1", "doppio-2"))
+        assertEquals(
+            listOf("the 'type' ids [doppio-2] are a rider's Doppio's, in ids.lock."),
+            devIdProblems(shared, lock),
+        )
+        val none = devIds + ("extension" to emptySet())
+        assertEquals(listOf("it has no 'extension' id."), devIdProblems(none, lock))
+    }
+
+    /** An action written out in the main manifest, where the application id belongs. */
+    @Test
+    fun aDoppioDevThatAnswersARidersActionIsSeen() {
+        val manifest = XmlElement(
+            "manifest",
+            listOf(XmlAttribute("package", null, TYPE_STRING, 0, "$app.dev")),
+            emptyList(),
+        )
+        manifest.children += listOf("$app.dev.OPEN_FIELDS", "$app.OPEN_STYLE", "android.MAIN")
+            .map { element("action", it) }
+        val actions = ownActions(manifest, lock)
+        assertEquals(setOf("$app.dev.OPEN_FIELDS", "$app.OPEN_STYLE"), actions)
+        assertEquals(1, devIdProblems(devIds + ("action" to actions), lock).size)
+    }
+
+    @Test
+    fun onlyARidersDoppioNamesAnUpdateManifest() {
+        val silent = element("application", ".DoppioApp")
+        val named = element("application", ".DoppioApp")
+        named.children += element("meta-data", VerifyApk.MANIFEST_URL)
+        assertNull(updateProblem(named, wanted = true))
+        assertNull(updateProblem(silent, wanted = false))
+        assertNotNull(updateProblem(silent, wanted = true))
+        assertNotNull(updateProblem(named, wanted = false))
+    }
 
     @Test
     fun allowsTheOwnPermissionWithTheLevelSignature() {

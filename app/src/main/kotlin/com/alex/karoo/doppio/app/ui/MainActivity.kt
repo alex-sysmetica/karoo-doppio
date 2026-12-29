@@ -63,9 +63,9 @@ import timber.log.Timber
  * - The stack is saved in [onSaveInstanceState] as [SavedStack]'s JSON, each entry with its
  *   `moved` and `dragged`. The manifest's `configChanges` keep the activity through a
  *   configuration change, so that is only the safety net.
- * - `adb shell dumpsys activity com.alex.karoo.doppio/.app.ui.MainActivity` prints one JSON line
- *   in the form of a walk step ([DumpLine]); with the argument `views` the lines of [ViewDump]
- *   follow.
+ * - `adb shell dumpsys activity <application id>/com.alex.karoo.doppio.app.ui.MainActivity` prints
+ *   one JSON line in the form of a walk step ([DumpLine]); with the argument `views` the lines of
+ *   [ViewDump] follow.
  * - A [PageLink] action opens its page alone: the stack becomes that one entry, so ◀ closes
  *   Doppio and the rider is back where they were (KE-113). It comes from a Control Center card's
  *   Open, or from a tap on a ride field (KE-38), which carries [PageLink.EXTRA_TAPPED], its number

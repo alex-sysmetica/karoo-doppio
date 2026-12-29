@@ -30,14 +30,21 @@ android {
         val homeFps = homeFpsText.toIntOrNull() ?: 0
         require(homeFps in 1..60) { "doppio.homeFps: $homeFpsText (1 to 60)" }
         buildConfigField("int", "HOME_FPS", "$homeFps")
-        // The address of the newest release's manifest. A trial of the update card points the
-        // build at a file of its own with -PmanifestUrl=<address>; releaseManifest refuses that.
+        // The address of the newest release's manifest. A trial of the update card points a
+        // release build at a file of its own with -PmanifestUrl=<address>; releaseManifest refuses
+        // that. Doppio DEV has no manifest and offers no update (src/debug/AndroidManifest.xml).
         manifestPlaceholders["manifestUrl"] = (findProperty("manifestUrl") as String?)
             ?: "${prop("doppio.repoUrl")}/releases/latest/download/manifest.json"
     }
 
+    // Three apps that can be on one Karoo, each with ids of its own (AppKind in build-logic).
     buildTypes {
+        // Doppio DEV: Doppio for whoever works on it, beside the one they ride with.
         getByName("debug") {
+            applicationIdSuffix = ".dev"
+            // Not debuggable with -Pdoppio.debuggable=false: as fast as a release, for a ride. It
+            // installs over a debuggable build and back.
+            isDebuggable = (findProperty("doppio.debuggable") as String?) != "false"
             // The screen a debug build's cold start opens when it begins the first run again,
             // e.g. -Pdoppio.debugStart=lang for the setup pages; none opens Welcome.
             val debugStart = (findProperty("doppio.debugStart") as String?).orEmpty()

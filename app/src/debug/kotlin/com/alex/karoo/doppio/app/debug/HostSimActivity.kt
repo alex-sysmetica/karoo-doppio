@@ -39,7 +39,8 @@ import io.hammerhead.karooext.models.ViewConfig
  * height, the short row. It logs the parcel size of each frame (tag `HostSim`).
  *
  * ```
- * adb shell am start -S -n com.alex.karoo.doppio/.app.debug.HostSimActivity --es script ride
+ * APP=com.alex.karoo.doppio.dev
+ * adb shell am start -S -n $APP/com.alex.karoo.doppio.app.debug.HostSimActivity --es script ride
  * ```
  *
  * A script names the views and when each starts and stops ([SCRIPTS]); without `script` it is

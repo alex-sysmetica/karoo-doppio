@@ -199,6 +199,22 @@ class HomeWorldTest {
         }
     }
 
+    /** KE-208: with no time ahead, so the page of a city is asked for as long as any of it shows. */
+    @Test
+    fun thePageOfACityIsAskedForWhileAnyOfItShows() {
+        for (seed in 1..12) {
+            val w = HomeWorld(spec, seed)
+            val frame = HomeFrame(w)
+            ride(w, minutes = 40, budget = Int.MAX_VALUE, fps = 4) { road ->
+                val asked = w.packsFor(road, 0)
+                for (it in frame.visible(road)) {
+                    val pack = spec.pieces.getOrNull(it.frame)?.pack ?: continue
+                    assertTrue("seed $seed: ${it.key} at $road", pack == "more" || pack in asked)
+                }
+            }
+        }
+    }
+
     @Test
     fun sixHoursOfRidingNeedsLongsAndKeepsTheWorldSmall() {
         val w = HomeWorld(spec, 7, trace = true)

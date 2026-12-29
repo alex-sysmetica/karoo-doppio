@@ -427,7 +427,7 @@ object StringsItMechanic : Strings {
             "said_trio_poured" to "Questo riquadro ora mostra {0} + {1}.",
             "said_unavailable_in_field" to "{0} non è disponibile: {1} è già nel campo.",
             "said_unavailable_other_value" to "{0} non è disponibile: è già l’altro valore.",
-            "said_zone_tint_unavailable" to "Solo con Sfumature o Un colore, e In evidenza su " +
+            "said_zone_tint_unavailable" to "Solo con Sfumato o Un colore, e In evidenza su " +
                 "Principale.",
             "same_for_all" to "Uguale per tutti",
             "save_shared_style" to "Salva come stile predefinito",
@@ -488,7 +488,7 @@ object StringsItMechanic : Strings {
             "setup_zones_example_label" to "Campi di esempio: frequenza cardiaca 152 in zona 3 " +
                 "di 5, potenza 312 in zona 5 di 7",
             "setup_zones_heading" to "Zone",
-            "shades" to "Sfumature",
+            "shades" to "Sfumato",
             "shorten" to "Abbrevia",
             "shorten_desc" to "Abbreviati per stare in una riga",
             "show_all" to "Mostra tutto",

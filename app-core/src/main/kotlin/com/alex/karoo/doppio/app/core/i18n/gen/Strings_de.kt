@@ -430,7 +430,7 @@ object StringsDe : Strings {
             "said_trios_poured" to "{0} in dieses Trio eingeschenkt.",
             "said_unavailable_in_field" to "{0} ist nicht verfügbar. Schon im Feld: {1}.",
             "said_unavailable_other_value" to "{0} ist nicht verfügbar: schon der andere Wert.",
-            "said_zone_tint_unavailable" to "Nur mit „Abstufungen“ oder „Eine Farbe“ und " +
+            "said_zone_tint_unavailable" to "Nur mit „Farbtöne“ oder „Eine Farbe“ und " +
                 "Hervorhebung auf „Hauptwert“.",
             "same_for_all" to "Für alle gleich",
             "save_shared_style" to "Als Standardstil speichern",
@@ -491,7 +491,7 @@ object StringsDe : Strings {
             "setup_zones_example_label" to "Beispielfelder: Herzfrequenz 152 in Zone 3 von 5, " +
                 "Leistung 312 in Zone 5 von 7",
             "setup_zones_heading" to "Wie stark magst du ihn?",
-            "shades" to "Abstufungen",
+            "shades" to "Farbtöne",
             "shorten" to "Kürzen",
             "shorten_desc" to "Gekürzt auf eine Zeile",
             "show_all" to "Alle zeigen",

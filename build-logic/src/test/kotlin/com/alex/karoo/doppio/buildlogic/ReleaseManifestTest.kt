@@ -90,7 +90,10 @@ class ReleaseManifestTest {
     fun linksThePicturesOnMainInTheirOrder() {
         val base = "https://raw.githubusercontent.com/example/karoo-doppio/main/docs/store/"
         val urls = decode(manifest().toJson())["screenshotUrls"]
-        val names = "two-shots ready-pairs styles colours day-and-night setup".split(" ")
+        val names = listOf(
+            "two-shots", "ready-pairs", "auto-switch", "trio", "heart-rate-and-power", "styles",
+            "colours", "own-style", "day-and-night", "setup", "languages",
+        )
         assertEquals(names.map { "$base$it.png" }, urls)
     }
 
@@ -123,8 +126,8 @@ class ReleaseManifestTest {
         assertEquals(wrong("no PNG"), problems())
 
         picture("setup.png")
-        picture("seventh.png")
-        assertEquals(listOf("docs/store/seventh.png is not in the manifest."), problems())
+        picture("stray.png")
+        assertEquals(listOf("docs/store/stray.png is not in the manifest."), problems())
     }
 
     /** The page's own text and name, read as Gradle reads them. */

@@ -88,10 +88,15 @@ data class UpdateManifest(
         val PICTURES = listOf(
             "two-shots.png",
             "ready-pairs.png",
+            "auto-switch.png",
+            "trio.png",
+            "heart-rate-and-power.png",
             "styles.png",
             "colours.png",
+            "own-style.png",
             "day-and-night.png",
             "setup.png",
+            "languages.png",
         )
 
         /** Where [PICTURES] are read from: the files as they are on `main` now. */

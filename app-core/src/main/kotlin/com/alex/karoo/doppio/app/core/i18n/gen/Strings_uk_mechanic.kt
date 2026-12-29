@@ -624,7 +624,7 @@ object StringsUkMechanic : Strings {
             "use_shared_style" to "Узяти типовий стиль",
             "vam" to "VAM",
             "version_line" to "Версія {0}",
-            "voice_cafe" to "Кав’ярня",
+            "voice_cafe" to "Бариста",
             "voice_desc" to "Застосунок той самий, слова різні.",
             "voice_example" to "«{0}»",
             "voice_heading" to "Як має говорити Doppio?",

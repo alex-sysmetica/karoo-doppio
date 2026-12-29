@@ -584,7 +584,7 @@ object StringsJa : Strings {
             "use_shared_style" to "標準スタイルを使う",
             "vam" to "VAM",
             "version_line" to "Ver.{0}",
-            "voice_cafe" to "カフェ",
+            "voice_cafe" to "バリスタ",
             "voice_desc" to "同じアプリ、2つの話し方。",
             "voice_example" to "「{0}」",
             "voice_heading" to "Doppioの話し方は？",

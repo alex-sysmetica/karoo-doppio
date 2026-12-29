@@ -627,7 +627,7 @@ object StringsDe : Strings {
             "use_shared_style" to "Standardstil verwenden",
             "vam" to "VAM",
             "version_line" to "Version {0}",
-            "voice_cafe" to "Café",
+            "voice_cafe" to "Barista",
             "voice_desc" to "Dieselbe App, zwei Arten zu reden.",
             "voice_example" to "„{0}“",
             "voice_heading" to "Wie soll Doppio reden?",

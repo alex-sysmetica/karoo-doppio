@@ -8,7 +8,6 @@ import com.alex.karoo.doppio.app.core.field.Layout
 import com.alex.karoo.doppio.app.core.field.TapMark
 import com.alex.karoo.doppio.app.core.field.TapSign
 import com.alex.karoo.doppio.app.core.field.ZoneColours
-import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.field.ZoneLook
 import com.alex.karoo.doppio.app.core.field.ZoneTint
 import com.alex.karoo.doppio.app.core.model.BellVolume
@@ -20,8 +19,6 @@ import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.TapIds
 import com.alex.karoo.doppio.app.core.model.VideoLength
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
-import com.alex.karoo.doppio.app.core.values.ZoneRides
-import com.alex.karoo.doppio.app.shell.BarLoop
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
 import com.alex.karoo.doppio.app.shell.FieldCard
@@ -276,7 +273,7 @@ class UpdatePagesTest {
         val row = (frame.element("bar") as ZoneRows).rows.single()
         assertEquals(ctx.env.animate, row.loop != null)
         val bar = row.bars.single()
-        val ride = BarLoop(bar, ZoneRides.of(ZoneKind.POWER), frameMs = 100)
+        val ride = requireNotNull(row.loop)
         val zones = ride.steps.indices.map { ride.frame(it).now.n }
         assertEquals((1..7).toSet(), zones.toSet())
         for (i in ride.steps.indices) {

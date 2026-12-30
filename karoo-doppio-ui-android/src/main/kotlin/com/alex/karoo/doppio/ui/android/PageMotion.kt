@@ -103,15 +103,19 @@ internal class PageMotion(context: Context, private val host: ShellHost) {
             else -> Plan(Kind.ZOOM, forward = !back)
         }
         if (plan.kind == Kind.PAGER) {
-            // The page alone: the chrome stays on screen. Dots that count other pages than the new
-            // page's are the exception, they leave with their page.
-            val dots = if (plan.leaving < 0) from?.let { host.chrome.view(it.id) } else null
+            // The page alone: the chrome stays on screen. What only the old page has fixed leaves
+            // with it, and so do dots that count other pages than the new page's.
+            val gone = old.fixedIds() - next.fixedIds()
+            val dots = from?.id?.takeIf { plan.leaving < 0 }
+            val leaving = (gone + setOfNotNull(dots)).mapNotNull { host.chrome.view(it) }
             ghost.take(host.width, host.height) {
                 it.withTranslation(-host.page.scrollX.toFloat(), -host.page.scrollY.toFloat()) {
                     host.page.draw(it)
                 }
                 host.edges.forEach { edge -> edge.drawInPlace(it) }
-                dots?.run { it.withTranslation(left.toFloat(), top.toFloat()) { draw(it) } }
+                leaving.forEach { view ->
+                    it.withTranslation(view.left.toFloat(), view.top.toFloat()) { view.draw(it) }
+                }
             }
         } else {
             // The page and its chrome: the pills are over the ghost, live.

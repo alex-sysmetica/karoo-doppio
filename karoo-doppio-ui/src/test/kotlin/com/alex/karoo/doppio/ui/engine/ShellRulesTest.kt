@@ -1033,7 +1033,6 @@ class ShellRulesTest {
         assertTrue(rig.last.frame.ring)
     }
 
-    /** Options that are elements of their own, in a group round them (KE-147). */
     /** Beside a static Next ◀ first lets go of a switch, and ● is Next again (KE-214). */
     @Test
     fun rule30BackLetsGoOfASwitchSoSelectGoesOn() {
@@ -1084,6 +1083,24 @@ class ShellRulesTest {
         }
     }
 
+    /** A finger dragged the switch away: its ring does not show, so there is none to let go of. */
+    @Test
+    fun rule30ASwitchOutOfSightDoesNotHoldBack() {
+        val rig = Rig(
+            "first" to { stop("x", 100.0) },
+            "page" to {
+                group("a", 100.0, n = 2, start = 0)
+                stop("row", 1500.0)
+                next()
+            },
+        )
+        rig.open("first", "page", ring = true)
+        assertEquals("a", rig.send(ShellEvent.PageDrag(-600)).frame.focus?.id)
+        assertEquals("out of sight", 600, rig.top.scroll)
+        rig.press(BACK)
+        assertEquals("first", rig.screen)
+    }
+
     @Test
     fun rule30FromAnyOtherStopAndWithoutNextBackLeavesAtOnce() {
         for (hasNext in listOf(true, false)) {
@@ -1106,6 +1123,7 @@ class ShellRulesTest {
         }
     }
 
+    /** Options that are elements of their own, in a group round them (KE-147). */
     @Test
     fun rule28AGroupOfCardsIsOneStopToo() {
         val rig = Rig(

@@ -86,6 +86,9 @@ internal class EdgeBlur(
 
     /** Since when a view that rides has changed under the blur, `null` while none has ([rode]). */
     private var ridden: Long? = null
+
+    /** The view that changed last while the edge was over it. */
+    private var riding: View? = null
     private var bakedAt = 0L
 
     /** The rising ground, one px wide: a picture, so drawing it needs no program of its own. */
@@ -97,16 +100,19 @@ internal class EdgeBlur(
     }
 
     /**
-     * [view] has its next frame, and ten more in the next second (KE-214): the blur
-     * is made again only where it is over that view, and then once in [RIDDEN_EVERY_MS], as nobody
-     * can read a frame in it: never while the view only passes under it. Elsewhere an older frame
-     * is as good, and the head that is made ahead stays ready.
+     * [view] has its next frame, and ten more in the next second (KE-214): the blur is made again
+     * only where it is over that view, and then once in [RIDDEN_EVERY_MS], as nobody can read a
+     * frame in it: never while the view only passes under it. Elsewhere an older frame is as good,
+     * and the head that is made ahead stays ready.
      */
     fun rode(view: View) {
-        if (!edge.isOver(view.y, view.y + view.height, page.scrollY)) return
+        if (!isOver(view)) return
+        riding = view
         if (ridden == null) ridden = SystemClock.uptimeMillis()
         invalidate()
     }
+
+    private fun isOver(view: View) = edge.isOver(view.y, view.y + view.height, page.scrollY)
 
     /** The page's views changed, more than their scroll: the blur is made again when drawn. */
     fun pageChanged() {
@@ -136,6 +142,11 @@ internal class EdgeBlur(
     }
 
     override fun onDraw(canvas: Canvas) {
+        // It only passed under the edge: nothing is left to follow.
+        if (riding?.let(::isOver) == false) {
+            riding = null
+            ridden = null
+        }
         // A page at rest has nothing over its heading: the head comes in with the scroll.
         val here = when (edge) {
             Edge.TOP -> (page.scrollY / COMES_IN).coerceIn(0f, 1f)
@@ -213,6 +224,7 @@ internal class EdgeBlur(
         blurred.forEach(Bitmap::prepareToDraw)
         stale = false
         ridden = null
+        riding = null
         bakedAt = SystemClock.uptimeMillis()
     }
 

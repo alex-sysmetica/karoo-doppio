@@ -372,7 +372,7 @@ class SettingsCodecTest {
                 zoneMain = true,
             ),
             app = AppSettings(Lang("uk"), true, false, false, false, true, true),
-            state = AppState(true, true, "1.2.0", true),
+            state = AppState(true, true, "1.2.0", true, updateSeen = "1.1.0"),
         )
         val kv = MapKeyValue()
         val merged = codec.merge(fresh, expected)
@@ -385,7 +385,7 @@ class SettingsCodecTest {
                     """"dataIcons":false,"animateExamples":false,"topButtonArrows":true,""" +
                     """"buttonText":true}""",
                 "state" to """{"introDone":true,"seenOnRide":true,"whatsNewSeen":"1.2.0",""" +
-                    """"kitSeen":true}""",
+                    """"kitSeen":true,"updateSeen":"1.1.0"}""",
             ),
             kv.map,
         )

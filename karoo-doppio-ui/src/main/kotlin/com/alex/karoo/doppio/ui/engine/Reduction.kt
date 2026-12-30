@@ -255,18 +255,20 @@ internal class Reduction<C : UiCtx>(
     }
 
     /**
-     * ◀ on a page with a static Next, while the ring is on a whole switch, only hides the ring (rule
-     * 30, KE-214). ● goes into a switch and a pick comes back out to it, so without this the way on
-     * is ▼ through every stop down to Next. With the ring hidden ● is Next again (rule 9). The page
-     * and the focus stay, so ▲ ▼ go on from there, and the next ◀ leaves the page. Whether it did.
-     * It runs no press, so the frame that follows shows [page].
+     * ◀ on a page with a static Next, while the ring is on a whole switch, only hides the ring
+     * (rule 30, KE-214). ● goes into a switch and a pick comes back out to it, so without this the
+     * way on is ▼ through every stop down to Next. With the ring hidden ● is Next again (rule 9).
+     * The page and the focus stay, so ▲ ▼ go on from there, and the next ◀ leaves the page. A
+     * switch that a finger dragged out of sight has no ring to let go of (rule 27). Whether it
+     * did. It runs no press, so the frame that follows shows [page].
      *
      * ▲ past the first stop does the same beside a static Next, on a page at its top: there is
      * nothing above to go to ([press]).
      */
     private fun letsGo(page: Page<C>): Boolean {
         if (!ring || page.staticNext == null) return false
-        if (page.order.none { it.within == top.focus }) return false
+        val whole = resolve(page) ?: return false
+        if (page.order.none { it.within == whole.id } || lands(page, whole)) return false
         keep(page)
         hideRing()
         return true

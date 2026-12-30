@@ -137,7 +137,7 @@ class FieldPalette private constructor(
                 singleIcon = Fill.Solid(rider),
                 idleIcon = Fill.Solid(argb(theme.iconIdle)),
                 secondary = Fill.Solid(secondary),
-                // What is behind a field: under it on a card of the app, round a wind dial's needle.
+                // What is behind a field: under it on an app card, round a wind dial's needle.
                 cell = Fill.Solid(argb(drawer?.ground ?: theme.cell)),
                 cardEdge = Fill.Solid(argb(drawer?.line ?: theme.border)),
                 sign = SignColours.of(rider, tokens),

@@ -236,14 +236,15 @@ object NewSpecialsScreen : Screen<BuildCtx> {
 /**
  * The screen `drawerNew`: fields in the Karoo's climb and lap drawers (KE-230). A Trio and a field
  * as they are in the climb drawer, a field as it is in the lap drawer, and a grey card with the
- * warning sign: the Karoo's page editor shows them on white, as nobody can say there what is behind
- * a field ([Ground]). The card is no stop.
+ * warning sign: the Karoo's page editor shows them on white in the light theme, as nobody can say
+ * there what is behind a field ([Ground]). The card is no stop.
  */
 object NewDrawerScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
         newFieldPage(ctx, StringIds.DRAWER_NEW_HEADING, StringIds.DRAWER_NEW_BODY) {
             val paper = paper(PAPER_H, asCards = true)
-            val trio = HouseTrios.all.first { it.name == StringIds.TRIO_CLIMB }.pouredInto(Trio.EMPTY)
+            val trio = HouseTrios.all.first { it.name == StringIds.TRIO_CLIMB }
+                .pouredInto(Trio.EMPTY)
             onPaper(
                 paper, "dr-trio", Samples.special(ctx, EXAMPLE, trio).on(Ground.CLIMB_DRAWER),
                 PAD, PAD, TRIO_W, Specialty.title(ctx, SpecialIds.TRIO),

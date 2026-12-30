@@ -210,9 +210,6 @@ object StringsFr : Strings {
             "header_above_the_name" to "Header, au-dessus du nom",
             "header_second_in_colour" to "Header, 2e valeur en couleur",
             "heart_rate" to "Fréq. cardiaque",
-            "heart_rate_new_body" to "Ta fréquence cardiaque, sa moyenne et ta zone d’un seul " +
-                "coup d’œil. Plus tu te donnes, plus la jauge se remplit.",
-            "heart_rate_new_note" to "Le petit chiffre, c’est ta moyenne.",
             "height_to_top" to "D+ jusqu’au sommet",
             "help_build_doppio" to "Contribuer à Doppio",
             "highlight" to "Mise en avant",
@@ -391,8 +388,6 @@ object StringsFr : Strings {
             "power" to "Puissance",
             "power_10s" to "Puissance 10\u00A0s",
             "power_3s" to "Puissance 3\u00A0s",
-            "power_new_body" to "Pareil pour tes jambes. Ta puissance en direct, ou plus calme, " +
-                "sur 3 ou 10\u00A0secondes.",
             "power_zone" to "Zone de puissance",
             "preset_baseline_desc" to "Deuxième valeur à côté de la principale\u00A0; couleur " +
                 "sur la principale",
@@ -531,11 +526,10 @@ object StringsFr : Strings {
             "specials_intro" to "Les cinq tasses sont à toi. Mets un champ dans chacune, à ton " +
                 "goût.",
             "specialty_cup" to "Tasse Specialty",
-            "specials_new_body" to "Cinq nouveaux champs, plus riches qu’un blend. Retrouve-les " +
-                "dans Accueil\u00A0› Champs\u00A0Specialty.",
+            "specials_new_body" to "Cinq nouveaux champs, plus riches qu’un blend. Et il y a " +
+                "maintenant de la place pour quinze blends au lieu de dix.",
             "specials_new_heading" to "Au menu du jour",
-            "specials_new_note" to "Et il y a maintenant de la place pour quinze blends au lieu " +
-                "de dix.",
+            "specials_new_note" to "Retrouve-les dans Accueil\u00A0›\u00A0Champs\u00A0Specialty.",
             "specialty_fields" to "Champs Specialty",
             "specialty_n" to "Specialty {0}",
             "speed" to "Vitesse",

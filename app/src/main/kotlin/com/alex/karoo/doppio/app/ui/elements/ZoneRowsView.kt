@@ -34,6 +34,8 @@ class ZoneRowsView(context: Context, private val fieldDeps: FieldDeps) :
     /** The frame of the ride it was last asked to show. */
     private var frame: BarShot? = null
     private var bone = 0
+
+    override val rides: Boolean get() = clock.now != null
     private var labelTops = FloatArray(0)
 
     init {

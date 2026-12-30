@@ -217,9 +217,6 @@ object StringsPlMechanic : Strings {
             "header_above_the_name" to "U góry, nad nazwą",
             "header_second_in_colour" to "U góry, druga w kolorze",
             "heart_rate" to "Tętno",
-            "heart_rate_new_body" to "Tętno, jego średnia i twoja strefa w jednym polu. Im " +
-                "większy wysiłek, tym pełniejszy pasek.",
-            "heart_rate_new_note" to "Mała liczba to twoja średnia.",
             "height_to_top" to "Wys. do szczytu",
             "help_build_doppio" to "Dołącz do Doppio",
             "highlight" to "Wyróżnienie",
@@ -397,7 +394,6 @@ object StringsPlMechanic : Strings {
             "power" to "Moc",
             "power_10s" to "Moc 10 s",
             "power_3s" to "Moc 3 s",
-            "power_new_body" to "To samo dla mocy: chwilowej albo średniej z 3 lub 10\u00A0sekund.",
             "power_zone" to "Strefa mocy",
             "preset_baseline_desc" to "Druga wartość obok głównej; kolor na głównej",
             "preset_baseline_second_first_desc" to "Druga wartość w kolorze, jej ikona pierwsza",
@@ -528,10 +524,10 @@ object StringsPlMechanic : Strings {
             "specials_intro" to "Ustaw każde z pięciu po swojemu. Na liście pól Karoo to " +
                 "Specialty od 1 do 5.",
             "specialty_cup" to "Puste",
-            "specials_new_body" to "Pięć dodatkowych pól, które potrafią więcej niż Blend. " +
-                "Ustawisz je tutaj: Start\u00A0› Pola\u00A0specjalne.",
+            "specials_new_body" to "Pięć dodatkowych pól, które potrafią więcej niż Blend. A pól " +
+                "Blend jest teraz piętnaście, nie dziesięć.",
             "specials_new_heading" to "Pola specjalne",
-            "specials_new_note" to "A pól Blend jest teraz piętnaście, nie dziesięć.",
+            "specials_new_note" to "Ustawisz je tutaj: Start\u00A0›\u00A0Pola\u00A0specjalne.",
             "specialty_fields" to "Pola specjalne",
             "specialty_n" to "Specialty {0}",
             "speed" to "Prędkość",

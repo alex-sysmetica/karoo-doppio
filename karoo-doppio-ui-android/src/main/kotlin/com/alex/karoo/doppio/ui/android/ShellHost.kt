@@ -209,8 +209,18 @@ class ShellHost(
         super.onDescendantInvalidated(child, target)
         if (child !== page || frame?.screen?.blursEdges != true) return
         val same = target === page || aiming
-        for (edge in edges) if (same) edge.invalidate() else edge.pageChanged()
+        val ridden = if (same) null else elementOf(target)?.takeIf { it.rides }
+        for (edge in edges) when {
+            same -> edge.invalidate()
+            ridden != null -> edge.rode(ridden)
+            else -> edge.pageChanged()
+        }
     }
+
+    /** The view of the page's element that [target] is, or is inside of. */
+    private fun elementOf(target: View): ElementView<*>? =
+        generateSequence(target) { it.parent as? View }.firstOrNull { it.parent === page }
+            as? ElementView<*>
 
     /** The ring moves: what a view then draws anew is no change of the page. */
     private var aiming = false
@@ -252,11 +262,14 @@ class ShellHost(
         turn: PageTurn = PageTurn.NONE,
         still: Boolean = pillsStill,
     ) {
-        // From where the page is to where it goes, so nothing is missing on the way.
+        // From where the page is to where it goes, so nothing is missing on the way. A page with
+        // blurred edges has all its views from the start: one that comes or goes would have both
+        // edges made again in the middle of a scroll (KE-214).
+        val whole = frame.screen.blursEdges
         val top = min(page.scrollY, goal) - ATTACHED_BEYOND
         val bottom = max(page.scrollY, goal) + Dims.SCREEN_H + ATTACHED_BEYOND
         val near = frame.screen.elements.filter {
-            !it.fixed && it.rect.y < bottom && it.rect.y + it.rect.h > top
+            !it.fixed && (whole || it.rect.y < bottom && it.rect.y + it.rect.h > top)
         }
         if (page.show(near, deps, presses)) edges.forEach(EdgeBlur::pageChanged)
         chrome.show(frame, deps, presses)

@@ -39,8 +39,6 @@ object Screens : ScreenRegistry<BuildCtx> {
         ScreenId.SWITCH_NEW -> NewSwitchScreen
         ScreenId.CUSTOM_NEW -> NewCustomStyleScreen
         ScreenId.SPECIALS_NEW -> NewSpecialsScreen
-        ScreenId.HEART_RATE_NEW -> NewHeartRateScreen
-        ScreenId.POWER_NEW -> NewPowerScreen
         ScreenId.ZONE_BAR_NEW -> NewZoneBarScreen
         ScreenId.TRIO_NEW -> NewTrioScreen
         ScreenId.DONE -> HowToScreen

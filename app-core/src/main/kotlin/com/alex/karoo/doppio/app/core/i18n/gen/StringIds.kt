@@ -196,8 +196,6 @@ object StringIds {
     val HEADER_ABOVE_THE_NAME = StringId("header_above_the_name")
     val HEADER_SECOND_IN_COLOUR = StringId("header_second_in_colour")
     val HEART_RATE = StringId("heart_rate")
-    val HEART_RATE_NEW_BODY = StringId("heart_rate_new_body")
-    val HEART_RATE_NEW_NOTE = StringId("heart_rate_new_note")
     val HEIGHT_TO_TOP = StringId("height_to_top")
     val HELP_BUILD_DOPPIO = StringId("help_build_doppio")
     val HIGHLIGHT = StringId("highlight")
@@ -362,7 +360,6 @@ object StringIds {
     val POWER = StringId("power")
     val POWER_10S = StringId("power_10s")
     val POWER_3S = StringId("power_3s")
-    val POWER_NEW_BODY = StringId("power_new_body")
     val POWER_ZONE = StringId("power_zone")
     val PRESET_BASELINE_DESC = StringId("preset_baseline_desc")
     val PRESET_BASELINE_SECOND_FIRST_DESC = StringId("preset_baseline_second_first_desc")
@@ -833,8 +830,6 @@ object StringIds {
         HEADER_ABOVE_THE_NAME,
         HEADER_SECOND_IN_COLOUR,
         HEART_RATE,
-        HEART_RATE_NEW_BODY,
-        HEART_RATE_NEW_NOTE,
         HEIGHT_TO_TOP,
         HELP_BUILD_DOPPIO,
         HIGHLIGHT,
@@ -976,7 +971,6 @@ object StringIds {
         POWER,
         POWER_10S,
         POWER_3S,
-        POWER_NEW_BODY,
         POWER_ZONE,
         PRESET_BASELINE_DESC,
         PRESET_BASELINE_SECOND_FIRST_DESC,

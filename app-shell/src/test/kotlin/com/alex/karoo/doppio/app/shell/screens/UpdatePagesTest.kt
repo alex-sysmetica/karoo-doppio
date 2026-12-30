@@ -1,14 +1,11 @@
 package com.alex.karoo.doppio.app.shell.screens
 
-import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Layout
-import com.alex.karoo.doppio.app.core.field.PreviewCell
-import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.field.ZoneColours
 import com.alex.karoo.doppio.app.core.field.ZoneKind
 import com.alex.karoo.doppio.app.core.model.Lang
-import com.alex.karoo.doppio.app.core.model.SpecialConfig
 import com.alex.karoo.doppio.app.core.model.SpecialIds
+import com.alex.karoo.doppio.app.core.model.StylePatch
 import com.alex.karoo.doppio.app.core.model.StyleSettings
 import com.alex.karoo.doppio.app.core.model.gen.ColourIds
 import com.alex.karoo.doppio.app.core.values.ZoneRides
@@ -19,6 +16,7 @@ import com.alex.karoo.doppio.app.shell.FieldCard
 import com.alex.karoo.doppio.app.shell.Route
 import com.alex.karoo.doppio.app.shell.ScreenId
 import com.alex.karoo.doppio.app.shell.Specialty
+import com.alex.karoo.doppio.app.shell.UiState
 import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.app.shell.ZoneRows
 import com.alex.karoo.doppio.app.shell.harness.FakeEditor
@@ -48,15 +46,14 @@ import org.junit.Test
 
 /**
  * The pages after the update to 1.1.0 (KE-214): the new ones against their fixture lines, the order
- * of all twelve, what ends them, and that no example of a field stores anything.
+ * of all ten, what ends them, and that no example of a field stores anything.
  */
 class UpdatePagesTest {
     @Test
     fun theNewPagesEqualTheirFixtureLines() {
         val lines = ScreenParity.check(
             ScreenId.UPDATE_NEW, ScreenId.ZONES_NEW, ScreenId.SWITCH_NEW, ScreenId.CUSTOM_NEW,
-            ScreenId.SPECIALS_NEW, ScreenId.HEART_RATE_NEW, ScreenId.POWER_NEW,
-            ScreenId.ZONE_BAR_NEW, ScreenId.TRIO_NEW,
+            ScreenId.SPECIALS_NEW, ScreenId.ZONE_BAR_NEW, ScreenId.TRIO_NEW,
         )
         println("the pages after an update: $lines fixture lines equal")
     }
@@ -141,6 +138,8 @@ class UpdatePagesTest {
         val cards = frame.elements.filterIsInstance<FieldCard>()
         assertEquals(listOf("c-heart_rate", "c-power", "c-trio"), cards.map { it.id.id })
         assertEquals(setOf("skip", "next"), frame.stops.map { it.id.id }.toSet())
+        val note = (frame.element("note") as Text).lines.joinToString(" ")
+        assertEquals("Find them in Home\u00A0›\u00A0Specialty\u00A0fields.", note)
     }
 
     /** Three fields in the rider's style and one that has its own, with the tag in its colour. */
@@ -166,43 +165,6 @@ class UpdatePagesTest {
         }
     }
 
-    /** The strip works on the examples alone: the rider's own style and places stay as they are. */
-    @Test
-    fun theStripOfHeartRateAndPowerChangesTheExamplesAndStoresNothing() {
-        for ((screen, key) in listOf(ScreenId.HEART_RATE_NEW to "hr", ScreenId.POWER_NEW to "pw")) {
-            val shots = Layout.entries.map { layout ->
-                val k = layout.ordinal
-                val (frame, ctx) = page(screen)
-                val before = ctx.stored
-                val press = frame.stop("$key-ly-$k").press(ctx)
-                assertEquals(Outcome(view = ViewState(example = "$k")), press)
-                assertEquals(before, ctx.stored)
-                val (after, _) = page(screen, view = ViewState(example = "$k"))
-                assertNull("the picked one has no word", after.stop("$key-ly-$k").pill)
-                val fields = after.elements.filterIsInstance<Field>().map { it.shot }
-                assertEquals(listOf(SpecialCell.KEY, PreviewCell.KEY), fields.map { it.cellKey })
-                assertTrue(fields.all { it.style.layout == layout })
-                fields
-            }
-            for (layout in Layout.entries) {
-                val (fresh, _) = page(screen, style = StyleSettings(layout = layout))
-                val shown = fresh.elements.filterIsInstance<Field>().map { it.shot.style.layout }
-                assertEquals("the rider's own first", setOf(layout), shown.toSet())
-            }
-            assertEquals("each its own", 2, shots.toSet().size)
-        }
-    }
-
-    /** Power shows its average over 3 seconds, as a new field does. */
-    @Test
-    fun powerIsOverThreeSeconds() {
-        val (frame, _) = page(ScreenId.POWER_NEW)
-        val said = frame.elements.filterIsInstance<Field>().map { it.shot.content }
-        val new = Specialty.fresh(SpecialIds.POWER).cards.single().main
-        assertEquals(ValueIds.SMOOTHED_3S_AVERAGE_POWER, new)
-        assertEquals(1, said.toSet().size)
-    }
-
     /** A pick on the page about the bar is the rider's own, as on Style, and the page stays. */
     @Test
     fun theZoneBarPageSetsTheStyleOfAllFields() {
@@ -211,7 +173,6 @@ class UpdatePagesTest {
             "zm-1" to { it.zoneMain },
             "zn-1" to { !it.zoneNumber },
             "bc-1" to { it.barInOneColour },
-            "ow-1" to { it.over1000 },
         )
         for ((id, picked) in picks) {
             val (frame, ctx) = page(ScreenId.ZONE_BAR_NEW)
@@ -224,15 +185,17 @@ class UpdatePagesTest {
         assertEquals(setOf("skip", "next") + SETTINGS, frame.stops.map { it.id.id }.toSet())
     }
 
-    /** Only what changes the bar in the rider's style, on the same conditions as on Style. */
+    /** Every setting there is one of Style, where the rider finds it again, and changes the bar. */
     @Test
     fun theZoneBarPageLeavesOutWhatWouldChangeNothing() {
         fun ids(style: StyleSettings) =
             page(ScreenId.ZONE_BAR_NEW, style = style).first.stops.map { it.id.id }.toSet()
-        val header = ids(StyleSettings(layout = Layout.HEADER))
-        assertEquals(setOf("ow-0", "ow-1"), ids(StyleSettings()) - header)
+        val line = ScreenFixtures.line(EN, "style__fresh")
+        val style = Screens.screen(line.route).build(line.ctx()).stops.map { it.id.id }.toSet()
+        assertEquals(emptySet<String>(), SETTINGS.toSet() - style)
+        assertEquals(ids(StyleSettings()), ids(StyleSettings(layout = Layout.HEADER)))
         val one = ids(StyleSettings(zoneColours = ZoneColours.ONE))
-        assertEquals(setOf("bc-0", "bc-1"), ids(StyleSettings()) - one)
+        assertEquals(setOf("bc", "bc-0", "bc-1"), ids(StyleSettings()) - one)
     }
 
     /** The large bar rides through all seven zones while examples may move, and else stands. */
@@ -262,13 +225,25 @@ class UpdatePagesTest {
     /** The rider's own first place does not show through the examples. */
     @Test
     fun theExamplesAreTheSameWhateverTheRiderHas() {
+        val own = Specialty.fresh(SpecialIds.POWER).copy(style = StylePatch(layout = Layout.HEADER))
         for (screen in FIELDS) {
             val line = ScreenFixtures.line(EN, "${screen.id}__fresh")
-            val emptied = line.ui.copy(specials = line.ui.specials.map { SpecialConfig() })
-            val own = Screens.screen(line.route).build(line.ctx(root = false))
-            val none = Screens.screen(line.route).build(line.ctx(FakeEditor(emptied), root = false))
-            assertEquals(screen.id, own.elements, none.elements)
+            val places = line.ui.specials
+            assertNull("a fresh record has none", places.first().kind)
+            val filled = line.ui.copy(specials = listOf(own) + places.drop(1))
+            fun page(ui: UiState) =
+                Screens.screen(line.route).build(line.ctx(FakeEditor(ui), root = false)).elements
+            assertEquals(screen.id, page(line.ui), page(filled))
         }
+    }
+
+    /** With the buttons the page about the bar starts at its first setting, and ● still goes on. */
+    @Test
+    fun theZoneBarPageStartsAtItsFirstSetting() {
+        val (frame, _) = page(ScreenId.ZONE_BAR_NEW)
+        assertEquals(StopId("ab"), frame.start)
+        assertTrue(frame.stops.single { it.isNext }.id == StopId("next"))
+        assertEquals(StopId("next"), page(ScreenId.SPECIALS_NEW).first.start)
     }
 
     /**
@@ -328,15 +303,16 @@ class UpdatePagesTest {
     private companion object {
         val EN = Lang("en")
 
-        /** The options of the page about the zone bar, in a fresh style. */
-        val SETTINGS = listOf("ab", "zm", "zn", "bc", "ow").flatMap { listOf("$it-0", "$it-1") }
+        /** The settings of the page about the zone bar in a fresh style, and their options. */
+        val SETTINGS =
+            listOf("ab", "zm", "zn", "bc").flatMap { listOf(it, "$it-0", "$it-1") }
 
         /** The least room between the version's line and Skip. */
         const val GAP = 8
 
         val FIELDS = listOf(
             ScreenId.SWITCH_NEW, ScreenId.CUSTOM_NEW, ScreenId.SPECIALS_NEW,
-            ScreenId.HEART_RATE_NEW, ScreenId.POWER_NEW, ScreenId.ZONE_BAR_NEW, ScreenId.TRIO_NEW,
+            ScreenId.ZONE_BAR_NEW, ScreenId.TRIO_NEW,
         )
     }
 }

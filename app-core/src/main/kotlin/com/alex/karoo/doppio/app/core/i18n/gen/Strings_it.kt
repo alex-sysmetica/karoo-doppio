@@ -208,9 +208,6 @@ object StringsIt : Strings {
             "header_above_the_name" to "Header, sopra il nome",
             "header_second_in_colour" to "Header, secondo colorato",
             "heart_rate" to "Frequenza cardiaca",
-            "heart_rate_new_body" to "La frequenza cardiaca, la sua media e la tua zona a colpo " +
-                "d’occhio. Più ci dai dentro, più la barra si riempie.",
-            "heart_rate_new_note" to "Il numero piccolo è la tua media.",
             "height_to_top" to "Dislivello alla cima",
             "help_build_doppio" to "Contribuisci a Doppio",
             "highlight" to "In evidenza",
@@ -388,8 +385,6 @@ object StringsIt : Strings {
             "power" to "Potenza",
             "power_10s" to "Potenza 10\u00A0s",
             "power_3s" to "Potenza 3\u00A0s",
-            "power_new_body" to "Lo stesso per le gambe. Scegli la potenza di adesso, o quella " +
-                "più calma su 3 o 10\u00A0secondi.",
             "power_zone" to "Zona potenza",
             "preset_baseline_desc" to "Secondo valore accanto al principale; colore sul principale",
             "preset_baseline_second_first_desc" to "Secondo valore colorato, la sua icona davanti",
@@ -528,10 +523,10 @@ object StringsIt : Strings {
             "specials_intro" to "Cinque tazzine tutte tue. Scegli un campo per ognuna, e fallo " +
                 "tuo.",
             "specialty_cup" to "Tazzina specialty",
-            "specials_new_body" to "Cinque nuovi campi, più ricchi di un blend. Li trovi in " +
-                "Home\u00A0› Campi\u00A0specialty.",
+            "specials_new_body" to "Cinque nuovi campi, più ricchi di un blend. E ora i blend " +
+                "sono quindici, non dieci.",
             "specials_new_heading" to "Le specialità del giorno",
-            "specials_new_note" to "E ora i blend sono quindici, non dieci.",
+            "specials_new_note" to "Li trovi in Home\u00A0›\u00A0Campi\u00A0specialty.",
             "specialty_fields" to "Campi specialty",
             "specialty_n" to "Specialty {0}",
             "speed" to "Velocità",
@@ -721,8 +716,8 @@ object StringsIt : Strings {
             "custom_new_note" to "Apri un campo, poi Stile. L’etichetta indica i campi con uno " +
                 "stile proprio.",
             "zone_bar_new_heading" to "Dove sei nella tua zona?",
-            "zone_bar_new_body" to "Le zone più basse sono già piene, la tua si riempie mentre " +
-                "pedali.",
+            "zone_bar_new_body" to "Le zone più basse sono già piene. Più ci dai dentro, più la " +
+                "tua si riempie.",
             "zone_bar_new_note" to "Dopo puoi cambiare tutto in Home\u00A0›\u00A0Stile.",
         ),
         plurals = mapOf(

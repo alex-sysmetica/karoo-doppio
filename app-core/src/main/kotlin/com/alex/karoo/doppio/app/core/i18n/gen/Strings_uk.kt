@@ -205,9 +205,6 @@ object StringsUk : Strings {
             "header_above_the_name" to "Угорі, над назвою",
             "header_second_in_colour" to "Угорі, друге в кольорі",
             "heart_rate" to "Пульс",
-            "heart_rate_new_body" to "Пульс, його середнє й твоя зона з одного погляду. Що " +
-                "більше викладаєшся, то повніша шкала.",
-            "heart_rate_new_note" to "Мале число показує твоє середнє.",
             "height_to_top" to "Висота до вершини",
             "help_build_doppio" to "Долучайся до Doppio",
             "highlight" to "Виділення",
@@ -384,8 +381,6 @@ object StringsUk : Strings {
             "power" to "Потужність",
             "power_10s" to "Потужність 10 с",
             "power_3s" to "Потужність 3 с",
-            "power_new_body" to "Те саме для ніг. Потужність зараз або спокійніша, за 3 чи " +
-                "10\u00A0секунд.",
             "power_zone" to "Зона потужності",
             "preset_baseline_desc" to "Друге значення поруч з основним; колір на основному",
             "preset_baseline_second_first_desc" to "Друге значення в кольорі, його значок першим",
@@ -515,10 +510,10 @@ object StringsUk : Strings {
             "special_zone_values" to "Середнє, зони",
             "specials_intro" to "Усі п’ять твої. Обери поле для кожної чашки й зроби його своїм.",
             "specialty_cup" to "Спешелті чашка",
-            "specials_new_body" to "П’ять додаткових полів, які вміють більше, ніж бленд. Шукай " +
-                "їх тут: Головна\u00A0› Спешелті\u00A0поля.",
+            "specials_new_body" to "П’ять додаткових полів, які вміють більше, ніж бленд. А " +
+                "блендів тепер уміститься п’ятнадцять, а не десять.",
             "specials_new_heading" to "Сьогодні в меню",
-            "specials_new_note" to "А блендів тепер уміститься п’ятнадцять, а не десять.",
+            "specials_new_note" to "Шукай їх тут: Головна\u00A0›\u00A0Спешелті\u00A0поля.",
             "specialty_fields" to "Спешелті поля",
             "specialty_n" to "Спешелті {0}",
             "speed" to "Швидкість",
@@ -704,7 +699,7 @@ object StringsUk : Strings {
             "custom_new_note" to "Відкрий поле, потім «Стиль». Поля зі своїм стилем матимуть " +
                 "таку позначку.",
             "zone_bar_new_heading" to "Де ти у своїй зоні?",
-            "zone_bar_new_body" to "Зони нижче твоєї вже повні, а твоя заповнюється, поки їдеш.",
+            "zone_bar_new_body" to "Нижчі зони вже повні. Що більше викладаєшся, то повніша твоя.",
             "zone_bar_new_note" to "Усе це зміниш потім: Головна\u00A0›\u00A0Стиль.",
         ),
         plurals = mapOf(

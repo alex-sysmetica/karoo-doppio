@@ -48,6 +48,16 @@ internal class EdgeBlur(
     enum class Edge(val wash: Float, val washed: Float) {
         TOP(wash = 0.85f, washed = 0.5f),
         BOTTOM(wash = 0.7f, washed = 0.75f),
+        ;
+
+        /**
+         * Whether the edge is over what is from [top] to [bottom] on a page scrolled by [scroll].
+         * A page at rest has no head ([onDraw]).
+         */
+        fun isOver(top: Float, bottom: Float, scroll: Int): Boolean = when (this) {
+            TOP -> scroll > 0 && top - scroll < Dims.HEAD_H && bottom > scroll
+            BOTTOM -> bottom - scroll > Dims.FOOT_Y && top - scroll < Dims.SCREEN_H
+        }
     }
 
     /** What the page lies on, opaque. */
@@ -81,6 +91,15 @@ internal class EdgeBlur(
     init {
         setWillNotDraw(false)
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    /**
+     * The view [ridden] has its next frame, and ten more in the next second (KE-214): the blur
+     * is made again only where it is over that view. Elsewhere an older frame in it is as good, and
+     * the head that is made ahead stays ready.
+     */
+    fun rode(ridden: View) {
+        if (edge.isOver(ridden.y, ridden.y + ridden.height, page.scrollY)) pageChanged()
     }
 
     /** The page's views changed, more than their scroll: the blur is made again when drawn. */

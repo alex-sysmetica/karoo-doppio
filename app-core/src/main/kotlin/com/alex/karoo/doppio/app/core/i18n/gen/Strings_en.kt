@@ -214,9 +214,6 @@ object StringsEn : Strings {
             "header_above_the_name" to "Header, above the name",
             "header_second_in_colour" to "Header, second in colour",
             "heart_rate" to "Heart rate",
-            "heart_rate_new_body" to "Your heart rate, its average and your zone at a glance. " +
-                "The bar fills up as you dig deeper.",
-            "heart_rate_new_note" to "The small number is your average.",
             "height_to_top" to "Height to top",
             "help_build_doppio" to "Help build Doppio",
             "highlight" to "Highlight",
@@ -394,8 +391,6 @@ object StringsEn : Strings {
             "power" to "Power",
             "power_10s" to "10s power",
             "power_3s" to "3s power",
-            "power_new_body" to "The same for your legs. Power as it is now, or calmer over 3 or " +
-                "10\u00A0seconds.",
             "power_zone" to "Power zone",
             "preset_baseline_desc" to "Second value beside the main one; colour on the main value",
             "preset_baseline_second_first_desc" to "Second value in colour, its icon first",
@@ -530,10 +525,10 @@ object StringsEn : Strings {
             "special_zone_values" to "Average, zones",
             "specials_intro" to "All five are yours. Pick a field for each, and make it your own.",
             "specialty_cup" to "Specialty cup",
-            "specials_new_body" to "Five extra fields that do more than a blend. Find them on " +
-                "Home, in Specialty fields.",
+            "specials_new_body" to "Five extra fields that do more than a blend. And there’s " +
+                "room for fifteen blends now, not ten.",
             "specials_new_heading" to "Today’s specials",
-            "specials_new_note" to "And there’s room for fifteen blends now, not ten.",
+            "specials_new_note" to "Find them in Home\u00A0›\u00A0Specialty\u00A0fields.",
             "specialty_fields" to "Specialty fields",
             "specialty_n" to "Specialty {0}",
             "speed" to "Speed",
@@ -721,7 +716,7 @@ object StringsEn : Strings {
                 "their own.",
             "zone_bar_new_heading" to "How far into your zone?",
             "zone_bar_new_body" to "The zones below yours are full, and yours fills up as you " +
-                "ride.",
+                "dig deeper.",
             "zone_bar_new_note" to "You can change all of it later in Home\u00A0›\u00A0Style.",
         ),
         plurals = mapOf(

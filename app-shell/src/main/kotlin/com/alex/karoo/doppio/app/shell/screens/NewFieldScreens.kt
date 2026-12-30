@@ -2,7 +2,6 @@ package com.alex.karoo.doppio.app.shell.screens
 
 import com.alex.karoo.doppio.app.core.catalogue.gen.ValueIds
 import com.alex.karoo.doppio.app.core.field.Layout
-import com.alex.karoo.doppio.app.core.field.SpecialCell
 import com.alex.karoo.doppio.app.core.i18n.gen.StringIds
 import com.alex.karoo.doppio.app.core.model.FieldConfig
 import com.alex.karoo.doppio.app.core.model.SpecialConfig
@@ -25,7 +24,6 @@ import com.alex.karoo.doppio.app.shell.blocks.newFieldPage
 import com.alex.karoo.doppio.app.shell.blocks.note
 import com.alex.karoo.doppio.app.shell.blocks.onPaper
 import com.alex.karoo.doppio.app.shell.blocks.paper
-import com.alex.karoo.doppio.app.shell.blocks.segmented
 import com.alex.karoo.doppio.app.shell.blocks.showing
 import com.alex.karoo.doppio.app.shell.blocks.zoneBarSettings
 import com.alex.karoo.doppio.app.shell.ref
@@ -35,12 +33,9 @@ import com.alex.karoo.doppio.ui.MarkId
 import com.alex.karoo.doppio.ui.MarkIds
 import com.alex.karoo.doppio.ui.MarkLook
 import com.alex.karoo.doppio.ui.MarkText
-import com.alex.karoo.doppio.ui.Outcome
-import com.alex.karoo.doppio.ui.PillWord
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.Screen
 import com.alex.karoo.doppio.ui.ScreenFrame
-import com.alex.karoo.doppio.ui.Stop
 import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Tag
 import com.alex.karoo.doppio.ui.TextStyle
@@ -50,10 +45,10 @@ import com.alex.karoo.doppio.ui.kit.Heights
 import com.alex.karoo.doppio.ui.kit.Lines
 import com.alex.karoo.doppio.ui.kit.Speak
 
-// The seven of the UpdatePages that show the fields of 1.1.0 (KE-214). Every example is a real
-// field in the rider's own style, and none of them stores anything but a pick on the page about the
-// zone bar. Every field has an id of its own: the view of an id lives on from page to page, with
-// the ride it is on.
+// The five of the UpdatePages that show the fields of 1.1.0 (KE-214). Their examples are real
+// fields in the rider's own style, but for the one that stands out on `customNew`. None of them
+// stores anything but a pick on the page about the zone bar. Every field has an id of its own: the
+// view of an id lives on from page to page.
 
 /**
  * The screen `switchNew`: values that switch by themselves (KE-184). Two pairs of fields with the
@@ -158,7 +153,8 @@ object NewCustomStyleScreen : Screen<BuildCtx> {
 
 /**
  * The screen `specialsNew`: the specialty fields and their three kinds, each as its card in the app
- * shows it, as wide as a card of a list. They are no stops.
+ * shows it, as wide as a card of a list. They are no stops: the line under them says where in the
+ * app they are.
  */
 object NewSpecialsScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
@@ -205,80 +201,23 @@ object NewSpecialsScreen : Screen<BuildCtx> {
         Dims.LIST_W - 2.0 * Dims.LIST_PAD - FieldCard.LIST_PREVIEW_W - 16
 }
 
-/** The screen `heartRateNew`: the specialty field Heart rate ([zoneFieldPage]). */
-object NewHeartRateScreen : Screen<BuildCtx> {
-    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
-        zoneFieldPage(
-            ctx, SpecialIds.HEART_RATE, "hr", StringIds.HEART_RATE, StringIds.HEART_RATE_NEW_BODY,
-        )
-}
-
-/** The screen `powerNew`: the specialty field Power, over 3 seconds ([zoneFieldPage]). */
-object NewPowerScreen : Screen<BuildCtx> {
-    override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
-        zoneFieldPage(ctx, SpecialIds.POWER, "pw", StringIds.POWER, StringIds.POWER_NEW_BODY)
-}
-
-/**
- * A page about the specialty field [kind], Heart rate or Power, as a new one is: across the page
- * and at half its width, on a ride through all its zones while examples may move. A strip under
- * them shows them in Baseline or in Header, the rider's own layout first. It changes the examples
- * alone and stores nothing. The ids of the fields and of the strip start with [key].
- */
-private fun zoneFieldPage(
-    ctx: BuildCtx, kind: SpecialId, key: String, heading: StringId, body: StringId,
-): ScreenFrame<BuildCtx> = newFieldPage(ctx, heading, body) {
-    val picked = ctx.view.example?.toIntOrNull()?.let(LAYOUTS::getOrNull) ?: ctx.ui.style.layout
-    val config = Specialty.fresh(kind).copy(style = StylePatch(layout = picked))
-    val example = ctx.showing(config)
-    val shot = Samples.ofSpecial(example, EXAMPLE)
-    val said = exampleLabel(ctx, shot, config.cards.first())
-    val loop = Samples.ride(example, EXAMPLE)
-    val paper = paper(ZONE_PAPER_H)
-    val wide = shot.copy(cellKey = SpecialCell.KEY)
-    onPaper(paper, "$key-wide", wide, WIDE_X, WIDE_Y, WIDE_W, said, loop)
-    onPaper(paper, "$key-half", shot, HALF_X, HALF_Y, HALF_W, said, loop)
-    layoutStrip(ctx, paper, "$key-ly", LAYOUTS.indexOf(picked))
-    y = paper.y + paper.h + UNDER_PAPER
-    note("note", ctx.t[StringIds.HEART_RATE_NEW_NOTE])
-}
-
-/** The strip `seg-<key>` at the foot of [paper], with a stop for each of the [LAYOUTS]. */
-private fun Column<BuildCtx>.layoutStrip(ctx: BuildCtx, paper: RectPx, key: String, picked: Int) {
-    val box = ElementId("seg-$key")
-    val words = listOf(StringIds.BASELINE, StringIds.HEADER).map { ctx.t[it] }
-    val rect = RectPx(
-        paper.x + STRIP_PAD, paper.y + STRIP_Y, paper.w - 2 * STRIP_PAD, Dims.SEG_H.toDouble(),
-    )
-    put(segmented(ctx, box, rect, words, picked))
-    words.forEachIndexed { k, word ->
-        val on = k == picked
-        val at = ctx.texts.positionOptionIn(k + 1, words.size, ctx.t[StringIds.STYLE])
-        stop(
-            Stop(
-                id = StopId("$key-$k"),
-                element = box,
-                pill = if (on) null else PillWord.SELECT,
-                spoken = Speak.option(ctx, word, on, at),
-                press = { c -> Outcome(view = c.view.copy(example = "$k")) },
-            ),
-        )
-    }
-}
-
 /**
  * The screen `zoneBarNew`: the zone bar (KE-206), large and on a ride, and what there is to set
- * about it, as on Style ([zoneBarSettings]). A pick is the rider's own, for all fields. It is the
+ * about it for all fields, as on Style ([zoneBarSettings]). A pick is the rider's own. It is the
  * one page after an update that scrolls, under the blur of the first-run pages.
  */
 object NewZoneBarScreen : Screen<BuildCtx> {
     override fun build(ctx: BuildCtx): ScreenFrame<BuildCtx> =
-        newFieldPage(ctx, StringIds.ZONE_BAR_NEW_HEADING, StringIds.ZONE_BAR_NEW_BODY) {
+        newFieldPage(
+            ctx, StringIds.ZONE_BAR_NEW_HEADING, StringIds.ZONE_BAR_NEW_BODY, start = FIRST,
+        ) {
             largeZoneBar(this, ctx, gapAfter = UNDER_BAR)
             zoneBarSettings(this, ctx)
             note("note", ctx.t[StringIds.ZONE_BAR_NEW_NOTE])
         }
 
+    /** Average bar: from here ▼ goes down the page with every setting's name in sight. */
+    private val FIRST = StopId("ab")
     private const val UNDER_BAR = 26
 }
 
@@ -327,19 +266,7 @@ private fun Column<BuildCtx>.tag(
     ),
 )
 
-/** The layouts of the strip of Heart rate and of Power, in their order on it. */
-private val LAYOUTS = listOf(Layout.BASELINE, Layout.HEADER)
-
-/** The paper of Heart rate and of Power: a field across it, one half as wide, and the strip. */
-private const val ZONE_PAPER_H = 366.0
-private const val WIDE_Y = 18.0
-private const val HALF_W = 200.0
-private const val HALF_X = (Dims.COL_W - HALF_W) / 2
-private const val HALF_Y = 154.0
-private const val STRIP_PAD = 12.0
-private const val STRIP_Y = 276.0
-
-/** The full-width field on every paper. */
+/** The full-width field of Trio. */
 private const val WIDE_X = 16.0
 private const val WIDE_W = 400.0
 private const val UNDER_PAPER = 16

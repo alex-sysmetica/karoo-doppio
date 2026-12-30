@@ -8,12 +8,12 @@ import com.alex.karoo.doppio.app.core.model.SpecialSlot
 import com.alex.karoo.doppio.app.core.model.StringId
 import com.alex.karoo.doppio.app.shell.BuildCtx
 import com.alex.karoo.doppio.app.shell.Field
-import com.alex.karoo.doppio.app.shell.FieldLoop
 import com.alex.karoo.doppio.app.shell.UpdatePages
 import com.alex.karoo.doppio.ui.ElementId
 import com.alex.karoo.doppio.ui.Panel
 import com.alex.karoo.doppio.ui.RectPx
 import com.alex.karoo.doppio.ui.ScreenFrame
+import com.alex.karoo.doppio.ui.StopId
 import com.alex.karoo.doppio.ui.Text
 import com.alex.karoo.doppio.ui.TextStyle
 import com.alex.karoo.doppio.ui.kit.Column
@@ -26,19 +26,21 @@ import com.alex.karoo.doppio.ui.kit.Speak
 
 /**
  * A page about a new field: the version's line with Skip beside it unless [skip] is `false`, the
- * [heading], a [body] of a few lines, and [content] under it.
+ * [heading], a [body] of a few lines, and [content] under it. [start]: where the ring comes in; ●
+ * goes on to the next page until it does.
  */
 internal fun newFieldPage(
     ctx: BuildCtx,
     heading: StringId,
     body: StringId,
     skip: Boolean = true,
+    start: StopId = NEXT,
     content: Column<BuildCtx>.() -> Unit,
 ): ScreenFrame<BuildCtx> = firstRunPage(
     ctx,
     skip = SkipKind.UPDATE.takeIf { skip },
     next = UpdatePages.next(ctx),
-    start = NEXT,
+    start = start,
     back = !ctx.root,
     version = null,
 ) {
@@ -60,7 +62,7 @@ internal fun Column<BuildCtx>.paper(h: Double): RectPx {
 
 /**
  * The field [shot], [w] px wide, set down on the [paper] at ([x], [y]) from its corner, with the
- * soft shadow of a card. [loop]: the field on a ride, in the cell of [shot].
+ * soft shadow of a card.
  */
 internal fun Column<BuildCtx>.onPaper(
     paper: RectPx,
@@ -70,7 +72,6 @@ internal fun Column<BuildCtx>.onPaper(
     y: Double,
     w: Double,
     spoken: String,
-    loop: FieldLoop? = null,
 ) {
     val wide = shot.cellKey == SpecialCell.KEY
     val scale = w / if (wide) SpecialCell.W else PreviewCell.W
@@ -83,7 +84,6 @@ internal fun Column<BuildCtx>.onPaper(
             scale = scale,
             rotationDeg = 0.0,
             shadow = true,
-            loop = loop?.at(shot.cellKey),
             spoken = Speak.image(spoken),
         ),
     )

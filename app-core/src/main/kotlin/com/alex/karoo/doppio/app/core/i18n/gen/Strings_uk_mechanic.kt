@@ -210,9 +210,6 @@ object StringsUkMechanic : Strings {
             "header_above_the_name" to "Угорі, над назвою",
             "header_second_in_colour" to "Угорі, друге в кольорі",
             "heart_rate" to "Пульс",
-            "heart_rate_new_body" to "Пульс, його середнє й твоя зона в одному полі. Що більше " +
-                "зусилля, то повніша шкала.",
-            "heart_rate_new_note" to "Мале число показує твоє середнє.",
             "height_to_top" to "Висота до вершини",
             "help_build_doppio" to "Долучайся до Doppio",
             "highlight" to "Виділення",
@@ -389,8 +386,6 @@ object StringsUkMechanic : Strings {
             "power" to "Потужність",
             "power_10s" to "Потужність 10 с",
             "power_3s" to "Потужність 3 с",
-            "power_new_body" to "Те саме для потужності: зараз або в середньому за 3 чи " +
-                "10\u00A0секунд.",
             "power_zone" to "Зона потужності",
             "preset_baseline_desc" to "Друге значення поруч з основним; колір на основному",
             "preset_baseline_second_first_desc" to "Друге значення в кольорі, його значок першим",
@@ -520,10 +515,10 @@ object StringsUkMechanic : Strings {
             "specials_intro" to "Усі п’ять налаштуй під себе. У списку Karoo це Specialty від 1 " +
                 "до 5.",
             "specialty_cup" to "Порожньо",
-            "specials_new_body" to "П’ять додаткових полів, які вміють більше, ніж бленд. " +
-                "Налаштуй їх тут: Головна\u00A0› Спеціальні\u00A0поля.",
+            "specials_new_body" to "П’ять додаткових полів, які вміють більше, ніж бленд. А " +
+                "блендів тепер п’ятнадцять, а не десять.",
             "specials_new_heading" to "Спеціальні поля",
-            "specials_new_note" to "А блендів тепер п’ятнадцять, а не десять.",
+            "specials_new_note" to "Налаштуй їх тут: Головна\u00A0›\u00A0Спеціальні\u00A0поля.",
             "specialty_fields" to "Спеціальні поля",
             "specialty_n" to "Спешелті {0}",
             "speed" to "Швидкість",

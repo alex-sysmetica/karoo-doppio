@@ -212,9 +212,6 @@ object StringsEnMechanic : Strings {
             "header_above_the_name" to "Header, above the name",
             "header_second_in_colour" to "Header, second in colour",
             "heart_rate" to "Heart rate",
-            "heart_rate_new_body" to "Your heart rate, its average and your zone in one field. " +
-                "The bar fills up as you go harder.",
-            "heart_rate_new_note" to "The small number is your average.",
             "height_to_top" to "Height to top",
             "help_build_doppio" to "Help build Doppio",
             "highlight" to "Highlight",
@@ -392,8 +389,6 @@ object StringsEnMechanic : Strings {
             "power" to "Power",
             "power_10s" to "10s power",
             "power_3s" to "3s power",
-            "power_new_body" to "The same for power: as it is now, or averaged over 3 or " +
-                "10\u00A0seconds.",
             "power_zone" to "Power zone",
             "preset_baseline_desc" to "Second value beside the main one; colour on the main value",
             "preset_baseline_second_first_desc" to "Second value in colour, its icon first",
@@ -530,10 +525,10 @@ object StringsEnMechanic : Strings {
             "specials_intro" to "All five are yours to set up. The Karoo lists them as Specialty " +
                 "1 to 5.",
             "specialty_cup" to "Empty",
-            "specials_new_body" to "Five extra fields that do more than a Blend. Set them up on " +
-                "Home, in Special fields.",
+            "specials_new_body" to "Five extra fields that do more than a Blend. And there are " +
+                "fifteen Blends now, not ten.",
             "specials_new_heading" to "Special fields",
-            "specials_new_note" to "And there are fifteen Blends now, not ten.",
+            "specials_new_note" to "Set them up in Home\u00A0›\u00A0Special\u00A0fields.",
             "specialty_fields" to "Special fields",
             "specialty_n" to "Specialty {0}",
             "speed" to "Speed",

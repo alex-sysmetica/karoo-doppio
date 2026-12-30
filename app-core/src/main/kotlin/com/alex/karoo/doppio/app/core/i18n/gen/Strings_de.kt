@@ -206,9 +206,6 @@ object StringsDe : Strings {
             "header_above_the_name" to "Oben, über dem Namen",
             "header_second_in_colour" to "Oben, zweiter farbig",
             "heart_rate" to "Herzfrequenz",
-            "heart_rate_new_body" to "Deine Herzfrequenz, ihr Schnitt und deine Zone auf einen " +
-                "Blick. Je mehr du gibst, desto voller der Balken.",
-            "heart_rate_new_note" to "Die kleine Zahl ist dein Schnitt.",
             "height_to_top" to "Höhenmeter bis Gipfel",
             "help_build_doppio" to "Doppio mitbauen",
             "highlight" to "Hervorhebung",
@@ -386,8 +383,6 @@ object StringsDe : Strings {
             "power" to "Leistung",
             "power_10s" to "10s‑Leistung",
             "power_3s" to "3s‑Leistung",
-            "power_new_body" to "Das Gleiche für deine Beine. Nimm die aktuelle Leistung oder " +
-                "die ruhigere über 3 oder 10\u00A0Sekunden.",
             "power_zone" to "Leistungszone",
             "preset_baseline_desc" to "Zweiter Wert neben dem Hauptwert; Farbe auf dem Hauptwert",
             "preset_baseline_second_first_desc" to "Zweiter Wert farbig, sein Symbol vorn",
@@ -521,10 +516,10 @@ object StringsDe : Strings {
             "specials_intro" to "Alle fünf gehören dir. Such für jede ein Feld aus und mach es " +
                 "zu deinem.",
             "specialty_cup" to "Specialty-Tasse",
-            "specials_new_body" to "Fünf Extrafelder, die mehr können als ein Blend. Du findest " +
-                "sie hier: Start\u00A0› Specialty-Felder.",
+            "specials_new_body" to "Fünf Extrafelder, die mehr können als ein Blend. Und jetzt " +
+                "ist Platz für fünfzehn Blends, nicht nur für zehn.",
             "specials_new_heading" to "Heute auf der Karte",
-            "specials_new_note" to "Und jetzt ist Platz für fünfzehn Blends, nicht nur für zehn.",
+            "specials_new_note" to "Du findest sie hier: Start\u00A0›\u00A0Specialty-Felder.",
             "specialty_fields" to "Specialty-Felder",
             "specialty_n" to "Specialty {0}",
             "speed" to "Geschwindigkeit",
@@ -713,8 +708,8 @@ object StringsDe : Strings {
             "custom_new_note" to "Öffne ein Feld, dann Stil. Felder mit eigenem Stil haben " +
                 "dieses Zeichen.",
             "zone_bar_new_heading" to "Wie voll ist deine Zone?",
-            "zone_bar_new_body" to "Die Zonen unter deiner sind voll, und deine füllt sich beim " +
-                "Fahren.",
+            "zone_bar_new_body" to "Die Zonen unter deiner sind voll. Je mehr du gibst, desto " +
+                "voller wird deine.",
             "zone_bar_new_note" to "Du kannst alles später ändern: Start\u00A0›\u00A0Stil.",
         ),
         plurals = mapOf(

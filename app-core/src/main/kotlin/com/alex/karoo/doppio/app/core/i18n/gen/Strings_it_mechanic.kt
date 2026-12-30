@@ -214,9 +214,6 @@ object StringsItMechanic : Strings {
             "header_above_the_name" to "Header, sopra il nome",
             "header_second_in_colour" to "Header, secondo colorato",
             "heart_rate" to "Frequenza cardiaca",
-            "heart_rate_new_body" to "La frequenza cardiaca, la sua media e la tua zona in un " +
-                "solo campo. Più ti sforzi, più la barra si riempie.",
-            "heart_rate_new_note" to "Il numero piccolo è la tua media.",
             "height_to_top" to "Dislivello alla cima",
             "help_build_doppio" to "Contribuisci a Doppio",
             "highlight" to "In evidenza",
@@ -394,8 +391,6 @@ object StringsItMechanic : Strings {
             "power" to "Potenza",
             "power_10s" to "Potenza 10\u00A0s",
             "power_3s" to "Potenza 3\u00A0s",
-            "power_new_body" to "Lo stesso per la potenza: quella di adesso, o la media su 3 o " +
-                "10\u00A0secondi.",
             "power_zone" to "Zona potenza",
             "preset_baseline_desc" to "Secondo valore accanto al principale; colore sul principale",
             "preset_baseline_second_first_desc" to "Secondo valore colorato, la sua icona davanti",
@@ -533,10 +528,10 @@ object StringsItMechanic : Strings {
             "specials_intro" to "Puoi impostarli tutti e cinque. Il Karoo li chiama Specialty, " +
                 "da 1 a 5.",
             "specialty_cup" to "Vuoto",
-            "specials_new_body" to "Cinque nuovi campi, con più dati di un Blend. Li imposti in " +
-                "Home\u00A0› Campi\u00A0speciali.",
+            "specials_new_body" to "Cinque nuovi campi, con più dati di un Blend. E i Blend ora " +
+                "sono quindici, non dieci.",
             "specials_new_heading" to "Campi speciali",
-            "specials_new_note" to "E i Blend ora sono quindici, non dieci.",
+            "specials_new_note" to "Li imposti in Home\u00A0›\u00A0Campi\u00A0speciali.",
             "specialty_fields" to "Campi speciali",
             "specialty_n" to "Specialty {0}",
             "speed" to "Velocità",

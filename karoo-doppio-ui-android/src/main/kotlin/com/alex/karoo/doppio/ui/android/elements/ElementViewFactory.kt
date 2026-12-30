@@ -156,6 +156,12 @@ abstract class ElementView<E : Element>(context: Context) : FrameLayout(context)
     open val reach: Rect = Rect()
 
     /**
+     * Whether this view draws itself anew many times a second, for as long as it can be seen: an
+     * example on a ride. The blurred edges of a page follow it only where they are over it.
+     */
+    open val rides: Boolean get() = false
+
+    /**
      * The corner radius of the card this view draws, in px, or `null` for a view that reports
      * none. A [PanelView] lays its shadow round this corner: round another one, bright paper
      * shows between the card's edge and the shadow. Read after [bind], as it may follow the

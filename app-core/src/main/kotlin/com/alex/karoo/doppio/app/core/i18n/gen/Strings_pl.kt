@@ -205,9 +205,6 @@ object StringsPl : Strings {
             "header_above_the_name" to "U góry, nad nazwą",
             "header_second_in_colour" to "U góry, druga w kolorze",
             "heart_rate" to "Tętno",
-            "heart_rate_new_body" to "Tętno, jego średnia i twoja strefa jednym rzutem oka. Im " +
-                "więcej z siebie dajesz, tym pełniejszy pasek.",
-            "heart_rate_new_note" to "Mała liczba to twoja średnia.",
             "height_to_top" to "Wys. do szczytu",
             "help_build_doppio" to "Dołącz do Doppio",
             "highlight" to "Wyróżnienie",
@@ -384,8 +381,6 @@ object StringsPl : Strings {
             "power" to "Moc",
             "power_10s" to "Moc 10 s",
             "power_3s" to "Moc 3 s",
-            "power_new_body" to "To samo dla nóg. Moc chwilowa albo spokojniejsza, z 3 lub " +
-                "10\u00A0sekund.",
             "power_zone" to "Strefa mocy",
             "preset_baseline_desc" to "Druga wartość obok głównej; kolor na głównej",
             "preset_baseline_second_first_desc" to "Druga wartość w kolorze, jej ikona pierwsza",
@@ -518,10 +513,10 @@ object StringsPl : Strings {
             "specials_intro" to "Cała piątka jest twoja. Do każdej wybierz pole i ustaw je po " +
                 "swojemu.",
             "specialty_cup" to "Kubek specialty",
-            "specials_new_body" to "Pięć dodatkowych pól, które potrafią więcej niż blend. " +
-                "Znajdziesz je tutaj: Start\u00A0› Pola\u00A0specialty.",
+            "specials_new_body" to "Pięć dodatkowych pól, które potrafią więcej niż blend. A " +
+                "blendów zmieści się teraz piętnaście, nie dziesięć.",
             "specials_new_heading" to "Dziś polecamy",
-            "specials_new_note" to "A blendów zmieści się teraz piętnaście, nie dziesięć.",
+            "specials_new_note" to "Znajdziesz je tutaj: Start\u00A0›\u00A0Pola\u00A0specialty.",
             "specialty_fields" to "Pola specialty",
             "specialty_n" to "Specialty {0}",
             "speed" to "Prędkość",
@@ -709,7 +704,8 @@ object StringsPl : Strings {
             "custom_new_note" to "Otwórz pole, potem Styl. Pola z własnym stylem poznasz po " +
                 "etykiecie.",
             "zone_bar_new_heading" to "Ile do następnej strefy?",
-            "zone_bar_new_body" to "Niższe strefy są pełne, a twoja wypełnia się podczas jazdy.",
+            "zone_bar_new_body" to "Niższe strefy są pełne. Im więcej z siebie dajesz, tym " +
+                "pełniejsza twoja.",
             "zone_bar_new_note" to "To wszystko zmienisz potem: Start\u00A0›\u00A0Styl.",
         ),
         plurals = mapOf(

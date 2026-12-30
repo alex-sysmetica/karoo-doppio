@@ -216,9 +216,6 @@ object StringsFrMechanic : Strings {
             "header_above_the_name" to "Header, au-dessus du nom",
             "header_second_in_colour" to "Header, 2e valeur en couleur",
             "heart_rate" to "Fréq. cardiaque",
-            "heart_rate_new_body" to "Ta fréquence cardiaque, sa moyenne et ta zone dans un seul " +
-                "champ. Plus l’effort est dur, plus la jauge se remplit.",
-            "heart_rate_new_note" to "Le petit chiffre, c’est ta moyenne.",
             "height_to_top" to "D+ jusqu’au sommet",
             "help_build_doppio" to "Contribuer à Doppio",
             "highlight" to "Mise en avant",
@@ -397,8 +394,6 @@ object StringsFrMechanic : Strings {
             "power" to "Puissance",
             "power_10s" to "Puissance 10\u00A0s",
             "power_3s" to "Puissance 3\u00A0s",
-            "power_new_body" to "Pareil pour la puissance\u00A0: en direct, ou en moyenne sur 3 " +
-                "ou 10\u00A0secondes.",
             "power_zone" to "Zone de puissance",
             "preset_baseline_desc" to "Deuxième valeur à côté de la principale\u00A0; couleur " +
                 "sur la principale",
@@ -534,10 +529,10 @@ object StringsFrMechanic : Strings {
             "special_zone_values" to "Moyenne, zones",
             "specials_intro" to "Les cinq sont à toi. Le Karoo les appelle Specialty 1 à 5.",
             "specialty_cup" to "Vide",
-            "specials_new_body" to "Cinq nouveaux champs, plus complets qu’un Blend. À " +
-                "configurer dans Accueil\u00A0› Champs\u00A0spéciaux.",
+            "specials_new_body" to "Cinq nouveaux champs, plus complets qu’un Blend. Et il y a " +
+                "maintenant quinze champs Blend au lieu de dix.",
             "specials_new_heading" to "Champs spéciaux",
-            "specials_new_note" to "Et il y a maintenant quinze champs Blend au lieu de dix.",
+            "specials_new_note" to "À configurer dans Accueil\u00A0›\u00A0Champs\u00A0spéciaux.",
             "specialty_fields" to "Champs spéciaux",
             "specialty_n" to "Specialty {0}",
             "speed" to "Vitesse",

@@ -99,8 +99,9 @@ internal fun zoneSettings(
 
 /**
  * What there is to set about the zone bar itself, for the page about it after an update (KE-214):
- * Average bar, Main value in zone colour, Zone number, Bar colour and Over 1000 W, as on Style and
- * under the same conditions. Every option shows the field Power, which has all of them.
+ * Average bar, Main value in zone colour, Zone number and Bar colour, as on Style and under the
+ * same conditions. Every option shows the field Power, which has all of them. Over 1000 W is not
+ * among them: it is not on Style, so the rider would not find it there again.
  */
 internal fun zoneBarSettings(col: Column<BuildCtx>, ctx: BuildCtx) {
     val style = ctx.style
@@ -109,7 +110,6 @@ internal fun zoneBarSettings(col: Column<BuildCtx>, ctx: BuildCtx) {
     zoneMain(col, ctx, style, power)
     zoneNumber(col, ctx, style, power)
     if (style.zoneColours != ZoneColours.ONE) barColour(col, ctx, style, power)
-    if (style.layout == Layout.BASELINE) over1000(col, ctx, style, power)
 }
 
 /** Zone look: a zone as a bar with a part per zone, as its number, or with its tenth. */
@@ -202,17 +202,11 @@ private fun averageBar(
  * length in a field of half width, Often keeps the room of a fourth digit. The options show the
  * rider's own field, which is of that width.
  */
-private fun over1000(
-    col: Column<BuildCtx>,
-    ctx: BuildCtx,
-    style: StyleSettings,
-    example: ((StylePatch) -> FieldShot)? = null,
-) = styleChoice(
+private fun over1000(col: Column<BuildCtx>, ctx: BuildCtx, style: StyleSettings) = styleChoice(
     col, ctx, "ow", StringIds.OVER_1000, StringIds.STYLE_OVER_1000_HELP,
     listOf(false to StringIds.RARELY, true to StringIds.OFTEN),
     style.over1000,
     { StylePatch(over1000 = it) },
-    example = example,
     on = { it.bar },
 ) { s, v -> s.copy(over1000 = v) }
 

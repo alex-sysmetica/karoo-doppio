@@ -230,7 +230,7 @@ object Samples {
     fun bar(ctx: BuildCtx, kind: ZoneKind, now: Int, of: Int, w: Int, h: Int): BarShot = BarShot(
         kind, ZoneSpot(now, ON_THE_WAY), of, w, h,
         FieldAssembler.style(ctx.style, ctx.ui.app),
-        palette(ctx),
+        palette(ctx, ctx.style.copy(zoneLook = ZoneLook.BAR)),
     )
 
     /** The zone bar [still] on a ride through its zones; `null` where nothing moves ([ride]). */

@@ -79,9 +79,9 @@ data class ShownReading(val id: ValueId, val reading: Reading)
  * - A value of the way to its end ([WAY_VALUES]) drops its number when another navigation starts,
  *   and takes none of the one before, which the Karoo still sends then ([WayStart]).
  * - A value of the way to a POI or to the destination drops its number when the route ends in
- *   the ride, and says `NO_ROUTE` until the next one. The end of the route and the stream's own
- *   end come in any order. What is left to climb or to descend ([KEPT_AFTER_ROUTE]) and the
- *   climb values keep their number then.
+ *   the ride, and says `NO_ROUTE` until the next one, what is left to climb and to descend
+ *   too. The end of the route and the stream's own end come in any order. The climb values keep
+ *   their number then.
  * - A derived value asks its calculation while each input streams. It keeps its last number
  *   while an input does not stream, and it waits for the first one the way the ride's
  *   navigation says ([DerivedState]). After each input change it asks the ride memory of its
@@ -123,6 +123,9 @@ class ValueHub(
 
     /** The way back the rider is on, and the distance to the end when it was worked out. */
     @Volatile private var firstOfWayBack: Pair<NavSnapshot.WayBack, Double>? = null
+
+    /** The POI the rider has left ([DerivedCalc.leftPoiM]), for fields that are opened later. */
+    @Volatile private var lastLeftPoi: Double? = null
 
     /** The last number of each of [SUN_COUNTDOWNS]: it outlives the fields that show it. */
     private val countdowns = ConcurrentHashMap<ValueId, Countdown>()
@@ -446,7 +449,7 @@ class ValueHub(
                 nav = event.nav
                 if (isNew) navigationStarted(before)
                 if (nav.kind != NavKind.IDLE) routeEnded = false
-                if (ended && def.gate == Gate.ROUTE && def.id !in KEPT_AFTER_ROUTE) {
+                if (ended && def.gate == Gate.ROUTE) {
                     routeEnded = true
                     forget()
                 }
@@ -732,6 +735,9 @@ class ValueHub(
         /** Since when a part of the inputs is late. */
         private var lateFromMs: Long? = null
 
+        /** The POI the rider has left, as every value of the way to a POI sees it. */
+        private var leftPoi: Double? = lastLeftPoi
+
         override val current: Reading get() = prev
 
         override fun deadline(): Long? = hold.deadline(prev)
@@ -794,7 +800,13 @@ class ValueHub(
             }
             var inputs = DerivedInputs(
                 samples.toMap(), nav, phase, memory.ride.value, nowMs, sinceBoot(), firstLeft(),
+                leftPoi,
             )
+            if (wayLeft != null) {
+                leftPoi = calc.leftPoiM(inputs)
+                lastLeftPoi = leftPoi
+                inputs = inputs.copy(leftPoiM = leftPoi)
+            }
             if (calc.keepsMemory && rideSeen) {
                 val kept = calc.memory(inputs)
                 if (kept != inputs.memory) {
@@ -1174,9 +1186,6 @@ class ValueHub(
 
         /** A point without the number that is asked for. */
         val NO_NUMBER = StreamSample.Streaming(emptyMap())
-
-        /** The values of a route that keep their last number once it has ended, as a total does. */
-        val KEPT_AFTER_ROUTE = setOf(ValueIds.ELEVATION_REMAINING, ValueIds.DESCENT_REMAINING)
 
         /** Under this an arrival time counts as the same one, in the raw unit of a clock value. */
         const val STEADY_MS = 5_000.0

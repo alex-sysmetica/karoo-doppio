@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-hero-dark.webp">
-  <img src="docs/images/readme-hero-light.webp" width="880" alt="A double shot of data: Doppio for Karoo 3, two numbers in one data field. A bike computer with a map and four Doppio fields, one of them with a bar of heart rate zones, stands beside Doppio's icon, a glass of espresso in front of a mountain. Above them a cyclist rides towards a café, with a city further on.">
+  <img src="docs/images/readme-hero-light.webp" width="880" alt="A double shot of data: Doppio for Karoo 3. Get more out of your Karoo. A bike computer with a map and four Doppio fields, one of them with a bar of heart rate zones, stands beside Doppio's icon, a glass of espresso in front of a mountain. Above them a cyclist rides past a café towards Warsaw, with its towers and the fountain with its mermaid.">
 </picture>
 
 # Karoo Doppio

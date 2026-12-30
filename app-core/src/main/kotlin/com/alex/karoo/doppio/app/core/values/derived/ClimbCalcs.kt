@@ -23,6 +23,12 @@ object ClimbCalcs {
     /** The speed that TIME TO TOP and ETA AT TOP count on: the stream of this value. */
     val SPEED_MODEL: ValueId = ValueIds.AVERAGE_SPEED
 
+    /**
+     * Under this average, in m/s, nobody can say how long the way takes: a rider who rolled a few
+     * metres and stands has one near 0, and the time is a day (KE-224).
+     */
+    internal const val MIN_SPEED = 1.0
+
     private val distanceToTop = StreamInput.of(ValueIds.DISTANCE_TO_TOP)
     private val elevationToTop = StreamInput.of(ValueIds.ELEVATION_TO_TOP)
     private val speed = StreamInput.of(SPEED_MODEL)
@@ -86,10 +92,10 @@ object ClimbCalcs {
             if (now == null || left == null) null else now + left
         }
 
-    /** `null` without a speed above zero, and past the top. At the top it is 0. */
+    /** `null` under [MIN_SPEED], and past the top. At the top it is 0. */
     private fun secondsToTop(i: DerivedInputs): Double? {
         val metres = distanceToTop.read(i)?.takeIf { it >= 0 } ?: return null
-        val metresPerSecond = speed.read(i)?.takeIf { it > 0 } ?: return null
+        val metresPerSecond = speed.read(i)?.takeIf { it >= MIN_SPEED } ?: return null
         return metres / metresPerSecond
     }
 

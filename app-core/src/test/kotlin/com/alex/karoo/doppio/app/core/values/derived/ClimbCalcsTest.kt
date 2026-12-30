@@ -133,9 +133,13 @@ class ClimbCalcsTest {
         assertEquals("6:00", text(ValueIds.DOPPIO_TIME_TO_TOP, reading))
     }
 
+    /** A rider who rolled a few metres and stands has an average, and no way to be anywhere. */
     @Test
-    fun withoutASpeedAboveZeroThereIsNoTime() {
-        for (metresPerSecond in listOf(0.0, -0.0, -5.0)) {
+    fun underAWalkThereIsNoTime() {
+        val slowest = onAClimb + (speed to ClimbCalcs.MIN_SPEED)
+        assertEquals(Reading.Live(30 * MINUTE), time(slowest))
+        assertEquals(Reading.Live(FIVE_PM + 30 * MINUTE), eta(slowest))
+        for (metresPerSecond in listOf(0.999, 0.14, 0.0, -0.0, -5.0)) {
             val at = onAClimb + (speed to metresPerSecond)
             assertEquals("$metresPerSecond m/s", OFF_CLIMB, time(at))
             assertEquals("$metresPerSecond m/s", OFF_CLIMB, eta(at))
@@ -176,8 +180,8 @@ class ClimbCalcsTest {
         val late = eta(onAClimb + (clock to midnight - 2 * MINUTE))
         assertEquals(Reading.Live(midnight + 4 * MINUTE), late)
         assertEquals("00:04", text(ValueIds.DOPPIO_ETA_AT_TOP, late))
-        // 64 hours from 17:00, at a speed of next to nothing: the third midnight is past.
-        val slow = eta(onAClimb + (speed to 1 / 128.0))
+        // 64 hours from 17:00, for a top nobody rides to: the third midnight is past.
+        val slow = eta(onAClimb + mapOf(speed to 1.0, distance to 64 * 3_600.0))
         assertEquals(Reading.Live(FIVE_PM + 64 * 60 * MINUTE), slow)
         assertEquals("09:00", text(ValueIds.DOPPIO_ETA_AT_TOP, slow))
     }

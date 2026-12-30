@@ -86,6 +86,7 @@ object FieldNamesJa : FieldNames {
             "max_hr" to FieldName("最大心拍数", listOf("最大心拍")),
             "max_power" to FieldName("最大パワー", listOf("最大出力")),
             "max_speed" to FieldName("最高速度", emptyList()),
+            "np" to FieldName("NP", emptyList()),
             "paused_time" to FieldName("停止時間", emptyList()),
             "power" to FieldName("パワー", emptyList()),
             "power_10s" to FieldName("10秒パワー", listOf("10秒出力")),

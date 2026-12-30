@@ -124,6 +124,7 @@ object FieldNamesUk : FieldNames {
                     "МАКС.ШВ.",
                 ),
             ),
+            "np" to FieldName("NP", emptyList()),
             "paused_time" to FieldName("ЧАС НА ПАУЗІ", listOf("ПАУЗА")),
             "power" to FieldName("ПОТУЖНІСТЬ", listOf("ПОТУЖН.")),
             "power_10s" to FieldName("ПОТУЖНІСТЬ 10С", listOf("ПОТУЖН. 10С", "ВТ 10С")),

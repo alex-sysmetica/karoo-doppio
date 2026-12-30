@@ -67,6 +67,7 @@ object FieldNameIds {
     val MAX_HR = FieldNameId("max_hr")
     val MAX_POWER = FieldNameId("max_power")
     val MAX_SPEED = FieldNameId("max_speed")
+    val NP = FieldNameId("np")
     val PAUSED_TIME = FieldNameId("paused_time")
     val POWER = FieldNameId("power")
     val POWER_10S = FieldNameId("power_10s")
@@ -156,6 +157,7 @@ object FieldNameIds {
         MAX_HR,
         MAX_POWER,
         MAX_SPEED,
+        NP,
         PAUSED_TIME,
         POWER,
         POWER_10S,

@@ -39,6 +39,7 @@ class StateTableTest {
     fun aLiveMainIsItsText() {
         assertMain(text("251"), ValueIds.POWER, Reading.Live(251.0))
         assertMain(text("198"), ValueIds.AVERAGE_POWER, Reading.Live(198.0))
+        assertMain(text("214"), ValueIds.NORMALIZED_POWER, Reading.Live(214.0))
         assertMain(text("4/8"), ValueIds.WORKOUT_INTERVAL_COUNT, Reading.Live(4.0, extra = 8.0))
         assertMain(text("3/12"), ValueIds.CLIMB_NUMBER, Reading.Live(3.0, extra = 12.0))
         assertMain(text("3"), ValueIds.CLIMB_NUMBER, Reading.Live(3.0))
@@ -317,7 +318,7 @@ class StateTableTest {
     @Test
     fun everyValueWithoutANumberFollowsItsRow() {
         val values = shipped.values.filter { it.role != Role.SECOND_ONLY }
-        assertEquals("values that may be the main", 86, values.size)
+        assertEquals("values that may be the main", 87, values.size)
         for (def in values) {
             val last = Reading.Live(3.0, extra = 8.0)
             val shown = mainOf(def.id, last)

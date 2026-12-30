@@ -43,7 +43,7 @@ class CatalogueCompletenessTest {
 
     @Test
     fun theCatalogueHoldsTheOfferedSet() {
-        assertEquals("offered values", 88, offered.size)
+        assertEquals("offered values", 89, offered.size)
         assertEquals("picker groups", 11, groups.size)
         assertEquals("blend categories", 9, categories.size)
         assertEquals("house blends", 48, HouseBlendTableGen.rows.size)

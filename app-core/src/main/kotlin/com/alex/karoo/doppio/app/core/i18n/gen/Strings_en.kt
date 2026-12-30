@@ -350,6 +350,7 @@ object StringsEn : Strings {
             "night_idle_sunset" to "Dark at night",
             "night_light" to "Always light",
             "night_row" to "Light or dark app",
+            "np" to "NP",
             "numbers_black" to "Black",
             "numbers_black_white" to "Black and white",
             "off" to "Off",

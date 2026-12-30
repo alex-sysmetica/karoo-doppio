@@ -114,7 +114,7 @@ class FormatterTest {
     fun powerHeartRateCadenceAndCountsAreWholeNumbers() {
         for (id in listOf(
             ValueIds.POWER, ValueIds.HEART_RATE, ValueIds.CADENCE, ValueIds.WORKOUT_POWER_TARGET,
-            ValueIds.LAP_NUMBER, ValueIds.NORMALIZED_POWER_LAP,
+            ValueIds.LAP_NUMBER, ValueIds.NORMALIZED_POWER, ValueIds.NORMALIZED_POWER_LAP,
         )) {
             for (units in listOf(metric, imperial)) {
                 assertEquals(id.value, "245", text(id, 245.0, units))

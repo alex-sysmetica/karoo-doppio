@@ -32,9 +32,9 @@ class IconUsesTest {
 
     @Test
     fun theBoltListsEveryValueThatDrawsIt() {
-        val power = listOf(use("POWER"), use("3S POWER"), use("10S POWER"))
+        val power = listOf(use("POWER"), use("3S POWER"), use("10S POWER"), use("NP"))
         for (uses in both) assertEquals(power, uses.of(IconIds.BOLT))
-        assertEquals("POWER; 3S POWER; 10S POWER", header.text(IconIds.BOLT))
+        assertEquals("POWER; 3S POWER; 10S POWER; NP", header.text(IconIds.BOLT))
     }
 
     @Test

@@ -318,6 +318,7 @@ object StringIds {
     val NIGHT_IDLE_SUNSET = StringId("night_idle_sunset")
     val NIGHT_LIGHT = StringId("night_light")
     val NIGHT_ROW = StringId("night_row")
+    val NP = StringId("np")
     val NUMBERS_BLACK = StringId("numbers_black")
     val NUMBERS_BLACK_WHITE = StringId("numbers_black_white")
     val OFF = StringId("off")
@@ -909,6 +910,7 @@ object StringIds {
         NIGHT_IDLE_SUNSET,
         NIGHT_LIGHT,
         NIGHT_ROW,
+        NP,
         NUMBERS_BLACK,
         NUMBERS_BLACK_WHITE,
         OFF,

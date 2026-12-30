@@ -340,6 +340,7 @@ object StringsUk : Strings {
             "night_idle_sunset" to "Темна вночі",
             "night_light" to "Завжди світла",
             "night_row" to "Світла чи темна тема",
+            "np" to "NP",
             "numbers_black" to "Чорний",
             "numbers_black_white" to "Чорний і білий",
             "off" to "Вимк.",

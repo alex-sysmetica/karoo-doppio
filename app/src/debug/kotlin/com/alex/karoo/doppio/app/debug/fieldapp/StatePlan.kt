@@ -160,12 +160,13 @@ object StatePlan {
             Need.SENSOR -> words(StringIds.FIELD_NO_SENSOR, ctx)
             Need.WORKOUT, Need.NONE -> "--"
         }
+        val warming = if (def.warmsUp) "-- while it warms up, else " else ""
         val only = when (def.role) {
             Role.SECOND_ONLY -> " · second only"
             Role.MAIN_ONLY -> " · main only"
             Role.BOTH -> ""
         }
-        return "${value.value} · data stops: $stops · before a number: $lap$before$only"
+        return "${value.value} · data stops: $stops · before a number: $lap$warming$before$only"
     }
 
     private fun words(id: StringId, ctx: AssembleCtx): String = ctx.fieldStrings[id]

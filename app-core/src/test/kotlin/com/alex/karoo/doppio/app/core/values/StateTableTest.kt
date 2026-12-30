@@ -77,6 +77,22 @@ class StateTableTest {
         }
     }
 
+    /** A meter that works has no NP for its first 30 s: "No Sensor" would be wrong there. */
+    @Test
+    fun aValueThatWarmsUpIsDashesAndNotWithoutASensor() {
+        val warming = listOf(
+            ValueIds.NORMALIZED_POWER, ValueIds.NORMALIZED_POWER_LAP,
+            ValueIds.NORMALIZED_POWER_LAST_LAP,
+        )
+        assertEquals(warming, shipped.values.filter { it.warmsUp }.map { it.id })
+        for (id in warming) {
+            assertMain(MainText.Dashes, id, Reading.NoData(Why.NO_KEY))
+            for (state in states - Reading.NoData(Why.NO_KEY)) {
+                assertMain(words(StringIds.FIELD_NO_SENSOR), id, state)
+            }
+        }
+    }
+
     @Test
     fun aLiveReadingThatStoppedIsSearching() {
         val searching = words(StringIds.FIELD_SEARCHING)
@@ -333,7 +349,8 @@ class StateTableTest {
             for (now in states) {
                 val held = Reading.Held(last, now, if (def.keepsLast) null else UNTIL)
                 assertMain(if (def.keepsLast) shown else searching, def.id, held)
-                assertMain(need, def.id, now)
+                val warming = def.warmsUp && now == Reading.NoData(Why.NO_KEY)
+                assertMain(if (warming) MainText.Dashes else need, def.id, now)
             }
         }
     }

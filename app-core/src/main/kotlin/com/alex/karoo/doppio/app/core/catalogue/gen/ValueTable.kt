@@ -217,6 +217,7 @@ object ValueTableGen : ValueTable {
             trust = Trust.IDENTITY,
             keepsLast = true,
             needs = Need.SENSOR,
+            warmsUp = true,
         ),
         ValueDef(
             id = ValueIds.POWER_TO_WEIGHT,
@@ -1487,6 +1488,7 @@ object ValueTableGen : ValueTable {
             trust = Trust.IDENTITY,
             keepsLast = true,
             needs = Need.SENSOR,
+            warmsUp = true,
         ),
         ValueDef(
             id = ValueIds.POWER_TO_WEIGHT_LAP,
@@ -1556,6 +1558,7 @@ object ValueTableGen : ValueTable {
             trust = Trust.IDENTITY,
             keepsLast = true,
             needs = Need.SENSOR,
+            warmsUp = true,
         ),
         ValueDef(
             id = ValueIds.POWER_TO_WEIGHT_LAST_LAP,

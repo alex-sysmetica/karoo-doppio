@@ -45,6 +45,8 @@ class StatePlanTest {
         assertTrue(searching in StatePlan.caption(ValueIds.HEART_RATE, ctx))
         assertTrue(zero in StatePlan.caption(ValueIds.SPEED, ctx))
         assertTrue(zero in StatePlan.caption(ValueIds.POWER, ctx))
+        val warming = "before a number: -- while it warms up, else No Sensor"
+        assertTrue(warming in StatePlan.caption(ValueIds.NORMALIZED_POWER, ctx))
     }
 
     @Test

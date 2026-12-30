@@ -133,6 +133,8 @@ internal class EdgeBlur(
         if (this.visibility != GONE) return
         blurred = emptyList()
         stale = true
+        riding = null
+        ridden = null
         removeCallbacks(ahead)
     }
 
